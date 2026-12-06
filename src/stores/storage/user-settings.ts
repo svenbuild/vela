@@ -179,6 +179,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       enableBoxSelection: false,
       increaseFileViewGaps: false,
       grouping: 'none',
+      foldersFirst: true,
     },
     globalSearch: {
       scanDepth: 7,

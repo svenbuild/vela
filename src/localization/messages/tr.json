@@ -473,11 +473,7 @@
       "thisFolderDefaultActions": "Bu klasör varsayılan ayarları geçersiz kılar",
       "useGlobalSettings": "Varsayılan ayarlara sıfırla",
       "grouping": "Grupla",
-      "groupingToday": "Bugün",
-      "groupingYesterday": "Dün",
-      "groupingThisWeek": "Bu hafta",
-      "groupingThisMonth": "Bu ay",
-      "groupingOlder": "Daha eski"
+      "foldersFirst": "Önce klasörler"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1135,15 +1131,12 @@
     "columns": "Sütunlar",
     "tags": "Etiketler",
     "folders": "Klasörler",
-    "images": "Resimler",
-    "videos": "Videolar",
     "video": "Video",
     "pdfPreviewFrameTitle": "PDF önizlemesi",
     "infoPanelLoadPreview": "Önizlemeyi yükle",
     "infoPanelPreviewDisabled": "Bu dosya türü için otomatik önizleme kapalı",
     "infoPanelPreviewTooLarge": "Büyük dosya ({size}). Önizleme otomatik olarak yüklenmez",
     "infoPanelPreviewQuickViewHint": "Veya Hızlı Görünüm'de açmak için {shortcut} tuşuna basın",
-    "otherFiles": "Diğer dosyalar",
     "itemCount": "{count} öğe",
     "itemCountShort": "{count} öğe",
     "fileCount": "0 dosya | 1 dosya | {count} dosya | {count} dosya",
@@ -1269,7 +1262,29 @@
       "symlink": "Sembolik bağlantı",
       "shortcut": "Kısayol",
       "junction": "Bağlantı noktası",
-      "hardlinkedFile": "Sabit bağlantılı dosya"
+      "hardlinkedFile": "Sabit bağlantılı dosya",
+      "text": "Metin",
+      "markdown": "Markdown",
+      "document": "Belge",
+      "spreadsheet": "Elektronik tablo",
+      "presentation": "Sunu",
+      "ebook": "E-kitap",
+      "shellScript": "Kabuk betiği",
+      "batchFile": "Toplu iş dosyası",
+      "powershellScript": "PowerShell betiği",
+      "archive": "Arşiv",
+      "diskImage": "Disk görüntüsü",
+      "application": "Uygulama",
+      "package": "Paket",
+      "library": "Kitaplık",
+      "imageOf": "{format} görüntüsü",
+      "videoOf": "{format} videosu",
+      "audioOf": "{format} sesi",
+      "archiveOf": "{format} arşivi",
+      "documentOf": "{format} belgesi",
+      "fontOf": "{format} yazı tipi",
+      "sourceOf": "{format} kaynak dosyası",
+      "fileOf": "{format} dosyası"
     },
     "linkStatuses": {
       "valid": "Geçerli",
@@ -1286,7 +1301,25 @@
       "group": "Grup: {name}",
       "permissions": "İzinler: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "Pano okunamadı. Yeniden yapıştırmayı deneyin."
+    "clipboardReadFailed": "Pano okunamadı. Yeniden yapıştırmayı deneyin.",
+    "groups": {
+      "today": "Bugün",
+      "yesterday": "Dün",
+      "earlierThisWeek": "Bu hafta daha önce",
+      "lastWeek": "Geçen hafta",
+      "earlierThisMonth": "Bu ay daha önce",
+      "lastMonth": "Geçen ay",
+      "earlierThisYear": "Bu yıl daha önce",
+      "longAgo": "Uzun zaman önce",
+      "empty": "Boş (0 KB)",
+      "tiny": "Çok küçük (0 - 16 KB)",
+      "small": "Küçük (16 KB - 1 MB)",
+      "medium": "Orta (1 - 128 MB)",
+      "large": "Büyük (128 MB - 1 GB)",
+      "huge": "Çok büyük (1 - 4 GB)",
+      "gigantic": "Devasa (> 4 GB)",
+      "otherNames": "Diğer"
+    }
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",

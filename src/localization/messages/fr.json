@@ -473,11 +473,7 @@
       "thisFolderDefaultActions": "Ce dossier remplace les paramètres par défaut",
       "useGlobalSettings": "Rétablir les paramètres par défaut",
       "grouping": "Grouper",
-      "groupingToday": "Aujourd'hui",
-      "groupingYesterday": "Hier",
-      "groupingThisWeek": "Cette semaine",
-      "groupingThisMonth": "Ce mois-ci",
-      "groupingOlder": "Plus ancien"
+      "foldersFirst": "Dossiers en premier"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -894,7 +890,7 @@
   "version": "Version",
   "active": "Actif",
   "close": "Fermer",
-  "type": "Taper",
+  "type": "Type",
   "image": "Image",
   "video": "Vidéo",
   "drive": "Lecteur",
@@ -1137,15 +1133,12 @@
     "setMinimumColumnWidths": "Définir les largeurs minimales",
     "tags": "Tags",
     "folders": "Dossiers",
-    "images": "Images",
-    "videos": "Vidéos",
     "video": "Vidéo",
     "pdfPreviewFrameTitle": "Aperçu PDF",
     "infoPanelLoadPreview": "Charger l'aperçu",
     "infoPanelPreviewDisabled": "L'aperçu automatique est désactivé pour ce type de fichier",
     "infoPanelPreviewTooLarge": "Fichier volumineux ({size}). L'aperçu n'est pas chargé automatiquement",
     "infoPanelPreviewQuickViewHint": "Ou appuyez sur {shortcut} pour l'ouvrir dans l'aperçu rapide",
-    "otherFiles": "Autres fichiers",
     "itemCount": "{count} éléments",
     "itemCountShort": "{count} él.",
     "fileCount": "0 fichiers | 1 fichier | {count} fichiers | {count} fichiers",
@@ -1261,7 +1254,7 @@
         "extract": "Extraire"
       }
     },
-    "kind": "Type",
+    "kind": "Catégorie",
     "links": "Liens",
     "linkTarget": "Cible du lien",
     "linkStatus": "État du lien",
@@ -1271,7 +1264,29 @@
       "symlink": "Lien symbolique",
       "shortcut": "Raccourci",
       "junction": "Jonction",
-      "hardlinkedFile": "Fichier à lien physique"
+      "hardlinkedFile": "Fichier à lien physique",
+      "text": "Texte",
+      "markdown": "Markdown",
+      "document": "Document",
+      "spreadsheet": "Feuille de calcul",
+      "presentation": "Présentation",
+      "ebook": "Livre numérique",
+      "shellScript": "Script shell",
+      "batchFile": "Fichier batch",
+      "powershellScript": "Script PowerShell",
+      "archive": "Archive",
+      "diskImage": "Image disque",
+      "application": "Application",
+      "package": "Paquet",
+      "library": "Bibliothèque",
+      "imageOf": "Image {format}",
+      "videoOf": "Vidéo {format}",
+      "audioOf": "Audio {format}",
+      "archiveOf": "Archive {format}",
+      "documentOf": "Document {format}",
+      "fontOf": "Police {format}",
+      "sourceOf": "Fichier source {format}",
+      "fileOf": "Fichier {format}"
     },
     "linkStatuses": {
       "valid": "Valide",
@@ -1286,7 +1301,25 @@
       "group": "Groupe : {name}",
       "permissions": "Autorisations : {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "Impossible de lire le presse-papiers. Réessayez de coller."
+    "clipboardReadFailed": "Impossible de lire le presse-papiers. Réessayez de coller.",
+    "groups": {
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "earlierThisWeek": "Plus tôt cette semaine",
+      "lastWeek": "La semaine dernière",
+      "earlierThisMonth": "Plus tôt ce mois-ci",
+      "lastMonth": "Le mois dernier",
+      "earlierThisYear": "Plus tôt cette année",
+      "longAgo": "Il y a longtemps",
+      "empty": "Vide (0 KB)",
+      "tiny": "Minuscule (0 - 16 KB)",
+      "small": "Petit (16 KB - 1 MB)",
+      "medium": "Moyen (1 - 128 MB)",
+      "large": "Grand (128 MB - 1 GB)",
+      "huge": "Très grand (1 - 4 GB)",
+      "gigantic": "Gigantesque (> 4 GB)",
+      "otherNames": "Autres"
+    }
   },
   "openWith": {
     "loadingPrograms": "Chargement des programmes...",

@@ -17,7 +17,7 @@ import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
 import { isInfusionBlendMode, normalizeInfusionBlendMode } from '@/utils/infusion-blend';
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
-export const USER_SETTINGS_SCHEMA_VERSION = 30;
+export const USER_SETTINGS_SCHEMA_VERSION = 31;
 
 export const DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS = [
   '/node_modules',
@@ -502,6 +502,13 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
 
   if (fromVersion === 29 && toVersion === 30 && !Array.isArray(await storage.get('networkLocations'))) {
     await storage.set('networkLocations', []);
+  }
+
+  if (fromVersion === 30 && toVersion === 31) {
+    // Sigma's default "kind" grouping became Windows-style Kind groups; Vela starts ungrouped.
+    if (await storage.get<unknown>('navigator.grouping') === 'kind') {
+      await storage.set('navigator.grouping', 'none');
+    }
   }
 
   if (fromVersion === 6 && toVersion === 7) {

@@ -33,6 +33,7 @@ import type {
   FileBrowserListVirtualRow,
 } from './composables/use-file-browser-virtual-layout';
 import type { ItemTag } from '@/types/user-stats';
+import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 import {
   getDirEntryKindKey,
   getDirEntryLinksDisplay,
@@ -364,7 +365,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const entryDescription = ctx.entryDescription?.(entry);
   const clipboardPathType = clipboardPathsMap.value.get(entry.path) || undefined;
   const isSelected = ctx.isEntrySelected(entry);
-  const kindLabel = visible.kind ? t(getDirEntryKindKey(entry)) : '';
+  const kindLabel = visible.kind ? getDirEntryKindLabel(entry, t) : '';
   const linkTargetKindLabel = visible.linkTarget && entry.link_type ? t(getDirEntryKindKey(entry)) : '';
   const isMetadataColumnVisible = visible.links || visible.linkStatus;
   const itemsDisplay = visible.items ? getItemsDisplay(entry) : '';
@@ -444,7 +445,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
       rows.push({
         kind: 'section',
         key: row.key,
-        label: row.labelKey ? t(row.labelKey) : '',
+        label: row.label,
         count: row.count,
         icon: row.icon,
         entryStyle: {

@@ -7,13 +7,23 @@ import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
 import type { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import type { ItemTag, TaggedItem } from '@/types/user-stats';
 import {
-  getDirEntryKindKeyFromFields,
   getDirEntryLinksSortValueFromFields,
   getDirEntryLinkStatusKeyFromFields,
 } from '@/utils/dir-entry-link-metadata';
+import { createDirEntryKindLabeler, getDirEntryKind } from '@/utils/dir-entry-kind';
+import { i18n } from '@/localization';
 import type { LinkMetadataSortFields } from '@/stores/runtime/link-metadata';
 
 export type DirSizesStore = ReturnType<typeof useDirSizesStore>;
+
+/**
+ * Position of every entry path in natural name order, see `createFileBrowserNameRanks`.
+ * The name is kept because drives take theirs from the volume label, so a path can get a new name.
+ */
+export type FileBrowserNameRanks = Map<string, {
+  name: string;
+  rank: number;
+}>;
 
 export type FileBrowserEntrySortTagContext = {
   tags: ItemTag[];
@@ -21,7 +31,196 @@ export type FileBrowserEntrySortTagContext = {
   getLinkSortFields?: (entry: DirEntry) => LinkMetadataSortFields;
 };
 
-const nameCollator = new Intl.Collator(undefined, { numeric: true });
+export type FileBrowserEntrySortOptions = Partial<FileBrowserEntrySortTagContext> & {
+  /** Folders stay above files for every column and direction (Windows Explorer). */
+  foldersFirst?: boolean;
+  /** Name order of the whole listing, computed once per listing and reused for every sort. */
+  nameRanks?: FileBrowserNameRanks;
+  getItemCount?: (entry: DirEntry) => number | null | undefined;
+  translate?: (key: string, params?: Record<string, string>) => string;
+};
+
+// Case-insensitive like the Explorer: file2.txt and File2.txt are equal and keep their listing order.
+const nameCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'accent',
+});
+
+const NON_ASCII_PATTERN = /[^\u0000-\u007F]/;
+const COMBINING_MARKS_PATTERN = /[\u0300-\u036F]/g;
+const FIRST_NON_ASCII_KEY_CODE = 0x200;
+const MAX_KEY_CODE = 0xFFFF;
+const ASCII_PRIMARY_KEY_CODES = createAsciiPrimaryKeyCodes();
+const DIGIT_RUN_MARK = ASCII_PRIMARY_KEY_CODES[48];
+const MAX_NAME_KEY_LENGTH = 4096;
+// A digit adds at most two more codes (run mark and length).
+const nameKeyBuffer = new Uint16Array(MAX_NAME_KEY_LENGTH * 3);
+
+/**
+ * One key code per ASCII character, ordered like the collator orders the characters
+ * on their own (punctuation, digits, letters; upper and lower case share a code).
+ */
+function createAsciiPrimaryKeyCodes(): Uint16Array {
+  const baseCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
+  const characters: string[] = [];
+
+  for (let code = 0; code < 128; code++) {
+    characters.push(String.fromCharCode(code));
+  }
+
+  const ordered = [...characters].sort(baseCollator.compare);
+  const keyCodes = new Uint16Array(128);
+  let rank = 1;
+
+  for (let index = 0; index < ordered.length; index++) {
+    if (index > 0 && baseCollator.compare(ordered[index - 1], ordered[index]) !== 0) {
+      rank++;
+    }
+
+    keyCodes[ordered[index].charCodeAt(0)] = rank;
+  }
+
+  return keyCodes;
+}
+
+function isDigitCode(code: number): boolean {
+  return code >= 48 && code <= 57;
+}
+
+/**
+ * A plain string that sorts almost like `nameCollator` (case-insensitive, accents
+ * ignored, digit runs by value). It only has to be close: the collator settles the rest.
+ */
+function createNameSortKey(name: string): string {
+  const text = NON_ASCII_PATTERN.test(name)
+    ? name.normalize('NFD').replace(COMBINING_MARKS_PATTERN, '').toLowerCase()
+    : name;
+  const length = Math.min(text.length, MAX_NAME_KEY_LENGTH);
+  let keyLength = 0;
+  let index = 0;
+
+  while (index < length) {
+    const code = text.charCodeAt(index);
+
+    if (isDigitCode(code)) {
+      let runStart = index;
+
+      while (index < length && isDigitCode(text.charCodeAt(index))) {
+        index++;
+      }
+
+      while (runStart < index - 1 && text.charCodeAt(runStart) === 48) {
+        runStart++;
+      }
+
+      nameKeyBuffer[keyLength++] = DIGIT_RUN_MARK;
+      nameKeyBuffer[keyLength++] = index - runStart;
+
+      for (let digitIndex = runStart; digitIndex < index; digitIndex++) {
+        nameKeyBuffer[keyLength++] = text.charCodeAt(digitIndex);
+      }
+
+      continue;
+    }
+
+    nameKeyBuffer[keyLength++] = code < 128
+      ? ASCII_PRIMARY_KEY_CODES[code]
+      : Math.min(MAX_KEY_CODE, FIRST_NON_ASCII_KEY_CODE + code);
+    index++;
+  }
+
+  return String.fromCharCode.apply(null, nameKeyBuffer.subarray(0, keyLength) as unknown as number[]);
+}
+
+function compareStrings(first: string, second: string): number {
+  if (first < second) return -1;
+  if (first > second) return 1;
+  return 0;
+}
+
+/**
+ * Natural name order (file2 before file10, case-insensitive, locale-aware), as one rank per
+ * entry. Names with equal sort keys share a rank, so they keep their listing order.
+ * Sorting 100k names with `Intl.Collator` alone takes about 600 ms, so the entries are
+ * first sorted by a cheap precomputed key. The collator then only checks the almost
+ * sorted result, which the engine's merge sort does in about one compare per entry.
+ */
+function computeNameRanks(entries: readonly DirEntry[]): Float64Array {
+  const keys = entries.map(entry => createNameSortKey(entry.name));
+  const order = entries.map((_, index) => index);
+  order.sort((first, second) => compareStrings(keys[first], keys[second]));
+  order.sort((first, second) => nameCollator.compare(entries[first].name, entries[second].name));
+
+  const ranks = new Float64Array(entries.length);
+  let rank = 0;
+
+  for (let position = 0; position < order.length; position++) {
+    const index = order[position];
+    const previousIndex = order[position - 1];
+    // Only key ties count as equal names. Names the collator calls equal but with different
+    // keys (for example a ligature or full-width digits) get their own rank.
+    const isEqualToPrevious = position > 0
+      && keys[index] === keys[previousIndex]
+      && nameCollator.compare(entries[index].name, entries[previousIndex].name) === 0;
+
+    if (position > 0 && !isEqualToPrevious) {
+      rank++;
+    }
+
+    ranks[index] = rank;
+  }
+
+  return ranks;
+}
+
+export function createFileBrowserNameRanks(entries: readonly DirEntry[]): FileBrowserNameRanks {
+  const ranks = computeNameRanks(entries);
+  const nameRanks: FileBrowserNameRanks = new Map();
+
+  for (let index = 0; index < entries.length; index++) {
+    nameRanks.set(entries[index].path, {
+      name: entries[index].name,
+      rank: ranks[index],
+    });
+  }
+
+  return nameRanks;
+}
+
+/**
+ * Keeps the ranks of the previous listing when it has the same paths and names, for example
+ * after a refresh that only changed sizes or dates.
+ */
+export function updateFileBrowserNameRanks(
+  entries: readonly DirEntry[],
+  previous: FileBrowserNameRanks | null,
+): FileBrowserNameRanks {
+  if (previous && previous.size === entries.length && entries.every(entry => previous.get(entry.path)?.name === entry.name)) {
+    return previous;
+  }
+
+  return createFileBrowserNameRanks(entries);
+}
+
+function getEntryNameRanks(entries: readonly DirEntry[], nameRanks?: FileBrowserNameRanks): Float64Array {
+  if (nameRanks) {
+    const ranks = new Float64Array(entries.length);
+
+    for (let index = 0; index < entries.length; index++) {
+      const nameRank = nameRanks.get(entries[index].path);
+
+      if (nameRank?.name !== entries[index].name) {
+        return computeNameRanks(entries);
+      }
+
+      ranks[index] = nameRank.rank;
+    }
+
+    return ranks;
+  }
+
+  return computeNameRanks(entries);
+}
 
 export function getFileBrowserEntryResolvedSizeBytes(entry: DirEntry, dirSizesStore: DirSizesStore): number {
   if (entry.is_file) {
@@ -45,97 +244,181 @@ function getFileBrowserEntryStaticSizeBytes(entry: DirEntry): number {
   return 0;
 }
 
-export function sortFileBrowserEntries(
-  items: DirEntry[],
-  column: ListSortColumn,
-  direction: ListSortDirection,
-  tagContext?: FileBrowserEntrySortTagContext,
-): DirEntry[] {
-  const multiplier = direction === 'asc' ? 1 : -1;
-  const tagNamesByPath = tagContext ? createTagNamesByPath(tagContext) : new Map<string, string[]>();
-  const getLinkSortFields = tagContext?.getLinkSortFields;
+/** Ranks string values with `compare`; equal values share a rank. Few distinct values, so this is cheap. */
+function rankValues<Value>(
+  values: readonly Value[],
+  getKey: (value: Value) => string,
+  compare: (first: Value, second: Value) => number,
+): Float64Array {
+  const distinctValues = new Map<string, Value>();
 
-  return [...items].sort((entryA, entryB) => {
-    let comparison: number;
+  for (const value of values) {
+    const key = getKey(value);
 
-    if (column === 'name') {
-      comparison = nameCollator.compare(entryA.name, entryB.name);
+    if (!distinctValues.has(key)) {
+      distinctValues.set(key, value);
     }
-    else if (column === 'kind') {
-      const linkFieldsA = getLinkSortFields?.(entryA);
-      const linkFieldsB = getLinkSortFields?.(entryB);
+  }
 
-      comparison = nameCollator.compare(
-        getDirEntryKindKeyFromFields(entryA.is_dir, linkFieldsA?.link_type ?? entryA.link_type),
-        getDirEntryKindKeyFromFields(entryB.is_dir, linkFieldsB?.link_type ?? entryB.link_type),
-      );
-    }
-    else if (column === 'links') {
-      const linkFieldsA = getLinkSortFields?.(entryA);
-      const linkFieldsB = getLinkSortFields?.(entryB);
+  const sortedKeys = [...distinctValues.keys()].sort((first, second) => compare(
+    distinctValues.get(first) as Value,
+    distinctValues.get(second) as Value,
+  ));
+  const rankByKey = new Map<string, number>();
 
-      comparison = getDirEntryLinksSortValueFromFields(
-        entryA.is_file,
-        linkFieldsA?.hard_link_count ?? entryA.hard_link_count,
-      ) - getDirEntryLinksSortValueFromFields(
-        entryB.is_file,
-        linkFieldsB?.hard_link_count ?? entryB.hard_link_count,
-      );
-    }
-    else if (column === 'items') {
-      const itemsA = Number(entryA.item_count ?? -1);
-      const itemsB = Number(entryB.item_count ?? -1);
-      comparison = itemsA - itemsB;
-    }
-    else if (column === 'size') {
-      const sizeA = getFileBrowserEntryStaticSizeBytes(entryA);
-      const sizeB = getFileBrowserEntryStaticSizeBytes(entryB);
-      comparison = sizeA - sizeB;
-    }
-    else if (column === 'modified') {
-      comparison = Number(entryA.modified_time) - Number(entryB.modified_time);
-    }
-    else if (column === 'created') {
-      comparison = Number(entryA.created_time) - Number(entryB.created_time);
-    }
-    else if (column === 'linkStatus') {
-      const linkFieldsA = getLinkSortFields?.(entryA);
-      const linkFieldsB = getLinkSortFields?.(entryB);
+  for (let index = 0; index < sortedKeys.length; index++) {
+    const previousKey = sortedKeys[index - 1];
+    const isTie = previousKey !== undefined && compare(
+      distinctValues.get(previousKey) as Value,
+      distinctValues.get(sortedKeys[index]) as Value,
+    ) === 0;
+    rankByKey.set(sortedKeys[index], isTie ? (rankByKey.get(previousKey) as number) : index);
+  }
 
-      comparison = nameCollator.compare(
-        getDirEntryLinkStatusKeyFromFields(
-          linkFieldsA?.link_type ?? entryA.link_type,
-          linkFieldsA?.link_status ?? entryA.link_status,
-        ) ?? '',
-        getDirEntryLinkStatusKeyFromFields(
-          linkFieldsB?.link_type ?? entryB.link_type,
-          linkFieldsB?.link_status ?? entryB.link_status,
-        ) ?? '',
-      );
-    }
-    else if (column === 'tags') {
-      comparison = compareTagNameLists(
-        tagNamesByPath.get(entryA.path) ?? [],
-        tagNamesByPath.get(entryB.path) ?? [],
-      );
-
-      if (comparison === 0) {
-        comparison = nameCollator.compare(entryA.name, entryB.name);
-      }
-    }
-    else {
-      return 0;
-    }
-
-    return comparison * multiplier;
-  });
+  return Float64Array.from(values, value => rankByKey.get(getKey(value)) as number);
 }
 
-function createTagNamesByPath(tagContext: FileBrowserEntrySortTagContext): Map<string, string[]> {
-  const tagsById = new Map(tagContext.tags.map(tag => [tag.id, tag]));
+function getPrimarySortValues(
+  items: readonly DirEntry[],
+  column: ListSortColumn,
+  options: FileBrowserEntrySortOptions,
+): Float64Array | null {
+  const getLinkSortFields = options.getLinkSortFields;
+
+  switch (column) {
+    case 'name':
+      return null;
+    case 'size':
+      return Float64Array.from(items, getFileBrowserEntryStaticSizeBytes);
+    case 'modified':
+      return Float64Array.from(items, entry => Number(entry.modified_time) || 0);
+    case 'created':
+      return Float64Array.from(items, entry => Number(entry.created_time) || 0);
+    case 'items':
+      return Float64Array.from(items, entry => Number((options.getItemCount?.(entry) ?? entry.item_count) ?? -1));
+    case 'links':
+      return Float64Array.from(items, (entry) => {
+        const linkFields = getLinkSortFields?.(entry);
+        return getDirEntryLinksSortValueFromFields(entry.is_file, linkFields?.hard_link_count ?? entry.hard_link_count);
+      });
+
+    case 'kind': {
+      const getLabel = createDirEntryKindLabeler(options.translate ?? i18n.global.t);
+      const labels = items.map(entry => getLabel(getDirEntryKind(entry)));
+      return rankValues(labels, label => label, nameCollator.compare);
+    }
+
+    case 'linkStatus': {
+      const statusKeys = items.map((entry) => {
+        const linkFields = getLinkSortFields?.(entry);
+        return getDirEntryLinkStatusKeyFromFields(
+          linkFields?.link_type ?? entry.link_type,
+          linkFields?.link_status ?? entry.link_status,
+        ) ?? '';
+      });
+      return rankValues(statusKeys, key => key, nameCollator.compare);
+    }
+
+    case 'tags': {
+      const tagNamesByPath = options.tags && options.taggedItems
+        ? createTagNamesByPath(options.tags, options.taggedItems)
+        : new Map<string, string[]>();
+      const tagLists = items.map(entry => tagNamesByPath.get(entry.path) ?? []);
+      return rankValues(tagLists, tagNames => tagNames.join('\u0000'), compareTagNameLists);
+    }
+
+    default: {
+      const unhandledColumn: never = column;
+      return unhandledColumn;
+    }
+  }
+}
+
+/**
+ * Sorts entries by a column. All sort values are computed once before sorting, so the
+ * compare function only reads numbers. Ties are broken by name (A to Z).
+ */
+export function sortFileBrowserEntries(
+  items: readonly DirEntry[],
+  column: ListSortColumn,
+  direction: ListSortDirection,
+  options: FileBrowserEntrySortOptions = {},
+): DirEntry[] {
+  const multiplier = direction === 'asc' ? 1 : -1;
+  const nameRanks = getEntryNameRanks(items, options.nameRanks);
+  const primaryValues = getPrimarySortValues(items, column, options);
+
+  if (!primaryValues) {
+    return sortByNameRanks(items, nameRanks, multiplier, !!options.foldersFirst);
+  }
+
+  const folderFlags = options.foldersFirst
+    ? Uint8Array.from(items, entry => (entry.is_dir ? 1 : 0))
+    : null;
+  const order = items.map((_, index) => index);
+
+  order.sort((first, second) => {
+    if (folderFlags) {
+      const folderComparison = folderFlags[second] - folderFlags[first];
+
+      if (folderComparison !== 0) {
+        return folderComparison;
+      }
+    }
+
+    const primaryComparison = primaryValues[first] - primaryValues[second];
+
+    if (primaryComparison !== 0) {
+      return primaryComparison * multiplier;
+    }
+
+    return nameRanks[first] - nameRanks[second];
+  });
+
+  return order.map(index => items[index]);
+}
+
+/**
+ * Sort by name without a compare function: each entry becomes one number
+ * (folder flag, name rank, index) and the typed array sorts natively.
+ */
+function sortByNameRanks(
+  items: readonly DirEntry[],
+  nameRanks: Float64Array,
+  multiplier: number,
+  foldersFirst: boolean,
+): DirEntry[] {
+  const count = items.length;
+  const packed = new Float64Array(count);
+  // Ranks may come from a larger listing, so they can be above `count`.
+  let rankLimit = 0;
+
+  for (let index = 0; index < count; index++) {
+    rankLimit = Math.max(rankLimit, nameRanks[index] + 1);
+  }
+
+  for (let index = 0; index < count; index++) {
+    const rank = multiplier > 0 ? nameRanks[index] : rankLimit - 1 - nameRanks[index];
+    const folderOffset = foldersFirst && !items[index].is_dir ? rankLimit : 0;
+    packed[index] = ((folderOffset + rank) * count) + index;
+  }
+
+  packed.sort();
+
+  const sorted = new Array<DirEntry>(count);
+
+  for (let position = 0; position < count; position++) {
+    sorted[position] = items[packed[position] % count];
+  }
+
+  return sorted;
+}
+
+function createTagNamesByPath(tags: ItemTag[], taggedItems: TaggedItem[]): Map<string, string[]> {
+  const tagsById = new Map(tags.map(tag => [tag.id, tag]));
   const tagNamesByPath = new Map<string, string[]>();
 
-  for (const taggedItem of tagContext.taggedItems) {
+  for (const taggedItem of taggedItems) {
     const tagNames = taggedItem.tagIds
       .map(tagId => tagsById.get(tagId)?.name.trim())
       .filter((tagName): tagName is string => !!tagName)

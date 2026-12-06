@@ -19,6 +19,7 @@ export type FileBrowserGridEntryVariant = 'dir' | 'image' | 'video' | 'other';
 interface FileBrowserSectionLabel {
   sectionKey: FileBrowserGridSectionKey;
   labelKey: string | null;
+  label: string;
   icon: FileBrowserSectionIcon;
   contentPaddingTop: number;
 }

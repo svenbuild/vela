@@ -404,4 +404,21 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.values.get('navigator.grouping')).toBe('none');
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
   });
+
+  it('replaces the old kind grouping default and keeps other groupings at schema version 31', async () => {
+    const kindStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 30,
+      'navigator.grouping': 'kind',
+    });
+    const modifiedStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 30,
+      'navigator.grouping': 'modified',
+    });
+
+    await migrateUserSettingsStorage(kindStorage);
+    await migrateUserSettingsStorage(modifiedStorage);
+
+    expect(kindStorage.values.get('navigator.grouping')).toBe('none');
+    expect(modifiedStorage.values.get('navigator.grouping')).toBe('modified');
+  });
 });

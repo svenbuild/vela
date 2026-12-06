@@ -4,6 +4,8 @@
 
 import {
   ref,
+  shallowRef,
+  toRaw,
   computed,
   watch,
   nextTick,
@@ -27,7 +29,7 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import {
   arePathsEquivalent,
   createMovedPathResolver,
-  remapDirEntry,
+  remapDirEntries,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
 import normalizePath, { getPathDisplayName } from '@/utils/normalize-path';
@@ -142,7 +144,8 @@ export function useFileBrowserNavigation(
   }
 
   const currentPath = ref('');
-  const dirContents = ref<DirContents | null>(null);
+  // Shallow: a listing can hold 100k entries, which must not become reactive proxies.
+  const dirContents = shallowRef<DirContents | null>(null);
   const isLoading = ref(false);
   const isRefreshing = ref(false);
   const error = ref<string | null>(null);
@@ -411,7 +414,8 @@ export function useFileBrowserNavigation(
       return null;
     }
 
-    return buildDirContentsFromEntries(path, currentTab.dirEntries);
+    // The tab lives in a reactive store; the listing must stay raw (see `dirContents`).
+    return buildDirContentsFromEntries(path, toRaw(currentTab.dirEntries));
   }
 
   function applyDirectoryContents(
@@ -868,11 +872,17 @@ export function useFileBrowserNavigation(
     }
 
     const updatedDirectoryPath = replacePathPrefix(dirContents.value.path, oldPath, newPath);
+    const entries = remapDirEntries(dirContents.value.entries, oldPath, newPath);
+
+    // Unrelated listings keep their object, so sorting and grouping do not run again
+    if (!entries && (updatedDirectoryPath ?? dirContents.value.path) === dirContents.value.path) {
+      return;
+    }
 
     dirContents.value = {
       ...dirContents.value,
       path: updatedDirectoryPath ?? dirContents.value.path,
-      entries: dirContents.value.entries.map(entry => remapDirEntry(entry, oldPath, newPath)),
+      entries: entries ?? dirContents.value.entries,
     };
   }
 

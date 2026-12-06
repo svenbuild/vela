@@ -473,11 +473,7 @@
       "thisFolderDefaultActions": "このフォルダーは既定の設定を上書きします",
       "useGlobalSettings": "既定の設定に戻す",
       "grouping": "グループ",
-      "groupingToday": "今日",
-      "groupingYesterday": "昨日",
-      "groupingThisWeek": "今週",
-      "groupingThisMonth": "今月",
-      "groupingOlder": "それ以前"
+      "foldersFirst": "フォルダーを先頭に表示"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1135,15 +1131,12 @@
     "columns": "列",
     "tags": "タグ",
     "folders": "フォルダー",
-    "images": "画像",
-    "videos": "動画",
     "video": "動画",
     "pdfPreviewFrameTitle": "PDFプレビュー",
     "infoPanelLoadPreview": "プレビューを読み込む",
     "infoPanelPreviewDisabled": "このファイル形式の自動プレビューはオフです",
     "infoPanelPreviewTooLarge": "大きなファイル ({size})。プレビューは自動では読み込まれません",
     "infoPanelPreviewQuickViewHint": "または {shortcut} を押してクイックビューで開きます",
-    "otherFiles": "その他のファイル",
     "itemCount": "{count} 項目",
     "itemCountShort": "{count} 項目",
     "fileCount": "0 ファイル | 1 ファイル | {count} ファイル | {count} ファイル",
@@ -1269,7 +1262,29 @@
       "symlink": "シンボリックリンク",
       "shortcut": "ショートカット",
       "junction": "ジャンクション",
-      "hardlinkedFile": "ハードリンクされたファイル"
+      "hardlinkedFile": "ハードリンクされたファイル",
+      "text": "テキスト",
+      "markdown": "Markdown",
+      "document": "ドキュメント",
+      "spreadsheet": "スプレッドシート",
+      "presentation": "プレゼンテーション",
+      "ebook": "電子書籍",
+      "shellScript": "シェルスクリプト",
+      "batchFile": "バッチファイル",
+      "powershellScript": "PowerShell スクリプト",
+      "archive": "アーカイブ",
+      "diskImage": "ディスクイメージ",
+      "application": "アプリケーション",
+      "package": "パッケージ",
+      "library": "ライブラリ",
+      "imageOf": "{format} 画像",
+      "videoOf": "{format} ビデオ",
+      "audioOf": "{format} オーディオ",
+      "archiveOf": "{format} アーカイブ",
+      "documentOf": "{format} ドキュメント",
+      "fontOf": "{format} フォント",
+      "sourceOf": "{format} ソースファイル",
+      "fileOf": "{format} ファイル"
     },
     "linkStatuses": {
       "valid": "有効",
@@ -1286,7 +1301,25 @@
       "group": "グループ: {name}",
       "permissions": "アクセス権: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "クリップボードを読み取れませんでした。もう一度貼り付けてください。"
+    "clipboardReadFailed": "クリップボードを読み取れませんでした。もう一度貼り付けてください。",
+    "groups": {
+      "today": "今日",
+      "yesterday": "昨日",
+      "earlierThisWeek": "今週",
+      "lastWeek": "先週",
+      "earlierThisMonth": "今月",
+      "lastMonth": "先月",
+      "earlierThisYear": "今年",
+      "longAgo": "かなり前",
+      "empty": "空 (0 KB)",
+      "tiny": "極小 (0 - 16 KB)",
+      "small": "小 (16 KB - 1 MB)",
+      "medium": "中 (1 - 128 MB)",
+      "large": "大 (128 MB - 1 GB)",
+      "huge": "特大 (1 - 4 GB)",
+      "gigantic": "巨大 (> 4 GB)",
+      "otherNames": "その他"
+    }
   },
   "openWith": {
     "loadingPrograms": "プログラムを読み込み中...",

@@ -35,10 +35,10 @@ const userSettingsStore = useUserSettingsStore();
 const userPathsStore = useUserPathsStore();
 const { t } = useI18n();
 
-const kindOptions: {
+const kindOptions = computed<{
   name: string;
   value: DefaultDirectoryKind;
-}[] = [
+}[]>(() => [
   {
     name: t('settings.tabs.defaultDirectory.userHome'),
     value: 'userHome',
@@ -51,12 +51,12 @@ const kindOptions: {
     name: t('settings.tabs.defaultDirectory.custom'),
     value: 'custom',
   },
-];
+]);
 
 const selectedKind = computed({
   get: () => {
     const value = userSettingsStore.userSettings.navigator?.defaultDirectory?.kind ?? 'userHome';
-    return kindOptions.find(option => option.value === value) ?? kindOptions[0];
+    return kindOptions.value.find(option => option.value === value) ?? kindOptions.value[0];
   },
   set: (option) => {
     if (option) {

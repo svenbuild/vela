@@ -473,11 +473,7 @@
       "thisFolderDefaultActions": "Questa cartella sostituisce le impostazioni predefinite",
       "useGlobalSettings": "Reimposta le impostazioni predefinite",
       "grouping": "Raggruppa",
-      "groupingToday": "Oggi",
-      "groupingYesterday": "Ieri",
-      "groupingThisWeek": "Questa settimana",
-      "groupingThisMonth": "Questo mese",
-      "groupingOlder": "Precedente"
+      "foldersFirst": "Cartelle per prime"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1135,15 +1131,12 @@
     "columns": "Colonne",
     "tags": "Tag",
     "folders": "Cartelle",
-    "images": "Immagini",
-    "videos": "Video",
     "video": "Video",
     "pdfPreviewFrameTitle": "Anteprima PDF",
     "infoPanelLoadPreview": "Carica anteprima",
     "infoPanelPreviewDisabled": "L'anteprima automatica è disattivata per questo tipo di file",
     "infoPanelPreviewTooLarge": "File grande ({size}). L'anteprima non viene caricata automaticamente",
     "infoPanelPreviewQuickViewHint": "Oppure premi {shortcut} per aprirlo in Visualizzazione rapida",
-    "otherFiles": "Altri file",
     "itemCount": "{count} elementi",
     "itemCountShort": "{count} elem.",
     "fileCount": "0 file | 1 file | {count} file | {count} file",
@@ -1259,7 +1252,7 @@
         "extract": "Estrai"
       }
     },
-    "kind": "Tipo",
+    "kind": "Categoria",
     "links": "Collegamenti",
     "linkTarget": "Destinazione link",
     "linkStatus": "Stato link",
@@ -1269,7 +1262,29 @@
       "symlink": "Collegamento simbolico",
       "shortcut": "Collegamento",
       "junction": "Giunzione",
-      "hardlinkedFile": "File con hard link"
+      "hardlinkedFile": "File con hard link",
+      "text": "Testo",
+      "markdown": "Markdown",
+      "document": "Documento",
+      "spreadsheet": "Foglio di calcolo",
+      "presentation": "Presentazione",
+      "ebook": "E-book",
+      "shellScript": "Script shell",
+      "batchFile": "File batch",
+      "powershellScript": "Script PowerShell",
+      "archive": "Archivio",
+      "diskImage": "Immagine disco",
+      "application": "Applicazione",
+      "package": "Pacchetto",
+      "library": "Libreria",
+      "imageOf": "Immagine {format}",
+      "videoOf": "Video {format}",
+      "audioOf": "Audio {format}",
+      "archiveOf": "Archivio {format}",
+      "documentOf": "Documento {format}",
+      "fontOf": "Carattere {format}",
+      "sourceOf": "File sorgente {format}",
+      "fileOf": "File {format}"
     },
     "linkStatuses": {
       "valid": "Valido",
@@ -1286,7 +1301,25 @@
       "group": "Gruppo: {name}",
       "permissions": "Permessi: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "Impossibile leggere gli appunti. Riprova a incollare."
+    "clipboardReadFailed": "Impossibile leggere gli appunti. Riprova a incollare.",
+    "groups": {
+      "today": "Oggi",
+      "yesterday": "Ieri",
+      "earlierThisWeek": "All'inizio della settimana",
+      "lastWeek": "Settimana scorsa",
+      "earlierThisMonth": "Prima in questo mese",
+      "lastMonth": "Mese scorso",
+      "earlierThisYear": "Prima in quest'anno",
+      "longAgo": "Molto tempo fa",
+      "empty": "Vuoto (0 KB)",
+      "tiny": "Minuscolo (0 - 16 KB)",
+      "small": "Piccolo (16 KB - 1 MB)",
+      "medium": "Medio (1 - 128 MB)",
+      "large": "Grande (128 MB - 1 GB)",
+      "huge": "Enorme (1 - 4 GB)",
+      "gigantic": "Gigantesco (> 4 GB)",
+      "otherNames": "Altro"
+    }
   },
   "openWith": {
     "loadingPrograms": "Caricamento programmi...",

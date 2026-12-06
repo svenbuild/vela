@@ -12,6 +12,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Remove extensions/marketplace, macOS and CEF code | done | yes |
 | Updater points to `svenbuild/vela` | done | tests only, no release yet |
 | CI: lint, types, unit tests, Rust tests, Linux and Windows builds | done | |
+| Settings choices update when the language changes | done | locale-switch regression test |
 
 ## M1 Look and shell
 
@@ -48,7 +49,8 @@ app with a screenshot (Linux; Windows where it applies).
 | List view | todo | |
 | Tiles view | todo | |
 | Icons: small, medium, large, extra large | todo | |
-| Sort and group by | todo | |
+| Sort: folders first, natural name order, Kind names, Kind column sortable | review | yes (Linux) |
+| Group by none, Kind, Date modified, Size, Name (per folder) | review | yes (Linux); no Group by entry in the command bar Sort menu yet (settings and pane options menu only) |
 | Multi-select (click, Shift, Ctrl, box) | todo | |
 | Context menu in Windows order | todo | |
 | Home page (recent, favourites, banner) | todo | |
@@ -65,7 +67,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Rename, new file/folder, batch rename | todo | |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
-| Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | |
+| Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | ZIP modified-time regression test |
 | Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers) | done | yes (Linux) |
 
 ## M5 System integration

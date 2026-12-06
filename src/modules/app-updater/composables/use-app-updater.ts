@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { toast, ToastStatic, ToastProgress } from '@/components/ui/toaster';
+import { formatBytes } from '@/utils/format-bytes';
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const CHECK_COOLDOWN_MS = 10 * 60 * 1000;
@@ -57,12 +58,6 @@ let checkIntervalId: ReturnType<typeof setInterval> | null = null;
 
 function toastIdForUpdateNotification(latestVersion: string): string {
   return `app-update-${latestVersion}`;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function fileBaseNameFromPath(filePath: string): string {

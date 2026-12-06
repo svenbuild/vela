@@ -11,9 +11,12 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   sortFileBrowserEntries,
-  type FileBrowserEntrySortTagContext,
+  updateFileBrowserNameRanks,
+  type FileBrowserEntrySortOptions,
+  type FileBrowserNameRanks,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort';
 import { isLinkMetadataSortColumn } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import {
@@ -38,10 +41,19 @@ export function useFileBrowserEntries(
   const itemCountsStore = useItemCountsStore();
   const linkMetadataStore = useLinkMetadataStore();
   const userStatsStore = useUserStatsStore();
+  const userSettingsStore = useUserSettingsStore();
   const quickSearchCache = shallowRef(createFileBrowserQuickSearchCache());
 
   watch(dirContents, () => {
     quickSearchCache.value = createFileBrowserQuickSearchCache();
+  });
+
+  // Name order of the whole listing: computed once, reused by every sort, filter, column
+  // change and by refreshes that keep the same paths and names.
+  let previousNameRanks: FileBrowserNameRanks | null = null;
+  const nameRanks = computed(() => {
+    previousNameRanks = updateFileBrowserNameRanks(dirContents.value?.entries ?? [], previousNameRanks);
+    return previousNameRanks;
   });
 
   function isHiddenFile(entry: DirEntry): boolean {
@@ -71,9 +83,11 @@ export function useFileBrowserEntries(
     if (applySort.value) {
       const column = sortColumn.value ?? 'name';
       let entriesForSort = items;
-      const sortContext: FileBrowserEntrySortTagContext = {
+      const sortOptions: FileBrowserEntrySortOptions = {
         tags: userStatsStore.tags,
         taggedItems: userStatsStore.taggedItems,
+        foldersFirst: userSettingsStore.userSettings.navigator.foldersFirst,
+        nameRanks: nameRanks.value,
       };
 
       if (column === 'items') {
@@ -82,14 +96,14 @@ export function useFileBrowserEntries(
       }
 
       if (isLinkMetadataSortColumn(column) && linkMetadataStore.sortRevision >= 0) {
-        sortContext.getLinkSortFields = entry => linkMetadataStore.getSortFields(entry);
+        sortOptions.getLinkSortFields = entry => linkMetadataStore.getSortFields(entry);
       }
 
       items = sortFileBrowserEntries(
         entriesForSort,
         column,
         sortDirection.value,
-        sortContext,
+        sortOptions,
       );
     }
 

@@ -502,11 +502,7 @@
       "thisFolderDefaultActions": "यह फ़ोल्डर डिफ़ॉल्ट सेटिंग्स को बदलता है",
       "useGlobalSettings": "डिफ़ॉल्ट सेटिंग्स पर रीसेट करें",
       "grouping": "समूह",
-      "groupingToday": "आज",
-      "groupingYesterday": "कल",
-      "groupingThisWeek": "इस सप्ताह",
-      "groupingThisMonth": "इस महीने",
-      "groupingOlder": "पुराना"
+      "foldersFirst": "Folders first"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1165,15 +1161,12 @@
     "columns": "कॉलम",
     "tags": "टैग",
     "folders": "फ़ोल्डर",
-    "images": "इमेजिस",
-    "videos": "वीडियो",
     "video": "वीडियो",
     "pdfPreviewFrameTitle": "PDF पूर्वावलोकन",
     "infoPanelLoadPreview": "पूर्वावलोकन लोड करें",
     "infoPanelPreviewDisabled": "इस फ़ाइल प्रकार के लिए स्वचालित पूर्वावलोकन बंद है",
     "infoPanelPreviewTooLarge": "बड़ी फ़ाइल ({size})। पूर्वावलोकन अपने आप लोड नहीं होता",
     "infoPanelPreviewQuickViewHint": "या क्विक व्यू में खोलने के लिए {shortcut} दबाएँ",
-    "otherFiles": "अन्य फ़ाइलें",
     "itemCount": "{count} आइटम",
     "itemCountShort": "{count} आइटम",
     "fileCount": "0 फ़ाइलें | 1 फ़ाइल | {count} फ़ाइलें | {count} फ़ाइलें",
@@ -1289,7 +1282,7 @@
         "extract": "निकालें"
       }
     },
-    "kind": "प्रकार",
+    "kind": "श्रेणी",
     "links": "लिंक",
     "linkTarget": "लिंक लक्ष्य",
     "linkStatus": "लिंक स्थिति",
@@ -1299,7 +1292,29 @@
       "symlink": "प्रतीकात्मक लिंक",
       "shortcut": "शॉर्टकट",
       "junction": "जंक्शन",
-      "hardlinkedFile": "हार्ड लिंक फ़ाइल"
+      "hardlinkedFile": "हार्ड लिंक फ़ाइल",
+      "text": "Text",
+      "markdown": "Markdown",
+      "document": "Document",
+      "spreadsheet": "Spreadsheet",
+      "presentation": "Presentation",
+      "ebook": "E-book",
+      "shellScript": "Shell script",
+      "batchFile": "Batch file",
+      "powershellScript": "PowerShell script",
+      "archive": "Archive",
+      "diskImage": "Disk image",
+      "application": "Application",
+      "package": "Package",
+      "library": "Library",
+      "imageOf": "{format} image",
+      "videoOf": "{format} video",
+      "audioOf": "{format} audio",
+      "archiveOf": "{format} archive",
+      "documentOf": "{format} document",
+      "fontOf": "{format} font",
+      "sourceOf": "{format} source file",
+      "fileOf": "{format} file"
     },
     "linkStatuses": {
       "valid": "मान्य",
@@ -1316,7 +1331,25 @@
       "group": "समूह: {name}",
       "permissions": "अनुमतियाँ: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "क्लिपबोर्ड पढ़ा नहीं जा सका। फिर से पेस्ट करें।"
+    "clipboardReadFailed": "क्लिपबोर्ड पढ़ा नहीं जा सका। फिर से पेस्ट करें।",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlierThisWeek": "Earlier this week",
+      "lastWeek": "Last week",
+      "earlierThisMonth": "Earlier this month",
+      "lastMonth": "Last month",
+      "earlierThisYear": "Earlier this year",
+      "longAgo": "A long time ago",
+      "empty": "Empty (0 KB)",
+      "tiny": "Tiny (0 - 16 KB)",
+      "small": "Small (16 KB - 1 MB)",
+      "medium": "Medium (1 - 128 MB)",
+      "large": "Large (128 MB - 1 GB)",
+      "huge": "Huge (1 - 4 GB)",
+      "gigantic": "Gigantic (> 4 GB)",
+      "otherNames": "Other"
+    }
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",

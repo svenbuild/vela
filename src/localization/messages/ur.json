@@ -502,11 +502,7 @@
       "thisFolderDefaultActions": "یہ فولڈر ڈیفالٹ سیٹنگز کو اوور رائیڈ کرتا ہے",
       "useGlobalSettings": "ڈیفالٹ سیٹنگز پر ری سیٹ کریں",
       "grouping": "گروپ",
-      "groupingToday": "آج",
-      "groupingYesterday": "کل",
-      "groupingThisWeek": "اس ہفتے",
-      "groupingThisMonth": "اس مہینے",
-      "groupingOlder": "پرانا"
+      "foldersFirst": "Folders first"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1165,15 +1161,12 @@
     "columns": "کالم",
     "tags": "ٹیگز",
     "folders": "فولڈرز",
-    "images": "تصاویر",
-    "videos": "ویڈیوز",
     "video": "ویڈیو",
     "pdfPreviewFrameTitle": "PDF پیش نظارہ",
     "infoPanelLoadPreview": "پیش نظارہ لوڈ کریں",
     "infoPanelPreviewDisabled": "اس فائل کی قسم کے لیے خودکار پیش نظارہ بند ہے",
     "infoPanelPreviewTooLarge": "بڑی فائل ({size})۔ پیش نظارہ خود بخود لوڈ نہیں ہوتا",
     "infoPanelPreviewQuickViewHint": "یا فوری منظر میں کھولنے کے لیے {shortcut} دبائیں",
-    "otherFiles": "دیگر فائلیں",
     "itemCount": "{count} اشیاء",
     "itemCountShort": "{count} اش.",
     "fileCount": "0 فائلیں | 1 فائل | {count} فائلیں | {count} فائلیں",
@@ -1289,7 +1282,7 @@
         "extract": "نکالیں"
       }
     },
-    "kind": "قسم",
+    "kind": "زمرہ",
     "links": "لنکس",
     "linkTarget": "لنک ہدف",
     "linkStatus": "لنک حالت",
@@ -1299,7 +1292,29 @@
       "symlink": "علامتی لنک",
       "shortcut": "شارٹ کٹ",
       "junction": "جنکشن",
-      "hardlinkedFile": "ہارڈ لنک فائل"
+      "hardlinkedFile": "ہارڈ لنک فائل",
+      "text": "Text",
+      "markdown": "Markdown",
+      "document": "Document",
+      "spreadsheet": "Spreadsheet",
+      "presentation": "Presentation",
+      "ebook": "E-book",
+      "shellScript": "Shell script",
+      "batchFile": "Batch file",
+      "powershellScript": "PowerShell script",
+      "archive": "Archive",
+      "diskImage": "Disk image",
+      "application": "Application",
+      "package": "Package",
+      "library": "Library",
+      "imageOf": "{format} image",
+      "videoOf": "{format} video",
+      "audioOf": "{format} audio",
+      "archiveOf": "{format} archive",
+      "documentOf": "{format} document",
+      "fontOf": "{format} font",
+      "sourceOf": "{format} source file",
+      "fileOf": "{format} file"
     },
     "linkStatuses": {
       "valid": "درست",
@@ -1316,7 +1331,25 @@
       "group": "گروپ: {name}",
       "permissions": "اجازتیں: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "کلپ بورڈ نہیں پڑھا جا سکا۔ دوبارہ پیسٹ کرنے کی کوشش کریں۔"
+    "clipboardReadFailed": "کلپ بورڈ نہیں پڑھا جا سکا۔ دوبارہ پیسٹ کرنے کی کوشش کریں۔",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlierThisWeek": "Earlier this week",
+      "lastWeek": "Last week",
+      "earlierThisMonth": "Earlier this month",
+      "lastMonth": "Last month",
+      "earlierThisYear": "Earlier this year",
+      "longAgo": "A long time ago",
+      "empty": "Empty (0 KB)",
+      "tiny": "Tiny (0 - 16 KB)",
+      "small": "Small (16 KB - 1 MB)",
+      "medium": "Medium (1 - 128 MB)",
+      "large": "Large (128 MB - 1 GB)",
+      "huge": "Huge (1 - 4 GB)",
+      "gigantic": "Gigantic (> 4 GB)",
+      "otherNames": "Other"
+    }
   },
   "openWith": {
     "loadingPrograms": "پروگرامز لوڈ ہو رہے ہیں…",
