@@ -33,6 +33,10 @@ pkgs.mkShell {
     wrapGAppsHook3
     gobject-introspection
     xdg-utils
+    # bsdtar, used for RAR archives (also in the Rust tests)
+    libarchive
+    # sandbox for thumbnailers and RAR tools (also in the Rust tests)
+    bubblewrap
   ];
 
   buildInputs = runtimeLibs ++ (with pkgs; [

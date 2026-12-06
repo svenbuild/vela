@@ -5,10 +5,14 @@
 import { reactive, ref } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
+import { FILE_EXTENSIONS } from '@/constants';
 
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
 const IMAGE_THUMBNAIL_PLACEHOLDER_SIZE = 20;
 const MAX_CONCURRENT_IMAGE_THUMBNAILS = 3;
+// Other files (videos, PDFs) wait for slower system thumbnailers; they may use only one of
+// the slots, and images go first.
+const MAX_CONCURRENT_OTHER_THUMBNAILS = 1;
 const MAX_CONCURRENT_IMAGE_PLACEHOLDERS = 1;
 const MAX_IMAGE_PLACEHOLDER_SOURCE_FILE_SIZE_BYTES = 16 * 1024 * 1024;
 const UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS = new Set(['svg']);
@@ -27,6 +31,7 @@ interface ImageThumbnailRequest {
   generation: number;
   maxDimension: number;
   thumbnailKey: string;
+  isImage: boolean;
 }
 
 interface ImageThumbnailPlaceholderRequest {
@@ -59,6 +64,10 @@ function canGenerateImageThumbnail(entry: DirEntry): boolean {
   return extension ? !UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS.has(extension) : false;
 }
 
+function isImageEntry(entry: DirEntry): boolean {
+  return FILE_EXTENSIONS.IMAGE.includes(entry.ext?.toLowerCase() ?? '');
+}
+
 function canGenerateImageThumbnailPlaceholder(entry: DirEntry): boolean {
   const extension = entry.ext?.toLowerCase();
 
@@ -85,6 +94,7 @@ export function useImageThumbnails() {
   const thumbnailQueue: ImageThumbnailRequest[] = [];
   const placeholderQueue: ImageThumbnailPlaceholderRequest[] = [];
   const processingThumbnails = new Set<string>();
+  const processingOtherThumbnails = new Set<string>();
   const processingPlaceholders = new Set<string>();
   const cancelledThumbnails = new Set<string>();
   const cancelledPlaceholders = new Set<string>();
@@ -109,12 +119,20 @@ export function useImageThumbnails() {
     failedPlaceholders.add(thumbnailKey);
   }
 
+  function takeNextThumbnailRequest(): ImageThumbnailRequest | undefined {
+    const imageIndex = thumbnailQueue.findIndex(request => request.isImage);
+    const canStartOther = processingOtherThumbnails.size < MAX_CONCURRENT_OTHER_THUMBNAILS;
+    const nextIndex = imageIndex >= 0 ? imageIndex : (canStartOther ? 0 : -1);
+
+    return nextIndex >= 0 ? thumbnailQueue.splice(nextIndex, 1)[0] : undefined;
+  }
+
   function processNextThumbnail() {
     if (processingThumbnails.size >= MAX_CONCURRENT_IMAGE_THUMBNAILS) {
       return;
     }
 
-    const nextRequest = thumbnailQueue.shift();
+    const nextRequest = takeNextThumbnailRequest();
 
     if (!nextRequest) {
       return;
@@ -130,6 +148,11 @@ export function useImageThumbnails() {
     }
 
     processingThumbnails.add(getProcessingThumbnailKey(nextRequest));
+
+    if (!nextRequest.isImage) {
+      processingOtherThumbnails.add(getProcessingThumbnailKey(nextRequest));
+    }
+
     processImageThumbnail(nextRequest);
   }
 
@@ -183,6 +206,7 @@ export function useImageThumbnails() {
     }
     finally {
       processingThumbnails.delete(processingKey);
+      processingOtherThumbnails.delete(processingKey);
       cancelledThumbnails.delete(processingKey);
       processNextThumbnail();
     }
@@ -280,6 +304,7 @@ export function useImageThumbnails() {
       generation: thumbnailGeneration,
       maxDimension,
       thumbnailKey,
+      isImage: isImageEntry(entry),
     });
     processNextThumbnail();
   }

@@ -4,7 +4,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, inject, markRaw } from 'vue';
+import {
+  computed, inject, markRaw, ref, watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
@@ -22,6 +24,7 @@ import { FILE_BROWSER_CONTEXT_KEY } from './composables/use-file-browser-context
 import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
 import normalizePath, { getParentPath } from '@/utils/normalize-path';
+import uniqueId from '@/utils/unique-id';
 
 const props = defineProps<{
   selectedEntries: DirEntry[];
@@ -32,6 +35,9 @@ const { t } = useI18n();
 const fileBrowserContext = inject(FILE_BROWSER_CONTEXT_KEY, undefined);
 
 const archiveJobsStore = useArchiveJobsStore();
+
+const CREATABLE_ARCHIVE_EXTENSIONS = ['zip', '7z', 'tar.gz', 'tar.xz', 'tar.zst', 'tar.bz2', 'tar'];
+const ARCHIVE_EXTENSIONS = [...CREATABLE_ARCHIVE_EXTENSIONS, 'tgz', 'txz', 'tzst', 'tbz2', 'tbz', 'rar'];
 
 function parentDirectoryOfEntry(entry: DirEntry): string {
   const path = entry.path;
@@ -76,59 +82,48 @@ const extractHereDestination = computed(() => {
   return parentDirectoryOfEntry(firstEntry);
 });
 
-const zipArchiveEntry = computed(() => {
-  if (props.selectedEntries.length !== 1) {
-    return null;
-  }
+const singleFilePath = computed(() => {
+  const [entry] = props.selectedEntries;
 
-  const entry = props.selectedEntries[0];
-
-  if (entry.is_dir) {
-    return null;
-  }
-
-  const extension = (entry.ext ?? '').toLowerCase();
-
-  if (extension !== 'zip') {
-    return null;
-  }
-
-  return entry;
+  return props.selectedEntries.length === 1 && !entry.is_dir ? entry.path : null;
 });
 
-const showExtractSubmenu = computed(() => zipArchiveEntry.value !== null);
+// The backend detects archives by their content, so renamed archives work too.
+// `undefined` while it checks, `null` when the file is not an archive.
+const extractFolderName = ref<string | null | undefined>(undefined);
 
+watch(singleFilePath, async (path) => {
+  extractFolderName.value = path === null ? null : undefined;
+
+  if (path === null) {
+    return;
+  }
+
+  const folderName = await invoke<string | null>('extract_folder_name', { path }).catch(() => null);
+
+  if (singleFilePath.value === path) {
+    extractFolderName.value = folderName;
+  }
+}, { immediate: true });
+
+const archiveEntry = computed(() => (extractFolderName.value ? props.selectedEntries[0] : null));
+
+const showExtractSubmenu = computed(() => archiveEntry.value !== null);
+
+// Files that are zips inside (.docx, .jar, .apk) can still be compressed; only a name that
+// says archive hides it.
 const showCompressSubmenu = computed(() => {
-  if (props.selectedEntries.length === 0) {
-    return false;
+  const [entry] = props.selectedEntries;
+
+  if (props.selectedEntries.length !== 1 || entry.is_dir) {
+    return props.selectedEntries.length > 0;
   }
 
-  if (props.selectedEntries.length === 1) {
-    const only = props.selectedEntries[0];
-
-    if (!only.is_dir && (only.ext ?? '').toLowerCase() === 'zip') {
-      return false;
-    }
-  }
-
-  return true;
+  const name = entry.name.toLowerCase();
+  return !ARCHIVE_EXTENSIONS.some(extension => name.endsWith(`.${extension}`));
 });
 
-const archiveStemForExtractLabel = computed(() => {
-  const entry = zipArchiveEntry.value;
-
-  if (!entry) {
-    return '';
-  }
-
-  const name = entry.name;
-
-  if (name.toLowerCase().endsWith('.zip')) {
-    return name.slice(0, -4);
-  }
-
-  return name;
-});
+const archiveStemForExtractLabel = computed(() => extractFolderName.value ?? '');
 
 const quickCompressZipFileName = computed(() => {
   if (props.selectedEntries.length === 1) {
@@ -235,7 +230,7 @@ async function resolveArchiveOptions(archivePath: string): Promise<{
 }
 
 async function extractArchive(
-  archiveEntry: DirEntry,
+  entry: DirEntry,
   destinationDir: string | null,
   operationLabel: string,
   archiveOptions: {
@@ -243,16 +238,29 @@ async function extractArchive(
     encoding?: string;
   },
 ) {
-  const archivePath = archiveEntry.path;
-  const resolution = await fileBrowserContext?.requestConflictResolution(() =>
-    invoke<ConflictItem[]>('check_extract_conflicts', {
-      archivePath,
-      destinationDir,
-      encoding: archiveOptions.encoding,
-    }),
+  const archivePath = entry.path;
+  // Reading a large archive can take a while; closing the dialog stops the check.
+  const checkJobId = uniqueId();
+  let isChecking = true;
+  const resolution = await fileBrowserContext?.requestConflictResolution(
+    () =>
+      invoke<ConflictItem[]>('check_extract_conflicts', {
+        archivePath,
+        destinationDir,
+        encoding: archiveOptions.encoding,
+        password: archiveOptions.password,
+        jobId: checkJobId,
+      }).finally(() => {
+        isChecking = false;
+      }),
+    error => translateArchiveErrorMessage(error instanceof Error ? error.message : String(error)),
   );
 
   if (resolution === null) {
+    if (isChecking) {
+      void archiveJobsStore.cancelJob(checkJobId);
+    }
+
     return;
   }
 
@@ -274,54 +282,54 @@ async function extractArchive(
           ...requestOptions,
         },
     operationLabel,
-    archiveEntry.name,
+    entry.name,
   );
 }
 
 async function handleExtractHere() {
-  const archiveEntry = zipArchiveEntry.value;
+  const entry = archiveEntry.value;
   const destination = extractHereDestination.value;
 
-  if (!archiveEntry || !destination) {
+  if (!entry || !destination) {
     return;
   }
 
-  const opts = await resolveArchiveOptions(archiveEntry.path);
+  const opts = await resolveArchiveOptions(entry.path);
 
   if (opts === null) {
     return;
   }
 
-  await extractArchive(archiveEntry, destination, t('fileBrowser.archive.extractHere'), opts);
+  await extractArchive(entry, destination, t('fileBrowser.archive.extractHere'), opts);
 }
 
 async function handleExtractToNamedFolder() {
-  const archiveEntry = zipArchiveEntry.value;
+  const entry = archiveEntry.value;
 
-  if (!archiveEntry) {
+  if (!entry) {
     return;
   }
 
   const operationLabel = t('fileBrowser.archive.extractToNamedFolder', {
     folderName: `${archiveStemForExtractLabel.value}/`,
   });
-  const opts = await resolveArchiveOptions(archiveEntry.path);
+  const opts = await resolveArchiveOptions(entry.path);
 
   if (opts === null) {
     return;
   }
 
-  await extractArchive(archiveEntry, null, operationLabel, opts);
+  await extractArchive(entry, null, operationLabel, opts);
 }
 
 async function handleExtractToPicker() {
-  const archiveEntry = zipArchiveEntry.value;
+  const entry = archiveEntry.value;
 
-  if (!archiveEntry) {
+  if (!entry) {
     return;
   }
 
-  const opts = await resolveArchiveOptions(archiveEntry.path);
+  const opts = await resolveArchiveOptions(entry.path);
 
   if (opts === null) {
     return;
@@ -344,7 +352,7 @@ async function handleExtractToPicker() {
   }
 
   await extractArchive(
-    archiveEntry,
+    entry,
     destinationDir,
     t('fileBrowser.archive.extractToPicker'),
     opts,
@@ -363,7 +371,7 @@ async function handleCompressQuick() {
   }
 
   const separator = parentPath.includes('\\') ? '\\' : '/';
-  const destinationZipPath = `${parentPath}${separator}${quickCompressZipFileName.value}`;
+  const destinationPath = `${parentPath}${separator}${quickCompressZipFileName.value}`;
 
   const sourcePaths = props.selectedEntries.map(entry => entry.path);
 
@@ -371,7 +379,7 @@ async function handleCompressQuick() {
     {
       kind: 'compress',
       sourcePaths,
-      destinationZipPath,
+      destinationPath,
     },
     t('fileBrowser.archive.compressQuick', {
       name: quickCompressZipFileName.value,
@@ -388,12 +396,10 @@ async function handleCompressWithDialog() {
   const savedPath = await saveDialog({
     title: t('fileBrowser.archive.saveArchiveTitle'),
     defaultPath: defaultSaveArchivePath.value,
-    filters: [
-      {
-        name: t('fileBrowser.archive.zipFilterName'),
-        extensions: ['zip'],
-      },
-    ],
+    filters: CREATABLE_ARCHIVE_EXTENSIONS.map(extension => ({
+      name: extension === 'zip' ? t('fileBrowser.archive.zipFilterName') : extension,
+      extensions: [extension],
+    })),
   });
 
   if (!savedPath) {
@@ -406,7 +412,7 @@ async function handleCompressWithDialog() {
     {
       kind: 'compress',
       sourcePaths,
-      destinationZipPath: savedPath,
+      destinationPath: savedPath,
     },
     t('fileBrowser.archive.compressWithDialog'),
     quickCompressZipFileName.value,

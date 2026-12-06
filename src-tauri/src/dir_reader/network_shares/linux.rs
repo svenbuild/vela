@@ -10,7 +10,9 @@ use crate::dir_reader::drives_platform::{gvfs_network_mount_uri, linux_gvfs_root
 use crate::dir_reader::mount::{
     linux_mount_id, read_linux_mounts, unique_mount_at, unmount_fuse, LinuxMount,
 };
-use crate::process_runner::{run_command_captured_until, ProcessRunError};
+use crate::process_runner::{
+    run_command_captured_until, ProcessRunError, DEFAULT_MAX_OUTPUT_BYTES,
+};
 use crate::utils::unescape_mount_field;
 use gtk::{gio, glib, prelude::*};
 use serde::Serialize;
@@ -371,14 +373,19 @@ pub(crate) fn remove_managed_mount_dir(mount_point: &str) {
 
 fn run_mount(command: Command, missing: &str, token: &CancellationToken) -> Result<(), String> {
     let program = command.get_program().to_string_lossy().into_owned();
-    let output =
-        run_command_captured_until(command, None, CONNECTION_TIMEOUT, || token.is_cancelled())
-            .map_err(|error| match error {
-                ProcessRunError::Cancelled => CONNECTION_CANCELLED.to_string(),
-                ProcessRunError::TimedOut(_) => CONNECTION_TIMED_OUT.to_string(),
-                _ if error.is_missing_program() => missing.to_string(),
-                _ => error.describe(&program),
-            })?;
+    let output = run_command_captured_until(
+        command,
+        None,
+        CONNECTION_TIMEOUT,
+        DEFAULT_MAX_OUTPUT_BYTES,
+        &|| token.is_cancelled(),
+    )
+    .map_err(|error| match error {
+        ProcessRunError::Cancelled => CONNECTION_CANCELLED.to_string(),
+        ProcessRunError::TimedOut(_) => CONNECTION_TIMED_OUT.to_string(),
+        _ if error.is_missing_program() => missing.to_string(),
+        _ => error.describe(&program),
+    })?;
 
     if output.is_success() {
         Ok(())
