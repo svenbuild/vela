@@ -629,12 +629,13 @@
     "startupPage": "stran ob zagonu, zagon, odpri ob zagonu, domača stran, nadzorna plošča, navigator, zadnja stran, obnovi, stran"
   },
   "drag": {
-    "holdShiftToChangeMode": "Zadržite [Shift] za spremembo načina",
-    "holdCtrlForCurrentDirDrop": "Držite [Ctrl] za spust v trenutno mapo",
     "moveItems": "Premakni {count} element(ov)",
     "copyItems": "Kopiraj {count} element(ov)",
     "dropToCopyItems": "Spustite za kopiranje 0 elementov | Spustite za kopiranje 1 elementa | Spustite za kopiranje {n} elementov | Spustite za kopiranje {n} elementov",
-    "dropToMoveItems": "Spustite za premik 0 elementov | Spustite za premik 1 elementa | Spustite za premik {n} elementov | Spustite za premik {n} elementov"
+    "dropToMoveItems": "Spustite za premik 0 elementov | Spustite za premik 1 elementa | Spustite za premik {n} elementov | Spustite za premik {n} elementov",
+    "modifierHint": "Ctrl za kopiranje, Shift za premikanje, Ctrl+Shift za ustvarjanje povezav",
+    "linkItems": "Ustvari povezave za {count} elementov",
+    "dropToLinkItems": "Spusti za ustvarjanje povezav za {n} elementov"
   },
   "sorting": {
     "typeShortTitles": {
@@ -1165,7 +1166,8 @@
       "owner": "Lastnik: {name}",
       "group": "Skupina: {name}",
       "permissions": "Dovoljenja: {symbolicMode} ({mode})"
-    }
+    },
+    "clipboardReadFailed": "Odložišča ni bilo mogoče prebrati. Poskusite znova prilepiti."
   },
   "openWith": {
     "loadingPrograms": "Nalagam programe...",

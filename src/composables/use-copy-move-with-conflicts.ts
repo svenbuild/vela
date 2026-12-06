@@ -100,6 +100,7 @@ export function useCopyMoveWithConflicts() {
           copiedCount: 0,
           cancelled: true,
           sourcePathIsDir,
+          movedPaths: [],
         };
       }
 
@@ -120,6 +121,7 @@ export function useCopyMoveWithConflicts() {
             copiedCount: 0,
             cancelled: true,
             sourcePathIsDir,
+            movedPaths: [],
           };
         }
 
@@ -165,6 +167,7 @@ export function useCopyMoveWithConflicts() {
           copiedCount: 0,
           cancelled: false,
           sourcePathIsDir,
+          movedPaths: [],
         };
       }
 
@@ -183,6 +186,7 @@ export function useCopyMoveWithConflicts() {
         copiedCount,
         cancelled: Boolean(result.cancelled),
         sourcePathIsDir,
+        movedPaths,
       };
     }
     catch (error: unknown) {
@@ -200,6 +204,7 @@ export function useCopyMoveWithConflicts() {
         copiedCount: 0,
         cancelled: false,
         sourcePathIsDir,
+        movedPaths: [],
       };
     }
   }

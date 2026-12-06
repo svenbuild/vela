@@ -4,8 +4,8 @@
 
 import { ref, type Ref } from 'vue';
 import { startDrag as startOutboundDrag } from '@crabnebula/tauri-plugin-drag';
-import { resolveResource } from '@tauri-apps/api/path';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import dragIcon from '@/assets/icons/logo-32x32.png?inline';
 import type { DirEntry } from '@/types/dir-entry';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import {
@@ -14,7 +14,9 @@ import {
 } from '@/composables/use-drop-target-registry';
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
 
-export type DragOperationType = 'move' | 'copy';
+import { createDragVolumeCheck, getDragOperation, type DragModifiers, type DragOperationType } from '@/utils/file-drag';
+
+export type { DragOperationType } from '@/utils/file-drag';
 
 export interface DragState {
   isActive: boolean;
@@ -40,7 +42,7 @@ interface DropTargetInfo {
 export interface DragSessionOptions {
   sourcePaneId: number;
   items: DirEntry[];
-  operationType: DragOperationType;
+  modifiers?: DragModifiers;
   cursorX: number;
   cursorY: number;
   dropHandler: FileBrowserDragDropHandler;
@@ -53,6 +55,10 @@ interface ActiveDragSession {
   dropHandler: FileBrowserDragDropHandler;
   fallbackDropHandler?: FileBrowserDragDropHandler | null;
   lockedOperationType?: DragOperationType;
+  modifiers: DragModifiers;
+  tabTarget: string;
+  targetVolumes: Map<string, boolean>;
+  sharesVolume: ReturnType<typeof createDragVolumeCheck> | null;
   sourceDetached: boolean;
 }
 
@@ -76,7 +82,6 @@ let activeSession: ActiveDragSession | null = null;
 let dropTargets: DropTargetInfo[] = [];
 let currentTargetElement: Element | null = null;
 let isOutboundDragActive = false;
-let cachedDragIconPath: string | null = null;
 let dismissalLayerId: string | null = null;
 let windowFocusUnlisten: (() => void) | null = null;
 
@@ -102,7 +107,7 @@ function collectDropTargets() {
 }
 
 function findDropTarget(clientX: number, clientY: number): DropTargetInfo | null {
-  const topElement = document.elementFromPoint(clientX, clientY);
+  const topElement = document.elementFromPoint?.(clientX, clientY);
   if (!topElement) return null;
 
   for (const target of dropTargets) {
@@ -197,27 +202,18 @@ function findCrossPanePath(clientX: number, clientY: number): {
   };
 }
 
-async function getDragIconPath(): Promise<string> {
-  if (!cachedDragIconPath) {
-    cachedDragIconPath = await resolveResource('icons/32x32.png');
-  }
-
-  return cachedDragIconPath;
-}
-
 async function initiateOutboundDrag() {
-  if (isOutboundDragActive || dragState.value.items.length === 0) return;
+  if (!activeSession || isOutboundDragActive || dragState.value.items.length === 0) return;
 
   isOutboundDragActive = true;
   const filePaths = dragState.value.items.map(item => item.path);
-  const iconPath = await getDragIconPath();
 
   cancelDrag();
 
   try {
     await startOutboundDrag({
       item: filePaths,
-      icon: iconPath,
+      icon: dragIcon,
       mode: 'copy',
     });
   }
@@ -297,64 +293,68 @@ function updateTargetAtPosition(clientX: number, clientY: number) {
   }
 }
 
-function getOperationTypeForShiftKey(isShiftPressed: boolean): DragOperationType {
-  if (activeSession?.lockedOperationType) {
-    return activeSession.lockedOperationType;
-  }
+function operationForTarget(session: ActiveDragSession, path: string, modifiers: DragModifiers) {
+  return session.lockedOperationType ?? getDragOperation(modifiers, session.targetVolumes.get(path) === true);
+}
 
-  return isShiftPressed ? 'copy' : 'move';
+function updateDragOperation() {
+  const session = activeSession;
+  if (!session) return;
+
+  const path = session.tabTarget || dragState.value.dropTargetPath;
+  dragState.value.operationType = operationForTarget(session, path, session.modifiers);
+
+  if (path && session.sharesVolume && !session.targetVolumes.has(path)) {
+    // Use copy while the target's volume is unknown.
+    session.targetVolumes.set(path, false);
+    void session.sharesVolume(path).then((matches) => {
+      if (activeSession === session) {
+        session.targetVolumes.set(path, matches);
+        updateDragOperation();
+      }
+    });
+  }
+}
+
+function setTabDropTarget(path: string) {
+  if (activeSession) {
+    activeSession.tabTarget = path;
+    updateDragOperation();
+  }
 }
 
 function handleMouseMove(event: MouseEvent) {
   if (!activeSession) return;
 
-  dragState.value = {
-    ...dragState.value,
-    cursorX: event.clientX,
-    cursorY: event.clientY,
-    operationType: getOperationTypeForShiftKey(event.shiftKey),
-  };
-
-  collectDropTargets();
-
   if (isCursorOutsideViewport(event.clientX, event.clientY)) {
-    initiateOutboundDrag();
+    void initiateOutboundDrag();
     return;
   }
 
+  activeSession.modifiers = event;
+  dragState.value.cursorX = event.clientX;
+  dragState.value.cursorY = event.clientY;
+  collectDropTargets();
   updateTargetAtPosition(event.clientX, event.clientY);
+  updateDragOperation();
 }
 
 function handleMouseUp(event: MouseEvent) {
-  if (!activeSession) return;
-
   const targetPath = dragState.value.dropTargetPath;
-  const operation = event.shiftKey ? getOperationTypeForShiftKey(true) : dragState.value.operationType;
 
   if (targetPath) {
-    dropOn(targetPath, operation);
+    dropOn(targetPath, event);
   }
   else {
     cancelDrag();
   }
 }
 
-function handleKeyDown(event: KeyboardEvent) {
-  if (!activeSession || event.key !== 'Shift') return;
+function handleModifierChange(event: KeyboardEvent) {
+  if (!activeSession || (event.key !== 'Control' && event.key !== 'Shift')) return;
 
-  dragState.value = {
-    ...dragState.value,
-    operationType: getOperationTypeForShiftKey(true),
-  };
-}
-
-function handleKeyUp(event: KeyboardEvent) {
-  if (!activeSession || event.key !== 'Shift') return;
-
-  dragState.value = {
-    ...dragState.value,
-    operationType: getOperationTypeForShiftKey(false),
-  };
+  activeSession.modifiers = event;
+  updateDragOperation();
 }
 
 function cleanupDragSession() {
@@ -376,8 +376,8 @@ function cleanupDragSession() {
 
   window.removeEventListener('mousemove', handleMouseMove);
   window.removeEventListener('mouseup', handleMouseUp);
-  window.removeEventListener('keydown', handleKeyDown);
-  window.removeEventListener('keyup', handleKeyUp);
+  window.removeEventListener('keydown', handleModifierChange);
+  window.removeEventListener('keyup', handleModifierChange);
 
   detachOutboundDragTriggers();
 }
@@ -390,12 +390,19 @@ function startDragSession(options: DragSessionOptions) {
     dropHandler: options.dropHandler,
     fallbackDropHandler: options.fallbackDropHandler,
     lockedOperationType: options.lockedOperationType,
+    modifiers: options.modifiers ?? {
+      ctrlKey: false,
+      shiftKey: false,
+    },
+    tabTarget: '',
+    targetVolumes: new Map(),
+    sharesVolume: options.lockedOperationType ? null : createDragVolumeCheck(options.items.map(item => item.path)),
     sourceDetached: false,
   };
   dragState.value = {
     isActive: true,
     items: [...options.items],
-    operationType: options.lockedOperationType ?? options.operationType,
+    operationType: operationForTarget(activeSession, '', activeSession.modifiers),
     isOperationLocked: Boolean(options.lockedOperationType),
     cursorX: options.cursorX,
     cursorY: options.cursorY,
@@ -403,6 +410,8 @@ function startDragSession(options: DragSessionOptions) {
   };
 
   collectDropTargets();
+  updateTargetAtPosition(options.cursorX, options.cursorY);
+  updateDragOperation();
 
   dismissalLayerId = useDismissalLayerStore().registerLayer('drag', () => cancelDrag(), 300);
 
@@ -411,8 +420,8 @@ function startDragSession(options: DragSessionOptions) {
 
   window.addEventListener('mousemove', handleMouseMove);
   window.addEventListener('mouseup', handleMouseUp);
-  window.addEventListener('keydown', handleKeyDown);
-  window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('keydown', handleModifierChange);
+  window.addEventListener('keyup', handleModifierChange);
 
   void attachOutboundDragTriggers();
 }
@@ -423,14 +432,14 @@ function markSourceDetached(sourcePaneId: number) {
   }
 }
 
-function dropOn(destinationPath: string, operationType?: DragOperationType): boolean {
+function dropOn(destinationPath: string, modifiers?: DragModifiers): boolean {
   if (!activeSession || !destinationPath || dragState.value.items.length === 0 || isVirtualLocationPath(destinationPath)) {
     return false;
   }
 
   const session = activeSession;
   const items = [...dragState.value.items];
-  const operation = operationType ?? dragState.value.operationType;
+  const operation = operationForTarget(session, destinationPath, modifiers ?? session.modifiers);
   const handler = session.sourceDetached && session.fallbackDropHandler
     ? session.fallbackDropHandler
     : session.dropHandler;
@@ -456,7 +465,8 @@ export function useFileBrowserDragSession(): {
   dragState: Ref<DragState>;
   startDragSession: (options: DragSessionOptions) => void;
   markSourceDetached: (sourcePaneId: number) => void;
-  dropOn: (destinationPath: string, operationType?: DragOperationType) => boolean;
+  dropOn: (destinationPath: string, modifiers?: DragModifiers) => boolean;
+  setTabDropTarget: (path: string) => void;
   cancelDrag: () => void;
   isActiveForSource: (sourcePaneId: number) => boolean;
 } {
@@ -465,6 +475,7 @@ export function useFileBrowserDragSession(): {
     startDragSession,
     markSourceDetached,
     dropOn,
+    setTabDropTarget,
     cancelDrag,
     isActiveForSource,
   };

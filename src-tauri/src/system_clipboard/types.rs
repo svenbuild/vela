@@ -9,6 +9,7 @@ use serde::Serialize;
 pub struct SystemClipboardFiles {
     pub(crate) paths: Vec<String>,
     pub(crate) operation: String,
+    pub(crate) token: Option<String>,
 }
 
 #[derive(Serialize)]

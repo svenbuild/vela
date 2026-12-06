@@ -350,8 +350,12 @@ function emptyDirectory(path: string): DirContents {
   };
 }
 
-function mockAddressBarInvoke(homeEntries: DirEntry[] = []) {
+function mockAddressBarInvoke(homeEntries: DirEntry[] = [], pathExists: boolean | Promise<boolean> = true) {
   invokeMock.mockImplementation(async (command: string, args?: { path?: string }) => {
+    if (command === 'path_exists_with_timeout') {
+      return pathExists;
+    }
+
     if (command === 'read_dir' && args?.path === 'C:/Users/aleks' && homeEntries.length > 0) {
       return {
         ...emptyDirectory('C:/Users/aleks'),
@@ -582,15 +586,10 @@ describe('address bar editor dialog', () => {
   it('keeps a selection made while the opening directory read is still pending', async () => {
     let finishPathLookup: (exists: boolean) => void = () => {};
 
-    invokeMock.mockImplementation((command: string) => {
-      if (command === 'path_exists_with_timeout') {
-        return new Promise<boolean>((resolveLookup) => {
-          finishPathLookup = resolveLookup;
-        });
-      }
-
-      return Promise.resolve(true);
+    const pathExists = new Promise<boolean>((resolveLookup) => {
+      finishPathLookup = resolveLookup;
     });
+    mockAddressBarInvoke([], pathExists);
 
     const wrapper = mountAddressBarEditor();
     const editor = wrapper.vm as unknown as {

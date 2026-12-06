@@ -600,12 +600,13 @@
     "startupPage": "trang khởi động, khởi động, mở khi khởi động, trang chủ, bảng điều khiển, navigator, trang gần nhất, khôi phục, trang"
   },
   "drag": {
-    "holdShiftToChangeMode": "Giữ [Shift] để thay đổi chế độ",
-    "holdCtrlForCurrentDirDrop": "Giữ [Ctrl] để thả vào thư mục hiện tại",
     "moveItems": "Di chuyển {count} mục",
     "copyItems": "Sao chép {count} mục",
     "dropToCopyItems": "Thả để sao chép 0 mục | Thả để sao chép 1 mục | Thả để sao chép {n} mục | Thả để sao chép {n} mục",
-    "dropToMoveItems": "Thả để di chuyển 0 mục | Thả để di chuyển 1 mục | Thả để di chuyển {n} mục | Thả để di chuyển {n} mục"
+    "dropToMoveItems": "Thả để di chuyển 0 mục | Thả để di chuyển 1 mục | Thả để di chuyển {n} mục | Thả để di chuyển {n} mục",
+    "modifierHint": "Ctrl để sao chép, Shift để di chuyển, Ctrl+Shift để tạo liên kết",
+    "linkItems": "Tạo liên kết cho {count} mục",
+    "dropToLinkItems": "Thả để tạo liên kết cho {n} mục"
   },
   "sorting": {
     "typeShortTitles": {
@@ -1135,7 +1136,8 @@
       "owner": "Chủ sở hữu: {name}",
       "group": "Nhóm: {name}",
       "permissions": "Quyền: {symbolicMode} ({mode})"
-    }
+    },
+    "clipboardReadFailed": "Không thể đọc bảng nhớ tạm. Hãy thử dán lại."
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",

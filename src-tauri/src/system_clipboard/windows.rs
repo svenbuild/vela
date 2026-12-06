@@ -38,8 +38,26 @@ where
     operation()
 }
 
+pub(super) fn with_open_clipboard<T>(
+    owner: Option<windows::Win32::Foundation::HWND>,
+    operation: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    with_windows_clipboard(|| unsafe {
+        open_clipboard_with_owner(owner)?;
+        let result = operation();
+        let _ = windows::Win32::System::DataExchange::CloseClipboard();
+        result
+    })
+}
+
 #[cfg(target_os = "windows")]
 pub(crate) unsafe fn windows_open_clipboard() -> Result<(), String> {
+    open_clipboard_with_owner(None)
+}
+
+pub(crate) unsafe fn open_clipboard_with_owner(
+    owner: Option<windows::Win32::Foundation::HWND>,
+) -> Result<(), String> {
     use std::thread::sleep;
     use std::time::Duration;
     use windows::Win32::System::DataExchange::OpenClipboard;
@@ -47,7 +65,7 @@ pub(crate) unsafe fn windows_open_clipboard() -> Result<(), String> {
     let mut last_error = None;
 
     for attempt_index in 0..8 {
-        match OpenClipboard(None) {
+        match OpenClipboard(owner.as_ref()) {
             Ok(_) => return Ok(()),
             Err(error) => {
                 last_error = Some(error.to_string());

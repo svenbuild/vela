@@ -43,7 +43,7 @@ pub fn create(app: &AppHandle, label: &str) -> Result<(), String> {
         .shadow(true)
         .visible(false)
         .build()
-        .map(|_| ())
+        .map(|window| crate::url_drop::setup_window(&window))
         .map_err(|error| format!("Failed to open the file dialog window: {error}"))
 }
 

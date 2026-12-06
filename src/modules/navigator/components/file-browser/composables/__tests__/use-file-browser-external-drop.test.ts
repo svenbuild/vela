@@ -23,16 +23,21 @@ import type { DragOperationType } from '../use-file-browser-drag';
 interface DragDropEventPayload {
   type: 'enter' | 'over' | 'leave' | 'drop';
   paths?: string[];
+  operation?: DragOperationType | null;
+  moveTargetPath?: string;
+  gtkWidgetCoordinates?: boolean;
   position?: {
     x: number;
     y: number;
   };
 }
 
+const webviewHandlers = new Map<string, (event: { payload: DragDropEventPayload }) => void>();
 const setFocusMock = vi.fn();
 const registerLayerMock = vi.fn(() => 'drag-layer');
 const unregisterLayerMock = vi.fn();
 let dragDropHandler: ((event: { payload: DragDropEventPayload }) => void) | null = null;
+let uiZoomLevel = 1;
 const eventHandlers = new Map<string, (event: { payload: unknown }) => void>();
 const invokeMock = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
@@ -46,19 +51,25 @@ vi.mock('pinia', () => ({
 
 vi.mock('@tauri-apps/api/webview', () => ({
   getCurrentWebview: () => ({
-    onDragDropEvent: (handler: (event: { payload: DragDropEventPayload }) => void) => {
-      dragDropHandler = handler;
-      return Promise.resolve(() => {
-        dragDropHandler = null;
-      });
+    label: 'main',
+    listen: (name: string, handler: (event: { payload: DragDropEventPayload }) => void) => {
+      webviewHandlers.set(name, handler);
+
+      dragDropHandler = ({ payload }) => {
+        webviewHandlers.get(`tauri://drag-${payload.type}`)?.({ payload });
+      };
+
+      return Promise.resolve(() => webviewHandlers.delete(name));
     },
   }),
 }));
 
+vi.mock('@/stores/storage/user-settings', () => ({
+  useUserSettingsStore: () => ({ userSettings: { UIZoomLevel: uiZoomLevel } }),
+}));
+
 vi.mock('@tauri-apps/api/window', () => ({
-  getCurrentWindow: () => ({
-    setFocus: setFocusMock,
-  }),
+  getCurrentWindow: () => ({ setFocus: setFocusMock }),
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -186,6 +197,8 @@ async function mountExternalDrop() {
 describe('useFileBrowserExternalDrop', () => {
   beforeEach(() => {
     dragDropHandler = null;
+    webviewHandlers.clear();
+    uiZoomLevel = 1;
     invokeMock.mockClear();
     setFocusMock.mockClear();
     registerLayerMock.mockClear();
@@ -242,6 +255,7 @@ describe('useFileBrowserExternalDrop', () => {
     });
 
     expect(firstTarget.hasAttribute('data-drag-over')).toBe(true);
+    expect(setFocusMock).not.toHaveBeenCalled();
 
     firstTarget.remove();
 
@@ -256,10 +270,14 @@ describe('useFileBrowserExternalDrop', () => {
       payload: {
         type: 'drop',
         paths: ['source.txt'],
+        position: {
+          x: 50,
+          y: 50,
+        },
       },
     });
 
-    expect(mounted.onDrop).toHaveBeenCalledWith(['source.txt'], 'folder-b', 'move');
+    expect(mounted.onDrop).toHaveBeenCalledWith(['source.txt'], 'folder-b', 'copy');
   });
 
   function emitVirtualFileCount(count: number) {
@@ -270,7 +288,7 @@ describe('useFileBrowserExternalDrop', () => {
     });
   }
 
-  function emitDrop(paths: string[]) {
+  function emitDrop(paths: string[], x = 150, y = 150, gtkWidgetCoordinates = false) {
     eventHandlers.get('tauri://drag-drop')?.({
       payload: {
         paths,
@@ -280,6 +298,11 @@ describe('useFileBrowserExternalDrop', () => {
       payload: {
         type: 'drop',
         paths,
+        gtkWidgetCoordinates,
+        position: {
+          x,
+          y,
+        },
       },
     });
   }
@@ -311,6 +334,33 @@ describe('useFileBrowserExternalDrop', () => {
     return mounted;
   }
 
+  it('uses the GTK webview zoom to locate the drop target', async () => {
+    uiZoomLevel = 1.5;
+    const mounted = await mountWideExternalDrop();
+    mounted.entriesContainerRef.value.append(createDropTarget('zoomed-folder'));
+
+    emitDrop(['source.txt'], 120, 120, true);
+
+    expect(mounted.onDrop).toHaveBeenCalledWith(['source.txt'], 'zoomed-folder', 'copy');
+  });
+
+  it('uses the device pixel ratio for drops reported in physical pixels', async () => {
+    uiZoomLevel = 1.5;
+    vi.stubGlobal('devicePixelRatio', 2);
+
+    try {
+      const mounted = await mountWideExternalDrop();
+      mounted.entriesContainerRef.value.append(createDropTarget('scaled-folder'));
+
+      emitDrop(['source.txt'], 150, 150);
+
+      expect(mounted.onDrop).toHaveBeenCalledWith(['source.txt'], 'scaled-folder', 'copy');
+    }
+    finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('copies virtual files from apps like Outlook, then removes the staging folder', async () => {
     const mounted = await mountWideExternalDrop();
     const stagedPaths = ['staging/report.pdf', 'staging/drawing.dwg'];
@@ -319,7 +369,6 @@ describe('useFileBrowserExternalDrop', () => {
     enterAt(150, 150);
 
     expect(mounted.externalDrop.externalDragItemCount.value).toBe(2);
-    expect(mounted.externalDrop.isCopyOnlyDrop.value).toBe(true);
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
 
@@ -342,7 +391,7 @@ describe('useFileBrowserExternalDrop', () => {
 
     emitVirtualFileCount(1);
     enterAt(500, 500);
-    emitDrop(stagedPaths);
+    emitDrop(stagedPaths, 500, 500);
 
     await vi.waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('discard_staged_virtual_files', { paths: stagedPaths });
@@ -371,7 +420,87 @@ describe('useFileBrowserExternalDrop', () => {
       },
     });
 
-    expect(mounted.externalDrop.isCopyOnlyDrop.value).toBe(false);
-    expect(mounted.externalDrop.externalDragOperationType.value).toBe('move');
+    expect(mounted.externalDrop.externalDragOperationType.value).toBe('copy');
+  });
+  it.each(['copy', 'move', 'link'] as const)('performs the negotiated %s even when DOM Shift is held', async (operation) => {
+    const mounted = await mountWideExternalDrop();
+    const paths = ['source.txt'];
+    const position = {
+      x: 150,
+      y: 150,
+    };
+    dragDropHandler?.({
+      payload: {
+        type: 'enter',
+        position,
+        paths,
+        operation,
+      },
+    });
+    window.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Shift',
+      shiftKey: true,
+    }));
+
+    expect(mounted.externalDrop.externalDragOperationType.value).toBe(operation);
+
+    dragDropHandler?.({
+      payload: {
+        type: 'drop',
+        position,
+        paths,
+        operation,
+      },
+    });
+    expect(mounted.onDrop).toHaveBeenCalledWith(paths, '/current', operation);
+  });
+
+  it('copies when a folder replaced the native move target before release', async () => {
+    const mounted = await mountWideExternalDrop();
+    const paths = ['source.txt'];
+    const position = {
+      x: 50,
+      y: 50,
+    };
+    const firstTarget = createDropTarget('/first');
+    mounted.entriesContainerRef.value.append(firstTarget);
+
+    dragDropHandler?.({
+      payload: {
+        type: 'enter',
+        position,
+        paths,
+        operation: 'move',
+      },
+    });
+    firstTarget.replaceWith(createDropTarget('/second'));
+
+    dragDropHandler?.({
+      payload: {
+        type: 'drop',
+        position,
+        paths,
+        operation: 'move',
+        moveTargetPath: '/first',
+      },
+    });
+
+    expect(mounted.onDrop).toHaveBeenCalledWith(paths, '/second', 'copy');
+  });
+
+  it('ignores a drop whose native action was refused', async () => {
+    const mounted = await mountWideExternalDrop();
+    dragDropHandler?.({
+      payload: {
+        type: 'drop',
+        position: {
+          x: 150,
+          y: 150,
+        },
+        paths: ['source.txt'],
+        operation: null,
+      },
+    });
+    expect(mounted.onDrop).not.toHaveBeenCalled();
   });
 });

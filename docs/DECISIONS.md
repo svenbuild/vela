@@ -11,6 +11,7 @@
 | Colours | Follow the Glyph palette live (`$XDG_STATE_HOME/rice/glyph.json`). Fallback without Glyph: black, white, red. |
 | Windows 11 layout | Take part of it, not a copy: tab strip, nav row with back/forward/up/refresh, breadcrumb address bar, search, command bar, navigation pane (Home, Gallery, Quick access, This PC, drives, Network), details and preview pane, status bar, Windows shortcuts. |
 | Split view | Every pane has its own tabs. One shared command bar acts on the focused pane. Up to 16 panes, split horizontally or vertically. Tabs and files can be dragged between panes. |
+| File drag and drop | Ctrl copies, Shift moves, Ctrl+Shift creates a link where supported. Without modifiers, move within a volume and copy across volumes. Apply these rules in Vela and with other apps, and show the selected operation in the drag overlay. |
 | Platforms | Linux and Windows. |
 | Kept from Sigma | Global search, Quick View, tags, command palette, LAN sharing, dashboard and home banner. |
 | Removed from Sigma | Extensions and the marketplace. |
@@ -26,6 +27,7 @@
 | App ID | `io.github.svenbuild.Vela` | Flathub needs a reverse-DNS ID that the owner controls. |
 | Pane cap | 16 | Owner asked for a cap between 10 and 20. |
 | Webview on Linux | WebKitGTK (Tauri default). The Chromium (CEF) variant is removed. | The CEF runtime is a stub in this checkout and doubles the build matrix. |
+| Returning file drags | A native drag that leaves Vela and comes back remains copy-only. | Outbound drags offer copy so the receiving app cannot delete the originals. |
 | macOS | Code is removed. | Not a target platform. |
 | Windows signing | Unsigned in 1.0. | Signing needs a paid certificate or a SignPath approval in the owner's name. |
 | Home banner media | Sigma's bundled photos and videos are replaced by own Glyph-style artwork. Until then one built-in black image with a white dot grid is used for the home banner, page backgrounds and the dashboard hero. Nothing is downloaded. | Their licenses are not documented. |

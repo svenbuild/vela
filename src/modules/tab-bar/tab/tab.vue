@@ -194,6 +194,7 @@ function handleTabMouseEnter() {
   }
 
   isDragOver.value = canDropOnTab.value;
+  dragSession.setTabDropTarget(isDragOver.value ? dropTargetTab.value?.path ?? '' : '');
 
   if (isActive.value) {
     return;
@@ -203,6 +204,7 @@ function handleTabMouseEnter() {
 }
 
 function handleTabMouseLeave() {
+  dragSession.setTabDropTarget('');
   isDragOver.value = false;
   stopDragHoverOpenTimer();
 }
@@ -216,7 +218,7 @@ function handleTabMouseUp(event: MouseEvent) {
   event.stopPropagation();
   isDragOver.value = false;
   stopDragHoverOpenTimer();
-  dragSession.dropOn(dropTargetTab.value.path, event.shiftKey ? 'copy' : undefined);
+  dragSession.dropOn(dropTargetTab.value.path, event);
 }
 
 async function duplicateTab() {

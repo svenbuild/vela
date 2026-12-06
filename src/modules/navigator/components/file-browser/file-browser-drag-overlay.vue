@@ -6,7 +6,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CopyIcon, FolderInputIcon } from '@lucide/vue';
+import { CopyIcon, FolderInputIcon, LinkIcon } from '@lucide/vue';
 import type { DragOperationType } from './composables/use-file-browser-drag';
 import { UI_CONSTANTS } from '@/constants';
 
@@ -26,13 +26,16 @@ const overlayStyle = computed(() => ({
   top: `${props.cursorY + UI_CONSTANTS.DRAG_OVERLAY_OFFSET_Y}px`,
 }));
 
-const description = computed(() => {
-  if (props.operationType === 'copy') {
-    return t('drag.copyItems', { count: props.itemCount });
-  }
-
-  return t('drag.moveItems', { count: props.itemCount });
-});
+const description = computed(() => t({
+  copy: 'drag.copyItems',
+  move: 'drag.moveItems',
+  link: 'drag.linkItems',
+}[props.operationType], { count: props.itemCount }));
+const icon = computed(() => ({
+  copy: CopyIcon,
+  move: FolderInputIcon,
+  link: LinkIcon,
+})[props.operationType]);
 </script>
 
 <template>
@@ -46,7 +49,7 @@ const description = computed(() => {
         <div class="file-browser-drag-overlay__content">
           <span class="file-browser-drag-overlay__description">{{ description }}</span>
           <component
-            :is="props.operationType === 'copy' ? CopyIcon : FolderInputIcon"
+            :is="icon"
             :size="16"
             class="file-browser-drag-overlay__icon"
           />
@@ -55,7 +58,7 @@ const description = computed(() => {
           v-if="!props.isOperationLocked"
           class="file-browser-drag-overlay__hint"
         >
-          {{ t('drag.holdShiftToChangeMode') }}
+          {{ t('drag.modifierHint') }}
         </div>
       </div>
     </Transition>

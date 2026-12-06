@@ -2,21 +2,33 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+#[cfg(not(target_os = "linux"))]
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(not(target_os = "linux"))]
 use std::sync::OnceLock;
+#[cfg(not(target_os = "linux"))]
 use std::thread;
+#[cfg(not(target_os = "linux"))]
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
+#[cfg(not(target_os = "linux"))]
+use tauri::Emitter;
 
+#[cfg(not(target_os = "linux"))]
 use crate::clipboard_source;
+#[cfg(not(target_os = "linux"))]
 use crate::system_clipboard;
 
+#[cfg(not(target_os = "linux"))]
 static WATCHER_STARTED: AtomicBool = AtomicBool::new(false);
+#[cfg(not(target_os = "linux"))]
 static WATCHER_APP: OnceLock<AppHandle> = OnceLock::new();
 
+#[cfg(not(target_os = "linux"))]
 const POLL_INTERVAL_MS: u64 = 400;
 
+#[cfg(not(target_os = "linux"))]
 pub fn ensure_clipboard_watcher(app: AppHandle) {
     let _ = WATCHER_APP.get_or_init(|| app);
 
@@ -52,6 +64,18 @@ pub fn ensure_clipboard_watcher(app: AppHandle) {
             last_token = next_token.clone();
             let _ = app_handle.emit("system-clipboard-changed", next_token);
         }
+    });
+}
+
+#[cfg(target_os = "linux")]
+pub fn ensure_clipboard_watcher(app: AppHandle) {
+    gtk::glib::idle_add_once(move || {
+        static WATCHER: std::sync::Once = std::sync::Once::new();
+        WATCHER.call_once(|| {
+            if let Err(error) = crate::system_clipboard::watch(app) {
+                log::warn!("Could not watch the clipboard: {error}");
+            }
+        });
     });
 }
 

@@ -40,7 +40,7 @@ describe('collectPageDropTargets', () => {
 });
 
 describe('findPageDropTarget', () => {
-  it('returns the first overlapping target', () => {
+  it('includes the top and left edges and excludes the bottom and right edges', () => {
     const pathElement = createTarget({
       'data-drop-target': '',
       'data-entry-path': '/docs',
@@ -57,16 +57,12 @@ describe('findPageDropTarget', () => {
       toJSON: () => ({}),
     });
 
-    const target = findPageDropTarget(
-      collectPageDropTargets((() => {
-        const container = document.createElement('div');
-        container.append(pathElement);
-        return container;
-      })()),
-      10,
-      10,
-    );
+    const container = document.createElement('div');
+    container.append(pathElement);
+    const targets = collectPageDropTargets(container);
 
-    expect(getPageDropTargetKey(target)).toBe('/docs');
+    expect(getPageDropTargetKey(findPageDropTarget(targets, 0, 0))).toBe('/docs');
+    expect(findPageDropTarget(targets, 40, 0)).toBeNull();
+    expect(findPageDropTarget(targets, 0, 20)).toBeNull();
   });
 });

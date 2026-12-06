@@ -32,6 +32,7 @@ function createOutcome(overrides: Partial<CopyMoveJobOutcome>): CopyMoveJobOutco
     copiedCount: 1,
     cancelled: false,
     sourcePathIsDir: [true],
+    movedPaths: [],
     ...overrides,
   };
 }

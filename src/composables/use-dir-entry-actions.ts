@@ -36,7 +36,6 @@ import { openNativeProperties } from '@/utils/open-native-properties';
 import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { isValidFileName } from '@/utils/is-valid-file-name';
-import { discardStagedVirtualFiles } from '@/composables/use-virtual-files-drag';
 
 export function useDirEntryActions() {
   const { t } = useI18n();
@@ -89,124 +88,8 @@ export function useDirEntryActions() {
   }
 
   async function pasteItems(destinationPath: string): Promise<boolean> {
-    const systemClipboard = await clipboardStore.readSystemClipboardFilesForPaste();
-
-    if (!systemClipboard?.isStaged) {
-      return await pasteFromClipboard(destinationPath, systemClipboard);
-    }
-
-    try {
-      return await pasteFromClipboard(destinationPath, systemClipboard);
-    }
-    finally {
-      await discardStagedVirtualFiles(systemClipboard.paths);
-    }
-  }
-
-  async function pasteFromClipboard(
-    destinationPath: string,
-    systemClipboard: Awaited<ReturnType<typeof clipboardStore.readSystemClipboardFilesForPaste>>,
-  ): Promise<boolean> {
-    if (!systemClipboard?.paths.length) {
-      if (clipboardStore.hasFileItems) {
-        const sourcePaths = clipboardStore.clipboardItems.map(item => item.path);
-        const operation = clipboardStore.isCopyOperation ? 'copy' : 'move';
-        const result = await performCopyMoveWithConflicts(sourcePaths, destinationPath, operation);
-
-        if (!result || result.cancelled) {
-          return false;
-        }
-
-        if (!result.success) {
-          return false;
-        }
-
-        const isCopy = operation === 'copy';
-        const sourcesForSizes = clipboardStore.clipboardItems.map(item => ({
-          path: item.path,
-          is_dir: item.is_dir,
-        }));
-        const sourceDirectoriesToRefresh = isCopy
-          ? []
-          : [...new Set(sourcePaths.map(path => getParentDirectory(path)))];
-        const pathsToRefresh = [
-          destinationPath,
-          ...sourceDirectoriesToRefresh,
-        ];
-
-        if (result.copiedCount > 0) {
-          await dirSizesStore.refreshSizesAfterCopyMove(
-            sourcesForSizes,
-            destinationPath,
-            pathsToRefresh,
-          );
-        }
-
-        workspacesStore.handleDirectoryContentsChanged(pathsToRefresh);
-        clipboardStore.discardClipboard();
-        return true;
-      }
-
-      return await pasteSystemClipboardImage(destinationPath);
-    }
-
-    const result = await performCopyMoveWithConflicts(
-      systemClipboard.paths,
-      destinationPath,
-      systemClipboard.operation,
-    );
-
-    if (!result || result.cancelled) {
-      return false;
-    }
-
-    const isCopy = systemClipboard.operation === 'copy';
-    const sourcesForSizes = systemClipboard.paths.map((path, index) => ({
-      path,
-      is_dir: result.sourcePathIsDir[index] ?? false,
-    }));
-    const sourceDirectoriesToRefresh = isCopy
-      ? []
-      : [...new Set(systemClipboard.paths.map(path => getParentDirectory(path)))];
-    const pathsToRefresh = [
-      destinationPath,
-      ...sourceDirectoriesToRefresh,
-    ];
-
-    if (result.copiedCount > 0) {
-      await dirSizesStore.refreshSizesAfterCopyMove(
-        sourcesForSizes,
-        destinationPath,
-        pathsToRefresh,
-      );
-    }
-
-    if (result.success || result.copiedCount > 0) {
-      workspacesStore.handleDirectoryContentsChanged(pathsToRefresh);
-    }
-
-    if (result.success && !systemClipboard.isStaged) {
-      clipboardStore.discardClipboard();
-    }
-
+    const result = await clipboardStore.pasteItems(destinationPath, performCopyMoveWithConflicts);
     return result.success;
-  }
-
-  async function pasteSystemClipboardImage(destinationPath: string): Promise<boolean> {
-    const result = await clipboardStore.pasteSystemClipboardImage(destinationPath);
-
-    if (!result.success) {
-      if (result.error) {
-        toast.error(result.error);
-      }
-
-      return false;
-    }
-
-    await dirSizesStore.refreshSizesAfterCopyMove([], destinationPath, [destinationPath]);
-    workspacesStore.handleDirectoryContentsChanged([destinationPath]);
-    clipboardStore.discardClipboard();
-    return true;
   }
 
   async function deleteItems(entries: DirEntry[], useTrash: boolean = true): Promise<boolean> {

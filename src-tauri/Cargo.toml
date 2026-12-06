@@ -95,6 +95,8 @@ jiff = { version = "1", default-features = false, features = ["std", "tz-system"
 tempfile = "3"
 xattr = "1.6"
 gtk = "0.18"
+gdkx11 = "0.18"
+x11 = { version = "2.21", features = ["xlib"] }
 
 [target.'cfg(windows)'.dependencies]
 vela-default-file-manager-common = { path = "default-file-manager-common" }

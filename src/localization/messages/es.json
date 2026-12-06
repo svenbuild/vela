@@ -600,12 +600,13 @@
     "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal"
   },
   "drag": {
-    "holdShiftToChangeMode": "Mantén presionado [Shift] para cambiar de modo",
-    "holdCtrlForCurrentDirDrop": "Mantén [Ctrl] para soltar en la carpeta actual",
     "moveItems": "Mover {count} elemento(s)",
     "copyItems": "Copiar {count} elemento(s)",
     "dropToCopyItems": "Soltar para copiar 0 elementos | Soltar para copiar 1 elemento | Soltar para copiar {n} elementos | Soltar para copiar {n} elementos",
-    "dropToMoveItems": "Soltar para mover 0 elementos | Soltar para mover 1 elemento | Soltar para mover {n} elementos | Soltar para mover {n} elementos"
+    "dropToMoveItems": "Soltar para mover 0 elementos | Soltar para mover 1 elemento | Soltar para mover {n} elementos | Soltar para mover {n} elementos",
+    "modifierHint": "Ctrl para copiar, Mayús para mover, Ctrl+Mayús para enlazar",
+    "linkItems": "Enlazar {count} elemento(s)",
+    "dropToLinkItems": "Suelta para enlazar {n} elemento(s)"
   },
   "sorting": {
     "typeShortTitles": {
@@ -1135,7 +1136,8 @@
       "owner": "Propietario: {name}",
       "group": "Grupo: {name}",
       "permissions": "Permisos: {symbolicMode} ({mode})"
-    }
+    },
+    "clipboardReadFailed": "No se pudo leer el portapapeles. Intenta pegar de nuevo."
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",

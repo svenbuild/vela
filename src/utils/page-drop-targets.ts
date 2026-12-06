@@ -34,9 +34,9 @@ export function findPageDropTarget(
 
     if (
       clientX >= rect.left
-      && clientX <= rect.right
+      && clientX < rect.right
       && clientY >= rect.top
-      && clientY <= rect.bottom
+      && clientY < rect.bottom
     ) {
       return target;
     }

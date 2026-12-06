@@ -6,53 +6,44 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CopyIcon, FolderInputIcon } from '@lucide/vue';
+import { CopyIcon, FolderInputIcon, LinkIcon } from '@lucide/vue';
 import type { DragOperationType } from './composables/use-file-browser-drag';
 
 const props = defineProps<{
   isActive: boolean;
   itemCount: number;
-  operationType: DragOperationType;
-  isCopyOnly: boolean;
-  currentDirLocked: boolean;
+  operationType: DragOperationType | null;
   targetingEntry: boolean;
 }>();
 
 const { t } = useI18n();
 
-const description = computed(() => {
-  if (props.isCopyOnly || props.operationType === 'copy') {
-    return t('drag.dropToCopyItems', props.itemCount);
-  }
-
-  return t('drag.dropToMoveItems', props.itemCount);
-});
+const description = computed(() => props.operationType && t({
+  copy: 'drag.dropToCopyItems',
+  move: 'drag.dropToMoveItems',
+  link: 'drag.dropToLinkItems',
+}[props.operationType], props.itemCount));
+const icon = computed(() => props.operationType && ({
+  copy: CopyIcon,
+  move: FolderInputIcon,
+  link: LinkIcon,
+})[props.operationType]);
 </script>
 
 <template>
   <Transition name="inbound-drag-overlay">
     <div
-      v-if="isActive && (currentDirLocked || !targetingEntry)"
+      v-if="isActive && operationType && !targetingEntry"
       class="inbound-drag-overlay"
-      :class="{ 'inbound-drag-overlay--locked': currentDirLocked }"
     >
       <div class="inbound-drag-overlay__card">
         <div class="inbound-drag-overlay__content">
           <span class="inbound-drag-overlay__description">{{ description }}</span>
           <component
-            :is="props.isCopyOnly || props.operationType === 'copy' ? CopyIcon : FolderInputIcon"
+            :is="icon"
             :size="16"
             class="inbound-drag-overlay__icon"
           />
-        </div>
-        <div
-          v-if="!props.isCopyOnly"
-          class="inbound-drag-overlay__hint"
-        >
-          {{ t('drag.holdShiftToChangeMode') }}
-        </div>
-        <div class="inbound-drag-overlay__hint">
-          {{ t('drag.holdCtrlForCurrentDirDrop') }}
         </div>
       </div>
     </div>
@@ -70,10 +61,6 @@ const description = computed(() => {
   border-radius: var(--radius-md);
   inset: 0;
   pointer-events: none;
-}
-
-.inbound-drag-overlay--locked {
-  background-color: hsl(var(--primary) / 8%);
 }
 
 .inbound-drag-overlay__card {
@@ -106,11 +93,6 @@ const description = computed(() => {
 
 .inbound-drag-overlay__description {
   white-space: nowrap;
-}
-
-.inbound-drag-overlay__hint {
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
 }
 
 .inbound-drag-overlay-enter-active {

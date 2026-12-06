@@ -723,8 +723,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     isExternalDragActive: externalDrop.isExternalDragActive,
     externalDragItemCount: externalDrop.externalDragItemCount,
     externalDragOperationType: externalDrop.externalDragOperationType,
-    isCopyOnlyDrop: externalDrop.isCopyOnlyDrop,
-    isCurrentDirLocked: externalDrop.isCurrentDirLocked,
     isTargetingEntry: externalDrop.isTargetingEntry,
 
     onContextMenuAction: actions.onContextMenuAction,

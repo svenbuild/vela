@@ -629,12 +629,13 @@
     "startupPage": "דף הפעלה, הפעלה, פתח בהפעלה, בית, לוח מחוונים, נווט, העמוד האחרון, שחזור, דף"
   },
   "drag": {
-    "holdShiftToChangeMode": "החזק [Shift] כדי לשנות מצב",
-    "holdCtrlForCurrentDirDrop": "החזק [Ctrl] כדי לשחרר לתיקייה הנוכחית",
     "moveItems": "העבר {count} פריטים",
     "copyItems": "העתק {count} פריטים",
     "dropToCopyItems": "שחרר כדי להעתיק 0 פריטים | שחרר כדי להעתיק פריט אחד | שחרר כדי להעתיק {n} פריטים | שחרר כדי להעתיק {n} פריטים",
-    "dropToMoveItems": "שחרר כדי להעביר 0 פריטים | שחרר כדי להעביר פריט אחד | שחרר כדי להעביר {n} פריטים | שחרר כדי להעביר {n} פריטים"
+    "dropToMoveItems": "שחרר כדי להעביר 0 פריטים | שחרר כדי להעביר פריט אחד | שחרר כדי להעביר {n} פריטים | שחרר כדי להעביר {n} פריטים",
+    "modifierHint": "Ctrl להעתקה, Shift להעברה, Ctrl+Shift ליצירת קישור",
+    "linkItems": "יצירת קישורים עבור {count} פריטים",
+    "dropToLinkItems": "שחרור ליצירת קישורים עבור {n} פריטים"
   },
   "sorting": {
     "typeShortTitles": {
@@ -1165,7 +1166,8 @@
       "owner": "בעלים: {name}",
       "group": "קבוצה: {name}",
       "permissions": "הרשאות: {symbolicMode} ({mode})"
-    }
+    },
+    "clipboardReadFailed": "לא ניתן לקרוא את הלוח. יש לנסות להדביק שוב."
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",

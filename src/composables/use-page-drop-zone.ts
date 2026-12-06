@@ -3,8 +3,15 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { ref, onMounted, onUnmounted, type Ref } from 'vue';
-import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { getCurrentWindow } from '@tauri-apps/api/window';
+import {
+  createNativeDropTargetReporter,
+  getNativeDragScale,
+  listenForFileDrag,
+  resolveNativeDropOperation,
+  toLogicalDragPosition,
+  type DragOperationType,
+} from '@/utils/file-drag';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { storeToRefs } from 'pinia';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
@@ -15,46 +22,34 @@ import {
   type PageDropTarget,
 } from '@/utils/page-drop-targets';
 
-export type DropOperationType = 'move' | 'copy';
-
 export function usePageDropZone(options: {
   containerRef: Ref<Element | null>;
-  onDrop: (sourcePaths: string[], targetPath: string, operation: DropOperationType) => unknown;
+  onDrop: (sourcePaths: string[], targetPath: string, operation: DragOperationType) => unknown;
 }) {
   const dropOverlayStore = useDropOverlayStore();
+  const userSettingsStore = useUserSettingsStore();
   const { isBackgroundManagerOpen } = storeToRefs(dropOverlayStore);
   const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
   const isActive = ref(false);
   const itemCount = ref(0);
-  const operationType = ref<DropOperationType>('move');
+  const operationType = ref<DragOperationType | null>('copy');
   let dropTargets: PageDropTarget[] = [];
   let currentDropTarget: PageDropTarget | null = null;
   let currentDropTargetKey = '';
   let currentDragHasVirtualFiles = false;
+  let reportTarget: ReturnType<typeof createNativeDropTargetReporter> = null;
   let unlistenDrop: (() => void) | null = null;
 
-  function toLogicalPosition(physicalX: number, physicalY: number): {
-    x: number;
-    y: number;
-  } {
-    const scaleFactor = window.devicePixelRatio || 1;
-    return {
-      x: physicalX / scaleFactor,
-      y: physicalY / scaleFactor,
-    };
-  }
-
-  function isPositionWithinContainer(physicalX: number, physicalY: number): boolean {
+  function isPositionWithinContainer(x: number, y: number): boolean {
     const element = options.containerRef.value;
     if (!element) return false;
 
-    const { x, y } = toLogicalPosition(physicalX, physicalY);
     const rect = element.getBoundingClientRect();
     return (
       x >= rect.left
-      && x <= rect.right
+      && x < rect.right
       && y >= rect.top
-      && y <= rect.bottom
+      && y < rect.bottom
     );
   }
 
@@ -76,114 +71,101 @@ export function usePageDropZone(options: {
     }
   }
 
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Shift') {
-      operationType.value = 'copy';
-    }
-  }
-
-  function handleKeyUp(event: KeyboardEvent) {
-    if (event.key === 'Shift') {
-      operationType.value = 'move';
-    }
-  }
-
   function resetState() {
     isActive.value = false;
-    operationType.value = 'move';
+    operationType.value = 'copy';
     currentDropTarget = null;
     currentDropTargetKey = '';
     dropTargets = [];
     updateDropTargetAttributes(null);
-    window.removeEventListener('keydown', handleKeyDown);
-    window.removeEventListener('keyup', handleKeyUp);
   }
 
   function activate() {
     isActive.value = true;
     collectDropTargets();
-    getCurrentWindow().setFocus();
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
   }
 
   onMounted(() => {
-    getCurrentWebview()
-      .onDragDropEvent((event) => {
-        if (isBackgroundManagerOpen.value) {
+    listenForFileDrag((event) => {
+      if (isBackgroundManagerOpen.value) {
+        return;
+      }
+
+      if (event.type === 'leave') {
+        reportTarget = null;
+        resetState();
+        itemCount.value = 0;
+        return;
+      }
+
+      const scale = getNativeDragScale(event, userSettingsStore.userSettings.UIZoomLevel);
+      const { x, y } = toLogicalDragPosition(event.position, scale);
+
+      if (event.type === 'enter') {
+        const paths = event.paths ?? [];
+        const virtualFileCount = getVirtualFileCount();
+        reportTarget = createNativeDropTargetReporter(paths, event.dragId);
+
+        currentDragHasVirtualFiles = virtualFileCount > 0;
+        itemCount.value = paths.length || virtualFileCount;
+      }
+
+      if (event.type === 'enter' || event.type === 'over') {
+        if (!isPositionWithinContainer(x, y)) {
+          if (isActive.value) {
+            resetState();
+          }
+
           return;
         }
 
-        if (event.payload.type === 'enter') {
-          const paths = (event.payload.paths as string[]) ?? [];
-          const position = event.payload.position as {
-            x: number;
-            y: number;
-          };
-
-          const virtualFileCount = getVirtualFileCount();
-
-          currentDragHasVirtualFiles = virtualFileCount > 0;
-          itemCount.value = paths.length || virtualFileCount;
-
-          if (isPositionWithinContainer(position.x, position.y)) {
-            activate();
-          }
+        if (!isActive.value) {
+          activate();
         }
-        else if (event.payload.type === 'over') {
-          const position = event.payload.position as {
-            x: number;
-            y: number;
-          };
 
-          if (!isPositionWithinContainer(position.x, position.y)) {
-            if (isActive.value) {
-              resetState();
-            }
+        const target = findPageDropTarget(dropTargets, x, y);
+        operationType.value = event.operation === undefined ? 'copy' : event.operation;
 
-            return;
-          }
-
-          if (!isActive.value) {
-            activate();
-          }
-
-          const logicalPosition = toLogicalPosition(position.x, position.y);
-          const target = findPageDropTarget(dropTargets, logicalPosition.x, logicalPosition.y);
-          const nextTargetKey = getPageDropTargetKey(target);
-
-          if (currentDropTargetKey !== nextTargetKey || currentDropTarget?.element !== target?.element) {
-            currentDropTarget = target;
-            currentDropTargetKey = nextTargetKey;
-            updateDropTargetAttributes(target);
-          }
+        if (target && reportTarget) {
+          void reportTarget(target.path, target.element.getBoundingClientRect(), scale);
         }
-        else if (event.payload.type === 'leave') {
-          resetState();
-          itemCount.value = 0;
+
+        const nextTargetKey = getPageDropTargetKey(target);
+
+        if (currentDropTargetKey !== nextTargetKey || currentDropTarget?.element !== target?.element) {
+          currentDropTarget = target;
+          currentDropTargetKey = nextTargetKey;
+          updateDropTargetAttributes(target);
         }
-        else if (event.payload.type === 'drop') {
-          const paths = (event.payload.paths as string[]) ?? [];
+      }
+      else if (event.type === 'drop') {
+        const paths = event.paths ?? [];
 
-          const wasActive = isActive.value;
-          const target = currentDropTarget;
-          const operation = currentDragHasVirtualFiles ? 'copy' : operationType.value;
+        const wasActive = isActive.value;
+        collectDropTargets();
+        const target = findPageDropTarget(dropTargets, x, y);
 
-          resetState();
-          itemCount.value = 0;
+        resetState();
+        itemCount.value = 0;
 
-          if (!wasActive || paths.length === 0 || !target) {
-            return;
-          }
-
-          if (currentDragHasVirtualFiles) {
-            void claimVirtualFileDrop(paths, () => options.onDrop(paths, target.path, operation));
-          }
-          else {
-            options.onDrop(paths, target.path, operation);
-          }
+        if (!wasActive || paths.length === 0 || !target || !isPositionWithinContainer(x, y)) {
+          return;
         }
-      })
+
+        const operation = resolveNativeDropOperation(event, target.path);
+
+        if (!operation) {
+          return;
+        }
+
+        if (currentDragHasVirtualFiles) {
+          void claimVirtualFileDrop(paths, () => options.onDrop(paths, target.path, 'copy'));
+        }
+        else {
+          options.onDrop(paths, target.path, operation);
+        }
+      }
+    })
       .then((unlisten) => {
         unlistenDrop = unlisten;
       });

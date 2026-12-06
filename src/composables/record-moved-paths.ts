@@ -9,6 +9,10 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 
 export async function recordMovedPaths(movedPaths: MovedPathPair[]): Promise<void> {
   useWorkspacesStore().handlePathsMoved(movedPaths);
-  await useUserStatsStore().handlePathsMoved(movedPaths);
-  await useUserSettingsStore().handlePathsMoved(movedPaths);
+  await useUserStatsStore().handlePathsMoved(movedPaths).catch((error) => {
+    console.error('Failed to save user stats after moving files:', error);
+  });
+  await useUserSettingsStore().handlePathsMoved(movedPaths).catch((error) => {
+    console.error('Failed to save folder settings after moving files:', error);
+  });
 }

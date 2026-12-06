@@ -600,12 +600,13 @@
     "startupPage": "pagina di avvio, avvio, apri all'avvio, home, dashboard, navigator, ultima pagina, ripristina, pagina"
   },
   "drag": {
-    "holdShiftToChangeMode": "Tieni premuto il tasto [Shift] per cambiare modalità",
-    "holdCtrlForCurrentDirDrop": "Tieni premuto [Ctrl] per rilasciare nella cartella corrente",
     "moveItems": "Sposta {count} elemento/i",
     "copyItems": "Copia {count} elemento/i",
     "dropToCopyItems": "Rilascia per copiare 0 elementi | Rilascia per copiare 1 elemento | Rilascia per copiare {n} elementi | Rilascia per copiare {n} elementi",
-    "dropToMoveItems": "Rilascia per spostare 0 elementi | Rilascia per spostare 1 elemento | Rilascia per spostare {n} elementi | Rilascia per spostare {n} elementi"
+    "dropToMoveItems": "Rilascia per spostare 0 elementi | Rilascia per spostare 1 elemento | Rilascia per spostare {n} elementi | Rilascia per spostare {n} elementi",
+    "modifierHint": "Ctrl per copiare, Maiusc per spostare, Ctrl+Maiusc per creare un collegamento",
+    "linkItems": "Crea collegamenti per {count} elementi",
+    "dropToLinkItems": "Rilascia per creare collegamenti per {n} elementi"
   },
   "sorting": {
     "typeShortTitles": {
@@ -1135,7 +1136,8 @@
       "owner": "Proprietario: {name}",
       "group": "Gruppo: {name}",
       "permissions": "Permessi: {symbolicMode} ({mode})"
-    }
+    },
+    "clipboardReadFailed": "Impossibile leggere gli appunti. Riprova a incollare."
   },
   "openWith": {
     "loadingPrograms": "Caricamento programmi...",

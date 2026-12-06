@@ -4,11 +4,18 @@
 
 mod files;
 mod image;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(not(target_os = "linux"))]
 mod text;
 mod types;
 #[cfg(target_os = "windows")]
 mod windows;
 
+#[cfg(target_os = "linux")]
+pub(crate) use linux::watch;
+
+#[cfg(not(target_os = "linux"))]
 pub use text::read_clipboard_change_token_sync;
 pub use types::{
     SystemClipboardFiles, SystemClipboardImageInfo, SystemClipboardImagePasteResult,
@@ -17,11 +24,22 @@ pub use types::{
 
 #[tauri::command]
 pub async fn set_system_clipboard_files(
+    window: tauri::WebviewWindow,
     paths: Vec<String>,
     operation: String,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
+    #[cfg(windows)]
+    let owner = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
+    #[cfg(not(windows))]
+    let _ = window;
+
     tauri::async_runtime::spawn_blocking(move || {
-        files::set_system_clipboard_files_sync(&paths, &operation)
+        files::set_system_clipboard_files_sync(
+            paths,
+            operation,
+            #[cfg(windows)]
+            owner,
+        )
     })
     .await
     .map_err(|error| error.to_string())?
@@ -68,10 +86,28 @@ pub async fn discard_staged_virtual_files(paths: Vec<String>) -> Result<(), Stri
 }
 
 #[tauri::command]
-pub async fn clear_system_clipboard_files() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(files::clear_system_clipboard_files_sync)
-        .await
-        .map_err(|error| error.to_string())?
+pub async fn replace_system_clipboard_files_if(
+    window: tauri::WebviewWindow,
+    token: String,
+    paths: Vec<String>,
+    operation: String,
+) -> Result<Option<String>, String> {
+    #[cfg(windows)]
+    let owner = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
+    #[cfg(not(windows))]
+    let _ = window;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        files::replace_system_clipboard_files_if_sync(
+            token,
+            paths,
+            operation,
+            #[cfg(windows)]
+            owner,
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]

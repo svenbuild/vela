@@ -106,10 +106,11 @@ async function transferItemTo(item: ClipboardToolbarItem, destinationPath: strin
 
   if (item.entry) {
     const operation = itemOperation.value;
+    const removeMovedItem = operation === 'move' ? clipboardStore.prepareClipboardItemRemoval(item.entry) : null;
     const didTransfer = await externalClipboardContext.transferEntriesTo([item.entry], destinationPath, operation);
 
-    if (didTransfer && operation === 'move') {
-      clipboardStore.removeFromClipboard(item.entry);
+    if (didTransfer) {
+      removeMovedItem?.();
     }
   }
 }

@@ -108,7 +108,7 @@ export function useFileBrowserDrag(options: {
     dragSession.startDragSession({
       sourcePaneId: paneId,
       items,
-      operationType: event.shiftKey ? 'copy' : 'move',
+      modifiers: event,
       cursorX: event.clientX,
       cursorY: event.clientY,
       dropHandler: options.onDrop,
