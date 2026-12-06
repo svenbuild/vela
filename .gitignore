@@ -29,10 +29,5 @@ coverage
 
 *.tsbuildinfo
 
-flatpak/.vela-local.*.yml
-flatpak/.build/
-flatpak/.repo/
-flatpak/output/
-.flatpak-builder/
 /result
 /result-*

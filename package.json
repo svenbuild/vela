@@ -37,7 +37,6 @@
     "tauri:build": "npm run sync-version && tauri build",
     "tauri:build:linux": "npm run sync-version && NO_STRIP=true tauri build",
     "tauri:build:portable": "npm run sync-version && tauri build --config src-tauri/tauri.portable.conf.json",
-    "flatpak:build": "bash ./flatpak/build-flatpak.sh",
     "tauri:gen-icons": "tauri icon ./src/assets/icons/logo-1024x1024.png",
     "tauri:cargo-update": "cd ./src-tauri && cargo update",
     "tauri:cargo-build": "npm run sync-version && cd ./src-tauri && cargo build",

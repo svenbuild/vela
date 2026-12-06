@@ -5,5 +5,5 @@ GenericName=File Manager
 Exec=vela %U
 Icon=io.github.svenbuild.Vela
 Terminal=false
-Categories=System;FileManager;
+Categories=System;FileTools;FileManager;
 MimeType=inode/directory;

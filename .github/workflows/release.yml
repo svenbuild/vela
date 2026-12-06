@@ -10,10 +10,6 @@ on:
         description: 'Existing tag to (re)build (e.g. v0.1.0)'
         required: true
         type: string
-      flatpak:
-        description: 'Also build the optional Flatpak bundle'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -233,39 +229,9 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  flatpak:
-    name: Build optional Flatpak
-    needs: prepare
-    if: inputs.flatpak || vars.RELEASE_FLATPAK == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-          submodules: true
-
-      - name: Install Flatpak Builder
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder appstream-compose
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-
-      - name: Build source bundle
-        run: npm run flatpak:build
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-flatpak
-          path: flatpak/output/Vela-${{ needs.prepare.outputs.version }}-linux.flatpak
-          if-no-files-found: error
-          compression-level: 0
-
   upload:
     name: Attach bundles and checksums
-    needs: [prepare, build, flatpak]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' }}
+    needs: [prepare, build]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -296,16 +262,6 @@ jobs:
             "Vela-${VERSION}-linux.rpm"
             "Vela-${VERSION}-windows-setup.exe"
           )
-          flatpak_bundle="Vela-${VERSION}-linux.flatpak"
-          if [[ ! -f "$flatpak_bundle" ]]; then
-            existing_assets="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
-            if grep -Fxq "$flatpak_bundle" <<< "$existing_assets"; then
-              gh release download "$TAG" --pattern "$flatpak_bundle"
-            fi
-          fi
-          if [[ -f "$flatpak_bundle" ]]; then
-            bundles+=("$flatpak_bundle")
-          fi
 
           sha256sum "${bundles[@]}" > SHA256SUMS
           gh release upload "$TAG" "${bundles[@]}" SHA256SUMS --clobber

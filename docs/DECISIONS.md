@@ -16,7 +16,7 @@
 | Kept from Sigma | Global search, Quick View, tags, command palette, LAN sharing, dashboard and home banner. |
 | Removed from Sigma | Extensions and the marketplace. |
 | Price | Free, no donation links. |
-| Distribution | GitHub Releases (AppImage, deb, rpm, Windows installer), Nix flake, Flathub, nixpkgs, AUR, winget. |
+| Distribution | GitHub Releases (AppImage, deb, rpm, Windows NSIS installer, SHA256SUMS) and the Nix flake in this repo. No store or distro submissions, decided by the owner on 2026-12-06. |
 | Languages | All 17 Sigma languages. |
 | Owner's PC | After 1.0, Vela becomes the default file manager on the owner's NixOS PC (Thunar stays installed). |
 
@@ -24,7 +24,7 @@
 
 | Topic | Decision | Why |
 | --- | --- | --- |
-| App ID | `io.github.svenbuild.Vela` | Flathub needs a reverse-DNS ID that the owner controls. |
+| App ID | `io.github.svenbuild.Vela` | The Linux desktop entry and AppStream metadata use a reverse-DNS ID under the owner's namespace. |
 | Pane cap | 16 | Owner asked for a cap between 10 and 20. |
 | Webview on Linux | WebKitGTK (Tauri default). The Chromium (CEF) variant is removed. | The CEF runtime is a stub in this checkout and doubles the build matrix. |
 | Returning file drags | A native drag that leaves Vela and comes back remains copy-only. | Outbound drags offer copy so the receiving app cannot delete the originals. |
@@ -36,21 +36,8 @@
 | Command palette | Kept with built-in commands only (open settings, reload window). | Its commands came from extensions. |
 | Themes | Only the built-in themes (dark, light, system) and icon themes (default, system). | Extra themes came from extensions. |
 | Icon | Placeholder in Glyph style: black rounded square, white dot-matrix V, one red dot. Source `src-tauri/icons/vela-icon.svg`. | Until a final icon exists. |
-| Release assets | `Vela-<version>-linux.AppImage`, `.deb`, `.rpm` and `Vela-<version>-windows-setup.exe`. The updater offers the AppImage on Linux and the setup on Windows. | One naming scheme for CI and updater. |
+| Release assets | `Vela-<version>-linux.AppImage`, `.deb`, `.rpm`, `Vela-<version>-windows-setup.exe` and `SHA256SUMS`. The updater offers the AppImage on Linux and the setup on Windows. | One naming scheme for CI and updater. |
 | CI | Lint, types, unit tests, `cargo test` and a Linux debug build on Ubuntu 24.04, plus `cargo test` and a debug build on Windows. The Windows WebDriver e2e job is dropped from CI; it still runs locally with `npm run test:e2e`. | Keep CI to the agreed jobs. |
 | Windows portable | No portable zip in releases for now. The portable mode stays in the code. | Not in the 1.0 distribution list. |
-| Flatpak | Source build on GNOME with vendored Cargo and npm dependencies. GitHub release bundles are optional. | The same offline build can be tested locally before preparing a Flathub submission. |
 | License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
 | Internal names | Internal identifiers such as the `sigma-ui` CSS classes and the `sfm://` virtual path stay. | Not visible to users; renaming adds risk without benefit. |
-
-### Flatpak permissions
-
-| Permission | Why Vela needs it |
-| --- | --- |
-| `filesystem=host` | Browse, copy, move, delete and trash files anywhere the user already has access, including removable volumes. |
-| `filesystem=xdg-run/gvfs`, `filesystem=xdg-run/gvfsd`, `talk-name=org.gtk.vfs.*` | Access network mounts including SMB and SFTP, and use GIO-backed mounts and trash. |
-| `system-talk-name=org.freedesktop.UDisks2` | Mount, eject and inspect drives through UDisks. |
-| `own-name=org.freedesktop.FileManager1` | Handle requests to show folders and files when M5 integration is enabled. Owning the name also permits talking to it. Flatpak cannot export its shared activation file. |
-| `talk-name=org.kde.StatusNotifierWatcher`, `filesystem=xdg-run/tray-icon:create` | Register the tray icon and let the host tray read its image. |
-| `share=network` | Connect to remote file shares and discover and serve LAN shares. |
-| `socket=wayland`, `socket=fallback-x11`, `share=ipc`, `device=dri`, `socket=pulseaudio` | Display the UI under Wayland or X11 and render and play media previews. |

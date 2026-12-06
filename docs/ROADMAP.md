@@ -83,10 +83,8 @@ app with a screenshot (Linux; Windows where it applies).
 | --- | --- | --- |
 | AppImage, deb, rpm | review | release workflow |
 | Package the Linux desktop entry and FileManager1 D-Bus activation | review | See [Linux desktop integration](../packaging/linux/README.md) |
-| Flatpak manifest, Flathub submission | review | local source build |
-| Nix flake package, nixpkgs PR | review | flake build and headless launch |
-| AUR package | review | Arch recipe validation |
-| Windows installer, winget | review | release workflow and winget schema |
+| Nix flake package | review | flake build and headless launch |
+| Windows installer | review | release workflow |
 | README with screenshots | todo | |
 | All 17 languages complete | todo | |
 | Release 1.0 on GitHub | todo | |

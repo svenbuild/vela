@@ -1,7 +1,6 @@
 {
   lib,
   rustPlatform,
-  fetchFromGitHub,
   fetchNpmDeps,
   npmHooks,
   nodejs_24,
@@ -23,25 +22,16 @@
   xdg-utils,
   zstd,
 
-  source ? null,
-  sourceVersion ? "1.0.0",
-  cargoLock ? { lockFile = ./Cargo.lock; },
+  source,
+  sourceVersion,
+  cargoLock,
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "vela";
   version = sourceVersion;
 
-  src =
-    if source != null then
-      source
-    else
-      fetchFromGitHub {
-        owner = "svenbuild";
-        repo = "vela";
-        tag = "v${finalAttrs.version}";
-        hash = lib.fakeHash;
-      };
+  src = source;
 
   inherit cargoLock;
   cargoRoot = "src-tauri";
