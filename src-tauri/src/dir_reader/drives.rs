@@ -4,130 +4,312 @@
 
 use crate::utils::normalize_path;
 use std::collections::HashSet;
+use sysinfo::Disks;
 
 #[cfg(target_os = "linux")]
 use super::drives_platform::{
-    append_linux_gvfs_network_mounts, mount_point_last_component, should_skip_linux_mount,
+    append_linux_gvfs_network_mounts, is_network_filesystem, mount_point_last_component,
+    should_skip_linux_mount,
 };
 #[cfg(windows)]
 use super::drives_platform::{append_windows_network_drives, append_windows_wsl_drives};
 use super::types::DriveInfo;
-use sysinfo::Disks;
 
 pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
-    let disks = Disks::new_with_refreshed_list();
-    let mut drives: Vec<DriveInfo> = Vec::new();
-    let mut seen_paths: HashSet<String> = HashSet::new();
-
-    for disk in disks.iter() {
-        let mount_point = disk.mount_point().to_string_lossy().to_string();
-        let path = normalize_path(&mount_point);
-
-        let total_space = disk.total_space();
-        let available_space = disk.available_space();
-
-        #[cfg(target_os = "linux")]
-        if total_space == 0
-            || should_skip_linux_mount(
-                &disk.file_system().to_string_lossy(),
-                &disk.name().to_string_lossy(),
-                &mount_point,
-            )
-        {
-            continue;
-        }
-
-        #[cfg(windows)]
-        if total_space == 0 {
-            continue;
-        }
-
-        if !seen_paths.insert(path.clone()) {
-            continue;
-        }
-
-        let used_space = total_space.saturating_sub(available_space);
-        let percent_used = if total_space > 0 {
-            ((used_space as f64 / total_space as f64) * 100.0).round()
-        } else {
-            0.0
-        };
-
-        let file_system_str = disk.file_system().to_string_lossy().to_lowercase();
-        #[cfg(target_os = "linux")]
-        let is_network_fs = super::drives_platform::is_network_filesystem(&file_system_str);
-        #[cfg(not(target_os = "linux"))]
-        let is_network_fs = matches!(
-            file_system_str.as_str(),
-            "nfs"
-                | "nfs4"
-                | "cifs"
-                | "smbfs"
-                | "fuse.sshfs"
-                | "fuse.rclone"
-                | "fuse.gvfsd-fuse"
-                | "afpfs"
-        );
-
-        let drive_type = if is_network_fs {
-            "Network".to_string()
-        } else {
-            match disk.kind() {
-                sysinfo::DiskKind::HDD => "HDD".to_string(),
-                sysinfo::DiskKind::SSD => "SSD".to_string(),
-                sysinfo::DiskKind::Unknown(_) => "Unknown".to_string(),
-            }
-        };
-
-        let display_name = {
-            #[cfg(windows)]
-            {
-                let volume_label = disk.name().to_string_lossy().to_string();
-                if volume_label.is_empty() {
-                    format!("Local Disk ({})", mount_point.trim_end_matches('\\'))
-                } else {
-                    format!("{} ({})", volume_label, mount_point.trim_end_matches('\\'))
-                }
-            }
-            #[cfg(target_os = "linux")]
-            {
-                if mount_point == "/" {
-                    "/".to_string()
-                } else {
-                    mount_point_last_component(&mount_point)
-                }
-            }
-        };
-
-        let device_path = disk.name().to_string_lossy().to_string();
-
-        drives.push(DriveInfo {
-            name: display_name,
-            path,
-            mount_point,
-            file_system: disk.file_system().to_string_lossy().to_string(),
-            drive_type,
-            total_space,
-            available_space,
-            used_space,
-            percent_used,
-            is_removable: disk.is_removable(),
-            is_read_only: disk.is_read_only(),
-            is_mounted: true,
-            device_path,
-        });
-    }
+    let mut drives = Vec::new();
+    let mut seen_paths = HashSet::new();
 
     #[cfg(target_os = "linux")]
-    append_linux_gvfs_network_mounts(&mut drives, &mut seen_paths);
+    append_linux_drives(&mut drives, &mut seen_paths)?;
 
     #[cfg(windows)]
-    append_windows_network_drives(&mut drives, &mut seen_paths);
+    {
+        append_windows_network_drives(&mut drives, &mut seen_paths);
+        for disk in Disks::new_with_refreshed_list().iter() {
+            let mount_point = disk.mount_point().to_string_lossy().into_owned();
+            let path = normalize_path(&mount_point);
+            if disk.total_space() == 0 || !seen_paths.insert(path.clone()) {
+                continue;
+            }
 
-    #[cfg(windows)]
-    append_windows_wsl_drives(&mut drives, &mut seen_paths);
+            let volume_label = disk.name().to_string_lossy();
+            let letter = mount_point.trim_end_matches('\\');
+            let name = if volume_label.is_empty() {
+                format!("Local Disk ({letter})")
+            } else {
+                format!("{volume_label} ({letter})")
+            };
+            drives.push(drive_from_disk(disk, name, path, mount_point, None));
+        }
+        append_windows_wsl_drives(&mut drives, &mut seen_paths);
+    }
 
     drives.sort_by(|first, second| first.path.cmp(&second.path));
-
     Ok(drives)
+}
+
+fn drive_from_disk(
+    disk: &sysinfo::Disk,
+    name: String,
+    path: String,
+    mount_point: String,
+    mount_id: Option<String>,
+) -> DriveInfo {
+    let total_space = disk.total_space();
+    let available_space = disk.available_space();
+    let used_space = total_space.saturating_sub(available_space);
+    let drive_type = match disk.kind() {
+        sysinfo::DiskKind::HDD => "HDD",
+        sysinfo::DiskKind::SSD => "SSD",
+        sysinfo::DiskKind::Unknown(_) => "Unknown",
+    };
+    DriveInfo {
+        name,
+        path,
+        mount_point,
+        file_system: disk.file_system().to_string_lossy().into_owned(),
+        drive_type: drive_type.into(),
+        total_space,
+        available_space,
+        used_space,
+        percent_used: space_percent(used_space, total_space),
+        is_removable: disk.is_removable(),
+        is_read_only: disk.is_read_only(),
+        is_mounted: true,
+        device_path: disk.name().to_string_lossy().into_owned(),
+        can_disconnect: None,
+        network_uri: None,
+        mount_id,
+    }
+}
+
+fn space_percent(used: u64, total: u64) -> f64 {
+    if total == 0 {
+        0.0
+    } else {
+        (used as f64 / total as f64 * 100.0).round()
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn append_linux_drives(
+    drives: &mut Vec<DriveInfo>,
+    seen_paths: &mut HashSet<String>,
+) -> Result<(), String> {
+    use super::mount::{read_linux_mounts, visible_mount_in_table};
+    use super::network_shares::linux;
+    use sysinfo::DiskRefreshKind;
+
+    let mounts = read_linux_mounts()?;
+    let nfs = linux::nfs_locations();
+    let mut disks = Disks::new_with_refreshed_list_specifics(DiskRefreshKind::nothing());
+
+    for mount in mounts
+        .iter()
+        .filter(|mount| visible_mount_in_table(&mounts, mount))
+    {
+        let mount_point = mount.path.to_string_lossy().into_owned();
+        let device_path = mount.source.to_string_lossy().into_owned();
+        let file_system = &mount.filesystem;
+        if should_skip_linux_mount(file_system, &device_path, &mount_point) {
+            continue;
+        }
+
+        let path = normalize_path(&mount_point);
+        let name = mount_point_last_component(&mount_point);
+        let mount_id = Some(mount.id.to_string());
+        let drive = if is_network_filesystem(file_system) {
+            let (name, network_uri) = network_display(file_system, &device_path, name);
+            let (unique_id, (total_space, available_space)) = network_capacity(mount);
+            let used_space = total_space.saturating_sub(available_space);
+            DriveInfo {
+                name,
+                path: path.clone(),
+                mount_point,
+                file_system: file_system.clone(),
+                drive_type: "Network".into(),
+                total_space,
+                available_space,
+                used_space,
+                percent_used: space_percent(used_space, total_space),
+                is_removable: false,
+                is_read_only: mount.read_only,
+                is_mounted: true,
+                device_path,
+                can_disconnect: Some(
+                    unique_id.is_some() && linux::can_disconnect_mount(mount, &nfs),
+                ),
+                network_uri,
+                mount_id: unique_id.map(|id| id.to_string()).or(mount_id),
+            }
+        } else {
+            let Some(disk) = disks.iter_mut().find(|disk| {
+                disk.mount_point() == mount.path
+                    && disk.file_system() == file_system.as_str()
+                    && disk.name() == mount.source.as_os_str()
+            }) else {
+                continue;
+            };
+            disk.refresh_specifics(DiskRefreshKind::nothing().with_kind().with_storage());
+            if disk.total_space() == 0 {
+                continue;
+            }
+            let mut drive = drive_from_disk(disk, name, path.clone(), mount_point, mount_id);
+            drive.is_read_only = mount.read_only;
+            drive
+        };
+        if seen_paths.insert(path) {
+            drives.push(drive);
+        }
+    }
+
+    append_linux_gvfs_network_mounts(drives, seen_paths);
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn network_display(filesystem: &str, source: &str, fallback: String) -> (String, Option<String>) {
+    let display = if filesystem == "fuse.sshfs" {
+        tauri::Url::parse(source)
+            .ok()
+            .filter(|uri| uri.scheme() == "sftp")
+            .and_then(|uri| {
+                let username = urlencoding::decode(uri.username()).ok()?;
+                let name = super::drives_platform::sftp_display_name(
+                    uri.host_str()?,
+                    Some(&username),
+                    uri.port(),
+                );
+                Some((name, Some(source.to_owned())))
+            })
+    } else if matches!(filesystem, "nfs" | "nfs4") {
+        source.split_once(":/").map(|(host, export)| {
+            let host = host.to_ascii_lowercase();
+            let path = export.trim_end_matches('/');
+            let export = path
+                .rsplit('/')
+                .next()
+                .filter(|name| !name.is_empty())
+                .unwrap_or("/");
+            let uri = format!("nfs://{host}/{}", super::network_shares::encode_path(path));
+            (format!("{export} ({host})"), Some(uri))
+        })
+    } else {
+        None
+    };
+    display.unwrap_or((fallback, None))
+}
+
+#[cfg(target_os = "linux")]
+fn network_capacity(mount: &super::mount::LinuxMount) -> (Option<u64>, Capacity) {
+    use std::{
+        collections::HashMap,
+        path::PathBuf,
+        sync::{mpsc, LazyLock, Mutex},
+        time::{Duration, Instant},
+    };
+
+    const TIMEOUT: Duration = Duration::from_millis(2500);
+    const REFRESH_INTERVAL: Duration = Duration::from_secs(5);
+    struct Probe {
+        id: u64,
+        started: Instant,
+        unique_id: Option<u64>,
+        result: Option<Capacity>,
+        pending: Option<mpsc::Receiver<CapacityUpdate>>,
+    }
+    static PROBES: LazyLock<Mutex<HashMap<PathBuf, Probe>>> = LazyLock::new(Mutex::default);
+
+    let mut probes = PROBES.lock().unwrap();
+    probes.retain(|_, probe| {
+        while let Some(pending) = &probe.pending {
+            match pending.try_recv() {
+                Ok(CapacityUpdate::MountId(id)) => probe.unique_id = id,
+                Ok(CapacityUpdate::Measured(result)) => {
+                    probe.result = result;
+                    probe.pending = None;
+                }
+                Err(mpsc::TryRecvError::Disconnected) => probe.pending = None,
+                // A hard NFS mount can keep the syscall alive after its capacity expires.
+                Err(mpsc::TryRecvError::Empty) => return true,
+            }
+        }
+        probe.started.elapsed() < 2 * REFRESH_INTERVAL
+    });
+    let probe = probes.entry(mount.path.clone()).or_insert_with(|| Probe {
+        id: mount.id,
+        started: Instant::now() - REFRESH_INTERVAL,
+        unique_id: None,
+        result: None,
+        pending: None,
+    });
+    if probe.pending.is_none()
+        && (probe.id != mount.id || probe.started.elapsed() >= REFRESH_INTERVAL)
+    {
+        let (send, receive) = mpsc::channel();
+        let path = mount.path.clone();
+        let id = mount.id;
+        let started = Instant::now();
+        if std::thread::Builder::new()
+            .spawn(move || {
+                let result = read_network_capacity(&path, id, &send);
+                let _ = send.send(CapacityUpdate::Measured(
+                    (started.elapsed() <= TIMEOUT).then_some(result).flatten(),
+                ));
+            })
+            .is_ok()
+        {
+            probe.pending = Some(receive);
+        }
+        if probe.id != id {
+            probe.unique_id = None;
+            probe.result = None;
+        }
+        probe.id = id;
+        probe.started = started;
+    }
+    if probe.id != mount.id {
+        return (None, Capacity::default());
+    }
+    let capacity = if probe.pending.is_some() && probe.started.elapsed() > TIMEOUT {
+        Capacity::default()
+    } else {
+        probe.result.unwrap_or_default()
+    };
+    (probe.unique_id, capacity)
+}
+
+#[cfg(target_os = "linux")]
+type Capacity = (u64, u64);
+
+#[cfg(target_os = "linux")]
+enum CapacityUpdate {
+    MountId(Option<u64>),
+    Measured(Option<Capacity>),
+}
+
+#[cfg(target_os = "linux")]
+fn read_network_capacity(
+    path: &std::path::Path,
+    expected_id: u64,
+    updates: &std::sync::mpsc::Sender<CapacityUpdate>,
+) -> Option<Capacity> {
+    use std::{mem::MaybeUninit, os::fd::AsRawFd};
+
+    use crate::system_integration::linux_fs::{mount_id, open_path, unique_mount_id};
+
+    let file = open_path(path, 0).ok()?;
+    if mount_id(&file).ok() != Some(expected_id) {
+        return None;
+    }
+    let _ = updates.send(CapacityUpdate::MountId(unique_mount_id(&file)));
+    let mut stats = MaybeUninit::uninit();
+    if unsafe { libc::fstatvfs(file.as_raw_fd(), stats.as_mut_ptr()) } != 0 {
+        return None;
+    }
+    let stats = unsafe { stats.assume_init() };
+    Some((
+        stats.f_blocks.saturating_mul(stats.f_frsize),
+        stats.f_bavail.saturating_mul(stats.f_frsize),
+    ))
 }

@@ -937,6 +937,41 @@
   "networkRemotePath": "נתיב מרוחק",
   "networkMountName": "עגן בשם",
   "connect": "התחבר",
+  "networkLocations": {
+    "add": "הוספת מיקום רשת",
+    "remember": "שמירת המיקום הזה",
+    "mapDrive": "מיפוי כונן רשת",
+    "connected": "מיקומים מחוברים",
+    "saved": "מיקומים שמורים",
+    "forget": "הסרת המיקום השמור",
+    "eject": "הוצאה",
+    "nfsSetup": "מנהל מערכת יכול לעגן את שיתוף ה־NFS הזה או להוסיף אותו ל־/etc/fstab עם האפשרות user או users.",
+    "saveFailed": "לא ניתן לשמור את מיקום הרשת",
+    "errors": {
+      "invalidAddress": "יש להזין כתובת שרת תקינה",
+      "passwordInAddress": "יש להסיר את הסיסמה מכתובת השרת",
+      "invalidUsername": "יש להזין שם משתמש תקין ללא סיסמה",
+      "nfsPort": "יש להגדיר את יציאת NFS בקובץ ‎/etc/fstab",
+      "invalidPath": "יש להזין תיקייה משותפת או נתיב מרוחק תקין",
+      "missingShare": "יש להזין את שם התיקייה המשותפת",
+      "wrongProtocol": "כתובת השרת חייבת להשתמש בפרוטוקול שנבחר",
+      "missingSmb": "יש להתקין ולהפעיל את GVfs עם תמיכה ב־SMB וב־FUSE, ואז להתחבר מחדש",
+      "missingSftp": "יש להתקין ולהפעיל את GVfs עם תמיכה ב־SFTP וב־FUSE, או להתקין את SSHFS",
+      "missingFuse": "כדי לעיין בשיתוף, יש להתקין ולהפעיל את gvfs-fuse ואז להתחבר מחדש",
+      "missingMountDirectory": "לא נמצאה תיקייה עבור נקודת העיגון",
+      "missingMount": "הפקודה mount אינה זמינה",
+      "busyMount": "מערכת קבצים אחרת או ייצוא NFS אחר כבר מעוגנים במיקום זה",
+      "windowsSmb": "Windows תומך בחיבורי SMB ביציאה 445",
+      "cannotOpen": "לא ניתן לפתוח את התיקייה המשותפת. יש לבדוק את הנתיב ואת הרשאות הגישה",
+      "noDriveLetter": "אין אות כונן זמינה",
+      "sshHostKey": "SSH לא הצליח לאמת את מפתח השרת. יש להתחבר באמצעות ssh במסוף, לבדוק את המפתח ולנסות שוב",
+      "sshKeyLogin": "חיבור חלופי באמצעות SSHFS דורש אימות במפתח SSH",
+      "timedOut": "תם הזמן שהוקצב לחיבור או לפעולה",
+      "cancelled": "החיבור בוטל",
+      "mountChanged": "העיגון השתנה. יש לבחור בו מחדש ברשימה המעודכנת",
+      "cannotDisconnect": "לא ניתן לנתק עיגון זה דרך Vela"
+    }
+  },
   "mountDialog": {
     "networkTitle": "התחברות למיקום ברשת",
     "networkDescription": "התחברות לתיקייה משותפת במחשב או בשרת אחר",
@@ -1156,7 +1191,7 @@
         "extract": "חלץ"
       }
     },
-    "kind": "סוג",
+    "kind": "קטגוריה",
     "links": "קישורים",
     "linkTarget": "יעד הקישור",
     "linkStatus": "מצב הקישור",
@@ -1255,5 +1290,26 @@
     "partial": "ספירה חלקית",
     "unreadable": "לא ניתן לקריאה",
     "skipped": "חלק מהפריטים אינם קריאים"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "חדש",
+      "cut": "גזור",
+      "sort": "מיון",
+      "view": "תצוגה",
+      "more": "עוד"
+    },
+    "navPane": {
+      "home": "בית",
+      "gallery": "גלריה",
+      "thisPc": "מחשב זה",
+      "network": "רשת",
+      "trash": "אשפה"
+    },
+    "placeholder": {
+      "notYet": "עדיין לא זמין."
+    },
+    "searchFolder": "חיפוש ב-{name}",
+    "details": "פרטים"
   }
 }

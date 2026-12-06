@@ -38,39 +38,39 @@ const forwarded = useForwardPropsEmits(props, emits);
 .sigma-ui-dropdown-menu-checkbox-item {
   position: relative;
   display: flex;
+  height: var(--vela-row);
   align-items: center;
-  padding: 0.375rem 0.5rem 0.375rem 2rem;
-  border-radius: var(--radius-sm);
+  padding: 0 var(--vela-pad-pill) 0 var(--vela-select-indent);
+  border-radius: var(--vela-r-pill);
   cursor: default;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: var(--vela-text-md);
   outline: none;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: none;
   user-select: none;
 }
 
 .sigma-ui-dropdown-menu-checkbox-item:focus {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--secondary-foreground));
+  background-color: var(--vela-selected);
+  color: var(--vela-selected-ink);
 }
 
 .sigma-ui-dropdown-menu-checkbox-item[data-disabled] {
-  opacity: 0.5;
+  color: var(--vela-mute);
   pointer-events: none;
 }
 
 .sigma-ui-dropdown-menu-checkbox-item__indicator {
   position: absolute;
-  left: 0.5rem;
+  left: var(--vela-space-4);
   display: flex;
-  width: 0.875rem;
-  height: 0.875rem;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
   align-items: center;
   justify-content: center;
 }
 
 .sigma-ui-dropdown-menu-checkbox-item__icon {
-  width: 1rem;
-  height: 1rem;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
 }
 </style>

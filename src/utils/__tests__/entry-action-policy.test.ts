@@ -2,7 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { systemDrives } from '@/stores/runtime/system-drives';
+import type { DriveInfo } from '@/types/drive-info';
+import { driveInfoToDirEntry } from '@/utils/virtual-locations';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   getEntryActionPolicy,
@@ -30,6 +33,35 @@ function createEntry(path: string): DirEntry {
 }
 
 describe('entry-action-policy', () => {
+  afterEach(() => {
+    systemDrives.value = [];
+  });
+
+  it.each([
+    ['/run/user/1000/gvfs/smb-share:server=nas,share=photos', 'smb-share'],
+    ['/home/ann/.cache/vela/mounts/sftp-fixture', 'fuse.sshfs'],
+    ['/backups/nas', 'nfs4'],
+  ])('protects %s as a drive row and a plain directory entry', (path, fileSystem) => {
+    const drive = {
+      name: 'photos (nas)',
+      path,
+      mount_point: path,
+      file_system: fileSystem,
+      drive_type: 'Network',
+      device_path: path,
+      is_mounted: true,
+    } as DriveInfo;
+    const row = driveInfoToDirEntry(drive);
+
+    for (const action of ['rename', 'cut', 'link', 'delete', 'delete-permanently'] as const) {
+      expect(isActionBlockedByEntryPolicy(action, [row], 'linux')).toBe(true);
+    }
+
+    systemDrives.value = [drive];
+    expect(getEntryActionPolicy(path, 'linux')).toBe('system-mount-root');
+    expect(getEntryActionPolicy(`${path}/subfolder`, 'linux')).toBe('normal');
+  });
+
   describe('getEntryActionPolicy', () => {
     it('classifies virtual, mount-root, and normal paths', () => {
       expect(getEntryActionPolicy(LOCATIONS_VIRTUAL_PATH, 'windows')).toBe('virtual-location');

@@ -9,6 +9,8 @@ export type DisconnectDriveTarget = {
   devicePath: string;
   mountPoint: string;
   driveType: string;
+  filesystem: string;
+  mountId?: string | null;
 };
 
 export type DisconnectDriveResult = {
@@ -25,7 +27,7 @@ export function canDisconnectDriveMetadata(
   }
 
   if (metadata.drive_type === 'Network') {
-    return true;
+    return metadata.can_disconnect ?? true;
   }
 
   if (metadata.drive_type === 'WSL') {
@@ -63,5 +65,7 @@ export function getDisconnectDriveTarget(entry: DirEntry): DisconnectDriveTarget
     devicePath: metadata.device_path,
     mountPoint: metadata.mount_point,
     driveType: metadata.drive_type,
+    filesystem: metadata.file_system,
+    mountId: metadata.mount_id,
   };
 }

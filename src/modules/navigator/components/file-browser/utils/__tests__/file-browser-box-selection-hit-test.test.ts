@@ -46,9 +46,9 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
       rows,
       selectionBox: {
         left: 100,
-        top: 242,
+        top: 230,
         right: 900,
-        bottom: 270,
+        bottom: 248,
       },
       layout: 'list',
       contentRect,
@@ -135,9 +135,9 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
     const viewportRect = new DOMRect(100, 200, 800, 600);
     const selectionBox = {
       left: 100,
-      top: 242,
+      top: 230,
       right: 900,
-      bottom: 270,
+      bottom: 248,
     };
     const { startIndex, endIndex } = findVirtualRowRangeOverlappingContentSpan(
       rows,

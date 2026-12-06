@@ -1,8 +1,8 @@
 import { browser } from '@wdio/globals';
 import {
-  focusWindowThatContainsMainSidebar,
+  focusMainWindow,
   getNavigatorCurrentPath,
-  openNavigatorFromSidebar,
+  openNavigatorFromNavPane,
   waitForNavigatorDirectoryListing,
 } from '../helpers/main-window.js';
 
@@ -28,8 +28,8 @@ function looksLikeFilesystemPath(path) {
 
 describe('Navigator page', () => {
   it('opens on a real folder and shows a directory listing or empty state', async () => {
-    await focusWindowThatContainsMainSidebar();
-    await openNavigatorFromSidebar();
+    await focusMainWindow();
+    await openNavigatorFromNavPane();
     await waitForNavigatorDirectoryListing();
 
     await browser.waitUntil(async () => {

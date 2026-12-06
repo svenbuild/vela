@@ -120,32 +120,32 @@ watch(
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--vela-space-6);
 }
 
 .settings-view__header {
-  padding-bottom: 1rem;
-  border-bottom: 1px solid hsl(var(--border));
+  padding-bottom: var(--vela-space-2);
 }
 
 .settings-view__title-section {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--vela-space-6);
 }
 
 .settings-view__title {
   margin: 0;
-  color: hsl(var(--foreground));
-  font-size: 1.5rem;
-  font-weight: 600;
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
 }
 
 .settings-view__search-info {
   margin: 0;
   color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
+  font-size: var(--vela-text-md);
 }
 
 .settings-view__content {
@@ -153,8 +153,8 @@ watch(
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  padding-bottom: 12px;
-  gap: 1rem;
+  padding-bottom: var(--vela-space-5);
+  gap: var(--vela-space-6);
   overflow-y: auto;
 }
 </style>

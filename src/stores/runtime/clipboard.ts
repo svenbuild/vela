@@ -18,7 +18,7 @@ import {
   remapDirEntry,
 } from '@/utils/file-operation-paths';
 import { getPathLeafName } from '@/utils/normalize-path';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isDriveListVirtualPath } from '@/utils/virtual-locations';
 import { isTransientClipboardAccessError } from '@/utils/system-clipboard-errors';
 import {
   formatClipboardSourceAppName,
@@ -788,7 +788,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
    * Checks if paste operation is allowed for the given destination
    */
   function canPasteTo(destinationPath: string): boolean {
-    if (isVirtualLocationPath(destinationPath)) {
+    if (isDriveListVirtualPath(destinationPath)) {
       return false;
     }
 
@@ -826,7 +826,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
       copiedCount: 0,
     };
 
-    if (isOperationInProgress.value || isVirtualLocationPath(destinationPath)) {
+    if (isOperationInProgress.value || isDriveListVirtualPath(destinationPath)) {
       return noTransfer;
     }
 

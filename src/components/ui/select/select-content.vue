@@ -74,29 +74,27 @@ function handleCloseAutoFocus(event: Event) {
   overflow: hidden;
   min-width: 8rem;
   max-height: 24rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(var(--backdrop-filter-blur));
-  background-color: hsl(var(--popover));
-  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
-  color: hsl(var(--popover-foreground));
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-menu);
+  background-color: var(--vela-s1);
+  color: var(--vela-fg);
   transform-origin: var(--reka-popover-content-transform-origin);
 }
 
 .sigma-ui-select-content[data-state="open"][data-side="bottom"] {
-  animation: sigma-ui-slide-from-top 150ms ease-out;
+  animation: sigma-ui-slide-from-top var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-select-content[data-state="open"][data-side="top"] {
-  animation: sigma-ui-slide-from-bottom 150ms ease-out;
+  animation: sigma-ui-slide-from-bottom var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-select-content[data-state="open"][data-side="left"] {
-  animation: sigma-ui-slide-from-right 150ms ease-out;
+  animation: sigma-ui-slide-from-right var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-select-content[data-state="open"][data-side="right"] {
-  animation: sigma-ui-slide-from-left 150ms ease-out;
+  animation: sigma-ui-slide-from-left var(--vela-dur) var(--vela-ease);
 }
 
 @keyframes sigma-ui-slide-from-top {
@@ -148,7 +146,7 @@ function handleCloseAutoFocus(event: Event) {
 }
 
 .sigma-ui-select-content__viewport {
-  padding: 0.25rem;
+  padding: var(--vela-space-2);
 }
 
 .sigma-ui-select-content__viewport--popper {

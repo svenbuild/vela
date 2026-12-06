@@ -2,6 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import type { NetworkLocation } from '@/types/network-location';
+
 type NestedPaths<T, K extends keyof T = keyof T> = K extends string
   ? T[K] extends Record<string, unknown>
     ? T[K] extends unknown[]
@@ -211,9 +213,27 @@ export type ClipboardSettings = {
 
 export type QuickAccessSectionId = 'favorites' | 'tagged';
 
+export type NavPanePlacement = 'left' | 'right' | 'hidden';
+
+/** Look and layout, read by the token layer (src/styles/tokens.css) and the app shell. */
+export type AppearanceSettings = {
+  /** Follow the live Glyph palette when glyph.json exists. */
+  glyphPalette: boolean;
+  /** User overrides of design tokens, e.g. { '--vela-accent': '#2EC4B6', '--vela-row': '30px' }. Win over everything. */
+  tokens: Record<string, string>;
+  /** Extra CSS appended after all app styles. */
+  customCss: string;
+  layout: {
+    navPane: NavPanePlacement;
+    commandBar: boolean;
+    statusBar: boolean;
+  };
+};
+
 export type UserSettings = {
   language: LocalizationLanguage;
   theme: Theme;
+  appearance: AppearanceSettings;
   text: TextSettings;
   transparentToolbars: boolean;
   dateTime: DateTime;
@@ -227,6 +247,7 @@ export type UserSettings = {
   customBackgroundMedia: CustomBackgroundMedia;
   homeBannerPositions: HomeBannerPositions;
   driveCard: DriveCardSettings;
+  networkLocations: NetworkLocation[];
   clipboard: ClipboardSettings;
   userDirectories: UserDirectoriesCustomizations;
   infusion: InfusionSettings;

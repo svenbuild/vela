@@ -16,7 +16,7 @@ import {
   TooltipContent,
 } from '@/components/ui/tooltip';
 import { ContextMenuShortcut } from '@/components/ui/context-menu';
-import { TextSearchIcon, XIcon, ChevronDownIcon } from '@lucide/vue';
+import { SearchIcon, XIcon, ChevronDownIcon } from '@lucide/vue';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import {
   QUICK_SEARCH_PROPERTY_KEYS,
@@ -30,6 +30,7 @@ const props = defineProps<{
   filterQuery: string;
   isFilterOpen: boolean;
   focusInput: boolean;
+  folderName?: string;
 }>();
 
 const emit = defineEmits<{
@@ -147,16 +148,18 @@ function selectProperty(property: QuickSearchProperty) {
     >
       <TooltipTrigger as-child>
         <PopoverTrigger as-child>
-          <Button
+          <button
             ref="filterTriggerRef"
-            variant="ghost"
-            size="icon"
+            type="button"
             class="file-browser-toolbar-filter__button"
             :class="{ 'file-browser-toolbar-filter__button--active': filterQuery }"
             @click="handleFilterButtonClick"
           >
-            <TextSearchIcon class="file-browser-toolbar-filter__icon" />
-          </Button>
+            <SearchIcon class="vela-icon" />
+            <span class="file-browser-toolbar-filter__label">
+              {{ filterQuery || t('vela.searchFolder', { name: props.folderName || '' }) }}
+            </span>
+          </button>
         </PopoverTrigger>
       </TooltipTrigger>
       <TooltipContent>
@@ -261,44 +264,60 @@ function selectProperty(property: QuickSearchProperty) {
 
 <style scoped>
 .file-browser-toolbar-filter__button {
-  width: 36px;
-  height: 36px;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: var(--vela-control);
+  align-items: center;
+  padding: 0 var(--vela-space-5);
+  border: none;
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  color: var(--vela-grey);
+  font-size: var(--vela-text-md);
+  gap: var(--vela-space-4);
+}
+
+.file-browser-toolbar-filter__button:hover,
+.file-browser-toolbar-filter__button[data-state="open"] {
+  background-color: var(--vela-s3);
 }
 
 .file-browser-toolbar-filter__button--active {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--foreground));
+  color: var(--vela-fg);
 }
 
-.file-browser-toolbar-filter__icon {
-  width: 18px;
-  height: 18px;
+.file-browser-toolbar-filter__label {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .file-browser-toolbar-filter__field-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
 .file-browser-toolbar-filter__input {
   min-width: 0;
-  height: 28px;
+  height: var(--vela-control);
   flex: 1 1 auto;
 }
 
 .file-browser-toolbar-filter__suffix-btn {
-  width: 28px;
-  height: 28px;
+  width: var(--vela-control);
+  height: var(--vela-control);
   flex-shrink: 0;
 }
 
 .file-browser-toolbar-filter__suffix-btn--active {
-  background-color: hsl(var(--secondary));
+  background-color: var(--vela-s2);
 }
 
 .file-browser-toolbar-filter__chevron {
-  transition: transform 0.15s ease;
+  transition: transform var(--vela-dur) var(--vela-ease);
 }
 
 .file-browser-toolbar-filter__chevron--open {
@@ -306,57 +325,43 @@ function selectProperty(property: QuickSearchProperty) {
 }
 
 .file-browser-toolbar-filter__property-panel {
-  padding: 4px;
-  border-top: 1px solid hsl(var(--border) / 50%);
-  margin-top: 4px;
+  padding: var(--vela-space-2);
+  border-top: var(--vela-border) solid var(--vela-line);
+  margin-top: var(--vela-space-2);
 }
 
 .file-browser-toolbar-filter__property-panel-title {
-  margin-bottom: 8px;
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  margin-bottom: var(--vela-space-4);
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
   text-transform: uppercase;
 }
 
 .file-browser-toolbar-filter__property-toggles {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
-.file-browser-toolbar-filter__property-toggle {
-  height: 1.375rem;
-  min-height: 1.375rem;
-  padding: 0 0.35rem;
-  font-size: 11px;
-  line-height: 1.15;
-  text-transform: capitalize;
-}
-
-.file-browser-toolbar-filter__property-toggle--active {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--secondary-foreground));
-}
-
+.file-browser-toolbar-filter__property-toggle--active,
 .file-browser-toolbar-filter__property-toggle--active:hover {
-  background-color: hsl(var(--secondary) / 80%);
-  color: hsl(var(--secondary-foreground));
+  background-color: var(--vela-fg);
+  color: var(--vela-ink);
 }
 
 .file-browser-toolbar-filter__tooltip-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--vela-space-5);
 }
 </style>
 
 <style>
 .file-browser-toolbar-filter__popover.sigma-ui-popover-content {
   width: min(340px, calc(100vw - 32px));
-  padding: 4px;
+  padding: var(--vela-space-3);
 }
 
 .file-browser-toolbar-filter__property-tooltip.sigma-ui-tooltip-content {

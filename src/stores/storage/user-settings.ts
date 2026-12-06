@@ -21,6 +21,7 @@ import {
   DEFAULT_BACKGROUND_FILE_NAME,
 } from '@/data/background-media';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
+import { sanitizeTokenOverrides } from '@/modules/glyph-palette';
 import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
@@ -58,6 +59,7 @@ import {
   removeNavigatorFolderSettingsPaths,
   type StoredNavigatorFolderSettingsMap,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { parseNetworkLocation } from '@/types/network-location';
 import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
@@ -89,8 +91,18 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       isRtl: false,
     },
     theme: 'dark',
+    appearance: {
+      glyphPalette: true,
+      tokens: {},
+      customCss: '',
+      layout: {
+        navPane: 'left',
+        commandBar: true,
+        statusBar: true,
+      },
+    },
     text: {
-      font: 'system-ui',
+      font: 'Space Grotesk',
     },
     transparentToolbars: false,
     dateTime: {
@@ -162,7 +174,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         links: false,
         linkTarget: false,
         linkStatus: false,
-        items: true,
+        items: false,
         size: true,
         modified: true,
         created: false,
@@ -171,14 +183,14 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       listColumnFillWidth: true,
       listColumnWidths: {},
       listColumnFlexWeights: {},
-      listColumnOrder: ['items', 'size', 'modified', 'created', 'tags', 'kind', 'links', 'linkStatus'],
+      listColumnOrder: ['modified', 'kind', 'size', 'items', 'created', 'tags', 'links', 'linkStatus'],
       listSortColumn: null,
       listSortDirection: 'asc',
       gridSortColumn: 'name',
       gridSortDirection: 'asc',
       enableBoxSelection: false,
       increaseFileViewGaps: false,
-      grouping: 'kind',
+      grouping: 'none',
     },
     globalSearch: {
       scanDepth: 7,
@@ -211,7 +223,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     },
     userDirectories: {},
     infusion: {
-      enabled: true,
+      enabled: false,
       sameSettingsForAllPages: true,
       selectedPageToCustomize: '',
       pauseVideoWhenIdle: true,
@@ -232,6 +244,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     preventDropdownCloseFocusReturn: false,
     quickAccessOnHover: true,
     quickAccessSectionOrder: ['favorites', 'tagged'],
+    networkLocations: [],
     tooltipDelayMs: 0,
     launchAtStartup: false,
     launchAtStartupHidden: false,
@@ -305,7 +318,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     return {
       brightness: 100,
       contrast: 100,
-      dialogOverlayBlur: 8,
+      dialogOverlayBlur: 0,
     };
   }
 
@@ -340,11 +353,16 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   }
 
   const defaultFontFamily = computed(
-    () => userSettings.value.text?.font ?? 'system-ui',
+    () => userSettings.value.text?.font ?? 'Space Grotesk',
   );
   const themeSettingRef = computed(() => userSettings.value.theme);
   const normalizedThemeSelection = computed(() => normalizeThemeSelection(userSettings.value.theme));
-  const { setTheme } = useTheme(themeSettingRef, themeTransitionOrigin, themeTransitionsEnabled);
+  const { setTheme } = useTheme(
+    themeSettingRef,
+    themeTransitionOrigin,
+    themeTransitionsEnabled,
+    computed(() => userSettings.value.appearance),
+  );
 
   watch(
     () => [
@@ -382,10 +400,18 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         continue;
       }
 
+      if (normalizedKey === 'networkLocations') {
+        userSettings.value.networkLocations = Array.isArray(value)
+          ? value.map(parseNetworkLocation).filter(location => location !== null)
+          : [];
+        continue;
+      }
+
       setNestedValue(userSettings.value as Record<string, unknown>, normalizedKey, value);
     }
 
     normalizeInfusionPagesBlendSettings();
+    userSettings.value.appearance.tokens = sanitizeTokenOverrides(userSettings.value.appearance.tokens);
   }
 
   function normalizeInfusionPagesBlendSettings() {

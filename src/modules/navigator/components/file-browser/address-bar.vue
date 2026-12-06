@@ -14,6 +14,7 @@ import {
   markRaw,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useResizeObserver } from '@vueuse/core';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
@@ -42,7 +43,7 @@ import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { getPathDisplayName } from '@/utils/normalize-path';
+import { getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
 import {
   buildLocationsDirectoryFromDrives,
   resolveDirectoryContents,
@@ -65,6 +66,9 @@ const { t } = useI18n();
 const shortcutsStore = useShortcutsStore();
 const platformStore = usePlatformStore();
 const { drives } = useDrives();
+const networkDirectoryPaths = computed(() => drives.value
+  .filter(drive => drive.drive_type === 'Network')
+  .map(drive => drive.path));
 const locationsDirectoryPaths = computed(() => {
   return buildLocationsDirectoryFromDrives(drives.value).entries.map(entry => entry.path);
 });
@@ -76,6 +80,7 @@ const openCopiedPathShortcutLabel = computed(() => shortcutsStore.getShortcutLab
 
 const addressBarRef = ref<HTMLElement | null>(null);
 const breadcrumbsContainerRef = ref<HTMLElement | null>(null);
+const breadcrumbsInnerRef = ref<HTMLElement | null>(null);
 const separatorDropdowns = ref<{ [key: number]: string[] }>({});
 const openSeparatorIndex = ref<number | null>(null);
 
@@ -83,6 +88,7 @@ const addressParts = computed(() => buildAddressBarParts(
   props.currentPath,
   platformStore.currentPlatform,
   t('locations'),
+  t('networkTab'),
 ));
 
 watch(() => props.currentPath, () => {
@@ -90,6 +96,9 @@ watch(() => props.currentPath, () => {
     scrollBreadcrumbsToEnd();
   });
 });
+
+// Keep the current folder in view when fonts load or the bar changes width.
+useResizeObserver([breadcrumbsContainerRef, breadcrumbsInnerRef], scrollBreadcrumbsToEnd);
 
 function scrollBreadcrumbsToEnd() {
   if (breadcrumbsContainerRef.value) {
@@ -101,7 +110,7 @@ async function loadSeparatorDirectories(index: number) {
   const part = addressParts.value[index];
   if (!part) return;
 
-  if (part.useLocationsDropdown) {
+  if (part.useLocationsDropdown || part.useNetworkDropdown) {
     return;
   }
 
@@ -119,6 +128,14 @@ async function loadSeparatorDirectories(index: number) {
   catch {
     separatorDropdowns.value[index] = [];
   }
+}
+
+function getSeparatorPaths(part: (typeof addressParts.value)[number], index: number) {
+  if (part.useNetworkDropdown) {
+    return networkDirectoryPaths.value;
+  }
+
+  return part.useLocationsDropdown ? locationsDirectoryPaths.value : separatorDropdowns.value[index];
 }
 
 function handleSeparatorNavigate(path: string) {
@@ -232,7 +249,10 @@ onUnmounted(() => {
       @wheel="handleBreadcrumbsWheel"
       @click="openEditor"
     >
-      <div class="address-bar__breadcrumbs-inner">
+      <div
+        ref="breadcrumbsInnerRef"
+        class="address-bar__breadcrumbs-inner"
+      >
         <template
           v-for="(part, index) in addressParts"
           :key="index"
@@ -246,8 +266,8 @@ onUnmounted(() => {
             <button
               class="address-bar__part"
               :class="{ 'address-bar__part--last': part.isLast }"
-              :title="part.displayRootIcon ? t('locations') : part.path"
-              :aria-label="part.displayRootIcon ? t('locations') : part.name"
+              :title="part.displayRootIcon ? part.name : (getNetworkPathUrl(part.path) ?? part.path)"
+              :aria-label="part.name"
               @click.stop="!part.isLast && navigateToPart(part.path)"
             >
               <FolderRootIcon
@@ -293,7 +313,7 @@ onUnmounted(() => {
                 class="address-bar__separator-menu-scroll"
               >
                 <DropdownMenuItem
-                  v-for="dirPath in part.useLocationsDropdown ? locationsDirectoryPaths : separatorDropdowns[index]"
+                  v-for="dirPath in getSeparatorPaths(part, index)"
                   :key="dirPath"
                   @select="handleSeparatorNavigate(dirPath)"
                 >
@@ -336,34 +356,38 @@ onUnmounted(() => {
   display: flex;
   overflow: hidden;
   min-width: 0;
-  height: 36px;
+  height: var(--vela-control);
   flex: 1;
   align-items: center;
-  padding: 0 2px;
-  border: 1px solid hsl(var(--border) / 50%);
-  border-radius: var(--radius-md);
-  background-color: hsl(var(--background) / 50%);
-  gap: 2px;
-  transition: background-color 0.15s, border-color 0.15s;
-}
-
-.address-bar:hover {
-  border-color: hsl(var(--border));
-  background-color: hsl(var(--muted) / 50%);
+  padding: 0 var(--vela-space-1);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  gap: var(--vela-space-1);
 }
 
 .address-bar__menu-button,
 .address-bar__edit-button {
-  width: 28px;
-  height: 28px;
+  width: var(--vela-control-sm);
+  height: var(--vela-control-sm);
   flex-shrink: 0;
+  color: var(--vela-grey);
+  opacity: 0;
+  transition: opacity var(--vela-dur-out) var(--vela-ease);
+}
+
+.address-bar:hover .address-bar__menu-button,
+.address-bar:hover .address-bar__edit-button,
+.address-bar__menu-button[data-state="open"],
+.address-bar__menu-button:focus-visible,
+.address-bar__edit-button:focus-visible {
+  opacity: 1;
 }
 
 .address-bar__tooltip-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--vela-space-5);
 }
 
 .address-bar__breadcrumbs {
@@ -372,7 +396,7 @@ onUnmounted(() => {
   height: 100%;
   flex: 1;
   align-items: center;
-  padding: 0 2px;
+  padding: 0 var(--vela-space-1);
   cursor: text;
   overflow-x: auto;
   scrollbar-width: none;
@@ -386,38 +410,38 @@ onUnmounted(() => {
   display: flex;
   min-width: max-content;
   align-items: center;
-  padding-inline-end: 8px;
+  padding-inline-end: var(--vela-space-4);
 }
 
 .address-bar__part {
   display: inline-flex;
-  min-height: 26px;
+  height: var(--vela-control-sm);
   align-items: center;
   justify-content: center;
-  padding: 4px 6px;
+  padding: 0 var(--vela-space-4);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--vela-r-pill);
   background: transparent;
-  color: hsl(var(--muted-foreground) / 70%);
+  color: var(--vela-grey);
   cursor: pointer;
-  font-size: 13px;
-  line-height: 18px;
-  transition: background-color 0.1s, color 0.1s;
+  font-size: var(--vela-text-md);
+  transition: background-color var(--vela-dur-out) var(--vela-ease), color var(--vela-dur-out) var(--vela-ease);
   white-space: nowrap;
 }
 
 .address-bar__part:focus-visible {
-  outline: 2px solid hsl(var(--ring) / 50%);
+  outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
 .address-bar__part:hover:not(:disabled) {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--foreground));
+  background-color: var(--vela-s3);
+  color: var(--vela-fg);
+  transition-duration: 0s;
 }
 
 .address-bar__part--last {
-  color: hsl(var(--muted-foreground));
+  color: var(--vela-fg);
 }
 
 .address-bar__part-icon {
@@ -425,23 +449,25 @@ onUnmounted(() => {
 }
 
 .address-bar__separator {
-  padding: 4px 6px;
+  display: grid;
+  width: var(--vela-icon);
+  height: var(--vela-control-sm);
+  padding: 0;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--vela-r-pill);
   background: transparent;
-  color: hsl(var(--muted-foreground) / 60%);
+  color: var(--vela-mute);
   cursor: pointer;
-  font-size: 13px;
-  transition: background-color 0.1s, color 0.1s;
+  place-items: center;
 }
 
 .address-bar__separator:hover {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--foreground));
+  background-color: var(--vela-s3);
+  color: var(--vela-fg);
 }
 
 .address-bar__separator:focus-visible {
-  outline: 2px solid hsl(var(--ring) / 50%);
+  outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
@@ -450,7 +476,7 @@ onUnmounted(() => {
 }
 
 .address-bar__separator svg {
-  transition: transform 0.1s ease-in-out;
+  transition: transform var(--vela-dur) var(--vela-ease);
 }
 </style>
 
@@ -460,7 +486,7 @@ onUnmounted(() => {
 }
 
 .address-bar__menu .sigma-ui-dropdown-menu-item {
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .address-bar__menu-item-with-shortcut {
@@ -476,13 +502,11 @@ onUnmounted(() => {
 
 .address-bar__separator-menu-scroll {
   max-height: 250px;
-  padding: 4px 0;
+  padding: var(--vela-space-3);
 }
 
 .address-bar__separator-menu .sigma-ui-dropdown-menu-item {
-  padding: 6px 12px;
-  font-size: 12px;
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .address-bar__separator-menu-path {

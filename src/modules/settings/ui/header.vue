@@ -44,8 +44,7 @@ const upstreamProjectName = 'Sigma File Manager';
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid hsl(var(--border));
+  padding-bottom: var(--vela-space-6);
   gap: 2rem;
 }
 
@@ -65,14 +64,14 @@ const upstreamProjectName = 'Sigma File Manager';
 
 .settings-header__description {
   margin: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-sm);
 }
 
 @media (width <= 768px) {
   .settings-header {
-    font-size: 10px;
-    gap: 1rem;
+    font-size: var(--vela-label);
+    gap: var(--vela-space-6);
   }
 
   .settings-header img {
@@ -81,7 +80,7 @@ const upstreamProjectName = 'Sigma File Manager';
   }
 
    .settings-header__description {
-     font-size: 0.75rem;
+     font-size: var(--vela-text-sm);
    }
 }
 </style>

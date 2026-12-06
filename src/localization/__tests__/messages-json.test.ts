@@ -24,4 +24,13 @@ describe('localization messages json', () => {
       expect(() => JSON.parse(fileContents)).not.toThrow();
     }
   });
+
+  it('uses distinct type and kind labels in the details pane', () => {
+    const localeFiles = fs.readdirSync(messagesDirectory).filter(fileName => fileName.endsWith('.json'));
+
+    for (const localeFile of localeFiles) {
+      const messages = JSON.parse(fs.readFileSync(path.join(messagesDirectory, localeFile), 'utf8'));
+      expect(messages.type, localeFile).not.toBe(messages.fileBrowser.kind);
+    }
+  });
 });

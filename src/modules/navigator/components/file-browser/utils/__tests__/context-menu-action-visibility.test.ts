@@ -86,6 +86,7 @@ describe('isContextMenuActionVisible', () => {
       name: 'test (Z:)',
       drive_metadata: {
         drive_type: 'Network',
+        file_system: 'NTFS',
         is_removable: false,
         is_mounted: true,
         mount_point: 'Z:\\',

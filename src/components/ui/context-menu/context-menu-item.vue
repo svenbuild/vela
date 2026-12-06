@@ -25,20 +25,20 @@ const forwardedProps = useForwardProps(props);
 .sigma-ui-context-menu-item {
   position: relative;
   display: flex;
+  height: var(--vela-row);
   align-items: center;
-  padding: 0.375rem 0.5rem;
-  border-radius: var(--radius-sm);
+  padding: 0 var(--vela-pad-pill);
+  border-radius: var(--vela-r-pill);
   cursor: default;
-  font-size: 0.875rem;
-  gap: 0.625rem;
-  line-height: 1.25rem;
+  font-size: var(--vela-text-md);
+  gap: var(--vela-gap-icon);
   outline: none;
-  transition: background-color 0s;
+  transition: none;
   user-select: none;
 }
 
 .sigma-ui-context-menu-item--inset {
-  padding-left: 2rem;
+  padding-left: var(--vela-select-indent);
 }
 
 .sigma-ui-context-menu-item:focus {
@@ -47,7 +47,7 @@ const forwardedProps = useForwardProps(props);
 }
 
 .sigma-ui-context-menu-item[data-disabled] {
-  opacity: 0.5;
+  color: var(--vela-mute);
   pointer-events: none;
 }
 </style>

@@ -907,6 +907,41 @@
   "networkRemotePath": "Percorso remoto",
   "networkMountName": "Monta come",
   "connect": "Connetti",
+  "networkLocations": {
+    "add": "Aggiungi percorso di rete",
+    "remember": "Ricorda questo percorso",
+    "mapDrive": "Connetti unità di rete",
+    "connected": "Percorsi connessi",
+    "saved": "Percorsi salvati",
+    "forget": "Dimentica percorso",
+    "eject": "Espelli",
+    "nfsSetup": "Un amministratore può montare questa esportazione NFS o aggiungerla a /etc/fstab con l’opzione user o users.",
+    "saveFailed": "Impossibile salvare il percorso di rete",
+    "errors": {
+      "invalidAddress": "Inserisci un indirizzo del server valido",
+      "passwordInAddress": "Rimuovi la password dall’indirizzo del server",
+      "invalidUsername": "Inserisci un nome utente valido senza password",
+      "nfsPort": "Imposta la porta NFS in /etc/fstab",
+      "invalidPath": "Inserisci una cartella condivisa o un percorso remoto valido",
+      "missingShare": "Inserisci il nome della cartella condivisa",
+      "wrongProtocol": "L’indirizzo del server deve usare il protocollo selezionato",
+      "missingSmb": "Installa e attiva GVfs con supporto SMB e FUSE, quindi accedi di nuovo",
+      "missingSftp": "Installa e attiva GVfs con supporto SFTP e FUSE oppure installa SSHFS",
+      "missingFuse": "Installa e attiva gvfs-fuse per esplorare la condivisione, quindi accedi di nuovo",
+      "missingMountDirectory": "Impossibile trovare una cartella per il punto di montaggio",
+      "missingMount": "Il comando mount non è disponibile",
+      "busyMount": "In questa posizione è già montato un altro file system o una diversa esportazione NFS",
+      "windowsSmb": "Windows supporta le connessioni SMB sulla porta 445",
+      "cannotOpen": "Impossibile aprire la cartella condivisa. Controlla il percorso e i permessi",
+      "noDriveLetter": "Nessuna lettera di unità disponibile",
+      "sshHostKey": "SSH non ha potuto verificare la chiave del server. Collegati con ssh da un terminale per verificarla e riprova",
+      "sshKeyLogin": "La connessione alternativa tramite SSHFS richiede l’autenticazione con chiave SSH",
+      "timedOut": "Tempo di attesa scaduto per la connessione o l’operazione",
+      "cancelled": "Connessione annullata",
+      "mountChanged": "Il montaggio è cambiato. Selezionalo di nuovo nell’elenco aggiornato",
+      "cannotDisconnect": "Questo montaggio non può essere disconnesso da Vela"
+    }
+  },
   "mountDialog": {
     "networkTitle": "Connetti a un percorso di rete",
     "networkDescription": "Connettiti a una cartella condivisa su un altro computer o server",
@@ -1124,7 +1159,7 @@
         "extract": "Estrai"
       }
     },
-    "kind": "Tipo",
+    "kind": "Categoria",
     "links": "Collegamenti",
     "linkTarget": "Destinazione link",
     "linkStatus": "Stato link",
@@ -1255,5 +1290,26 @@
     "partial": "Conteggio parziale",
     "unreadable": "Non leggibile",
     "skipped": "Alcuni elementi non sono leggibili"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Nuovo",
+      "cut": "Taglia",
+      "sort": "Ordina",
+      "view": "Visualizza",
+      "more": "Altro"
+    },
+    "navPane": {
+      "home": "Home",
+      "gallery": "Galleria",
+      "thisPc": "Questo PC",
+      "network": "Rete",
+      "trash": "Cestino"
+    },
+    "placeholder": {
+      "notYet": "Non ancora disponibile."
+    },
+    "searchFolder": "Cerca in {name}",
+    "details": "Dettagli"
   }
 }

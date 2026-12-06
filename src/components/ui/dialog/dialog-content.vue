@@ -46,18 +46,17 @@ const { t } = useI18n();
 .sigma-ui-dialog-overlay {
   position: fixed;
   z-index: 50;
-  animation: sigma-ui-fade-in 0.2s ease-out;
-  backdrop-filter: blur(var(--sigma-dialog-overlay-backdrop-blur, 8px));
-  background-color: rgb(0 0 0 / 60%);
+  animation: sigma-ui-fade-in var(--vela-dur) var(--vela-ease);
+  background-color: var(--vela-scrim);
   inset: 0;
 }
 
 .sigma-ui-dialog-overlay[data-state="open"] {
-  animation: sigma-ui-fade-in 0.2s ease-out;
+  animation: sigma-ui-fade-in var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-dialog-overlay[data-state="closed"] {
-  animation: sigma-ui-fade-out 0.2s ease-in forwards;
+  animation: sigma-ui-fade-out var(--vela-dur) var(--vela-ease) forwards;
   pointer-events: none;
 }
 
@@ -69,33 +68,31 @@ const { t } = useI18n();
   display: grid;
   width: 100%;
   max-width: 32rem;
-  padding: 1.5rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  backdrop-filter: blur(var(--backdrop-filter-blur));
-  background-color: hsl(var(--popover));
-  box-shadow: var(--shadow-lg);
-  gap: 1rem;
+  padding: var(--vela-space-7);
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-panel);
+  background-color: var(--vela-s1);
+  gap: var(--vela-space-6);
   transform: translate(-50%, -50%);
-  transition-duration: 200ms;
+  transition-duration: var(--vela-dur);
 }
 
 .sigma-ui-dialog-content[data-state="open"] {
-  animation: sigma-ui-dialog-show 0.2s ease-out;
+  animation: sigma-ui-dialog-show var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-dialog-content[data-state="closed"] {
-  animation: sigma-ui-dialog-hide 0.2s ease-in forwards;
+  animation: sigma-ui-dialog-hide var(--vela-dur) var(--vela-ease) forwards;
   pointer-events: none;
 }
 
 .sigma-ui-dialog-close {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: var(--vela-space-6);
+  right: var(--vela-space-6);
   border-radius: var(--radius-sm);
   opacity: 0.7;
-  transition-duration: 150ms;
+  transition-duration: var(--vela-dur);
   transition-property: opacity;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -105,7 +102,7 @@ const { t } = useI18n();
 }
 
 .sigma-ui-dialog-close:focus {
-  outline: 2px solid hsl(var(--ring) / 50%);
+  outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
@@ -119,8 +116,8 @@ const { t } = useI18n();
 }
 
 .sigma-ui-dialog-close__icon {
-  width: 1rem;
-  height: 1rem;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
 }
 
 .sigma-ui-dialog-close__label {
@@ -138,7 +135,7 @@ const { t } = useI18n();
 @keyframes sigma-ui-dialog-show {
   from {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.95);
+    transform: translate(-50%, -48%) scale(0.98);
   }
 
   to {
@@ -155,7 +152,7 @@ const { t } = useI18n();
 
   to {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.95);
+    transform: translate(-50%, -48%) scale(0.98);
   }
 }
 </style>

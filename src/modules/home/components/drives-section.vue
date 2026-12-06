@@ -110,21 +110,20 @@ const mountButtonLabel = computed(() => (
 
 <style>
 .drives-section {
-  margin-bottom: 16px;
+  margin-bottom: var(--vela-space-6);
 }
 
 .drives-section__header {
   display: flex;
   align-items: center;
-  margin-bottom: 12px;
-  gap: 8px;
+  margin-bottom: var(--vela-space-4);
+  gap: var(--vela-space-4);
 }
 
 .drives-section__title {
-  color: hsl(var(--muted-foreground));
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
   text-transform: uppercase;
 }
 
@@ -147,7 +146,7 @@ const mountButtonLabel = computed(() => (
 
 .drives-section__grid {
   display: grid;
-  gap: 16px;
+  gap: var(--vela-space-3);
   grid-auto-rows: 64px;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
@@ -155,15 +154,15 @@ const mountButtonLabel = computed(() => (
 .drives-section__loading {
   display: flex;
   align-items: center;
-  padding: 24px 0;
+  padding: var(--vela-space-7) 0;
   color: hsl(var(--muted-foreground));
-  gap: 12px;
+  gap: var(--vela-space-5);
 }
 
 .drives-section__spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid hsl(var(--border));
+  width: var(--vela-icon);
+  height: var(--vela-icon);
+  border: calc(2 * var(--vela-border)) solid var(--vela-line);
   border-radius: 50%;
   border-top-color: hsl(var(--foreground));
   animation: sigma-ui-spin 0.8s linear infinite;
@@ -173,21 +172,21 @@ const mountButtonLabel = computed(() => (
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 16px;
-  border: 1px solid hsl(var(--destructive) / 30%);
+  padding: var(--vela-space-6);
+  border: var(--vela-border) solid hsl(var(--destructive) / 30%);
   border-radius: var(--radius);
   background-color: hsl(var(--destructive) / 10%);
   color: hsl(var(--destructive));
-  font-size: 13px;
-  gap: 12px;
+  font-size: var(--vela-text-md);
+  gap: var(--vela-space-5);
 }
 
 .drives-section__empty {
   padding: 32px 16px;
-  border: 1px dashed hsl(var(--border));
+  border: var(--vela-border) dashed var(--vela-line);
   border-radius: var(--radius);
   color: hsl(var(--muted-foreground));
-  font-size: 13px;
+  font-size: var(--vela-text-md);
   text-align: center;
 }
 

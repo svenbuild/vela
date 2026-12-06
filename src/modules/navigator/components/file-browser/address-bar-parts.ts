@@ -7,6 +7,10 @@ import {
   isUncPath,
   isUnixFilesystemRoot,
   canonicalizePath,
+  getNetworkMountForPath,
+  isGvfsRootPath,
+  getPathSegments,
+  joinPath,
 } from '@/utils/normalize-path';
 import {
   isVirtualDirectoryPath,
@@ -14,6 +18,7 @@ import {
   LOCATIONS_VIRTUAL_PATH,
   shouldPrependLocationsCrumb,
 } from '@/utils/virtual-locations';
+import { isNetworkVirtualPath, NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
 export type AddressBarPart = {
   path: string;
@@ -22,12 +27,14 @@ export type AddressBarPart = {
   disableDropTarget?: boolean;
   displayRootIcon?: boolean;
   useLocationsDropdown?: boolean;
+  useNetworkDropdown?: boolean;
 };
 
 export function buildAddressBarParts(
   currentPath: string,
   platform: string | null,
   locationsLabel: string,
+  networkLabel = locationsLabel,
 ): AddressBarPart[] {
   if (!currentPath) {
     return [];
@@ -44,7 +51,45 @@ export function buildAddressBarParts(
     }];
   }
 
+  const networkCrumb = {
+    path: NETWORK_VIRTUAL_PATH,
+    name: networkLabel,
+    disableDropTarget: true,
+    useNetworkDropdown: true,
+  };
+
+  if (isNetworkVirtualPath(currentPath) || isGvfsRootPath(currentPath)) {
+    return [{
+      ...networkCrumb,
+      isLast: true,
+    }];
+  }
+
   const normalizedPath = canonicalizePath(currentPath);
+  const mount = getNetworkMountForPath(normalizedPath);
+
+  if (mount) {
+    const rootPath = canonicalizePath(mount.path);
+    const children = getPathSegments(normalizedPath.slice(rootPath.length));
+
+    return [
+      {
+        ...networkCrumb,
+        isLast: false,
+      },
+      {
+        path: rootPath,
+        name: mount.name,
+        isLast: children.length === 0,
+      },
+      ...children.map((name, index) => ({
+        path: joinPath(rootPath, children.slice(0, index + 1).join('/')),
+        name,
+        isLast: index === children.length - 1,
+      })),
+    ];
+  }
+
   const parts = getAddressBarSegments(normalizedPath);
   const uncPath = isUncPath(normalizedPath);
   const formattedParts: AddressBarPart[] = [];
