@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to (re)build (e.g. v2.0.0-beta.4)'
+        description: 'Existing tag to (re)build (e.g. v0.1.0)'
         required: true
         type: string
 
@@ -24,32 +24,39 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.context.outputs.tag }}
+      sha: ${{ steps.context.outputs.sha }}
       version: ${{ steps.context.outputs.version }}
       is_prerelease: ${{ steps.context.outputs.is_prerelease }}
     steps:
-      - name: Resolve tag and version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag, commit and version
         id: context
         shell: bash
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          tag="${{ github.event.inputs.tag || github.ref_name }}"
-          if [[ "$tag" != v* ]]; then
-            echo "::error::Tag '$tag' must start with 'v'"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag must look like v1.2.3 or v1.2.3-beta.1"
             exit 1
           fi
-          version="${tag#v}"
+          sha="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}")" || {
+            echo "::error::Tag $TAG does not exist"
+            exit 1
+          }
+          git checkout --detach "$sha"
+          version="${TAG#v}"
           if [[ "$version" == *-* ]]; then
             is_prerelease=true
           else
             is_prerelease=false
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "is_prerelease=$is_prerelease" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.context.outputs.tag }}
-          fetch-depth: 0
 
       - name: Verify package.json version matches tag
         shell: bash
@@ -79,7 +86,7 @@ jobs:
             previous_tag="$candidate_tag"
           done < <(git tag --list 'v[0-9]*' --sort=v:refname)
 
-          notes_args=(-f "tag_name=$TAG" -f "target_commitish=$TAG")
+          notes_args=(-f "tag_name=$TAG")
           if [[ -n "$previous_tag" ]]; then
             notes_args+=(-f "previous_tag_name=$previous_tag")
           fi
@@ -101,6 +108,7 @@ jobs:
               flags+=(--prerelease)
             fi
             gh release create "$TAG" \
+              --verify-tag \
               --title "Vela v$VERSION" \
               --notes-file "$release_notes_file" \
               "${flags[@]}"
@@ -151,7 +159,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.sha }}
 
       - name: Setup Volta
         uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
