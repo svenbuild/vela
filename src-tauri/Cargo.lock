@@ -6727,14 +6727,14 @@ dependencies = [
 
 [[package]]
 name = "vela-default-file-manager-common"
-version = "2.3.0"
+version = "0.1.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "vela-dialog"
-version = "2.3.0"
+version = "0.1.0"
 dependencies = [
  "vela-file-dialog-common",
  "windows 0.62.2",
@@ -6743,7 +6743,7 @@ dependencies = [
 
 [[package]]
 name = "vela-file-dialog-common"
-version = "2.3.0"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -6752,7 +6752,7 @@ dependencies = [
 
 [[package]]
 name = "vela-launcher"
-version = "2.3.0"
+version = "0.1.0"
 dependencies = [
  "serde_json",
  "vela-default-file-manager-common",
