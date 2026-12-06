@@ -17,6 +17,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { UI_CONSTANTS } from '@/constants';
 import clone from '@/utils/clone';
 import {
+  arePathsEquivalent,
   createMovedPathResolver,
   remapDirEntry,
   replacePathPrefix,
@@ -78,7 +79,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }>>([]);
   const closedTabGroupHistory = ref<ClosedTabGroupHistoryEntry[]>([]);
   const currentTabPathNavigationRequest = ref<CurrentTabPathNavigationRequest | null>(null);
-  const pendingLaunchReveal = computed(() => pendingLaunchRevealQueue.value[0] ?? null);
 
   const primaryWorkspace: ComputedRef<Workspace | null> = computed(() => (
     workspaces.value?.find(workspace => workspace.isPrimary) || null
@@ -1051,8 +1051,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     });
   }
 
-  function clearPendingLaunchReveal() {
-    pendingLaunchRevealQueue.value.shift();
+  function takePendingLaunchReveal(parentPath: string) {
+    const index = pendingLaunchRevealQueue.value.findIndex(reveal => arePathsEquivalent(reveal.parentPath, parentPath));
+
+    if (index !== -1) {
+      return pendingLaunchRevealQueue.value.splice(index, 1)[0];
+    }
   }
 
   return {
@@ -1063,7 +1067,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     currentTabGroup,
     currentTab,
     closedTabGroupHistory,
-    pendingLaunchReveal,
+    pendingLaunchRevealQueue,
     init,
     addNewTabGroup,
     openNewTabGroup,
@@ -1087,7 +1091,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     separateTabGroup,
     setTabFilterQuery,
     setPendingLaunchReveal,
-    clearPendingLaunchReveal,
+    takePendingLaunchReveal,
     lastRenamedPath,
     pathRenameEpoch,
     handlePathRenamed,

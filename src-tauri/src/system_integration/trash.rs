@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use serde::Serialize;
+#[cfg(any(target_os = "linux", windows))]
+use std::{fs, io, path::Path};
 use tauri::{AppHandle, Emitter};
 
 const CHANGED: &str = "trash-changed";
@@ -20,9 +22,19 @@ pub struct TrashEntry {
 #[derive(Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum TrashMutationResult {
-    Done { id: String },
-    Conflict { id: String, path: String },
-    Error { id: String, message: String },
+    Done {
+        id: String,
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        warnings: Vec<String>,
+    },
+    Conflict {
+        id: String,
+        path: String,
+    },
+    Error {
+        id: String,
+        message: String,
+    },
 }
 
 #[cfg_attr(target_os = "linux", path = "trash_linux/mod.rs")]
@@ -30,8 +42,40 @@ pub enum TrashMutationResult {
 #[cfg(any(target_os = "linux", windows))]
 mod platform;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 pub(crate) use platform::restore_paths;
+
+#[cfg(any(target_os = "linux", windows))]
+impl TrashMutationResult {
+    fn done(id: String, warnings: Vec<String>) -> Self {
+        Self::Done { id, warnings }
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+fn check_restore_destination(path: &Path) -> io::Result<()> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Err(io::ErrorKind::AlreadyExists.into()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+fn restore_batch<T>(
+    paths: Vec<String>,
+    items: Vec<T>,
+    mut restore: impl FnMut(String, T) -> TrashMutationResult,
+) -> Result<Vec<TrashMutationResult>, String> {
+    for path in &paths {
+        check_restore_destination(Path::new(path)).map_err(|error| format!("{path}: {error}"))?;
+    }
+    Ok(paths
+        .into_iter()
+        .zip(items)
+        .map(|(path, item)| restore(path, item))
+        .collect())
+}
 
 pub(super) fn watch(app: AppHandle) {
     #[cfg(any(target_os = "linux", windows))]
@@ -41,7 +85,7 @@ pub(super) fn watch(app: AppHandle) {
 }
 
 #[cfg(any(target_os = "linux", windows))]
-fn notify_mutation(app: &AppHandle) {
+pub(crate) fn notify_mutation(app: &AppHandle) {
     #[cfg(target_os = "linux")]
     if platform::queue_mutation(app) {
         return;

@@ -12,6 +12,16 @@ import {
 } from '@/composables/file-operation-undo';
 
 const mocks = vi.hoisted(() => ({
+  storedItems: {
+    favorites: [{ path: '/docs/a.txt' }, { path: '/other/b/child.txt' }],
+    taggedItems: [],
+    history: [],
+    frequentItems: [],
+  },
+  folderSettings: {
+    '/docs/a.txt': {},
+    '/other/b': {},
+  },
   invoke: vi.fn(),
   startJob: vi.fn(),
   recordMovedPaths: vi.fn(),
@@ -45,13 +55,13 @@ vi.mock('@/stores/storage/workspaces', () => ({
 }));
 vi.mock('@/stores/storage/user-stats', () => ({
   useUserStatsStore: () => ({
-    getItemsUnderPaths: () => 'stored items',
+    getItemsUnderPaths: () => mocks.storedItems,
     restoreItems: mocks.restoreItems,
   }),
 }));
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
-    getFolderSettingsUnderPaths: () => 'folder settings',
+    getFolderSettingsUnderPaths: () => mocks.folderSettings,
     restoreFolderSettings: mocks.restoreFolderSettings,
   }),
 }));
@@ -130,14 +140,43 @@ describe('move undo', () => {
 
 describe('trash undo', () => {
   it('restores the items and what was stored about them', async () => {
-    mocks.invoke.mockResolvedValue(undefined);
+    mocks.invoke.mockResolvedValue([{
+      status: 'done',
+      id: '/docs/a.txt',
+    }]);
 
     await createTrashUndo(['/docs/a.txt'])?.();
 
     expect(mocks.invoke).toHaveBeenCalledWith('restore_trashed_items', { paths: ['/docs/a.txt'] });
-    expect(mocks.restoreItems).toHaveBeenCalledWith('stored items');
-    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith('folder settings');
+    expect(mocks.restoreItems).toHaveBeenCalledWith({
+      ...mocks.storedItems,
+      favorites: [{ path: '/docs/a.txt' }],
+    });
+    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({ '/docs/a.txt': {} });
     expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/docs']);
+  });
+
+  it('restores stored state for successful items despite a conflict in the batch', async () => {
+    mocks.invoke.mockResolvedValue([
+      {
+        status: 'conflict',
+        id: '/docs/a.txt',
+        path: '/docs/a.txt',
+      },
+      {
+        status: 'done',
+        id: '/other/b',
+      },
+    ]);
+
+    await expect(createTrashUndo(['/docs/a.txt', '/other/b'])?.()).rejects.toThrow('/docs/a.txt');
+
+    expect(mocks.restoreItems).toHaveBeenCalledWith({
+      ...mocks.storedItems,
+      favorites: [{ path: '/other/b/child.txt' }],
+    });
+    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({ '/other/b': {} });
+    expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/other']);
   });
 
   it('keeps stored data removed when the restore fails', async () => {

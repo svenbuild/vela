@@ -158,7 +158,7 @@ impl FileManager {
             requests.push(request);
         }
         focus_window(app, startup_id);
-        app.emit_to("main", REQUEST_EVENT, ())
+        app.emit_to(crate::main_window::LABEL, REQUEST_EVENT, ())
             .map_err(|error| fdo::Error::Failed(error.to_string()))
     }
 }

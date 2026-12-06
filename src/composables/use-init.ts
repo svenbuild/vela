@@ -225,20 +225,30 @@ export function useInit() {
       return false;
     }
 
-    await router.push({ name: 'navigator' });
+    await openLaunchTargets(launchTargets.map(({ directoryPath, focusPath }) => ({
+      directoryPath,
+      selection: focusPath,
+    })));
+    return true;
+  }
 
-    for (const launchTarget of launchTargets) {
-      await workspacesStore.openOrFocusTabGroup(launchTarget.directoryPath);
-
-      if (launchTarget.focusPath) {
-        workspacesStore.setPendingLaunchReveal(
-          launchTarget.directoryPath,
-          launchTarget.focusPath,
-        );
-      }
+  async function openLaunchTargets(targets: Array<{
+    directoryPath: string;
+    selection: string | string[] | null;
+  }>) {
+    if (targets.length === 0) {
+      return;
     }
 
-    return true;
+    await router.push({ name: 'navigator' });
+
+    for (const { directoryPath, selection } of targets) {
+      await workspacesStore.openOrFocusTabGroup(directoryPath);
+
+      if (selection?.length) {
+        workspacesStore.setPendingLaunchReveal(directoryPath, selection);
+      }
+    }
   }
 
   async function applyStartupPage(
@@ -455,17 +465,7 @@ export function useInit() {
             globalSearchStore.close();
           }
 
-          if (request.targets.length > 0) {
-            await router.push({ name: 'navigator' });
-          }
-
-          for (const target of request.targets) {
-            await workspacesStore.openOrFocusTabGroup(target.directoryPath);
-
-            if (target.selection.length) {
-              workspacesStore.setPendingLaunchReveal(target.directoryPath, target.selection);
-            }
-          }
+          await openLaunchTargets(request.targets);
 
           if (request.propertiesPaths.length) {
             void showFileManagerProperties(request.propertiesPaths)

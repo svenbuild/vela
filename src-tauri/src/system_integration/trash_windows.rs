@@ -1,16 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{TrashEntry, TrashMutationResult, CHANGED};
+use super::{check_restore_destination, restore_batch, TrashEntry, TrashMutationResult, CHANGED};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use std::{
     collections::{HashMap, HashSet},
-    io::ErrorKind,
+    ffi::{OsStr, OsString},
+    fs,
+    io::{self, ErrorKind},
+    os::windows::ffi::{OsStrExt, OsStringExt},
+    path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
 };
 use tauri::{AppHandle, Emitter};
 use trash::{os_limited, TrashItem};
+use windows::{
+    core::PCWSTR,
+    Win32::{
+        System::Com::CoTaskMemFree,
+        UI::Shell::{IShellItem, SHCreateItemFromParsingName, SIGDN_FILESYSPATH},
+    },
+};
 
-use crate::utils::format_trash_error;
+use crate::{file_operations::rename_exclusive, utils::format_trash_error};
 
 static MUTATION: Mutex<()> = Mutex::new(());
 
@@ -55,20 +66,81 @@ pub(super) fn list_entries() -> Result<Vec<TrashEntry>, String> {
     Ok(entries)
 }
 
-fn restore(item: TrashItem) -> Result<Option<String>, String> {
-    let original = item.original_path();
-    match std::fs::symlink_metadata(&original) {
-        Ok(_) => return Ok(Some(original.to_string_lossy().into_owned())),
-        Err(error) if error.kind() == ErrorKind::NotFound => {}
-        Err(error) => return Err(format!("{}: {error}", original.display())),
+fn recycle_payload_name(path: &Path) -> Option<&OsStr> {
+    let name = path.file_name()?;
+    let bin = path.ancestors().nth(2)?.file_name()?;
+    (path.is_absolute()
+        && bin.eq_ignore_ascii_case("$Recycle.Bin")
+        && name
+            .encode_wide()
+            .take(2)
+            .eq(OsStr::new("$R").encode_wide()))
+    .then_some(name)
+}
+
+fn payload_path(item: &TrashItem) -> windows::core::Result<PathBuf> {
+    let parsing_path = Path::new(&item.id);
+    if recycle_payload_name(parsing_path).is_some() {
+        return Ok(parsing_path.to_owned());
     }
-    match os_limited::restore_all([item]) {
-        Ok(()) => Ok(None),
-        Err(trash::Error::RestoreCollision { path, .. }) => {
-            Ok(Some(path.to_string_lossy().into_owned()))
+    // list() has initialized COM on the calling thread.
+    let id: Vec<_> = item.id.encode_wide().chain(Some(0)).collect();
+    unsafe {
+        let shell_item: IShellItem = SHCreateItemFromParsingName(PCWSTR(id.as_ptr()), None)?;
+        let wide_path = shell_item.GetDisplayName(SIGDN_FILESYSPATH)?;
+        let path = PathBuf::from(OsString::from_wide(wide_path.as_wide()));
+        CoTaskMemFree(Some(wide_path.0.cast()));
+        Ok(path)
+    }
+}
+
+fn restore_payload(item: &TrashItem, original: &Path) -> io::Result<Vec<String>> {
+    check_restore_destination(original)?;
+    let source = payload_path(item).map_err(io::Error::other)?;
+    let name = recycle_payload_name(&source)
+        .ok_or_else(|| io::Error::other("Could not locate the Recycle Bin payload"))?;
+    // The native rename uses MoveFileExW without MOVEFILE_REPLACE_EXISTING.
+    rename_exclusive(&source, original)?;
+
+    let mut info_name: Vec<_> = name.encode_wide().collect();
+    info_name[1] = b'I' as u16;
+    let info = source.with_file_name(OsString::from_wide(&info_name));
+    let mut warnings = Vec::new();
+    if let Err(error) = fs::remove_file(info) {
+        if error.kind() != ErrorKind::NotFound {
+            warnings.push(format!("Could not remove Recycle Bin information: {error}"));
         }
-        Err(error) => Err(format_trash_error(error)),
     }
+    Ok(warnings)
+}
+
+fn restore(id: String, item: TrashItem) -> TrashMutationResult {
+    let original = item.original_path();
+    match restore_payload(&item, &original) {
+        Ok(warnings) => TrashMutationResult::done(id, warnings),
+        Err(error)
+            if error.kind() == ErrorKind::AlreadyExists
+                || (error.kind() == ErrorKind::PermissionDenied
+                    && fs::symlink_metadata(&original).is_ok()) =>
+        {
+            TrashMutationResult::Conflict {
+                id,
+                path: original.to_string_lossy().into_owned(),
+            }
+        }
+        Err(error) => TrashMutationResult::Error {
+            id,
+            message: format!("{}: {error}", original.display()),
+        },
+    }
+}
+
+pub(crate) fn restore_paths(paths: Vec<String>) -> Result<Vec<TrashMutationResult>, String> {
+    let _guard = MUTATION.lock().unwrap_or_else(PoisonError::into_inner);
+    let items = crate::delete_job::select_trashed_items(list()?, &paths, |item| {
+        Some((item.original_path(), item.time_deleted))
+    })?;
+    restore_batch(paths, items, restore)
 }
 
 pub(super) fn mutate(
@@ -77,33 +149,35 @@ pub(super) fn mutate(
 ) -> Result<Vec<TrashMutationResult>, String> {
     let _guard = MUTATION.lock().unwrap_or_else(PoisonError::into_inner);
     let mut by_id: HashMap<_, _> = list()?.into_iter().map(|item| (id(&item), item)).collect();
-    let purge_result = if restoring {
-        Ok(HashSet::new())
-    } else {
-        let selected: Vec<_> = ids.iter().filter_map(|id| by_id.get(id)).collect();
-        purge(&selected)
-    };
+    if restoring {
+        return Ok(ids
+            .into_iter()
+            .map(|id| match by_id.remove(&id) {
+                Some(item) => restore(id, item),
+                None => TrashMutationResult::Error {
+                    id,
+                    message: "This item is no longer in the trash".into(),
+                },
+            })
+            .collect());
+    }
+    let selected: Vec<_> = ids.iter().filter_map(|id| by_id.get(id)).collect();
+    let (remaining, failure) = purge(&selected)?;
     Ok(ids
         .into_iter()
         .map(|id| {
-            let result = match by_id.remove(&id) {
-                Some(item) if restoring => restore(item),
-                Some(_) => purge_result
-                    .as_ref()
-                    .map_err(Clone::clone)
-                    .and_then(|remaining| {
-                        if remaining.contains(&id) {
-                            Err("The item could not be removed from the Recycle Bin".into())
-                        } else {
-                            Ok(None)
-                        }
-                    }),
-                None => Err("This item is no longer in the trash".into()),
-            };
-            match result {
-                Ok(Some(path)) => TrashMutationResult::Conflict { id, path },
-                Ok(None) => TrashMutationResult::Done { id },
-                Err(message) => TrashMutationResult::Error { id, message },
+            if by_id.remove(&id).is_none() {
+                TrashMutationResult::Error {
+                    id,
+                    message: "This item is no longer in the trash".into(),
+                }
+            } else if remaining.contains(&id) {
+                TrashMutationResult::Error {
+                    id,
+                    message: failure.clone(),
+                }
+            } else {
+                TrashMutationResult::done(id, Vec::new())
             }
         })
         .collect())
@@ -112,24 +186,29 @@ pub(super) fn mutate(
 pub(super) fn empty() -> Result<(), String> {
     let _guard = MUTATION.lock().unwrap_or_else(PoisonError::into_inner);
     let items = list()?;
-    if purge(&items.iter().collect::<Vec<_>>())?.is_empty() {
+    let (remaining, failure) = purge(&items.iter().collect::<Vec<_>>())?;
+    if remaining.is_empty() {
         Ok(())
     } else {
-        Err("Some items could not be removed from the Recycle Bin".into())
+        Err(failure)
     }
 }
 
-fn purge(items: &[&TrashItem]) -> Result<HashSet<String>, String> {
+fn purge(items: &[&TrashItem]) -> Result<(HashSet<String>, String), String> {
     if items.is_empty() {
-        return Ok(HashSet::new());
+        return Ok((HashSet::new(), String::new()));
     }
+    let failure = os_limited::purge_all(items.iter().copied())
+        .err()
+        .map(format_trash_error)
+        .unwrap_or_else(|| "Some items could not be removed from the Recycle Bin".into());
     let ids: HashSet<_> = items.iter().map(|item| id(item)).collect();
-    os_limited::purge_all(items.iter().copied()).map_err(format_trash_error)?;
-    Ok(list()?
+    let remaining = list()?
         .iter()
         .map(id)
         .filter(|id| ids.contains(id))
-        .collect())
+        .collect();
+    Ok((remaining, failure))
 }
 
 pub(super) fn count() -> Result<usize, String> {

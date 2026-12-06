@@ -17,8 +17,8 @@ pub(super) struct Mount {
 }
 
 impl Mount {
-    pub fn local(&self) -> bool {
-        !matches!(
+    pub fn remote(&self) -> bool {
+        matches!(
             self.filesystem.as_str(),
             "autofs"
                 | "9p"
@@ -27,6 +27,7 @@ impl Mount {
                 | "cifs"
                 | "coda"
                 | "davfs"
+                | "fuse"
                 | "gfs2"
                 | "glusterfs"
                 | "ncpfs"
@@ -35,9 +36,33 @@ impl Mount {
                 | "ocfs2"
                 | "smb3"
                 | "smbfs"
-        ) && !self.filesystem.starts_with("fuse.")
-            && !self.source.starts_with("//")
-            && !self.source.contains(':')
+        ) || self.filesystem.starts_with("fuse.")
+            || self.source.starts_with("//")
+            || self.source.contains(':')
+    }
+
+    pub fn local(&self) -> bool {
+        !matches!(
+            self.filesystem.as_str(),
+            "bpf"
+                | "cgroup"
+                | "cgroup2"
+                | "configfs"
+                | "debugfs"
+                | "devpts"
+                | "devtmpfs"
+                | "efivarfs"
+                | "fusectl"
+                | "hugetlbfs"
+                | "mqueue"
+                | "nsfs"
+                | "proc"
+                | "pstore"
+                | "ramfs"
+                | "securityfs"
+                | "sysfs"
+                | "tracefs"
+        ) && !self.remote()
     }
 }
 

@@ -5264,6 +5264,7 @@ dependencies = [
  "windows-core 0.62.2",
  "windows-sys 0.59.0",
  "winreg 0.56.0",
+ "xattr",
  "xz2",
  "zbus",
  "zip",

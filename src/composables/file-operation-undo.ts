@@ -13,7 +13,8 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import { getParentDirectory, getPathLeafName } from '@/utils/normalize-path';
+import { getParentDirectory, getPathLeafName, isSameOrDescendantPath } from '@/utils/normalize-path';
+import type { TrashMutationResult } from '@/utils/trash';
 import { showOperationToast, type UndoAction } from '@/utils/operation-toast';
 
 async function refreshDirectories(directoryPaths: string[]) {
@@ -105,9 +106,52 @@ export function createTrashUndo(trashedPaths: string[]): UndoAction | null {
   const folderSettings = userSettingsStore.getFolderSettingsUnderPaths(trashedPaths);
 
   return async () => {
-    await invoke('restore_trashed_items', { paths: trashedPaths });
-    await userStatsStore.restoreItems(storedItems);
-    await userSettingsStore.restoreFolderSettings(folderSettings);
-    await refreshDirectories(trashedPaths.map(path => getParentDirectory(path)));
+    const results = await invoke<TrashMutationResult[]>('restore_trashed_items', { paths: trashedPaths });
+    const restored = results.filter(result => result.status === 'done');
+    const warnings = restored.flatMap(result => result.warnings?.map(warning => `${result.id}: ${warning}`) ?? []);
+
+    if (restored.length > 0) {
+      function wasRestored(path: string) {
+        return restored.some(result => isSameOrDescendantPath(path, result.id));
+      }
+
+      function keepItem(item: { path: string }) {
+        return wasRestored(item.path);
+      }
+
+      await userStatsStore.restoreItems({
+        favorites: storedItems.favorites.filter(keepItem),
+        taggedItems: storedItems.taggedItems.filter(keepItem),
+        history: storedItems.history.filter(keepItem),
+        frequentItems: storedItems.frequentItems.filter(keepItem),
+      });
+      await userSettingsStore.restoreFolderSettings(Object.fromEntries(
+        Object.entries(folderSettings).filter(([path]) => wasRestored(path)),
+      ));
+      await refreshDirectories(restored.map(result => getParentDirectory(result.id)));
+    }
+
+    if (warnings.length > 0) {
+      showOperationToast({
+        title: i18n.global.t('warning'),
+        description: warnings.join('\n'),
+      });
+    }
+
+    const failures = results.flatMap((result) => {
+      if (result.status === 'error') {
+        return [result.message];
+      }
+
+      if (result.status === 'conflict') {
+        return [`${result.path}: ${i18n.global.t('topLevelConflictDialog.title')}`];
+      }
+
+      return [];
+    });
+
+    if (failures.length > 0) {
+      throw new Error(failures.join('\n'));
+    }
   };
 }

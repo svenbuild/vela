@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{home_data, mounts, open_directory, open_parent, shared_trash, user_directory};
-use crate::system_integration::linux_fs::fd_path;
+use super::{discover, mounts};
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::{
     collections::HashSet,
@@ -9,12 +8,16 @@ use std::{
     io::{self, Seek},
     os::fd::AsRawFd,
     path::{Path, PathBuf},
-    sync::mpsc::{self, Sender},
+    sync::{
+        mpsc::{self, Sender},
+        Arc, RwLock,
+    },
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager};
 
 const DEBOUNCE: Duration = Duration::from_millis(200);
+const DISCOVERY_INTERVAL: Duration = Duration::from_secs(30);
 
 enum Signal {
     Mounts(Vec<mounts::Mount>),
@@ -64,69 +67,50 @@ struct Targets {
 }
 
 impl Targets {
-    fn contains_event(&self, path: &Path) -> bool {
+    fn is_content(&self, path: &Path) -> bool {
         self.contents.contains(path)
             || path
                 .parent()
                 .is_some_and(|parent| self.contents.contains(parent))
     }
 
-    fn add_trash(&mut self, parent: &File, root: &Path) {
-        self.topology.insert(root.to_owned());
-        let Ok(Some(directory)) = user_directory(&fd_path(parent).join(root.file_name().unwrap()))
-        else {
-            return;
-        };
-        self.directories.insert(root.to_owned());
-        for child in ["files", "info"] {
-            let path = root.join(child);
-            self.topology.insert(path.clone());
-            if matches!(
-                user_directory(&fd_path(&directory).join(child)),
-                Ok(Some(_))
-            ) {
-                self.contents.insert(path.clone());
-                self.directories.insert(path);
+    fn accepts(&self, event: &Event) -> bool {
+        !matches!(event.kind, EventKind::Access(_))
+            && (event.need_rescan()
+                || event
+                    .paths
+                    .iter()
+                    .any(|path| self.topology.contains(path) || self.is_content(path)))
+    }
+
+    fn discover(mounts: &[mounts::Mount]) -> Self {
+        let mut targets = Self::default();
+        let discovered = discover(mounts);
+        if let Some(data) = discovered.home {
+            for path in data.ancestors() {
+                targets.topology.insert(path.to_owned());
+                if fs::metadata(path).is_ok_and(|metadata| metadata.is_dir()) {
+                    targets.directories.insert(path.to_owned());
+                    targets.topology.insert(data.join("Trash"));
+                    break;
+                }
             }
         }
-    }
-}
-
-enum Root {
-    Home(PathBuf),
-    Volume(PathBuf),
-}
-
-impl Root {
-    fn discover(&self) -> Targets {
-        let mut targets = Targets::default();
-        match self {
-            Self::Home(data) => {
-                targets.topology.insert(data.clone());
-                for path in data.ancestors() {
-                    if let Ok(metadata) = fs::metadata(path) {
-                        if metadata.is_dir() {
-                            targets.directories.insert(path.to_owned());
-                        }
-                        break;
-                    }
-                    targets.topology.insert(path.to_owned());
-                }
-                if let Ok(parent) = open_parent(data) {
-                    targets.add_trash(&parent, &data.join("Trash"));
-                }
+        for dir in discovered.directories {
+            targets.directories.insert(dir.path.clone());
+            targets.topology.insert(dir.path.clone());
+            let parent = dir.path.parent().unwrap();
+            targets.directories.insert(parent.to_owned());
+            targets.topology.insert(parent.to_owned());
+            if parent != dir.top {
+                targets.directories.insert(dir.top);
             }
-            Self::Volume(top) => {
-                if let Ok(parent) = open_directory(top) {
-                    targets.directories.insert(top.to_owned());
-                    let uid = nix::unistd::Uid::current().as_raw().to_string();
-                    targets.add_trash(&parent, &top.join(format!(".Trash-{uid}")));
-                    let shared = top.join(".Trash");
-                    targets.topology.insert(shared.clone());
-                    if let Ok(Some(directory)) = shared_trash(&parent) {
-                        targets.directories.insert(shared.clone());
-                        targets.add_trash(&directory, &shared.join(uid));
-                    }
+            for (name, exists) in [("files", true), ("info", dir.info.is_some())] {
+                let child = dir.path.join(name);
+                targets.topology.insert(child.clone());
+                if exists {
+                    targets.contents.insert(child.clone());
+                    targets.directories.insert(child);
                 }
             }
         }
@@ -186,9 +170,11 @@ impl Debounce {
 pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
     let (sender, receiver) = mpsc::channel();
     let events = sender.clone();
+    let targets = Arc::new(RwLock::new(Targets::default()));
+    let event_targets = Arc::clone(&targets);
     let mut watcher = match RecommendedWatcher::new(
         move |result: notify::Result<Event>| match result {
-            Ok(event) if !matches!(event.kind, EventKind::Access(_)) => {
+            Ok(event) if event_targets.read().unwrap().accepts(&event) => {
                 let _ = events.send(Signal::Files(event));
             }
             Err(error) => log::warn!("Trash watcher: {error}"),
@@ -209,90 +195,63 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
         }
     });
 
-    let mut roots: Vec<(Root, Targets)> = Vec::new();
+    let mut mounts = Vec::new();
     let mut watches = WatchSet::default();
     let mut debounce = Debounce::default();
+    let mut next_discovery = Instant::now() + DISCOVERY_INTERVAL;
     loop {
-        let signal = match debounce.0 {
-            Some(deadline) => {
-                receiver.recv_timeout(deadline.saturating_duration_since(Instant::now()))
-            }
-            None => receiver
-                .recv()
-                .map_err(|_| mpsc::RecvTimeoutError::Disconnected),
-        };
+        let deadline = debounce
+            .0
+            .map_or(next_discovery, |deadline| deadline.min(next_discovery));
+        let signal = receiver.recv_timeout(deadline.saturating_duration_since(Instant::now()));
+        let now = Instant::now();
+        if debounce.ready(now) {
+            let _ = app.emit(super::super::CHANGED, ());
+        }
+
         let mut invalidated = HashSet::new();
         let refresh = match signal {
             Ok(Signal::Mutation) => {
-                debounce.change(Instant::now());
+                debounce.change(now);
                 false
             }
-            Ok(Signal::Mounts(mounts)) => {
+            Ok(Signal::Mounts(current)) => {
                 invalidated.extend(watches.watched.iter().cloned());
-                let home = home_data().ok().filter(|data| {
-                    mounts
-                        .iter()
-                        .filter(|mount| data.starts_with(&mount.path))
-                        .max_by_key(|mount| mount.path.as_os_str().len())
-                        .is_none_or(mounts::Mount::local)
-                });
-                roots = mounts
-                    .into_iter()
-                    .filter(mounts::Mount::local)
-                    .map(|mount| Root::Volume(mount.path))
-                    .chain(home.map(Root::Home))
-                    .map(|root| {
-                        let targets = root.discover();
-                        (root, targets)
-                    })
-                    .collect();
-                debounce.change(Instant::now());
+                mounts = current;
+                debounce.change(now);
                 true
             }
             Ok(Signal::Files(event)) => {
-                let mut refresh = false;
-                for (root, targets) in &mut roots {
-                    if event.paths.iter().any(|path| targets.contains_event(path)) {
-                        debounce.change(Instant::now());
-                    }
-                    if event.need_rescan()
-                        || event
-                            .paths
+                let current = targets.read().unwrap();
+                let refresh = event.need_rescan()
+                    || event
+                        .paths
+                        .iter()
+                        .any(|path| current.topology.contains(path));
+                if refresh {
+                    invalidated.extend(
+                        watches
+                            .watched
                             .iter()
-                            .any(|path| targets.topology.contains(path))
-                    {
-                        invalidated.extend(
-                            targets
-                                .directories
-                                .iter()
-                                .filter(|directory| {
-                                    event.need_rescan()
-                                        || event
-                                            .paths
-                                            .iter()
-                                            .any(|path| directory.starts_with(path))
-                                })
-                                .cloned(),
-                        );
-                        *targets = root.discover();
-                        refresh = true;
-                    }
+                            .filter(|directory| {
+                                event.need_rescan()
+                                    || event.paths.iter().any(|path| directory.starts_with(path))
+                            })
+                            .cloned(),
+                    );
+                }
+                if refresh || event.paths.iter().any(|path| current.is_content(path)) {
+                    debounce.change(now);
                 }
                 refresh
             }
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                if debounce.ready(Instant::now()) {
-                    let _ = app.emit(super::super::CHANGED, ());
-                }
-                false
-            }
+            Err(mpsc::RecvTimeoutError::Timeout) => false,
             Err(mpsc::RecvTimeoutError::Disconnected) => return,
         };
-        if refresh {
-            let paths = roots
-                .iter()
-                .flat_map(|(_, targets)| targets.directories.iter().cloned())
-                .collect();
+        if refresh || now >= next_discovery {
+            let discovered = Targets::discover(&mounts);
+            let paths = discovered.directories.clone();
+            *targets.write().unwrap() = discovered;
             let changed = watches.sync(paths, &invalidated, |path, add| {
                 if add {
                     watcher.watch(path, RecursiveMode::NonRecursive).is_ok()
@@ -304,6 +263,7 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
             if changed {
                 debounce.change(Instant::now());
             }
+            next_discovery = Instant::now() + DISCOVERY_INTERVAL;
         }
     }
 }
@@ -320,6 +280,25 @@ mod tests {
         assert!(watches.watched.is_empty());
         assert!(!watches.sync(paths, &HashSet::new(), |_, _| true));
         assert_eq!(watches.watched.len(), 1);
+    }
+
+    #[test]
+    fn unrelated_events_do_not_delay_a_pending_notification() {
+        let parent = PathBuf::from("/data");
+        let targets = Targets {
+            directories: HashSet::from([parent.clone()]),
+            topology: HashSet::from([parent.join("Trash")]),
+            ..Targets::default()
+        };
+        let mut debounce = Debounce::default();
+        let start = Instant::now();
+        debounce.change(start);
+        let noise = Event::new(EventKind::Any).add_path(parent.join("unrelated"));
+        for elapsed in [DEBOUNCE / 2, DEBOUNCE] {
+            assert!(!targets.accepts(&noise));
+            assert_eq!(debounce.ready(start + elapsed), elapsed == DEBOUNCE);
+        }
+        assert!(!debounce.ready(start + 2 * DEBOUNCE));
     }
 
     #[test]

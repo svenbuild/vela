@@ -2,6 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+#[cfg(any(target_os = "linux", windows))]
+use crate::system_integration::restore_paths;
+use crate::system_integration::TrashMutationResult;
 use crate::utils::{
     delete_path_to_trash, minimize_delete_paths, normalize_path, path_entry_exists,
     remove_dir_or_file,
@@ -189,32 +192,26 @@ pub(crate) fn select_trashed_items<T>(
         .collect()
 }
 
-#[cfg(windows)]
-fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
-    if let Some(existing_path) = paths.iter().find(|path| path_entry_exists(Path::new(path))) {
-        return Err(format!("Path already exists: {}", existing_path));
-    }
-
-    let trashed_items = trash::os_limited::list().map_err(crate::utils::format_trash_error)?;
-    let items = select_trashed_items(trashed_items, &paths, |item| {
-        Some((item.original_path(), item.time_deleted))
-    })?;
-    trash::os_limited::restore_all(items).map_err(crate::utils::format_trash_error)
-}
-
-#[cfg(target_os = "linux")]
-use crate::system_integration::restore_paths as restore_trashed_items_blocking;
-
-#[cfg(not(any(target_os = "linux", windows)))]
-fn restore_trashed_items_blocking(_paths: Vec<String>) -> Result<(), String> {
-    Err("Restoring from the trash is not supported on macOS".to_string())
-}
-
 #[tauri::command]
-pub async fn restore_trashed_items(paths: Vec<String>) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || restore_trashed_items_blocking(paths))
-        .await
-        .map_err(|error| format!("Restore task failed: {}", error))?
+pub async fn restore_trashed_items(
+    app: AppHandle,
+    paths: Vec<String>,
+) -> Result<Vec<TrashMutationResult>, String> {
+    #[cfg(any(target_os = "linux", windows))]
+    {
+        let result = tokio::task::spawn_blocking(move || restore_paths(paths))
+            .await
+            .map_err(|error| format!("Restore task failed: {error}"))?;
+        if result.is_ok() {
+            crate::system_integration::notify_mutation(&app);
+        }
+        result
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    {
+        let _ = (app, paths);
+        Err("Restoring from the trash is unsupported on this platform".into())
+    }
 }
 
 #[tauri::command]

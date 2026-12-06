@@ -29,11 +29,11 @@ pub struct PermissionFailure {
 #[cfg(target_os = "linux")]
 mod linux {
     use super::{FileProperties, PermissionFailure, RecursivePermissions};
-    use crate::system_integration::linux_fs::{fd_path, mount_id};
+    use crate::system_integration::linux_fs::{fd_path, mount_id, open_entry};
     use nix::unistd::{Gid, Group, Uid, User};
     use std::{
-        fs::{self, File, Metadata, OpenOptions, Permissions},
-        os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+        fs::{self, File, Metadata, Permissions},
+        os::unix::fs::{MetadataExt, PermissionsExt},
         path::{Path, PathBuf},
     };
 
@@ -85,15 +85,6 @@ mod linux {
         })
     }
 
-    fn open_entry(path: &Path) -> std::io::Result<(File, Metadata)> {
-        let file = OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_PATH | libc::O_NOFOLLOW)
-            .open(path)?;
-        let metadata = file.metadata()?;
-        Ok((file, metadata))
-    }
-
     fn chmod(file: &File, mode: u32) -> std::io::Result<()> {
         // O_PATH pins the file during chmod and also works on files with no read permissions.
         fs::set_permissions(fd_path(file), Permissions::from_mode(mode))
@@ -126,15 +117,25 @@ mod linux {
                 }
             }
             let mode = if metadata.is_dir() {
+                (self.modes.folders & 0o777) | (metadata.mode() & 0o3000)
+            } else {
+                self.modes.files & 0o777
+            };
+            let chmod_first = metadata.is_dir() && mode & 0o500 == 0o500;
+            if chmod_first {
+                if let Err(error) = chmod(file, mode) {
+                    self.record(path, error);
+                }
+            }
+            if metadata.is_dir() {
                 if let Err(error) = self.children(file, path) {
                     self.record(path, error);
                 }
-                self.modes.folders
-            } else {
-                self.modes.files
-            };
-            if let Err(error) = chmod(file, mode & 0o777) {
-                self.record(path, error);
+            }
+            if !chmod_first {
+                if let Err(error) = chmod(file, mode) {
+                    self.record(path, error);
+                }
             }
         }
 
@@ -231,6 +232,7 @@ mod linux {
 
             let nested = folder.join("nested");
             fs::create_dir(&nested).unwrap();
+            fs::set_permissions(&folder, Permissions::from_mode(0o3755)).unwrap();
             let failures = set(
                 &folder,
                 0,
@@ -241,7 +243,7 @@ mod linux {
             )
             .unwrap();
             assert!(failures.is_empty());
-            assert_eq!(get(&folder).unwrap().mode, 0o750);
+            assert_eq!(get(&folder).unwrap().mode, 0o3750);
             assert_eq!(get(&nested).unwrap().mode, 0o750);
             assert_eq!(get(&child).unwrap().mode, 0o640);
             set_executable(&child, true).unwrap();
@@ -275,6 +277,9 @@ mod linux {
             walk.mount = mount;
 
             if !Uid::effective().is_root() {
+                let child = folder.join("child");
+                fs::set_permissions(&folder, Permissions::from_mode(0o700)).unwrap();
+                fs::write(&child, []).unwrap();
                 fs::set_permissions(&folder, Permissions::from_mode(0o000)).unwrap();
                 let failures = set(
                     temp.path(),
@@ -285,9 +290,9 @@ mod linux {
                     }),
                 )
                 .unwrap();
-                assert_eq!(failures.len(), 1);
-                assert_eq!(Path::new(&failures[0].path), folder);
+                assert!(failures.is_empty());
                 assert_eq!(get(&folder).unwrap().mode, 0o750);
+                assert_eq!(get(&child).unwrap().mode, 0o640);
             } else {
                 walk.visit(&file, &metadata, &accessible);
             }

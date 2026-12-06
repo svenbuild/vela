@@ -123,6 +123,23 @@ describe('workspaces storage duplicate tabs', () => {
     };
   });
 
+  it('consumes a launch reveal only for the matching open directory', () => {
+    const store = useWorkspacesStore();
+    store.setPendingLaunchReveal('/first', ['/first/a', '/first/b']);
+    store.setPendingLaunchReveal('/second', '/second/c');
+
+    expect(store.takePendingLaunchReveal('/unrelated')).toBeUndefined();
+    expect(store.takePendingLaunchReveal('/second')).toEqual({
+      parentPath: '/second',
+      entryPaths: ['/second/c'],
+    });
+    expect(store.takePendingLaunchReveal('/first')).toEqual({
+      parentPath: '/first',
+      entryPaths: ['/first/a', '/first/b'],
+    });
+    expect(store.pendingLaunchRevealQueue).toHaveLength(0);
+  });
+
   it('closes duplicate single-tab groups for matching Windows paths and keeps the leftmost tab', async () => {
     const keepTab = createTab('keep-tab', 'C:\\Users\\aleks\\Projects\\');
     const duplicateTab = createTab('duplicate-tab', 'c:/users/aleks/projects');

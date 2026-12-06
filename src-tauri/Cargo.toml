@@ -101,6 +101,7 @@ zbus = "5"
 enumflags2 = "0.7"
 jiff = { version = "1", default-features = false, features = ["std", "tz-system"] }
 tempfile = "3"
+xattr = "1.6"
 tauri-runtime-cef = { version = "0.1", optional = true }
 gtk = "0.18"
 

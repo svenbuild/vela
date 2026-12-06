@@ -2,8 +2,10 @@
 
 use super::*;
 use std::{
+    io::Write,
     os::unix::fs::{symlink, PermissionsExt},
     process::Command,
+    time::{Duration, UNIX_EPOCH},
 };
 
 fn make_trash(root: &Path) {
@@ -83,7 +85,7 @@ fn list_count_restore_and_empty_agree_on_valid_and_orphaned_items() {
         let directory = open_trash(&parent, OsStr::new("Trash"), root.clone(), data)
             .unwrap()
             .unwrap();
-        records(vec![directory]).unwrap()
+        records(vec![directory], true)
     };
     let count = items().len();
     let listed: Vec<_> = items().into_iter().map(Item::entry).collect();
@@ -107,11 +109,11 @@ fn list_count_restore_and_empty_agree_on_valid_and_orphaned_items() {
         .into_iter()
         .find(|item| item.id == entry.id)
         .unwrap();
-    assert_eq!(item.restore().unwrap().as_deref(), Some(original.as_str()));
+    assert!(matches!(item.restore().unwrap(), Restore::Conflict(path) if path == original));
     assert_eq!(fs::read(&original).unwrap(), b"new");
     assert!(info.exists());
     fs::remove_file(&original).unwrap();
-    assert!(item.restore().unwrap().is_none());
+    assert!(matches!(item.restore().unwrap(), Restore::Done(warnings) if warnings.is_empty()));
     assert_eq!(fs::read(&original).unwrap(), b"old");
     assert!(!info.exists());
 
@@ -129,7 +131,7 @@ fn restores_directory_symlink_without_following_it() {
     let restored = temp.path().join("restored");
     fs::create_dir(&target).unwrap();
     symlink(&target, &link).unwrap();
-    restore_payload(&link, &restored).unwrap();
+    restore_payload(&link, &restored, mount_of(&link)).unwrap();
     assert_eq!(fs::read_link(restored).unwrap(), target);
     assert!(fs::symlink_metadata(link).is_err());
 }
@@ -145,7 +147,7 @@ fn staged_restore_preserves_links_and_leaves_payload_on_conflict() {
     fs::write(&destination, "existing").unwrap();
 
     assert_eq!(
-        restore_across_filesystems(&source, &destination)
+        restore_across_filesystems(&source, &destination, mount_of(&source))
             .unwrap_err()
             .kind(),
         ErrorKind::AlreadyExists
@@ -154,24 +156,33 @@ fn staged_restore_preserves_links_and_leaves_payload_on_conflict() {
     assert!(fs::symlink_metadata(source.join("link")).is_ok());
     assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 2);
     fs::remove_file(&destination).unwrap();
-    fs::set_permissions(&source, fs::Permissions::from_mode(0o700)).unwrap();
-    restore_across_filesystems(&source, &destination).unwrap();
+    restore_across_filesystems(&source, &destination, mount_of(&source)).unwrap();
     assert_eq!(
         fs::read_link(destination.join("link")).unwrap(),
         Path::new("missing")
     );
     assert!(!source.exists());
+    assert_eq!(destination.metadata().unwrap().mode() & 0o777, 0o555);
+    fs::set_permissions(destination, fs::Permissions::from_mode(0o700)).unwrap();
 }
 
 #[test]
 fn restore_falls_back_when_rename_crosses_mounts() {
     let source_dir = tempfile::tempdir().unwrap();
     let Ok(destination_dir) = tempfile::tempdir_in("/dev/shm") else {
+        writeln!(
+            io::stderr(),
+            "EXDEV restore test skipped: /dev/shm is unavailable"
+        )
+        .unwrap();
         return;
     };
-    if source_dir.path().metadata().unwrap().dev()
-        == destination_dir.path().metadata().unwrap().dev()
-    {
+    if mount_of(source_dir.path()) == mount_of(destination_dir.path()) {
+        writeln!(
+            io::stderr(),
+            "EXDEV restore test skipped: both paths use the same mount"
+        )
+        .unwrap();
         return;
     }
     let source = source_dir.path().join("source");
@@ -180,7 +191,293 @@ fn restore_falls_back_when_rename_crosses_mounts() {
     fs::create_dir(&target).unwrap();
     symlink(&target, &source).unwrap();
 
-    restore_payload(&source, &destination).unwrap();
+    restore_payload(&source, &destination, mount_of(&source)).unwrap();
     assert_eq!(fs::read_link(destination).unwrap(), target);
     assert!(fs::symlink_metadata(source).is_err());
+}
+
+fn mount_of(path: &Path) -> u64 {
+    mount_id(&open_entry(path).unwrap().0).unwrap()
+}
+
+fn open_fixture_trash(root: &Path) -> TrashDirectory {
+    let top = root.parent().unwrap();
+    let parent = open_directory(top).unwrap();
+    open_trash(&parent, root.file_name().unwrap(), root.to_owned(), top)
+        .unwrap()
+        .unwrap()
+}
+
+#[test]
+fn purge_refuses_bind_mounts_in_trash_dirs_and_payloads() {
+    const CHILD: &str = "VELA_TRASH_MOUNT_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        let run = Command::new("unshare")
+            .args(["--user", "--map-root-user", "--mount", "true"])
+            .output();
+        if !run.is_ok_and(|output| output.status.success()) {
+            writeln!(
+                io::stderr(),
+                "Trash bind mount test skipped: private mount namespace unavailable"
+            )
+            .unwrap();
+            return;
+        }
+        let output = Command::new("unshare")
+            .args(["--user", "--map-root-user", "--mount", "--propagation", "private"])
+            .arg(std::env::current_exe().unwrap())
+            .args(["--exact", "system_integration::trash::platform::tests::purge_refuses_bind_mounts_in_trash_dirs_and_payloads"])
+            .env(CHILD, "1")
+            .output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        return;
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("Trash");
+    let live = temp.path().join("live");
+    make_trash(&root);
+    fs::create_dir(&live).unwrap();
+    fs::write(live.join("keep"), "live").unwrap();
+
+    let bind = |target: &Path| {
+        assert!(Command::new("mount")
+            .arg("--bind")
+            .arg(&live)
+            .arg(target)
+            .status()
+            .unwrap()
+            .success());
+        assert_eq!(
+            live.metadata().unwrap().dev(),
+            target.metadata().unwrap().dev()
+        );
+        assert_ne!(mount_of(&live), mount_of(target));
+    };
+    let unmount = |target: &Path| {
+        assert!(Command::new("umount")
+            .arg(target)
+            .status()
+            .unwrap()
+            .success());
+    };
+
+    let files = root.join("files");
+    bind(&files);
+    let top = open_directory(temp.path()).unwrap();
+    assert!(matches!(
+        open_trash(&top, OsStr::new("Trash"), root.clone(), temp.path()),
+        Err(error) if error.raw_os_error() == Some(libc::EXDEV)
+    ));
+    unmount(&files);
+
+    let child = files.join("folder/child");
+    fs::create_dir_all(&child).unwrap();
+    bind(&child);
+    assert!(purge_items(records(vec![open_fixture_trash(&root)], false)).is_err());
+    assert_eq!(fs::read(live.join("keep")).unwrap(), b"live");
+    unmount(&child);
+}
+
+#[test]
+fn restore_staging_is_private_and_pinned() {
+    let temp = tempfile::tempdir().unwrap();
+    fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o777)).unwrap();
+    let (path, dir) = private_directory(temp.path(), ".vela-restore-").unwrap();
+    assert_eq!(path.metadata().unwrap().mode() & 0o777, 0o700);
+    let moved = temp.path().join("moved");
+    fs::rename(&path, &moved).unwrap();
+    fs::create_dir(&path).unwrap();
+    fs::write(fd_path(&dir).join("payload"), "staged").unwrap();
+    assert_eq!(fs::read(moved.join("payload")).unwrap(), b"staged");
+    assert!(!path.join("payload").exists());
+}
+
+#[test]
+fn staged_restore_preserves_times_and_extended_attributes() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("file");
+    let restored = temp.path().join("restored");
+    let file = File::create(&source).unwrap();
+    let accessed = UNIX_EPOCH + Duration::from_secs(1_500_000_000);
+    let modified = accessed + Duration::from_millis(250);
+    file.set_times(
+        fs::FileTimes::new()
+            .set_accessed(accessed)
+            .set_modified(modified),
+    )
+    .unwrap();
+    xattr::set(&source, "user.vela-test", b"value").unwrap();
+
+    let warnings = restore_across_filesystems(&source, &restored, mount_of(&source)).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let metadata = restored.metadata().unwrap();
+    assert_eq!(metadata.accessed().unwrap(), accessed);
+    assert_eq!(metadata.modified().unwrap(), modified);
+    assert_eq!(
+        xattr::get(restored, "user.vela-test").unwrap().unwrap(),
+        b"value"
+    );
+}
+
+#[test]
+fn skips_unreadable_trash_and_keeps_good_records() {
+    let temp = tempfile::tempdir().unwrap();
+    let good = temp.path().join("good");
+    let bad = temp.path().join("bad");
+    make_trash(&good);
+    make_trash(&bad);
+    fs::write(good.join("files/item"), "good").unwrap();
+    fs::write(bad.join("files/item"), "bad").unwrap();
+    let mut bad_dir = open_fixture_trash(&bad);
+    if nix::unistd::Uid::effective().is_root() {
+        bad_dir.files = File::open(bad.join("files/item")).unwrap();
+    } else {
+        fs::set_permissions(bad.join("files"), fs::Permissions::from_mode(0o000)).unwrap();
+    }
+    let items = records(vec![bad_dir, open_fixture_trash(&good)], true);
+    fs::set_permissions(bad.join("files"), fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].directory.path, good);
+}
+
+#[test]
+fn undo_preflights_all_destinations_and_reports_late_failures() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("Trash");
+    make_trash(&root);
+    let first = temp.path().join("first");
+    let second = temp.path().join("second");
+    let paths: Vec<_> = [&first, &second]
+        .into_iter()
+        .map(|path| path.to_str().unwrap().to_owned())
+        .collect();
+    for name in ["first", "second"] {
+        fs::write(root.join("files").join(name), "trashed").unwrap();
+        fs::write(
+            root.join("info").join(info_name(OsStr::new(name))),
+            format!("[Trash Info]\nPath={name}\n"),
+        )
+        .unwrap();
+    }
+    let items = || records(vec![open_fixture_trash(&root)], true);
+
+    symlink("missing-target", &second).unwrap();
+    assert!(restore_selected(paths.clone(), items()).is_err());
+    assert!(!first.exists());
+    fs::remove_file(&second).unwrap();
+
+    let mut items = items();
+    items.sort_by(|a, b| a.name.cmp(&b.name));
+    let results = super::super::restore_batch(paths, items, |id, item| {
+        let result = restore_result(id, item.restore());
+        if item.name == "first" {
+            fs::write(&second, "new").unwrap();
+        }
+        result
+    })
+    .unwrap();
+    assert!(matches!(results[0], TrashMutationResult::Done { .. }));
+    assert!(matches!(results[1], TrashMutationResult::Conflict { .. }));
+    assert_eq!(fs::read(&first).unwrap(), b"trashed");
+    assert_eq!(fs::read(&second).unwrap(), b"new");
+    assert!(root.join("files/second").exists());
+}
+
+#[test]
+fn restore_stays_done_when_trash_information_cannot_be_removed() {
+    let temp = tempfile::tempdir().unwrap();
+    let trash = temp.path().join("Trash");
+    make_trash(&trash);
+    let info = trash.join("info/item.trashinfo");
+    fs::write(&info, "[Trash Info]\nPath=restored\n").unwrap();
+    fs::write(trash.join("files/item"), "data").unwrap();
+    let mut items = records(vec![open_fixture_trash(&trash)], true);
+    fs::remove_file(&info).unwrap();
+    fs::create_dir(&info).unwrap();
+    let result = items.pop().unwrap().restore().unwrap();
+    assert!(matches!(result, Restore::Done(warnings) if !warnings.is_empty()));
+    assert_eq!(fs::read(temp.path().join("restored")).unwrap(), b"data");
+}
+
+#[test]
+fn exclusive_rename_fails_closed_on_invalid_argument() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    fs::create_dir(&source).unwrap();
+    fs::write(source.join("keep"), "keep").unwrap();
+
+    let error = rename_exclusive(&source, &source.join("child")).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(libc::EINVAL));
+    assert_eq!(fs::read(source.join("keep")).unwrap(), b"keep");
+}
+
+#[test]
+fn stale_item_cannot_purge_a_replacement_payload() {
+    let temp = tempfile::tempdir().unwrap();
+    let trash = temp.path().join("Trash");
+    make_trash(&trash);
+    let source = trash.join("files/item");
+    let original = temp.path().join("original");
+    fs::write(&source, "original").unwrap();
+    let item = records(vec![open_fixture_trash(&trash)], false)
+        .pop()
+        .unwrap();
+
+    fs::rename(&source, &original).unwrap();
+    fs::write(&source, "replacement").unwrap();
+
+    assert!(item.purge().is_err());
+    assert_eq!(fs::read(source).unwrap(), b"replacement");
+    assert_eq!(fs::read(original).unwrap(), b"original");
+}
+
+#[test]
+fn committed_restore_reports_source_cleanup_as_a_warning() {
+    if nix::unistd::Uid::effective().is_root() {
+        writeln!(
+            io::stderr(),
+            "Restore cleanup test skipped: root can remove the source"
+        )
+        .unwrap();
+        return;
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let parent = temp.path().join("read-only");
+    fs::create_dir(&parent).unwrap();
+    let source = parent.join("source");
+    let restored = temp.path().join("restored");
+    fs::write(&source, "data").unwrap();
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o555)).unwrap();
+
+    let result = restore_across_filesystems(&source, &restored, mount_of(&source));
+
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(result
+        .unwrap()
+        .iter()
+        .any(|warning| warning.contains("trash payload")));
+    assert_eq!(fs::read(restored).unwrap(), b"data");
+    assert_eq!(fs::read(source).unwrap(), b"data");
+}
+
+#[test]
+fn purge_removes_read_only_directories() {
+    let temp = tempfile::tempdir().unwrap();
+    let trash = temp.path().join("Trash");
+    make_trash(&trash);
+    let folder = trash.join("files/folder");
+    let nested = folder.join("nested");
+    fs::create_dir_all(&nested).unwrap();
+    fs::write(nested.join("item"), "trash").unwrap();
+    for path in [&nested, &folder] {
+        fs::set_permissions(path, fs::Permissions::from_mode(0o555)).unwrap();
+    }
+
+    purge_items(records(vec![open_fixture_trash(&trash)], false)).unwrap();
+    assert!(!folder.exists());
 }

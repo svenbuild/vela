@@ -17,6 +17,7 @@ export type TrashMutationResult
   = | {
     status: 'done';
     id: string;
+    warnings?: string[];
   }
   | {
     status: 'conflict';
