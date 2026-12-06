@@ -12,8 +12,9 @@ use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use windows::core::{HRESULT, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
-    BOOL, ERROR_ALREADY_ASSIGNED, ERROR_CANCELLED, ERROR_DEVICE_ALREADY_REMEMBERED,
-    ERROR_EXTENDED_ERROR, HWND, NO_ERROR, WIN32_ERROR,
+    BOOL, ERROR_ACCESS_DENIED, ERROR_ALREADY_ASSIGNED, ERROR_BAD_USERNAME, ERROR_CANCELLED,
+    ERROR_DEVICE_ALREADY_REMEMBERED, ERROR_EXTENDED_ERROR, ERROR_INVALID_PASSWORD,
+    ERROR_LOGON_FAILURE, HWND, NO_ERROR, WIN32_ERROR,
 };
 use windows::Win32::NetworkManagement::NetManagement::{
     NERR_UseNotFound, NetApiBufferFree, NetUseGetInfo, USE_INFO_0,
@@ -251,18 +252,25 @@ fn add_connection(
         lpRemoteName: PWSTR(remote_name.as_mut_ptr()),
         ..Default::default()
     };
+    let connect =
+        |flags| unsafe { WNetAddConnection3W(hwnd, &resource, PCWSTR::null(), username, flags) };
+    // The network part runs without a prompt, so the deadline still bounds it.
+    let result = connect(CONNECT_TEMPORARY);
+    if !needs_credentials(result) {
+        return result;
+    }
+    // Only the credential prompt pauses the deadline.
     pause.send_replace(true);
-    let result = unsafe {
-        WNetAddConnection3W(
-            hwnd,
-            &resource,
-            PCWSTR::null(),
-            username,
-            CONNECT_INTERACTIVE | CONNECT_TEMPORARY,
-        )
-    };
+    let result = connect(CONNECT_INTERACTIVE | CONNECT_TEMPORARY);
     pause.send_replace(false);
     result
+}
+
+fn needs_credentials(error: WIN32_ERROR) -> bool {
+    matches!(
+        error,
+        ERROR_ACCESS_DENIED | ERROR_LOGON_FAILURE | ERROR_INVALID_PASSWORD | ERROR_BAD_USERNAME
+    )
 }
 
 fn map_network_drive(
