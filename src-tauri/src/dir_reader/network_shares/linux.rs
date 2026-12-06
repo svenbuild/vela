@@ -123,6 +123,7 @@ fn mount_sshfs(source: &str, port: u16) -> Result<String, String> {
         .arg(source)
         .arg(mount_point.path())
         .args(["-p", &port.to_string()])
+        .args(["-o", "StrictHostKeyChecking=accept-new"])
         .args([
             "-o",
             "BatchMode=yes,ConnectTimeout=15,ServerAliveInterval=15,ServerAliveCountMax=3",

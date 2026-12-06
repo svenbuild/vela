@@ -222,8 +222,8 @@ defineExpose({
 
 <style scoped>
 .network-locations {
-  overflow-y: auto;
   padding: 8px;
+  overflow-y: auto;
 }
 
 .network-locations__add {
