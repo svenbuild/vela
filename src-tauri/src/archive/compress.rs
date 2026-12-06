@@ -466,7 +466,8 @@ mod tests {
             .to_zoned_datetime(TimeZone::system())
             .unwrap()
             .timestamp()
-            .into();
+            .try_into()
+            .unwrap();
         fs::OpenOptions::new()
             .write(true)
             .open(&source)
