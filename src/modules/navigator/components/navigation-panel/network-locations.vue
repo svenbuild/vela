@@ -4,7 +4,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import {
+  computed, onUnmounted, ref, shallowReactive, watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { NetworkIcon, PlusIcon, UnplugIcon, XIcon } from '@lucide/vue';
@@ -26,13 +28,15 @@ const platformStore = usePlatformStore();
 const settingsStore = useUserSettingsStore();
 const dialogOpen = ref(false);
 const addButton = ref<InstanceType<typeof Button> | null>(null);
-const pendingPath = ref<string | null>(null);
+const connections = shallowReactive(new Map<string, AbortController>());
+const disconnecting = shallowReactive(new Set<string>());
+onUnmounted(() => connections.forEach(connection => connection.abort()));
 const nfsLocations = ref<NfsLocation[]>([]);
 
 const networkMounts = computed(() => drives.value.filter(drive => drive.drive_type === 'Network'));
 const savedLocations = computed(() => settingsStore.userSettings.networkLocations);
 const unmountedNfsLocations = computed(() => nfsLocations.value.filter(location => (
-  !networkMounts.value.some(drive => drive.mount_point === location.mount_point)
+  !networkMounts.value.some(drive => drive.mount_point === location.mount_point && drive.device_path === location.source)
 )));
 
 watch(() => props.active && platformStore.isLinux, async (active) => {
@@ -52,26 +56,32 @@ function isGvfsMount(drive: DriveInfo): boolean {
   return platformStore.isLinux && drive.device_path === drive.mount_point;
 }
 
-async function connect(name: string, mount: () => Promise<string>) {
-  pendingPath.value = name;
+async function connect(key: string, name: string, mount: (signal: AbortSignal) => Promise<string>) {
+  const connection = new AbortController();
+  connections.set(key, connection);
 
   try {
-    emit('navigate', await mount());
+    const path = await mount(connection.signal);
+    emit('navigate', path);
   }
   catch (error) {
-    showNetworkConnectionError(name, error);
+    if (!connection.signal.aborted) {
+      showNetworkConnectionError(name, error);
+    }
   }
   finally {
-    pendingPath.value = null;
+    connections.delete(key);
   }
 }
 
 function connectSaved(location: NetworkLocation) {
-  return connect(networkLocationLabel(location), async () => (await mountNetworkShare(location)).path);
+  return connect(networkLocationKey(location), networkLocationLabel(location), async signal => (
+    await mountNetworkShare(location, signal)
+  ).path);
 }
 
 async function disconnect(drive: DriveInfo) {
-  pendingPath.value = drive.path;
+  disconnecting.add(drive.path);
 
   try {
     await disconnectDrive({
@@ -82,7 +92,7 @@ async function disconnect(drive: DriveInfo) {
     await refresh();
   }
   finally {
-    pendingPath.value = null;
+    disconnecting.delete(drive.path);
   }
 }
 
@@ -130,18 +140,19 @@ defineExpose({
           variant="ghost"
           size="sm"
           class="network-locations__location"
-          :title="drive.mount_point"
+          :title="drive.network_uri || drive.mount_point"
           @click="emit('navigate', drive.path)"
         >
           <NetworkIcon :size="16" />
           <span>{{ drive.name }}</span>
         </Button>
         <Button
+          v-if="drive.can_disconnect"
           variant="ghost"
           size="xs"
           :title="t(isGvfsMount(drive) ? 'networkLocations.eject' : 'disconnect')"
           :aria-label="t(isGvfsMount(drive) ? 'networkLocations.eject' : 'disconnect')"
-          :disabled="pendingPath !== null"
+          :disabled="disconnecting.has(drive.path)"
           @click="disconnect(drive)"
         >
           <UnplugIcon :size="14" />
@@ -164,13 +175,22 @@ defineExpose({
           size="sm"
           class="network-locations__location"
           :title="networkLocationLabel(location)"
-          :disabled="pendingPath !== null"
+          :disabled="connections.has(networkLocationKey(location))"
           @click="connectSaved(location)"
         >
           <NetworkIcon :size="16" />
           <span>{{ networkLocationLabel(location) }}</span>
         </Button>
         <Button
+          v-if="connections.has(networkLocationKey(location))"
+          variant="ghost"
+          size="xs"
+          @click="connections.get(networkLocationKey(location))?.abort()"
+        >
+          {{ t('cancel') }}
+        </Button>
+        <Button
+          v-else
           variant="ghost"
           size="xs"
           :title="t('networkLocations.forget')"
@@ -192,18 +212,27 @@ defineExpose({
         :key="location.mount_point"
         class="network-locations__nfs"
       >
-        <Button
-          v-if="location.can_mount"
-          variant="ghost"
-          size="sm"
-          class="network-locations__location"
-          :title="location.mount_point"
-          :disabled="pendingPath !== null"
-          @click="connect(location.source, () => mountNfsLocation(location.mount_point))"
-        >
-          <NetworkIcon :size="16" />
-          <span>{{ location.source }}</span>
-        </Button>
+        <template v-if="location.can_mount">
+          <Button
+            variant="ghost"
+            size="sm"
+            class="network-locations__location"
+            :title="location.mount_point"
+            :disabled="connections.has(location.mount_point)"
+            @click="connect(location.mount_point, location.source, signal => mountNfsLocation(location.mount_point, location.source, signal))"
+          >
+            <NetworkIcon :size="16" />
+            <span>{{ location.source }}</span>
+          </Button>
+          <Button
+            v-if="connections.has(location.mount_point)"
+            variant="ghost"
+            size="xs"
+            @click="connections.get(location.mount_point)?.abort()"
+          >
+            {{ t('cancel') }}
+          </Button>
+        </template>
         <template v-else>
           {{ location.source }}
           <p class="network-locations__hint">
@@ -249,6 +278,10 @@ defineExpose({
   flex: 1;
   justify-content: flex-start;
   gap: 8px;
+}
+
+.network-locations__location svg {
+  flex-shrink: 0;
 }
 
 .network-locations__location span {

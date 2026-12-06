@@ -2,16 +2,23 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use super::{NetworkLocation, NetworkProtocol};
+use super::{
+    NetworkLocation, NetworkProtocol, CONNECTION_CANCELLED, CONNECTION_TIMED_OUT,
+    CONNECTION_TIMEOUT, MOUNT_CHANGED,
+};
 use crate::utils::normalize_path;
+use std::time::Instant;
+use tokio::sync::{Semaphore, SemaphorePermit};
+use tokio_util::sync::CancellationToken;
 use windows::core::{HRESULT, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
-    BOOL, ERROR_ALREADY_ASSIGNED, ERROR_DEVICE_ALREADY_REMEMBERED, ERROR_EXTENDED_ERROR, NO_ERROR,
-    WIN32_ERROR,
+    BOOL, ERROR_ALREADY_ASSIGNED, ERROR_CANCELLED, ERROR_DEVICE_ALREADY_REMEMBERED,
+    ERROR_EXTENDED_ERROR, HWND, NO_ERROR, WIN32_ERROR,
 };
 use windows::Win32::NetworkManagement::WNet::{
-    WNetAddConnection2W, WNetCancelConnection2W, WNetGetConnectionW, WNetGetLastErrorW,
-    CONNECT_INTERACTIVE, CONNECT_TEMPORARY, CONNECT_UPDATE_PROFILE, NETRESOURCEW, RESOURCETYPE_DISK,
+    WNetAddConnection3W, WNetCancelConnection2W, WNetGetConnectionW, WNetGetLastErrorW,
+    CONNECT_INTERACTIVE, CONNECT_TEMPORARY, CONNECT_UPDATE_PROFILE, NETRESOURCEW,
+    RESOURCETYPE_DISK,
 };
 use windows::Win32::Storage::FileSystem::GetLogicalDrives;
 
@@ -28,6 +35,10 @@ fn from_wide(buffer: &[u16]) -> String {
 }
 
 fn describe_error(error_code: WIN32_ERROR) -> String {
+    if error_code == ERROR_CANCELLED {
+        return CONNECTION_CANCELLED.into();
+    }
+
     if error_code == ERROR_EXTENDED_ERROR {
         let mut provider_error = 0u32;
         let mut message_buffer = [0u16; 512];
@@ -58,8 +69,10 @@ fn describe_error(error_code: WIN32_ERROR) -> String {
     }
 }
 
-fn drive_letter_remote_name(drive_letter: char) -> Option<String> {
-    let local_name = to_wide(&format!("{}:", drive_letter));
+static NETWORK_WORK: Semaphore = Semaphore::const_new(1);
+
+pub(in crate::dir_reader) fn drive_letter_remote_name(drive_letter: &str) -> Option<String> {
+    let local_name = to_wide(drive_letter);
     let mut remote_buffer = vec![0u16; 1024];
     let mut buffer_length = remote_buffer.len() as u32;
     let result = unsafe {
@@ -77,13 +90,9 @@ fn drive_letter_remote_name(drive_letter: char) -> Option<String> {
     Some(from_wide(&remote_buffer))
 }
 
-fn find_mapped_drive_letter(unc_path: &str) -> Option<char> {
-    let wanted = unc_path.trim_end_matches('\\').to_lowercase();
-
-    ('A'..='Z').find(|&drive_letter| {
-        drive_letter_remote_name(drive_letter)
-            .map(|remote_name| remote_name.trim_end_matches('\\').to_lowercase() == wanted)
-            .unwrap_or(false)
+fn is_mapping_for(letter: &str, unc: &str) -> bool {
+    drive_letter_remote_name(letter).is_some_and(|remote| {
+        remote.trim_end_matches('\\').to_lowercase() == unc.trim_end_matches('\\').to_lowercase()
     })
 }
 
@@ -91,7 +100,31 @@ fn drive_root(access_name: &str) -> String {
     normalize_path(&format!("{}\\", access_name.trim_end_matches('\\')))
 }
 
-pub(super) fn mount(location: &NetworkLocation) -> Result<String, String> {
+struct NewMapping {
+    letter: String,
+    unc: String,
+    permit: Option<SemaphorePermit<'static>>,
+}
+
+impl Drop for NewMapping {
+    fn drop(&mut self) {
+        if let Some(permit) = self.permit.take() {
+            let letter = std::mem::take(&mut self.letter);
+            let unc = std::mem::take(&mut self.unc);
+            tauri::async_runtime::spawn_blocking(move || {
+                let _permit = permit;
+                let _ =
+                    disconnect_network_drive(&letter, &unc, Instant::now() + CONNECTION_TIMEOUT);
+            });
+        }
+    }
+}
+
+pub(super) async fn connect(
+    window: tauri::Window,
+    location: &NetworkLocation,
+    token: CancellationToken,
+) -> Result<String, String> {
     if location.protocol != NetworkProtocol::Smb || location.port.is_some_and(|port| port != 445) {
         return Err("networkLocations.errors.windowsSmb".to_string());
     }
@@ -101,58 +134,119 @@ pub(super) fn mount(location: &NetworkLocation) -> Result<String, String> {
         .split_once('/')
         .unwrap_or((&location.remote_path, ""));
     let unc = format!(r"\\{}\{}", location.host, share);
-    let (root, new_mapping) = if location.map_drive {
-        map_network_drive(&unc, location.username.as_deref())?
-    } else {
-        (drive_root(&unc), None)
-    };
-    let path = format!("{root}{subfolder}");
+    let subfolder = subfolder.to_owned();
+    let username = location.username.clone();
+    let map_drive = location.map_drive;
+    let hwnd = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
+    let permit = NETWORK_WORK
+        .acquire()
+        .await
+        .map_err(|error| error.to_string())?;
+    let (path, mut mapping) = tauri::async_runtime::spawn_blocking(move || {
+        let hwnd = HWND(hwnd as *mut _);
+        let mut permit = Some(permit);
+        check_cancelled(&token)?;
+        let (root, mapping) = if map_drive {
+            let (letter, new) = map_network_drive(hwnd, &unc, username.as_deref(), &token)?;
+            let root = drive_root(&letter);
+            let mapping = new.then(|| NewMapping {
+                letter,
+                unc,
+                permit: permit.take(),
+            });
+            (root, mapping)
+        } else {
+            let root = drive_root(&unc);
+            let result = add_connection(hwnd, &unc, None, username.as_deref());
+            if result != NO_ERROR {
+                return Err(describe_error(result));
+            }
+            (root, None)
+        };
+        check_cancelled(&token)?;
 
-    if !std::fs::metadata(&path).is_ok_and(|metadata| metadata.is_dir()) {
-        if let Some(letter) = new_mapping {
-            let _ = disconnect_network_drive(&format!("{letter}:"));
+        let path = format!("{root}{subfolder}");
+        if !std::fs::metadata(&path).is_ok_and(|metadata| metadata.is_dir()) {
+            return Err("networkLocations.errors.cannotOpen".to_string());
         }
-        return Err("networkLocations.errors.cannotOpen".to_string());
-    }
 
+        check_cancelled(&token)?;
+        Ok((path, mapping))
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+
+    if let Some(mapping) = &mut mapping {
+        // The caller received the result before its deadline.
+        drop(mapping.permit.take());
+    }
     Ok(path)
 }
 
-fn map_network_drive(unc: &str, username: Option<&str>) -> Result<(String, Option<char>), String> {
-    if let Some(letter) = find_mapped_drive_letter(unc) {
-        return Ok((drive_root(&format!("{letter}:")), None));
+fn check_cancelled(token: &CancellationToken) -> Result<(), String> {
+    if token.is_cancelled() {
+        return Err(CONNECTION_CANCELLED.into());
     }
+    Ok(())
+}
 
+fn add_connection(
+    hwnd: HWND,
+    unc: &str,
+    letter: Option<&str>,
+    username: Option<&str>,
+) -> WIN32_ERROR {
     let mut remote_name = to_wide(unc);
+    let mut local_name = letter.map(to_wide);
     let username = username.map(to_wide);
     let username = username
         .as_ref()
         .map_or(PCWSTR::null(), |wide| PCWSTR(wide.as_ptr()));
+    let resource = NETRESOURCEW {
+        dwType: RESOURCETYPE_DISK,
+        lpLocalName: local_name
+            .as_mut()
+            .map_or(PWSTR::null(), |wide| PWSTR(wide.as_mut_ptr())),
+        lpRemoteName: PWSTR(remote_name.as_mut_ptr()),
+        ..Default::default()
+    };
+    unsafe {
+        WNetAddConnection3W(
+            hwnd,
+            &resource,
+            PCWSTR::null(),
+            username,
+            CONNECT_INTERACTIVE | CONNECT_TEMPORARY,
+        )
+    }
+}
+
+fn map_network_drive(
+    hwnd: HWND,
+    unc: &str,
+    username: Option<&str>,
+    token: &CancellationToken,
+) -> Result<(String, bool), String> {
     let used_drives = unsafe { GetLogicalDrives() };
+    for offset in 0..26 {
+        if used_drives & (1 << offset) != 0 {
+            check_cancelled(token)?;
+            let letter = format!("{}:", char::from(b'A' + offset));
+            if is_mapping_for(&letter, unc) {
+                return Ok((letter, false));
+            }
+        }
+    }
 
     for letter in ('D'..='Z').rev() {
         if used_drives & (1 << (letter as u32 - 'A' as u32)) != 0 {
             continue;
         }
 
-        let mut local_name = to_wide(&format!("{letter}:"));
-        let resource = NETRESOURCEW {
-            dwType: RESOURCETYPE_DISK,
-            lpLocalName: PWSTR(local_name.as_mut_ptr()),
-            lpRemoteName: PWSTR(remote_name.as_mut_ptr()),
-            ..Default::default()
-        };
-        let result = unsafe {
-            WNetAddConnection2W(
-                &resource,
-                PCWSTR::null(),
-                username,
-                CONNECT_INTERACTIVE | CONNECT_TEMPORARY,
-            )
-        };
-
-        match result {
-            NO_ERROR => return Ok((drive_root(&format!("{letter}:")), Some(letter))),
+        check_cancelled(token)?;
+        let local_name = format!("{letter}:");
+        match add_connection(hwnd, unc, Some(&local_name), username) {
+            NO_ERROR => return Ok((local_name, true)),
             ERROR_ALREADY_ASSIGNED | ERROR_DEVICE_ALREADY_REMEMBERED => continue,
             other => return Err(describe_error(other)),
         }
@@ -161,7 +255,39 @@ fn map_network_drive(unc: &str, username: Option<&str>) -> Result<(String, Optio
     Err("networkLocations.errors.noDriveLetter".to_string())
 }
 
-pub fn disconnect_network_drive(drive_letter: &str) -> Result<(), String> {
+pub(in crate::dir_reader) async fn disconnect(letter: String, unc: String) -> Result<(), String> {
+    let deadline = Instant::now() + CONNECTION_TIMEOUT;
+    tokio::time::timeout(CONNECTION_TIMEOUT, async move {
+        let permit = NETWORK_WORK
+            .acquire()
+            .await
+            .map_err(|error| error.to_string())?;
+        tauri::async_runtime::spawn_blocking(move || {
+            let _permit = permit;
+            disconnect_network_drive(&letter, &unc, deadline)
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    })
+    .await
+    .unwrap_or_else(|_| Err(CONNECTION_TIMED_OUT.into()))
+}
+
+fn disconnect_network_drive(
+    drive_letter: &str,
+    unc: &str,
+    deadline: Instant,
+) -> Result<(), String> {
+    if Instant::now() >= deadline {
+        return Err(CONNECTION_TIMED_OUT.into());
+    }
+    if !unc.starts_with(r"\\") || !is_mapping_for(drive_letter, unc) {
+        return Err(MOUNT_CHANGED.into());
+    }
+    if Instant::now() >= deadline {
+        return Err(CONNECTION_TIMED_OUT.into());
+    }
+
     let local_name = to_wide(drive_letter);
     let result = unsafe {
         WNetCancelConnection2W(

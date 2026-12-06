@@ -186,15 +186,13 @@ pub fn mount_drive(device_path: String) -> Result<String, String> {
     }
 }
 
-pub fn disconnect_drive(
+pub async fn disconnect_drive(
     device_path: String,
     mount_point: String,
     drive_type: String,
 ) -> Result<(), String> {
     #[cfg(windows)]
     {
-        let _ = device_path;
-
         if drive_type != "Network" {
             return Err("Disconnect is not supported for this drive on Windows".to_string());
         }
@@ -202,16 +200,55 @@ pub fn disconnect_drive(
         let drive_letter = parse_windows_drive_letter(&mount_point)
             .ok_or_else(|| format!("Invalid network drive mount point: {}", mount_point.trim()))?;
 
-        super::network_shares::windows::disconnect_network_drive(&drive_letter)
+        super::network_shares::windows::disconnect(drive_letter, device_path).await
     }
 
     #[cfg(unix)]
     {
-        let _ = drive_type;
-        unmount_drive(&device_path, &mount_point)?;
-        super::network_shares::linux::remove_managed_mount_dir(&mount_point);
-        Ok(())
+        tauri::async_runtime::spawn_blocking(move || {
+            unmount_drive(&device_path, &mount_point, drive_type == "Network")?;
+            super::network_shares::linux::remove_managed_mount_dir(&mount_point);
+            Ok(())
+        })
+        .await
+        .map_err(|error| error.to_string())?
     }
+}
+
+#[cfg(target_os = "linux")]
+fn verify_network_mount(source: &str, mount_point: &str) -> Result<(), String> {
+    use super::drives_platform::{gvfs_network_mount_display_name, linux_gvfs_root};
+    use super::network_shares::{linux, MOUNT_CHANGED};
+    use std::path::Path;
+
+    let path = Path::new(mount_point);
+    if path.parent() == Some(linux_gvfs_root().as_path()) {
+        return if source == mount_point
+            && path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .and_then(gvfs_network_mount_display_name)
+                .is_some()
+            && std::fs::read_dir(linux_gvfs_root()).is_ok_and(|mut entries| {
+                entries.any(|entry| entry.is_ok_and(|entry| entry.path() == path))
+            }) {
+            Ok(())
+        } else {
+            Err(MOUNT_CHANGED.into())
+        };
+    }
+
+    let nfs = linux::nfs_locations();
+    let mounts = read_linux_mounts()?;
+    let mut matches = mounts.iter().filter(|mount| mount.path == path);
+    let mount = matches.next().ok_or(MOUNT_CHANGED)?;
+    if matches.next().is_some() || mount.source != Path::new(source) {
+        return Err(MOUNT_CHANGED.into());
+    }
+    if !linux::can_disconnect_mount(&mount.filesystem, source, mount_point, &nfs) {
+        return Err("networkLocations.errors.cannotDisconnect".into());
+    }
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -234,8 +271,15 @@ fn parse_windows_drive_letter(mount_point: &str) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn unmount_drive(device_path: &str, mount_point: &str) -> Result<(), String> {
+fn unmount_drive(device_path: &str, mount_point: &str, is_network: bool) -> Result<(), String> {
+    let verify = || {
+        if is_network {
+            verify_network_mount(device_path, mount_point)?;
+        }
+        Ok::<(), String>(())
+    };
     if super::drives_platform::is_linux_gvfs_path(mount_point) {
+        verify()?;
         let output = run_tool("gio", &["mount", "-u", mount_point], UNMOUNT_TIMEOUT)?;
 
         return if output.is_success() {
@@ -248,6 +292,7 @@ fn unmount_drive(device_path: &str, mount_point: &str) -> Result<(), String> {
     let mut first_error: Option<String> = None;
 
     if device_path.starts_with("/dev/") {
+        verify()?;
         match run_tool(
             "udisksctl",
             &["unmount", "-b", device_path],
@@ -265,6 +310,7 @@ fn unmount_drive(device_path: &str, mount_point: &str) -> Result<(), String> {
             ("fusermount", vec!["-u", mount_point]),
             ("umount", vec![mount_point]),
         ] {
+            verify()?;
             match run_tool(program, &args, UNMOUNT_TIMEOUT) {
                 Ok(output) if output.is_success() => return Ok(()),
                 Ok(output) if program == "umount" => {

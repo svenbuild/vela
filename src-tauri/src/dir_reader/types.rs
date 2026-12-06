@@ -90,6 +90,8 @@ pub struct DriveInfo {
     pub is_read_only: bool,
     pub is_mounted: bool,
     pub device_path: String,
+    pub can_disconnect: Option<bool>,
+    pub network_uri: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

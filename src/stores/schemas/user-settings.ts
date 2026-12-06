@@ -500,7 +500,7 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     }
   }
 
-  if (fromVersion === 29 && toVersion === 30) {
+  if (fromVersion === 29 && toVersion === 30 && !Array.isArray(await storage.get('networkLocations'))) {
     await storage.set('networkLocations', []);
   }
 

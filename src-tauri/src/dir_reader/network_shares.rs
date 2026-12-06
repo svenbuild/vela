@@ -3,12 +3,19 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use serde::{Deserialize, Serialize};
-use tauri::Url;
+use std::{collections::HashMap, sync::Mutex, time::Duration};
+use tauri::{Manager, Url};
+use tokio_util::sync::CancellationToken;
 
 #[cfg(target_os = "linux")]
 pub(super) mod linux;
 #[cfg(windows)]
 pub(super) mod windows;
+
+#[cfg(target_os = "linux")]
+use linux::connect as connect_platform;
+#[cfg(windows)]
+use windows::connect as connect_platform;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -163,7 +170,7 @@ impl NetworkLocation {
     }
 }
 
-fn bracket_ipv6(host: &str) -> String {
+pub(super) fn bracket_ipv6(host: &str) -> String {
     if host.parse::<std::net::Ipv6Addr>().is_ok() {
         format!("[{host}]")
     } else {
@@ -171,7 +178,7 @@ fn bracket_ipv6(host: &str) -> String {
     }
 }
 
-fn encode_path(path: &str) -> String {
+pub(super) fn encode_path(path: &str) -> String {
     path.split('/')
         .map(|segment| urlencoding::encode(segment).into_owned())
         .collect::<Vec<_>>()
@@ -180,7 +187,9 @@ fn encode_path(path: &str) -> String {
 
 fn validate_path(path: &str) -> Result<(), String> {
     if path.chars().any(char::is_control)
-        || path.split(['/', '\\']).any(|part| matches!(part, "." | ".."))
+        || path
+            .split(['/', '\\'])
+            .any(|part| matches!(part, "." | ".."))
     {
         return Err("networkLocations.errors.invalidPath".to_string());
     }
@@ -224,24 +233,67 @@ fn parse_address(protocol: NetworkProtocol, input: &str) -> Result<Url, String> 
     .map_err(|_| invalid_address())
 }
 
+pub(super) const CONNECTION_TIMEOUT: Duration = Duration::from_secs(30);
+pub(super) const CONNECTION_TIMED_OUT: &str = "networkLocations.errors.timedOut";
+pub(super) const CONNECTION_CANCELLED: &str = "networkLocations.errors.cancelled";
+pub(super) const MOUNT_CHANGED: &str = "networkLocations.errors.mountChanged";
+
+#[derive(Default)]
+pub struct ConnectionRequests(Mutex<HashMap<(String, String), CancellationToken>>);
+
+impl ConnectionRequests {
+    pub fn cancel(&self, window: &tauri::Window, request_id: String) {
+        if let Some(token) = self
+            .0
+            .lock()
+            .unwrap()
+            .get(&(window.label().into(), request_id))
+        {
+            token.cancel();
+        }
+    }
+}
+
+pub async fn with_connection_deadline<T>(
+    window: &tauri::Window,
+    request_id: String,
+    connect: impl AsyncFnOnce(CancellationToken) -> Result<T, String>,
+) -> Result<T, String> {
+    let requests = window.state::<ConnectionRequests>();
+    let key = (window.label().to_string(), request_id);
+    let token = CancellationToken::new();
+    {
+        let mut active = requests.0.lock().unwrap();
+        match active.entry(key.clone()) {
+            std::collections::hash_map::Entry::Occupied(_) => {
+                return Err("networkLocations.errors.busyMount".into());
+            }
+            std::collections::hash_map::Entry::Vacant(entry) => entry.insert(token.clone()),
+        };
+    }
+
+    let result = tokio::select! {
+        biased;
+        _ = token.cancelled() => Err(CONNECTION_CANCELLED.into()),
+        result = tokio::time::timeout(CONNECTION_TIMEOUT, connect(token.clone())) => {
+            result.unwrap_or_else(|_| Err(CONNECTION_TIMED_OUT.into()))
+        }
+    };
+    token.cancel();
+    requests.0.lock().unwrap().remove(&key);
+    result
+}
+
 pub async fn connect(
     window: tauri::Window,
+    request_id: String,
     location: NetworkLocation,
 ) -> Result<NetworkConnection, String> {
     let location = location.normalize()?;
-
-    #[cfg(target_os = "linux")]
-    let path = linux::connect(window, &location).await?;
-
-    #[cfg(windows)]
-    let (path, location) = {
-        let _ = window;
-        tauri::async_runtime::spawn_blocking(move || {
-            windows::mount(&location).map(|path| (path, location))
-        })
-        .await
-        .map_err(|error| error.to_string())??
-    };
+    let path = with_connection_deadline(&window, request_id, async |token| {
+        connect_platform(window.clone(), &location, token).await
+    })
+    .await?;
 
     Ok(NetworkConnection { path, location })
 }

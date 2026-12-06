@@ -2,6 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { systemDrives } from '@/stores/runtime/system-drives';
+import type { DriveInfo } from '@/types/drive-info';
 import { getPlatformInfo, isPlatformInfoInitialized } from '@/utils/platform-info';
 import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
 
@@ -171,6 +173,29 @@ export function isSameOrDescendantPath(childPath: string, parentPath: string): b
   return canonicalChildPath.startsWith(`${canonicalParentPath}/`);
 }
 
+export function getGvfsMountForPath(path: string): DriveInfo | undefined {
+  if (!path.startsWith('/')) {
+    return undefined;
+  }
+
+  return systemDrives.value.find(drive => drive.drive_type === 'Network'
+    && drive.device_path === drive.mount_point
+    && isSameOrDescendantPath(path, drive.path));
+}
+
+export function getGvfsPathUrl(path: string): string | undefined {
+  const mount = getGvfsMountForPath(path);
+
+  if (!mount?.network_uri) {
+    return undefined;
+  }
+
+  const relativePath = canonicalizePath(path).slice(canonicalizePath(mount.path).length);
+  return relativePath
+    ? mount.network_uri.replace(/\/$/, '') + relativePath.split('/').map(encodeURIComponent).join('/')
+    : mount.network_uri;
+}
+
 export function getPathDisplayName(path: string, translate?: (key: string) => string): string {
   if (isVirtualLocationPath(path)) {
     if (translate) {
@@ -188,6 +213,12 @@ export function getPathDisplayName(path: string, translate?: (key: string) => st
 
   if (isUnixFilesystemRoot(normalizedPath)) {
     return '/';
+  }
+
+  const mount = getGvfsMountForPath(normalizedPath);
+
+  if (mount && canonicalizePath(normalizedPath) === canonicalizePath(mount.path)) {
+    return mount.name;
   }
 
   const leafName = getPathLeafName(normalizedPath);
@@ -209,5 +240,5 @@ export function getPathDisplayValue(path: string): string {
     return canonicalizePath(normalizedPath);
   }
 
-  return normalizedPath;
+  return getGvfsPathUrl(normalizedPath) ?? normalizedPath;
 }

@@ -19,6 +19,11 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
     let mut drives: Vec<DriveInfo> = Vec::new();
     let mut seen_paths: HashSet<String> = HashSet::new();
 
+    #[cfg(target_os = "linux")]
+    let mounts = super::mount::read_linux_mounts().unwrap_or_default();
+    #[cfg(target_os = "linux")]
+    let nfs = super::network_shares::linux::nfs_locations();
+
     for disk in disks.iter() {
         let mount_point = disk.mount_point().to_string_lossy().to_string();
         let path = normalize_path(&mount_point);
@@ -32,11 +37,7 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
 
         #[cfg(target_os = "linux")]
         if (total_space == 0 && !is_network_fs)
-            || should_skip_linux_mount(
-                &file_system,
-                &disk.name().to_string_lossy(),
-                &mount_point,
-            )
+            || should_skip_linux_mount(&file_system, &disk.name().to_string_lossy(), &mount_point)
         {
             continue;
         }
@@ -100,7 +101,46 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
             }
         };
 
-        let device_path = disk.name().to_string_lossy().to_string();
+        let device_path = disk.name().to_string_lossy().into_owned();
+        let can_disconnect = None;
+        #[cfg(target_os = "linux")]
+        let (device_path, can_disconnect) = if is_network_fs {
+            let mut at_path = mounts
+                .iter()
+                .filter(|mount| mount.path == disk.mount_point());
+            if let Some(mount) = at_path.next().filter(|_| at_path.next().is_none()) {
+                let source = mount.source.to_string_lossy().into_owned();
+                let allowed = super::network_shares::linux::can_disconnect_mount(
+                    &file_system,
+                    &source,
+                    &mount_point,
+                    &nfs,
+                );
+                (source, Some(allowed))
+            } else {
+                (device_path, Some(false))
+            }
+        } else {
+            (device_path, can_disconnect)
+        };
+
+        #[cfg(target_os = "linux")]
+        let display_name = if file_system == "fuse.sshfs" {
+            tauri::Url::parse(&device_path)
+                .ok()
+                .filter(|uri| uri.scheme() == "sftp")
+                .and_then(|uri| {
+                    let username = urlencoding::decode(uri.username()).ok()?;
+                    Some(super::drives_platform::sftp_display_name(
+                        uri.host_str()?,
+                        Some(&username),
+                        uri.port(),
+                    ))
+                })
+                .unwrap_or(display_name)
+        } else {
+            display_name
+        };
 
         drives.push(DriveInfo {
             name: display_name,
@@ -116,6 +156,8 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
             is_read_only: disk.is_read_only(),
             is_mounted: true,
             device_path,
+            can_disconnect,
+            network_uri: None,
         });
     }
 

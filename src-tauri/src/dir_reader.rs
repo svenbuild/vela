@@ -9,6 +9,7 @@ mod drives_platform;
 pub(crate) mod mount;
 mod mountable;
 mod network_shares;
+pub use network_shares::ConnectionRequests;
 mod path_helpers;
 mod path_volume;
 mod read;

@@ -8,6 +8,7 @@ import type { Platform } from '@tauri-apps/plugin-os';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import type { NetworkLocation, NetworkProtocol } from '@/types/network-location';
+import uniqueId from '@/utils/unique-id';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 
 export type NetworkShareForm = {
@@ -90,21 +91,64 @@ export function networkLocationFromForm(form: NetworkShareForm): NetworkLocation
   };
 }
 
-export async function mountNetworkShare(location: NetworkLocation): Promise<NetworkConnection> {
-  const connection = await invoke<NetworkConnection>('mount_network_share', { location });
-  await refreshDrivesQuietly();
-  return connection;
+async function connect<T>(command: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+  const requestId = uniqueId();
+
+  function cancel() {
+    void invoke('cancel_network_connection', { requestId }).catch(console.error);
+  }
+
+  signal?.throwIfAborted();
+  signal?.addEventListener('abort', cancel, { once: true });
+
+  try {
+    const result = await invoke<T>(command, {
+      ...args,
+      requestId,
+    });
+    signal?.throwIfAborted();
+    await refreshDrivesQuietly();
+    signal?.throwIfAborted();
+    return result;
+  }
+  finally {
+    signal?.removeEventListener('abort', cancel);
+  }
 }
 
-export async function mountNfsLocation(mountPoint: string): Promise<string> {
-  const path = await invoke<string>('mount_nfs_location', { mountPoint });
-  await refreshDrivesQuietly();
-  return path;
+export function mountNetworkShare(location: NetworkLocation, signal?: AbortSignal): Promise<NetworkConnection> {
+  return connect('mount_network_share', { location }, signal);
+}
+
+export function mountNfsLocation(mountPoint: string, source: string, signal?: AbortSignal): Promise<string> {
+  return connect('mount_nfs_location', {
+    mountPoint,
+    source,
+  }, signal);
+}
+
+export function networkLocationFromUrl(input: string): NetworkLocation | null {
+  const protocol = input.match(/^(smb|sftp|nfs):\/\//i)?.[1].toLowerCase() as NetworkProtocol | undefined;
+  return protocol
+    ? {
+        protocol,
+        host: input,
+        port: null,
+        username: null,
+        remote_path: '',
+        map_drive: false,
+      }
+    : null;
 }
 
 export function showNetworkConnectionError(name: string, error: unknown) {
   const { te, t } = i18n.global;
   const message = error instanceof Error ? error.message : String(error);
+
+  if (message === 'networkLocations.errors.cancelled') {
+    return;
+  }
+
   toast.custom(markRaw(ToastStatic), {
     componentProps: {
       data: {

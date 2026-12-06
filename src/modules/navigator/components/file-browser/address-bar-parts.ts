@@ -7,6 +7,9 @@ import {
   isUncPath,
   isUnixFilesystemRoot,
   canonicalizePath,
+  getGvfsMountForPath,
+  getPathSegments,
+  joinPath,
 } from '@/utils/normalize-path';
 import {
   isVirtualDirectoryPath,
@@ -22,12 +25,14 @@ export type AddressBarPart = {
   disableDropTarget?: boolean;
   displayRootIcon?: boolean;
   useLocationsDropdown?: boolean;
+  useNetworkDropdown?: boolean;
 };
 
 export function buildAddressBarParts(
   currentPath: string,
   platform: string | null,
   locationsLabel: string,
+  networkLabel = locationsLabel,
 ): AddressBarPart[] {
   if (!currentPath) {
     return [];
@@ -45,6 +50,33 @@ export function buildAddressBarParts(
   }
 
   const normalizedPath = canonicalizePath(currentPath);
+  const mount = getGvfsMountForPath(normalizedPath);
+
+  if (mount) {
+    const rootPath = canonicalizePath(mount.path);
+    const children = getPathSegments(normalizedPath.slice(rootPath.length));
+
+    return [
+      {
+        path: LOCATIONS_VIRTUAL_PATH,
+        name: networkLabel,
+        isLast: false,
+        disableDropTarget: true,
+        useNetworkDropdown: true,
+      },
+      {
+        path: rootPath,
+        name: mount.name,
+        isLast: children.length === 0,
+      },
+      ...children.map((name, index) => ({
+        path: joinPath(rootPath, children.slice(0, index + 1).join('/')),
+        name,
+        isLast: index === children.length - 1,
+      })),
+    ];
+  }
+
   const parts = getAddressBarSegments(normalizedPath);
   const uncPath = isUncPath(normalizedPath);
   const formattedParts: AddressBarPart[] = [];

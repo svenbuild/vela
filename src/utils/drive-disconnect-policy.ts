@@ -25,7 +25,7 @@ export function canDisconnectDriveMetadata(
   }
 
   if (metadata.drive_type === 'Network') {
-    return true;
+    return metadata.can_disconnect ?? true;
   }
 
   if (metadata.drive_type === 'WSL') {

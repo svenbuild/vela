@@ -15,6 +15,7 @@ export function createDriveEntryMetadata(drive: DriveInfo): DriveEntryMetadata {
     is_mounted: drive.is_mounted,
     mount_point: drive.mount_point,
     device_path: drive.device_path,
+    can_disconnect: drive.can_disconnect,
   };
 }
 

@@ -11,6 +11,8 @@ pub enum ProcessRunError {
     SpawnFailed(std::io::Error),
     WaitFailed(std::io::Error),
     TimedOut(Duration),
+    #[cfg(unix)]
+    Cancelled,
 }
 
 #[cfg(unix)]
@@ -22,6 +24,7 @@ impl ProcessRunError {
     pub fn describe(&self, program: &str) -> String {
         match self {
             _ if self.is_missing_program() => format!("{} is not installed", program),
+            Self::Cancelled => format!("{program} was cancelled"),
             Self::TimedOut(timeout) => {
                 format!(
                     "{} did not finish in {} seconds",
@@ -50,22 +53,35 @@ impl ProcessRunOutput {
 
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
-fn wait_with_timeout(child: &mut Child, timeout: Duration) -> Result<ExitStatus, ProcessRunError> {
+fn wait_with_timeout(
+    child: &mut Child,
+    timeout: Duration,
+    cancelled: impl Fn() -> bool,
+    kill: impl Fn(&mut Child),
+) -> Result<ExitStatus, ProcessRunError> {
     let deadline = Instant::now() + timeout;
 
     loop {
+        #[cfg(unix)]
+        if cancelled() {
+            kill(child);
+            let _ = child.wait();
+            return Err(ProcessRunError::Cancelled);
+        }
+        #[cfg(windows)]
+        let _ = &cancelled;
         match child.try_wait() {
             Ok(Some(status)) => return Ok(status),
             Ok(None) => {
                 if Instant::now() >= deadline {
-                    let _ = child.kill();
+                    kill(child);
                     let _ = child.wait();
                     return Err(ProcessRunError::TimedOut(timeout));
                 }
                 std::thread::sleep(POLL_INTERVAL);
             }
             Err(error) => {
-                let _ = child.kill();
+                kill(child);
                 let _ = child.wait();
                 return Err(ProcessRunError::WaitFailed(error));
             }
@@ -102,7 +118,14 @@ pub fn run_command_blocking(
     }
 
     let mut child = command.spawn().map_err(ProcessRunError::SpawnFailed)?;
-    wait_with_timeout(&mut child, timeout)?;
+    wait_with_timeout(
+        &mut child,
+        timeout,
+        || false,
+        |child| {
+            let _ = child.kill();
+        },
+    )?;
 
     let output = child
         .wait_with_output()
@@ -210,16 +233,28 @@ impl Drop for CaptureFile {
 /// prompt in the terminal the app was started from.
 #[cfg(unix)]
 pub fn run_command_captured(
+    command: Command,
+    stdin_input: Option<&str>,
+    timeout: Duration,
+) -> Result<CapturedOutput, ProcessRunError> {
+    run_command_captured_until(command, stdin_input, timeout, || false)
+}
+
+#[cfg(unix)]
+pub fn run_command_captured_until(
     mut command: Command,
     stdin_input: Option<&str>,
     timeout: Duration,
+    cancelled: impl Fn() -> bool,
 ) -> Result<CapturedOutput, ProcessRunError> {
     use std::io::Write;
     use std::os::unix::process::CommandExt;
 
     unsafe {
         command.pre_exec(|| {
-            libc::setsid();
+            if libc::setsid() < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
             Ok(())
         });
     }
@@ -246,13 +281,19 @@ pub fn run_command_captured(
                 .map_err(ProcessRunError::SpawnFailed)?,
         ));
 
+    if cancelled() {
+        return Err(ProcessRunError::Cancelled);
+    }
     let mut child = command.spawn().map_err(ProcessRunError::SpawnFailed)?;
 
     if let (Some(input), Some(mut stdin)) = (stdin_input, child.stdin.take()) {
         let _ = stdin.write_all(input.as_bytes());
     }
 
-    let status = wait_with_timeout(&mut child, timeout)?;
+    let status = wait_with_timeout(&mut child, timeout, cancelled, |child| {
+        // The helper can have children (mount.nfs, ssh) in its new session.
+        unsafe { libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL) };
+    })?;
 
     Ok(CapturedOutput {
         status,

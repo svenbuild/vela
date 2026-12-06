@@ -98,7 +98,28 @@ describe('mountNetworkShare', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(mountNetworkShare(location)).resolves.toEqual(connection);
-    expect(invokeMock).toHaveBeenCalledWith('mount_network_share', { location });
+    expect(invokeMock).toHaveBeenCalledWith('mount_network_share', {
+      location,
+      requestId: expect.any(String),
+    });
     consoleError.mockRestore();
+  });
+
+  it('cancels the same backend request and ignores a late success', async () => {
+    const location = networkLocationFromForm(createForm());
+    const controller = new AbortController();
+    invokeMock.mockResolvedValueOnce({
+      path: 'Z:/',
+      location,
+    }).mockResolvedValue(undefined);
+
+    const pending = mountNetworkShare(location, controller.signal);
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(invokeMock).toHaveBeenLastCalledWith('cancel_network_connection', {
+      requestId: invokeMock.mock.calls[0][1].requestId,
+    });
+    expect(refreshDrivesMock).not.toHaveBeenCalled();
   });
 });

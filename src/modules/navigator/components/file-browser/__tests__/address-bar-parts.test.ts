@@ -2,11 +2,45 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { systemDrives } from '@/stores/runtime/system-drives';
+import { getGvfsPathUrl, getPathDisplayName } from '@/utils/normalize-path';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import { buildAddressBarParts } from '../address-bar-parts';
 
 describe('buildAddressBarParts', () => {
+  afterEach(() => {
+    systemDrives.value = [];
+  });
+
+  it('shows a GVfs root as a network location and keeps local breadcrumb paths', () => {
+    const root = '/run/user/1000/gvfs/smb-share:port=41445,server=127.0.0.1,share=vela-test';
+    systemDrives.value = [{
+      drive_type: 'Network',
+      name: 'vela-test (127.0.0.1)',
+      path: root,
+      mount_point: root,
+      device_path: root,
+      file_system: 'smb-share',
+      network_uri: 'smb://127.0.0.1:41445/vela-test',
+      total_space: 0,
+      available_space: 0,
+      used_space: 0,
+      percent_used: 0,
+      is_removable: false,
+      is_read_only: false,
+      is_mounted: true,
+    }];
+
+    const nested = `${root}/Photos and videos`;
+    const parts = buildAddressBarParts(nested, 'linux', 'Locations', 'Network');
+    expect(parts.map(part => part.name)).toEqual(['Network', 'vela-test (127.0.0.1)', 'Photos and videos']);
+    expect(parts.map(part => part.path)).toEqual([LOCATIONS_VIRTUAL_PATH, root, nested]);
+    expect(getPathDisplayName(root)).toBe('vela-test (127.0.0.1)');
+    expect(getGvfsPathUrl(nested)).toBe('smb://127.0.0.1:41445/vela-test/Photos%20and%20videos');
+    expect(getGvfsPathUrl(`${root}-copy/Photos`)).toBeUndefined();
+  });
+
   it('builds Locations > / for the unix filesystem root', () => {
     const parts = buildAddressBarParts('/', 'linux', 'Locations');
 

@@ -19,6 +19,21 @@ export type NfsLocation = {
   can_mount: boolean;
 };
 
+export function isNetworkLocation(value: unknown): value is NetworkLocation {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const location = value as Partial<NetworkLocation>;
+  return (location.protocol === 'smb' || location.protocol === 'sftp' || location.protocol === 'nfs')
+    && typeof location.host === 'string' && location.host.trim() !== ''
+    && typeof location.remote_path === 'string'
+    && (location.username === null || typeof location.username === 'string')
+    && (location.port === null || (typeof location.port === 'number'
+      && Number.isInteger(location.port) && location.port > 0 && location.port <= 65535))
+    && typeof location.map_drive === 'boolean';
+}
+
 export function networkLocationKey(location: NetworkLocation): string {
   return JSON.stringify([
     location.protocol,

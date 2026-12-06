@@ -7,6 +7,7 @@ import type { DirContents, DirEntry, ReadDirOptions } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import normalizePath, {
   canonicalizePath,
+  getGvfsMountForPath,
   getParentPath,
   getPathDisplayName,
   isUncShareRootPath,
@@ -257,6 +258,12 @@ export function getNavigableParentPath(path: string, platform: string | null): s
     && isWslPath(canonicalPath)
     && isUncShareRootPath(canonicalPath)) {
     return WSL_HOST_VIRTUAL_PATH;
+  }
+
+  const mount = getGvfsMountForPath(canonicalPath);
+
+  if (mount && canonicalPath === canonicalizePath(mount.path)) {
+    return LOCATIONS_VIRTUAL_PATH;
   }
 
   if (isProtectedSystemPath(canonicalPath, platform)) {

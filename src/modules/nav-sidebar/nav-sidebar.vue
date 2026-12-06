@@ -6,7 +6,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed, provide, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { HardDriveIcon, NetworkIcon, UsbIcon } from '@lucide/vue';
+import { HardDriveIcon, UsbIcon } from '@lucide/vue';
 import { useAppStore } from '@/stores/runtime/app';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import {
@@ -35,6 +35,7 @@ const appWindowStore = useAppWindowStore();
 const shortcutsStore = useShortcutsStore();
 const userSettingsStore = useUserSettingsStore();
 const { drives } = useDrives();
+const localDrives = computed(() => drives.value.filter(drive => drive.drive_type !== 'Network'));
 const { inlineEndSide } = useTextDirection();
 
 const quickAccessOnHover = computed(() => userSettingsStore.userSettings.quickAccessOnHover);
@@ -94,10 +95,6 @@ function getDriveIcon(drive: {
   drive_type: string;
   is_removable: boolean;
 }) {
-  if (drive.drive_type === 'Network') {
-    return NetworkIcon;
-  }
-
   return drive.is_removable ? UsbIcon : HardDriveIcon;
 }
 </script>
@@ -204,7 +201,7 @@ function getDriveIcon(drive: {
 
     <div class="nav-sidebar-drives">
       <Tooltip
-        v-for="drive in drives"
+        v-for="drive in localDrives"
         :key="drive.path"
       >
         <TooltipTrigger as-child>

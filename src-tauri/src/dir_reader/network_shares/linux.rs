@@ -2,11 +2,14 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use super::{bracket_ipv6, NetworkLocation, NetworkProtocol};
+use super::{
+    bracket_ipv6, NetworkLocation, NetworkProtocol, CONNECTION_CANCELLED, CONNECTION_TIMED_OUT,
+    CONNECTION_TIMEOUT,
+};
 use crate::dir_reader::drives_platform::is_linux_gvfs_path;
 use crate::dir_reader::mount::read_linux_mounts;
+use crate::process_runner::{run_command_captured_until, ProcessRunError};
 use crate::utils::unescape_mount_field;
-use crate::process_runner::run_command_captured;
 use gtk::{gio, glib, prelude::*};
 use serde::Serialize;
 use std::fs;
@@ -14,44 +17,46 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-const MOUNT_TIMEOUT: Duration = Duration::from_secs(60);
+use tokio_util::sync::CancellationToken;
+
 const NFS_SETUP_HINT: &str = "networkLocations.nfsSetup";
 
 pub(super) async fn connect(
     window: tauri::Window,
     location: &NetworkLocation,
+    token: CancellationToken,
 ) -> Result<String, String> {
     if location.protocol == NetworkProtocol::Nfs {
         let source = format!("{}:{}", bracket_ipv6(&location.host), location.remote_path);
-        return tauri::async_runtime::spawn_blocking(move || connect_nfs(&source))
+        return tauri::async_runtime::spawn_blocking(move || connect_nfs(&source, &token))
             .await
             .map_err(|error| error.to_string())?;
     }
 
-    let uri = location.uri();
     let scheme = location.protocol.scheme();
-    let (send, receive) = tokio::sync::oneshot::channel();
-    let parent = window.clone();
-    window
-        .run_on_main_thread(move || {
-            let parent = parent.gtk_window().ok();
-            glib::MainContext::default().spawn_local(async move {
-                let available = gio::Vfs::default()
-                    .supported_uri_schemes()
-                    .iter()
-                    .any(|item| item == scheme);
-                let result = if available {
-                    Some(mount_gvfs(&uri, parent.as_ref()).await)
-                } else {
-                    None
-                };
-                let _ = send.send(result);
-            });
-        })
-        .map_err(|error| error.to_string())?;
+    let available = tauri::async_runtime::spawn_blocking(move || {
+        gio::Vfs::default()
+            .supported_uri_schemes()
+            .iter()
+            .any(|item| item == scheme)
+    })
+    .await
+    .map_err(|error| error.to_string())?;
 
-    if let Some(result) = receive.await.map_err(|error| error.to_string())? {
-        return result;
+    if available {
+        let uri = location.uri();
+        let (send, receive) = tokio::sync::oneshot::channel();
+        let parent = window.clone();
+        window
+            .run_on_main_thread(move || {
+                let parent = parent.gtk_window().ok();
+                glib::MainContext::default().spawn_local(async move {
+                    let result = mount_gvfs(&uri, parent.as_ref(), &token).await;
+                    let _ = send.send(result);
+                });
+            })
+            .map_err(|error| error.to_string())?;
+        return receive.await.map_err(|error| error.to_string())?;
     }
 
     if location.protocol == NetworkProtocol::Sftp {
@@ -63,26 +68,87 @@ pub(super) async fn connect(
             .unwrap_or_default();
         let source = format!("{user}{host}:{}", location.remote_path);
         let port = location.port.unwrap_or(22);
-        return tauri::async_runtime::spawn_blocking(move || mount_sshfs(&source, port))
-            .await
-            .map_err(|error| error.to_string())?;
+        let uri = location.uri();
+        return tauri::async_runtime::spawn_blocking(move || {
+            mount_sshfs(&source, &uri, port, &token)
+        })
+        .await
+        .map_err(|error| error.to_string())?;
     }
 
     Err("networkLocations.errors.missingSmb".to_string())
 }
 
-async fn mount_gvfs(uri: &str, parent: Option<&gtk::ApplicationWindow>) -> Result<String, String> {
+async fn mount_gvfs(
+    uri: &str,
+    parent: Option<&gtk::ApplicationWindow>,
+    token: &CancellationToken,
+) -> Result<String, String> {
+    if token.is_cancelled() {
+        return Err(CONNECTION_CANCELLED.into());
+    }
     let file = gio::File::for_uri(uri);
     let operation = gtk::MountOperation::new(parent);
-    let mount = file
-        .mount_enclosing_volume_future(gio::MountMountFlags::NONE, Some(&operation))
-        .await;
-    match mount {
-        Ok(()) => {}
-        Err(error) if error.matches(gio::IOErrorEnum::AlreadyMounted) => {}
-        Err(error) => return Err(error.message().to_string()),
+    let cancellable = gio::Cancellable::new();
+    let (send, mut receive) = tokio::sync::oneshot::channel();
+    file.mount_enclosing_volume(
+        gio::MountMountFlags::NONE,
+        Some(&operation),
+        Some(&cancellable),
+        move |result| {
+            let _ = send.send(result);
+        },
+    );
+    let mount = tokio::select! {
+        result = &mut receive => result,
+        _ = token.cancelled() => {
+            cancellable.cancel();
+            receive.await
+        }
     }
+    .map_err(|error| error.to_string())?;
+    let newly_mounted = match mount {
+        Ok(()) => true,
+        Err(error) if error.matches(gio::IOErrorEnum::AlreadyMounted) => false,
+        Err(error) if error.matches(gio::IOErrorEnum::Cancelled) => {
+            return Err(CONNECTION_CANCELLED.into());
+        }
+        Err(error) => return Err(error.message().to_string()),
+    };
 
+    let result = tokio::select! {
+        biased;
+        _ = token.cancelled() => Err(CONNECTION_CANCELLED.into()),
+        result = resolve_gvfs_path(uri, &file) => result,
+    };
+    if newly_mounted
+        && result
+            .as_ref()
+            .is_err_and(|error| error == "networkLocations.errors.missingFuse")
+    {
+        let uri = uri.to_owned();
+        let cleanup = tauri::async_runtime::spawn_blocking(move || {
+            let context = glib::MainContext::new();
+            context.block_on(async {
+                if let Ok(mount) =
+                    gio::File::for_uri(&uri).find_enclosing_mount(None::<&gio::Cancellable>)
+                {
+                    let _ = tokio::select! {
+                        _ = glib::timeout_future(CONNECTION_TIMEOUT) => Ok(()),
+                        result = mount.unmount_with_operation_future(
+                            gio::MountUnmountFlags::NONE,
+                            None::<&gio::MountOperation>,
+                        ) => result,
+                    };
+                }
+            });
+        });
+        let _ = cleanup.await;
+    }
+    result
+}
+
+async fn resolve_gvfs_path(uri: &str, file: &gio::File) -> Result<String, String> {
     let info = file
         .query_info_future(
             "standard::type",
@@ -97,7 +163,13 @@ async fn mount_gvfs(uri: &str, parent: Option<&gtk::ApplicationWindow>) -> Resul
 
     // GVfs publishes its FUSE path asynchronously after a mount succeeds.
     for _ in 0..20 {
-        if let Some(path) = gvfs_local_path(file.path()) {
+        let uri = uri.to_owned();
+        let path = tauri::async_runtime::spawn_blocking(move || {
+            gvfs_local_path(gio::File::for_uri(&uri).path())
+        })
+        .await
+        .map_err(|error| error.to_string())?;
+        if let Some(path) = path {
             return Ok(path);
         }
         glib::timeout_future(Duration::from_millis(250)).await;
@@ -111,7 +183,12 @@ fn gvfs_local_path(path: Option<PathBuf>) -> Option<String> {
     is_linux_gvfs_path(&path).then_some(path)
 }
 
-fn mount_sshfs(source: &str, port: u16) -> Result<String, String> {
+fn mount_sshfs(
+    source: &str,
+    uri: &str,
+    port: u16,
+    token: &CancellationToken,
+) -> Result<String, String> {
     let base = managed_mount_base()?;
     fs::create_dir_all(&base).map_err(|error| error.to_string())?;
     let mount_point = tempfile::Builder::new()
@@ -123,12 +200,21 @@ fn mount_sshfs(source: &str, port: u16) -> Result<String, String> {
         .arg(source)
         .arg(mount_point.path())
         .args(["-p", &port.to_string()])
-        .args(["-o", "StrictHostKeyChecking=accept-new"])
+        .env("LC_ALL", "C")
+        .args(["-o", &format!("fsname={uri}")])
         .args([
             "-o",
             "BatchMode=yes,ConnectTimeout=15,ServerAliveInterval=15,ServerAliveCountMax=3",
         ]);
-    run_mount(command, "networkLocations.errors.missingSftp")?;
+    run_mount(command, "networkLocations.errors.missingSftp", token).map_err(|error| {
+        if error.contains("Host key verification failed") {
+            "networkLocations.errors.sshHostKey".to_string()
+        } else if error.contains("Permission denied (") || error.contains("Authentication failed") {
+            "networkLocations.errors.sshKeyLogin".to_string()
+        } else {
+            error
+        }
+    })?;
 
     Ok(mount_point.keep().to_string_lossy().into_owned())
 }
@@ -139,26 +225,33 @@ fn managed_mount_base() -> Result<PathBuf, String> {
         .ok_or_else(|| "networkLocations.errors.missingMountDirectory".to_string())
 }
 
-pub(crate) fn remove_managed_mount_dir(mount_point: &str) {
+pub(crate) fn is_managed_mount(mount_point: &str) -> bool {
     let Ok(base) = managed_mount_base() else {
-        return;
+        return false;
     };
     let path = Path::new(mount_point);
+    path.parent() == Some(base.as_path())
+        && path
+            .file_name()
+            .is_some_and(|name| name.as_encoded_bytes().starts_with(b"sftp-"))
+}
 
-    if path.parent() == Some(base.as_path()) {
-        let _ = fs::remove_dir(path);
+pub(crate) fn remove_managed_mount_dir(mount_point: &str) {
+    if is_managed_mount(mount_point) {
+        let _ = fs::remove_dir(mount_point);
     }
 }
 
-fn run_mount(command: Command, missing: &str) -> Result<(), String> {
+fn run_mount(command: Command, missing: &str, token: &CancellationToken) -> Result<(), String> {
     let program = command.get_program().to_string_lossy().into_owned();
-    let output = run_command_captured(command, None, MOUNT_TIMEOUT).map_err(|error| {
-        if error.is_missing_program() {
-            missing.to_string()
-        } else {
-            error.describe(&program)
-        }
-    })?;
+    let output =
+        run_command_captured_until(command, None, CONNECTION_TIMEOUT, || token.is_cancelled())
+            .map_err(|error| match error {
+                ProcessRunError::Cancelled => CONNECTION_CANCELLED.to_string(),
+                ProcessRunError::TimedOut(_) => CONNECTION_TIMED_OUT.to_string(),
+                _ if error.is_missing_program() => missing.to_string(),
+                _ => error.describe(&program),
+            })?;
 
     if output.is_success() {
         Ok(())
@@ -175,7 +268,8 @@ pub struct NfsLocation {
 }
 
 fn parse_fstab(contents: &str) -> Vec<NfsLocation> {
-    let decode = |field: &str| String::from_utf8_lossy(&unescape_mount_field(field.as_bytes())).into_owned();
+    let decode =
+        |field: &str| String::from_utf8_lossy(&unescape_mount_field(field.as_bytes())).into_owned();
     contents
         .lines()
         .filter_map(|line| {
@@ -194,13 +288,12 @@ fn parse_fstab(contents: &str) -> Vec<NfsLocation> {
 
             // util-linux lets later options override earlier ones.
             let can_mount = options
-                .split(',')
-                .filter_map(|option| match option {
+                .rsplit(',')
+                .find_map(|option| match option {
                     "user" | "users" => Some(true),
                     "nouser" => Some(false),
                     _ => None,
                 })
-                .last()
                 .unwrap_or(false);
 
             Some(NfsLocation {
@@ -216,7 +309,7 @@ pub(crate) fn nfs_locations() -> Vec<NfsLocation> {
     fs::read_to_string("/etc/fstab").map_or_else(|_| Vec::new(), |contents| parse_fstab(&contents))
 }
 
-fn connect_nfs(source: &str) -> Result<String, String> {
+fn connect_nfs(source: &str, token: &CancellationToken) -> Result<String, String> {
     let matches_source = |candidate: &str| {
         let Some((host, export)) = candidate.split_once(":/") else {
             return false;
@@ -229,7 +322,8 @@ fn connect_nfs(source: &str) -> Result<String, String> {
     };
 
     if let Some(mount) = read_linux_mounts()?.into_iter().find(|mount| {
-        matches!(mount.filesystem.as_str(), "nfs" | "nfs4") && matches_source(&mount.source.to_string_lossy())
+        matches!(mount.filesystem.as_str(), "nfs" | "nfs4")
+            && matches_source(&mount.source.to_string_lossy())
     }) {
         return Ok(mount.path.to_string_lossy().into_owned());
     }
@@ -238,31 +332,67 @@ fn connect_nfs(source: &str) -> Result<String, String> {
         .into_iter()
         .find(|entry| entry.can_mount && matches_source(&entry.source))
         .ok_or(NFS_SETUP_HINT)?;
-    mount_nfs_location(entry.mount_point)
+    mount_nfs_location(&entry.source, entry.mount_point, token)
 }
 
-pub(crate) fn mount_nfs_location(mount_point: String) -> Result<String, String> {
-    if !nfs_locations()
+pub(crate) fn can_disconnect_mount(
+    filesystem: &str,
+    source: &str,
+    mount_point: &str,
+    nfs: &[NfsLocation],
+) -> bool {
+    match filesystem {
+        "fuse.sshfs" => is_managed_mount(mount_point),
+        "nfs" | "nfs4" => nfs.iter().any(|entry| {
+            entry.can_mount && entry.source == source && entry.mount_point == mount_point
+        }),
+        _ => false,
+    }
+}
+
+fn nfs_is_mounted(source: &str, mount_point: &str) -> Result<bool, String> {
+    let mounts = read_linux_mounts()?;
+    let mut matching = mounts
         .iter()
-        .any(|entry| entry.mount_point == mount_point && entry.can_mount)
+        .filter(|mount| mount.path == Path::new(mount_point));
+    match matching.next() {
+        None => Ok(false),
+        Some(mount)
+            if matching.next().is_none()
+                && matches!(mount.filesystem.as_str(), "nfs" | "nfs4")
+                && mount.source == Path::new(source) =>
+        {
+            Ok(true)
+        }
+        Some(_) => Err("networkLocations.errors.busyMount".into()),
+    }
+}
+
+pub(crate) fn mount_nfs_location(
+    source: &str,
+    mount_point: String,
+    token: &CancellationToken,
+) -> Result<String, String> {
+    let entries = nfs_locations();
+    let mut entries = entries
+        .iter()
+        .filter(|entry| entry.mount_point == mount_point);
+    if !entries
+        .next()
+        .is_some_and(|entry| entry.can_mount && entry.source == source)
+        || entries.next().is_some()
     {
         return Err(NFS_SETUP_HINT.to_string());
     }
 
-    if let Some(mount) = read_linux_mounts()?
-        .into_iter()
-        .find(|mount| mount.path == Path::new(&mount_point))
-    {
-        return if matches!(mount.filesystem.as_str(), "nfs" | "nfs4") {
-            Ok(mount_point)
-        } else {
-            Err("networkLocations.errors.busyMount".to_string())
-        };
+    if !nfs_is_mounted(source, &mount_point)? {
+        let mut command = Command::new("mount");
+        command.args(["--target", &mount_point]);
+        run_mount(command, "networkLocations.errors.missingMount", token)?;
+        if !nfs_is_mounted(source, &mount_point)? {
+            return Err("networkLocations.errors.cannotOpen".into());
+        }
     }
-
-    let mut command = Command::new("mount");
-    command.args(["--target", &mount_point]);
-    run_mount(command, "networkLocations.errors.missingMount")?;
     Ok(mount_point)
 }
 
@@ -274,7 +404,10 @@ mod tests {
     fn uses_the_gvfs_path_for_remote_folders() {
         let root = crate::dir_reader::drives_platform::linux_gvfs_root();
         let path = root.join("smb-share:server=nas,share=photos/Folder with spaces");
-        assert_eq!(gvfs_local_path(Some(path.clone())), Some(path.to_string_lossy().into_owned()));
+        assert_eq!(
+            gvfs_local_path(Some(path.clone())),
+            Some(path.to_string_lossy().into_owned())
+        );
         assert_eq!(gvfs_local_path(Some(PathBuf::from("/mnt/photos"))), None);
         assert_eq!(gvfs_local_path(None), None);
     }

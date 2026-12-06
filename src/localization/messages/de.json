@@ -918,14 +918,20 @@
       "missingShare": "Den Namen der Freigabe eingeben",
       "wrongProtocol": "Die Serveradresse muss das gewählte Protokoll verwenden",
       "missingSmb": "GVfs mit SMB- und FUSE-Unterstützung installieren, aktivieren und neu anmelden",
-      "missingSftp": "GVfs mit SFTP- und FUSE-Unterstützung oder SSHFS installieren",
-      "missingFuse": "Die Freigabe ist verbunden. Zum Öffnen gvfs-fuse installieren, aktivieren und neu anmelden",
+      "missingSftp": "GVfs mit SFTP- und FUSE-Unterstützung aktivieren oder SSHFS installieren",
+      "missingFuse": "Zum Öffnen der Freigabe gvfs-fuse installieren, aktivieren und neu anmelden",
       "missingMountDirectory": "Kein Ordner für den Einhängepunkt gefunden",
       "missingMount": "Der Befehl mount ist nicht verfügbar",
-      "busyMount": "An diesem Ort ist bereits ein anderes Dateisystem eingehängt",
+      "busyMount": "An diesem Ort ist bereits ein anderes Dateisystem oder eine andere NFS-Freigabe eingehängt",
       "windowsSmb": "Windows unterstützt SMB-Verbindungen auf Port 445",
       "cannotOpen": "Freigabe konnte nicht geöffnet werden. Pfad und Zugriffsrechte prüfen",
-      "noDriveLetter": "Kein Laufwerksbuchstabe verfügbar"
+      "noDriveLetter": "Kein Laufwerksbuchstabe verfügbar",
+      "sshHostKey": "SSH konnte den Serverschlüssel nicht prüfen. Mit ssh im Terminal verbinden, den Schlüssel prüfen und erneut versuchen",
+      "sshKeyLogin": "Für die Verbindung über SSHFS ist eine Anmeldung per SSH-Schlüssel erforderlich",
+      "timedOut": "Zeitlimit für die Verbindung oder den Vorgang erreicht",
+      "cancelled": "Verbindung abgebrochen",
+      "mountChanged": "Die Einhängung hat sich geändert. In der aktualisierten Liste erneut auswählen",
+      "cannotDisconnect": "Diese Einhängung kann in Vela nicht getrennt werden"
     }
   },
   "mountDialog": {

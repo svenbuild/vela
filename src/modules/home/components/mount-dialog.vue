@@ -4,7 +4,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, markRaw, ref, watch } from 'vue';
+import {
+  computed, markRaw, onUnmounted, ref, shallowRef, watch,
+} from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
@@ -72,7 +74,9 @@ const mountingDevicePath = ref<string | null>(null);
 const deviceError = ref<string | null>(null);
 
 const form = ref<NetworkShareForm>(createEmptyForm());
-const isConnecting = ref(false);
+const connection = shallowRef<AbortController | null>(null);
+const isConnecting = computed(() => connection.value !== null);
+onUnmounted(() => connection.value?.abort());
 
 const canMountDevices = computed(() => platformStore.isLinux && !props.networkOnly);
 const protocols = computed(() => getNetworkProtocols(platformStore.currentPlatform));
@@ -147,6 +151,7 @@ watch(() => props.open, (isOpen) => {
     return;
   }
 
+  connection.value?.abort();
   deviceError.value = null;
 });
 
@@ -254,12 +259,13 @@ async function handleConnect() {
     return;
   }
 
-  isConnecting.value = true;
+  const attempt = new AbortController();
+  connection.value = attempt;
   const request = networkLocationFromForm(form.value);
   const remember = form.value.remember;
 
   try {
-    const { path, location } = await mountNetworkShare(request);
+    const { path, location } = await mountNetworkShare(request, attempt.signal);
 
     if (remember) {
       const locations = userSettingsStore.userSettings.networkLocations;
@@ -278,10 +284,12 @@ async function handleConnect() {
     finishMount(t('mountDialog.connected', { name: location.host }), path);
   }
   catch (error) {
-    showNetworkConnectionError(request.host.split('@').at(-1) ?? '', error);
+    if (!attempt.signal.aborted) {
+      showNetworkConnectionError(request.host.split('@').at(-1) ?? '', error);
+    }
   }
   finally {
-    isConnecting.value = false;
+    connection.value = null;
   }
 }
 
@@ -567,6 +575,14 @@ function handleOpenChange(isOpen: boolean) {
                 class="mount-dialog__spinner"
               />
               {{ t('connect') }}
+            </Button>
+            <Button
+              v-if="isConnecting"
+              type="button"
+              variant="outline"
+              @click="connection?.abort()"
+            >
+              {{ t('cancel') }}
             </Button>
           </form>
         </TabsContent>

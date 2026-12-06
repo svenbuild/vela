@@ -44,6 +44,25 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
   });
 
+  it('preserves saved network locations when migrating', async () => {
+    const networkLocations = [{
+      protocol: 'smb',
+      host: 'nas.local',
+      port: null,
+      username: null,
+      remote_path: 'Photos',
+      map_drive: false,
+    }];
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+      networkLocations,
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('networkLocations')).toEqual(networkLocations);
+  });
+
   it('defaults relative dates to enabled for older settings files', async () => {
     const storage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 7,
