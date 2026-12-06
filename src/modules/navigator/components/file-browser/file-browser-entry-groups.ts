@@ -6,7 +6,8 @@ import { FILE_EXTENSIONS } from '@/constants';
 import { i18n } from '@/localization';
 import type { DirEntry } from '@/types/dir-entry';
 import type { NavigatorGrouping } from '@/types/user-settings';
-import { createDirEntryKindLabeler, getDirEntryKind } from '@/utils/dir-entry-kind';
+import { createDirEntryKindLabeler, getDirEntryKind, type DirEntryKind } from '@/utils/dir-entry-kind';
+import { getLocalDayStart, startOfLocalDay } from '@/utils/local-day';
 
 export type { NavigatorGrouping };
 
@@ -132,11 +133,6 @@ export function getFileBrowserGridEntryVariant(entry: DirEntry): 'dir' | 'image'
   return 'other';
 }
 
-function startOfLocalDay(time: number): number {
-  const date = new Date(time);
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
 type ModifiedSectionStarts = Array<[FileBrowserModifiedSectionId, number]>;
 
 /** Local midnights where the Windows date groups begin, newest first. Weeks start on Monday. */
@@ -206,13 +202,20 @@ export function getFileBrowserNameSectionId(name: string): FileBrowserNameSectio
   return 'other';
 }
 
+/**
+ * Grid card height of a section. A mixed section uses short folder rows above file rows
+ * ('split') only when the sort already put its folders first; otherwise the grid keeps the
+ * sorted order with file-sized cards, so list, grid, selection and keys show one order.
+ */
 function getSectionCardHeight(entries: readonly DirEntry[]): FileBrowserSectionCardHeight {
   let hasDirectories = false;
   let hasFiles = false;
+  let hasDirectoryAfterFile = false;
 
   for (const entry of entries) {
     if (entry.is_dir) {
       hasDirectories = true;
+      hasDirectoryAfterFile ||= hasFiles;
     }
     else {
       hasFiles = true;
@@ -220,23 +223,17 @@ function getSectionCardHeight(entries: readonly DirEntry[]): FileBrowserSectionC
   }
 
   if (hasDirectories && hasFiles) {
-    return 'split';
+    return hasDirectoryAfterFile ? 'file' : 'split';
   }
 
   return hasDirectories ? 'dir' : 'file';
 }
 
 function toSection(bucket: SectionBucket): FileBrowserEntrySection {
-  const cardHeight = getSectionCardHeight(bucket.entries);
-
   return {
     ...bucket,
-    // The grid draws folder rows above file rows in mixed sections; list, selection and keys follow it.
-    entries: cardHeight === 'split'
-      ? [...bucket.entries.filter(entry => entry.is_dir), ...bucket.entries.filter(entry => !entry.is_dir)]
-      : bucket.entries,
     showHeader: true,
-    cardHeight,
+    cardHeight: getSectionCardHeight(bucket.entries),
     headerPaddingTop: FILE_BROWSER_SECTION_HEADER_PADDING_TOP,
     gridLeadingPaddingTop: 0,
   };
@@ -277,6 +274,7 @@ function createFixedSections<Id extends string>(
 }
 
 const kindSectionCollator = new Intl.Collator(undefined, { numeric: true });
+const FOLDER_KIND: DirEntryKind = { key: 'fileBrowser.kinds.folder' };
 
 function getKindSectionIcon(kindKey: string): FileBrowserSectionIcon {
   switch (kindKey) {
@@ -297,7 +295,8 @@ function createKindSections(entries: readonly DirEntry[], translate: Translate):
   const buckets = new Map<string, SectionBucket>();
 
   for (const entry of entries) {
-    const kind = getDirEntryKind(entry);
+    // Links to folders open like folders, so they join the folder group.
+    const kind = entry.is_dir ? FOLDER_KIND : getDirEntryKind(entry);
     const label = getLabel(kind);
     let bucket = buckets.get(label);
 
@@ -391,30 +390,33 @@ function createSections(
   }
 }
 
-let lastSections: {
-  entries: readonly DirEntry[];
+type CachedSections = {
   grouping: NavigatorGrouping;
   dayStart: number;
   locale: unknown;
   sections: FileBrowserEntrySection[];
-} | null = null;
+};
+
+// Keyed by the sorted entries array, so every pane keeps its own result and a closed
+// tab's listing can be garbage collected.
+const sectionsCache = new WeakMap<readonly DirEntry[], CachedSections>();
 
 /**
  * Splits sorted entries into the sections of a grouping. The list, the grid, selection
- * and keyboard navigation all ask for the same listing, so the last result is reused.
+ * and keyboard navigation all ask for the same listing, so the result is reused.
+ * `now` defaults to the reactive local day, so all of them agree after midnight.
  */
 export function getFileBrowserEntrySections(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
-  now = Date.now(),
+  now = getLocalDayStart(),
 ): FileBrowserEntrySection[] {
   const dayStart = startOfLocalDay(now);
   const locale = i18n.global.locale.value;
-  const cached = lastSections;
+  const cached = sectionsCache.get(entries);
 
   if (
     cached
-    && cached.entries === entries
     && cached.grouping === grouping
     && cached.dayStart === dayStart
     && cached.locale === locale
@@ -423,13 +425,12 @@ export function getFileBrowserEntrySections(
   }
 
   const sections = createSections(entries, grouping, now, i18n.global.t);
-  lastSections = {
-    entries,
+  sectionsCache.set(entries, {
     grouping,
     dayStart,
     locale,
     sections,
-  };
+  });
 
   return sections;
 }
@@ -437,7 +438,7 @@ export function getFileBrowserEntrySections(
 export function getFileBrowserEntryOrder(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
-  now = Date.now(),
+  now = getLocalDayStart(),
 ): DirEntry[] {
   if (grouping === 'none') {
     return [...entries];

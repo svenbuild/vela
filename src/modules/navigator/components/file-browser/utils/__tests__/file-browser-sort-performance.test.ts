@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ListSortColumn, NavigatorGrouping } from '@/types/user-settings';
-import { createFileBrowserNameRanks, sortFileBrowserEntries } from '../file-browser-sort';
+import { createFileBrowserNameRanks, sortFileBrowserEntries, updateFileBrowserNameRanks } from '../file-browser-sort';
 import { getFileBrowserEntrySections } from '../../file-browser-entry-groups';
 
 const ENTRY_COUNT = 100_000;
@@ -57,6 +57,16 @@ describe('file browser sort performance', () => {
     const listing = createListing();
     const timings: string[] = [];
     const nameRanks = measure('name order of the listing', timings, () => createFileBrowserNameRanks(listing));
+    const refreshed = listing.map(entry => ({
+      ...entry,
+      modified_time: entry.modified_time + 1,
+    }));
+    const reusedRanks = measure('refresh with the same paths (rank reuse)', timings, () => (
+      updateFileBrowserNameRanks(refreshed, nameRanks)
+    ));
+
+    expect(reusedRanks).toBe(nameRanks);
+
     const sortedByName = measure('sort by name', timings, () => sortFileBrowserEntries(listing, 'name', 'asc', {
       foldersFirst: true,
       nameRanks,

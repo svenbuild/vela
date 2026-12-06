@@ -65,15 +65,7 @@ export function getFileIcon(entry: DirEntry): Component {
   });
 }
 
-/** Explorer style sizes: whole KB ("48 KB"), larger units with one decimal below 10 ("1.2 MB", "32 MB"). */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${Math.max(0, Math.round(bytes))} B`;
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const unitIndex = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-  const value = bytes / Math.pow(1024, unitIndex);
-  const digits = unitIndex > 1 && value < 10 ? 1 : 0;
-  return `${value.toFixed(digits)} ${units[unitIndex]}`;
-}
+export { formatBytes } from '@/utils/format-bytes';
 
 export function formatDate(timestamp: number): string {
   const userSettingsStore = useUserSettingsStore();

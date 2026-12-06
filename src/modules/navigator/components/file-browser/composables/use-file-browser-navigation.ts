@@ -5,6 +5,7 @@
 import {
   ref,
   shallowRef,
+  toRaw,
   computed,
   watch,
   nextTick,
@@ -413,7 +414,8 @@ export function useFileBrowserNavigation(
       return null;
     }
 
-    return buildDirContentsFromEntries(path, currentTab.dirEntries);
+    // The tab lives in a reactive store; the listing must stay raw (see `dirContents`).
+    return buildDirContentsFromEntries(path, toRaw(currentTab.dirEntries));
   }
 
   function applyDirectoryContents(

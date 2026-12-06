@@ -13,9 +13,10 @@ import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
-  createFileBrowserNameRanks,
   sortFileBrowserEntries,
+  updateFileBrowserNameRanks,
   type FileBrowserEntrySortOptions,
+  type FileBrowserNameRanks,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort';
 import { isLinkMetadataSortColumn } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import {
@@ -47,8 +48,13 @@ export function useFileBrowserEntries(
     quickSearchCache.value = createFileBrowserQuickSearchCache();
   });
 
-  // Name order of the whole listing: computed once, reused by every sort, filter and column change.
-  const nameRanks = computed(() => createFileBrowserNameRanks(dirContents.value?.entries ?? []));
+  // Name order of the whole listing: computed once, reused by every sort, filter, column
+  // change and by refreshes that keep the same paths.
+  let previousNameRanks: FileBrowserNameRanks | null = null;
+  const nameRanks = computed(() => {
+    previousNameRanks = updateFileBrowserNameRanks(dirContents.value?.entries ?? [], previousNameRanks);
+    return previousNameRanks;
+  });
 
   function isHiddenFile(entry: DirEntry): boolean {
     return entry.is_hidden || entry.name.startsWith('.');

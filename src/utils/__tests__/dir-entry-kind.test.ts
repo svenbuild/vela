@@ -70,6 +70,12 @@ describe('dir entry kind', () => {
     })).toBe('Folder');
     expect(labelOf('link.png', { link_type: 'symlink' })).toBe('Symbolic link');
     expect(labelOf('App.lnk', { link_type: 'shortcut' })).toBe('Shortcut');
+    expect(labelOf('photo.png', { link_type: 'hardlink' })).toBe('PNG image');
+    expect(labelOf('folder-link', {
+      is_dir: true,
+      is_file: false,
+      link_type: 'symlink',
+    })).toBe('Symbolic link');
   });
 
   it('translates kinds with the active locale', () => {

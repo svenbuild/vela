@@ -34,11 +34,16 @@ export type FileBrowserEntrySortOptions = Partial<FileBrowserEntrySortTagContext
   translate?: (key: string, params?: Record<string, string>) => string;
 };
 
-const nameCollator = new Intl.Collator(undefined, { numeric: true });
+// Case-insensitive like the Explorer: file2.txt and File2.txt are equal and keep their listing order.
+const nameCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'accent',
+});
 
 const NON_ASCII_PATTERN = /[^\u0000-\u007F]/;
 const COMBINING_MARKS_PATTERN = /[\u0300-\u036F]/g;
 const FIRST_NON_ASCII_KEY_CODE = 0x200;
+const MAX_KEY_CODE = 0xFFFF;
 const ASCII_PRIMARY_KEY_CODES = createAsciiPrimaryKeyCodes();
 const DIGIT_RUN_MARK = ASCII_PRIMARY_KEY_CODES[48];
 const MAX_NAME_KEY_LENGTH = 4096;
@@ -112,7 +117,9 @@ function createNameSortKey(name: string): string {
       continue;
     }
 
-    nameKeyBuffer[keyLength++] = code < 128 ? ASCII_PRIMARY_KEY_CODES[code] : FIRST_NON_ASCII_KEY_CODE + code;
+    nameKeyBuffer[keyLength++] = code < 128
+      ? ASCII_PRIMARY_KEY_CODES[code]
+      : Math.min(MAX_KEY_CODE, FIRST_NON_ASCII_KEY_CODE + code);
     index++;
   }
 
@@ -126,59 +133,83 @@ function compareStrings(first: string, second: string): number {
 }
 
 /**
- * Natural name order (file2 before file10, case-insensitive, locale-aware).
+ * Natural name order (file2 before file10, case-insensitive, locale-aware), as one rank per
+ * entry. Names the collator calls equal share a rank, so they keep their listing order.
  * Sorting 100k names with `Intl.Collator` alone takes about 600 ms, so the entries are
  * first sorted by a cheap precomputed key. The collator then only checks the almost
  * sorted result, which the engine's merge sort does in about one compare per entry.
  */
-function sortIndexesByName(entries: readonly DirEntry[]): number[] {
+function computeNameRanks(entries: readonly DirEntry[]): Float64Array {
   const keys = entries.map(entry => createNameSortKey(entry.name));
   const order = entries.map((_, index) => index);
   order.sort((first, second) => compareStrings(keys[first], keys[second]));
   order.sort((first, second) => nameCollator.compare(entries[first].name, entries[second].name));
-  return order;
-}
 
-export function createFileBrowserNameRanks(entries: readonly DirEntry[]): FileBrowserNameRanks {
-  const order = sortIndexesByName(entries);
-  const ranks: FileBrowserNameRanks = new Map();
+  const ranks = new Float64Array(entries.length);
+  let rank = 0;
 
   for (let position = 0; position < order.length; position++) {
-    ranks.set(entries[order[position]].path, position);
+    const index = order[position];
+    const previousIndex = order[position - 1];
+    // Names the collator calls equal have equal keys, so the collator is only asked for key ties.
+    const isEqualToPrevious = position > 0
+      && keys[index] === keys[previousIndex]
+      && nameCollator.compare(entries[index].name, entries[previousIndex].name) === 0;
+
+    if (position > 0 && !isEqualToPrevious) {
+      rank++;
+    }
+
+    ranks[index] = rank;
   }
 
   return ranks;
 }
 
-function getEntryNameRanks(entries: readonly DirEntry[], nameRanks?: FileBrowserNameRanks): Float64Array {
-  const ranks = new Float64Array(entries.length);
+export function createFileBrowserNameRanks(entries: readonly DirEntry[]): FileBrowserNameRanks {
+  const ranks = computeNameRanks(entries);
+  const nameRanks: FileBrowserNameRanks = new Map();
 
+  for (let index = 0; index < entries.length; index++) {
+    nameRanks.set(entries[index].path, ranks[index]);
+  }
+
+  return nameRanks;
+}
+
+/**
+ * Keeps the ranks of the previous listing when it has the same paths, for example after
+ * a refresh that only changed sizes or dates. A rename changes a path, so it recomputes.
+ */
+export function updateFileBrowserNameRanks(
+  entries: readonly DirEntry[],
+  previous: FileBrowserNameRanks | null,
+): FileBrowserNameRanks {
+  if (previous && previous.size === entries.length && entries.every(entry => previous.has(entry.path))) {
+    return previous;
+  }
+
+  return createFileBrowserNameRanks(entries);
+}
+
+function getEntryNameRanks(entries: readonly DirEntry[], nameRanks?: FileBrowserNameRanks): Float64Array {
   if (nameRanks) {
-    let isComplete = true;
+    const ranks = new Float64Array(entries.length);
 
     for (let index = 0; index < entries.length; index++) {
       const rank = nameRanks.get(entries[index].path);
 
       if (rank === undefined) {
-        isComplete = false;
-        break;
+        return computeNameRanks(entries);
       }
 
       ranks[index] = rank;
     }
 
-    if (isComplete) {
-      return ranks;
-    }
+    return ranks;
   }
 
-  const order = sortIndexesByName(entries);
-
-  for (let position = 0; position < order.length; position++) {
-    ranks[order[position]] = position;
-  }
-
-  return ranks;
+  return computeNameRanks(entries);
 }
 
 export function getFileBrowserEntryResolvedSizeBytes(entry: DirEntry, dirSizesStore: DirSizesStore): number {

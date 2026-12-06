@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
-import { createFileBrowserNameRanks, sortFileBrowserEntries } from '../file-browser-sort';
+import { createFileBrowserNameRanks, sortFileBrowserEntries, updateFileBrowserNameRanks } from '../file-browser-sort';
 
 function createEntry(overrides: Partial<DirEntry>): DirEntry {
   return {
@@ -197,7 +197,8 @@ describe('sortFileBrowserEntries', () => {
 
     const sorted = sortFileBrowserEntries(entries, 'kind', 'asc');
 
-    expect(sorted.map(entry => entry.name)).toEqual(['normal', 'hardlink', 'shortcut']);
+    // A hard link keeps the Kind of a plain file.
+    expect(sorted.map(entry => entry.name)).toEqual(['hardlink', 'normal', 'shortcut']);
   });
 
   it('sorts files by hard link count', () => {
@@ -357,6 +358,55 @@ describe('sortFileBrowserEntries', () => {
       .toEqual(['contract.pdf', 'a.png', 'b.png', 'build.sh']);
     expect(sortFileBrowserEntries(entries, 'kind', 'desc').map(entry => entry.name))
       .toEqual(['build.sh', 'a.png', 'b.png', 'contract.pdf']);
+  });
+
+  it('treats names that differ only in case or leading zeros as equal and keeps their order', () => {
+    const entries = ['file2.txt', 'alpha02.txt', 'File2.txt', 'alpha2.txt', 'b.txt'].map(name => createEntry({
+      name,
+      path: `/${name}`,
+    }));
+
+    expect(sortFileBrowserEntries(entries, 'name', 'asc').map(entry => entry.name))
+      .toEqual(['alpha02.txt', 'alpha2.txt', 'b.txt', 'file2.txt', 'File2.txt']);
+    expect(sortFileBrowserEntries(entries, 'name', 'desc').map(entry => entry.name))
+      .toEqual(['file2.txt', 'File2.txt', 'b.txt', 'alpha02.txt', 'alpha2.txt']);
+
+    const nameRanks = createFileBrowserNameRanks(entries);
+    expect(nameRanks.get('/file2.txt')).toBe(nameRanks.get('/File2.txt'));
+    expect(nameRanks.get('/alpha02.txt')).toBe(nameRanks.get('/alpha2.txt'));
+  });
+
+  it('sorts names with high code points like the collator', () => {
+    const names = ['\uFE10b', 'a\uFFFD', '\u{1F600}x', 'z', 'a'];
+    const entries = names.map(name => createEntry({
+      name,
+      path: `/${name}`,
+    }));
+    const collator = new Intl.Collator(undefined, {
+      numeric: true,
+      sensitivity: 'accent',
+    });
+
+    expect(sortFileBrowserEntries(entries, 'name', 'asc').map(entry => entry.name))
+      .toEqual([...names].sort(collator.compare));
+  });
+
+  it('reuses name ranks when a refresh keeps the same paths', () => {
+    const listing = ['b', 'a'].map(name => createEntry({
+      name,
+      path: `/${name}`,
+    }));
+    const nameRanks = createFileBrowserNameRanks(listing);
+    const refreshed = listing.map(entry => ({
+      ...entry,
+      modified_time: 5,
+    }));
+
+    expect(updateFileBrowserNameRanks(refreshed, nameRanks)).toBe(nameRanks);
+    expect(updateFileBrowserNameRanks([...refreshed, createEntry({
+      name: 'c',
+      path: '/c',
+    })], nameRanks)).not.toBe(nameRanks);
   });
 
   it('gives the same order with precomputed name ranks of a larger listing', () => {

@@ -106,6 +106,45 @@ describe('file browser entry groups', () => {
     expect(sections.map(section => section.cardHeight)).toEqual(['dir', 'file', 'file', 'file', 'file']);
   });
 
+  it('puts links to folders into the folder group', () => {
+    const sections = getFileBrowserEntrySections([
+      createFolder('linked', { link_type: 'symlink' }),
+      createFolder('real'),
+      createEntry('file-link', { link_type: 'symlink' }),
+    ], 'kind');
+
+    expect(summarize(sections)).toEqual([
+      {
+        label: 'Folder',
+        names: ['linked', 'real'],
+      },
+      {
+        label: 'Symbolic link',
+        names: ['file-link'],
+      },
+    ]);
+  });
+
+  it('keeps folders inside a group where the sort put them when folders first is off', () => {
+    const now = new Date(2026, 5, 10, 15).getTime();
+    const entries = [
+      createEntry('a.txt', { modified_time: now - 1000 }),
+      createFolder('b-folder', { modified_time: now - 2000 }),
+      createEntry('c.txt', { modified_time: now - 3000 }),
+    ];
+    const mixed = sortFileBrowserEntries(entries, 'name', 'asc', { foldersFirst: false });
+    const foldersFirst = sortFileBrowserEntries(entries, 'name', 'asc', { foldersFirst: true });
+    const [mixedSection] = getFileBrowserEntrySections(mixed, 'modified', now);
+    const [foldersFirstSection] = getFileBrowserEntrySections(foldersFirst, 'modified', now);
+
+    expect(mixedSection.entries.map(entry => entry.name)).toEqual(['a.txt', 'b-folder', 'c.txt']);
+    expect(mixedSection.cardHeight).toBe('file');
+    expect(getFileBrowserEntryOrder(mixed, 'modified', now).map(entry => entry.name))
+      .toEqual(['a.txt', 'b-folder', 'c.txt']);
+    expect(foldersFirstSection.entries.map(entry => entry.name)).toEqual(['b-folder', 'a.txt', 'c.txt']);
+    expect(foldersFirstSection.cardHeight).toBe('split');
+  });
+
   it('returns the section order for range selection and keyboard navigation', () => {
     const entries = [
       createEntry('notes.txt', { ext: 'txt' }),
@@ -236,7 +275,7 @@ describe('file browser entry groups', () => {
       expect(getFileBrowserModifiedSectionId(new Date(2026, 4, 31, 23).getTime(), monday)).toBe('lastMonth');
     });
 
-    it('keeps the sorted order inside each date group, folders above files like the grid', () => {
+    it('keeps the sorted order inside each date group', () => {
       const entries = [
         createEntry('notes.txt', { modified_time: new Date(2026, 5, 10, 9).getTime() }),
         createEntry('a.txt', { modified_time: new Date(2026, 5, 10, 10).getTime() }),
@@ -248,7 +287,7 @@ describe('file browser entry groups', () => {
       expect(summarize(getFileBrowserEntrySections(entries, 'modified', now))).toEqual([
         {
           label: 'Today',
-          names: ['docs', 'notes.txt', 'a.txt'],
+          names: ['notes.txt', 'a.txt', 'docs'],
         },
         {
           label: 'Last month',

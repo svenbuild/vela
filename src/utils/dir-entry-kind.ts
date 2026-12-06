@@ -118,7 +118,8 @@ export function getDirEntryKindFromFields(
   isDirectory: boolean,
   linkType: DirEntryLinkType | null | undefined,
 ): DirEntryKind {
-  if (isDirectory || linkType) {
+  // A hard link is an ordinary file, so it keeps the Kind of its extension.
+  if (isDirectory || (linkType && linkType !== 'hardlink')) {
     return { key: getDirEntryKindKeyFromFields(isDirectory, linkType) };
   }
 
@@ -143,6 +144,10 @@ export function getDirEntryKind(entry: DirEntry): DirEntryKind {
   return getDirEntryKindFromFields(entry.name, entry.ext, entry.is_dir, entry.link_type);
 }
 
+function translateKind(kind: DirEntryKind, translate: Translate): string {
+  return kind.format === undefined ? translate(kind.key) : translate(kind.key, { format: kind.format });
+}
+
 /**
  * Translates Kinds and remembers the result, so a listing with 100k entries
  * translates each distinct Kind only once. Create one per listing or render pass.
@@ -155,7 +160,7 @@ export function createDirEntryKindLabeler(translate: Translate) {
     let label = labels.get(cacheKey);
 
     if (label === undefined) {
-      label = kind.format === undefined ? translate(kind.key) : translate(kind.key, { format: kind.format });
+      label = translateKind(kind, translate);
       labels.set(cacheKey, label);
     }
 
@@ -164,6 +169,5 @@ export function createDirEntryKindLabeler(translate: Translate) {
 }
 
 export function getDirEntryKindLabel(entry: DirEntry, translate: Translate): string {
-  const kind = getDirEntryKind(entry);
-  return kind.format === undefined ? translate(kind.key) : translate(kind.key, { format: kind.format });
+  return translateKind(getDirEntryKind(entry), translate);
 }
