@@ -232,6 +232,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     preventDropdownCloseFocusReturn: false,
     quickAccessOnHover: true,
     quickAccessSectionOrder: ['favorites', 'tagged'],
+    networkLocations: [],
     tooltipDelayMs: 0,
     launchAtStartup: false,
     launchAtStartupHidden: false,

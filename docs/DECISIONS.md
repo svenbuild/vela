@@ -42,3 +42,4 @@
 | Flatpak | Manifest kept and renamed to `io.github.svenbuild.Vela`, not built in CI yet. | Needed later for Flathub. |
 | License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
 | Internal names | Internal identifiers such as the `sigma-ui` CSS classes and the `sfm://` virtual path stay. | Not visible to users; renaming adds risk without benefit. |
+| Windows network locations | SMB via UNC paths or a mapped drive. SFTP and NFS mounting are out of scope for 1.0. | Windows SMB is built in. GVfs and the SSHFS fallback are Linux integrations. |

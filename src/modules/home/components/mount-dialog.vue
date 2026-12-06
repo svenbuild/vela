@@ -26,6 +26,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast, ToastStatic } from '@/components/ui/toaster';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { networkLocationKey, type NetworkProtocol } from '@/types/network-location';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { openNavigatorPath } from '@/utils/open-navigator-directory';
 import toReadableBytes from '@/utils/to-readable-bytes';
@@ -34,8 +36,9 @@ import {
   getNetworkProtocols,
   mountDevice,
   mountNetworkShare,
+  networkLocationFromForm,
   parsePort,
-  type NetworkProtocol,
+  showNetworkConnectionError,
   type NetworkShareForm,
 } from '@/modules/home/utils/mount';
 
@@ -43,6 +46,7 @@ type TabId = 'devices' | 'network';
 
 const props = defineProps<{
   open: boolean;
+  networkOnly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -52,14 +56,15 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const router = useRouter();
 const platformStore = usePlatformStore();
+const userSettingsStore = useUserSettingsStore();
 
 const protocolLabels: Record<NetworkProtocol, string> = {
   smb: 'SMB',
-  sshfs: 'SSHFS',
+  sftp: 'SFTP',
   nfs: 'NFS',
 };
 
-const activeTab = ref<TabId>('devices');
+const activeTab = ref<TabId>('network');
 const devices = ref<MountableDevice[]>([]);
 const isScanning = ref(false);
 const scanError = ref<string | null>(null);
@@ -68,23 +73,21 @@ const deviceError = ref<string | null>(null);
 
 const form = ref<NetworkShareForm>(createEmptyForm());
 const isConnecting = ref(false);
-const connectionError = ref<string | null>(null);
 
-const canMountDevices = computed(() => platformStore.isLinux);
+const canMountDevices = computed(() => platformStore.isLinux && !props.networkOnly);
 const protocols = computed(() => getNetworkProtocols(platformStore.currentPlatform));
-const showMountNameField = computed(() => !platformStore.isWindows && form.value.protocol !== 'smb');
 const usesCredentials = computed(() => form.value.protocol !== 'nfs');
-const showPortField = computed(() => form.value.protocol === 'sshfs');
+const showPortField = computed(() => form.value.protocol === 'sftp');
 const parsedPort = computed(() => parsePort(form.value.port));
 const isPortInvalid = computed(() => showPortField.value && !parsedPort.value.isValid);
-const isRemotePathOptional = computed(() => form.value.protocol === 'sshfs');
+const isRemotePathOptional = computed(() => form.value.protocol === 'sftp');
 
 const dialogTitle = computed(() => (
-  canMountDevices.value ? t('mountableDevices') : t('mountDialog.networkTitle')
+  activeTab.value === 'devices' ? t('mountableDevices') : t('networkLocations.add')
 ));
 
 const dialogDescription = computed(() => (
-  canMountDevices.value ? t('mountableDevicesDescription') : t('mountDialog.networkDescription')
+  activeTab.value === 'devices' ? t('mountableDevicesDescription') : t('mountDialog.networkDescription')
 ));
 
 const remotePathLabel = computed(() => (
@@ -92,7 +95,7 @@ const remotePathLabel = computed(() => (
 ));
 
 const remotePathPlaceholder = computed(() => {
-  if (form.value.protocol === 'sshfs') {
+  if (form.value.protocol === 'sftp') {
     return '/home/user';
   }
 
@@ -115,9 +118,9 @@ function createEmptyForm(): NetworkShareForm {
     host: '',
     port: '',
     username: '',
-    password: '',
     remotePath: '',
-    mountName: '',
+    remember: false,
+    mapDrive: platformStore.isWindows,
   };
 }
 
@@ -127,7 +130,6 @@ function errorText(error: unknown): string {
 
 function selectProtocol(protocol: NetworkProtocol) {
   form.value.protocol = protocol;
-  connectionError.value = null;
 }
 
 watch(() => props.open, (isOpen) => {
@@ -145,8 +147,6 @@ watch(() => props.open, (isOpen) => {
     return;
   }
 
-  form.value.password = '';
-  connectionError.value = null;
   deviceError.value = null;
 });
 
@@ -255,24 +255,28 @@ async function handleConnect() {
   }
 
   isConnecting.value = true;
-  connectionError.value = null;
-  const host = form.value.host.trim();
+  const request = networkLocationFromForm(form.value);
+  const remember = form.value.remember;
 
   try {
-    const mountPoint = await mountNetworkShare(form.value);
-    form.value = {
-      ...createEmptyForm(),
-      protocol: form.value.protocol,
-    };
-    finishMount(t('mountDialog.connected', { name: host }), mountPoint);
-  }
-  catch (error) {
-    if (props.open) {
-      connectionError.value = errorText(error);
-      return;
+    const { path, location } = await mountNetworkShare(request);
+    if (remember) {
+      const locations = userSettingsStore.userSettings.networkLocations;
+      if (!locations.some(saved => networkLocationKey(saved) === networkLocationKey(location))) {
+        try {
+          await userSettingsStore.set('networkLocations', [...locations, location]);
+        }
+        catch (error) {
+          showErrorToast(t('networkLocations.saveFailed'), errorText(error));
+        }
+      }
     }
 
-    showErrorToast(t('mountDialog.connectFailed', { name: host }), errorText(error));
+    form.value = createEmptyForm();
+    finishMount(t('mountDialog.connected', { name: location.host }), path);
+  }
+  catch (error) {
+    showNetworkConnectionError(request.host.split('@').at(-1) ?? '', error);
   }
   finally {
     isConnecting.value = false;
@@ -509,60 +513,46 @@ function handleOpenChange(isOpen: boolean) {
             </div>
 
             <div
-              v-if="usesCredentials"
-              class="mount-dialog__field-row"
-            >
-              <div class="mount-dialog__field mount-dialog__field--grow">
-                <Label for="mount-dialog-username">
-                  {{ t('networkUsername') }}
-                  <span class="mount-dialog__optional">{{ t('mountDialog.optional') }}</span>
-                </Label>
-
-                <Input
-                  id="mount-dialog-username"
-                  v-model="form.username"
-                  spellcheck="false"
-                />
-              </div>
-
-              <div class="mount-dialog__field mount-dialog__field--grow">
-                <Label for="mount-dialog-password">
-                  {{ t('networkPassword') }}
-                  <span class="mount-dialog__optional">{{ t('mountDialog.optional') }}</span>
-                </Label>
-
-                <Input
-                  id="mount-dialog-password"
-                  v-model="form.password"
-                  type="password"
-                />
-              </div>
-            </div>
-
-            <div
-              v-if="showMountNameField"
+              v-if="usesCredentials && (!platformStore.isWindows || form.mapDrive)"
               class="mount-dialog__field"
             >
-              <Label for="mount-dialog-mount-name">
-                {{ t('networkMountName') }}
+              <Label for="mount-dialog-username">
+                {{ t('networkUsername') }}
                 <span class="mount-dialog__optional">{{ t('mountDialog.optional') }}</span>
               </Label>
 
               <Input
-                id="mount-dialog-mount-name"
-                v-model="form.mountName"
-                :placeholder="t('mountDialog.mountNamePlaceholder')"
+                id="mount-dialog-username"
+                v-model="form.username"
                 spellcheck="false"
               />
             </div>
 
-            <div
-              v-if="connectionError"
-              class="mount-dialog__error"
-              role="alert"
+            <p
+              v-if="form.protocol === 'nfs'"
+              class="mount-dialog__hint"
             >
-              {{ connectionError }}
-            </div>
+              {{ t('networkLocations.nfsSetup') }}
+            </p>
+
+            <label
+              v-if="platformStore.isWindows"
+              class="mount-dialog__checkbox"
+            >
+              <input
+                v-model="form.mapDrive"
+                type="checkbox"
+              >
+              {{ t('networkLocations.mapDrive') }}
+            </label>
+
+            <label class="mount-dialog__checkbox">
+              <input
+                v-model="form.remember"
+                type="checkbox"
+              >
+              {{ t('networkLocations.remember') }}
+            </label>
 
             <Button
               type="submit"
@@ -782,6 +772,12 @@ function handleOpenChange(isOpen: boolean) {
   font-size: 12px;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+.mount-dialog__checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .mount-dialog__connect {

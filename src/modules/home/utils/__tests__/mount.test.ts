@@ -19,7 +19,7 @@ vi.mock('@/modules/home/composables/use-drives', () => ({
   refreshDrives: refreshDrivesMock,
 }));
 
-import { mountNetworkShare, parsePort, type NetworkShareForm } from '../mount';
+import { mountNetworkShare, networkLocationFromForm, parsePort, type NetworkShareForm } from '../mount';
 
 function createForm(overrides: Partial<NetworkShareForm> = {}): NetworkShareForm {
   return {
@@ -27,9 +27,9 @@ function createForm(overrides: Partial<NetworkShareForm> = {}): NetworkShareForm
     host: ' nas.local ',
     port: '',
     username: '',
-    password: '',
     remotePath: ' media ',
-    mountName: '',
+    remember: false,
+    mapDrive: false,
     ...overrides,
   };
 }
@@ -54,58 +54,45 @@ describe('parsePort', () => {
   });
 });
 
+describe('networkLocationFromForm', () => {
+  it('keeps only connection settings for the request', () => {
+    expect(networkLocationFromForm(createForm({ remember: true, mapDrive: true }))).toEqual({
+      protocol: 'smb',
+      host: 'nas.local',
+      port: null,
+      username: null,
+      remote_path: 'media',
+      map_drive: true,
+    });
+  });
+
+  it('ignores previous user and port fields for NFS', () => {
+    expect(networkLocationFromForm(createForm({
+      protocol: 'nfs',
+      port: '2049',
+      username: 'alice',
+    }))).toMatchObject({
+      port: null,
+      username: null,
+    });
+  });
+});
+
 describe('mountNetworkShare', () => {
   beforeEach(() => {
     invokeMock.mockReset();
     refreshDrivesMock.mockReset();
-    invokeMock.mockResolvedValue('Z:/');
-    refreshDrivesMock.mockResolvedValue(undefined);
   });
 
-  it('sends empty optional fields as null so the backend picks defaults', async () => {
-    await mountNetworkShare(createForm());
-
-    expect(invokeMock).toHaveBeenCalledWith('mount_network_share', {
-      params: {
-        protocol: 'smb',
-        host: 'nas.local',
-        port: null,
-        username: null,
-        password: null,
-        remote_path: 'media',
-        mount_name: null,
-      },
-    });
-  });
-
-  it('does not send credentials or a port that the protocol does not use', async () => {
-    await mountNetworkShare(createForm({
-      protocol: 'nfs',
-      port: '2049',
-      username: 'alice',
-      password: 'secret',
-    }));
-
-    expect(invokeMock.mock.calls[0][1].params).toMatchObject({
-      port: null,
-      username: null,
-      password: null,
-    });
-  });
-
-  it('keeps spaces in the password', async () => {
-    await mountNetworkShare(createForm({
-      username: 'alice',
-      password: ' pass word ',
-    }));
-
-    expect(invokeMock.mock.calls[0][1].params.password).toBe(' pass word ');
-  });
-
-  it('returns the mount point even if the drive list fails to refresh', async () => {
+  it('returns the canonical location and mount point even if the drive list fails to refresh', async () => {
+    const location = networkLocationFromForm(createForm());
+    const connection = { path: 'Z:/', location };
+    invokeMock.mockResolvedValue(connection);
     refreshDrivesMock.mockRejectedValue(new Error('busy'));
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await expect(mountNetworkShare(createForm())).resolves.toBe('Z:/');
+    await expect(mountNetworkShare(location)).resolves.toEqual(connection);
+    expect(invokeMock).toHaveBeenCalledWith('mount_network_share', { location });
+    consoleError.mockRestore();
   });
 });

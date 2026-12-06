@@ -2,20 +2,27 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { markRaw } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import type { Platform } from '@tauri-apps/plugin-os';
+import { toast, ToastStatic } from '@/components/ui/toaster';
+import { i18n } from '@/localization';
+import type { NetworkLocation, NetworkProtocol } from '@/types/network-location';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
-
-export type NetworkProtocol = 'smb' | 'sshfs' | 'nfs';
 
 export type NetworkShareForm = {
   protocol: NetworkProtocol;
   host: string;
   port: string;
   username: string;
-  password: string;
   remotePath: string;
-  mountName: string;
+  remember: boolean;
+  mapDrive: boolean;
+};
+
+type NetworkConnection = {
+  path: string;
+  location: NetworkLocation;
 };
 
 export function getNetworkProtocols(platform: Platform | null): NetworkProtocol[] {
@@ -23,7 +30,7 @@ export function getNetworkProtocols(platform: Platform | null): NetworkProtocol[
     return ['smb'];
   }
 
-  return ['smb', 'sshfs', 'nfs'];
+  return ['smb', 'sftp', 'nfs'];
 }
 
 export type ParsedPort = {
@@ -72,19 +79,38 @@ export async function mountDevice(devicePath: string): Promise<string> {
   return mountPoint;
 }
 
-export async function mountNetworkShare(form: NetworkShareForm): Promise<string> {
-  const usesCredentials = form.protocol !== 'nfs';
-  const mountPoint = await invoke<string>('mount_network_share', {
-    params: {
-      protocol: form.protocol,
-      host: form.host.trim(),
-      port: form.protocol === 'sshfs' ? parsePort(form.port).port : null,
-      username: usesCredentials ? form.username.trim() || null : null,
-      password: usesCredentials ? form.password || null : null,
-      remote_path: form.remotePath.trim(),
-      mount_name: form.mountName.trim() || null,
+export function networkLocationFromForm(form: NetworkShareForm): NetworkLocation {
+  return {
+    protocol: form.protocol,
+    host: form.host.trim(),
+    port: form.protocol === 'sftp' ? parsePort(form.port).port : null,
+    username: form.protocol !== 'nfs' ? form.username.trim() || null : null,
+    remote_path: form.remotePath.trim(),
+    map_drive: form.mapDrive,
+  };
+}
+
+export async function mountNetworkShare(location: NetworkLocation): Promise<NetworkConnection> {
+  const connection = await invoke<NetworkConnection>('mount_network_share', { location });
+  await refreshDrivesQuietly();
+  return connection;
+}
+
+export async function mountNfsLocation(mountPoint: string): Promise<string> {
+  const path = await invoke<string>('mount_nfs_location', { mountPoint });
+  await refreshDrivesQuietly();
+  return path;
+}
+
+export function showNetworkConnectionError(name: string, error: unknown) {
+  const { te, t } = i18n.global;
+  const message = error instanceof Error ? error.message : String(error);
+  toast.custom(markRaw(ToastStatic), {
+    componentProps: {
+      data: {
+        title: t('mountDialog.connectFailed', { name }),
+        description: te(message) ? t(message) : message,
+      },
     },
   });
-  await refreshDrivesQuietly();
-  return mountPoint;
 }

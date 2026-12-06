@@ -26,10 +26,14 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
         let total_space = disk.total_space();
         let available_space = disk.available_space();
 
+        let file_system = disk.file_system().to_string_lossy();
         #[cfg(target_os = "linux")]
-        if total_space == 0
+        let is_network_fs = super::drives_platform::is_network_filesystem(&file_system);
+
+        #[cfg(target_os = "linux")]
+        if (total_space == 0 && !is_network_fs)
             || should_skip_linux_mount(
-                &disk.file_system().to_string_lossy(),
+                &file_system,
                 &disk.name().to_string_lossy(),
                 &mount_point,
             )
@@ -53,12 +57,9 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
             0.0
         };
 
-        let file_system_str = disk.file_system().to_string_lossy().to_lowercase();
-        #[cfg(target_os = "linux")]
-        let is_network_fs = super::drives_platform::is_network_filesystem(&file_system_str);
         #[cfg(not(target_os = "linux"))]
         let is_network_fs = matches!(
-            file_system_str.as_str(),
+            file_system.to_ascii_lowercase().as_str(),
             "nfs"
                 | "nfs4"
                 | "cifs"
@@ -105,7 +106,7 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
             name: display_name,
             path,
             mount_point,
-            file_system: disk.file_system().to_string_lossy().to_string(),
+            file_system: file_system.into_owned(),
             drive_type,
             total_space,
             available_space,

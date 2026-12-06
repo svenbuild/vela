@@ -31,6 +31,19 @@ function createStorageAdapter(initialEntries: Record<string, unknown>): StorageA
 }
 
 describe('migrateUserSettingsStorage', () => {
+  it('adds an empty network location list to existing settings', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+      'navigator.grouping': 'modified',
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('networkLocations')).toEqual([]);
+    expect(storage.values.get('navigator.grouping')).toBe('modified');
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+  });
+
   it('defaults relative dates to enabled for older settings files', async () => {
     const storage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 7,

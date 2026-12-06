@@ -6,14 +6,15 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { BookmarkIcon, FolderTreeIcon } from '@lucide/vue';
+import { BookmarkIcon, FolderTreeIcon, NetworkIcon } from '@lucide/vue';
+import NetworkLocations from './network-locations.vue';
 import { TreeView } from './tree-view';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRestoredChoice } from '@/composables/use-restored-active-tab';
 import QuickAccessList from '@/modules/nav-sidebar/components/quick-access-list.vue';
 
 const QUICK_ACCESS_ITEM_SELECTOR = '.navigation-panel__quick-access :is(button, [role="button"]):not(.quick-access-panel__section-drag-handle)';
-const NAVIGATION_PANEL_VIEWS = ['tree', 'quick-access'] as const;
+const NAVIGATION_PANEL_VIEWS = ['tree', 'quick-access', 'network'] as const;
 
 defineProps<{
   activePath: string;
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const activeView = useRestoredChoice('navigator-navigation-panel', NAVIGATION_PANEL_VIEWS, 'tree');
 const panelRef = ref<HTMLElement | null>(null);
+const networkLocationsRef = ref<InstanceType<typeof NetworkLocations> | null>(null);
 const treeViewRef = ref<InstanceType<typeof TreeView> | null>(null);
 const isTreeViewActive = computed(() => activeView.value === 'tree');
 
@@ -41,6 +43,11 @@ function getQuickAccessItems(): HTMLElement[] {
 function focusActiveView() {
   if (isTreeViewActive.value) {
     treeViewRef.value?.focus();
+    return;
+  }
+
+  if (activeView.value === 'network') {
+    networkLocationsRef.value?.focus();
     return;
   }
 
@@ -113,6 +120,19 @@ defineExpose({
             {{ t('quickAccess.title') }}
           </span>
         </TabsTrigger>
+        <TabsTrigger
+          value="network"
+          :title="t('networkTab')"
+        >
+          <NetworkIcon
+            :size="16"
+            aria-hidden="true"
+            class="navigation-panel__tab-icon"
+          />
+          <span class="navigation-panel__tab-label">
+            {{ t('networkTab') }}
+          </span>
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent
@@ -136,6 +156,18 @@ defineExpose({
         <QuickAccessList
           class="navigation-panel__view navigation-panel__quick-access"
           @keydown="handleQuickAccessKeyDown"
+        />
+      </TabsContent>
+
+      <TabsContent
+        value="network"
+        class="navigation-panel__tab-content"
+      >
+        <NetworkLocations
+          ref="networkLocationsRef"
+          class="navigation-panel__view"
+          :active="activeView === 'network'"
+          @navigate="handleNavigate"
         />
       </TabsContent>
     </Tabs>

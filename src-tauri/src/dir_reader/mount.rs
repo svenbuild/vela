@@ -67,7 +67,7 @@ pub(crate) struct LinuxMount {
     pub parent_id: u64,
     pub path: std::path::PathBuf,
     pub filesystem: String,
-    source: std::path::PathBuf,
+    pub source: std::path::PathBuf,
 }
 
 #[cfg(target_os = "linux")]
@@ -202,14 +202,14 @@ pub fn disconnect_drive(
         let drive_letter = parse_windows_drive_letter(&mount_point)
             .ok_or_else(|| format!("Invalid network drive mount point: {}", mount_point.trim()))?;
 
-        super::network_shares::disconnect_network_drive(&drive_letter)
+        super::network_shares::windows::disconnect_network_drive(&drive_letter)
     }
 
     #[cfg(unix)]
     {
         let _ = drive_type;
         unmount_drive(&device_path, &mount_point)?;
-        super::network_shares::remove_managed_mount_dir(&mount_point);
+        super::network_shares::linux::remove_managed_mount_dir(&mount_point);
         Ok(())
     }
 }
@@ -218,7 +218,7 @@ pub fn disconnect_drive(
 fn parse_windows_drive_letter(mount_point: &str) -> Option<String> {
     let trimmed = mount_point.trim().trim_end_matches(['\\', '/']);
 
-    if trimmed.len() < 2 {
+    if trimmed.len() != 2 {
         return None;
     }
 

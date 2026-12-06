@@ -401,6 +401,10 @@ pub fn run() {
             dir_reader::mount_drive,
             dir_reader::disconnect_drive,
             dir_reader::mount_network_share,
+            #[cfg(target_os = "linux")]
+            dir_reader::get_nfs_locations,
+            #[cfg(target_os = "linux")]
+            dir_reader::mount_nfs_location,
             dir_size::get_dir_size,
             dir_size::get_dir_sizes_batch,
             dir_size::get_dir_size_progress,

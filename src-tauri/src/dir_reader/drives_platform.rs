@@ -93,7 +93,7 @@ pub(super) fn should_skip_linux_mount(file_system: &str, name: &str, mount_point
 }
 
 #[cfg(target_os = "linux")]
-fn linux_gvfs_root() -> std::path::PathBuf {
+pub(super) fn linux_gvfs_root() -> std::path::PathBuf {
     dirs::runtime_dir()
         .unwrap_or_else(|| {
             std::path::PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() }))
