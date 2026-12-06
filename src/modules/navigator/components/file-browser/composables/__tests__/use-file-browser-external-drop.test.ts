@@ -33,6 +33,8 @@ const setFocusMock = vi.fn();
 const registerLayerMock = vi.fn(() => 'drag-layer');
 const unregisterLayerMock = vi.fn();
 let dragDropHandler: ((event: { payload: DragDropEventPayload }) => void) | null = null;
+let isLinux = false;
+let uiZoomLevel = 1;
 const eventHandlers = new Map<string, (event: { payload: unknown }) => void>();
 const invokeMock = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
@@ -56,7 +58,11 @@ vi.mock('@tauri-apps/api/webview', () => ({
 }));
 
 vi.mock('@/stores/runtime/platform', () => ({
-  usePlatformStore: () => ({ isLinux: false }),
+  usePlatformStore: () => ({ isLinux }),
+}));
+
+vi.mock('@/stores/storage/user-settings', () => ({
+  useUserSettingsStore: () => ({ userSettings: { UIZoomLevel: uiZoomLevel } }),
 }));
 
 vi.mock('@tauri-apps/api/window', () => ({
@@ -188,6 +194,8 @@ async function mountExternalDrop() {
 describe('useFileBrowserExternalDrop', () => {
   beforeEach(() => {
     dragDropHandler = null;
+    isLinux = false;
+    uiZoomLevel = 1;
     invokeMock.mockClear();
     setFocusMock.mockClear();
     registerLayerMock.mockClear();
@@ -321,6 +329,17 @@ describe('useFileBrowserExternalDrop', () => {
 
     return mounted;
   }
+
+  it('uses the Linux webview zoom to locate the drop target', async () => {
+    isLinux = true;
+    uiZoomLevel = 1.5;
+    const mounted = await mountWideExternalDrop();
+    mounted.entriesContainerRef.value.append(createDropTarget('zoomed-folder'));
+
+    emitDrop(['source.txt'], 120, 120);
+
+    expect(mounted.onDrop).toHaveBeenCalledWith(['source.txt'], 'zoomed-folder', 'move');
+  });
 
   it('copies virtual files from apps like Outlook, then removes the staging folder', async () => {
     const mounted = await mountWideExternalDrop();

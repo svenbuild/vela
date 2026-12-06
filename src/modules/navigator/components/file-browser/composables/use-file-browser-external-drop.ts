@@ -17,6 +17,8 @@ import type { DragOperationType } from './use-file-browser-drag';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { UI_ZOOM_DEFAULT } from '@/utils/ui-zoom';
 import { getDropTargetRegistry } from '@/composables/use-drop-target-registry';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
 
@@ -36,6 +38,7 @@ export function useFileBrowserExternalDrop(options: {
   const dismissalLayerStore = useDismissalLayerStore();
   const dropOverlayStore = useDropOverlayStore();
   const platformStore = usePlatformStore();
+  const userSettingsStore = useUserSettingsStore();
   const { isBackgroundManagerOpen } = storeToRefs(dropOverlayStore);
   const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
   const isExternalDragActive = ref(false);
@@ -64,7 +67,9 @@ export function useFileBrowserExternalDrop(options: {
     y: number;
   } {
     // GTK drag events already report widget coordinates in logical pixels.
-    const scaleFactor = platformStore.isLinux ? 1 : window.devicePixelRatio || 1;
+    const scaleFactor = platformStore.isLinux
+      ? userSettingsStore.userSettings.UIZoomLevel ?? UI_ZOOM_DEFAULT
+      : window.devicePixelRatio || 1;
     return {
       x: physicalX / scaleFactor,
       y: physicalY / scaleFactor,
