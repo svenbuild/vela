@@ -590,7 +590,7 @@ onMounted(() => {
   display: flex;
   height: 100%;
   flex-direction: column;
-  border: var(--vela-border) solid var(--vela-line);
+  border: var(--vela-border) solid transparent;
   border-radius: var(--vela-r-panel);
   background-color: var(--vela-s1);
 }
