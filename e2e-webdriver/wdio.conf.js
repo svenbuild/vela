@@ -21,7 +21,7 @@ const failureArtifactsDirectory = path.resolve(
 // -----------------
 // Every run gets a fresh temporary folder (os.tmpdir()/sfm-e2e-<timestamp>-<random>)
 // and the app under test receives it as SFM_E2E_DATA_DIR. Debug builds then keep
-// all app data there (settings, workspaces, stats, extensions, thumbnails,
+// all app data there (settings, workspaces, stats, thumbnails,
 // global search index, window state, logs and the WebView2 profile), so local
 // runs never read or write the data of an installed SFM. The suite refuses to
 // launch the app unless the override is confirmed, and the folder is deleted

@@ -76,10 +76,6 @@ const pageSpecificOptions: PageOption[] = [
     name: t('pages.settings'),
     value: 'settings',
   },
-  {
-    name: t('pages.extensions'),
-    value: 'extensions',
-  },
 ];
 
 const selectedPageValue = computed({
@@ -325,7 +321,7 @@ async function selectNextBackground() {
   await applyInfusionBackgroundSelection(selection);
 }
 
-const infusionPagesToPersist: InfusionPage[] = ['', 'home', 'navigator', 'dashboard', 'settings', 'extensions'];
+const infusionPagesToPersist: InfusionPage[] = ['', 'home', 'navigator', 'dashboard', 'settings'];
 
 async function resetVisualEffectsSection(): Promise<void> {
   const defaultsSnapshot = userSettingsStore.userSettingsDefault;

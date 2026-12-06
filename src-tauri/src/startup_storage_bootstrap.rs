@@ -29,7 +29,7 @@ pub enum StorageFileRecovery {
     ResetToDefaults,
 }
 
-type UserStorageFileRecoveries = [Option<StorageFileRecovery>; 4];
+type UserStorageFileRecoveries = [Option<StorageFileRecovery>; 3];
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,7 +48,6 @@ pub struct StartupStorageBootstrapPayload {
     user_settings: StartupStorageFileBootstrap,
     workspaces: StartupStorageFileBootstrap,
     user_stats: StartupStorageFileBootstrap,
-    extensions: StartupStorageFileBootstrap,
 }
 
 #[derive(Clone)]
@@ -106,10 +105,6 @@ fn migrate_legacy_user_storage_files_in_user_data_dir(app_user_data_dir: &Path) 
         (
             config.legacy_file_names.workspaces.as_str(),
             config.file_names.workspaces.as_str(),
-        ),
-        (
-            config.legacy_file_names.extensions.as_str(),
-            config.file_names.extensions.as_str(),
         ),
     ];
 
@@ -230,14 +225,6 @@ fn build_error_payload(error: String) -> StartupStorageBootstrapPayload {
             recovery: None,
         },
         user_stats: StartupStorageFileBootstrap {
-            path: empty_path.clone(),
-            status: ERROR_STATUS,
-            data: None,
-            schema_version: None,
-            error: file_error.clone(),
-            recovery: None,
-        },
-        extensions: StartupStorageFileBootstrap {
             path: empty_path,
             status: ERROR_STATUS,
             data: None,
@@ -250,22 +237,20 @@ fn build_error_payload(error: String) -> StartupStorageBootstrapPayload {
 
 impl StartupStorageBootstrapPayload {
     fn apply_recoveries(&mut self, recoveries: UserStorageFileRecoveries) {
-        let [user_settings, workspaces, user_stats, extensions] = recoveries;
+        let [user_settings, workspaces, user_stats] = recoveries;
         self.user_settings.recovery = user_settings;
         self.workspaces.recovery = workspaces;
         self.user_stats.recovery = user_stats;
-        self.extensions.recovery = extensions;
     }
 }
 
-fn user_storage_file_paths(app_user_data_dir: &Path) -> [PathBuf; 4] {
+fn user_storage_file_paths(app_user_data_dir: &Path) -> [PathBuf; 3] {
     let file_names = &user_storage_files_config().file_names;
 
     [
         &file_names.user_settings,
         &file_names.workspaces,
         &file_names.user_stats,
-        &file_names.extensions,
     ]
     .map(|file_name| app_user_data_dir.join(file_name))
 }
@@ -278,14 +263,13 @@ fn load_startup_storage_bootstrap(app_handle: &tauri::AppHandle) -> StartupStora
         }
     };
 
-    let [user_settings_path, workspaces_path, user_stats_path, extensions_path] =
+    let [user_settings_path, workspaces_path, user_stats_path] =
         user_storage_file_paths(&build_app_user_data_dir(&app_data_dir));
 
     StartupStorageBootstrapPayload {
         user_settings: load_storage_file(&user_settings_path, Some("__schemaVersion")),
         workspaces: load_storage_file(&workspaces_path, Some("__schemaVersion")),
         user_stats: load_storage_file(&user_stats_path, None),
-        extensions: load_storage_file(&extensions_path, None),
     }
 }
 
@@ -564,7 +548,7 @@ mod tests {
     }
 
     #[test]
-    fn renames_legacy_workspace_and_extensions_files_when_new_names_absent() {
+    fn renames_legacy_workspace_file_when_new_name_absent() {
         let temp_dir = tempfile::tempdir().unwrap();
         let config = user_storage_files_config();
         fs::write(
@@ -572,23 +556,13 @@ mod tests {
             r#"{"__schemaVersion":1}"#,
         )
         .unwrap();
-        fs::write(
-            temp_dir.path().join(&config.legacy_file_names.extensions),
-            "{}",
-        )
-        .unwrap();
 
         migrate_legacy_user_storage_files_in_user_data_dir(temp_dir.path());
 
         assert!(temp_dir.path().join(&config.file_names.workspaces).exists());
-        assert!(temp_dir.path().join(&config.file_names.extensions).exists());
         assert!(!temp_dir
             .path()
             .join(&config.legacy_file_names.workspaces)
-            .exists());
-        assert!(!temp_dir
-            .path()
-            .join(&config.legacy_file_names.extensions)
             .exists());
     }
 

@@ -44,7 +44,6 @@ const isDragProhibited = computed(() => props.row.isRoot || isVirtualDirectory.v
 
 const { iconSrc, fallbackIconComponent, iconRevealClass } = useNavigatorItemIcon({
   path: () => entry.value.path,
-  name: () => displayName.value,
   isDir: () => true,
   extension: () => null,
   size: () => 16,

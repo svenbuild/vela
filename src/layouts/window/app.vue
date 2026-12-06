@@ -9,16 +9,10 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { InfusionWrapper } from '@/components/ui/infusion';
 import { ChangelogDialog } from '@/modules/changelog';
-import { PageIframeLayout } from '@/layouts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { useEmbedPages } from '@/modules/extensions/composables/use-embed-pages';
-import ExtensionDialog from '@/modules/extensions/components/extension-dialog.vue';
-import ExtensionEmbed from '@/modules/extensions/components/extension-embed.vue';
-import CommandPalette from '@/modules/extensions/components/command-palette.vue';
-import ExtensionModalsContainer from '@/modules/extensions/components/extension-modals-container.vue';
+import { CommandPalette } from '@/modules/command-palette';
 
 const userSettingsStore = useUserSettingsStore();
-const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
 </script>
 
 <template>
@@ -29,41 +23,21 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
     <InfusionWrapper />
     <Toaster />
     <ChangelogDialog />
-    <ExtensionDialog />
     <CommandPalette />
-    <ExtensionModalsContainer />
     <TooltipProvider :delay-duration="userSettingsStore.userSettings.tooltipDelayMs">
       <NavSidebar />
       <div class="app-layout__main">
         <WindowToolbar />
         <div class="app-layout__content">
-          <PageIframeLayout
-            v-for="embedPage in visitedEmbedPages"
-            :key="embedPage.pageId"
-            :class="[
-              'app-layout__extension-embed-page',
-              { 'app-layout__extension-embed-page--hidden': activeEmbedPageId !== embedPage.pageId },
-            ]"
-          >
-            <ExtensionEmbed
-              class="app-layout__extension-embed"
-              :extension-id="embedPage.extensionId"
-              :embed-script-path="embedPage.url"
-              :icon-path="embedPage.iconPath"
-              :is-active="activeEmbedPageId === embedPage.pageId"
-            />
-          </PageIframeLayout>
           <RouterView v-slot="{ Component }">
             <div
               data-vaul-drawer-wrapper
               class="app-layout__router-view-wrapper"
             >
-              <KeepAlive :include="['ExtensionPage']">
-                <component
-                  :is="Component"
-                  :key="$route.name === 'extension-page' ? $route.params.fullPageId : $route.fullPath"
-                />
-              </KeepAlive>
+              <component
+                :is="Component"
+                :key="$route.fullPath"
+              />
             </div>
           </RouterView>
         </div>
@@ -105,17 +79,6 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
   flex: 1;
 }
 
-.app-layout__extension-embed-page {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-}
-
-.app-layout__extension-embed-page--hidden {
-  pointer-events: none;
-  visibility: hidden;
-}
-
 .app-layout__router-view-wrapper {
   display: flex;
   overflow: hidden;
@@ -123,14 +86,5 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
   min-height: 0;
   flex: 1;
   flex-direction: column;
-}
-
-.app-layout__extension-embed {
-  display: flex;
-  overflow: hidden;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  border-radius: var(--radius-sm);
 }
 </style>

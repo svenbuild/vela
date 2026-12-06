@@ -27,15 +27,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
-import type { ContextMenuItemRegistration } from '@/types/extension';
 import type { ContextMenuAction } from './types';
 import FileBrowserActionsMenu from './file-browser-actions-menu.vue';
-import FileBrowserExtensionMenuItems from './file-browser-extension-menu-items.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes } from './utils';
 import type { LinkCreationKind } from '@/utils/link-operations';
@@ -245,27 +242,6 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   applyContextMenuState();
   await ctx.createLinksForEntries(ctx.contextMenu.value.selectedEntries, linkKind, ctx.currentPath.value);
 }
-
-async function handleExtensionAction(registration: ContextMenuItemRegistration) {
-  closeActionMenus();
-  applyContextMenuState();
-  const context = {
-    selectedEntries: ctx.contextMenu.value.selectedEntries.map(entry => ({
-      path: entry.path,
-      name: entry.name,
-      isDirectory: entry.is_dir,
-      size: entry.size,
-      extension: entry.ext ?? undefined,
-    })),
-  };
-
-  try {
-    await registration.handler(context);
-  }
-  catch (error) {
-    console.error('Extension action failed:', error);
-  }
-}
 </script>
 
 <template>
@@ -366,13 +342,6 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                       @create-link="handleCreateLink"
                       @open-custom-dialog="handleOpenCustomDialog"
                     />
-                    <FileBrowserExtensionMenuItems
-                      :selected-entries="selectedEntriesArray"
-                      :menu-item-component="DropdownMenuItem"
-                      :menu-separator-component="DropdownMenuSeparator"
-                      :menu-label-component="DropdownMenuLabel"
-                      @extension-action="handleExtensionAction"
-                    />
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -414,13 +383,6 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                       @action="handleAction"
                       @create-link="handleCreateLink"
                       @open-custom-dialog="handleOpenCustomDialog"
-                    />
-                    <FileBrowserExtensionMenuItems
-                      :selected-entries="selectedEntriesArray"
-                      :menu-item-component="DropdownMenuItem"
-                      :menu-separator-component="DropdownMenuSeparator"
-                      :menu-label-component="DropdownMenuLabel"
-                      @extension-action="handleExtensionAction"
                     />
                   </DropdownMenuContent>
                 </DropdownMenu>

@@ -8,7 +8,6 @@ const githubRepo = 'sigma-file-manager';
 const githubFullRepoName = `${githubUser}/${githubRepo}`;
 const githubBaseUrl = 'https://github.com';
 const githubBaseApiUrl = 'https://api.github.com/repos';
-const githubRawApiUrl = 'https://raw.githubusercontent.com';
 const githubUserLink = `${githubBaseUrl}/${githubUser}`;
 const githubRepoLink = `${githubBaseUrl}/${githubFullRepoName}`;
 const githubRepoApiLink = `${githubBaseApiUrl}/${githubFullRepoName}`;
@@ -21,17 +20,6 @@ const githubIssueTemplateFeatureRequest = `${githubRepoLink}/issues/new?template
 const githubAllReleases = `${githubRepoLink}/releases`;
 const githubLatestRelease = `${githubRepoLink}/releases/latest`;
 const githubReadmeSupportSectionLink = `${githubRepoLink}#supporters`;
-
-const extensionsRegistryRepo = 'sfm-marketplace';
-const extensionsRegistryOrg = 'sigma-hub';
-const extensionsRegistryFullRepoName = `${extensionsRegistryOrg}/${extensionsRegistryRepo}`;
-const extensionsRegistryBaseUrl = `${githubRawApiUrl}/${extensionsRegistryFullRepoName}/main`;
-const extensionsRegistryUrl = `${extensionsRegistryBaseUrl}/registry.json`;
-const extensionsSubmissionGuideUrl = `${githubBaseUrl}/${extensionsRegistryFullRepoName}#readme`;
-const extensionsDevelopmentWikiUrl = `${githubBaseUrl}/${extensionsRegistryFullRepoName}/wiki`;
-const extensionsApiBaseUrl = `${githubRawApiUrl}/${githubFullRepoName}/${githubMainBranch}/packages/api`;
-const extensionsTypesUrl = `${extensionsApiBaseUrl}/index.d.ts`;
-const extensionsManifestSchemaUrl = `${extensionsApiBaseUrl}/manifest.schema.json`;
 
 export default {
   githubRepo,
@@ -47,9 +35,4 @@ export default {
   githubAllReleases,
   githubLatestRelease,
   githubReadmeSupportSectionLink,
-  extensionsRegistryUrl,
-  extensionsSubmissionGuideUrl,
-  extensionsDevelopmentWikiUrl,
-  extensionsTypesUrl,
-  extensionsManifestSchemaUrl,
 };

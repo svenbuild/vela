@@ -12,8 +12,7 @@ import WindowActions from './window-actions.vue';
 import { GlobalSearchToolbarButton } from '@/modules/global-search';
 import { LanShareReplaceDialog, LanShareToolbarButton } from '@/modules/lan-share';
 import { StatusCenterToolbarButton } from '@/modules/status-center';
-import CommandPaletteToolbarButton from '@/modules/extensions/components/command-palette-toolbar-button.vue';
-import { ProgressiveBlur, type ProgressiveBlurLayer } from '@/components/ui/progressive-blur';
+import { CommandPaletteToolbarButton } from '@/modules/command-palette';
 import { clearDocumentTextSelection } from '@/utils/document-selection';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 
@@ -39,10 +38,6 @@ const isAbsolute = computed(() => {
   return route.name === 'home';
 });
 
-const isBlurred = computed(() => {
-  return route.name === 'extensions';
-});
-
 const shouldShowGlobalSearchButton = computed(() => {
   return route.name === 'home' || route.name === 'navigator';
 });
@@ -50,29 +45,6 @@ const shouldShowGlobalSearchButton = computed(() => {
 const shouldShowNavigatorToolbarExtras = computed(() => {
   return route.name === 'navigator';
 });
-
-const toolbarProgressiveBlurLayers: ProgressiveBlurLayer[] = [
-  {
-    amount: '2px',
-    start: '0%',
-    end: '45%',
-  },
-  {
-    amount: '4px',
-    start: '15%',
-    end: '60%',
-  },
-  {
-    amount: '8px',
-    start: '30%',
-    end: '75%',
-  },
-  {
-    amount: '16px',
-    start: '45%',
-    end: '100%',
-  },
-];
 
 function clearToolbarClickSuppression() {
   shouldSuppressNextToolbarClick = false;
@@ -196,16 +168,10 @@ onBeforeUnmount(() => {
   <div
     class="window-toolbar"
     :class="{
-      'window-toolbar--blurred': isBlurred,
       'window-toolbar--absolute': isAbsolute,
       'window-toolbar--fullscreen': appWindowStore.isMainWindowFullscreen
     }"
   >
-    <ProgressiveBlur
-      v-if="isBlurred"
-      class="window-toolbar-progressive-blur"
-      :layers="toolbarProgressiveBlurLayers"
-    />
     <div
       class="window-toolbar-action-layer"
       @click.capture="handleToolbarClick"
@@ -214,7 +180,6 @@ onBeforeUnmount(() => {
       <LanShareReplaceDialog />
       <div class="window-toolbar-leading-teleport-target" />
       <CommandPaletteToolbarButton />
-      <div class="window-toolbar-extension-embed-teleport-target" />
       <div class="window-toolbar-primary-teleport-target" />
       <Spacer class="window-toolbar-spacer" />
       <div class="window-toolbar-secondary-teleport-target" />
@@ -237,17 +202,6 @@ onBeforeUnmount(() => {
 }
 
 .window-toolbar-leading-teleport-target:empty {
-  display: none;
-}
-
-.window-toolbar-extension-embed-teleport-target {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 12px;
-}
-
-.window-toolbar-extension-embed-teleport-target:empty {
   display: none;
 }
 
@@ -290,17 +244,6 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   background-color: transparent;
-}
-
-.window-toolbar--blurred {
-  background-color: hsl(var(--background-3) / 20%);
-}
-
-.window-toolbar-progressive-blur {
-  z-index: 1;
-  top: 0;
-  height: calc(var(--window-toolbar-height) + 48px);
-  inset-inline: 0;
 }
 
 .window-toolbar--absolute {

@@ -9,12 +9,9 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
-  ContextMenuLabel,
 } from '@/components/ui/context-menu';
 import FileBrowserActionsMenu from '@/modules/navigator/components/file-browser/file-browser-actions-menu.vue';
-import FileBrowserExtensionMenuItems from '@/modules/navigator/components/file-browser/file-browser-extension-menu-items.vue';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
-import type { ContextMenuItemRegistration } from '@/types/extension';
 import type { DirEntry } from '@/types/dir-entry';
 import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
 
@@ -74,25 +71,6 @@ function handleAction(action: ContextMenuAction) {
   handleContextMenuAction(action, props.entries);
   closeContextMenuAfterAction();
 }
-
-async function handleExtensionAction(registration: ContextMenuItemRegistration) {
-  const context = {
-    selectedEntries: props.entries.map(entry => ({
-      path: entry.path,
-      name: entry.name,
-      isDirectory: entry.is_dir,
-      size: entry.size,
-      extension: entry.ext ?? undefined,
-    })),
-  };
-
-  try {
-    await registration.handler(context);
-  }
-  catch (error) {
-    console.error('Extension action failed:', error);
-  }
-}
 </script>
 
 <template>
@@ -112,13 +90,6 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
         <slot name="quick-actions" />
       </template>
     </FileBrowserActionsMenu>
-    <FileBrowserExtensionMenuItems
-      :selected-entries="props.entries"
-      :menu-item-component="ContextMenuItem"
-      :menu-separator-component="ContextMenuSeparator"
-      :menu-label-component="ContextMenuLabel"
-      @extension-action="handleExtensionAction"
-    />
   </ContextMenuContent>
 </template>
 

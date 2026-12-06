@@ -26,7 +26,6 @@ import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
-import { useExtensionsStorageStore } from './extensions';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { i18n } from '@/localization';
 import { getLanguage } from '@/localization/data';
@@ -75,7 +74,6 @@ type InfoPanelShowChangedEventPayload = {
 
 export const useUserSettingsStore = defineStore('userSettings', () => {
   const userPathsStore = useUserPathsStore();
-  const extensionsStorageStore = useExtensionsStorageStore();
 
   const userSettingsStorage = ref<LazyStore | null>(null);
   const userSettingsDefault = ref<UserSettings | null>(null);
@@ -224,7 +222,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         'navigator': createDefaultInfusionPageSettings(),
         'dashboard': createDefaultInfusionPageSettings(),
         'settings': createDefaultInfusionPageSettings(),
-        'extensions': createDefaultInfusionPageSettings(),
       },
     },
     visualFilters: createDefaultVisualFiltersSettings(),
@@ -242,7 +239,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     startupPage: 'home',
     lastRoute: {
       name: 'home',
-      fullPageId: '',
     },
     performance: {
       prelaunchQuickViewWindow: true,
@@ -348,16 +344,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     () => userSettings.value.text?.font ?? 'system-ui',
   );
   const themeSettingRef = computed(() => userSettings.value.theme);
-  const normalizedThemeSelection = computed(() => {
-    if (!extensionsStorageStore.isInitialized) {
-      return userSettings.value.theme;
-    }
-
-    return normalizeThemeSelection(
-      userSettings.value.theme,
-      extensionsStorageStore.extensionsData.installedExtensions,
-    );
-  });
+  const normalizedThemeSelection = computed(() => normalizeThemeSelection(userSettings.value.theme));
   const { setTheme } = useTheme(themeSettingRef, themeTransitionOrigin, themeTransitionsEnabled);
 
   watch(
@@ -377,7 +364,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   );
 
   watch(normalizedThemeSelection, (normalizedTheme) => {
-    if (!extensionsStorageStore.isInitialized || normalizedTheme === userSettings.value.theme) {
+    if (normalizedTheme === userSettings.value.theme) {
       return;
     }
 

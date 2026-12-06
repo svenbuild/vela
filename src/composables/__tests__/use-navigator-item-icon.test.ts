@@ -11,8 +11,6 @@ import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
 import NavigatorItemIconPlaceholder from '@/components/icons/navigator-item-icon-placeholder.vue';
 
 const {
-  extensionsStoreMock,
-  loadInstalledIconThemeMock,
   systemIconState,
   userSettingsStoreMock,
 } = vi.hoisted(() => ({
@@ -21,11 +19,6 @@ const {
     requestedWhileEnabled: false,
     resolvePendingIcons: [] as Array<() => void>,
   },
-  extensionsStoreMock: {
-    enabledExtensions: [],
-    enabledIconThemeContributorsSignature: '',
-  },
-  loadInstalledIconThemeMock: vi.fn(),
   userSettingsStoreMock: {
     userSettings: {
       navigator: {
@@ -38,16 +31,6 @@ const {
 
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => userSettingsStoreMock,
-}));
-
-vi.mock('@/stores/runtime/extensions', () => ({
-  useExtensionsStore: () => extensionsStoreMock,
-}));
-
-vi.mock('@/stores/storage/extensions', () => ({
-  useExtensionsStorageStore: () => ({
-    init: async () => {},
-  }),
 }));
 
 vi.mock('@/composables/use-system-icon', () => ({
@@ -69,19 +52,9 @@ vi.mock('@/composables/use-system-icon', () => ({
   },
 }));
 
-vi.mock('@/modules/icon-theme/extension-icon-themes', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/modules/icon-theme/extension-icon-themes')>();
-
-  return {
-    ...original,
-    loadInstalledIconTheme: loadInstalledIconThemeMock,
-  };
-});
-
 describe('useNavigatorItemIcon', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    loadInstalledIconThemeMock.mockReset();
     systemIconState.isPending = false;
     systemIconState.requestedWhileEnabled = false;
     systemIconState.resolvePendingIcons = [];
@@ -97,7 +70,6 @@ describe('useNavigatorItemIcon', () => {
     const folderScope = effectScope();
     const folderResult = folderScope.run(() => useNavigatorItemIcon({
       path: ref('C:/Projects'),
-      name: ref('Projects'),
       isDir: ref(true),
       extension: ref(null),
       size: ref(32),
@@ -105,7 +77,6 @@ describe('useNavigatorItemIcon', () => {
     const fileScope = effectScope();
     const fileResult = fileScope.run(() => useNavigatorItemIcon({
       path: ref('C:/Projects/app.ts'),
-      name: ref('app.ts'),
       isDir: ref(false),
       extension: ref('ts'),
       size: ref(32),
@@ -125,7 +96,6 @@ describe('useNavigatorItemIcon', () => {
     const fileScope = effectScope();
     const fileResult = fileScope.run(() => useNavigatorItemIcon({
       path: ref(''),
-      name: ref(null),
       isDir: ref(false),
       extension: ref(null),
       size: ref(32),
@@ -133,115 +103,6 @@ describe('useNavigatorItemIcon', () => {
     }));
 
     expect(fileResult?.iconSrc.value).toBeNull();
-
-    fileScope.stop();
-  });
-
-  it('loads the selected extension theme for the current entry type', async () => {
-    userSettingsStoreMock.userSettings.navigator.folderIconTheme = 'extension:acme.icons:folders';
-    userSettingsStoreMock.userSettings.navigator.fileIconTheme = 'extension:acme.icons:files';
-    loadInstalledIconThemeMock.mockImplementation(async (_extensions, iconThemeId: string) => ({
-      iconDefinitions: {
-        file: {
-          src: `${iconThemeId}:file`,
-        },
-        folder: {
-          src: `${iconThemeId}:folder`,
-        },
-      },
-      file: 'file',
-      folder: 'folder',
-    }));
-
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
-    const folderScope = effectScope();
-    const folderResult = folderScope.run(() => useNavigatorItemIcon({
-      path: ref('C:/Projects'),
-      name: ref('Projects'),
-      isDir: ref(true),
-      extension: ref(null),
-      size: ref(32),
-    }));
-    const fileScope = effectScope();
-    const fileResult = fileScope.run(() => useNavigatorItemIcon({
-      path: ref('C:/Projects/app.ts'),
-      name: ref('app.ts'),
-      isDir: ref(false),
-      extension: ref('ts'),
-      size: ref(32),
-    }));
-
-    await waitForIcon(() => folderResult?.iconSrc.value, 'extension:acme.icons:folders:folder');
-    await waitForIcon(() => fileResult?.iconSrc.value, 'extension:acme.icons:files:file');
-
-    expect(loadInstalledIconThemeMock).toHaveBeenCalledWith([], 'extension:acme.icons:folders');
-    expect(loadInstalledIconThemeMock).toHaveBeenCalledWith([], 'extension:acme.icons:files');
-
-    folderScope.stop();
-    fileScope.stop();
-  });
-
-  it('uses the default icon without requesting system icons when the extension theme is unavailable', async () => {
-    userSettingsStoreMock.userSettings.navigator.fileIconTheme = 'extension:acme.icons:missing';
-    loadInstalledIconThemeMock.mockResolvedValue(null);
-
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
-    const { useNavigatorIconsStore } = await import('@/stores/runtime/navigator-icons');
-    const fileScope = effectScope();
-    const fileResult = fileScope.run(() => useNavigatorItemIcon({
-      path: ref('C:/Projects/app.ts'),
-      name: ref('app.ts'),
-      isDir: ref(false),
-      extension: ref('ts'),
-      size: ref(32),
-    }));
-
-    await useNavigatorIconsStore().ensureExtensionThemeLoaded('extension:acme.icons:missing');
-    await flushPromises();
-
-    expect(fileResult?.iconSrc.value).toBeNull();
-    expect(fileResult?.fallbackIconComponent.value).not.toBe(NavigatorItemIconPlaceholder);
-    expect(systemIconState.requestedWhileEnabled).toBe(false);
-
-    fileScope.stop();
-  });
-
-  it('shows a placeholder instead of the default icon while the extension theme loads', async () => {
-    userSettingsStoreMock.userSettings.navigator.fileIconTheme = 'extension:acme.icons:files';
-
-    let finishThemeLoad: () => void = () => {};
-
-    loadInstalledIconThemeMock.mockImplementation(() => new Promise((resolveTheme) => {
-      finishThemeLoad = () => resolveTheme({
-        iconDefinitions: {
-          file: {
-            src: 'extension-file',
-          },
-        },
-        file: 'file',
-      });
-    }));
-
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
-    const fileScope = effectScope();
-    const fileResult = fileScope.run(() => useNavigatorItemIcon({
-      path: ref('C:/Projects/app.ts'),
-      name: ref('app.ts'),
-      isDir: ref(false),
-      extension: ref('ts'),
-      size: ref(32),
-    }));
-    await flushPromises();
-
-    expect(fileResult?.iconSrc.value).toBeNull();
-    expect(fileResult?.fallbackIconComponent.value).toBe(NavigatorItemIconPlaceholder);
-    expect(fileResult?.iconRevealClass.value).toBeUndefined();
-
-    finishThemeLoad();
-    await waitForIcon(() => fileResult?.iconSrc.value, 'extension-file');
-
-    expect(fileResult?.iconRevealClass.value).toBe('animate-fade-in-fast');
-    expect(systemIconState.requestedWhileEnabled).toBe(false);
 
     fileScope.stop();
   });
@@ -254,7 +115,6 @@ describe('useNavigatorItemIcon', () => {
     const fileScope = effectScope();
     const fileResult = fileScope.run(() => useNavigatorItemIcon({
       path: ref('C:/Projects/app.ts'),
-      name: ref('app.ts'),
       isDir: ref(false),
       extension: ref('ts'),
       size: ref(32),
@@ -279,7 +139,6 @@ describe('useNavigatorItemIcon', () => {
     const fileScope = effectScope();
     const fileResult = fileScope.run(() => useNavigatorItemIcon({
       path: ref('C:/Projects/app.ts'),
-      name: ref('app.ts'),
       isDir: ref(false),
       extension: ref('ts'),
       size: ref(32),
@@ -291,19 +150,6 @@ describe('useNavigatorItemIcon', () => {
     fileScope.stop();
   });
 });
-
-async function waitForIcon(readValue: () => string | null | undefined, expectedValue: string) {
-  for (let attemptIndex = 0; attemptIndex < 20; attemptIndex += 1) {
-    if (readValue() === expectedValue) {
-      return;
-    }
-
-    await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
-  }
-
-  expect(readValue()).toBe(expectedValue);
-}
 
 async function flushPromises() {
   await Promise.resolve();

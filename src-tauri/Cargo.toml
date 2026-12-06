@@ -56,12 +56,8 @@ tauri-plugin-drag = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream"] }
-httpdate = "1.0"
 futures-util = "0.3"
 zip = "9.8"
-tar = "0.4"
-xz2 = "0.1"
-flate2 = "1.1"
 sha2 = "0.11"
 tauri-plugin-clipboard-manager = "2.3.2"
 # 2.6+ uses auto-launch 0.6, which registers autostart in HKLM (all users) when SFM runs elevated

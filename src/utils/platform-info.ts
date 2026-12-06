@@ -3,7 +3,16 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
-import type { PlatformInfo, PlatformOS } from '@/types/extension';
+
+export type PlatformOS = 'windows' | 'linux';
+
+export type PlatformInfo = {
+  os: PlatformOS;
+  arch: string;
+  pathSeparator: '\\' | '/';
+  isWindows: boolean;
+  isLinux: boolean;
+};
 
 let platformInfo: PlatformInfo | null = null;
 let platformInfoPromise: Promise<PlatformInfo> | null = null;
