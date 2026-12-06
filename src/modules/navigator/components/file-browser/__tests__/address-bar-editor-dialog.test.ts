@@ -585,6 +585,7 @@ describe('address bar editor dialog', () => {
 
   it('keeps a selection made while the opening directory read is still pending', async () => {
     let finishPathLookup: (exists: boolean) => void = () => {};
+
     const pathExists = new Promise<boolean>((resolveLookup) => {
       finishPathLookup = resolveLookup;
     });
