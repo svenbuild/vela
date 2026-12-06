@@ -232,10 +232,15 @@ export function useInit() {
     return true;
   }
 
+  let launchRequest = 0;
+
   async function openLaunchTargets(targets: Array<{
     directoryPath: string;
     selection: string | string[] | null;
   }>) {
+    const request = ++launchRequest;
+    workspacesStore.clearPendingLaunchReveals();
+
     if (targets.length === 0) {
       return;
     }
@@ -243,12 +248,18 @@ export function useInit() {
     await router.push({ name: 'navigator' });
 
     for (const { directoryPath } of targets) {
+      if (request !== launchRequest) {
+        return;
+      }
+
       await workspacesStore.openOrFocusTabGroup(directoryPath);
     }
 
-    for (const { directoryPath, selection } of targets) {
-      if (selection?.length) {
-        workspacesStore.setPendingLaunchReveal(directoryPath, selection);
+    if (request === launchRequest) {
+      for (const { directoryPath, selection } of targets) {
+        if (selection?.length) {
+          workspacesStore.setPendingLaunchReveal(directoryPath, selection);
+        }
       }
     }
   }

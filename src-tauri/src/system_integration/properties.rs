@@ -170,6 +170,12 @@ mod linux {
         {
             return Err("Permission bits must be in the range 0000 to 7777".into());
         }
+        if recursive
+            .as_ref()
+            .is_some_and(|modes| modes.files & !0o777 != 0)
+        {
+            return Err("Recursive file permissions must be in the range 0000 to 0777".into());
+        }
         let path = path.components().collect::<PathBuf>();
         let describe = |error| format!("{}: {error}", path.display());
         let (root, metadata) = open_entry(&path).map_err(describe)?;
@@ -237,7 +243,7 @@ mod linux {
                 &folder,
                 0,
                 Some(RecursivePermissions {
-                    files: 0o4640,
+                    files: 0o640,
                     folders: 0o3750,
                 }),
             )
@@ -252,6 +258,15 @@ mod linux {
             assert_eq!(get(&child).unwrap().mode, 0o640);
             assert!(set(&folder.join("link"), 0o777, None).is_err());
             assert!(set(&folder, 0o10000, None).is_err());
+            assert!(set(
+                &folder,
+                0,
+                Some(RecursivePermissions {
+                    files: 0o4640,
+                    folders: 0o750
+                })
+            )
+            .is_err());
         }
 
         #[test]

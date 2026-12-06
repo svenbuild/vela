@@ -14,6 +14,7 @@ export type PendingFocusRequest
     targetPath: string;
     path: string;
     additionalPaths?: string[];
+    expiresAt?: number;
   }
   | {
     type: 'diff';
@@ -87,6 +88,11 @@ export function useFileBrowserFocus(options: {
     }
 
     if (request.type === 'path') {
+      if (request.expiresAt !== undefined && Date.now() >= request.expiresAt) {
+        options.clearPendingFocusRequest();
+        return;
+      }
+
       const requestedPaths = [request.path, ...(request.additionalPaths ?? [])];
       const [firstVisibleEntry, ...additionalEntries] = requestedPaths
         .map(path => options.entries.value.find(entry => arePathsEquivalent(entry.path, path)))
@@ -104,7 +110,7 @@ export function useFileBrowserFocus(options: {
 
       const didFocus = await focusEntryInView(firstVisibleEntry.path);
 
-      if (didFocus) {
+      if ((didFocus || request.expiresAt !== undefined) && options.pendingFocusRequest.value === request) {
         options.clearPendingFocusRequest();
       }
 

@@ -122,7 +122,7 @@ export function useFileBrowserSelection(
     );
   }
 
-  function requestFocusEntryAfterRefresh(parentDirectoryPath: string, entryPath: string | string[]) {
+  function requestFocusEntryAfterRefresh(parentDirectoryPath: string, entryPath: string | string[], expiresAt?: number) {
     const [path, ...additionalPaths] = [entryPath].flat().map(value => normalizePath(value));
 
     if (path) {
@@ -131,6 +131,7 @@ export function useFileBrowserSelection(
         targetPath: normalizePath(parentDirectoryPath),
         path,
         additionalPaths,
+        expiresAt,
       };
     }
   }

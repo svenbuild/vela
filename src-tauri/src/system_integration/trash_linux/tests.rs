@@ -8,6 +8,8 @@ use std::{
     time::{Duration, UNIX_EPOCH},
 };
 
+const TEST_CLAIM: &str = ".vela-trash-1234567890abcdef";
+
 fn make_trash(root: &Path) {
     fs::create_dir_all(root.join("info")).unwrap();
     fs::create_dir_all(root.join("files")).unwrap();
@@ -124,6 +126,131 @@ fn list_count_restore_and_empty_agree_on_valid_and_orphaned_items() {
 }
 
 #[test]
+fn recovers_interrupted_claims_and_cleans_paired_staging() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("Trash");
+    make_trash(&root);
+    let files = root.join("files");
+    let claim = files.join(TEST_CLAIM);
+    fs::DirBuilder::new().mode(0o700).create(&claim).unwrap();
+    fs::write(claim.join("item"), "old").unwrap();
+    let folder = temp.path().join("restore");
+    fs::create_dir(&folder).unwrap();
+    let staged = folder.join(staging_name(OsStr::new(TEST_CLAIM)));
+    fs::DirBuilder::new().mode(0o700).create(&staged).unwrap();
+    fs::write(staged.join("payload"), "partial").unwrap();
+    fs::write(folder.join(".vela-restore-unrelated"), "keep").unwrap();
+    fs::write(
+        root.join("info/item.trashinfo"),
+        "[Trash Info]\nPath=restore/item\n",
+    )
+    .unwrap();
+
+    let mut visible = 0;
+    read_payloads(&open_fixture_trash(&root), |_| visible += 1);
+    assert_eq!(visible, 0);
+
+    fs::write(files.join("item"), "new").unwrap();
+    assert!(!recover_directory(&open_fixture_trash(&root)));
+    assert!(!staged.exists());
+    assert_eq!(fs::read(claim.join("item")).unwrap(), b"old");
+    assert_eq!(fs::read(files.join("item")).unwrap(), b"new");
+    assert_eq!(
+        fs::read(folder.join(".vela-restore-unrelated")).unwrap(),
+        b"keep"
+    );
+
+    fs::remove_file(files.join("item")).unwrap();
+    assert!(recover_directory(&open_fixture_trash(&root)));
+    assert_eq!(fs::read(files.join("item")).unwrap(), b"old");
+    assert!(!claim.exists());
+    assert!(root.join("info/item.trashinfo").exists());
+}
+
+#[test]
+fn orphan_cleanup_keeps_recent_and_live_records() {
+    let temp = tempfile::tempdir().unwrap();
+    make_trash(temp.path());
+    let info = temp.path().join("info");
+    for name in ["recent", "orphan", "live"] {
+        let file = File::create(info.join(info_name(OsStr::new(name)))).unwrap();
+        if name != "recent" {
+            file.set_times(fs::FileTimes::new().set_modified(UNIX_EPOCH))
+                .unwrap();
+        }
+    }
+    symlink("dangling", temp.path().join("files/live")).unwrap();
+
+    remove_orphan_info(&open_fixture_trash(temp.path())).unwrap();
+
+    assert!(!info.join("orphan.trashinfo").exists());
+    assert!(info.join("recent.trashinfo").exists());
+    assert!(info.join("live.trashinfo").exists());
+}
+
+#[test]
+fn fallback_moves_each_payload_type_without_replacing_existing_items() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let target = temp.path().join("target");
+    let move_with_fallback = |private_target| {
+        let (file, _) = open_entry(&source).unwrap();
+        rename_with_fallback(
+            &source,
+            &target,
+            &file,
+            private_target,
+            Err(io::Error::from_raw_os_error(libc::EINVAL)),
+        )
+    };
+    for mode in ["file", "symlink", "directory"] {
+        match mode {
+            "file" => fs::write(&source, "data").unwrap(),
+            "symlink" => symlink("missing", &source).unwrap(),
+            _ => {
+                fs::create_dir(&source).unwrap();
+                fs::write(source.join("child"), "data").unwrap();
+            }
+        }
+        fs::create_dir(&target).unwrap();
+        assert_eq!(
+            move_with_fallback(false).unwrap_err().kind(),
+            ErrorKind::AlreadyExists
+        );
+        fs::remove_dir(&target).unwrap();
+
+        move_with_fallback(false).unwrap();
+        assert!(source.symlink_metadata().is_err());
+        match mode {
+            "file" => assert_eq!(fs::read(&target).unwrap(), b"data"),
+            "symlink" => assert_eq!(fs::read_link(&target).unwrap(), Path::new("missing")),
+            _ => assert_eq!(fs::read(target.join("child")).unwrap(), b"data"),
+        }
+        fs::rename(&target, &source).unwrap();
+        move_with_fallback(true).unwrap();
+        assert!(source.symlink_metadata().is_err());
+        remove_payload(&target, mount_of(&target)).unwrap();
+    }
+}
+
+#[test]
+fn home_trash_follows_its_root_symlink_even_on_an_excluded_volume() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("actual-trash");
+    make_trash(&root);
+    let home = temp.path().join("Trash");
+    symlink(&root, &home).unwrap();
+    let fixture: &[u8] = b"1 0 0:1 / / rw - nfs4 host:/home rw\n";
+    let mounts = crate::dir_reader::mount::read_mounts_from(fixture).unwrap();
+    assert!(!mounts[0].supports_volume_trash());
+    assert!(
+        open_trash_root(open_parent(&home).unwrap(), home, temp.path())
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[test]
 fn restores_directory_symlink_without_following_it() {
     let temp = tempfile::tempdir().unwrap();
     let link = temp.path().join("link");
@@ -131,7 +258,7 @@ fn restores_directory_symlink_without_following_it() {
     let restored = temp.path().join("restored");
     fs::create_dir(&target).unwrap();
     symlink(&target, &link).unwrap();
-    restore_payload(&link, &restored, mount_of(&link)).unwrap();
+    restore_payload(&link, &restored, mount_of(&link), OsStr::new(TEST_CLAIM)).unwrap();
     assert_eq!(fs::read_link(restored).unwrap(), target);
     assert!(fs::symlink_metadata(link).is_err());
 }
@@ -147,16 +274,27 @@ fn staged_restore_preserves_links_and_leaves_payload_on_conflict() {
     fs::write(&destination, "existing").unwrap();
 
     assert_eq!(
-        restore_across_filesystems(&source, &destination, mount_of(&source))
-            .unwrap_err()
-            .kind(),
+        restore_across_filesystems(
+            &source,
+            &destination,
+            mount_of(&source),
+            OsStr::new(TEST_CLAIM)
+        )
+        .unwrap_err()
+        .kind(),
         ErrorKind::AlreadyExists
     );
     assert_eq!(fs::read(&destination).unwrap(), b"existing");
     assert!(fs::symlink_metadata(source.join("link")).is_ok());
     assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 2);
     fs::remove_file(&destination).unwrap();
-    restore_across_filesystems(&source, &destination, mount_of(&source)).unwrap();
+    restore_across_filesystems(
+        &source,
+        &destination,
+        mount_of(&source),
+        OsStr::new(TEST_CLAIM),
+    )
+    .unwrap();
     assert_eq!(
         fs::read_link(destination.join("link")).unwrap(),
         Path::new("missing")
@@ -191,7 +329,13 @@ fn restore_falls_back_when_rename_crosses_mounts() {
     fs::create_dir(&target).unwrap();
     symlink(&target, &source).unwrap();
 
-    restore_payload(&source, &destination, mount_of(&source)).unwrap();
+    restore_payload(
+        &source,
+        &destination,
+        mount_of(&source),
+        OsStr::new(TEST_CLAIM),
+    )
+    .unwrap();
     assert_eq!(fs::read_link(destination).unwrap(), target);
     assert!(fs::symlink_metadata(source).is_err());
 }
@@ -313,7 +457,13 @@ fn staged_restore_preserves_times_and_extended_attributes() {
     .unwrap();
     xattr::set(&source, "user.vela-test", b"value").unwrap();
 
-    let warnings = restore_across_filesystems(&source, &restored, mount_of(&source)).unwrap();
+    let warnings = restore_across_filesystems(
+        &source,
+        &restored,
+        mount_of(&source),
+        OsStr::new(TEST_CLAIM),
+    )
+    .unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
     let metadata = restored.metadata().unwrap();
     assert_eq!(metadata.accessed().unwrap(), accessed);
@@ -454,7 +604,12 @@ fn committed_restore_reports_source_cleanup_as_a_warning() {
     fs::write(&source, "data").unwrap();
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o555)).unwrap();
 
-    let result = restore_across_filesystems(&source, &restored, mount_of(&source));
+    let result = restore_across_filesystems(
+        &source,
+        &restored,
+        mount_of(&source),
+        OsStr::new(TEST_CLAIM),
+    );
 
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o700)).unwrap();
     assert!(result

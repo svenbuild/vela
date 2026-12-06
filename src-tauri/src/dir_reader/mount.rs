@@ -59,22 +59,73 @@ fn parse_udisks_mount_point(stdout: &str) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn unescape_mount_field(field: &str) -> String {
-    String::from_utf8_lossy(&crate::utils::unescape_mount_field(field.as_bytes())).into_owned()
+pub(crate) const MOUNT_INFO: &str = "/proc/self/mountinfo";
+
+#[cfg(target_os = "linux")]
+pub(crate) struct LinuxMount {
+    pub id: u64,
+    pub parent_id: u64,
+    pub path: std::path::PathBuf,
+    pub filesystem: String,
+    source: std::path::PathBuf,
+}
+
+#[cfg(target_os = "linux")]
+impl LinuxMount {
+    pub fn supports_volume_trash(&self) -> bool {
+        let fs = self.filesystem.as_str();
+        !super::drives_platform::is_network_filesystem(fs)
+            && !matches!(fs, "fuse" | "nsfs")
+            && !fs.starts_with("fuse.")
+            && (matches!(fs, "tmpfs" | "overlay")
+                || !super::drives_platform::is_virtual_filesystem(fs))
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn read_mounts_from(mut file: impl std::io::Read) -> std::io::Result<Vec<LinuxMount>> {
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
+
+    let mut text = Vec::new();
+    file.read_to_end(&mut text)?;
+    let path = |bytes| {
+        PathBuf::from(OsString::from_vec(crate::utils::unescape_mount_field(
+            bytes,
+        )))
+    };
+    let number = |bytes| std::str::from_utf8(bytes).ok()?.parse().ok();
+    Ok(text
+        .split(|byte| *byte == b'\n')
+        .filter_map(|line| {
+            let mut parts = line.split(|byte| *byte == b' ');
+            let id = number(parts.next()?)?;
+            let parent_id = number(parts.next()?)?;
+            let mount_point = path(parts.nth(2)?);
+            parts.by_ref().find(|part| *part == b"-")?;
+            Some(LinuxMount {
+                id,
+                parent_id,
+                path: mount_point,
+                filesystem: String::from_utf8_lossy(parts.next()?).into_owned(),
+                source: path(parts.next()?),
+            })
+        })
+        .collect())
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn read_linux_mounts() -> Result<Vec<LinuxMount>, String> {
+    std::fs::File::open(MOUNT_INFO)
+        .and_then(read_mounts_from)
+        .map_err(|error| format!("{MOUNT_INFO}: {error}"))
 }
 
 #[cfg(target_os = "linux")]
 fn find_mount_point_for_device(device_path: &str) -> Option<String> {
     let canonical_device = std::fs::canonicalize(device_path).ok()?;
-    let mounts = std::fs::read_to_string("/proc/mounts").ok()?;
-
-    mounts.lines().find_map(|line| {
-        let mut fields = line.split_whitespace();
-        let source = fields.next()?;
-        let mount_point = fields.next()?;
-        let canonical_source = std::fs::canonicalize(unescape_mount_field(source)).ok()?;
-
-        (canonical_source == canonical_device).then(|| unescape_mount_field(mount_point))
+    read_linux_mounts().ok()?.into_iter().find_map(|mount| {
+        let canonical_source = std::fs::canonicalize(mount.source).ok()?;
+        (canonical_source == canonical_device).then(|| mount.path.to_string_lossy().into_owned())
     })
 }
 
@@ -326,16 +377,19 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn mount_table_escapes_are_decoded() {
-        use super::unescape_mount_field;
+        use super::read_mounts_from;
+        use std::path::Path;
 
-        assert_eq!(
-            unescape_mount_field("/media/alex/My\\040Stick"),
-            "/media/alex/My Stick"
-        );
-        assert_eq!(
-            unescape_mount_field("/media/tab\\011name"),
-            "/media/tab\tname"
-        );
-        assert_eq!(unescape_mount_field("C:\\folder"), "C:\\folder");
+        let fixture: &[u8] = b"1 0 8:1 / /media/My\\040Stick rw - fuseblk /dev/sda1 rw\n\
+            2 0 0:1 / /media/tab\\011name rw - zfs pool/data:set rw\n\
+            3 0 0:2 / /media/multi rw - bcachefs /dev/sda2:/dev/sdb2 rw\n\
+            4 0 0:3 / /media/share rw - nfs4 server:/export rw\n";
+        let mounts = read_mounts_from(fixture).unwrap();
+        assert_eq!(mounts[0].path, Path::new("/media/My Stick"));
+        assert_eq!(mounts[1].path, Path::new("/media/tab\tname"));
+        assert!(mounts[..3]
+            .iter()
+            .all(|mount| mount.supports_volume_trash()));
+        assert!(!mounts[3].supports_volume_trash());
     }
 }

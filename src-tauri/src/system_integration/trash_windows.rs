@@ -99,6 +99,9 @@ fn restore_payload(item: &TrashItem, original: &Path) -> io::Result<Vec<String>>
     let source = payload_path(item).map_err(io::Error::other)?;
     let name = recycle_payload_name(&source)
         .ok_or_else(|| io::Error::other("Could not locate the Recycle Bin payload"))?;
+    if let Some(parent) = original.parent() {
+        fs::create_dir_all(parent)?;
+    }
     // The native rename uses MoveFileExW without MOVEFILE_REPLACE_EXISTING.
     rename_exclusive(&source, original)?;
 

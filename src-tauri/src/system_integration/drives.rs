@@ -12,6 +12,7 @@ pub struct DriveEjectCapabilities {
 #[cfg(target_os = "linux")]
 mod linux {
     use super::DriveEjectCapabilities;
+    use crate::dir_reader::mount::{read_linux_mounts, LinuxMount};
     use std::{
         collections::{HashMap, HashSet},
         os::unix::ffi::OsStrExt,
@@ -261,6 +262,35 @@ mod linux {
         Ok(order)
     }
 
+    fn check_nested_mounts(
+        mounts: &[LinuxMount],
+        drive_paths: &HashSet<&Path>,
+    ) -> Result<(), String> {
+        let drive_mounts: HashSet<_> = mounts
+            .iter()
+            .filter(|mount| drive_paths.contains(mount.path.as_path()))
+            .map(|mount| mount.id)
+            .collect();
+        if drive_mounts.len() != drive_paths.len() {
+            return Err(
+                "Cannot verify the drive mount points. Refresh the drive list and try again."
+                    .into(),
+            );
+        }
+        for mount in mounts {
+            if !drive_mounts.contains(&mount.id)
+                && (drive_mounts.contains(&mount.parent_id)
+                    || drive_paths.iter().any(|path| mount.path.starts_with(path)))
+            {
+                return Err(format!(
+                    "Cannot remove the drive while {} is mounted underneath it",
+                    mount.path.display()
+                ));
+            }
+        }
+        Ok(())
+    }
+
     fn mounted_filesystems<'a>(
         objects: &ManagedObjects,
         members: &[&'a ObjectPath<'static>],
@@ -292,6 +322,13 @@ mod linux {
                 return Err("Cannot remove a drive with a mounted system filesystem".into());
             }
             filesystems.push((*member, paths));
+        }
+        if !filesystems.is_empty() {
+            let paths = filesystems
+                .iter()
+                .flat_map(|(_, paths)| paths.iter().copied())
+                .collect();
+            check_nested_mounts(&read_linux_mounts()?, &paths)?;
         }
         unmount_order(filesystems)
     }
@@ -372,6 +409,30 @@ mod linux {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn eject_preflight_rejects_foreign_and_stacked_mounts() {
+            use crate::dir_reader::mount::read_mounts_from;
+
+            let fixture = concat!(
+                "1 0 8:1 / / rw - ext4 /dev/sda1 rw\n",
+                "2 1 8:2 / /media/drive rw - ext4 /dev/sdb1 rw\n",
+                "3 2 8:3 / /media/drive/partition rw - ext4 /dev/sdb2 rw\n",
+                "4 3 0:1 / /media/drive/partition/foreign rw - nfs4 host:/share rw\n",
+                "5 2 0:2 / /media/drive rw - tmpfs tmpfs rw\n",
+            )
+            .as_bytes();
+            let mounts = read_mounts_from(fixture).unwrap();
+            let paths = HashSet::from([
+                Path::new("/media/drive"),
+                Path::new("/media/drive/partition"),
+            ]);
+            assert!(check_nested_mounts(&mounts[..3], &paths).is_ok());
+            assert!(check_nested_mounts(&mounts[..4], &paths)
+                .unwrap_err()
+                .contains("foreign"));
+            assert!(check_nested_mounts(&mounts, &paths).is_err());
+        }
 
         #[test]
         fn unmounts_nested_filesystems_before_their_parents() {

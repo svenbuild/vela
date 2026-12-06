@@ -63,6 +63,7 @@ type CurrentTabPathNavigationRequest = {
 };
 
 const CLOSED_TAB_GROUP_HISTORY_LIMIT = 20;
+const LAUNCH_REVEAL_TIMEOUT_MS = 5000;
 
 export const useWorkspacesStore = defineStore('workspaces', () => {
   const { t } = useI18n();
@@ -76,7 +77,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   const pendingLaunchRevealQueue = ref<Array<{
     parentPath: string;
     entryPaths: string[];
+    expiresAt: number;
   }>>([]);
+  let launchRevealTimer: ReturnType<typeof setTimeout> | undefined;
   const closedTabGroupHistory = ref<ClosedTabGroupHistoryEntry[]>([]);
   const currentTabPathNavigationRequest = ref<CurrentTabPathNavigationRequest | null>(null);
 
@@ -581,15 +584,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return true;
   }
 
-  function findTabGroupIndexByPath(path: string): number {
-    const normalized = normalizePath(path);
-    return currentWorkspace.value?.tabGroups?.findIndex(
-      (tabGroup: TabGroup) => tabGroup.some(
-        (tab: Tab) => normalizePath(tab.path) === normalized,
-      ),
-    ) ?? -1;
-  }
-
   async function switchToAdjacentTabGroup(direction: 'next' | 'previous'): Promise<boolean> {
     if (!currentWorkspace.value) {
       return false;
@@ -616,15 +610,20 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   async function openOrFocusTabGroup(path: string) {
-    const existingIndex = findTabGroupIndexByPath(path);
+    function hasPath(tab: Tab) {
+      return arePathsEquivalent(tab.path, path);
+    }
 
-    if (existingIndex >= 0) {
+    const existingIndex = currentTabGroup.value?.some(hasPath)
+      ? currentWorkspace.value?.currentTabGroupIndex ?? 0
+      : currentWorkspace.value?.tabGroups.findIndex(group => group.some(hasPath)) ?? -1;
+    const tabGroup = currentWorkspace.value?.tabGroups[existingIndex];
+
+    if (tabGroup) {
+      const current = tabGroup === currentTabGroup.value ? currentTab.value : null;
       setCurrentTabGroupIndex(existingIndex);
-      const tabGroup = currentWorkspace.value?.tabGroups[existingIndex];
-
-      if (tabGroup) {
-        await loadTabGroupDirEntries(tabGroup);
-      }
+      setCurrentTabIndex(current && hasPath(current) ? tabGroup.indexOf(current) : tabGroup.findIndex(hasPath));
+      await loadTabGroupDirEntries(tabGroup);
     }
     else {
       await openNewTabGroup(path);
@@ -693,6 +692,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
       if (typeof tabGroupIndex !== 'number' || tabGroupIndex === -1 || !checkTabGroupExists(tabGroup)) {
         throw Error('Tab doesn\'t exist');
+      }
+
+      if (tabGroup !== currentTabGroup.value) {
+        setCurrentTabIndex(0);
       }
 
       setCurrentTabGroupIndex(tabGroupIndex);
@@ -1044,15 +1047,25 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
+  function clearPendingLaunchReveals() {
+    clearTimeout(launchRevealTimer);
+    pendingLaunchRevealQueue.value = [];
+  }
+
   function setPendingLaunchReveal(parentPath: string, entryPath: string | string[]) {
     pendingLaunchRevealQueue.value.push({
       parentPath: normalizePath(parentPath),
       entryPaths: [entryPath].flat().map(path => normalizePath(path)),
+      expiresAt: Date.now() + LAUNCH_REVEAL_TIMEOUT_MS,
     });
+    clearTimeout(launchRevealTimer);
+    launchRevealTimer = setTimeout(clearPendingLaunchReveals, LAUNCH_REVEAL_TIMEOUT_MS);
   }
 
   function takePendingLaunchReveal(parentPath: string) {
-    const index = pendingLaunchRevealQueue.value.findIndex(reveal => arePathsEquivalent(reveal.parentPath, parentPath));
+    const index = pendingLaunchRevealQueue.value.findIndex(reveal => (
+      reveal.expiresAt > Date.now() && arePathsEquivalent(reveal.parentPath, parentPath)
+    ));
 
     if (index !== -1) {
       return pendingLaunchRevealQueue.value.splice(index, 1)[0];
@@ -1090,6 +1103,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     toggleSplitView,
     separateTabGroup,
     setTabFilterQuery,
+    clearPendingLaunchReveals,
     setPendingLaunchReveal,
     takePendingLaunchReveal,
     lastRenamedPath,

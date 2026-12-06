@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{discover, mounts};
+use super::{discover, recover_if_idle};
+use crate::dir_reader::mount::{read_mounts_from, LinuxMount, MOUNT_INFO};
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::{
     collections::HashSet,
@@ -17,10 +18,11 @@ use std::{
 use tauri::{AppHandle, Emitter, Manager};
 
 const DEBOUNCE: Duration = Duration::from_millis(200);
+const MAX_DEBOUNCE: Duration = Duration::from_secs(1);
 const DISCOVERY_INTERVAL: Duration = Duration::from_secs(30);
 
 enum Signal {
-    Mounts(Vec<mounts::Mount>),
+    Mounts(Vec<LinuxMount>),
     Files(Event),
     Mutation,
 }
@@ -33,11 +35,11 @@ pub(in crate::system_integration::trash) fn queue_mutation(app: &AppHandle) -> b
 }
 
 fn monitor_mounts(sender: Sender<Signal>) -> io::Result<()> {
-    let mut file = File::open(mounts::MOUNT_INFO)?;
+    let mut file = File::open(MOUNT_INFO)?;
     loop {
         file.rewind()?;
         if sender
-            .send(Signal::Mounts(mounts::read_from(&mut file)?))
+            .send(Signal::Mounts(read_mounts_from(&mut file)?))
             .is_err()
         {
             return Ok(());
@@ -62,6 +64,7 @@ fn monitor_mounts(sender: Sender<Signal>) -> io::Result<()> {
 #[derive(Default)]
 struct Targets {
     directories: HashSet<PathBuf>,
+    identity: HashSet<(PathBuf, u64, u64)>,
     topology: HashSet<PathBuf>,
     contents: HashSet<PathBuf>,
 }
@@ -83,9 +86,10 @@ impl Targets {
                     .any(|path| self.topology.contains(path) || self.is_content(path)))
     }
 
-    fn discover(mounts: &[mounts::Mount]) -> Self {
+    fn discover(mounts: &[LinuxMount]) -> Self {
         let mut targets = Self::default();
         let discovered = discover(mounts);
+        recover_if_idle(&discovered.directories);
         if let Some(data) = discovered.home {
             for path in data.ancestors() {
                 targets.topology.insert(path.to_owned());
@@ -97,6 +101,12 @@ impl Targets {
             }
         }
         for dir in discovered.directories {
+            use std::os::unix::fs::MetadataExt;
+            if let Ok(meta) = dir.files.metadata() {
+                targets
+                    .identity
+                    .insert((dir.path.clone(), dir.mount, meta.ino()));
+            }
             targets.directories.insert(dir.path.clone());
             targets.topology.insert(dir.path.clone());
             let parent = dir.path.parent().unwrap();
@@ -150,16 +160,20 @@ impl WatchSet {
 }
 
 #[derive(Default)]
-struct Debounce(Option<Instant>);
+struct Debounce {
+    deadline: Option<Instant>,
+    limit: Option<Instant>,
+}
 
 impl Debounce {
     fn change(&mut self, now: Instant) {
-        self.0 = Some(now + DEBOUNCE);
+        let limit = *self.limit.get_or_insert(now + MAX_DEBOUNCE);
+        self.deadline = Some((now + DEBOUNCE).min(limit));
     }
 
     fn ready(&mut self, now: Instant) -> bool {
-        if self.0.is_some_and(|deadline| now >= deadline) {
-            self.0 = None;
+        if self.deadline.is_some_and(|deadline| now >= deadline) {
+            *self = Self::default();
             true
         } else {
             false
@@ -201,7 +215,7 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
     let mut next_discovery = Instant::now() + DISCOVERY_INTERVAL;
     loop {
         let deadline = debounce
-            .0
+            .deadline
             .map_or(next_discovery, |deadline| deadline.min(next_discovery));
         let signal = receiver.recv_timeout(deadline.saturating_duration_since(Instant::now()));
         let now = Instant::now();
@@ -209,6 +223,7 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
             let _ = app.emit(super::super::CHANGED, ());
         }
 
+        let mount_change = matches!(&signal, Ok(Signal::Mounts(_)));
         let mut invalidated = HashSet::new();
         let refresh = match signal {
             Ok(Signal::Mutation) => {
@@ -216,9 +231,7 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
                 false
             }
             Ok(Signal::Mounts(current)) => {
-                invalidated.extend(watches.watched.iter().cloned());
                 mounts = current;
-                debounce.change(now);
                 true
             }
             Ok(Signal::Files(event)) => {
@@ -251,7 +264,31 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
         if refresh || now >= next_discovery {
             let discovered = Targets::discover(&mounts);
             let paths = discovered.directories.clone();
-            *targets.write().unwrap() = discovered;
+            let identity_changed = {
+                let mut current = targets.write().unwrap();
+                let changed = discovered.identity != current.identity;
+                if mount_change && changed {
+                    for (path, _, _) in current.identity.difference(&discovered.identity) {
+                        invalidated.extend(
+                            watches
+                                .watched
+                                .iter()
+                                .filter(|watch| watch.starts_with(path))
+                                .cloned(),
+                        );
+                    }
+                }
+                *current = discovered;
+                changed
+            };
+            if mount_change
+                && !identity_changed
+                && paths == watches.discovered
+                && now < next_discovery
+            {
+                continue;
+            }
+            next_discovery = Instant::now() + DISCOVERY_INTERVAL;
             let changed = watches.sync(paths, &invalidated, |path, add| {
                 if add {
                     watcher.watch(path, RecursiveMode::NonRecursive).is_ok()
@@ -260,10 +297,9 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
                     false
                 }
             });
-            if changed {
+            if changed || identity_changed {
                 debounce.change(Instant::now());
             }
-            next_discovery = Instant::now() + DISCOVERY_INTERVAL;
         }
     }
 }
@@ -299,6 +335,18 @@ mod tests {
             assert_eq!(debounce.ready(start + elapsed), elapsed == DEBOUNCE);
         }
         assert!(!debounce.ready(start + 2 * DEBOUNCE));
+    }
+
+    #[test]
+    fn continuous_events_are_reported_within_one_second() {
+        let start = Instant::now();
+        let mut debounce = Debounce::default();
+        for elapsed in (0..1000).step_by(50) {
+            let now = start + Duration::from_millis(elapsed);
+            debounce.change(now);
+            assert!(!debounce.ready(now));
+        }
+        assert!(debounce.ready(start + MAX_DEBOUNCE));
     }
 
     #[test]

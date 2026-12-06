@@ -175,6 +175,7 @@ vi.mock('@/stores/storage/workspaces', () => ({
     loadCurrentTabGroup: workspacesLoadCurrentTabGroupMock,
     openOrFocusTabGroup: openOrFocusTabGroupMock,
     getDirEntry: getDirEntryMock,
+    clearPendingLaunchReveals: vi.fn(),
     setPendingLaunchReveal: setPendingLaunchRevealMock,
   }),
 }));

@@ -112,7 +112,7 @@ pub(crate) fn resolve_path_comparison_volume_roots() -> Result<Vec<String>, Stri
     Ok(Vec::new())
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(target_os = "macos")]
 fn deepest_mount_is_network(path: &str, mounts: impl Iterator<Item = (String, bool)>) -> bool {
     let mut deepest: Option<(usize, bool)> = None;
     for (mount_point, is_network) in mounts {
@@ -149,22 +149,14 @@ pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
 
 #[cfg(target_os = "linux")]
 pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
-    let Ok(mounts) = std::fs::read_to_string("/proc/self/mounts") else {
-        return false;
-    };
-    deepest_mount_is_network(
-        path,
-        mounts.lines().filter_map(|line| {
-            let mut fields = line.split_whitespace();
-            let _device = fields.next()?;
-            let mount_point = fields.next()?.replace("\040", " ");
-            let file_system = fields.next()?;
-            Some((
-                mount_point,
-                super::drives_platform::is_network_filesystem(file_system),
-            ))
-        }),
-    )
+    let path = std::path::Path::new(path);
+    super::mount::read_linux_mounts().is_ok_and(|mounts| {
+        mounts
+            .iter()
+            .filter(|mount| path.starts_with(&mount.path))
+            .max_by_key(|mount| mount.path.as_os_str().len())
+            .is_some_and(|mount| super::drives_platform::is_network_filesystem(&mount.filesystem))
+    })
 }
 
 #[cfg(target_os = "macos")]

@@ -129,15 +129,46 @@ describe('workspaces storage duplicate tabs', () => {
     store.setPendingLaunchReveal('/second', '/second/c');
 
     expect(store.takePendingLaunchReveal('/unrelated')).toBeUndefined();
-    expect(store.takePendingLaunchReveal('/second')).toEqual({
+    expect(store.takePendingLaunchReveal('/second')).toMatchObject({
       parentPath: '/second',
       entryPaths: ['/second/c'],
     });
-    expect(store.takePendingLaunchReveal('/first')).toEqual({
+    expect(store.takePendingLaunchReveal('/first')).toMatchObject({
       parentPath: '/first',
       entryPaths: ['/first/a', '/first/b'],
     });
     expect(store.pendingLaunchRevealQueue).toHaveLength(0);
+  });
+
+  it('activates the matching pane in the active split group', async () => {
+    const store = useWorkspacesStore();
+    const workspace = createWorkspace([
+      [createTab('duplicate', '/right')],
+      [createTab('left', '/left'), createTab('right', '/right')],
+    ]);
+    workspace.currentTabGroupIndex = 1;
+    store.workspaces = [workspace];
+    invokeMock.mockResolvedValue({ entries: [] });
+
+    await store.openOrFocusTabGroup('/right');
+
+    expect(store.currentTab?.id).toBe('right');
+    expect(store.currentWorkspace?.currentTabGroupIndex).toBe(1);
+  });
+
+  it('expires unconsumed launch reveals', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = useWorkspacesStore();
+      store.setPendingLaunchReveal('/first', '/first/a');
+      vi.advanceTimersByTime(5000);
+      expect(store.takePendingLaunchReveal('/first')).toBeUndefined();
+      expect(store.pendingLaunchRevealQueue).toHaveLength(0);
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 
   it('closes duplicate single-tab groups for matching Windows paths and keeps the leftmost tab', async () => {

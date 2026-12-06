@@ -42,6 +42,8 @@ pub enum TrashMutationResult {
 #[cfg(any(target_os = "linux", windows))]
 mod platform;
 
+#[cfg(target_os = "linux")]
+pub(crate) use platform::delete as delete_to_trash;
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) use platform::restore_paths;
 

@@ -398,6 +398,9 @@ pub fn delete_path_to_trash(path: &Path, path_text: &str) -> Result<(), String> 
         return Err("Recycle Bin is not available for this location".to_string());
     }
 
+    #[cfg(target_os = "linux")]
+    return crate::system_integration::delete_to_trash(path);
+    #[cfg(not(target_os = "linux"))]
     trash::delete(path).map_err(format_trash_error)
 }
 

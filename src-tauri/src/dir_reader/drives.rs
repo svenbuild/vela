@@ -63,6 +63,9 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
         };
 
         let file_system_str = disk.file_system().to_string_lossy().to_lowercase();
+        #[cfg(target_os = "linux")]
+        let is_network_fs = super::drives_platform::is_network_filesystem(&file_system_str);
+        #[cfg(not(target_os = "linux"))]
         let is_network_fs = matches!(
             file_system_str.as_str(),
             "nfs"

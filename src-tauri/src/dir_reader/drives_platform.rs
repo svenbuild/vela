@@ -18,7 +18,7 @@ use super::types::DriveInfo;
 // ---------------------------------------------------------------------------
 
 #[cfg(any(target_os = "linux", test))]
-fn is_virtual_filesystem(file_system: &str) -> bool {
+pub(super) fn is_virtual_filesystem(file_system: &str) -> bool {
     let fs_lower = file_system.to_lowercase();
     let virtual_fs: [&str; 24] = [
         "tmpfs",
@@ -53,19 +53,25 @@ fn is_virtual_filesystem(file_system: &str) -> bool {
 
 #[cfg(any(target_os = "linux", test))]
 pub(super) fn is_network_filesystem(file_system: &str) -> bool {
-    let fs_lower = file_system.to_lowercase();
-    let network_fs: [&str; 7] = [
-        "nfs",
-        "nfs4",
-        "cifs",
-        "smbfs",
-        "fuse.sshfs",
-        "fuse.rclone",
-        "fuse.gvfsd-fuse",
-    ];
-    network_fs
-        .iter()
-        .any(|network_fs_type| fs_lower == *network_fs_type)
+    matches!(
+        file_system.to_ascii_lowercase().as_str(),
+        "9p" | "afs"
+            | "ceph"
+            | "cifs"
+            | "coda"
+            | "davfs"
+            | "gfs2"
+            | "glusterfs"
+            | "ncpfs"
+            | "nfs"
+            | "nfs4"
+            | "ocfs2"
+            | "smb3"
+            | "smbfs"
+            | "fuse.sshfs"
+            | "fuse.rclone"
+            | "fuse.gvfsd-fuse"
+    )
 }
 
 #[cfg(any(target_os = "linux", test))]

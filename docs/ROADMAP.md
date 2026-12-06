@@ -72,7 +72,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Network: SMB, SFTP, NFS | todo | |
 | Clipboard with other apps (Wayland, cut and copy) | todo | |
 | Drag and drop with other apps (Wayland, Windows) | todo | |
-| Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | |
+| Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane |
 | Windows shortcuts | todo | |
 | LAN sharing | todo | |
 

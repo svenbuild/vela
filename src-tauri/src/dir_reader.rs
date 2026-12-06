@@ -6,7 +6,7 @@ mod blocking_timeout;
 mod commands;
 mod drives;
 mod drives_platform;
-mod mount;
+pub(crate) mod mount;
 mod mountable;
 mod network_shares;
 mod path_helpers;
