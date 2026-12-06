@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-#[cfg(any(test, all(target_os = "linux", not(feature = "cef"))))]
+#[cfg(any(test, target_os = "linux"))]
 fn compositing_mode_value_disables_compositing(value: Option<&std::ffi::OsStr>) -> bool {
     value.is_some_and(|value| value != "0")
 }
@@ -11,14 +11,14 @@ fn compositing_mode_value_disables_compositing(value: Option<&std::ffi::OsStr>) 
 /// off, so the frontend skips them in that mode. WebKitGTK treats any value except "0" as set.
 #[tauri::command]
 pub fn webview_compositing_disabled() -> bool {
-    #[cfg(all(target_os = "linux", not(feature = "cef")))]
+    #[cfg(target_os = "linux")]
     {
         compositing_mode_value_disables_compositing(
             std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").as_deref(),
         )
     }
 
-    #[cfg(not(all(target_os = "linux", not(feature = "cef"))))]
+    #[cfg(not(target_os = "linux"))]
     {
         false
     }

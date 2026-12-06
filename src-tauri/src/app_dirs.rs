@@ -20,22 +20,8 @@ use std::sync::OnceLock;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-#[cfg(not(feature = "cef"))]
 use tauri::utils::config::AppDirectoriesOverride;
 use tauri::{Manager, Runtime};
-
-#[cfg(feature = "cef")]
-#[allow(dead_code)]
-#[derive(Debug, PartialEq, Eq, Clone)]
-pub enum AppDirectoriesOverride {
-    Root(PathBuf),
-    Directories(AppDirectoryOverrides),
-}
-
-#[cfg(feature = "cef")]
-#[allow(dead_code)]
-#[derive(Debug, Default, PartialEq, Eq, Clone)]
-pub struct AppDirectoryOverrides;
 
 const INSTALLED_IDENTIFIER: &str = "com.sigma-file-manager.app";
 const PORTABLE_IDENTIFIER_PREFIX: &str = "com.sigma-file-manager.portable";
@@ -141,10 +127,7 @@ pub fn apply_portable_mode<R: Runtime>(context: &mut tauri::Context<R>) {
     let config = context.config_mut();
 
     if is_isolated() {
-        #[cfg(not(feature = "cef"))]
-        {
-            config.app.app_directories_override = None;
-        }
+        config.app.app_directories_override = None;
         return;
     }
 
@@ -173,10 +156,7 @@ pub fn apply_portable_mode<R: Runtime>(context: &mut tauri::Context<R>) {
         .as_deref()
         .and_then(|binary| binary.parent().map(Path::to_path_buf));
 
-    #[cfg(not(feature = "cef"))]
     let configured_override = config.app.app_directories_override.as_ref();
-    #[cfg(feature = "cef")]
-    let configured_override: Option<&AppDirectoriesOverride> = None;
 
     let mode = match resolve_portable_mode_for_startup(
         configured_override,
@@ -192,10 +172,7 @@ pub fn apply_portable_mode<R: Runtime>(context: &mut tauri::Context<R>) {
     };
 
     config.identifier = portable_identifier(&mode.root);
-    #[cfg(not(feature = "cef"))]
-    {
-        config.app.app_directories_override = Some(AppDirectoriesOverride::Root(mode.root.clone()));
-    }
+    config.app.app_directories_override = Some(AppDirectoriesOverride::Root(mode.root.clone()));
     let _ = PORTABLE_MODE.set(mode);
 }
 
@@ -333,7 +310,7 @@ fn appimage_portable_root(_app_dir: &Path) -> Option<PathBuf> {
     None
 }
 
-#[cfg(any(feature = "cef", test))]
+#[cfg(test)]
 fn portable_dir(root: &Path, dir: AppDir) -> PathBuf {
     match dir {
         AppDir::Data | AppDir::Config | AppDir::LocalData => root.to_path_buf(),
@@ -346,11 +323,6 @@ fn portable_dir(root: &Path, dir: AppDir) -> PathBuf {
 pub fn resolve<R: Runtime, M: Manager<R>>(manager: &M, dir: AppDir) -> tauri::Result<PathBuf> {
     if let Some(root) = isolated_root() {
         return Ok(isolated_dir(&root, dir));
-    }
-
-    #[cfg(feature = "cef")]
-    if let Some(mode) = portable_mode() {
-        return Ok(portable_dir(&mode.root, dir));
     }
 
     let path_resolver = manager.path();
@@ -390,16 +362,6 @@ pub fn window_state_file_override() -> Option<String> {
         );
     }
 
-    #[cfg(feature = "cef")]
-    if let Some(mode) = portable_mode() {
-        return Some(
-            portable_dir(&mode.root, AppDir::Config)
-                .join(tauri_plugin_window_state::DEFAULT_FILENAME)
-                .to_string_lossy()
-                .into_owned(),
-        );
-    }
-
     None
 }
 
@@ -408,21 +370,7 @@ pub fn log_dir_override() -> Option<PathBuf> {
         return Some(isolated_dir(&root, AppDir::Log));
     }
 
-    #[cfg(feature = "cef")]
-    if let Some(mode) = portable_mode() {
-        return Some(portable_dir(&mode.root, AppDir::Log));
-    }
-
     None
-}
-
-#[cfg(all(feature = "cef", target_os = "linux"))]
-pub fn cef_cache_dir_override() -> Option<PathBuf> {
-    if let Some(root) = isolated_root() {
-        return Some(isolated_dir(&root, AppDir::Cache).join("cef"));
-    }
-
-    portable_mode().map(|mode| portable_dir(&mode.root, AppDir::Cache).join("cef"))
 }
 
 /// Must run at the very start of `run()`, before any thread or WebView exists.
@@ -551,7 +499,6 @@ mod tests {
 mod portable_tests {
     use super::*;
     use std::ffi::OsStr;
-    #[cfg(not(feature = "cef"))]
     use tauri::utils::config::AppDirectoryOverrides;
 
     fn root_override(path: &str) -> AppDirectoriesOverride {

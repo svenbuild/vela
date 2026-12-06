@@ -22,7 +22,6 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 default = ["wry"]
 devtools = []
 wry = ["tauri-plugin-dialog/gtk3"]
-cef = ["dep:tauri-runtime-cef", "dep:gtk", "tauri-plugin-dialog/xdg-portal"]
 
 [build-dependencies]
 tauri-build = { version = "2.6", features = [] }
@@ -86,7 +85,6 @@ arboard = "3.7"
 # Upstream: https://github.com/crabnebula-dev/drag-rs/issues/72
 [patch.crates-io]
 drag = { path = "./patches/drag" }
-tauri-runtime-cef = { path = "./patches/tauri-runtime-cef-stub" }
 
 [dev-dependencies]
 tempfile = "3"
@@ -94,10 +92,6 @@ tokio = { version = "1", features = ["macros", "test-util"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-
-[target.'cfg(target_os = "linux")'.dependencies]
-tauri-runtime-cef = { version = "0.1", optional = true }
-gtk = { version = "0.18", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 sfm-default-file-manager-common = { path = "default-file-manager-common" }
