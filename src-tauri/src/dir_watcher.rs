@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
+use tokio::sync::watch;
 
 static ACTIVE_WATCHERS: Lazy<Mutex<HashMap<String, WatcherHandle>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));
@@ -26,11 +27,14 @@ enum WatcherMessage {
     Stop,
 }
 
+type WatchRegistration = watch::Receiver<Option<Result<(), String>>>;
+
 struct WatcherHandle {
     id: u64,
     ref_count: usize,
     messages: Sender<WatcherMessage>,
     cancelled: Arc<AtomicBool>,
+    registration: Option<WatchRegistration>,
 }
 
 fn retain_existing_watcher(watchers: &mut HashMap<String, WatcherHandle>, path: &str) -> bool {
@@ -47,6 +51,7 @@ fn insert_watcher(
     watchers: &mut HashMap<String, WatcherHandle>,
     path: &str,
     messages: Sender<WatcherMessage>,
+    registration: Option<WatchRegistration>,
 ) -> (u64, Arc<AtomicBool>) {
     let id = NEXT_WATCHER_ID.fetch_add(1, Ordering::Relaxed);
     let cancelled = Arc::new(AtomicBool::new(false));
@@ -57,6 +62,7 @@ fn insert_watcher(
             ref_count: 1,
             messages,
             cancelled: Arc::clone(&cancelled),
+            registration,
         },
     );
     (id, cancelled)
@@ -82,6 +88,24 @@ fn release_watcher(watchers: &mut HashMap<String, WatcherHandle>, path: &str) ->
 fn remove_finished_watcher(watchers: &mut HashMap<String, WatcherHandle>, path: &str, id: u64) {
     if watchers.get(path).map(|handle| handle.id) == Some(id) {
         watchers.remove(path);
+    }
+}
+
+fn complete_watcher_registration(
+    watchers: &mut HashMap<String, WatcherHandle>,
+    path: &str,
+    id: u64,
+    result: Result<(), String>,
+) -> Result<(), String> {
+    if let Some(handle) = watchers.get_mut(path).filter(|handle| handle.id == id) {
+        if result.is_ok() {
+            handle.registration = None;
+        } else {
+            watchers.remove(path);
+        }
+        result
+    } else {
+        Err("Directory watch was released during registration".to_string())
     }
 }
 
@@ -308,63 +332,96 @@ pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String>
     let normalized_path = normalize_path(&path);
     let watch_path = PathBuf::from(&path);
 
-    if !watch_path.exists() {
-        return Err(format!("Path does not exist: {}", path));
-    }
-
-    if !watch_path.is_dir() {
-        return Err(format!("Path is not a directory: {}", path));
-    }
-
-    let mut watchers = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?;
-
-    if retain_existing_watcher(&mut watchers, &normalized_path) {
-        dir_watcher_diag!(
-            "[dir-watcher-diag] watch_directory reused path={}",
-            normalized_path,
-        );
-        return Ok(());
-    }
-
     let (messages, receiver) = std::sync::mpsc::channel();
-    let event_sender = messages.clone();
-    let mut watcher = RecommendedWatcher::new(
-        move |result: Result<notify::Event, notify::Error>| {
-            if let Ok(event) = result {
-                let _ = event_sender.send(WatcherMessage::Event(event));
+    let (complete, registration) = watch::channel(None);
+    let mut pending = None;
+    let reservation = {
+        let mut watchers = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?;
+        if retain_existing_watcher(&mut watchers, &normalized_path) {
+            pending = watchers[&normalized_path].registration.clone();
+            None
+        } else {
+            Some(insert_watcher(
+                &mut watchers,
+                &normalized_path,
+                messages.clone(),
+                Some(registration),
+            ))
+        }
+    };
+
+    let Some((watcher_id, cancelled)) = reservation else {
+        if let Some(mut pending) = pending {
+            let result = pending
+                .wait_for(Option::is_some)
+                .await
+                .map_err(|err| err.to_string())?;
+            if let Some(result) = result.as_ref() {
+                return result.clone();
             }
-        },
-        Config::default().with_poll_interval(Duration::from_secs(1)),
-    )
-    .map_err(|err| format!("Failed to create watcher for {}: {}", path, err))?;
+        }
+        return Ok(());
+    };
 
-    watcher
-        .watch(&watch_path, RecursiveMode::NonRecursive)
-        .map_err(|err| format!("Failed to watch {}: {}", path, err))?;
+    let worker_path = normalized_path.clone();
+    let joined = tauri::async_runtime::spawn_blocking(move || {
+        let result = (|| {
+            if !watch_path.exists() {
+                return Err(format!("Path does not exist: {}", path));
+            }
+            if !watch_path.is_dir() {
+                return Err(format!("Path is not a directory: {}", path));
+            }
 
-    let (watcher_id, cancelled) = insert_watcher(&mut watchers, &normalized_path, messages);
-    drop(watchers);
-    let volume_monitor = VolumeMonitor::new(watch_path);
+            let mut watcher = RecommendedWatcher::new(
+                move |result: Result<notify::Event, notify::Error>| {
+                    if let Ok(event) = result {
+                        let _ = messages.send(WatcherMessage::Event(event));
+                    }
+                },
+                Config::default().with_poll_interval(Duration::from_secs(1)),
+            )
+            .map_err(|err| format!("Failed to create watcher for {}: {}", path, err))?;
+            watcher
+                .watch(&watch_path, RecursiveMode::NonRecursive)
+                .map_err(|err| format!("Failed to watch {}: {}", path, err))?;
+            let volume_monitor = VolumeMonitor::new(watch_path);
 
-    dir_watcher_diag!(
-        "[dir-watcher-diag] watch_directory started path={} id={}",
-        normalized_path,
-        watcher_id,
-    );
+            let still_wanted = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?
+                .get(&worker_path).is_some_and(|handle| handle.id == watcher_id);
+            if !still_wanted {
+                return Err("Directory watch was released during registration".to_string());
+            }
 
-    thread::spawn(move || {
-        run_watcher_loop(
-            app,
-            normalized_path,
-            watcher_id,
-            watcher,
-            volume_monitor,
-            receiver,
-            cancelled,
-        );
-    });
+            let watched_path = worker_path.clone();
+            thread::Builder::new().spawn(move || {
+                run_watcher_loop(
+                    app,
+                    watched_path,
+                    watcher_id,
+                    watcher,
+                    volume_monitor,
+                    receiver,
+                    cancelled,
+                );
+            }).map_err(|err| format!("Failed to start watcher for {}: {}", path, err))?;
+            Ok(())
+        })();
 
-    Ok(())
+        let result = {
+            let mut watchers = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?;
+            complete_watcher_registration(&mut watchers, &worker_path, watcher_id, result)
+        };
+        complete.send_replace(Some(result.clone()));
+        result
+    }).await;
+
+    joined.unwrap_or_else(|err| {
+        if let Ok(mut watchers) = ACTIVE_WATCHERS.lock() {
+            remove_finished_watcher(&mut watchers, &normalized_path, watcher_id);
+        }
+        Err(err.to_string())
+    })
 }
 
 #[tauri::command]
@@ -385,7 +442,11 @@ pub async fn unwatch_directory(path: String) -> Result<(), String> {
 #[tauri::command]
 pub fn get_watched_directories() -> Result<Vec<String>, String> {
     let watchers = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?;
-    Ok(watchers.keys().cloned().collect())
+    Ok(watchers
+        .iter()
+        .filter(|(_, handle)| handle.registration.is_none())
+        .map(|(path, _)| path.clone())
+        .collect())
 }
 
 #[cfg(test)]
@@ -396,7 +457,7 @@ mod tests {
     fn a_shared_watcher_keeps_running_until_every_viewer_releases_it() {
         let mut watchers = HashMap::new();
         let (send, receive) = std::sync::mpsc::channel();
-        insert_watcher(&mut watchers, "/folder", send);
+        insert_watcher(&mut watchers, "/folder", send, None);
         assert!(retain_existing_watcher(&mut watchers, "/folder"));
 
         assert!(!release_watcher(&mut watchers, "/folder"));
@@ -412,9 +473,9 @@ mod tests {
     fn a_stopping_watcher_does_not_remove_its_replacement() {
         let mut watchers = HashMap::new();
         let (send, _receive) = std::sync::mpsc::channel();
-        let (old_id, _) = insert_watcher(&mut watchers, "/folder", send.clone());
+        let (old_id, _) = insert_watcher(&mut watchers, "/folder", send.clone(), None);
         release_watcher(&mut watchers, "/folder");
-        let (new_id, _) = insert_watcher(&mut watchers, "/folder", send);
+        let (new_id, _) = insert_watcher(&mut watchers, "/folder", send, None);
 
         remove_finished_watcher(&mut watchers, "/folder", old_id);
 
@@ -437,11 +498,28 @@ mod tests {
         let (send, receive) = std::sync::mpsc::channel();
         let event = notify::Event::new(EventKind::Create(notify::event::CreateKind::File));
         send.send(WatcherMessage::Event(event)).unwrap();
-        let (_, cancelled) = insert_watcher(&mut watchers, "/folder", send);
+        let (_, cancelled) = insert_watcher(&mut watchers, "/folder", send, None);
 
         assert!(release_watcher(&mut watchers, "/folder"));
         assert!(receive_watcher_message(&receive, &cancelled, Instant::now()).is_none());
         assert!(matches!(receive.try_recv(), Ok(WatcherMessage::Stop)));
+    }
+
+    #[test]
+    fn late_registration_cannot_replace_a_newer_watch() {
+        let mut watchers = HashMap::new();
+        let (messages, _events) = std::sync::mpsc::channel();
+        let (_old_complete, old_registration) = watch::channel(None);
+        let (old_id, _) = insert_watcher(&mut watchers, "/folder", messages.clone(), Some(old_registration));
+        assert!(release_watcher(&mut watchers, "/folder"));
+        let (_new_complete, new_registration) = watch::channel(None);
+        let (new_id, _) = insert_watcher(&mut watchers, "/folder", messages, Some(new_registration));
+
+        assert!(complete_watcher_registration(&mut watchers, "/folder", old_id, Ok(())).is_err());
+        assert_eq!(watchers["/folder"].id, new_id);
+        assert!(watchers["/folder"].registration.is_some());
+        assert!(complete_watcher_registration(&mut watchers, "/folder", new_id, Ok(())).is_ok());
+        assert!(watchers["/folder"].registration.is_none());
     }
 
     #[test]

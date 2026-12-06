@@ -285,7 +285,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   }
 
   async function startScan(scanReasonValue: GlobalSearchScanReason = 'manual') {
-    if (isScanInProgress.value) return;
+    if (isScanInProgress.value && scanReasonValue !== 'settingsChange') return;
 
     try {
       if (scanReasonValue === 'manual' || scanReasonValue === 'driveChange' || scanReasonValue === 'settingsChange') {
@@ -627,7 +627,6 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
 
   async function startScanWithCurrentDrives(scanReasonValue: GlobalSearchScanReason) {
     if (!isInitialized.value) return;
-    if (isScanInProgress.value) return;
 
     const settings = userSettingsStore.userSettings.globalSearch;
     const selectedRoots = settings.selectedDriveRoots;

@@ -410,6 +410,20 @@ describe('global search store', () => {
     expect(store.lastError).toBeNull();
   });
 
+  it('submits settings changes while the previous scan is still canceling', async () => {
+    userSettings.globalSearch.selectedDriveRoots = ['C:/'];
+    invokeMock.mockResolvedValueOnce(undefined).mockResolvedValueOnce(createStatus());
+    const store = useGlobalSearchStore();
+    store.isScanInProgress = true;
+    store.scanPhase = 'canceling';
+
+    await store.startScan('settingsChange');
+
+    expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
+      settings: expect.objectContaining({ scan_reason: 'settingsChange' }),
+    });
+  });
+
   it('starts idle scans with an idle reason after suppression expires', async () => {
     vi.useFakeTimers();
     const scanTime = new Date('2026-05-23T12:00:00Z').getTime();
