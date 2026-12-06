@@ -11,7 +11,11 @@
     body {
       margin: 0;
       padding: 0;
-      background-color: #000000;
+    }
+
+    /* Only body paints the window, so a translucent --vela-bg is not stacked */
+    body {
+      background-color: var(--vela-bg, #000000);
     }
 
     #app-splash,
