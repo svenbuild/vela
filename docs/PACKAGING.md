@@ -13,11 +13,11 @@ and run `npm ci` for the native bundles.
 
 Tauri places packages in `src-tauri/target/release/bundle/`. The flake calls
 [package.nix](../package.nix) and puts the executable at `result/bin/vela`.
-If `package-lock.json` changes, update the npm hash with
-`nix run nixpkgs#prefetch-npm-deps -- package-lock.json`.
 
-The deb and rpm recommend Bubblewrap and RAR tools. The Nix wrapper puts
-Bubblewrap on Vela's PATH. See [Linux desktop integration](../packaging/linux/README.md)
+The deb and rpm recommend Bubblewrap, 7-Zip and RAR tools. The deb
+recommends `7zip` or `p7zip-full`, plus `libarchive-tools` or a RAR plug-in.
+The rpm recommends `7zip` and `bsdtar`. The Nix wrapper puts Bubblewrap on
+Vela's PATH. See [Linux desktop integration](../packaging/linux/README.md)
 for the FileManager1 service template.
 
 ## Publish a release
@@ -29,4 +29,6 @@ for the FileManager1 service template.
 2. After the version bump lands on `main`, push the matching tag, such as `v1.0.0`.
    The [Release workflow](../.github/workflows/release.yml) creates a draft
    with the AppImage, deb, rpm, Windows installer and `SHA256SUMS`.
-3. Verify the assets and checksums, then publish the draft.
+3. Verify the assets and checksums, then publish the draft. A workflow retry
+   reuses matching assets. If a rebuild produces different files, remove the
+   old assets and checksum from the draft before retrying.

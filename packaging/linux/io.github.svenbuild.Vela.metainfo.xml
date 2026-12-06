@@ -16,7 +16,6 @@
     </p>
   </description>
   <launchable type="desktop-id">io.github.svenbuild.Vela.desktop</launchable>
-  <launchable type="desktop-id">Vela.desktop</launchable>
   <categories>
     <category>System</category>
     <category>FileManager</category>

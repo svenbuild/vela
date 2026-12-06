@@ -102,11 +102,11 @@ fn parse_github_releases(body: &str) -> Vec<GithubRelease> {
     releases.iter().filter_map(parse_github_release).collect()
 }
 
-fn pick_best_installable_upgrade<PickAsset>(
+fn pick_best_upgrade<PickAsset>(
     releases: Vec<GithubRelease>,
     current_version: &str,
     pick_asset: PickAsset,
-) -> Option<(GithubRelease, String, String)>
+) -> Option<(GithubRelease, Option<(String, String)>)>
 where
     PickAsset: Fn(&[Value]) -> Option<(String, String)>,
 {
@@ -120,22 +120,11 @@ where
                 return None;
             }
 
-            let (installer_download_url, installer_file_name) =
-                pick_asset(release.assets.as_slice())?;
-
-            Some((
-                release_version_number,
-                release,
-                installer_download_url,
-                installer_file_name,
-            ))
+            let installer = pick_asset(&release.assets);
+            Some((release_version_number, release, installer))
         })
-        .max_by_key(|(version_number, _, _, _)| *version_number)
-        .map(
-            |(_, release, installer_download_url, installer_file_name)| {
-                (release, installer_download_url, installer_file_name)
-            },
-        )
+        .max_by_key(|(version, _, installer)| (installer.is_some(), *version))
+        .map(|(_, release, installer)| (release, installer))
 }
 
 fn pre_release_label_weight(label: &str) -> u64 {
@@ -511,7 +500,15 @@ fn pick_release_installer_asset(_assets: &[Value], _portable: bool) -> Option<(S
 }
 
 fn is_managed_by_external_package_manager() -> bool {
-    std::env::var_os("FLATPAK_ID").is_some()
+    #[cfg(target_os = "linux")]
+    {
+        std::env::current_exe()
+            .is_ok_and(|path| path.starts_with("/nix/store") || path.starts_with("/usr"))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
+    }
 }
 
 #[tauri::command]
@@ -521,16 +518,6 @@ pub fn app_updates_managed_externally() -> bool {
 
 #[tauri::command]
 pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckResult, String> {
-    if is_managed_by_external_package_manager() {
-        return Ok(UpdateCheckResult {
-            update_available: false,
-            latest_version: current_version,
-            release_url: String::new(),
-            installer_download_url: None,
-            installer_file_name: None,
-        });
-    }
-
     let client = build_http_client(UPDATE_CHECK_TIMEOUT_SECS)
         .map_err(|error| format!("Failed to create HTTP client: {}", error))?;
 
@@ -554,11 +541,14 @@ pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckRes
     let releases = parse_github_releases(&body);
 
     let portable = crate::app_dirs::is_portable();
-    let Some((release, installer_download_url, installer_file_name)) =
-        pick_best_installable_upgrade(releases, &current_version, |assets| {
+    let managed_externally = is_managed_by_external_package_manager();
+    let Some((release, installer)) = pick_best_upgrade(releases, &current_version, |assets| {
+        if managed_externally {
+            None
+        } else {
             pick_release_installer_asset(assets, portable)
-        })
-    else {
+        }
+    }) else {
         return Ok(UpdateCheckResult {
             update_available: false,
             latest_version: current_version,
@@ -569,13 +559,14 @@ pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckRes
     };
 
     let latest_version = release.tag.trim_start_matches('v').to_string();
+    let (installer_download_url, installer_file_name) = installer.unzip();
 
     Ok(UpdateCheckResult {
         update_available: true,
         latest_version,
         release_url: release.url,
-        installer_download_url: Some(installer_download_url),
-        installer_file_name: Some(installer_file_name),
+        installer_download_url,
+        installer_file_name,
     })
 }
 
@@ -698,8 +689,8 @@ mod tests {
     }
 
     #[test]
-    fn pick_best_installable_upgrade_requires_platform_installer() {
-        let upgrade = pick_best_installable_upgrade(
+    fn pick_best_upgrade_returns_release_without_matching_installer() {
+        let upgrade = pick_best_upgrade(
             vec![GithubRelease {
                 tag: "v2.1.1".to_string(),
                 url: "https://example.com/v2.1.1".to_string(),
@@ -711,12 +702,12 @@ mod tests {
             "2.1.0",
             installed_windows_asset,
         );
-        assert!(upgrade.is_none());
+        assert!(upgrade.expect("expected release notice").1.is_none());
     }
 
     #[test]
-    fn pick_best_installable_upgrade_picks_highest_with_setup_exe() {
-        let upgrade = pick_best_installable_upgrade(
+    fn pick_best_upgrade_picks_highest_with_setup_exe() {
+        let upgrade = pick_best_upgrade(
             vec![
                 GithubRelease {
                     tag: "v2.0.0-beta.1".to_string(),
@@ -740,11 +731,9 @@ mod tests {
         )
         .expect("expected upgrade");
         assert_eq!(upgrade.0.tag, "v2.0.0-beta.2");
-        assert_eq!(upgrade.1, "https://example.com/beta2.exe");
-        assert_eq!(
-            upgrade.2,
-            "Vela-2.0.0-beta.2-windows-setup.exe"
-        );
+        let (url, name) = upgrade.1.expect("expected installer");
+        assert_eq!(url, "https://example.com/beta2.exe");
+        assert_eq!(name, "Vela-2.0.0-beta.2-windows-setup.exe");
     }
 
     fn release_with_setup_and_portable_assets() -> GithubRelease {
@@ -766,30 +755,34 @@ mod tests {
 
     #[test]
     fn portable_copy_is_offered_the_portable_zip() {
-        let upgrade = pick_best_installable_upgrade(
+        let upgrade = pick_best_upgrade(
             vec![release_with_setup_and_portable_assets()],
             "2.2.0",
             portable_windows_asset,
         )
         .expect("expected upgrade");
-        assert_eq!(upgrade.1, "https://example.com/portable.zip");
-        assert_eq!(upgrade.2, "Vela-2.3.0-windows-portable.zip");
+        let (url, name) = upgrade.1.expect("expected installer");
+        assert_eq!(url, "https://example.com/portable.zip");
+        assert_eq!(name, "Vela-2.3.0-windows-portable.zip");
     }
 
     #[test]
     fn installed_copy_is_offered_the_setup_exe() {
-        let upgrade = pick_best_installable_upgrade(
+        let upgrade = pick_best_upgrade(
             vec![release_with_setup_and_portable_assets()],
             "2.2.0",
             installed_windows_asset,
         )
         .expect("expected upgrade");
-        assert_eq!(upgrade.1, "https://example.com/setup.exe");
+        assert_eq!(
+            upgrade.1.expect("expected installer").0,
+            "https://example.com/setup.exe"
+        );
     }
 
     #[test]
     fn installed_copy_never_falls_back_to_a_portable_exe() {
-        let upgrade = pick_best_installable_upgrade(
+        let upgrade = pick_best_upgrade(
             vec![GithubRelease {
                 tag: "v2.3.0".to_string(),
                 url: "https://example.com/v2.3.0".to_string(),
@@ -801,12 +794,12 @@ mod tests {
             "2.2.0",
             installed_windows_asset,
         );
-        assert!(upgrade.is_none());
+        assert!(upgrade.expect("expected release notice").1.is_none());
     }
 
     #[test]
-    fn portable_copy_skips_releases_without_a_portable_zip() {
-        let upgrade = pick_best_installable_upgrade(
+    fn portable_copy_gets_release_without_a_portable_zip() {
+        let upgrade = pick_best_upgrade(
             vec![GithubRelease {
                 tag: "v2.3.0".to_string(),
                 url: "https://example.com/v2.3.0".to_string(),
@@ -828,12 +821,12 @@ mod tests {
             "2.2.0",
             portable_windows_asset,
         );
-        assert!(upgrade.is_none());
+        assert!(upgrade.expect("expected release notice").1.is_none());
     }
 
     #[test]
-    fn pick_best_installable_upgrade_picks_highest_with_appimage() {
-        let upgrade = pick_best_installable_upgrade(
+    fn pick_best_upgrade_picks_highest_with_appimage() {
+        let upgrade = pick_best_upgrade(
             vec![
                 GithubRelease {
                     tag: "v2.0.0-beta.1".to_string(),
@@ -857,8 +850,9 @@ mod tests {
         )
         .expect("expected upgrade");
         assert_eq!(upgrade.0.tag, "v2.0.0-beta.2");
-        assert_eq!(upgrade.1, "https://example.com/beta2.AppImage");
-        assert_eq!(upgrade.2, "Vela-2.0.0-beta.2-linux.AppImage");
+        let (url, name) = upgrade.1.expect("expected installer");
+        assert_eq!(url, "https://example.com/beta2.AppImage");
+        assert_eq!(name, "Vela-2.0.0-beta.2-linux.AppImage");
     }
 
     #[test]

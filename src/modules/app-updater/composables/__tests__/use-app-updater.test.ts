@@ -104,31 +104,28 @@ describe('useAppUpdater external update management', () => {
     platformStoreState.isPortable = false;
   });
 
-  it('skips update checks when updates are managed externally', async () => {
+  it('shows a release-page action for an externally managed update', async () => {
     platformStoreState.appUpdatesManagedExternally = true;
+    const releaseUrl = 'https://github.com/svenbuild/vela/releases/tag/v2.1.0';
+    invokeMock.mockResolvedValue({
+      updateAvailable: true,
+      latestVersion: '2.1.0',
+      releaseUrl,
+      installerDownloadUrl: null,
+      installerFileName: null,
+    });
 
     const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
-    const { checkForUpdates } = useAppUpdater();
-
-    await expect(checkForUpdates()).resolves.toBeNull();
-
-    expect(getVersionMock).not.toHaveBeenCalled();
-    expect(invokeMock).not.toHaveBeenCalled();
-    expect(userSettingsSetMock).not.toHaveBeenCalled();
-  });
-
-  it('does not start auto-checking for externally managed builds', async () => {
-    platformStoreState.appUpdatesManagedExternally = true;
-
-    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
-    const { initAutoCheck } = useAppUpdater();
+    const { initAutoCheck, onAutoCheckSettingChanged } = useAppUpdater();
 
     await initAutoCheck();
 
-    expect(getVersionMock).toHaveBeenCalledTimes(1);
-    expect(invokeMock).not.toHaveBeenCalled();
-    expect(toastCustomMock).not.toHaveBeenCalled();
-    expect(userSettingsSetMock).not.toHaveBeenCalled();
+    expect(invokeMock).toHaveBeenCalledWith('check_for_updates', { currentVersion: '2.0.0' });
+    const notice = toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data;
+    expect(notice.actionText).toBe('notifications.viewRelease');
+    notice.onAction();
+    expect(openUrlMock).toHaveBeenCalledWith(releaseUrl);
+    await onAutoCheckSettingChanged(false);
   });
 
   it('does not auto-check or show toast when automatic updates are disabled', async () => {

@@ -85,17 +85,23 @@
         }
       },
       "deb": {
-        "recommends": ["bubblewrap", "libarchive-tools | 7zip-rar | p7zip-rar"],
+        "recommends": ["bubblewrap", "7zip | p7zip-full", "libarchive-tools | 7zip-rar | p7zip-rar"],
+        "desktopTemplate": "../packaging/linux/hidden.desktop",
         "files": {
           "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md",
+          "/usr/share/applications/io.github.svenbuild.Vela.desktop": "../packaging/linux/io.github.svenbuild.Vela.desktop",
+          "/usr/share/icons/hicolor/scalable/apps/io.github.svenbuild.Vela.svg": "icons/vela-icon.svg",
           "/usr/share/metainfo/io.github.svenbuild.Vela.metainfo.xml": "../packaging/linux/io.github.svenbuild.Vela.metainfo.xml",
           "/usr/share/vela/dbus-1/services/org.freedesktop.FileManager1.service": "../packaging/linux/org.freedesktop.FileManager1.service"
         }
       },
       "rpm": {
-        "recommends": ["bubblewrap", "bsdtar"],
+        "recommends": ["bubblewrap", "7zip", "bsdtar"],
+        "desktopTemplate": "../packaging/linux/hidden.desktop",
         "files": {
           "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md",
+          "/usr/share/applications/io.github.svenbuild.Vela.desktop": "../packaging/linux/io.github.svenbuild.Vela.desktop",
+          "/usr/share/icons/hicolor/scalable/apps/io.github.svenbuild.Vela.svg": "icons/vela-icon.svg",
           "/usr/share/metainfo/io.github.svenbuild.Vela.metainfo.xml": "../packaging/linux/io.github.svenbuild.Vela.metainfo.xml",
           "/usr/share/vela/dbus-1/services/org.freedesktop.FileManager1.service": "../packaging/linux/org.freedesktop.FileManager1.service"
         }

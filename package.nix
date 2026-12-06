@@ -1,32 +1,24 @@
 {
   lib,
   rustPlatform,
-  fetchNpmDeps,
-  npmHooks,
-  nodejs_24,
-  pkg-config,
-  wrapGAppsHook3,
-  aws-lc,
+  pkgs,
+  importNpmLock,
   bash,
   bubblewrap,
   glib,
-  glib-networking,
-  gtk3,
-  gvfs,
-  webkitgtk_4_1,
-  gst_all_1,
   libayatana-appindicator,
-  libx11,
   udisks,
   which,
   xdg-utils,
-  zstd,
 
   source,
   sourceVersion,
   cargoLock,
 }:
 
+let
+  deps = import ./nix/deps.nix pkgs;
+in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "vela";
   version = sourceVersion;
@@ -38,32 +30,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
   buildAndTestSubdir = finalAttrs.cargoRoot;
   buildFeatures = [ "tauri/custom-protocol" ];
 
-  npmDeps = fetchNpmDeps {
-    inherit (finalAttrs) src;
-    hash = "sha256-+sA5e1eCiPrxAqeINK92D0YYVkzG6SKiJp/uRHCbiE4=";
-  };
+  npmDeps = importNpmLock { npmRoot = ./.; };
 
-  nativeBuildInputs = [
-    nodejs_24
-    npmHooks.npmConfigHook
-    pkg-config
-    wrapGAppsHook3
-  ];
-
-  buildInputs = [
-    aws-lc
-    glib
-    glib-networking
-    gtk3
-    gvfs
-    webkitgtk_4_1
-    gst_all_1.gst-plugins-base
-    gst_all_1.gst-plugins-good
-    gst_all_1.gst-plugins-bad
-    libayatana-appindicator
-    libx11
-    zstd
-  ];
+  inherit (deps) buildInputs;
+  nativeBuildInputs = deps.nativeBuildInputs ++ [ importNpmLock.npmConfigHook ];
 
   nativeCheckInputs = [
     bash
@@ -81,10 +51,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
   '';
 
   postInstall = ''
+    rm -rf "$out/lib"
     sh packaging/linux/install.sh "$out" "$out/bin/vela"
   '';
 
   preFixup = ''
+    # RAR extraction uses Bubblewrap to sandbox external tools.
     gappsWrapperArgs+=(
       --prefix PATH : ${lib.makeBinPath [ bubblewrap glib.bin udisks which xdg-utils ]}
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libayatana-appindicator ]}

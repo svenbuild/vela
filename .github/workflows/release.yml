@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
@@ -21,6 +21,8 @@ concurrency:
 jobs:
   prepare:
     name: Prepare release
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.context.outputs.tag }}
@@ -31,6 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Resolve tag, commit and version
         id: context
@@ -117,8 +120,8 @@ jobs:
           else
             is_draft="$(gh release view "$TAG" --json isDraft --jq '.isDraft')"
             if [[ "$is_draft" != "true" ]]; then
-              echo "Release $TAG is already published; leaving its notes untouched."
-              exit 0
+              echo "::error::Release $TAG is already published"
+              exit 1
             fi
             existing_notes_file="$(mktemp)"
             cleaned_notes_file="$(mktemp)"
@@ -139,7 +142,6 @@ jobs:
             fi
 
             gh release edit "$TAG" --notes-file "$updated_notes_file"
-            echo "Release $TAG already exists; assets will be added/replaced."
           fi
 
   build:
@@ -162,6 +164,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
 
       - name: Setup Volta
         uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
@@ -204,8 +207,14 @@ jobs:
           bundle_dir=src-tauri/target/release/bundle
           if [[ "$PLATFORM" == windows ]]; then
             bundles=("$bundle_dir"/nsis/*.exe)
+            expected_count=1
           else
             bundles=("$bundle_dir"/appimage/*.AppImage "$bundle_dir"/deb/*.deb "$bundle_dir"/rpm/*.rpm)
+            expected_count=3
+          fi
+          if (( ${#bundles[@]} != expected_count )); then
+            echo "::error::Expected $expected_count $PLATFORM bundles, found ${#bundles[@]}"
+            exit 1
           fi
 
           for bundle in "${bundles[@]}"; do
@@ -231,6 +240,8 @@ jobs:
 
   upload:
     name: Attach bundles and checksums
+    permissions:
+      contents: write
     needs: [prepare, build]
     runs-on: ubuntu-24.04
     steps:
@@ -250,12 +261,6 @@ jobs:
         working-directory: staged
         shell: bash
         run: |
-          tag_sha="$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)"
-          if [[ "$tag_sha" != "$SHA" ]]; then
-            echo "::error::Tag $TAG moved from $SHA to $tag_sha during the build"
-            exit 1
-          fi
-
           bundles=(
             "Vela-${VERSION}-linux.AppImage"
             "Vela-${VERSION}-linux.deb"
@@ -264,4 +269,57 @@ jobs:
           )
 
           sha256sum "${bundles[@]}" > SHA256SUMS
-          gh release upload "$TAG" "${bundles[@]}" SHA256SUMS --clobber
+          declare -A expected_digests uploaded
+          while read -r digest asset; do
+            expected_digests["$asset"]="sha256:$digest"
+          done < <(cat SHA256SUMS; sha256sum SHA256SUMS)
+
+          release_id="$(gh release view "$TAG" --json databaseId --jq .databaseId)"
+          assets="$(gh api --paginate "repos/$GH_REPO/releases/$release_id/assets" \
+            --jq '.[] | [.name, .state, .digest] | @tsv')"
+          while IFS=$'\t' read -r asset state digest; do
+            [[ -n "$asset" ]] || continue
+            if [[ -z "${expected_digests[$asset]:-}" ]]; then
+              echo "::error::Unexpected asset on release $TAG: $asset"
+              exit 1
+            fi
+            if [[ "$state" != uploaded || "$digest" != "${expected_digests[$asset]}" ]]; then
+              echo "::error::Existing asset $asset differs from the staged file"
+              exit 1
+            fi
+            uploaded["$asset"]=true
+          done <<< "$assets"
+
+          missing_bundles=()
+          for bundle in "${bundles[@]}"; do
+            if [[ ! ${uploaded[$bundle]:-} ]]; then
+              missing_bundles+=("$bundle")
+            fi
+          done
+
+          verify_release() {
+            local ref="refs/tags/$TAG" tag_sha
+            if ! tag_sha="$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GH_REPO" "$ref" "$ref^{}" |
+              awk -v ref="$ref" '$2 == ref { direct = $1 } $2 == ref "^{}" { peeled = $1 }
+                END { print (peeled ? peeled : direct) }')" || [[ "$tag_sha" != "$SHA" ]]; then
+              echo "::error::Tag $TAG no longer resolves to $SHA"
+              exit 1
+            fi
+            if [[ "$(gh release view "$TAG" --json databaseId,isDraft --jq 'select(.isDraft) | .databaseId')" != "$release_id" ]]; then
+              echo "::error::Release $TAG must still be a draft"
+              exit 1
+            fi
+          }
+
+          if (( ${#missing_bundles[@]} )); then
+            if [[ ${uploaded[SHA256SUMS]:-} ]]; then
+              echo "::error::Release $TAG has checksums but is missing bundles"
+              exit 1
+            fi
+            verify_release
+            gh release upload "$TAG" "${missing_bundles[@]}"
+          fi
+          verify_release
+          if [[ ! ${uploaded[SHA256SUMS]:-} ]]; then
+            gh release upload "$TAG" SHA256SUMS
+          fi
