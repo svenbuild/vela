@@ -4,17 +4,26 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-const workspacesStoreMock = vi.hoisted(() => ({ isLayoutLocked: false }));
+const workspacesStoreMock = vi.hoisted(() => ({
+  isLayoutLocked: false,
+  panes: [] as Array<{
+    id: string;
+    tabs: Array<{ id: string }>;
+  }>,
+  moveTab: vi.fn(),
+  moveTabToSplit: vi.fn(),
+}));
 
 vi.mock('@/stores/storage/workspaces', () => ({
   useWorkspacesStore: () => workspacesStoreMock,
 }));
 
-import { resolveTabDropTarget } from '../use-tab-drag';
+import { resolveTabDropTarget, useTabDrag } from '../use-tab-drag';
+import type { Tab } from '@/types/workspaces';
 
-function createPaneBody() {
+function createPaneBody(paneId = 'pane-1') {
   const pane = document.createElement('div');
-  pane.setAttribute('data-pane-id', 'pane-1');
+  pane.setAttribute('data-pane-id', paneId);
   const body = document.createElement('div');
   body.setAttribute('data-pane-body', '');
   body.getBoundingClientRect = () => ({
@@ -44,5 +53,44 @@ describe('tab drop target', () => {
       paneId: 'pane-1',
       zone: 'center',
     });
+  });
+
+  it('drops a tab on the pane under the pointer at release, not on the last target seen while moving', () => {
+    workspacesStoreMock.isLayoutLocked = true;
+    workspacesStoreMock.panes = [
+      {
+        id: 'pane-1',
+        tabs: [],
+      },
+      {
+        id: 'pane-2',
+        tabs: [],
+      },
+    ];
+    const hiddenPaneBody = createPaneBody('pane-1');
+    const shownPaneBody = createPaneBody('pane-2');
+    let elementUnderPointer: Element = hiddenPaneBody;
+    document.elementFromPoint = () => elementUnderPointer;
+
+    useTabDrag().startTabPointerDrag({ id: 'tab-1' } as Tab, {
+      button: 0,
+      pointerType: 'mouse',
+      clientX: 0,
+      clientY: 0,
+    } as PointerEvent);
+    window.dispatchEvent(new MouseEvent('pointermove', {
+      clientX: 50,
+      clientY: 50,
+    }));
+
+    // Global search opened meanwhile and hid the first pane.
+    elementUnderPointer = shownPaneBody;
+    window.dispatchEvent(new MouseEvent('pointerup', {
+      clientX: 50,
+      clientY: 50,
+    }));
+
+    expect(workspacesStoreMock.moveTab).toHaveBeenCalledTimes(1);
+    expect(workspacesStoreMock.moveTab).toHaveBeenCalledWith('tab-1', 'pane-2', 0);
   });
 });

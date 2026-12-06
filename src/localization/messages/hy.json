@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Փակված թաբ չկա վերաբացելու համար",
     "splitRight": "Բաժանել աջ",
     "splitDown": "Բաժանել ներքև",
-    "closePane": "Փակել վահանակը"
+    "closePane": "Փակել վահանակը",
+    "lastTabKeptDuringSearch": "Վահանակի վերջին ներդիրը բաց է մնում, քանի դեռ որոնումը բաց է"
   },
   "splitView": "Կիսված տեսք",
   "splitViewModeSplit": "Կիսել",

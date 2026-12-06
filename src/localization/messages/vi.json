@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Không có thẻ đã đóng nào để khôi phục",
     "splitRight": "Chia sang phải",
     "splitDown": "Chia xuống dưới",
-    "closePane": "Đóng ngăn"
+    "closePane": "Đóng ngăn",
+    "lastTabKeptDuringSearch": "Thẻ cuối cùng của một ngăn vẫn mở khi tìm kiếm đang mở"
   },
   "splitView": "Chế độ chia màn hình",
   "splitViewModeSplit": "Chia",

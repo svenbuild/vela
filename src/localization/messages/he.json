@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "אין לשוניות סגורות לשחזור",
     "splitRight": "פיצול ימינה",
     "splitDown": "פיצול למטה",
-    "closePane": "סגירת חלונית"
+    "closePane": "סגירת חלונית",
+    "lastTabKeptDuringSearch": "הכרטיסייה האחרונה של חלונית נשארת פתוחה כל עוד החיפוש פתוח"
   },
   "splitView": "תצוגה מפוצלת",
   "splitViewModeSplit": "מפוצל",

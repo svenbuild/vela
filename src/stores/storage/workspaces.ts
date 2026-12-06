@@ -228,7 +228,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return tabSnapshot;
   }
 
+  // A closed tab is discarded, so its Back/Forward history goes too. A restored tab gets a new id.
   function recordClosedTab(tab: Tab, paneId: string, index: number) {
+    tabHistories.delete(tab.id);
     closedTabHistory.value.push({
       tab: createClosedTabSnapshot(tab),
       paneId,
@@ -301,15 +303,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     closedTabHistory.value.forEach(entry => callback(entry.tab));
   }
 
-  // Histories of closed tabs are dropped when a new history is created.
   function getTabHistory(tabId: string): TabHistory {
     let history = tabHistories.get(tabId);
 
     if (!history) {
-      const knownTabIds = new Set(workspaces.value.flatMap(workspace => workspace.panes.flatMap(pane => pane.tabs.map(tab => tab.id))));
-      [...tabHistories.keys()]
-        .filter(id => !knownTabIds.has(id))
-        .forEach(id => tabHistories.delete(id));
       history = reactive({
         paths: [],
         index: -1,
@@ -342,13 +339,14 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       return;
     }
 
-    if (tabs.value.length <= 1) {
-      await closeAllTabs();
+    // While the layout is locked, the last tab of a pane stays so the pane is not removed.
+    if (isLayoutLocked.value && pane.tabs.length === 1) {
+      showToast(t('tabs.lastTabKeptDuringSearch'));
       return;
     }
 
-    // While the layout is locked, the last tab of a pane stays so the pane is not removed.
-    if (isLayoutLocked.value && pane.tabs.length === 1) {
+    if (tabs.value.length <= 1) {
+      await closeAllTabs();
       return;
     }
 
@@ -721,9 +719,16 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return splitPane('right');
   }
 
+  // While the layout is locked, a move that would empty and so remove a pane is refused.
   function moveTab(tabId: string, targetPaneId: string, index: number): boolean {
     const workspace = currentWorkspace.value;
-    return workspace ? moveTabInWorkspace(workspace, tabId, targetPaneId, index) : false;
+    const sourcePane = workspace ? findPaneOfTab(workspace, tabId) : null;
+
+    if (!workspace || (isLayoutLocked.value && sourcePane?.id !== targetPaneId && sourcePane?.tabs.length === 1)) {
+      return false;
+    }
+
+    return moveTabInWorkspace(workspace, tabId, targetPaneId, index);
   }
 
   function moveTabToSplit(tabId: string, targetPaneId: string, side: PaneSide): boolean {
@@ -748,8 +753,16 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     lastModifiedDirectoryPaths.value = directoryPaths;
   }
 
+  // Histories are updated here for every tab, also for tabs whose file browser is not shown.
+  function updateTabHistoryPaths(resolvePath: (path: string) => string | null) {
+    tabHistories.forEach((history) => {
+      history.paths = history.paths.map(path => resolvePath(path) ?? path);
+    });
+  }
+
   function handlePathRenamed(oldPath: string, newPath: string) {
     forEachKnownTab(tab => updateTabPathAfterRename(tab, oldPath, newPath));
+    updateTabHistoryPaths(path => replacePathPrefix(path, oldPath, newPath));
     pathRenameEpoch.value += 1;
     lastRenamedPath.value = {
       oldPath,
@@ -760,6 +773,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   function handlePathsMoved(movedPaths: MovedPathPair[]) {
     const resolveMovedPath = createMovedPathResolver(movedPaths);
     forEachKnownTab(tab => updateTabPathAfterMove(tab, resolveMovedPath));
+    updateTabHistoryPaths(resolveMovedPath);
     pathRenameEpoch.value += 1;
     lastMovedPaths.value = movedPaths;
   }

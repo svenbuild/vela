@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Ni zaprtih zavihkov za obnovitev",
     "splitRight": "Razdeli desno",
     "splitDown": "Razdeli navzdol",
-    "closePane": "Zapri podokno"
+    "closePane": "Zapri podokno",
+    "lastTabKeptDuringSearch": "Zadnji zavihek podokna ostane odprt, dokler je iskanje odprto"
   },
   "splitView": "Razdeljen pogled",
   "splitViewModeSplit": "Razdeljen",

@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "पुनर्स्थापित करने के लिए कोई बंद टैब नहीं",
     "splitRight": "दाईं ओर विभाजित करें",
     "splitDown": "नीचे विभाजित करें",
-    "closePane": "पैन बंद करें"
+    "closePane": "पैन बंद करें",
+    "lastTabKeptDuringSearch": "खोज खुली रहने तक पैन का अंतिम टैब खुला रहता है"
   },
   "splitView": "भाजित दृश्य",
   "splitViewModeSplit": "भाजित",

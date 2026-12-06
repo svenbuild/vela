@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "没有可恢复的已关闭标签页",
     "splitRight": "向右拆分",
     "splitDown": "向下拆分",
-    "closePane": "关闭窗格"
+    "closePane": "关闭窗格",
+    "lastTabKeptDuringSearch": "搜索打开时，窗格的最后一个标签页保持打开"
   },
   "splitView": "分屏视图",
   "splitViewModeSplit": "分割",

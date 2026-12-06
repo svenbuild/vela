@@ -399,10 +399,42 @@ describe('workspaces storage tabs and panes', () => {
     expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
   });
 
-  it('keeps the history of a tab until the tab is closed', async () => {
+  it('keeps the only tab while global search is open and says why', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const onlyTab = createTab('only', 'C:/Only');
+    workspacesStore.workspaces = [createWorkspace([[onlyTab]])];
+    useGlobalSearchStore().isOpen = true;
+
+    await workspacesStore.closeTab(onlyTab);
+
+    expect(getPaneTabIds(workspacesStore)).toEqual([['only']]);
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(toastCustomMock).toHaveBeenCalledTimes(1);
+    expect(toastCustomMock.mock.calls[0][1].componentProps.data.title).toBe('tabs.lastTabKeptDuringSearch');
+  });
+
+  it('does not move the last tab of a pane to another pane while global search is open', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A')],
+      [createTab('b', 'C:/B'), createTab('b2', 'C:/B2')],
+    ])];
+    const [leftPane, rightPane] = workspacesStore.panes;
+    useGlobalSearchStore().isOpen = true;
+
+    expect(workspacesStore.moveTab('a', rightPane.id, 0)).toBe(false);
+    expect(workspacesStore.moveTab('b2', rightPane.id, 0)).toBe(true);
+    expect(workspacesStore.moveTab('b2', leftPane.id, 1)).toBe(true);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a', 'b2'], ['b']]);
+  });
+
+  it('keeps the history of a tab when it moves and drops it when the tab is closed', async () => {
     const workspacesStore = useWorkspacesStore();
     const rightTab = createTab('right-tab', 'C:/Right');
-    workspacesStore.workspaces = [createWorkspace([[createTab('left-tab', 'C:/Left')], [rightTab]])];
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('left-tab', 'C:/Left'), createTab('other-tab', 'C:/Other')],
+      [rightTab],
+    ])];
     const history = workspacesStore.getTabHistory('left-tab');
     history.paths.push('C:/Left', 'C:/Left/sub');
     history.index = 1;
@@ -411,9 +443,29 @@ describe('workspaces storage tabs and panes', () => {
     workspacesStore.splitPane('right', workspacesStore.panes[1].id);
     expect(workspacesStore.getTabHistory('left-tab')).toBe(history);
 
-    await workspacesStore.closeTab(workspacesStore.panes[0].tabs[0]);
-    workspacesStore.getTabHistory('right-tab');
+    workspacesStore.moveTab('left-tab', workspacesStore.panes[1].id, 0);
+    expect(workspacesStore.getTabHistory('left-tab')).toBe(history);
+
+    await workspacesStore.closeTab(workspacesStore.panes[1].tabs[0]);
     expect(workspacesStore.getTabHistory('left-tab')).not.toBe(history);
+  });
+
+  it('updates the history of a hidden tab when a folder is renamed or moved', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([[createTab('shown', '/shown'), createTab('hidden', '/elsewhere')]])];
+    const history = workspacesStore.getTabHistory('hidden');
+    history.paths.push('/data/old', '/data/old/sub', '/elsewhere');
+    history.index = 2;
+
+    workspacesStore.handlePathRenamed('/data/old', '/data/new');
+    expect(history.paths).toEqual(['/data/new', '/data/new/sub', '/elsewhere']);
+
+    workspacesStore.handlePathsMoved([{
+      from: '/data/new/sub',
+      to: '/archive/sub',
+    }]);
+    expect(history.paths).toEqual(['/data/new', '/archive/sub', '/elsewhere']);
+    expect(history.index).toBe(2);
   });
 
   it('closing the last tab of a pane removes the pane', async () => {

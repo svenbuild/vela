@@ -4,6 +4,7 @@
 
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { isSameOrDescendantPath } from '@/utils/normalize-path';
+import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { DIR_CHANGE_EVENT, type DirChangePayload } from '@/modules/navigator/constants/dir-watcher';
 
 export type DirChangeSubscriber = {
@@ -16,9 +17,13 @@ let unlistenPromise: Promise<UnlistenFn> | null = null;
 
 // A change reaches the panes that watch that folder, or show a folder inside the changed path.
 // Coalesced events have no changed path, so every pane at or below the watched folder checks its folder.
+// Paths are compared like the volume does, so on Windows the case does not matter.
 export function isDirChangeForPath(payload: DirChangePayload, watchedPath: string): boolean {
   return payload.watchedPath === watchedPath
-    || isSameOrDescendantPath(watchedPath, payload.changedPath || payload.watchedPath);
+    || isSameOrDescendantPath(
+      normalizePathForComparison(watchedPath),
+      normalizePathForComparison(payload.changedPath || payload.watchedPath),
+    );
 }
 
 function dispatchDirChange(payload: DirChangePayload) {

@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "復元できる閉じたタブはありません",
     "splitRight": "右に分割",
     "splitDown": "下に分割",
-    "closePane": "ペインを閉じる"
+    "closePane": "ペインを閉じる",
+    "lastTabKeptDuringSearch": "検索中はペインの最後のタブを閉じられません"
   },
   "splitView": "分割表示",
   "splitViewModeSplit": "分割",

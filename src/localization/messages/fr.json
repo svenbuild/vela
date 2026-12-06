@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Aucun onglet fermé à restaurer",
     "splitRight": "Diviser à droite",
     "splitDown": "Diviser en bas",
-    "closePane": "Fermer le volet"
+    "closePane": "Fermer le volet",
+    "lastTabKeptDuringSearch": "Le dernier onglet d'un volet reste ouvert tant que la recherche est ouverte"
   },
   "splitView": "Vue partagée",
   "splitViewModeSplit": "Partagée",

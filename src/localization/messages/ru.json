@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Нет закрытых вкладок для восстановления",
     "splitRight": "Разделить вправо",
     "splitDown": "Разделить вниз",
-    "closePane": "Закрыть панель"
+    "closePane": "Закрыть панель",
+    "lastTabKeptDuringSearch": "Последняя вкладка панели остаётся открытой, пока открыт поиск"
   },
   "splitView": "Разделённый вид",
   "splitViewModeSplit": "Разделённый",

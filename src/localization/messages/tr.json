@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Geri yüklenecek kapatılmış sekme yok",
     "splitRight": "Sağa böl",
     "splitDown": "Aşağı böl",
-    "closePane": "Bölmeyi kapat"
+    "closePane": "Bölmeyi kapat",
+    "lastTabKeptDuringSearch": "Arama açıkken bir bölmenin son sekmesi açık kalır"
   },
   "splitView": "Bölünmüş görünüm",
   "splitViewModeSplit": "Bölünmüş",

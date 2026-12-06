@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Nenhuma guia fechada para restaurar",
     "splitRight": "Dividir à direita",
     "splitDown": "Dividir abaixo",
-    "closePane": "Fechar painel"
+    "closePane": "Fechar painel",
+    "lastTabKeptDuringSearch": "A última aba de um painel permanece aberta enquanto a pesquisa estiver aberta"
   },
   "splitView": "Visualização dividida",
   "splitViewModeSplit": "Dividida",

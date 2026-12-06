@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Nessuna scheda chiusa da ripristinare",
     "splitRight": "Dividi a destra",
     "splitDown": "Dividi in basso",
-    "closePane": "Chiudi riquadro"
+    "closePane": "Chiudi riquadro",
+    "lastTabKeptDuringSearch": "L'ultima scheda di un riquadro resta aperta finché la ricerca è aperta"
   },
   "splitView": "Vista divisa",
   "splitViewModeSplit": "Divisa",

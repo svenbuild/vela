@@ -19,7 +19,7 @@ vi.mock('@tauri-apps/api/event', () => ({
   listen: listenMock,
 }));
 
-import { subscribeDirChange } from '../dir-change-listener';
+import { isDirChangeForPath, subscribeDirChange } from '../dir-change-listener';
 
 function payload(watchedPath: string, changedPath: string): DirChangePayload {
   return {
@@ -66,5 +66,12 @@ describe('shared directory change listener', () => {
     paneHandlers.forEach(pane => pane.unsubscribe());
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(unlistenMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('reaches a pane below the watched folder when a Windows path differs in case', () => {
+    expect(isDirChangeForPath(payload('C:/Work', ''), 'C:/work/sub')).toBe(true);
+    expect(isDirChangeForPath(payload('C:/Work', 'C:/WORK/Sub'), 'C:/work/sub/deeper')).toBe(true);
+    expect(isDirChangeForPath(payload('C:/Work', ''), 'C:/other')).toBe(false);
+    expect(isDirChangeForPath(payload('/home/Work', ''), '/home/work/sub')).toBe(false);
   });
 });

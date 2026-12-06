@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "برگه بسته‌شده‌ای برای بازیابی وجود ندارد",
     "splitRight": "تقسیم به راست",
     "splitDown": "تقسیم به پایین",
-    "closePane": "بستن پنل"
+    "closePane": "بستن پنل",
+    "lastTabKeptDuringSearch": "تا زمانی که جستجو باز است، آخرین زبانه یک پنل باز می‌ماند"
   },
   "filter": {
     "filter": "فیلتر",

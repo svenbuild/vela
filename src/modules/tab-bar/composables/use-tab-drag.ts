@@ -72,6 +72,10 @@ export function resolveTabDropTarget(element: Element | null, clientX: number, c
   };
 }
 
+function resolveTabDropTargetAt(event: PointerEvent): TabDropTarget | null {
+  return resolveTabDropTarget(document.elementFromPoint(event.clientX, event.clientY), event.clientX, event.clientY);
+}
+
 function updateTarget(event: PointerEvent) {
   if (!tabDragState.value) {
     return;
@@ -81,7 +85,7 @@ function updateTarget(event: PointerEvent) {
     ...tabDragState.value,
     cursorX: event.clientX,
     cursorY: event.clientY,
-    target: resolveTabDropTarget(document.elementFromPoint(event.clientX, event.clientY), event.clientX, event.clientY),
+    target: resolveTabDropTargetAt(event),
   };
 }
 
@@ -130,12 +134,14 @@ function applyDrop(tab: Tab, target: TabDropTarget) {
   workspacesStore.moveTabToSplit(tab.id, target.paneId, target.zone);
 }
 
-function handlePointerUp() {
+// The target is resolved again on release: the layout may have changed since the last move.
+function handlePointerUp(event: PointerEvent) {
   const state = tabDragState.value;
+  const target = state ? resolveTabDropTargetAt(event) : null;
   stopTabDrag();
 
-  if (state?.target) {
-    applyDrop(state.tab, state.target);
+  if (state && target) {
+    applyDrop(state.tab, target);
   }
 }
 

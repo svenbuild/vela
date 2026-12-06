@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "بحال کرنے کے لیے کوئی بند ٹیب نہیں",
     "splitRight": "دائیں تقسیم کریں",
     "splitDown": "نیچے تقسیم کریں",
-    "closePane": "پین بند کریں"
+    "closePane": "پین بند کریں",
+    "lastTabKeptDuringSearch": "جب تک تلاش کھلی ہے، پین کا آخری ٹیب کھلا رہتا ہے"
   },
   "splitView": "تقسیم شدہ منظر",
   "splitViewModeSplit": "تقسیم شدہ",

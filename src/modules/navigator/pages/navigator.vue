@@ -81,6 +81,7 @@ import {
   queueLinkedPaneNavigation,
 } from '@/modules/navigator/utils/linked-split-sync';
 import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
+import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-paste-target';
 import { getPathDisplayName } from '@/utils/normalize-path';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
@@ -345,16 +346,12 @@ const currentActivePath = computed(() => {
   return currentDirEntry.value?.path;
 });
 
-const singlePanePastePath = computed(() => {
-  const currentPath = currentActivePath.value;
-  const actionContext = getVirtualLocationActionContext(selectedEntries.value, currentPath);
-
-  if (actionContext.isBrowsingVirtualLocations) {
-    return actionContext.actionDirectoryPath ?? undefined;
-  }
-
-  return currentPath;
-});
+// The toolbar shows this destination and the Paste action uses it.
+const singlePanePastePath = computed(() => getFocusedPanePastePath(
+  currentActivePath.value,
+  selectedEntries.value,
+  isSearchSelectionActive.value,
+));
 
 // Paste to a given pane is offered for a two-pane split, as in Sigma. With more panes, or while
 // global search hides the other pane, paste goes to the focused pane.
@@ -646,17 +643,6 @@ function getActiveCurrentPath(): string | undefined {
   return getFocusedTabFallbackPath();
 }
 
-function getPasteTargetPath(): string | undefined {
-  const currentPath = getActiveCurrentPath();
-  const actionContext = getNavigatorActionContext(currentPath);
-
-  if (actionContext.isBrowsingVirtualLocations) {
-    return actionContext.actionDirectoryPath ?? undefined;
-  }
-
-  return currentPath;
-}
-
 async function handleGlobalSearchOpenEntry(entry: DirEntry) {
   const pane = getNavigatorPaneRef();
   if (!pane) return;
@@ -797,8 +783,8 @@ function handleCutShortcut() {
 }
 
 async function handlePasteShortcut() {
-  const pane = getActivePaneRef();
-  const pasteTargetPath = getPasteTargetPath();
+  const pane = getNavigatorPaneRef();
+  const pasteTargetPath = singlePanePastePath.value;
 
   if (!pane || !pasteTargetPath) {
     return;

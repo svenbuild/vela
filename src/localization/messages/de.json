@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "Keine geschlossenen Tabs zum Wiederherstellen",
     "splitRight": "Rechts teilen",
     "splitDown": "Unten teilen",
-    "closePane": "Bereich schließen"
+    "closePane": "Bereich schließen",
+    "lastTabKeptDuringSearch": "Der letzte Tab eines Bereichs bleibt offen, solange die Suche offen ist"
   },
   "splitView": "Geteilte Ansicht",
   "splitViewModeSplit": "Geteilt",

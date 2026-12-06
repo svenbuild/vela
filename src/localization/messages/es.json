@@ -101,7 +101,8 @@
     "noClosedTabsToRestore": "No hay pestañas cerradas para restaurar",
     "splitRight": "Dividir a la derecha",
     "splitDown": "Dividir abajo",
-    "closePane": "Cerrar panel"
+    "closePane": "Cerrar panel",
+    "lastTabKeptDuringSearch": "La última pestaña de un panel permanece abierta mientras la búsqueda está abierta"
   },
   "splitView": "Vista dividida",
   "splitViewModeSplit": "Dividida",

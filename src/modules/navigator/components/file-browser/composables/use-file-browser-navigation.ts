@@ -418,6 +418,7 @@ export function useFileBrowserNavigation(
     readOptions: ReadDirOptions,
     options: {
       addToHistory: boolean;
+      historyIndex?: number;
       invalidateLinkMetadata: boolean;
       updateTabName: boolean;
     },
@@ -452,6 +453,9 @@ export function useFileBrowserNavigation(
 
       history.value.push(result.path);
       historyIndex.value = history.value.length - 1;
+    }
+    else if (options.historyIndex !== undefined) {
+      historyIndex.value = options.historyIndex;
     }
 
     nextTick(() => {
@@ -628,11 +632,13 @@ export function useFileBrowserNavigation(
     };
   });
 
+  // historyIndex: the Back/Forward cursor to set once the folder is loaded.
   async function readDir(
     path: string,
     addToHistory = true,
     forceLoading = false,
     invalidateLinkMetadata = false,
+    historyIndex?: number,
   ) {
     const requestGeneration = ++readGeneration;
     const normalizedPath = normalizePath(path);
@@ -684,6 +690,7 @@ export function useFileBrowserNavigation(
 
       applyDirectoryContents(result, readOptions, {
         addToHistory,
+        historyIndex,
         invalidateLinkMetadata,
         updateTabName: true,
       });
@@ -771,23 +778,24 @@ export function useFileBrowserNavigation(
     );
   }
 
+  // The cursor moves only when the folder is loaded. A file browser rebuilt meanwhile still sees the
+  // old cursor next to the old tab path, so it does not add a history entry and drop Forward.
+  async function goToHistoryIndex(targetIndex: number) {
+    cancelPendingDirectoryRecord();
+    const targetPath = history.value[targetIndex];
+    await readDir(targetPath, false, false, false, targetIndex);
+    schedulePendingDirectoryRecordIfCurrent(targetPath);
+  }
+
   async function goBack() {
     if (canGoBack.value) {
-      cancelPendingDirectoryRecord();
-      historyIndex.value--;
-      const targetPath = history.value[historyIndex.value];
-      await readDir(targetPath, false);
-      schedulePendingDirectoryRecordIfCurrent(targetPath);
+      await goToHistoryIndex(historyIndex.value - 1);
     }
   }
 
   async function goForward() {
     if (canGoForward.value) {
-      cancelPendingDirectoryRecord();
-      historyIndex.value++;
-      const targetPath = history.value[historyIndex.value];
-      await readDir(targetPath, false);
-      schedulePendingDirectoryRecordIfCurrent(targetPath);
+      await goToHistoryIndex(historyIndex.value + 1);
     }
   }
 
@@ -872,9 +880,6 @@ export function useFileBrowserNavigation(
 
     const pathBeforeRename = currentPath.value;
     applyRenamedPathToVisibleEntries(renamed.oldPath, renamed.newPath);
-    history.value = history.value.map(historyPath => (
-      replacePathPrefix(historyPath, renamed.oldPath, renamed.newPath) ?? historyPath
-    ));
 
     const updatedPath = replacePathPrefix(pathBeforeRename, renamed.oldPath, renamed.newPath);
 
@@ -895,10 +900,7 @@ export function useFileBrowserNavigation(
   watch(() => workspacesStore.lastMovedPaths, async (movedPaths) => {
     if (!movedPaths || !currentPath.value) return;
 
-    const resolveMovedPath = createMovedPathResolver(movedPaths);
-    history.value = history.value.map(historyPath => resolveMovedPath(historyPath) ?? historyPath);
-
-    const updatedPath = resolveMovedPath(currentPath.value);
+    const updatedPath = createMovedPathResolver(movedPaths)(currentPath.value);
 
     if (updatedPath) {
       await readDir(updatedPath, false);
