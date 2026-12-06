@@ -5,9 +5,12 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import logoImage from '@/assets/icons/logo-1024x1024.png';
+import externalLinks from '@/data/external-links';
 
 const { t } = useI18n();
+const upstreamProjectName = 'Sigma File Manager';
 </script>
 
 <template>
@@ -18,6 +21,19 @@ const { t } = useI18n();
         <strong>"{{ t('app.name') }}"</strong>
         {{ t('app.description') }}
         <br>{{ t('app.copyright') }}
+        <br>
+        <i18n-t
+          keypath="app.basedOn"
+          tag="span"
+        >
+          <template #project>
+            <a
+              class="settings-header__link"
+              :href="externalLinks.sigmaFileManagerRepoLink"
+              @click.prevent="openUrl(externalLinks.sigmaFileManagerRepoLink)"
+            >{{ upstreamProjectName }}</a>
+          </template>
+        </i18n-t>
       </p>
     </div>
   </div>
@@ -40,6 +56,11 @@ const { t } = useI18n();
 
 .settings-header__title-section {
   flex: 1;
+}
+
+.settings-header__link {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
 }
 
 .settings-header__description {

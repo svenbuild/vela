@@ -46,10 +46,7 @@ import {
 } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
 import { provideFileBrowserInternalDropHandler } from '@/modules/navigator/components/file-browser/composables/use-file-browser-internal-drop';
 import { InfoPanel } from '@/modules/navigator/components/info-panel';
-import {
-  consumeNavigatorLayoutResetPending,
-  useInfoPanelLayout,
-} from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
+import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
 import { NavigatorToolbarActions } from '@/modules/navigator/components/navigator-toolbar-actions';
 import { NavigationPanelFrame, NavigationPanelToggle } from '@/modules/navigator/components/navigation-panel';
@@ -222,7 +219,6 @@ const {
   infoPanelWidthDefault,
   infoPanelLayout,
   clearPanelRefs,
-  requestLayoutReset,
 } = useInfoPanelLayout();
 
 const navigationPanelLayout = useNavigationPanelLayout();
@@ -1289,18 +1285,9 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
 }
 
-onMounted(async () => {
+onMounted(() => {
   registerShortcutHandlers();
   dirSizesStore.recoverActiveCalculations();
-
-  if (!consumeNavigatorLayoutResetPending()) {
-    return;
-  }
-
-  await nextTick();
-  requestAnimationFrame(() => {
-    requestLayoutReset();
-  });
 });
 
 onUnmounted(() => {

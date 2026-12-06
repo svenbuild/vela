@@ -25,10 +25,6 @@ const isLoading = ref(true);
 const isApplying = ref(false);
 
 const unavailableReason = computed(() => {
-  if (platformStore.isMicrosoftStoreInstallation) {
-    return t('settings.experimental.defaultFileManager.unavailableInMicrosoftStore');
-  }
-
   if (platformStore.isPortable) {
     return t('settings.unavailableInPortableVersion');
   }

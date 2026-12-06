@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { Infusion } from './index';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -12,7 +12,7 @@ import { useAppStateStore } from '@/stores/runtime/app-state';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
-import { backgroundMedia, DEFAULT_INFUSION_BACKGROUND_FILE_NAME } from '@/data/background-media';
+import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import type { InfusionPage } from '@/types/user-settings';
 import {
   normalizeInfusionBlendMode,
@@ -25,7 +25,7 @@ const appStateStore = useAppStateStore();
 const appWindowStore = useAppWindowStore();
 const dropOverlayStore = useDropOverlayStore();
 const route = useRoute();
-const { getMediaUrl, ensureMediaCached, resolveMediaSelection } = useBackgroundMedia();
+const { getMediaUrl, resolveMediaSelection } = useBackgroundMedia();
 
 const infusionSettings = computed(() => userSettingsStore.userSettings.infusion);
 
@@ -42,7 +42,7 @@ const effectivePageSettings = computed(() => {
 });
 
 const infusionMediaSelectionOptions = {
-  defaultMediaId: DEFAULT_INFUSION_BACKGROUND_FILE_NAME,
+  defaultMediaId: DEFAULT_BACKGROUND_FILE_NAME,
   resolveMediaIdFromIndex: (index: number) => {
     return backgroundMedia[index]?.fileName ?? null;
   },
@@ -71,19 +71,6 @@ const infusionMediaInfo = computed(() => getInfusionMediaFromBackground(effectiv
 
 const infusionSrc = computed(() => infusionMediaInfo.value.url);
 const infusionType = computed(() => infusionMediaInfo.value.type);
-
-watch(
-  () => resolveMediaSelection(
-    effectivePageSettings.value.background,
-    infusionMediaSelectionOptions,
-  )?.item ?? null,
-  (selectionItem) => {
-    if (selectionItem) {
-      ensureMediaCached(selectionItem);
-    }
-  },
-  { immediate: true },
-);
 
 const infusionOpacity = computed(() => effectivePageSettings.value.opacity / 100);
 const infusionBlur = computed(() => effectivePageSettings.value.blur);

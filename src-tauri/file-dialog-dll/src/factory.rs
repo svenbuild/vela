@@ -93,10 +93,10 @@ fn plain_dialog_reason() -> Option<String> {
     let Some(launch_target) = host::launch_target() else {
         return Some("launch-target.txt can't be read".to_string());
     };
-    let is_sigma_file_manager = launch_target
+    let is_vela = launch_target
         .file_name()
         .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case(executable));
-    is_sigma_file_manager.then(|| "the app is Sigma File Manager itself".to_string())
+    is_vela.then(|| "the app is Vela itself".to_string())
 }
 
 fn create_dialog(class: DialogClass) -> Result<IUnknown> {

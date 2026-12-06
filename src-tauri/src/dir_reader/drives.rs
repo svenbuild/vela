@@ -9,10 +9,6 @@ use std::collections::HashSet;
 use super::drives_platform::{
     append_linux_gvfs_network_mounts, mount_point_last_component, should_skip_linux_mount,
 };
-#[cfg(target_os = "macos")]
-use super::drives_platform::{
-    append_macos_network_volumes, mount_point_last_component, should_skip_macos_mount,
-};
 #[cfg(windows)]
 use super::drives_platform::{append_windows_network_drives, append_windows_wsl_drives};
 use super::types::DriveInfo;
@@ -38,11 +34,6 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
                 &mount_point,
             )
         {
-            continue;
-        }
-
-        #[cfg(target_os = "macos")]
-        if total_space == 0 || should_skip_macos_mount(&mount_point) {
             continue;
         }
 
@@ -106,15 +97,6 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
                     mount_point_last_component(&mount_point)
                 }
             }
-            #[cfg(target_os = "macos")]
-            {
-                let volume_label = disk.name().to_string_lossy().to_string();
-                if volume_label.is_empty() {
-                    mount_point_last_component(&mount_point)
-                } else {
-                    volume_label
-                }
-            }
         };
 
         let device_path = disk.name().to_string_lossy().to_string();
@@ -138,9 +120,6 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
 
     #[cfg(target_os = "linux")]
     append_linux_gvfs_network_mounts(&mut drives, &mut seen_paths);
-
-    #[cfg(target_os = "macos")]
-    append_macos_network_volumes(&mut drives, &mut seen_paths);
 
     #[cfg(windows)]
     append_windows_network_drives(&mut drives, &mut seen_paths);

@@ -3,8 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 //! The COM server of Windows' FileOpenDialog and FileSaveDialog classes, registered per user
-//! by Sigma File Manager. Every app that creates the common file dialog loads it and gets a
-//! dialog object that wraps Windows' own one: `Show` asks Sigma File Manager over a pipe to
+//! by Vela. Every app that creates the common file dialog loads it and gets a
+//! dialog object that wraps Windows' own one: `Show` asks Vela over a pipe to
 //! pick, and falls back to the wrapped dialog whenever that can't be done.
 
 #![cfg(windows)]

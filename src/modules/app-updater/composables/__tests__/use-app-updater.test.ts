@@ -149,7 +149,7 @@ describe('useAppUpdater external update management', () => {
       latestVersion: '2.1.0',
       releaseUrl: 'https://example.com/release',
       installerDownloadUrl: 'https://example.com/installer.exe',
-      installerFileName: 'Sigma-File-Manager-2.1.0-windows-setup.exe',
+      installerFileName: 'Vela-2.1.0-windows-setup.exe',
     });
 
     const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
@@ -172,7 +172,7 @@ describe('useAppUpdater external update management', () => {
       currentVersion: '2.0.0',
       releaseUrl: 'https://example.com/release',
       installerDownloadUrl: 'https://example.com/installer.exe',
-      installerFileName: 'sigma-file-manager-setup.exe',
+      installerFileName: 'vela-setup.exe',
     });
 
     expect(invokeMock).not.toHaveBeenCalled();
@@ -192,7 +192,7 @@ describe('useAppUpdater external update management', () => {
     },
   ])('mentions the app folder after a download only for portable copies (portable: $isPortable)', async ({ isPortable, expectsPortableHint }) => {
     platformStoreState.isPortable = isPortable;
-    invokeMock.mockResolvedValue('/apps/sfm/Sigma-File-Manager-2.1.0-windows-portable.zip');
+    invokeMock.mockResolvedValue('/apps/sfm/Vela-2.1.0-windows-portable.zip');
 
     const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
     const { downloadReleaseInstaller } = useAppUpdater();
@@ -202,7 +202,7 @@ describe('useAppUpdater external update management', () => {
       currentVersion: '2.0.0',
       releaseUrl: 'https://example.com/release',
       installerDownloadUrl: 'https://example.com/portable.zip',
-      installerFileName: 'Sigma-File-Manager-2.1.0-windows-portable.zip',
+      installerFileName: 'Vela-2.1.0-windows-portable.zip',
     });
 
     const downloadedToastOptions = toastCustomMock.mock.calls.at(-1)?.[1];

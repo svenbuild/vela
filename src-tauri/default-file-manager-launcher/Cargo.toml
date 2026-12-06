@@ -1,19 +1,19 @@
 [package]
-name = "sigma-file-manager-launcher"
-description = "Shell launcher for Sigma File Manager default file manager integration"
-version = "2.3.0"
+name = "vela-launcher"
+description = "Shell launcher for Vela default file manager integration"
+version = "0.1.0"
 license = "GPL-3.0-or-later"
 authors = ["Aleksey Hoffman"]
 edition = "2021"
 publish = false
 
 [[bin]]
-name = "sigma-file-manager-launcher"
+name = "vela-launcher"
 path = "src/main.rs"
 
 [target.'cfg(windows)'.dependencies]
 serde_json = "1"
-sfm-default-file-manager-common = { path = "../default-file-manager-common" }
+vela-default-file-manager-common = { path = "../default-file-manager-common" }
 winreg = "0.56"
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",

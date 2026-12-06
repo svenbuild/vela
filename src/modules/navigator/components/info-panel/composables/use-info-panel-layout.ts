@@ -18,20 +18,6 @@ import {
 } from '@/modules/navigator/components/info-panel/utils/animate-info-panel-size';
 
 const layoutResetKey = ref(0);
-let navigatorLayoutResetPending = false;
-
-export function markNavigatorLayoutResetPending(): void {
-  navigatorLayoutResetPending = true;
-}
-
-export function consumeNavigatorLayoutResetPending(): boolean {
-  if (!navigatorLayoutResetPending) {
-    return false;
-  }
-
-  navigatorLayoutResetPending = false;
-  return true;
-}
 
 const isLayoutAnimating = ref(false);
 const isInfoPanelVisibilityAnimating = ref(false);

@@ -241,7 +241,7 @@ function renderMarkdown(text: string): string {
             :size="20"
             class="changelog-dialog__title-icon"
           />
-          {{ t('changelog.title') }}
+          {{ t('settings.actions.changelog') }}
         </DialogTitle>
       </DialogHeader>
 
@@ -354,7 +354,7 @@ function renderMarkdown(text: string): string {
               class="changelog-dialog__release"
             >
               <header class="changelog-dialog__release-header">
-                <span class="changelog-dialog__release-label">{{ t('extensions.tabs.changelog') }}</span>
+                <span class="changelog-dialog__release-label">{{ t('settings.actions.changelog') }}</span>
                 <div class="changelog-dialog__release-title-row">
                   <h2 class="changelog-dialog__release-title">
                     {{ selectedRelease.version }}

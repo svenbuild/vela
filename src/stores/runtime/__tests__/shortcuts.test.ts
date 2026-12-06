@@ -9,26 +9,9 @@ import { createPinia, setActivePinia } from 'pinia';
 import { reactive } from 'vue';
 
 const {
-  setAppKeybindingConflictCheckerMock,
-  executeCommandMock,
-  extensionKeybindings,
   userSettingsStoreMock,
   routerCurrentRouteMock,
 } = vi.hoisted(() => ({
-  extensionKeybindings: [] as Array<{
-    extensionId: string;
-    commandId: string;
-    keys: {
-      ctrl?: boolean;
-      alt?: boolean;
-      shift?: boolean;
-      meta?: boolean;
-      key: string;
-    };
-    when?: string;
-  }>,
-  setAppKeybindingConflictCheckerMock: vi.fn(),
-  executeCommandMock: vi.fn(),
   userSettingsStoreMock: {
     userSettings: {
       shortcuts: {},
@@ -50,23 +33,6 @@ vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => userSettingsStoreMock,
 }));
 
-vi.mock('@/stores/runtime/extensions', () => ({
-  useExtensionsStore: () => ({
-    enabledExtensions: [],
-    keybindings: extensionKeybindings,
-    executeCommand: executeCommandMock,
-  }),
-}));
-
-vi.mock('@/modules/extensions/api', () => ({
-  setAppKeybindingConflictChecker: setAppKeybindingConflictCheckerMock,
-}));
-
-vi.mock('@/modules/extensions/context', () => ({
-  getSelectedEntries: () => [],
-  getCurrentPath: () => '',
-}));
-
 import {
   formatShortcutKeys,
   useShortcutsStore,
@@ -76,14 +42,11 @@ describe('shortcuts store', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     routerCurrentRouteMock.value = { name: 'navigator' };
-    extensionKeybindings.splice(0, extensionKeybindings.length);
     userSettingsStoreMock.userSettings = reactive({
       shortcuts: {},
       shortcutUserAlternateChordSlots: {},
     });
     userSettingsStoreMock.setUserSettingsStorage.mockReset();
-    setAppKeybindingConflictCheckerMock.mockReset();
-    executeCommandMock.mockReset();
     document.body.innerHTML = '';
   });
 
@@ -724,19 +687,11 @@ describe('shortcuts store', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
-  it('does not trigger app or extension shortcuts while capture is active', async () => {
+  it('does not trigger app shortcuts while capture is active', async () => {
     const shortcutsStore = useShortcutsStore();
     const zoomInHandler = vi.fn();
 
     shortcutsStore.registerHandler('uiZoomIncrease', zoomInHandler);
-    extensionKeybindings.push({
-      extensionId: 'test.extension',
-      commandId: 'test.extension.command',
-      keys: {
-        ctrl: true,
-        key: 'k',
-      },
-    });
 
     shortcutsStore.setShortcutCaptureActive(true);
 
@@ -748,19 +703,10 @@ describe('shortcuts store', () => {
       bubbles: true,
       cancelable: true,
     });
-    const extensionEvent = new KeyboardEvent('keydown', {
-      key: 'k',
-      code: 'KeyK',
-      ctrlKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
 
     await expect(shortcutsStore.handleKeydown(zoomInEvent)).resolves.toBe(false);
-    await expect(shortcutsStore.handleKeydown(extensionEvent)).resolves.toBe(false);
 
     expect(zoomInHandler).not.toHaveBeenCalled();
-    expect(executeCommandMock).not.toHaveBeenCalled();
   });
 
   it('executes a registered shortcut action without matching keyboard keys', async () => {
@@ -791,59 +737,6 @@ describe('shortcuts store', () => {
 
     await expect(shortcutsStore.executeShortcut('toggleCommandPalette')).resolves.toBe(true);
     expect(toggleCommandPaletteHandler).toHaveBeenCalledTimes(1);
-  });
-
-  it('executes extension shortcuts from the effective extensions store keybindings', async () => {
-    const shortcutsStore = useShortcutsStore();
-
-    extensionKeybindings.push({
-      extensionId: 'test.extension',
-      commandId: 'test.extension.command',
-      keys: {
-        ctrl: true,
-        shift: true,
-        key: 'e',
-      },
-      when: 'always',
-    });
-
-    const event = new KeyboardEvent('keydown', {
-      key: 'E',
-      code: 'KeyE',
-      ctrlKey: true,
-      shiftKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-
-    await expect(shortcutsStore.handleKeydown(event)).resolves.toBe(true);
-    expect(executeCommandMock).toHaveBeenCalledWith('test.extension.command');
-    expect(event.defaultPrevented).toBe(true);
-  });
-
-  it('executes extension mouse shortcuts from the effective extensions store keybindings', async () => {
-    const shortcutsStore = useShortcutsStore();
-
-    extensionKeybindings.push({
-      extensionId: 'test.extension',
-      commandId: 'test.extension.mouse-command',
-      keys: {
-        alt: true,
-        key: 'MouseButton4',
-      },
-      when: 'always',
-    });
-
-    const event = new MouseEvent('mousedown', {
-      button: 3,
-      altKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-
-    await expect(shortcutsStore.handleMouseDown(event)).resolves.toBe(true);
-    expect(executeCommandMock).toHaveBeenCalledWith('test.extension.mouse-command');
-    expect(event.defaultPrevented).toBe(true);
   });
 
   it('prevents default synchronously for the reload directory shortcut before async work', async () => {

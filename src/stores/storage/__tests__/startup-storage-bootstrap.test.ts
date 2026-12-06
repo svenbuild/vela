@@ -26,7 +26,6 @@ describe('startup storage recovery', () => {
         recovery: 'resetToDefaults',
       }),
       userStats: createBootstrapFile(),
-      extensions: createBootstrapFile(),
     });
 
     await expect(getStartupStorageRecovery()).resolves.toBe('resetToDefaults');

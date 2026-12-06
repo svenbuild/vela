@@ -58,12 +58,7 @@ fn shortcut_destination_name(file_name: &str) -> String {
         format!("{file_name} - Shortcut.lnk")
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        format!("{file_name} alias")
-    }
-
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     {
         format!("{file_name}.desktop")
     }
@@ -438,52 +433,7 @@ fn create_shortcut(source_path: &Path, shortcut_path: &Path) -> std::io::Result<
     }
 }
 
-#[cfg(target_os = "macos")]
-fn applescript_string(value: &str) -> String {
-    let escaped = value
-        .replace('\\', "\\\\")
-        .replace('"', "\\\"")
-        .replace('\n', "\\n");
-    format!("\"{escaped}\"")
-}
-
-#[cfg(target_os = "macos")]
-fn create_shortcut(source_path: &Path, shortcut_path: &Path) -> std::io::Result<()> {
-    let destination_directory = shortcut_path.parent().ok_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::InvalidInput, "Invalid shortcut path")
-    })?;
-    let shortcut_name = shortcut_path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .ok_or_else(|| {
-            std::io::Error::new(std::io::ErrorKind::InvalidInput, "Invalid shortcut name")
-        })?;
-    let script = format!(
-        "tell application \"Finder\" to make alias file to POSIX file {} at POSIX file {} with properties {{name:{}}}",
-        applescript_string(&source_path.to_string_lossy()),
-        applescript_string(&destination_directory.to_string_lossy()),
-        applescript_string(shortcut_name),
-    );
-    let output = std::process::Command::new("osascript")
-        .args(["-e", &script])
-        .output()?;
-
-    if output.status.success() {
-        return Ok(());
-    }
-
-    let stderr_text = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    Err(std::io::Error::new(
-        std::io::ErrorKind::Other,
-        if stderr_text.is_empty() {
-            "Failed to create alias".to_string()
-        } else {
-            stderr_text
-        },
-    ))
-}
-
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(unix)]
 fn percent_encode_file_url_path(path: &str) -> String {
     let mut encoded = String::new();
 
@@ -501,7 +451,7 @@ fn percent_encode_file_url_path(path: &str) -> String {
     encoded
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(unix)]
 fn desktop_entry_value(value: &str) -> String {
     value
         .replace('\\', "\\\\")
@@ -509,7 +459,7 @@ fn desktop_entry_value(value: &str) -> String {
         .replace('\r', "")
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(unix)]
 fn create_shortcut(source_path: &Path, shortcut_path: &Path) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
 

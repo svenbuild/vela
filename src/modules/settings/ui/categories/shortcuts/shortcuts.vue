@@ -86,11 +86,6 @@ import {
   useGlobalShortcutsStore,
   type GlobalShortcutId,
 } from '@/stores/runtime/global-shortcuts';
-import { formatKeybindingKeys } from '@/modules/extensions/api';
-import { useExtensionsStore } from '@/stores/runtime/extensions';
-import { useExtensionsStorageStore } from '@/stores/storage/extensions';
-import { BlocksIcon } from '@lucide/vue';
-import type { ExtensionKeybindingOverride } from '@/types/extension';
 import { SettingsItem } from '@/modules/settings';
 import { useSettingsStore } from '@/stores/runtime/settings';
 import {
@@ -110,7 +105,6 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   switchToNavigatorPage: FolderClosedIcon,
   switchToDashboardPage: BookmarkIcon,
   switchToSettingsPage: SettingsIcon,
-  switchToExtensionsPage: BlocksIcon,
   navigatePageBack: ArrowLeftIcon,
   navigatePageForward: ArrowRightIcon,
   toggleFilter: TextSearchIcon,
@@ -163,7 +157,6 @@ const shortcutIcons: Record<ShortcutId, Component> = {
 const globalShortcutIcons: Record<GlobalShortcutId, Component> = {
   launchApp: AppWindowIcon,
 };
-const extensionsStorageStore = useExtensionsStorageStore();
 
 const isDialogOpen = ref(false);
 const editingAppShortcutDefinition = ref<ShortcutDefinition | null>(null);
@@ -281,10 +274,7 @@ function detachRecordCaptureListeners() {
 }
 
 function canRecordMouseShortcut(): boolean {
-  if (isEditingGlobalShortcut.value) return false;
-  if (editingExtensionKeybinding.value?.scope === 'global') return false;
-
-  return true;
+  return !isEditingGlobalShortcut.value;
 }
 
 function getMouseShortcutKey(button: number): string | null {
@@ -436,15 +426,6 @@ onUnmounted(() => {
 });
 
 const isEditingGlobalShortcut = computed(() => editingGlobalShortcutId.value !== null);
-const editingExtensionKeybinding = ref<{
-  extensionId: string;
-  commandId: string;
-  commandTitle: string;
-  scope: 'global' | 'local';
-} | null>(null);
-
-const isEditingExtension = computed(() => editingExtensionKeybinding.value !== null);
-
 type ShortcutConflictRestore = () => Promise<void>;
 
 const editingDefinition = computed(() => {
@@ -561,46 +542,6 @@ function findConflictingGlobalAppShortcuts(
   });
 }
 
-function findConflictingExtensionKeybindings(
-  keys: ShortcutKeys,
-  excludeCommandId?: string,
-) {
-  return extensionKeybindings.value.filter((keybinding) => {
-    if (keybinding.commandId === excludeCommandId) {
-      return false;
-    }
-
-    return shortcutKeysConflict(keybinding.keys, keys);
-  });
-}
-
-function findConflictingExtensionKeybinding(
-  keys: ShortcutKeys,
-  excludeCommandId?: string,
-) {
-  return findConflictingExtensionKeybindings(keys, excludeCommandId)[0] ?? null;
-}
-
-function findConflictingGlobalExtensionShortcuts(
-  keys: ShortcutKeys,
-  excludeCommandId?: string,
-) {
-  return globalExtensionShortcuts.value.filter((shortcut) => {
-    if (shortcut.commandId === excludeCommandId) {
-      return false;
-    }
-
-    return shortcutKeysConflict(shortcut.keys, keys);
-  });
-}
-
-function findConflictingGlobalExtensionShortcut(
-  keys: ShortcutKeys,
-  excludeCommandId?: string,
-) {
-  return findConflictingGlobalExtensionShortcuts(keys, excludeCommandId)[0] ?? null;
-}
-
 const conflictLabel = computed(() => {
   if (!recordedKeys.value) return null;
 
@@ -612,31 +553,6 @@ const conflictLabel = computed(() => {
 
     if (conflictingGlobalAppShortcut) {
       return t(conflictingGlobalAppShortcut.labelKey);
-    }
-
-    const conflictingGlobalExtensionShortcut = findConflictingGlobalExtensionShortcut(recordedKeys.value);
-
-    if (conflictingGlobalExtensionShortcut) {
-      return `${conflictingGlobalExtensionShortcut.extensionName}: ${conflictingGlobalExtensionShortcut.commandTitle}`;
-    }
-
-    return null;
-  }
-
-  if (editingExtensionKeybinding.value?.scope === 'global') {
-    const conflictingGlobalAppShortcut = findConflictingGlobalAppShortcuts(recordedKeys.value)[0];
-
-    if (conflictingGlobalAppShortcut) {
-      return t(conflictingGlobalAppShortcut.labelKey);
-    }
-
-    const conflictingGlobalExtensionShortcut = findConflictingGlobalExtensionShortcut(
-      recordedKeys.value,
-      editingExtensionKeybinding.value.commandId,
-    );
-
-    if (conflictingGlobalExtensionShortcut) {
-      return `${conflictingGlobalExtensionShortcut.extensionName}: ${conflictingGlobalExtensionShortcut.commandTitle}`;
     }
 
     return null;
@@ -651,15 +567,6 @@ const conflictLabel = computed(() => {
     return t(conflictingAppShortcut.labelKey);
   }
 
-  const conflictingExtensionKeybinding = findConflictingExtensionKeybinding(
-    recordedKeys.value,
-    editingExtensionKeybinding.value?.commandId,
-  );
-
-  if (conflictingExtensionKeybinding) {
-    return `${conflictingExtensionKeybinding.extensionName}: ${conflictingExtensionKeybinding.commandTitle}`;
-  }
-
   return null;
 });
 
@@ -669,7 +576,6 @@ function openShortcutEditor(definition: ShortcutDefinition) {
   if (definition.isReadOnly) return;
 
   editingAppShortcutDefinition.value = definition;
-  editingExtensionKeybinding.value = null;
   editingGlobalShortcutId.value = null;
   recordedKeys.value = null;
   globalRegisterFailed.value = false;
@@ -683,7 +589,6 @@ function openShortcutEditor(definition: ShortcutDefinition) {
 
 function openGlobalShortcutEditor(globalShortcutId: GlobalShortcutId) {
   editingGlobalShortcutId.value = globalShortcutId;
-  editingExtensionKeybinding.value = null;
   editingAppShortcutDefinition.value = null;
   recordedKeys.value = null;
   globalRegisterFailed.value = false;
@@ -848,105 +753,15 @@ async function clearConflictingGlobalAppShortcuts(
   return restoreActions;
 }
 
-async function clearConflictingLocalExtensionKeybindings(
-  keys: ShortcutKeys,
-  excludeCommandId?: string,
-): Promise<ShortcutConflictRestore[]> {
-  const conflictingKeybindings = findConflictingExtensionKeybindings(keys, excludeCommandId);
-  const restoreActions: ShortcutConflictRestore[] = [];
-
-  for (const keybinding of conflictingKeybindings) {
-    const previousOverride = extensionsStorageStore.getKeybindingOverride(
-      keybinding.extensionId,
-      keybinding.commandId,
-      'local',
-    );
-    restoreActions.push(async () => {
-      if (previousOverride) {
-        await extensionsStorageStore.setKeybindingOverride(keybinding.extensionId, previousOverride);
-        extensionsStore.applyKeybindingOverride(keybinding.commandId, previousOverride.keys);
-        return;
-      }
-
-      await extensionsStorageStore.removeKeybindingOverride(
-        keybinding.extensionId,
-        keybinding.commandId,
-        'local',
-      );
-      extensionsStore.resetKeybindingOverride(keybinding.commandId);
-    });
-
-    const override: ExtensionKeybindingOverride = {
-      commandId: keybinding.commandId,
-      scope: 'local',
-      keys: createUnassignedShortcutKeys(),
-    };
-
-    await extensionsStorageStore.setKeybindingOverride(keybinding.extensionId, override);
-    extensionsStore.applyKeybindingOverride(keybinding.commandId, createUnassignedShortcutKeys());
-  }
-
-  return restoreActions;
-}
-
-async function clearConflictingGlobalExtensionShortcuts(
-  keys: ShortcutKeys,
-  excludeCommandId?: string,
-): Promise<ShortcutConflictRestore[]> {
-  const conflictingShortcuts = findConflictingGlobalExtensionShortcuts(keys, excludeCommandId);
-  const restoreActions: ShortcutConflictRestore[] = [];
-
-  for (const shortcut of conflictingShortcuts) {
-    const previousOverride = extensionsStorageStore.getKeybindingOverride(
-      shortcut.extensionId,
-      shortcut.commandId,
-      'global',
-    );
-    restoreActions.push(async () => {
-      if (previousOverride) {
-        await extensionsStorageStore.setKeybindingOverride(shortcut.extensionId, previousOverride);
-      }
-      else {
-        await extensionsStorageStore.removeKeybindingOverride(
-          shortcut.extensionId,
-          shortcut.commandId,
-          'global',
-        );
-      }
-
-      await globalShortcutsStore.syncExtensionShortcuts();
-    });
-
-    const override: ExtensionKeybindingOverride = {
-      commandId: shortcut.commandId,
-      scope: 'global',
-      keys: createUnassignedShortcutKeys(),
-    };
-
-    await extensionsStorageStore.setKeybindingOverride(shortcut.extensionId, override);
-  }
-
-  await globalShortcutsStore.syncExtensionShortcuts();
-  return restoreActions;
-}
-
 async function clearConflictingShortcuts(keys: ShortcutKeys): Promise<ShortcutConflictRestore[]> {
   const restoreActions: ShortcutConflictRestore[] = [];
 
   if (editingGlobalShortcutId.value) {
     restoreActions.push(...await clearConflictingGlobalAppShortcuts(keys, editingGlobalShortcutId.value));
-    restoreActions.push(...await clearConflictingGlobalExtensionShortcuts(keys));
-    return restoreActions;
-  }
-
-  if (editingExtensionKeybinding.value?.scope === 'global') {
-    restoreActions.push(...await clearConflictingGlobalAppShortcuts(keys));
-    restoreActions.push(...await clearConflictingGlobalExtensionShortcuts(keys, editingExtensionKeybinding.value.commandId));
     return restoreActions;
   }
 
   restoreActions.push(...await clearConflictingAppShortcuts(keys, editingAppShortcutDefinition.value ?? undefined));
-  restoreActions.push(...await clearConflictingLocalExtensionKeybindings(keys, editingExtensionKeybinding.value?.commandId));
   return restoreActions;
 }
 
@@ -961,9 +776,7 @@ async function replaceShortcut() {
 
   const restoreActions = await clearConflictingShortcuts(recordedKeys.value);
 
-  const saved = isEditingExtension.value
-    ? await saveExtensionKeybinding()
-    : await saveShortcut();
+  const saved = await saveShortcut();
 
   if (!saved) {
     await restoreClearedShortcuts(restoreActions);
@@ -992,90 +805,12 @@ function isShortcutLabelAssigned(label: string): boolean {
   return label.trim().length > 0;
 }
 
-function openExtensionKeybindingEditor(extensionId: string, commandId: string, commandTitle: string) {
-  editingExtensionKeybinding.value = {
-    extensionId,
-    commandId,
-    commandTitle,
-    scope: 'local',
-  };
-  editingAppShortcutDefinition.value = null;
-  editingGlobalShortcutId.value = null;
-  recordedKeys.value = null;
-  globalRegisterFailed.value = false;
-  isRecording.value = true;
-  isDialogOpen.value = true;
-
-  nextTick(() => {
-    focusRecordButton();
-  });
-}
-
-function openExtensionGlobalShortcutEditor(extensionId: string, commandId: string, commandTitle: string) {
-  editingExtensionKeybinding.value = {
-    extensionId,
-    commandId,
-    commandTitle,
-    scope: 'global',
-  };
-  editingAppShortcutDefinition.value = null;
-  editingGlobalShortcutId.value = null;
-  recordedKeys.value = null;
-  globalRegisterFailed.value = false;
-  isRecording.value = true;
-  isDialogOpen.value = true;
-
-  nextTick(() => {
-    focusRecordButton();
-  });
-}
-
-async function saveExtensionKeybinding(): Promise<boolean> {
-  if (!editingExtensionKeybinding.value || !recordedKeys.value || hasConflict.value) return false;
-
-  if (editingExtensionKeybinding.value.scope === 'global') {
-    globalRegisterFailed.value = false;
-    const registered = await globalShortcutsStore.setExtensionShortcut(
-      editingExtensionKeybinding.value.commandId,
-      recordedKeys.value,
-    );
-
-    if (!registered) {
-      globalRegisterFailed.value = true;
-      return false;
-    }
-  }
-
-  const override: ExtensionKeybindingOverride = {
-    commandId: editingExtensionKeybinding.value.commandId,
-    scope: editingExtensionKeybinding.value.scope,
-    keys: recordedKeys.value,
-  };
-
-  await extensionsStorageStore.setKeybindingOverride(
-    editingExtensionKeybinding.value.extensionId,
-    override,
-  );
-
-  if (editingExtensionKeybinding.value.scope === 'local') {
-    extensionsStore.applyKeybindingOverride(editingExtensionKeybinding.value.commandId, recordedKeys.value);
-  }
-
-  await globalShortcutsStore.syncExtensionShortcuts();
-
-  isDialogOpen.value = false;
-  editingExtensionKeybinding.value = null;
-  recordedKeys.value = null;
-  return true;
-}
-
 watch(isDialogOpen, (open) => {
   if (!open) {
     isRecording.value = false;
     recordedKeys.value = null;
     editingAppShortcutDefinition.value = null;
     editingGlobalShortcutId.value = null;
-    editingExtensionKeybinding.value = null;
   }
 });
 
@@ -1085,83 +820,6 @@ watch(isDialogOpen, (open) => {
       focusRecordButton();
     });
   }
-});
-
-const extensionsStore = useExtensionsStore();
-
-async function resetExtensionKeybindingAt(
-  extensionId: string,
-  commandId: string,
-  scope: 'local' | 'global',
-): Promise<void> {
-  await extensionsStorageStore.removeKeybindingOverride(extensionId, commandId, scope);
-
-  if (scope === 'local') {
-    extensionsStore.resetKeybindingOverride(commandId);
-  }
-
-  await globalShortcutsStore.syncExtensionShortcuts();
-}
-
-async function unassignExtensionKeybindingAt(
-  extensionId: string,
-  commandId: string,
-  scope: 'local' | 'global',
-): Promise<void> {
-  const override: ExtensionKeybindingOverride = {
-    commandId,
-    scope,
-    keys: createUnassignedShortcutKeys(),
-  };
-  await extensionsStorageStore.setKeybindingOverride(extensionId, override);
-
-  if (scope === 'local') {
-    extensionsStore.applyKeybindingOverride(commandId, createUnassignedShortcutKeys());
-  }
-
-  await globalShortcutsStore.syncExtensionShortcuts();
-}
-
-const extensionKeybindings = computed(() => {
-  return extensionsStore.keybindings.map((keybinding) => {
-    const commandIdWithoutPrefix = keybinding.commandId.replace(`${keybinding.extensionId}.`, '');
-
-    const command = extensionsStore.commands.find(
-      cmd => cmd.command.id === keybinding.commandId,
-    );
-    const contextMenuItem = extensionsStore.contextMenuItems.find(
-      item => item.extensionId === keybinding.extensionId && item.item.id === keybinding.commandId,
-    );
-
-    const installed = extensionsStore.installedExtensions.find(
-      ext => ext.id === keybinding.extensionId,
-    );
-    const extensionName = installed?.manifest?.name || keybinding.extensionId;
-
-    let commandTitle = commandIdWithoutPrefix;
-
-    if (command) {
-      commandTitle = command.command.title;
-    }
-    else if (contextMenuItem) {
-      commandTitle = contextMenuItem.item.title;
-    }
-
-    return {
-      ...keybinding,
-      commandTitle,
-      extensionName,
-      keybindingLabel: formatKeybindingKeys(keybinding.keys),
-      whenLabel: keybinding.when || 'always',
-    };
-  });
-});
-
-const globalExtensionShortcuts = computed(() => {
-  return globalShortcutsStore.extensionDefinitions.map(shortcut => ({
-    ...shortcut,
-    keybindingLabel: formatKeybindingKeys(shortcut.keys),
-  }));
 });
 
 function filterShortcutRows<T>(
@@ -1185,16 +843,6 @@ const visibleGlobalAppShortcuts = computed(() =>
   ),
 );
 
-const visibleGlobalExtensionShortcuts = computed(() =>
-  filterShortcutRows(
-    globalExtensionShortcuts.value,
-    shortcut => shortcutSearchItemMatches({
-      titles: [shortcut.commandTitle],
-      combinations: [shortcut.keybindingLabel, formatShortcutKeys(shortcut.keys)],
-    }, settingsStore.search),
-  ),
-);
-
 const visibleLocalShortcuts = computed(() =>
   filterShortcutRows(
     shortcutsStore.definitions,
@@ -1205,20 +853,7 @@ const visibleLocalShortcuts = computed(() =>
   ),
 );
 
-const visibleExtensionKeybindings = computed(() =>
-  filterShortcutRows(
-    extensionKeybindings.value,
-    keybinding => shortcutSearchItemMatches({
-      titles: [keybinding.commandTitle],
-      combinations: [keybinding.keybindingLabel, formatShortcutKeys(keybinding.keys)],
-    }, settingsStore.search),
-  ),
-);
-
-const hasVisibleGlobalShortcuts = computed(() =>
-  visibleGlobalAppShortcuts.value.length > 0
-  || visibleGlobalExtensionShortcuts.value.length > 0,
-);
+const hasVisibleGlobalShortcuts = computed(() => visibleGlobalAppShortcuts.value.length > 0);
 
 const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.length > 0);
 </script>
@@ -1340,82 +975,6 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                   {{ t('shortcutsUI.resetShortcut') }}
                 </ContextMenuItem>
                 <ContextMenuItem @select="contextUnassignGlobalShortcut(definition.id)">
-                  {{ t('shortcutsUI.unassignBinding') }}
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
-
-            <ContextMenu
-              v-for="shortcut in visibleGlobalExtensionShortcuts"
-              :key="`${shortcut.extensionId}-${shortcut.commandId}`"
-            >
-              <ContextMenuTrigger as-child>
-                <div
-                  class="shortcuts-table__row"
-                  @click="openExtensionGlobalShortcutEditor(shortcut.extensionId, shortcut.commandId, shortcut.commandTitle)"
-                >
-                  <div class="shortcuts-table__cell shortcuts-table__cell--command">
-                    <BlocksIcon
-                      :size="14"
-                      class="shortcuts-table__cell-icon"
-                    />
-                    <span class="shortcuts-table__cell-text">
-                      {{ shortcut.commandTitle }}
-                    </span>
-                  </div>
-
-                  <div class="shortcuts-table__cell shortcuts-table__cell--keybinding">
-                    <kbd
-                      v-if="isShortcutLabelAssigned(shortcut.keybindingLabel)"
-                      class="shortcuts-table__kbd"
-                    >
-                      {{ shortcut.keybindingLabel }}
-                    </kbd>
-                    <span
-                      v-else
-                      class="shortcuts-keybinding-unassigned"
-                    >
-                      {{ unassignedShortcutLabel }}
-                    </span>
-                  </div>
-
-                  <div class="shortcuts-table__cell shortcuts-table__cell--when" />
-
-                  <div class="shortcuts-table__cell shortcuts-table__cell--source">
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <span
-                          class="shortcuts-table__source"
-                          :class="{
-                            'shortcuts-table__source--user': shortcut.source === 'user',
-                            'shortcuts-table__source--system': shortcut.source === 'system',
-                          }"
-                        >
-                          <component
-                            :is="shortcut.source === 'user' ? UserIcon : SettingsIcon"
-                            :size="12"
-                          />
-                          {{ shortcut.extensionName }}
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">
-                        <span class="shortcuts-table__source-tooltip-label">
-                          {{ shortcut.extensionName }}
-                        </span>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                </div>
-              </ContextMenuTrigger>
-              <ContextMenuContent class="shortcuts-settings-context-menu">
-                <ContextMenuItem
-                  @select="resetExtensionKeybindingAt(shortcut.extensionId, shortcut.commandId, 'global')"
-                >
-                  {{ t('shortcutsUI.resetShortcut') }}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  @select="unassignExtensionKeybindingAt(shortcut.extensionId, shortcut.commandId, 'global')"
-                >
                   {{ t('shortcutsUI.unassignBinding') }}
                 </ContextMenuItem>
               </ContextMenuContent>
@@ -1565,102 +1124,6 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
         </div>
       </div>
 
-      <template v-if="visibleExtensionKeybindings.length > 0">
-        <div class="shortcuts-table shortcuts-table--extensions">
-          <div class="shortcuts-table__section-header">
-            <BlocksIcon :size="16" />
-            <span>{{ t('settingsTabs.extensions') }}</span>
-          </div>
-          <div class="shortcuts-table__header">
-            <div class="shortcuts-table__header-cell shortcuts-table__cell--command">
-              {{ t('command') }}
-            </div>
-            <div class="shortcuts-table__header-cell shortcuts-table__cell--keybinding">
-              {{ t('keybinding') }}
-            </div>
-            <div class="shortcuts-table__header-cell shortcuts-table__cell--when">
-              {{ t('when') }}
-            </div>
-            <div class="shortcuts-table__header-cell shortcuts-table__cell--source">
-              {{ t('source') }}
-            </div>
-          </div>
-
-          <div class="shortcuts-table__body">
-            <ContextMenu
-              v-for="keybinding in visibleExtensionKeybindings"
-              :key="`${keybinding.extensionId}-${keybinding.commandId}`"
-            >
-              <ContextMenuTrigger as-child>
-                <div
-                  class="shortcuts-table__row"
-                  @click="openExtensionKeybindingEditor(keybinding.extensionId, keybinding.commandId, keybinding.commandTitle)"
-                >
-                  <div class="shortcuts-table__cell shortcuts-table__cell--command">
-                    <BlocksIcon
-                      :size="14"
-                      class="shortcuts-table__cell-icon"
-                    />
-                    <span class="shortcuts-table__cell-text">
-                      {{ keybinding.commandTitle }}
-                    </span>
-                  </div>
-
-                  <div class="shortcuts-table__cell shortcuts-table__cell--keybinding">
-                    <kbd
-                      v-if="isShortcutLabelAssigned(keybinding.keybindingLabel)"
-                      class="shortcuts-table__kbd"
-                    >
-                      {{ keybinding.keybindingLabel }}
-                    </kbd>
-                    <span
-                      v-else
-                      class="shortcuts-keybinding-unassigned"
-                    >
-                      {{ unassignedShortcutLabel }}
-                    </span>
-                  </div>
-
-                  <div class="shortcuts-table__cell shortcuts-table__cell--when">
-                    <code class="shortcuts-table__when-code">
-                      {{ keybinding.whenLabel }}
-                    </code>
-                  </div>
-
-                  <div class="shortcuts-table__cell shortcuts-table__cell--source">
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <span class="shortcuts-table__source shortcuts-table__source--extension">
-                          <BlocksIcon :size="12" />
-                          {{ keybinding.extensionName }}
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">
-                        <span class="shortcuts-table__source-tooltip-label">
-                          {{ keybinding.extensionName }}
-                        </span>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                </div>
-              </ContextMenuTrigger>
-              <ContextMenuContent class="shortcuts-settings-context-menu">
-                <ContextMenuItem
-                  @select="resetExtensionKeybindingAt(keybinding.extensionId, keybinding.commandId, 'local')"
-                >
-                  {{ t('shortcutsUI.resetShortcut') }}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  @select="unassignExtensionKeybindingAt(keybinding.extensionId, keybinding.commandId, 'local')"
-                >
-                  {{ t('shortcutsUI.unassignBinding') }}
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
-          </div>
-        </div>
-      </template>
-
       <Dialog v-model:open="isDialogOpen">
         <DialogContent class="shortcut-editor-dialog">
           <DialogHeader>
@@ -1670,16 +1133,10 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
             <DialogDescription v-if="editingDefinition">
               {{ t(editingDefinition.labelKey) }}
             </DialogDescription>
-            <DialogDescription v-else-if="editingExtensionKeybinding">
-              {{ editingExtensionKeybinding.commandTitle }}
-            </DialogDescription>
           </DialogHeader>
 
           <div class="shortcut-editor">
-            <div
-              v-if="!isEditingExtension"
-              class="shortcut-editor__info-row"
-            >
+            <div class="shortcut-editor__info-row">
               <span class="shortcut-editor__label">
                 {{ t('dialogs.shortcutEditorDialog.shortcut') }}:
               </span>
@@ -1792,7 +1249,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
             <Button
               v-if="!hasConflict"
               :disabled="!recordedKeys"
-              @click="isEditingExtension ? saveExtensionKeybinding() : saveShortcut()"
+              @click="saveShortcut()"
             >
               {{ t('save') }}
             </Button>
@@ -1880,24 +1337,6 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   display: flex;
   width: 100%;
   flex-direction: column;
-}
-
-.shortcuts-table--extensions {
-  border-top: 1px solid hsl(var(--border));
-  margin-top: 1rem;
-}
-
-.shortcuts-table__section-header {
-  display: flex;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  background-color: hsl(var(--muted) / 20%);
-  color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
-  font-weight: 600;
-  gap: 0.5rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .shortcuts-table__header {
@@ -2049,10 +1488,6 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
 
 .shortcuts-table__source--user {
   color: hsl(var(--primary));
-}
-
-.shortcuts-table__source--extension {
-  color: hsl(var(--muted-foreground));
 }
 
 .shortcuts-table__lock-icon {

@@ -8,7 +8,7 @@ use std::fmt::Display;
 use std::fs::OpenOptions;
 use std::io::Write;
 
-use sfm_file_dialog_common::LOG_FILE_NAME;
+use vela_file_dialog_common::LOG_FILE_NAME;
 use windows::Win32::System::SystemInformation::GetLocalTime;
 
 use crate::host;

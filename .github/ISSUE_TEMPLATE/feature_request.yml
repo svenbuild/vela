@@ -9,11 +9,3 @@ body:
       description: Suggest a feature or improvement idea for the app
     validations:
       required: true
-      
-  - type: markdown
-    attributes:
-      value: |
-        
-        #### Notes
-        Join our Patreon community to increase the priority of all your requests!
-        Patreon: [https://patreon.com/sigma_file_manager](https://patreon.com/sigma_file_manager)

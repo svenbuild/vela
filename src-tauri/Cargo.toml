@@ -1,10 +1,10 @@
 [package]
-name = "sigma-file-manager"
-description = "Sigma File Manager"
-version = "2.3.0"
+name = "vela"
+description = "Vela file manager"
+version = "0.1.0"
 license = "GPL-3.0-or-later"
-authors = ["Aleksey Hoffman"]
-repository = "https://github.com/aleksey-hoffman/sigma-file-manager"
+authors = ["Vela contributors", "Aleksey Hoffman (Sigma File Manager)"]
+repository = "https://github.com/svenbuild/vela"
 edition = "2021"
 rust-version = "1.92"
 
@@ -15,14 +15,11 @@ resolver = "2"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
-name = "sigma_file_manager_lib"
+name = "vela_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
-default = ["wry"]
 devtools = []
-wry = ["tauri-plugin-dialog/gtk3"]
-cef = ["dep:tauri-runtime-cef", "tauri-plugin-dialog/xdg-portal"]
 
 [build-dependencies]
 tauri-build = { version = "2.6", features = [] }
@@ -36,7 +33,7 @@ tauri-plugin-log = "2"
 tauri-plugin-store = "2"
 tauri-plugin-opener = "2.5.4"
 tauri-plugin-os = "2"
-tauri-plugin-dialog = { version = "2", default-features = false }
+tauri-plugin-dialog = { version = "2", default-features = false, features = ["gtk3"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-system-fonts = "2"
 sysinfo = { version = "0.38", features = ["linux-netdevs"] }
@@ -57,12 +54,8 @@ tauri-plugin-drag = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream"] }
-httpdate = "1.0"
 futures-util = "0.3"
 zip = "9.8"
-tar = "0.4"
-xz2 = "0.1"
-flate2 = "1.1"
 sha2 = "0.11"
 tauri-plugin-clipboard-manager = "2.3.2"
 # 2.6+ uses auto-launch 0.6, which registers autostart in HKLM (all users) when SFM runs elevated
@@ -86,7 +79,6 @@ arboard = "3.7"
 # Upstream: https://github.com/crabnebula-dev/drag-rs/issues/72
 [patch.crates-io]
 drag = { path = "./patches/drag" }
-tauri-runtime-cef = { path = "./patches/tauri-runtime-cef-stub" }
 
 [dev-dependencies]
 tempfile = "3"
@@ -102,12 +94,11 @@ enumflags2 = "0.7"
 jiff = { version = "1", default-features = false, features = ["std", "tz-system"] }
 tempfile = "3"
 xattr = "1.6"
-tauri-runtime-cef = { version = "0.1", optional = true }
 gtk = "0.18"
 
 [target.'cfg(windows)'.dependencies]
-sfm-default-file-manager-common = { path = "default-file-manager-common" }
-sfm-file-dialog-common = { path = "file-dialog-common" }
+vela-default-file-manager-common = { path = "default-file-manager-common" }
+vela-file-dialog-common = { path = "file-dialog-common" }
 winreg = "0.56"
 roxmltree = "0.21"
 webview-com-bindings-core = { package = "windows-core", version = "0.62.2" }
@@ -130,7 +121,6 @@ windows = { version = "0.58", features = [
     "Win32_Graphics_Gdi",
     "Win32_System_Registry",
     "Win32_UI_WindowsAndMessaging",
-    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_System_Console",
     "Win32_System_Threading",
     "Win32_System_Pipes",

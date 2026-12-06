@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to (re)build (e.g. v2.0.0-beta.4)'
+        description: 'Existing tag to (re)build (e.g. v0.1.0)'
         required: true
         type: string
 
@@ -24,32 +24,39 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.context.outputs.tag }}
+      sha: ${{ steps.context.outputs.sha }}
       version: ${{ steps.context.outputs.version }}
       is_prerelease: ${{ steps.context.outputs.is_prerelease }}
     steps:
-      - name: Resolve tag and version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag, commit and version
         id: context
         shell: bash
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          tag="${{ github.event.inputs.tag || github.ref_name }}"
-          if [[ "$tag" != v* ]]; then
-            echo "::error::Tag '$tag' must start with 'v'"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag must look like v1.2.3 or v1.2.3-beta.1"
             exit 1
           fi
-          version="${tag#v}"
+          sha="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}")" || {
+            echo "::error::Tag $TAG does not exist"
+            exit 1
+          }
+          git checkout --detach "$sha"
+          version="${TAG#v}"
           if [[ "$version" == *-* ]]; then
             is_prerelease=true
           else
             is_prerelease=false
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "is_prerelease=$is_prerelease" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.context.outputs.tag }}
-          fetch-depth: 0
 
       - name: Verify package.json version matches tag
         shell: bash
@@ -79,7 +86,7 @@ jobs:
             previous_tag="$candidate_tag"
           done < <(git tag --list 'v[0-9]*' --sort=v:refname)
 
-          notes_args=(-f "tag_name=$TAG" -f "target_commitish=$TAG")
+          notes_args=(-f "tag_name=$TAG")
           if [[ -n "$previous_tag" ]]; then
             notes_args+=(-f "previous_tag_name=$previous_tag")
           fi
@@ -101,7 +108,8 @@ jobs:
               flags+=(--prerelease)
             fi
             gh release create "$TAG" \
-              --title "Sigma File Manager v$VERSION" \
+              --verify-tag \
+              --title "Vela v$VERSION" \
               --notes-file "$release_notes_file" \
               "${flags[@]}"
           else
@@ -141,18 +149,17 @@ jobs:
         include:
           - platform: windows
             os: windows-2025
+            bundles: nsis
           - platform: linux
             os: ubuntu-24.04
+            bundles: appimage,deb,rpm
 
     runs-on: ${{ matrix.os }}
-    env:
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.sha }}
 
       - name: Setup Volta
         uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
@@ -163,11 +170,6 @@ jobs:
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
-
-      - name: Setup sccache
-        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-        with:
-          version: "v0.20.1"
 
       - name: Rust cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -177,19 +179,6 @@ jobs:
           workspaces: src-tauri
           cache-on-failure: true
 
-      - name: Resolve npm cache directory
-        id: npm-cache-dir
-        shell: bash
-        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache npm
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ steps.npm-cache-dir.outputs.dir }}
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
         uses: ./.github/actions/install-linux-tauri-deps
@@ -197,570 +186,46 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Sync Cargo version with package.json
-        run: npm run sync-version
-
-      - name: Build Tauri bundles
+      - name: Build bundles
         env:
           NO_STRIP: ${{ matrix.platform == 'linux' && 'true' || '' }}
-          PLATFORM: ${{ matrix.platform }}
-        shell: bash
-        run: |
-          if [[ "$PLATFORM" == "linux" ]]; then
-            npm run tauri:build:linux
-          else
-            npm run tauri:build
-          fi
+        run: npm run tauri:build -- --bundles ${{ matrix.bundles }}
 
-      - name: Upload Tauri bundles
+      - name: Upload bundles to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
           VERSION: ${{ needs.prepare.outputs.version }}
-          PLATFORM: ${{ matrix.platform }}
         shell: bash
         run: |
+          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          if [[ "$tag_sha" != "$SHA" ]]; then
+            echo "::error::Tag $TAG moved from $SHA to $tag_sha during the build"
+            exit 1
+          fi
           mkdir -p staged
           shopt -s nullglob
-
-          if [[ "$PLATFORM" == "windows" ]]; then
-            bundles=(src-tauri/target/release/bundle/nsis/*.exe)
-          else
-            bundles=(
-              src-tauri/target/release/bundle/appimage/*.AppImage
-              src-tauri/target/release/bundle/deb/*.deb
-            )
-          fi
+          bundle_dir=src-tauri/target/release/bundle
+          bundles=(
+            "$bundle_dir"/nsis/*.exe
+            "$bundle_dir"/appimage/*.AppImage
+            "$bundle_dir"/deb/*.deb
+            "$bundle_dir"/rpm/*.rpm
+          )
 
           if (( ${#bundles[@]} == 0 )); then
-            echo "::error::No Tauri bundles found for $PLATFORM"
+            echo "::error::No bundles found"
             exit 1
           fi
 
           for bundle in "${bundles[@]}"; do
             case "$bundle" in
-              *.AppImage)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-linux.AppImage"
-                ;;
-              *.deb)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-linux.deb"
-                ;;
-              *.exe)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-windows-setup.exe"
-                ;;
-              *)
-                extension="${bundle##*.}"
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-${PLATFORM}.${extension}"
-                ;;
+              *.exe) staged_asset="staged/Vela-${VERSION}-windows-setup.exe" ;;
+              *.AppImage) staged_asset="staged/Vela-${VERSION}-linux.AppImage" ;;
+              *.deb) staged_asset="staged/Vela-${VERSION}-linux.deb" ;;
+              *.rpm) staged_asset="staged/Vela-${VERSION}-linux.rpm" ;;
             esac
-
             cp "$bundle" "$staged_asset"
-            # Windows installers are uploaded only after SignPath signing (sign-windows job).
-            if [[ "$PLATFORM" != "windows" ]]; then
-              gh release upload "$TAG" "$staged_asset" --clobber
-            fi
+            gh release upload "$TAG" "$staged_asset" --clobber
           done
-
-      - name: Upload unsigned Windows installer artifact
-        if: matrix.platform == 'windows'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: unsigned-windows-setup
-          path: staged/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-setup.exe
-          if-no-files-found: error
-
-      - name: Build Windows portable executable
-        if: matrix.platform == 'windows'
-        run: npm run tauri:build:portable
-
-      - name: Stage Windows portable executable
-        if: matrix.platform == 'windows'
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        shell: bash
-        run: |
-          mkdir -p staged-portable
-          cp src-tauri/target/release/sigma-file-manager.exe \
-            "staged-portable/Sigma-File-Manager-${VERSION}-windows-portable.exe"
-
-      - name: Upload unsigned Windows portable artifact
-        if: matrix.platform == 'windows'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: unsigned-windows-portable
-          path: staged-portable/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-portable.exe
-          if-no-files-found: error
-
-      - name: Upload Linux binary
-        if: matrix.platform == 'linux'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-        shell: bash
-        run: |
-          binary="src-tauri/target/release/sigma-file-manager"
-          if [[ ! -f "$binary" ]]; then
-            echo "::error::Linux binary not found at $binary"
-            exit 1
-          fi
-          chmod +x "$binary"
-          mkdir -p staged
-          staged_binary="staged/Sigma-File-Manager-${VERSION}-linux-binary"
-          cp "$binary" "$staged_binary"
-          gh release upload "$TAG" "$staged_binary" --clobber
-
-      - name: Install Flatpak toolchain
-        if: matrix.platform == 'linux'
-        run: |
-          sudo apt-get install -y flatpak flatpak-builder
-          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install -y --noninteractive --user flathub org.gnome.Platform//51 org.gnome.Sdk//51
-
-      - name: Build Flatpak bundle
-        if: matrix.platform == 'linux'
-        run: bash flatpak/build-flatpak.sh
-
-      - name: Upload Flatpak bundle
-        if: matrix.platform == 'linux'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-        shell: bash
-        run: |
-          flatpak_bundle="flatpak/output/Sigma-File-Manager-${VERSION}-linux.flatpak"
-          if [[ ! -f "$flatpak_bundle" ]]; then
-            echo "::error::Flatpak bundle not found at $flatpak_bundle"
-            exit 1
-          fi
-          gh release upload "$TAG" "$flatpak_bundle" --clobber
-
-  sign-windows:
-    name: Sign Windows installer (SignPath)
-    needs: [prepare, build]
-    if: github.repository == 'aleksey-hoffman/sigma-file-manager'
-    runs-on: windows-2025
-    timeout-minutes: 360
-    permissions:
-      contents: write
-      actions: read
-
-    steps:
-      - name: Require SignPath secrets
-        shell: pwsh
-        env:
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-        run: |
-          if (-not $env:SIGNPATH_API_TOKEN) { throw "Missing repository secret SIGNPATH_API_TOKEN." }
-          if (-not $env:SIGNPATH_ORGANIZATION_ID) { throw "Missing repository secret SIGNPATH_ORGANIZATION_ID." }
-
-      - name: Resolve unsigned installer artifact id
-        id: artifact
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          artifact_id="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?name=unsigned-windows-setup" \
-            --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .id // empty')"
-          if [[ -z "$artifact_id" ]]; then
-            echo "::error::Artifact 'unsigned-windows-setup' not found in run $RUN_ID"
-            exit 1
-          fi
-          echo "id=$artifact_id" >> "$GITHUB_OUTPUT"
-
-      - name: Submit SignPath signing request
-        id: signpath
-        uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2.3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: sigma-file-manager
-          signing-policy-slug: release-signing
-          artifact-configuration-slug: windows-signed-setup
-          github-artifact-id: ${{ steps.artifact.outputs.id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 20700
-          output-artifact-directory: ${{ github.workspace }}/signed
-
-      - name: Show SignPath request
-        shell: bash
-        env:
-          SIGNING_REQUEST_URL: ${{ steps.signpath.outputs.signing-request-web-url }}
-        run: echo "SignPath request URL - $SIGNING_REQUEST_URL"
-
-      - name: Verify signed installer
-        id: verify
-        shell: pwsh
-        env:
-          INSTALLER: Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-setup.exe
-        run: |
-          $signedDir = Join-Path $env:GITHUB_WORKSPACE "signed"
-          $signedPath = Join-Path $signedDir $env:INSTALLER
-          if (-not (Test-Path $signedPath)) {
-            $candidates = @(Get-ChildItem $signedDir -Recurse -Filter "*.exe")
-            if ($candidates.Count -ne 1) {
-              Get-ChildItem $signedDir -Recurse | Format-Table FullName, Length
-              throw "Expected exactly one signed installer, found $($candidates.Count)."
-            }
-            Copy-Item $candidates[0].FullName $signedPath -Force
-          }
-
-          $signature = Get-AuthenticodeSignature -FilePath $signedPath
-          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
-          Write-Host "Status: $($signature.Status)"
-          Write-Host "StatusMessage: $($signature.StatusMessage)"
-          if (-not $signature.SignerCertificate -or $signature.Status -ne 'Valid') {
-            throw "Installer is not validly Authenticode-signed. Status=$($signature.Status)"
-          }
-          "path=signed/$env:INSTALLER" >> $env:GITHUB_OUTPUT
-
-      - name: Upload signed installer artifact
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: signed-windows-setup
-          path: ${{ steps.verify.outputs.path }}
-          if-no-files-found: error
-
-      - name: Upload signed installer to GitHub release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          SIGNED_PATH: ${{ steps.verify.outputs.path }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release upload "$TAG" "$SIGNED_PATH" --clobber
-
-  windows-portable:
-    name: Package Windows portable
-    needs: [prepare, build]
-    runs-on: windows-2025
-    timeout-minutes: 360
-    permissions:
-      contents: write
-      actions: read
-    env:
-      SIGN_PORTABLE: ${{ github.repository == 'aleksey-hoffman/sigma-file-manager' }}
-      PORTABLE_EXE: Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-portable.exe
-      PORTABLE_ZIP: ${{ github.repository == 'aleksey-hoffman/sigma-file-manager' && format('Sigma-File-Manager-{0}-windows-portable.zip', needs.prepare.outputs.version) || format('Sigma-File-Manager-{0}-windows-portable-unsigned.zip', needs.prepare.outputs.version) }}
-
-    steps:
-      - name: Download unsigned portable executable
-        if: env.SIGN_PORTABLE != 'true'
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: unsigned-windows-portable
-          path: portable
-
-      - name: Warn about unsigned portable archive
-        if: env.SIGN_PORTABLE != 'true'
-        shell: bash
-        run: |
-          echo "::warning::Publishing unsigned Windows portable archive ($PORTABLE_ZIP)."
-
-      - name: Require SignPath secrets
-        if: env.SIGN_PORTABLE == 'true'
-        shell: pwsh
-        env:
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG: ${{ vars.SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG }}
-        run: |
-          if (-not $env:SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG) { throw "Missing repository variable SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG." }
-          if (-not $env:SIGNPATH_API_TOKEN) { throw "Missing repository secret SIGNPATH_API_TOKEN." }
-          if (-not $env:SIGNPATH_ORGANIZATION_ID) { throw "Missing repository secret SIGNPATH_ORGANIZATION_ID." }
-
-      - name: Resolve unsigned portable artifact id
-        if: env.SIGN_PORTABLE == 'true'
-        id: artifact
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          artifact_id="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?name=unsigned-windows-portable" \
-            --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .id // empty')"
-          if [[ -z "$artifact_id" ]]; then
-            echo "::error::Artifact 'unsigned-windows-portable' not found in run $RUN_ID"
-            exit 1
-          fi
-          echo "id=$artifact_id" >> "$GITHUB_OUTPUT"
-
-      - name: Submit SignPath signing request
-        if: env.SIGN_PORTABLE == 'true'
-        id: signpath
-        uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2.3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: sigma-file-manager
-          signing-policy-slug: release-signing
-          artifact-configuration-slug: ${{ vars.SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG }}
-          github-artifact-id: ${{ steps.artifact.outputs.id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 20700
-          output-artifact-directory: ${{ github.workspace }}/portable
-
-      - name: Show SignPath request
-        if: env.SIGN_PORTABLE == 'true'
-        shell: bash
-        env:
-          SIGNING_REQUEST_URL: ${{ steps.signpath.outputs.signing-request-web-url }}
-        run: echo "SignPath request URL - $SIGNING_REQUEST_URL"
-
-      - name: Verify signed portable executable
-        if: env.SIGN_PORTABLE == 'true'
-        shell: pwsh
-        run: |
-          $signedDir = Join-Path $env:GITHUB_WORKSPACE "portable"
-          $signedPath = Join-Path $signedDir $env:PORTABLE_EXE
-          if (-not (Test-Path $signedPath)) {
-            $candidates = @(Get-ChildItem $signedDir -Recurse -Filter "*.exe")
-            if ($candidates.Count -ne 1) {
-              Get-ChildItem $signedDir -Recurse | Format-Table FullName, Length
-              throw "Expected exactly one signed portable executable, found $($candidates.Count)."
-            }
-            Copy-Item $candidates[0].FullName $signedPath -Force
-          }
-          $signature = Get-AuthenticodeSignature -FilePath $signedPath
-          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
-          Write-Host "Status: $($signature.Status)"
-          if (-not $signature.SignerCertificate -or $signature.Status -ne 'Valid') {
-            throw "Portable executable is not validly Authenticode-signed. Status=$($signature.Status)"
-          }
-
-      - name: Create portable zip
-        shell: pwsh
-        run: |
-          $packageDir = Join-Path $env:RUNNER_TEMP "portable-package"
-          if (Test-Path $packageDir) {
-            Remove-Item -Recurse -Force $packageDir
-          }
-          $appDir = Join-Path $packageDir "Sigma File Manager"
-          New-Item -ItemType Directory -Force -Path $appDir | Out-Null
-          Copy-Item (Join-Path $env:GITHUB_WORKSPACE "portable/$env:PORTABLE_EXE") (Join-Path $appDir "Sigma File Manager.exe")
-          Compress-Archive -Path $appDir -DestinationPath (Join-Path $env:GITHUB_WORKSPACE $env:PORTABLE_ZIP) -Force
-
-      - name: Upload portable zip to GitHub release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$TAG" "$PORTABLE_ZIP" --clobber
-
-  build-linux-chromium:
-    name: Build (linux-chromium)
-    needs: prepare
-    continue-on-error: true
-    runs-on: ubuntu-24.04
-    env:
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.prepare.outputs.tag }}
-
-      - name: Setup Volta
-        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
-        with:
-          volta-version: "2.0.2"
-
-      - name: Rust toolchain
-        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
-        with:
-          toolchain: stable
-
-      - name: Setup sccache
-        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-        with:
-          version: "v0.20.1"
-
-      - name: Rust cache
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          prefix-key: v1-rust
-          shared-key: release-linux-chromium
-          workspaces: src-tauri
-          cache-on-failure: true
-
-      - name: Resolve npm cache directory
-        id: npm-cache-dir
-        shell: bash
-        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache npm
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ steps.npm-cache-dir.outputs.dir }}
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
-      - name: Install Linux dependencies
-        uses: ./.github/actions/install-linux-tauri-deps
-        with:
-          pin-webkit: false
-
-      - name: Install Chromium AppImage dependencies
-        run: |
-          sudo apt-get install -y \
-            libasound2-dev \
-            libnss3 \
-            libpulse0 \
-            libspeechd2 \
-            libxkbcommon-x11-0 \
-            xvfb \
-            squashfs-tools \
-            zstd \
-            desktop-file-utils \
-            file \
-            gcc
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: Sync Cargo version with package.json
-        run: npm run sync-version
-
-      - name: Build Linux Chromium AppImage
-        env:
-          # quick-sharun skips strip only when this is 1. The WebKit bundler treats any value as set.
-          NO_STRIP: "1"
-        shell: bash
-        run: script -qfec "npm run tauri:linux-cef -- build --bundles appimage" /dev/null
-
-      - name: Upload Linux Chromium AppImage
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-        shell: bash
-        run: |
-          mkdir -p staged-chromium
-          shopt -s nullglob
-          bundles=(src-tauri/target/release/bundle/appimage/*.AppImage)
-          if (( ${#bundles[@]} != 1 )); then
-            echo "::error::Expected 1 Chromium AppImage bundle, found ${#bundles[@]}"
-            exit 1
-          fi
-          staged_asset="staged-chromium/Sigma-File-Manager-${VERSION}-linux.chromium-x86_64.AppImage"
-          cp "${bundles[0]}" "$staged_asset"
-          chmod +x "$staged_asset"
-          gh release upload "$TAG" "$staged_asset" --clobber
-
-      - name: Report a missing Chromium AppImage
-        if: failure()
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
-        shell: bash
-        run: |
-          message="The Linux Chromium AppImage failed to build, so $TAG has no Chromium AppImage."
-          echo "::error title=Chromium AppImage missing::$message"
-          echo "### Chromium AppImage missing" >> "$GITHUB_STEP_SUMMARY"
-          echo "$message" >> "$GITHUB_STEP_SUMMARY"
-
-  build-macos:
-    name: Build (macos-${{ matrix.arch }})
-    needs: prepare
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: aarch64
-            target: aarch64-apple-darwin
-          - arch: x86_64
-            target: x86_64-apple-darwin
-    runs-on: macos-26
-    env:
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.prepare.outputs.tag }}
-
-      - name: Setup Volta
-        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
-        with:
-          volta-version: "2.0.2"
-
-      - name: Rust toolchain
-        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
-        with:
-          toolchain: stable
-          targets: ${{ matrix.target }}
-
-      - name: Setup sccache
-        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-        with:
-          version: "v0.20.1"
-
-      - name: Rust cache
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          prefix-key: v1-rust
-          shared-key: release-macos-${{ matrix.arch }}
-          workspaces: src-tauri
-          cache-on-failure: true
-
-      - name: Resolve npm cache directory
-        id: npm-cache-dir
-        shell: bash
-        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache npm
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ steps.npm-cache-dir.outputs.dir }}
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: Build macOS app bundle
-        env:
-          TARGET: ${{ matrix.target }}
-        run: npm run tauri:build -- --target "$TARGET" --bundles app,dmg
-
-      - name: Upload macOS dmg
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-          ARCH: ${{ matrix.arch }}
-          TARGET: ${{ matrix.target }}
-        shell: bash
-        run: |
-          mkdir -p staged-macos
-          shopt -s nullglob
-          bundles=(src-tauri/target/"$TARGET"/release/bundle/dmg/*.dmg)
-          if (( ${#bundles[@]} != 1 )); then
-            echo "::error::Expected 1 macOS dmg bundle, found ${#bundles[@]}"
-            exit 1
-          fi
-          staged_asset="staged-macos/Sigma-File-Manager-${VERSION}-macos-${ARCH}.dmg"
-          cp "${bundles[0]}" "$staged_asset"
-          gh release upload "$TAG" "$staged_asset" --clobber
-
-      - name: Report a missing macOS dmg
-        if: failure()
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
-          ARCH: ${{ matrix.arch }}
-        shell: bash
-        run: |
-          message="The macOS $ARCH dmg failed to build, so $TAG has no macOS $ARCH dmg."
-          echo "::error title=macOS dmg missing::$message"
-          echo "### macOS $ARCH dmg missing" >> "$GITHUB_STEP_SUMMARY"
-          echo "$message" >> "$GITHUB_STEP_SUMMARY"

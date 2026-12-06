@@ -32,7 +32,6 @@ const { hasCustomPanelSizes } = useInfoPanelLayout();
 
 const { iconSrc, fallbackIconComponent } = useNavigatorItemIcon({
   path: () => props.selectedEntry?.path ?? '',
-  name: () => props.selectedEntry?.name ?? null,
   isDir: () => props.selectedEntry?.is_dir ?? false,
   extension: () => props.selectedEntry?.ext ?? null,
   size: () => 24,

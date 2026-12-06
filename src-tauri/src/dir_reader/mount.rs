@@ -169,14 +169,6 @@ fn linux_mount_device(device_path: &str) -> Result<String, String> {
     }
 }
 
-#[cfg(any(target_os = "macos", test))]
-fn parse_diskutil_mount_point(info: &str) -> Option<String> {
-    info.lines()
-        .find_map(|line| line.trim().strip_prefix("Mount Point:"))
-        .map(|mount_point| mount_point.trim().to_string())
-        .filter(|mount_point| mount_point.starts_with('/'))
-}
-
 pub fn mount_drive(device_path: String) -> Result<String, String> {
     #[cfg(target_os = "linux")]
     {
@@ -185,19 +177,6 @@ pub fn mount_drive(device_path: String) -> Result<String, String> {
         }
 
         linux_mount_device(&device_path)
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let output = run_tool("diskutil", &["mount", &device_path], UNMOUNT_TIMEOUT)?;
-
-        if !output.is_success() {
-            return Err(output.error_text());
-        }
-
-        let info = run_tool("diskutil", &["info", &device_path], UNMOUNT_TIMEOUT)?;
-
-        Ok(parse_diskutil_mount_point(&info.stdout).unwrap_or_default())
     }
 
     #[cfg(windows)]
@@ -252,22 +231,6 @@ fn parse_windows_drive_letter(mount_point: &str) -> Option<String> {
     }
 
     Some(format!("{}:", drive_letter.to_ascii_uppercase()))
-}
-
-#[cfg(target_os = "macos")]
-fn unmount_drive(device_path: &str, mount_point: &str) -> Result<(), String> {
-    let target = if mount_point.is_empty() {
-        device_path
-    } else {
-        mount_point
-    };
-    let output = run_tool("diskutil", &["unmount", target], UNMOUNT_TIMEOUT)?;
-
-    if output.is_success() {
-        Ok(())
-    } else {
-        Err(output.error_text())
-    }
 }
 
 #[cfg(target_os = "linux")]
@@ -325,23 +288,6 @@ mod tests {
         assert_eq!(parse_windows_drive_letter("Z:\\"), Some("Z:".to_string()));
         assert_eq!(parse_windows_drive_letter("z:/"), Some("Z:".to_string()));
         assert_eq!(parse_windows_drive_letter("Apps"), None);
-    }
-
-    #[test]
-    fn diskutil_info_gives_the_mount_point() {
-        use super::parse_diskutil_mount_point;
-
-        let info = "   Device Identifier:         disk4s1\n   Mount Point:               /Volumes/My Stick\n   Mounted:                   Yes\n";
-        assert_eq!(
-            parse_diskutil_mount_point(info),
-            Some("/Volumes/My Stick".to_string())
-        );
-        assert_eq!(
-            parse_diskutil_mount_point(
-                "   Mount Point:               Not applicable (no file system)\n"
-            ),
-            None
-        );
     }
 
     #[cfg(target_os = "linux")]

@@ -34,8 +34,6 @@ const isEnablingLaunchAtStartup = ref(false);
 
 const unavailableReason = computed(() => {
   switch (status.value?.unavailableReason) {
-    case 'microsoftStore':
-      return t('settings.experimental.defaultFileManager.unavailableInMicrosoftStore');
     case 'portable':
       return t('settings.unavailableInPortableVersion');
     case 'architecture':

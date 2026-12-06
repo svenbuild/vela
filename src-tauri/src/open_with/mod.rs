@@ -222,13 +222,6 @@ pub fn open_with_default(file_paths: Vec<String>) -> OpenWithResult {
     {
         windows::open_paths_default_impl(&file_paths)
     }
-    #[cfg(target_os = "macos")]
-    {
-        match Command::new("open").args(&file_paths).spawn() {
-            Ok(_) => successful_result(),
-            Err(spawn_error) => failed_result(format!("Failed to open file: {}", spawn_error)),
-        }
-    }
     #[cfg(target_os = "linux")]
     {
         linux::open_paths_with_default_apps(&file_paths)

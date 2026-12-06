@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Vela visual spec</title>
+<meta name="viewport" content="width=1520">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* fonts bundled next to this page (OFL, see fonts/OFL.txt). Doto needs @font-face: as a system font its ROND axis is ignored */
+@font-face{font-family:"Doto";src:url("fonts/Doto-Variable.ttf") format("truetype");font-weight:100 900}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Light.otf");font-weight:300}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Regular.otf");font-weight:400}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-Medium.otf");font-weight:500}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk-SemiBold.otf");font-weight:600}
+@font-face{font-family:"Space Mono";src:url("fonts/SpaceMono-Regular.ttf");font-weight:400}
+@font-face{font-family:"Space Mono";src:url("fonts/SpaceMono-Bold.ttf");font-weight:700}
+
+/* ---------- spec page chrome (not part of the app) ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#111}
+body{width:1520px;margin:0 auto;padding:56px 40px 96px;color:#F2F2F2;font:14px/1.45 var(--vela-font-ui)}
+.doc h1{margin-top:12px;font:600 46px/1.02 var(--vela-font-ui);letter-spacing:-.01em;text-transform:uppercase}
+.doc h1 em{font-style:normal;color:#D71921}
+.doc .lead{margin-top:14px;color:#8C8C8C;max-width:900px}
+.sec{margin-top:72px}
+.sech{display:flex;align-items:baseline;gap:14px}
+.sech b{font:700 12px var(--vela-font-mono);letter-spacing:.14em;color:#8C8C8C}
+.sech h2{font:600 20px var(--vela-font-ui);text-transform:uppercase;letter-spacing:.01em}
+.note{color:#8C8C8C;font-size:13.5px;margin:6px 0 18px;max-width:1100px}
+.specline{margin-top:10px;font:10px var(--vela-font-mono);letter-spacing:.14em;text-transform:uppercase;color:#8C8C8C}
+.tok{border-collapse:collapse;font-size:13px}
+.tok th{font:10px var(--vela-font-mono);letter-spacing:.14em;text-transform:uppercase;color:#8C8C8C;text-align:left;padding:6px 18px 6px 0;border-bottom:1px solid #2A2A2A}
+.tok td{padding:5px 18px 5px 0;border-bottom:1px solid #1d1d1d;color:#F2F2F2;background:none}
+.tok td.m{font:12px var(--vela-font-mono)}
+.swatch{display:inline-block;width:64px;height:20px;border-radius:999px;outline:1px solid #2A2A2A;vertical-align:middle}
+
+/* ---------- app: shared ---------- */
+.win,.stage,.vsheet,.specimen{color:var(--vela-fg);font:400 var(--vela-text-md)/1.25 var(--vela-font-ui)}
+.win{width:1440px;height:900px;display:flex;flex-direction:column;background:var(--vela-bg);overflow:hidden;border-radius:10px;outline:1px solid #2a2a2a;position:relative}
+.ic{width:var(--vela-icon);height:var(--vela-icon);flex:none;fill:none;stroke:currentColor;stroke-width:var(--vela-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.ic.sm{width:12px;height:12px}.ic.xs{width:12px;height:12px}
+.mk{width:20px;height:20px;fill:var(--vela-fg);flex:none}
+.grow{flex:1}
+.m{font-family:var(--vela-font-mono);font-size:11.5px}
+.g{color:var(--vela-grey);margin-left:6px}
+.lab{font:var(--vela-label)/1.2 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey);white-space:nowrap}
+.lab.red{color:var(--vela-red)}
+.panel{background:var(--vela-s1);border-radius:var(--vela-r-panel);overflow:hidden}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--vela-accent);flex:none}
+.fo{fill:var(--vela-folder);stroke:var(--vela-folder-line)}
+.dotnum{font:900 var(--vela-dot-sm)/var(--vela-dot-leading) var(--vela-font-dot);letter-spacing:.02em}
+.dotnum small{font-size:.62em;margin-left:2px}
+.dotnum.red{color:var(--vela-red)}.dotnum.dim{color:var(--vela-mute)}
+.row-inline{display:flex;align-items:center;gap:10px}
+
+/* buttons */
+.btn-pri,.btn,.tbtn{height:var(--vela-control);display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:var(--vela-r-pill);font:700 var(--vela-label-lg)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;white-space:nowrap;flex:none}
+.btn-pri{background:var(--vela-fg);color:var(--vela-ink);padding-left:10px}
+.btn{background:var(--vela-s2);color:var(--vela-fg);font-weight:400}
+.tbtn{height:var(--vela-control-sm);padding:0 10px;background:var(--vela-s2);font-weight:400;font-size:var(--vela-label)}
+.btn-pri.on{outline:2px solid var(--vela-fg);outline-offset:2px}
+.track{height:var(--vela-control);display:flex;align-items:center;gap:2px;padding:0 2px;border-radius:var(--vela-r-pill);background:var(--vela-s2);flex:none}
+.ib{width:var(--vela-control-sm);height:var(--vela-control-sm);display:grid;place-items:center;border-radius:50%;color:var(--vela-fg);flex:none}
+.ib.dim{color:var(--vela-mute)}
+.ib.lg{width:var(--vela-control);height:var(--vela-control)}
+.ib.round{background:var(--vela-s2)}
+.ib.round.on{background:var(--vela-fg);color:var(--vela-ink)}
+.ib.wc{color:var(--vela-grey)}
+.tb{height:var(--vela-control-sm);display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:var(--vela-r-pill);font:var(--vela-label-lg)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase}
+.tb.on{background:var(--vela-fg);color:var(--vela-ink)}
+.vsep{width:1px;height:16px;background:var(--vela-line);margin:0 4px}
+
+/* command bar */
+.cmdbar{height:var(--vela-commandbar);flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px}
+.cmdbar .mk{margin-right:6px}
+
+/* body + panes */
+.body{flex:1;min-height:0;display:flex;gap:var(--vela-gap);padding:0 var(--vela-gap) var(--vela-gap)}
+.panes{flex:1;min-width:0;display:flex;gap:var(--vela-gap)}
+.panes.four{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.panes:has(.gutter){gap:0}
+.gutter{width:var(--vela-gap);flex:none;display:grid;place-items:center}
+.gutter i{display:none;width:2px;height:28px;border-radius:2px;background:var(--vela-fg)}
+.gutter.hot i{display:block}
+
+/* nav pane */
+.nav{width:var(--vela-nav-width);flex:none;padding:8px 6px;display:flex;flex-direction:column}
+.nl{font:var(--vela-label)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey);padding:16px 10px 7px}
+.ni{height:var(--vela-row);flex:none;display:flex;align-items:center;gap:9px;padding:0 10px;border-radius:var(--vela-r-pill);white-space:nowrap}
+.ni>.ic{color:var(--vela-grey)}
+.ni.on{background:var(--vela-selected);color:var(--vela-selected-ink)}
+.ni.on>.ic{color:var(--vela-selected-ink)}
+.ni.on .fo{fill:none}
+.nk{margin-left:auto;font:9px var(--vela-font-mono);letter-spacing:var(--vela-label-track);color:var(--vela-grey)}
+.segbar{margin-left:auto;display:flex;gap:2px;flex:none}
+.segbar i{width:3px;height:8px;border-radius:2px;background:var(--vela-s3)}
+.segbar i.l{background:var(--vela-grey)}
+.segbar.alarm i.l{background:var(--vela-red)}
+
+/* pane */
+.pane{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid transparent}
+.pane.focus{border-color:var(--vela-line)}
+.tabs{height:var(--vela-tabstrip);flex:none;display:flex;align-items:center;gap:2px;padding:4px 6px 0}
+.tab{height:var(--vela-tab);flex:0 1 172px;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px 0 11px;border-radius:var(--vela-r-pill);color:var(--vela-grey);white-space:nowrap}
+.tab .t{flex:1;overflow:hidden;text-overflow:ellipsis}
+.tab .x{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;visibility:hidden}
+.tab.on{background:var(--vela-s2);color:var(--vela-fg)}
+.tab.on .x{visibility:visible;color:var(--vela-grey)}
+.tab .fo{fill:none;stroke:currentColor}
+.navrow{height:var(--vela-navrow);flex:none;display:flex;align-items:center;gap:4px;padding:0 6px}
+.addr{flex:1;min-width:0;height:var(--vela-control);display:flex;align-items:center;gap:2px;padding:0 12px;margin-left:4px;border-radius:var(--vela-r-pill);background:var(--vela-s2);white-space:nowrap;overflow:hidden}
+.crumb{color:var(--vela-grey);padding:0 3px}.crumb.last{color:var(--vela-fg)}
+.addr .chev{width:12px;height:12px;color:var(--vela-mute)}
+.search{width:200px;flex:0 1 200px;min-width:90px;height:var(--vela-control);display:flex;align-items:center;gap:8px;padding:0 12px;margin-left:4px;border-radius:var(--vela-r-pill);background:var(--vela-s2);color:var(--vela-grey);white-space:nowrap;overflow:hidden}
+.colhead{height:var(--vela-row-head);flex:none;display:flex;align-items:center;padding:0 16px;margin-top:2px;font:var(--vela-label)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey)}
+.colhead>span{display:flex;align-items:center;gap:4px}
+.colhead .c-size{justify-content:flex-end}
+.list{flex:1;min-height:0;padding:0 6px;overflow:hidden}
+.row{height:var(--vela-row);display:flex;align-items:center;padding:0 10px;border-radius:var(--vela-r-pill);white-space:nowrap}
+.row .ic{color:var(--vela-grey)}
+.row.hover{background:var(--vela-hover)}
+.row.cut{opacity:.5}
+.row.sel{background:var(--vela-selected-dim)}
+.pane.focus .row.sel,.stage .row.sel,.vbox .row.sel{background:var(--vela-selected);color:var(--vela-selected-ink)}
+.pane.focus .row.sel *,.stage .row.sel *,.vbox .row.sel *{color:var(--vela-selected-ink)}
+.pane.focus .row.sel .fo,.vbox .row.sel .fo{fill:none}
+.row.sel:has(+.row.sel){border-bottom-left-radius:0;border-bottom-right-radius:0}
+.row.sel+.row.sel{border-top-left-radius:0;border-top-right-radius:0}
+.c-name{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:9px;overflow:hidden}
+.c-name>span{overflow:hidden;text-overflow:ellipsis}
+.c-date{width:136px;flex:none;font:11.5px var(--vela-font-mono);color:var(--vela-grey)}
+.c-type{width:118px;flex:none;color:var(--vela-grey);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.c-size{width:70px;flex:none;text-align:right;font:11.5px var(--vela-font-mono);color:var(--vela-grey)}
+.colhead .c-date,.colhead .c-type,.colhead .c-size{font:inherit}
+.status{height:var(--vela-statusbar);flex:none;display:flex;align-items:center;padding:0 16px;font:var(--vela-label)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey);white-space:nowrap;overflow:hidden}
+
+/* list view (columns flow down) */
+.lview{flex:1;min-height:0;padding:0 6px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,var(--vela-row));grid-auto-columns:220px;column-gap:4px;overflow:hidden}
+
+/* details pane */
+.details{width:var(--vela-details-width);flex:none;padding:16px 14px;display:flex;flex-direction:column}
+.preview{margin-top:12px;width:100%;aspect-ratio:1;border-radius:var(--vela-r-tile)}
+.dname{margin-top:14px;font:500 var(--vela-text-lg)/1.25 var(--vela-font-ui)}
+.dsub{margin-top:4px;font:var(--vela-label)/1.2 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey)}
+.props{margin-top:16px;display:grid;grid-template-columns:auto 1fr;gap:9px 12px;align-items:baseline}
+.props span{font:var(--vela-label)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey)}
+.props b{font-weight:400;font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.props b.m{font:11px var(--vela-font-mono)}
+.chips{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.chip{height:22px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:var(--vela-r-pill);background:var(--vela-s2);font-size:12px}
+.chip i{width:6px;height:6px;border-radius:50%}
+.chip.add{padding:0 6px;color:var(--vela-grey)}
+
+/* placeholder photo art: Glyph dot pattern */
+.art{position:relative;overflow:hidden;border-radius:var(--vela-r-thumb);background-color:var(--vela-s2);
+  background-image:radial-gradient(color-mix(in srgb,var(--vela-fg) 16%,transparent) 1px,transparent 1.4px);background-size:5px 5px}
+.art.a2{background-color:var(--vela-s3)}
+.art.a3{background-color:color-mix(in srgb,var(--vela-s3) 60%,var(--vela-mute))}
+.art .sun{position:absolute;width:16%;aspect-ratio:1;border-radius:50%;background:var(--vela-fg);opacity:.9}
+.art .hill{position:absolute;left:-20%;width:110%;height:70%;bottom:-38%;border-radius:50%;background:var(--vela-grey);opacity:.55}
+.art .hill.h2{left:20%;width:120%;bottom:-30%}
+.art .hill.h3{left:-10%;width:140%;height:55%;bottom:-30%;opacity:.4}
+.preview.art{border-radius:var(--vela-r-tile)}
+
+/* icon grids */
+.grid{flex:1;min-height:0;display:grid;grid-auto-rows:min-content;gap:4px;padding:6px 8px;overflow:hidden}
+.g-m{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.g-l{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+.g-xl{grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
+.gi{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:var(--vela-r-tile);font-size:12px;text-align:center;min-width:0}
+.gi .nm{max-width:100%;padding:1px 8px;border-radius:var(--vela-r-pill);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gi.sel{background:var(--vela-s2)}
+.gi.sel .nm{background:var(--vela-selected-dim)}
+.pane.focus .gi.sel .nm,.vbox .gi.sel .nm{background:var(--vela-selected);color:var(--vela-selected-ink)}
+.gic{position:relative;display:grid;place-items:center}
+.gic em{position:absolute;bottom:22%;font:700 9px var(--vela-font-mono);font-style:normal;letter-spacing:.08em;color:var(--vela-grey)}
+.fi{fill:var(--vela-s2);stroke:var(--vela-grey)}
+.g-m .gic,.g-m .gthumb{width:48px;height:48px}
+.g-m .gic .ic{width:48px;height:48px;stroke-width:.85}
+.g-l .gic,.g-l .gthumb{width:96px;height:96px}
+.g-l .gic .ic{width:96px;height:96px;stroke-width:.425}
+.g-l .gic em{font-size:12px}
+.g-xl .gic,.g-xl .gthumb{width:192px;height:192px}
+.g-xl .gic .ic{width:192px;height:192px;stroke-width:.2125}
+.g-xl .gic em{font-size:18px}
+.g-xl .gi{font-size:13px}
+.gthumb{border-radius:var(--vela-r-thumb)}
+
+/* stages (menus, dialogs on the window background) */
+.stage{display:block;position:relative;width:1440px;background:var(--vela-bg);border-radius:10px;outline:1px solid #2a2a2a;overflow:hidden}
+.flexstage{display:flex;align-items:flex-start;justify-content:center;gap:28px;padding:36px}
+
+/* menus */
+.menu{position:absolute;padding:6px;background:var(--vela-s1);border:1px solid var(--vela-line);border-radius:var(--vela-r-menu);z-index:2}
+.mi{height:var(--vela-row);display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:var(--vela-r-pill);white-space:nowrap}
+.mi>.ic{color:var(--vela-grey)}
+.mi .lead{width:16px;height:16px;flex:none;display:grid;place-items:center}
+.mi .lead .ic{color:var(--vela-fg)}
+.mi .rd{width:6px;height:6px;border-radius:50%;background:var(--vela-fg)}
+.mi .ml{flex:1}
+.mi .k{font:9.5px var(--vela-font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--vela-grey)}
+.mi .chev{width:12px;height:12px;color:var(--vela-grey)}
+.mi.on{background:var(--vela-fg);color:var(--vela-ink)}
+.mi.on .ic,.mi.on .k,.mi.on .lead .ic{color:var(--vela-ink)}
+.mi.on .rd{background:var(--vela-ink)}
+.mi.dis{color:var(--vela-mute)}
+.msep{height:1px;background:var(--vela-line);margin:5px 10px}
+.mlab{padding:8px 10px 5px;font:var(--vela-label)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey)}
+.micons{display:flex;justify-content:space-between;padding:4px 2px}
+.micons .ib{width:40px;height:28px;border-radius:var(--vela-r-pill)}
+.micons .ib:first-child{background:var(--vela-s2)}
+
+/* segmented, toggle, check */
+.segc{height:var(--vela-control);display:inline-flex;align-items:center;padding:2px;border-radius:var(--vela-r-pill);background:var(--vela-s2);font:var(--vela-label)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey);flex:none;white-space:nowrap}
+.segc span{height:var(--vela-control-sm);display:flex;align-items:center;padding:0 12px;border-radius:var(--vela-r-pill)}
+.segc .on{background:var(--vela-fg);color:var(--vela-ink)}
+.tgl{width:40px;height:22px;flex:none;display:inline-flex;align-items:center;padding:3px;border-radius:var(--vela-r-pill);background:var(--vela-s3)}
+.tgl i{width:16px;height:16px;border-radius:50%;background:var(--vela-mute)}
+.tgl.on{background:var(--vela-fg);justify-content:flex-end}
+.tgl.on i{background:var(--vela-ink)}
+.chk{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--vela-mute)}
+.chk.on{background:var(--vela-fg);border-color:var(--vela-fg);color:var(--vela-ink)}
+.chk .ic{width:12px;height:12px;stroke-width:2.2}
+
+/* operations panel */
+.ops{width:380px;flex:none;border:1px solid var(--vela-line);padding:10px 14px 14px}
+.ophead{display:flex;align-items:center;height:28px}
+.op{padding:12px 0 4px;border-top:1px solid var(--vela-line);margin-top:8px}
+.oprow{display:flex;align-items:center;gap:4px;height:24px}
+.opmain{display:flex;align-items:center;gap:14px;margin:8px 0 12px}
+.opmain .dotnum{font-size:var(--vela-dot-md);min-width:96px}
+.opwhat{display:flex;flex-direction:column;gap:3px;min-width:0}
+.opwhat b{font-weight:500}
+.opwhat span{color:var(--vela-grey);font-size:12px}
+.op.err .opwhat{margin-top:8px}
+.dprog{display:flex;gap:3px}
+.dprog i{width:4px;height:4px;border-radius:50%;background:var(--vela-s3)}
+.dprog i.l{background:var(--vela-fg)}
+.opfoot{display:flex;justify-content:space-between;margin-top:10px;font:var(--vela-label)/1 var(--vela-font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--vela-grey)}
+
+/* dialogs */
+.dialog{border:1px solid var(--vela-line);padding:18px;flex:none}
+.dhead{display:flex;align-items:flex-start;gap:8px}
+.dtitle{font:500 var(--vela-text-lg)/1.3 var(--vela-font-ui)}
+.dfoot{display:flex;align-items:center;gap:8px;margin-top:18px}
+.cfall{display:flex;align-items:center;margin:16px 0 8px;padding:6px 6px 6px 12px;border-radius:var(--vela-r-pill);border:1px solid var(--vela-line)}
+.cf{padding:10px 12px;border-radius:var(--vela-r-tile);margin-top:4px}
+.cf.on{background:var(--vela-s2)}
+.cf.on .segc{background:var(--vela-s3)}
+.cfname{display:flex;align-items:center;gap:9px}
+.cfname b{font-weight:500}
+.cfname>.ic{color:var(--vela-grey)}
+.cfcmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;padding-left:25px}
+.cfcmp>div{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:3px;align-items:center}
+.cfcmp .art,.cfcmp .cfi{grid-row:1/3;width:36px;height:36px}
+.cfi{display:grid;place-items:center;border-radius:var(--vela-r-thumb);background:var(--vela-s3);color:var(--vela-grey)}
+.cfcmp .m{font-size:11px;color:var(--vela-fg)}
+.cfcmp em{grid-column:2;justify-self:start;font:9.5px var(--vela-font-mono);font-style:normal;letter-spacing:var(--vela-label-track);text-transform:uppercase;padding:2px 7px;border-radius:var(--vela-r-pill);border:1px solid var(--vela-grey);color:var(--vela-fg);margin-top:3px}
+.cfcmp em.same{border-color:var(--vela-mute);color:var(--vela-grey)}
+.cfcmp>div:has(em){grid-template-rows:auto auto auto}
+.cfcmp>div:has(em) .art,.cfcmp>div:has(em) .cfi{grid-row:1/4}
+
+/* properties */
+.phead{display:flex;align-items:center;gap:14px}
+.pthumb{width:56px;height:56px;flex:none}
+.pname{flex:1;min-width:0}
+.field{height:var(--vela-control);display:flex;align-items:center;padding:0 12px;border-radius:var(--vela-r-pill);background:var(--vela-s2)}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:12px 14px;align-items:center;margin-top:16px}
+.kv .v{font-size:13px;display:flex;align-items:center;gap:8px;min-height:22px}
+.kv .v .ic{color:var(--vela-grey)}
+.select{height:var(--vela-control);display:inline-flex;align-items:center;gap:10px;padding:0 12px;border-radius:var(--vela-r-pill);background:var(--vela-s2)}
+.pgrid{display:grid;grid-template-columns:1fr 64px 64px 64px;align-items:center;justify-items:center;row-gap:10px;margin-top:18px;padding:12px 14px;border:1px solid var(--vela-line);border-radius:var(--vela-r-tile)}
+.pgrid .who{justify-self:start}
+.mode{display:flex;align-items:center;gap:14px;margin-top:16px}
+.mode .m{margin-top:4px}
+
+/* home */
+.home{flex:1;min-height:0;padding:4px 10px 10px;display:flex;flex-direction:column;overflow:hidden}
+.banner{position:relative;height:262px;flex:none;border-radius:var(--vela-r-tile);background-color:var(--vela-bg);padding:34px 36px;overflow:hidden;
+  background-image:radial-gradient(var(--vela-s3) 1px,transparent 1.5px);background-size:10px 10px}
+.orb{position:absolute;right:60px;top:-70px;width:400px;height:400px;border-radius:50%;
+  background-image:radial-gradient(color-mix(in srgb,var(--vela-fg) 60%,transparent) 1.6px,transparent 2px);background-size:8px 8px;
+  -webkit-mask-image:radial-gradient(circle at 40% 40%,#000 20%,rgba(0,0,0,.35) 55%,transparent 71%);mask-image:radial-gradient(circle at 40% 40%,#000 20%,rgba(0,0,0,.35) 55%,transparent 71%)}
+.bclock{position:relative;font:900 var(--vela-dot-lg)/var(--vela-dot-leading) var(--vela-font-dot);letter-spacing:.04em}
+.greet{position:relative;margin-top:30px;font:300 var(--vela-text-2xl)/1 var(--vela-font-ui)}
+.greet span{color:var(--vela-grey)}
+.sh{margin:18px 4px 8px}
+.drives{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.drive{padding:12px 14px;border-radius:var(--vela-r-tile);background:var(--vela-s2)}
+.dtop{display:flex;align-items:center;gap:8px}
+.dtop .ic{color:var(--vela-grey)}
+.dtop b{font-weight:500}
+.dmid{display:flex;align-items:flex-end;justify-content:space-between;margin:12px 0 10px}
+.dmid .segbar i{width:5px;height:12px}
+.cols{display:grid;grid-template-columns:1fr 1.4fr;gap:24px;min-height:0}
+.favs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.fav{height:34px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:var(--vela-r-pill);background:var(--vela-s2)}
+.cols .c-type{width:150px}.cols .c-size{width:90px}
+
+/* gallery */
+.gallery{flex:1;min-height:0;overflow:hidden;padding:2px 10px}
+.ghead{display:flex;align-items:baseline;gap:12px;margin:14px 4px 10px}
+.jgrid{display:flex;flex-wrap:wrap;gap:4px}
+.jgrid::after{content:"";flex-grow:9999}
+.gt{height:132px}
+.gt .art{width:100%;height:100%}
+.gt.sel .art{outline:2px solid var(--vela-fg);outline-offset:-2px}
+.vbadge{position:absolute;left:8px;bottom:8px;padding:2px 7px;border-radius:var(--vela-r-pill);background:var(--vela-scrim);font:10px var(--vela-font-mono);letter-spacing:.1em;color:var(--vela-fg)}
+.navrow .segc{margin-left:4px}
+
+/* settings */
+.settings{flex:1;display:grid;grid-template-columns:420px 1fr;grid-template-rows:1fr auto;padding:54px 64px 28px}
+.slist{display:flex;flex-direction:column;gap:14px;padding-top:6px}
+.ssec{font:900 var(--vela-dot-sm)/var(--vela-dot-leading) var(--vela-font-dot);letter-spacing:.06em;text-transform:uppercase;color:var(--vela-mute)}
+.ssec.on{display:flex;align-items:center;gap:18px;font-size:var(--vela-dot-md);color:var(--vela-fg);margin:6px 0}
+.dot.big{width:16px;height:16px}
+.sbody{max-width:780px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:64px;border-bottom:1px solid var(--vela-line)}
+.srow:first-of-type{margin-top:12px}
+.srow b{display:block;font-weight:500}
+.srow>div:first-child span{display:block;color:var(--vela-grey);font-size:12px;margin-top:3px}
+.sws{display:flex;gap:12px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sw span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;outline:1px solid var(--vela-line)}
+.sw span i{width:10px;height:10px;border-radius:50%}
+.sw em{font:9.5px var(--vela-font-mono);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--vela-grey)}
+.sw.on span{outline:2px solid var(--vela-fg);outline-offset:2px}
+.sw.on em{color:var(--vela-fg)}
+.dslider{display:flex;align-items:center;gap:4px;position:relative}
+.dslider i{width:5px;height:5px;border-radius:50%;background:var(--vela-s3)}
+.dslider i.l{background:var(--vela-fg)}
+.dslider b{position:absolute;left:calc(29 * 9px - 4px);width:14px;height:14px;border-radius:50%;background:var(--vela-fg)}
+.keys{grid-column:1/-1;display:flex;gap:36px;font:var(--vela-label)/1 var(--vela-font-mono);letter-spacing:var(--vela-label-track);text-transform:uppercase;color:var(--vela-grey)}
+
+/* views sheet */
+.vsheet{width:1440px;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;background:var(--vela-bg);border-radius:10px;outline:1px solid #2a2a2a}
+.vcol{display:flex;flex-direction:column;gap:6px}
+.vbox{padding:12px 6px 10px;display:flex;flex-direction:column}
+.vtitle{display:flex;align-items:baseline;gap:12px;padding:0 10px 10px}
+.vtitle b{font-weight:500}
+.vbox .lview{height:156px;flex:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0 4px}
+.tile{height:56px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:var(--vela-r-tile);min-width:0}
+.tile>div{min-width:0;display:flex;flex-direction:column;gap:1px;font-size:12px}
+.tile b{font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{color:var(--vela-grey);font-size:11px}
+.tile .m{font-size:10.5px}
+.tile.sel{background:var(--vela-fg);color:var(--vela-ink)}
+.tile.sel span{color:var(--vela-ink)}
+.tthumb{width:40px;height:40px;flex:none}
+.tic{width:40px;height:40px;flex:none;display:grid;place-items:center}
+.tic .ic{width:32px;height:32px;stroke-width:1.275;color:var(--vela-grey)}
+.tile.sel .fo{fill:none}
+.tile.sel .tic .ic{color:var(--vela-ink);stroke:var(--vela-ink)}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 4px;padding:0 6px}
+.specimen{width:1440px;margin-top:6px;padding:18px 18px 24px;display:flex;flex-direction:column;gap:18px;background:var(--vela-s1);border-radius:10px}
+.sprow{display:flex;align-items:flex-end;gap:44px;padding:0 10px}
+.spec{display:flex;flex-direction:column;align-items:center;gap:10px}
+.spec>.ic{color:var(--vela-grey);width:24px;height:24px;stroke-width:1.4167}
+.fspec .ic{display:block}
+.fspec.s16 .ic{width:16px;height:16px}
+.fspec.s24 .ic{width:24px;height:24px;stroke-width:1.7}
+.fspec.s32 .ic{width:32px;height:32px;stroke-width:1.275}
+.fspec.s48 .ic{width:48px;height:48px;stroke-width:.85}
+.fspec.s96 .ic{width:96px;height:96px;stroke-width:.425}
+.fspec.s192 .ic{width:192px;height:192px;stroke-width:.2125}
+
+/* light theme window outline on the dark spec page */
+.vela-light.win{outline-color:#555}
+
+/* render pages: one section, no page chrome */
+body.render{width:1480px;padding:20px;margin:0}
+
+/* after every font shorthand: "font" resets font-variation-settings */
+.dotnum,.bclock,.ssec{font-variation-settings:var(--vela-dot-axes)}
+
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-app-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+<symbol id="i-clipboard-copy" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M16 4h2a2 2 0 0 1 2 2v4"/><path d="M21 14H11"/><path d="m15 10-4 4 4 4"/></symbol>
+<symbol id="i-clipboard-paste" viewBox="0 0 24 24"><path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+<symbol id="i-columns-2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-copy-plus" viewBox="0 0 24 24"><line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+<symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+<symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></symbol>
+<symbol id="i-file-archive" viewBox="0 0 24 24"><path d="M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 12v-1"/><path d="M8 18v-2"/><path d="M8 7V6"/><circle cx="8" cy="20" r="2"/></symbol>
+<symbol id="i-file-code" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></symbol>
+<symbol id="i-file-image" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"/></symbol>
+<symbol id="i-file-music" viewBox="0 0 24 24"><path d="M11.65 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v10.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 20v-7l3 1.474"/><circle cx="6" cy="20" r="2"/></symbol>
+<symbol id="i-file-play" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M15.033 13.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56v-4.704a.645.645 0 0 1 .967-.56z"/></symbol>
+<symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/></symbol>
+<symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+<symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+<symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="i-grid-2x2" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
+<symbol id="i-grid-3x3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+<symbol id="i-hard-drive" viewBox="0 0 24 24"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></symbol>
+<symbol id="i-hash" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+<symbol id="i-images" viewBox="0 0 24 24"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="i-layout-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+<symbol id="i-layout-list" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 15h7"/><path d="M14 20h7"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+<symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+<symbol id="i-panel-right" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+<symbol id="i-presentation" viewBox="0 0 24 24"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></symbol>
+<symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-rows-2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/></symbol>
+<symbol id="i-rows-3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></symbol>
+<symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></symbol>
+<symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+<symbol id="i-table-properties" viewBox="0 0 24 24"><path d="M15 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol>
+<symbol id="i-text-cursor-input" viewBox="0 0 24 24"><path d="M12 20h-1a2 2 0 0 1-2-2 2 2 0 0 1-2 2H6"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M6 4h1a2 2 0 0 1 2 2 2 2 0 0 1 2-2h1"/><path d="M9 6v12"/></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-usb" viewBox="0 0 24 24"><circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="mark" viewBox="0 0 24 24"><circle cx="21.00" cy="12.00" r="1.5"/><circle cx="18.36" cy="18.36" r="1.5"/><circle cx="12.00" cy="21.00" r="1.5"/><circle cx="5.64" cy="18.36" r="1.5"/><circle cx="3.00" cy="12.00" r="1.5"/><circle cx="5.64" cy="5.64" r="1.5"/><circle cx="12.00" cy="3.00" r="1.5"/><circle cx="18.36" cy="5.64" r="1.5"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+<header class="doc">
+  <div class="lab">Vela · visual spec · v1 · 2026-12-06</div>
+  <h1>Black panels, white pills, <em>one red dot</em>.</h1>
+  <p class="lead">Density of mockup C, style of mockup A. Every size on this page is real (1440 px window). Colours come from
+  <span class="m">tokens.css</span>; the rules are in <span class="m">README.md</span>.</p>
+</header>
+<section class="sec"><div class="sech"><b>00</b><h2>Palette roles</h2></div><p class="note">Nine Glyph roles are the only colours. A palette sets them, everything else derives. Red and accent are the same in the default palette.</p><table class="tok"><tr><th>Role</th><th>Use</th><th>Dark</th><th>Light</th><th>Mocha</th></tr><tr><td class="m">--vela-bg</td><td>Window, gaps</td><td class=""><span class="swatch" style="background:var(--vela-bg)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-bg)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-bg)"></span></td></tr><tr><td class="m">--vela-s1</td><td>Panels, menus</td><td class=""><span class="swatch" style="background:var(--vela-s1)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-s1)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-s1)"></span></td></tr><tr><td class="m">--vela-s2</td><td>Fields, hover, inactive tab</td><td class=""><span class="swatch" style="background:var(--vela-s2)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-s2)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-s2)"></span></td></tr><tr><td class="m">--vela-s3</td><td>Lines, unfocused selection</td><td class=""><span class="swatch" style="background:var(--vela-s3)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-s3)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-s3)"></span></td></tr><tr><td class="m">--vela-mute</td><td>Disabled</td><td class=""><span class="swatch" style="background:var(--vela-mute)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-mute)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-mute)"></span></td></tr><tr><td class="m">--vela-grey</td><td>Labels, secondary</td><td class=""><span class="swatch" style="background:var(--vela-grey)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-grey)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-grey)"></span></td></tr><tr><td class="m">--vela-fg</td><td>Text, active pill</td><td class=""><span class="swatch" style="background:var(--vela-fg)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-fg)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-fg)"></span></td></tr><tr><td class="m">--vela-ink</td><td>Text on pill</td><td class=""><span class="swatch" style="background:var(--vela-ink)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-ink)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-ink)"></span></td></tr><tr><td class="m">--vela-accent</td><td>Focused pane dot</td><td class=""><span class="swatch" style="background:var(--vela-accent)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-accent)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-accent)"></span></td></tr><tr><td class="m">--vela-red</td><td>Alarm only</td><td class=""><span class="swatch" style="background:var(--vela-red)"></span></td><td class="vela-light"><span class="swatch" style="background:var(--vela-red)"></span></td><td class="vela-mocha"><span class="swatch" style="background:var(--vela-red)"></span></td></tr></table></section>
+<section class="sec"><div class="sech"><b>A</b><h2>Main window, single pane, details view</h2></div><p class="note">Command bar on top acts on the focused pane. Navigation pane, one file pane with its own tabs, details pane. The red dot sits on the active tab of the focused pane.</p><div class="win ">
+<div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div>
+<div class="body"><div class="panel nav">
+  <div class="ni"><svg class="ic "><use href="#i-house"/></svg><span>Home</span></div><div class="ni"><svg class="ic "><use href="#i-images"/></svg><span>Gallery</span></div>
+  <div class="nl">Quick access</div>
+  <div class="ni"><svg class="ic "><use href="#i-monitor"/></svg><span>Desktop</span></div><div class="ni"><svg class="ic "><use href="#i-download"/></svg><span>Downloads</span></div><div class="ni"><svg class="ic "><use href="#i-file-text"/></svg><span>Documents</span></div><div class="ni"><svg class="ic "><use href="#i-image"/></svg><span>Pictures</span></div>
+  <div class="ni"><svg class="ic "><use href="#i-music"/></svg><span>Music</span></div><div class="ni"><svg class="ic "><use href="#i-video"/></svg><span>Videos</span></div><div class="ni on"><svg class="ic fo"><use href="#i-folder"/></svg><span>Projects</span></div>
+  <div class="nl">This PC</div>
+  <div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>System</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>Data</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-usb"/></svg><span>USB stick</span><span class="segbar alarm"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i></span></div>
+  <div class="nl">Network</div>
+  <div class="ni"><svg class="ic "><use href="#i-server"/></svg><span>NAS</span><span class="nk">SMB</span></div><div class="ni"><svg class="ic "><use href="#i-globe"/></svg><span>vps</span><span class="nk">SFTP</span></div>
+  <span class="grow"></span>
+  <div class="ni"><svg class="ic "><use href="#i-trash-2"/></svg><span>Trash</span></div><div class="ni"><svg class="ic "><use href="#i-settings"/></svg><span>Settings</span></div>
+</div><div class="panes"><div class="panel pane focus ">
+  <div class="tabs"><div class="tab on"><i class="dot"></i><span class="t">Projects</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Invoices</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-download"/></svg><span class="t">Downloads</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">Projects</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search Projects</span></div>
+</div>
+  <div class="colhead"><span class="c-name">Name<svg class="ic xs"><use href="#i-chevron-up"/></svg></span><span class="c-date">Date modified</span><span class="c-type">Type</span><span class="c-size">Size</span></div><div class="list"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span><span class="c-date">2026-11-02 10:14</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span><span class="c-date">2026-12-05 16:42</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span><span class="c-date">2026-12-06 09:13</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span><span class="c-date">2026-12-04 21:07</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>src</span></span><span class="c-date">2026-12-06 13:05</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span>Budget-2026.xlsx</span></span><span class="c-date">2026-12-01 08:03</span><span class="c-type">Spreadsheet</span><span class="c-size">48 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>build.sh</span></span><span class="c-date">2026-11-28 19:40</span><span class="c-type">Shell script</span><span class="c-size">2 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span><span class="c-date">2026-12-02 14:20</span><span class="c-type">PDF document</span><span class="c-size">1.2 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>fonts.zip</span></span><span class="c-date">2026-11-17 11:51</span><span class="c-type">ZIP archive</span><span class="c-size">1.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Invoice_0412.pdf</span></span><span class="c-date">2026-11-30 09:12</span><span class="c-type">PDF document</span><span class="c-size">220 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>Jingle.flac</span></span><span class="c-date">2026-11-21 22:05</span><span class="c-type">FLAC audio</span><span class="c-size">32 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span><span class="c-date">2026-11-29 16:10</span><span class="c-type">PNG image</span><span class="c-size">2.1 MB</span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span><span class="c-date">2026-11-30 17:44</span><span class="c-type">PNG image</span><span class="c-size">2.4 MB</span></div><div class="row hover"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span><span class="c-date">2026-11-12 13:37</span><span class="c-type">JPEG image</span><span class="c-size">5.8 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>notes.txt</span></span><span class="c-date">2026-11-27 09:19</span><span class="c-type">Text</span><span class="c-size">3 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-play"/></svg><span>Pitch-video.mp4</span></span><span class="c-date">2026-12-03 18:22</span><span class="c-type">MP4 video</span><span class="c-size">184 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-presentation"/></svg><span>Presentation.pptx</span></span><span class="c-date">2026-11-28 10:56</span><span class="c-type">Presentation</span><span class="c-size">5.0 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Project-plan.md</span></span><span class="c-date">2026-12-05 11:02</span><span class="c-type">Markdown</span><span class="c-size">12 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>README.md</span></span><span class="c-date">2026-12-06 12:30</span><span class="c-type">Markdown</span><span class="c-size">4 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>release-1.0.tar.gz</span></span><span class="c-date">2026-12-06 13:41</span><span class="c-type">Archive</span><span class="c-size">38 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Screenshot 2026-12-04.png</span></span><span class="c-date">2026-12-04 15:02</span><span class="c-type">PNG image</span><span class="c-size">640 KB</span></div></div>
+  <div class="status">21 items · 1 selected · 2.4 MB</div>
+</div></div><div class="panel details">
+  <div class="lab">Details</div>
+  <div class="art a1 preview"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div>
+  <div class="dname">Logo-final.png</div>
+  <div class="dsub">PNG image · 2.4 MB</div>
+  <div class="props">
+    <span>Dimensions</span><b>2400 × 2400</b>
+    <span>Modified</span><b class="m">2026-11-30 17:44</b>
+    <span>Created</span><b class="m">2026-11-29 16:10</b>
+    <span>Location</span><b>~/Projects</b>
+    <span>Owner</span><b>svenp</b>
+    <span>Mode</span><b class="m">rw-r--r--</b>
+  </div>
+  <div class="lab" style="margin-top:18px">Tags</div>
+  <div class="chips"><span class="chip"><i style="background:#8EA3C2"></i>client</span><span class="chip"><i style="background:#9BB59A"></i>final</span><span class="chip add"><svg class="ic xs"><use href="#i-plus"/></svg></span></div>
+</div></div>
+</div><div class="specline">Command bar 44 · tab strip 34 · tab 26 · nav row 36 · field 28 · column head 24 · row 26 · status 24 · panel gap 6 · radius 16</div></section>
+<section class="sec"><div class="sech"><b>B</b><h2>Split view, two panes</h2></div><p class="note">Each pane has its own tabs, address and status. Only the focused pane has the dot and a 1 px line. Selection in the focused pane is a white pill; adjacent selected rows join into one shape. Below 600 px width a pane hides the Type column. The 6 px gutter shows a handle on hover.</p><div class="win">
+<div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div>
+<div class="body"><div class="panel nav">
+  <div class="ni"><svg class="ic "><use href="#i-house"/></svg><span>Home</span></div><div class="ni"><svg class="ic "><use href="#i-images"/></svg><span>Gallery</span></div>
+  <div class="nl">Quick access</div>
+  <div class="ni"><svg class="ic "><use href="#i-monitor"/></svg><span>Desktop</span></div><div class="ni"><svg class="ic "><use href="#i-download"/></svg><span>Downloads</span></div><div class="ni"><svg class="ic "><use href="#i-file-text"/></svg><span>Documents</span></div><div class="ni"><svg class="ic "><use href="#i-image"/></svg><span>Pictures</span></div>
+  <div class="ni"><svg class="ic "><use href="#i-music"/></svg><span>Music</span></div><div class="ni"><svg class="ic "><use href="#i-video"/></svg><span>Videos</span></div><div class="ni on"><svg class="ic fo"><use href="#i-folder"/></svg><span>Projects</span></div>
+  <div class="nl">This PC</div>
+  <div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>System</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>Data</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-usb"/></svg><span>USB stick</span><span class="segbar alarm"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i></span></div>
+  <div class="nl">Network</div>
+  <div class="ni"><svg class="ic "><use href="#i-server"/></svg><span>NAS</span><span class="nk">SMB</span></div><div class="ni"><svg class="ic "><use href="#i-globe"/></svg><span>vps</span><span class="nk">SFTP</span></div>
+  <span class="grow"></span>
+  <div class="ni"><svg class="ic "><use href="#i-trash-2"/></svg><span>Trash</span></div><div class="ni"><svg class="ic "><use href="#i-settings"/></svg><span>Settings</span></div>
+</div><div class="panes"><div class="panel pane focus ">
+  <div class="tabs"><div class="tab on"><i class="dot"></i><span class="t">Projects</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Invoices</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-download"/></svg><span class="t">Downloads</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">Projects</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search Projects</span></div>
+</div>
+  <div class="colhead"><span class="c-name">Name<svg class="ic xs"><use href="#i-chevron-up"/></svg></span><span class="c-date">Date modified</span><span class="c-size">Size</span></div><div class="list"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span><span class="c-date">2026-11-02 10:14</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span><span class="c-date">2026-12-05 16:42</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span><span class="c-date">2026-12-06 09:13</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span><span class="c-date">2026-12-04 21:07</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>src</span></span><span class="c-date">2026-12-06 13:05</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span>Budget-2026.xlsx</span></span><span class="c-date">2026-12-01 08:03</span><span class="c-size">48 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>build.sh</span></span><span class="c-date">2026-11-28 19:40</span><span class="c-size">2 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span><span class="c-date">2026-12-02 14:20</span><span class="c-size">1.2 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>fonts.zip</span></span><span class="c-date">2026-11-17 11:51</span><span class="c-size">1.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Invoice_0412.pdf</span></span><span class="c-date">2026-11-30 09:12</span><span class="c-size">220 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>Jingle.flac</span></span><span class="c-date">2026-11-21 22:05</span><span class="c-size">32 MB</span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span><span class="c-date">2026-11-29 16:10</span><span class="c-size">2.1 MB</span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span><span class="c-date">2026-11-30 17:44</span><span class="c-size">2.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span><span class="c-date">2026-11-12 13:37</span><span class="c-size">5.8 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>notes.txt</span></span><span class="c-date">2026-11-27 09:19</span><span class="c-size">3 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-play"/></svg><span>Pitch-video.mp4</span></span><span class="c-date">2026-12-03 18:22</span><span class="c-size">184 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-presentation"/></svg><span>Presentation.pptx</span></span><span class="c-date">2026-11-28 10:56</span><span class="c-size">5.0 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Project-plan.md</span></span><span class="c-date">2026-12-05 11:02</span><span class="c-size">12 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>README.md</span></span><span class="c-date">2026-12-06 12:30</span><span class="c-size">4 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>release-1.0.tar.gz</span></span><span class="c-date">2026-12-06 13:41</span><span class="c-size">38 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Screenshot 2026-12-04.png</span></span><span class="c-date">2026-12-04 15:02</span><span class="c-size">640 KB</span></div></div>
+  <div class="status">21 items · 2 selected · 4.5 MB</div>
+</div><div class="gutter hot"><i></i></div><div class="panel pane ">
+  <div class="tabs"><div class="tab on"><svg class="ic "><use href="#i-download"/></svg><span class="t">Downloads</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-server"/></svg><span class="t">NAS · media</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">Downloads</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search Downloads</span></div>
+</div>
+  <div class="grid g-m"><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">Fonts</span></div><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">Wallpapers</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>PDF</em></span><span class="nm">bank-statement-11.pdf</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>ZIP</em></span><span class="nm">glyph-rice.zip</span></div><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div><span class="nm">IMG_4410.jpg</span></div><div class="gi sel"><div class="art a3 gthumb"><i class="sun" style="left:50%;top:26%"></i><i class="hill h2"></i></div><span class="nm">IMG_4411.jpg</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>ISO</em></span><span class="nm">nixos-26.11.iso</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>PDF</em></span><span class="nm">Quickshell-manual.pdf</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>FLAC</em></span><span class="nm">recording.flac</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>APP</em></span><span class="nm">T3-Code.AppImage</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>PDF</em></span><span class="nm">ticket.pdf</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>DEB</em></span><span class="nm">vela_0.1.0_amd64.deb</span></div></div>
+  <div class="status">12 items · 1 selected · 3.9 MB</div>
+</div></div><div class="panel details">
+  <div class="lab">Details</div>
+  <div class="art a1 preview"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div>
+  <div class="dname">Logo-final.png</div>
+  <div class="dsub">PNG image · 2.4 MB</div>
+  <div class="props">
+    <span>Dimensions</span><b>2400 × 2400</b>
+    <span>Modified</span><b class="m">2026-11-30 17:44</b>
+    <span>Created</span><b class="m">2026-11-29 16:10</b>
+    <span>Location</span><b>~/Projects</b>
+    <span>Owner</span><b>svenp</b>
+    <span>Mode</span><b class="m">rw-r--r--</b>
+  </div>
+  <div class="lab" style="margin-top:18px">Tags</div>
+  <div class="chips"><span class="chip"><i style="background:#8EA3C2"></i>client</span><span class="chip"><i style="background:#9BB59A"></i>final</span><span class="chip add"><svg class="ic xs"><use href="#i-plus"/></svg></span></div>
+</div></div>
+</div><div class="specline">Unfocused pane: selection s3, no dot · gutter 6 · handle 2 × 28 fg</div></section>
+<section class="sec"><div class="sech"><b>C</b><h2>Four panes, 2 × 2</h2></div><p class="note">Up to 16 panes. Panes never get narrower than 280 px or lower than 180 px; when more do not fit, the split area scrolls. The details pane hides by itself when a pane would get narrower than that.</p><div class="win">
+<div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div>
+<div class="body"><div class="panel nav">
+  <div class="ni"><svg class="ic "><use href="#i-house"/></svg><span>Home</span></div><div class="ni"><svg class="ic "><use href="#i-images"/></svg><span>Gallery</span></div>
+  <div class="nl">Quick access</div>
+  <div class="ni"><svg class="ic "><use href="#i-monitor"/></svg><span>Desktop</span></div><div class="ni"><svg class="ic "><use href="#i-download"/></svg><span>Downloads</span></div><div class="ni"><svg class="ic "><use href="#i-file-text"/></svg><span>Documents</span></div><div class="ni"><svg class="ic "><use href="#i-image"/></svg><span>Pictures</span></div>
+  <div class="ni"><svg class="ic "><use href="#i-music"/></svg><span>Music</span></div><div class="ni"><svg class="ic "><use href="#i-video"/></svg><span>Videos</span></div><div class="ni on"><svg class="ic fo"><use href="#i-folder"/></svg><span>Projects</span></div>
+  <div class="nl">This PC</div>
+  <div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>System</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>Data</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-usb"/></svg><span>USB stick</span><span class="segbar alarm"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i></span></div>
+  <div class="nl">Network</div>
+  <div class="ni"><svg class="ic "><use href="#i-server"/></svg><span>NAS</span><span class="nk">SMB</span></div><div class="ni"><svg class="ic "><use href="#i-globe"/></svg><span>vps</span><span class="nk">SFTP</span></div>
+  <span class="grow"></span>
+  <div class="ni"><svg class="ic "><use href="#i-trash-2"/></svg><span>Trash</span></div><div class="ni"><svg class="ic "><use href="#i-settings"/></svg><span>Settings</span></div>
+</div><div class="panes four"><div class="panel pane ">
+  <div class="tabs"><div class="tab on"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Projects</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Invoices</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-download"/></svg><span class="t">Downloads</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">Projects</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search</span></div>
+</div>
+  <div class="colhead"><span class="c-name">Name<svg class="ic xs"><use href="#i-chevron-up"/></svg></span><span class="c-date">Date modified</span><span class="c-type">Type</span><span class="c-size">Size</span></div><div class="list"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span><span class="c-date">2026-11-02 10:14</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span><span class="c-date">2026-12-05 16:42</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span><span class="c-date">2026-12-06 09:13</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span><span class="c-date">2026-12-04 21:07</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>src</span></span><span class="c-date">2026-12-06 13:05</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span>Budget-2026.xlsx</span></span><span class="c-date">2026-12-01 08:03</span><span class="c-type">Spreadsheet</span><span class="c-size">48 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>build.sh</span></span><span class="c-date">2026-11-28 19:40</span><span class="c-type">Shell script</span><span class="c-size">2 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span><span class="c-date">2026-12-02 14:20</span><span class="c-type">PDF document</span><span class="c-size">1.2 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>fonts.zip</span></span><span class="c-date">2026-11-17 11:51</span><span class="c-type">ZIP archive</span><span class="c-size">1.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Invoice_0412.pdf</span></span><span class="c-date">2026-11-30 09:12</span><span class="c-type">PDF document</span><span class="c-size">220 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>Jingle.flac</span></span><span class="c-date">2026-11-21 22:05</span><span class="c-type">FLAC audio</span><span class="c-size">32 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span><span class="c-date">2026-11-29 16:10</span><span class="c-type">PNG image</span><span class="c-size">2.1 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span><span class="c-date">2026-11-30 17:44</span><span class="c-type">PNG image</span><span class="c-size">2.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span><span class="c-date">2026-11-12 13:37</span><span class="c-type">JPEG image</span><span class="c-size">5.8 MB</span></div></div>
+  <div class="status">21 items</div>
+</div><div class="panel pane focus ">
+  <div class="tabs"><div class="tab on"><i class="dot"></i><span class="t">Downloads</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-image"/></svg><span class="t">Pictures</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">Downloads</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search</span></div>
+</div>
+  <div class="colhead"><span class="c-name">Name<svg class="ic xs"><use href="#i-chevron-up"/></svg></span><span class="c-date">Date modified</span><span class="c-type">Type</span><span class="c-size">Size</span></div><div class="list"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Fonts</span></span><span class="c-date">2026-12-03 20:11</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Wallpapers</span></span><span class="c-date">2026-12-01 18:30</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>bank-statement-11.pdf</span></span><span class="c-date">2026-12-02 07:58</span><span class="c-type">PDF document</span><span class="c-size">312 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>glyph-rice.zip</span></span><span class="c-date">2026-12-04 22:40</span><span class="c-type">ZIP archive</span><span class="c-size">8.6 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>IMG_4410.jpg</span></span><span class="c-date">2026-12-05 12:01</span><span class="c-type">JPEG image</span><span class="c-size">4.1 MB</span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>IMG_4411.jpg</span></span><span class="c-date">2026-12-05 12:01</span><span class="c-type">JPEG image</span><span class="c-size">3.9 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>nixos-26.11.iso</span></span><span class="c-date">2026-11-30 21:15</span><span class="c-type">Disk image</span><span class="c-size">2.4 GB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Quickshell-manual.pdf</span></span><span class="c-date">2026-11-26 15:44</span><span class="c-type">PDF document</span><span class="c-size">1.8 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>recording.flac</span></span><span class="c-date">2026-11-25 19:02</span><span class="c-type">FLAC audio</span><span class="c-size">41 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>T3-Code.AppImage</span></span><span class="c-date">2026-12-06 08:20</span><span class="c-type">AppImage</span><span class="c-size">142 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>ticket.pdf</span></span><span class="c-date">2026-12-01 10:33</span><span class="c-type">PDF document</span><span class="c-size">96 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>vela_0.1.0_amd64.deb</span></span><span class="c-date">2026-12-06 14:02</span><span class="c-type">Debian package</span><span class="c-size">9.2 MB</span></div></div>
+  <div class="status">12 items · 1 selected · 3.9 MB</div>
+</div><div class="panel pane ">
+  <div class="tabs"><div class="tab on"><svg class="ic "><use href="#i-image"/></svg><span class="t">2026-12</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-image"/></svg><span class="t">2026-11</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-image"/></svg><span class="t">Screenshots</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb">Pictures</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">2026-12</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search</span></div>
+</div>
+  <div class="grid g-m"><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div><span class="nm">IMG_4410.jpg</span></div><div class="gi"><div class="art a2 gthumb"><i class="sun" style="left:28%;top:30%"></i><i class="hill h2"></i></div><span class="nm">IMG_4411.jpg</span></div><div class="gi"><div class="art a3 gthumb"><i class="sun" style="left:62%;top:18%"></i><i class="hill h3"></i></div><span class="nm">IMG_4412.jpg</span></div><div class="gi"><div class="art a2 gthumb"><i class="sun" style="left:76%;top:34%"></i><i class="hill h1"></i></div><span class="nm">IMG_4413.jpg</span></div><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div><span class="nm">IMG_4414.jpg</span></div><div class="gi"><div class="art a3 gthumb"><i class="sun" style="left:50%;top:26%"></i><i class="hill h2"></i></div><span class="nm">IMG_4415.jpg</span></div><div class="gi"><div class="art a2 gthumb"><i class="sun" style="left:66%;top:16%"></i><i class="hill h2"></i></div><span class="nm">IMG_4416.jpg</span></div><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:36%;top:28%"></i><i class="hill h1"></i></div><span class="nm">IMG_4417.jpg</span></div><div class="gi"><div class="art a3 gthumb"><i class="sun" style="left:80%;top:24%"></i><i class="hill h3"></i></div><span class="nm">IMG_4418.jpg</span></div><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:58%;top:30%"></i><i class="hill h2"></i></div><span class="nm">IMG_4419.jpg</span></div><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div><span class="nm">IMG_4420.jpg</span></div><div class="gi"><div class="art a2 gthumb"><i class="sun" style="left:28%;top:30%"></i><i class="hill h2"></i></div><span class="nm">IMG_4421.jpg</span></div></div>
+  <div class="status">12 items</div>
+</div><div class="panel pane ">
+  <div class="tabs"><div class="tab on"><svg class="ic "><use href="#i-server"/></svg><span class="t">media</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-server"/></svg><span class="t">backup</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">NAS</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">media</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search</span></div>
+</div>
+  <div class="lview"><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span>Budget-2026.xlsx</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>build.sh</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>fonts.zip</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Invoice_0412.pdf</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>Jingle.flac</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>notes.txt</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-play"/></svg><span>Pitch-video.mp4</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-presentation"/></svg><span>Presentation.pptx</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Project-plan.md</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>README.md</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>release-1.0.tar.gz</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Screenshot 2026-12-04.png</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>bank-statement-11.pdf</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>glyph-rice.zip</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>IMG_4410.jpg</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>IMG_4411.jpg</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>nixos-26.11.iso</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Quickshell-manual.pdf</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>recording.flac</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>T3-Code.AppImage</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>ticket.pdf</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>vela_0.1.0_amd64.deb</span></span></div></div>
+  <div class="status">26 items</div>
+</div></div></div>
+</div><div class="specline">Pane min 280 × 180 · cap 16 · splits horizontal or vertical, nested</div></section>
+<section class="sec"><div class="sech"><b>D1</b><h2>Context menu and tab menu</h2></div><p class="note">Windows 11 order: open, open with, the icon row (cut, copy, rename, share, delete), then compress, copy as path, properties, more. The highlighted item is a white pill. Two menus are shown at once only for reference.</p><div class="stage" style="height:740px"><div class="panel pane focus" style="position:absolute;inset:0">
+  <div class="tabs"><div class="tab on"><i class="dot"></i><span class="t">Projects</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Invoices</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-download"/></svg><span class="t">Downloads</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div><div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">Projects</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search Projects</span></div>
+</div><div class="colhead"><span class="c-name">Name<svg class="ic xs"><use href="#i-chevron-up"/></svg></span><span class="c-date">Date modified</span><span class="c-type">Type</span><span class="c-size">Size</span></div><div class="list"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span><span class="c-date">2026-11-02 10:14</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span><span class="c-date">2026-12-05 16:42</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span><span class="c-date">2026-12-06 09:13</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span><span class="c-date">2026-12-04 21:07</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>src</span></span><span class="c-date">2026-12-06 13:05</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span>Budget-2026.xlsx</span></span><span class="c-date">2026-12-01 08:03</span><span class="c-type">Spreadsheet</span><span class="c-size">48 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>build.sh</span></span><span class="c-date">2026-11-28 19:40</span><span class="c-type">Shell script</span><span class="c-size">2 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span><span class="c-date">2026-12-02 14:20</span><span class="c-type">PDF document</span><span class="c-size">1.2 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>fonts.zip</span></span><span class="c-date">2026-11-17 11:51</span><span class="c-type">ZIP archive</span><span class="c-size">1.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Invoice_0412.pdf</span></span><span class="c-date">2026-11-30 09:12</span><span class="c-type">PDF document</span><span class="c-size">220 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>Jingle.flac</span></span><span class="c-date">2026-11-21 22:05</span><span class="c-type">FLAC audio</span><span class="c-size">32 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span><span class="c-date">2026-11-29 16:10</span><span class="c-type">PNG image</span><span class="c-size">2.1 MB</span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span><span class="c-date">2026-11-30 17:44</span><span class="c-type">PNG image</span><span class="c-size">2.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span><span class="c-date">2026-11-12 13:37</span><span class="c-type">JPEG image</span><span class="c-size">5.8 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>notes.txt</span></span><span class="c-date">2026-11-27 09:19</span><span class="c-type">Text</span><span class="c-size">3 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-play"/></svg><span>Pitch-video.mp4</span></span><span class="c-date">2026-12-03 18:22</span><span class="c-type">MP4 video</span><span class="c-size">184 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-presentation"/></svg><span>Presentation.pptx</span></span><span class="c-date">2026-11-28 10:56</span><span class="c-type">Presentation</span><span class="c-size">5.0 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Project-plan.md</span></span><span class="c-date">2026-12-05 11:02</span><span class="c-type">Markdown</span><span class="c-size">12 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>README.md</span></span><span class="c-date">2026-12-06 12:30</span><span class="c-type">Markdown</span><span class="c-size">4 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>release-1.0.tar.gz</span></span><span class="c-date">2026-12-06 13:41</span><span class="c-type">Archive</span><span class="c-size">38 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Screenshot 2026-12-04.png</span></span><span class="c-date">2026-12-04 15:02</span><span class="c-type">PNG image</span><span class="c-size">640 KB</span></div></div>
+</div><div class="menu" style="left:190px;top:36px;width:264px"><div class="mi"><svg class="ic "><use href="#i-plus"/></svg><span class="ml">New tab</span><span class="k">Ctrl+T</span></div><div class="mi"><svg class="ic "><use href="#i-copy-plus"/></svg><span class="ml">Duplicate tab</span></div><div class="msep"></div><div class="mi"><svg class="ic "><use href="#i-columns-2"/></svg><span class="ml">Move to pane right</span></div><div class="mi"><svg class="ic "><use href="#i-rows-2"/></svg><span class="ml">Move to pane below</span></div><div class="msep"></div><div class="mi"><svg class="ic "><use href="#i-pin"/></svg><span class="ml">Pin tab</span></div><div class="mi"><svg class="ic "><use href="#i-history"/></svg><span class="ml">Reopen closed tab</span><span class="k">Ctrl+Shift+T</span></div><div class="msep"></div><div class="mi on"><svg class="ic "><use href="#i-x"/></svg><span class="ml">Close tab</span><span class="k">Ctrl+W</span></div><div class="mi"><span class="lead"></span><span class="ml">Close other tabs</span></div><div class="mi"><span class="lead"></span><span class="ml">Close tabs to the right</span></div></div><div class="menu" style="left:640px;top:420px;width:256px"><div class="mi on"><svg class="ic "><use href="#i-external-link"/></svg><span class="ml">Open</span><span class="k">Enter</span></div><div class="mi"><svg class="ic "><use href="#i-app-window"/></svg><span class="ml">Open with</span><svg class="ic chev"><use href="#i-chevron-right"/></svg></div><div class="micons"><span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span></div><div class="msep"></div><div class="mi"><svg class="ic "><use href="#i-package"/></svg><span class="ml">Compress to</span><svg class="ic chev"><use href="#i-chevron-right"/></svg></div><div class="mi"><svg class="ic "><use href="#i-clipboard-copy"/></svg><span class="ml">Copy as path</span><span class="k">Ctrl+Shift+C</span></div><div class="mi"><svg class="ic "><use href="#i-pin"/></svg><span class="ml">Pin to Quick access</span></div><div class="mi"><svg class="ic "><use href="#i-tag"/></svg><span class="ml">Add tag</span><svg class="ic chev"><use href="#i-chevron-right"/></svg></div><div class="mi"><svg class="ic "><use href="#i-info"/></svg><span class="ml">Properties</span><span class="k">Alt+Enter</span></div><div class="msep"></div><div class="mi"><svg class="ic "><use href="#i-ellipsis"/></svg><span class="ml">More</span><svg class="ic chev"><use href="#i-chevron-right"/></svg></div></div><div class="menu" style="left:892px;top:445px;width:208px"><div class="mi"><svg class="ic "><use href="#i-image"/></svg><span class="ml">Image Viewer</span></div><div class="mi"><svg class="ic "><use href="#i-palette"/></svg><span class="ml">GIMP</span></div><div class="mi"><svg class="ic "><use href="#i-app-window"/></svg><span class="ml">Krita</span></div><div class="msep"></div><div class="mi"><svg class="ic "><use href="#i-search"/></svg><span class="ml">Choose another app</span></div></div></div><div class="specline">Menu item 26 · menu padding 6 · radius 14 · 1 px s3 border · no shadow · shortcuts in Space Mono 10</div></section>
+<section class="sec"><div class="sech"><b>D2</b><h2>New, Sort and View</h2></div><p class="note">Dropdowns hang 2 px below their trigger, which turns into a white pill while open. Radio choices use a small dot, toggles a check. Shown as two stages so they do not overlap.</p><div class="stage" style="height:340px"><div style="position:absolute;left:0;right:0;top:0"><div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri on"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb on"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div></div><div class="menu" style="left:44px;top:46px;width:248px"><div class="mi on"><svg class="ic "><use href="#i-folder-plus"/></svg><span class="ml">Folder</span><span class="k">Ctrl+Shift+N</span></div><div class="mi"><svg class="ic "><use href="#i-file-plus"/></svg><span class="ml">Empty file</span></div><div class="msep"></div><div class="mlab">From templates</div><div class="mi"><svg class="ic "><use href="#i-file-text"/></svg><span class="ml">Text document</span></div><div class="mi"><svg class="ic "><use href="#i-hash"/></svg><span class="ml">Markdown</span></div><div class="mi"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span class="ml">Spreadsheet</span></div><div class="msep"></div><div class="mi"><svg class="ic "><use href="#i-link"/></svg><span class="ml">Link to</span></div></div><div class="menu" style="left:352px;top:46px;width:224px"><div class="mi"><span class="lead"><i class=rd></i></span><span class="ml">Name</span></div><div class="mi on"><span class="lead"></span><span class="ml">Date modified</span></div><div class="mi"><span class="lead"></span><span class="ml">Type</span></div><div class="mi"><span class="lead"></span><span class="ml">Size</span></div><div class="msep"></div><div class="mi"><span class="lead"><i class=rd></i></span><span class="ml">Ascending</span></div><div class="mi"><span class="lead"></span><span class="ml">Descending</span></div><div class="msep"></div><div class="mi"><span class="lead"><svg class="ic "><use href="#i-check"/></svg></span><span class="ml">Folders first</span></div><div class="mi"><svg class="ic "><use href="#i-layers"/></svg><span class="ml">Group by</span><svg class="ic chev"><use href="#i-chevron-right"/></svg></div></div></div><div class="stage" style="height:440px;margin-top:6px"><div style="position:absolute;left:0;right:0;top:0"><div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb on"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div></div><div class="menu" style="left:448px;top:46px;width:244px"><div class="mi"><span class="lead"></span><span class="ml">Extra large icons</span></div><div class="mi"><span class="lead"></span><span class="ml">Large icons</span></div><div class="mi"><span class="lead"></span><span class="ml">Medium icons</span></div><div class="mi"><span class="lead"></span><span class="ml">Small icons</span></div><div class="mi"><span class="lead"></span><span class="ml">List</span></div><div class="mi"><span class="lead"><i class=rd></i></span><span class="ml">Details</span><span class="k">Ctrl+Shift+6</span></div><div class="mi"><span class="lead"></span><span class="ml">Tiles</span></div><div class="msep"></div><div class="mi on"><span class="lead"></span><span class="ml">Show</span><svg class="ic chev"><use href="#i-chevron-right"/></svg></div></div><div class="menu" style="left:688px;top:238px;width:232px"><div class="mi"><span class="lead"><svg class="ic "><use href="#i-check"/></svg></span><span class="ml">Navigation pane</span></div><div class="mi"><span class="lead"><svg class="ic "><use href="#i-check"/></svg></span><span class="ml">Details pane</span></div><div class="mi"><span class="lead"><svg class="ic "><use href="#i-check"/></svg></span><span class="ml">Status bar</span></div><div class="msep"></div><div class="mi"><span class="lead"></span><span class="ml">Item check boxes</span></div><div class="mi"><span class="lead"><svg class="ic "><use href="#i-check"/></svg></span><span class="ml">File name extensions</span></div><div class="mi on"><span class="lead"></span><span class="ml">Hidden items</span></div></div></div></section>
+<section class="sec"><div class="sech"><b>E</b><h2>Copy progress and file conflicts</h2></div><p class="note">Operations dock bottom right above the status bars and fold into a ring button in the command bar. Progress is a row of Glyph dots, the percent in Doto. Conflicts are decided per item or for all at once.</p><div class="stage flexstage" style="height:700px"><div class="panel ops">
+  <div class="ophead"><span class="lab">Operations · 2</span><span class="grow"></span><span class="ib"><svg class="ic "><use href="#i-minus"/></svg></span></div>
+  <div class="op">
+    <div class="oprow"><span class="lab">Copying · 7 of 12</span><span class="grow"></span><span class="ib"><svg class="ic "><use href="#i-pause"/></svg></span><span class="ib"><svg class="ic "><use href="#i-x"/></svg></span></div>
+    <div class="opmain"><span class="dotnum">62<small>%</small></span><div class="opwhat"><b>Pitch-video.mp4</b><span>Projects → NAS · media</span></div></div>
+    <span class="dprog"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <div class="opfoot"><span>1.1 GB of 1.8 GB</span><span>48 MB/s · 0:14 left</span></div>
+  </div>
+  <div class="op">
+    <div class="oprow"><span class="lab">Moving · waiting</span><span class="grow"></span><span class="ib"><svg class="ic "><use href="#i-play"/></svg></span><span class="ib"><svg class="ic "><use href="#i-x"/></svg></span></div>
+    <div class="opmain"><span class="dotnum dim">0<small>%</small></span><div class="opwhat"><b>Wallpapers</b><span>Downloads → Pictures</span></div></div>
+    <span class="dprog"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <div class="opfoot"><span>214 items · 1.3 GB</span><span>starts after copy</span></div>
+  </div>
+  <div class="op err">
+    <div class="oprow"><span class="lab red">Failed · 1 item</span><span class="grow"></span><span class="tbtn">Retry</span><span class="ib"><svg class="ic "><use href="#i-x"/></svg></span></div>
+    <div class="opwhat"><b>nixos-26.11.iso</b><span>USB stick is full. 2.4 GB needed, 1.1 GB free.</span></div>
+  </div>
+</div><div class="panel dialog" style="width:640px">
+  <div class="dhead"><div><div class="dtitle">3 files already exist in Downloads</div><div class="lab" style="margin-top:4px">Copy · 12 items · Projects → Downloads</div></div>
+  <span class="grow"></span><span class="ib"><svg class="ic "><use href="#i-x"/></svg></span></div>
+  <div class="cfall"><span class="lab">For all 3</span><span class="grow"></span><span class="segc"><span>Replace</span><span>Skip</span><span>Keep both</span></span></div>
+  <div class="cf on">
+  <div class="cfname"><svg class="ic "><use href="#i-file-image"/></svg><b>Logo-final.png</b><span class="grow"></span><span class="segc"><span class=on>Replace</span><span>Skip</span><span>Keep both</span></span></div>
+  <div class="cfcmp">
+    <div><div class="art a1 cfthumb"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div><span class="lab">Copying</span><span class="m">2.4 MB · 2026-11-30 17:44</span><em class="newer">Newer</em></div>
+    <div><div class="art a2 cfthumb"><i class="sun" style="left:76%;top:34%"></i><i class="hill h1"></i></div><span class="lab">In Downloads</span><span class="m">2.1 MB · 2026-11-12 09:02</span></div>
+  </div>
+</div><div class="cf">
+  <div class="cfname"><svg class="ic "><use href="#i-file-text"/></svg><b>Contract_signed.pdf</b><span class="grow"></span><span class="segc"><span>Replace</span><span class=on>Skip</span><span>Keep both</span></span></div>
+  <div class="cfcmp">
+    <div><span class="cfi"><svg class="ic "><use href="#i-file-text"/></svg></span><span class="lab">Copying</span><span class="m">1.2 MB · 2026-12-02 14:20</span><em class="same">Same</em></div>
+    <div><span class="cfi"><svg class="ic "><use href="#i-file-text"/></svg></span><span class="lab">In Downloads</span><span class="m">1.2 MB · 2026-12-02 14:20</span></div>
+  </div>
+</div><div class="cf">
+  <div class="cfname"><svg class="ic "><use href="#i-file-text"/></svg><b>Project-plan.md</b><span class="grow"></span><span class="segc"><span>Replace</span><span>Skip</span><span class=on>Keep both</span></span></div>
+  <div class="cfcmp">
+    <div><span class="cfi"><svg class="ic "><use href="#i-file-text"/></svg></span><span class="lab">Copying</span><span class="m">12 KB · 2026-12-05 11:02</span></div>
+    <div><span class="cfi"><svg class="ic "><use href="#i-file-text"/></svg></span><span class="lab">In Downloads</span><span class="m">14 KB · 2026-12-06 08:40</span><em class="newer">Newer</em></div>
+  </div>
+</div>
+  <div class="dfoot"><span class="lab">Keep both adds “ (2)” to the name</span><span class="grow"></span><span class="btn">Cancel</span><span class="btn-pri">Continue</span></div>
+</div></div><div class="specline">Ops panel 380 · dialog 640 · dot 4 with 3 gap · segmented 28 · buttons 28</div></section>
+<section class="sec"><div class="sech"><b>F</b><h2>Properties</h2></div><p class="note">General and permissions. Linux shows owner, group and the rwx grid with the octal mode in Doto; Windows replaces the grid with its access list.</p><div class="stage flexstage" style="height:560px"><div class="panel dialog" style="width:460px">
+  <div class="phead"><div class="art a1 pthumb"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div><div class="pname"><div class="field">Logo-final.png</div><div class="lab" style="margin-top:6px">PNG image · 2.4 MB</div></div><span class="ib"><svg class="ic "><use href="#i-x"/></svg></span></div>
+  <div style="margin:14px 0 4px"><span class="segc"><span class=on>General</span><span>Permissions</span><span>Details</span><span>Hash</span></span></div>
+  <div class="kv"><span class="lab">Location</span><span class="v">/home/svenp/Projects</span><span class="lab">Size</span><span class="v">2.4 MB <span class='m g'>2,516,582 bytes</span></span><span class="lab">On disk</span><span class="v">2.4 MB <span class='m g'>2,519,040 bytes</span></span><span class="lab">Created</span><span class="v"><span class='m'>2026-11-29 16:10</span></span><span class="lab">Modified</span><span class="v"><span class='m'>2026-11-30 17:44</span></span><span class="lab">Accessed</span><span class="v"><span class='m'>2026-12-06 13:58</span></span>
+    <span class="lab">Opens with</span><span class="v row-inline"><svg class="ic "><use href="#i-image"/></svg>Image Viewer<span class="grow"></span><span class="tbtn">Change</span></span>
+    <span class="lab">Hidden</span><span class="v"><span class="tgl"><i></i></span></span>
+    <span class="lab">Read only</span><span class="v"><span class="tgl"><i></i></span></span>
+  </div>
+  <div class="dfoot"><span class="grow"></span><span class="btn">Cancel</span><span class="btn-pri">Apply</span></div>
+</div><div class="panel dialog" style="width:460px">
+  <div class="phead"><div class="art a1 pthumb"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div><div class="pname"><div class="field">Logo-final.png</div><div class="lab" style="margin-top:6px">PNG image · 2.4 MB</div></div><span class="ib"><svg class="ic "><use href="#i-x"/></svg></span></div>
+  <div style="margin:14px 0 4px"><span class="segc"><span>General</span><span class=on>Permissions</span><span>Details</span><span>Hash</span></span></div>
+  <div class="kv">
+    <span class="lab">Owner</span><span class="v"><span class="select">svenp<svg class="ic xs"><use href="#i-chevron-down"/></svg></span></span>
+    <span class="lab">Group</span><span class="v"><span class="select">users<svg class="ic xs"><use href="#i-chevron-down"/></svg></span></span>
+  </div>
+  <div class="pgrid"><span></span><span class="lab">Read</span><span class="lab">Write</span><span class="lab">Run</span><span class="who">Owner · svenp</span><span class="chk on"><svg class="ic "><use href="#i-check"/></svg></span><span class="chk on"><svg class="ic "><use href="#i-check"/></svg></span><span class="chk"></span><span class="who">Group · users</span><span class="chk on"><svg class="ic "><use href="#i-check"/></svg></span><span class="chk"></span><span class="chk"></span><span class="who">Others</span><span class="chk on"><svg class="ic "><use href="#i-check"/></svg></span><span class="chk"></span><span class="chk"></span></div>
+  <div class="mode"><span class="dotnum">644</span><div><span class="lab">Mode</span><div class="m">-rw-r--r--</div></div><span class="grow"></span>
+    <div class="row-inline">Run as program <span class="tgl"><i></i></span></div></div>
+  <div class="dfoot"><span class="grow"></span><span class="btn">Cancel</span><span class="btn-pri">Apply</span></div>
+</div></div></section>
+<section class="sec"><div class="sech"><b>G1</b><h2>Home</h2></div><p class="note">Banner with Doto clock and greeting over the Glyph dot grid, then drives, favourites and recent files. A nearly full drive turns red, the only other red allowed.</p><div class="win">
+<div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div>
+<div class="body"><div class="panel nav">
+  <div class="ni on"><svg class="ic "><use href="#i-house"/></svg><span>Home</span></div><div class="ni"><svg class="ic "><use href="#i-images"/></svg><span>Gallery</span></div>
+  <div class="nl">Quick access</div>
+  <div class="ni"><svg class="ic "><use href="#i-monitor"/></svg><span>Desktop</span></div><div class="ni"><svg class="ic "><use href="#i-download"/></svg><span>Downloads</span></div><div class="ni"><svg class="ic "><use href="#i-file-text"/></svg><span>Documents</span></div><div class="ni"><svg class="ic "><use href="#i-image"/></svg><span>Pictures</span></div>
+  <div class="ni"><svg class="ic "><use href="#i-music"/></svg><span>Music</span></div><div class="ni"><svg class="ic "><use href="#i-video"/></svg><span>Videos</span></div><div class="ni"><svg class="ic fo"><use href="#i-folder"/></svg><span>Projects</span></div>
+  <div class="nl">This PC</div>
+  <div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>System</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>Data</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-usb"/></svg><span>USB stick</span><span class="segbar alarm"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i></span></div>
+  <div class="nl">Network</div>
+  <div class="ni"><svg class="ic "><use href="#i-server"/></svg><span>NAS</span><span class="nk">SMB</span></div><div class="ni"><svg class="ic "><use href="#i-globe"/></svg><span>vps</span><span class="nk">SFTP</span></div>
+  <span class="grow"></span>
+  <div class="ni"><svg class="ic "><use href="#i-trash-2"/></svg><span>Trash</span></div><div class="ni"><svg class="ic "><use href="#i-settings"/></svg><span>Settings</span></div>
+</div><div class="panes"><div class="panel pane focus ">
+  <div class="tabs"><div class="tab on"><i class="dot"></i><span class="t">Home</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Projects</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb last">Home</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search everywhere</span></div>
+</div>
+  <div class="home">
+  <div class="banner">
+    <div class="orb"></div>
+    <div class="bclock">16:14</div>
+    <div class="lab" style="margin-top:14px">Sunday · 6 December · Week 49</div>
+    <div class="greet">Good afternoon, <span>svenp.</span></div>
+  </div>
+  <div class="lab sh">Drives</div>
+  <div class="drives"><div class="drive">
+  <div class="dtop"><svg class="ic "><use href="#i-hard-drive"/></svg><b>System</b><span class="grow"></span><span class="lab">NVMe · ext4</span></div>
+  <div class="dmid"><span class="dotnum">70<small>%</small></span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i></span></div>
+  <div class="lab">142 GB free of 476 GB</div></div><div class="drive">
+  <div class="dtop"><svg class="ic "><use href="#i-hard-drive"/></svg><b>Data</b><span class="grow"></span><span class="lab">HDD · NTFS</span></div>
+  <div class="dmid"><span class="dotnum">54<small>%</small></span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+  <div class="lab">428 GB free of 931 GB</div></div><div class="drive">
+  <div class="dtop"><svg class="ic "><use href="#i-usb"/></svg><b>USB stick</b><span class="grow"></span><span class="lab">exFAT</span></div>
+  <div class="dmid"><span class="dotnum red">93<small>%</small></span><span class="segbar alarm"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i></span></div>
+  <div class="lab">1.1 GB free of 16 GB</div></div><div class="drive">
+  <div class="dtop"><svg class="ic "><use href="#i-server"/></svg><b>NAS</b><span class="grow"></span><span class="lab">SMB · 192.168.178.112</span></div>
+  <div class="dmid"><span class="dotnum">41<small>%</small></span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+  <div class="lab">4.7 TB free of 8 TB</div></div></div>
+  <div class="cols">
+    <div><div class="lab sh">Favourites</div><div class="favs"><div class="fav"><svg class="ic fo"><use href="#i-folder"/></svg><span>Projects</span></div><div class="fav"><svg class="ic fo"><use href="#i-folder"/></svg><span>Documents</span></div><div class="fav"><svg class="ic fo"><use href="#i-folder"/></svg><span>Wallpapers</span></div><div class="fav"><svg class="ic fo"><use href="#i-folder"/></svg><span>Invoices</span></div><div class="fav"><svg class="ic fo"><use href="#i-folder"/></svg><span>Glyph</span></div><div class="fav"><svg class="ic fo"><use href="#i-folder"/></svg><span>Photos 2026</span></div></div></div>
+    <div><div class="lab sh">Recent</div><div class="list" style="padding:0"><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span><span class="c-type">~/Projects</span><span class="c-size">13:58</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Project-plan.md</span></span><span class="c-type">~/Projects</span><span class="c-size">12:31</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>vela_0.1.0_amd64.deb</span></span><span class="c-type">~/Downloads</span><span class="c-size">11:02</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span>Budget-2026.xlsx</span></span><span class="c-type">~/Projects</span><span class="c-size">Yesterday</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>IMG_4411.jpg</span></span><span class="c-type">~/Downloads</span><span class="c-size">Yesterday</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Quickshell-manual.pdf</span></span><span class="c-type">~/Downloads</span><span class="c-size">Dec 4</span></div></div></div>
+  </div>
+</div>
+  <div class="status">4 drives · 6 favourites</div>
+</div></div></div>
+</div></section>
+<section class="sec"><div class="sech"><b>G2</b><h2>Gallery</h2></div><p class="note">All pictures from the chosen folders, grouped by month, rows of equal height. Selection is a 2 px fg ring.</p><div class="win">
+<div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div>
+<div class="body"><div class="panel nav">
+  <div class="ni"><svg class="ic "><use href="#i-house"/></svg><span>Home</span></div><div class="ni on"><svg class="ic "><use href="#i-images"/></svg><span>Gallery</span></div>
+  <div class="nl">Quick access</div>
+  <div class="ni"><svg class="ic "><use href="#i-monitor"/></svg><span>Desktop</span></div><div class="ni"><svg class="ic "><use href="#i-download"/></svg><span>Downloads</span></div><div class="ni"><svg class="ic "><use href="#i-file-text"/></svg><span>Documents</span></div><div class="ni"><svg class="ic "><use href="#i-image"/></svg><span>Pictures</span></div>
+  <div class="ni"><svg class="ic "><use href="#i-music"/></svg><span>Music</span></div><div class="ni"><svg class="ic "><use href="#i-video"/></svg><span>Videos</span></div><div class="ni"><svg class="ic fo"><use href="#i-folder"/></svg><span>Projects</span></div>
+  <div class="nl">This PC</div>
+  <div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>System</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>Data</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-usb"/></svg><span>USB stick</span><span class="segbar alarm"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i></span></div>
+  <div class="nl">Network</div>
+  <div class="ni"><svg class="ic "><use href="#i-server"/></svg><span>NAS</span><span class="nk">SMB</span></div><div class="ni"><svg class="ic "><use href="#i-globe"/></svg><span>vps</span><span class="nk">SFTP</span></div>
+  <span class="grow"></span>
+  <div class="ni"><svg class="ic "><use href="#i-trash-2"/></svg><span>Trash</span></div><div class="ni"><svg class="ic "><use href="#i-settings"/></svg><span>Settings</span></div>
+</div><div class="panes"><div class="panel pane focus">
+  <div class="tabs"><div class="tab on"><i class="dot"></i><span class="t">Gallery</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Projects</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib dim"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb last">Gallery</span></div>
+  <span class="segc"><span class=on>All</span><span>Photos</span><span>Videos</span><span>Screens</span></span>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search photos</span></div>
+</div>
+  <div class="gallery"><div class="ghead"><span class="dotnum">Dec</span><span class="lab">2026 · 18 items</span></div><div class="jgrid"><div class="gt" style="flex-grow:180; width:180px"><div class="art a1 fill"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div></div><div class="gt" style="flex-grow:120; width:120px"><div class="art a2 fill"><i class="sun" style="left:28%;top:30%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:160; width:160px"><div class="art a3 fill"><i class="sun" style="left:62%;top:18%"></i><i class="hill h3"></i><span class="vbadge">0:42</span></div></div><div class="gt sel" style="flex-grow:200; width:200px"><div class="art a2 fill"><i class="sun" style="left:76%;top:34%"></i><i class="hill h1"></i></div></div><div class="gt" style="flex-grow:120; width:120px"><div class="art a1 fill"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div></div><div class="gt" style="flex-grow:160; width:160px"><div class="art a3 fill"><i class="sun" style="left:50%;top:26%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:140; width:140px"><div class="art a2 fill"><i class="sun" style="left:66%;top:16%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:180; width:180px"><div class="art a1 fill"><i class="sun" style="left:36%;top:28%"></i><i class="hill h1"></i></div></div><div class="gt" style="flex-grow:140; width:140px"><div class="art a3 fill"><i class="sun" style="left:80%;top:24%"></i><i class="hill h3"></i></div></div><div class="gt" style="flex-grow:200; width:200px"><div class="art a1 fill"><i class="sun" style="left:58%;top:30%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:120; width:120px"><div class="art a1 fill"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div></div><div class="gt" style="flex-grow:160; width:160px"><div class="art a2 fill"><i class="sun" style="left:28%;top:30%"></i><i class="hill h2"></i><span class="vbadge">0:42</span></div></div></div><div class="ghead"><span class="dotnum">Nov</span><span class="lab">2026 · 64 items</span></div><div class="jgrid"><div class="gt" style="flex-grow:160; width:160px"><div class="art a3 fill"><i class="sun" style="left:62%;top:18%"></i><i class="hill h3"></i></div></div><div class="gt" style="flex-grow:120; width:120px"><div class="art a2 fill"><i class="sun" style="left:76%;top:34%"></i><i class="hill h1"></i></div></div><div class="gt" style="flex-grow:200; width:200px"><div class="art a1 fill"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div></div><div class="gt" style="flex-grow:140; width:140px"><div class="art a3 fill"><i class="sun" style="left:50%;top:26%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:180; width:180px"><div class="art a2 fill"><i class="sun" style="left:66%;top:16%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:160; width:160px"><div class="art a1 fill"><i class="sun" style="left:36%;top:28%"></i><i class="hill h1"></i></div></div><div class="gt" style="flex-grow:120; width:120px"><div class="art a3 fill"><i class="sun" style="left:80%;top:24%"></i><i class="hill h3"></i></div></div><div class="gt" style="flex-grow:180; width:180px"><div class="art a1 fill"><i class="sun" style="left:58%;top:30%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:140; width:140px"><div class="art a1 fill"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div></div><div class="gt" style="flex-grow:200; width:200px"><div class="art a2 fill"><i class="sun" style="left:28%;top:30%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:120; width:120px"><div class="art a3 fill"><i class="sun" style="left:62%;top:18%"></i><i class="hill h3"></i></div></div><div class="gt" style="flex-grow:160; width:160px"><div class="art a2 fill"><i class="sun" style="left:76%;top:34%"></i><i class="hill h1"></i></div></div><div class="gt" style="flex-grow:180; width:180px"><div class="art a1 fill"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div></div><div class="gt" style="flex-grow:120; width:120px"><div class="art a3 fill"><i class="sun" style="left:50%;top:26%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:220; width:220px"><div class="art a2 fill"><i class="sun" style="left:66%;top:16%"></i><i class="hill h2"></i></div></div><div class="gt" style="flex-grow:120; width:120px"><div class="art a1 fill"><i class="sun" style="left:36%;top:28%"></i><i class="hill h1"></i></div></div></div></div>
+  <div class="status">Pictures, Wallpapers · 1,204 items · 1 selected</div>
+</div></div><div class="panel details">
+  <div class="lab">Details</div>
+  <div class="art a1 preview"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div>
+  <div class="dname">IMG_4411.jpg</div>
+  <div class="dsub">JPEG image · 3.9 MB</div>
+  <div class="props">
+    <span>Dimensions</span><b>2400 × 2400</b>
+    <span>Modified</span><b class="m">2026-11-30 17:44</b>
+    <span>Created</span><b class="m">2026-11-29 16:10</b>
+    <span>Location</span><b>~/Projects</b>
+    <span>Owner</span><b>svenp</b>
+    <span>Mode</span><b class="m">rw-r--r--</b>
+  </div>
+  <div class="lab" style="margin-top:18px">Tags</div>
+  <div class="chips"><span class="chip"><i style="background:#8EA3C2"></i>client</span><span class="chip"><i style="background:#9BB59A"></i>final</span><span class="chip add"><svg class="ic xs"><use href="#i-plus"/></svg></span></div>
+</div></div>
+</div></section>
+<section class="sec"><div class="sech"><b>H</b><h2>Settings</h2></div><p class="note">Same structure as Glyph prefs: sections in Doto on the left, the active one large with the dot, controls on the right, keys at the bottom.</p><div class="win"><div class="cmdbar"><svg class="mk"><use href="#mark"/></svg><span class="ib lg round"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="lab">Settings</span>
+  <div class="search" style="width:260px;margin-left:12px"><svg class="ic "><use href="#i-search"/></svg><span>Search settings</span></div>
+  <span class="grow"></span><span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span></div><div class="body"><div class="panel settings">
+  <div class="slist"><div class="ssec">General</div><div class="ssec on"><i class="dot big"></i>Look</div><div class="ssec">Panes</div><div class="ssec">Files</div><div class="ssec">Search</div><div class="ssec">Shortcuts</div><div class="ssec">Sharing</div><div class="ssec">About</div></div>
+  <div class="sbody">
+    <div class="lab">Look · theme, colour and shape</div>
+    <div class="srow"><div><b>Theme</b><span>Follows Glyph when colour comes from Glyph.</span></div><span class="segc"><span class=on>Dark</span><span>Light</span><span>System</span></span></div>
+    <div class="srow"><div><b>Colour from</b><span>Glyph reads $XDG_STATE_HOME/rice/glyph.json and changes live.</span></div>
+      <div class="sws"><div class="sw"><span style="background:#0E0E0E"><i style="background:#D71921"></i></span><em>nothing</em></div><div class="sw on"><span style="background:#0E0E0E"><i style="background:#F2F2F2"></i></span><em>glyph</em></div><div class="sw"><span style="background:#1E1E2E"><i style="background:#CBA6F7"></i></span><em>palette</em></div></div></div>
+    <div class="srow"><div><b>Palette</b><span>Used when colour comes from a palette.</span></div><div class="sws"><div class="sw on"><span style="background:#1E1E2E"><i style="background:#CBA6F7"></i></span><em>mocha</em></div><div class="sw"><span style="background:#EFF1F5"><i style="background:#8839EF"></i></span><em>latte</em></div><div class="sw"><span style="background:#191724"><i style="background:#EBBCBA"></i></span><em>rosé pine</em></div><div class="sw"><span style="background:#2E3440"><i style="background:#88C0D0"></i></span><em>nord</em></div><div class="sw"><span style="background:#282A36"><i style="background:#BD93F9"></i></span><em>dracula</em></div><div class="sw"><span style="background:#1D2021"><i style="background:#FABD2F"></i></span><em>gruvbox</em></div></div></div>
+    <div class="srow"><div><b>Corners</b><span>Panel and menu radius. Pills and circles stay round.</span></div><div class="row-inline"><span class="dslider"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></span><span class="dotnum">75</span></div></div>
+    <div class="srow"><div><b>Home banner</b><span>Clock, date and greeting on the home page.</span></div><span class="tgl on"><i></i></span></div>
+    <div class="srow"><div><b>Banner artwork</b><span>Dots from the Glyph wallpaper, or the plain grid.</span></div><span class="segc"><span class=on>Wallpaper</span><span>Grid</span><span>Off</span></span></div>
+    <div class="srow"><div><b>Motion</b><span>Glide, 140 ms. Off follows the system setting.</span></div><span class="tgl on"><i></i></span></div>
+  </div>
+  <div class="keys"><span>↑↓ section</span><span>Tab · ←→ change</span><span>Ctrl+F search settings</span><span>Esc close</span></div>
+</div></div></div></section>
+<section class="sec"><div class="sech"><b>I1</b><h2>Light theme</h2></div><p class="note">Same markup as A, only the tokens change. The white pill turns black.</p><div class="win vela-light">
+<div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div>
+<div class="body"><div class="panel nav">
+  <div class="ni"><svg class="ic "><use href="#i-house"/></svg><span>Home</span></div><div class="ni"><svg class="ic "><use href="#i-images"/></svg><span>Gallery</span></div>
+  <div class="nl">Quick access</div>
+  <div class="ni"><svg class="ic "><use href="#i-monitor"/></svg><span>Desktop</span></div><div class="ni"><svg class="ic "><use href="#i-download"/></svg><span>Downloads</span></div><div class="ni"><svg class="ic "><use href="#i-file-text"/></svg><span>Documents</span></div><div class="ni"><svg class="ic "><use href="#i-image"/></svg><span>Pictures</span></div>
+  <div class="ni"><svg class="ic "><use href="#i-music"/></svg><span>Music</span></div><div class="ni"><svg class="ic "><use href="#i-video"/></svg><span>Videos</span></div><div class="ni on"><svg class="ic fo"><use href="#i-folder"/></svg><span>Projects</span></div>
+  <div class="nl">This PC</div>
+  <div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>System</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>Data</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-usb"/></svg><span>USB stick</span><span class="segbar alarm"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i></span></div>
+  <div class="nl">Network</div>
+  <div class="ni"><svg class="ic "><use href="#i-server"/></svg><span>NAS</span><span class="nk">SMB</span></div><div class="ni"><svg class="ic "><use href="#i-globe"/></svg><span>vps</span><span class="nk">SFTP</span></div>
+  <span class="grow"></span>
+  <div class="ni"><svg class="ic "><use href="#i-trash-2"/></svg><span>Trash</span></div><div class="ni"><svg class="ic "><use href="#i-settings"/></svg><span>Settings</span></div>
+</div><div class="panes"><div class="panel pane focus ">
+  <div class="tabs"><div class="tab on"><i class="dot"></i><span class="t">Projects</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Invoices</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-download"/></svg><span class="t">Downloads</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">Projects</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search Projects</span></div>
+</div>
+  <div class="colhead"><span class="c-name">Name<svg class="ic xs"><use href="#i-chevron-up"/></svg></span><span class="c-date">Date modified</span><span class="c-type">Type</span><span class="c-size">Size</span></div><div class="list"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span><span class="c-date">2026-11-02 10:14</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span><span class="c-date">2026-12-05 16:42</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span><span class="c-date">2026-12-06 09:13</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span><span class="c-date">2026-12-04 21:07</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>src</span></span><span class="c-date">2026-12-06 13:05</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span>Budget-2026.xlsx</span></span><span class="c-date">2026-12-01 08:03</span><span class="c-type">Spreadsheet</span><span class="c-size">48 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>build.sh</span></span><span class="c-date">2026-11-28 19:40</span><span class="c-type">Shell script</span><span class="c-size">2 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span><span class="c-date">2026-12-02 14:20</span><span class="c-type">PDF document</span><span class="c-size">1.2 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>fonts.zip</span></span><span class="c-date">2026-11-17 11:51</span><span class="c-type">ZIP archive</span><span class="c-size">1.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Invoice_0412.pdf</span></span><span class="c-date">2026-11-30 09:12</span><span class="c-type">PDF document</span><span class="c-size">220 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>Jingle.flac</span></span><span class="c-date">2026-11-21 22:05</span><span class="c-type">FLAC audio</span><span class="c-size">32 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span><span class="c-date">2026-11-29 16:10</span><span class="c-type">PNG image</span><span class="c-size">2.1 MB</span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span><span class="c-date">2026-11-30 17:44</span><span class="c-type">PNG image</span><span class="c-size">2.4 MB</span></div><div class="row hover"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span><span class="c-date">2026-11-12 13:37</span><span class="c-type">JPEG image</span><span class="c-size">5.8 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>notes.txt</span></span><span class="c-date">2026-11-27 09:19</span><span class="c-type">Text</span><span class="c-size">3 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-play"/></svg><span>Pitch-video.mp4</span></span><span class="c-date">2026-12-03 18:22</span><span class="c-type">MP4 video</span><span class="c-size">184 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-presentation"/></svg><span>Presentation.pptx</span></span><span class="c-date">2026-11-28 10:56</span><span class="c-type">Presentation</span><span class="c-size">5.0 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Project-plan.md</span></span><span class="c-date">2026-12-05 11:02</span><span class="c-type">Markdown</span><span class="c-size">12 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>README.md</span></span><span class="c-date">2026-12-06 12:30</span><span class="c-type">Markdown</span><span class="c-size">4 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>release-1.0.tar.gz</span></span><span class="c-date">2026-12-06 13:41</span><span class="c-type">Archive</span><span class="c-size">38 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Screenshot 2026-12-04.png</span></span><span class="c-date">2026-12-04 15:02</span><span class="c-type">PNG image</span><span class="c-size">640 KB</span></div></div>
+  <div class="status">21 items · 1 selected · 2.4 MB</div>
+</div></div><div class="panel details">
+  <div class="lab">Details</div>
+  <div class="art a1 preview"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div>
+  <div class="dname">Logo-final.png</div>
+  <div class="dsub">PNG image · 2.4 MB</div>
+  <div class="props">
+    <span>Dimensions</span><b>2400 × 2400</b>
+    <span>Modified</span><b class="m">2026-11-30 17:44</b>
+    <span>Created</span><b class="m">2026-11-29 16:10</b>
+    <span>Location</span><b>~/Projects</b>
+    <span>Owner</span><b>svenp</b>
+    <span>Mode</span><b class="m">rw-r--r--</b>
+  </div>
+  <div class="lab" style="margin-top:18px">Tags</div>
+  <div class="chips"><span class="chip"><i style="background:#8EA3C2"></i>client</span><span class="chip"><i style="background:#9BB59A"></i>final</span><span class="chip add"><svg class="ic xs"><use href="#i-plus"/></svg></span></div>
+</div></div>
+</div></section>
+<section class="sec"><div class="sech"><b>I2</b><h2>Catppuccin Mocha</h2></div><p class="note">A scheme palette from Glyph. The accent dot turns mauve, red stays for alarms.</p><div class="win vela-mocha">
+<div class="cmdbar">
+  <svg class="mk"><use href="#mark"/></svg>
+  <div class="btn-pri"><svg class="ic "><use href="#i-plus"/></svg>New<svg class="ic sm"><use href="#i-chevron-down"/></svg></div>
+  <div class="track">
+    <span class="ib"><svg class="ic "><use href="#i-scissors"/></svg></span><span class="ib"><svg class="ic "><use href="#i-copy"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-clipboard-paste"/></svg></span>
+    <span class="ib"><svg class="ic "><use href="#i-text-cursor-input"/></svg></span><span class="ib"><svg class="ic "><use href="#i-share-2"/></svg></span><span class="ib"><svg class="ic "><use href="#i-trash-2"/></svg></span>
+  </div>
+  <div class="track">
+    <span class="tb"><svg class="ic "><use href="#i-arrow-up-down"/></svg>Sort<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-layout-list"/></svg>View<svg class="ic sm"><use href="#i-chevron-down"/></svg></span>
+    <span class="tb"><svg class="ic "><use href="#i-funnel"/></svg>Filter</span>
+  </div>
+  <span class="ib lg"><svg class="ic "><use href="#i-ellipsis"/></svg></span>
+  
+  <span class="grow"></span>
+  <span class="ib lg round"><svg class="ic "><use href="#i-columns-2"/></svg></span>
+  <span class="ib lg round on"><svg class="ic "><use href="#i-panel-right"/></svg></span>
+  <span class="vsep"></span>
+  <span class="ib lg wc"><svg class="ic "><use href="#i-minus"/></svg></span><span class="ib lg wc"><svg class="ic xs"><use href="#i-square"/></svg></span><span class="ib lg wc"><svg class="ic "><use href="#i-x"/></svg></span>
+</div>
+<div class="body"><div class="panel nav">
+  <div class="ni"><svg class="ic "><use href="#i-house"/></svg><span>Home</span></div><div class="ni"><svg class="ic "><use href="#i-images"/></svg><span>Gallery</span></div>
+  <div class="nl">Quick access</div>
+  <div class="ni"><svg class="ic "><use href="#i-monitor"/></svg><span>Desktop</span></div><div class="ni"><svg class="ic "><use href="#i-download"/></svg><span>Downloads</span></div><div class="ni"><svg class="ic "><use href="#i-file-text"/></svg><span>Documents</span></div><div class="ni"><svg class="ic "><use href="#i-image"/></svg><span>Pictures</span></div>
+  <div class="ni"><svg class="ic "><use href="#i-music"/></svg><span>Music</span></div><div class="ni"><svg class="ic "><use href="#i-video"/></svg><span>Videos</span></div><div class="ni on"><svg class="ic fo"><use href="#i-folder"/></svg><span>Projects</span></div>
+  <div class="nl">This PC</div>
+  <div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>System</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-hard-drive"/></svg><span>Data</span><span class="segbar"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="ni"><svg class="ic "><use href="#i-usb"/></svg><span>USB stick</span><span class="segbar alarm"><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i class=l></i><i></i></span></div>
+  <div class="nl">Network</div>
+  <div class="ni"><svg class="ic "><use href="#i-server"/></svg><span>NAS</span><span class="nk">SMB</span></div><div class="ni"><svg class="ic "><use href="#i-globe"/></svg><span>vps</span><span class="nk">SFTP</span></div>
+  <span class="grow"></span>
+  <div class="ni"><svg class="ic "><use href="#i-trash-2"/></svg><span>Trash</span></div><div class="ni"><svg class="ic "><use href="#i-settings"/></svg><span>Settings</span></div>
+</div><div class="panes"><div class="panel pane focus ">
+  <div class="tabs"><div class="tab on"><i class="dot"></i><span class="t">Projects</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic fo"><use href="#i-folder"/></svg><span class="t">Invoices</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><div class="tab"><svg class="ic "><use href="#i-download"/></svg><span class="t">Downloads</span><span class="x"><svg class="ic xs"><use href="#i-x"/></svg></span></div><span class="ib"><svg class="ic "><use href="#i-plus"/></svg></span></div>
+  <div class="navrow">
+  <span class="ib"><svg class="ic "><use href="#i-arrow-left"/></svg></span><span class="ib dim"><svg class="ic "><use href="#i-arrow-right"/></svg></span>
+  <span class="ib"><svg class="ic "><use href="#i-arrow-up"/></svg></span><span class="ib"><svg class="ic "><use href="#i-rotate-cw"/></svg></span>
+  <div class="addr"><span class="crumb">svenp</span><svg class="ic chev"><use href="#i-chevron-right"/></svg><span class="crumb last">Projects</span></div>
+  <div class="search"><svg class="ic "><use href="#i-search"/></svg><span>Search Projects</span></div>
+</div>
+  <div class="colhead"><span class="c-name">Name<svg class="ic xs"><use href="#i-chevron-up"/></svg></span><span class="c-date">Date modified</span><span class="c-type">Type</span><span class="c-size">Size</span></div><div class="list"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span><span class="c-date">2026-11-02 10:14</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span><span class="c-date">2026-12-05 16:42</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span><span class="c-date">2026-12-06 09:13</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span><span class="c-date">2026-12-04 21:07</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>src</span></span><span class="c-date">2026-12-06 13:05</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span>Budget-2026.xlsx</span></span><span class="c-date">2026-12-01 08:03</span><span class="c-type">Spreadsheet</span><span class="c-size">48 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-code"/></svg><span>build.sh</span></span><span class="c-date">2026-11-28 19:40</span><span class="c-type">Shell script</span><span class="c-size">2 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span><span class="c-date">2026-12-02 14:20</span><span class="c-type">PDF document</span><span class="c-size">1.2 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>fonts.zip</span></span><span class="c-date">2026-11-17 11:51</span><span class="c-type">ZIP archive</span><span class="c-size">1.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Invoice_0412.pdf</span></span><span class="c-date">2026-11-30 09:12</span><span class="c-type">PDF document</span><span class="c-size">220 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-music"/></svg><span>Jingle.flac</span></span><span class="c-date">2026-11-21 22:05</span><span class="c-type">FLAC audio</span><span class="c-size">32 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span><span class="c-date">2026-11-29 16:10</span><span class="c-type">PNG image</span><span class="c-size">2.1 MB</span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span><span class="c-date">2026-11-30 17:44</span><span class="c-type">PNG image</span><span class="c-size">2.4 MB</span></div><div class="row hover"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span><span class="c-date">2026-11-12 13:37</span><span class="c-type">JPEG image</span><span class="c-size">5.8 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>notes.txt</span></span><span class="c-date">2026-11-27 09:19</span><span class="c-type">Text</span><span class="c-size">3 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-play"/></svg><span>Pitch-video.mp4</span></span><span class="c-date">2026-12-03 18:22</span><span class="c-type">MP4 video</span><span class="c-size">184 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-presentation"/></svg><span>Presentation.pptx</span></span><span class="c-date">2026-11-28 10:56</span><span class="c-type">Presentation</span><span class="c-size">5.0 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Project-plan.md</span></span><span class="c-date">2026-12-05 11:02</span><span class="c-type">Markdown</span><span class="c-size">12 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>README.md</span></span><span class="c-date">2026-12-06 12:30</span><span class="c-type">Markdown</span><span class="c-size">4 KB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>release-1.0.tar.gz</span></span><span class="c-date">2026-12-06 13:41</span><span class="c-type">Archive</span><span class="c-size">38 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Screenshot 2026-12-04.png</span></span><span class="c-date">2026-12-04 15:02</span><span class="c-type">PNG image</span><span class="c-size">640 KB</span></div></div>
+  <div class="status">21 items · 1 selected · 2.4 MB</div>
+</div></div><div class="panel details">
+  <div class="lab">Details</div>
+  <div class="art a1 preview"><i class="sun" style="left:70%;top:22%"></i><i class="hill h1"></i></div>
+  <div class="dname">Logo-final.png</div>
+  <div class="dsub">PNG image · 2.4 MB</div>
+  <div class="props">
+    <span>Dimensions</span><b>2400 × 2400</b>
+    <span>Modified</span><b class="m">2026-11-30 17:44</b>
+    <span>Created</span><b class="m">2026-11-29 16:10</b>
+    <span>Location</span><b>~/Projects</b>
+    <span>Owner</span><b>svenp</b>
+    <span>Mode</span><b class="m">rw-r--r--</b>
+  </div>
+  <div class="lab" style="margin-top:18px">Tags</div>
+  <div class="chips"><span class="chip"><i style="background:#8EA3C2"></i>client</span><span class="chip"><i style="background:#9BB59A"></i>final</span><span class="chip add"><svg class="ic xs"><use href="#i-plus"/></svg></span></div>
+</div></div>
+</div></section>
+<section class="sec"><div class="sech"><b>J</b><h2>Views and icons</h2></div><p class="note">Seven views of the same folder. Lucide icons with stroke 1.7, folders filled s3 with a grey line. Images show thumbnails from medium icons up.</p><div class="vsheet">
+  <div class="vcol"><div class="panel vbox" style=""><div class="vtitle"><b>Details</b><span class="lab">Row 26 · icon 16 · default</span></div><div class="colhead"><span class="c-name">Name<svg class="ic xs"><use href="#i-chevron-up"/></svg></span><span class="c-date">Date modified</span><span class="c-type">Type</span><span class="c-size">Size</span></div><div class="list"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span><span class="c-date">2026-11-02 10:14</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span><span class="c-date">2026-12-05 16:42</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span><span class="c-date">2026-12-06 09:13</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span><span class="c-date">2026-12-04 21:07</span><span class="c-type">Folder</span><span class="c-size"></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span><span class="c-date">2026-11-29 16:10</span><span class="c-type">PNG image</span><span class="c-size">2.1 MB</span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span><span class="c-date">2026-11-30 17:44</span><span class="c-type">PNG image</span><span class="c-size">2.4 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span><span class="c-date">2026-11-12 13:37</span><span class="c-type">JPEG image</span><span class="c-size">5.8 MB</span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span><span class="c-date">2026-12-02 14:20</span><span class="c-type">PDF document</span><span class="c-size">1.2 MB</span></div></div></div><div class="panel vbox" style=""><div class="vtitle"><b>List</b><span class="lab">Row 26 · icon 16 · columns flow down</span></div><div class="lview"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-play"/></svg><span>Pitch-video.mp4</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>release-1.0.tar.gz</span></span></div></div></div></div>
+  <div class="vcol"><div class="panel vbox" style=""><div class="vtitle"><b>Tiles</b><span class="lab">Tile 56 · icon 32 · name, type, size</span></div><div class="tiles"><div class="tile"><span class="tic"><svg class="ic fo s32"><use href="#i-folder"/></svg></span><div><b>Archive</b><span>Folder</span><span class="m">12 items</span></div></div><div class="tile"><span class="tic"><svg class="ic fo s32"><use href="#i-folder"/></svg></span><div><b>Assets</b><span>Folder</span><span class="m">12 items</span></div></div><div class="tile"><span class="tic"><svg class="ic fo s32"><use href="#i-folder"/></svg></span><div><b>build</b><span>Folder</span><span class="m">12 items</span></div></div><div class="tile"><span class="tic"><svg class="ic fo s32"><use href="#i-folder"/></svg></span><div><b>docs</b><span>Folder</span><span class="m">12 items</span></div></div><div class="tile"><div class="art a1 tthumb"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div><div><b>Logo-draft.png</b><span>PNG image</span><span class="m">2.1 MB</span></div></div><div class="tile sel"><div class="art a3 tthumb"><i class="sun" style="left:50%;top:26%"></i><i class="hill h2"></i></div><div><b>Logo-final.png</b><span>PNG image</span><span class="m">2.4 MB</span></div></div><div class="tile"><div class="art a2 tthumb"><i class="sun" style="left:66%;top:16%"></i><i class="hill h2"></i></div><div><b>Moodboard.jpg</b><span>JPEG image</span><span class="m">5.8 MB</span></div></div><div class="tile"><span class="tic"><svg class="ic s32"><use href="#i-file-text"/></svg></span><div><b>Contract_signed.pdf</b><span>PDF document</span><span class="m">1.2 MB</span></div></div></div></div><div class="panel vbox" style=""><div class="vtitle"><b>Small icons</b><span class="lab">Row 26 · icon 16 · flows across</span></div><div class="sgrid"><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Archive</span></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>Assets</span></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>build</span></span></div><div class="row"><span class="c-name"><svg class="ic fo "><use href="#i-folder"/></svg><span>docs</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-draft.png</span></span></div><div class="row sel"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Logo-final.png</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-image"/></svg><span>Moodboard.jpg</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-text"/></svg><span>Contract_signed.pdf</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-play"/></svg><span>Pitch-video.mp4</span></span></div><div class="row"><span class="c-name"><svg class="ic "><use href="#i-file-archive"/></svg><span>release-1.0.tar.gz</span></span></div></div></div></div>
+  <div class="panel vbox" style="grid-column:1/-1"><div class="vtitle"><b>Medium icons</b><span class="lab">Icon 48 · cell 104</span></div><div class="grid g-m"><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">Archive</span></div><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">Assets</span></div><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">build</span></div><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">docs</span></div><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div><span class="nm">Logo-draft.png</span></div><div class="gi sel"><div class="art a3 gthumb"><i class="sun" style="left:50%;top:26%"></i><i class="hill h2"></i></div><span class="nm">Logo-final.png</span></div><div class="gi"><div class="art a2 gthumb"><i class="sun" style="left:66%;top:16%"></i><i class="hill h2"></i></div><span class="nm">Moodboard.jpg</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>PDF</em></span><span class="nm">Contract_signed.pdf</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>MP4</em></span><span class="nm">Pitch-video.mp4</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>GZ</em></span><span class="nm">release-1.0.tar.gz</span></div></div></div>
+  <div class="panel vbox" style="grid-column:1/-1"><div class="vtitle"><b>Large icons</b><span class="lab">Icon 96 · cell 136</span></div><div class="grid g-l"><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">Archive</span></div><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">Assets</span></div><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">build</span></div><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">docs</span></div><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div><span class="nm">Logo-draft.png</span></div><div class="gi sel"><div class="art a3 gthumb"><i class="sun" style="left:50%;top:26%"></i><i class="hill h2"></i></div><span class="nm">Logo-final.png</span></div><div class="gi"><div class="art a2 gthumb"><i class="sun" style="left:66%;top:16%"></i><i class="hill h2"></i></div><span class="nm">Moodboard.jpg</span></div><div class="gi"><span class="gic"><svg class="ic fi"><use href="#i-file"/></svg><em>PDF</em></span><span class="nm">Contract_signed.pdf</span></div></div></div>
+  <div class="panel vbox" style="grid-column:1/-1"><div class="vtitle"><b>Extra large icons</b><span class="lab">Icon 192 · cell 232</span></div><div class="grid g-xl"><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">build</span></div><div class="gi"><span class="gic"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="nm">docs</span></div><div class="gi"><div class="art a3 gthumb"><i class="sun" style="left:62%;top:18%"></i><i class="hill h3"></i></div><span class="nm">Logo-draft.png</span></div><div class="gi sel"><div class="art a2 gthumb"><i class="sun" style="left:76%;top:34%"></i><i class="hill h1"></i></div><span class="nm">Logo-final.png</span></div><div class="gi"><div class="art a1 gthumb"><i class="sun" style="left:22%;top:20%"></i><i class="hill h3"></i></div><span class="nm">Moodboard.jpg</span></div></div></div>
+</div><div class="panel specimen"><div class="vtitle"><b>Folder</b><span class="lab">16 to 192 · fill s3 · line grey 1.7 px</span></div><div class="sprow"><div class="spec"><span class="fspec s16"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="lab">16</span></div><div class="spec"><span class="fspec s24"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="lab">24</span></div><div class="spec"><span class="fspec s32"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="lab">32</span></div><div class="spec"><span class="fspec s48"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="lab">48</span></div><div class="spec"><span class="fspec s96"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="lab">96</span></div><div class="spec"><span class="fspec s192"><svg class="ic fo"><use href="#i-folder"/></svg></span><span class="lab">192</span></div></div><div class="vtitle"><b>File types</b><span class="lab">24 · grey</span></div><div class="sprow small"><div class="spec"><svg class="ic "><use href="#i-file-text"/></svg><span class="lab">text</span></div><div class="spec"><svg class="ic "><use href="#i-file-image"/></svg><span class="lab">image</span></div><div class="spec"><svg class="ic "><use href="#i-file-archive"/></svg><span class="lab">archive</span></div><div class="spec"><svg class="ic "><use href="#i-file-code"/></svg><span class="lab">code</span></div><div class="spec"><svg class="ic "><use href="#i-file-spreadsheet"/></svg><span class="lab">spreadsheet</span></div><div class="spec"><svg class="ic "><use href="#i-file-play"/></svg><span class="lab">play</span></div><div class="spec"><svg class="ic "><use href="#i-file-music"/></svg><span class="lab">music</span></div><div class="spec"><svg class="ic "><use href="#i-presentation"/></svg><span class="lab">presentation</span></div></div></div></section>
+</body></html>

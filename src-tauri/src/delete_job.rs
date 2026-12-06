@@ -343,7 +343,6 @@ mod tests {
     use std::sync::Arc;
     use tokio::sync::mpsc::unbounded_channel;
 
-    #[cfg(not(target_os = "macos"))]
     #[test]
     fn restore_selects_the_newest_trashed_item_for_each_path() {
         use std::path::PathBuf;

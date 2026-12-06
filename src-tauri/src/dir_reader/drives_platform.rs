@@ -2,15 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(windows)]
 use crate::utils::normalize_path;
 
-#[cfg(target_os = "macos")]
-use std::fs;
-#[cfg(target_os = "macos")]
-use std::path::Path;
-
-#[cfg(any(target_os = "linux", target_os = "macos", windows))]
+#[cfg(any(target_os = "linux", windows))]
 use super::types::DriveInfo;
 
 // ---------------------------------------------------------------------------
@@ -197,77 +192,6 @@ pub(super) fn append_linux_gvfs_network_mounts(
             is_read_only: false,
             is_mounted: true,
             device_path: mount_point,
-        });
-    }
-}
-
-// ---------------------------------------------------------------------------
-// macOS: mount filtering and network volume enumeration
-// ---------------------------------------------------------------------------
-
-#[cfg(target_os = "macos")]
-pub(super) fn should_skip_macos_mount(mount_point: &str) -> bool {
-    if mount_point == "/" {
-        return true;
-    }
-    if mount_point.starts_with("/System/Volumes/") {
-        return true;
-    }
-    if mount_point.starts_with("/private/") {
-        return true;
-    }
-    false
-}
-
-#[cfg(target_os = "macos")]
-pub(super) fn append_macos_network_volumes(
-    drives: &mut Vec<DriveInfo>,
-    seen_paths: &mut std::collections::HashSet<String>,
-) {
-    let volumes_dir = Path::new("/Volumes");
-    let entries = match fs::read_dir(volumes_dir) {
-        Ok(entries) => entries,
-        Err(_) => return,
-    };
-
-    for entry in entries.flatten() {
-        let mount_point = entry.path().to_string_lossy().to_string();
-        let path = normalize_path(&mount_point);
-
-        if seen_paths.contains(&path) {
-            continue;
-        }
-
-        if !entry.path().is_dir() {
-            continue;
-        }
-
-        let metadata = match fs::metadata(&entry.path()) {
-            Ok(metadata) => metadata,
-            Err(_) => continue,
-        };
-
-        if metadata.len() == 0 && !metadata.is_dir() {
-            continue;
-        }
-
-        let display_name = entry.file_name().to_string_lossy().to_string();
-        seen_paths.insert(path.clone());
-
-        drives.push(DriveInfo {
-            name: display_name,
-            path,
-            mount_point,
-            file_system: "Network".to_string(),
-            drive_type: "Network".to_string(),
-            total_space: 0,
-            available_space: 0,
-            used_space: 0,
-            percent_used: 0.0,
-            is_removable: false,
-            is_read_only: false,
-            is_mounted: true,
-            device_path: String::new(),
         });
     }
 }
@@ -550,7 +474,7 @@ pub(super) fn append_windows_wsl_drives(
 // Display name helpers (per-platform)
 // ---------------------------------------------------------------------------
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(target_os = "linux")]
 pub(super) fn mount_point_last_component(mount_point: &str) -> String {
     mount_point
         .rsplit('/')

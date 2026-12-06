@@ -6,14 +6,11 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import ExtensionIcon from '@/modules/extensions/components/extension-icon.vue';
 
 type Props = {
   title: string;
   subtitle?: string;
   itemCount?: number;
-  extensionId?: string;
-  extensionIconPath?: string;
 };
 
 const props = defineProps<Props>();
@@ -61,12 +58,6 @@ const formattedTitle = computed(() => {
         v-if="formattedTitle.hasBadge"
         class="sigma-ui-toast-header__title-badge"
       >
-        <ExtensionIcon
-          v-if="props.extensionId"
-          :extension-id="props.extensionId"
-          :icon-path="props.extensionIconPath"
-          :size="12"
-        />
         {{ formattedTitle.badge }}
       </span>
       <span

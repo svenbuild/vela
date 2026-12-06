@@ -11,13 +11,10 @@ const RESTORABLE_ROUTE_NAMES: readonly RestorableRouteName[] = [
   'navigator',
   'dashboard',
   'settings',
-  'extensions',
-  'extension-page',
 ];
 
 export type StartupRouteLocation = {
   name: RestorableRouteName;
-  params?: { fullPageId: string };
 };
 
 let lastRouteAfterEachRegistered = false;
@@ -32,41 +29,14 @@ export function getLastRouteFromLocation(route: RouteLocationNormalized): LastRo
     return null;
   }
 
-  if (route.name === 'extension-page') {
-    const fullPageId = typeof route.params.fullPageId === 'string' ? route.params.fullPageId : '';
-
-    if (!fullPageId) {
-      return null;
-    }
-
-    return {
-      name: 'extension-page',
-      fullPageId,
-    };
-  }
-
   return {
     name: route.name,
-    fullPageId: '',
   };
 }
 
 export function getStartupRouteLocation(lastRoute: LastRoute | undefined): StartupRouteLocation | null {
   if (!isRestorableRouteName(lastRoute?.name) || lastRoute.name === 'home') {
     return null;
-  }
-
-  if (lastRoute.name === 'extension-page') {
-    const fullPageId = lastRoute.fullPageId?.trim() ?? '';
-
-    if (!fullPageId) {
-      return null;
-    }
-
-    return {
-      name: 'extension-page',
-      params: { fullPageId },
-    };
   }
 
   return {
@@ -95,10 +65,6 @@ export function resolveStartupRouteLocation(
   }
 }
 
-function isSameLastRoute(currentRoute: LastRoute, nextRoute: LastRoute): boolean {
-  return currentRoute.name === nextRoute.name && currentRoute.fullPageId === nextRoute.fullPageId;
-}
-
 export async function persistLastRoute(route: RouteLocationNormalized) {
   const nextRoute = getLastRouteFromLocation(route);
 
@@ -107,12 +73,9 @@ export async function persistLastRoute(route: RouteLocationNormalized) {
   }
 
   const userSettingsStore = useUserSettingsStore();
-  const currentRoute = userSettingsStore.userSettings.lastRoute ?? {
-    name: 'home',
-    fullPageId: '',
-  };
+  const currentRouteName = userSettingsStore.userSettings.lastRoute?.name ?? 'home';
 
-  if (isSameLastRoute(currentRoute, nextRoute)) {
+  if (currentRouteName === nextRoute.name) {
     return;
   }
 

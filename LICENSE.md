@@ -8,6 +8,9 @@ under the same GNU GPLv3 license. Proprietary re-licensing or hiding the source 
 "Sigma File Manager" is free and open-source software licensed under the GNU GPL v3 or later.
 Copyright © 2021 - present, Aleksey Hoffman.
 
+"Vela" is a modified version of "Sigma File Manager".
+Modifications Copyright © 2026 - present, Vela contributors.
+
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or

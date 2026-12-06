@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "is a free, open source, advanced, modern file manager app, licensed under GNU GPLv3 or later.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Based on {project} by Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -21,8 +22,7 @@
     "navigator": "Navigator",
     "dashboard": "Dashboard",
     "notes": "Notes",
-    "settings": "Settings",
-    "extensions": "Extensions"
+    "settings": "Settings"
   },
   "language": {
     "language": "Language"
@@ -205,7 +205,8 @@
     "setPreviousBackground": "Set previous background",
     "dropZoneClickToBrowse": "Click to browse for images or videos",
     "dropZoneOrDropFiles": "Or drag and drop files here",
-    "addMediaUrlPlaceholder": "Paste image or video URL"
+    "addMediaUrlPlaceholder": "Paste image or video URL",
+    "backgroundDots": "Dots"
   },
   "navigator": {
     "newDirectoryFile": "New directory / file",
@@ -376,7 +377,6 @@
     "homeBannerEffects": {
       "theme": {
         "title": "Theme",
-        "extensionThemes": "Extension themes",
         "themeTypeRadio": {
           "dark": "Dark",
           "light": "Light (in development)"
@@ -564,13 +564,12 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Set Sigma File Manager as the default file manager",
-        "description": "This option modifies the system registry and can have unexpected side effects on your device. Continue at your own risk.",
-        "unavailableInMicrosoftStore": "Not available in the Microsoft Store version"
+        "title": "Set Vela as the default file manager",
+        "description": "This option modifies the system registry and can have unexpected side effects on your device. Continue at your own risk."
       },
       "fileDialog": {
-        "title": "Use Sigma File Manager for Open and Save dialogs",
-        "description": "Open, Save and Select folder dialogs of other apps open in Sigma File Manager. Apps running as administrator and 32-bit apps keep the Windows dialog. This option modifies the system registry.",
+        "title": "Use Vela for Open and Save dialogs",
+        "description": "Open, Save and Select folder dialogs of other apps open in Vela. Apps running as administrator and 32-bit apps keep the Windows dialog. This option modifies the system registry.",
         "unavailableOnArm": "Not available on ARM versions of Windows",
         "unavailable": "Not available in this version",
         "conflict": "Another program already replaces these dialogs: {path}",
@@ -592,7 +591,6 @@
     "tabsWorkspaces": "Tabs",
     "search": "Search",
     "dataStorage": "Data & storage",
-    "extensions": "Extensions",
     "stats": "Stats",
     "experimental": "Experimental"
   },
@@ -628,8 +626,7 @@
     "autostart": "autostart, startup, boot, login, launch, system, wake",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing",
-    "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
-    "extensions": "extensions, plugins, addons, configuration, settings"
+    "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal"
   },
   "drag": {
     "holdShiftToChangeMode": "Hold [Shift] to change mode",
@@ -670,7 +667,6 @@
     "switchToNavigatorPage": "Switch to navigator page",
     "switchToDashboardPage": "Switch to dashboard page",
     "switchToSettingsPage": "Switch to settings page",
-    "switchToExtensionsPage": "Switch to extensions page",
     "navigatePageBack": "Navigate to previous page",
     "navigatePageForward": "Navigate to next page",
     "closeOpenedDialogOverlay": "Dismiss dialog / overlay / menu / selection",
@@ -833,7 +829,6 @@
   "fullScreen": "Full screen",
   "system": "System",
   "fileExtension": "Extension",
-  "featureExtension": "Extension",
   "accessed": "Accessed",
   "symlink": "Symlink",
   "hidden": "Hidden",
@@ -843,7 +838,6 @@
   "toCopy": "To copy",
   "move": "Move",
   "seeAllReleases": "See all releases",
-  "openExtensions": "Open extensions",
   "openSettings": "Open settings",
   "showItems": "Show items",
   "noData": "No data",
@@ -1109,7 +1103,6 @@
       "symlink": "Symbolic link",
       "shortcut": "Shortcut",
       "shortcutWindows": "Shortcut (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Desktop entry (.desktop)",
       "hardlink": "Hard link",
       "junction": "Junction"
@@ -1212,182 +1205,11 @@
     "current": "Current",
     "selectVersion": "Select version"
   },
-  "extensions": {
-    "subtitle": "Browse and manage extensions from the community",
-    "toolbarOptions": "Extension options",
-    "createExtension": "Create extension",
-    "searchPlaceholder": "Search extensions...",
-    "refresh": "Refresh",
-    "loadingExtension": "Loading extension...",
-    "loadingRegistry": "Loading extensions...",
-    "noDescription": "No description available",
-    "unknownPublisher": "Unknown publisher",
-    "unknownPermission": "Unknown permission",
-    "unknownVersion": "Unknown version",
-    "versionPrefix": "v",
-    "metaSeparator": "•",
-    "contextMenuLabel": "Extensions",
-    "autoUpdate": "Auto-update",
-    "latest": "latest",
-    "install": "Install",
-    "installing": "Installing...",
-    "cancellingInstall": "Cancelling...",
-    "cancelInstall": "Cancel",
-    "installFailed": "Installation failed",
-    "showExtensionsFolder": "Show extensions folder",
-    "installExtensionFromFolder": "Install extension from folder",
-    "installLocalError": "Failed to install extension from folder",
-    "selectExtensionFolder": "Select extension folder",
-    "uninstall": "Uninstall",
-    "reinstall": "Re-install",
-    "reinstalledSuccessfully": "Re-installed successfully",
-    "reusedDependencies": "Reused {count} existing dependencies",
-    "themesInstalled": "Themes were installed",
-    "noLongerAvailable": "No longer available",
-    "removedBecauseUnapproved": "This extension was removed because it is no longer in the approved registry.",
-    "update": "Update",
-    "updateAvailable": "Update available",
-    "installed": "Installed",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
-    "viewSource": "View source",
-    "previouslyKnownAs": "Previously known as \"{name}\"",
-    "featured": "Featured",
-    "allExtensions": "All Extensions",
-    "otherExtensions": "Other Extensions",
-    "searchResults": "Search Results",
-    "noResults": "No extensions found",
-    "noResultsDescription": "No extensions match \"{query}\". Try a different search term.",
-    "noExtensionsAvailable": "No extensions available in the registry",
-    "marketplaceUnavailable": "Marketplace unavailable",
-    "marketplaceUnavailableDescription": "Could not connect to the extension registry. Check your internet connection and try again.",
-    "githubConnectivityIssue": "Unable to reach GitHub",
-    "githubConnectivityIssueDescription": "Some extension version checks failed because the app could not connect to GitHub. Check your internet connection, VPN, or firewall settings and try again later.",
-    "offlineIssue": "You are offline",
-    "offlineIssueDescription": "Extension installs, updates, and version checks require an internet connection. Reconnect to the network to use marketplace features.",
-    "noInstalledExtensions": "No extensions installed",
-    "noInstalledExtensionsDescription": "Browse the marketplace to discover extensions that enhance your file manager experience.",
-    "noPermissions": "This extension does not require any special permissions.",
-    "noExtensionCommands": "This extension does not provide any commands.",
-    "platforms": "Platforms",
-    "allPlatforms": "All",
-    "platformWarning": "This extension only supports {platforms}",
-    "platformIncompatible": "This extension is not compatible with your platform ({current}). It only supports: {supported}",
-    "platformIncompatibleShort": "Incompatible",
-    "readmeNotFound": "README file not found for this extension.",
-    "readmeLoadError": "Failed to load README content.",
-    "changelogNotFound": "Changelog not found for this extension.",
-    "changelogLoadError": "Failed to load changelog content.",
-    "tabs": {
-      "marketplace": "Marketplace",
-      "installed": "Installed",
-      "dependencies": "Dependencies",
-      "overview": "Overview",
-      "permissions": "Permissions",
-      "changelog": "Changelog",
-      "commands": "Commands"
-    },
-    "dependencies": {
-      "noDependencies": "No shared dependencies",
-      "noDependenciesDescription": "Shared binaries will appear here when extensions install dependencies like FFmpeg or Deno.",
-      "usedBy": "Used by",
-      "installedOn": "Installed",
-      "removeWarning": "This dependency is still used by extensions",
-      "removeConfirm": "This dependency is used by: {extensions}. They will need to re-download it on next use. Remove anyway?",
-      "removeError": "Failed to remove dependency",
-      "downloadSource": "Open download link",
-      "showFolder": "Show folder",
-      "manualBinariesAlertTitle": "Some dependencies are handled manually",
-      "manualBinariesAlertDescription": "If these files are moved or deleted, or their paths change, affected extensions may stop working until you update the binary paths.",
-      "handlingAuto": "Auto",
-      "handlingLocal": "Local"
-    },
-    "binaries": {
-      "installTitle": "Configure dependencies",
-      "installIntro": "This extension needs additional programs to work. Use auto setup or configure them manually.",
-      "installDescription": "For each dependency, use automatic download or choose a program already on your computer.",
-      "editTitle": "Edit binaries",
-      "editDependenciesTitle": "Edit dependencies",
-      "editDescription": "For each binary, use automatic download or choose a program already on your computer.",
-      "editDependenciesDescription": "Configure how shared dependencies are installed. Changes apply to all extensions that use them.",
-      "autoSetup": "Auto setup",
-      "autoSetupDescription": "Download and configure all dependencies automatically.",
-      "useManagedDownload": "Download and manage automatically",
-      "customPathPlaceholder": "Path to executable file",
-      "customPathHint": "Point to the program file itself. Folders and archives are not supported.",
-      "browse": "Browse",
-      "browseTitle": "Select {name} executable file",
-      "pathValid": "Path is valid",
-      "pathInvalid": "Executable file not found at this path",
-      "pathValidating": "Validating path...",
-      "continue": "Continue",
-      "editButton": "Edit binaries",
-      "sharedWith": "Shared with {count} other extension(s)",
-      "sharedWarning": "Changes to a shared binary affect all extensions that use it.",
-      "versionMismatch": "Another installed extension requires a different version of this binary.",
-      "invalidPathTitle": "{name} binary not found",
-      "invalidPathDescription": "A custom binary path no longer exists. Affected extensions cannot run until you fix the path.",
-      "fixBinaryPath": "Fix binary path",
-      "savedUsingLocalBinary": "{name} binary is now handled locally",
-      "savedUsingLocalBinaries": "{names} binaries are now handled locally",
-      "savedManagedAutomatically": "{name} binary is now handled automatically",
-      "savedManagedAutomaticallyPlural": "{names} binaries are now handled automatically",
-      "savedUpdated": "Binary settings updated",
-      "editBlockedWhileInstalling": "Binary settings cannot be changed while an extension is installing dependencies",
-      "installInProgressNote": "This dependency is currently being installed",
-      "reloadFailed": "Failed to reload extension after updating binary settings"
-    },
-    "badges": {
-      "official": "Official",
-      "officialTooltip": "This extension is created and maintained by the Sigma File Manager team",
-      "community": "Community",
-      "communityTooltip": "This is a community extension. Review the source code before installing.",
-      "local": "Local",
-      "localTooltip": "This extension was installed from a local folder",
-      "broken": "Broken",
-      "brokenTooltip": "Extension files are missing. Uninstall to remove from the list.",
-      "disabled": "Disabled",
-      "disabledTooltip": "This extension is disabled"
-    },
-    "stats": {
-      "total": "Total",
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "local": "Local",
-      "updates": "Updates"
-    },
-    "settings": {
-      "title": "Extension Settings",
-      "noExtensions": "No extensions with settings",
-      "noExtensionsDescription": "Install and enable extensions that have configurable settings to see them here."
-    },
-    "modal": {
-      "otherActions": "Other actions"
-    },
-    "api": {
-      "permissionDenied": "Permission denied: {permission}",
-      "permissionDeniedBinary": "Permission denied: shell (required for binary management)",
-      "downloadingDependencies": "Downloading dependencies",
-      "extensionReady": "Extension is ready",
-      "waitForDependencies": "Wait until the extension finishes downloading its dependencies",
-      "dismiss": "Dismiss",
-      "stop": "Stop"
-    },
-    "engineIncompatibleShort": "Update required",
-    "engineAppWarning": "Requires Sigma File Manager {range} (you have {current})",
-    "engineApiWarning": "Requires extension API {range} (you have {current})",
-    "engineRequirements": "Requirements",
-    "requiresSigmaFileManager": "Sigma File Manager",
-    "requiresExtensionApi": "Extension API"
-  },
   "commandPalette": {
     "accessibleDialogTitle": "Command palette",
     "accessibleDialogDescription": "Type to filter commands, then choose one from the list.",
     "searchPlaceholder": "Type a command or search...",
-    "noResults": "No commands found.",
-    "noCommands": "No commands registered. Install and enable extensions to add commands.",
-    "recentHeading": "Recent",
-    "otherCommandsHeading": "Other"
+    "noResults": "No commands found."
   },
   "lanShare": {
     "serverActive": "LAN share is active",

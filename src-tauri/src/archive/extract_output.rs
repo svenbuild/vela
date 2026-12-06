@@ -100,7 +100,7 @@ impl ExtractionRollback {
 
     fn set_aside(&mut self, path: &Path) -> Result<(), String> {
         let mut backup_name = path.file_name().unwrap_or_default().to_os_string();
-        backup_name.push(".sfm-replaced");
+        backup_name.push(".vela-replaced");
         let backup_path =
             unique_path_with_index(&path.with_file_name(backup_name), 1, "backup", None, None);
         fs::rename(path, &backup_path)

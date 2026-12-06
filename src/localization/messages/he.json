@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "הוא יישום מתקדם ומודרני לניהול קבצים, חופשי ובקוד פתוח, המופץ ברישיון GNU GPLv3 או מתקדם יותר.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "מבוסס על {project} מאת Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -21,8 +22,7 @@
     "navigator": "ניווט",
     "dashboard": "לוח מחוונים",
     "notes": "פתקים",
-    "settings": "הגדרות",
-    "extensions": "תוספים"
+    "settings": "הגדרות"
   },
   "language": {
     "language": "שפה"
@@ -205,7 +205,8 @@
     "setPreviousBackground": "הגדר את הרקע הקודם",
     "dropZoneClickToBrowse": "לחץ כדי לעיין בתמונות או בסרטונים",
     "dropZoneOrDropFiles": "או גרור ושחרר קבצים לכאן",
-    "addMediaUrlPlaceholder": "הדבק כתובת URL של תמונה או סרטון"
+    "addMediaUrlPlaceholder": "הדבק כתובת URL של תמונה או סרטון",
+    "backgroundDots": "נקודות"
   },
   "navigator": {
     "newDirectoryFile": "תיקייה / קובץ חדש",
@@ -376,7 +377,6 @@
     "homeBannerEffects": {
       "theme": {
         "title": "ערכת נושא",
-        "extensionThemes": "ערכות נושא מתוספים",
         "themeTypeRadio": {
           "dark": "כהה",
           "light": "בהיר (בפיתוח)"
@@ -564,13 +564,12 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "הגדר את Sigma File Manager כמנהל הקבצים שמוגדר כברירת מחדל",
-        "description": "אפשרות זו משנה את רישום המערכת ועלולה לגרום לתופעות לוואי בלתי צפויות במכשירך. המשך על אחריותך.",
-        "unavailableInMicrosoftStore": "לא זמין בגרסת Microsoft Store"
+        "title": "הגדר את Vela כמנהל הקבצים שמוגדר כברירת מחדל",
+        "description": "אפשרות זו משנה את רישום המערכת ועלולה לגרום לתופעות לוואי בלתי צפויות במכשירך. המשך על אחריותך."
       },
       "fileDialog": {
-        "title": "שימוש ב-Sigma File Manager לחלונות פתיחה ושמירה",
-        "description": "חלונות הפתיחה, השמירה ובחירת התיקייה של אפליקציות אחרות ייפתחו ב-Sigma File Manager. אפליקציות שרצות כמנהל ואפליקציות 32 סיביות ימשיכו להשתמש בחלון של Windows. אפשרות זו משנה את רישום המערכת.",
+        "title": "שימוש ב-Vela לחלונות פתיחה ושמירה",
+        "description": "חלונות הפתיחה, השמירה ובחירת התיקייה של אפליקציות אחרות ייפתחו ב-Vela. אפליקציות שרצות כמנהל ואפליקציות 32 סיביות ימשיכו להשתמש בחלון של Windows. אפשרות זו משנה את רישום המערכת.",
         "unavailableOnArm": "לא זמין בגרסאות ARM של Windows",
         "unavailable": "לא זמין בגרסה זו",
         "conflict": "תוכנה אחרת כבר מחליפה את החלונות האלה: {path}",
@@ -592,7 +591,6 @@
     "tabsWorkspaces": "לשוניות",
     "search": "חיפוש",
     "dataStorage": "נתונים ואחסון",
-    "extensions": "תוספים",
     "stats": "סטטיסטיקה",
     "experimental": "ניסיוני"
   },
@@ -622,7 +620,6 @@
     "experimental": "מתקדם, ניסיוני, מנהל קבצים ברירת מחדל, סייר קבצים, רישום, מסוף, מעטפת",
     "whatsNew": "מה חדש, יומן שינויים, הערות גרסה, גרסה, עדכון, חדשות",
     "autostart": "הפעלה אוטומטית, אתחול, כניסה, התחברות, הפעלה, מערכת",
-    "extensions": "תוספים, תוספות, הרחבות, תצורה, הגדרות",
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "תצוגת קבצים, תיבה, בחירה, גרירה, רשימה, רשת, רווחים, padding",
@@ -670,7 +667,6 @@
     "switchToNavigatorPage": "עבור לדף הניווט",
     "switchToDashboardPage": "עבור לדף לוח המחוונים",
     "switchToSettingsPage": "עבור לדף ההגדרות",
-    "switchToExtensionsPage": "עבור לדף התוספים",
     "navigatePageBack": "נווט לדף הקודם",
     "navigatePageForward": "נווט לדף הבא",
     "closeOpenedDialogOverlay": "בטל תיבת דו-שיח / שכבת-על / תפריט / בחירה",
@@ -833,7 +829,6 @@
   "fullScreen": "מסך מלא",
   "system": "מערכת",
   "fileExtension": "סיומת",
-  "featureExtension": "תוסף",
   "accessed": "גישה אחרונה",
   "symlink": "קישור סימבולי",
   "hidden": "מוסתר",
@@ -843,7 +838,6 @@
   "toCopy": "להעתקה",
   "move": "העבר",
   "seeAllReleases": "ראה את כל הגרסאות",
-  "openExtensions": "פתח תוספים",
   "openSettings": "פתח הגדרות",
   "showItems": "הצג פריטים",
   "noData": "אין נתונים",
@@ -1104,7 +1098,6 @@
       "symlink": "קישור סימבולי",
       "shortcut": "קיצור דרך",
       "shortcutWindows": "קיצור דרך (.lnk)",
-      "shortcutMacos": "כינוי",
       "shortcutLinux": "רשומת שולחן עבודה (.desktop)",
       "hardlink": "קישור קשיח",
       "junction": "צומת"
@@ -1212,182 +1205,11 @@
     "current": "נוכחי",
     "selectVersion": "בחר גרסה"
   },
-  "extensions": {
-    "subtitle": "עיון וניהול תוספים מהקהילה",
-    "toolbarOptions": "אפשרויות התוספים",
-    "createExtension": "צור תוסף",
-    "searchPlaceholder": "חפש תוספים...",
-    "refresh": "רענן",
-    "loadingExtension": "טוען תוסף...",
-    "loadingRegistry": "טוען תוספים...",
-    "noDescription": "אין תיאור זמין",
-    "unknownPublisher": "מפרסם לא ידוע",
-    "unknownPermission": "הרשאה לא ידועה",
-    "unknownVersion": "גרסה לא ידועה",
-    "versionPrefix": "v",
-    "metaSeparator": "•",
-    "contextMenuLabel": "תוספים",
-    "autoUpdate": "עדכון אוטומטי",
-    "latest": "האחרונה",
-    "install": "התקן",
-    "installing": "מתקין...",
-    "cancellingInstall": "מבטל...",
-    "cancelInstall": "בטל",
-    "installFailed": "ההתקנה נכשלה",
-    "showExtensionsFolder": "הצג את תיקיית התוספים",
-    "installExtensionFromFolder": "התקן תוסף מתיקייה",
-    "installLocalError": "התקנת התוסף מהתיקייה נכשלה",
-    "selectExtensionFolder": "בחר תיקיית תוסף",
-    "uninstall": "הסר התקנה",
-    "reinstall": "התקן מחדש",
-    "reinstalledSuccessfully": "ההתקנה מחדש הצליחה",
-    "reusedDependencies": "נעשה שימוש חוזר ב-{count} תלויות קיימות",
-    "themesInstalled": "ערכות הנושא הותקנו",
-    "noLongerAvailable": "אינו זמין עוד",
-    "removedBecauseUnapproved": "תוסף זה הוסר משום שאינו נמצא עוד במאגר המאושר.",
-    "update": "עדכן",
-    "updateAvailable": "עדכון זמין",
-    "installed": "מותקן",
-    "enabled": "מאופשר",
-    "disabled": "מושבת",
-    "viewSource": "הצג מקור",
-    "previouslyKnownAs": "היה ידוע בעבר בשם \"{name}\"",
-    "featured": "מומלץ",
-    "allExtensions": "כל התוספים",
-    "otherExtensions": "תוספים אחרים",
-    "searchResults": "תוצאות החיפוש",
-    "noResults": "לא נמצאו תוספים",
-    "noResultsDescription": "אין תוספים התואמים ל\"{query}\". נסה מונח חיפוש אחר.",
-    "noExtensionsAvailable": "אין תוספים זמינים במאגר",
-    "noInstalledExtensions": "לא הותקנו תוספים",
-    "noInstalledExtensionsDescription": "עיין בחנות כדי לגלות תוספים המשפרים את חוויית מנהל הקבצים שלך.",
-    "noPermissions": "תוסף זה אינו דורש הרשאות מיוחדות.",
-    "noExtensionCommands": "תוסף זה אינו מספק פקודות.",
-    "platforms": "פלטפורמות",
-    "allPlatforms": "הכול",
-    "platformWarning": "תוסף זה תומך רק ב-{platforms}",
-    "platformIncompatible": "תוסף זה אינו תואם לפלטפורמה שלך ({current}). הוא תומך רק ב: {supported}",
-    "platformIncompatibleShort": "לא תואם",
-    "readmeNotFound": "קובץ README לא נמצא עבור תוסף זה.",
-    "readmeLoadError": "טעינת תוכן ה-README נכשלה.",
-    "changelogNotFound": "יומן השינויים לא נמצא עבור תוסף זה.",
-    "changelogLoadError": "טעינת תוכן יומן השינויים נכשלה.",
-    "tabs": {
-      "marketplace": "חנות",
-      "installed": "מותקנים",
-      "dependencies": "תלויות",
-      "overview": "סקירה כללית",
-      "permissions": "הרשאות",
-      "changelog": "יומן שינויים",
-      "commands": "פקודות"
-    },
-    "dependencies": {
-      "noDependencies": "אין תלויות משותפות",
-      "noDependenciesDescription": "קבצים בינאריים משותפים יופיעו כאן כאשר תוספים יתקינו תלויות כמו FFmpeg או Deno.",
-      "usedBy": "בשימוש על-ידי",
-      "installedOn": "הותקן",
-      "removeWarning": "תלות זו עדיין בשימוש על-ידי תוספים",
-      "removeConfirm": "תלות זו נמצאת בשימוש על-ידי: {extensions}. הם יצטרכו להוריד אותה מחדש בשימוש הבא. להסיר בכל זאת?",
-      "removeError": "הסרת התלות נכשלה",
-      "downloadSource": "פתח קישור הורדה",
-      "showFolder": "הצג תיקייה",
-      "manualBinariesAlertTitle": "Some dependencies are handled manually",
-      "manualBinariesAlertDescription": "If these files are moved or deleted, or their paths change, affected extensions may stop working until you update the binary paths.",
-      "handlingAuto": "אוטומטי",
-      "handlingLocal": "מקומי"
-    },
-    "binaries": {
-      "installTitle": "הגדר תלויות",
-      "installIntro": "התוסף הזה זקוק לתוכניות נוספות כדי לפעול. השתמש בהגדרה אוטומטית או הגדר אותן ידנית.",
-      "installDescription": "עבור כל תלות, השתמש בהורדה אוטומטית או בחר תוכנית שכבר מותקנת במחשב.",
-      "editTitle": "ערוך קבצי בינארי",
-      "editDependenciesTitle": "ערוך תלויות",
-      "editDescription": "עבור כל קובץ בינארי, השתמש בהורדה אוטומטית או בחר תוכנית שכבר מותקנת במחשב.",
-      "editDependenciesDescription": "הגדר כיצד מתקינים תלויות משותפות. השינויים חלים על כל התוספים שמשתמשים בהן.",
-      "autoSetup": "הגדרה אוטומטית",
-      "autoSetupDescription": "הורד והגדר אוטומטית את כל התלויות.",
-      "useManagedDownload": "הורד ונהל אוטומטית",
-      "customPathPlaceholder": "נתיב לקובץ ההפעלה",
-      "customPathHint": "בחרו את קובץ התוכנית עצמו. תיקיות וארכיונים אינם נתמכים.",
-      "browse": "עיון",
-      "browseTitle": "בחר קובץ הפעלה של {name}",
-      "pathValid": "הנתיב תקין",
-      "pathInvalid": "קובץ הפעלה לא נמצא בנתיב זה",
-      "pathValidating": "מאמת נתיב...",
-      "continue": "המשך",
-      "editButton": "ערוך קבצי בינארי",
-      "sharedWith": "משותף עם {count} תוסף(ים) נוספים",
-      "sharedWarning": "שינויים בקובץ בינארי משותף משפיעים על כל התוספים שמשתמשים בו.",
-      "versionMismatch": "תוסף מותקן אחר דורש גרסה שונה של קובץ בינארי זה.",
-      "invalidPathTitle": "קובץ בינארי {name} לא נמצא",
-      "invalidPathDescription": "נתיב בינארי מותאם אישית כבר לא קיים. תוספים מושפעים לא יכולים לפעול עד שתתקן את הנתיב.",
-      "fixBinaryPath": "תקן נתיב בינארי",
-      "savedUsingLocalBinary": "קובץ הבינארי {name} מנוהל כעת מקומית",
-      "savedUsingLocalBinaries": "קבצי הבינארי {names} מנוהלים כעת מקומית",
-      "savedManagedAutomatically": "קובץ הבינארי {name} מנוהל כעת אוטומטית",
-      "savedManagedAutomaticallyPlural": "קבצי הבינארי {names} מנוהלים כעת אוטומטית",
-      "savedUpdated": "הגדרות הבינארי עודכנו",
-      "editBlockedWhileInstalling": "Binary settings cannot be changed while an extension is installing dependencies",
-      "installInProgressNote": "This dependency is currently being installed",
-      "reloadFailed": "נכשל בטעינה מחדש של התוסף לאחר עדכון הגדרות הבינארי"
-    },
-    "badges": {
-      "official": "רשמי",
-      "officialTooltip": "תוסף זה נוצר ומתוחזק על-ידי צוות Sigma File Manager",
-      "community": "קהילה",
-      "communityTooltip": "זהו תוסף קהילתי. סקור את קוד המקור לפני ההתקנה.",
-      "local": "מקומי",
-      "localTooltip": "תוסף זה הותקן מתיקייה מקומית",
-      "broken": "שבור",
-      "brokenTooltip": "קובצי התוסף חסרים. הסר את ההתקנה כדי להסירו מהרשימה.",
-      "disabled": "מושבת",
-      "disabledTooltip": "התוסף הזה מושבת"
-    },
-    "stats": {
-      "total": "סך הכול",
-      "enabled": "מאופשרים",
-      "disabled": "מושבתים",
-      "local": "מקומיים",
-      "updates": "עדכונים"
-    },
-    "settings": {
-      "title": "הגדרות התוספים",
-      "noExtensions": "אין תוספים עם הגדרות",
-      "noExtensionsDescription": "התקן ואפשר תוספים בעלי הגדרות הניתנות לתצורה כדי לראותם כאן."
-    },
-    "modal": {
-      "otherActions": "פעולות נוספות"
-    },
-    "api": {
-      "permissionDenied": "ההרשאה נדחתה: {permission}",
-      "permissionDeniedBinary": "ההרשאה נדחתה: מעטפת (נדרשת לניהול רכיבים בינאריים)",
-      "downloadingDependencies": "מוריד תלויות",
-      "extensionReady": "התוסף מוכן",
-      "waitForDependencies": "המתן עד שהתוסף יסיים להוריד את התלויות שלו",
-      "dismiss": "סגור",
-      "stop": "עצור"
-    },
-    "engineIncompatibleShort": "נדרש עדכון",
-    "engineAppWarning": "דורש Sigma File Manager {range} (הגרסה שלך {current})",
-    "engineApiWarning": "דורש API של תוספים {range} (הגרסה שלך {current})",
-    "engineRequirements": "דרישות",
-    "requiresSigmaFileManager": "Sigma File Manager",
-    "requiresExtensionApi": "API של תוספים",
-    "marketplaceUnavailable": "Marketplace unavailable",
-    "marketplaceUnavailableDescription": "Could not connect to the extension registry. Check your internet connection and try again.",
-    "githubConnectivityIssue": "לא ניתן להגיע ל-GitHub",
-    "githubConnectivityIssueDescription": "חלק מבדיקות הגרסאות של התוספים נכשלו כי האפליקציה לא הצליחה להתחבר ל-GitHub. בדוק את חיבור האינטרנט, ה-VPN או הגדרות חומת האש ונסה שוב מאוחר יותר.",
-    "offlineIssue": "You are offline",
-    "offlineIssueDescription": "Extension installs, updates, and version checks require an internet connection. Reconnect to the network to use marketplace features."
-  },
   "commandPalette": {
     "accessibleDialogTitle": "לוח הפקודות",
     "accessibleDialogDescription": "הקלד כדי לסנן פקודות, ולאחר מכן בחר אחת מהרשימה.",
     "searchPlaceholder": "הקלד פקודה או חפש...",
-    "noResults": "לא נמצאו פקודות.",
-    "noCommands": "לא רשומות פקודות. התקן ואפשר תוספים כדי להוסיף פקודות.",
-    "recentHeading": "אחרונים",
-    "otherCommandsHeading": "אחר"
+    "noResults": "לא נמצאו פקודות."
   },
   "lanShare": {
     "serverActive": "השיתוף ברשת המקומית פעיל",

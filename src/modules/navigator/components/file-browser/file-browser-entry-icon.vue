@@ -16,7 +16,6 @@ const props = defineProps<{
 
 const { iconSrc, fallbackIconComponent, iconRevealClass } = useNavigatorItemIcon({
   path: () => props.entry.path,
-  name: () => props.entry.name,
   isDir: () => props.entry.is_dir,
   extension: () => props.entry.ext,
   size: () => props.size,

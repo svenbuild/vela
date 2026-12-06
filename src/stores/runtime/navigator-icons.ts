@@ -3,157 +3,36 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref, watch } from 'vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { useExtensionsStorageStore } from '@/stores/storage/extensions';
-import { useExtensionsStore } from '@/stores/runtime/extensions';
 import { prefetchSystemIconsForEntries } from '@/composables/system-icon-cache';
-import { loadInstalledIconTheme } from '@/modules/icon-theme/extension-icon-themes';
 import {
   BUILTIN_NAVIGATOR_ICON_THEME_IDS,
   normalizeNavigatorIconThemeId,
-  parseNavigatorIconThemeId,
-  type LoadedIconThemeDefinition,
 } from '@/types/icon-theme';
 import type { DirEntry } from '@/types/dir-entry';
 
 export const useNavigatorIconsStore = defineStore('navigatorIcons', () => {
   const userSettingsStore = useUserSettingsStore();
-  const extensionsStorageStore = useExtensionsStorageStore();
-  const extensionsStore = useExtensionsStore();
 
-  const loadedExtensionThemes = ref(new Map<string, LoadedIconThemeDefinition | null>());
-  const settledExtensionThemeIds = ref(new Set<string>());
-  const loadingExtensionThemes = new Map<string, Promise<LoadedIconThemeDefinition | null>>();
-  let loadGeneration = 0;
-
-  function clearExtensionThemes(): void {
-    loadGeneration += 1;
-    loadedExtensionThemes.value = new Map();
-    settledExtensionThemeIds.value = new Set();
-    loadingExtensionThemes.clear();
-  }
-
-  function getLoadedExtensionTheme(iconThemeId: string): LoadedIconThemeDefinition | null | undefined {
-    if (!settledExtensionThemeIds.value.has(iconThemeId)) {
-      return undefined;
-    }
-
-    return loadedExtensionThemes.value.get(iconThemeId) ?? null;
-  }
-
-  async function loadExtensionTheme(iconThemeId: string): Promise<LoadedIconThemeDefinition | null> {
-    await extensionsStorageStore.init();
-    return await loadInstalledIconTheme(extensionsStore.enabledExtensions, iconThemeId);
-  }
-
-  async function ensureExtensionThemeLoaded(iconThemeId: string): Promise<LoadedIconThemeDefinition | null> {
-    const parsedTheme = parseNavigatorIconThemeId(iconThemeId);
-
-    if (!parsedTheme || parsedTheme.kind !== 'extension') {
-      return null;
-    }
-
-    if (settledExtensionThemeIds.value.has(iconThemeId)) {
-      return loadedExtensionThemes.value.get(iconThemeId) ?? null;
-    }
-
-    const existingLoad = loadingExtensionThemes.get(iconThemeId);
-
-    if (existingLoad) {
-      return await existingLoad;
-    }
-
-    const requestGeneration = loadGeneration;
-    const loadPromise: Promise<LoadedIconThemeDefinition | null> = loadExtensionTheme(iconThemeId)
-      .then((loadedTheme) => {
-        if (requestGeneration !== loadGeneration) {
-          return ensureExtensionThemeLoaded(iconThemeId);
-        }
-
-        if (loadingExtensionThemes.get(iconThemeId) === loadPromise) {
-          const nextThemes = new Map(loadedExtensionThemes.value);
-          nextThemes.set(iconThemeId, loadedTheme);
-          loadedExtensionThemes.value = nextThemes;
-          settledExtensionThemeIds.value = new Set([...settledExtensionThemeIds.value, iconThemeId]);
-        }
-
-        return loadedTheme;
-      })
-      .finally(() => {
-        if (loadingExtensionThemes.get(iconThemeId) === loadPromise) {
-          loadingExtensionThemes.delete(iconThemeId);
-        }
-      });
-
-    loadingExtensionThemes.set(iconThemeId, loadPromise);
-    return await loadPromise;
-  }
-
-  function getConfiguredExtensionThemeIds(): string[] {
-    const themeIds = new Set<string>();
-
-    for (const iconThemeId of [
-      userSettingsStore.userSettings.navigator.folderIconTheme,
-      userSettingsStore.userSettings.navigator.fileIconTheme,
-    ]) {
-      const parsedTheme = parseNavigatorIconThemeId(iconThemeId);
-
-      if (parsedTheme?.kind === 'extension') {
-        themeIds.add(iconThemeId);
-      }
-    }
-
-    return [...themeIds];
-  }
-
-  async function preloadConfiguredThemes(): Promise<void> {
-    await Promise.all(
-      getConfiguredExtensionThemeIds().map(iconThemeId => ensureExtensionThemeLoaded(iconThemeId)),
-    );
-  }
-
-  function getThemeIdForEntry(entry: DirEntry): string {
-    return normalizeNavigatorIconThemeId(
+  function usesSystemIcons(entry: DirEntry): boolean {
+    const iconThemeId = normalizeNavigatorIconThemeId(
       entry.is_dir
         ? userSettingsStore.userSettings.navigator.folderIconTheme
         : userSettingsStore.userSettings.navigator.fileIconTheme,
     );
-  }
 
-  function usesSystemIcons(iconThemeId: string): boolean {
-    const parsedTheme = parseNavigatorIconThemeId(iconThemeId);
-
-    return parsedTheme?.kind === 'builtin'
-      && parsedTheme.themeId === BUILTIN_NAVIGATOR_ICON_THEME_IDS.system;
+    return iconThemeId === BUILTIN_NAVIGATOR_ICON_THEME_IDS.system;
   }
 
   function prefetchForDirectoryEntries(entries: DirEntry[]): void {
-    const systemIconEntries = entries.filter(entry => usesSystemIcons(getThemeIdForEntry(entry)));
+    const systemIconEntries = entries.filter(usesSystemIcons);
 
     if (systemIconEntries.length > 0) {
       prefetchSystemIconsForEntries(systemIconEntries);
     }
   }
 
-  watch(
-    () => [
-      extensionsStore.enabledIconThemeContributorsSignature,
-      userSettingsStore.userSettings.navigator.folderIconTheme,
-      userSettingsStore.userSettings.navigator.fileIconTheme,
-    ],
-    () => {
-      clearExtensionThemes();
-      void preloadConfiguredThemes();
-    },
-    { immediate: true },
-  );
-
   return {
-    getLoadedExtensionTheme,
-    ensureExtensionThemeLoaded,
-    preloadConfiguredThemes,
     prefetchForDirectoryEntries,
-    clearExtensionThemes,
   };
 });

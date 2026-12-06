@@ -4,7 +4,7 @@
 
 import HomePage from '@/modules/home/pages/home.vue';
 import {
-  BlocksIcon, FolderClosedIcon, HomeIcon, BookmarkIcon, SettingsIcon, XIcon,
+  FolderClosedIcon, HomeIcon, BookmarkIcon, SettingsIcon, XIcon,
 } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
@@ -33,13 +33,6 @@ export const fileDialogRoute: RouteRecordRaw = {
   meta: { layout: 'file-dialog' },
 };
 
-export const extensionPageRoute: RouteRecordRaw = {
-  path: '/extension/:fullPageId',
-  name: 'extension-page',
-  component: () => import('@/modules/extensions/pages/extension-page.vue'),
-  meta: { keepAlive: true },
-};
-
 export const routes: Array<RouteRecordRaw & { icon: typeof XIcon }> = [
   {
     path: '/',
@@ -64,11 +57,5 @@ export const routes: Array<RouteRecordRaw & { icon: typeof XIcon }> = [
     name: 'settings',
     icon: SettingsIcon,
     component: () => import('@/modules/settings/pages/settings.vue'),
-  },
-  {
-    path: '/extensions',
-    name: 'extensions',
-    icon: BlocksIcon,
-    component: () => import('@/modules/extensions/pages/extensions.vue'),
   },
 ];

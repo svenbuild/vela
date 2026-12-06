@@ -117,11 +117,6 @@ pub fn path_exists(path: String) -> bool {
 }
 
 #[tauri::command]
-pub fn path_is_regular_file(path: String) -> bool {
-    path_helpers::path_is_regular_file(path)
-}
-
-#[tauri::command]
 pub async fn path_exists_with_timeout(path: String, timeout_ms: Option<u64>) -> Option<bool> {
     path_helpers::path_exists_with_timeout(path, timeout_ms.unwrap_or(2500)).await
 }
@@ -139,12 +134,6 @@ pub fn paths_are_directories(paths: Vec<String>) -> Vec<bool> {
         .collect()
 }
 
-#[tauri::command]
 pub fn path_volume_is_case_sensitive(path: String) -> Result<bool, String> {
     super::path_volume::resolve_path_volume_case_sensitive(&path)
-}
-
-#[tauri::command]
-pub fn path_comparison_volume_roots() -> Result<Vec<String>, String> {
-    super::path_volume::resolve_path_comparison_volume_roots()
 }

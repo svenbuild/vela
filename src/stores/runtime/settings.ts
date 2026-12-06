@@ -11,15 +11,10 @@ import {
   type Component,
 } from 'vue';
 import { i18n } from '@/localization';
-import { formatKeybindingKeys } from '@/modules/extensions/api';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import {
-  formatShortcutKeys,
-  useShortcutsStore,
-} from '@/stores/runtime/shortcuts';
+import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useGlobalShortcutsStore } from '@/stores/runtime/global-shortcuts';
-import { useExtensionsStore } from '@/stores/runtime/extensions';
 import {
   filterSettingsSections,
   shortcutSearchItemMatches,
@@ -66,10 +61,6 @@ const settingsTabs: SettingsTab[] = [
     labelKey: 'settingsTabs.dataStorage',
   },
   {
-    name: 'extensions',
-    labelKey: 'settingsTabs.extensions',
-  },
-  {
     name: 'stats',
     labelKey: 'settingsTabs.stats',
   },
@@ -83,30 +74,9 @@ function normalizeSettingsTabName(tabName: string): string {
   return settingsTabs.some(tab => tab.name === tabName) ? tabName : 'general';
 }
 
-function getExtensionCommandSearchTitles(extensionId: string, commandId: string): string[] {
-  const extensionsStore = useExtensionsStore();
-  const titles = [commandId];
-  const command = extensionsStore.commands.find(registeredCommand => registeredCommand.command.id === commandId);
-
-  if (command?.command.title) {
-    titles.push(command.command.title);
-  }
-
-  const contextMenuItem = extensionsStore.contextMenuItems.find(
-    item => item.extensionId === extensionId && item.item.id === commandId,
-  );
-
-  if (contextMenuItem?.item.title) {
-    titles.push(contextMenuItem.item.title);
-  }
-
-  return titles;
-}
-
 function shortcutsSectionMatchesSearch(searchTerm: string): boolean {
   const shortcutsStore = useShortcutsStore();
   const globalShortcutsStore = useGlobalShortcutsStore();
-  const extensionsStore = useExtensionsStore();
 
   const appShortcutMatches = shortcutsStore.definitions.some(definition =>
     shortcutSearchItemMatches({
@@ -119,38 +89,10 @@ function shortcutsSectionMatchesSearch(searchTerm: string): boolean {
     return true;
   }
 
-  const globalShortcutMatches = globalShortcutsStore.definitions.some(definition =>
+  return globalShortcutsStore.definitions.some(definition =>
     shortcutSearchItemMatches({
       labelKey: definition.labelKey,
       combinations: [globalShortcutsStore.getShortcutLabel(definition.id)],
-    }, searchTerm),
-  );
-
-  if (globalShortcutMatches) {
-    return true;
-  }
-
-  const extensionLocalMatches = extensionsStore.keybindings.some(keybinding =>
-    shortcutSearchItemMatches({
-      titles: getExtensionCommandSearchTitles(keybinding.extensionId, keybinding.commandId),
-      combinations: [
-        formatKeybindingKeys(keybinding.keys),
-        formatShortcutKeys(keybinding.keys),
-      ],
-    }, searchTerm),
-  );
-
-  if (extensionLocalMatches) {
-    return true;
-  }
-
-  return globalShortcutsStore.extensionDefinitions.some(shortcut =>
-    shortcutSearchItemMatches({
-      titles: [shortcut.commandTitle],
-      combinations: [
-        formatKeybindingKeys(shortcut.keys),
-        formatShortcutKeys(shortcut.keys),
-      ],
     }, searchTerm),
   );
 }
@@ -223,7 +165,6 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: LastTabCloseBehaviorSection },
       { default: DefaultDirectorySection },
       { default: TabAppearanceSection },
-      { default: ExtensionsListSection },
       { default: DefaultFileManagerSection },
       { default: FileDialogSection },
     ] = await Promise.all([
@@ -259,7 +200,6 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/tabs/last-tab-close-behavior.vue'),
       import('@/modules/settings/ui/categories/tabs/default-directory.vue'),
       import('@/modules/settings/ui/categories/tabs/tab-appearance.vue'),
-      import('@/modules/settings/ui/categories/extensions/extensions-list.vue'),
       import('@/modules/settings/ui/categories/experimental/default-file-manager.vue'),
       import('@/modules/settings/ui/categories/experimental/file-dialog.vue'),
     ]);
@@ -492,13 +432,6 @@ export const useSettingsStore = defineStore('settings', () => {
         tags: 'settingsTags.autoplay',
         component: markRaw(AutoplaySection),
         category: 'storage',
-      },
-      {
-        key: 'extensionSettings',
-        titleKey: 'extensions.settings.title',
-        tags: 'settingsTags.extensions',
-        component: markRaw(ExtensionsListSection),
-        category: 'extensions',
       },
       {
         key: 'defaultFileManager',

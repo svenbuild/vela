@@ -139,6 +139,7 @@ fn read_entry<'a, R: Read + Seek>(
     }
 }
 
+#[cfg(test)]
 pub fn extract_zip_to_directory(
     zip_path: &Path,
     dest_dir: &Path,

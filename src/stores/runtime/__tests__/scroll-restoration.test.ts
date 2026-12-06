@@ -15,8 +15,8 @@ describe('scroll restoration store', () => {
   });
 
   it('builds stable encoded keys from parts', () => {
-    expect(getScrollRestorationKey('extensions', 'publisher:extension', 'overview')).toBe(
-      'extensions:publisher%3Aextension:overview',
+    expect(getScrollRestorationKey('settings', 'section:general', 'overview')).toBe(
+      'settings:section%3Ageneral:overview',
     );
   });
 

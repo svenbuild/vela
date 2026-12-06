@@ -18,7 +18,7 @@ import {
 } from '@lucide/vue';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
 import type { ResolvedMediaSelection } from '@/modules/home/composables/use-background-media';
-import { backgroundMedia, DEFAULT_INFUSION_BACKGROUND_FILE_NAME } from '@/data/background-media';
+import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import type { InfusionPage, MixBlendMode } from '@/types/user-settings';
 import { Button } from '@/components/ui/button';
 import { BaseCombobox } from '@/components/base';
@@ -47,10 +47,7 @@ const isBackgroundManagerOpen = ref(false);
 watch(isBackgroundManagerOpen, (open) => {
   dropOverlayStore.setBackgroundManagerOpen(open);
 }, { immediate: true });
-const {
-  ensureMediaCached,
-  resolveOffsetMediaSelection,
-} = useBackgroundMedia();
+const { resolveOffsetMediaSelection } = useBackgroundMedia();
 
 const infusionSettings = computed(() => userSettingsStore.userSettings.infusion);
 
@@ -75,10 +72,6 @@ const pageSpecificOptions: PageOption[] = [
   {
     name: t('pages.settings'),
     value: 'settings',
-  },
-  {
-    name: t('pages.extensions'),
-    value: 'extensions',
   },
 ];
 
@@ -286,19 +279,13 @@ async function onPauseBannerVideoWhenIdleChange(checked: boolean) {
 }
 
 const infusionMediaSelectionOptions = {
-  defaultMediaId: DEFAULT_INFUSION_BACKGROUND_FILE_NAME,
+  defaultMediaId: DEFAULT_BACKGROUND_FILE_NAME,
   resolveMediaIdFromIndex: (index: number) => {
     return backgroundMedia[index]?.fileName ?? null;
   },
 };
 
 async function applyInfusionBackgroundSelection(selection: ResolvedMediaSelection) {
-  const isReady = await ensureMediaCached(selection.item);
-
-  if (!isReady) {
-    return;
-  }
-
   const page = effectivePageToCustomize.value;
   const background = {
     type: selection.type,
@@ -325,7 +312,7 @@ async function selectNextBackground() {
   await applyInfusionBackgroundSelection(selection);
 }
 
-const infusionPagesToPersist: InfusionPage[] = ['', 'home', 'navigator', 'dashboard', 'settings', 'extensions'];
+const infusionPagesToPersist: InfusionPage[] = ['', 'home', 'navigator', 'dashboard', 'settings'];
 
 async function resetVisualEffectsSection(): Promise<void> {
   const defaultsSnapshot = userSettingsStore.userSettingsDefault;
@@ -666,7 +653,7 @@ async function resetVisualEffectsSection(): Promise<void> {
         v-if="isBackgroundManagerOpen"
         v-model:open="isBackgroundManagerOpen"
         :selection-state="currentPageSettings.background"
-        :default-media-id="DEFAULT_INFUSION_BACKGROUND_FILE_NAME"
+        :default-media-id="DEFAULT_BACKGROUND_FILE_NAME"
         :on-apply-selection="applyInfusionBackgroundSelection"
       />
     </template>

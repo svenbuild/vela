@@ -263,13 +263,6 @@ fn lower_current_thread_priority() {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn lower_current_thread_priority() {
-    unsafe {
-        let _ = libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_UTILITY, 0);
-    }
-}
-
 #[cfg(windows)]
 fn lower_current_thread_priority() {
     unsafe {
@@ -277,7 +270,7 @@ fn lower_current_thread_priority() {
     }
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn lower_current_thread_priority() {}
 
 fn assert_not_on_listing_pool() {
@@ -1122,7 +1115,7 @@ pub fn remap_dir_size_cache(old_path: String, new_path: String) {
     let case_insensitive = match crate::dir_reader::path_volume_is_case_sensitive(old_path.clone())
     {
         Ok(is_case_sensitive) => !is_case_sensitive,
-        Err(_) => cfg!(windows) || cfg!(target_os = "macos"),
+        Err(_) => cfg!(windows),
     };
 
     let mut moved = remap_size_cache_keys(&old_path, &new_path, case_insensitive);
