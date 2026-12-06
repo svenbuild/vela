@@ -7,6 +7,7 @@
   nodejs_24,
   pkg-config,
   wrapGAppsHook3,
+  aws-lc,
   glib,
   glib-networking,
   gtk3,
@@ -15,9 +16,9 @@
   gst_all_1,
   libayatana-appindicator,
   libx11,
-  openssl,
   udisks,
   xdg-utils,
+  zstd,
 
   source ? null,
   sourceVersion ? "1.0.0",
@@ -57,6 +58,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   ];
 
   buildInputs = [
+    aws-lc
     glib
     glib-networking
     gtk3
@@ -67,7 +69,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     gst_all_1.gst-plugins-bad
     libayatana-appindicator
     libx11
-    openssl
+    zstd
   ];
 
   preBuild = ''

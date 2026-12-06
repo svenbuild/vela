@@ -21,6 +21,7 @@ finish-args:
   - --own-name=org.freedesktop.FileManager1
   - --system-talk-name=org.freedesktop.UDisks2
   - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
 
 modules:
   - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json

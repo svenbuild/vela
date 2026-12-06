@@ -51,6 +51,6 @@
 | `filesystem=xdg-run/gvfs`, `filesystem=xdg-run/gvfsd`, `talk-name=org.gtk.vfs.*` | Access network mounts including SMB and SFTP, and use GIO-backed mounts and trash. |
 | `system-talk-name=org.freedesktop.UDisks2` | Mount, eject and inspect drives through UDisks. |
 | `own-name=org.freedesktop.FileManager1` | Handle requests to show folders and files when M5 integration is enabled. Owning the name also permits talking to it. Flatpak cannot export its shared activation file. |
-| `talk-name=org.kde.StatusNotifierWatcher` | Register the system tray icon. |
+| `talk-name=org.kde.StatusNotifierWatcher`, `filesystem=xdg-run/tray-icon:create` | Register the tray icon and let the host tray read its image. |
 | `share=network` | Connect to remote file shares and discover and serve LAN shares. |
 | `socket=wayland`, `socket=fallback-x11`, `share=ipc`, `device=dri`, `socket=pulseaudio` | Display the UI under Wayland or X11 and render and play media previews. |
