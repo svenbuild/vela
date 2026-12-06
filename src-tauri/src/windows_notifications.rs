@@ -39,11 +39,13 @@ use crate::{
 
 const WINDOW_CLASS: PCWSTR = w!("VelaNotifications");
 const WM_RECYCLE_BIN_CHANGED: u32 = WM_APP + 1;
+const WM_RECYCLE_DRIVES_CHANGED: u32 = WM_APP + 2;
 const TRASH_DEBOUNCE: Duration = Duration::from_millis(300);
 
 thread_local! {
     static CLIPBOARD_CHANGED: Cell<bool> = const { Cell::new(false) };
     static TRASH_CHANGED: Cell<bool> = const { Cell::new(false) };
+    static DRIVES_CHANGED: Cell<bool> = const { Cell::new(false) };
 }
 
 static WORKER: Mutex<Option<Worker>> = Mutex::new(None);
@@ -161,12 +163,16 @@ unsafe extern "system" fn window_proc(
 ) -> LRESULT {
     match message {
         WM_CLIPBOARDUPDATE => CLIPBOARD_CHANGED.set(true),
-        WM_RECYCLE_BIN_CHANGED => {
+        WM_RECYCLE_BIN_CHANGED | WM_RECYCLE_DRIVES_CHANGED => {
             let notification =
                 SHChangeNotification_Lock(HANDLE(wparam.0 as *mut _), lparam.0 as u32, None, None);
             if !notification.is_invalid() {
                 let _ = SHChangeNotification_Unlock(notification);
-                TRASH_CHANGED.set(true);
+                if message == WM_RECYCLE_BIN_CHANGED {
+                    TRASH_CHANGED.set(true);
+                } else {
+                    DRIVES_CHANGED.set(true);
+                }
             }
         }
         _ => return DefWindowProcW(hwnd, message, wparam, lparam),
@@ -182,12 +188,14 @@ fn run(app: &AppHandle, shutdown: HANDLE) {
         })
         .ok();
     let watch_trash = !crate::app_dirs::is_isolated();
-    let recycle_bin = window.as_ref().filter(|_| watch_trash).and_then(|window| {
-        RecycleBinRegistration::new(window.hwnd, WM_RECYCLE_BIN_CHANGED)
-            .inspect_err(|error| {
-                log::warn!("Recycle Bin listener unavailable, using polling: {error}")
-            })
-            .ok()
+    let mut recycle_bin = window.as_ref().filter(|_| watch_trash).and_then(|window| {
+        RecycleBinRegistration::new(
+            window.hwnd,
+            WM_RECYCLE_BIN_CHANGED,
+            WM_RECYCLE_DRIVES_CHANGED,
+        )
+        .inspect_err(|error| log::warn!("Recycle Bin listener unavailable, using polling: {error}"))
+        .ok()
     });
 
     let mut trash = TrashWatcher::default();
@@ -206,7 +214,7 @@ fn run(app: &AppHandle, shutdown: HANDLE) {
     let mut trash_schedule = Schedule::new(now, poll_trash.then_some(TRASH_POLL_INTERVAL));
 
     loop {
-        let wait = if CLIPBOARD_CHANGED.get() || TRASH_CHANGED.get() {
+        let wait = if CLIPBOARD_CHANGED.get() || TRASH_CHANGED.get() || DRIVES_CHANGED.get() {
             0
         } else {
             [clipboard_schedule.due, trash_schedule.due]
@@ -239,7 +247,23 @@ fn run(app: &AppHandle, shutdown: HANDLE) {
             unsafe { DispatchMessageW(&message) };
         }
 
-        if TRASH_CHANGED.replace(false) && recycle_bin.is_some() {
+        let mut trash_changed = TRASH_CHANGED.replace(false);
+        if DRIVES_CHANGED.replace(false) {
+            if let Some(watcher) = recycle_bin.as_mut() {
+                match watcher.refresh_volumes() {
+                    Ok(changed) => trash_changed |= changed,
+                    Err(error) => {
+                        log::warn!(
+                            "Could not update Recycle Bin listeners, using polling: {error}"
+                        );
+                        recycle_bin = None;
+                        trash.refresh(app, true);
+                        trash_schedule = Schedule::new(Instant::now(), Some(TRASH_POLL_INTERVAL));
+                    }
+                }
+            }
+        }
+        if trash_changed && recycle_bin.is_some() {
             trash_schedule.due = Some(Instant::now() + TRASH_DEBOUNCE);
         }
         if CLIPBOARD_CHANGED.replace(false) || clipboard_schedule.take_due(Instant::now()) {
