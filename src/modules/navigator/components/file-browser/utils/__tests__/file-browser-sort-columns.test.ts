@@ -80,6 +80,7 @@ function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {})
     enableBoxSelection: false,
     increaseFileViewGaps: false,
     grouping: 'kind',
+    foldersFirst: true,
     ...overrides,
   };
 }
@@ -159,6 +160,17 @@ describe('file browser sort columns', () => {
     expect(getFileBrowserSortReadDirOptions(navigator, 'grid')).toMatchObject({
       includeShortcutTargets: true,
       includeHardLinkCounts: true,
+    });
+  });
+
+  it('does not load hard link counts for kind sorting', () => {
+    const navigator = createNavigatorSettings({
+      listSortColumn: 'kind',
+    });
+
+    expect(getFileBrowserSortReadDirOptions(navigator, 'list')).toMatchObject({
+      includeShortcutTargets: false,
+      includeHardLinkCounts: false,
     });
   });
 

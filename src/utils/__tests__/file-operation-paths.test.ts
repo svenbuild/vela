@@ -11,6 +11,7 @@ import {
   createMovedPathResolver,
   isDestinationInsideAnySourceDirectory,
   normalizePathForComparison,
+  remapDirEntries,
   remapDirEntry,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
@@ -218,5 +219,37 @@ describe('remapDirEntry', () => {
     const file = createEntry('/tmp/other.txt', 'other.txt');
 
     expect(remapDirEntry(file, '/tmp/draft.txt', '/tmp/Draft.txt')).toBe(file);
+  });
+
+  it('takes the extension from the new name, like the listing does', () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
+    const file = {
+      ...createEntry('/tmp/report.txt', 'report.txt'),
+      ext: 'txt',
+    };
+
+    expect(remapDirEntry(file, '/tmp/report.txt', '/tmp/report.MD').ext).toBe('md');
+    expect(remapDirEntry(file, '/tmp/report.txt', '/tmp/.bashrc').ext).toBeNull();
+  });
+});
+
+describe('remapDirEntries', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns null when nothing changed and copies only once something did', () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
+    const first = createEntry('/tmp/a.txt', 'a.txt');
+    const second = createEntry('/tmp/b.txt', 'b.txt');
+    const entries = [first, second];
+
+    expect(remapDirEntries(entries, '/other/x.txt', '/other/y.txt')).toBeNull();
+
+    const remapped = remapDirEntries(entries, '/tmp/b.txt', '/tmp/c.txt');
+
+    expect(remapped?.[0]).toBe(first);
+    expect(remapped?.[1]).toMatchObject({ name: 'c.txt' });
+    expect(entries[1]).toBe(second);
   });
 });

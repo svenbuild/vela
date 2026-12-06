@@ -507,11 +507,7 @@
       "thisFolderDefaultActions": "This folder overrides default settings",
       "useGlobalSettings": "Reset to default settings",
       "grouping": "Group by",
-      "groupingToday": "Today",
-      "groupingYesterday": "Yesterday",
-      "groupingThisWeek": "This week",
-      "groupingThisMonth": "This month",
-      "groupingOlder": "Older"
+      "foldersFirst": "Folders first"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1068,15 +1064,12 @@
     "setMinimumColumnWidths": "Set minimum widths",
     "tags": "Tags",
     "folders": "Folders",
-    "images": "Images",
-    "videos": "Videos",
     "video": "Video",
     "pdfPreviewFrameTitle": "PDF preview",
     "infoPanelLoadPreview": "Load preview",
     "infoPanelPreviewDisabled": "Automatic preview is off for this file type",
     "infoPanelPreviewTooLarge": "Large file ({size}). The preview is not loaded automatically",
     "infoPanelPreviewQuickViewHint": "Or press {shortcut} to open it in Quick view",
-    "otherFiles": "Other Files",
     "itemCount": "{count} items",
     "itemCountShort": "{count} items",
     "fileCount": "0 files | 1 file | {count} files | {count} files",
@@ -1211,7 +1204,29 @@
       "symlink": "Symbolic link",
       "shortcut": "Shortcut",
       "junction": "Junction",
-      "hardlinkedFile": "Hard linked file"
+      "hardlinkedFile": "Hard linked file",
+      "text": "Text",
+      "markdown": "Markdown",
+      "document": "Document",
+      "spreadsheet": "Spreadsheet",
+      "presentation": "Presentation",
+      "ebook": "E-book",
+      "shellScript": "Shell script",
+      "batchFile": "Batch file",
+      "powershellScript": "PowerShell script",
+      "archive": "Archive",
+      "diskImage": "Disk image",
+      "application": "Application",
+      "package": "Package",
+      "library": "Library",
+      "imageOf": "{format} image",
+      "videoOf": "{format} video",
+      "audioOf": "{format} audio",
+      "archiveOf": "{format} archive",
+      "documentOf": "{format} document",
+      "fontOf": "{format} font",
+      "sourceOf": "{format} source file",
+      "fileOf": "{format} file"
     },
     "linkStatuses": {
       "valid": "Valid",
@@ -1220,7 +1235,25 @@
       "unsupported": "Unsupported"
     },
     "linkMetadataPerformanceWarning": "May increase memory usage and reduce performance.",
-    "items": "Items"
+    "items": "Items",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlierThisWeek": "Earlier this week",
+      "lastWeek": "Last week",
+      "earlierThisMonth": "Earlier this month",
+      "lastMonth": "Last month",
+      "earlierThisYear": "Earlier this year",
+      "longAgo": "A long time ago",
+      "empty": "Empty (0 KB)",
+      "tiny": "Tiny (0 - 16 KB)",
+      "small": "Small (16 KB - 1 MB)",
+      "medium": "Medium (1 - 128 MB)",
+      "large": "Large (128 MB - 1 GB)",
+      "huge": "Huge (1 - 4 GB)",
+      "gigantic": "Gigantic (> 4 GB)",
+      "otherNames": "Other"
+    }
   },
   "openWith": {
     "loadingPrograms": "Loading programs...",

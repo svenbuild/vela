@@ -65,13 +65,7 @@ export function getFileIcon(entry: DirEntry): Component {
   });
 }
 
-export function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const unitIndex = Math.floor(Math.log(bytes) / Math.log(1024));
-  const value = bytes / Math.pow(1024, unitIndex);
-  return `${value.toFixed(unitIndex > 0 ? 1 : 0)} ${units[unitIndex]}`;
-}
+export { formatBytes } from '@/utils/format-bytes';
 
 export function formatDate(timestamp: number): string {
   const userSettingsStore = useUserSettingsStore();

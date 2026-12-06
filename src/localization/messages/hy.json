@@ -507,11 +507,7 @@
       "thisFolderDefaultActions": "Այս թղթապանակը փոխարինում է լռելյայն կարգավորումները",
       "useGlobalSettings": "Վերականգնել լռելյայն կարգավորումները",
       "grouping": "Խմբավորել",
-      "groupingToday": "Այսօր",
-      "groupingYesterday": "Երեկ",
-      "groupingThisWeek": "Այս շաբաթ",
-      "groupingThisMonth": "Այս ամիս",
-      "groupingOlder": "Ավելի հին"
+      "foldersFirst": "Folders first"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1068,15 +1064,12 @@
     "setMinimumColumnWidths": "Դնել նվազագույն լայնությունները",
     "tags": "Թեգեր",
     "folders": "Պանակներ",
-    "images": "Նկարներ",
-    "videos": "Վիդեոներ",
     "video": "Վիդեո",
     "pdfPreviewFrameTitle": "PDF-ի նախադիտում",
     "infoPanelLoadPreview": "Բեռնել նախադիտումը",
     "infoPanelPreviewDisabled": "Այս ֆայլի տեսակի համար ավտոմատ նախադիտումն անջատված է",
     "infoPanelPreviewTooLarge": "Մեծ ֆայլ ({size}): Նախադիտումը ավտոմատ չի բեռնվում",
     "infoPanelPreviewQuickViewHint": "Կամ սեղմեք {shortcut}՝ արագ դիտումում բացելու համար",
-    "otherFiles": "Այլ ֆայլեր",
     "itemCount": "{count} իր",
     "itemCountShort": "{count} իր",
     "fileCount": "0 ֆայլ | 1 ֆայլ | {count} ֆայլ | {count} ֆայլ",
@@ -1205,7 +1198,29 @@
       "symlink": "Սիմվոլիկ հղում",
       "shortcut": "Կարճուղի",
       "junction": "Հանգույց (միացման կետ)",
-      "hardlinkedFile": "Ֆայլ կոշտ հղումով"
+      "hardlinkedFile": "Ֆայլ կոշտ հղումով",
+      "text": "Text",
+      "markdown": "Markdown",
+      "document": "Document",
+      "spreadsheet": "Spreadsheet",
+      "presentation": "Presentation",
+      "ebook": "E-book",
+      "shellScript": "Shell script",
+      "batchFile": "Batch file",
+      "powershellScript": "PowerShell script",
+      "archive": "Archive",
+      "diskImage": "Disk image",
+      "application": "Application",
+      "package": "Package",
+      "library": "Library",
+      "imageOf": "{format} image",
+      "videoOf": "{format} video",
+      "audioOf": "{format} audio",
+      "archiveOf": "{format} archive",
+      "documentOf": "{format} document",
+      "fontOf": "{format} font",
+      "sourceOf": "{format} source file",
+      "fileOf": "{format} file"
     },
     "linkStatuses": {
       "valid": "Վավեր",
@@ -1220,7 +1235,25 @@
       "group": "Խումբ՝ {name}",
       "permissions": "Թույլտվություններ՝ {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "Չհաջողվեց կարդալ սեղմատախտակը։ Կրկին փորձեք տեղադրել։"
+    "clipboardReadFailed": "Չհաջողվեց կարդալ սեղմատախտակը։ Կրկին փորձեք տեղադրել։",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlierThisWeek": "Earlier this week",
+      "lastWeek": "Last week",
+      "earlierThisMonth": "Earlier this month",
+      "lastMonth": "Last month",
+      "earlierThisYear": "Earlier this year",
+      "longAgo": "A long time ago",
+      "empty": "Empty (0 KB)",
+      "tiny": "Tiny (0 - 16 KB)",
+      "small": "Small (16 KB - 1 MB)",
+      "medium": "Medium (1 - 128 MB)",
+      "large": "Large (128 MB - 1 GB)",
+      "huge": "Huge (1 - 4 GB)",
+      "gigantic": "Gigantic (> 4 GB)",
+      "otherNames": "Other"
+    }
   },
   "openWith": {
     "loadingPrograms": "Ծրագրերը բեռնվում են...",

@@ -48,8 +48,7 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
     const includeShortcutTargets = columnVisibility.linkTarget
       || columnVisibility.linkStatus
       || activeSortColumn === 'linkStatus';
-    const includeHardLinkCounts = columnVisibility.kind
-      || columnVisibility.links
+    const includeHardLinkCounts = columnVisibility.links
       || columnVisibility.linkStatus
       || isLinkMetadataSortColumn(activeSortColumn);
 
@@ -63,8 +62,7 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
     const columnVisibility = userSettingsStore.userSettings.navigator.listColumnVisibility;
 
     return (
-      columnVisibility.kind
-      || columnVisibility.links
+      columnVisibility.links
       || columnVisibility.linkTarget
       || columnVisibility.linkStatus
     );

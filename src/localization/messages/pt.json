@@ -478,11 +478,7 @@
       "thisFolderDefaultActions": "Esta pasta substitui as predefinições",
       "useGlobalSettings": "Repor predefinições",
       "grouping": "Agrupar",
-      "groupingToday": "Hoje",
-      "groupingYesterday": "Ontem",
-      "groupingThisWeek": "Esta semana",
-      "groupingThisMonth": "Este mês",
-      "groupingOlder": "Mais antigo"
+      "foldersFirst": "Pastas primeiro"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1035,15 +1031,12 @@
     "columns": "Colunas",
     "tags": "Tags",
     "folders": "Pastas",
-    "images": "Imagens",
-    "videos": "Vídeos",
     "video": "Vídeo",
     "pdfPreviewFrameTitle": "Pré-visualização de PDF",
     "infoPanelLoadPreview": "Carregar pré-visualização",
     "infoPanelPreviewDisabled": "A pré-visualização automática está desativada para este tipo de arquivo",
     "infoPanelPreviewTooLarge": "Arquivo grande ({size}). A pré-visualização não é carregada automaticamente",
     "infoPanelPreviewQuickViewHint": "Ou pressione {shortcut} para abrir na Visualização rápida",
-    "otherFiles": "Outros arquivos",
     "itemCount": "{count} itens",
     "itemCountShort": "{count} itens",
     "fileCount": "0 arquivos | 1 arquivo | {count} arquivos | {count} arquivos",
@@ -1172,7 +1165,29 @@
       "symlink": "Link simbólico",
       "shortcut": "Atalho",
       "junction": "Junção",
-      "hardlinkedFile": "Arquivo com hard link"
+      "hardlinkedFile": "Arquivo com hard link",
+      "text": "Texto",
+      "markdown": "Markdown",
+      "document": "Documento",
+      "spreadsheet": "Planilha",
+      "presentation": "Apresentação",
+      "ebook": "E-book",
+      "shellScript": "Script de shell",
+      "batchFile": "Arquivo em lote",
+      "powershellScript": "Script do PowerShell",
+      "archive": "Arquivo compactado",
+      "diskImage": "Imagem de disco",
+      "application": "Aplicativo",
+      "package": "Pacote",
+      "library": "Biblioteca",
+      "imageOf": "Imagem {format}",
+      "videoOf": "Vídeo {format}",
+      "audioOf": "Áudio {format}",
+      "archiveOf": "Arquivo compactado {format}",
+      "documentOf": "Documento {format}",
+      "fontOf": "Fonte {format}",
+      "sourceOf": "Código-fonte {format}",
+      "fileOf": "Arquivo {format}"
     },
     "linkStatuses": {
       "valid": "Válido",
@@ -1189,7 +1204,25 @@
       "group": "Grupo: {name}",
       "permissions": "Permissões: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "Não foi possível ler a área de transferência. Tente colar novamente."
+    "clipboardReadFailed": "Não foi possível ler a área de transferência. Tente colar novamente.",
+    "groups": {
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "earlierThisWeek": "No início desta semana",
+      "lastWeek": "Semana passada",
+      "earlierThisMonth": "No início deste mês",
+      "lastMonth": "Mês passado",
+      "earlierThisYear": "No início deste ano",
+      "longAgo": "Há muito tempo",
+      "empty": "Vazio (0 KB)",
+      "tiny": "Minúsculo (0 - 16 KB)",
+      "small": "Pequeno (16 KB - 1 MB)",
+      "medium": "Médio (1 - 128 MB)",
+      "large": "Grande (128 MB - 1 GB)",
+      "huge": "Enorme (1 - 4 GB)",
+      "gigantic": "Gigantesco (> 4 GB)",
+      "otherNames": "Outros"
+    }
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",
