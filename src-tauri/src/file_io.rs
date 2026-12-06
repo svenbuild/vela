@@ -19,8 +19,18 @@ pub struct PlatformInfo {
     pub arch: String,
 }
 
-fn existing_file_path(path: &str) -> Result<PathBuf, String> {
+const MAX_TEXT_PREVIEW_BYTES: u64 = 16 * 1024 * 1024;
+
+fn absolute_path(path: &str) -> Result<PathBuf, String> {
     let resolved_path = PathBuf::from(path);
+    if !resolved_path.is_absolute() {
+        return Err(format!("Path is not absolute: {}", path));
+    }
+    Ok(resolved_path)
+}
+
+fn existing_file_path(path: &str) -> Result<PathBuf, String> {
+    let resolved_path = absolute_path(path)?;
     if !resolved_path.exists() {
         return Err(format!("File not found: {}", path));
     }
@@ -36,19 +46,18 @@ pub async fn read_text_preview(
     max_bytes: u64,
 ) -> Result<ReadTextPreviewResult, String> {
     let resolved_path = existing_file_path(&path)?;
-    let max_bytes = usize::try_from(max_bytes)
-        .map_err(|_| "max_bytes is too large for this platform".to_string())?;
+    let max_bytes = max_bytes.min(MAX_TEXT_PREVIEW_BYTES);
 
     let mut file = fs::File::open(&resolved_path)
         .map_err(|error| format!("Failed to open file: {}", error))?;
 
-    let mut buffer = vec![0u8; max_bytes];
-    let read_amount = file
-        .read(&mut buffer)
+    let mut buffer = Vec::new();
+    let read_amount = (&mut file)
+        .take(max_bytes)
+        .read_to_end(&mut buffer)
         .map_err(|error| format!("Failed to read file: {}", error))?;
-    buffer.truncate(read_amount);
 
-    let truncated = if read_amount == max_bytes && max_bytes > 0 {
+    let truncated = if read_amount as u64 == max_bytes && max_bytes > 0 {
         let mut probe = [0u8; 1];
         match file.read(&mut probe) {
             Ok(extra) => extra > 0,
@@ -72,7 +81,7 @@ pub async fn read_file_binary(path: String) -> Result<Vec<u8>, String> {
 
 #[tauri::command]
 pub async fn write_file_binary(path: String, data: Vec<u8>) -> Result<(), String> {
-    let resolved_path = PathBuf::from(&path);
+    let resolved_path = absolute_path(&path)?;
     let parent_directory = resolved_path
         .parent()
         .ok_or_else(|| "Invalid target path".to_string())?;
@@ -128,5 +137,12 @@ mod tests {
         write_file_binary(path.clone(), vec![1, 2, 3]).await.unwrap();
 
         assert_eq!(read_file_binary(path).await.unwrap(), vec![1, 2, 3]);
+    }
+
+    #[tokio::test]
+    async fn relative_paths_are_rejected() {
+        assert!(read_text_preview("note.txt".to_string(), 5).await.is_err());
+        assert!(read_file_binary("note.txt".to_string()).await.is_err());
+        assert!(write_file_binary("note.txt".to_string(), vec![1]).await.is_err());
     }
 }
