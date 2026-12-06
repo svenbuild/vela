@@ -2,19 +2,22 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use std::cell::Cell;
+use sevenz_rust2::ArchiveEntry as SevenZipEntry;
 use std::collections::HashSet;
 use std::fs;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
 use zip::ZipWriter;
 
-use crate::utils::{normalize_path, unique_path_with_index};
+use crate::utils::normalize_path;
 
-use super::extract::copy_with_periodic_cancel;
+use super::extract::CancellableReader;
+use super::format::{create_unique_archive_file, ArchiveFormat};
 use super::jobs::{ProgressSink, ARCHIVE_ERROR_DESTINATION_INSIDE_SELECTED_FOLDER};
+use super::tar_archive::TarEncoder;
 
 fn path_to_zip_entry_path(path: &Path) -> String {
     normalize_path(&path.to_string_lossy())
@@ -28,7 +31,7 @@ fn is_stored_as_link(path: &Path) -> bool {
     path.is_symlink() && !path.is_file()
 }
 
-fn build_zip_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, String> {
+fn build_archive_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, String> {
     let mut result: Vec<(PathBuf, String)> = Vec::new();
 
     for source in sources {
@@ -76,11 +79,230 @@ fn build_zip_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, Stri
     Ok(result)
 }
 
-pub fn create_zip_from_sources_with_sink(
-    source_paths: &[PathBuf],
-    destination_zip: &Path,
+/// One archive format. Entry names use `/`; folder names end with `/`. `metadata` of a file
+/// comes from the open handle that `contents` reads.
+trait ArchiveBuilder {
+    fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()>;
+    fn add_link(&mut self, name: &str, target: &Path, disk_path: &Path) -> io::Result<()>;
+    fn add_file(
+        &mut self,
+        name: &str,
+        disk_path: &Path,
+        metadata: &fs::Metadata,
+        contents: &mut dyn Read,
+    ) -> io::Result<()>;
+    fn finish(self: Box<Self>) -> io::Result<()>;
+}
+
+/// Reads exactly `remaining` bytes and fails when the file ends sooner, so a file that
+/// changes while it is compressed never leaves a tar header with the wrong size.
+struct ExactLength<'a> {
+    inner: &'a mut dyn Read,
+    remaining: u64,
+}
+
+impl Read for ExactLength<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if self.remaining == 0 {
+            return Ok(0);
+        }
+        let length = buffer
+            .len()
+            .min(usize::try_from(self.remaining).unwrap_or(usize::MAX));
+        let count = self.inner.read(&mut buffer[..length])?;
+        if count == 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "File got shorter while it was compressed",
+            ));
+        }
+        self.remaining -= count as u64;
+        Ok(count)
+    }
+}
+
+impl ArchiveBuilder for ZipWriter<fs::File> {
+    fn add_directory(&mut self, name: &str, _disk_path: &Path) -> io::Result<()> {
+        ZipWriter::add_directory(self, name, zip_file_options()).map_err(io::Error::other)
+    }
+
+    fn add_link(&mut self, name: &str, target: &Path, _disk_path: &Path) -> io::Result<()> {
+        self.add_symlink(name, path_to_zip_entry_path(target), zip_file_options())
+            .map_err(io::Error::other)
+    }
+
+    fn add_file(
+        &mut self,
+        name: &str,
+        _disk_path: &Path,
+        metadata: &fs::Metadata,
+        contents: &mut dyn Read,
+    ) -> io::Result<()> {
+        #[allow(unused_mut)]
+        let mut options = zip_file_options();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            options = options.unix_permissions(metadata.permissions().mode());
+        }
+        #[cfg(not(unix))]
+        let _ = metadata;
+        self.start_file(name, options).map_err(io::Error::other)?;
+        io::copy(contents, self).map(|_| ())
+    }
+
+    fn finish(self: Box<Self>) -> io::Result<()> {
+        ZipWriter::finish(*self)
+            .map(|_| ())
+            .map_err(io::Error::other)
+    }
+}
+
+impl ArchiveBuilder for tar::Builder<TarEncoder> {
+    fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()> {
+        let mut header = tar::Header::new_gnu();
+        header.set_metadata_in_mode(&fs::metadata(disk_path)?, tar::HeaderMode::Complete);
+        self.append_data(&mut header, name, io::empty())
+    }
+
+    fn add_link(&mut self, name: &str, target: &Path, disk_path: &Path) -> io::Result<()> {
+        let mut header = tar::Header::new_gnu();
+        header.set_metadata_in_mode(&fs::symlink_metadata(disk_path)?, tar::HeaderMode::Complete);
+        header.set_size(0);
+        self.append_link(&mut header, name, target)
+    }
+
+    fn add_file(
+        &mut self,
+        name: &str,
+        _disk_path: &Path,
+        metadata: &fs::Metadata,
+        contents: &mut dyn Read,
+    ) -> io::Result<()> {
+        let mut header = tar::Header::new_gnu();
+        header.set_metadata_in_mode(metadata, tar::HeaderMode::Complete);
+        let mut contents = ExactLength {
+            inner: contents,
+            remaining: metadata.len(),
+        };
+        self.append_data(&mut header, name, &mut contents)
+    }
+
+    fn finish(self: Box<Self>) -> io::Result<()> {
+        self.into_inner()?.finish()
+    }
+}
+
+impl ArchiveBuilder for sevenz_rust2::ArchiveWriter<fs::File> {
+    fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()> {
+        let name = name.trim_end_matches('/').to_string();
+        #[allow(unused_mut)]
+        let mut entry = SevenZipEntry::from_path(disk_path, name);
+        #[cfg(unix)]
+        set_sevenz_unix_attributes(&mut entry, &fs::metadata(disk_path)?);
+        self.push_archive_entry::<&[u8]>(entry, None)
+            .map(|_| ())
+            .map_err(io::Error::other)
+    }
+
+    fn add_link(&mut self, name: &str, target: &Path, disk_path: &Path) -> io::Result<()> {
+        // 7-Zip keeps a link as a file that holds the target, marked by its Unix mode.
+        let mut entry = SevenZipEntry::new_file(name);
+        #[cfg(unix)]
+        set_sevenz_unix_attributes(&mut entry, &fs::symlink_metadata(disk_path)?);
+        #[cfg(not(unix))]
+        let _ = disk_path;
+        let target = path_to_zip_entry_path(target);
+        self.push_archive_entry(entry, Some(target.as_bytes()))
+            .map(|_| ())
+            .map_err(io::Error::other)
+    }
+
+    fn add_file(
+        &mut self,
+        name: &str,
+        disk_path: &Path,
+        metadata: &fs::Metadata,
+        contents: &mut dyn Read,
+    ) -> io::Result<()> {
+        #[allow(unused_mut)]
+        let mut entry = SevenZipEntry::from_path(disk_path, name.to_string());
+        #[cfg(unix)]
+        set_sevenz_unix_attributes(&mut entry, metadata);
+        let contents = (metadata.len() > 0).then_some(contents);
+        self.push_archive_entry(entry, contents)
+            .map(|_| ())
+            .map_err(io::Error::other)
+    }
+
+    fn finish(self: Box<Self>) -> io::Result<()> {
+        sevenz_rust2::ArchiveWriter::finish(*self).map(|_| ())
+    }
+}
+
+#[cfg(unix)]
+fn set_sevenz_unix_attributes(entry: &mut SevenZipEntry, metadata: &fs::Metadata) {
+    entry.has_windows_attributes = true;
+    entry.windows_attributes = super::sevenz_archive::unix_attributes(metadata);
+}
+
+fn open_builder(file: fs::File, format: ArchiveFormat) -> Result<Box<dyn ArchiveBuilder>, String> {
+    Ok(match format {
+        ArchiveFormat::Zip => Box::new(ZipWriter::new(file)),
+        ArchiveFormat::SevenZip => Box::new(
+            sevenz_rust2::ArchiveWriter::new(file)
+                .map_err(|error| format!("Failed to create 7z archive: {}", error))?,
+        ),
+        ArchiveFormat::Rar => return Err("RAR archives can only be extracted".to_string()),
+        tar_format => {
+            let mut builder = tar::Builder::new(TarEncoder::new(file, tar_format)?);
+            builder.follow_symlinks(false);
+            Box::new(builder)
+        }
+    })
+}
+
+fn write_entries(
+    builder: &mut dyn ArchiveBuilder,
+    entries: Vec<(PathBuf, String)>,
     sink: Option<&ProgressSink>,
-) -> Result<(), String> {
+) -> io::Result<()> {
+    let total_entries = entries.len().max(1) as u32;
+
+    for (entry_index, (disk_path, entry_name)) in entries.into_iter().enumerate() {
+        if let Some(progress_sink) = sink {
+            progress_sink.check_cancelled().map_err(io::Error::other)?;
+            let percent = ((entry_index as u32 + 1) * 100 / total_entries).min(100);
+            progress_sink.report(percent, entry_name.clone());
+        }
+
+        if is_stored_as_link(&disk_path) {
+            let target = fs::read_link(&disk_path)?;
+            builder.add_link(&entry_name, &target, &disk_path)?;
+        } else if entry_name.ends_with('/') {
+            builder.add_directory(&entry_name, &disk_path)?;
+        } else {
+            let file = fs::File::open(&disk_path)?;
+            let metadata = file.metadata()?;
+            let mut contents = CancellableReader { inner: file, sink };
+            builder.add_file(&entry_name, &disk_path, &metadata, &mut contents)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Compresses `source_paths` into a new archive at `destination`, or next to it with " (1)" …
+/// when that name is taken. Returns the path of the archive.
+pub fn create_archive_from_sources_with_sink(
+    source_paths: &[PathBuf],
+    destination: &Path,
+    format: ArchiveFormat,
+    sink: Option<&ProgressSink>,
+) -> Result<PathBuf, String> {
+    if format == ArchiveFormat::Rar {
+        return Err("RAR archives can only be extracted".to_string());
+    }
     if source_paths.is_empty() {
         return Err("No sources to compress".to_string());
     }
@@ -96,7 +318,7 @@ pub fn create_zip_from_sources_with_sink(
         canonical_sources.push(canonical);
     }
 
-    let dest_path = destination_zip.to_path_buf();
+    let dest_path = destination.to_path_buf();
     let parent = dest_path
         .parent()
         .ok_or_else(|| "Invalid destination path".to_string())?;
@@ -112,73 +334,51 @@ pub fn create_zip_from_sources_with_sink(
     );
 
     for source in &canonical_sources {
-        if source == &dest_canonical {
-            return Err("Cannot compress the archive into itself".to_string());
-        }
         if source.is_dir() && dest_canonical.starts_with(source) {
             return Err(ARCHIVE_ERROR_DESTINATION_INSIDE_SELECTED_FOLDER.to_string());
         }
     }
 
-    let zip_entries = build_zip_entries(&canonical_sources)?;
-    let total_entries = zip_entries.len().max(1) as u32;
-
-    let destination_created = Cell::new(false);
-    let zip_result = (|| -> Result<(), String> {
-        let outfile = fs::File::create(&dest_path).map_err(|error| error.to_string())?;
-        destination_created.set(true);
-        let mut zip_writer = ZipWriter::new(outfile);
-        let options = zip_file_options();
-
-        for (entry_index, (disk_path, zip_path)) in zip_entries.into_iter().enumerate() {
-            if let Some(progress_sink) = sink {
-                progress_sink.check_cancelled()?;
-                let percent = ((entry_index as u32 + 1) * 100 / total_entries).min(100);
-                progress_sink.report(percent, zip_path.clone());
-            }
-
-            if is_stored_as_link(&disk_path) {
-                let target = fs::read_link(&disk_path)
-                    .map_err(|error| format!("Failed to read link: {}", error))?;
-                zip_writer
-                    .add_symlink(zip_path, path_to_zip_entry_path(&target), options)
-                    .map_err(|error| format!("Failed to add link to zip: {}", error))?;
-            } else if zip_path.ends_with('/') {
-                zip_writer
-                    .add_directory(zip_path.clone(), options)
-                    .map_err(|error| format!("Failed to add directory to zip: {}", error))?;
-            } else {
-                zip_writer
-                    .start_file(zip_path, options)
-                    .map_err(|error| format!("Failed to start zip entry: {}", error))?;
-                let mut source_file =
-                    fs::File::open(&disk_path).map_err(|error| error.to_string())?;
-                copy_with_periodic_cancel(&mut source_file, &mut zip_writer, sink)?;
-            }
-        }
-
-        zip_writer
-            .finish()
-            .map_err(|error| format!("Failed to finalize zip: {}", error))?;
-
-        Ok(())
-    })();
-
-    if zip_result.is_err() && destination_created.get() {
+    let entries = build_archive_entries(&canonical_sources)?;
+    // The new file is this job's own, so removing it on failure never touches another file.
+    let (dest_path, file) = create_unique_archive_file(&dest_path)?;
+    let written = open_builder(file, format).and_then(|mut builder| {
+        write_entries(builder.as_mut(), entries, sink)
+            .and_then(|()| builder.finish())
+            .map_err(|error| format!("Failed to create archive: {}", error))
+    });
+    if let Err(error) = written {
         let _ = fs::remove_file(&dest_path);
+        if let Some(progress_sink) = sink {
+            progress_sink.check_cancelled()?;
+        }
+        return Err(error);
     }
 
-    zip_result
-}
-
-pub fn unique_zip_destination(base: &Path) -> PathBuf {
-    unique_path_with_index(base, 1, "archive", Some("zip"), None)
+    Ok(dest_path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::io::Read;
+
+    #[test]
+    fn tar_entry_fails_when_the_file_got_shorter() {
+        let mut shorter: &[u8] = b"abc";
+        let mut contents = ExactLength {
+            inner: &mut shorter,
+            remaining: 5,
+        };
+        assert!(io::copy(&mut contents, &mut io::sink()).is_err());
+
+        let mut longer: &[u8] = b"abcdefgh";
+        let mut contents = ExactLength {
+            inner: &mut longer,
+            remaining: 5,
+        };
+        assert_eq!(io::copy(&mut contents, &mut io::sink()).unwrap(), 5);
+    }
 
     #[cfg(unix)]
     fn create_link(target: &Path, link: &Path, _is_dir: bool) -> std::io::Result<()> {
@@ -215,7 +415,13 @@ mod tests {
         }
 
         let zip_path = temp.path().join("project.zip");
-        create_zip_from_sources_with_sink(std::slice::from_ref(&source), &zip_path, None).unwrap();
+        create_archive_from_sources_with_sink(
+            std::slice::from_ref(&source),
+            &zip_path,
+            ArchiveFormat::Zip,
+            None,
+        )
+        .unwrap();
 
         let mut archive = zip::ZipArchive::new(fs::File::open(&zip_path).unwrap()).unwrap();
         for (name, expected_link, expected_content) in [
@@ -232,9 +438,38 @@ mod tests {
         }
     }
 
+    #[test]
+    fn compressing_twice_to_the_same_name_keeps_both_archives() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        fs::write(&source, b"alpha").unwrap();
+        let destination = temp.path().join("a.zip");
+
+        let first = create_archive_from_sources_with_sink(
+            std::slice::from_ref(&source),
+            &destination,
+            ArchiveFormat::Zip,
+            None,
+        )
+        .unwrap();
+        let first_bytes = fs::read(&first).unwrap();
+        let second = create_archive_from_sources_with_sink(
+            std::slice::from_ref(&source),
+            &destination,
+            ArchiveFormat::Zip,
+            None,
+        )
+        .unwrap();
+
+        assert_eq!(first, destination);
+        assert_eq!(second, temp.path().join("a (1).zip"));
+        assert_eq!(fs::read(&first).unwrap(), first_bytes);
+        assert!(second.is_file());
+    }
+
     #[cfg(unix)]
     #[test]
-    fn failed_compression_leaves_no_archive() {
+    fn failed_compression_leaves_no_archive_and_keeps_existing_files() {
         let temp = tempfile::tempdir().unwrap();
         let source = temp.path().join("project");
         fs::create_dir_all(&source).unwrap();
@@ -242,7 +477,15 @@ mod tests {
         let _socket = std::os::unix::net::UnixListener::bind(source.join("socket")).unwrap();
 
         let zip_path = temp.path().join("project.zip");
-        assert!(create_zip_from_sources_with_sink(&[source], &zip_path, None).is_err());
-        assert!(!zip_path.exists());
+        fs::write(&zip_path, b"someone else's file").unwrap();
+        assert!(create_archive_from_sources_with_sink(
+            &[source],
+            &zip_path,
+            ArchiveFormat::Zip,
+            None
+        )
+        .is_err());
+        assert_eq!(fs::read(&zip_path).unwrap(), b"someone else's file");
+        assert!(!temp.path().join("project (1).zip").exists());
     }
 }

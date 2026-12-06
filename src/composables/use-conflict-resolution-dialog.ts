@@ -64,6 +64,7 @@ export function useConflictResolutionDialog() {
   function showConflictDialog(
     operationType: 'copy' | 'move',
     loadConflicts: () => Promise<ConflictItem[]>,
+    describeError?: (error: unknown) => string,
   ): Promise<ConflictResolutionPayload | null | undefined> {
     return new Promise((resolve) => {
       activeRequestId += 1;
@@ -108,13 +109,13 @@ export function useConflictResolutionDialog() {
             conflicts,
           };
         }
-        catch {
+        catch (error) {
           if (activeRequestId !== requestId) {
             return;
           }
 
           clearOpenTimer();
-          toast.error(t('notifications.conflictCheckFailed'));
+          toast.error(describeError?.(error) ?? t('notifications.conflictCheckFailed'));
           finishConflictDialog(null);
         }
       })();

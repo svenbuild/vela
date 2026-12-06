@@ -1096,6 +1096,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "L'archivio di destinazione si trova all'interno di una cartella selezionata",
         "wrongPassword": "Password errata. Impossibile decrittografare l'archivio.",
+        "rarToolMissing": "Gli archivi RAR richiedono un estrattore installato: bsdtar (libarchive), unrar o 7-Zip.",
+        "rarEncrypted": "Gli archivi RAR cifrati non sono supportati. Estrai questo con unrar o 7-Zip.",
+        "tooManyEntries": "L'archivio contiene troppe voci per essere estratto in sicurezza.",
+        "pathTooLong": "L'archivio contiene un percorso troppo lungo o troppo profondo per essere estratto in sicurezza.",
+        "notEnoughSpace": "Lo spazio libero non è sufficiente per estrarre questo archivio.",
+        "tooLarge": "L'archivio si espanderebbe in più dati di quanti Vela ne consenta.",
         "encodingError": "Impossibile decodificare i nomi file con la codifica selezionata."
       },
       "optionsDialog": {

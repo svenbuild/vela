@@ -1098,6 +1098,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "Das Ziel-Archiv liegt in einem ausgewählten Ordner",
         "wrongPassword": "Falsches Passwort. Das Archiv konnte nicht entschlüsselt werden.",
+        "rarToolMissing": "Für RAR-Archive wird ein installiertes Entpackprogramm benötigt: bsdtar (libarchive), unrar oder 7-Zip.",
+        "rarEncrypted": "Verschlüsselte RAR-Archive werden nicht unterstützt. Entpacken Sie dieses mit unrar oder 7-Zip.",
+        "tooManyEntries": "Das Archiv hat zu viele Einträge, um es sicher zu entpacken.",
+        "pathTooLong": "Das Archiv enthält einen Pfad, der zu lang oder zu tief verschachtelt ist, um ihn sicher zu entpacken.",
+        "notEnoughSpace": "Es ist nicht genug freier Speicher vorhanden, um dieses Archiv zu entpacken.",
+        "tooLarge": "Das Archiv würde mehr Daten entpacken, als Vela erlaubt.",
         "encodingError": "Dateinamen konnten mit der gewählten Kodierung nicht dekodiert werden."
       },
       "optionsDialog": {

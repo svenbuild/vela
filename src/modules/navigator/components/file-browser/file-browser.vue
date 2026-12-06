@@ -206,7 +206,8 @@ provideFileBrowserContext({
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   entryDescription: props.entryDescription,
   requestArchiveOptions,
-  requestConflictResolution: loadConflicts => fb.showConflictDialog('copy', loadConflicts),
+  requestConflictResolution: (loadConflicts, describeError) =>
+    fb.showConflictDialog('copy', loadConflicts, describeError),
 });
 
 defineExpose({
