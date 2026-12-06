@@ -477,11 +477,7 @@
       "thisFolderDefaultActions": "Dieser Ordner überschreibt die Standardeinstellungen",
       "useGlobalSettings": "Auf Standardeinstellungen zurücksetzen",
       "grouping": "Gruppieren",
-      "groupingToday": "Heute",
-      "groupingYesterday": "Gestern",
-      "groupingThisWeek": "Diese Woche",
-      "groupingThisMonth": "Dieser Monat",
-      "groupingOlder": "Älter"
+      "foldersFirst": "Ordner zuerst"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1037,15 +1033,12 @@
     "setMinimumColumnWidths": "Minimale Breiten festlegen",
     "tags": "Tags",
     "folders": "Ordner",
-    "images": "Bilder",
-    "videos": "Videos",
     "video": "Video",
     "pdfPreviewFrameTitle": "PDF-Vorschau",
     "infoPanelLoadPreview": "Vorschau laden",
     "infoPanelPreviewDisabled": "Automatische Vorschau ist für diesen Dateityp deaktiviert",
     "infoPanelPreviewTooLarge": "Große Datei ({size}). Die Vorschau wird nicht automatisch geladen",
     "infoPanelPreviewQuickViewHint": "Oder drücke {shortcut}, um sie in der Schnellansicht zu öffnen",
-    "otherFiles": "Andere Dateien",
     "itemCount": "{count} Elemente",
     "itemCountShort": "{count} El.",
     "fileCount": "0 Dateien | 1 Datei | {count} Dateien | {count} Dateien",
@@ -1171,7 +1164,29 @@
       "symlink": "Symbolischer Link",
       "shortcut": "Verknüpfung",
       "junction": "Junction",
-      "hardlinkedFile": "Hart verknüpfte Datei"
+      "hardlinkedFile": "Hart verknüpfte Datei",
+      "text": "Text",
+      "markdown": "Markdown",
+      "document": "Dokument",
+      "spreadsheet": "Tabelle",
+      "presentation": "Präsentation",
+      "ebook": "E-Book",
+      "shellScript": "Shell-Skript",
+      "batchFile": "Batchdatei",
+      "powershellScript": "PowerShell-Skript",
+      "archive": "Archiv",
+      "diskImage": "Datenträgerabbild",
+      "application": "Anwendung",
+      "package": "Paket",
+      "library": "Bibliothek",
+      "imageOf": "{format}-Bild",
+      "videoOf": "{format}-Video",
+      "audioOf": "{format}-Audio",
+      "archiveOf": "{format}-Archiv",
+      "documentOf": "{format}-Dokument",
+      "fontOf": "{format}-Schriftart",
+      "sourceOf": "{format}-Quelldatei",
+      "fileOf": "{format}-Datei"
     },
     "linkStatuses": {
       "valid": "Gültig",
@@ -1186,7 +1201,25 @@
       "group": "Gruppe: {name}",
       "permissions": "Berechtigungen: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "Die Zwischenablage konnte nicht gelesen werden. Versuche es erneut."
+    "clipboardReadFailed": "Die Zwischenablage konnte nicht gelesen werden. Versuche es erneut.",
+    "groups": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "earlierThisWeek": "Früher in dieser Woche",
+      "lastWeek": "Letzte Woche",
+      "earlierThisMonth": "Früher in diesem Monat",
+      "lastMonth": "Letzter Monat",
+      "earlierThisYear": "Früher in diesem Jahr",
+      "longAgo": "Vor langer Zeit",
+      "empty": "Leer (0 KB)",
+      "tiny": "Sehr klein (0 - 16 KB)",
+      "small": "Klein (16 KB - 1 MB)",
+      "medium": "Mittel (1 - 128 MB)",
+      "large": "Gross (128 MB - 1 GB)",
+      "huge": "Riesig (1 - 4 GB)",
+      "gigantic": "Gigantisch (> 4 GB)",
+      "otherNames": "Andere"
+    }
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",

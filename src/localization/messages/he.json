@@ -506,11 +506,7 @@
       "thisFolderDefaultActions": "תיקייה זו דורסת את הגדרות ברירת המחדל",
       "useGlobalSettings": "איפוס להגדרות ברירת המחדל",
       "grouping": "קיבוץ",
-      "groupingToday": "היום",
-      "groupingYesterday": "אתמול",
-      "groupingThisWeek": "השבוע",
-      "groupingThisMonth": "החודש",
-      "groupingOlder": "ישן יותר"
+      "foldersFirst": "Folders first"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1067,15 +1063,12 @@
     "setMinimumColumnWidths": "הגדר רוחב מינימלי",
     "tags": "תגיות",
     "folders": "תיקיות",
-    "images": "תמונות",
-    "videos": "סרטונים",
     "video": "סרטון",
     "pdfPreviewFrameTitle": "תצוגה מקדימה של PDF",
     "infoPanelLoadPreview": "טען תצוגה מקדימה",
     "infoPanelPreviewDisabled": "תצוגה מקדימה אוטומטית כבויה עבור סוג קובץ זה",
     "infoPanelPreviewTooLarge": "קובץ גדול ({size}). התצוגה המקדימה לא נטענת אוטומטית",
     "infoPanelPreviewQuickViewHint": "או לחץ {shortcut} כדי לפתוח בתצוגה מהירה",
-    "otherFiles": "קבצים אחרים",
     "itemCount": "{count} פריטים",
     "itemCountShort": "{count} פריטים",
     "fileCount": "0 קבצים | קובץ אחד | {count} קבצים | {count} קבצים",
@@ -1201,7 +1194,29 @@
       "symlink": "קישור סימבולי",
       "shortcut": "קיצור דרך",
       "junction": "צומת",
-      "hardlinkedFile": "קובץ מקושר קשיח"
+      "hardlinkedFile": "קובץ מקושר קשיח",
+      "text": "Text",
+      "markdown": "Markdown",
+      "document": "Document",
+      "spreadsheet": "Spreadsheet",
+      "presentation": "Presentation",
+      "ebook": "E-book",
+      "shellScript": "Shell script",
+      "batchFile": "Batch file",
+      "powershellScript": "PowerShell script",
+      "archive": "Archive",
+      "diskImage": "Disk image",
+      "application": "Application",
+      "package": "Package",
+      "library": "Library",
+      "imageOf": "{format} image",
+      "videoOf": "{format} video",
+      "audioOf": "{format} audio",
+      "archiveOf": "{format} archive",
+      "documentOf": "{format} document",
+      "fontOf": "{format} font",
+      "sourceOf": "{format} source file",
+      "fileOf": "{format} file"
     },
     "linkStatuses": {
       "valid": "תקין",
@@ -1216,7 +1231,25 @@
       "group": "קבוצה: {name}",
       "permissions": "הרשאות: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "לא ניתן לקרוא את הלוח. יש לנסות להדביק שוב."
+    "clipboardReadFailed": "לא ניתן לקרוא את הלוח. יש לנסות להדביק שוב.",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlierThisWeek": "Earlier this week",
+      "lastWeek": "Last week",
+      "earlierThisMonth": "Earlier this month",
+      "lastMonth": "Last month",
+      "earlierThisYear": "Earlier this year",
+      "longAgo": "A long time ago",
+      "empty": "Empty (0 KB)",
+      "tiny": "Tiny (0 - 16 KB)",
+      "small": "Small (16 KB - 1 MB)",
+      "medium": "Medium (1 - 128 MB)",
+      "large": "Large (128 MB - 1 GB)",
+      "huge": "Huge (1 - 4 GB)",
+      "gigantic": "Gigantic (> 4 GB)",
+      "otherNames": "Other"
+    }
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",

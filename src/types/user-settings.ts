@@ -396,10 +396,12 @@ export type SplitViewMode = 'split' | 'linked';
 
 export type NavigatorFolderLayoutName = 'list' | 'grid';
 
-export type NavigatorGrouping = 'none' | 'kind' | 'modified';
+export const NAVIGATOR_GROUPINGS = ['none', 'kind', 'modified', 'size', 'name'] as const;
+
+export type NavigatorGrouping = typeof NAVIGATOR_GROUPINGS[number];
 
 export function isNavigatorGrouping(value: unknown): value is NavigatorGrouping {
-  return value === 'none' || value === 'kind' || value === 'modified';
+  return NAVIGATOR_GROUPINGS.includes(value as NavigatorGrouping);
 }
 
 export type NavigatorFolderSettings = {
@@ -438,6 +440,7 @@ export type UserSettingsNavigator = {
   enableBoxSelection: boolean;
   increaseFileViewGaps: boolean;
   grouping: NavigatorGrouping;
+  foldersFirst: boolean;
 };
 
 export type UserSettingsNavigatorNavigationPanel = {

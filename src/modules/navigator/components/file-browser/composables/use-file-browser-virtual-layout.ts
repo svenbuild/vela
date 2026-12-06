@@ -63,6 +63,7 @@ interface GridSectionDefinition {
   key: FileBrowserGridSectionKey;
   showHeader: boolean;
   labelKey: string | null;
+  label: string;
   icon: FileBrowserEntrySection['icon'];
   entries: DirEntry[];
   stickyIndex: number;
@@ -199,6 +200,7 @@ function createListRows(
         key: `list-section:${section.id}`,
         sectionKey: section.id,
         labelKey: section.labelKey,
+        label: section.label,
         icon: section.icon,
         contentPaddingTop: section.headerPaddingTop,
         count: section.entries.length,
@@ -287,6 +289,7 @@ function createGridSectionRows(
       key: `grid-section:${section.key}`,
       sectionKey: section.key,
       labelKey: section.labelKey,
+      label: section.label,
       icon: section.icon,
       contentPaddingTop: section.headerPaddingTop,
       count: section.entries.length,
@@ -355,6 +358,7 @@ function toGridSectionDefinition(section: FileBrowserEntrySection, sectionIndex:
     key: section.id,
     showHeader: section.showHeader,
     labelKey: section.labelKey,
+    label: section.label,
     icon: section.icon,
     entries: section.entries,
     stickyIndex: 10 + sectionIndex,

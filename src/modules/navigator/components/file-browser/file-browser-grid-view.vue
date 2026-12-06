@@ -4,7 +4,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n';
 import { computed, onBeforeUnmount } from 'vue';
 import { getFileBrowserGridEntryVariant } from './file-browser-entry-groups';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
@@ -16,7 +15,6 @@ import FileBrowserGridSectionBar from './file-browser-grid-section-bar.vue';
 import FileBrowserGridCard from './file-browser-grid-card.vue';
 
 const ctx = useFileBrowserContext();
-const { t } = useI18n();
 const visibleRows = computed(() => {
   return ctx.visibleVirtualRows.value.filter((row): row is FileBrowserGridSectionVirtualRow | FileBrowserGridItemsVirtualRow => {
     return row.type === 'grid-section' || row.type === 'grid-items';
@@ -84,9 +82,9 @@ onBeforeUnmount(() => {
 });
 
 function getSectionLabel(section: {
-  labelKey: string | null;
+  label: string;
 }): string {
-  return section.labelKey ? t(section.labelKey) : '';
+  return section.label;
 }
 
 function getGridRowStyle(row: FileBrowserGridItemsVirtualRow): Record<string, string> {
