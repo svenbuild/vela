@@ -36,7 +36,7 @@ details in `maintainers/maintainer-list.nix` in a separate commit and add
 ## Flatpak and Flathub
 
 Run `flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`
-and `npm run flatpak:build` with `flatpak-builder` on PATH. The bundle is in
+and `npm run flatpak:build` with `flatpak-builder` and `appstreamcli compose` available. The bundle is in
 `flatpak/output/`. To update the offline sources, run the
 [flatpak-builder-tools generators](https://github.com/flatpak/flatpak-builder-tools)
 from the Vela root:
