@@ -39,6 +39,8 @@ mod system_icons;
 mod system_integration;
 mod system_tray;
 mod terminal;
+#[cfg(any(windows, test))]
+mod trash_retry;
 #[cfg(windows)]
 mod url_drop;
 mod user_storage_files_config;

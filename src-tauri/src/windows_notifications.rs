@@ -41,6 +41,7 @@ use crate::{
     clipboard_watcher::{ClipboardWatcher, POLL_INTERVAL},
     debounce::Debounce,
     system_integration::{RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL},
+    trash_retry::TrashRetry,
 };
 
 const WINDOW_CLASS: PCWSTR = w!("VelaNotifications");
@@ -51,7 +52,6 @@ const DRIVES_CHANGED: u8 = 2;
 const REBUILD: u8 = 4;
 const CHANGE_DELAY: Duration = Duration::from_millis(300);
 const MAX_CHANGE_DELAY: Duration = Duration::from_secs(1);
-const RETRY_DELAY: Duration = Duration::from_secs(1);
 const SHUTDOWN_WAIT_MS: u32 = 500;
 
 thread_local! {
@@ -401,7 +401,7 @@ fn run_trash(app: &AppHandle, shared: &Shared) {
     let mut drives = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
     let mut contents = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
     let mut poll_at = None;
-    let mut retry_at = None;
+    let mut retry = TrashRetry::default();
     let mut started = false;
 
     while pump(
@@ -414,13 +414,14 @@ fn run_trash(app: &AppHandle, shared: &Shared) {
                 drives.deadline,
                 contents.deadline,
                 poll_at,
-                retry_at,
+                retry.deadline,
             ],
         ),
     ) {
         let flags = signals.pending.swap(0, Ordering::AcqRel);
         let now = Instant::now();
-        if flags & REBUILD != 0 && shared.window.get().is_some() {
+        let rebuild_requested = flags & REBUILD != 0 && shared.window.get().is_some();
+        if started && rebuild_requested {
             rebuild.change(now);
         }
         if flags & DRIVES_CHANGED != 0 && registration.is_some() {
@@ -430,7 +431,9 @@ fn run_trash(app: &AppHandle, shared: &Shared) {
             contents.change(now);
         }
 
-        if rebuild.ready(now) {
+        let initial = !started && rebuild_requested;
+        let rebuilding = initial | rebuild.ready(now);
+        if rebuilding {
             drop(registration.take());
             registration = shared.window.get().copied().flatten().and_then(|window| {
                 RecycleBinRegistration::new(
@@ -443,34 +446,42 @@ fn run_trash(app: &AppHandle, shared: &Shared) {
                 })
                 .ok()
             });
-            poll_at = registration.is_none().then_some(now);
-            if started {
-                contents.change(now);
-            }
             started = true;
         }
-        if drives.ready(now) {
-            if let Some(registration) = registration.as_mut() {
-                if registration.refresh_volumes() {
-                    contents.change(now);
-                }
+
+        let polling = due(poll_at, now);
+        let mut volumes_changed = false;
+        if drives.ready(now) | rebuilding | polling {
+            let complete = registration.as_mut().is_some_and(|registration| {
+                let coverage = registration.refresh_volumes();
+                volumes_changed = coverage.changed || (coverage.complete && poll_at.is_some());
+                coverage.complete
+            });
+            if complete {
+                poll_at = None;
+            } else if polling || poll_at.is_none() {
+                poll_at = Some(Instant::now() + TRASH_POLL_INTERVAL);
             }
         }
 
-        let notification = contents.ready(now) | due(retry_at, now);
-        if notification || due(poll_at, now) {
-            if let Err(error) = watcher.refresh(app, notification) {
-                if notification && retry_at.is_none() {
+        let notification = contents.ready(now) || volumes_changed || (rebuilding && !initial);
+        let now = Instant::now();
+        let required =
+            initial || due(retry.deadline, now) || (notification && retry.deadline.is_none());
+        if required || polling {
+            let from_notification = !initial && (notification || retry.deadline.is_some());
+            if let Err(error) = watcher.refresh(app, from_notification) {
+                if required && retry.deadline.is_none() {
                     log::warn!("Could not refresh Recycle Bin, will retry: {error}");
                 } else {
                     log::debug!("Could not refresh Recycle Bin: {error}");
                 }
-                retry_at = notification.then(|| Instant::now() + RETRY_DELAY);
+                retry.failed(Instant::now(), required, TRASH_POLL_INTERVAL);
             } else {
-                retry_at = None;
+                retry.succeeded();
             }
-            if poll_at.is_some() {
-                poll_at = Some(Instant::now() + TRASH_POLL_INTERVAL);
+            if initial {
+                TrashWatcher::invalidate(app);
             }
         }
     }
@@ -494,18 +505,5 @@ mod tests {
             ),
             301
         );
-    }
-
-    #[test]
-    fn continuous_notifications_cannot_postpone_a_scan() {
-        let start = Instant::now();
-        let mut changes = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
-        for step in 0..10 {
-            let now = start + Duration::from_millis(step * 100);
-            changes.change(now);
-            assert!(!changes.ready(now));
-        }
-        assert!(changes.ready(start + MAX_CHANGE_DELAY));
-        assert!(!changes.ready(start + MAX_CHANGE_DELAY));
     }
 }

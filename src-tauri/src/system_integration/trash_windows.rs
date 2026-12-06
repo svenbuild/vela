@@ -22,7 +22,9 @@ use windows::{
         Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
         System::{
             Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED},
-            WindowsProgramming::{DRIVE_FIXED, DRIVE_RAMDISK, DRIVE_REMOVABLE},
+            WindowsProgramming::{
+                DRIVE_FIXED, DRIVE_NO_ROOT_DIR, DRIVE_RAMDISK, DRIVE_REMOVABLE, DRIVE_UNKNOWN,
+            },
         },
         UI::Shell::{
             Common::ITEMIDLIST, FOLDERID_RecycleBinFolder, ILCreateFromPathW, IShellItem,
@@ -243,6 +245,10 @@ pub(crate) struct TrashWatcher {
 }
 
 impl TrashWatcher {
+    pub(crate) fn invalidate(app: &AppHandle) {
+        let _ = app.emit(CHANGED, ());
+    }
+
     fn observe(&mut self, current: HashSet<String>, from_notification: bool) -> bool {
         let changed = self
             .previous
@@ -265,7 +271,7 @@ impl TrashWatcher {
             .join()
             .map_err(|_| "Recycle Bin snapshot worker stopped unexpectedly".to_owned())??;
         if self.observe(current, from_notification) {
-            let _ = app.emit(CHANGED, ());
+            Self::invalidate(app);
         }
         Ok(())
     }
@@ -336,6 +342,11 @@ struct VolumeRegistration {
     _registration: ShellRegistration,
 }
 
+pub(crate) struct VolumeCoverage {
+    pub(crate) changed: bool,
+    pub(crate) complete: bool,
+}
+
 pub(crate) struct RecycleBinRegistration {
     window: HWND,
     message: u32,
@@ -365,7 +376,7 @@ impl RecycleBinRegistration {
         )
         .inspect_err(|error| log::debug!("Could not register Shell drive events: {error}"))
         .ok();
-        let mut watcher = Self {
+        Ok(Self {
             window,
             message,
             drives_message,
@@ -373,37 +384,47 @@ impl RecycleBinRegistration {
             _drive_events: drive_events,
             volumes: HashMap::new(),
             _apartment: apartment,
-        };
-        watcher.refresh_volumes();
-        Ok(watcher)
+        })
     }
 
-    pub(crate) fn refresh_volumes(&mut self) -> bool {
+    pub(crate) fn refresh_volumes(&mut self) -> VolumeCoverage {
         let mask = unsafe { GetLogicalDrives() };
         if mask == 0 {
             log::debug!(
                 "Could not list Recycle Bin drives: {}",
                 io::Error::last_os_error()
             );
-            return false;
+            return VolumeCoverage {
+                changed: false,
+                complete: false,
+            };
         }
         let mut roots = HashSet::new();
         let mut changed = false;
+        let mut complete = true;
         for offset in 0..26 {
             if mask & (1 << offset) == 0 {
                 continue;
             }
             let root = format!("{}:\\", char::from(b'A' + offset));
             let drive_type = unsafe { GetDriveTypeW(&HSTRING::from(&root)) };
+            let root = PathBuf::from(root);
+            if matches!(drive_type, DRIVE_UNKNOWN | DRIVE_NO_ROOT_DIR) {
+                log::debug!("Recycle Bin drive is not ready: {}", root.display());
+                roots.insert(root);
+                complete = false;
+                continue;
+            }
             if !matches!(drive_type, DRIVE_FIXED | DRIVE_REMOVABLE | DRIVE_RAMDISK) {
                 continue;
             }
-            let root = PathBuf::from(root);
+            roots.insert(root.clone());
             let bin = root.join(RECYCLE_BIN_DIR);
             let has_bin = match bin.try_exists() {
                 Ok(has_bin) => has_bin,
                 Err(error) => {
                     log::debug!("Skipping Recycle Bin {}: {error}", bin.display());
+                    complete = false;
                     continue;
                 }
             };
@@ -416,6 +437,7 @@ impl RecycleBinRegistration {
                     Ok(registration) => registration,
                     Err(error) => {
                         log::debug!("Skipping Recycle Bin for {}: {error}", root.display());
+                        complete = false;
                         continue;
                     }
                 };
@@ -428,11 +450,13 @@ impl RecycleBinRegistration {
                 );
                 changed = true;
             }
-            roots.insert(root);
         }
         let previous_count = self.volumes.len();
         self.volumes.retain(|root, _| roots.contains(root));
-        changed || self.volumes.len() != previous_count
+        VolumeCoverage {
+            changed: changed || self.volumes.len() != previous_count,
+            complete,
+        }
     }
 
     fn watch_volume_path(
