@@ -78,7 +78,7 @@ const { t } = useI18n();
   width: 100%;
   max-width: 32rem;
   padding: var(--vela-space-7);
-  border: var(--vela-border) solid hsl(var(--border));
+  border: var(--vela-border) solid var(--vela-line);
   margin: 2rem 0;
   background-color: hsl(var(--background));
   box-shadow: var(--shadow-lg);

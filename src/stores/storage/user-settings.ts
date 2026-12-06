@@ -21,6 +21,7 @@ import {
   DEFAULT_BACKGROUND_FILE_NAME,
 } from '@/data/background-media';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
+import { sanitizeTokenOverrides } from '@/modules/glyph-palette';
 import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
@@ -88,7 +89,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       isHumanReviewed: true,
       isRtl: false,
     },
-    theme: 'system',
+    theme: 'dark',
     appearance: {
       glyphPalette: true,
       tokens: {},
@@ -401,6 +402,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
 
     normalizeInfusionPagesBlendSettings();
+    userSettings.value.appearance.tokens = sanitizeTokenOverrides(userSettings.value.appearance.tokens);
   }
 
   function normalizeInfusionPagesBlendSettings() {

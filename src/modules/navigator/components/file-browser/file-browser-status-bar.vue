@@ -14,7 +14,6 @@ import {
   EllipsisVerticalIcon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
@@ -74,8 +73,6 @@ const totalCount = computed(() => props.dirContents?.entries.length ?? 0);
 const isFiltered = computed(() => props.filteredCount !== totalCount.value);
 const hiddenCount = computed(() => Math.max(totalCount.value - props.filteredCount, 0));
 const hasSelection = computed(() => (props.selectedCount ?? 0) > 0);
-
-const showActivePaneIndicator = computed(() => props.isSplitView && props.isActivePane);
 
 const selectedEntriesArray = computed(() => props.selectedEntries ?? []);
 
@@ -245,21 +242,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 </script>
 
 <template>
-  <div
-    class="file-browser-status-bar"
-    :class="{ 'file-browser-status-bar--active-pane': showActivePaneIndicator }"
-  >
-    <Tooltip v-if="showActivePaneIndicator">
-      <TooltipTrigger as-child>
-        <span
-          class="file-browser-status-bar__active-pane-indicator"
-          :aria-label="t('fileBrowser.activePane')"
-        />
-      </TooltipTrigger>
-      <TooltipContent>
-        {{ t('fileBrowser.activePane') }}
-      </TooltipContent>
-    </Tooltip>
+  <div class="file-browser-status-bar">
     <div class="file-browser-status-bar__main">
       <template v-if="hasSelection">
         <span class="file-browser-status-bar__selected-count">
@@ -467,11 +450,6 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   letter-spacing: var(--vela-label-track);
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-/* The focused pane is marked by the dot on its tab, not here */
-.file-browser-status-bar__active-pane-indicator {
-  display: none;
 }
 
 .file-browser-status-bar__main {

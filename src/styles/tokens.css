@@ -3,19 +3,21 @@
  * duration in the UI comes from a variable in this file; components never
  * hard-code them.
  *
- * Three layers, later ones win:
+ * One cascade, later layers win (all `:root` rules of equal specificity):
  *   1. built-in theme: the blocks below (dark, light),
- *   2. Glyph live palette: roles and corners from glyph.json, inline on <html>,
- *   3. user overrides: settings appearance.tokens, inline on <html>, applied last
- *      (src/modules/glyph-palette/apply-theme.ts).
+ *   2. Glyph live palette: roles and corners from glyph.json,
+ *   3. user overrides: settings appearance.tokens,
+ *   4. custom CSS: settings appearance.customCss.
+ *   Layers 2 and 3 are rules in \3c style id="vela-theme">, layer 4 is \3c style id="vela-user-css">,
+ *   both at the end of <body> (src/modules/glyph-palette/apply-theme.ts).
  *
  *
  * The colour roles are the Glyph palette roles (quickshell/glyph/Theme.qml):
  * bg, s1, s2, s3, mute, grey, fg, plus accent and red. At runtime Vela reads
  * $XDG_STATE_HOME/rice/glyph.json, builds the same palette Glyph shows and
- * writes these nine roles (and --vela-ink, --vela-on-accent) as inline styles
- * on <html>. Everything else in this file is derived from them, so a palette
- * only ever has to set the roles.
+ * writes these nine roles (and --vela-ink, --vela-on-accent) in layer 2.
+ * Everything else in this file is derived from them, so a palette only ever
+ * has to set the roles.
  *
  * Without Glyph the defaults below apply: black, white, one red.
  */
@@ -143,8 +145,10 @@
   --vela-shift: 4px;                                   /* how far menus and popovers slide in */
 }
 
-/* Light theme: same layout, greys reversed, red unchanged (Glyph glyphLight). */
-:root[data-theme="light"],
+/* Light theme: same layout, greys reversed, red unchanged (Glyph glyphLight).
+   :where() keeps the specificity of :root, so the later layers still win. */
+
+:root:where([data-theme="light"]),
 .vela-light {
   color-scheme: light;
 
@@ -184,7 +188,7 @@
 /* Derived colours. They are declared on every element that sets palette roles
    (the root and the theme classes below), because a custom property that uses
    var() is resolved where it is declared. A runtime palette sets the roles on
-   <html>, so the :root copy is enough for the app. */
+   :root, so the :root copy is enough for the app. */
 
 :root,
 .vela-light,

@@ -327,6 +327,10 @@ defineExpose({
 </style>
 
 <style>
+.file-browser-list-view__header-item.file-browser-list-view__header-size {
+  margin-inline-start: auto;
+}
+
 .file-browser-list-view__header-item {
   display: flex;
   width: max-content;

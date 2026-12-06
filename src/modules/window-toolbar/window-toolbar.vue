@@ -277,6 +277,11 @@ onBeforeUnmount(() => {
   z-index: 6;
 }
 
+/* Fixed slots: only the command bar (and the spacer) give up width in a narrow window */
+.window-toolbar-action-layer > :not(.command-bar, .window-toolbar-spacer) {
+  flex-shrink: 0;
+}
+
 .window-toolbar--fullscreen .window-toolbar-action-layer > .window-toolbar-spacer,
 .window-toolbar--fullscreen .window-toolbar-action-layer {
   -webkit-app-region: no-drag;

@@ -505,7 +505,7 @@ watch(imagePreviewPlaceholderSrc, () => {
   overflow: hidden;
   height: var(--navigator-grid-view-entry-height);
   flex-direction: column;
-  border: var(--vela-border) solid hsl(var(--border));
+  border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-tile);
   background: hsl(var(--background-2));
   contain-intrinsic-size: auto var(--navigator-grid-view-entry-height);

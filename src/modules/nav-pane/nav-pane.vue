@@ -217,6 +217,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
           type="button"
           class="nav-pane__item"
           :class="{ 'nav-pane__item--active': isActive(item) }"
+          :value="item.key"
           :title="item.path"
           @click="openItem(item)"
           @mousedown="handleMouseDown($event, item)"
@@ -251,6 +252,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
         type="button"
         class="nav-pane__item"
         :class="{ 'nav-pane__item--active': isActive(item) }"
+        :value="item.key"
         @click="openItem(item)"
       >
         <component

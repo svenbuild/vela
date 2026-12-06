@@ -21,7 +21,7 @@ import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-dis
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { useFileBrowserTags } from './composables/use-file-browser-tags';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
-import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
+import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay } from '@/utils/dir-size-display';
 import {
   useFileBrowserVisibleListColumns,
   type FileBrowserVisibleOptionalListColumn,
@@ -215,12 +215,9 @@ function getEntrySizeDisplay(entry: DirEntry): FileBrowserListSizeDisplay {
 
   const sizeInfo = dirSizesStore.getSize(entry.path);
 
-  if (!sizeInfo) {
-    return {
-      display: UNKNOWN_DIR_SIZE,
-      isLoadingWithProgress: false,
-      isSkeletonVisible: false,
-    };
+  // Like Explorer, a folder whose size is not known, or is empty, shows nothing
+  if (!sizeInfo || (sizeInfo.status === 'Complete' && sizeInfo.size === 0)) {
+    return emptySizeDisplay;
   }
 
   const settledSize = getSettledDirSizeDisplay(sizeInfo);
@@ -251,7 +248,7 @@ function getEntrySizeDisplay(entry: DirEntry): FileBrowserListSizeDisplay {
   }
 
   return {
-    display: formatBytes(sizeInfo.size),
+    display: sizeInfo.size > 0 ? formatBytes(sizeInfo.size) : '',
     isLoadingWithProgress: false,
     isSkeletonVisible: false,
   };
@@ -656,7 +653,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   display: grid;
   width: max-content;
   min-width: 100%;
-  min-height: var(--navigator-list-view-entry-height);
   align-items: center;
   padding: var(--file-browser-list-row-padding-y) var(--file-browser-list-row-padding-x);
   border: none;
@@ -819,7 +815,9 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry-size {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--vela-space-3);
+  text-align: end;
 }
 
 .file-browser-list-view__entry-links,

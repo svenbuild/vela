@@ -1214,12 +1214,14 @@ function handleGoUpDirectoryShortcut(): boolean {
   return callActivePaneMethod('navigateToParent');
 }
 
-function handleCreateNewItemShortcut(type: 'file' | 'directory'): boolean {
-  if (globalSearchStore.isOpen) return false;
-
-  if (hasBlockingDismissalLayersForNavigatorShortcuts()) return false;
-
-  if (hasBlockingRekaDismissableLayersForNavigatorShortcuts()) return false;
+// The layer guards only apply to the keyboard. The command bar's New menu calls this without an
+// event while its own dropdown is still open.
+function handleCreateNewItemShortcut(type: 'file' | 'directory', event?: KeyboardEvent | MouseEvent): boolean {
+  if (event && (globalSearchStore.isOpen
+    || hasBlockingDismissalLayersForNavigatorShortcuts()
+    || hasBlockingRekaDismissableLayersForNavigatorShortcuts())) {
+    return false;
+  }
 
   const pane = getNavigatorPaneRef();
 
@@ -1236,8 +1238,8 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('openEntry', () => openAddressBarEditor('entry'));
   shortcutsStore.registerHandler('toggleFilter', handleFilterShortcut);
   shortcutsStore.registerHandler('reloadCurrentDirectory', handleReloadShortcut);
-  shortcutsStore.registerHandler('createNewFile', () => handleCreateNewItemShortcut('file'));
-  shortcutsStore.registerHandler('createNewDirectory', () => handleCreateNewItemShortcut('directory'));
+  shortcutsStore.registerHandler('createNewFile', event => handleCreateNewItemShortcut('file', event));
+  shortcutsStore.registerHandler('createNewDirectory', event => handleCreateNewItemShortcut('directory', event));
   shortcutsStore.registerHandler('copyCurrentDirectoryPath', handleCopyCurrentDirectoryPathShortcut);
   shortcutsStore.registerHandler('openCopiedPath', () => callActivePaneMethod('openCopiedPath'));
   shortcutsStore.registerHandler('copy', handleCopyShortcut);

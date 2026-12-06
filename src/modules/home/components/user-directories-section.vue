@@ -214,7 +214,7 @@ async function handleDeleteDirectory(directoryId: string) {
 .user-directories-section__spinner {
   width: var(--vela-icon);
   height: var(--vela-icon);
-  border: calc(2 * var(--vela-border)) solid hsl(var(--border));
+  border: calc(2 * var(--vela-border)) solid var(--vela-line);
   border-radius: 50%;
   border-top-color: hsl(var(--foreground));
   animation: sigma-ui-spin 0.8s linear infinite;
@@ -235,7 +235,7 @@ async function handleDeleteDirectory(directoryId: string) {
 
 .user-directories-section__empty {
   padding: 32px 16px;
-  border: var(--vela-border) dashed hsl(var(--border));
+  border: var(--vela-border) dashed var(--vela-line);
   border-radius: var(--radius);
   color: hsl(var(--muted-foreground));
   font-size: var(--vela-text-md);

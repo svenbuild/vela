@@ -13,7 +13,7 @@ describe('theme registry', () => {
   });
 
   it('falls back to the default theme for unknown values', () => {
-    expect(normalizeThemeSelection('extension:test.palette:midnight')).toBe('system');
-    expect(normalizeThemeSelection('')).toBe('system');
+    expect(normalizeThemeSelection('extension:test.palette:midnight')).toBe('dark');
+    expect(normalizeThemeSelection('')).toBe('dark');
   });
 });

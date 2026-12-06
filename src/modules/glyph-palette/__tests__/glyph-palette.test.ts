@@ -135,4 +135,24 @@ describe('buildGlyphPalette', () => {
     expect(buildGlyphPalette({ corners: 0 }).corners).toBe(0);
     expect(buildGlyphPalette({ corners: 250 }).corners).toBe(1);
   });
+
+  it('falls back to the default per field for invalid values', () => {
+    const invalid = {
+      paint: 'wall',
+      wall: 'x',
+      tones: ['white', 42],
+      paintAt: Number.NaN,
+      corners: Number.POSITIVE_INFINITY,
+      light: 'yes',
+    } as unknown as GlyphState;
+
+    expect(buildGlyphPalette(invalid)).toEqual(NOTHING_DARK);
+    expect(buildGlyphPalette({ corners: '50' } as unknown as GlyphState).corners).toBe(1);
+    expect(buildGlyphPalette({
+      paint: 'wall',
+      wall: 'x',
+      tones: ['#3366CC'],
+      paintAt: Number.NaN,
+    })).not.toEqual(NOTHING_DARK);
+  });
 });

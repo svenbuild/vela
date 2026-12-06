@@ -7,14 +7,17 @@
 use notify::{Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde_json::Value;
 use std::ffi::OsString;
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::RecvTimeoutError;
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 const GLYPH_STATE_CHANGED_EVENT: &str = "glyph-state-changed";
 const DEBOUNCE: Duration = Duration::from_millis(100);
+const MAX_STATE_BYTES: u64 = 1024 * 1024;
 
 /// Same rule as Glyph's Theme.riceState: $XDG_STATE_HOME, else $HOME/.local/state.
 fn state_home(xdg_state_home: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
@@ -36,7 +39,20 @@ fn glyph_state_path() -> Option<PathBuf> {
 }
 
 fn read_state(path: &Path) -> Option<Value> {
-    let text = std::fs::read_to_string(path).ok()?;
+    // Only a regular file (after following a symlink) below the size limit, never a FIFO or device.
+    let metadata = std::fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_STATE_BYTES {
+        return None;
+    }
+    let mut text = String::new();
+    File::open(path)
+        .ok()?
+        .take(MAX_STATE_BYTES + 1)
+        .read_to_string(&mut text)
+        .ok()?;
+    if text.len() as u64 > MAX_STATE_BYTES {
+        return None;
+    }
     serde_json::from_str::<Value>(&text)
         .ok()
         .filter(Value::is_object)
@@ -47,24 +63,80 @@ pub fn get_glyph_state() -> Option<Value> {
     read_state(&glyph_state_path()?)
 }
 
-/// Watches the rice directory (Glyph may replace glyph.json atomically) or, until it exists,
-/// the state directory above it. Without either there is nothing to follow.
+/// The file glyph.json points to when it is a symlink.
+fn symlink_target(state_path: &Path) -> Option<PathBuf> {
+    if !std::fs::symlink_metadata(state_path)
+        .ok()?
+        .file_type()
+        .is_symlink()
+    {
+        return None;
+    }
+    std::fs::canonicalize(state_path).ok().or_else(|| {
+        let target = std::fs::read_link(state_path).ok()?;
+        Some(state_path.parent()?.join(target))
+    })
+}
+
+/// The folders to watch: the state folder (or, while it is missing, the nearest existing folder
+/// above it), the rice folder when it exists and the folder of the symlink target.
+fn watch_dirs(state_path: &Path) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    let Some(rice_dir) = state_path.parent() else {
+        return dirs;
+    };
+    if let Some(dir) = rice_dir.ancestors().skip(1).find(|dir| dir.is_dir()) {
+        dirs.push(dir.to_path_buf());
+    }
+    if rice_dir.is_dir() {
+        dirs.push(rice_dir.to_path_buf());
+    }
+    if let Some(dir) =
+        symlink_target(state_path).and_then(|target| target.parent().map(Path::to_path_buf))
+    {
+        if dir.is_dir() && !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    }
+    dirs
+}
+
+/// An event concerns glyph.json, its symlink target or a folder on the way to it.
+fn is_relevant(path: &Path, state_path: &Path) -> bool {
+    state_path.starts_with(path) || symlink_target(state_path).as_deref() == Some(path)
+}
+
+/// Watches the folders again from scratch. That also renews a watch whose folder was deleted and
+/// created again, and follows a new symlink target.
+fn sync_watches(watcher: &mut RecommendedWatcher, watched: &mut Vec<PathBuf>, state_path: &Path) {
+    for dir in watched.drain(..) {
+        let _ = watcher.unwatch(&dir);
+    }
+    for dir in watch_dirs(state_path) {
+        match watcher.watch(&dir, RecursiveMode::NonRecursive) {
+            Ok(()) => watched.push(dir),
+            Err(error) => log::error!("Failed to watch {}: {}", dir.display(), error),
+        }
+    }
+}
+
 pub fn start_watcher(app: AppHandle) {
     let Some(state_path) = glyph_state_path() else {
         return;
     };
-    let Some(rice_dir) = state_path.parent().map(Path::to_path_buf) else {
-        return;
-    };
-    let watch_dir = if rice_dir.is_dir() {
-        rice_dir.clone()
-    } else {
-        match rice_dir.parent() {
-            Some(dir) if dir.is_dir() => dir.to_path_buf(),
-            _ => return,
+    watch_state(state_path, move |state| {
+        if let Err(error) = app.emit(GLYPH_STATE_CHANGED_EVENT, state) {
+            log::error!(
+                "Failed to emit {} event: {}",
+                GLYPH_STATE_CHANGED_EVENT,
+                error
+            );
         }
-    };
+    });
+}
 
+/// Calls `on_change` with the new state (debounced) whenever glyph.json may have changed.
+fn watch_state(state_path: PathBuf, on_change: impl Fn(Option<Value>) + Send + 'static) {
     let (sender, events) = std::sync::mpsc::channel();
     let watcher = RecommendedWatcher::new(
         move |result: Result<notify::Event, notify::Error>| {
@@ -81,69 +153,49 @@ pub fn start_watcher(app: AppHandle) {
             return;
         }
     };
-    if let Err(error) = watcher.watch(&watch_dir, RecursiveMode::NonRecursive) {
-        log::error!("Failed to watch {}: {}", watch_dir.display(), error);
+    let mut watched = Vec::new();
+    sync_watches(&mut watcher, &mut watched, &state_path);
+    if watched.is_empty() {
         return;
     }
 
-    thread::spawn(move || run_watcher_loop(app, watcher, events, state_path, rice_dir));
-}
+    thread::spawn(move || {
+        let mut deadline: Option<Instant> = None;
 
-fn run_watcher_loop(
-    app: AppHandle,
-    mut watcher: RecommendedWatcher,
-    events: Receiver<notify::Event>,
-    state_path: PathBuf,
-    rice_dir: PathBuf,
-) {
-    let mut deadline: Option<Instant> = None;
+        loop {
+            let received = match deadline {
+                Some(at) => events.recv_timeout(at.saturating_duration_since(Instant::now())),
+                None => events.recv().map_err(|_| RecvTimeoutError::Disconnected),
+            };
 
-    loop {
-        let received = match deadline {
-            Some(at) => events.recv_timeout(at.saturating_duration_since(Instant::now())),
-            None => events.recv().map_err(|_| RecvTimeoutError::Disconnected),
-        };
-
-        match received {
-            Ok(event) => {
-                if !matches!(
-                    event.kind,
-                    EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
-                ) {
-                    continue;
-                }
-                // The rice directory appeared under the watched state directory.
-                if event.paths.contains(&rice_dir) && rice_dir.is_dir() {
-                    if let Err(error) = watcher.watch(&rice_dir, RecursiveMode::NonRecursive) {
-                        log::error!("Failed to watch {}: {}", rice_dir.display(), error);
+            match received {
+                Ok(event) => {
+                    if matches!(
+                        event.kind,
+                        EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
+                    ) && event
+                        .paths
+                        .iter()
+                        .any(|path| is_relevant(path, &state_path))
+                    {
+                        sync_watches(&mut watcher, &mut watched, &state_path);
+                        deadline = Some(Instant::now() + DEBOUNCE);
                     }
                 }
-                if event
-                    .paths
-                    .iter()
-                    .any(|path| path == &state_path || path == &rice_dir)
-                {
-                    deadline = Some(Instant::now() + DEBOUNCE);
+                Err(RecvTimeoutError::Timeout) => {
+                    deadline = None;
+                    on_change(read_state(&state_path));
                 }
+                Err(RecvTimeoutError::Disconnected) => break,
             }
-            Err(RecvTimeoutError::Timeout) => {
-                deadline = None;
-                if let Err(error) = app.emit(GLYPH_STATE_CHANGED_EVENT, read_state(&state_path)) {
-                    log::error!(
-                        "Failed to emit {} event: {}",
-                        GLYPH_STATE_CHANGED_EVENT,
-                        error
-                    );
-                }
-            }
-            Err(RecvTimeoutError::Disconnected) => break,
         }
-    }
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::mpsc::Receiver;
 
     #[test]
     fn state_home_prefers_xdg_state_home() {
@@ -195,5 +247,95 @@ mod tests {
 
         std::fs::write(&path, "[1, 2]").unwrap();
         assert_eq!(read_state(&path), None);
+    }
+
+    #[test]
+    fn read_state_skips_files_over_the_size_limit_and_folders() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("glyph.json");
+        let padding = " ".repeat(MAX_STATE_BYTES as usize);
+        std::fs::write(&path, format!("{{}}{}", padding)).unwrap();
+        assert_eq!(read_state(&path), None);
+        assert_eq!(read_state(temp.path()), None);
+    }
+
+    #[cfg(unix)]
+    fn wait_for_state(states: &Receiver<Option<Value>>, expected: Option<Value>) -> bool {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while let Some(left) = deadline.checked_duration_since(Instant::now()) {
+            match states.recv_timeout(left) {
+                Ok(state) if state == expected => return true,
+                Ok(_) => continue,
+                Err(_) => return false,
+            }
+        }
+        false
+    }
+
+    #[cfg(unix)]
+    fn start_test_watcher(state_path: PathBuf) -> Receiver<Option<Value>> {
+        let (sender, states) = std::sync::mpsc::channel();
+        watch_state(state_path, move |state| {
+            let _ = sender.send(state);
+        });
+        states
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn watcher_follows_a_missing_and_a_recreated_rice_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let rice_dir = temp.path().join("state").join("rice");
+        let state_path = rice_dir.join("glyph.json");
+        let states = start_test_watcher(state_path.clone());
+
+        std::fs::create_dir_all(&rice_dir).unwrap();
+        std::fs::write(&state_path, r#"{ "scheme": "nord" }"#).unwrap();
+        assert!(wait_for_state(
+            &states,
+            Some(serde_json::json!({ "scheme": "nord" }))
+        ));
+
+        std::fs::remove_dir_all(&rice_dir).unwrap();
+        assert!(wait_for_state(&states, None));
+
+        std::fs::create_dir(&rice_dir).unwrap();
+        thread::sleep(Duration::from_millis(300));
+        std::fs::write(&state_path, r#"{ "scheme": "latte" }"#).unwrap();
+        assert!(wait_for_state(
+            &states,
+            Some(serde_json::json!({ "scheme": "latte" }))
+        ));
+
+        std::fs::write(&state_path, r#"{ "scheme": "mocha" }"#).unwrap();
+        assert!(wait_for_state(
+            &states,
+            Some(serde_json::json!({ "scheme": "mocha" }))
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn watcher_follows_the_target_of_a_symlink() {
+        let temp = tempfile::tempdir().unwrap();
+        let rice_dir = temp.path().join("state").join("rice");
+        let target_dir = temp.path().join("dotfiles");
+        std::fs::create_dir_all(&rice_dir).unwrap();
+        std::fs::create_dir_all(&target_dir).unwrap();
+        let target = target_dir.join("glyph.json");
+        std::fs::write(&target, r#"{ "scheme": "nord" }"#).unwrap();
+        let state_path = rice_dir.join("glyph.json");
+        std::os::unix::fs::symlink(&target, &state_path).unwrap();
+        let states = start_test_watcher(state_path.clone());
+
+        std::fs::write(&target, r#"{ "scheme": "latte" }"#).unwrap();
+        assert!(wait_for_state(
+            &states,
+            Some(serde_json::json!({ "scheme": "latte" }))
+        ));
+        assert_eq!(
+            read_state(&state_path),
+            Some(serde_json::json!({ "scheme": "latte" }))
+        );
     }
 }

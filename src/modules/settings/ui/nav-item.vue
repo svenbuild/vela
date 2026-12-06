@@ -45,7 +45,7 @@ function handleClick() {
   padding: var(--vela-space-2) 0;
   border: none;
   background: transparent;
-  color: var(--vela-mute);
+  color: var(--vela-grey);
   gap: var(--vela-space-5);
   text-align: start;
   text-transform: uppercase;
@@ -53,7 +53,7 @@ function handleClick() {
 }
 
 .settings-nav-item:hover {
-  color: var(--vela-grey);
+  color: var(--vela-fg);
   transition-duration: 0s;
 }
 

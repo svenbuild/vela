@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import type { VelaPalette } from './glyph-palette';
+import { parseColor, themeVersion } from './css-probe';
 
 export type BaseTheme = 'light' | 'dark';
 
@@ -55,11 +56,8 @@ export const SIGMA_COLOR_ROLES: Record<string, PaletteRole> = {
   '--dark': 'bg',
 };
 
-export function hexToHslTriplet(hex: string): string {
-  const value = Number.parseInt(hex.trim().replace('#', '').slice(0, 6), 16);
-  const red = ((value >> 16) & 255) / 255;
-  const green = ((value >> 8) & 255) / 255;
-  const blue = (value & 255) / 255;
+/** sRGB channels as the HSL triplet Sigma's variables use (`hsl(var(--x) / a)`). */
+export function rgbToHslTriplet([red, green, blue]: readonly number[]): string {
   const max = Math.max(red, green, blue);
   const min = Math.min(red, green, blue);
   const lightness = (max + min) / 2;
@@ -90,25 +88,66 @@ function roundTenth(value: number) {
   return Math.round(value * 10) / 10;
 }
 
+const THEME_ELEMENT_ID = 'vela-theme';
 const USER_CSS_ELEMENT_ID = 'vela-user-css';
-let appliedTokenOverrides: string[] = [];
+const COLOR_TOKENS = new Set(Object.values(ROLE_VARIABLES));
 
-/** User overrides only ever touch design tokens. */
-function isTokenName(name: string) {
-  return /^--vela-[a-z0-9-]+$/.test(name);
+/** User overrides only ever touch design tokens, and a colour role only takes a valid colour. */
+export function sanitizeTokenOverrides(tokens: unknown): Record<string, string> {
+  if (!tokens || typeof tokens !== 'object') {
+    return {};
+  }
+
+  return Object.fromEntries(Object.entries(tokens).filter(([name, value]) => {
+    return /^--vela-[a-z0-9-]+$/.test(name)
+      && typeof value === 'string'
+      && value.trim() !== ''
+      && (!COLOR_TOKENS.has(name) || parseColor(value) !== null);
+  }));
+}
+
+// The theme and custom CSS elements go to the end of <body>, after every app style in <head>,
+// also after route CSS that loads later.
+function getStyleElement(id: string, initialCss = ''): HTMLStyleElement {
+  let element = document.getElementById(id) as HTMLStyleElement | null;
+
+  if (!element) {
+    element = document.createElement('style');
+    element.id = id;
+    element.textContent = initialCss;
+    document.body.append(element);
+  }
+
+  return element;
+}
+
+function setDeclarations(rule: CSSRule | undefined, values: Record<string, string>) {
+  const style = (rule as CSSStyleRule | undefined)?.style;
+
+  if (!style) {
+    return;
+  }
+
+  style.cssText = '';
+
+  for (const [name, value] of Object.entries(values)) {
+    style.setProperty(name, value);
+  }
 }
 
 /**
- * Applies a theme to <html> in three layers, later ones win:
+ * Applies a theme as one cascade, later layers win:
  * 1. built-in theme: data-theme and the `dark` class pick the token block in tokens.css,
- * 2. the Glyph palette (if any) sets the roles and corners inline,
- * 3. user token overrides are set inline last.
- * Sigma's colour variables are then derived from the resulting roles.
+ * 2. the Glyph palette (if any): roles and corners, a `:root` rule in the theme element,
+ * 3. user token overrides: a second `:root` rule in the theme element,
+ * 4. the user's custom CSS, in its own element after the theme element.
+ * Sigma's colour variables are then derived from the resulting roles (a third rule).
  */
 export function applyVelaTheme(
   baseTheme: BaseTheme,
   palette: VelaPalette | null,
   tokenOverrides: Record<string, string> = {},
+  customCss = '',
 ): BaseTheme {
   const root = document.documentElement;
   const theme: BaseTheme = palette ? (palette.light ? 'light' : 'dark') : baseTheme;
@@ -116,59 +155,36 @@ export function applyVelaTheme(
   root.dataset.theme = theme;
   root.classList.toggle('dark', theme === 'dark');
 
-  for (const name of appliedTokenOverrides) {
-    root.style.removeProperty(name);
+  // One rule per layer: Glyph palette, user tokens, Sigma's derived colours
+  const themeElement = getStyleElement(THEME_ELEMENT_ID, ':root {}\n:root {}\n:root {}');
+  const userCssElement = getStyleElement(USER_CSS_ELEMENT_ID);
+  const [glyphRule, userRule, sigmaRule] = Array.from(themeElement.sheet?.cssRules ?? []);
+
+  if (userCssElement.textContent !== customCss) {
+    userCssElement.textContent = customCss;
   }
 
-  for (const [role, variable] of Object.entries(ROLE_VARIABLES)) {
-    if (palette) {
-      root.style.setProperty(variable, palette[role as PaletteRole]);
-    }
-    else {
-      root.style.removeProperty(variable);
-    }
-  }
+  setDeclarations(glyphRule, palette
+    ? {
+        ...Object.fromEntries(Object.entries(ROLE_VARIABLES).map(([role, variable]) => [variable, palette[role as PaletteRole]])),
+        '--vela-corners': String(palette.corners),
+      }
+    : {});
 
-  if (palette) {
-    root.style.setProperty('--vela-corners', String(palette.corners));
-  }
-  else {
-    root.style.removeProperty('--vela-corners');
-  }
-
-  appliedTokenOverrides = Object.keys(tokenOverrides).filter(isTokenName);
-
-  for (const name of appliedTokenOverrides) {
-    root.style.setProperty(name, tokenOverrides[name]);
-  }
+  setDeclarations(userRule, sanitizeTokenOverrides(tokenOverrides));
 
   const computed = getComputedStyle(root);
+  const sigmaColors: Record<string, string> = {};
 
   for (const [variable, role] of Object.entries(SIGMA_COLOR_ROLES)) {
-    const hex = computed.getPropertyValue(ROLE_VARIABLES[role]);
+    const channels = parseColor(computed.getPropertyValue(ROLE_VARIABLES[role]));
 
-    if (hex.trim()) {
-      root.style.setProperty(variable, hexToHslTriplet(hex));
+    if (channels) {
+      sigmaColors[variable] = rgbToHslTriplet(channels);
     }
   }
 
+  setDeclarations(sigmaRule, sigmaColors);
+  themeVersion.value += 1;
   return theme;
-}
-
-/** The user's custom CSS, appended after all app styles. */
-export function applyUserCss(css: string) {
-  let element = document.getElementById(USER_CSS_ELEMENT_ID);
-
-  if (!css.trim()) {
-    element?.remove();
-    return;
-  }
-
-  if (!element) {
-    element = document.createElement('style');
-    element.id = USER_CSS_ELEMENT_ID;
-    document.head.append(element);
-  }
-
-  element.textContent = css;
 }

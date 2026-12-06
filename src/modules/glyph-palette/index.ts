@@ -6,5 +6,6 @@ export {
   type GlyphState,
   type VelaPalette,
 } from './glyph-palette';
-export { applyUserCss, applyVelaTheme } from './apply-theme';
+export { applyVelaTheme, sanitizeTokenOverrides } from './apply-theme';
+export { parseColor, readTokenPx, themeVersion } from './css-probe';
 export { glyphPalette, startGlyphPaletteSync } from './use-glyph-palette';

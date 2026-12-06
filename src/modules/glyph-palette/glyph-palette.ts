@@ -4,6 +4,8 @@
 // The palette of the Glyph desktop rice, ported from quickshell/glyph/Theme.qml (make, on) and
 // schemes.js (ALL, VARIANTS, dynamic) without the terminal colours. Keep the numbers identical.
 
+import { parseColor } from './css-probe';
+
 export interface GlyphState {
   light?: boolean;
   paint?: string;
@@ -226,14 +228,21 @@ function toGamma(value: number): number {
   return value <= 0.0031308 ? 12.92 * value : 1.055 * Math.pow(value, 1 / 2.4) - 0.055;
 }
 
-function hexChannels(color: string): [number, number, number] {
-  const value = parseInt(String(color).slice(1, 7), 16);
-  return [(value >> 16 & 255) / 255, (value >> 8 & 255) / 255, (value & 255) / 255];
+function channels(color: string): number[] {
+  return (parseColor(color) ?? [0, 0, 0]).slice(0, 3);
+}
+
+function isHexColor(value: unknown): value is string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+function finiteOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
 // "#RRGGBB" to oklch [L, C, hue in degrees]
 function toOklch(color: string): [number, number, number] {
-  const [r, g, b] = hexChannels(color).map(toLinear);
+  const [r, g, b] = channels(color).map(toLinear);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -329,13 +338,13 @@ function dynamicPalette(tone: string, variantId: string, base: GlyphPalette): Gl
 
 // Glyph Theme.on(): black or white text on a colour, by WCAG relative luminance
 function textOn(color: string): string {
-  const [r, g, b] = hexChannels(color).map(toLinear);
+  const [r, g, b] = channels(color).map(toLinear);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#000000' : '#FFFFFF';
 }
 
 // Glyph Theme.make({})
 function glyphPalette(state: GlyphState): GlyphPalette {
-  const light = state.light ?? false;
+  const light = state.light === true;
 
   if ((state.paint ?? '') === 'scheme') {
     return SCHEMES.find(scheme => scheme.id === (state.scheme ?? 'mocha')) ?? SCHEMES[0];
@@ -350,8 +359,9 @@ function glyphPalette(state: GlyphState): GlyphPalette {
   // Glyph uses the tones only while a wallpaper is set (its own or one of a screen)
   const hasWall = Boolean(state.wall) || Object.values(state.screens ?? {}).some(screen => Boolean(screen?.wall));
   const tones = hasWall && Array.isArray(state.tones) ? state.tones : [];
-  const tone = tones[Math.min(state.paintAt ?? 0, tones.length - 1)];
-  return state.paint === 'wall' && tone ? dynamicPalette(tone, state.variant ?? 'tonalspot', base) : base;
+  const tone = tones[Math.min(finiteOr(state.paintAt, 0), tones.length - 1)];
+  // A tone that is not #RRGGBB leaves the palette at the default
+  return state.paint === 'wall' && isHexColor(tone) ? dynamicPalette(tone, state.variant ?? 'tonalspot', base) : base;
 }
 
 export function buildGlyphPalette(state: GlyphState): VelaPalette {
@@ -370,6 +380,6 @@ export function buildGlyphPalette(state: GlyphState): VelaPalette {
     accent: palette.accent,
     onAccent: textOn(palette.accent),
     red: palette.red,
-    corners: Math.min(1, Math.max(0, (state.corners ?? 100) / 100)),
+    corners: Math.min(1, Math.max(0, finiteOr(state.corners, 100) / 100)),
   };
 }

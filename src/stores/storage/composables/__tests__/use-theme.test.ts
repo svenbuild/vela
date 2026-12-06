@@ -6,7 +6,8 @@ import { nextTick, ref } from 'vue';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import type { Theme } from '@/types/user-settings';
+import type { AppearanceSettings, Theme } from '@/types/user-settings';
+import { themeVersion } from '@/modules/glyph-palette';
 import { useTheme } from '@/stores/storage/composables/use-theme';
 
 describe('useTheme', () => {
@@ -189,5 +190,33 @@ describe('useTheme', () => {
     expect(firstSkipTransitionMock).toHaveBeenCalledTimes(1);
     expect(firstAnimationCancelMock).toHaveBeenCalledTimes(1);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
+  it('applies the theme once per change', async () => {
+    const theme = ref<Theme>('dark');
+    const appearance = ref<AppearanceSettings>({
+      glyphPalette: true,
+      tokens: {},
+      customCss: '',
+      layout: {
+        navPane: 'left',
+        commandBar: true,
+        statusBar: true,
+      },
+    });
+    useTheme(theme, undefined, ref(false), appearance);
+    const start = themeVersion.value;
+
+    theme.value = 'light';
+    await nextTick();
+    expect(themeVersion.value - start).toBe(1);
+
+    appearance.value.tokens = { '--vela-row': '30px' };
+    await nextTick();
+    expect(themeVersion.value - start).toBe(2);
+
+    appearance.value.customCss = ':root { --vela-fg: red; }';
+    await nextTick();
+    expect(themeVersion.value - start).toBe(3);
   });
 });

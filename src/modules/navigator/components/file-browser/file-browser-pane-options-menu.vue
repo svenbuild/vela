@@ -52,7 +52,10 @@ type LayoutType = 'list' | 'grid';
 
 const props = defineProps<{
   path: string;
+  /** Element to place the menu at instead of its trigger (the command bar's More button). */
+  reference?: HTMLElement | null;
 }>();
+const open = defineModel<boolean>('open', { default: false });
 
 const { t } = useI18n();
 const {
@@ -160,7 +163,10 @@ async function handleUseGlobalSettings() {
 </script>
 
 <template>
-  <DropdownMenu v-if="canEditFolder">
+  <DropdownMenu
+    v-if="canEditFolder"
+    v-model:open="open"
+  >
     <Tooltip>
       <TooltipTrigger as-child>
         <DropdownMenuTrigger as-child>
@@ -182,6 +188,7 @@ async function handleUseGlobalSettings() {
       <DropdownMenuContent
         :side="'bottom'"
         :align="'end'"
+        :reference="props.reference ?? undefined"
         class="navigator-settings-menu"
       >
         <ScrollArea

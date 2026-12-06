@@ -59,6 +59,25 @@ describe('createFileBrowserVirtualRows', () => {
     expect(rows.map(row => row.size)).toEqual([26, 40, 26]);
   });
 
+  it('sizes list rows from the resolved row height', () => {
+    const entries = [
+      createEntry('first'),
+      createEntry('second'),
+      createEntry('third'),
+    ];
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      layout: 'list',
+      viewportWidth: 500,
+      grouping: 'none',
+      listEntryHeight: 30,
+      entryDescription: entry => (entry.name === 'second' ? 'Description' : undefined),
+    });
+
+    expect(rows.map(row => row.start)).toEqual([0, 30, 74]);
+    expect(rows.map(row => row.size)).toEqual([30, 44, 30]);
+  });
+
   it('creates grid section and item rows from responsive columns', () => {
     const entries = [
       createEntry('dir-1', {
