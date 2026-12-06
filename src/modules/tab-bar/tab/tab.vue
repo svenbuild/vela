@@ -72,7 +72,6 @@ const activeFileBrowserDragState = dragSession.dragState;
 const { tabDragState } = useTabDrag();
 
 const showTabPreview = true;
-const NAVIGATOR_TAB_WIDTH = 164;
 const LONG_PRESS_DELAY = 500;
 const LONG_PRESS_MOVE_THRESHOLD = 10;
 const TAB_DRAG_HOVER_OPEN_DELAY = 500;
@@ -269,9 +268,6 @@ onBeforeUnmount(() => {
             v-wave
             class="tab"
             :class="{ 'tab--active-title-bold': userSettingsStore.userSettings.navigator.boldActiveTabTitle }"
-            :style="{
-              '--tab-width': `${NAVIGATOR_TAB_WIDTH}px`
-            }"
             :is-active="isActive"
             :data-focused-pane="props.isFocusedPane || undefined"
             :data-drag-over="isDragOver || undefined"
@@ -407,7 +403,7 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   overflow: hidden;
-  width: var(--tab-width);
+  width: var(--vela-tab-width);
   min-width: 0;
   height: var(--vela-tab);
   align-items: center;

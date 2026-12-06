@@ -126,6 +126,7 @@ function getPaneDropZone(paneId: string) {
 </template>
 
 <style scoped>
+/* Every pane is a floating panel; the focused one gets the 1 px line */
 .navigator-panes__pane {
   display: flex;
   overflow: hidden;
@@ -135,6 +136,14 @@ function getPaneDropZone(paneId: string) {
   min-height: 0;
   flex: 1;
   flex-direction: column;
+  border: var(--vela-border) solid transparent;
+  border-radius: var(--vela-r-panel);
+  background-color: var(--vela-s1);
+  transition: border-color var(--vela-dur) var(--vela-ease);
+}
+
+.navigator-panes__pane[data-focused-pane] {
+  border-color: var(--vela-line);
 }
 
 .navigator-panes__pane-body {
@@ -149,17 +158,18 @@ function getPaneDropZone(paneId: string) {
 .navigator-panes__file-browser {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-sm);
 }
 
+/* Where a dragged tab lands: the whole pane, or the half that becomes a new split */
 .navigator-panes__drop-zone {
   position: absolute;
   z-index: 50;
-  border-radius: var(--radius-sm);
+  border-radius: var(--vela-r-tile);
+  margin: var(--vela-space-2);
   background-color: var(--drop-target-background);
   inset: 0;
   outline: var(--drop-target-outline);
-  outline-offset: calc(-1 * var(--drop-target-outline-offset, 2px));
+  outline-offset: var(--drop-target-outline-offset);
   pointer-events: none;
 }
 
@@ -182,7 +192,7 @@ function getPaneDropZone(paneId: string) {
 .navigator-panes__tab-drag-ghost {
   position: fixed;
   z-index: 1000;
-  width: 124px;
+  border: var(--vela-border) solid var(--vela-line);
   pointer-events: none;
 }
 </style>

@@ -590,7 +590,9 @@ onMounted(() => {
   display: flex;
   height: 100%;
   flex-direction: column;
-  border: 1px dashed hsl(var(--border));
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-panel);
+  background-color: var(--vela-s1);
 }
 
 .global-search-view__header {

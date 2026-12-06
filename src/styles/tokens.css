@@ -69,6 +69,7 @@
   --vela-control: 28px;        /* address bar, search, segmented track, icon buttons */
   --vela-control-sm: 24px;     /* buttons inside a track, round icon buttons in menus */
   --vela-tab: 26px;            /* tab pill */
+  --vela-tab-width: 164px;     /* width of a tab pill */
   --vela-tabstrip: 34px;       /* tab strip of a pane */
   --vela-navrow: 36px;         /* back/forward/up/refresh + address + search */
   --vela-commandbar: 44px;     /* top bar: New, commands, sort, view, window buttons */

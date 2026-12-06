@@ -1413,7 +1413,7 @@ onUnmounted(() => {
 }
 
 .navigator-page__workspace {
-  --navigator-workspace-gap: 6px;
+  --navigator-workspace-gap: var(--vela-gap);
 
   display: flex;
   overflow: hidden;
@@ -1491,8 +1491,6 @@ onUnmounted(() => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border-radius: var(--vela-r-panel);
-  background-color: var(--vela-s1);
 }
 
 .navigator-page__panes-container {
@@ -1502,7 +1500,7 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   container-type: inline-size;
-  gap: var(--vela-space-3);
+  gap: var(--vela-gap);
 }
 
 .navigator-page__search-panel {
