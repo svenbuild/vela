@@ -10,6 +10,7 @@ use std::{
     os::windows::ffi::{OsStrExt, OsStringExt},
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
+    thread,
     time::Duration,
 };
 use tauri::{AppHandle, Emitter};
@@ -256,7 +257,13 @@ impl TrashWatcher {
         app: &AppHandle,
         from_notification: bool,
     ) -> Result<(), String> {
-        let current = list()?.iter().map(id).collect();
+        // The Shell can keep enumerating a detached volume in a long-lived COM apartment.
+        let current = thread::Builder::new()
+            .name("windows-recycle-bin-snapshot".into())
+            .spawn(|| list().map(|items| items.iter().map(id).collect()))
+            .map_err(|error| error.to_string())?
+            .join()
+            .map_err(|_| "Recycle Bin snapshot worker stopped unexpectedly".to_owned())??;
         if self.observe(current, from_notification) {
             let _ = app.emit(CHANGED, ());
         }

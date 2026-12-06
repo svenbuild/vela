@@ -460,7 +460,11 @@ fn run_trash(app: &AppHandle, shared: &Shared) {
         let notification = contents.ready(now) | due(retry_at, now);
         if notification || due(poll_at, now) {
             if let Err(error) = watcher.refresh(app, notification) {
-                log::debug!("Could not refresh Recycle Bin: {error}");
+                if notification && retry_at.is_none() {
+                    log::warn!("Could not refresh Recycle Bin, will retry: {error}");
+                } else {
+                    log::debug!("Could not refresh Recycle Bin: {error}");
+                }
                 retry_at = notification.then(|| Instant::now() + RETRY_DELAY);
             } else {
                 retry_at = None;
