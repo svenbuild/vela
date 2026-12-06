@@ -642,10 +642,12 @@ fn too_deep_or_too_long_paths_are_refused_and_deep_ones_below_work() {
     use super::jobs::ARCHIVE_ERROR_PATH_TOO_LONG;
     let temp = tempfile::tempdir().unwrap();
     let deep = |depth: usize| vec!["d"; depth].join("/");
-    let long_name = "n".repeat(MAX_PATH_BYTES / 2);
+    // Each part stays below the 255 byte name limit of Windows; together they are too long.
+    let long_name = "n".repeat(250);
+    let long_path = vec![long_name.as_str(); MAX_PATH_BYTES / 250 + 1].join("/");
     let cases = [
         format!("{}/file", deep(MAX_PATH_COMPONENTS)),
-        format!("{long_name}/{long_name}/file"),
+        format!("{long_path}/file"),
     ];
     for (index, name) in cases.iter().enumerate() {
         let zip_path = temp.path().join(format!("deep-{index}.zip"));

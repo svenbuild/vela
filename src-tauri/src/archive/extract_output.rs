@@ -960,14 +960,24 @@ impl<'a> EntryWriter<'a> {
             return Ok(());
         };
         let target_path = self.output.reach(&target)?;
-        if fs::hard_link(&target_path.path, self.output.reach(&outpath)?.path).is_ok() {
+        let mut source = open_regular_file(&target_path.path, false)
+            .map_err(|error| format!("Failed to read tar link target: {}", error))?;
+        let link_target_changed = format!("{}: the link target changed", UNSAFE_OUTPUT_PATH);
+        if handle_identity(&source).ok().map(|(id, _)| id) != Some(target_id) {
+            return Err(link_target_changed);
+        }
+        let link_path = self.output.reach(&outpath)?;
+        if fs::hard_link(&target_path.path, &link_path.path).is_ok() {
+            // The target can be swapped between the check and the link.
+            if identity_at(&link_path.path).ok() != Some(target_id) {
+                let _ = fs::remove_file(&link_path.path);
+                return Err(link_target_changed);
+            }
             // The link shares the mode of its target.
             self.output.track_file(&outpath, target_id);
             self.finish_file(archive_index, outpath, target_id);
             return Ok(());
         }
-        let mut source = open_regular_file(&target_path.path, false)
-            .map_err(|error| format!("Failed to read tar link target: {}", error))?;
         self.write_file(archive_index, outpath, &mut source, unix_mode, false)
     }
 
@@ -1091,6 +1101,31 @@ mod tests {
             assert!(open(&root, Path::new("link")).is_err());
             assert!(open(&root, Path::new("link/inner")).is_err());
             assert!(open(&root, Path::new("../real")).is_err());
+        }
+    }
+
+    #[test]
+    fn a_hard_link_to_a_swapped_target_is_refused() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.tar");
+        let outside = temp.path().join("outside.txt");
+        fs::write(&outside, b"outside").unwrap();
+        let mut link = planned(1, "b.txt", false);
+        link.link_target = Some(0);
+
+        for swap_for_symlink in [true, false] {
+            let dest = temp.path().join(format!("dest-{swap_for_symlink}"));
+            let mut writer = writer(&archive, &dest, vec![planned(0, "a.txt", false), link.clone()]);
+            writer.write(0, &mut &b"ours"[..], None, false).unwrap();
+            fs::remove_file(dest.join("a.txt")).unwrap();
+            if swap_for_symlink {
+                std::os::unix::fs::symlink(&outside, dest.join("a.txt")).unwrap();
+            } else {
+                fs::write(dest.join("a.txt"), b"foreign").unwrap();
+            }
+
+            assert!(writer.write_hard_link(1, 0, None).is_err());
+            assert!(fs::symlink_metadata(dest.join("b.txt")).is_err());
         }
     }
 
