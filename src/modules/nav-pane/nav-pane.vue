@@ -7,6 +7,7 @@ import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import {
+  FileIcon,
   FolderIcon,
   GaugeIcon,
   GlobeIcon,
@@ -79,13 +80,17 @@ const quickAccessItems = computed<NavPaneItem[]>(() => {
     }));
   const favorites = userStatsStore.favorites
     .filter(favorite => !directories.some(directory => arePathsEquivalent(directory.path, favorite.path)))
-    .map(favorite => ({
-      key: `fav:${favorite.path}`,
-      label: getPathDisplayName(favorite.path) || favorite.path,
-      icon: FolderIcon,
-      path: favorite.path,
-      isFile: guessPathIsFile(favorite.path),
-    }));
+    .map((favorite) => {
+      const isFile = guessPathIsFile(favorite.path);
+
+      return {
+        key: `fav:${favorite.path}`,
+        label: getPathDisplayName(favorite.path) || favorite.path,
+        icon: isFile ? FileIcon : FolderIcon,
+        path: favorite.path,
+        isFile,
+      };
+    });
 
   return [...directories, ...favorites];
 });

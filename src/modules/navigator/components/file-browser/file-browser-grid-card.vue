@@ -794,7 +794,6 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card__overlay-container {
   position: absolute;
-  z-index: 0;
   inset: 0;
   pointer-events: none;
 }
@@ -886,6 +885,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 }
 
 .file-browser-grid-card__overlay--hover {
+  z-index: 3;
   background-color: hsl(var(--foreground) / 5%);
   opacity: 0;
   transition: opacity var(--hover-transition-duration-out) var(--hover-transition-easing-out);
@@ -897,6 +897,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 }
 
 .file-browser-grid-card[data-drag-over] .file-browser-grid-card__overlay--hover {
+  z-index: 3;
   background-color: var(--drop-target-background);
   opacity: 1;
   outline: var(--drop-target-outline);
