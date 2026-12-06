@@ -31,15 +31,6 @@ async fn wait_until_file_readable(path: &Path) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn resolve_background_source_to_cache(
-    url: String,
-    cache_dir: String,
-    filename: String,
-) -> Result<String, String> {
-    download_to_dir(&url, &cache_dir, &filename).await
-}
-
-#[tauri::command]
 pub async fn download_url_to_path(url: String, dest_path: String) -> Result<String, String> {
     let path = Path::new(&dest_path);
     let parent = path

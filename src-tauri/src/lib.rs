@@ -461,7 +461,6 @@ pub fn run() {
             file_io::read_file_binary,
             file_io::write_file_binary,
             file_io::get_platform_info,
-            background_sources::resolve_background_source_to_cache,
             background_sources::download_url_to_path,
             background_sources::copy_files_to_backgrounds,
             lan_share::start_lan_share,

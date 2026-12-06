@@ -2,14 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { computed, ref } from 'vue';
-import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { computed } from 'vue';
+import { convertFileSrc } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
-import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useBackgroundMediaStore } from '@/stores/runtime/background-media';
 import { storeToRefs } from 'pinia';
-import defaultBannerImage from '@/assets/media/default-background/Exile by Aleksey Hoffman.jpg';
+import defaultBannerImage from '@/assets/media/vela-dots.svg';
 import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import type { BackgroundMedia } from '@/data/background-media';
 import { homeBannerStorageKeys } from '../background-storage-keys';
@@ -21,19 +20,6 @@ import type {
   MediaSelectionState,
   ResolveMediaSelectionOptions,
 } from './background-media-selection';
-
-const BACKGROUND_REPO_BASE = 'https://raw.githubusercontent.com/svenbuild/vela/main/src/assets/media/source-backgrounds';
-const defaultBuiltinMedia = backgroundMedia.find(item => item.fileName === DEFAULT_BACKGROUND_FILE_NAME)
-  ?? backgroundMedia[0];
-const sourceBackgroundPreviewMedia = backgroundMedia.filter(item => item.fileName !== DEFAULT_BACKGROUND_FILE_NAME);
-
-const sourceBackgroundPreviewImages = import.meta.glob('@/assets/media/source-backgrounds-previews/*.jpg', {
-  eager: true,
-  import: 'default',
-}) as Record<string, string>;
-
-const cachedMediaPaths = ref<Record<string, string>>({});
-const pendingMediaCacheDownloads = new Map<string, Promise<string>>();
 
 export type MediaItem
   = | {
@@ -83,7 +69,6 @@ function isVideoExtension(ext: string): boolean {
 
 export function useBackgroundMedia(target?: BackgroundMediaTarget) {
   const backgroundMediaStore = useBackgroundMediaStore();
-  const userPathsStore = useUserPathsStore();
   const userSettingsStore = useUserSettingsStore();
   const { userSettings } = storeToRefs(userSettingsStore);
   const { customBackgrounds } = storeToRefs(backgroundMediaStore);
@@ -101,7 +86,6 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
   const activeTarget = target ?? homeBannerTarget;
 
   const customItems = computed(() => customBackgrounds.value);
-  const builtinCount = (defaultBuiltinMedia ? 1 : 0) + sourceBackgroundPreviewMedia.length;
 
   const allMediaItems = computed((): MediaItem[] => {
     const items: MediaItem[] = [];
@@ -122,18 +106,10 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
       });
     });
 
-    if (defaultBuiltinMedia) {
+    backgroundMedia.forEach((data, index) => {
       items.push({
         kind: 'builtin',
-        index: backgroundMedia.findIndex(item => item.fileName === defaultBuiltinMedia.fileName),
-        data: defaultBuiltinMedia,
-      });
-    }
-
-    sourceBackgroundPreviewMedia.forEach((data) => {
-      items.push({
-        kind: 'builtin',
-        index: backgroundMedia.findIndex(item => item.fileName === data.fileName),
+        index,
         data,
       });
     });
@@ -175,25 +151,6 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
 
     return items[normalizedIndex.value] ?? null;
   });
-
-  function getBuiltinMediaUrl(item: BackgroundMedia): string {
-    if (item.fileName === DEFAULT_BACKGROUND_FILE_NAME) {
-      return defaultBannerImage;
-    }
-
-    return `${BACKGROUND_REPO_BASE}/${encodeURIComponent(item.fileName)}`;
-  }
-
-  function getBuiltinPreviewUrl(item: BackgroundMedia): string {
-    if (item.fileName === DEFAULT_BACKGROUND_FILE_NAME) {
-      return defaultBannerImage;
-    }
-
-    const baseName = item.fileName.replace(/\.[^.]+$/, '');
-    const key = Object.keys(sourceBackgroundPreviewImages).find(path => path.includes(baseName));
-
-    return key ? sourceBackgroundPreviewImages[key] : getBuiltinMediaUrl(item);
-  }
 
   function getPositionKey(item: MediaItem): string {
     if (item.kind === 'builtin') {
@@ -283,119 +240,14 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
     return buildResolvedMediaSelection(optionsList[nextSelectionIndex] ?? null);
   }
 
-  function getMediaUrlSource(item: MediaItem): string | null {
-    if (item.kind === 'builtin') {
-      if (item.data.fileName === DEFAULT_BACKGROUND_FILE_NAME) {
-        return null;
-      }
-
-      return `${BACKGROUND_REPO_BASE}/${encodeURIComponent(item.data.fileName)}`;
-    }
-
-    return null;
-  }
-
   function getMediaUrl(item: MediaItem): string {
-    if (item.kind === 'builtin' && item.data.fileName === DEFAULT_BACKGROUND_FILE_NAME) {
-      return defaultBannerImage;
-    }
-
-    if (item.kind === 'custom') {
-      return convertFileSrc(item.path);
-    }
-
-    const source = getMediaUrlSource(item);
-
-    if (source && cachedMediaPaths.value[source]) {
-      return convertFileSrc(cachedMediaPaths.value[source]);
-    }
-
-    if (item.kind === 'builtin') {
-      return getBuiltinPreviewUrl(item.data);
-    }
-
-    return '';
-  }
-
-  async function ensureMediaCached(item: MediaItem): Promise<boolean> {
-    const source = getMediaUrlSource(item);
-
-    if (!source) {
-      return true;
-    }
-
-    const cacheDir = userPathsStore.customPaths.appUserDataSourceBackgroundsPath;
-
-    if (!cacheDir) {
-      return false;
-    }
-
-    if (cachedMediaPaths.value[source]) {
-      return true;
-    }
-
-    if (item.kind !== 'builtin') {
-      return true;
-    }
-
-    const pendingDownload = pendingMediaCacheDownloads.get(source);
-
-    if (pendingDownload) {
-      try {
-        const localPath = await pendingDownload;
-        cachedMediaPaths.value = {
-          ...cachedMediaPaths.value,
-          [source]: localPath,
-        };
-        return true;
-      }
-      catch {
-        return false;
-      }
-    }
-
-    const downloadPromise = invoke<string>('resolve_background_source_to_cache', {
-      url: source,
-      cacheDir,
-      filename: item.data.fileName,
-    });
-
-    pendingMediaCacheDownloads.set(source, downloadPromise);
-
-    try {
-      const localPath = await downloadPromise;
-      cachedMediaPaths.value = {
-        ...cachedMediaPaths.value,
-        [source]: localPath,
-      };
-      return true;
-    }
-    catch {
-      return false;
-    }
-    finally {
-      pendingMediaCacheDownloads.delete(source);
-    }
-  }
-
-  function getPreviewUrl(item: MediaItem): string {
-    if (item.kind === 'builtin') {
-      return getBuiltinPreviewUrl(item.data);
-    }
-
-    return getMediaUrl(item);
+    return item.kind === 'builtin' ? defaultBannerImage : convertFileSrc(item.path);
   }
 
   async function selectMedia(index: number) {
     const selection = buildResolvedMediaSelection(mediaOptions.value[index] ?? null);
 
     if (selection) {
-      const isReady = await ensureMediaCached(selection.item);
-
-      if (!isReady) {
-        return;
-      }
-
       await activeTarget.applySelection(selection);
     }
   }
@@ -524,19 +376,16 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
     getMediaType,
     getMediaPath,
     getMediaUrl,
-    getPreviewUrl,
+    getPreviewUrl: getMediaUrl,
     mediaOptions,
     resolveMediaSelectionIndex,
     resolveMediaSelection,
     resolveOffsetMediaSelection,
     selectMedia,
-    ensureMediaCached,
     openFilePicker,
     addFilesFromPaths,
     addMediaUrl,
     removeCustomMedia,
     customItems,
-    builtinCount,
-    cachedMediaPaths,
   };
 }
