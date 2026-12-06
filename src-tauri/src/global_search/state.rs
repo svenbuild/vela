@@ -30,6 +30,9 @@ pub(super) struct GlobalSearchState {
     pub(super) cancel_flag: Arc<AtomicBool>,
 }
 
+#[cfg(test)]
+pub(super) static GLOBAL_SEARCH_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub(super) static GLOBAL_SEARCH_STATE: Lazy<Arc<RwLock<GlobalSearchState>>> = Lazy::new(|| {
     Arc::new(RwLock::new(GlobalSearchState {
         status: GlobalSearchStatus {

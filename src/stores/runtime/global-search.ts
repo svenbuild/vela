@@ -53,6 +53,7 @@ type CancelScanOptions = {
 };
 
 const DEBOUNCE_DELAY_MS = 200;
+const INIT_RETRY_DELAY_MS = 500;
 const POLL_INTERVAL_ACTIVE_MS = 300;
 const MIN_AUTO_REINDEX_SUPPRESSION_MS = 60 * 1000;
 
@@ -93,6 +94,8 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   const driveChangeDebounceTimerId = ref<ReturnType<typeof setTimeout> | null>(null);
   const lastKnownDriveCount = ref<number>(0);
   let searchRequestSequence = 0;
+  let isInitializing = false;
+  let initRetryTimer: ReturnType<typeof setTimeout> | undefined;
 
   const userSettingsStore = useUserSettingsStore();
   const userStatsStore = useUserStatsStore();
@@ -207,10 +210,21 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   }
 
   async function initOnLaunch() {
-    if (isInitialized.value) return;
+    if (isInitialized.value || isInitializing || initRetryTimer !== undefined) return;
+
+    isInitializing = true;
 
     try {
-      const status = await invoke<GlobalSearchStatus>('global_search_init');
+      const status = await invoke<GlobalSearchStatus | null>('global_search_init');
+
+      if (status === null) {
+        initRetryTimer = setTimeout(() => {
+          initRetryTimer = undefined;
+          void initOnLaunch();
+        }, INIT_RETRY_DELAY_MS);
+        return;
+      }
+
       updateStatusFromResponse(status);
       startStatusPolling();
       isInitialized.value = true;
@@ -219,6 +233,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       lastKnownDriveCount.value = sharedDrives.value.length;
 
       wireUserIdleDetectionToReindex();
+      if (isOpen.value && query.value.trim()) search();
 
       const settings = userSettingsStore.userSettings.globalSearch;
       const shouldRescanOnLaunch = !getIsAutoReindexSuppressed()
@@ -232,6 +247,9 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       lastError.value = String(error);
       isInitialized.value = true;
       wireUserIdleDetectionToReindex();
+    }
+    finally {
+      isInitializing = false;
     }
   }
 
@@ -290,9 +308,8 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       lastError.value = null;
     }
     catch (error) {
-      lastError.value = String(error);
-      isScanInProgress.value = false;
-      stopStatusPolling();
+      await refreshStatus();
+      if (!isScanInProgress.value) lastError.value = String(error);
     }
   }
 
@@ -640,9 +657,8 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       lastError.value = null;
     }
     catch (error) {
-      lastError.value = String(error);
-      isScanInProgress.value = false;
-      stopStatusPolling();
+      await refreshStatus();
+      if (!isScanInProgress.value) lastError.value = String(error);
     }
   }
 
@@ -658,7 +674,10 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     if (isInitialized.value) wireUserIdleDetectionToReindex();
   });
 
-  onScopeDispose(stopStatusPolling);
+  onScopeDispose(() => {
+    clearTimeout(initRetryTimer);
+    stopStatusPolling();
+  });
 
   watch(
     () => userSettingsStore.userSettings.globalSearch.ignoredPaths,

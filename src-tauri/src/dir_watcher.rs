@@ -165,16 +165,39 @@ macro_rules! dir_watcher_diag {
     };
 }
 
-fn emit_dir_change(app_handle: &AppHandle, watched_path: &str, changed_path: String, kind: &str) {
+fn with_active_watcher(
+    watchers: &Mutex<HashMap<String, WatcherHandle>>,
+    path: &str,
+    id: u64,
+    emit: impl FnOnce(),
+) {
+    let Ok(watchers) = watchers.lock() else {
+        return;
+    };
+
+    if watchers.get(path).is_some_and(|handle| handle.id == id) {
+        emit();
+    }
+}
+
+fn emit_dir_change(
+    app_handle: &AppHandle,
+    watched_path: &str,
+    watcher_id: u64,
+    changed_path: String,
+    kind: &str,
+) {
     let payload = serde_json::json!({
         "watchedPath": watched_path,
         "changedPath": changed_path,
         "kind": kind,
     });
 
-    if let Err(err) = app_handle.emit("dir-change", payload) {
-        log::error!("Failed to emit dir-change event: {}", err);
-    }
+    with_active_watcher(&ACTIVE_WATCHERS, watched_path, watcher_id, || {
+        if let Err(err) = app_handle.emit("dir-change", payload) {
+            log::error!("Failed to emit dir-change event: {}", err);
+        }
+    });
 }
 
 fn receive_watcher_message(
@@ -210,10 +233,7 @@ fn run_watcher_loop(
                 }
             }
 
-            if cancelled.load(Ordering::Acquire) {
-                break;
-            }
-            emit_dir_change(&app_handle, &watched_path, String::new(), "change");
+            emit_dir_change(&app_handle, &watched_path, watcher_id, String::new(), "change");
             last_emit_time = Some(Instant::now());
             pending_emit_at = None;
         }
@@ -243,6 +263,7 @@ fn run_watcher_loop(
                     emit_dir_change(
                         &app_handle,
                         &watched_path,
+                        watcher_id,
                         changed_path,
                         event_kind_to_string(&event.kind),
                     );
@@ -254,7 +275,7 @@ fn run_watcher_loop(
             }
             Err(RecvTimeoutError::Timeout) => {
                 if pending_emit_at.is_some_and(|emit_at| Instant::now() >= emit_at) {
-                    emit_dir_change(&app_handle, &watched_path, String::new(), "change");
+                    emit_dir_change(&app_handle, &watched_path, watcher_id, String::new(), "change");
                     last_emit_time = Some(Instant::now());
                     pending_emit_at = None;
                 }
@@ -401,6 +422,13 @@ mod tests {
             watchers.get("/folder").map(|handle| handle.id),
             Some(new_id)
         );
+
+        let watchers = Mutex::new(watchers);
+        let mut emitted = false;
+        with_active_watcher(&watchers, "/folder", old_id, || emitted = true);
+        assert!(!emitted);
+        with_active_watcher(&watchers, "/folder", new_id, || emitted = true);
+        assert!(emitted);
     }
 
     #[test]

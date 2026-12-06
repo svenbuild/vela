@@ -379,6 +379,37 @@ describe('global search store', () => {
     expect(invokeMock).not.toHaveBeenCalledWith('global_search_start_scan', expect.anything());
   });
 
+  it('retries deferred startup initialization before deciding whether to rescan', async () => {
+    vi.useFakeTimers();
+    invokeMock.mockResolvedValueOnce(null).mockResolvedValueOnce(createStatus());
+    const store = useGlobalSearchStore();
+
+    await store.initOnLaunch();
+    await store.initOnLaunch();
+    expect(store.isInitialized).toBe(false);
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+
+    await vi.runOnlyPendingTimersAsync();
+    expect(store.isInitialized).toBe(true);
+    expect(store.indexedItemCount).toBe(42);
+    expect(invokeMock.mock.calls).toEqual([['global_search_init'], ['global_search_init']]);
+  });
+
+  it('refreshes scan progress after a rejected start', async () => {
+    vi.useFakeTimers();
+    userSettings.globalSearch.selectedDriveRoots = ['C:/'];
+    invokeMock
+      .mockRejectedValueOnce(new Error('Search index files are busy'))
+      .mockResolvedValueOnce(createStatus({ is_scan_in_progress: true }));
+    const store = useGlobalSearchStore();
+
+    await store.startScan();
+
+    expect(invokeMock).toHaveBeenLastCalledWith('global_search_get_status');
+    expect(store.isScanInProgress).toBe(true);
+    expect(store.lastError).toBeNull();
+  });
+
   it('starts idle scans with an idle reason after suppression expires', async () => {
     vi.useFakeTimers();
     const scanTime = new Date('2026-05-23T12:00:00Z').getTime();

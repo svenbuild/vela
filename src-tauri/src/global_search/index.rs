@@ -12,6 +12,14 @@ use tantivy::schema::{
     IndexRecordOption, Schema, TextFieldIndexing, TextOptions, FAST, STORED, STRING,
 };
 use tantivy::{Index, IndexReader, ReloadPolicy};
+use tokio::sync::{Mutex, MutexGuard};
+
+static INDEX_FILES_IN_PROCESS: Mutex<()> = Mutex::const_new(());
+
+pub(super) struct IndexFilesLock {
+    _file: File,
+    _process: MutexGuard<'static, ()>,
+}
 
 pub(super) fn build_schema() -> (Schema, GlobalSearchIndexFields) {
     let mut schema_builder = Schema::builder();
@@ -149,7 +157,11 @@ fn ensure_dir(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path).map_err(|error| error.to_string())
 }
 
-pub(super) fn try_lock_index_files(base_dir: &Path) -> Result<Option<File>, String> {
+pub(super) fn try_lock_index_files(base_dir: &Path) -> Result<Option<IndexFilesLock>, String> {
+    let Ok(process) = INDEX_FILES_IN_PROCESS.try_lock() else {
+        return Ok(None);
+    };
+
     let dir = global_search_dir(base_dir);
     ensure_dir(&dir)?;
     let lock = OpenOptions::new()
@@ -160,7 +172,10 @@ pub(super) fn try_lock_index_files(base_dir: &Path) -> Result<Option<File>, Stri
         .open(dir.join("sidecars.lock"))
         .map_err(|error| error.to_string())?;
     match lock.try_lock() {
-        Ok(()) => Ok(Some(lock)),
+        Ok(()) => Ok(Some(IndexFilesLock {
+            _file: lock,
+            _process: process,
+        })),
         Err(TryLockError::WouldBlock) => Ok(None),
         Err(error) => Err(error.to_string()),
     }
@@ -496,6 +511,7 @@ mod tests {
 
     #[test]
     fn orphan_cleanup_waits_until_the_scan_releases_the_sidecars() {
+        let _test_guard = super::super::state::GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
         let temp = TempDir::new().unwrap();
         let staging_path = staging_index_dir(temp.path());
         let backup_path = unique_index_sidecar_dir(temp.path(), "backup");

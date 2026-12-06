@@ -69,6 +69,13 @@ def process_identity(pid):
     return None if fields[0] in ("Z", "X", "x") else fields[19]
 
 
+def require_identity(pid, expected=None):
+    identity = process_identity(pid)
+    if identity is None or (expected is not None and identity != expected):
+        sys.exit(f"Process {pid} exited or changed identity during measurement")
+    return identity
+
+
 def ctxt(path):
     total = 0
     for line in read(path).splitlines():
@@ -115,28 +122,26 @@ def snapshot(root):
 
 
 def checked_snapshot(root, identity):
-    if identity is None or process_identity(root) != identity:
-        sys.exit(f"Process {root} exited or changed identity during measurement")
+    require_identity(root, identity)
     result = snapshot(root)
-    if root not in result or process_identity(root) != identity:
-        sys.exit(f"Process {root} exited or changed identity during measurement")
+    require_identity(root, identity)
     return result
 
 
 def cmd_mem(root):
+    identity = require_identity(root)
+    samples = [(pid, comm(pid), *mem(pid)) for pid in tree(root)]
+    require_identity(root, identity)
     total_pss = total_rss = 0
-    for pid in tree(root):
-        pss, rss = mem(pid)
+    for pid, name, pss, rss in samples:
         total_pss += pss
         total_rss += rss
-        print(f"  {pid:>8} {comm(pid):<22} PSS {pss / 1024:7.1f} MB  RSS {rss / 1024:7.1f} MB")
+        print(f"  {pid:>8} {name:<22} PSS {pss / 1024:7.1f} MB  RSS {rss / 1024:7.1f} MB")
     print(f"TOTAL PSS {total_pss / 1024:.1f} MB  RSS {total_rss / 1024:.1f} MB")
 
 
 def cmd_startup(root, seconds):
-    identity = process_identity(root)
-    if identity is None:
-        sys.exit(f"Process {root} is not running")
+    identity = require_identity(root)
     time.sleep(seconds)
     snap = checked_snapshot(root, identity)
     cpu = sum(proc["cpu"] for proc in snap.values()) / HZ
@@ -145,7 +150,7 @@ def cmd_startup(root, seconds):
 
 
 def cmd_idle(root, seconds):
-    identity = process_identity(root)
+    identity = require_identity(root)
     a = checked_snapshot(root, identity)
     time.sleep(seconds)
     b = checked_snapshot(root, identity)
@@ -181,18 +186,22 @@ def cmd_idle(root, seconds):
         print(f"  {key:<40} x{n:<3} wakeups {sw / seconds:7.1f}/s  cpu {100 * cpu / HZ / seconds:5.2f}%")
 
 
-def tree_cpu(root):
-    return sum(cpu_ticks(f"/proc/{pid}/stat") for pid in tree(root))
+def tree_cpu(root, identity):
+    require_identity(root, identity)
+    ticks = sum(cpu_ticks(f"/proc/{pid}/stat") for pid in tree(root))
+    require_identity(root, identity)
+    return ticks
 
 
 def cmd_quiet(root, quiet_ms, max_s):
+    identity = require_identity(root)
     start = time.monotonic()
     last_busy = start
-    previous = tree_cpu(root)
+    previous = tree_cpu(root, identity)
     step = 0.1
     while time.monotonic() - start < max_s:
         time.sleep(step)
-        current = tree_cpu(root)
+        current = tree_cpu(root, identity)
         if (current - previous) / HZ / step > 0.02:
             last_busy = time.monotonic()
         previous = current
@@ -204,14 +213,15 @@ def cmd_quiet(root, quiet_ms, max_s):
 def cmd_burst(root, max_s):
     """Wait for the tree to get busy (>20% of a core), then until it is quiet for 1.5 s.
     Prints: delay-until-busy, busy duration, CPU seconds used in the burst."""
+    identity = require_identity(root)
     start = time.monotonic()
     step = 0.05
-    previous = tree_cpu(root)
+    previous = tree_cpu(root, identity)
     busy_start = last_busy = None
     cpu_start = previous
     while time.monotonic() - start < max_s:
         time.sleep(step)
-        current = tree_cpu(root)
+        current = tree_cpu(root, identity)
         now = time.monotonic()
         busy = (current - previous) / HZ / step > 0.2
         if busy and busy_start is None:

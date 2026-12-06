@@ -7,6 +7,7 @@ use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use tantivy::{doc, Index, IndexReader, IndexWriter, Term};
+use tokio::sync::Mutex;
 use walkdir::WalkDir;
 
 use super::ignore::{builtin_ignored_paths, find_scan_root, normalize_case, IgnoredPathMatcher};
@@ -23,6 +24,7 @@ use super::types::{
 };
 
 const STATUS_UPDATE_INTERVAL: u64 = 500;
+static FULL_SCAN_IN_PROCESS: Mutex<()> = Mutex::const_new(());
 
 #[cfg(windows)]
 fn is_reparse_point(metadata: &Metadata) -> bool {
@@ -111,7 +113,6 @@ fn should_scan_walk_entry(
 
 fn apply_committed_index_status(
     state: &mut GlobalSearchState,
-    base_dir: &Path,
     update: CommittedIndexUpdate,
     advance_last_scan_time: bool,
 ) {
@@ -135,10 +136,9 @@ fn apply_committed_index_status(
     if advance_last_scan_time {
         state.status.last_scan_time = Some(now_millis());
     }
-    let _ = write_meta(base_dir, &meta_from_status(state));
 }
 
-pub fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchStatus, String> {
+pub fn global_search_init(app: tauri::AppHandle) -> Result<Option<GlobalSearchStatus>, String> {
     let base_dir =
         crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
     init_search_index(&base_dir, cleanup_orphan_index_dirs)
@@ -147,10 +147,14 @@ pub fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchStatus, S
 fn init_search_index(
     base_dir: &Path,
     cleanup: impl FnOnce(&Path),
-) -> Result<GlobalSearchStatus, String> {
+) -> Result<Option<GlobalSearchStatus>, String> {
     let Some(_index_lock) = try_lock_index_files(base_dir)? else {
-        return global_search_get_status();
+        return Ok(None);
     };
+
+    if global_search_get_status()?.is_scan_in_progress {
+        return Ok(None);
+    }
 
     cleanup(base_dir);
 
@@ -213,7 +217,7 @@ fn init_search_index(
     state.reader = Some(reader);
     state.fields = Some(fields);
 
-    Ok(state.status.clone())
+    Ok(Some(state.status.clone()))
 }
 
 fn add_path_doc(
@@ -365,26 +369,23 @@ pub async fn global_search_start_scan(
     app: tauri::AppHandle,
     settings: GlobalSearchSettings,
 ) -> Result<(), String> {
+    let Ok(scan_slot) = FULL_SCAN_IN_PROCESS.try_lock() else {
+        return Ok(());
+    };
+
     let scan_started_time = now_millis();
     let scan_reason = settings.scan_reason.clone();
     let base_dir =
         crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
 
     let Some(index_lock) = try_lock_index_files(&base_dir)? else {
-        return if global_search_get_status()?.is_scan_in_progress {
-            Ok(())
-        } else {
-            Err("Search index files are busy".to_string())
-        };
+        return Err("Search index files are busy".to_string());
     };
 
     let cancel_flag = {
         let mut state = GLOBAL_SEARCH_STATE
             .write()
             .map_err(|error| error.to_string())?;
-        if state.status.is_scan_in_progress {
-            return Ok(());
-        }
         state.status.is_scan_in_progress = true;
         state.status.is_parallel_scan = settings.parallel_scan && settings.drive_roots.len() > 1;
         state.status.scan_phase = GlobalSearchScanPhase::Scanning;
@@ -576,12 +577,14 @@ pub async fn global_search_start_scan(
                 let final_count = indexed_count.load(Ordering::Relaxed);
                 validate_staged_index(&staging_path, final_count)?;
 
-                let mut state = GLOBAL_SEARCH_STATE
-                    .write()
-                    .map_err(|error| error.to_string())?;
-                state.index = None;
-                state.reader = None;
-                state.fields = None;
+                let previous_handles = {
+                    let mut state = GLOBAL_SEARCH_STATE
+                        .write()
+                        .map_err(|error| error.to_string())?;
+                    state.fields = None;
+                    (state.index.take(), state.reader.take())
+                };
+                drop(previous_handles);
 
                 replace_index_dir(&staging_path, &index_path)?;
                 let (live_index, live_reader, live_fields) = open_or_create_index(&index_path)?;
@@ -597,11 +600,22 @@ pub async fn global_search_start_scan(
                 ))
             })();
 
-        if result.is_err() {
+        let (recovered_index, failed_index_size) = if result.is_err() {
             let _ = remove_dir_force(&staging_path);
-        }
+            let needs_reader = GLOBAL_SEARCH_STATE
+                .read()
+                .is_ok_and(|state| state.reader.is_none());
+            let recovered = if needs_reader {
+                open_or_create_index(&index_path).ok()
+            } else {
+                None
+            };
+            (recovered, calculate_dir_size(&index_path))
+        } else {
+            (None, 0)
+        };
 
-        if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
+        let meta = if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
             let scan_finished_time = now_millis();
             let scan_duration_ms = scan_finished_time.saturating_sub(scan_started_time);
             let progress_doc_count = state.status.scan_indexed_item_count;
@@ -609,11 +623,7 @@ pub async fn global_search_start_scan(
             let scan_error = result.as_ref().err().cloned();
             let scan_outcome = scan_outcome_for_result(result.is_ok(), was_cancelled);
 
-            state.status.is_scan_in_progress = false;
-            state.status.is_committing = false;
-            state.status.is_parallel_scan = false;
-            state.status.scan_phase = GlobalSearchScanPhase::Idle;
-            state.status.scan_reason = None;
+            state.status.is_committing = true;
             state.status.current_drive_root = None;
             state.status.current_scan_path = None;
             state.status.last_scan_outcome = Some(scan_outcome.clone());
@@ -632,7 +642,6 @@ pub async fn global_search_start_scan(
                 state.status.last_scan_indexed_item_count = Some(count);
                 apply_committed_index_status(
                     &mut state,
-                    &base_dir,
                     CommittedIndexUpdate {
                         doc_count: count,
                         index_size_bytes: index_size,
@@ -644,25 +653,38 @@ pub async fn global_search_start_scan(
                     !was_cancelled,
                 );
             } else {
-                if state.reader.is_none() {
-                    if let Ok((index, reader, fields)) = open_or_create_index(&index_path) {
-                        state.index = Some(index);
-                        state.reader = Some(reader);
-                        state.fields = Some(fields);
-                    }
+                if let Some((index, reader, fields)) = recovered_index {
+                    state.index = Some(index);
+                    state.reader = Some(reader);
+                    state.fields = Some(fields);
                 }
                 let committed_doc_count = state
                     .reader
                     .as_ref()
                     .map_or(0, |reader| reader.searcher().num_docs());
                 state.status.indexed_item_count = committed_doc_count;
-                state.status.index_size_bytes = calculate_dir_size(&index_path);
+                state.status.index_size_bytes = failed_index_size;
                 state.status.is_index_valid = committed_doc_count > 0;
-                let _ = write_meta(&base_dir, &meta_from_status(&state));
             }
 
-            drop(index_lock);
+            Some(meta_from_status(&state))
+        } else {
+            None
+        };
+
+        if let Some(meta) = meta {
+            let _ = write_meta(&base_dir, &meta);
         }
+        drop(index_lock);
+
+        if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
+            state.status.is_scan_in_progress = false;
+            state.status.is_committing = false;
+            state.status.is_parallel_scan = false;
+            state.status.scan_phase = GlobalSearchScanPhase::Idle;
+            state.status.scan_reason = None;
+        }
+        drop(scan_slot);
     });
 
     Ok(())
@@ -793,10 +815,9 @@ fn global_search_index_paths_blocking(
         let new_total = reader.searcher().num_docs();
         let index_size = calculate_dir_size(&index_path);
 
-        if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
+        let meta = GLOBAL_SEARCH_STATE.write().ok().map(|mut state| {
             apply_committed_index_status(
                 &mut state,
-                &base_dir,
                 CommittedIndexUpdate {
                     doc_count: new_total,
                     index_size_bytes: index_size,
@@ -807,6 +828,10 @@ fn global_search_index_paths_blocking(
                 },
                 true,
             );
+            meta_from_status(&state)
+        });
+        if let Some(meta) = meta {
+            let _ = write_meta(&base_dir, &meta);
         }
 
         drop(writer);
@@ -820,12 +845,10 @@ fn global_search_index_paths_blocking(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use once_cell::sync::Lazy;
+    use super::super::state::GLOBAL_SEARCH_TEST_LOCK;
     use std::sync::atomic::AtomicBool;
-    use std::sync::{Arc, Mutex as StdMutex};
+    use std::sync::Arc;
     use tempfile::TempDir;
-
-    static GLOBAL_SEARCH_TEST_LOCK: Lazy<StdMutex<()>> = Lazy::new(|| StdMutex::new(()));
 
     #[test]
     fn status_does_not_wait_for_index_initialization_file_work() {
@@ -866,7 +889,9 @@ mod tests {
         let base_dir = temp.path();
         let _index_lock = try_lock_index_files(base_dir).unwrap().unwrap();
 
-        init_search_index(base_dir, |_| panic!("cleanup ran with index files in use")).unwrap();
+        assert!(init_search_index(base_dir, |_| panic!("cleanup ran with index files in use"))
+            .unwrap()
+            .is_none());
         let result = global_search_index_paths_blocking(
             base_dir.to_path_buf(),
             IndexPathsSettings {
@@ -920,7 +945,6 @@ mod tests {
 
         apply_committed_index_status(
             &mut state,
-            base_dir,
             CommittedIndexUpdate {
                 doc_count: 0,
                 index_size_bytes: 0,
@@ -931,6 +955,7 @@ mod tests {
             },
             true,
         );
+        write_meta(base_dir, &meta_from_status(&state)).unwrap();
 
         assert!(!state.status.is_index_valid);
         assert_eq!(state.status.indexed_item_count, 0);
