@@ -399,6 +399,22 @@ describe('workspaces storage tabs and panes', () => {
     expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
   });
 
+  it('keeps all panes on "Close all tabs" while global search is open', async () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A')],
+      [createTab('b', 'C:/B')],
+    ])];
+    useGlobalSearchStore().isOpen = true;
+
+    expect(workspacesStore.canCloseAllTabs).toBe(false);
+    await workspacesStore.closeAllTabs();
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
+
+    useGlobalSearchStore().isOpen = false;
+    expect(workspacesStore.canCloseAllTabs).toBe(true);
+  });
+
   it('keeps the only tab while global search is open and says why', async () => {
     const workspacesStore = useWorkspacesStore();
     const onlyTab = createTab('only', 'C:/Only');

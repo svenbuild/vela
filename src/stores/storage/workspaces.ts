@@ -143,6 +143,8 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   ));
 
   const canClosePane: ComputedRef<boolean> = computed(() => paneCount.value > 1 && !isLayoutLocked.value);
+  // "Close all tabs" removes every pane, so it waits while search keeps the split layout.
+  const canCloseAllTabs: ComputedRef<boolean> = computed(() => paneCount.value <= 1 || !isLayoutLocked.value);
 
   const focusedPane: ComputedRef<Pane | null> = computed(() => {
     const workspace = currentWorkspace.value;
@@ -358,7 +360,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   async function closeAllTabs() {
     const workspace = currentWorkspace.value;
 
-    if (!workspace) {
+    if (!workspace || !canCloseAllTabs.value) {
       return;
     }
 
@@ -926,6 +928,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     isLayoutLocked,
     canSplitPane,
     canClosePane,
+    canCloseAllTabs,
     focusedPane,
     tabs,
     currentTab,
