@@ -6,6 +6,7 @@ mod files;
 mod image;
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(not(target_os = "linux"))]
 mod text;
 mod types;
 #[cfg(target_os = "windows")]

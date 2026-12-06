@@ -372,16 +372,6 @@ pub(super) fn replace_files_if(
     })
 }
 
-pub(super) fn read_text() -> Result<String, String> {
-    with_clipboard(|clipboard, _| async move {
-        let (send, receive) = tokio::sync::oneshot::channel();
-        clipboard.request_text(move |_, text| {
-            let _ = send.send(text.unwrap_or_default().to_owned());
-        });
-        receive.await.map_err(|error| error.to_string())
-    })
-}
-
 async fn request<T: 'static>(
     clipboard: &Clipboard,
     atom: &gdk::Atom,
