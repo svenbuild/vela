@@ -85,7 +85,7 @@ jobs:
         run: npx tauri build --debug --no-bundle
 
   windows:
-    name: Windows build
+    name: Rust tests and Windows build
     runs-on: windows-2025
     steps:
       - name: Checkout
@@ -109,6 +109,9 @@ jobs:
           workspaces: src-tauri
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cargo test
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
       - name: Install npm dependencies
         run: npm ci

@@ -35,7 +35,7 @@
 | Themes | Only the built-in themes (dark, light, system) and icon themes (default, system). | Extra themes came from extensions. |
 | Icon | Placeholder in Glyph style: black rounded square, white dot-matrix V, one red dot. Source `src-tauri/icons/vela-icon.svg`. | Until a final icon exists. |
 | Release assets | `Vela-<version>-linux.AppImage`, `.deb`, `.rpm` and `Vela-<version>-windows-setup.exe`. The updater offers the AppImage on Linux and the setup on Windows. | One naming scheme for CI and updater. |
-| CI | Lint, types, unit tests, `cargo test` and a Linux debug build on Ubuntu 24.04, plus a Windows debug build. The Windows WebDriver e2e job is dropped from CI; it still runs locally with `npm run test:e2e`. | Keep CI to the agreed jobs. |
+| CI | Lint, types, unit tests, `cargo test` and a Linux debug build on Ubuntu 24.04, plus `cargo test` and a debug build on Windows. The Windows WebDriver e2e job is dropped from CI; it still runs locally with `npm run test:e2e`. | Keep CI to the agreed jobs. |
 | Windows portable | No portable zip in releases for now. The portable mode stays in the code. | Not in the 1.0 distribution list. |
 | Flatpak | Manifest kept and renamed to `io.github.svenbuild.Vela`, not built in CI yet. | Needed later for Flathub. |
 | License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
