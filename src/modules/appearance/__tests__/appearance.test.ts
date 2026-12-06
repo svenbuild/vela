@@ -35,8 +35,8 @@ describe('appearanceToTokens', () => {
       animationSpeed: 150,
       iconStroke: 'bold',
     })).toEqual({
-      '--vela-font-dot': '"Iosevka", monospace',
-      '--vela-font-ui': '"Inter", sans-serif',
+      '--vela-font-dot': '"Iosevka", "Doto", "Space Mono", monospace',
+      '--vela-font-ui': '"Inter", "Space Grotesk", system-ui, sans-serif',
       '--vela-text-scale': '1.115',
       '--vela-density': '2',
       '--vela-corner-scale': '0.5',

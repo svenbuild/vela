@@ -74,21 +74,22 @@ const ICON_STROKE_WIDTH: Record<AppearanceIconStroke, number> = {
   bold: 2.2,
 };
 
+// The bundled font stays as fallback, so a font that is not installed never leaves text invisible
 const FONT_TOKENS: Record<keyof AppearanceFonts, {
   token: string;
   fallback: string;
 }> = {
   display: {
     token: '--vela-font-dot',
-    fallback: 'monospace',
+    fallback: '"Doto", "Space Mono", monospace',
   },
   ui: {
     token: '--vela-font-ui',
-    fallback: 'sans-serif',
+    fallback: '"Space Grotesk", system-ui, sans-serif',
   },
   mono: {
     token: '--vela-font-mono',
-    fallback: 'monospace',
+    fallback: '"Space Mono", ui-monospace, monospace',
   },
 };
 
