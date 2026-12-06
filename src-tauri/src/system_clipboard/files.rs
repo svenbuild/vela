@@ -2,11 +2,12 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+#[cfg(not(target_os = "linux"))]
 use std::path::PathBuf;
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 use std::collections::HashSet;
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 use std::sync::Mutex;
 
 #[cfg(target_os = "windows")]
@@ -22,6 +23,7 @@ use super::windows::{set_windows_clipboard_bytes, windows_open_clipboard, with_w
 pub(crate) fn set_system_clipboard_files_sync(
     paths: &[String],
     operation: &str,
+    #[cfg(windows)] owner: isize,
 ) -> Result<(), String> {
     if paths.is_empty() {
         return Ok(());
@@ -29,10 +31,15 @@ pub(crate) fn set_system_clipboard_files_sync(
 
     #[cfg(target_os = "windows")]
     {
-        windows_set_file_clipboard(paths, operation == "move")?;
+        windows_set_file_clipboard(paths, operation == "move", owner)?;
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        super::linux::set_files(paths, operation)?;
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         unix_set_file_clipboard(paths, operation)?;
     }
@@ -46,7 +53,12 @@ pub(crate) fn clear_system_clipboard_files_sync() -> Result<(), String> {
         windows_clear_file_clipboard()?;
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        super::linux::clear_files()?;
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         unix_clear_file_clipboard()?;
     }
@@ -60,7 +72,12 @@ pub(crate) fn read_system_clipboard_files_sync() -> Result<SystemClipboardFiles,
         windows_read_file_clipboard()
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        super::linux::read_files()
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         unix_read_file_clipboard()
     }
@@ -68,17 +85,17 @@ pub(crate) fn read_system_clipboard_files_sync() -> Result<SystemClipboardFiles,
 
 // The system file list carries no cut/copy flag here, and it holds resolved paths instead of the
 // links that were selected, so remember what the app itself put there.
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 static LAST_SET_FILES: Mutex<Option<SystemClipboardFiles>> = Mutex::new(None);
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn remember_set_files(files: Option<SystemClipboardFiles>) {
     if let Ok(mut last_set_files) = LAST_SET_FILES.lock() {
         *last_set_files = files;
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn files_match_clipboard(files: &SystemClipboardFiles, clipboard_paths: &[PathBuf]) -> bool {
     let resolved = |path: &PathBuf| path.canonicalize().unwrap_or_else(|_| path.clone());
     let set_paths: HashSet<PathBuf> = files
@@ -91,7 +108,7 @@ fn files_match_clipboard(files: &SystemClipboardFiles, clipboard_paths: &[PathBu
     !set_paths.is_empty() && set_paths == read_paths
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn unix_clear_file_clipboard() -> Result<(), String> {
     remember_set_files(None);
     let mut clipboard = arboard::Clipboard::new().map_err(|error| error.to_string())?;
@@ -101,7 +118,7 @@ fn unix_clear_file_clipboard() -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn unix_set_file_clipboard(paths: &[String], operation: &str) -> Result<(), String> {
     remember_set_files(None);
     let path_bufs: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
@@ -117,7 +134,7 @@ fn unix_set_file_clipboard(paths: &[String], operation: &str) -> Result<(), Stri
     Ok(())
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn unix_read_file_clipboard() -> Result<SystemClipboardFiles, String> {
     let mut clipboard = arboard::Clipboard::new().map_err(|error| error.to_string())?;
     let file_paths = match clipboard.get().file_list() {
@@ -162,10 +179,7 @@ fn format_hdrop_path(path: &Path) -> PathBuf {
 fn prepare_clipboard_paths(paths: &[String]) -> Vec<PathBuf> {
     paths
         .iter()
-        .map(|path| {
-            let shell_path = dunce::canonicalize(path).unwrap_or_else(|_| PathBuf::from(path));
-            format_hdrop_path(&shell_path)
-        })
+        .map(|path| format_hdrop_path(Path::new(path)))
         .collect()
 }
 
@@ -185,18 +199,16 @@ fn windows_clear_file_clipboard() -> Result<(), String> {
 }
 
 #[cfg(target_os = "windows")]
-fn windows_set_file_clipboard(paths: &[String], is_move: bool) -> Result<(), String> {
+fn windows_set_file_clipboard(paths: &[String], is_move: bool, owner: isize) -> Result<(), String> {
     use std::os::windows::ffi::OsStrExt;
 
     use windows::core::w;
-    use windows::Win32::Foundation::{BOOL, HANDLE, POINT};
+    use windows::Win32::Foundation::{BOOL, HANDLE, HWND, POINT};
     use windows::Win32::System::DataExchange::{
         CloseClipboard, EmptyClipboard, RegisterClipboardFormatW, SetClipboardData,
     };
     use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GHND};
-    use windows::Win32::System::Ole::{
-        CF_HDROP, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_MOVE,
-    };
+    use windows::Win32::System::Ole::{CF_HDROP, CF_UNICODETEXT, DROPEFFECT_COPY, DROPEFFECT_MOVE};
     use windows::Win32::UI::Shell::DROPFILES;
 
     let hdrop_paths = prepare_clipboard_paths(paths);
@@ -205,7 +217,7 @@ fn windows_set_file_clipboard(paths: &[String], is_move: bool) -> Result<(), Str
     }
 
     with_windows_clipboard(|| unsafe {
-        windows_open_clipboard()?;
+        super::windows::open_clipboard_with_owner(Some(HWND(owner as _)))?;
         let clipboard_result = (|| {
             EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"))?;
 
@@ -265,12 +277,21 @@ fn windows_set_file_clipboard(paths: &[String], is_move: bool) -> Result<(), Str
             let drop_effect = if is_move {
                 DROPEFFECT_MOVE.0
             } else {
-                (DROPEFFECT_COPY | DROPEFFECT_LINK).0
+                DROPEFFECT_COPY.0
             };
 
             set_windows_clipboard_bytes(preferred_drop_effect_format, &drop_effect.to_ne_bytes())?;
 
-            Ok(())
+            let text: Vec<u16> = hdrop_paths
+                .iter()
+                .map(|path| path.to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("\r\n")
+                .encode_utf16()
+                .chain(once(0))
+                .collect();
+            let text_bytes = std::slice::from_raw_parts(text.as_ptr().cast::<u8>(), text.len() * 2);
+            set_windows_clipboard_bytes(CF_UNICODETEXT.0 as u32, text_bytes)
         })();
 
         let _ = CloseClipboard();
@@ -285,7 +306,7 @@ fn windows_read_file_clipboard() -> Result<SystemClipboardFiles, String> {
     use windows::Win32::System::DataExchange::{
         CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, RegisterClipboardFormatW,
     };
-    use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
     use windows::Win32::System::Ole::{CF_HDROP, DROPEFFECT_MOVE};
     use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 
@@ -320,13 +341,16 @@ fn windows_read_file_clipboard() -> Result<SystemClipboardFiles, String> {
             if IsClipboardFormatAvailable(preferred_drop_effect_format).is_ok() {
                 let effect_handle = GetClipboardData(preferred_drop_effect_format)
                     .map_err(|error| format!("GetClipboardData drop effect failed: {error}"))?;
-                let effect_pointer = GlobalLock(HGLOBAL(effect_handle.0));
-                if !effect_pointer.is_null() {
-                    let drop_effect = *(effect_pointer as *const u32);
-                    if drop_effect & DROPEFFECT_MOVE.0 != 0 {
-                        operation = "move".to_string();
+                let effect_handle = HGLOBAL(effect_handle.0);
+                if GlobalSize(effect_handle) >= std::mem::size_of::<u32>() {
+                    let effect_pointer = GlobalLock(effect_handle);
+                    if !effect_pointer.is_null() {
+                        let drop_effect = *(effect_pointer as *const u32);
+                        if drop_effect & DROPEFFECT_MOVE.0 != 0 {
+                            operation = "move".to_string();
+                        }
+                        let _ = GlobalUnlock(effect_handle);
                     }
-                    let _ = GlobalUnlock(HGLOBAL(effect_handle.0));
                 }
             }
 
@@ -376,7 +400,7 @@ pub(crate) fn stage_clipboard_virtual_files_sync() -> Result<Vec<String>, String
     .map_err(|_| "Failed to read virtual files from the clipboard".to_string())?
 }
 
-#[cfg(all(test, unix))]
+#[cfg(all(test, unix, not(target_os = "linux")))]
 mod tests {
     use super::*;
 

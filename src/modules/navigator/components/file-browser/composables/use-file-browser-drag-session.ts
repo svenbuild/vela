@@ -4,8 +4,8 @@
 
 import { ref, type Ref } from 'vue';
 import { startDrag as startOutboundDrag } from '@crabnebula/tauri-plugin-drag';
-import { resolveResource } from '@tauri-apps/api/path';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import dragIcon from '@/assets/icons/logo-32x32.png?inline';
 import type { DirEntry } from '@/types/dir-entry';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import {
@@ -53,6 +53,7 @@ interface ActiveDragSession {
   dropHandler: FileBrowserDragDropHandler;
   fallbackDropHandler?: FileBrowserDragDropHandler | null;
   lockedOperationType?: DragOperationType;
+  isControlPressed: boolean;
   sourceDetached: boolean;
 }
 
@@ -76,7 +77,6 @@ let activeSession: ActiveDragSession | null = null;
 let dropTargets: DropTargetInfo[] = [];
 let currentTargetElement: Element | null = null;
 let isOutboundDragActive = false;
-let cachedDragIconPath: string | null = null;
 let dismissalLayerId: string | null = null;
 let windowFocusUnlisten: (() => void) | null = null;
 
@@ -197,28 +197,20 @@ function findCrossPanePath(clientX: number, clientY: number): {
   };
 }
 
-async function getDragIconPath(): Promise<string> {
-  if (!cachedDragIconPath) {
-    cachedDragIconPath = await resolveResource('icons/32x32.png');
-  }
-
-  return cachedDragIconPath;
-}
-
 async function initiateOutboundDrag() {
-  if (isOutboundDragActive || dragState.value.items.length === 0) return;
+  if (!activeSession || isOutboundDragActive || dragState.value.items.length === 0) return;
 
   isOutboundDragActive = true;
   const filePaths = dragState.value.items.map(item => item.path);
-  const iconPath = await getDragIconPath();
+  const mode = activeSession.lockedOperationType ?? (activeSession.isControlPressed ? 'copy' : 'move');
 
   cancelDrag();
 
   try {
     await startOutboundDrag({
       item: filePaths,
-      icon: iconPath,
-      mode: 'copy',
+      icon: dragIcon,
+      mode,
     });
   }
   catch (error) {
@@ -308,6 +300,7 @@ function getOperationTypeForShiftKey(isShiftPressed: boolean): DragOperationType
 function handleMouseMove(event: MouseEvent) {
   if (!activeSession) return;
 
+  activeSession.isControlPressed = event.ctrlKey;
   dragState.value = {
     ...dragState.value,
     cursorX: event.clientX,
@@ -340,7 +333,10 @@ function handleMouseUp(event: MouseEvent) {
 }
 
 function handleKeyDown(event: KeyboardEvent) {
-  if (!activeSession || event.key !== 'Shift') return;
+  if (!activeSession) return;
+
+  activeSession.isControlPressed = event.ctrlKey;
+  if (event.key !== 'Shift') return;
 
   dragState.value = {
     ...dragState.value,
@@ -349,7 +345,10 @@ function handleKeyDown(event: KeyboardEvent) {
 }
 
 function handleKeyUp(event: KeyboardEvent) {
-  if (!activeSession || event.key !== 'Shift') return;
+  if (!activeSession) return;
+
+  activeSession.isControlPressed = event.ctrlKey;
+  if (event.key !== 'Shift') return;
 
   dragState.value = {
     ...dragState.value,
@@ -390,6 +389,7 @@ function startDragSession(options: DragSessionOptions) {
     dropHandler: options.dropHandler,
     fallbackDropHandler: options.fallbackDropHandler,
     lockedOperationType: options.lockedOperationType,
+    isControlPressed: false,
     sourceDetached: false,
   };
   dragState.value = {

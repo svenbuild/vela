@@ -108,7 +108,7 @@ export function useDirEntryActions() {
     systemClipboard: Awaited<ReturnType<typeof clipboardStore.readSystemClipboardFilesForPaste>>,
   ): Promise<boolean> {
     if (!systemClipboard?.paths.length) {
-      if (clipboardStore.hasFileItems) {
+      if (!systemClipboard && clipboardStore.hasFileItems) {
         const sourcePaths = clipboardStore.clipboardItems.map(item => item.path);
         const operation = clipboardStore.isCopyOperation ? 'copy' : 'move';
         const result = await performCopyMoveWithConflicts(sourcePaths, destinationPath, operation);
@@ -143,7 +143,11 @@ export function useDirEntryActions() {
         }
 
         workspacesStore.handleDirectoryContentsChanged(pathsToRefresh);
-        clipboardStore.discardClipboard();
+
+        if (operation === 'move') {
+          await clipboardStore.consumeCutFiles(sourcePaths);
+        }
+
         return true;
       }
 
@@ -185,8 +189,8 @@ export function useDirEntryActions() {
       workspacesStore.handleDirectoryContentsChanged(pathsToRefresh);
     }
 
-    if (result.success && !systemClipboard.isStaged) {
-      clipboardStore.discardClipboard();
+    if (result.success && systemClipboard.operation === 'move') {
+      await clipboardStore.consumeCutFiles(systemClipboard.paths);
     }
 
     return result.success;

@@ -33,51 +33,40 @@ pub fn start_drag<F: Fn(DragResult, CursorPosition) + Send + 'static>(
     let handler_ids: Arc<Mutex<Vec<SignalHandlerId>>> = Arc::new(Mutex::new(vec![]));
     let drag_action = match options.mode {
         DragMode::Copy => gdk::DragAction::COPY,
-        DragMode::Move => gdk::DragAction::MOVE,
+        DragMode::Move => gdk::DragAction::COPY | gdk::DragAction::MOVE,
+    };
+    let uris = match item {
+        DragItem::Files(paths) => paths
+            .iter()
+            .map(|path| gdkx11::glib::filename_to_uri(path, None))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidInput, error))?,
+        DragItem::Data { .. } => Vec::new(),
     };
 
     log::debug!("Setting drag source with action: {:?}", drag_action);
     window.drag_source_set(gdk::ModifierType::BUTTON1_MASK, &[], drag_action);
 
-    match item {
-        DragItem::Files(paths) => {
-            log::debug!("Setting up file drag with {} paths", paths.len());
-            window.drag_source_add_uri_targets();
-            handler_ids
-                .lock()
-                .unwrap()
-                .push(window.connect_drag_data_get(move |_, _, data, _, _| {
-                    log::debug!("Preparing URIs for drag data");
-                    let uris: Vec<String> = paths
-                        .iter()
-                        .map(|path| format!("file://{}", path.display()))
-                        .collect();
-                    let uris: Vec<&str> = uris.iter().map(|s| s.as_str()).collect();
-                    log::debug!("Setting URIs: {:?}", uris);
-                    data.set_uris(&uris);
-                }));
-        }
-        DragItem::Data { .. } => {
-            // Currently leaving it as is as we can utilize it as a dummy dragging feature
-            // on_drop_callback(DragResult::Cancel, get_cursor_position(window).unwrap());
-            // return Ok(());
-        }
+    if !uris.is_empty() {
+        window.drag_source_add_uri_targets();
+        handler_ids
+            .lock()
+            .unwrap()
+            .push(window.connect_drag_data_get(move |_, _, data, _, _| {
+                let uris: Vec<&str> = uris.iter().map(|uri| uri.as_str()).collect();
+                data.set_uris(&uris);
+            }));
     }
 
     if let Some(target_list) = &window.drag_source_get_target_list() {
         log::debug!("Got target list, initiating drag");
-        if let Some(drag_context) = window.drag_begin_with_coordinates(
-            target_list,
-            drag_action,
-            gdk::ffi::GDK_BUTTON1_MASK as i32,
-            None,
-            -1,
-            -1,
-        ) {
+        if let Some(drag_context) =
+            window.drag_begin_with_coordinates(target_list, drag_action, 1, None, -1, -1)
+        {
             log::debug!("Drag context created successfully");
             let callback = Rc::new(on_drop_callback);
             on_drop_failed(callback.clone(), window, &handler_ids, &options);
-            on_drop_performed(callback.clone(), window, &handler_ids, &drag_context);
+            on_drag_end(callback, window, &handler_ids);
 
             log::debug!("Setting up drag icon");
             let icon_pixbuf: Option<gdk_pixbuf::Pixbuf> = match &image {
@@ -93,9 +82,11 @@ pub fn start_drag<F: Fn(DragResult, CursorPosition) + Send + 'static>(
 
             Ok(())
         } else {
+            cleanup_signal_handlers(&handler_ids, window);
             Err(crate::Error::FailedToStartDrag)
         }
     } else {
+        cleanup_signal_handlers(&handler_ids, window);
         Err(crate::Error::EmptyTargetList)
     }
 }
@@ -158,23 +149,17 @@ fn cleanup_signal_handlers(
     log::debug!("Signal handlers cleaned up");
 }
 
-fn on_drop_performed<F: Fn(DragResult, CursorPosition) + Send + 'static>(
+fn on_drag_end<F: Fn(DragResult, CursorPosition) + Send + 'static>(
     callback: Rc<F>,
     window: &gtk::ApplicationWindow,
     handler_ids: &Arc<Mutex<Vec<SignalHandlerId>>>,
-    drag_context: &gdk::DragContext,
 ) {
-    log::debug!("Setting up drop performed handler");
-    let window = window.clone();
-    let handler_ids = handler_ids.clone();
-
-    drag_context.connect_drop_performed(move |context, _| {
-        log::debug!("Drop performed successfully");
-        log::trace!("Selected action: {:?}", context.selected_action());
-        log::trace!("Suggested action: {:?}", context.suggested_action());
-        cleanup_signal_handlers(&handler_ids, &window);
-        callback(DragResult::Dropped, get_cursor_position(&window).unwrap());
+    let ids = handler_ids.clone();
+    let handler = window.connect_drag_end(move |window, _| {
+        cleanup_signal_handlers(&ids, window);
+        callback(DragResult::Dropped, get_cursor_position(window).unwrap());
     });
+    handler_ids.lock().unwrap().push(handler);
 }
 
 fn get_cursor_position(window: &gtk::ApplicationWindow) -> Result<CursorPosition, Error> {

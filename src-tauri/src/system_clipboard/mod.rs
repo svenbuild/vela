@@ -4,6 +4,8 @@
 
 mod files;
 mod image;
+#[cfg(target_os = "linux")]
+mod linux;
 mod text;
 mod types;
 #[cfg(target_os = "windows")]
@@ -21,11 +23,22 @@ pub use types::{
 
 #[tauri::command]
 pub async fn set_system_clipboard_files(
+    window: tauri::WebviewWindow,
     paths: Vec<String>,
     operation: String,
 ) -> Result<(), String> {
+    #[cfg(windows)]
+    let owner = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
+    #[cfg(not(windows))]
+    let _ = window;
+
     tauri::async_runtime::spawn_blocking(move || {
-        files::set_system_clipboard_files_sync(&paths, &operation)
+        files::set_system_clipboard_files_sync(
+            &paths,
+            &operation,
+            #[cfg(windows)]
+            owner,
+        )
     })
     .await
     .map_err(|error| error.to_string())?

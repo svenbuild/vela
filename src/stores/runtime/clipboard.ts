@@ -201,8 +201,8 @@ export const useClipboardStore = defineStore('clipboard', () => {
     clipboardSource.value = null;
   }
 
-  function trackSystemClipboardMutation(mutation: Promise<void>): Promise<void> {
-    const trackedMutation = mutation.finally(() => {
+  function trackSystemClipboardMutation(mutation: () => Promise<void>): Promise<void> {
+    const trackedMutation = (pendingSystemClipboardMutation ?? Promise.resolve()).then(mutation).finally(() => {
       if (pendingSystemClipboardMutation === trackedMutation) {
         pendingSystemClipboardMutation = null;
       }
@@ -220,15 +220,25 @@ export const useClipboardStore = defineStore('clipboard', () => {
     }
   }
 
-  async function clearSystemClipboardFiles(): Promise<void> {
-    await trackSystemClipboardMutation((async () => {
+  async function clearSystemClipboardFiles(cutPaths?: string[]): Promise<void> {
+    await trackSystemClipboardMutation(async () => {
       try {
+        if (cutPaths) {
+          const files = await readSystemClipboardFiles();
+
+          if (files?.operation !== 'move'
+            || files.paths.length !== cutPaths.length
+            || !files.paths.every(path => cutPaths.some(cutPath => arePathsEquivalent(path, cutPath)))) {
+            return;
+          }
+        }
+
         await invoke('clear_system_clipboard_files');
       }
       catch (error) {
         console.error('Failed to clear system clipboard files:', error);
       }
-    })());
+    });
   }
 
   function discardClipboard() {
@@ -236,28 +246,12 @@ export const useClipboardStore = defineStore('clipboard', () => {
     void clearSystemClipboardFiles();
   }
 
-  function snapshotClipboard(): {
-    type: ClipboardOperationType;
-    items: DirEntry[];
-    image: SystemClipboardImageInfo | null;
-    origin: ClipboardOrigin;
-    source: ClipboardSourceContext | null;
-  } {
-    return {
-      type: clipboardType.value,
-      items: clipboardItems.value.map(item => ({ ...item })),
-      image: clipboardImage.value ? { ...clipboardImage.value } : null,
-      origin: clipboardOrigin.value,
-      source: clipboardSource.value ? { ...clipboardSource.value } : null,
-    };
-  }
+  async function consumeCutFiles(paths: string[]): Promise<void> {
+    if (hasSameFileClipboardContent(clipboardItems.value, clipboardType.value, paths, 'move')) {
+      clearClipboard();
+    }
 
-  function restoreClipboardFromSnapshot(snapshot: ReturnType<typeof snapshotClipboard>) {
-    clipboardType.value = snapshot.type;
-    clipboardItems.value = snapshot.items;
-    clipboardImage.value = snapshot.image ? { ...snapshot.image } : null;
-    clipboardOrigin.value = snapshot.origin;
-    clipboardSource.value = snapshot.source ? { ...snapshot.source } : null;
+    await clearSystemClipboardFiles(paths);
   }
 
   async function readSystemClipboardFiles(): Promise<{
@@ -289,9 +283,10 @@ export const useClipboardStore = defineStore('clipboard', () => {
     operation: 'copy' | 'move';
     isStaged?: boolean;
   } | null> {
+    await waitForPendingSystemClipboardMutation();
     const systemClipboard = await readSystemClipboardFiles();
 
-    if (!systemClipboard || systemClipboard.paths.length > 0 || hasFileItems.value) {
+    if (!systemClipboard || systemClipboard.paths.length > 0) {
       return systemClipboard;
     }
 
@@ -362,7 +357,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     const paths = clipboardItems.value.map(item => item.path);
     const operation = clipboardType.value === 'move' ? 'move' : 'copy';
 
-    await trackSystemClipboardMutation((async () => {
+    await trackSystemClipboardMutation(async () => {
       try {
         await invoke('set_system_clipboard_files', {
           paths,
@@ -372,7 +367,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
       catch (error) {
         console.error('Failed to sync system clipboard:', error);
       }
-    })());
+    });
   }
 
   async function pasteSystemClipboardImage(destinationPath: string): Promise<SystemClipboardImagePasteResult> {
@@ -500,7 +495,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     const sourcePaths = clipboardItems.value.map(item => item.path);
 
     if (isMoveOperation.value && await areClipboardSourcePathsMissing(sourcePaths)) {
-      discardClipboard();
+      await consumeCutFiles(sourcePaths);
       await refreshAfterExternalClipboardConsumption(sourcePaths);
       return true;
     }
@@ -780,7 +775,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
 
     const sourcePaths = clipboardItems.value.map(item => item.path);
     const operationType = clipboardType.value;
-    const clipboardSnapshot = snapshotClipboard();
     isOperationInProgress.value = true;
 
     const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;
@@ -792,8 +786,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
         error: i18n.global.t('fileBrowser.invalidClipboardOperation'),
       };
     }
-
-    clearClipboard();
 
     try {
       const { useCopyMoveJobsStore } = await import('@/stores/runtime/copy-move-jobs');
@@ -813,21 +805,13 @@ export const useClipboardStore = defineStore('clipboard', () => {
         },
       );
 
-      if (!result.success && !clipboardItems.value.length) {
-        restoreClipboardFromSnapshot(clipboardSnapshot);
-      }
-
-      if (result.success) {
-        discardClipboard();
+      if (result.success && operationType === 'move') {
+        await consumeCutFiles(sourcePaths);
       }
 
       return result;
     }
     catch (error) {
-      if (!clipboardItems.value.length) {
-        restoreClipboardFromSnapshot(clipboardSnapshot);
-      }
-
       return {
         success: false,
         error: String(error),
@@ -874,6 +858,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     addToClipboard,
     removeFromClipboard,
     clearClipboard,
+    consumeCutFiles,
     discardClipboard,
     isItemInClipboard,
     isSameAsSourceDirectory,

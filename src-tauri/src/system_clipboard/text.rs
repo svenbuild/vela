@@ -36,7 +36,12 @@ pub(crate) fn read_system_clipboard_text_sync() -> Result<String, String> {
         return windows_read_clipboard_text();
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        super::linux::read_text()
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let mut clipboard = arboard::Clipboard::new().map_err(|error| error.to_string())?;
 
@@ -50,14 +55,13 @@ pub(crate) fn read_system_clipboard_text_sync() -> Result<String, String> {
 #[cfg(not(target_os = "windows"))]
 fn unix_read_clipboard_change_token() -> Result<String, String> {
     let files = read_system_clipboard_files_sync()?;
-    let image_info = read_system_clipboard_image_info_sync()?;
-    let text = read_system_clipboard_text_sync()?;
+    if !files.paths.is_empty() {
+        let files_hash = fnv1a_hash(files.paths.join("\0").as_bytes());
+        return Ok(format!("files:{files_hash}|operation:{}", files.operation));
+    }
 
-    let files_hash = if files.paths.is_empty() {
-        0
-    } else {
-        fnv1a_hash(files.paths.join("\0").as_bytes())
-    };
+    let image_info = read_system_clipboard_image_info_sync().unwrap_or_default();
+    let text = read_system_clipboard_text_sync()?;
 
     let image_hash = image_info.as_ref().map_or(0, |info| {
         fnv1a_hash(format!("{}x{}x{}", info.width, info.height, info.size_bytes).as_bytes())
@@ -66,8 +70,7 @@ fn unix_read_clipboard_change_token() -> Result<String, String> {
     let text_hash = fnv1a_hash_str_sample(&text, 4096);
 
     Ok(format!(
-        "files:{files_hash}|files_count:{}|image:{image_hash}|text:{text_hash}|text_len:{}",
-        files.paths.len(),
+        "image:{image_hash}|text:{text_hash}|text_len:{}",
         text.len(),
     ))
 }

@@ -451,7 +451,7 @@ describe('clipboard store', () => {
     expect(invokeMock).toHaveBeenCalledWith('clear_system_clipboard_files');
   });
 
-  it('clears local and system clipboard state after a successful file paste', async () => {
+  it('keeps copied files available after a successful file paste', async () => {
     invokeMock.mockResolvedValue(undefined);
     copyMoveStartJobMock.mockResolvedValue({
       success: true,
@@ -480,11 +480,11 @@ describe('clipboard store', () => {
         displayPath: 'Target',
       }),
     );
-    expect(store.hasItems).toBe(false);
-    expect(invokeMock).toHaveBeenCalledWith('clear_system_clipboard_files');
+    expect(store.hasItems).toBe(true);
+    expect(invokeMock).not.toHaveBeenCalledWith('clear_system_clipboard_files');
   });
 
-  it('restores file clipboard state when paste fails', async () => {
+  it('keeps the file clipboard when paste fails', async () => {
     copyMoveStartJobMock.mockResolvedValue({
       success: false,
       error: 'Copy failed',
@@ -501,6 +501,22 @@ describe('clipboard store', () => {
     expect(result.success).toBe(false);
     expect(store.hasFileItems).toBe(true);
     expect(store.clipboardItems[0].path).toBe('C:/Source/file.txt');
+  });
+
+  it('keeps newer copied files when a cut finishes', async () => {
+    invokeMock.mockResolvedValue({
+      paths: ['C:/Source/new.txt'],
+      operation: 'copy',
+    });
+    const store = useClipboardStore();
+    store.setClipboard('copy', [
+      createEntry({ path: 'C:/Source/new.txt' }),
+    ], { syncToSystemClipboard: false });
+
+    await store.consumeCutFiles(['C:/Source/old.txt']);
+
+    expect(store.clipboardItems[0].path).toBe('C:/Source/new.txt');
+    expect(invokeMock).not.toHaveBeenCalledWith('clear_system_clipboard_files');
   });
 
   it('pastes virtual files from apps like Outlook when the clipboard has no paths or image', async () => {

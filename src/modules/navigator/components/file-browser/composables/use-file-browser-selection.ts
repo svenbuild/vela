@@ -544,13 +544,13 @@ export function useFileBrowserSelection(
     const systemClipboard = await clipboardStore.readSystemClipboardFilesForPaste();
 
     if (!systemClipboard?.paths.length) {
-      if (clipboardStore.hasFileItems) {
+      if (!systemClipboard && clipboardStore.hasFileItems) {
         const sourcePaths = clipboardStore.clipboardItems.map(item => item.path);
         const operation = clipboardStore.isCopyOperation ? 'copy' : 'move';
         const pasted = await handleExternalDrop(sourcePaths, targetPath, operation);
 
-        if (pasted) {
-          clipboardStore.discardClipboard();
+        if (pasted && operation === 'move') {
+          await clipboardStore.consumeCutFiles(sourcePaths);
         }
 
         return pasted;
@@ -574,8 +574,8 @@ export function useFileBrowserSelection(
       systemClipboard.operation,
     );
 
-    if (pasted) {
-      clipboardStore.discardClipboard();
+    if (pasted && systemClipboard.operation === 'move') {
+      await clipboardStore.consumeCutFiles(systemClipboard.paths);
     }
 
     return pasted;

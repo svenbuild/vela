@@ -177,6 +177,7 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
             unsafe {
                 *pdwEffect = DROPEFFECT_NONE;
                 *self.cursor_effect.get() = DROPEFFECT_NONE;
+                *self.is_valid_drag.get() = false;
             }
             return Ok(());
         };
@@ -191,7 +192,10 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
             0
         };
         let is_virtual_files_drag = virtual_file_count > 0;
-        let is_valid = !paths.is_empty() || !urls.is_empty() || is_virtual_files_drag;
+        // The file operation runs asynchronously in Vela. The source must keep its files.
+        let allows_copy = unsafe { (*pdwEffect & DROPEFFECT_COPY) == DROPEFFECT_COPY };
+        let is_valid =
+            allows_copy && (!paths.is_empty() || !urls.is_empty() || is_virtual_files_drag);
 
         unsafe {
             *self.is_valid_drag.get() = is_valid;
@@ -264,10 +268,12 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
         pdwEffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
         if !unsafe { *self.is_valid_drag.get() } {
+            unsafe { *pdwEffect = DROPEFFECT_NONE };
             return Ok(());
         }
 
         let Some(data_obj) = pDataObj else {
+            unsafe { *pdwEffect = DROPEFFECT_NONE };
             return Ok(());
         };
 
@@ -300,6 +306,13 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
 
         let paths = unsafe { extract_file_paths(data_obj) };
         let urls = unsafe { extract_urls(data_obj) };
+        unsafe {
+            *pdwEffect = if paths.is_empty() && urls.is_empty() {
+                DROPEFFECT_NONE
+            } else {
+                DROPEFFECT_COPY
+            };
+        }
 
         emit_event(
             "tauri://drag-drop",

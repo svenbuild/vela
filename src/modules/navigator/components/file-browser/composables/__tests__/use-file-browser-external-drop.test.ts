@@ -29,7 +29,6 @@ interface DragDropEventPayload {
   };
 }
 
-const setFocusMock = vi.fn();
 const registerLayerMock = vi.fn(() => 'drag-layer');
 const unregisterLayerMock = vi.fn();
 let dragDropHandler: ((event: { payload: DragDropEventPayload }) => void) | null = null;
@@ -55,10 +54,8 @@ vi.mock('@tauri-apps/api/webview', () => ({
   }),
 }));
 
-vi.mock('@tauri-apps/api/window', () => ({
-  getCurrentWindow: () => ({
-    setFocus: setFocusMock,
-  }),
+vi.mock('@/stores/runtime/platform', () => ({
+  usePlatformStore: () => ({ isLinux: false }),
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -187,7 +184,6 @@ describe('useFileBrowserExternalDrop', () => {
   beforeEach(() => {
     dragDropHandler = null;
     invokeMock.mockClear();
-    setFocusMock.mockClear();
     registerLayerMock.mockClear();
     unregisterLayerMock.mockClear();
 
@@ -256,6 +252,10 @@ describe('useFileBrowserExternalDrop', () => {
       payload: {
         type: 'drop',
         paths: ['source.txt'],
+        position: {
+          x: 50,
+          y: 50,
+        },
       },
     });
 
@@ -270,7 +270,7 @@ describe('useFileBrowserExternalDrop', () => {
     });
   }
 
-  function emitDrop(paths: string[]) {
+  function emitDrop(paths: string[], x = 150, y = 150) {
     eventHandlers.get('tauri://drag-drop')?.({
       payload: {
         paths,
@@ -280,6 +280,10 @@ describe('useFileBrowserExternalDrop', () => {
       payload: {
         type: 'drop',
         paths,
+        position: {
+          x,
+          y,
+        },
       },
     });
   }
@@ -342,7 +346,7 @@ describe('useFileBrowserExternalDrop', () => {
 
     emitVirtualFileCount(1);
     enterAt(500, 500);
-    emitDrop(stagedPaths);
+    emitDrop(stagedPaths, 500, 500);
 
     await vi.waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith('discard_staged_virtual_files', { paths: stagedPaths });

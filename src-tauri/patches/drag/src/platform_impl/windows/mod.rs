@@ -259,7 +259,7 @@ pub fn start_drag<W: HasWindowHandle, F: Fn(DragResult, CursorPosition) + Send +
                     let mut out_dropeffect = DROPEFFECT::default();
                     let effect = match options.mode {
                         DragMode::Copy => DROPEFFECT_COPY,
-                        DragMode::Move => DROPEFFECT_MOVE,
+                        DragMode::Move => DROPEFFECT_COPY | DROPEFFECT_MOVE,
                     };
 
                     let drop_result =

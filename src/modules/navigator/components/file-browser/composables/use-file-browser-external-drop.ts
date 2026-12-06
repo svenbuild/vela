@@ -10,12 +10,12 @@ import {
   type Ref,
 } from 'vue';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { storeToRefs } from 'pinia';
 import type { DragOperationType } from './use-file-browser-drag';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import { getDropTargetRegistry } from '@/composables/use-drop-target-registry';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
 
@@ -34,6 +34,7 @@ export function useFileBrowserExternalDrop(options: {
 }) {
   const dismissalLayerStore = useDismissalLayerStore();
   const dropOverlayStore = useDropOverlayStore();
+  const platformStore = usePlatformStore();
   const { isBackgroundManagerOpen } = storeToRefs(dropOverlayStore);
   const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
   const isExternalDragActive = ref(false);
@@ -61,7 +62,8 @@ export function useFileBrowserExternalDrop(options: {
     x: number;
     y: number;
   } {
-    const scaleFactor = window.devicePixelRatio || 1;
+    // GTK drag events already report widget coordinates in logical pixels.
+    const scaleFactor = platformStore.isLinux ? 1 : window.devicePixelRatio || 1;
     return {
       x: physicalX / scaleFactor,
       y: physicalY / scaleFactor,
@@ -247,7 +249,6 @@ export function useFileBrowserExternalDrop(options: {
     isUrlDrop.value = !currentDragHasPaths && !currentDragHasVirtualFiles;
     externalDragOperationType.value = isCopyOnlyDrop.value ? 'copy' : 'move';
     collectDropTargets();
-    getCurrentWindow().setFocus();
     dismissalLayerId = dismissalLayerStore.registerLayer('drag', () => resetState(), 300);
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
@@ -357,14 +358,26 @@ export function useFileBrowserExternalDrop(options: {
           const paths = (event.payload.paths as string[]) ?? [];
 
           if (paths.length > 0) {
-            const wasActive = isExternalDragActive.value;
+            const { x, y } = event.payload.position;
+            const isWithinPane = isPhysicalPositionWithinComponent(x, y);
+
+            if (isWithinPane && !isExternalDragActive.value) {
+              currentDragHasPaths = true;
+              currentDragHasVirtualFiles = getVirtualFileCount() > 0;
+              activateDrag();
+            }
+
+            if (isWithinPane) {
+              updateTargetAtPhysicalPosition(x, y);
+            }
+
             const targetPath = resolveDropTargetPath();
             const operation = externalDragOperationType.value;
             const hasVirtualFiles = isVirtualFilesDrop.value;
 
             resetState();
 
-            if (wasActive && targetPath) {
+            if (isWithinPane && targetPath) {
               if (hasVirtualFiles) {
                 void claimVirtualFileDrop(paths, () => options.onDrop(paths, targetPath, operation));
               }
