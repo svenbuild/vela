@@ -27,12 +27,23 @@ fn path_to_zip_entry_path(path: &Path) -> String {
 
 fn zip_file_options(modified: Option<SystemTime>) -> SimpleFileOptions {
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-    let modified = modified
-        .and_then(|time| Timestamp::try_from(time).ok())
-        .and_then(|time| {
-            let local = time.to_zoned_datetime(TimeZone::system());
+    match Timestamp::try_from(modified.unwrap_or_else(SystemTime::now)) {
+        Ok(time) => options.last_modified_time(zip_time(time, &TimeZone::system())),
+        Err(_) => options,
+    }
+}
+
+// ZIP stores local time from 1980 to 2107; times outside are clamped to the nearest end.
+fn zip_time(time: Timestamp, zone: &TimeZone) -> zip::DateTime {
+    let local = time.to_zoned_datetime(zone.clone());
+    if local.year() > 2107 {
+        return zip::DateTime::from_date_and_time(2107, 12, 31, 23, 59, 58).unwrap_or_default();
+    }
+    u16::try_from(local.year())
+        .ok()
+        .and_then(|year| {
             zip::DateTime::from_date_and_time(
-                local.year().try_into().ok()?,
+                year,
                 local.month() as u8,
                 local.day() as u8,
                 local.hour() as u8,
@@ -40,11 +51,8 @@ fn zip_file_options(modified: Option<SystemTime>) -> SimpleFileOptions {
                 local.second() as u8,
             )
             .ok()
-        });
-    match modified {
-        Some(time) => options.last_modified_time(time),
-        None => options,
-    }
+        })
+        .unwrap_or_default()
 }
 
 fn is_stored_as_link(path: &Path) -> bool {
@@ -148,9 +156,14 @@ impl ArchiveBuilder for ZipWriter<fs::File> {
         ZipWriter::add_directory(self, name, options).map_err(io::Error::other)
     }
 
-    fn add_link(&mut self, name: &str, target: &Path, _disk_path: &Path) -> io::Result<()> {
-        self.add_symlink(name, path_to_zip_entry_path(target), zip_file_options(None))
-            .map_err(io::Error::other)
+    fn add_link(&mut self, name: &str, target: &Path, disk_path: &Path) -> io::Result<()> {
+        let modified = fs::symlink_metadata(disk_path).and_then(|metadata| metadata.modified());
+        self.add_symlink(
+            name,
+            path_to_zip_entry_path(target),
+            zip_file_options(modified.ok()),
+        )
+        .map_err(io::Error::other)
     }
 
     fn add_file(
@@ -490,6 +503,27 @@ mod tests {
         assert_eq!(
             entry.last_modified(),
             Some(zip::DateTime::from_date_and_time(2020, 7, 14, 12, 34, 56).unwrap())
+        );
+    }
+
+    #[test]
+    fn zip_time_uses_the_given_zone_and_clamps_to_the_dos_range() {
+        let zone = TimeZone::fixed(jiff::tz::offset(2));
+        let time = |text: &str| text.parse::<Timestamp>().unwrap();
+        let dos =
+            |y, mo, d, h, mi, s| zip::DateTime::from_date_and_time(y, mo, d, h, mi, s).unwrap();
+
+        assert_eq!(
+            zip_time(time("2020-07-14T10:34:56Z"), &zone),
+            dos(2020, 7, 14, 12, 34, 56)
+        );
+        assert_eq!(
+            zip_time(time("1970-01-01T00:00:00Z"), &zone),
+            zip::DateTime::default()
+        );
+        assert_eq!(
+            zip_time(time("2200-01-01T00:00:00Z"), &zone),
+            dos(2107, 12, 31, 23, 59, 58)
         );
     }
 
