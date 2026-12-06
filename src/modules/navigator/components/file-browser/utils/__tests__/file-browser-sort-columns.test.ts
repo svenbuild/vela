@@ -163,6 +163,17 @@ describe('file browser sort columns', () => {
     });
   });
 
+  it('does not load hard link counts for kind sorting', () => {
+    const navigator = createNavigatorSettings({
+      listSortColumn: 'kind',
+    });
+
+    expect(getFileBrowserSortReadDirOptions(navigator, 'list')).toMatchObject({
+      includeShortcutTargets: false,
+      includeHardLinkCounts: false,
+    });
+  });
+
   it('returns layout-specific sort setting keys', () => {
     expect(getNavigatorSortSettingKeys('grid')).toEqual({
       column: 'navigator.gridSortColumn',

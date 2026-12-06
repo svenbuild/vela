@@ -2,8 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
+import { getLocalDayStart } from '@/utils/local-day';
 import {
   getFileBrowserEntryOrder,
   getFileBrowserEntrySections,
@@ -12,6 +13,11 @@ import {
   getFileBrowserSizeSectionId,
 } from '../file-browser-entry-groups';
 import { sortFileBrowserEntries } from '../utils/file-browser-sort';
+
+vi.mock('@/utils/local-day', async importOriginal => ({
+  ...await importOriginal<typeof import('@/utils/local-day')>(),
+  getLocalDayStart: vi.fn(() => new Date(2026, 5, 10).getTime()),
+}));
 
 function createEntry(name: string, overrides: Partial<DirEntry> = {}): DirEntry {
   const isDirectory = overrides.is_dir ?? false;
@@ -157,6 +163,19 @@ describe('file browser entry groups', () => {
       'photo.png',
       'notes.txt',
     ]);
+  });
+
+  it('reads the current day only for the date grouping', () => {
+    const entries = [createEntry('a.txt', { modified_time: new Date(2026, 5, 10, 9).getTime() })];
+    vi.mocked(getLocalDayStart).mockClear();
+
+    for (const grouping of ['none', 'kind', 'size', 'name'] as const) {
+      getFileBrowserEntryOrder([...entries], grouping);
+    }
+
+    expect(getLocalDayStart).not.toHaveBeenCalled();
+    expect(getFileBrowserEntrySections([...entries], 'modified')[0].id).toBe('modified:today');
+    expect(getLocalDayStart).toHaveBeenCalledTimes(1);
   });
 
   it('groups by size with the Windows limits', () => {

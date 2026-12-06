@@ -12,6 +12,7 @@ import {
   watch,
   computed,
   markRaw,
+  toRaw,
 } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
@@ -255,6 +256,32 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     tab.name = getPathDisplayName(path) || path;
   }
 
+  // Works on the raw arrays so cached listings do not turn into arrays of proxies,
+  // and returns null when no entry changed so unaffected tabs keep their array.
+  function remapEntries(entries: DirEntry[], oldPath: string, newPath: string): DirEntry[] | null {
+    let hasChanged = false;
+    const remappedEntries = toRaw(entries).map((entry) => {
+      const remappedEntry = remapDirEntry(entry, oldPath, newPath);
+      hasChanged ||= remappedEntry !== entry;
+      return remappedEntry;
+    });
+
+    return hasChanged ? remappedEntries : null;
+  }
+
+  function remapTabEntries(tab: Tab, oldPath: string, newPath: string) {
+    const dirEntries = remapEntries(tab.dirEntries, oldPath, newPath);
+    const selectedDirEntries = remapEntries(tab.selectedDirEntries, oldPath, newPath);
+
+    if (dirEntries) {
+      tab.dirEntries = dirEntries;
+    }
+
+    if (selectedDirEntries) {
+      tab.selectedDirEntries = selectedDirEntries;
+    }
+  }
+
   function updateTabPathAfterRename(tab: Tab, oldPath: string, newPath: string) {
     const updatedPath = replacePathPrefix(tab.path, oldPath, newPath);
 
@@ -262,8 +289,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       updateTabPath(tab, updatedPath);
     }
 
-    tab.dirEntries = tab.dirEntries.map(entry => remapDirEntry(entry, oldPath, newPath));
-    tab.selectedDirEntries = tab.selectedDirEntries.map(entry => remapDirEntry(entry, oldPath, newPath));
+    remapTabEntries(tab, oldPath, newPath);
   }
 
   function updateTabPathAfterMove(tab: Tab, resolveMovedPath: (path: string) => string | null) {
@@ -275,10 +301,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
 
     updateTabPath(tab, updatedPath);
-    tab.dirEntries = tab.dirEntries.map(entry => remapDirEntry(entry, previousPath, updatedPath));
-    tab.selectedDirEntries = tab.selectedDirEntries.map(
-      entry => remapDirEntry(entry, previousPath, updatedPath),
-    );
+    remapTabEntries(tab, previousPath, updatedPath);
   }
 
   function isPathAffectedByDeletedPath(path: string, deletedPath: string): boolean {

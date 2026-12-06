@@ -372,8 +372,8 @@ describe('sortFileBrowserEntries', () => {
       .toEqual(['file2.txt', 'File2.txt', 'b.txt', 'alpha02.txt', 'alpha2.txt']);
 
     const nameRanks = createFileBrowserNameRanks(entries);
-    expect(nameRanks.get('/file2.txt')).toBe(nameRanks.get('/File2.txt'));
-    expect(nameRanks.get('/alpha02.txt')).toBe(nameRanks.get('/alpha2.txt'));
+    expect(nameRanks.get('/file2.txt')?.rank).toBe(nameRanks.get('/File2.txt')?.rank);
+    expect(nameRanks.get('/alpha02.txt')?.rank).toBe(nameRanks.get('/alpha2.txt')?.rank);
   });
 
   it('sorts names with high code points like the collator', () => {
@@ -407,6 +407,31 @@ describe('sortFileBrowserEntries', () => {
       name: 'c',
       path: '/c',
     })], nameRanks)).not.toBe(nameRanks);
+  });
+
+  it('recomputes name ranks when a drive gets a new volume label', () => {
+    const listing = [
+      createEntry({
+        name: 'Backup',
+        path: 'C:/',
+      }),
+      createEntry({
+        name: 'Data',
+        path: 'D:/',
+      }),
+    ];
+    const nameRanks = createFileBrowserNameRanks(listing);
+    const relabelled = [listing[0], {
+      ...listing[1],
+      name: 'Archive',
+    }];
+    const updatedRanks = updateFileBrowserNameRanks(relabelled, nameRanks);
+
+    expect(updatedRanks).not.toBe(nameRanks);
+    expect(sortFileBrowserEntries(relabelled, 'name', 'asc', { nameRanks: updatedRanks }).map(entry => entry.name))
+      .toEqual(['Archive', 'Backup']);
+    expect(sortFileBrowserEntries(relabelled, 'name', 'asc', { nameRanks }).map(entry => entry.name))
+      .toEqual(['Archive', 'Backup']);
   });
 
   it('gives the same order with precomputed name ranks of a larger listing', () => {

@@ -404,14 +404,15 @@ const sectionsCache = new WeakMap<readonly DirEntry[], CachedSections>();
 /**
  * Splits sorted entries into the sections of a grouping. The list, the grid, selection
  * and keyboard navigation all ask for the same listing, so the result is reused.
- * `now` defaults to the reactive local day, so all of them agree after midnight.
+ * Only the date grouping reads `now`. It defaults to the reactive local day, so all of
+ * them agree after midnight.
  */
 export function getFileBrowserEntrySections(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
-  now = getLocalDayStart(),
+  now?: number,
 ): FileBrowserEntrySection[] {
-  const dayStart = startOfLocalDay(now);
+  const dayStart = grouping === 'modified' ? startOfLocalDay(now ?? getLocalDayStart()) : 0;
   const locale = i18n.global.locale.value;
   const cached = sectionsCache.get(entries);
 
@@ -424,7 +425,7 @@ export function getFileBrowserEntrySections(
     return cached.sections;
   }
 
-  const sections = createSections(entries, grouping, now, i18n.global.t);
+  const sections = createSections(entries, grouping, dayStart, i18n.global.t);
   sectionsCache.set(entries, {
     grouping,
     dayStart,
@@ -438,7 +439,7 @@ export function getFileBrowserEntrySections(
 export function getFileBrowserEntryOrder(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
-  now = getLocalDayStart(),
+  now?: number,
 ): DirEntry[] {
   if (grouping === 'none') {
     return [...entries];

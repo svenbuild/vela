@@ -16,8 +16,14 @@ import type { LinkMetadataSortFields } from '@/stores/runtime/link-metadata';
 
 export type DirSizesStore = ReturnType<typeof useDirSizesStore>;
 
-/** Position of every entry path in natural name order, see `createFileBrowserNameRanks`. */
-export type FileBrowserNameRanks = Map<string, number>;
+/**
+ * Position of every entry path in natural name order, see `createFileBrowserNameRanks`.
+ * The name is kept because drives take theirs from the volume label, so a path can get a new name.
+ */
+export type FileBrowserNameRanks = Map<string, {
+  name: string;
+  rank: number;
+}>;
 
 export type FileBrowserEntrySortTagContext = {
   tags: ItemTag[];
@@ -151,7 +157,8 @@ function computeNameRanks(entries: readonly DirEntry[]): Float64Array {
   for (let position = 0; position < order.length; position++) {
     const index = order[position];
     const previousIndex = order[position - 1];
-    // Names the collator calls equal have equal keys, so the collator is only asked for key ties.
+    // Only key ties count as equal names. Names the collator calls equal but with different
+    // keys (for example a ligature or full-width digits) get their own rank.
     const isEqualToPrevious = position > 0
       && keys[index] === keys[previousIndex]
       && nameCollator.compare(entries[index].name, entries[previousIndex].name) === 0;
@@ -171,21 +178,24 @@ export function createFileBrowserNameRanks(entries: readonly DirEntry[]): FileBr
   const nameRanks: FileBrowserNameRanks = new Map();
 
   for (let index = 0; index < entries.length; index++) {
-    nameRanks.set(entries[index].path, ranks[index]);
+    nameRanks.set(entries[index].path, {
+      name: entries[index].name,
+      rank: ranks[index],
+    });
   }
 
   return nameRanks;
 }
 
 /**
- * Keeps the ranks of the previous listing when it has the same paths, for example after
- * a refresh that only changed sizes or dates. A rename changes a path, so it recomputes.
+ * Keeps the ranks of the previous listing when it has the same paths and names, for example
+ * after a refresh that only changed sizes or dates.
  */
 export function updateFileBrowserNameRanks(
   entries: readonly DirEntry[],
   previous: FileBrowserNameRanks | null,
 ): FileBrowserNameRanks {
-  if (previous && previous.size === entries.length && entries.every(entry => previous.has(entry.path))) {
+  if (previous && previous.size === entries.length && entries.every(entry => previous.get(entry.path)?.name === entry.name)) {
     return previous;
   }
 
@@ -197,13 +207,13 @@ function getEntryNameRanks(entries: readonly DirEntry[], nameRanks?: FileBrowser
     const ranks = new Float64Array(entries.length);
 
     for (let index = 0; index < entries.length; index++) {
-      const rank = nameRanks.get(entries[index].path);
+      const nameRank = nameRanks.get(entries[index].path);
 
-      if (rank === undefined) {
+      if (nameRank?.name !== entries[index].name) {
         return computeNameRanks(entries);
       }
 
-      ranks[index] = rank;
+      ranks[index] = nameRank.rank;
     }
 
     return ranks;
