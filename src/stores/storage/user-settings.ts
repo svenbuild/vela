@@ -19,7 +19,6 @@ import type {
 import {
   backgroundMedia,
   DEFAULT_BACKGROUND_FILE_NAME,
-  DEFAULT_INFUSION_BACKGROUND_FILE_NAME,
 } from '@/data/background-media';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { useTheme } from './composables/use-theme';
@@ -256,7 +255,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   });
 
   function createDefaultInfusionBackground() {
-    const media = backgroundMedia.find(item => item.fileName === DEFAULT_INFUSION_BACKGROUND_FILE_NAME)
+    const media = backgroundMedia.find(item => item.fileName === DEFAULT_BACKGROUND_FILE_NAME)
       ?? backgroundMedia[0];
     const index = backgroundMedia.findIndex(item => item.fileName === media.fileName);
 

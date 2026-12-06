@@ -61,6 +61,7 @@ const {
   addMediaUrl,
   removeCustomMedia,
   customItems,
+  getItemDisplayName,
 } = useBackgroundMedia(backgroundMediaTarget);
 
 const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
@@ -107,14 +108,6 @@ async function handleDropZoneClick() {
   finally {
     isAddingFiles.value = false;
   }
-}
-
-function getItemDisplayName(item: MediaItem): string {
-  if (item.kind === 'builtin') {
-    return item.data.name;
-  }
-
-  return item.fileName;
 }
 
 function getItemType(item: MediaItem): 'image' | 'video' {

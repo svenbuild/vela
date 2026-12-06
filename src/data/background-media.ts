@@ -3,10 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 export const DEFAULT_BACKGROUND_FILE_NAME = 'vela-dots.svg';
-export const DEFAULT_INFUSION_BACKGROUND_FILE_NAME = 'vela-dots.svg';
 
 export type BackgroundMedia = {
-  name: string;
+  nameKey: string;
   fileName: string;
   type: 'image' | 'video';
   author: string;
@@ -16,8 +15,8 @@ export type BackgroundMedia = {
 
 export const backgroundMedia: BackgroundMedia[] = [
   {
-    name: 'Dots',
-    fileName: 'vela-dots.svg',
+    nameKey: 'home.backgroundDots',
+    fileName: DEFAULT_BACKGROUND_FILE_NAME,
     type: 'image',
     author: 'Vela',
     positionX: 50,

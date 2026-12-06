@@ -205,7 +205,8 @@
     "setPreviousBackground": "Դնել նախորդ ֆոնը",
     "dropZoneClickToBrowse": "Սեղմեք՝ նկարներ կամ վիդեոներ տեսնելու համար",
     "dropZoneOrDropFiles": "Կամ քաշեք և թողեք ֆայլերը այստեղ",
-    "addMediaUrlPlaceholder": "Դրեք նկարի կամ վիդեոյի հղումը"
+    "addMediaUrlPlaceholder": "Դրեք նկարի կամ վիդեոյի հղումը",
+    "backgroundDots": "Կետեր"
   },
   "navigator": {
     "newDirectoryFile": "Նոր պանակ / ֆայլ",
@@ -564,8 +565,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Դնել Vela որպես լռելյայն ֆայլային մենեջեր",
-        "description": "Այս տարբերակը փոխում է համակարգի կարգավորումները և կարող է անսպասելի ազդեցություններ ունենալ սարքի վրա։ Շարունակեք Ձեր ռիսկով։",
-        "unavailableInMicrosoftStore": "Հասանելի չէ Microsoft Store-ից ներբեռնված վերսիայում"
+        "description": "Այս տարբերակը փոխում է համակարգի կարգավորումները և կարող է անսպասելի ազդեցություններ ունենալ սարքի վրա։ Շարունակեք Ձեր ռիսկով։"
       },
       "fileDialog": {
         "title": "Օգտագործել Vela-ը բացելու և պահպանելու պատուհանների համար",
@@ -829,7 +829,6 @@
   "fullScreen": "Լիաէկրան",
   "system": "Համակարգ",
   "fileExtension": "Ընդլայնում",
-  "featureExtension": "Ընդլայնում",
   "accessed": "Մուտք",
   "symlink": "Սիմվոլիկ հղում",
   "hidden": "Թաքնված",

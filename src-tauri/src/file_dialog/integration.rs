@@ -74,9 +74,6 @@ fn native_architecture_matches_build() -> bool {
 }
 
 pub fn unavailable_reason() -> Option<UnavailableReason> {
-    if windows_installation::is_windows_store_installation() {
-        return Some(UnavailableReason::MicrosoftStore);
-    }
     if crate::app_dirs::is_portable() {
         return Some(UnavailableReason::Portable);
     }

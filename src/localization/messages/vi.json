@@ -176,7 +176,8 @@
     "setPreviousBackground": "Đặt nền trước đó",
     "dropZoneClickToBrowse": "Nhấp để duyệt ảnh hoặc video",
     "dropZoneOrDropFiles": "Hoặc kéo thả tệp vào đây",
-    "addMediaUrlPlaceholder": "Dán URL hình ảnh hoặc video"
+    "addMediaUrlPlaceholder": "Dán URL hình ảnh hoặc video",
+    "backgroundDots": "Chấm"
   },
   "navigator": {
     "newDirectoryFile": "Thư mục/tệp mới",
@@ -535,8 +536,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Đặt Vela làm trình quản lý tệp mặc định",
-        "description": "Tùy chọn này sửa đổi sổ đăng ký hệ thống và có thể gây ra tác dụng phụ ngoài ý muốn trên thiết bị của bạn. Hãy tiếp tục với rủi ro của riêng bạn.",
-        "unavailableInMicrosoftStore": "Không khả dụng trong phiên bản Microsoft Store"
+        "description": "Tùy chọn này sửa đổi sổ đăng ký hệ thống và có thể gây ra tác dụng phụ ngoài ý muốn trên thiết bị của bạn. Hãy tiếp tục với rủi ro của riêng bạn."
       },
       "fileDialog": {
         "title": "Dùng Vela cho hộp thoại Mở và Lưu",
@@ -800,7 +800,6 @@
   "fullScreen": "Toàn màn hình",
   "system": "Hệ thống",
   "fileExtension": "Phần mở rộng",
-  "featureExtension": "Tiện ích mở rộng",
   "accessed": "Đã truy cập",
   "symlink": "Liên kết tượng trưng",
   "hidden": "Ẩn",

@@ -176,7 +176,8 @@
     "setPreviousBackground": "Imposta lo sfondo precedente",
     "dropZoneClickToBrowse": "Clicca per cercare immagini o video",
     "dropZoneOrDropFiles": "Oppure trascina i file qui",
-    "addMediaUrlPlaceholder": "Incolla URL immagine o video"
+    "addMediaUrlPlaceholder": "Incolla URL immagine o video",
+    "backgroundDots": "Punti"
   },
   "navigator": {
     "newDirectoryFile": "Nuova cartella/file",
@@ -535,8 +536,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Imposta Vela come file manager predefinito",
-        "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio.",
-        "unavailableInMicrosoftStore": "Non disponibile nella versione Microsoft Store"
+        "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio."
       },
       "fileDialog": {
         "title": "Usa Vela per le finestre Apri e Salva",
@@ -800,7 +800,6 @@
   "fullScreen": "Schermo intero",
   "system": "Sistema",
   "fileExtension": "Estensione",
-  "featureExtension": "Estensione",
   "accessed": "Accesso",
   "symlink": "Link simbolico",
   "hidden": "Nascosto",

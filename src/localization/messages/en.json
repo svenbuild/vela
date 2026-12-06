@@ -205,7 +205,8 @@
     "setPreviousBackground": "Set previous background",
     "dropZoneClickToBrowse": "Click to browse for images or videos",
     "dropZoneOrDropFiles": "Or drag and drop files here",
-    "addMediaUrlPlaceholder": "Paste image or video URL"
+    "addMediaUrlPlaceholder": "Paste image or video URL",
+    "backgroundDots": "Dots"
   },
   "navigator": {
     "newDirectoryFile": "New directory / file",
@@ -564,8 +565,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Set Vela as the default file manager",
-        "description": "This option modifies the system registry and can have unexpected side effects on your device. Continue at your own risk.",
-        "unavailableInMicrosoftStore": "Not available in the Microsoft Store version"
+        "description": "This option modifies the system registry and can have unexpected side effects on your device. Continue at your own risk."
       },
       "fileDialog": {
         "title": "Use Vela for Open and Save dialogs",
@@ -829,7 +829,6 @@
   "fullScreen": "Full screen",
   "system": "System",
   "fileExtension": "Extension",
-  "featureExtension": "Extension",
   "accessed": "Accessed",
   "symlink": "Symlink",
   "hidden": "Hidden",

@@ -205,7 +205,8 @@
     "setPreviousBackground": "Nastavi prejšnje ozadje",
     "dropZoneClickToBrowse": "Kliknite za iskanje slik ali videoposnetkov",
     "dropZoneOrDropFiles": "Ali povlecite datoteke sem",
-    "addMediaUrlPlaceholder": "Prilepite URL slike ali videa"
+    "addMediaUrlPlaceholder": "Prilepite URL slike ali videa",
+    "backgroundDots": "Pike"
   },
   "navigator": {
     "newDirectoryFile": "Nova mapa / datoteka",
@@ -564,8 +565,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Nastavi Vela kot privzeti upravljalnik datotek",
-        "description": "Ta možnost spremeni sistemski register in lahko povzroči nepričakovane stranske učinke na vaši napravi. Nadaljujte na lastno odgovornost.",
-        "unavailableInMicrosoftStore": "Ni na voljo v različici iz trgovine Microsoft Store"
+        "description": "Ta možnost spremeni sistemski register in lahko povzroči nepričakovane stranske učinke na vaši napravi. Nadaljujte na lastno odgovornost."
       },
       "fileDialog": {
         "title": "Uporabi Vela za okna za odpiranje in shranjevanje",
@@ -829,7 +829,6 @@
   "fullScreen": "Celozaslonski način",
   "system": "Sistem",
   "fileExtension": "Razširitev",
-  "featureExtension": "Razširitev",
   "accessed": "Dostopano",
   "symlink": "Simbolna povezava",
   "hidden": "Skrito",

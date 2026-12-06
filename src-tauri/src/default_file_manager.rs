@@ -37,33 +37,12 @@ struct EnableRegistryKeys {
 }
 
 #[cfg(windows)]
-const MICROSOFT_STORE_UNAVAILABLE_ERROR: &str =
-    "Setting Vela as the default file manager is not available in the Microsoft Store version.";
-
-#[cfg(windows)]
 const PORTABLE_UNAVAILABLE_ERROR: &str =
     "Setting Vela as the default file manager is not available in the portable version.";
 
 #[cfg(windows)]
-fn default_file_manager_unavailable_reason_for_installation(
-    is_windows_store_installation: bool,
-    is_portable: bool,
-) -> Option<&'static str> {
-    if is_windows_store_installation {
-        return Some(MICROSOFT_STORE_UNAVAILABLE_ERROR);
-    }
-    if is_portable {
-        return Some(PORTABLE_UNAVAILABLE_ERROR);
-    }
-    None
-}
-
-#[cfg(windows)]
 fn default_file_manager_unavailable_reason() -> Option<&'static str> {
-    default_file_manager_unavailable_reason_for_installation(
-        windows_installation::is_windows_store_installation(),
-        crate::app_dirs::is_portable(),
-    )
+    crate::app_dirs::is_portable().then_some(PORTABLE_UNAVAILABLE_ERROR)
 }
 
 #[cfg(windows)]
@@ -217,14 +196,14 @@ fn registry_keys_for_enable(
     let original = match existing_snapshot {
         Some(snapshot) if current_keys == snapshot.owned_keys => snapshot.original_keys,
         Some(_) if is_legacy_migration => Err(
-            "Legacy Vela registry commands contain changes not recorded in the restore snapshot. Refusing to migrate them automatically.".to_string(),
+            "Registry commands of the launcher in the install folder contain changes not recorded in the restore snapshot. Refusing to migrate them automatically.".to_string(),
         )?,
         None if is_legacy_migration => {
             if current_keys
                 != expected_owned_registry_roots(LauncherRegistryOwner::Legacy)?
             {
                 return Err(
-                    "Legacy Vela registry commands contain external values. Refusing to migrate them without a restore snapshot.".to_string(),
+                    "Registry commands of the launcher in the install folder contain external values. Refusing to migrate them without a restore snapshot.".to_string(),
                 );
             }
 
@@ -375,7 +354,7 @@ fn enable_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, St
     let existing_snapshot = match read_snapshot(app_handle) {
         Ok(snapshot) => snapshot,
         Err(error) if registry_owner == Some(LauncherRegistryOwner::Legacy) => {
-            eprintln!("Ignoring unreadable registry snapshot while migrating legacy Vela registry keys: {error}");
+            eprintln!("Ignoring unreadable registry snapshot while migrating the registry keys of the launcher in the install folder: {error}");
             None
         }
         Err(error) => return Err(error),
@@ -544,22 +523,6 @@ pub fn migrate_legacy_default_file_manager(app_handle: &tauri::AppHandle) -> Res
 #[cfg(all(test, windows))]
 mod tests {
     use super::*;
-
-    #[test]
-    fn default_file_manager_is_disabled_for_store_and_portable_installations() {
-        assert_eq!(
-            default_file_manager_unavailable_reason_for_installation(true, false),
-            Some(MICROSOFT_STORE_UNAVAILABLE_ERROR)
-        );
-        assert_eq!(
-            default_file_manager_unavailable_reason_for_installation(false, true),
-            Some(PORTABLE_UNAVAILABLE_ERROR)
-        );
-        assert_eq!(
-            default_file_manager_unavailable_reason_for_installation(false, false),
-            None
-        );
-    }
 
     #[test]
     fn owned_snapshot_detects_external_registry_changes() {

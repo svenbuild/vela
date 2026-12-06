@@ -12,21 +12,6 @@ const LAUNCHER_EXECUTABLE_BYTES: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/vela-launcher.exe"));
 
 pub fn application_launch_target() -> Result<String, String> {
-    if windows_installation::is_windows_store_installation() {
-        let alias_path = windows_installation::app_execution_alias_path().ok_or_else(|| {
-            "Failed to resolve LOCALAPPDATA for the Microsoft Store app execution alias".to_string()
-        })?;
-
-        if !alias_path.is_file() {
-            return Err(format!(
-                "Microsoft Store installation is missing the {} app execution alias. Install the latest Vela update from the Microsoft Store, then try again.",
-                windows_installation::APP_EXECUTION_ALIAS_FILE_NAME
-            ));
-        }
-
-        return Ok(alias_path.to_string_lossy().into_owned());
-    }
-
     std::env::current_exe()
         .map(|path| path.to_string_lossy().into_owned())
         .map_err(|error| format!("Failed to resolve executable path: {error}"))

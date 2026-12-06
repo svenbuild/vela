@@ -205,7 +205,8 @@
     "setPreviousBackground": "پچھلا پس منظر",
     "dropZoneClickToBrowse": "تصاویر یا ویڈیوز چننے کے لیے کلک کریں",
     "dropZoneOrDropFiles": "یا فائلیں یہاں گھسیٹ کر چھوڑیں",
-    "addMediaUrlPlaceholder": "تصویر یا ویڈیو URL چسپاں کریں"
+    "addMediaUrlPlaceholder": "تصویر یا ویڈیو URL چسپاں کریں",
+    "backgroundDots": "نقطے"
   },
   "navigator": {
     "newDirectoryFile": "نیا فولڈر / فائل",
@@ -564,8 +565,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela کو ڈیفالٹ فائل مینیجر بنائیں",
-        "description": "یہ اختیار سسٹم رجسٹری بدلتا ہے اور غیر متوقع اثر کر سکتا ہے۔ اپنے خطرے پر آگے بڑھیں۔",
-        "unavailableInMicrosoftStore": "Microsoft Store ورژن میں دستیاب نہیں"
+        "description": "یہ اختیار سسٹم رجسٹری بدلتا ہے اور غیر متوقع اثر کر سکتا ہے۔ اپنے خطرے پر آگے بڑھیں۔"
       },
       "fileDialog": {
         "title": "کھولنے اور محفوظ کرنے کے ڈائیلاگ کے لیے Vela استعمال کریں",
@@ -829,7 +829,6 @@
   "fullScreen": "پوری سکرین",
   "system": "سسٹم",
   "fileExtension": "ایکسٹینشن",
-  "featureExtension": "ایکسٹینشن",
   "accessed": "رسائی",
   "symlink": "سمبولک لنک",
   "hidden": "پوشیدہ",

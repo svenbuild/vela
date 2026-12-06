@@ -12,7 +12,7 @@ import { useAppStateStore } from '@/stores/runtime/app-state';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
-import { backgroundMedia, DEFAULT_INFUSION_BACKGROUND_FILE_NAME } from '@/data/background-media';
+import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import type { InfusionPage } from '@/types/user-settings';
 import {
   normalizeInfusionBlendMode,
@@ -42,7 +42,7 @@ const effectivePageSettings = computed(() => {
 });
 
 const infusionMediaSelectionOptions = {
-  defaultMediaId: DEFAULT_INFUSION_BACKGROUND_FILE_NAME,
+  defaultMediaId: DEFAULT_BACKGROUND_FILE_NAME,
   resolveMediaIdFromIndex: (index: number) => {
     return backgroundMedia[index]?.fileName ?? null;
   },

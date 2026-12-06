@@ -176,7 +176,8 @@
     "setPreviousBackground": "Définir le fond d'écran précédent",
     "dropZoneClickToBrowse": "Cliquez pour parcourir des images ou des vidéos",
     "dropZoneOrDropFiles": "Ou glissez-déposez des fichiers ici",
-    "addMediaUrlPlaceholder": "Collez l'URL d'une image ou vidéo"
+    "addMediaUrlPlaceholder": "Collez l'URL d'une image ou vidéo",
+    "backgroundDots": "Points"
   },
   "navigator": {
     "newDirectoryFile": "Nouveau répertoire/fichier",
@@ -535,8 +536,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Définir Vela comme gestionnaire de fichiers par défaut",
-        "description": "Cette option modifie le registre système et peut avoir des effets secondaires inattendus sur votre appareil. Continuez à vos propres risques.",
-        "unavailableInMicrosoftStore": "Indisponible dans la version Microsoft Store"
+        "description": "Cette option modifie le registre système et peut avoir des effets secondaires inattendus sur votre appareil. Continuez à vos propres risques."
       },
       "fileDialog": {
         "title": "Utiliser Vela pour les boîtes de dialogue Ouvrir et Enregistrer",
@@ -800,7 +800,6 @@
   "fullScreen": "Plein écran",
   "system": "Système",
   "fileExtension": "Extension",
-  "featureExtension": "Extension",
   "accessed": "Accédé",
   "symlink": "Lien symbolique",
   "hidden": "Masqué",

@@ -205,7 +205,8 @@
     "setPreviousBackground": "הגדר את הרקע הקודם",
     "dropZoneClickToBrowse": "לחץ כדי לעיין בתמונות או בסרטונים",
     "dropZoneOrDropFiles": "או גרור ושחרר קבצים לכאן",
-    "addMediaUrlPlaceholder": "הדבק כתובת URL של תמונה או סרטון"
+    "addMediaUrlPlaceholder": "הדבק כתובת URL של תמונה או סרטון",
+    "backgroundDots": "נקודות"
   },
   "navigator": {
     "newDirectoryFile": "תיקייה / קובץ חדש",
@@ -564,8 +565,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "הגדר את Vela כמנהל הקבצים שמוגדר כברירת מחדל",
-        "description": "אפשרות זו משנה את רישום המערכת ועלולה לגרום לתופעות לוואי בלתי צפויות במכשירך. המשך על אחריותך.",
-        "unavailableInMicrosoftStore": "לא זמין בגרסת Microsoft Store"
+        "description": "אפשרות זו משנה את רישום המערכת ועלולה לגרום לתופעות לוואי בלתי צפויות במכשירך. המשך על אחריותך."
       },
       "fileDialog": {
         "title": "שימוש ב-Vela לחלונות פתיחה ושמירה",
@@ -829,7 +829,6 @@
   "fullScreen": "מסך מלא",
   "system": "מערכת",
   "fileExtension": "סיומת",
-  "featureExtension": "תוסף",
   "accessed": "גישה אחרונה",
   "symlink": "קישור סימבולי",
   "hidden": "מוסתר",

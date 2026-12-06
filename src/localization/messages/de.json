@@ -176,7 +176,8 @@
     "setPreviousBackground": "Vorherigen Hintergrund festlegen",
     "dropZoneClickToBrowse": "Klicken, um Bilder oder Videos auszuwählen",
     "dropZoneOrDropFiles": "Oder Dateien hierher ziehen",
-    "addMediaUrlPlaceholder": "Bild- oder Video-URL einfügen"
+    "addMediaUrlPlaceholder": "Bild- oder Video-URL einfügen",
+    "backgroundDots": "Punkte"
   },
   "navigator": {
     "newDirectoryFile": "Neues Verzeichnis / Datei",
@@ -535,8 +536,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela als Standard-Dateimanager festlegen",
-        "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort.",
-        "unavailableInMicrosoftStore": "In der Microsoft Store-Version nicht verfügbar"
+        "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort."
       },
       "fileDialog": {
         "title": "Vela für Öffnen- und Speichern-Dialoge verwenden",
@@ -800,7 +800,6 @@
   "fullScreen": "Ganzer Bildschirm",
   "system": "System",
   "fileExtension": "Dateiendung",
-  "featureExtension": "Erweiterung",
   "accessed": "Zugegriffen",
   "symlink": "Symbolischer Link",
   "hidden": "Versteckt",

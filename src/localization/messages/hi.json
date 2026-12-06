@@ -205,7 +205,8 @@
     "setPreviousBackground": "पिछली पृष्ठभूमि सेट करें",
     "dropZoneClickToBrowse": "छवियाँ या वीडियो ब्राउज़ करने के लिए क्लिक करें",
     "dropZoneOrDropFiles": "या फ़ाइलों को यहां खींचें और छोड़ें",
-    "addMediaUrlPlaceholder": "छवि या वीडियो URL चिपकाएँ"
+    "addMediaUrlPlaceholder": "छवि या वीडियो URL चिपकाएँ",
+    "backgroundDots": "बिंदु"
   },
   "navigator": {
     "newDirectoryFile": "नई निर्देशिका/फ़ाइल",
@@ -564,8 +565,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela को डिफ़ॉल्ट फ़ाइल प्रबंधक के रूप में सेट करें",
-        "description": "यह विकल्प सिस्टम रजिस्ट्री को संशोधित करता है और आपके डिवाइस पर अप्रत्याशित दुष्प्रभाव हो सकता है। स्वयं के जोखिम पर आगे बढ़ें।",
-        "unavailableInMicrosoftStore": "Microsoft Store संस्करण में उपलब्ध नहीं"
+        "description": "यह विकल्प सिस्टम रजिस्ट्री को संशोधित करता है और आपके डिवाइस पर अप्रत्याशित दुष्प्रभाव हो सकता है। स्वयं के जोखिम पर आगे बढ़ें।"
       },
       "fileDialog": {
         "title": "खोलने और सहेजने के डायलॉग के लिए Vela का उपयोग करें",
@@ -829,7 +829,6 @@
   "fullScreen": "पूर्ण स्क्रीन",
   "system": "प्रणाली",
   "fileExtension": "विस्तार",
-  "featureExtension": "एक्सटेंशन",
   "accessed": "एक्सेस किया गया",
   "symlink": "सिमलिंक",
   "hidden": "छिपा हुआ",

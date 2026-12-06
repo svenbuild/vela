@@ -8,6 +8,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useBackgroundMediaStore } from '@/stores/runtime/background-media';
 import { storeToRefs } from 'pinia';
+import { i18n } from '@/localization';
 import defaultBannerImage from '@/assets/media/vela-dots.svg';
 import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import type { BackgroundMedia } from '@/data/background-media';
@@ -170,7 +171,7 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
 
   function getItemDisplayName(item: MediaItem): string {
     if (item.kind === 'builtin') {
-      return item.data.name;
+      return i18n.global.t(item.data.nameKey);
     }
 
     return item.fileName;

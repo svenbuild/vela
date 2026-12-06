@@ -176,7 +176,8 @@
     "setPreviousBackground": "Establecer fondo anterior",
     "dropZoneClickToBrowse": "Haz clic para buscar imágenes o vídeos",
     "dropZoneOrDropFiles": "O arrastra los archivos aquí",
-    "addMediaUrlPlaceholder": "Pegar URL de imagen o video"
+    "addMediaUrlPlaceholder": "Pegar URL de imagen o video",
+    "backgroundDots": "Puntos"
   },
   "navigator": {
     "newDirectoryFile": "Nuevo directorio/archivo",
@@ -535,8 +536,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Establecer Vela como gestor de archivos predeterminado",
-        "description": "Esta opción modifica el registro del sistema y puede tener efectos secundarios inesperados en su dispositivo. Continúe bajo su propia responsabilidad.",
-        "unavailableInMicrosoftStore": "No disponible en la versión de Microsoft Store"
+        "description": "Esta opción modifica el registro del sistema y puede tener efectos secundarios inesperados en su dispositivo. Continúe bajo su propia responsabilidad."
       },
       "fileDialog": {
         "title": "Usar Vela para los diálogos de abrir y guardar",
@@ -800,7 +800,6 @@
   "fullScreen": "Pantalla completa",
   "system": "Sistema",
   "fileExtension": "Extensión",
-  "featureExtension": "Extensión",
   "accessed": "Accedido",
   "symlink": "Enlace simbólico",
   "hidden": "Oculto",

@@ -171,7 +171,8 @@
     "setPreviousBackground": "تنظیم زمینه قبلی",
     "dropZoneClickToBrowse": "برای انتخاب تصاویر یا ویدیو کلیک کنید",
     "dropZoneOrDropFiles": "یا فایل‌ها را اینجا رها کنید",
-    "addMediaUrlPlaceholder": "آدرس تصویر یا ویدیو را بچسبانید"
+    "addMediaUrlPlaceholder": "آدرس تصویر یا ویدیو را بچسبانید",
+    "backgroundDots": "نقطه‌ها"
   },
   "navigator": {
     "newDirectoryFile": "دایرکتوری / فایل جدید",
@@ -530,8 +531,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela را به عنوان مدیر فایل پیش فرض تنظیم کنید",
-        "description": "این گزینه رجیستری سیستم را تغییر می دهد و ممکن است عوارض جانبی غیرمنتظره ای روی دستگاه شما داشته باشد. با مسئولیت خود ادامه دهید.",
-        "unavailableInMicrosoftStore": "در نسخه Microsoft Store در دسترس نیست"
+        "description": "این گزینه رجیستری سیستم را تغییر می دهد و ممکن است عوارض جانبی غیرمنتظره ای روی دستگاه شما داشته باشد. با مسئولیت خود ادامه دهید."
       },
       "fileDialog": {
         "title": "استفاده از Vela برای پنجره‌های باز کردن و ذخیره",
@@ -795,7 +795,6 @@
   "fullScreen": "تمام صفحه",
   "system": "سیستم",
   "fileExtension": "پسوند",
-  "featureExtension": "افزونه",
   "accessed": "دسترسی",
   "symlink": "پیوند نمادین",
   "hidden": "مخفی",

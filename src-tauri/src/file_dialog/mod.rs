@@ -25,7 +25,6 @@ pub use vela_file_dialog_common::LAUNCH_FLAG;
 pub enum UnavailableReason {
     #[cfg(not(windows))]
     UnsupportedPlatform,
-    MicrosoftStore,
     Portable,
     Isolated,
     Architecture,

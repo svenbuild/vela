@@ -176,7 +176,8 @@
     "dropZoneClickToBrowse": "クリックして画像または動画を参照",
     "dropZoneOrDropFiles": "またはここにファイルをドロップ",
     "setPreviousBackground": "前のバックグラウンドを設定",
-    "addMediaUrlPlaceholder": "画像または動画のURLを貼り付け"
+    "addMediaUrlPlaceholder": "画像または動画のURLを貼り付け",
+    "backgroundDots": "ドット"
   },
   "navigator": {
     "newDirectoryFile": "新しいディレクトリ/ファイル",
@@ -535,8 +536,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela を既定のファイルマネージャーとして設定",
-        "description": "このオプションはシステム レジストリを変更するため、デバイスで予期しない副作用が発生する可能性があります。自己責任で続行してください。",
-        "unavailableInMicrosoftStore": "Microsoft Store 版では利用できません"
+        "description": "このオプションはシステム レジストリを変更するため、デバイスで予期しない副作用が発生する可能性があります。自己責任で続行してください。"
       },
       "fileDialog": {
         "title": "開く・保存ダイアログに Vela を使う",
@@ -800,7 +800,6 @@
   "fullScreen": "全画面表示",
   "system": "システム",
   "fileExtension": "拡張子",
-  "featureExtension": "拡張機能",
   "accessed": "アクセス日時",
   "symlink": "シンボリックリンク",
   "hidden": "隠し",

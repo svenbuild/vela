@@ -205,7 +205,8 @@
     "setPreviousBackground": "Установить предыдущий фон",
     "dropZoneClickToBrowse": "Нажмите, чтобы выбрать изображения или видео",
     "dropZoneOrDropFiles": "Или перетащите файлы сюда",
-    "addMediaUrlPlaceholder": "Вставьте URL изображения или видео"
+    "addMediaUrlPlaceholder": "Вставьте URL изображения или видео",
+    "backgroundDots": "Точки"
   },
   "navigator": {
     "newDirectoryFile": "Новая папка / файл",
@@ -564,8 +565,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Сделать Vela файловым менеджером по умолчанию",
-        "description": "Эта опция изменяет системный реестр и может вызвать неожиданные побочные эффекты на вашем устройстве. Продолжайте на свой страх и риск.",
-        "unavailableInMicrosoftStore": "Недоступно в версии из Microsoft Store"
+        "description": "Эта опция изменяет системный реестр и может вызвать неожиданные побочные эффекты на вашем устройстве. Продолжайте на свой страх и риск."
       },
       "fileDialog": {
         "title": "Использовать Vela для окон открытия и сохранения",
@@ -829,7 +829,6 @@
   "fullScreen": "Полноэкранный",
   "system": "Система",
   "fileExtension": "Расширение",
-  "featureExtension": "Расширение",
   "accessed": "Доступ",
   "symlink": "Символическая ссылка",
   "hidden": "Скрытый",

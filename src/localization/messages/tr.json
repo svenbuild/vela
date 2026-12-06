@@ -176,7 +176,8 @@
     "setPreviousBackground": "Önceki Arka Planı Ayarla",
     "dropZoneClickToBrowse": "Görüntü veya video göz atmak için tıklayın",
     "dropZoneOrDropFiles": "Veya dosyaları buraya sürükleyin",
-    "addMediaUrlPlaceholder": "Resim veya video URL'si yapıştırın"
+    "addMediaUrlPlaceholder": "Resim veya video URL'si yapıştırın",
+    "backgroundDots": "Noktalar"
   },
   "navigator": {
     "newDirectoryFile": "Yeni dizin / dosya",
@@ -535,8 +536,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela'yı varsayılan dosya yöneticisi olarak ayarla",
-        "description": "Bu seçenek sistem kaydını değiştirir ve cihazınızda beklenmedik yan etkilere neden olabilir. Riski kabul ederek devam edin.",
-        "unavailableInMicrosoftStore": "Microsoft Store sürümünde kullanılamaz"
+        "description": "Bu seçenek sistem kaydını değiştirir ve cihazınızda beklenmedik yan etkilere neden olabilir. Riski kabul ederek devam edin."
       },
       "fileDialog": {
         "title": "Açma ve kaydetme pencereleri için Vela'yı kullan",
@@ -800,7 +800,6 @@
   "fullScreen": "Tam ekran",
   "system": "Sistem",
   "fileExtension": "Uzantı",
-  "featureExtension": "Uzantı",
   "accessed": "Erişildi",
   "symlink": "Sembolik bağlantı",
   "hidden": "Gizli",

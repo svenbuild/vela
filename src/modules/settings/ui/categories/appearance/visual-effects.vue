@@ -18,7 +18,7 @@ import {
 } from '@lucide/vue';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
 import type { ResolvedMediaSelection } from '@/modules/home/composables/use-background-media';
-import { backgroundMedia, DEFAULT_INFUSION_BACKGROUND_FILE_NAME } from '@/data/background-media';
+import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import type { InfusionPage, MixBlendMode } from '@/types/user-settings';
 import { Button } from '@/components/ui/button';
 import { BaseCombobox } from '@/components/base';
@@ -279,7 +279,7 @@ async function onPauseBannerVideoWhenIdleChange(checked: boolean) {
 }
 
 const infusionMediaSelectionOptions = {
-  defaultMediaId: DEFAULT_INFUSION_BACKGROUND_FILE_NAME,
+  defaultMediaId: DEFAULT_BACKGROUND_FILE_NAME,
   resolveMediaIdFromIndex: (index: number) => {
     return backgroundMedia[index]?.fileName ?? null;
   },
@@ -653,7 +653,7 @@ async function resetVisualEffectsSection(): Promise<void> {
         v-if="isBackgroundManagerOpen"
         v-model:open="isBackgroundManagerOpen"
         :selection-state="currentPageSettings.background"
-        :default-media-id="DEFAULT_INFUSION_BACKGROUND_FILE_NAME"
+        :default-media-id="DEFAULT_BACKGROUND_FILE_NAME"
         :on-apply-selection="applyInfusionBackgroundSelection"
       />
     </template>
