@@ -31,7 +31,7 @@ import {
 } from '@/utils/file-operation-paths';
 import normalizePath, { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
 import {
-  isVirtualLocationPath,
+  isDriveListVirtualPath,
   resolveDirEntry,
   resolveDirectoryContents,
 } from '@/utils/virtual-locations';
@@ -647,7 +647,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     timeoutMs?: number;
   }): Promise<DirEntry[]> {
     try {
-      if (isVirtualLocationPath(params.path)) {
+      if (isDriveListVirtualPath(params.path)) {
         const dirContents = await resolveDirectoryContents(params.path);
         return dirContents.entries;
       }

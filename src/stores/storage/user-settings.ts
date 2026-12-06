@@ -59,6 +59,7 @@ import {
   removeNavigatorFolderSettingsPaths,
   type StoredNavigatorFolderSettingsMap,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { parseNetworkLocation } from '@/types/network-location';
 import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
@@ -243,6 +244,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     preventDropdownCloseFocusReturn: false,
     quickAccessOnHover: true,
     quickAccessSectionOrder: ['favorites', 'tagged'],
+    networkLocations: [],
     tooltipDelayMs: 0,
     launchAtStartup: false,
     launchAtStartupHidden: false,
@@ -395,6 +397,13 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       const normalizedKey = normalizeStorageKeyToMemory(key);
 
       if (!allowedUserSettingsStorageKeys.value.has(normalizedKey)) {
+        continue;
+      }
+
+      if (normalizedKey === 'networkLocations') {
+        userSettings.value.networkLocations = Array.isArray(value)
+          ? value.map(parseNetworkLocation).filter(location => location !== null)
+          : [];
         continue;
       }
 

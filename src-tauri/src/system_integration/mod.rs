@@ -7,7 +7,7 @@ mod trash;
 #[cfg(target_os = "linux")]
 mod file_manager;
 #[cfg(target_os = "linux")]
-mod linux_fs;
+pub(crate) mod linux_fs;
 #[cfg(target_os = "linux")]
 pub(crate) mod mime;
 

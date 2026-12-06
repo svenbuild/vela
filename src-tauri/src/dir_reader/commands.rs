@@ -10,7 +10,6 @@ use super::path_helpers;
 use super::read::{self, DirItemCountOptions, ReadDirOptions};
 use super::types::{
     DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, MountableDevice,
-    NetworkShareParams,
 };
 
 #[tauri::command]
@@ -91,19 +90,72 @@ pub async fn disconnect_drive(
     device_path: String,
     mount_point: String,
     drive_type: String,
+    filesystem: String,
+    mount_id: Option<String>,
 ) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        mount::disconnect_drive(device_path, mount_point, drive_type)
-    })
-    .await
-    .map_err(|join_error| format!("Failed to disconnect the drive: {join_error}"))?
+    mount::disconnect_drive(device_path, mount_point, drive_type, filesystem, mount_id).await
 }
 
 #[tauri::command]
-pub async fn mount_network_share(params: NetworkShareParams) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || network_shares::mount_network_share(params))
+pub async fn mount_network_share(
+    window: tauri::Window,
+    request_id: String,
+    location: network_shares::NetworkLocation,
+) -> Result<network_shares::NetworkConnection, String> {
+    network_shares::connect(window, request_id, location).await
+}
+
+#[tauri::command]
+pub fn register_network_connection(
+    window: tauri::Window,
+    request_id: String,
+) -> Result<(), String> {
+    use tauri::Manager;
+    window
+        .state::<network_shares::ConnectionRequests>()
+        .register(&window, request_id)
+}
+
+#[tauri::command]
+pub fn finish_network_connection(window: tauri::Window, request_id: String) -> Result<(), String> {
+    use tauri::Manager;
+    window
+        .state::<network_shares::ConnectionRequests>()
+        .finish(&window, request_id)
+}
+
+#[tauri::command]
+pub fn cancel_network_connection(window: tauri::Window, request_id: String) {
+    use tauri::Manager;
+    window
+        .state::<network_shares::ConnectionRequests>()
+        .cancel(&window, request_id);
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub async fn get_nfs_locations() -> Result<Vec<network_shares::linux::NfsLocation>, String> {
+    tauri::async_runtime::spawn_blocking(network_shares::linux::nfs_locations_with_status)
         .await
-        .map_err(|join_error| format!("Failed to connect: {join_error}"))?
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub async fn mount_nfs_location(
+    window: tauri::Window,
+    request_id: String,
+    source: String,
+    mount_point: String,
+) -> Result<String, String> {
+    network_shares::with_connection_deadline(&window, request_id, async move |token, _| {
+        tauri::async_runtime::spawn_blocking(move || {
+            network_shares::linux::mount_nfs_location(&source, mount_point, &token)
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    })
+    .await
 }
 
 #[tauri::command]

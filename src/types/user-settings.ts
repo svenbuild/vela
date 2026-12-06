@@ -2,6 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import type { NetworkLocation } from '@/types/network-location';
+
 type NestedPaths<T, K extends keyof T = keyof T> = K extends string
   ? T[K] extends Record<string, unknown>
     ? T[K] extends unknown[]
@@ -245,6 +247,7 @@ export type UserSettings = {
   customBackgroundMedia: CustomBackgroundMedia;
   homeBannerPositions: HomeBannerPositions;
   driveCard: DriveCardSettings;
+  networkLocations: NetworkLocation[];
   clipboard: ClipboardSettings;
   userDirectories: UserDirectoriesCustomizations;
   infusion: InfusionSettings;

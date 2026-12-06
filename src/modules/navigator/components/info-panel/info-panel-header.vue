@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNavigatorItemIcon } from '@/composables/use-navigator-item-icon';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
-import { isWslPath } from '@/utils/normalize-path';
+import { getNetworkRootLabel, isWslPath } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelLayout } from './composables/use-info-panel-layout';
 
@@ -46,6 +46,16 @@ const entryFallbackIconComponent = computed<Component>(() => {
   return fallbackIconComponent.value;
 });
 
+const entryName = computed(() => {
+  const entry = props.selectedEntry;
+
+  if (!entry) {
+    return undefined;
+  }
+
+  return getNetworkRootLabel(entry.path) ?? entry.name;
+});
+
 const rootComponent = computed<Component | 'img'>(() => {
   return iconSrc.value ? 'img' : entryFallbackIconComponent.value;
 });
@@ -75,7 +85,7 @@ const rootProps = computed<Record<string, unknown>>(() => {
       :class="{ 'info-panel-header__icon--folder': selectedEntry?.is_dir }"
     />
     <span class="info-panel-header__name">
-      {{ selectedEntry?.name || t('noData') }}
+      {{ entryName || t('noData') }}
     </span>
     <div
       v-if="props.showResetButton && hasCustomPanelSizes"

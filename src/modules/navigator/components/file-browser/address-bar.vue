@@ -43,7 +43,7 @@ import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { getPathDisplayName } from '@/utils/normalize-path';
+import { getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
 import {
   buildLocationsDirectoryFromDrives,
   resolveDirectoryContents,
@@ -66,6 +66,9 @@ const { t } = useI18n();
 const shortcutsStore = useShortcutsStore();
 const platformStore = usePlatformStore();
 const { drives } = useDrives();
+const networkDirectoryPaths = computed(() => drives.value
+  .filter(drive => drive.drive_type === 'Network')
+  .map(drive => drive.path));
 const locationsDirectoryPaths = computed(() => {
   return buildLocationsDirectoryFromDrives(drives.value).entries.map(entry => entry.path);
 });
@@ -85,6 +88,7 @@ const addressParts = computed(() => buildAddressBarParts(
   props.currentPath,
   platformStore.currentPlatform,
   t('locations'),
+  t('networkTab'),
 ));
 
 watch(() => props.currentPath, () => {
@@ -106,7 +110,7 @@ async function loadSeparatorDirectories(index: number) {
   const part = addressParts.value[index];
   if (!part) return;
 
-  if (part.useLocationsDropdown) {
+  if (part.useLocationsDropdown || part.useNetworkDropdown) {
     return;
   }
 
@@ -124,6 +128,14 @@ async function loadSeparatorDirectories(index: number) {
   catch {
     separatorDropdowns.value[index] = [];
   }
+}
+
+function getSeparatorPaths(part: (typeof addressParts.value)[number], index: number) {
+  if (part.useNetworkDropdown) {
+    return networkDirectoryPaths.value;
+  }
+
+  return part.useLocationsDropdown ? locationsDirectoryPaths.value : separatorDropdowns.value[index];
 }
 
 function handleSeparatorNavigate(path: string) {
@@ -254,8 +266,8 @@ onUnmounted(() => {
             <button
               class="address-bar__part"
               :class="{ 'address-bar__part--last': part.isLast }"
-              :title="part.displayRootIcon ? t('locations') : part.path"
-              :aria-label="part.displayRootIcon ? t('locations') : part.name"
+              :title="part.displayRootIcon ? part.name : (getNetworkPathUrl(part.path) ?? part.path)"
+              :aria-label="part.name"
               @click.stop="!part.isLast && navigateToPart(part.path)"
             >
               <FolderRootIcon
@@ -301,7 +313,7 @@ onUnmounted(() => {
                 class="address-bar__separator-menu-scroll"
               >
                 <DropdownMenuItem
-                  v-for="dirPath in part.useLocationsDropdown ? locationsDirectoryPaths : separatorDropdowns[index]"
+                  v-for="dirPath in getSeparatorPaths(part, index)"
                   :key="dirPath"
                   @select="handleSeparatorNavigate(dirPath)"
                 >

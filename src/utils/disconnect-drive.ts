@@ -16,11 +16,7 @@ import {
 
 export async function disconnectDrive(target: DisconnectDriveTarget): Promise<DisconnectDriveResult> {
   try {
-    await invoke('disconnect_drive', {
-      devicePath: target.devicePath,
-      mountPoint: target.mountPoint,
-      driveType: target.driveType,
-    });
+    await invoke('disconnect_drive', target);
 
     return { success: true };
   }
@@ -33,7 +29,7 @@ export async function disconnectDrive(target: DisconnectDriveTarget): Promise<Di
           title: i18n.global.t('mountDialog.disconnectFailed', {
             name: getPathDisplayValue(target.mountPoint),
           }),
-          description: error,
+          description: i18n.global.te(error) ? i18n.global.t(error) : error,
         },
       },
     });

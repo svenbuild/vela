@@ -2,8 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { systemDrives } from '@/stores/runtime/system-drives';
+import type { DriveInfo } from '@/types/drive-info';
 import { getPlatformInfo, isPlatformInfoInitialized } from '@/utils/platform-info';
-import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
+import { isNetworkVirtualPath, isVirtualLocationPath } from '@/utils/virtual-path-constants';
 
 function backslashIsPathSeparator(): boolean {
   return !isPlatformInfoInitialized() || getPlatformInfo().isWindows;
@@ -171,7 +173,49 @@ export function isSameOrDescendantPath(childPath: string, parentPath: string): b
   return canonicalChildPath.startsWith(`${canonicalParentPath}/`);
 }
 
+export function getNetworkMountForPath(path: string): DriveInfo | undefined {
+  if (!path.startsWith('/')) {
+    return undefined;
+  }
+
+  return systemDrives.value.find(drive => (isGvfsMount(drive) || (drive.file_system === 'fuse.sshfs' && drive.network_uri?.startsWith('sftp://')))
+    && isSameOrDescendantPath(path, drive.path));
+}
+
+export function isGvfsMount(drive: DriveInfo): boolean {
+  return drive.drive_type === 'Network' && drive.mount_point.startsWith('/') && !drive.mount_point.startsWith('//')
+    && drive.device_path === drive.mount_point;
+}
+
+export function isGvfsRootPath(path: string): boolean {
+  const root = canonicalizePath(path);
+  return root.endsWith('/gvfs') && (/^\/run\/user\/\d+\/gvfs$/.test(root)
+    || systemDrives.value.some(drive => isGvfsMount(drive) && getParentPath(drive.path) === root));
+}
+
+export function getNetworkRootLabel(path: string): string | undefined {
+  const mount = getNetworkMountForPath(path);
+  return mount && canonicalizePath(path) === canonicalizePath(mount.path) ? mount.name : undefined;
+}
+
+export function getNetworkPathUrl(path: string): string | undefined {
+  const mount = getNetworkMountForPath(path);
+
+  if (!mount?.network_uri) {
+    return undefined;
+  }
+
+  const relativePath = canonicalizePath(path).slice(canonicalizePath(mount.path).length);
+  return relativePath
+    ? mount.network_uri.replace(/\/$/, '') + relativePath.split('/').map(encodeURIComponent).join('/')
+    : mount.network_uri;
+}
+
 export function getPathDisplayName(path: string, translate?: (key: string) => string): string {
+  if (isNetworkVirtualPath(path) || isGvfsRootPath(path)) {
+    return translate ? translate('networkTab') : 'Network';
+  }
+
   if (isVirtualLocationPath(path)) {
     if (translate) {
       return translate('locations');
@@ -190,7 +234,7 @@ export function getPathDisplayName(path: string, translate?: (key: string) => st
     return '/';
   }
 
-  const leafName = getPathLeafName(normalizedPath);
+  const leafName = getNetworkRootLabel(normalizedPath) ?? getPathLeafName(normalizedPath);
   return leafName || normalizedPath;
 }
 
@@ -209,5 +253,5 @@ export function getPathDisplayValue(path: string): string {
     return canonicalizePath(normalizedPath);
   }
 
-  return normalizedPath;
+  return getNetworkPathUrl(normalizedPath) ?? normalizedPath;
 }

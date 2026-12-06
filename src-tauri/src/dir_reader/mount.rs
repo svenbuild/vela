@@ -10,12 +10,12 @@ use std::process::Command;
 use std::time::Duration;
 
 #[cfg(target_os = "linux")]
-const DEVICE_MOUNT_TIMEOUT: Duration = Duration::from_secs(120);
+pub(super) const DEVICE_MOUNT_TIMEOUT: Duration = Duration::from_secs(120);
 #[cfg(unix)]
 const UNMOUNT_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[cfg(unix)]
-fn run_program(
+pub(super) fn run_program(
     program: &str,
     args: &[&str],
     timeout: Duration,
@@ -66,8 +66,10 @@ pub(crate) struct LinuxMount {
     pub id: u64,
     pub parent_id: u64,
     pub path: std::path::PathBuf,
+    pub root: std::path::PathBuf,
     pub filesystem: String,
-    source: std::path::PathBuf,
+    pub read_only: bool,
+    pub source: std::path::PathBuf,
 }
 
 #[cfg(target_os = "linux")]
@@ -100,14 +102,21 @@ pub(crate) fn read_mounts_from(mut file: impl std::io::Read) -> std::io::Result<
             let mut parts = line.split(|byte| *byte == b' ');
             let id = number(parts.next()?)?;
             let parent_id = number(parts.next()?)?;
-            let mount_point = path(parts.nth(2)?);
+            let root = path(parts.nth(1)?);
+            let mount_point = path(parts.next()?);
+            let read_only = parts
+                .next()?
+                .split(|byte| *byte == b',')
+                .any(|option| option == b"ro");
             parts.by_ref().find(|part| *part == b"-")?;
             Some(LinuxMount {
                 id,
                 parent_id,
                 path: mount_point,
+                root,
                 filesystem: String::from_utf8_lossy(parts.next()?).into_owned(),
                 source: path(parts.next()?),
+                read_only,
             })
         })
         .collect())
@@ -118,6 +127,12 @@ pub(crate) fn read_linux_mounts() -> Result<Vec<LinuxMount>, String> {
     std::fs::File::open(MOUNT_INFO)
         .and_then(read_mounts_from)
         .map_err(|error| format!("{MOUNT_INFO}: {error}"))
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn linux_mount_id(path: &std::path::Path) -> Option<u64> {
+    use crate::system_integration::linux_fs::{mount_id, open_path};
+    mount_id(&open_path(path, 0).ok()?).ok()
 }
 
 #[cfg(target_os = "linux")]
@@ -186,15 +201,16 @@ pub fn mount_drive(device_path: String) -> Result<String, String> {
     }
 }
 
-pub fn disconnect_drive(
+pub async fn disconnect_drive(
     device_path: String,
     mount_point: String,
     drive_type: String,
+    filesystem: String,
+    mount_id: Option<String>,
 ) -> Result<(), String> {
     #[cfg(windows)]
     {
-        let _ = device_path;
-
+        let _ = (filesystem, mount_id);
         if drive_type != "Network" {
             return Err("Disconnect is not supported for this drive on Windows".to_string());
         }
@@ -202,23 +218,167 @@ pub fn disconnect_drive(
         let drive_letter = parse_windows_drive_letter(&mount_point)
             .ok_or_else(|| format!("Invalid network drive mount point: {}", mount_point.trim()))?;
 
-        super::network_shares::disconnect_network_drive(&drive_letter)
+        super::network_shares::windows::disconnect(drive_letter, device_path).await
     }
 
     #[cfg(unix)]
     {
-        let _ = drive_type;
-        unmount_drive(&device_path, &mount_point)?;
-        super::network_shares::remove_managed_mount_dir(&mount_point);
-        Ok(())
+        tauri::async_runtime::spawn_blocking(move || {
+            unmount_drive(
+                &device_path,
+                &mount_point,
+                &filesystem,
+                drive_type == "Network",
+                mount_id.as_deref(),
+            )?;
+            super::network_shares::linux::remove_managed_mount_dir(&mount_point);
+            Ok(())
+        })
+        .await
+        .map_err(|error| error.to_string())?
     }
+}
+
+#[cfg(target_os = "linux")]
+fn verify_mount(
+    source: &str,
+    mount_point: &str,
+    filesystem: &str,
+    is_network: bool,
+    mount_id: Option<&str>,
+) -> Result<(), String> {
+    use super::network_shares::{linux, MOUNT_CHANGED};
+    use std::path::Path;
+
+    let path = Path::new(mount_point);
+    let mounts = read_linux_mounts()?;
+    let mount = unique_mount_at(&mounts, path)?
+        .filter(|mount| mount.source == Path::new(source) && mount.filesystem == filesystem)
+        .ok_or(MOUNT_CHANGED)?;
+    let file = open_mount_at(mount).ok_or(MOUNT_CHANGED)?;
+    let expected_id = if is_network {
+        crate::system_integration::linux_fs::unique_mount_id(&file).ok_or(MOUNT_CHANGED)?
+    } else {
+        mount.id
+    };
+    if mount_id != Some(expected_id.to_string().as_str()) {
+        return Err(MOUNT_CHANGED.into());
+    }
+    if is_network && !linux::can_disconnect_mount(mount, &linux::nfs_locations()) {
+        return Err("networkLocations.errors.cannotDisconnect".into());
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn unique_mount_at<'a>(
+    mounts: &'a [LinuxMount],
+    path: &std::path::Path,
+) -> Result<Option<&'a LinuxMount>, String> {
+    let mut matches = mounts.iter().filter(|mount| mount.path == path);
+    let mount = matches.next();
+    if matches.next().is_some() {
+        return Err(super::network_shares::MOUNT_CHANGED.into());
+    }
+    Ok(mount)
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn visible_mount_in_table(mounts: &[LinuxMount], candidate: &LinuxMount) -> bool {
+    let mut parent_id = candidate.parent_id;
+    let mut ancestors = std::collections::HashSet::new();
+    while let Some(parent) = mounts.iter().find(|mount| mount.id == parent_id) {
+        if !ancestors.insert(parent.id) {
+            break;
+        }
+        parent_id = parent.parent_id;
+    }
+    !mounts.iter().any(|mount| {
+        mount.id != candidate.id
+            && candidate.path.starts_with(&mount.path)
+            && !ancestors.contains(&mount.id)
+    })
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn open_mount_at(mount: &LinuxMount) -> Option<std::fs::File> {
+    use crate::system_integration::linux_fs::{mount_id, open_path};
+
+    let file = open_path(&mount.path, 0).ok()?;
+    if mount_id(&file).ok() != Some(mount.id) {
+        return None;
+    }
+    read_linux_mounts()
+        .ok()?
+        .iter()
+        .any(|live| {
+            live.id == mount.id
+                && live.path == mount.path
+                && live.source == mount.source
+                && live.filesystem == mount.filesystem
+        })
+        .then_some(file)
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn cleanup_mount(
+    path: &std::path::Path,
+    mounted: std::fs::File,
+    unmount: impl FnOnce(&dyn Fn() -> Result<(), String>),
+) {
+    use super::network_shares::MOUNT_CHANGED;
+    use crate::system_integration::linux_fs::{mount_id, open_path, unique_mount_id};
+
+    let id = mount_id(&mounted).ok();
+    let unique_id = unique_mount_id(&mounted);
+    let verify = || {
+        let file = open_path(path, 0).map_err(|_| MOUNT_CHANGED)?;
+        if id.is_some()
+            && mount_id(&file).ok() == id
+            && unique_id.is_none_or(|expected| unique_mount_id(&file) == Some(expected))
+        {
+            Ok(())
+        } else {
+            Err(MOUNT_CHANGED.into())
+        }
+    };
+    // This fd keeps the old mount ID alive even on kernels without unique IDs.
+    if verify().is_ok() {
+        drop(mounted);
+        unmount(&verify);
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn cleanup_nfs(path: &str, mounted: std::fs::File) {
+    cleanup_mount(std::path::Path::new(path), mounted, |verify| {
+        if verify().is_ok() {
+            let _ = run_tool("umount", &[path], UNMOUNT_TIMEOUT);
+        }
+    });
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn unmount_fuse(
+    mount_point: &str,
+    verify: impl Fn() -> Result<(), String>,
+) -> Result<bool, String> {
+    for program in ["fusermount3", "fusermount"] {
+        verify()?;
+        if run_tool(program, &["-u", mount_point], UNMOUNT_TIMEOUT)
+            .is_ok_and(|output| output.is_success())
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 #[cfg(windows)]
 fn parse_windows_drive_letter(mount_point: &str) -> Option<String> {
     let trimmed = mount_point.trim().trim_end_matches(['\\', '/']);
 
-    if trimmed.len() < 2 {
+    if trimmed.len() != 2 {
         return None;
     }
 
@@ -234,20 +394,38 @@ fn parse_windows_drive_letter(mount_point: &str) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn unmount_drive(device_path: &str, mount_point: &str) -> Result<(), String> {
+fn unmount_drive(
+    device_path: &str,
+    mount_point: &str,
+    filesystem: &str,
+    is_network: bool,
+    mount_id: Option<&str>,
+) -> Result<(), String> {
     if super::drives_platform::is_linux_gvfs_path(mount_point) {
-        let output = run_tool("gio", &["mount", "-u", mount_point], UNMOUNT_TIMEOUT)?;
-
-        return if output.is_success() {
-            Ok(())
-        } else {
-            Err(output.error_text())
-        };
+        if !is_network
+            || device_path != mount_point
+            || std::path::Path::new(mount_point)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .and_then(|name| name.split_once(':'))
+                .map(|(kind, _)| kind)
+                != Some(filesystem)
+        {
+            return Err(super::network_shares::MOUNT_CHANGED.into());
+        }
+        return super::network_shares::gvfs::disconnect(mount_point, mount_id);
     }
 
+    let _work = if is_network && matches!(filesystem, "nfs" | "nfs4") {
+        Some(super::network_shares::linux::nfs_work(device_path)?)
+    } else {
+        None
+    };
+    let verify = || verify_mount(device_path, mount_point, filesystem, is_network, mount_id);
     let mut first_error: Option<String> = None;
 
     if device_path.starts_with("/dev/") {
+        verify()?;
         match run_tool(
             "udisksctl",
             &["unmount", "-b", device_path],
@@ -259,23 +437,15 @@ fn unmount_drive(device_path: &str, mount_point: &str) -> Result<(), String> {
         }
     }
 
-    if !mount_point.is_empty() {
-        for (program, args) in [
-            ("fusermount3", vec!["-u", mount_point]),
-            ("fusermount", vec!["-u", mount_point]),
-            ("umount", vec![mount_point]),
-        ] {
-            match run_tool(program, &args, UNMOUNT_TIMEOUT) {
-                Ok(output) if output.is_success() => return Ok(()),
-                Ok(output) if program == "umount" => {
-                    first_error.get_or_insert_with(|| output.error_text());
-                }
-                _ => {}
-            }
-        }
+    if filesystem.starts_with("fuse") && unmount_fuse(mount_point, verify)? {
+        return Ok(());
     }
-
-    Err(first_error.unwrap_or_else(|| format!("Could not unmount {}", mount_point)))
+    verify()?;
+    match run_tool("umount", &[mount_point], UNMOUNT_TIMEOUT) {
+        Ok(output) if output.is_success() => Ok(()),
+        Ok(output) => Err(first_error.unwrap_or_else(|| output.error_text())),
+        Err(error) => Err(first_error.unwrap_or(error)),
+    }
 }
 
 #[cfg(test)]
