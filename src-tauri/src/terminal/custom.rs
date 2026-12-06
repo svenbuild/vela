@@ -490,7 +490,13 @@ mod tests {
     #[test]
     fn finds_a_program_on_path_and_rejects_an_unknown_name() {
         #[cfg(windows)]
-        assert!(custom_terminal_program_is_available("cmd"));
+        {
+            let system_root = std::env::var("SystemRoot").expect("SystemRoot");
+            let cmd_path = Path::new(&system_root).join("System32").join("cmd.exe");
+            assert!(custom_terminal_program_is_available(
+                cmd_path.to_str().expect("utf8 path")
+            ));
+        }
         #[cfg(not(windows))]
         assert!(custom_terminal_program_is_available("sh"));
         assert!(!custom_terminal_program_is_available(

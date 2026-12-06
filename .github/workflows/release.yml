@@ -195,9 +195,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
           VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
         run: |
+          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          if [[ "$tag_sha" != "$SHA" ]]; then
+            echo "::error::Tag $TAG moved from $SHA to $tag_sha during the build"
+            exit 1
+          fi
           mkdir -p staged
           shopt -s nullglob
           bundle_dir=src-tauri/target/release/bundle
