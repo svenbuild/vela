@@ -19,7 +19,6 @@ mod file_io;
 mod file_operations;
 mod global_search;
 mod image_thumbnails;
-mod input_simulation;
 mod lan_share;
 mod link_operations;
 mod main_window;
@@ -375,10 +374,8 @@ pub fn run() {
             dir_reader::get_system_drives,
             dir_reader::get_parent_dir,
             dir_reader::path_exists,
-            dir_reader::path_is_regular_file,
             dir_reader::path_exists_with_timeout,
             dir_reader::paths_are_directories,
-            dir_reader::path_volume_is_case_sensitive,
             dir_reader::get_mountable_devices,
             dir_reader::mount_drive,
             dir_reader::disconnect_drive,
@@ -440,12 +437,6 @@ pub fn run() {
             system_clipboard::save_system_clipboard_image_to_temp,
             system_clipboard::paste_system_clipboard_image,
             system_clipboard::paste_saved_clipboard_image,
-            system_clipboard::set_system_clipboard_image_from_png_bytes,
-            system_clipboard::set_system_clipboard_image_from_path,
-            input_simulation::simulate_paste_shortcut,
-            system_clipboard::read_system_clipboard_text,
-            system_clipboard::read_system_clipboard_change_token,
-            system_clipboard::read_system_clipboard_image_png_bytes,
             clipboard_source::get_clipboard_source_context,
             clipboard_watcher::ensure_system_clipboard_watcher,
             system_icons::get_system_icon,
