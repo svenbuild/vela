@@ -62,8 +62,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Rename, new file/folder, batch rename | todo | |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
-| Archives: zip, tar(.gz/.xz/.zst), 7z | todo | |
-| Thumbnails: images, RAW, video, PDF | todo | |
+| Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | review | |
+| Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers) | review | yes (Linux) |
 
 ## M5 System integration
 

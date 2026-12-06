@@ -161,6 +161,26 @@ describe('useImageThumbnails', () => {
     expect(invokedPaths).not.toContain(entries[3].path);
   });
 
+  it('lets images pass slow thumbnails of other files', async () => {
+    mockInvoke.mockImplementation(() => new Promise(() => {}));
+
+    const thumbnails = useImageThumbnails();
+    const others = ['a.pdf', 'b.pdf', 'c.pdf'].map(fileName => ({
+      ...createImageEntry(fileName),
+      ext: 'pdf',
+    }));
+    const image = createImageEntry('photo.jpg');
+
+    others.forEach(entry => thumbnails.getImageThumbnail(entry));
+    thumbnails.getImageThumbnail(image);
+
+    const invokedPaths = mockInvoke.mock.calls.map((call) => {
+      return (call[1] as { path: string }).path;
+    });
+
+    expect(invokedPaths).toEqual([others[0].path, image.path]);
+  });
+
   it('ignores an active thumbnail result after cancellation', async () => {
     const pendingRequest = createDeferred<string>();
     mockInvoke.mockReturnValue(pendingRequest.promise);

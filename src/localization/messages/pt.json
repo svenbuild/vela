@@ -1087,6 +1087,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "O arquivo de destino está dentro de uma pasta selecionada",
         "wrongPassword": "Senha incorreta. O arquivo não pôde ser descriptografado.",
+        "rarToolMissing": "Arquivos RAR precisam de um extrator instalado: bsdtar (libarchive), unrar ou 7-Zip.",
+        "rarEncrypted": "Arquivos RAR criptografados não são suportados. Extraia este com unrar ou 7-Zip.",
+        "tooManyEntries": "O arquivo tem entradas demais para ser extraído com segurança.",
+        "pathTooLong": "O arquivo contém um caminho longo ou profundo demais para ser extraído com segurança.",
+        "notEnoughSpace": "Não há espaço livre suficiente para extrair este arquivo.",
+        "tooLarge": "O arquivo seria descompactado em mais dados do que o Vela permite.",
         "encodingError": "Falha ao decodificar nomes de arquivo com a codificação selecionada."
       },
       "optionsDialog": {

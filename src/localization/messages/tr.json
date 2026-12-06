@@ -1088,6 +1088,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "Hedef arşiv seçilen bir klasörün içinde",
         "wrongPassword": "Yanlış parola. Arşiv şifresi çözülemedi.",
+        "rarToolMissing": "RAR arşivleri için yüklü bir çıkarıcı gerekir: bsdtar (libarchive), unrar veya 7-Zip.",
+        "rarEncrypted": "Şifreli RAR arşivleri desteklenmiyor. Bunu unrar veya 7-Zip ile çıkarın.",
+        "tooManyEntries": "Arşivde güvenle çıkarılamayacak kadar çok öğe var.",
+        "pathTooLong": "Arşivde güvenle çıkarılamayacak kadar uzun veya derin bir yol var.",
+        "notEnoughSpace": "Bu arşivi çıkarmak için yeterli boş alan yok.",
+        "tooLarge": "Arşiv, Vela'nın izin verdiğinden daha fazla veriye açılır.",
         "encodingError": "Seçilen kodlama ile dosya adları çözülemedi."
       },
       "optionsDialog": {

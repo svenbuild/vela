@@ -1120,6 +1120,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "ארכיון היעד נמצא בתוך תיקייה נבחרת",
         "wrongPassword": "Incorrect password. The archive could not be decrypted.",
+        "rarToolMissing": "ארכיוני RAR דורשים כלי חילוץ מותקן: bsdtar (libarchive)‏, unrar או 7-Zip.",
+        "rarEncrypted": "ארכיוני RAR מוצפנים אינם נתמכים. חלצו ארכיון זה בעזרת unrar או 7-Zip.",
+        "tooManyEntries": "בארכיון יש יותר מדי פריטים כדי לחלץ אותו בבטחה.",
+        "pathTooLong": "בארכיון יש נתיב ארוך או עמוק מדי כדי לחלץ אותו בבטחה.",
+        "notEnoughSpace": "אין מספיק מקום פנוי כדי לחלץ את הארכיון הזה.",
+        "tooLarge": "הארכיון ייפתח ליותר נתונים ממה ש-Vela מאפשר.",
         "encodingError": "Failed to decode file names with the selected encoding."
       },
       "optionsDialog": {

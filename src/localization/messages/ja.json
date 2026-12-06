@@ -1088,6 +1088,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "出力先のアーカイブが選択したフォルダー内にあります",
         "wrongPassword": "パスワードが正しくありません。アーカイブを復号できませんでした。",
+        "rarToolMissing": "RAR アーカイブにはインストール済みの展開ツールが必要です: bsdtar (libarchive)、unrar または 7-Zip。",
+        "rarEncrypted": "暗号化された RAR アーカイブには対応していません。unrar または 7-Zip で展開してください。",
+        "tooManyEntries": "アーカイブの項目が多すぎて安全に展開できません。",
+        "pathTooLong": "アーカイブに、安全に展開するには長すぎるか深すぎるパスがあります。",
+        "notEnoughSpace": "このアーカイブを展開する空き容量が足りません。",
+        "tooLarge": "アーカイブの展開後のデータ量が Vela の上限を超えます。",
         "encodingError": "選択したエンコーディングでファイル名をデコードできませんでした。"
       },
       "optionsDialog": {

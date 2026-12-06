@@ -5,11 +5,13 @@
 use encoding_rs::Encoding;
 use serde::Serialize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use zip::result::ZipError;
 use zip::ZipArchive;
 
 use crate::utils::normalize_path;
+
+use super::format::ArchiveFormat;
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -124,11 +126,31 @@ pub fn decode_zip_entry_path_str(raw: &[u8], encoding: &str) -> Result<String, S
     Ok(cleaned.to_string())
 }
 
+/// Reading a 7z header can take a while, so the check runs off the main thread.
 #[tauri::command]
-pub fn check_archive(archive_path: String) -> Result<ArchiveCheckResult, String> {
-    let path = PathBuf::from(normalize_path(&archive_path));
+pub async fn check_archive(archive_path: String) -> Result<ArchiveCheckResult, String> {
+    tokio::task::spawn_blocking(move || check_archive_path(&archive_path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+pub fn check_archive_path(archive_path: &str) -> Result<ArchiveCheckResult, String> {
+    let path = PathBuf::from(normalize_path(archive_path));
+    let encrypted = match ArchiveFormat::detect(&path)? {
+        ArchiveFormat::Zip => return check_zip_archive(&path),
+        ArchiveFormat::SevenZip => super::sevenz_archive::is_encrypted(&path)?,
+        _ => false,
+    };
+    Ok(ArchiveCheckResult {
+        encrypted,
+        encoding_undetermined: false,
+        detected_encoding: None,
+    })
+}
+
+fn check_zip_archive(path: &Path) -> Result<ArchiveCheckResult, String> {
     let file =
-        fs::File::open(&path).map_err(|error| format!("Failed to open archive: {}", error))?;
+        fs::File::open(path).map_err(|error| format!("Failed to open archive: {}", error))?;
     let mut archive =
         ZipArchive::new(file).map_err(|error| format!("Failed to read archive: {}", error))?;
 
@@ -230,7 +252,7 @@ mod tests {
         zip_writer.write_all(b"content").unwrap();
         zip_writer.finish().unwrap();
 
-        let result = check_archive(zip_path.to_string_lossy().to_string()).unwrap();
+        let result = check_archive_path(&zip_path.to_string_lossy()).unwrap();
         assert!(!result.encrypted);
         assert!(!result.encoding_undetermined);
         assert!(result.detected_encoding.is_none());
@@ -248,7 +270,7 @@ mod tests {
         zip_writer.write_all(b"hidden").unwrap();
         zip_writer.finish().unwrap();
 
-        let result = check_archive(zip_path.to_string_lossy().to_string()).unwrap();
+        let result = check_archive_path(&zip_path.to_string_lossy()).unwrap();
         assert!(result.encrypted);
         assert!(!result.encoding_undetermined);
         assert!(result.detected_encoding.is_none());
@@ -264,7 +286,7 @@ mod tests {
         zip_writer.write_all(b"hidden").unwrap();
         zip_writer.finish().unwrap();
 
-        let result = check_archive(zip_path.to_string_lossy().to_string()).unwrap();
+        let result = check_archive_path(&zip_path.to_string_lossy()).unwrap();
         assert!(result.encrypted);
         assert!(!result.encoding_undetermined);
         assert!(result.detected_encoding.is_none());
