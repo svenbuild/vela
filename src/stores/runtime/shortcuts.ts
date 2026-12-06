@@ -756,6 +756,79 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'switchToUpperPane',
+    labelKey: 'shortcuts.switchToUpperPane',
+    defaultKeys: {
+      ctrl: true,
+      key: 'ArrowUp',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'switchToLowerPane',
+    labelKey: 'shortcuts.switchToLowerPane',
+    defaultKeys: {
+      ctrl: true,
+      key: 'ArrowDown',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'splitPaneRight',
+    labelKey: 'shortcuts.splitPaneRight',
+    defaultKeys: {
+      ctrl: true,
+      shift: true,
+      key: 's',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'splitPaneDown',
+    labelKey: 'shortcuts.splitPaneDown',
+    defaultKeys: {
+      ctrl: true,
+      shift: true,
+      key: 'd',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'closePane',
+    labelKey: 'shortcuts.closePane',
+    defaultKeys: {
+      ctrl: true,
+      shift: true,
+      key: 'w',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'uiZoomIncrease',
     labelKey: 'shortcuts.uiZoomIncrease',
     defaultKeys: {

@@ -1,0 +1,176 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+License: GNU GPLv3 or later. See the license file in the project root for more information.
+Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+-->
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { TabBar } from '@/modules/tab-bar';
+import { useTabDrag } from '@/modules/tab-bar/composables/use-tab-drag';
+import { FileBrowser } from '@/modules/navigator/components/file-browser';
+import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { getActiveTab } from '@/stores/storage/pane-layout';
+import { getPathDisplayName } from '@/utils/normalize-path';
+import type { DirEntry } from '@/types/dir-entry';
+import type { PaneLayoutNode } from '@/types/workspaces';
+import NavigatorPaneLayout from './navigator-pane-layout.vue';
+
+defineProps<{
+  layout: PaneLayoutNode;
+  trackRelativeTime: boolean;
+}>();
+
+const emit = defineEmits<{
+  'paneRef': [element: unknown, paneId: string];
+  'paneFocus': [paneId: string];
+  'paneEmptyAreaPointerdown': [paneId: string, event: PointerEvent];
+  'update:selectedEntries': [entries: DirEntry[], paneId: string];
+  'update:currentDirEntry': [entry: DirEntry | null, paneId: string];
+}>();
+
+const workspacesStore = useWorkspacesStore();
+const userSettingsStore = useUserSettingsStore();
+const { tabDragState } = useTabDrag();
+
+const isSplitView = computed(() => workspacesStore.paneCount > 1);
+
+function getPane(paneId: string) {
+  return workspacesStore.panes.find(pane => pane.id === paneId);
+}
+
+function getPaneIndex(paneId: string): number {
+  return workspacesStore.panes.findIndex(pane => pane.id === paneId);
+}
+
+function getLayoutForPath(path: string | undefined): 'list' | 'grid' {
+  return resolveNavigatorFolderSettings(
+    userSettingsStore.userSettings.navigator,
+    path ?? '',
+  ).layout;
+}
+
+function getPaneDropZone(paneId: string) {
+  const target = tabDragState.value?.target;
+  return target?.kind === 'pane' && target.paneId === paneId ? target.zone : undefined;
+}
+</script>
+
+<template>
+  <NavigatorPaneLayout :node="layout">
+    <template #pane="{ paneId }">
+      <div
+        v-if="getPane(paneId)"
+        class="navigator-panes__pane"
+        :data-pane-id="paneId"
+        :data-focused-pane="paneId === workspacesStore.focusedPane?.id || undefined"
+        @mousedown="emit('paneFocus', paneId)"
+        @focusin="emit('paneFocus', paneId)"
+        @pointerdown="emit('paneEmptyAreaPointerdown', paneId, $event)"
+      >
+        <TabBar
+          :pane="getPane(paneId)!"
+          :is-focused-pane="paneId === workspacesStore.focusedPane?.id"
+        />
+        <div
+          class="navigator-panes__pane-body"
+          data-pane-body
+        >
+          <FileBrowser
+            v-if="getActiveTab(getPane(paneId))"
+            :key="getActiveTab(getPane(paneId))!.id"
+            :ref="(element) => emit('paneRef', element, paneId)"
+            :tab="getActiveTab(getPane(paneId))!"
+            :pane-index="getPaneIndex(paneId)"
+            :layout="getLayoutForPath(getActiveTab(getPane(paneId))!.path)"
+            :track-relative-time="trackRelativeTime"
+            :is-active-pane="paneId === workspacesStore.focusedPane?.id"
+            :is-split-view="isSplitView"
+            class="navigator-panes__file-browser"
+            @update:selected-entries="(entries) => emit('update:selectedEntries', entries, paneId)"
+            @update:current-dir-entry="(entry) => emit('update:currentDirEntry', entry, paneId)"
+          />
+          <div
+            v-if="getPaneDropZone(paneId)"
+            class="navigator-panes__drop-zone"
+            :data-zone="getPaneDropZone(paneId)"
+          />
+        </div>
+      </div>
+    </template>
+  </NavigatorPaneLayout>
+  <div
+    v-if="tabDragState"
+    class="navigator-panes__tab-drag-ghost tab"
+    is-active="true"
+    :style="{
+      left: `${tabDragState.cursorX + 12}px`,
+      top: `${tabDragState.cursorY + 12}px`,
+    }"
+  >
+    <span class="tab__title">{{ getPathDisplayName(tabDragState.tab.path) || tabDragState.tab.name }}</span>
+  </div>
+</template>
+
+<style scoped>
+.navigator-panes__pane {
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.navigator-panes__pane-body {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.navigator-panes__file-browser {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.navigator-panes__drop-zone {
+  position: absolute;
+  z-index: 50;
+  border-radius: var(--radius-sm);
+  background-color: var(--drop-target-background);
+  inset: 0;
+  outline: var(--drop-target-outline);
+  outline-offset: calc(-1 * var(--drop-target-outline-offset, 2px));
+  pointer-events: none;
+}
+
+.navigator-panes__drop-zone[data-zone="left"] {
+  right: 50%;
+}
+
+.navigator-panes__drop-zone[data-zone="right"] {
+  left: 50%;
+}
+
+.navigator-panes__drop-zone[data-zone="top"] {
+  bottom: 50%;
+}
+
+.navigator-panes__drop-zone[data-zone="bottom"] {
+  top: 50%;
+}
+
+.navigator-panes__tab-drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  width: 124px;
+  pointer-events: none;
+}
+</style>

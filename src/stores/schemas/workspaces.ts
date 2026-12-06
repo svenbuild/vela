@@ -5,10 +5,12 @@
 import uniqueId from '@/utils/unique-id';
 import type {
   Workspace,
+  Pane,
+  PaneLayoutNode,
   Tab,
-  TabGroup,
   TabAction,
 } from '@/types/workspaces';
+import { getPaneOrder, migrateTabGroupsToPanes } from '@/stores/storage/pane-layout';
 import type { StorageAdapter } from './schema-utils';
 import {
   clampIndex,
@@ -20,7 +22,7 @@ import {
 } from './schema-utils';
 
 export const WORKSPACES_SCHEMA_VERSION_KEY = '__schemaVersion';
-export const WORKSPACES_SCHEMA_VERSION = 1;
+export const WORKSPACES_SCHEMA_VERSION = 2;
 
 function parseTabType(value: unknown): Tab['type'] {
   if (value === 'directory' || value === 'file' || value === 'search') {
@@ -49,51 +51,154 @@ function parseTab(tabValue: unknown): Tab | null {
     name: tabName || tabPath,
     path: tabPath,
     type: parseTabType(tabValue.type),
-    paneWidth: getNumber(tabValue.paneWidth, 100),
     filterQuery: getString(tabValue.filterQuery, ''),
     dirEntries: [],
     selectedDirEntries: [],
   };
 }
 
-function parseTabGroup(tabGroupValue: unknown): TabGroup | null {
-  if (!Array.isArray(tabGroupValue)) {
-    return null;
-  }
-
-  const parsedTabs: Tab[] = [];
-
-  for (const tabValue of tabGroupValue) {
-    const parsedTab = parseTab(tabValue);
-
-    if (parsedTab) {
-      parsedTabs.push(parsedTab);
-    }
-  }
-
-  if (parsedTabs.length === 0) {
-    return null;
-  }
-
-  return parsedTabs;
-}
-
-function parseTabGroups(tabGroupsValue: unknown): TabGroup[] {
-  if (!Array.isArray(tabGroupsValue)) {
+function parseTabs(tabsValue: unknown): Tab[] {
+  if (!Array.isArray(tabsValue)) {
     return [];
   }
 
-  const parsedTabGroups: TabGroup[] = [];
+  return tabsValue
+    .map(parseTab)
+    .filter((tab): tab is Tab => tab !== null);
+}
 
-  for (const tabGroupValue of tabGroupsValue) {
-    const parsedTabGroup = parseTabGroup(tabGroupValue);
-
-    if (parsedTabGroup) {
-      parsedTabGroups.push(parsedTabGroup);
-    }
+function parsePane(paneValue: unknown): Pane | null {
+  if (!isRecord(paneValue)) {
+    return null;
   }
 
-  return parsedTabGroups;
+  const tabs = parseTabs(paneValue.tabs);
+
+  if (tabs.length === 0) {
+    return null;
+  }
+
+  const activeTabId = getString(paneValue.activeTabId, '');
+
+  return {
+    id: getString(paneValue.id, uniqueId()),
+    tabs,
+    activeTabId: tabs.some(tab => tab.id === activeTabId) ? activeTabId : tabs[0].id,
+  };
+}
+
+function parseLayout(layoutValue: unknown, paneIds: Set<string>): PaneLayoutNode | null {
+  if (!isRecord(layoutValue)) {
+    return null;
+  }
+
+  if (layoutValue.type === 'pane') {
+    const paneId = getString(layoutValue.paneId, '');
+    return paneIds.has(paneId)
+      ? {
+          type: 'pane',
+          paneId,
+        }
+      : null;
+  }
+
+  if (layoutValue.type !== 'split' || !Array.isArray(layoutValue.children)) {
+    return null;
+  }
+
+  const direction = layoutValue.direction === 'vertical' ? 'vertical' : 'horizontal';
+  const storedSizes = Array.isArray(layoutValue.sizes) ? layoutValue.sizes : [];
+  const children: PaneLayoutNode[] = [];
+  const sizes: number[] = [];
+
+  layoutValue.children.forEach((childValue, index) => {
+    const child = parseLayout(childValue, paneIds);
+
+    if (child) {
+      children.push(child);
+      sizes.push(Math.max(getNumber(storedSizes[index], 0), 0));
+    }
+  });
+
+  if (children.length === 0) {
+    return null;
+  }
+
+  if (children.length === 1) {
+    return children[0];
+  }
+
+  const sizeTotal = sizes.reduce((total, size) => total + size, 0);
+
+  return {
+    type: 'split',
+    id: getString(layoutValue.id, uniqueId()),
+    direction,
+    children,
+    sizes: sizeTotal > 0
+      ? sizes.map(size => size * 100 / sizeTotal)
+      : sizes.map(() => 100 / sizes.length),
+  };
+}
+
+function parsePaneLayout(workspaceValue: Record<string, unknown>): Pick<Workspace, 'panes' | 'layout' | 'focusedPaneId'> | null {
+  const panes = (Array.isArray(workspaceValue.panes) ? workspaceValue.panes : [])
+    .map(parsePane)
+    .filter((pane): pane is Pane => pane !== null);
+
+  if (panes.length === 0) {
+    return null;
+  }
+
+  const paneIds = new Set(panes.map(pane => pane.id));
+  let layout = parseLayout(workspaceValue.layout, paneIds);
+  const layoutPaneIds = new Set(getPaneOrder(layout));
+  const orphanPanes = panes.filter(pane => !layoutPaneIds.has(pane.id));
+
+  // Panes the layout lost are kept side by side instead of being dropped.
+  if (!layout || orphanPanes.length > 0) {
+    const children: PaneLayoutNode[] = [
+      ...(layout ? [layout] : []),
+      ...orphanPanes.map(pane => ({
+        type: 'pane' as const,
+        paneId: pane.id,
+      })),
+    ];
+    layout = children.length === 1
+      ? children[0]
+      : {
+          type: 'split',
+          id: uniqueId(),
+          direction: 'horizontal',
+          children,
+          sizes: children.map(() => 100 / children.length),
+        };
+  }
+
+  const focusedPaneId = getString(workspaceValue.focusedPaneId, '');
+
+  return {
+    panes,
+    layout,
+    focusedPaneId: paneIds.has(focusedPaneId) ? focusedPaneId : panes[0].id,
+  };
+}
+
+function parseLegacyTabGroups(workspaceValue: Record<string, unknown>, currentTabGroupIndex?: number) {
+  const tabGroups = (Array.isArray(workspaceValue.tabGroups) ? workspaceValue.tabGroups : [])
+    .map(parseTabs)
+    .filter(group => group.length > 0);
+
+  if (tabGroups.length === 0) {
+    return null;
+  }
+
+  const groupIndex = clampIndex(
+    currentTabGroupIndex ?? getNumber(workspaceValue.currentTabGroupIndex, 0),
+    tabGroups.length - 1,
+  );
+  const tabIndex = clampIndex(getNumber(workspaceValue.currentTabIndex, 0), tabGroups[groupIndex].length - 1);
+  return migrateTabGroupsToPanes(tabGroups, groupIndex, tabIndex);
 }
 
 function parseTabActions(actionsValue: unknown): TabAction[] {
@@ -124,7 +229,10 @@ function parseTabActions(actionsValue: unknown): TabAction[] {
   return parsedActions;
 }
 
-export function parseWorkspaces(workspacesValue: unknown): Workspace[] | null {
+export function parseWorkspaces(
+  workspacesValue: unknown,
+  legacyCurrentTabGroupIndex?: number,
+): Workspace[] | null {
   if (!Array.isArray(workspacesValue) || workspacesValue.length === 0) {
     return null;
   }
@@ -136,27 +244,22 @@ export function parseWorkspaces(workspacesValue: unknown): Workspace[] | null {
       continue;
     }
 
-    const tabGroups = parseTabGroups(workspaceValue.tabGroups);
+    const isCurrent = getBoolean(workspaceValue.isCurrent, false);
+    const paneLayout = 'panes' in workspaceValue
+      ? parsePaneLayout(workspaceValue)
+      : parseLegacyTabGroups(workspaceValue, isCurrent ? legacyCurrentTabGroupIndex : undefined);
 
-    if (tabGroups.length === 0) {
+    if (!paneLayout) {
       continue;
     }
-
-    const tabGroupMaxIndex = tabGroups.length - 1;
-    const tabGroupIndex = clampIndex(getNumber(workspaceValue.currentTabGroupIndex, 0), tabGroupMaxIndex);
-    const currentGroup = tabGroups[tabGroupIndex] ?? tabGroups[0];
-    const tabMaxIndex = Math.max(0, (currentGroup?.length ?? 1) - 1);
-    const tabIndex = clampIndex(getNumber(workspaceValue.currentTabIndex, 0), tabMaxIndex);
 
     parsedWorkspaces.push({
       id: getNumber(workspaceValue.id, 0),
       isPrimary: getBoolean(workspaceValue.isPrimary, false),
-      isCurrent: getBoolean(workspaceValue.isCurrent, false),
+      isCurrent,
       name: getString(workspaceValue.name, 'primary'),
       actions: parseTabActions(workspaceValue.actions),
-      tabGroups,
-      currentTabGroupIndex: tabGroupIndex,
-      currentTabIndex: tabIndex,
+      ...paneLayout,
     });
   }
 
@@ -176,11 +279,41 @@ export function parseWorkspaces(workspacesValue: unknown): Workspace[] | null {
 }
 
 async function migrateWorkspacesStep(storage: StorageAdapter, fromVersion: number, toVersion: number) {
-  if (fromVersion === 0 && toVersion === 1) {
-    return;
-  }
+  if (fromVersion === 1 && toVersion === 2) {
+    const storedWorkspaces = await storage.get<unknown>('workspaces');
+    const storedCurrentTabGroupIndex = await storage.get<unknown>('currentTabGroupIndex');
+    const legacyCurrentTabGroupIndex = typeof storedCurrentTabGroupIndex === 'number'
+      ? storedCurrentTabGroupIndex
+      : undefined;
+    const migratedWorkspaces = parseWorkspaces(storedWorkspaces, legacyCurrentTabGroupIndex);
 
-  void storage;
+    if (migratedWorkspaces) {
+      await storage.set('workspaces', serializeWorkspaces(migratedWorkspaces));
+    }
+  }
+}
+
+export function serializeWorkspaces(workspaces: Workspace[]) {
+  return workspaces.map(workspace => ({
+    id: workspace.id,
+    isPrimary: workspace.isPrimary,
+    isCurrent: workspace.isCurrent,
+    name: workspace.name,
+    actions: workspace.actions,
+    focusedPaneId: workspace.focusedPaneId,
+    layout: workspace.layout,
+    panes: workspace.panes.map(pane => ({
+      id: pane.id,
+      activeTabId: pane.activeTabId,
+      tabs: pane.tabs.map(tab => ({
+        id: tab.id,
+        name: tab.name,
+        path: tab.path,
+        type: tab.type,
+        filterQuery: tab.filterQuery,
+      })),
+    })),
+  }));
 }
 
 export async function migrateWorkspacesStorage(storage: StorageAdapter) {

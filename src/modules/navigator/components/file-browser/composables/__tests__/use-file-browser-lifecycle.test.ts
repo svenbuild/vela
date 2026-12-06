@@ -14,7 +14,6 @@ function createTab(path: string): Tab {
     name: path,
     path,
     type: 'directory',
-    paneWidth: 100,
     filterQuery: '',
     dirEntries: [],
     selectedDirEntries: [],

@@ -9,15 +9,17 @@ import { useI18n } from 'vue-i18n';
 import { useTimeoutFn, useEventListener } from '@vueuse/core';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import type { Tab } from '@/types/workspaces';
+import type { Pane, Tab } from '@/types/workspaces';
 import type { Component } from 'vue';
 import {
   CopyPlusIcon,
   FolderIcon,
   HardDriveIcon,
   Layers,
+  PanelBottomIcon,
+  PanelRightIcon,
   SearchIcon,
-  UngroupIcon,
+  SquareXIcon,
   XIcon,
   XLineTopIcon,
 } from '@lucide/vue';
@@ -43,20 +45,21 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useFileBrowserDragSession } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag-session';
+import { useTabDrag } from '@/modules/tab-bar/composables/use-tab-drag';
 
 interface Props {
-  tabGroup: Tab[];
+  tab: Tab;
+  pane: Pane;
+  isFocusedPane: boolean;
   previewEnabled: boolean;
   userDirectories: UserDirectory[];
 }
 
 interface Emits {
-  (event: 'close-tab', value: Tab[]): void;
+  (event: 'close-tab', value: Tab): void;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  tabGroup: () => ([]),
-});
+const props = defineProps<Props>();
 
 const emit = defineEmits<Emits>();
 
@@ -66,6 +69,7 @@ const shortcutsStore = useShortcutsStore();
 const userSettingsStore = useUserSettingsStore();
 const dragSession = useFileBrowserDragSession();
 const activeFileBrowserDragState = dragSession.dragState;
+const { tabDragState } = useTabDrag();
 
 const showTabPreview = true;
 const NAVIGATOR_TAB_WIDTH = 124;
@@ -121,24 +125,22 @@ function handlePointerDown(event: PointerEvent) {
   startLongPressTimer();
 }
 
-const isActive = computed(() => (
-  props.tabGroup?.[0]?.id === workspacesStore.currentTabGroup?.[0]?.id
-));
+const isActive = computed(() => props.pane.activeTabId === props.tab.id);
 
 const canCloseAllDuplicateTabs = computed(() => workspacesStore.hasDuplicatePathTabs);
-const dropTargetTab = computed(() => props.tabGroup.find(tab => tab.type === 'directory'));
+const dropTargetTab = computed(() => (props.tab.type === 'directory' ? props.tab : undefined));
 const isFileBrowserDragActive = computed(() => activeFileBrowserDragState.value.isActive);
 const isTabPreviewDisabled = computed(() =>
-  !(props.previewEnabled && showTabPreview) || isDropdownOpen.value || isFileBrowserDragActive.value,
+  !(props.previewEnabled && showTabPreview) || isDropdownOpen.value || isFileBrowserDragActive.value || !!tabDragState.value,
 );
 const canDropOnTab = computed(() => isFileBrowserDragActive.value && !!dropTargetTab.value?.path);
 
 const { start: startDragHoverOpenTimer, stop: stopDragHoverOpenTimer } = useTimeoutFn(() => {
-  if (!isFileBrowserDragActive.value || isActive.value || props.tabGroup.length === 0) {
+  if (!isFileBrowserDragActive.value || isActive.value) {
     return;
   }
 
-  workspacesStore.openTabGroup(props.tabGroup);
+  workspacesStore.activateTab(props.tab);
 }, TAB_DRAG_HOVER_OPEN_DELAY, { immediate: false });
 
 function getTabDisplayName(tab: Tab | undefined): string {
@@ -164,15 +166,15 @@ function getTabIcon(tab: Tab): Component {
   return userDirectory ? getIconComponent(userDirectory.iconName) : FolderIcon;
 }
 
-const tabIcons = computed(() => props.tabGroup.map(getTabIcon));
+const tabIcon = computed(() => getTabIcon(props.tab));
 
-function tabOnClick(tabGroup: Tab[]) {
+function tabOnClick() {
   if (isLongPressing.value) {
     isLongPressing.value = false;
     return;
   }
 
-  workspacesStore.openTabGroup(tabGroup);
+  workspacesStore.activateTab(props.tab);
 }
 
 function handleContextMenu(event: MouseEvent) {
@@ -184,12 +186,12 @@ function handleTabMouseDown(event: MouseEvent) {
   if (event.button === 1) {
     event.preventDefault();
     event.stopPropagation();
-    emit('close-tab', props.tabGroup);
+    emit('close-tab', props.tab);
   }
 }
 
 function handleTabMouseEnter() {
-  if (!isFileBrowserDragActive.value || props.tabGroup.length === 0) {
+  if (!isFileBrowserDragActive.value) {
     return;
   }
 
@@ -222,21 +224,15 @@ function handleTabMouseUp(event: MouseEvent) {
 }
 
 async function duplicateTab() {
-  const path = props.tabGroup[0]?.path;
-
-  if (!path) {
-    return;
-  }
-
-  await workspacesStore.openNewTabGroup(path);
+  await workspacesStore.openNewTab(props.tab.path, { paneId: props.pane.id });
 }
 
-function separateTabs() {
-  workspacesStore.separateTabGroup(props.tabGroup);
+function splitPane(side: 'right' | 'bottom') {
+  workspacesStore.splitPane(side, props.pane.id, props.tab);
 }
 
 function closeOtherTabs() {
-  workspacesStore.closeOtherTabGroups(props.tabGroup);
+  workspacesStore.closeOtherTabs(props.tab);
 }
 
 function closeAllDuplicateTabs() {
@@ -246,7 +242,7 @@ function closeAllDuplicateTabs() {
 }
 
 function closeAllTabs() {
-  workspacesStore.closeAllTabGroups();
+  workspacesStore.closeAllTabs();
 }
 
 onBeforeUnmount(() => {
@@ -269,17 +265,17 @@ onBeforeUnmount(() => {
           :disabled="true"
         >
           <div
-            v-if="tabGroup.length"
             ref="tabRef"
             v-wave
             class="tab"
             :class="{ 'tab--active-title-bold': userSettingsStore.userSettings.navigator.boldActiveTabTitle }"
             :style="{
-              '--tab-width': `${props.tabGroup.length === 2 ? NAVIGATOR_TAB_WIDTH * 2 : NAVIGATOR_TAB_WIDTH}px`
+              '--tab-width': `${NAVIGATOR_TAB_WIDTH}px`
             }"
             :is-active="isActive"
+            :data-focused-pane="props.isFocusedPane || undefined"
             :data-drag-over="isDragOver || undefined"
-            @click.stop="tabOnClick(props.tabGroup)"
+            @click.stop="tabOnClick"
             @mousedown="handleTabMouseDown"
             @mouseup="handleTabMouseUp"
             @contextmenu="handleContextMenu"
@@ -287,31 +283,22 @@ onBeforeUnmount(() => {
             @mouseenter="handleTabMouseEnter"
             @mouseleave="handleTabMouseLeave"
           >
-            <template
-              v-for="(tab, index) in props.tabGroup"
-              :key="tab.id"
-            >
-              <span
-                v-if="index > 0"
-                class="tab__divider"
+            <div class="tab__segment">
+              <component
+                :is="tabIcon"
+                :size="14"
+                class="tab__icon"
               />
-              <div class="tab__segment">
-                <component
-                  :is="tabIcons[index]"
-                  :size="14"
-                  class="tab__icon"
-                />
-                <span class="tab__title">
-                  {{ getTabDisplayName(tab) }}
-                </span>
-              </div>
-            </template>
+              <span class="tab__title">
+                {{ getTabDisplayName(props.tab) }}
+              </span>
+            </div>
 
             <button
               class="tab__close-button"
               x-small
               icon
-              @click.stop="emit('close-tab', props.tabGroup)"
+              @click.stop="emit('close-tab', props.tab)"
             >
               <XIcon :size="14" />
             </button>
@@ -336,14 +323,34 @@ onBeforeUnmount(() => {
           </DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem
-          v-if="props.tabGroup.length > 1"
-          @select="separateTabs"
+          :disabled="!workspacesStore.canSplitPane"
+          @select="splitPane('right')"
         >
-          <UngroupIcon
+          <PanelRightIcon
             class="tab__menu-button-icon"
             :size="14"
           />
-          {{ t('tabs.separateTabs') }}
+          {{ t('tabs.splitRight') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          :disabled="!workspacesStore.canSplitPane"
+          @select="splitPane('bottom')"
+        >
+          <PanelBottomIcon
+            class="tab__menu-button-icon"
+            :size="14"
+          />
+          {{ t('tabs.splitDown') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-if="workspacesStore.paneCount > 1"
+          @select="workspacesStore.closePane(props.pane.id)"
+        >
+          <SquareXIcon
+            class="tab__menu-button-icon"
+            :size="14"
+          />
+          {{ t('tabs.closePane') }}
         </DropdownMenuItem>
         <DropdownMenuItem @select="closeOtherTabs">
           <XLineTopIcon
@@ -375,16 +382,11 @@ onBeforeUnmount(() => {
         class="tab__tooltip-content"
       >
         <span>
-          <div
-            v-for="(tab, index) in props.tabGroup"
-            :key="index"
-          >
-            <div class="tab__tooltip-title">
-              {{ getTabDisplayName(tab) }}
-            </div>
-            <div class="tab__tooltip-subtitle">
-              {{ getPathDisplayValue(tab.path) }}
-            </div>
+          <div class="tab__tooltip-title">
+            {{ getTabDisplayName(props.tab) }}
+          </div>
+          <div class="tab__tooltip-subtitle">
+            {{ getPathDisplayValue(props.tab.path) }}
           </div>
         </span>
       </TooltipContent>
@@ -425,7 +427,8 @@ onBeforeUnmount(() => {
   color: hsl(var(--foreground) / 90%);
 }
 
-.tab[is-active="true"]::after {
+/* Only the active tab of the focused pane carries the accent mark. */
+.tab[is-active="true"][data-focused-pane]::after {
   position: absolute;
   top: 50%;
   left: 3px;
@@ -437,7 +440,7 @@ onBeforeUnmount(() => {
   content: "";
 }
 
-.tab[is-active="true"] .tab__icon {
+.tab[is-active="true"][data-focused-pane] .tab__icon {
   color: var(--tab-accent);
 }
 
@@ -462,20 +465,6 @@ onBeforeUnmount(() => {
 .tab__icon {
   flex-shrink: 0;
   opacity: 0.9;
-}
-
-.tab__divider {
-  --tab-divider-color: hsl(var(--foreground) / 38%);
-
-  width: 11px;
-  height: 24px;
-  flex-shrink: 0;
-  background-color: var(--tab-divider-color);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 24'%3E%3Cdefs%3E%3ClinearGradient id='top' x2='0' y2='1'%3E%3Cstop offset='0' stop-opacity='0'/%3E%3Cstop offset='1'/%3E%3C/linearGradient%3E%3ClinearGradient id='bottom' x2='0' y2='1'%3E%3Cstop offset='0'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='5' y='0' width='1' height='7' fill='url(%23top)'/%3E%3Crect x='5' y='17' width='1' height='7' fill='url(%23bottom)'/%3E%3Cpath d='M5.5 7.5 10 12 5.5 16.5 1 12Z' fill='none' stroke='%23000'/%3E%3Cpath d='M5.5 10.5 7 12 5.5 13.5 4 12Z'/%3E%3C/svg%3E") center / 11px 24px no-repeat;
-}
-
-.tab[is-active="true"] .tab__divider {
-  --tab-divider-color: var(--tab-accent);
 }
 
 .tab__title {

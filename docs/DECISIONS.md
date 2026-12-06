@@ -42,3 +42,11 @@
 | Flatpak | Manifest kept and renamed to `io.github.svenbuild.Vela`, not built in CI yet. | Needed later for Flathub. |
 | License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
 | Internal names | Internal identifiers such as the `sigma-ui` CSS classes and the `sfm://` virtual path stay. | Not visible to users; renaming adds risk without benefit. |
+| Pane model | A workspace holds a flat list of panes (each with its own tabs and active tab), a layout tree of horizontal and vertical splits with sizes in percent, and the focused pane. Splits in the same direction are merged into one row or column. | The flat list keeps tab lookups and path updates simple; the tree gives nested splits. |
+| Old tab groups | Schema v2 migrates Sigma's tab groups: the first tab of every group goes to pane 1, the second tab of split groups to pane 2 (side by side). The current tab stays active. | Keeps every saved tab. |
+| Closing a pane | Its tabs move to the neighbour pane that takes over its space. Closing the last tab of a pane removes the pane. | No tab is lost by closing a pane. |
+| Split keys | Split button and Ctrl+S: one pane splits right, more panes merge into the focused pane. Ctrl+Shift+S splits right, Ctrl+Shift+D splits down, Ctrl+Shift+W closes the pane, Ctrl+Arrow moves the focus. A new pane opens the folder of the tab it was split from. | The spec makes split an on/off button; these keys were free. |
+| Tab drag | Tabs are dragged with pointer events instead of `vue3-smooth-dnd`. On a tab strip the tab moves there; on the outer quarter of a pane it opens a new split on that side; in the middle it moves into that pane. | Smooth-dnd cannot drop between strips and on pane edges. |
+| Tab menu scope | Close other tabs and close duplicates act on the pane; close all tabs resets the window as in Sigma. | Each pane has its own tabs. |
+| Paste to pane | The "Paste to pane 1 / 2" buttons stay for exactly two panes. With more panes, paste goes to the focused pane. Linked mode: the first pane drives the second. | Sixteen paste buttons do not fit. |
+| Global search | Shows next to the focused pane only; the split layout is kept and comes back when search closes. | Sigma closed the split and lost the second pane's folder. |

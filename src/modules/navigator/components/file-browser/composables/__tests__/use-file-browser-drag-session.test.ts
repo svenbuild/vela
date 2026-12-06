@@ -4,13 +4,17 @@
 
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
+import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import { getDragOperation } from '@/utils/file-drag';
 import { useFileBrowserDragSession } from '../use-file-browser-drag-session';
 
 const startDrag = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => 'volume') }));
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(async (_command: string, args?: { paths?: string[] }) => args?.paths?.map(() => 'volume') ?? null),
+}));
 
 vi.mock('@crabnebula/tauri-plugin-drag', () => ({ startDrag }));
 
@@ -84,4 +88,42 @@ it.each([
     ctrlKey,
     shiftKey,
   }, sameVolume)).toBe(operation);
+});
+
+it('drops files on whichever of several panes is under the cursor', async () => {
+  const containerIds = ['/pane-a', '/pane-b', '/pane-c'].map((path, index) => {
+    const element = document.createElement('div');
+    element.getBoundingClientRect = () => new DOMRect(index * 100, 0, 100, 100);
+    return registerDropContainer({
+      componentRef: ref(element),
+      entriesContainerRef: ref(null),
+      currentPath: ref(path),
+      disableBackgroundDrop: false,
+    });
+  });
+  const dropHandler = vi.fn();
+  const session = useFileBrowserDragSession();
+  session.startDragSession({
+    sourcePaneId: containerIds[0],
+    items: [{ path: '/pane-a/file.txt' } as DirEntry],
+    cursorX: 50,
+    cursorY: 50,
+    dropHandler,
+  });
+
+  window.dispatchEvent(new MouseEvent('mousemove', {
+    clientX: 250,
+    clientY: 50,
+  }));
+  expect(session.dragState.value.dropTargetPath).toBe('/pane-c');
+
+  await vi.waitFor(() => expect(session.dragState.value.operationType).toBe('move'));
+  window.dispatchEvent(new MouseEvent('mouseup', {
+    clientX: 250,
+    clientY: 50,
+    ctrlKey: true,
+  }));
+
+  expect(dropHandler).toHaveBeenCalledWith([{ path: '/pane-a/file.txt' }], '/pane-c', 'copy');
+  containerIds.forEach(unregisterDropContainer);
 });

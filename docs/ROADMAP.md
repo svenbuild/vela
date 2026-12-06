@@ -31,11 +31,11 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Workspace model: panes with own tabs, schema migration | todo | |
-| Up to 16 panes, horizontal and vertical splits, resizable | todo | |
-| Drag tabs between panes | todo | |
-| Drag files between panes (move, Ctrl copy) | todo | |
-| Focused pane drives command bar and status bar | todo | |
+| Workspace model: panes with own tabs, schema migration | review | yes |
+| Up to 16 panes, horizontal and vertical splits, resizable | review | yes |
+| Drag tabs between panes and to pane edges | review | yes |
+| Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | review | yes |
+| Focused pane drives command bar, info panel and the active tab mark | review | yes |
 
 ## M3 File views
 

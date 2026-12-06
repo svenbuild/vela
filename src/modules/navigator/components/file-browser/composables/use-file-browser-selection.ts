@@ -367,7 +367,7 @@ export function useFileBrowserSelection(
       const navigableItemTarget = await resolveNavigableItemTarget(entry.path, entry.is_file);
 
       if (!navigableItemTarget.opensAsFile) {
-        await workspacesStore.openNewTabGroup(navigableItemTarget.targetPath, { activate: false });
+        await workspacesStore.openNewTab(navigableItemTarget.targetPath, { activate: false });
       }
     }
   }
