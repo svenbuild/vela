@@ -458,7 +458,7 @@ describe('useInit startup restoration', () => {
   it('opens absorbed shell launch targets before the first window show', async () => {
     const callOrder: string[] = [];
     const launchContext = createLaunchContext({
-      args: ['sigma-file-manager.exe', 'C:/Launch'],
+      args: ['sigma-file-manager.exe', 'C:/Launch/first.txt', 'C:/Second/second.txt'],
       hadAbsorbedShellPaths: true,
     });
 
@@ -478,6 +478,10 @@ describe('useInit startup restoration', () => {
       callOrder.push(`openOrFocusTabGroup:${path}`);
     });
 
+    setPendingLaunchRevealMock.mockImplementation((path: string) => {
+      callOrder.push(`setPendingLaunchReveal:${path}`);
+    });
+
     showWindowMock.mockImplementation(async () => {
       callOrder.push('showMainWindow');
     });
@@ -485,7 +489,11 @@ describe('useInit startup restoration', () => {
     resolveLaunchTargetsFromArgsMock.mockResolvedValue([
       {
         directoryPath: 'C:/Launch',
-        focusPath: null,
+        focusPath: 'C:/Launch/first.txt',
+      },
+      {
+        directoryPath: 'C:/Second',
+        focusPath: 'C:/Second/second.txt',
       },
     ]);
 
@@ -495,7 +503,12 @@ describe('useInit startup restoration', () => {
     await completeInit(init);
 
     expect(workspacesLoadCurrentTabGroupMock).toHaveBeenCalledTimes(1);
-    expect(openOrFocusTabGroupMock).toHaveBeenCalledTimes(1);
+    expect(openOrFocusTabGroupMock).toHaveBeenCalledTimes(2);
+    expect(setPendingLaunchRevealMock).toHaveBeenCalledWith('C:/Launch', 'C:/Launch/first.txt');
+    expect(setPendingLaunchRevealMock).toHaveBeenCalledWith('C:/Second', 'C:/Second/second.txt');
+    expect(callOrder.indexOf('openOrFocusTabGroup:C:/Second')).toBeLessThan(
+      callOrder.indexOf('setPendingLaunchReveal:C:/Launch'),
+    );
     expect(showWindowMock).toHaveBeenCalledTimes(1);
     expect(callOrder.indexOf('loadCurrentTabGroup')).toBeLessThan(callOrder.indexOf('showMainWindow'));
     expect(callOrder.indexOf('openOrFocusTabGroup:C:/Launch')).toBeLessThan(

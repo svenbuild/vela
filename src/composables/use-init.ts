@@ -242,9 +242,11 @@ export function useInit() {
 
     await router.push({ name: 'navigator' });
 
-    for (const { directoryPath, selection } of targets) {
+    for (const { directoryPath } of targets) {
       await workspacesStore.openOrFocusTabGroup(directoryPath);
+    }
 
+    for (const { directoryPath, selection } of targets) {
       if (selection?.length) {
         workspacesStore.setPendingLaunchReveal(directoryPath, selection);
       }

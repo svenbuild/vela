@@ -421,8 +421,7 @@ watch(() => globalSearchStore.isOpen, (isOpen) => {
 watch(
   () => [
     workspacesStore.pendingLaunchRevealQueue,
-    [...paneRefsMap.value.values()].map(pane => pane.currentPath),
-    singlePaneRef.value?.currentPath,
+    getNavigatorPaneRef()?.currentPath,
   ] as const,
   async () => {
     await nextTick();
@@ -652,18 +651,16 @@ function getNavigatorPaneRef(): FileBrowserInstance | undefined {
 }
 
 function applyPendingLaunchReveal() {
-  const panes = new Set([...paneRefsMap.value.values(), singlePaneRef.value]);
+  const pane = getNavigatorPaneRef();
 
-  for (const pane of panes) {
-    if (!pane?.currentPath || !pane.requestFocusEntryAfterRefresh) {
-      continue;
-    }
+  if (!pane?.currentPath || !pane.requestFocusEntryAfterRefresh) {
+    return;
+  }
 
-    const reveal = workspacesStore.takePendingLaunchReveal(pane.currentPath);
+  const reveal = workspacesStore.takePendingLaunchReveal(pane.currentPath);
 
-    if (reveal) {
-      pane.requestFocusEntryAfterRefresh(reveal.parentPath, reveal.entryPaths);
-    }
+  if (reveal) {
+    pane.requestFocusEntryAfterRefresh(reveal.parentPath, reveal.entryPaths);
   }
 }
 
