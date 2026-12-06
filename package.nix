@@ -8,6 +8,7 @@
   pkg-config,
   wrapGAppsHook3,
   aws-lc,
+  bash,
   glib,
   glib-networking,
   gtk3,
@@ -70,6 +71,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
     libayatana-appindicator
     libx11
     zstd
+  ];
+
+  nativeCheckInputs = [ bash ];
+
+  # The Nix build sandbox restricts setgid and user extended attributes.
+  checkFlags = [
+    "--skip=system_integration::properties::linux::tests::recursive_chmod_changes_children_but_skips_symlinks"
+    "--skip=system_integration::trash::platform::tests::staged_restore_preserves_times_and_extended_attributes"
   ];
 
   preBuild = ''
