@@ -45,6 +45,8 @@ mod virtual_files;
 mod webview_compositing;
 mod windows_installation;
 #[cfg(windows)]
+mod windows_notifications;
+#[cfg(windows)]
 mod windows_print_view_webview;
 
 use serde::Serialize;
@@ -524,8 +526,14 @@ pub fn run() {
             }
         })
         .on_menu_event(system_tray::handle_menu_event)
-        .run(context)
-        .expect("error while running tauri application");
+        .build(context)
+        .expect("error while building tauri application")
+        .run(|_app, _event| {
+            #[cfg(windows)]
+            if matches!(_event, tauri::RunEvent::Exit) {
+                windows_notifications::stop();
+            }
+        });
 }
 
 fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -545,7 +553,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
 
     system_tray::setup_system_tray(app.handle())?;
     system_integration::setup(app.handle());
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     clipboard_watcher::ensure_clipboard_watcher(app.handle().clone());
     startup_storage_bootstrap::migrate_legacy_user_storage_filenames(app.handle());
     startup_storage_bootstrap::recover_user_storage_files(

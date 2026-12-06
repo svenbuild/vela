@@ -2,11 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 use std::sync::atomic::{AtomicBool, Ordering};
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 use std::sync::OnceLock;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 use std::thread;
 #[cfg(not(target_os = "linux"))]
 use std::time::Duration;
@@ -20,15 +20,15 @@ use crate::clipboard_source;
 #[cfg(not(target_os = "linux"))]
 use crate::system_clipboard;
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 static WATCHER_STARTED: AtomicBool = AtomicBool::new(false);
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 static WATCHER_APP: OnceLock<AppHandle> = OnceLock::new();
 
 #[cfg(not(target_os = "linux"))]
-const POLL_INTERVAL_MS: u64 = 400;
+pub(crate) const POLL_INTERVAL: Duration = Duration::from_millis(400);
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn ensure_clipboard_watcher(app: AppHandle) {
     let _ = WATCHER_APP.get_or_init(|| app);
 
@@ -45,26 +45,42 @@ pub fn ensure_clipboard_watcher(app: AppHandle) {
         .clone();
 
     thread::spawn(move || {
-        let mut last_token =
-            system_clipboard::read_clipboard_change_token_sync().unwrap_or_default();
-
+        let mut watcher = ClipboardWatcher::new();
         loop {
-            thread::sleep(Duration::from_millis(POLL_INTERVAL_MS));
-
-            let next_token = match system_clipboard::read_clipboard_change_token_sync() {
-                Ok(token) => token,
-                Err(_) => continue,
-            };
-
-            if next_token == last_token {
-                continue;
-            }
-
-            clipboard_source::snapshot_clipboard_source_context();
-            last_token = next_token.clone();
-            let _ = app_handle.emit("system-clipboard-changed", next_token);
+            thread::sleep(POLL_INTERVAL);
+            watcher.refresh(&app_handle);
         }
     });
+}
+
+#[cfg(windows)]
+pub fn ensure_clipboard_watcher(app: AppHandle) {
+    crate::windows_notifications::start(app);
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(crate) struct ClipboardWatcher {
+    last_token: String,
+}
+
+#[cfg(not(target_os = "linux"))]
+impl ClipboardWatcher {
+    pub(crate) fn new() -> Self {
+        Self {
+            last_token: system_clipboard::read_clipboard_change_token_sync().unwrap_or_default(),
+        }
+    }
+
+    pub(crate) fn refresh(&mut self, app: &AppHandle) {
+        let Ok(next_token) = system_clipboard::read_clipboard_change_token_sync() else {
+            return;
+        };
+        if self.last_token != next_token {
+            clipboard_source::snapshot_clipboard_source_context();
+            let _ = app.emit("system-clipboard-changed", &next_token);
+            self.last_token = next_token;
+        }
+    }
 }
 
 #[cfg(target_os = "linux")]

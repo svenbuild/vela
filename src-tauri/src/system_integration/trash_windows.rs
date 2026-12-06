@@ -10,14 +10,22 @@ use std::{
     os::windows::ffi::{OsStrExt, OsStringExt},
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
+    time::Duration,
 };
 use tauri::{AppHandle, Emitter};
 use trash::{os_limited, TrashItem};
 use windows::{
     core::PCWSTR,
     Win32::{
-        System::Com::CoTaskMemFree,
-        UI::Shell::{IShellItem, SHCreateItemFromParsingName, SIGDN_FILESYSPATH},
+        Foundation::HWND,
+        System::Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED},
+        UI::Shell::{
+            FOLDERID_RecycleBinFolder, IShellItem, SHCNRF_NewDelivery, SHCNRF_ShellLevel,
+            SHChangeNotifyDeregister, SHChangeNotifyEntry, SHChangeNotifyRegister,
+            SHCreateItemFromParsingName, SHGetKnownFolderIDList, SHCNE_CREATE, SHCNE_DELETE,
+            SHCNE_MKDIR, SHCNE_RENAMEFOLDER, SHCNE_RENAMEITEM, SHCNE_RMDIR, SHCNE_UPDATEDIR,
+            SHCNE_UPDATEITEM, SIGDN_FILESYSPATH,
+        },
     },
 };
 
@@ -218,21 +226,88 @@ pub(super) fn count() -> Result<usize, String> {
     list().map(|items| items.len())
 }
 
-pub(super) fn watch(app: AppHandle) {
-    use std::time::Duration;
+pub(crate) const TRASH_POLL_INTERVAL: Duration = Duration::from_secs(30);
 
-    let mut previous = None;
-    loop {
+#[derive(Default)]
+pub(crate) struct TrashWatcher {
+    previous: Option<HashSet<String>>,
+}
+
+impl TrashWatcher {
+    pub(crate) fn init_polling(&mut self) {
+        self.previous = list().ok().map(|items| items.iter().map(id).collect());
+    }
+
+    pub(crate) fn refresh(&mut self, app: &AppHandle, from_notification: bool) {
         if let Ok(items) = list() {
             let current: HashSet<_> = items.iter().map(id).collect();
-            if previous
+            if self
+                .previous
                 .as_ref()
-                .is_some_and(|previous| *previous != current)
+                .map_or(from_notification, |previous| *previous != current)
             {
                 let _ = app.emit(CHANGED, ());
             }
-            previous = Some(current);
+            self.previous = Some(current);
         }
-        std::thread::sleep(Duration::from_secs(30));
+    }
+}
+
+struct ShellApartment;
+
+impl Drop for ShellApartment {
+    fn drop(&mut self) {
+        unsafe { CoUninitialize() };
+    }
+}
+
+pub(crate) struct RecycleBinRegistration {
+    id: u32,
+    _apartment: ShellApartment,
+}
+
+impl RecycleBinRegistration {
+    pub(crate) fn new(window: HWND, message: u32) -> Result<Self, String> {
+        let events = SHCNE_CREATE
+            | SHCNE_DELETE
+            | SHCNE_MKDIR
+            | SHCNE_RMDIR
+            | SHCNE_RENAMEITEM
+            | SHCNE_RENAMEFOLDER
+            | SHCNE_UPDATEDIR
+            | SHCNE_UPDATEITEM;
+        unsafe {
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED)
+                .ok()
+                .map_err(|error| error.to_string())?;
+            let apartment = ShellApartment;
+            let bin = SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, 0, None)
+                .map_err(|error| error.to_string())?;
+            let id = SHChangeNotifyRegister(
+                window,
+                SHCNRF_ShellLevel | SHCNRF_NewDelivery,
+                events.0 as i32,
+                message,
+                1,
+                &SHChangeNotifyEntry {
+                    pidl: bin,
+                    fRecursive: true.into(),
+                },
+            );
+            CoTaskMemFree(Some(bin.cast()));
+            if id == 0 {
+                return Err("SHChangeNotifyRegister returned zero".into());
+            }
+            Ok(Self {
+                id,
+                _apartment: apartment,
+            })
+        }
+    }
+}
+
+impl Drop for RecycleBinRegistration {
+    fn drop(&mut self) {
+        unsafe { SHChangeNotifyDeregister(self.id) };
     }
 }

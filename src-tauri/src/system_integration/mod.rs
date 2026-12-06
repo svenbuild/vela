@@ -22,9 +22,12 @@ pub use trash::*;
 pub use file_manager::*;
 
 pub fn setup(app: &tauri::AppHandle) {
+    #[cfg(not(windows))]
     if !crate::app_dirs::is_isolated() {
         trash::watch(app.clone());
     }
+    #[cfg(windows)]
+    let _ = app;
     #[cfg(target_os = "linux")]
     file_manager::setup(app);
 }

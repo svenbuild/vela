@@ -7,14 +7,9 @@ use super::files::read_system_clipboard_files_sync;
 #[cfg(not(any(target_os = "linux", windows)))]
 use super::image::read_system_clipboard_image_info_sync;
 
-#[cfg(target_os = "windows")]
-use super::windows::ensure_windows_ole_initialized;
-
 pub fn read_clipboard_change_token_sync() -> Result<String, String> {
     #[cfg(target_os = "windows")]
     {
-        ensure_windows_ole_initialized();
-
         unsafe {
             use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
 

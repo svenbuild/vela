@@ -46,6 +46,8 @@ mod platform;
 pub(crate) use platform::delete as delete_to_trash;
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) use platform::restore_paths;
+#[cfg(windows)]
+pub(crate) use platform::{RecycleBinRegistration, TrashWatcher, TRASH_POLL_INTERVAL};
 
 #[cfg(any(target_os = "linux", windows))]
 impl TrashMutationResult {
@@ -79,10 +81,11 @@ fn restore_batch<T>(
         .collect())
 }
 
+#[cfg(not(windows))]
 pub(super) fn watch(app: AppHandle) {
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(target_os = "linux")]
     std::thread::spawn(move || platform::watch(app));
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(target_os = "linux"))]
     let _ = app;
 }
 
