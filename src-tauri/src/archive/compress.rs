@@ -27,10 +27,14 @@ fn path_to_zip_entry_path(path: &Path) -> String {
 
 fn zip_file_options(modified: Option<SystemTime>) -> SimpleFileOptions {
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-    match Timestamp::try_from(modified.unwrap_or_else(SystemTime::now)) {
-        Ok(time) => options.last_modified_time(zip_time(time, &TimeZone::system())),
-        Err(_) => options,
-    }
+    let modified = modified.unwrap_or_else(SystemTime::now);
+    // Times jiff cannot hold are far outside the ZIP range, so they clamp like any other
+    let time = Timestamp::try_from(modified).unwrap_or(if modified < SystemTime::UNIX_EPOCH {
+        Timestamp::MIN
+    } else {
+        Timestamp::MAX
+    });
+    options.last_modified_time(zip_time(time, &TimeZone::system()))
 }
 
 // ZIP stores local time from 1980 to 2107; times outside are clamped to the nearest end.
@@ -525,6 +529,11 @@ mod tests {
             zip_time(time("2200-01-01T00:00:00Z"), &zone),
             dos(2107, 12, 31, 23, 59, 58)
         );
+        assert_eq!(
+            zip_time(Timestamp::MAX, &zone),
+            dos(2107, 12, 31, 23, 59, 58)
+        );
+        assert_eq!(zip_time(Timestamp::MIN, &zone), zip::DateTime::default());
     }
 
     #[test]
