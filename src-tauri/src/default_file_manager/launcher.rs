@@ -9,24 +9,9 @@ use std::path::Path;
 use crate::windows_installation;
 
 const LAUNCHER_EXECUTABLE_BYTES: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/sigma-file-manager-launcher.exe"));
+    include_bytes!(concat!(env!("OUT_DIR"), "/vela-launcher.exe"));
 
 pub fn application_launch_target() -> Result<String, String> {
-    if windows_installation::is_windows_store_installation() {
-        let alias_path = windows_installation::app_execution_alias_path().ok_or_else(|| {
-            "Failed to resolve LOCALAPPDATA for the Microsoft Store app execution alias".to_string()
-        })?;
-
-        if !alias_path.is_file() {
-            return Err(format!(
-                "Microsoft Store installation is missing the {} app execution alias. Install the latest Sigma File Manager update from the Microsoft Store, then try again.",
-                windows_installation::APP_EXECUTION_ALIAS_FILE_NAME
-            ));
-        }
-
-        return Ok(alias_path.to_string_lossy().into_owned());
-    }
-
     std::env::current_exe()
         .map(|path| path.to_string_lossy().into_owned())
         .map_err(|error| format!("Failed to resolve executable path: {error}"))
@@ -143,7 +128,7 @@ mod tests {
     #[test]
     fn deployment_cleanup_preserves_unowned_install_files() {
         let temporary_directory = tempfile::tempdir().expect("temporary directory");
-        let install_directory = temporary_directory.path().join("Sigma File Manager");
+        let install_directory = temporary_directory.path().join("Vela");
         fs::create_dir(&install_directory).expect("install directory");
         fs::write(
             install_directory.join(windows_installation::DEFAULT_FILE_MANAGER_LAUNCHER_FILE_NAME),
@@ -157,7 +142,7 @@ mod tests {
         )
         .expect("launch target");
         fs::write(
-            install_directory.join("sigma-file-manager.exe"),
+            install_directory.join("vela.exe"),
             b"application",
         )
         .expect("application");
@@ -166,7 +151,7 @@ mod tests {
         remove_owned_deployment_files(&install_directory).expect("deployment cleanup");
 
         assert!(install_directory.exists());
-        assert!(install_directory.join("sigma-file-manager.exe").exists());
+        assert!(install_directory.join("vela.exe").exists());
         assert!(install_directory.join("uninstall.exe").exists());
         assert!(!install_directory
             .join(windows_installation::DEFAULT_FILE_MANAGER_LAUNCHER_FILE_NAME)

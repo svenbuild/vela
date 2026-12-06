@@ -10,7 +10,6 @@ const SIDEBAR_ROUTE_NAMES = [
   'navigator',
   'dashboard',
   'settings',
-  'extensions',
 ];
 
 const ROUTE_NAME_TO_PATHNAME = {
@@ -18,7 +17,6 @@ const ROUTE_NAME_TO_PATHNAME = {
   navigator: '/navigator',
   dashboard: '/dashboard',
   settings: '/settings',
-  extensions: '/extensions',
 };
 
 describe('Navigation sidebar', () => {

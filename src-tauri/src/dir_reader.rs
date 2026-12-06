@@ -29,7 +29,6 @@ mod tests {
         get_dir_entry, is_blacklisted_windows_system_path, resolve_windows_directory_shortcut,
         windows_system_drive_root,
     };
-    use crate::utils::normalize_path;
     use std::fs;
     use std::path::Path;
     use std::process::Command;
@@ -141,11 +140,13 @@ mod tests {
 
         let resolved_path =
             resolve_windows_directory_shortcut(shortcut_path.to_string_lossy().into_owned())
-                .expect("shortcut resolution should succeed");
+                .expect("shortcut resolution should succeed")
+                .expect("shortcut should point to a directory");
 
+        // The temp dir can be an 8.3 short path (C:/Users/RUNNER~1/...), so compare real paths.
         assert_eq!(
-            resolved_path,
-            Some(normalize_path(target_directory.to_string_lossy().as_ref()))
+            dunce::canonicalize(resolved_path).expect("resolved path should exist"),
+            dunce::canonicalize(&target_directory).expect("target path should exist")
         );
     }
 

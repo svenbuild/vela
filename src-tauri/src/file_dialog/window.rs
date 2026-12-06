@@ -5,7 +5,7 @@
 use std::ffi::c_void;
 use std::sync::{Mutex, PoisonError};
 
-use sfm_file_dialog_common::DialogRequest;
+use vela_file_dialog_common::DialogRequest;
 use tauri::{
     AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
@@ -22,7 +22,7 @@ use super::remembered;
 
 const MIN_WIDTH: f64 = 560.0;
 const MIN_HEIGHT: f64 = 380.0;
-const DEFAULT_TITLE: &str = "Sigma File Manager";
+const DEFAULT_TITLE: &str = "Vela";
 
 static CREATION: Mutex<()> = Mutex::new(());
 

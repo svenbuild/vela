@@ -153,7 +153,7 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
   }
 
   if (fromVersion === 4 && toVersion === 5) {
-    const infusionPageKeys = ['global', 'home', 'navigator', 'dashboard', 'settings', 'extensions'];
+    const infusionPageKeys = ['global', 'home', 'navigator', 'dashboard', 'settings'];
 
     for (const pageKey of infusionPageKeys) {
       const storageKey = `infusion.pages.${pageKey}.background`;
@@ -524,7 +524,7 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
   void storage;
 }
 
-const INFUSION_STORAGE_PAGE_KEYS = ['global', 'home', 'navigator', 'dashboard', 'settings', 'extensions'];
+const INFUSION_STORAGE_PAGE_KEYS = ['global', 'home', 'navigator', 'dashboard', 'settings'];
 
 /**
  * The blend mode menu now only offers modes from the allowlist (see INFUSION_BLEND_MODES). Saved Hue and

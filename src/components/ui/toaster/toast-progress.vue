@@ -25,8 +25,6 @@ export type ToastItem = {
     cleanup: () => void;
     operationType?: OperationType;
     itemCount?: number;
-    extensionId?: string;
-    extensionIconPath?: string;
   };
 };
 
@@ -71,8 +69,6 @@ const descriptionText = computed(() => {
       :title="props.data.title"
       :subtitle="props.data.subtitle"
       :item-count="props.data.itemCount"
-      :extension-id="props.data.extensionId"
-      :extension-icon-path="props.data.extensionIconPath"
     >
       <template
         v-if="operationIcon"

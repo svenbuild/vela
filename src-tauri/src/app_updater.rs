@@ -16,18 +16,16 @@ use serde_json::Value;
 use tauri::Emitter;
 
 const GITHUB_RELEASES_API_URL: &str =
-    "https://api.github.com/repos/aleksey-hoffman/sigma-file-manager/releases?per_page=100";
+    "https://api.github.com/repos/svenbuild/vela/releases?per_page=100";
 const MAX_INSTALLER_DOWNLOAD_BYTES: u64 = 512 * 1024 * 1024;
 const CONNECT_TIMEOUT_SECS: u64 = 5;
 const UPDATE_CHECK_TIMEOUT_SECS: u64 = 10;
 #[cfg(any(target_os = "windows", test))]
 const WINDOWS_PORTABLE_ASSET_SUFFIX: &str = "-windows-portable.zip";
 #[cfg(any(target_os = "linux", unix, test))]
-const LINUX_RELEASE_ASSET_PREFIX: &str = "sigma-file-manager-";
+const LINUX_RELEASE_ASSET_PREFIX: &str = "vela-";
 #[cfg(any(target_os = "linux", unix, test))]
-const LINUX_WEBKIT_APPIMAGE_ASSET_SUFFIX: &str = "-linux.appimage";
-#[cfg(any(target_os = "linux", unix, test))]
-const LINUX_CHROMIUM_APPIMAGE_ASSET_SUFFIX: &str = "-linux.chromium-x86_64.appimage";
+const LINUX_APPIMAGE_ASSET_SUFFIX: &str = "-linux.appimage";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -247,29 +245,9 @@ fn is_windows_portable_download_name(file_name: &str) -> bool {
 }
 
 #[cfg(any(target_os = "linux", unix, test))]
-fn is_linux_release_asset_name(file_name: &str) -> bool {
-    file_name
-        .to_ascii_lowercase()
-        .starts_with(LINUX_RELEASE_ASSET_PREFIX)
-}
-
-#[cfg(any(target_os = "linux", unix, test))]
-fn is_linux_runtime_appimage_download_name(file_name: &str, chromium: bool) -> bool {
-    if !is_linux_release_asset_name(file_name) {
-        return false;
-    }
-
-    let lower = file_name.to_ascii_lowercase();
-    if chromium {
-        lower.ends_with(LINUX_CHROMIUM_APPIMAGE_ASSET_SUFFIX)
-    } else {
-        lower.ends_with(LINUX_WEBKIT_APPIMAGE_ASSET_SUFFIX)
-    }
-}
-
-#[cfg(unix)]
 fn is_linux_appimage_download_name(file_name: &str) -> bool {
-    is_linux_runtime_appimage_download_name(file_name, cfg!(feature = "cef"))
+    let lower = file_name.to_ascii_lowercase();
+    lower.starts_with(LINUX_RELEASE_ASSET_PREFIX) && lower.ends_with(LINUX_APPIMAGE_ASSET_SUFFIX)
 }
 
 fn is_allowed_portable_download_file_name(file_name: &str) -> bool {
@@ -279,7 +257,7 @@ fn is_allowed_portable_download_file_name(file_name: &str) -> bool {
     }
     #[cfg(target_os = "linux")]
     {
-        is_linux_runtime_appimage_download_name(file_name, cfg!(feature = "cef"))
+        is_linux_appimage_download_name(file_name)
     }
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
@@ -511,14 +489,14 @@ fn pick_release_installer_asset(assets: &[Value], portable: bool) -> Option<(Str
 
 #[cfg(target_os = "linux")]
 fn pick_release_installer_asset(assets: &[Value], _portable: bool) -> Option<(String, String)> {
-    pick_linux_release_asset(assets, cfg!(feature = "cef"))
+    pick_linux_appimage_asset(assets)
 }
 
 #[cfg(any(target_os = "linux", test))]
-fn pick_linux_release_asset(assets: &[Value], chromium: bool) -> Option<(String, String)> {
+fn pick_linux_appimage_asset(assets: &[Value]) -> Option<(String, String)> {
     for asset in assets {
         let name = asset.get("name")?.as_str()?;
-        if !is_linux_runtime_appimage_download_name(name, chromium) {
+        if !is_linux_appimage_download_name(name) {
             continue;
         }
         let url = asset.get("browser_download_url")?.as_str()?.to_string();
@@ -527,25 +505,13 @@ fn pick_linux_release_asset(assets: &[Value], chromium: bool) -> Option<(String,
     None
 }
 
-#[cfg(test)]
-fn pick_linux_appimage_asset(assets: &[Value]) -> Option<(String, String)> {
-    pick_linux_release_asset(assets, false)
-}
-
-#[cfg(test)]
-fn pick_linux_chromium_appimage_asset(assets: &[Value]) -> Option<(String, String)> {
-    pick_linux_release_asset(assets, true)
-}
-
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
 fn pick_release_installer_asset(_assets: &[Value], _portable: bool) -> Option<(String, String)> {
     None
 }
 
 fn is_managed_by_external_package_manager() -> bool {
-    std::env::var_os("SNAP").is_some()
-        || std::env::var_os("FLATPAK_ID").is_some()
-        || crate::windows_installation::is_windows_store_installation()
+    std::env::var_os("FLATPAK_ID").is_some()
 }
 
 #[tauri::command]
@@ -571,7 +537,7 @@ pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckRes
     let response = client
         .get(GITHUB_RELEASES_API_URL)
         .header("Accept", "application/vnd.github+json")
-        .header("User-Agent", "sigma-file-manager")
+        .header("User-Agent", "vela")
         .send()
         .await
         .map_err(|error| format!("Failed to fetch releases feed: {}", error))?;
@@ -646,7 +612,7 @@ pub async fn download_release_installer(
 
     let response = client
         .get(validated_url)
-        .header("User-Agent", "sigma-file-manager")
+        .header("User-Agent", "vela")
         .send()
         .await
         .map_err(|error| format!("Failed to download installer: {}", error))?;
@@ -738,7 +704,7 @@ mod tests {
                 tag: "v2.1.1".to_string(),
                 url: "https://example.com/v2.1.1".to_string(),
                 assets: vec![serde_json::json!({
-                    "name": "Sigma-File-Manager-2.1.1-windows.msixbundle",
+                    "name": "Vela-2.1.1-windows.msixbundle",
                     "browser_download_url": "https://example.com/store.msixbundle"
                 })],
             }],
@@ -756,7 +722,7 @@ mod tests {
                     tag: "v2.0.0-beta.1".to_string(),
                     url: "https://example.com/beta1".to_string(),
                     assets: vec![serde_json::json!({
-                        "name": "Sigma-File-Manager-2.0.0-beta.1-windows-setup.exe",
+                        "name": "Vela-2.0.0-beta.1-windows-setup.exe",
                         "browser_download_url": "https://example.com/beta1.exe"
                     })],
                 },
@@ -764,7 +730,7 @@ mod tests {
                     tag: "v2.0.0-beta.2".to_string(),
                     url: "https://example.com/beta2".to_string(),
                     assets: vec![serde_json::json!({
-                        "name": "Sigma-File-Manager-2.0.0-beta.2-windows-setup.exe",
+                        "name": "Vela-2.0.0-beta.2-windows-setup.exe",
                         "browser_download_url": "https://example.com/beta2.exe"
                     })],
                 },
@@ -777,7 +743,7 @@ mod tests {
         assert_eq!(upgrade.1, "https://example.com/beta2.exe");
         assert_eq!(
             upgrade.2,
-            "Sigma-File-Manager-2.0.0-beta.2-windows-setup.exe"
+            "Vela-2.0.0-beta.2-windows-setup.exe"
         );
     }
 
@@ -787,11 +753,11 @@ mod tests {
             url: "https://example.com/v2.3.0".to_string(),
             assets: vec![
                 serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-windows-portable.zip",
+                    "name": "Vela-2.3.0-windows-portable.zip",
                     "browser_download_url": "https://example.com/portable.zip"
                 }),
                 serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-windows-setup.exe",
+                    "name": "Vela-2.3.0-windows-setup.exe",
                     "browser_download_url": "https://example.com/setup.exe"
                 }),
             ],
@@ -807,7 +773,7 @@ mod tests {
         )
         .expect("expected upgrade");
         assert_eq!(upgrade.1, "https://example.com/portable.zip");
-        assert_eq!(upgrade.2, "Sigma-File-Manager-2.3.0-windows-portable.zip");
+        assert_eq!(upgrade.2, "Vela-2.3.0-windows-portable.zip");
     }
 
     #[test]
@@ -828,7 +794,7 @@ mod tests {
                 tag: "v2.3.0".to_string(),
                 url: "https://example.com/v2.3.0".to_string(),
                 assets: vec![serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-windows-portable.exe",
+                    "name": "Vela-2.3.0-windows-portable.exe",
                     "browser_download_url": "https://example.com/portable.exe"
                 })],
             }],
@@ -846,11 +812,11 @@ mod tests {
                 url: "https://example.com/v2.3.0".to_string(),
                 assets: vec![
                     serde_json::json!({
-                        "name": "Sigma-File-Manager-2.3.0-windows-setup.exe",
+                        "name": "Vela-2.3.0-windows-setup.exe",
                         "browser_download_url": "https://example.com/setup.exe"
                     }),
                     serde_json::json!({
-                        "name": "Sigma-File-Manager-2.3.0-windows-portable-unsigned.zip",
+                        "name": "Vela-2.3.0-windows-portable-unsigned.zip",
                         "browser_download_url": "https://example.com/portable-unsigned.zip"
                     }),
                     serde_json::json!({
@@ -873,7 +839,7 @@ mod tests {
                     tag: "v2.0.0-beta.1".to_string(),
                     url: "https://example.com/beta1".to_string(),
                     assets: vec![serde_json::json!({
-                        "name": "Sigma-File-Manager-2.0.0-beta.1-linux.AppImage",
+                        "name": "Vela-2.0.0-beta.1-linux.AppImage",
                         "browser_download_url": "https://example.com/beta1.AppImage"
                     })],
                 },
@@ -881,7 +847,7 @@ mod tests {
                     tag: "v2.0.0-beta.2".to_string(),
                     url: "https://example.com/beta2".to_string(),
                     assets: vec![serde_json::json!({
-                        "name": "Sigma-File-Manager-2.0.0-beta.2-linux.AppImage",
+                        "name": "Vela-2.0.0-beta.2-linux.AppImage",
                         "browser_download_url": "https://example.com/beta2.AppImage"
                     })],
                 },
@@ -892,168 +858,12 @@ mod tests {
         .expect("expected upgrade");
         assert_eq!(upgrade.0.tag, "v2.0.0-beta.2");
         assert_eq!(upgrade.1, "https://example.com/beta2.AppImage");
-        assert_eq!(upgrade.2, "Sigma-File-Manager-2.0.0-beta.2-linux.AppImage");
-    }
-
-    fn release_with_linux_webkit_and_chromium_assets() -> GithubRelease {
-        GithubRelease {
-            tag: "v2.3.0".to_string(),
-            url: "https://example.com/v2.3.0".to_string(),
-            assets: vec![
-                serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
-                    "browser_download_url": "https://example.com/chromium.AppImage"
-                }),
-                serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-linux.AppImage",
-                    "browser_download_url": "https://example.com/webkit.AppImage"
-                }),
-            ],
-        }
-    }
-
-    #[test]
-    fn linux_webkit_copy_is_offered_the_standard_appimage() {
-        let upgrade = pick_best_installable_upgrade(
-            vec![release_with_linux_webkit_and_chromium_assets()],
-            "2.2.0",
-            pick_linux_appimage_asset,
-        )
-        .expect("expected upgrade");
-        assert_eq!(upgrade.1, "https://example.com/webkit.AppImage");
-        assert_eq!(upgrade.2, "Sigma-File-Manager-2.3.0-linux.AppImage");
-    }
-
-    #[test]
-    fn linux_chromium_copy_is_offered_the_chromium_appimage() {
-        let upgrade = pick_best_installable_upgrade(
-            vec![release_with_linux_webkit_and_chromium_assets()],
-            "2.2.0",
-            pick_linux_chromium_appimage_asset,
-        )
-        .expect("expected upgrade");
-        assert_eq!(upgrade.1, "https://example.com/chromium.AppImage");
-        assert_eq!(
-            upgrade.2,
-            "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage"
-        );
-    }
-
-    // Updaters up to 2.2.0 take the first asset ending in ".appimage", and the GitHub
-    // API lists release assets sorted by name. The Chromium asset name must sort after
-    // the WebKit one, or those copies get switched to the Chromium build.
-    #[test]
-    fn webkit_appimage_sorts_before_chromium_appimage_for_older_updaters() {
-        let version = "Sigma-File-Manager-2.3.0";
-        let mut asset_names = vec![
-            format!("{version}-linux-binary"),
-            format!("{version}-linux.deb"),
-            format!("{version}-linux.flatpak"),
-            format!("{version}{LINUX_CHROMIUM_APPIMAGE_ASSET_SUFFIX}"),
-            format!("{version}{LINUX_WEBKIT_APPIMAGE_ASSET_SUFFIX}"),
-        ];
-
-        for case_insensitive in [false, true] {
-            if case_insensitive {
-                asset_names.sort_by_key(|name| name.to_ascii_lowercase());
-            } else {
-                asset_names.sort();
-            }
-
-            let first_appimage = asset_names
-                .iter()
-                .find(|name| name.to_ascii_lowercase().ends_with(".appimage"))
-                .expect("expected an AppImage asset");
-            assert!(is_linux_runtime_appimage_download_name(
-                first_appimage,
-                false
-            ));
-        }
-    }
-
-    #[test]
-    fn linux_chromium_copy_accepts_a_beta_asset_and_rejects_other_names() {
-        let upgrade = pick_best_installable_upgrade(
-            vec![GithubRelease {
-                tag: "v2.3.0-beta.1".to_string(),
-                url: "https://example.com/v2.3.0-beta.1".to_string(),
-                assets: vec![
-                    serde_json::json!({
-                        "name": "notes-linux.chromium-x86_64.AppImage",
-                        "browser_download_url": "https://example.com/notes.AppImage"
-                    }),
-                    serde_json::json!({
-                        "name": "Sigma-File-Manager-2.3.0-beta.1-linux-cef.AppImage",
-                        "browser_download_url": "https://example.com/cef.AppImage"
-                    }),
-                    serde_json::json!({
-                        "name": "Sigma-File-Manager-2.3.0-beta.1-linux.chromium-x86_64.AppImage",
-                        "browser_download_url": "https://example.com/beta-chromium.AppImage"
-                    }),
-                ],
-            }],
-            "2.2.0",
-            pick_linux_chromium_appimage_asset,
-        )
-        .expect("expected upgrade");
-        assert_eq!(upgrade.1, "https://example.com/beta-chromium.AppImage");
-        assert_eq!(
-            upgrade.2,
-            "Sigma-File-Manager-2.3.0-beta.1-linux.chromium-x86_64.AppImage"
-        );
-
-        let webkit = pick_best_installable_upgrade(
-            vec![GithubRelease {
-                tag: "v2.3.0-beta.1".to_string(),
-                url: "https://example.com/v2.3.0-beta.1".to_string(),
-                assets: vec![serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-beta.1-linux-cef.AppImage",
-                    "browser_download_url": "https://example.com/cef.AppImage"
-                })],
-            }],
-            "2.2.0",
-            pick_linux_appimage_asset,
-        );
-        assert!(webkit.is_none());
-    }
-
-    #[test]
-    fn linux_chromium_copy_skips_releases_without_chromium_appimage() {
-        let upgrade = pick_best_installable_upgrade(
-            vec![GithubRelease {
-                tag: "v2.3.0".to_string(),
-                url: "https://example.com/v2.3.0".to_string(),
-                assets: vec![serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-linux.AppImage",
-                    "browser_download_url": "https://example.com/webkit.AppImage"
-                })],
-            }],
-            "2.2.0",
-            pick_linux_chromium_appimage_asset,
-        );
-        assert!(upgrade.is_none());
-    }
-
-    #[test]
-    fn linux_webkit_copy_skips_releases_with_only_chromium_appimage() {
-        let upgrade = pick_best_installable_upgrade(
-            vec![GithubRelease {
-                tag: "v2.3.0".to_string(),
-                url: "https://example.com/v2.3.0".to_string(),
-                assets: vec![serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
-                    "browser_download_url": "https://example.com/chromium.AppImage"
-                })],
-            }],
-            "2.2.0",
-            pick_linux_appimage_asset,
-        );
-        assert!(upgrade.is_none());
+        assert_eq!(upgrade.2, "Vela-2.0.0-beta.2-linux.AppImage");
     }
 
     #[test]
     fn validate_github_release_download_url_accepts_github_and_usercontent_https() {
-        let github_release = "https://github.com/aleksey-hoffman/sigma-file-manager/releases/download/v2.0.0/setup.exe";
+        let github_release = "https://github.com/svenbuild/vela/releases/download/v2.0.0/setup.exe";
         assert!(validate_github_release_download_url(github_release).is_ok());
 
         let usercontent = "https://objects.githubusercontent.com/github-production-release-asset/123/asset?name=setup.exe";
@@ -1086,8 +896,8 @@ mod tests {
     #[test]
     fn sanitize_download_file_name_accepts_simple_names() {
         assert_eq!(
-            sanitize_download_file_name("Sigma-Setup.exe").unwrap(),
-            "Sigma-Setup.exe"
+            sanitize_download_file_name("Vela-Setup.exe").unwrap(),
+            "Vela-Setup.exe"
         );
     }
 
@@ -1103,72 +913,34 @@ mod tests {
     #[test]
     fn portable_download_file_name_requires_platform_portable_suffix() {
         assert!(is_windows_portable_download_name(
-            "Sigma-File-Manager-2.3.0-windows-portable.zip"
+            "Vela-2.3.0-windows-portable.zip"
         ));
         assert!(!is_windows_portable_download_name(
-            "Sigma-File-Manager-2.3.0-windows-portable-unsigned.zip"
+            "Vela-2.3.0-windows-portable-unsigned.zip"
         ));
         assert!(!is_windows_portable_download_name(
-            "Sigma-File-Manager-2.3.0-windows-setup.exe"
+            "Vela-2.3.0-windows-setup.exe"
         ));
 
-        assert!(is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-linux.AppImage",
-            false
-        ));
-        assert!(!is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-linux.deb",
-            false
-        ));
-        assert!(!is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
-            false
-        ));
-        assert!(!is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-linux-cef.AppImage",
-            false
-        ));
-        assert!(is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
-            true
-        ));
-        assert!(is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-beta.1-linux.chromium-x86_64.AppImage",
-            true
-        ));
-        assert!(!is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-linux.AppImage",
-            true
-        ));
-        assert!(!is_linux_runtime_appimage_download_name(
-            "notes-linux.chromium-x86_64.AppImage",
-            true
-        ));
+        assert!(is_linux_appimage_download_name("Vela-0.2.0-linux.AppImage"));
+        assert!(is_linux_appimage_download_name("Vela-0.2.0-beta.1-linux.AppImage"));
+        assert!(!is_linux_appimage_download_name("Vela-0.2.0-linux.deb"));
+        assert!(!is_linux_appimage_download_name("notes-linux.AppImage"));
 
-        assert!(validate_download_file_name("Sigma-Setup.exe", false).is_ok());
+        assert!(validate_download_file_name("Vela-Setup.exe", false).is_ok());
         assert!(validate_download_file_name("notes.txt", true).is_err());
         #[cfg(target_os = "windows")]
         assert!(
-            validate_download_file_name("Sigma-File-Manager-2.3.0-windows-portable.zip", true)
+            validate_download_file_name("Vela-2.3.0-windows-portable.zip", true)
                 .is_ok()
         );
-        #[cfg(all(target_os = "linux", not(feature = "cef")))]
-        assert!(
-            validate_download_file_name("Sigma-File-Manager-2.3.0-linux.AppImage", true).is_ok()
-        );
-        #[cfg(all(target_os = "linux", feature = "cef"))]
-        assert!(
-            validate_download_file_name(
-                "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
-                true
-            )
-            .is_ok()
-        );
+        #[cfg(target_os = "linux")]
+        assert!(validate_download_file_name("Vela-0.2.0-linux.AppImage", true).is_ok());
     }
 
     #[test]
     fn resolve_download_dir_prefers_portable_app_dir() {
-        let portable_dir = Path::new("/portable/Sigma File Manager");
+        let portable_dir = Path::new("/portable/Vela");
         let downloads_dir = PathBuf::from("/home/user/Downloads");
 
         assert_eq!(
@@ -1185,7 +957,7 @@ mod tests {
     #[tokio::test]
     async fn write_stream_to_destination_renames_part_file_on_complete_download() {
         let temp = tempfile::tempdir().expect("temp dir");
-        let dest_path = temp.path().join("Sigma-File-Manager-2.3.0-windows-portable.zip");
+        let dest_path = temp.path().join("Vela-2.3.0-windows-portable.zip");
         let part_path = part_path_for_destination(&dest_path);
         let stream = futures_util::stream::iter(vec![
             Ok::<&[u8], &str>(b"hello "),
@@ -1208,7 +980,7 @@ mod tests {
     #[tokio::test]
     async fn write_stream_to_destination_removes_part_file_when_download_is_truncated() {
         let temp = tempfile::tempdir().expect("temp dir");
-        let dest_path = temp.path().join("Sigma-File-Manager-2.3.0-windows-portable.zip");
+        let dest_path = temp.path().join("Vela-2.3.0-windows-portable.zip");
         let part_path = part_path_for_destination(&dest_path);
         let stream = futures_util::stream::iter(vec![Ok::<&[u8], &str>(b"part")]);
 
@@ -1222,7 +994,7 @@ mod tests {
     #[tokio::test]
     async fn write_stream_to_destination_removes_part_file_on_stream_error() {
         let temp = tempfile::tempdir().expect("temp dir");
-        let dest_path = temp.path().join("Sigma-File-Manager-2.3.0-windows-portable.zip");
+        let dest_path = temp.path().join("Vela-2.3.0-windows-portable.zip");
         let part_path = part_path_for_destination(&dest_path);
         let stream = futures_util::stream::iter(vec![
             Ok::<&[u8], &str>(b"part"),

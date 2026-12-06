@@ -21,7 +21,6 @@ export interface StartupStorageBootstrap {
   userSettings: StartupStorageFileBootstrap;
   workspaces: StartupStorageFileBootstrap;
   userStats: StartupStorageFileBootstrap;
-  extensions: StartupStorageFileBootstrap;
 }
 
 export type StartupStorageFileName = keyof StartupStorageBootstrap;

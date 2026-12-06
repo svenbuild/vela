@@ -359,7 +359,7 @@ fn hard_link_count(path: &Path, metadata: &fs::Metadata) -> Option<u64> {
     None
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(unix)]
 fn parse_desktop_link_target(path: &Path) -> Option<String> {
     if path_extension_lowercase(path).as_deref() != Some("desktop") {
         return None;
@@ -394,54 +394,6 @@ fn parse_desktop_link_target(path: &Path) -> Option<String> {
     Some(url.to_string())
 }
 
-#[cfg(target_os = "macos")]
-fn applescript_string(value: &str) -> String {
-    format!(
-        "\"{}\"",
-        value
-            .replace('\\', "\\\\")
-            .replace('"', "\\\"")
-            .replace('\n', "\\n")
-    )
-}
-
-#[cfg(target_os = "macos")]
-fn macos_alias_metadata(
-    path: &Path,
-    include_target: bool,
-) -> Option<(Option<String>, Option<DirEntryLinkStatus>)> {
-    let file_name = path.file_name().and_then(|name| name.to_str())?;
-
-    if !file_name.ends_with(" alias") {
-        return None;
-    }
-
-    if !include_target {
-        return Some((None, None));
-    }
-
-    let script = format!(
-        "tell application \"Finder\" to POSIX path of (original item of alias file (POSIX file {}) as alias)",
-        applescript_string(&path.to_string_lossy()),
-    );
-    let output = std::process::Command::new("osascript")
-        .args(["-e", &script])
-        .output()
-        .ok()?;
-
-    if !output.status.success() {
-        return Some((None, Some(DirEntryLinkStatus::Unknown)));
-    }
-
-    let target = String::from_utf8(output.stdout)
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())?;
-    let status = link_status_for_target(Path::new(&target));
-
-    Some((Some(normalize_path(&target)), Some(status)))
-}
-
 fn shortcut_metadata(
     path: &Path,
     is_file: bool,
@@ -467,12 +419,7 @@ fn shortcut_metadata(
         return Some((Some(normalize_path(&resolved_path)), Some(link_status)));
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        macos_alias_metadata(path, include_target)
-    }
-
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(unix)]
     {
         let target = parse_desktop_link_target(path)?;
         if !include_target {

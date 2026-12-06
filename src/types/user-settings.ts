@@ -83,7 +83,7 @@ export type InfusionPageSettings = {
   };
 };
 
-export type InfusionPage = '' | 'home' | 'navigator' | 'dashboard' | 'settings' | 'extensions';
+export type InfusionPage = '' | 'home' | 'navigator' | 'dashboard' | 'settings';
 
 export type InfusionSettings = {
   enabled: boolean;
@@ -115,7 +115,6 @@ export type ShortcutId
     | 'switchToNavigatorPage'
     | 'switchToDashboardPage'
     | 'switchToSettingsPage'
-    | 'switchToExtensionsPage'
     | 'navigatePageBack'
     | 'navigatePageForward'
     | 'toggleFilter'
@@ -276,7 +275,7 @@ export type LocalizationLanguage = {
 };
 
 export type BuiltinThemeId = 'light' | 'dark' | 'system';
-export type Theme = BuiltinThemeId | `extension:${string}:${string}`;
+export type Theme = BuiltinThemeId;
 export type NavigatorIconTheme = string;
 
 export type DateTime = {
@@ -354,13 +353,10 @@ export type RestorableRouteName
   = 'home'
     | 'navigator'
     | 'dashboard'
-    | 'settings'
-    | 'extensions'
-    | 'extension-page';
+    | 'settings';
 
 export type LastRoute = {
   name: RestorableRouteName;
-  fullPageId: string;
 };
 
 export type DefaultDirectoryKind = 'userHome' | 'locations' | 'custom';

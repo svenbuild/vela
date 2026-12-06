@@ -11,6 +11,10 @@ static WINDOWS_OLE_INITIALIZED: std::sync::Once = std::sync::Once::new();
 #[cfg(target_os = "windows")]
 pub(crate) const MAX_CLIPBOARD_PNG_BYTES: usize = 100 * 1024 * 1024;
 
+pub(crate) fn is_valid_png_bytes(bytes: &[u8]) -> bool {
+    bytes.len() >= 8 && bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+}
+
 #[cfg(target_os = "windows")]
 pub(crate) fn ensure_windows_ole_initialized() {
     use windows::Win32::System::Ole::OleInitialize;

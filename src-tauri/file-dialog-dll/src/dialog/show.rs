@@ -2,14 +2,14 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-//! `Show`: ask Sigma File Manager to pick, and show Windows' dialog (already set up as the
+//! `Show`: ask Vela to pick, and show Windows' dialog (already set up as the
 //! app asked) whenever that can't be done.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 use std::time::Duration;
 
-use sfm_file_dialog_common::{DialogMode, DialogOutcome, DialogRequest, DialogResponse};
+use vela_file_dialog_common::{DialogMode, DialogOutcome, DialogRequest, DialogResponse};
 use windows::core::{Interface, Result, HRESULT, HSTRING};
 use windows::Win32::Foundation::{ERROR_CANCELLED, E_UNEXPECTED, HWND, S_FALSE, S_OK};
 use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, IsWindowEnabled};
@@ -30,7 +30,7 @@ use crate::pipe::{Connection, Failure};
 use crate::shell::{file_system_path, item_from_path, item_to_create};
 use crate::{host, pump};
 
-const DIALOG_OFF_ENV: &str = "SIGMA_FILE_DIALOG_OFF";
+const DIALOG_OFF_ENV: &str = "VELA_FILE_DIALOG_OFF";
 
 /// Firefox refuses an OnFileOk that comes sooner than its input protection delay (500 ms by
 /// default) after the dialog appeared. The picker has closed by then, so the same pick is
@@ -74,7 +74,7 @@ impl Drop for DisabledOwner {
     }
 }
 
-/// `IOleWindow::GetWindow` reports the owner while Sigma File Manager stands in for the dialog.
+/// `IOleWindow::GetWindow` reports the owner while Vela stands in for the dialog.
 struct OwnerWindowScope<'core>(&'core DialogCore);
 
 impl<'core> OwnerWindowScope<'core> {
@@ -135,7 +135,7 @@ fn bring_to_front(owner: HWND) {
     }
 }
 
-fn ask_sigma_file_manager(
+fn ask_vela(
     owner: HWND,
     request: &DialogRequest,
 ) -> std::result::Result<DialogResponse, Failure> {
@@ -149,7 +149,7 @@ fn ask_sigma_file_manager(
         let response = connection.receive()?;
         Ok((response, connection))
     })();
-    // Sigma File Manager hides the picker when the pipe closes; the app's window must be
+    // Vela hides the picker when the pipe closes; the app's window must be
     // enabled by then to take the activation.
     drop(disabled_owner);
     let response = exchanged.map(|(response, connection)| {
@@ -168,7 +168,7 @@ impl DialogCore {
             return E_UNEXPECTED;
         }
         self.set_pick(None);
-        let path = catch_unwind(AssertUnwindSafe(|| self.show_in_sigma_file_manager(owner)))
+        let path = catch_unwind(AssertUnwindSafe(|| self.show_in_vela(owner)))
             .unwrap_or_else(|payload| {
                 self.set_pick(None);
                 let message = payload
@@ -194,7 +194,7 @@ impl DialogCore {
         unsafe { (Interface::vtable(dialog).base__.Show)(Interface::as_raw(dialog), owner) }
     }
 
-    fn show_in_sigma_file_manager(&self, owner: HWND) -> ShowPath {
+    fn show_in_vela(&self, owner: HWND) -> ShowPath {
         if std::env::var_os(DIALOG_OFF_ENV).is_some() {
             return ShowPath::WindowsDialog(format!("{DIALOG_OFF_ENV} is set"));
         }
@@ -213,7 +213,7 @@ impl DialogCore {
         };
         request.folder_label = self.folder_label(&request);
 
-        match ask_sigma_file_manager(owner, &request) {
+        match ask_vela(owner, &request) {
             Err(Failure::Quit) => {
                 log("Show: cancelled, WM_QUIT arrived");
                 ShowPath::Finished(cancelled())
@@ -221,7 +221,7 @@ impl DialogCore {
             Err(Failure::Unavailable(reason)) => ShowPath::WindowsDialog(reason),
             Ok(response) => match response.outcome {
                 DialogOutcome::Cancelled => {
-                    log("Show: cancelled in Sigma File Manager");
+                    log("Show: cancelled in Vela");
                     ShowPath::Finished(cancelled())
                 }
                 DialogOutcome::UseWindowsDialog => {
@@ -323,7 +323,7 @@ impl DialogCore {
             }
         };
         let (Some(first_item), Some(first_path)) = (items.first(), response.paths.first()) else {
-            log("Show: cancelled, Sigma File Manager picked nothing");
+            log("Show: cancelled, Vela picked nothing");
             return ShowPath::Finished(cancelled());
         };
         let file_name = Path::new(first_path)
@@ -346,7 +346,7 @@ impl DialogCore {
         }
 
         if self.offer_file_ok() {
-            log(format!("Show: picked {item_count} in Sigma File Manager"));
+            log(format!("Show: picked {item_count} in Vela"));
             return ShowPath::Finished(S_OK);
         }
         if !pump::pump_for(FILE_OK_RETRY_DELAY) {
@@ -356,7 +356,7 @@ impl DialogCore {
         }
         if self.offer_file_ok() {
             log(format!(
-                "Show: picked {item_count} in Sigma File Manager, accepted on the second offer"
+                "Show: picked {item_count} in Vela, accepted on the second offer"
             ));
             return ShowPath::Finished(S_OK);
         }

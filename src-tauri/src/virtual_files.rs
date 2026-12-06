@@ -292,7 +292,7 @@ unsafe fn write_file_contents(
 
 fn staging_root() -> PathBuf {
     std::env::temp_dir()
-        .join("sigma-file-manager")
+        .join("vela")
         .join("dropped-files")
 }
 

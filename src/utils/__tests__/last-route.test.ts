@@ -15,8 +15,7 @@ import {
 const { userSettingsMock, userSettingsSetMock } = vi.hoisted(() => ({
   userSettingsMock: {
     lastRoute: {
-      name: 'home' as 'home' | 'navigator' | 'dashboard' | 'settings' | 'extensions' | 'extension-page',
-      fullPageId: '',
+      name: 'home' as 'home' | 'navigator' | 'dashboard' | 'settings',
     },
   },
   userSettingsSetMock: vi.fn(),
@@ -29,11 +28,11 @@ vi.mock('@/stores/storage/user-settings', () => ({
   }),
 }));
 
-function createRoute(name: string, params: Record<string, string> = {}): RouteLocationNormalized {
+function createRoute(name: string): RouteLocationNormalized {
   return {
     name,
-    params,
-  } as RouteLocationNormalized;
+    params: {},
+  } as unknown as RouteLocationNormalized;
 }
 
 describe('last-route', () => {
@@ -42,8 +41,7 @@ describe('last-route', () => {
     expect(isRestorableRouteName('navigator')).toBe(true);
     expect(isRestorableRouteName('dashboard')).toBe(true);
     expect(isRestorableRouteName('settings')).toBe(true);
-    expect(isRestorableRouteName('extensions')).toBe(true);
-    expect(isRestorableRouteName('extension-page')).toBe(true);
+    expect(isRestorableRouteName('extensions')).toBe(false);
     expect(isRestorableRouteName('quick-view')).toBe(false);
     expect(isRestorableRouteName('print-view')).toBe(false);
   });
@@ -51,15 +49,6 @@ describe('last-route', () => {
   it('reads a main page from the current route', () => {
     expect(getLastRouteFromLocation(createRoute('settings'))).toEqual({
       name: 'settings',
-      fullPageId: '',
-    });
-  });
-
-  it('reads an extension page only when the page id is present', () => {
-    expect(getLastRouteFromLocation(createRoute('extension-page'))).toBeNull();
-    expect(getLastRouteFromLocation(createRoute('extension-page', { fullPageId: 'demo.ext/page' }))).toEqual({
-      name: 'extension-page',
-      fullPageId: 'demo.ext/page',
     });
   });
 
@@ -70,28 +59,14 @@ describe('last-route', () => {
   it('does not push a route when the last page is Home', () => {
     expect(getStartupRouteLocation({
       name: 'home',
-      fullPageId: '',
     })).toBeNull();
   });
 
   it('returns a router location for a saved main page', () => {
     expect(getStartupRouteLocation({
       name: 'settings',
-      fullPageId: '',
     })).toEqual({
       name: 'settings',
-    });
-  });
-
-  it('returns a router location for a saved extension page', () => {
-    expect(getStartupRouteLocation({
-      name: 'extension-page',
-      fullPageId: 'demo.ext/page',
-    })).toEqual({
-      name: 'extension-page',
-      params: {
-        fullPageId: 'demo.ext/page',
-      },
     });
   });
 
@@ -108,7 +83,6 @@ describe('last-route', () => {
   it('resolves the last-page startup option from the saved route', () => {
     expect(resolveStartupRouteLocation('last', {
       name: 'settings',
-      fullPageId: '',
     })).toEqual({
       name: 'settings',
     });
@@ -118,14 +92,12 @@ describe('last-route', () => {
     userSettingsSetMock.mockReset().mockResolvedValue(undefined);
     userSettingsMock.lastRoute = {
       name: 'home',
-      fullPageId: '',
     };
 
     await persistLastRoute(createRoute('settings'));
 
     expect(userSettingsSetMock).toHaveBeenCalledWith('lastRoute', {
       name: 'settings',
-      fullPageId: '',
     });
   });
 
@@ -133,7 +105,6 @@ describe('last-route', () => {
     userSettingsSetMock.mockReset().mockResolvedValue(undefined);
     userSettingsMock.lastRoute = {
       name: 'settings',
-      fullPageId: '',
     };
 
     await persistLastRoute(createRoute('settings'));

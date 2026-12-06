@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Sigma File Manager",
+  "productName": "Vela",
   "version": "../package.json",
-  "identifier": "com.sigma-file-manager.app",
+  "identifier": "io.github.svenbuild.Vela",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://127.0.0.1:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Sigma File Manager",
+        "title": "Vela",
         "width": 1280,
         "height": 720,
         "minWidth": 500,
@@ -29,7 +29,7 @@
       {
         "label": "quick-view",
         "create": false,
-        "title": "Sigma File Manager | Quick View",
+        "title": "Vela | Quick View",
         "width": 1280,
         "height": 720,
         "minWidth": 300,
@@ -44,7 +44,7 @@
       {
         "label": "print-view",
         "create": false,
-        "title": "Sigma File Manager | Print",
+        "title": "Vela | Print",
         "width": 1280,
         "height": 720,
         "minWidth": 300,
@@ -70,13 +70,31 @@
   },
   "bundle": {
     "active": true,
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE.md",
     "targets": [
       "nsis",
       "appimage",
       "deb",
-      "app",
-      "dmg"
+      "rpm"
     ],
+    "linux": {
+      "appimage": {
+        "files": {
+          "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md"
+        }
+      },
+      "deb": {
+        "files": {
+          "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md"
+        }
+      }
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser",
@@ -84,14 +102,10 @@
         "installerHooks": "windows/installer-hooks.nsh"
       }
     },
-    "macOS": {
-      "signingIdentity": "-"
-    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
-      "icons/icon.icns",
       "icons/icon.ico"
     ]
   }

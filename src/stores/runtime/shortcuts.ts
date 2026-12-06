@@ -11,9 +11,6 @@ import type {
   ShortcutUserAlternateChordSlots,
   UserShortcuts,
 } from '@/types/user-settings';
-import { setAppKeybindingConflictChecker } from '@/modules/extensions/api';
-import { getSelectedEntries } from '@/modules/extensions/context';
-import { useExtensionsStore } from '@/stores/runtime/extensions';
 import {
   KEYBOARD_MAIN_KEY_UNUSABLE,
   shortcutMainKeyDisplayLabel,
@@ -43,7 +40,7 @@ export type ShortcutDefinition = {
   optionalShift?: boolean;
 };
 
-type BuiltinNavigationPageRouteName = 'home' | 'navigator' | 'dashboard' | 'settings' | 'extensions';
+type BuiltinNavigationPageRouteName = 'home' | 'navigator' | 'dashboard' | 'settings';
 
 type BuiltinNavigationPageShortcut = {
   id: ShortcutId;
@@ -87,15 +84,6 @@ export const BUILTIN_NAVIGATION_PAGE_SHORTCUTS: BuiltinNavigationPageShortcut[] 
     defaultKeys: {
       alt: true,
       key: '4',
-    },
-  },
-  {
-    id: 'switchToExtensionsPage',
-    routeName: 'extensions',
-    labelKey: 'shortcuts.switchToExtensionsPage',
-    defaultKeys: {
-      alt: true,
-      key: '5',
     },
   },
 ];
@@ -1332,7 +1320,6 @@ type HandlerRegistration = {
 
 export const useShortcutsStore = defineStore('shortcuts', () => {
   const userSettingsStore = useUserSettingsStore();
-  const extensionsStore = useExtensionsStore();
 
   const definitions = computed(() =>
     mergeShortcutDefinitionsWithUserAlternateRows(
@@ -1845,73 +1832,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     return null;
   }
 
-  function checkExtensionKeybindingCondition(when?: string): boolean {
-    if (!when || when === 'always') return true;
-
-    const selectedEntries = getSelectedEntries();
-    const hasSelection = selectedEntries.length > 0;
-    const hasFiles = selectedEntries.some(entry => entry.isFile);
-    const hasDirs = selectedEntries.some(entry => entry.isDirectory);
-
-    switch (when) {
-      case 'fileSelected':
-        return hasFiles;
-      case 'directorySelected':
-        return hasDirs;
-      case 'singleSelected':
-        return selectedEntries.length === 1;
-      case 'multipleSelected':
-        return selectedEntries.length > 1;
-      case 'navigatorFocused':
-        return hasSelection;
-      default:
-        return true;
-    }
-  }
-
-  async function executeExtensionKeybinding(commandId: string): Promise<void> {
-    try {
-      await extensionsStore.executeCommand(commandId);
-    }
-    catch (error) {
-      console.error(`Failed to execute extension command ${commandId}:`, error);
-    }
-  }
-
-  async function handleExtensionKeybindings(event: KeyboardEvent): Promise<boolean> {
-    for (const keybinding of extensionsStore.keybindings) {
-      if (!keybinding.keys.key) continue;
-      if (!matchesShortcut(event, keybinding.keys)) continue;
-      if (!checkExtensionKeybindingCondition(keybinding.when)) continue;
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      await executeExtensionKeybinding(keybinding.commandId);
-
-      return true;
-    }
-
-    return false;
-  }
-
-  async function handleExtensionMouseKeybindings(event: MouseEvent): Promise<boolean> {
-    for (const keybinding of extensionsStore.keybindings) {
-      if (!keybinding.keys.key) continue;
-      if (!matchesMouseShortcut(event, keybinding.keys)) continue;
-      if (!checkExtensionKeybindingCondition(keybinding.when)) continue;
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      await executeExtensionKeybinding(keybinding.commandId);
-
-      return true;
-    }
-
-    return false;
-  }
-
   async function handleKeydown(event: KeyboardEvent): Promise<boolean> {
     if (isShortcutCaptureActive.value) {
       return false;
@@ -1943,9 +1863,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
       event.stopPropagation();
     }
 
-    const extensionHandled = await handleExtensionKeybindings(event);
-    if (extensionHandled) return true;
-
     if (matchingShortcutIds.length === 0) return false;
 
     for (const shortcutId of matchingShortcutIds) {
@@ -1971,9 +1888,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     if (isShortcutCaptureActive.value) {
       return false;
     }
-
-    const extensionHandled = await handleExtensionMouseKeybindings(event);
-    if (extensionHandled) return true;
 
     const matchingShortcutIds = findAllMatchingMouseShortcuts(event);
     if (matchingShortcutIds.length === 0) return false;
@@ -2019,29 +1933,10 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     isListenerActive.value = false;
   }
 
-  function hasConflictWithAppShortcut(keys: ShortcutKeys): boolean {
-    for (const definition of definitions.value) {
-      const shortcutKeys = resolveShortcutBindingKeys(definition);
-
-      if (
-        shortcutKeys.key.toLowerCase() === keys.key.toLowerCase()
-        && (shortcutKeys.ctrl || false) === (keys.ctrl || false)
-        && (shortcutKeys.alt || false) === (keys.alt || false)
-        && (shortcutKeys.shift || false) === (keys.shift || false)
-        && (shortcutKeys.meta || false) === (keys.meta || false)
-      ) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   function init(): void {
     if (isInitialized.value) return;
     isInitialized.value = true;
     startGlobalListener();
-    setAppKeybindingConflictChecker(hasConflictWithAppShortcut);
   }
 
   function cleanup(): void {

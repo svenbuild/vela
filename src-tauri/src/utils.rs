@@ -416,7 +416,6 @@ pub fn format_trash_error(error: trash::Error) -> String {
         trash::Error::Os { description, .. } => description,
         #[cfg(all(
             unix,
-            not(target_os = "macos"),
             not(target_os = "ios"),
             not(target_os = "android")
         ))]

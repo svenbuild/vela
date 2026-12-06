@@ -12,84 +12,18 @@ use image::ImageEncoder;
 
 use crate::utils::unique_path_with_index;
 
-use super::is_valid_png_bytes;
 use super::types::{
-    SystemClipboardImageInfo, SystemClipboardImagePasteResult, SystemClipboardImagePngPayload,
-    SystemClipboardSavedImage,
+    SystemClipboardImageInfo, SystemClipboardImagePasteResult, SystemClipboardSavedImage,
 };
 #[cfg(target_os = "windows")]
 use super::windows::{
-    set_windows_clipboard_bytes, windows_open_clipboard, with_windows_clipboard,
-    MAX_CLIPBOARD_PNG_BYTES,
+    is_valid_png_bytes, windows_open_clipboard, with_windows_clipboard, MAX_CLIPBOARD_PNG_BYTES,
 };
 
 struct ClipboardImageBytes {
     width: u32,
     height: u32,
     bytes: Vec<u8>,
-}
-
-pub(crate) fn set_system_clipboard_image_from_png_bytes_sync(
-    png_bytes: &[u8],
-) -> Result<(), String> {
-    #[cfg(target_os = "windows")]
-    {
-        return set_system_clipboard_image_from_png_bytes_inner(png_bytes);
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        set_system_clipboard_image_from_png_bytes_inner(png_bytes)
-    }
-}
-
-fn set_system_clipboard_image_from_png_bytes_inner(png_bytes: &[u8]) -> Result<(), String> {
-    if png_bytes.is_empty() {
-        return Err("Clipboard image payload is empty".to_string());
-    }
-
-    #[cfg(target_os = "windows")]
-    if png_bytes.len() > MAX_CLIPBOARD_PNG_BYTES {
-        return Err(format!(
-            "Clipboard image exceeds maximum size of {} bytes",
-            MAX_CLIPBOARD_PNG_BYTES
-        ));
-    }
-
-    if !is_valid_png_bytes(png_bytes) {
-        return Err("Clipboard image payload is not a valid PNG".to_string());
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        return windows_set_clipboard_png_bytes(png_bytes);
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        use std::borrow::Cow;
-
-        let decoded_image = image::load_from_memory(png_bytes)
-            .map_err(|error| format!("Failed to decode PNG clipboard image: {error}"))?;
-        let rgba_image = decoded_image.to_rgba8();
-        let (width, height) = rgba_image.dimensions();
-        let width =
-            usize::try_from(width).map_err(|_| "Clipboard image is too wide".to_string())?;
-        let height =
-            usize::try_from(height).map_err(|_| "Clipboard image is too tall".to_string())?;
-        let mut clipboard = arboard::Clipboard::new()
-            .map_err(|error| format!("Failed to open system clipboard: {error}"))?;
-
-        clipboard
-            .set_image(arboard::ImageData {
-                width,
-                height,
-                bytes: Cow::Owned(rgba_image.into_raw()),
-            })
-            .map_err(|error| format!("Failed to write image to system clipboard: {error}"))?;
-
-        Ok(())
-    }
 }
 
 pub(crate) fn read_system_clipboard_image_info_sync(
@@ -139,28 +73,6 @@ pub(crate) fn save_system_clipboard_image_to_temp_sync(
     {
         save_clipboard_image_bytes_to_temp(&destination_file)
     }
-}
-
-pub(crate) fn read_system_clipboard_image_png_bytes_sync(
-) -> Result<Option<SystemClipboardImagePngPayload>, String> {
-    let image_info = read_system_clipboard_image_info_sync()?;
-    let Some(image_info) = image_info else {
-        return Ok(None);
-    };
-
-    let saved_image = save_system_clipboard_image_to_temp_sync()?;
-    let Some(saved_image) = saved_image else {
-        return Ok(None);
-    };
-
-    let png_bytes = fs::read(&saved_image.path).map_err(|error| error.to_string())?;
-
-    Ok(Some(SystemClipboardImagePngPayload {
-        width: image_info.width,
-        height: image_info.height,
-        size_bytes: saved_image.size_bytes,
-        png_bytes,
-    }))
 }
 
 pub(crate) fn paste_system_clipboard_image_sync(
@@ -314,7 +226,7 @@ pub(crate) fn paste_saved_clipboard_image_sync(
 
 fn system_clipboard_image_temp_dir() -> Result<PathBuf, String> {
     let temp_dir = std::env::temp_dir()
-        .join("sigma-file-manager")
+        .join("vela")
         .join("clipboard");
     fs::create_dir_all(&temp_dir)
         .map_err(|error| format!("Failed to create clipboard temp directory: {error}"))?;
@@ -417,87 +329,6 @@ fn clipboard_image_paste_result(
         skipped_count: Some(0),
         path,
     }
-}
-
-#[cfg(target_os = "windows")]
-fn png_bytes_to_cf_dib(png_bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let decoded_image = image::load_from_memory(png_bytes)
-        .map_err(|error| format!("Failed to decode PNG clipboard image: {error}"))?;
-    let rgba_image = decoded_image.to_rgba8();
-    let (width, height) = rgba_image.dimensions();
-
-    if width == 0 || height == 0 {
-        return Err("Clipboard image dimensions must be greater than zero".to_string());
-    }
-
-    let width_usize =
-        usize::try_from(width).map_err(|_| "Clipboard image width is too large".to_string())?;
-    let height_usize =
-        usize::try_from(height).map_err(|_| "Clipboard image height is too large".to_string())?;
-    let row_stride = width_usize
-        .checked_mul(4)
-        .ok_or_else(|| "Clipboard image row stride overflow".to_string())?;
-    let pixel_data_size = row_stride
-        .checked_mul(height_usize)
-        .ok_or_else(|| "Clipboard image pixel buffer overflow".to_string())?;
-
-    const BITMAP_INFO_HEADER_SIZE: usize = 40;
-    let mut dib_bytes = vec![0_u8; BITMAP_INFO_HEADER_SIZE + pixel_data_size];
-
-    dib_bytes[0..4].copy_from_slice(&(BITMAP_INFO_HEADER_SIZE as u32).to_le_bytes());
-    dib_bytes[4..8].copy_from_slice(&(width as i32).to_le_bytes());
-    dib_bytes[8..12].copy_from_slice(&(height as i32).to_le_bytes());
-    dib_bytes[12..14].copy_from_slice(&1u16.to_le_bytes());
-    dib_bytes[14..16].copy_from_slice(&32u16.to_le_bytes());
-    dib_bytes[20..24].copy_from_slice(&(pixel_data_size as u32).to_le_bytes());
-
-    for row_index in 0..height_usize {
-        let source_row = height_usize - 1 - row_index;
-        let row_start = BITMAP_INFO_HEADER_SIZE + row_index * row_stride;
-
-        for column_index in 0..width_usize {
-            let pixel = rgba_image.get_pixel(column_index as u32, source_row as u32);
-            let pixel_offset = row_start + column_index * 4;
-            dib_bytes[pixel_offset] = pixel[2];
-            dib_bytes[pixel_offset + 1] = pixel[1];
-            dib_bytes[pixel_offset + 2] = pixel[0];
-            dib_bytes[pixel_offset + 3] = pixel[3];
-        }
-    }
-
-    Ok(dib_bytes)
-}
-
-#[cfg(target_os = "windows")]
-fn windows_set_clipboard_png_bytes(png_bytes: &[u8]) -> Result<(), String> {
-    use windows::core::w;
-    use windows::Win32::System::DataExchange::{
-        CloseClipboard, EmptyClipboard, RegisterClipboardFormatW,
-    };
-
-    with_windows_clipboard(|| unsafe {
-        windows_open_clipboard()?;
-        let clipboard_result = (|| {
-            EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"))?;
-
-            let png_formats = [
-                RegisterClipboardFormatW(w!("PNG")),
-                RegisterClipboardFormatW(w!("image/png")),
-            ];
-
-            for format in png_formats {
-                set_windows_clipboard_bytes(format, png_bytes)?;
-            }
-
-            const CF_DIB: u32 = 8;
-            let dib_bytes = png_bytes_to_cf_dib(png_bytes)?;
-            set_windows_clipboard_bytes(CF_DIB, &dib_bytes)?;
-
-            Ok(())
-        })();
-        let _ = CloseClipboard();
-        clipboard_result
-    })
 }
 
 #[cfg(target_os = "windows")]
@@ -690,41 +521,5 @@ fn windows_save_system_clipboard_png_inner(
         })();
         let _ = CloseClipboard();
         clipboard_result
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[cfg(windows)]
-    fn png_bytes_to_cf_dib_builds_bitmap_header_and_pixels() {
-        use super::png_bytes_to_cf_dib;
-        use image::ImageEncoder;
-
-        let mut png_bytes = Vec::new();
-        let encoder = image::codecs::png::PngEncoder::new(&mut png_bytes);
-        encoder
-            .write_image(
-                &[255, 0, 0, 255, 0, 255, 0, 255],
-                1,
-                2,
-                image::ExtendedColorType::Rgba8,
-            )
-            .expect("png encode");
-
-        let dib_bytes = png_bytes_to_cf_dib(&png_bytes).expect("dib conversion");
-        assert!(dib_bytes.len() > 40);
-        assert_eq!(
-            u32::from_le_bytes(dib_bytes[0..4].try_into().expect("header size")),
-            40
-        );
-        assert_eq!(
-            u32::from_le_bytes(dib_bytes[4..8].try_into().expect("width")),
-            1
-        );
-        assert_eq!(
-            u32::from_le_bytes(dib_bytes[8..12].try_into().expect("height")),
-            2
-        );
     }
 }

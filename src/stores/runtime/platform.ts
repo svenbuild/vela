@@ -24,12 +24,8 @@ export const usePlatformStore = defineStore('platform', () => {
   const webviewCompositingDisabled = ref(false);
 
   const isWindows = computed(() => currentPlatform.value === 'windows');
-  const isMacOS = computed(() => currentPlatform.value === 'macos');
   const isLinux = computed(() => currentPlatform.value === 'linux');
-  const isUnix = computed(() => isMacOS.value || isLinux.value);
-  const isMicrosoftStoreInstallation = computed(
-    () => isWindows.value && appUpdatesManagedExternally.value,
-  );
+  const isUnix = computed(() => isLinux.value);
 
   async function init() {
     const platformInfo = await initSharedPlatformInfo();
@@ -72,10 +68,8 @@ export const usePlatformStore = defineStore('platform', () => {
     currentPlatform,
     appUpdatesManagedExternally,
     isWindows,
-    isMacOS,
     isLinux,
     isUnix,
-    isMicrosoftStoreInstallation,
     supportsDefaultFileManager,
     isPortable,
     webviewCompositingDisabled,

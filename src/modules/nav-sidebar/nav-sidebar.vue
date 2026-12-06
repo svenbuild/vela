@@ -6,10 +6,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed, provide, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { BlocksIcon, HardDriveIcon, NetworkIcon, UsbIcon } from '@lucide/vue';
+import { HardDriveIcon, NetworkIcon, UsbIcon } from '@lucide/vue';
 import { useAppStore } from '@/stores/runtime/app';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
-import { useExtensionsStore } from '@/stores/runtime/extensions';
 import {
   BUILTIN_NAVIGATION_PAGE_SHORTCUTS,
   useShortcutsStore,
@@ -18,7 +17,6 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
 import { useDrives } from '@/modules/home/composables';
 import { DriveCard } from '@/modules/home/components';
-import { getLucideIcon } from '@/utils/lucide-icons';
 import {
   Tooltip,
   TooltipContent,
@@ -27,7 +25,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { ContextMenuShortcut } from '@/components/ui/context-menu';
 import { CONTEXT_MENU_OPEN_COUNT_KEY } from '@/components/dir-entry-interactive';
-import { formatKeybindingKeys } from '@/modules/extensions/api';
 import QuickAccessPanel from './components/quick-access-panel.vue';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
 import { useTextDirection } from '@/composables/use-text-direction';
@@ -35,7 +32,6 @@ import { useTextDirection } from '@/composables/use-text-direction';
 const router = useRouter();
 const appStore = useAppStore();
 const appWindowStore = useAppWindowStore();
-const extensionsStore = useExtensionsStore();
 const shortcutsStore = useShortcutsStore();
 const userSettingsStore = useUserSettingsStore();
 const { drives } = useDrives();
@@ -72,37 +68,12 @@ function isDashboardPage(item: { name?: unknown }) {
   return item.name === 'dashboard';
 }
 
-const sortedExtensionPages = computed(() => {
-  return [...extensionsStore.sidebarPages].sort((a, b) => {
-    const orderA = a.page.order ?? 0;
-    const orderB = b.page.order ?? 0;
-    return orderA - orderB;
-  });
-});
-
-function isExtensionPageActive(pageId: string) {
-  return router.currentRoute.value.name === 'extension-page'
-    && router.currentRoute.value.params.fullPageId === pageId;
-}
-
-function openExtensionPage(pageId: string) {
-  router.push({
-    name: 'extension-page',
-    params: { fullPageId: pageId },
-  });
-}
-
 function getPageShortcutLabel(routeName: unknown): string {
   const shortcut = BUILTIN_NAVIGATION_PAGE_SHORTCUTS.find(
     item => item.routeName === routeName,
   );
 
   return shortcut ? shortcutsStore.getShortcutLabel(shortcut.id) : '';
-}
-
-function getExtensionPageShortcutLabel(pageId: string): string {
-  const keybinding = extensionsStore.getSidebarPageKeybinding(pageId);
-  return keybinding?.keys?.key ? formatKeybindingKeys(keybinding.keys) : '';
 }
 
 function openDrive(path: string) {
@@ -227,37 +198,6 @@ function getDriveIcon(drive: {
           </TooltipContent>
         </Tooltip>
       </template>
-
-      <Tooltip
-        v-for="registration in sortedExtensionPages"
-        :key="registration.page.id"
-      >
-        <TooltipTrigger as-child>
-          <Button
-            class="nav-sidebar-item"
-            size="icon"
-            :is-active="isExtensionPageActive(registration.page.id)"
-            @click="openExtensionPage(registration.page.id)"
-          >
-            <component
-              :is="getLucideIcon(registration.page.icon) ?? BlocksIcon"
-              :size="18"
-              class="nav-sidebar-item-icon"
-            />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent
-          :side="inlineEndSide"
-          :side-offset="12"
-        >
-          <div class="nav-sidebar__tooltip-row">
-            <span>{{ registration.page.title }}</span>
-            <ContextMenuShortcut v-if="getExtensionPageShortcutLabel(registration.page.id)">
-              {{ getExtensionPageShortcutLabel(registration.page.id) }}
-            </ContextMenuShortcut>
-          </div>
-        </TooltipContent>
-      </Tooltip>
     </div>
 
     <div class="nav-sidebar-spacer" />

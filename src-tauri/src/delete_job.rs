@@ -136,7 +136,6 @@ pub fn recycle_bin_unavailable_paths(paths: Vec<String>) -> Vec<String> {
     crate::utils::recycle_bin_unavailable_paths(paths)
 }
 
-#[cfg(not(target_os = "macos"))]
 fn trashed_item_order(item: &trash::TrashItem) -> i64 {
     // On Linux the trash crate may not know the deletion time, so use the .trashinfo file's time.
     #[cfg(unix)]
@@ -155,7 +154,6 @@ fn trashed_item_order(item: &trash::TrashItem) -> i64 {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn original_path_key(path: &Path) -> String {
     let normalized = normalize_path(&path.to_string_lossy());
 
@@ -166,7 +164,6 @@ fn original_path_key(path: &Path) -> String {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn select_trashed_items(
     trashed_items: Vec<trash::TrashItem>,
     paths: &[String],
@@ -203,7 +200,6 @@ fn select_trashed_items(
         .collect()
 }
 
-#[cfg(not(target_os = "macos"))]
 fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
     if let Some(existing_path) = paths.iter().find(|path| path_entry_exists(Path::new(path))) {
         return Err(format!("Path already exists: {}", existing_path));
@@ -212,11 +208,6 @@ fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
     let trashed_items = trash::os_limited::list().map_err(crate::utils::format_trash_error)?;
     let items = select_trashed_items(trashed_items, &paths)?;
     trash::os_limited::restore_all(items).map_err(crate::utils::format_trash_error)
-}
-
-#[cfg(target_os = "macos")]
-fn restore_trashed_items_blocking(_paths: Vec<String>) -> Result<(), String> {
-    Err("Restoring from the trash is not supported on macOS".to_string())
 }
 
 #[tauri::command]
@@ -355,7 +346,6 @@ mod tests {
     use std::sync::Arc;
     use tokio::sync::mpsc::unbounded_channel;
 
-    #[cfg(not(target_os = "macos"))]
     #[test]
     fn restore_selects_the_newest_trashed_item_for_each_path() {
         use std::path::PathBuf;

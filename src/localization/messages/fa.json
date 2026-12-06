@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "یک برنامه مدیریت فایل رایگان، منبع باز، پیشرفته و مدرن است که تحت مجوز GNU GPLv3 یا جدیدتر است.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "بر پایه {project} از Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -21,8 +22,7 @@
     "navigator": "ناوبر",
     "dashboard": "داشبورد",
     "notes": "یادداشت",
-    "settings": "تنظیمات",
-    "extensions": "برنامه های افزودنی"
+    "settings": "تنظیمات"
   },
   "language": {
     "language": "زبان"
@@ -171,7 +171,8 @@
     "setPreviousBackground": "تنظیم زمینه قبلی",
     "dropZoneClickToBrowse": "برای انتخاب تصاویر یا ویدیو کلیک کنید",
     "dropZoneOrDropFiles": "یا فایل‌ها را اینجا رها کنید",
-    "addMediaUrlPlaceholder": "آدرس تصویر یا ویدیو را بچسبانید"
+    "addMediaUrlPlaceholder": "آدرس تصویر یا ویدیو را بچسبانید",
+    "backgroundDots": "نقطه‌ها"
   },
   "navigator": {
     "newDirectoryFile": "دایرکتوری / فایل جدید",
@@ -342,7 +343,6 @@
     "homeBannerEffects": {
       "theme": {
         "title": "موضوع",
-        "extensionThemes": "تم‌های افزونه",
         "themeTypeRadio": {
           "dark": "تاریک",
           "light": "نور (در حال توسعه)"
@@ -530,13 +530,12 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Sigma File Manager را به عنوان مدیر فایل پیش فرض تنظیم کنید",
-        "description": "این گزینه رجیستری سیستم را تغییر می دهد و ممکن است عوارض جانبی غیرمنتظره ای روی دستگاه شما داشته باشد. با مسئولیت خود ادامه دهید.",
-        "unavailableInMicrosoftStore": "در نسخه Microsoft Store در دسترس نیست"
+        "title": "Vela را به عنوان مدیر فایل پیش فرض تنظیم کنید",
+        "description": "این گزینه رجیستری سیستم را تغییر می دهد و ممکن است عوارض جانبی غیرمنتظره ای روی دستگاه شما داشته باشد. با مسئولیت خود ادامه دهید."
       },
       "fileDialog": {
-        "title": "استفاده از Sigma File Manager برای پنجره‌های باز کردن و ذخیره",
-        "description": "پنجره‌های باز کردن، ذخیره و انتخاب پوشه در برنامه‌های دیگر در Sigma File Manager باز می‌شوند. برنامه‌هایی که با دسترسی مدیر اجرا می‌شوند و برنامه‌های ۳۲ بیتی همچنان از پنجره Windows استفاده می‌کنند. این گزینه رجیستری سیستم را تغییر می‌دهد.",
+        "title": "استفاده از Vela برای پنجره‌های باز کردن و ذخیره",
+        "description": "پنجره‌های باز کردن، ذخیره و انتخاب پوشه در برنامه‌های دیگر در Vela باز می‌شوند. برنامه‌هایی که با دسترسی مدیر اجرا می‌شوند و برنامه‌های ۳۲ بیتی همچنان از پنجره Windows استفاده می‌کنند. این گزینه رجیستری سیستم را تغییر می‌دهد.",
         "unavailableOnArm": "در نسخه‌های ARM ویندوز در دسترس نیست",
         "unavailable": "در این نسخه در دسترس نیست",
         "conflict": "برنامه دیگری از قبل جایگزین این پنجره‌ها شده است: {path}",
@@ -559,8 +558,7 @@
     "search": "جستجو کردن",
     "dataStorage": "داده ها و ذخیره سازی",
     "stats": "آمار",
-    "experimental": "آزمایشی",
-    "extensions": "برنامه های افزودنی"
+    "experimental": "آزمایشی"
   },
   "settingsTags": {
     "language": "زبان",
@@ -588,7 +586,6 @@
     "experimental": "پیشرفته، آزمایشی، مدیر فایل پیش فرض، فایل اکسپلورر، رجیستری، ترمینال، شل",
     "whatsNew": "تازه‌ها، تغییرات، یادداشت‌های نسخه، نسخه، به‌روزرسانی، اخبار",
     "autostart": "اجرای خودکار، راه‌اندازی، ورود، سیستم، بوت",
-    "extensions": "extensions, plugins, addons, configuration, settings",
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "نمای فایل, کادر, انتخاب, کشیدن, فهرست, شبکه, فاصله, padding",
@@ -637,7 +634,6 @@
     "switchToNavigatorPage": "رفتن به صفحه ناوبر",
     "switchToDashboardPage": "رفتن به داشبورد",
     "switchToSettingsPage": "رفتن به صفحه تنظیمات",
-    "switchToExtensionsPage": "رفتن به صفحه برنامه‌های افزودنی",
     "navigatePageBack": "رفتن به صفحه قبلی",
     "navigatePageForward": "رفتن به صفحه بعدی",
     "closeOpenedDialogOverlay": "بستن گفتگو / همپوشانی / منو / انتخاب",
@@ -800,7 +796,6 @@
   "fullScreen": "تمام صفحه",
   "system": "سیستم",
   "fileExtension": "پسوند",
-  "featureExtension": "افزونه",
   "accessed": "دسترسی",
   "symlink": "پیوند نمادین",
   "hidden": "مخفی",
@@ -810,7 +805,6 @@
   "toCopy": "برای کپی کردن",
   "move": "انتقال",
   "seeAllReleases": "مشاهده همه نسخه ها",
-  "openExtensions": "باز کردن افزونه ها",
   "openSettings": "باز کردن تنظیمات",
   "showItems": "نمایش موارد",
   "noData": "بدون اطلاعات",
@@ -1070,7 +1064,6 @@
       "hardlink": "پیوند سخت",
       "junction": "Junction",
       "shortcutWindows": "میانبر (.lnk)",
-      "shortcutMacos": "نام مستعار",
       "shortcutLinux": "ورودی دسکتاپ (.desktop)"
     },
     "archive": {
@@ -1174,182 +1167,11 @@
     "current": "فعلی",
     "selectVersion": "انتخاب نسخه"
   },
-  "extensions": {
-    "subtitle": "افزونه‌های جامعه را مرور و مدیریت کنید",
-    "toolbarOptions": "گزینه‌های افزونه",
-    "createExtension": "ایجاد افزونه",
-    "searchPlaceholder": "جستجوی افزونه‌ها...",
-    "refresh": "بازخوانی",
-    "loadingExtension": "در حال بارگذاری افزونه...",
-    "loadingRegistry": "بارگذاری افزونه‌ها...",
-    "noDescription": "توضیحی موجود نیست",
-    "unknownPermission": "مجوز ناشناخته",
-    "unknownVersion": "نسخه ناشناخته",
-    "versionPrefix": "v",
-    "metaSeparator": "•",
-    "latest": "آخرین",
-    "install": "نصب",
-    "installing": "در حال نصب...",
-    "cancellingInstall": "در حال لغو...",
-    "cancelInstall": "لغو",
-    "installFailed": "نصب ناموفق بود",
-    "installExtensionFromFolder": "نصب افزونه از پوشه",
-    "installLocalError": "نصب افزونه از پوشه ناموفق بود",
-    "selectExtensionFolder": "انتخاب پوشه افزونه",
-    "uninstall": "لغو نصب",
-    "reinstall": "نصب مجدد",
-    "update": "به‌روزرسانی",
-    "updateAvailable": "به‌روزرسانی موجود است",
-    "installed": "نصب شده",
-    "viewSource": "مشاهده منبع",
-    "previouslyKnownAs": "قبلاً با نام \"{name}\" شناخته می‌شد",
-    "featured": "ویژه",
-    "allExtensions": "همه افزونه‌ها",
-    "otherExtensions": "سایر افزونه‌ها",
-    "searchResults": "نتایج جستجو",
-    "noResults": "افزونه‌ای یافت نشد",
-    "noResultsDescription": "هیچ افزونه‌ای با \"{query}\" مطابقت ندارد. عبارت جستجوی دیگری را امتحان کنید.",
-    "noExtensionsAvailable": "افزونه‌ای در رجیستری موجود نیست",
-    "noInstalledExtensions": "افزونه‌ای نصب نشده است",
-    "noInstalledExtensionsDescription": "بازار را مرور کنید تا افزونه‌هایی را کشف کنید که مدیر فایل شما را بهبود می‌بخشند.",
-    "noPermissions": "این افزونه نیازی به مجوزهای خاص ندارد.",
-    "noExtensionCommands": "این افزونه هیچ دستوری ارائه نمی‌دهد.",
-    "platforms": "پلتفرم‌ها",
-    "allPlatforms": "همه",
-    "platformWarning": "این افزونه فقط از {platforms} پشتیبانی می‌کند",
-    "platformIncompatible": "این افزونه با پلتفرم شما ({current}) سازگار نیست. فقط پشتیبانی می‌کند از: {supported}",
-    "platformIncompatibleShort": "ناسازگار",
-    "readmeNotFound": "فایل README برای این افزونه یافت نشد.",
-    "readmeLoadError": "بارگذاری محتوای README ناموفق بود.",
-    "changelogNotFound": "تاریخچه تغییرات برای این افزونه یافت نشد.",
-    "changelogLoadError": "بارگذاری تاریخچه تغییرات ناموفق بود.",
-    "tabs": {
-      "marketplace": "بازار",
-      "installed": "نصب‌شده",
-      "dependencies": "وابستگی‌ها",
-      "overview": "نمای کلی",
-      "permissions": "مجوزها",
-      "changelog": "تاریخچه تغییرات",
-      "commands": "دستورات"
-    },
-    "badges": {
-      "official": "رسمی",
-      "officialTooltip": "این افزونه توسط تیم Sigma File Manager ایجاد و نگهداری می‌شود",
-      "community": "جامعه",
-      "communityTooltip": "این یک افزونه جامعه است. قبل از نصب، کد منبع را بررسی کنید.",
-      "local": "محلی",
-      "localTooltip": "این افزونه از یک پوشه محلی نصب شده است",
-      "broken": "خراب",
-      "brokenTooltip": "فایل‌های افزونه یافت نشدند. برای حذف از لیست، افزونه را حذف نصب کنید.",
-      "disabled": "غیرفعال",
-      "disabledTooltip": "این افزونه غیرفعال است"
-    },
-    "stats": {
-      "total": "مجموع",
-      "enabled": "فعال",
-      "disabled": "غیرفعال",
-      "local": "محلی",
-      "updates": "به‌روزرسانی‌ها"
-    },
-    "settings": {
-      "title": "تنظیمات افزونه",
-      "noExtensions": "افزونه‌ای با تنظیمات وجود ندارد",
-      "noExtensionsDescription": "افزونه‌هایی با تنظیمات قابل پیکربندی را نصب و فعال کنید تا در اینجا نمایش داده شوند."
-    },
-    "modal": {
-      "otherActions": "سایر عملیات"
-    },
-    "api": {
-      "permissionDenied": "دسترسی رد شد: {permission}",
-      "permissionDeniedBinary": "دسترسی رد شد: shell (برای مدیریت فایل‌های باینری لازم است)",
-      "downloadingDependencies": "در حال دانلود وابستگی‌ها",
-      "extensionReady": "افزونه آماده است",
-      "waitForDependencies": "صبر کنید تا افزونه دانلود وابستگی‌هایش را کامل کند",
-      "dismiss": "بستن",
-      "stop": "توقف"
-    },
-    "unknownPublisher": "Unknown publisher",
-    "contextMenuLabel": "برنامه های افزودنی",
-    "autoUpdate": "به‌روزرسانی خودکار",
-    "showExtensionsFolder": "نمایش پوشه افزونه‌ها",
-    "reinstalledSuccessfully": "با موفقیت نصب مجدد شد",
-    "reusedDependencies": "{count} وابستگی موجود مجدداً استفاده شد",
-    "themesInstalled": "تم‌ها نصب شدند",
-    "noLongerAvailable": "دیگر در دسترس نیست",
-    "removedBecauseUnapproved": "این افزونه حذف شد چون دیگر در رجیستری مورد تأیید وجود ندارد.",
-    "enabled": "فعال",
-    "disabled": "غیرفعال",
-    "dependencies": {
-      "noDependencies": "No shared dependencies",
-      "noDependenciesDescription": "Shared binaries will appear here when extensions install dependencies like FFmpeg or Deno.",
-      "usedBy": "Used by",
-      "installedOn": "Installed",
-      "removeWarning": "This dependency is still used by extensions",
-      "removeConfirm": "This dependency is used by: {extensions}. They will need to re-download it on next use. Remove anyway?",
-      "removeError": "Failed to remove dependency",
-      "downloadSource": "باز کردن لینک دانلود",
-      "showFolder": "نمایش پوشه",
-      "manualBinariesAlertTitle": "Some dependencies are handled manually",
-      "manualBinariesAlertDescription": "If these files are moved or deleted, or their paths change, affected extensions may stop working until you update the binary paths.",
-      "handlingAuto": "خودکار",
-      "handlingLocal": "محلی"
-    },
-    "binaries": {
-      "installTitle": "پیکربندی وابستگی‌ها",
-      "installIntro": "این افزونه برای کار به برنامه‌های اضافی نیاز دارد. از راه‌اندازی خودکار استفاده کنید یا آن‌ها را دستی پیکربندی کنید.",
-      "installDescription": "برای هر وابستگی، از دانلود خودکار استفاده کنید یا برنامه‌ای را که از قبل روی رایانه نصب است انتخاب کنید.",
-      "editTitle": "ویرایش فایل‌های باینری",
-      "editDependenciesTitle": "ویرایش وابستگی‌ها",
-      "editDescription": "برای هر فایل باینری، از دانلود خودکار استفاده کنید یا برنامه‌ای را که از قبل روی رایانه نصب است انتخاب کنید.",
-      "editDependenciesDescription": "نحوه نصب وابستگی‌های مشترک را پیکربندی کنید. تغییرات برای همه افزونه‌هایی که از آن‌ها استفاده می‌کنند اعمال می‌شود.",
-      "autoSetup": "راه‌اندازی خودکار",
-      "autoSetupDescription": "همه وابستگی‌ها را به‌صورت خودکار دانلود و پیکربندی کنید.",
-      "useManagedDownload": "دانلود و مدیریت خودکار",
-      "customPathPlaceholder": "مسیر فایل اجرایی",
-      "customPathHint": "به خود فایل برنامه اشاره کنید. پوشه‌ها و آرشیوها پشتیبانی نمی‌شوند.",
-      "browse": "مرور",
-      "browseTitle": "انتخاب فایل اجرایی {name}",
-      "pathValid": "مسیر معتبر است",
-      "pathInvalid": "فایل اجرایی در این مسیر یافت نشد",
-      "pathValidating": "در حال اعتبارسنجی مسیر...",
-      "continue": "ادامه",
-      "editButton": "ویرایش فایل‌های باینری",
-      "sharedWith": "به اشتراک گذاشته‌شده با {count} افزونه دیگر",
-      "sharedWarning": "تغییرات در یک فایل باینری مشترک بر همه افزونه‌هایی که از آن استفاده می‌کنند اثر می‌گذارد.",
-      "versionMismatch": "یک افزونه نصب‌شده دیگر به نسخه متفاوتی از این فایل باینری نیاز دارد.",
-      "invalidPathTitle": "فایل باینری {name} یافت نشد",
-      "invalidPathDescription": "مسیر سفارشی فایل باینری دیگر وجود ندارد. افزونه‌های متأثر تا زمانی که مسیر را اصلاح نکنید اجرا نمی‌شوند.",
-      "fixBinaryPath": "اصلاح مسیر فایل باینری",
-      "savedUsingLocalBinary": "فایل باینری {name} اکنون به‌صورت محلی مدیریت می‌شود",
-      "savedUsingLocalBinaries": "فایل‌های باینری {names} اکنون به‌صورت محلی مدیریت می‌شوند",
-      "savedManagedAutomatically": "فایل باینری {name} اکنون به‌صورت خودکار مدیریت می‌شود",
-      "savedManagedAutomaticallyPlural": "فایل‌های باینری {names} اکنون به‌صورت خودکار مدیریت می‌شوند",
-      "savedUpdated": "تنظیمات باینری به‌روزرسانی شد",
-      "editBlockedWhileInstalling": "Binary settings cannot be changed while an extension is installing dependencies",
-      "installInProgressNote": "This dependency is currently being installed",
-      "reloadFailed": "پس از به‌روزرسانی تنظیمات باینری، بارگذاری مجدد افزونه ناموفق بود"
-    },
-    "engineIncompatibleShort": "به‌روزرسانی لازم است",
-    "engineAppWarning": "به Sigma File Manager {range} نیاز دارد (نسخه شما {current})",
-    "engineApiWarning": "به API افزونه {range} نیاز دارد (نسخه شما {current})",
-    "engineRequirements": "نیازمندی‌ها",
-    "requiresSigmaFileManager": "Sigma File Manager",
-    "requiresExtensionApi": "API افزونه",
-    "marketplaceUnavailable": "Marketplace unavailable",
-    "marketplaceUnavailableDescription": "Could not connect to the extension registry. Check your internet connection and try again.",
-    "githubConnectivityIssue": "اتصال به GitHub برقرار نشد",
-    "githubConnectivityIssueDescription": "برخی بررسی‌های نسخه افزونه‌ها به‌دلیل عدم اتصال برنامه به GitHub ناموفق بود. اتصال اینترنت، VPN یا تنظیمات فایروال را بررسی کنید و بعداً دوباره تلاش کنید.",
-    "offlineIssue": "You are offline",
-    "offlineIssueDescription": "Extension installs, updates, and version checks require an internet connection. Reconnect to the network to use marketplace features."
-  },
   "commandPalette": {
     "accessibleDialogTitle": "پالت فرمان",
     "accessibleDialogDescription": "برای فیلتر کردن تایپ کنید، سپس یک فرمان را از لیست انتخاب کنید.",
     "searchPlaceholder": "یک فرمان تایپ کنید یا جستجو کنید...",
-    "noResults": "هیچ فرمانی پیدا نشد.",
-    "noCommands": "هیچ فرمانی ثبت نشده است. برای افزودن فرمان‌ها افزونه‌ها را نصب و فعال کنید.",
-    "recentHeading": "اخیر",
-    "otherCommandsHeading": "سایر"
+    "noResults": "هیچ فرمانی پیدا نشد."
   },
   "splitView": "Split view",
   "splitViewModeSplit": "تقسیم",

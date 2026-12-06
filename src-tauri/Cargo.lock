@@ -1385,15 +1385,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dlib"
-version = "0.5.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab8ecd87370524b461f8557c119c405552c396ed91fc0a8eec68679eab26f94a"
-dependencies = [
- "libloading",
-]
-
-[[package]]
 name = "dlopen2"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1689,16 +1680,6 @@ dependencies = [
  "objc2-uniform-type-identifiers",
  "scopeguard",
  "windows 0.62.2",
-]
-
-[[package]]
-name = "filetime"
-version = "0.2.29"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c287a33c7f0a620c38e641e7f60827713987b3c0f26e8ddc9462cc69cf75759"
-dependencies = [
- "cfg-if",
- "libc",
 ]
 
 [[package]]
@@ -3266,17 +3247,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "lzma-sys"
-version = "0.1.20"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5fda04ab3764e6cde78b9974eec4f779acaba7c4e84b36eca3cf77c581b85d27"
-dependencies = [
- "cc",
- "libc",
- "pkg-config",
-]
-
-[[package]]
 name = "malloc_buf"
 version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4226,12 +4196,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pollster"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
-
-[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4649,13 +4613,9 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-foundation",
  "percent-encoding",
- "pollster",
  "raw-window-handle",
  "wasm-bindgen",
  "wasm-bindgen-futures",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
  "web-sys",
  "windows-sys 0.61.2",
 ]
@@ -4893,12 +4853,6 @@ dependencies = [
  "serde_derive_internals",
  "syn 2.0.118",
 ]
-
-[[package]]
-name = "scoped-tls"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294"
 
 [[package]]
 name = "scopeguard"
@@ -5140,22 +5094,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sfm-default-file-manager-common"
-version = "2.3.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "sfm-file-dialog-common"
-version = "2.3.0"
-dependencies = [
- "serde",
- "serde_json",
- "windows 0.62.2",
-]
-
-[[package]]
 name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5193,98 +5131,6 @@ name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
-
-[[package]]
-name = "sigma-file-manager"
-version = "2.3.0"
-dependencies = [
- "arboard",
- "axum",
- "axum-server",
- "base64 0.22.1",
- "dirs 6.0.0",
- "dunce",
- "encoding_rs",
- "file_icon_provider",
- "flate2",
- "futures-util",
- "gdkx11",
- "globset",
- "gtk",
- "httpdate",
- "image",
- "libc",
- "local-ip-address",
- "log",
- "lru 0.18.5",
- "mdns-sd",
- "mime_guess",
- "notify",
- "once_cell",
- "png",
- "rayon",
- "rcgen",
- "reqwest",
- "roxmltree 0.21.2",
- "rustls",
- "serde",
- "serde_json",
- "sfm-default-file-manager-common",
- "sfm-file-dialog-common",
- "sha2 0.11.1",
- "sysinfo",
- "tantivy",
- "tar",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-drag",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-log",
- "tauri-plugin-opener",
- "tauri-plugin-os",
- "tauri-plugin-single-instance",
- "tauri-plugin-store",
- "tauri-plugin-system-fonts",
- "tauri-plugin-window-state",
- "tauri-runtime-cef",
- "tempfile",
- "tokio",
- "tokio-util",
- "trash",
- "urlencoding",
- "walkdir",
- "webview2-com",
- "windows 0.58.0",
- "windows-core 0.58.0",
- "windows-core 0.62.2",
- "windows-sys 0.59.0",
- "winreg 0.56.0",
- "x11",
- "xz2",
- "zip",
-]
-
-[[package]]
-name = "sigma-file-manager-dialog"
-version = "2.3.0"
-dependencies = [
- "sfm-file-dialog-common",
- "windows 0.62.2",
- "windows-core 0.62.2",
-]
-
-[[package]]
-name = "sigma-file-manager-launcher"
-version = "2.3.0"
-dependencies = [
- "serde_json",
- "sfm-default-file-manager-common",
- "windows-sys 0.59.0",
- "winreg 0.56.0",
-]
 
 [[package]]
 name = "signal-hook-registry"
@@ -5792,17 +5638,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tar"
-version = "0.4.46"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f6221d9a6003c78398e3b239969f352578258df48c8eb051caadae0015bc840"
-dependencies = [
- "filetime",
- "libc",
- "xattr",
-]
-
-[[package]]
 name = "target-lexicon"
 version = "0.12.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6193,10 +6028,6 @@ dependencies = [
  "webview2-com",
  "windows 0.62.2",
 ]
-
-[[package]]
-name = "tauri-runtime-cef"
-version = "0.1.0"
 
 [[package]]
 name = "tauri-runtime-wry"
@@ -6830,6 +6661,109 @@ dependencies = [
 ]
 
 [[package]]
+name = "vela"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "axum",
+ "axum-server",
+ "base64 0.22.1",
+ "dirs 6.0.0",
+ "dunce",
+ "encoding_rs",
+ "file_icon_provider",
+ "futures-util",
+ "gdkx11",
+ "globset",
+ "gtk",
+ "image",
+ "libc",
+ "local-ip-address",
+ "log",
+ "lru 0.18.5",
+ "mdns-sd",
+ "mime_guess",
+ "notify",
+ "once_cell",
+ "png",
+ "rayon",
+ "rcgen",
+ "reqwest",
+ "roxmltree 0.21.2",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "sysinfo",
+ "tantivy",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-drag",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-log",
+ "tauri-plugin-opener",
+ "tauri-plugin-os",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-store",
+ "tauri-plugin-system-fonts",
+ "tauri-plugin-window-state",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "trash",
+ "urlencoding",
+ "vela-default-file-manager-common",
+ "vela-file-dialog-common",
+ "walkdir",
+ "webview2-com",
+ "windows 0.58.0",
+ "windows-core 0.58.0",
+ "windows-core 0.62.2",
+ "windows-sys 0.59.0",
+ "winreg 0.56.0",
+ "x11",
+ "zip",
+]
+
+[[package]]
+name = "vela-default-file-manager-common"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "vela-dialog"
+version = "0.1.0"
+dependencies = [
+ "vela-file-dialog-common",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+]
+
+[[package]]
+name = "vela-file-dialog-common"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "windows 0.62.2",
+]
+
+[[package]]
+name = "vela-launcher"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "vela-default-file-manager-common",
+ "windows-sys 0.59.0",
+ "winreg 0.56.0",
+]
+
+[[package]]
 name = "version-compare"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6972,7 +6906,6 @@ dependencies = [
  "cc",
  "downcast-rs 1.2.1",
  "rustix",
- "scoped-tls",
  "smallvec",
  "wayland-sys",
 ]
@@ -7031,8 +6964,6 @@ version = "0.31.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8eab23fefc9e41f8e841df4a9c707e8a8c4ed26e944ef69297184de2785e3be"
 dependencies = [
- "dlib",
- "log",
  "pkg-config",
 ]
 
@@ -7768,29 +7699,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "xattr"
-version = "1.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32e45ad4206f6d2479085147f02bc2ef834ac85886624a23575ae137c8aa8156"
-dependencies = [
- "libc",
- "rustix",
-]
-
-[[package]]
 name = "xkeysym"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
-
-[[package]]
-name = "xz2"
-version = "0.1.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "388c44dc09d76f1536602ead6d325eb532f5c122f17782bd57fb47baeeb767e2"
-dependencies = [
- "lzma-sys",
-]
 
 [[package]]
 name = "yasna"

@@ -6,8 +6,7 @@ import {
   ref, computed, type Ref, type ComputedRef, watchEffect,
 } from 'vue';
 import type { Theme } from '@/types/user-settings';
-import { findThemeOption, parseThemeId } from '@/modules/themes/registry';
-import { useExtensionsStorageStore } from '@/stores/storage/extensions';
+import { normalizeThemeSelection } from '@/modules/themes/registry';
 
 export type ThemeTransitionOrigin = {
   x: number;
@@ -31,27 +30,13 @@ export function useTheme(
   transitionOriginRef?: Ref<ThemeTransitionOrigin | null> | ComputedRef<ThemeTransitionOrigin | null>,
   transitionsEnabledRef?: Ref<boolean> | ComputedRef<boolean>,
 ) {
-  const extensionsStorageStore = useExtensionsStorageStore();
   const currentTheme = ref<'light' | 'dark'>('dark');
   const isDark = computed(() => currentTheme.value === 'dark');
-  const appliedThemeVariables = new Set<string>();
   let hasAppliedTheme = false;
   let appliedTheme: Theme | null = null;
 
   function getSystemPreference(): 'light' | 'dark' {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-
-  function clearThemeVariables() {
-    if (typeof document === 'undefined' || !document.documentElement) {
-      return;
-    }
-
-    for (const variableName of appliedThemeVariables) {
-      document.documentElement.style.removeProperty(variableName);
-    }
-
-    appliedThemeVariables.clear();
   }
 
   function applyBaseTheme(theme: 'light' | 'dark') {
@@ -152,29 +137,7 @@ export function useTheme(
   }
 
   function applyTheme(theme: Theme) {
-    clearThemeVariables();
-
-    const themeOption = findThemeOption(
-      theme,
-      extensionsStorageStore.extensionsData.installedExtensions,
-    );
-
-    if (!themeOption || themeOption.source === 'builtin') {
-      const parsedTheme = parseThemeId(theme);
-      const resolvedTheme = parsedTheme?.source === 'builtin'
-        ? resolveBuiltinTheme(parsedTheme.builtinThemeId)
-        : 'dark';
-
-      applyBaseTheme(resolvedTheme);
-      return;
-    }
-
-    applyBaseTheme(themeOption.baseTheme);
-
-    for (const [variableName, variableValue] of Object.entries(themeOption.variables)) {
-      document.documentElement.style.setProperty(variableName, variableValue);
-      appliedThemeVariables.add(variableName);
-    }
+    applyBaseTheme(resolveBuiltinTheme(normalizeThemeSelection(theme)));
   }
 
   function setTheme(theme: Theme) {
@@ -194,9 +157,7 @@ export function useTheme(
   }
 
   function handleSystemThemeChange(event: MediaQueryListEvent) {
-    const parsedTheme = parseThemeId(themeSettingRef.value);
-
-    if (parsedTheme?.source === 'builtin' && parsedTheme.builtinThemeId === 'system') {
+    if (themeSettingRef.value === 'system') {
       if (transitionsEnabledRef?.value ?? true) {
         runThemeTransition(() => applyBaseTheme(event.matches ? 'dark' : 'light'));
       }

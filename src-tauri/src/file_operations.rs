@@ -1032,10 +1032,7 @@ fn should_fallback_to_copy_delete(error: &std::io::Error, source: &Path, dest: &
     if error.kind() == std::io::ErrorKind::AlreadyExists {
         return true;
     }
-    if cfg!(target_os = "macos") {
-        let errno = error.raw_os_error();
-        errno == Some(18) || errno == Some(22)
-    } else if cfg!(unix) {
+    if cfg!(unix) {
         error.raw_os_error() == Some(18)
     } else if cfg!(windows) {
         error.raw_os_error() == Some(17)
@@ -2043,7 +2040,7 @@ fn names_equal_case_insensitive(left: &OsStr, right: &OsStr) -> bool {
 fn volume_is_case_insensitive(path: &Path) -> bool {
     match crate::dir_reader::path_volume_is_case_sensitive(path.to_string_lossy().into_owned()) {
         Ok(is_case_sensitive) => !is_case_sensitive,
-        Err(_) => cfg!(windows) || cfg!(target_os = "macos"),
+        Err(_) => cfg!(windows),
     }
 }
 
@@ -2237,15 +2234,11 @@ fn rename_exclusive(from: &Path, to: &Path) -> std::io::Result<()> {
     {
         rename_exclusive_linux(from, to)
     }
-    #[cfg(target_os = "macos")]
-    {
-        rename_exclusive_macos(from, to)
-    }
     #[cfg(windows)]
     {
         rename_exclusive_windows(from, to)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         match to.try_exists() {
             Ok(true) => Err(std::io::Error::new(
@@ -2279,7 +2272,7 @@ fn rename_exclusive_linux(from: &Path, to: &Path) -> std::io::Result<()> {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(target_os = "linux")]
 fn cstring_path(path: &Path) -> std::io::Result<std::ffi::CString> {
     use std::os::unix::ffi::OsStrExt;
 
@@ -2289,30 +2282,6 @@ fn cstring_path(path: &Path) -> std::io::Result<std::ffi::CString> {
             "path contains a NUL byte",
         )
     })
-}
-
-#[cfg(target_os = "macos")]
-fn rename_exclusive_macos(from: &Path, to: &Path) -> std::io::Result<()> {
-    const RENAME_EXCL: libc::c_uint = 0x0000_0004;
-
-    let from_c = cstring_path(from)?;
-    let to_c = cstring_path(to)?;
-    let result = unsafe { renamex_np(from_c.as_ptr(), to_c.as_ptr(), RENAME_EXCL) };
-
-    if result == 0 {
-        Ok(())
-    } else {
-        Err(std::io::Error::last_os_error())
-    }
-}
-
-#[cfg(target_os = "macos")]
-extern "C" {
-    fn renamex_np(
-        from: *const libc::c_char,
-        to: *const libc::c_char,
-        flags: libc::c_uint,
-    ) -> libc::c_int;
 }
 
 #[cfg(windows)]

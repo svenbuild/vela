@@ -58,7 +58,7 @@ struct StartError {
 }
 
 impl StartError {
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(target_os = "windows")]
     fn cancelled() -> Self {
         Self {
             code: TerminalErrorCode::AdminCancelled,
@@ -67,7 +67,7 @@ impl StartError {
         }
     }
 
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[cfg(not(target_os = "windows"))]
     fn unavailable() -> Self {
         Self {
             code: TerminalErrorCode::AdminUnavailable,
@@ -76,29 +76,11 @@ impl StartError {
         }
     }
 
-    #[cfg(target_os = "macos")]
-    fn not_found() -> Self {
-        Self {
-            code: TerminalErrorCode::CommandNotFound,
-            message: "The custom terminal command was not found.".to_string(),
-            allow_fallback: true,
-        }
-    }
-
     fn failed(message: impl Into<String>) -> Self {
         Self {
             code: TerminalErrorCode::OpenFailed,
             message: message.into(),
             allow_fallback: true,
-        }
-    }
-
-    #[cfg(target_os = "macos")]
-    fn failed_without_fallback(message: impl Into<String>) -> Self {
-        Self {
-            code: TerminalErrorCode::OpenFailed,
-            message: message.into(),
-            allow_fallback: false,
         }
     }
 
@@ -367,20 +349,6 @@ pub(super) fn join_windows_command_args(args: &[String]) -> String {
         .join(" ")
 }
 
-#[cfg(any(test, target_os = "macos"))]
-const CUSTOM_TERMINAL_ADMIN_APPLESCRIPT: &str = r#"on run argv
-  if (count of argv) < 2 then error "Missing program"
-  set directoryPath to item 1 of argv
-  set programPath to item 2 of argv
-  set shellCommand to "cd " & quoted form of directoryPath & " && " & quoted form of programPath
-  if (count of argv) > 2 then
-    repeat with argIndex from 3 to (count of argv)
-      set shellCommand to shellCommand & " " & quoted form of (item argIndex of argv)
-    end repeat
-  end if
-  do shell script shellCommand with administrator privileges
-end run"#;
-
 #[cfg(target_os = "windows")]
 fn start_elevated(launch: &CustomTerminalLaunch) -> Result<(), StartError> {
     use windows::core::PCWSTR;
@@ -433,80 +401,7 @@ fn is_elevation_cancelled(error: &windows::core::Error) -> bool {
     code == 1223 || code == 0x8007_04C7u32 as i32
 }
 
-#[cfg(target_os = "macos")]
-fn resolve_executable(program: &str) -> Result<String, StartError> {
-    let path = Path::new(program);
-
-    if path.is_absolute() || program.contains('/') {
-        let canonical = std::fs::canonicalize(path).map_err(|_| StartError::not_found())?;
-
-        if canonical.is_file() {
-            return Ok(canonical.to_string_lossy().into_owned());
-        }
-
-        return Err(StartError::not_found());
-    }
-
-    let Some(path_var) = std::env::var_os("PATH") else {
-        return Err(StartError::not_found());
-    };
-
-    for directory in std::env::split_paths(&path_var) {
-        let candidate = directory.join(program);
-
-        if !candidate.is_file() {
-            continue;
-        }
-
-        let canonical = std::fs::canonicalize(&candidate).unwrap_or(candidate);
-        return Ok(canonical.to_string_lossy().into_owned());
-    }
-
-    Err(StartError::not_found())
-}
-
-#[cfg(any(test, target_os = "macos"))]
-fn osascript_was_cancelled(stderr: &[u8], stdout: &[u8]) -> bool {
-    let details = format!(
-        "{}{}",
-        String::from_utf8_lossy(stderr),
-        String::from_utf8_lossy(stdout)
-    );
-    details.contains("(-128)")
-}
-
-#[cfg(target_os = "macos")]
-fn start_elevated(launch: &CustomTerminalLaunch) -> Result<(), StartError> {
-    let program = resolve_executable(&launch.program)?;
-    let output = Command::new("osascript")
-        .arg("-e")
-        .arg(CUSTOM_TERMINAL_ADMIN_APPLESCRIPT)
-        .arg(&launch.directory)
-        .arg(&program)
-        .args(&launch.args)
-        .output()
-        .map_err(|error| {
-            StartError::failed_without_fallback(format!("Failed to open terminal: {error}"))
-        })?;
-
-    if output.status.success() {
-        return Ok(());
-    }
-
-    if osascript_was_cancelled(&output.stderr, &output.stdout) {
-        return Err(StartError::cancelled());
-    }
-
-    let message = String::from_utf8_lossy(&output.stderr);
-    let trimmed = message.trim();
-    Err(StartError::failed_without_fallback(if trimmed.is_empty() {
-        "Failed to open terminal.".to_string()
-    } else {
-        format!("Failed to open terminal: {trimmed}")
-    }))
-}
-
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(not(target_os = "windows"))]
 fn start_elevated(_launch: &CustomTerminalLaunch) -> Result<(), StartError> {
     Err(StartError::unavailable())
 }
@@ -514,9 +409,9 @@ fn start_elevated(_launch: &CustomTerminalLaunch) -> Result<(), StartError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        custom_terminal_program_is_available, join_windows_command_args, osascript_was_cancelled,
+        custom_terminal_program_is_available, join_windows_command_args,
         prepare_custom_terminal_launch, quote_windows_command_arg, windows_custom_command_line,
-        PrepareError, TerminalErrorCode, CUSTOM_TERMINAL_ADMIN_APPLESCRIPT,
+        PrepareError, TerminalErrorCode,
     };
     use std::fs;
 
@@ -550,7 +445,7 @@ mod tests {
         let temp_dir = tempfile::tempdir().expect("create temp dir");
         let directory_path = temp_dir.path().to_str().expect("utf8 directory");
         let missing_program =
-            prepare_custom_terminal_launch("/tmp/sigma-missing-terminal-bin", &[], directory_path)
+            prepare_custom_terminal_launch("/tmp/vela-missing-terminal-bin", &[], directory_path)
                 .expect_err("missing program");
         let missing_program = missing_program.into_result();
         assert_eq!(
@@ -564,7 +459,7 @@ mod tests {
         let missing_directory = prepare_custom_terminal_launch(
             program_path.to_str().expect("utf8 program"),
             &[],
-            "/tmp/sigma-missing-terminal-dir",
+            "/tmp/vela-missing-terminal-dir",
         )
         .expect_err("missing directory");
         let missing_directory = missing_directory.into_result();
@@ -575,7 +470,7 @@ mod tests {
         assert!(!missing_directory.allow_fallback);
         assert_eq!(
             missing_directory.error.as_deref(),
-            Some("/tmp/sigma-missing-terminal-dir")
+            Some("/tmp/vela-missing-terminal-dir")
         );
     }
 
@@ -595,11 +490,17 @@ mod tests {
     #[test]
     fn finds_a_program_on_path_and_rejects_an_unknown_name() {
         #[cfg(windows)]
-        assert!(custom_terminal_program_is_available("cmd"));
+        {
+            let system_root = std::env::var("SystemRoot").expect("SystemRoot");
+            let cmd_path = std::path::Path::new(&system_root).join("System32").join("cmd.exe");
+            assert!(custom_terminal_program_is_available(
+                cmd_path.to_str().expect("utf8 path")
+            ));
+        }
         #[cfg(not(windows))]
         assert!(custom_terminal_program_is_available("sh"));
         assert!(!custom_terminal_program_is_available(
-            "sigma-file-manager-missing-terminal"
+            "vela-missing-terminal"
         ));
     }
 
@@ -680,20 +581,5 @@ mod tests {
             ]),
             "--working-directory \"C:\\My Files; calc.exe\""
         );
-    }
-
-    #[test]
-    fn admin_applescript_quotes_paths_instead_of_interpolating_them() {
-        assert!(CUSTOM_TERMINAL_ADMIN_APPLESCRIPT.contains("quoted form of"));
-        assert!(!CUSTOM_TERMINAL_ADMIN_APPLESCRIPT.contains("{directory}"));
-        assert!(!CUSTOM_TERMINAL_ADMIN_APPLESCRIPT.contains("format!"));
-        assert!(osascript_was_cancelled(
-            b"0:128: execution error: User canceled. (-128)",
-            b""
-        ));
-        assert!(!osascript_was_cancelled(
-            b"Failed to open terminal: notes-128",
-            b""
-        ));
     }
 }

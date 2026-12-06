@@ -34,7 +34,7 @@ function createDirEntry(path: string, overrides?: Partial<DirEntry>): DirEntry {
 describe('launch-directories', () => {
   function createLaunchContext(overrides?: Partial<LaunchContext>): LaunchContext {
     return {
-      args: ['C:/Apps/Sigma File Manager.exe'],
+      args: ['C:/Apps/Vela.exe'],
       cwd: null,
       executableDir: 'C:/Apps',
       hadAbsorbedShellPaths: false,
@@ -46,11 +46,11 @@ describe('launch-directories', () => {
   it('filters out executable paths, flags, empty values, and duplicates', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       args: [
-        'C:/Apps/Sigma File Manager.exe',
+        'C:/Apps/Vela.exe',
         'C:/Users/aleks/Documents',
         '',
         '   ',
-        '--sigma-autostart',
+        '--vela-autostart',
         'C:/Users/aleks/Documents',
         'C:/Users/aleks/Pictures',
       ],
@@ -63,7 +63,7 @@ describe('launch-directories', () => {
   it('deduplicates Windows paths without regard to case', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       args: [
-        'C:/Apps/Sigma File Manager.exe',
+        'C:/Apps/Vela.exe',
         'C:/Users/aleks/Documents',
         'c:/users/aleks/documents',
       ],
@@ -75,7 +75,7 @@ describe('launch-directories', () => {
   it('normalizes bare Windows drive roots from args', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       args: [
-        'C:/Apps/Sigma File Manager.exe',
+        'C:/Apps/Vela.exe',
         'C:',
       ],
     }))).toEqual([
@@ -86,7 +86,7 @@ describe('launch-directories', () => {
   it('normalizes quoted Windows drive roots from args', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       args: [
-        'C:/Apps/Sigma File Manager.exe',
+        'C:/Apps/Vela.exe',
         'C:"',
       ],
     }))).toEqual([
@@ -97,7 +97,7 @@ describe('launch-directories', () => {
   it('normalizes fully quoted paths from args', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       args: [
-        'C:/Apps/Sigma File Manager.exe',
+        'C:/Apps/Vela.exe',
         '"C:/Users/aleks/Documents"',
       ],
     }))).toEqual([
@@ -108,7 +108,7 @@ describe('launch-directories', () => {
   it('preserves apostrophes in path names', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       args: [
-        'C:/Apps/Sigma File Manager.exe',
+        'C:/Apps/Vela.exe',
         'C:/Users/O\'Connor/Documents',
       ],
     }))).toEqual([
@@ -152,7 +152,7 @@ describe('launch-directories', () => {
   it('opens locations for absorbed shell launches with Windows shell cwd paths', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       cwd: 'C:/Windows/System32',
-      executableDir: 'C:/Program Files/Sigma File Manager',
+      executableDir: 'C:/Program Files/Vela',
       hadAbsorbedShellPaths: true,
     }))).toEqual([
       LOCATIONS_VIRTUAL_PATH,
@@ -177,10 +177,10 @@ describe('launch-directories', () => {
 
     await expect(resolveLaunchTargetsFromArgs(createLaunchContext({
       args: [
-        'C:/Apps/Sigma File Manager.exe',
+        'C:/Apps/Vela.exe',
         'C:/Users/aleks/Documents',
         'C:/Users/aleks/file.txt',
-        '--sigma-autostart',
+        '--vela-autostart',
         'C:/Users/aleks/missing',
       ],
     }), getDirEntry)).resolves.toEqual([

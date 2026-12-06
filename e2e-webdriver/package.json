@@ -1,5 +1,5 @@
 {
-  "name": "sigma-file-manager-e2e-webdriver",
+  "name": "vela-e2e-webdriver",
   "version": "1.0.0",
   "private": true,
   "type": "module",

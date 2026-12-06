@@ -23,10 +23,6 @@ const LINUX_UNIQUE_ICON_EXTENSIONS = new Set([
   'appimage',
 ]);
 
-const MACOS_UNIQUE_ICON_EXTENSIONS = new Set([
-  'icns',
-]);
-
 export const NAVIGATOR_ICON_PREFETCH_SIZES = [18, 24, 48] as const;
 const SYSTEM_ICON_PREFETCH_CONCURRENCY = 6;
 
@@ -61,10 +57,6 @@ function getUniqueIconExtensions(): Set<string> {
 
   if (currentPlatform === 'linux') {
     return LINUX_UNIQUE_ICON_EXTENSIONS;
-  }
-
-  if (currentPlatform === 'macos') {
-    return MACOS_UNIQUE_ICON_EXTENSIONS;
   }
 
   return WINDOWS_UNIQUE_ICON_EXTENSIONS;

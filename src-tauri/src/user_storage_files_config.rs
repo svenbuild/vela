@@ -19,14 +19,12 @@ pub struct StorageFileNames {
     pub user_settings: String,
     pub workspaces: String,
     pub user_stats: String,
-    pub extensions: String,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LegacyStorageFileNames {
     pub workspaces: String,
-    pub extensions: String,
 }
 
 static USER_STORAGE_FILES_CONFIG: OnceLock<UserStorageFilesConfig> = OnceLock::new();

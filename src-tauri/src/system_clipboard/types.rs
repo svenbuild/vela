@@ -37,12 +37,3 @@ pub struct SystemClipboardSavedImage {
     pub(crate) path: String,
     pub(crate) size_bytes: u64,
 }
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SystemClipboardImagePngPayload {
-    pub(crate) width: usize,
-    pub(crate) height: usize,
-    pub(crate) size_bytes: u64,
-    pub(crate) png_bytes: Vec<u8>,
-}

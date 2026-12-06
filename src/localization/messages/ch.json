@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "是一个免费、开源、先进、现代的文件管理器应用程序，在 GNU GPLv3 或更高版本下授权。",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "基于 Aleksey Hoffman 的 {project}。"
   },
   "units": {
     "px": "px"
@@ -21,8 +22,7 @@
     "navigator": "导航器",
     "dashboard": "仪表板",
     "notes": "笔记",
-    "settings": "设置",
-    "extensions": "扩展功能"
+    "settings": "设置"
   },
   "language": {
     "language": "语言"
@@ -176,7 +176,8 @@
     "setPreviousBackground": "设置上一个背景",
     "dropZoneClickToBrowse": "点击浏览图片或视频",
     "dropZoneOrDropFiles": "或将文件拖放到此处",
-    "addMediaUrlPlaceholder": "粘贴图片或视频网址"
+    "addMediaUrlPlaceholder": "粘贴图片或视频网址",
+    "backgroundDots": "圆点"
   },
   "navigator": {
     "newDirectoryFile": "新建目录/文件",
@@ -347,7 +348,6 @@
     "homeBannerEffects": {
       "theme": {
         "title": "主题",
-        "extensionThemes": "扩展主题",
         "themeTypeRadio": {
           "dark": "暗色",
           "light": "亮色（开发中）"
@@ -535,13 +535,12 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "将 Sigma File Manager 设为默认文件管理器",
-        "description": "此选项会修改系统注册表，并且可能会对您的设备产生意外的副作用。请自行承担风险后继续。",
-        "unavailableInMicrosoftStore": "Microsoft Store 版本不可用"
+        "title": "将 Vela 设为默认文件管理器",
+        "description": "此选项会修改系统注册表，并且可能会对您的设备产生意外的副作用。请自行承担风险后继续。"
       },
       "fileDialog": {
-        "title": "使用 Sigma File Manager 作为打开和保存对话框",
-        "description": "其他应用的打开、保存和选择文件夹对话框将在 Sigma File Manager 中打开。以管理员身份运行的应用和 32 位应用仍使用 Windows 对话框。此选项会修改系统注册表。",
+        "title": "使用 Vela 作为打开和保存对话框",
+        "description": "其他应用的打开、保存和选择文件夹对话框将在 Vela 中打开。以管理员身份运行的应用和 32 位应用仍使用 Windows 对话框。此选项会修改系统注册表。",
         "unavailableOnArm": "在 ARM 版 Windows 上不可用",
         "unavailable": "此版本不可用",
         "conflict": "已有其他程序替换了这些对话框：{path}",
@@ -564,8 +563,7 @@
     "search": "搜索",
     "dataStorage": "数据存储",
     "stats": "统计",
-    "experimental": "实验性",
-    "extensions": "拓展功能"
+    "experimental": "实验性"
   },
   "settingsTags": {
     "language": "语言",
@@ -593,7 +591,6 @@
     "experimental": "高级，实验性，默认文件管理器，文件资源管理器，注册表，终端，壳",
     "whatsNew": "新功能, 更新日志, 版本说明, 版本, 更新, 新闻",
     "autostart": "自动启动, 启动, 登录, 系统, 开机启动",
-    "extensions": "extensions, plugins, addons, configuration, settings",
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, full-size, quick view, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距",
@@ -642,7 +639,6 @@
     "switchToNavigatorPage": "切换到导航器页面",
     "switchToDashboardPage": "切换到仪表板",
     "switchToSettingsPage": "切换到设置页面",
-    "switchToExtensionsPage": "切换到扩展页面",
     "navigatePageBack": "导航到上一页",
     "navigatePageForward": "导航到下一页",
     "closeOpenedDialogOverlay": "关闭对话框 / 浮层 / 菜单 / 选择",
@@ -805,7 +801,6 @@
   "fullScreen": "全屏",
   "system": "系统",
   "fileExtension": "扩展名",
-  "featureExtension": "扩展",
   "accessed": "访问",
   "symlink": "符号链接",
   "hidden": "隐藏",
@@ -815,7 +810,6 @@
   "toCopy": "复印",
   "move": "移动",
   "seeAllReleases": "查看所有版本",
-  "openExtensions": "打开扩展",
   "openSettings": "打开设置",
   "showItems": "显示项目",
   "noData": "没有数据",
@@ -1075,7 +1069,6 @@
       "hardlink": "硬链接",
       "junction": "联接",
       "shortcutWindows": "快捷方式 (.lnk)",
-      "shortcutMacos": "替身",
       "shortcutLinux": "桌面项 (.desktop)"
     },
     "archive": {
@@ -1179,182 +1172,11 @@
     "current": "当前",
     "selectVersion": "选择版本"
   },
-  "extensions": {
-    "subtitle": "浏览并管理来自社区的扩展程序",
-    "toolbarOptions": "扩展选项",
-    "createExtension": "创建扩展",
-    "searchPlaceholder": "搜索扩展程序...",
-    "refresh": "刷新",
-    "loadingExtension": "正在加载扩展...",
-    "loadingRegistry": "加载扩展程序...",
-    "noDescription": "无描述",
-    "unknownPermission": "未知权限",
-    "unknownVersion": "未知版本",
-    "versionPrefix": "v",
-    "metaSeparator": "•",
-    "latest": "最新",
-    "install": "安装",
-    "installing": "安装中...",
-    "cancellingInstall": "正在取消...",
-    "cancelInstall": "取消",
-    "installFailed": "安装失败",
-    "installExtensionFromFolder": "从文件夹安装扩展程序",
-    "installLocalError": "从文件夹安装扩展失败",
-    "selectExtensionFolder": "选择扩展文件夹",
-    "uninstall": "卸载",
-    "reinstall": "重新安装",
-    "update": "更新",
-    "updateAvailable": "有可用更新",
-    "installed": "已安装",
-    "viewSource": "查看源代码",
-    "previouslyKnownAs": "曾用名：\"{name}\"",
-    "featured": "精选",
-    "allExtensions": "所有扩展",
-    "otherExtensions": "其他扩展",
-    "searchResults": "搜索结果",
-    "noResults": "未找到扩展程序",
-    "noResultsDescription": "没有与 \"{query}\" 匹配的扩展程序。请尝试其他搜索词。",
-    "noExtensionsAvailable": "注册表中没有可用的扩展程序",
-    "noInstalledExtensions": "未安装扩展程序",
-    "noInstalledExtensionsDescription": "浏览市场以发现可增强您的文件管理器的扩展程序。",
-    "noPermissions": "此扩展程序不需要特殊权限。",
-    "noExtensionCommands": "此扩展不提供任何命令。",
-    "platforms": "平台",
-    "allPlatforms": "全部",
-    "platformWarning": "此扩展仅支持 {platforms}",
-    "platformIncompatible": "此扩展与您的平台（{current}）不兼容。仅支持：{supported}",
-    "platformIncompatibleShort": "不兼容",
-    "readmeNotFound": "未找到此扩展程序的 README 文件。",
-    "readmeLoadError": "无法加载 README 内容。",
-    "changelogNotFound": "未找到此扩展程序的更新日志。",
-    "changelogLoadError": "无法加载更新日志。",
-    "tabs": {
-      "marketplace": "市场",
-      "installed": "已安装",
-      "dependencies": "依赖项",
-      "overview": "概览",
-      "permissions": "权限",
-      "changelog": "更新日志",
-      "commands": "命令"
-    },
-    "badges": {
-      "official": "官方",
-      "officialTooltip": "此扩展程序由 Sigma 文件管理器团队创建和维护",
-      "community": "社区",
-      "communityTooltip": "这是社区扩展程序。安装前请查看源代码。",
-      "local": "本地",
-      "localTooltip": "此扩展是从本地文件夹安装的",
-      "broken": "损坏",
-      "brokenTooltip": "扩展文件缺失。卸载以从列表中移除。",
-      "disabled": "已禁用",
-      "disabledTooltip": "此扩展已禁用"
-    },
-    "stats": {
-      "total": "总计",
-      "enabled": "已启用",
-      "disabled": "已禁用",
-      "local": "本地",
-      "updates": "更新"
-    },
-    "settings": {
-      "title": "扩展设置",
-      "noExtensions": "没有可配置的扩展",
-      "noExtensionsDescription": "安装并启用具有可配置设置的扩展程序，即可在此查看。"
-    },
-    "modal": {
-      "otherActions": "其他操作"
-    },
-    "api": {
-      "permissionDenied": "权限被拒绝：{permission}",
-      "permissionDeniedBinary": "权限被拒绝：shell（二进制文件管理需要此权限）",
-      "downloadingDependencies": "正在下载依赖项",
-      "extensionReady": "扩展已就绪",
-      "waitForDependencies": "等待扩展完成其依赖项下载",
-      "dismiss": "关闭",
-      "stop": "停止"
-    },
-    "unknownPublisher": "Unknown publisher",
-    "contextMenuLabel": "拓展功能",
-    "autoUpdate": "自动更新",
-    "showExtensionsFolder": "显示扩展程序文件夹",
-    "reinstalledSuccessfully": "重新安装成功",
-    "reusedDependencies": "重复使用了 {count} 个现有依赖",
-    "themesInstalled": "主题已安装",
-    "noLongerAvailable": "不再可用",
-    "removedBecauseUnapproved": "此扩展已被移除，因为它已不在已批准的注册表中。",
-    "enabled": "已启用",
-    "disabled": "已禁用",
-    "dependencies": {
-      "noDependencies": "No shared dependencies",
-      "noDependenciesDescription": "Shared binaries will appear here when extensions install dependencies like FFmpeg or Deno.",
-      "usedBy": "Used by",
-      "installedOn": "Installed",
-      "removeWarning": "This dependency is still used by extensions",
-      "removeConfirm": "This dependency is used by: {extensions}. They will need to re-download it on next use. Remove anyway?",
-      "removeError": "Failed to remove dependency",
-      "downloadSource": "打开下载链接",
-      "showFolder": "显示文件夹",
-      "manualBinariesAlertTitle": "Some dependencies are handled manually",
-      "manualBinariesAlertDescription": "If these files are moved or deleted, or their paths change, affected extensions may stop working until you update the binary paths.",
-      "handlingAuto": "自动",
-      "handlingLocal": "本地"
-    },
-    "binaries": {
-      "installTitle": "配置依赖项",
-      "installIntro": "此扩展需要额外的程序才能运行。请使用自动配置或手动配置。",
-      "installDescription": "对于每个依赖项，请使用自动下载或选择计算机上已有的程序。",
-      "editTitle": "编辑二进制文件",
-      "editDependenciesTitle": "编辑依赖项",
-      "editDescription": "对于每个二进制文件，请使用自动下载或选择计算机上已有的程序。",
-      "editDependenciesDescription": "配置共享依赖项的安装方式。更改将应用于所有使用它们的扩展。",
-      "autoSetup": "自动配置",
-      "autoSetupDescription": "自动下载并配置所有依赖项。",
-      "useManagedDownload": "自动下载并管理",
-      "customPathPlaceholder": "可执行文件路径",
-      "customPathHint": "请指向程序文件本身。不支持文件夹和压缩包。",
-      "browse": "浏览",
-      "browseTitle": "选择 {name} 可执行文件",
-      "pathValid": "路径有效",
-      "pathInvalid": "在此路径未找到可执行文件",
-      "pathValidating": "正在验证路径...",
-      "continue": "继续",
-      "editButton": "编辑二进制文件",
-      "sharedWith": "与另外 {count} 个扩展共享",
-      "sharedWarning": "对共享二进制文件的更改会影响所有使用它的扩展。",
-      "versionMismatch": "另一个已安装的扩展需要此二进制文件的不同版本。",
-      "invalidPathTitle": "未找到 {name} 二进制文件",
-      "invalidPathDescription": "自定义二进制路径已不存在。在修复路径之前，受影响的扩展无法运行。",
-      "fixBinaryPath": "修复二进制路径",
-      "savedUsingLocalBinary": "{name} 二进制文件现由本地管理",
-      "savedUsingLocalBinaries": "{names} 二进制文件现由本地管理",
-      "savedManagedAutomatically": "{name} 二进制文件现由自动管理",
-      "savedManagedAutomaticallyPlural": "{names} 二进制文件现由自动管理",
-      "savedUpdated": "二进制设置已更新",
-      "editBlockedWhileInstalling": "Binary settings cannot be changed while an extension is installing dependencies",
-      "installInProgressNote": "This dependency is currently being installed",
-      "reloadFailed": "更新二进制设置后重新加载扩展失败"
-    },
-    "engineIncompatibleShort": "需要更新",
-    "engineAppWarning": "需要 Sigma File Manager {range}（当前为 {current}）",
-    "engineApiWarning": "需要扩展 API {range}（当前为 {current}）",
-    "engineRequirements": "要求",
-    "requiresSigmaFileManager": "Sigma File Manager",
-    "requiresExtensionApi": "扩展 API",
-    "marketplaceUnavailable": "Marketplace unavailable",
-    "marketplaceUnavailableDescription": "Could not connect to the extension registry. Check your internet connection and try again.",
-    "githubConnectivityIssue": "无法连接 GitHub",
-    "githubConnectivityIssueDescription": "部分扩展版本检查失败，因为应用无法连接到 GitHub。请检查网络连接、VPN 或防火墙设置，稍后再试。",
-    "offlineIssue": "You are offline",
-    "offlineIssueDescription": "Extension installs, updates, and version checks require an internet connection. Reconnect to the network to use marketplace features."
-  },
   "commandPalette": {
     "accessibleDialogTitle": "命令面板",
     "accessibleDialogDescription": "输入文字筛选，然后从列表中选择命令。",
     "searchPlaceholder": "输入命令或搜索...",
-    "noResults": "未找到命令。",
-    "noCommands": "未注册任何命令。安装并启用扩展以添加命令。",
-    "recentHeading": "最近",
-    "otherCommandsHeading": "其他"
+    "noResults": "未找到命令。"
   },
   "statusCenter": {
     "title": "状态中心",

@@ -49,21 +49,6 @@ describe('default file manager setting', () => {
     invokeMock.mockResolvedValue(false);
   });
 
-  it('shows an unavailable badge and disabled switch for Microsoft Store installations', () => {
-    const platformStore = usePlatformStore();
-    platformStore.currentPlatform = 'windows';
-    platformStore.appUpdatesManagedExternally = true;
-    platformStore.supportsDefaultFileManager = false;
-
-    const wrapper = mount(DefaultFileManager);
-
-    expect(wrapper.get('.settings-availability-badge').text()).toBe(
-      'settings.experimental.defaultFileManager.unavailableInMicrosoftStore',
-    );
-    expect(wrapper.get('[role="switch"]').attributes('disabled')).toBeDefined();
-    expect(invokeMock).not.toHaveBeenCalled();
-  });
-
   it('shows an unavailable badge and disabled switch for the portable version', () => {
     const platformStore = usePlatformStore();
     platformStore.currentPlatform = 'windows';
@@ -82,7 +67,6 @@ describe('default file manager setting', () => {
   it('keeps the switch interactive for direct Windows installations', async () => {
     const platformStore = usePlatformStore();
     platformStore.currentPlatform = 'windows';
-    platformStore.appUpdatesManagedExternally = false;
     platformStore.supportsDefaultFileManager = true;
 
     const wrapper = mount(DefaultFileManager);

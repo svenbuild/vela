@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "è un'app di file manager libera, open source, avanzata e moderna, con licenza GNU GPLv3 o successiva.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Basato su {project} di Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -21,8 +22,7 @@
     "navigator": "Navigatore",
     "dashboard": "Dashboard",
     "notes": "Note",
-    "settings": "Impostazioni",
-    "extensions": "Estensioni"
+    "settings": "Impostazioni"
   },
   "language": {
     "language": "Lingua"
@@ -176,7 +176,8 @@
     "setPreviousBackground": "Imposta lo sfondo precedente",
     "dropZoneClickToBrowse": "Clicca per cercare immagini o video",
     "dropZoneOrDropFiles": "Oppure trascina i file qui",
-    "addMediaUrlPlaceholder": "Incolla URL immagine o video"
+    "addMediaUrlPlaceholder": "Incolla URL immagine o video",
+    "backgroundDots": "Punti"
   },
   "navigator": {
     "newDirectoryFile": "Nuova cartella/file",
@@ -347,7 +348,6 @@
     "homeBannerEffects": {
       "theme": {
         "title": "Tema",
-        "extensionThemes": "Temi delle estensioni",
         "themeTypeRadio": {
           "dark": "Scuro",
           "light": "Chiaro (in sviluppo)"
@@ -535,13 +535,12 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Imposta Sigma File Manager come file manager predefinito",
-        "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio.",
-        "unavailableInMicrosoftStore": "Non disponibile nella versione Microsoft Store"
+        "title": "Imposta Vela come file manager predefinito",
+        "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio."
       },
       "fileDialog": {
-        "title": "Usa Sigma File Manager per le finestre Apri e Salva",
-        "description": "Le finestre Apri, Salva e Seleziona cartella delle altre app si aprono in Sigma File Manager. Le app avviate come amministratore e le app a 32 bit mantengono la finestra di Windows. Questa opzione modifica il registro di sistema.",
+        "title": "Usa Vela per le finestre Apri e Salva",
+        "description": "Le finestre Apri, Salva e Seleziona cartella delle altre app si aprono in Vela. Le app avviate come amministratore e le app a 32 bit mantengono la finestra di Windows. Questa opzione modifica il registro di sistema.",
         "unavailableOnArm": "Non disponibile nelle versioni ARM di Windows",
         "unavailable": "Non disponibile in questa versione",
         "conflict": "Un altro programma sostituisce già queste finestre: {path}",
@@ -564,8 +563,7 @@
     "search": "Ricerca",
     "dataStorage": "Dati & archiviazione",
     "stats": "Statistiche",
-    "experimental": "Sperimentale",
-    "extensions": "Estensioni"
+    "experimental": "Sperimentale"
   },
   "settingsTags": {
     "language": "lingua",
@@ -593,7 +591,6 @@
     "experimental": "avanzato, sperimentale, file manager predefinito, esplora file, registro, terminale, shell",
     "whatsNew": "novità, registro modifiche, note di rilascio, versione, aggiornamento, notizie",
     "autostart": "avvio automatico, avvio, boot, accesso, sistema, login",
-    "extensions": "extensions, plugins, addons, configuration, settings",
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "vista file, riquadro, selezione, trascinamento, elenco, griglia, spazi, padding",
@@ -642,7 +639,6 @@
     "switchToNavigatorPage": "Passa alla pagina del navigatore",
     "switchToDashboardPage": "Passa alla dashboard",
     "switchToSettingsPage": "Passa alla pagina delle impostazioni",
-    "switchToExtensionsPage": "Passa alla pagina delle estensioni",
     "navigatePageBack": "Vai alla pagina precedente",
     "navigatePageForward": "Vai alla pagina successiva",
     "closeOpenedDialogOverlay": "Chiudi dialogo / sovrapposizione / menu / selezione",
@@ -805,7 +801,6 @@
   "fullScreen": "Schermo intero",
   "system": "Sistema",
   "fileExtension": "Estensione",
-  "featureExtension": "Estensione",
   "accessed": "Accesso",
   "symlink": "Link simbolico",
   "hidden": "Nascosto",
@@ -815,7 +810,6 @@
   "toCopy": "per copiare",
   "move": "Sposta",
   "seeAllReleases": "Vedi tutti i rilasci",
-  "openExtensions": "Apri estensioni",
   "openSettings": "Apri le impostazioni",
   "showItems": "Mostra elementi",
   "noData": "Nessun dato",
@@ -1075,7 +1069,6 @@
       "hardlink": "Collegamento fisico",
       "junction": "Junction",
       "shortcutWindows": "Collegamento (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Voce desktop (.desktop)"
     },
     "archive": {
@@ -1179,182 +1172,11 @@
     "current": "Corrente",
     "selectVersion": "Seleziona versione"
   },
-  "extensions": {
-    "subtitle": "Sfoglia e gestisci le estensioni della community",
-    "toolbarOptions": "Opzioni estensioni",
-    "createExtension": "Crea estensione",
-    "searchPlaceholder": "Cerca estensioni...",
-    "refresh": "Aggiorna",
-    "loadingExtension": "Caricamento estensione...",
-    "loadingRegistry": "Caricamento estensioni...",
-    "noDescription": "Nessuna descrizione disponibile",
-    "unknownPermission": "Permesso sconosciuto",
-    "unknownVersion": "Versione sconosciuta",
-    "versionPrefix": "v",
-    "metaSeparator": "•",
-    "latest": "ultima",
-    "install": "Installa",
-    "installing": "Installazione...",
-    "cancellingInstall": "Annullamento in corso...",
-    "cancelInstall": "Annulla",
-    "installFailed": "Installazione non riuscita",
-    "installExtensionFromFolder": "Installa estensione da cartella",
-    "installLocalError": "Impossibile installare l'estensione dalla cartella",
-    "selectExtensionFolder": "Seleziona cartella estensione",
-    "uninstall": "Disinstalla",
-    "reinstall": "Reinstalla",
-    "update": "Aggiorna",
-    "updateAvailable": "Aggiornamento disponibile",
-    "installed": "Installato",
-    "viewSource": "Visualizza sorgente",
-    "previouslyKnownAs": "Precedentemente noto come \"{name}\"",
-    "featured": "In evidenza",
-    "allExtensions": "Tutte le estensioni",
-    "otherExtensions": "Altre estensioni",
-    "searchResults": "Risultati della ricerca",
-    "noResults": "Nessuna estensione trovata",
-    "noResultsDescription": "Nessuna estensione corrisponde a \"{query}\". Prova un altro termine di ricerca.",
-    "noExtensionsAvailable": "Nessuna estensione disponibile nel registro",
-    "noInstalledExtensions": "Nessuna estensione installata",
-    "noInstalledExtensionsDescription": "Esplora il marketplace per scoprire estensioni che migliorano il tuo file manager.",
-    "noPermissions": "Questa estensione non richiede permessi speciali.",
-    "noExtensionCommands": "Questa estensione non fornisce alcun comando.",
-    "platforms": "Piattaforme",
-    "allPlatforms": "Tutte",
-    "platformWarning": "Questa estensione supporta solo {platforms}",
-    "platformIncompatible": "Questa estensione non è compatibile con la tua piattaforma ({current}). Supporta solo: {supported}",
-    "platformIncompatibleShort": "Incompatibile",
-    "readmeNotFound": "File README non trovato per questa estensione.",
-    "readmeLoadError": "Impossibile caricare il contenuto README.",
-    "changelogNotFound": "Registro delle modifiche non trovato per questa estensione.",
-    "changelogLoadError": "Impossibile caricare il registro delle modifiche.",
-    "tabs": {
-      "marketplace": "Marketplace",
-      "installed": "Installate",
-      "dependencies": "Dipendenze",
-      "overview": "Panoramica",
-      "permissions": "Permessi",
-      "changelog": "Registro modifiche",
-      "commands": "Comandi"
-    },
-    "badges": {
-      "official": "Ufficiale",
-      "officialTooltip": "Questa estensione è creata e mantenuta dal team Sigma File Manager",
-      "community": "Community",
-      "communityTooltip": "Questa è un'estensione della community. Verifica il codice sorgente prima dell'installazione.",
-      "local": "Locale",
-      "localTooltip": "Questa estensione è stata installata da una cartella locale",
-      "broken": "Rotta",
-      "brokenTooltip": "I file dell'estensione sono mancanti. Disinstalla per rimuovere dall'elenco.",
-      "disabled": "Disabilitata",
-      "disabledTooltip": "Questa estensione è disabilitata"
-    },
-    "stats": {
-      "total": "Totale",
-      "enabled": "Abilitate",
-      "disabled": "Disabilitate",
-      "local": "Locale",
-      "updates": "Aggiornamenti"
-    },
-    "settings": {
-      "title": "Impostazioni estensioni",
-      "noExtensions": "Nessuna estensione con impostazioni",
-      "noExtensionsDescription": "Installa e abilita estensioni con impostazioni configurabili per vederle qui."
-    },
-    "modal": {
-      "otherActions": "Altre azioni"
-    },
-    "api": {
-      "permissionDenied": "Permesso negato: {permission}",
-      "permissionDeniedBinary": "Permesso negato: shell (richiesto per la gestione dei binari)",
-      "downloadingDependencies": "Scaricando le dipendenze",
-      "extensionReady": "L'estensione è pronta",
-      "waitForDependencies": "Aspetta che l'estensione completi il download delle sue dipendenze",
-      "dismiss": "Chiudi",
-      "stop": "Interrompi"
-    },
-    "unknownPublisher": "Unknown publisher",
-    "contextMenuLabel": "Estensioni",
-    "autoUpdate": "Aggiornamento automatico",
-    "showExtensionsFolder": "Mostra cartella estensioni",
-    "reinstalledSuccessfully": "Reinstallato con successo",
-    "reusedDependencies": "Riusate {count} dipendenze esistenti",
-    "themesInstalled": "I temi sono stati installati",
-    "noLongerAvailable": "Non è più disponibile",
-    "removedBecauseUnapproved": "Questa estensione è stata rimossa perché non è più presente nel registro approvato.",
-    "enabled": "Abilitato",
-    "disabled": "Disabilitato",
-    "dependencies": {
-      "noDependencies": "No shared dependencies",
-      "noDependenciesDescription": "Shared binaries will appear here when extensions install dependencies like FFmpeg or Deno.",
-      "usedBy": "Used by",
-      "installedOn": "Installed",
-      "removeWarning": "This dependency is still used by extensions",
-      "removeConfirm": "This dependency is used by: {extensions}. They will need to re-download it on next use. Remove anyway?",
-      "removeError": "Failed to remove dependency",
-      "downloadSource": "Apri link di download",
-      "showFolder": "Mostra cartella",
-      "manualBinariesAlertTitle": "Some dependencies are handled manually",
-      "manualBinariesAlertDescription": "If these files are moved or deleted, or their paths change, affected extensions may stop working until you update the binary paths.",
-      "handlingAuto": "Auto",
-      "handlingLocal": "Locale"
-    },
-    "binaries": {
-      "installTitle": "Configura dipendenze",
-      "installIntro": "Questa estensione richiede programmi aggiuntivi per funzionare. Usa la configurazione automatica o configurali manualmente.",
-      "installDescription": "Per ogni dipendenza, usa il download automatico o scegli un programma già presente sul computer.",
-      "editTitle": "Modifica binari",
-      "editDependenciesTitle": "Modifica dipendenze",
-      "editDescription": "Per ogni binario, usa il download automatico o scegli un programma già presente sul computer.",
-      "editDependenciesDescription": "Configura come vengono installate le dipendenze condivise. Le modifiche si applicano a tutte le estensioni che le usano.",
-      "autoSetup": "Configurazione automatica",
-      "autoSetupDescription": "Scarica e configura automaticamente tutte le dipendenze.",
-      "useManagedDownload": "Scarica e gestisci automaticamente",
-      "customPathPlaceholder": "Percorso del file eseguibile",
-      "customPathHint": "Indica il file del programma. Cartelle e archivi non sono supportati.",
-      "browse": "Sfoglia",
-      "browseTitle": "Seleziona il file eseguibile di {name}",
-      "pathValid": "Percorso valido",
-      "pathInvalid": "File eseguibile non trovato in questo percorso",
-      "pathValidating": "Validazione percorso...",
-      "continue": "Continua",
-      "editButton": "Modifica binari",
-      "sharedWith": "Condiviso con {count} altra/e estensione/i",
-      "sharedWarning": "Le modifiche a un binario condiviso influenzano tutte le estensioni che lo usano.",
-      "versionMismatch": "Un'altra estensione installata richiede una versione diversa di questo binario.",
-      "invalidPathTitle": "Binario {name} non trovato",
-      "invalidPathDescription": "Un percorso binario personalizzato non esiste più. Le estensioni interessate non possono funzionare finché non correggi il percorso.",
-      "fixBinaryPath": "Correggi percorso binario",
-      "savedUsingLocalBinary": "Il binario {name} è ora gestito localmente",
-      "savedUsingLocalBinaries": "I binari {names} sono ora gestiti localmente",
-      "savedManagedAutomatically": "Il binario {name} è ora gestito automaticamente",
-      "savedManagedAutomaticallyPlural": "I binari {names} sono ora gestiti automaticamente",
-      "savedUpdated": "Impostazioni binarie aggiornate",
-      "editBlockedWhileInstalling": "Binary settings cannot be changed while an extension is installing dependencies",
-      "installInProgressNote": "This dependency is currently being installed",
-      "reloadFailed": "Impossibile ricaricare l'estensione dopo l'aggiornamento delle impostazioni binarie"
-    },
-    "engineIncompatibleShort": "Aggiornamento richiesto",
-    "engineAppWarning": "Richiede Sigma File Manager {range} (versione attuale: {current})",
-    "engineApiWarning": "Richiede API estensioni {range} (versione attuale: {current})",
-    "engineRequirements": "Requisiti",
-    "requiresSigmaFileManager": "Sigma File Manager",
-    "requiresExtensionApi": "API estensioni",
-    "marketplaceUnavailable": "Marketplace unavailable",
-    "marketplaceUnavailableDescription": "Could not connect to the extension registry. Check your internet connection and try again.",
-    "githubConnectivityIssue": "Impossibile raggiungere GitHub",
-    "githubConnectivityIssueDescription": "Alcuni controlli di versione delle estensioni non sono riusciti perché l'app non ha potuto connettersi a GitHub. Controlla la connessione Internet, la VPN o il firewall e riprova più tardi.",
-    "offlineIssue": "You are offline",
-    "offlineIssueDescription": "Extension installs, updates, and version checks require an internet connection. Reconnect to the network to use marketplace features."
-  },
   "commandPalette": {
     "accessibleDialogTitle": "Tavolozza comandi",
     "accessibleDialogDescription": "Digita per filtrare, poi scegli un comando dall'elenco.",
     "searchPlaceholder": "Digita un comando o cerca...",
-    "noResults": "Nessun comando trovato.",
-    "noCommands": "Nessun comando registrato. Installa e abilita estensioni per aggiungere comandi.",
-    "recentHeading": "Recente",
-    "otherCommandsHeading": "Altri"
+    "noResults": "Nessun comando trovato."
   },
   "statusCenter": {
     "title": "Centro stato",

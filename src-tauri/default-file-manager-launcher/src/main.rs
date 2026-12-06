@@ -13,7 +13,7 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use sfm_default_file_manager_common::{
+use vela_default_file_manager_common::{
     snapshot_is_valid, DefaultFileManagerRegistrySnapshot, RegistryKeySnapshot,
     RegistryValueSnapshot, DEFAULT_FILE_MANAGER_DATA_DIR_NAME,
     DEFAULT_FILE_MANAGER_LAUNCH_TARGET_FILE_NAME, DEFAULT_FILE_MANAGER_REGISTRY_SNAPSHOT_FILE_NAME,
@@ -362,14 +362,14 @@ fn wide_string(value: &str) -> Vec<u16> {
 fn show_recovery_message(recovery_succeeded: bool) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONINFORMATION, MB_OK};
 
-    let title = wide_string("Sigma File Manager");
+    let title = wide_string("Vela");
     let message = if recovery_succeeded {
         wide_string(
-            "Sigma File Manager could not be started. File Explorer was restored and will open this location.",
+            "Vela could not be started. File Explorer was restored and will open this location.",
         )
     } else {
         wide_string(
-            "Sigma File Manager could not be started. This location will open in File Explorer, but the default file manager settings could not be restored. Reinstall or open Sigma File Manager to repair them.",
+            "Vela could not be started. This location will open in File Explorer, but the default file manager settings could not be restored. Reinstall or open Vela to repair them.",
         )
     };
 

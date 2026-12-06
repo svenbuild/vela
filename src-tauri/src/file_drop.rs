@@ -3,14 +3,14 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use serde::Deserialize;
-#[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
+#[cfg(any(windows, target_os = "linux"))]
 use serde::Serialize;
 use std::path::Path;
 
-#[cfg(all(target_os = "linux", not(feature = "cef")))]
+#[cfg(target_os = "linux")]
 pub(crate) mod gtk;
 
-#[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
+#[cfg(any(windows, target_os = "linux"))]
 #[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum DropOperation {
@@ -86,14 +86,14 @@ pub(crate) async fn get_file_drag_volumes(
     .unwrap_or_default()
 }
 
-#[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
+#[cfg(any(windows, target_os = "linux"))]
 #[derive(Clone, Copy, Serialize)]
 pub(crate) struct DragPosition {
     pub(crate) x: f64,
     pub(crate) y: f64,
 }
 
-#[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
+#[cfg(any(windows, target_os = "linux"))]
 #[derive(Clone, Serialize)]
 pub(crate) struct DragPayload {
     pub(crate) position: DragPosition,
@@ -130,19 +130,19 @@ static NATIVE_TARGET: std::sync::Mutex<NativeDragTarget> =
         same_volume: None,
     });
 
-#[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
+#[cfg(any(windows, target_os = "linux"))]
 pub(crate) fn reset_target() {
     let mut target = NATIVE_TARGET.lock().unwrap();
     target.id = target.id.wrapping_add(1);
     target.same_volume = None;
 }
 
-#[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
+#[cfg(any(windows, target_os = "linux"))]
 pub(crate) fn native_drag_id() -> u32 {
     NATIVE_TARGET.lock().unwrap().id
 }
 
-#[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
+#[cfg(any(windows, target_os = "linux"))]
 pub(crate) fn same_volume_target(position: DragPosition) -> Option<String> {
     NATIVE_TARGET
         .lock()
@@ -167,6 +167,6 @@ pub(crate) fn set_native_file_drop_target(drag_id: u32, same_volume: Option<Drop
         }
         target.same_volume = same_volume;
     }
-    #[cfg(all(target_os = "linux", not(feature = "cef")))]
+    #[cfg(target_os = "linux")]
     ::gtk::glib::idle_add_once(move || gtk::refresh_target(drag_id));
 }

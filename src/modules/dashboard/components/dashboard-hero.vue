@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import dashboardHeroBackground from '@/assets/media/dashboard/dashboard-top-bg.jpg';
+import dashboardHeroBackground from '@/assets/media/vela-dots.svg';
 
 defineProps<{
   title: string;

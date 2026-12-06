@@ -315,7 +315,7 @@ mod tests {
     #[test]
     fn folder_patterns_only_apply_below_the_scan_root() {
         let matcher = builtin_matcher();
-        let mount = "/home/alex/.cache/sigma-file-manager/mounts/server";
+        let mount = "/home/alex/.cache/vela/mounts/server";
 
         assert!(!matcher.is_ignored(mount, mount));
         assert!(!matcher.is_ignored(mount, &format!("{mount}/docs/readme.txt")));

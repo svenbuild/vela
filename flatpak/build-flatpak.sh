@@ -8,13 +8,13 @@ deb_input_directory="$flatpak_directory/.deb-input"
 build_directory="$flatpak_directory/.build"
 repo_directory="$flatpak_directory/.repo"
 output_directory="$flatpak_directory/output"
-manifest_path="$flatpak_directory/com.sigma-file-manager.app.yml"
-app_id="com.sigmafilemanager.app"
+manifest_path="$flatpak_directory/io.github.svenbuild.Vela.yml"
+app_id="io.github.svenbuild.Vela"
 runtime_version="51"
 runtime_ref="org.gnome.Platform/x86_64/${runtime_version}"
 
 version="$(node -p "require('$root_directory/package.json').version")"
-bundle_path="$output_directory/Sigma-File-Manager-${version}-linux.flatpak"
+bundle_path="$output_directory/Vela-${version}-linux.flatpak"
 
 find_deb_package() {
   if [ ! -d "$deb_bundle_directory" ]; then
@@ -76,7 +76,7 @@ ensure_shared_modules() {
 ensure_shared_modules
 deb_package="$(ensure_deb_package)"
 mkdir -p "$deb_input_directory" "$output_directory"
-cp "$deb_package" "$deb_input_directory/sigma-file-manager.deb"
+cp "$deb_package" "$deb_input_directory/vela.deb"
 
 rm -rf "$build_directory" "$repo_directory"
 ensure_flatpak_runtime

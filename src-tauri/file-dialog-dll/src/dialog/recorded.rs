@@ -3,9 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 //! What the app set up on the dialog, kept next to Windows' dialog (which has no getters for
-//! most of it) to build the request for Sigma File Manager.
+//! most of it) to build the request for Vela.
 
-use sfm_file_dialog_common::{
+use vela_file_dialog_common::{
     DialogControl, DialogControlItem, DialogControlKind, DialogControlValue, FileTypeFilter,
 };
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;

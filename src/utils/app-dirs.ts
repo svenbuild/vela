@@ -7,7 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 /**
  * The app's own folders, resolved by the backend (src-tauri/src/app_dirs.rs).
  * Use these instead of the app*Dir functions from '@tauri-apps/api/path' so
- * that isolated e2e runs (SFM_E2E_DATA_DIR, debug builds only) never touch
+ * that isolated e2e runs (VELA_E2E_DATA_DIR, debug builds only) never touch
  * the user's real app data.
  */
 export interface AppDirs {

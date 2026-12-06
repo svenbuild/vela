@@ -11,9 +11,9 @@ fn main() {
     #[cfg(target_os = "windows")]
     {
         build_helper_artifact(&HelperArtifact {
-            package: "sigma-file-manager-launcher",
+            package: "vela-launcher",
             target_subdirectory: "default-file-manager-launcher",
-            file_name: "sigma-file-manager-launcher.exe",
+            file_name: "vela-launcher.exe",
             static_crt: false,
             watched_paths: &[
                 "default-file-manager-common/src/lib.rs",
@@ -23,9 +23,9 @@ fn main() {
             ],
         });
         build_helper_artifact(&HelperArtifact {
-            package: "sigma-file-manager-dialog",
+            package: "vela-dialog",
             target_subdirectory: "file-dialog-dll",
-            file_name: "sigma_file_manager_dialog.dll",
+            file_name: "vela_dialog.dll",
             static_crt: true,
             watched_paths: &[
                 "file-dialog-common/src",

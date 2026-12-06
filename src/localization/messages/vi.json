@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "là một ứng dụng quản lý tệp hiện đại, mã nguồn mở, miễn phí, được cấp phép theo GNU GPLv3 trở lên.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Dựa trên {project} của Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -21,8 +22,7 @@
     "navigator": "Trình duyệt tệp",
     "dashboard": "Bảng điều khiển",
     "notes": "Ghi chú",
-    "settings": "Cài đặt",
-    "extensions": "Tiện ích mở rộng"
+    "settings": "Cài đặt"
   },
   "language": {
     "language": "Ngôn ngữ"
@@ -176,7 +176,8 @@
     "setPreviousBackground": "Đặt nền trước đó",
     "dropZoneClickToBrowse": "Nhấp để duyệt ảnh hoặc video",
     "dropZoneOrDropFiles": "Hoặc kéo thả tệp vào đây",
-    "addMediaUrlPlaceholder": "Dán URL hình ảnh hoặc video"
+    "addMediaUrlPlaceholder": "Dán URL hình ảnh hoặc video",
+    "backgroundDots": "Chấm"
   },
   "navigator": {
     "newDirectoryFile": "Thư mục/tệp mới",
@@ -347,7 +348,6 @@
     "homeBannerEffects": {
       "theme": {
         "title": "Chủ đề",
-        "extensionThemes": "Chủ đề tiện ích mở rộng",
         "themeTypeRadio": {
           "dark": "Tối",
           "light": "Ánh sáng (đang phát triển)"
@@ -535,13 +535,12 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Đặt Sigma File Manager làm trình quản lý tệp mặc định",
-        "description": "Tùy chọn này sửa đổi sổ đăng ký hệ thống và có thể gây ra tác dụng phụ ngoài ý muốn trên thiết bị của bạn. Hãy tiếp tục với rủi ro của riêng bạn.",
-        "unavailableInMicrosoftStore": "Không khả dụng trong phiên bản Microsoft Store"
+        "title": "Đặt Vela làm trình quản lý tệp mặc định",
+        "description": "Tùy chọn này sửa đổi sổ đăng ký hệ thống và có thể gây ra tác dụng phụ ngoài ý muốn trên thiết bị của bạn. Hãy tiếp tục với rủi ro của riêng bạn."
       },
       "fileDialog": {
-        "title": "Dùng Sigma File Manager cho hộp thoại Mở và Lưu",
-        "description": "Hộp thoại Mở, Lưu và Chọn thư mục của các ứng dụng khác sẽ mở trong Sigma File Manager. Ứng dụng chạy với quyền quản trị và ứng dụng 32-bit vẫn dùng hộp thoại Windows. Tùy chọn này thay đổi sổ đăng ký hệ thống.",
+        "title": "Dùng Vela cho hộp thoại Mở và Lưu",
+        "description": "Hộp thoại Mở, Lưu và Chọn thư mục của các ứng dụng khác sẽ mở trong Vela. Ứng dụng chạy với quyền quản trị và ứng dụng 32-bit vẫn dùng hộp thoại Windows. Tùy chọn này thay đổi sổ đăng ký hệ thống.",
         "unavailableOnArm": "Không khả dụng trên Windows bản ARM",
         "unavailable": "Không khả dụng trong phiên bản này",
         "conflict": "Một chương trình khác đã thay thế các hộp thoại này: {path}",
@@ -564,8 +563,7 @@
     "search": "Tìm kiếm",
     "dataStorage": "Dữ liệu & lưu trữ",
     "stats": "Số liệu thống kê",
-    "experimental": "Thử nghiệm",
-    "extensions": "Tiện ích mở rộng"
+    "experimental": "Thử nghiệm"
   },
   "settingsTags": {
     "language": "ngôn ngữ",
@@ -593,7 +591,6 @@
     "experimental": "nâng cao, thử nghiệm, trình quản lý tệp mặc định, trình khám phá tệp, sổ đăng ký, terminal, shell",
     "whatsNew": "tin mới, nhật ký thay đổi, ghi chú phát hành, phiên bản, cập nhật, tin tức",
     "autostart": "khởi động tự động, khởi động, đăng nhập, hệ thống, boot",
-    "extensions": "extensions, plugins, addons, configuration, settings",
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm",
@@ -642,7 +639,6 @@
     "switchToNavigatorPage": "Chuyển sang trang trình điều hướng",
     "switchToDashboardPage": "Chuyển sang bảng điều khiển",
     "switchToSettingsPage": "Chuyển sang trang cài đặt",
-    "switchToExtensionsPage": "Chuyển sang trang tiện ích mở rộng",
     "navigatePageBack": "Đi tới trang trước",
     "navigatePageForward": "Đi tới trang tiếp theo",
     "closeOpenedDialogOverlay": "Đóng hộp thoại / lớp phủ / menu / lựa chọn",
@@ -805,7 +801,6 @@
   "fullScreen": "Toàn màn hình",
   "system": "Hệ thống",
   "fileExtension": "Phần mở rộng",
-  "featureExtension": "Tiện ích mở rộng",
   "accessed": "Đã truy cập",
   "symlink": "Liên kết tượng trưng",
   "hidden": "Ẩn",
@@ -815,7 +810,6 @@
   "toCopy": "Sao chép",
   "move": "Di chuyển",
   "seeAllReleases": "Xem tất cả các bản phát hành",
-  "openExtensions": "Mở tiện ích mở rộng",
   "openSettings": "Mở cài đặt",
   "showItems": "Hiển thị mục",
   "noData": "Không có dữ liệu",
@@ -1075,7 +1069,6 @@
       "hardlink": "Liên kết cứng",
       "junction": "Junction",
       "shortcutWindows": "Lối tắt (.lnk)",
-      "shortcutMacos": "Bí danh",
       "shortcutLinux": "Mục desktop (.desktop)"
     },
     "archive": {
@@ -1179,182 +1172,11 @@
     "current": "Hiện tại",
     "selectVersion": "Chọn phiên bản"
   },
-  "extensions": {
-    "subtitle": "Duyệt và quản lý các tiện ích mở rộng từ cộng đồng",
-    "toolbarOptions": "Tùy chọn tiện ích mở rộng",
-    "createExtension": "Tạo tiện ích mở rộng",
-    "searchPlaceholder": "Tìm kiếm tiện ích mở rộng...",
-    "refresh": "Làm mới",
-    "loadingExtension": "Đang tải tiện ích mở rộng...",
-    "loadingRegistry": "Đang tải tiện ích mở rộng...",
-    "noDescription": "Không có mô tả",
-    "unknownPermission": "Quyền không xác định",
-    "unknownVersion": "Phiên bản không xác định",
-    "versionPrefix": "v",
-    "metaSeparator": "•",
-    "latest": "mới nhất",
-    "install": "Cài đặt",
-    "installing": "Đang cài đặt...",
-    "cancellingInstall": "Đang hủy...",
-    "cancelInstall": "Hủy",
-    "installFailed": "Cài đặt thất bại",
-    "installExtensionFromFolder": "Cài đặt tiện ích mở rộng từ thư mục",
-    "installLocalError": "Không thể cài đặt tiện ích từ thư mục",
-    "selectExtensionFolder": "Chọn thư mục tiện ích",
-    "uninstall": "Gỡ cài đặt",
-    "reinstall": "Cài đặt lại",
-    "update": "Cập nhật",
-    "updateAvailable": "Có bản cập nhật",
-    "installed": "Đã cài đặt",
-    "viewSource": "Xem mã nguồn",
-    "previouslyKnownAs": "Trước đây được gọi là \"{name}\"",
-    "featured": "Nổi bật",
-    "allExtensions": "Tất cả tiện ích mở rộng",
-    "otherExtensions": "Tiện ích khác",
-    "searchResults": "Kết quả tìm kiếm",
-    "noResults": "Không tìm thấy tiện ích mở rộng",
-    "noResultsDescription": "Không có tiện ích mở rộng nào khớp với \"{query}\". Hãy thử từ khóa tìm kiếm khác.",
-    "noExtensionsAvailable": "Không có tiện ích mở rộng nào trong kho",
-    "noInstalledExtensions": "Không có tiện ích mở rộng nào được cài đặt",
-    "noInstalledExtensionsDescription": "Duyệt cửa hàng để khám phá các tiện ích mở rộng giúp nâng cao trình quản lý tệp của bạn.",
-    "noPermissions": "Tiện ích mở rộng này không yêu cầu quyền đặc biệt.",
-    "noExtensionCommands": "Tiện ích mở rộng này không cung cấp lệnh nào.",
-    "platforms": "Nền tảng",
-    "allPlatforms": "Tất cả",
-    "platformWarning": "Tiện ích mở rộng này chỉ hỗ trợ {platforms}",
-    "platformIncompatible": "Tiện ích mở rộng này không tương thích với nền tảng của bạn ({current}). Chỉ hỗ trợ: {supported}",
-    "platformIncompatibleShort": "Không tương thích",
-    "readmeNotFound": "Không tìm thấy tệp README cho tiện ích mở rộng này.",
-    "readmeLoadError": "Không thể tải nội dung README.",
-    "changelogNotFound": "Không tìm thấy nhật ký thay đổi cho tiện ích mở rộng này.",
-    "changelogLoadError": "Không thể tải nhật ký thay đổi.",
-    "tabs": {
-      "marketplace": "Cửa hàng",
-      "installed": "Đã cài đặt",
-      "dependencies": "Phụ thuộc",
-      "overview": "Tổng quan",
-      "permissions": "Quyền",
-      "changelog": "Nhật ký thay đổi",
-      "commands": "Lệnh"
-    },
-    "badges": {
-      "official": "Chính thức",
-      "officialTooltip": "Tiện ích mở rộng này được tạo và duy trì bởi đội ngũ Sigma File Manager",
-      "community": "Cộng đồng",
-      "communityTooltip": "Đây là tiện ích mở rộng cộng đồng. Xem xét mã nguồn trước khi cài đặt.",
-      "local": "Cục bộ",
-      "localTooltip": "Tiện ích này được cài đặt từ thư mục cục bộ",
-      "broken": "Lỗi",
-      "brokenTooltip": "Thiếu tệp tiện ích mở rộng. Gỡ cài đặt để xóa khỏi danh sách.",
-      "disabled": "Đã tắt",
-      "disabledTooltip": "Tiện ích mở rộng này đã bị tắt"
-    },
-    "stats": {
-      "total": "Tổng",
-      "enabled": "Đã bật",
-      "disabled": "Đã tắt",
-      "local": "Cục bộ",
-      "updates": "Cập nhật"
-    },
-    "settings": {
-      "title": "Cài đặt tiện ích mở rộng",
-      "noExtensions": "Không có tiện ích mở rộng có cài đặt",
-      "noExtensionsDescription": "Cài đặt và bật các tiện ích mở rộng có cài đặt có thể cấu hình để xem chúng ở đây."
-    },
-    "modal": {
-      "otherActions": "Các thao tác khác"
-    },
-    "api": {
-      "permissionDenied": "Quyền bị từ chối: {permission}",
-      "permissionDeniedBinary": "Quyền bị từ chối: shell (cần thiết để quản lý tệp nhị phân)",
-      "downloadingDependencies": "Đang tải xuống các phụ thuộc",
-      "extensionReady": "Tiện ích mở rộng đã sẵn sàng",
-      "waitForDependencies": "Đợi cho đến khi tiện ích mở rộng tải xong các phần phụ thuộc",
-      "dismiss": "Đóng",
-      "stop": "Dừng"
-    },
-    "unknownPublisher": "Nhà phát hành không xác định",
-    "contextMenuLabel": "Tiện ích mở rộng",
-    "autoUpdate": "Tự động cập nhật",
-    "showExtensionsFolder": "Hiển thị thư mục tiện ích mở rộng",
-    "reinstalledSuccessfully": "Cài đặt lại thành công",
-    "reusedDependencies": "Đã tái sử dụng {count} phụ thuộc hiện có",
-    "themesInstalled": "Đã cài đặt giao diện",
-    "noLongerAvailable": "Không còn khả dụng",
-    "removedBecauseUnapproved": "Tiện ích mở rộng này đã bị gỡ vì không còn trong danh sách đăng ký đã được phê duyệt.",
-    "enabled": "Đã bật",
-    "disabled": "Đã tắt",
-    "dependencies": {
-      "noDependencies": "Không có phụ thuộc dùng chung",
-      "noDependenciesDescription": "Các tệp nhị phân dùng chung sẽ xuất hiện ở đây khi tiện ích mở rộng cài đặt các phụ thuộc như FFmpeg hoặc Deno.",
-      "usedBy": "Được dùng bởi",
-      "installedOn": "Đã cài đặt",
-      "removeWarning": "Phụ thuộc này vẫn đang được các tiện ích mở rộng sử dụng",
-      "removeConfirm": "Phụ thuộc này đang được sử dụng bởi: {extensions}. Lần sau họ sẽ phải tải lại. Vẫn xóa?",
-      "removeError": "Không thể xóa phụ thuộc",
-      "downloadSource": "Mở liên kết tải xuống",
-      "showFolder": "Hiển thị thư mục",
-      "manualBinariesAlertTitle": "Some dependencies are handled manually",
-      "manualBinariesAlertDescription": "If these files are moved or deleted, or their paths change, affected extensions may stop working until you update the binary paths.",
-      "handlingAuto": "Tự động",
-      "handlingLocal": "Cục bộ"
-    },
-    "binaries": {
-      "installTitle": "Cấu hình phụ thuộc",
-      "installIntro": "Tiện ích này cần thêm chương trình để hoạt động. Dùng thiết lập tự động hoặc cấu hình thủ công.",
-      "installDescription": "Với mỗi phụ thuộc, hãy dùng tải xuống tự động hoặc chọn chương trình đã có trên máy tính.",
-      "editTitle": "Chỉnh sửa tệp nhị phân",
-      "editDependenciesTitle": "Chỉnh sửa phụ thuộc",
-      "editDescription": "Với mỗi tệp nhị phân, hãy dùng tải xuống tự động hoặc chọn chương trình đã có trên máy tính.",
-      "editDependenciesDescription": "Cấu hình cách cài đặt các phụ thuộc dùng chung. Thay đổi áp dụng cho mọi tiện ích sử dụng chúng.",
-      "autoSetup": "Thiết lập tự động",
-      "autoSetupDescription": "Tự động tải xuống và cấu hình tất cả phụ thuộc.",
-      "useManagedDownload": "Tải xuống và quản lý tự động",
-      "customPathPlaceholder": "Đường dẫn tới tệp thực thi",
-      "customPathHint": "Chỉ tới tệp chương trình. Không hỗ trợ thư mục hoặc tệp nén.",
-      "browse": "Duyệt",
-      "browseTitle": "Chọn tệp thực thi {name}",
-      "pathValid": "Đường dẫn hợp lệ",
-      "pathInvalid": "Không tìm thấy tệp thực thi tại đường dẫn này",
-      "pathValidating": "Đang xác thực đường dẫn...",
-      "continue": "Tiếp tục",
-      "editButton": "Chỉnh sửa tệp nhị phân",
-      "sharedWith": "Được chia sẻ với {count} tiện ích khác",
-      "sharedWarning": "Thay đổi tệp nhị phân dùng chung sẽ ảnh hưởng tới mọi tiện ích đang dùng nó.",
-      "versionMismatch": "Một tiện ích đã cài đặt khác yêu cầu phiên bản khác của tệp nhị phân này.",
-      "invalidPathTitle": "Không tìm thấy tệp nhị phân {name}",
-      "invalidPathDescription": "Đường dẫn tệp nhị phân tùy chỉnh không còn tồn tại. Các tiện ích bị ảnh hưởng không thể chạy cho đến khi bạn sửa đường dẫn.",
-      "fixBinaryPath": "Sửa đường dẫn tệp nhị phân",
-      "savedUsingLocalBinary": "Tệp nhị phân {name} hiện được quản lý cục bộ",
-      "savedUsingLocalBinaries": "Các tệp nhị phân {names} hiện được quản lý cục bộ",
-      "savedManagedAutomatically": "Tệp nhị phân {name} hiện được quản lý tự động",
-      "savedManagedAutomaticallyPlural": "Các tệp nhị phân {names} hiện được quản lý tự động",
-      "savedUpdated": "Đã cập nhật cài đặt tệp nhị phân",
-      "editBlockedWhileInstalling": "Binary settings cannot be changed while an extension is installing dependencies",
-      "installInProgressNote": "This dependency is currently being installed",
-      "reloadFailed": "Không thể tải lại tiện ích sau khi cập nhật cài đặt tệp nhị phân"
-    },
-    "engineIncompatibleShort": "Cần cập nhật",
-    "engineAppWarning": "Yêu cầu Sigma File Manager {range} (bạn đang dùng {current})",
-    "engineApiWarning": "Yêu cầu API extension {range} (bạn đang dùng {current})",
-    "engineRequirements": "Yêu cầu",
-    "requiresSigmaFileManager": "Sigma File Manager",
-    "requiresExtensionApi": "API extension",
-    "marketplaceUnavailable": "Marketplace unavailable",
-    "marketplaceUnavailableDescription": "Could not connect to the extension registry. Check your internet connection and try again.",
-    "githubConnectivityIssue": "Không thể kết nối GitHub",
-    "githubConnectivityIssueDescription": "Một số kiểm tra phiên bản tiện ích thất bại vì ứng dụng không thể kết nối tới GitHub. Hãy kiểm tra kết nối Internet, VPN hoặc tường lửa và thử lại sau.",
-    "offlineIssue": "You are offline",
-    "offlineIssueDescription": "Extension installs, updates, and version checks require an internet connection. Reconnect to the network to use marketplace features."
-  },
   "commandPalette": {
     "accessibleDialogTitle": "Bảng lệnh",
     "accessibleDialogDescription": "Gõ để lọc, rồi chọn một lệnh trong danh sách.",
     "searchPlaceholder": "Nhập lệnh hoặc tìm kiếm...",
-    "noResults": "Không tìm thấy lệnh.",
-    "noCommands": "Chưa có lệnh nào được đăng ký. Cài đặt và bật tiện ích mở rộng để thêm lệnh.",
-    "recentHeading": "Gần đây",
-    "otherCommandsHeading": "Khác"
+    "noResults": "Không tìm thấy lệnh."
   },
   "statusCenter": {
     "title": "Trung tâm trạng thái",

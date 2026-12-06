@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use sfm_file_dialog_common::{
+use vela_file_dialog_common::{
     current_pipe_name, decode_message_body, e2e_pipe_name, encode_message, message_length,
     DialogRequest, DialogResponse,
 };
@@ -34,7 +34,7 @@ use crate::{host, launch};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const CONNECT_RETRY_INTERVAL: Duration = Duration::from_millis(50);
-/// Sigma File Manager reads the request at once and writes the answer in one go, so these
+/// Vela reads the request at once and writes the answer in one go, so these
 /// only run out when it doesn't respond at all.
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -42,7 +42,7 @@ const TRANSFER_TIMEOUT: Duration = Duration::from_secs(10);
 pub enum Failure {
     /// WM_QUIT arrived while waiting. It was posted again; the dialog counts as cancelled.
     Quit,
-    /// Sigma File Manager can't be used for this dialog; Windows' dialog is shown instead.
+    /// Vela can't be used for this dialog; Windows' dialog is shown instead.
     Unavailable(String),
 }
 
@@ -74,7 +74,7 @@ pub struct Connection {
 }
 
 impl Connection {
-    /// Connects to the pipe of Sigma File Manager, starting it once if it isn't running.
+    /// Connects to the pipe of Vela, starting it once if it isn't running.
     pub fn open() -> Result<Self, Failure> {
         let pipe_name =
             current_pipe_name().map_err(|error| Failure::unavailable("no pipe name", error))?;
@@ -179,7 +179,7 @@ impl Connection {
                 return Err(match woken {
                     Wake::Quit => Failure::Quit,
                     Wake::TimedOut => {
-                        Failure::Unavailable("Sigma File Manager stopped responding".to_string())
+                        Failure::Unavailable("Vela stopped responding".to_string())
                     }
                     Wake::Signaled | Wake::Failed => {
                         Failure::Unavailable("waiting on the pipe failed".to_string())
@@ -253,7 +253,7 @@ fn process_image_path(process_id: u32) -> Option<PathBuf> {
     }
 }
 
-/// Only the Sigma File Manager we would start may answer: another program that took the
+/// Only the Vela we would start may answer: another program that took the
 /// pipe name first must not learn what the app opens or hand it paths.
 fn verify_server(process_id: u32, launch_target: &Path) -> Result<(), Failure> {
     let image = process_image_path(process_id).ok_or_else(|| {

@@ -1,18 +1,18 @@
 [package]
-name = "sigma-file-manager-dialog"
-description = "Sigma File Manager as the Open / Save dialog of other apps: a COM server DLL loaded into them"
-version = "2.3.0"
+name = "vela-dialog"
+description = "Vela as the Open / Save dialog of other apps: a COM server DLL loaded into them"
+version = "0.1.0"
 license = "GPL-3.0-or-later"
 authors = ["Aleksey Hoffman"]
 edition = "2021"
 publish = false
 
 [lib]
-name = "sigma_file_manager_dialog"
+name = "vela_dialog"
 crate-type = ["cdylib"]
 
 [target.'cfg(windows)'.dependencies]
-sfm-file-dialog-common = { path = "../file-dialog-common" }
+vela-file-dialog-common = { path = "../file-dialog-common" }
 windows-core = "0.62"
 windows = { version = "0.62", features = [
     "Win32_Foundation",

@@ -15,7 +15,6 @@ const {
   copyMoveJobsEnsureEventListenersMock,
   deleteJobsEnsureEventListenersMock,
   disableWebViewFeaturesMock,
-  extensionsInitMock,
   getDirEntryMock,
   globalSearchInitOnLaunchMock,
   globalShortcutsInitMock,
@@ -24,7 +23,6 @@ const {
   invokeMock,
   isIsolatedDataDirMock,
   isPortableDataDirMock,
-  navigatorIconsPreloadConfiguredThemesMock,
   openOrFocusTabGroupMock,
   platformInitMock,
   quickViewEnsureMainWindowDisplayedPathListenerMock,
@@ -53,7 +51,6 @@ const {
   copyMoveJobsEnsureEventListenersMock: vi.fn(),
   deleteJobsEnsureEventListenersMock: vi.fn(),
   disableWebViewFeaturesMock: vi.fn(),
-  extensionsInitMock: vi.fn(),
   getDirEntryMock: vi.fn(),
   globalSearchInitOnLaunchMock: vi.fn(),
   globalShortcutsInitMock: vi.fn(),
@@ -62,7 +59,6 @@ const {
   invokeMock: vi.fn(),
   isIsolatedDataDirMock: vi.fn(),
   isPortableDataDirMock: vi.fn(),
-  navigatorIconsPreloadConfiguredThemesMock: vi.fn(),
   openOrFocusTabGroupMock: vi.fn(),
   platformInitMock: vi.fn(),
   quickViewEnsureMainWindowDisplayedPathListenerMock: vi.fn(),
@@ -85,8 +81,7 @@ const {
     launchAtStartupHidden: false,
     startupPage: 'home' as 'last' | 'home' | 'dashboard' | 'navigator',
     lastRoute: {
-      name: 'home' as 'home' | 'navigator' | 'dashboard' | 'settings' | 'extensions' | 'extension-page',
-      fullPageId: '',
+      name: 'home' as 'home' | 'navigator' | 'dashboard' | 'settings',
     },
   },
   userSettingsSetMock: vi.fn(),
@@ -220,10 +215,6 @@ vi.mock('@/stores/runtime/shortcuts', () => ({
       id: 'switchToSettingsPage',
       routeName: 'settings',
     },
-    {
-      id: 'switchToExtensionsPage',
-      routeName: 'extensions',
-    },
   ],
   useShortcutsStore: () => ({
     init: shortcutsInitMock,
@@ -250,12 +241,6 @@ vi.mock('@/stores/runtime/background-media', () => ({
   }),
 }));
 
-vi.mock('@/stores/runtime/extensions', () => ({
-  useExtensionsStore: () => ({
-    init: extensionsInitMock,
-  }),
-}));
-
 vi.mock('@/stores/runtime/archive-jobs', () => ({
   useArchiveJobsStore: () => ({
     ensureEventListeners: archiveJobsEnsureEventListenersMock,
@@ -277,12 +262,6 @@ vi.mock('@/stores/runtime/copy-move-jobs', () => ({
 vi.mock('@/stores/runtime/quick-view', () => ({
   useQuickViewStore: () => ({
     ensureMainWindowDisplayedPathListener: quickViewEnsureMainWindowDisplayedPathListenerMock,
-  }),
-}));
-
-vi.mock('@/stores/runtime/navigator-icons', () => ({
-  useNavigatorIconsStore: () => ({
-    preloadConfiguredThemes: navigatorIconsPreloadConfiguredThemesMock,
   }),
 }));
 
@@ -349,10 +328,6 @@ vi.mock('@/utils/open-navigator-directory', () => ({
   preloadNavigatorRoute: vi.fn(),
 }));
 
-vi.mock('@/utils/path-comparison-volume-cache', () => ({
-  warmPathComparisonVolumeCache: vi.fn().mockResolvedValue(undefined),
-}));
-
 describe('useInit startup restoration', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -364,7 +339,6 @@ describe('useInit startup restoration', () => {
     copyMoveJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
     deleteJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
     disableWebViewFeaturesMock.mockReset();
-    extensionsInitMock.mockReset().mockResolvedValue(undefined);
     getDirEntryMock.mockReset().mockResolvedValue(null);
     globalSearchInitOnLaunchMock.mockReset().mockResolvedValue(undefined);
     globalShortcutsInitMock.mockReset().mockResolvedValue(undefined);
@@ -373,7 +347,6 @@ describe('useInit startup restoration', () => {
     invokeMock.mockReset();
     isIsolatedDataDirMock.mockReset().mockResolvedValue(false);
     isPortableDataDirMock.mockReset().mockResolvedValue(false);
-    navigatorIconsPreloadConfiguredThemesMock.mockReset().mockResolvedValue(undefined);
     openOrFocusTabGroupMock.mockReset().mockResolvedValue(undefined);
     platformInitMock.mockReset().mockResolvedValue(undefined);
     quickViewEnsureMainWindowDisplayedPathListenerMock.mockReset().mockResolvedValue(undefined);
@@ -397,7 +370,6 @@ describe('useInit startup restoration', () => {
     userSettingsMock.startupPage = 'home';
     userSettingsMock.lastRoute = {
       name: 'home',
-      fullPageId: '',
     };
     vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
       { type: 'navigate' } as PerformanceNavigationTiming,
@@ -412,7 +384,7 @@ describe('useInit startup restoration', () => {
   it('loads the saved tab group before deferred launch targets', async () => {
     const callOrder: string[] = [];
     const launchContext = createLaunchContext({
-      args: ['sigma-file-manager.exe', 'C:/Launch'],
+      args: ['vela.exe', 'C:/Launch'],
     });
 
     invokeMock.mockImplementation(async (command: string) => {
@@ -458,7 +430,7 @@ describe('useInit startup restoration', () => {
   it('opens absorbed shell launch targets before the first window show', async () => {
     const callOrder: string[] = [];
     const launchContext = createLaunchContext({
-      args: ['sigma-file-manager.exe', 'C:/Launch'],
+      args: ['vela.exe', 'C:/Launch'],
       hadAbsorbedShellPaths: true,
     });
 
@@ -587,7 +559,7 @@ describe('useInit startup restoration', () => {
 
   it('passes a directory-entry timeout when resolving launch targets', async () => {
     const launchContext = createLaunchContext({
-      args: ['sigma-file-manager.exe', 'C:/Launch'],
+      args: ['vela.exe', 'C:/Launch'],
     });
 
     invokeMock.mockImplementation(async (command: string) => {
@@ -621,7 +593,7 @@ describe('useInit startup restoration', () => {
 
   it('hides the main window when launched only with delegated shell paths', async () => {
     const launchContext = createLaunchContext({
-      args: ['sigma-file-manager.exe'],
+      args: ['vela.exe'],
       hadDelegatedShellPaths: true,
     });
 
@@ -733,70 +705,16 @@ describe('useInit startup restoration', () => {
     expect(callOrder.indexOf('routerPush')).toBeLessThan(callOrder.indexOf('showMainWindow'));
   });
 
-  it('loads the selected icon theme before opening the startup page', async () => {
-    userSettingsMock.startupPage = 'navigator';
-    const callOrder: string[] = [];
-
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_launch_context') {
-        return createLaunchContext({});
-      }
-
-      return null;
-    });
-
-    navigatorIconsPreloadConfiguredThemesMock.mockImplementation(async () => {
-      await new Promise(resolve => setTimeout(resolve, 200));
-      callOrder.push('iconThemeLoaded');
-    });
-
-    routerPushMock.mockImplementation(async () => {
-      callOrder.push('routerPush');
-    });
-
-    const { useInit } = await import('@/composables/use-init');
-    const { init } = useInit();
-    const initPromise = init();
-    await vi.advanceTimersByTimeAsync(300);
-    await initPromise;
-
-    expect(callOrder).toEqual(['iconThemeLoaded', 'routerPush']);
-  });
-
-  it('opens the startup page when the icon theme does not load in time', async () => {
-    userSettingsMock.startupPage = 'navigator';
-
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_launch_context') {
-        return createLaunchContext({});
-      }
-
-      return null;
-    });
-
-    navigatorIconsPreloadConfiguredThemesMock.mockImplementation(() => new Promise(() => {}));
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    const { useInit } = await import('@/composables/use-init');
-    const { init } = useInit();
-    const initPromise = init();
-    await vi.advanceTimersByTimeAsync(1500);
-    await initPromise;
-
-    expect(routerPushMock).toHaveBeenCalledWith({ name: 'navigator' });
-  });
-
   it('does not apply the startup page when launch args open a folder', async () => {
     userSettingsMock.startupPage = 'dashboard';
     userSettingsMock.lastRoute = {
       name: 'settings',
-      fullPageId: '',
     };
 
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_launch_context') {
         return createLaunchContext({
-          args: ['sigma-file-manager.exe', 'C:/Launch'],
+          args: ['vela.exe', 'C:/Launch'],
         });
       }
 
@@ -818,7 +736,6 @@ describe('useInit startup restoration', () => {
     expect(routerPushMock).not.toHaveBeenCalledWith({ name: 'dashboard' });
     expect(userSettingsSetMock).not.toHaveBeenCalledWith('lastRoute', {
       name: 'home',
-      fullPageId: '',
     });
   });
 
@@ -826,7 +743,6 @@ describe('useInit startup restoration', () => {
     userSettingsMock.startupPage = 'last';
     userSettingsMock.lastRoute = {
       name: 'settings',
-      fullPageId: '',
     };
 
     invokeMock.mockImplementation(async (command: string) => {
@@ -894,7 +810,7 @@ function createLaunchContext(overrides: Partial<{
   hadDelegatedShellPaths: boolean;
 }>) {
   return {
-    args: ['sigma-file-manager.exe'],
+    args: ['vela.exe'],
     cwd: null,
     executableDir: null,
     hadAbsorbedShellPaths: false,

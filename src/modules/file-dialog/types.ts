@@ -83,7 +83,6 @@ export interface FileDialogResponse {
 
 export type FileDialogUnavailableReason
   = | 'unsupportedPlatform'
-    | 'microsoftStore'
     | 'portable'
     | 'isolated'
     | 'architecture';

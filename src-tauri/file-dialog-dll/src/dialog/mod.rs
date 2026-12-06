@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 //! The dialog object apps get: Windows' own dialog, wrapped. Every call goes on to Windows'
-//! dialog, setters are also recorded for the request, and after a pick in Sigma File Manager
+//! dialog, setters are also recorded for the request, and after a pick in Vela
 //! the result getters answer from that pick.
 //!
 //! Everything runs on the app's STA thread, and apps call back into the dialog from event
@@ -18,7 +18,7 @@ use std::ffi::c_void;
 use std::path::Path;
 use std::rc::Rc;
 
-use sfm_file_dialog_common::{DialogControlKind, FileTypeFilter};
+use vela_file_dialog_common::{DialogControlKind, FileTypeFilter};
 use windows::core::{
     implement, ComObject, Error, IUnknown, Interface, Ref, Result, BOOL, GUID, HRESULT, PCWSTR,
     PWSTR,
@@ -44,7 +44,7 @@ use crate::shell::{co_task_string, file_system_path, item_array, wide_text};
 use events::{AdvisedSink, EventRelay, OuterDialog};
 use recorded::{ControlKind, Recorded};
 
-/// What the user picked in Sigma File Manager. The result getters answer from it.
+/// What the user picked in Vela. The result getters answer from it.
 struct Pick {
     items: Vec<IShellItem>,
     file_name: String,
@@ -73,7 +73,7 @@ pub struct DialogCore {
     /// While probing, the app's setters are recorded but kept from Windows' dialog, and the
     /// record is restored afterwards.
     probing: Cell<bool>,
-    /// The app's owner window while Sigma File Manager shows the picker. WPF asks for it in
+    /// The app's owner window while Vela shows the picker. WPF asks for it in
     /// OnFileOk, as the parent of its overwrite prompt.
     owner_window: Cell<Option<HWND>>,
     showing: Cell<bool>,

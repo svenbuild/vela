@@ -2,14 +2,14 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-//! Facts about the process that loaded us and the folder Sigma File Manager put us in.
+//! Facts about the process that loaded us and the folder Vela put us in.
 
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use sfm_file_dialog_common::LAUNCH_TARGET_FILE_NAME;
+use vela_file_dialog_common::LAUNCH_TARGET_FILE_NAME;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::HMODULE;
 use windows::Win32::System::LibraryLoader::{
@@ -73,7 +73,7 @@ pub fn process_id() -> u32 {
     unsafe { GetCurrentProcessId() }
 }
 
-/// The Sigma File Manager exe to start, from `launch-target.txt` next to this DLL.
+/// The Vela exe to start, from `launch-target.txt` next to this DLL.
 pub fn launch_target() -> Option<PathBuf> {
     let text = std::fs::read_to_string(dll_directory()?.join(LAUNCH_TARGET_FILE_NAME)).ok()?;
     let line = text.trim_start_matches('\u{feff}').lines().next()?.trim();

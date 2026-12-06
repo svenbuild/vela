@@ -432,7 +432,7 @@ mod unix_mount {
 
     fn managed_mount_base() -> Result<PathBuf, String> {
         dirs::cache_dir()
-            .map(|directory| directory.join("sigma-file-manager").join("mounts"))
+            .map(|directory| directory.join("vela").join("mounts"))
             .ok_or_else(|| "Could not find a folder for the mount point".to_string())
     }
 
@@ -558,11 +558,8 @@ mod unix_mount {
             format!("{}\n", password)
         });
 
-        let missing_tool_message = if cfg!(target_os = "macos") {
-            "SSHFS is not installed. Install macFUSE and SSHFS, then try again"
-        } else {
-            "SSHFS is not installed. Install the sshfs package, then try again"
-        };
+        let missing_tool_message =
+            "SSHFS is not installed. Install the sshfs package, then try again";
         let output = run_mount_command(
             "sshfs",
             command,
@@ -872,64 +869,6 @@ mod unix_mount {
         })
     }
 
-    #[cfg(any(target_os = "macos", test))]
-    fn applescript_string(value: &str) -> String {
-        format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
-    }
-
-    #[cfg(target_os = "macos")]
-    fn mount_smb(request: &NetworkShareRequest) -> Result<String, String> {
-        let location = location_uri("smb", &request.host, request.port, &request.remote_path);
-        let location = match &request.username {
-            Some(username) => {
-                let mut user = urlencoding::encode(username).into_owned();
-
-                if let Some(domain) = &request.domain {
-                    user = format!("{};{}", urlencoding::encode(domain), user);
-                }
-
-                location.replacen("smb://", &format!("smb://{}@", user), 1)
-            }
-            None => location,
-        };
-        let password_clause = request
-            .password
-            .as_deref()
-            .map(|password| format!(" with password {}", applescript_string(password)))
-            .unwrap_or_default();
-        let script = format!(
-            "set mountedVolume to mount volume {}{}\nPOSIX path of (mountedVolume as alias)\n",
-            applescript_string(&location),
-            password_clause
-        );
-
-        let output = run_mount_command(
-            "osascript",
-            Command::new("osascript"),
-            Some(&script),
-            "The osascript command is not available",
-        )?;
-
-        if !output.is_success() {
-            let error_text = output.error_text();
-            return Err(error_text
-                .split_once("execution error: ")
-                .map(|(_, message)| message.trim().to_string())
-                .unwrap_or(error_text));
-        }
-
-        let mount_point = output.stdout.trim().trim_end_matches('/').to_string();
-
-        if mount_point.starts_with('/') {
-            Ok(mount_point)
-        } else {
-            Err(format!(
-                "Connected to {}, but its folder was not found",
-                location
-            ))
-        }
-    }
-
     fn mount_nfs(request: &NetworkShareRequest) -> Result<String, String> {
         #[cfg(target_os = "linux")]
         {
@@ -977,11 +916,6 @@ mod unix_mount {
             };
 
             assert_eq!(sshfs_source(&request), "[fe80::1]:");
-        }
-
-        #[test]
-        fn applescript_strings_escape_quotes_and_backslashes() {
-            assert_eq!(applescript_string(r#"pa"ss\word"#), r#""pa\"ss\\word""#);
         }
 
         #[cfg(target_os = "linux")]

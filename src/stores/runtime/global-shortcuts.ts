@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref, computed, watch } from 'vue';
+import { ref, computed } from 'vue';
 import {
   register,
   unregister,
@@ -15,7 +15,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { GlobalShortcutId, UserGlobalShortcuts, ShortcutKeys } from '@/types/user-settings';
 import { formatShortcutKeys } from '@/stores/runtime/shortcuts';
-import { useExtensionsStore } from '@/stores/runtime/extensions';
 
 export type { GlobalShortcutId, UserGlobalShortcuts };
 
@@ -24,27 +23,6 @@ export type GlobalShortcutDefinition = {
   labelKey: string;
   defaultShortcut: string;
 };
-
-export type ExtensionGlobalShortcutDefinition = {
-  extensionId: string;
-  commandId: string;
-  commandTitle: string;
-  extensionName: string;
-  keys: ShortcutKeys;
-  source: 'system' | 'user';
-};
-
-type GlobalShortcutOwner
-  = | {
-    type: 'app';
-    id: GlobalShortcutId;
-  }
-  | {
-    type: 'extension';
-    commandId: string;
-  };
-
-type ExtensionGlobalShortcutOwner = Extract<GlobalShortcutOwner, { type: 'extension' }>;
 
 const DEFAULT_GLOBAL_SHORTCUTS: GlobalShortcutDefinition[] = [
   {
@@ -99,15 +77,11 @@ function normalizeShortcutString(shortcut: string): string {
 
 export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   const userSettingsStore = useUserSettingsStore();
-  const extensionsStore = useExtensionsStore();
 
   const definitions = ref<GlobalShortcutDefinition[]>(DEFAULT_GLOBAL_SHORTCUTS);
   const registeredShortcuts = ref<Map<GlobalShortcutId, string>>(new Map());
-  const registeredExtensionShortcuts = ref<Map<string, string>>(new Map());
-  const registeredShortcutOwners = new Map<string, GlobalShortcutOwner>();
+  const registeredShortcutOwners = new Map<string, GlobalShortcutId>();
   const isInitialized = ref(false);
-  let stopExtensionShortcutsWatch: (() => void) | null = null;
-  let extensionShortcutsSyncTail: Promise<void> = Promise.resolve();
 
   const userGlobalShortcuts = computed({
     get: () => userSettingsStore.userSettings.globalShortcuts ?? {},
@@ -141,36 +115,12 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     return isCustomized(globalShortcutId) ? 'user' : 'system';
   }
 
-  const extensionDefinitions = computed<ExtensionGlobalShortcutDefinition[]>(() => {
-    return extensionsStore.getGlobalCommandShortcuts().map((shortcut) => {
-      const installedExtension = extensionsStore.installedExtensions.find(
-        extension => extension.id === shortcut.extensionId,
-      );
-
-      return {
-        extensionId: shortcut.extensionId,
-        commandId: shortcut.commandId,
-        commandTitle: shortcut.commandTitle,
-        extensionName: installedExtension?.manifest.name || shortcut.extensionId,
-        keys: shortcut.keys,
-        source: shortcut.source,
-      };
-    });
-  });
-
   async function focusAppWindow(): Promise<void> {
     const appWindow = await WebviewWindow.getByLabel('main');
     if (!appWindow) return;
     await appWindow.show();
     await appWindow.unminimize();
     await appWindow.setFocus();
-  }
-
-  function getExtensionHandler(commandId: string): () => Promise<void> {
-    return async () => {
-      await focusAppWindow();
-      await extensionsStore.executeCommand(commandId);
-    };
   }
 
   function getHandler(globalShortcutId: GlobalShortcutId): (() => Promise<void>) | null {
@@ -188,75 +138,31 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     };
   }
 
-  function isSameShortcutOwner(firstOwner: GlobalShortcutOwner, secondOwner: GlobalShortcutOwner): boolean {
-    if (firstOwner.type === 'app' && secondOwner.type === 'app') {
-      return firstOwner.id === secondOwner.id;
-    }
-
-    if (firstOwner.type === 'extension' && secondOwner.type === 'extension') {
-      return firstOwner.commandId === secondOwner.commandId;
-    }
-
-    return false;
-  }
-
-  function getShortcutOwnerLabel(owner: GlobalShortcutOwner): string {
-    return owner.type === 'app' ? owner.id : owner.commandId;
-  }
-
-  function clearShortcutOwner(shortcutString: string, owner: GlobalShortcutOwner): void {
-    const currentOwner = registeredShortcutOwners.get(shortcutString);
-
-    if (currentOwner && isSameShortcutOwner(currentOwner, owner)) {
+  function clearShortcutOwner(shortcutString: string, owner: GlobalShortcutId): void {
+    if (registeredShortcutOwners.get(shortcutString) === owner) {
       registeredShortcutOwners.delete(shortcutString);
-    }
-  }
-
-  async function unregisterExtensionShortcutOwner(
-    shortcutString: string,
-    owner: ExtensionGlobalShortcutOwner,
-  ): Promise<boolean> {
-    try {
-      await unregister(shortcutString);
-      clearShortcutOwner(shortcutString, owner);
-      registeredExtensionShortcuts.value.delete(owner.commandId);
-      return true;
-    }
-    catch (error) {
-      console.error(`Failed to unregister global shortcut "${shortcutString}" for "${owner.commandId}":`, error);
-      return false;
     }
   }
 
   async function registerShortcutForOwner(
     shortcutString: string,
-    owner: GlobalShortcutOwner,
+    owner: GlobalShortcutId,
     handler: () => Promise<void>,
   ): Promise<boolean> {
     const currentOwner = registeredShortcutOwners.get(shortcutString);
 
-    if (currentOwner && !isSameShortcutOwner(currentOwner, owner)) {
-      if (owner.type === 'app' && currentOwner.type === 'extension') {
-        const unregistered = await unregisterExtensionShortcutOwner(shortcutString, currentOwner);
-
-        if (!unregistered) {
-          return false;
-        }
-      }
-      else {
-        console.warn(
-          `Skipping global shortcut "${shortcutString}" for "${getShortcutOwnerLabel(owner)}": already registered for "${getShortcutOwnerLabel(currentOwner)}".`,
-        );
-        return false;
-      }
+    if (currentOwner && currentOwner !== owner) {
+      console.warn(
+        `Skipping global shortcut "${shortcutString}" for "${owner}": already registered for "${currentOwner}".`,
+      );
+      return false;
     }
-    else {
-      try {
-        await unregister(shortcutString);
-        clearShortcutOwner(shortcutString, owner);
-      }
-      catch {
-      }
+
+    try {
+      await unregister(shortcutString);
+      clearShortcutOwner(shortcutString, owner);
+    }
+    catch {
     }
 
     try {
@@ -265,7 +171,7 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
       return true;
     }
     catch (error) {
-      console.error(`Failed to register global shortcut "${shortcutString}" for "${getShortcutOwnerLabel(owner)}":`, error);
+      console.error(`Failed to register global shortcut "${shortcutString}" for "${owner}":`, error);
       return false;
     }
   }
@@ -279,10 +185,7 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
 
     const registered = await registerShortcutForOwner(
       shortcutString,
-      {
-        type: 'app',
-        id: globalShortcutId,
-      },
+      globalShortcutId,
       handler,
     );
 
@@ -302,10 +205,7 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
 
     try {
       await unregister(shortcutString);
-      clearShortcutOwner(shortcutString, {
-        type: 'app',
-        id: globalShortcutId,
-      });
+      clearShortcutOwner(shortcutString, globalShortcutId);
       registeredShortcuts.value.delete(globalShortcutId);
     }
     catch (error) {
@@ -321,183 +221,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     catch (error) {
       console.error('Failed to sync tray shortcut hint:', error);
     }
-  }
-
-  function getExtensionShortcutLabel(commandId: string): string {
-    const definition = extensionDefinitions.value.find(
-      shortcut => shortcut.commandId === commandId,
-    );
-
-    return definition ? formatShortcutKeys(definition.keys) : '';
-  }
-
-  function getExtensionShortcutSource(commandId: string): 'system' | 'user' {
-    const definition = extensionDefinitions.value.find(
-      shortcut => shortcut.commandId === commandId,
-    );
-
-    return definition?.source ?? 'system';
-  }
-
-  function isExtensionShortcutCustomized(commandId: string): boolean {
-    return getExtensionShortcutSource(commandId) === 'user';
-  }
-
-  function getExtensionShortcutString(commandId: string): string {
-    const definition = extensionDefinitions.value.find(
-      shortcut => shortcut.commandId === commandId,
-    );
-
-    return definition ? shortcutKeysToTauriFormat(definition.keys) : '';
-  }
-
-  async function registerExtensionShortcut(commandId: string, shortcutKeys: ShortcutKeys): Promise<boolean> {
-    const shortcutString = shortcutKeysToTauriFormat(shortcutKeys);
-
-    if (!shortcutString) {
-      return false;
-    }
-
-    const registered = await registerShortcutForOwner(
-      shortcutString,
-      {
-        type: 'extension',
-        commandId,
-      },
-      getExtensionHandler(commandId),
-    );
-
-    if (registered) {
-      registeredExtensionShortcuts.value.set(commandId, shortcutString);
-      return true;
-    }
-
-    registeredExtensionShortcuts.value.delete(commandId);
-    return false;
-  }
-
-  async function unregisterExtensionShortcut(commandId: string): Promise<void> {
-    const shortcutString = registeredExtensionShortcuts.value.get(commandId);
-
-    if (!shortcutString) {
-      return;
-    }
-
-    try {
-      await unregister(shortcutString);
-      clearShortcutOwner(shortcutString, {
-        type: 'extension',
-        commandId,
-      });
-    }
-    catch (error) {
-      console.error(`Failed to unregister global shortcut "${shortcutString}" for "${commandId}":`, error);
-    }
-    finally {
-      registeredExtensionShortcuts.value.delete(commandId);
-    }
-  }
-
-  async function runSyncExtensionShortcuts(): Promise<void> {
-    const activeCommandIds = new Set(extensionDefinitions.value.map(
-      shortcut => shortcut.commandId,
-    ));
-
-    for (const commandId of [...registeredExtensionShortcuts.value.keys()]) {
-      if (!activeCommandIds.has(commandId)) {
-        await unregisterExtensionShortcut(commandId);
-      }
-    }
-
-    for (const definition of extensionDefinitions.value) {
-      const registeredShortcut = registeredExtensionShortcuts.value.get(definition.commandId);
-      const nextShortcut = shortcutKeysToTauriFormat(definition.keys);
-
-      if (registeredShortcut === nextShortcut) {
-        continue;
-      }
-
-      if (registeredShortcut) {
-        await unregisterExtensionShortcut(definition.commandId);
-      }
-
-      await registerExtensionShortcut(definition.commandId, definition.keys);
-    }
-  }
-
-  async function syncExtensionShortcuts(): Promise<void> {
-    if (!isInitialized.value) {
-      return;
-    }
-
-    extensionShortcutsSyncTail = extensionShortcutsSyncTail
-      .then(() => runSyncExtensionShortcuts())
-      .catch((error) => {
-        console.error('syncExtensionShortcuts failed:', error);
-      });
-
-    return extensionShortcutsSyncTail;
-  }
-
-  async function setExtensionShortcut(commandId: string, keys: ShortcutKeys): Promise<boolean> {
-    const previousShortcutString = registeredExtensionShortcuts.value.get(commandId)
-      || getExtensionShortcutString(commandId);
-
-    if (previousShortcutString) {
-      await unregisterExtensionShortcut(commandId);
-    }
-
-    const registered = await registerExtensionShortcut(commandId, keys);
-
-    if (registered) {
-      return true;
-    }
-
-    if (previousShortcutString) {
-      try {
-        const restored = await registerShortcutForOwner(
-          previousShortcutString,
-          {
-            type: 'extension',
-            commandId,
-          },
-          getExtensionHandler(commandId),
-        );
-
-        if (restored) {
-          registeredExtensionShortcuts.value.set(commandId, previousShortcutString);
-        }
-      }
-      catch (error) {
-        console.error(`Failed to restore global shortcut "${previousShortcutString}" for "${commandId}":`, error);
-      }
-    }
-
-    return false;
-  }
-
-  function startExtensionShortcutWatcher(): void {
-    if (stopExtensionShortcutsWatch) {
-      return;
-    }
-
-    stopExtensionShortcutsWatch = watch(
-      extensionDefinitions,
-      () => {
-        syncExtensionShortcuts().catch((error) => {
-          console.error('syncExtensionShortcuts failed:', error);
-        });
-      },
-      {
-        deep: true,
-        flush: 'post',
-      },
-    );
-  }
-
-  function stopExtensionShortcutWatcher(): void {
-    stopExtensionShortcutsWatch?.();
-    stopExtensionShortcutsWatch = null;
   }
 
   async function setShortcut(globalShortcutId: GlobalShortcutId, keys: ShortcutKeys): Promise<boolean> {
@@ -516,10 +239,7 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     try {
       const registered = await registerShortcutForOwner(
         newTauriShortcut,
-        {
-          type: 'app',
-          id: globalShortcutId,
-        },
+        globalShortcutId,
         handler,
       );
 
@@ -535,7 +255,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
       };
       userGlobalShortcuts.value = newShortcuts;
       await syncTrayShortcutHint();
-      await syncExtensionShortcuts();
       return true;
     }
     catch (error) {
@@ -545,10 +264,7 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
       if (registeredNewShortcut) {
         try {
           await unregister(newTauriShortcut);
-          clearShortcutOwner(newTauriShortcut, {
-            type: 'app',
-            id: globalShortcutId,
-          });
+          clearShortcutOwner(newTauriShortcut, globalShortcutId);
         }
         catch (unregisterError) {
           console.error(`Failed to unregister global shortcut "${newTauriShortcut}" for "${globalShortcutId}":`, unregisterError);
@@ -559,10 +275,7 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
         if (oldEffective) {
           const restored = await registerShortcutForOwner(
             oldEffective,
-            {
-              type: 'app',
-              id: globalShortcutId,
-            },
+            globalShortcutId,
             handler,
           );
 
@@ -575,7 +288,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
         console.error(`Failed to restore global shortcut "${oldEffective}" for "${globalShortcutId}":`, restoreError);
       }
 
-      await syncExtensionShortcuts();
       return false;
     }
   }
@@ -587,7 +299,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     userGlobalShortcuts.value = newShortcuts;
     await registerShortcut(globalShortcutId);
     await syncTrayShortcutHint();
-    await syncExtensionShortcuts();
   }
 
   async function unsetShortcut(globalShortcutId: GlobalShortcutId): Promise<void> {
@@ -598,7 +309,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     };
     userGlobalShortcuts.value = newShortcuts;
     await syncTrayShortcutHint();
-    await syncExtensionShortcuts();
   }
 
   async function registerAllShortcuts(): Promise<void> {
@@ -611,7 +321,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     try {
       await unregisterAll();
       registeredShortcuts.value.clear();
-      registeredExtensionShortcuts.value.clear();
       registeredShortcutOwners.clear();
     }
     catch (error) {
@@ -625,12 +334,9 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     isInitialized.value = true;
     await registerAllShortcuts();
     await syncTrayShortcutHint();
-    startExtensionShortcutWatcher();
-    await syncExtensionShortcuts();
   }
 
   async function cleanup(): Promise<void> {
-    stopExtensionShortcutWatcher();
     await unregisterAllShortcuts();
     isInitialized.value = false;
   }
@@ -643,17 +349,11 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     getShortcutKeys,
     isCustomized,
     getSource,
-    extensionDefinitions,
-    getExtensionShortcutLabel,
-    getExtensionShortcutSource,
-    isExtensionShortcutCustomized,
-    setExtensionShortcut,
     setShortcut,
     resetShortcut,
     unsetShortcut,
     registerAllShortcuts,
     unregisterAllShortcuts,
-    syncExtensionShortcuts,
     init,
     cleanup,
   };

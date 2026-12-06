@@ -31,8 +31,6 @@ type ToastStaticItem = {
     onSecondaryAction?: () => void;
     onDismiss?: () => void;
     itemCount?: number;
-    extensionId?: string;
-    extensionIconPath?: string;
   };
 };
 
@@ -55,8 +53,6 @@ const hiddenSourcePathCount = computed(() => (
         :title="props.data.title"
         :subtitle="props.data.subtitle"
         :item-count="props.data.itemCount"
-        :extension-id="props.data.extensionId"
-        :extension-icon-path="props.data.extensionIconPath"
       />
       <Button
         v-if="props.data.onDismiss"
