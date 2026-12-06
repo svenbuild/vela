@@ -34,6 +34,18 @@ where
     operation()
 }
 
+pub(super) fn with_open_clipboard<T>(
+    owner: Option<windows::Win32::Foundation::HWND>,
+    operation: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    with_windows_clipboard(|| unsafe {
+        open_clipboard_with_owner(owner)?;
+        let result = operation();
+        let _ = windows::Win32::System::DataExchange::CloseClipboard();
+        result
+    })
+}
+
 #[cfg(target_os = "windows")]
 pub(crate) unsafe fn windows_open_clipboard() -> Result<(), String> {
     open_clipboard_with_owner(None)

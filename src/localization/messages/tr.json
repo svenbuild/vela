@@ -603,12 +603,13 @@
     "startupPage": "başlangıç sayfası, başlangıç, başlangıçta aç, ana sayfa, pano, gezgin, son sayfa, geri yükle, sayfa"
   },
   "drag": {
-    "holdShiftToChangeMode": "Modu değiştirmek için [Shift]'e basılı tutun",
-    "holdCtrlForCurrentDirDrop": "Geçerli klasöre bırakmak için [Ctrl] tuşunu basılı tutun",
     "moveItems": "{count} öğeyi taşı",
     "copyItems": "{count} öğeyi kopyala",
     "dropToCopyItems": "0 öğe kopyalamak için bırakın | 1 öğe kopyalamak için bırakın | {n} öğe kopyalamak için bırakın | {n} öğe kopyalamak için bırakın",
-    "dropToMoveItems": "0 öğe taşımak için bırakın | 1 öğe taşımak için bırakın | {n} öğe taşımak için bırakın | {n} öğe taşımak için bırakın"
+    "dropToMoveItems": "0 öğe taşımak için bırakın | 1 öğe taşımak için bırakın | {n} öğe taşımak için bırakın | {n} öğe taşımak için bırakın",
+    "modifierHint": "Kopyalamak için Ctrl, taşımak için Shift, bağlantı oluşturmak için Ctrl+Shift",
+    "linkItems": "{count} öğe için bağlantı oluştur",
+    "dropToLinkItems": "{n} öğe için bağlantı oluşturmak üzere bırak"
   },
   "sorting": {
     "typeShortTitles": {

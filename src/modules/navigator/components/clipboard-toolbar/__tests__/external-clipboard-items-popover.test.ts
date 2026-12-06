@@ -424,7 +424,10 @@ describe('external clipboard items popover', () => {
 
     expect(dragSession.dragState.value.operationType).toBe('copy');
 
-    dragSession.dropOn('C:/Right', 'move');
+    dragSession.dropOn('C:/Right', {
+      ctrlKey: false,
+      shiftKey: true,
+    });
     await flushPromises();
 
     expect(context.transferEntriesTo).toHaveBeenCalledWith([entry], 'C:/Right', 'copy');
@@ -455,7 +458,10 @@ describe('external clipboard items popover', () => {
     expect(dragSession.dragState.value.operationType).toBe('move');
     expect(dragSession.dragState.value.isOperationLocked).toBe(true);
 
-    dragSession.dropOn('C:/Right', 'copy');
+    dragSession.dropOn('C:/Right', {
+      ctrlKey: true,
+      shiftKey: false,
+    });
     await flushPromises();
 
     expect(context.transferEntriesTo).toHaveBeenCalledWith([firstEntry], 'C:/Right', 'move');

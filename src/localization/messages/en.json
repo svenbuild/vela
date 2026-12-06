@@ -632,8 +632,9 @@
     "extensions": "extensions, plugins, addons, configuration, settings"
   },
   "drag": {
-    "holdShiftToChangeMode": "Hold [Shift] to change mode",
-    "holdCtrlForCurrentDirDrop": "Hold [Ctrl] to drop to current folder",
+    "modifierHint": "Ctrl to copy, Shift to move, Ctrl+Shift to link",
+    "linkItems": "Link {count} item(s)",
+    "dropToLinkItems": "Drop to link 0 items | Drop to link 1 item | Drop to link {n} items | Drop to link {n} items",
     "moveItems": "Move {count} item(s)",
     "copyItems": "Copy {count} item(s)",
     "dropToCopyItems": "Drop to copy 0 items | Drop to copy 1 item | Drop to copy {n} items | Drop to copy {n} items",

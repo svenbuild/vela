@@ -45,7 +45,8 @@ import { isContextMenuActionVisible } from '@/modules/navigator/components/file-
 import { applyBackgroundContextMenu } from '@/modules/navigator/components/file-browser/utils/file-browser-background-context-menu';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import type { NavigatorGrouping } from '@/types/user-settings';
-import type { CreateLinksResult, LinkCreationKind } from '@/utils/link-operations';
+import { createLinksAtDestination, type LinkCreationKind } from '@/utils/link-operations';
+import type { DragOperationType } from '@/utils/file-drag';
 import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
 import {
   applyRangeSelection,
@@ -54,7 +55,6 @@ import {
 import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { isValidFileName } from '@/utils/is-valid-file-name';
-import { discardStagedVirtualFiles } from '@/composables/use-virtual-files-drag';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -441,38 +441,27 @@ export function useFileBrowserSelection(
           },
         },
       });
-
       return false;
     }
 
+    return await createLinksForPaths(entries.map(entry => entry.path), targetPath, linkKind);
+  }
+
+  async function createLinksForPaths(
+    sourcePaths: string[],
+    targetPath: string,
+    linkKind: LinkCreationKind,
+  ): Promise<boolean> {
     const shouldFocusCreatedLinks = targetPath === currentPathRef.value;
     const previousPaths = shouldFocusCreatedLinks
       ? new Set(entriesRef.value.map(entry => entry.path))
       : null;
-    let result: CreateLinksResult;
-
-    try {
-      result = await invoke<CreateLinksResult>('create_links', {
-        sourcePaths: entries.map(entry => entry.path),
-        destinationPath: targetPath,
-        linkKind,
-      });
-    }
-    catch (error) {
-      result = {
-        success: false,
-        createdPaths: [],
-        failedItems: [{
-          sourcePath: '',
-          error: String(error),
-        }],
-      };
-    }
+    const result = await createLinksAtDestination(sourcePaths, targetPath, linkKind);
 
     if (result.createdPaths.length > 0) {
       dirSizesStore.invalidate([targetPath]);
       linkMetadataStore.invalidate([
-        ...entries.map(entry => entry.path),
+        ...sourcePaths,
         ...result.createdPaths,
       ]);
       workspacesStore.handleDirectoryContentsChanged([targetPath]);
@@ -488,144 +477,44 @@ export function useFileBrowserSelection(
       onRefresh();
     }
 
-    if (result.success) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.createdNLinks', result.createdPaths.length),
-            description: '',
-          },
-        },
-      });
-
-      return true;
-    }
-
-    if (result.createdPaths.length > 0) {
-      const firstError = result.failedItems[0]?.error || t('fileBrowser.createLinkFailed');
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.createdNOfNLinks', {
-              created: result.createdPaths.length,
-              total: result.createdPaths.length + result.failedItems.length,
-            }),
-            description: t('notifications.linkCreationPartialFailureDescription', {
-              count: result.failedItems.length,
-              error: firstError,
-            }),
-          },
-        },
-      });
-
-      return false;
-    }
-
-    const firstError = result.failedItems[0]?.error || t('fileBrowser.createLinkFailed');
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: t('fileBrowser.createLinkFailed'),
-          description: firstError,
-        },
-      },
-    });
-
-    return false;
+    return result.success;
   }
 
   async function pasteItems(destinationPath?: string): Promise<boolean> {
     const targetPath = destinationPath || currentPathRef.value;
-
-    if (isVirtualLocationPath(targetPath)) {
-      return false;
-    }
-
-    const systemClipboard = await clipboardStore.readSystemClipboardFilesForPaste();
-
-    if (!systemClipboard?.paths.length) {
-      if (!systemClipboard && clipboardStore.hasFileItems) {
-        const sourcePaths = clipboardStore.clipboardItems.map(item => item.path);
-        const operation = clipboardStore.isCopyOperation ? 'copy' : 'move';
-        const pasted = await handleExternalDrop(sourcePaths, targetPath, operation);
-
-        if (pasted && operation === 'move') {
-          await clipboardStore.consumeCutFiles(sourcePaths);
-        }
-
-        return pasted;
-      }
-
-      return await pasteSystemClipboardImage(targetPath);
-    }
-
-    if (systemClipboard.isStaged) {
-      try {
-        return await handleExternalDrop(systemClipboard.paths, targetPath, systemClipboard.operation);
-      }
-      finally {
-        await discardStagedVirtualFiles(systemClipboard.paths);
-      }
-    }
-
-    const pasted = await handleExternalDrop(
-      systemClipboard.paths,
-      targetPath,
-      systemClipboard.operation,
-    );
-
-    if (pasted && systemClipboard.operation === 'move') {
-      await clipboardStore.consumeCutFiles(systemClipboard.paths);
-    }
-
-    return pasted;
-  }
-
-  async function pasteSystemClipboardImage(targetPath: string): Promise<boolean> {
-    const shouldFocusPaste = targetPath === currentPathRef.value;
-    const previousPaths = shouldFocusPaste
+    const previousPaths = targetPath === currentPathRef.value
       ? new Set(entriesRef.value.map(entry => entry.path))
       : null;
-    const result = await clipboardStore.pasteSystemClipboardImage(targetPath);
+    const result = await clipboardStore.pasteItems(targetPath, performCopyMoveWithConflicts);
 
-    if (!result.success) {
-      if (result.error) {
-        toast.error(result.error);
-      }
-
-      return false;
+    if (result.success && previousPaths) {
+      pendingFocusRequest.value = result.path
+        ? {
+            type: 'path',
+            targetPath,
+            path: result.path,
+          }
+        : {
+            type: 'diff',
+            targetPath,
+            previousPaths,
+          };
     }
 
-    await dirSizesStore.refreshSizesAfterCopyMove([], targetPath, [
-      targetPath,
-      currentPathRef.value,
-    ]);
-
-    if (shouldFocusPaste && previousPaths) {
-      if (result.path) {
-        pendingFocusRequest.value = {
-          type: 'path',
-          targetPath,
-          path: result.path,
-        };
-      }
-      else {
-        pendingFocusRequest.value = {
-          type: 'diff',
-          targetPath,
-          previousPaths,
-        };
-      }
+    if (result.success || result.copiedCount > 0) {
+      onRefresh();
     }
 
-    onRefresh();
-    clipboardStore.discardClipboard();
-    return true;
+    return result.success;
   }
 
-  async function handleExternalDrop(sourcePaths: string[], targetPath: string, operation: 'copy' | 'move' = 'copy'): Promise<boolean> {
+  async function handleExternalDrop(sourcePaths: string[], targetPath: string, operation: DragOperationType = 'copy'): Promise<boolean> {
     if (isVirtualLocationPath(targetPath)) {
       return false;
+    }
+
+    if (operation === 'link') {
+      return await createLinksForPaths(sourcePaths, targetPath, platformStore.isWindows ? 'shortcut' : 'symlink');
     }
 
     const shouldFocusPaste = targetPath === currentPathRef.value;

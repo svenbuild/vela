@@ -8,7 +8,7 @@
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-use crate::{CursorPosition, DragItem, DragMode, DragResult, Image, Options};
+use crate::{CursorPosition, DragItem, DragResult, Image, Options};
 
 use std::{
     ffi::c_void,
@@ -22,14 +22,12 @@ use windows::{
     Win32::{
         Foundation::*,
         Graphics::Gdi::{GetObjectW, BITMAP},
+        Storage::FileSystem::GetDriveTypeW,
         System::Com::*,
         System::Memory::*,
         System::Ole::{DoDragDrop, OleInitialize},
-        System::Ole::{
-            IDropSource, IDropSource_Impl, CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_MOVE,
-        },
+        System::Ole::{IDropSource, IDropSource_Impl, CF_HDROP, DROPEFFECT, DROPEFFECT_COPY},
         System::SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS},
-        Storage::FileSystem::GetDriveTypeW,
         UI::{
             Shell::{
                 BHID_DataObject, CLSID_DragDropHelper, Common, IDragSourceHelper, IShellItem,
@@ -223,7 +221,7 @@ pub fn start_drag<W: HasWindowHandle, F: Fn(DragResult, CursorPosition) + Send +
     item: DragItem,
     image: Image,
     on_drop_callback: F,
-    options: Options,
+    _options: Options,
 ) -> crate::Result<()> {
     if let Ok(RawWindowHandle::Win32(_w)) = handle.window_handle().map(|h| h.as_raw()) {
         match item {
@@ -257,13 +255,12 @@ pub fn start_drag<W: HasWindowHandle, F: Fn(DragResult, CursorPosition) + Send +
                     }
 
                     let mut out_dropeffect = DROPEFFECT::default();
-                    let effect = match options.mode {
-                        DragMode::Copy => DROPEFFECT_COPY,
-                        DragMode::Move => DROPEFFECT_COPY | DROPEFFECT_MOVE,
-                    };
-
-                    let drop_result =
-                        DoDragDrop(&data_object, &drop_source, effect, &mut out_dropeffect);
+                    let drop_result = DoDragDrop(
+                        &data_object,
+                        &drop_source,
+                        DROPEFFECT_COPY,
+                        &mut out_dropeffect,
+                    );
                     let mut pt = POINT { x: 0, y: 0 };
                     GetCursorPos(&mut pt)?;
                     if drop_result == DRAGDROP_S_DROP {
@@ -377,7 +374,7 @@ pub fn create_instance<T: Interface + ComInterface>(clsid: &GUID) -> Result<T> {
 }
 
 fn prepare_drag_paths(path: &Path) -> (PathBuf, PathBuf) {
-    let shell_path = dunce::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let shell_path = PathBuf::from(path.to_string_lossy().replace('/', "\\"));
     let hdrop_path = format_hdrop_path(&shell_path);
     (shell_path, hdrop_path)
 }

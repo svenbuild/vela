@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
+import type { MovedPathPair } from '@/stores/runtime/clipboard';
 
 export type CopyMoveOperationType = 'copy' | 'move';
 
@@ -11,6 +12,7 @@ export type CopyMoveJobOutcome = {
   copiedCount: number;
   cancelled: boolean;
   sourcePathIsDir: boolean[];
+  movedPaths: MovedPathPair[];
 };
 
 export async function resolveSourcePathIsDir(sourcePaths: string[]): Promise<boolean[]> {

@@ -2,9 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 use super::files::read_system_clipboard_files_sync;
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 use super::image::read_system_clipboard_image_info_sync;
 
 #[cfg(target_os = "windows")]
@@ -24,7 +24,12 @@ pub fn read_clipboard_change_token_sync() -> Result<String, String> {
         }
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        Ok(super::linux::change_token())
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         unix_read_clipboard_change_token()
     }
@@ -52,7 +57,7 @@ pub(crate) fn read_system_clipboard_text_sync() -> Result<String, String> {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn unix_read_clipboard_change_token() -> Result<String, String> {
     let files = read_system_clipboard_files_sync()?;
     if !files.paths.is_empty() {
@@ -75,7 +80,7 @@ fn unix_read_clipboard_change_token() -> Result<String, String> {
     ))
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn fnv1a_hash(bytes: &[u8]) -> u64 {
     const OFFSET: u64 = 0xcbf29ce484222325;
     const PRIME: u64 = 0x100000001b3;
@@ -89,7 +94,7 @@ fn fnv1a_hash(bytes: &[u8]) -> u64 {
     hash
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn fnv1a_hash_str_sample(text: &str, max_bytes: usize) -> u64 {
     let bytes = text.as_bytes();
 

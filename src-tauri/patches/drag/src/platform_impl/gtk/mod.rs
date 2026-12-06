@@ -6,7 +6,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-License-Identifier: MIT
 
-use crate::{CursorPosition, DragItem, DragMode, DragResult, Error, Image, Options};
+use crate::{CursorPosition, DragItem, DragResult, Error, Image, Options};
 use gdkx11::{
     gdk,
     glib::{ObjectExt, Propagation, SignalHandlerId},
@@ -31,10 +31,7 @@ pub fn start_drag<F: Fn(DragResult, CursorPosition) + Send + 'static>(
 ) -> crate::Result<()> {
     log::debug!("Starting drag operation with mode: {:?}", options.mode);
     let handler_ids: Arc<Mutex<Vec<SignalHandlerId>>> = Arc::new(Mutex::new(vec![]));
-    let drag_action = match options.mode {
-        DragMode::Copy => gdk::DragAction::COPY,
-        DragMode::Move => gdk::DragAction::COPY | gdk::DragAction::MOVE,
-    };
+    let drag_action = gdk::DragAction::COPY;
     let uris = match item {
         DragItem::Files(paths) => paths
             .iter()

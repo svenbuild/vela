@@ -18,6 +18,7 @@ mod dir_size;
 mod dir_watcher;
 mod extensions;
 mod file_dialog;
+mod file_drop;
 mod file_operations;
 mod global_search;
 mod image_thumbnails;
@@ -321,6 +322,12 @@ pub fn run() {
     app_dirs::prepare_isolated_environment();
     let mut context = tauri::generate_context!();
     app_dirs::apply_portable_mode(&mut context);
+    #[cfg(all(target_os = "linux", not(feature = "cef")))]
+    for window in &mut context.config_mut().app.windows {
+        if window.label == "main" {
+            window.drag_drop_enabled = false;
+        }
+    }
     #[cfg(windows)]
     if launched_for_file_dialog(&std::env::args().collect::<Vec<_>>()) {
         main_window::defer_creation(&mut context);
@@ -396,6 +403,8 @@ pub fn run() {
             dir_reader::path_exists,
             dir_reader::path_is_regular_file,
             dir_reader::path_exists_with_timeout,
+            file_drop::get_file_drag_volume,
+            file_drop::set_native_file_drop_target,
             dir_reader::paths_are_directories,
             dir_reader::path_volume_is_case_sensitive,
             dir_reader::path_comparison_volume_roots,
@@ -455,7 +464,7 @@ pub fn run() {
             system_clipboard::read_system_clipboard_files,
             system_clipboard::stage_system_clipboard_virtual_files,
             system_clipboard::discard_staged_virtual_files,
-            system_clipboard::clear_system_clipboard_files,
+            system_clipboard::replace_system_clipboard_files_if,
             system_clipboard::read_system_clipboard_image_info,
             system_clipboard::save_system_clipboard_image_to_temp,
             system_clipboard::paste_system_clipboard_image,
@@ -683,6 +692,8 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     system_icons::init_gtk_thread(app.handle().clone())?;
 
     system_tray::setup_system_tray(app.handle())?;
+    #[cfg(target_os = "linux")]
+    clipboard_watcher::ensure_clipboard_watcher(app.handle().clone());
     startup_storage_bootstrap::migrate_legacy_user_storage_filenames(app.handle());
     startup_storage_bootstrap::recover_user_storage_files(
         app.handle(),
@@ -728,6 +739,8 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     let should_hide_main_window_on_startup = launched_from_autostart(&raw_args);
 
     if let Some(main_window) = app.get_webview_window("main") {
+        #[cfg(all(target_os = "linux", not(feature = "cef")))]
+        file_drop::gtk::setup(&main_window);
         main_window_state::restore_main_window_state(&main_window);
 
         if !should_hide_main_window_on_startup {

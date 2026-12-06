@@ -16,25 +16,29 @@ export function hasSameFileClipboardContent(
   systemPaths: string[],
   systemOperation: 'copy' | 'move',
 ): boolean {
-  if (localType !== systemOperation || localItems.length !== systemPaths.length) {
+  return localType === systemOperation && haveSamePaths(localItems.map(item => item.path), systemPaths);
+}
+
+export function haveSamePaths(paths: string[], otherPaths: string[]): boolean {
+  if (paths.length !== otherPaths.length) {
     return false;
   }
 
-  const unmatchedSystemPaths = [...systemPaths];
+  const unmatchedPaths = [...otherPaths];
 
-  for (const localItem of localItems) {
-    const matchingPathIndex = unmatchedSystemPaths.findIndex(systemPath =>
-      arePathsEquivalent(localItem.path, systemPath),
+  for (const path of paths) {
+    const matchingPathIndex = unmatchedPaths.findIndex(systemPath =>
+      arePathsEquivalent(path, systemPath),
     );
 
     if (matchingPathIndex === -1) {
       return false;
     }
 
-    unmatchedSystemPaths.splice(matchingPathIndex, 1);
+    unmatchedPaths.splice(matchingPathIndex, 1);
   }
 
-  return unmatchedSystemPaths.length === 0;
+  return unmatchedPaths.length === 0;
 }
 
 type ClipboardUiOptions = {

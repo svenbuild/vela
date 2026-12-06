@@ -603,12 +603,13 @@
     "startupPage": "起動ページ, 起動, スタート, 起動時に開く, ホーム, ダッシュボード, ナビゲーター, 最後のページ, 復元, ページ"
   },
   "drag": {
-    "holdShiftToChangeMode": "[Shift] を押してモードを変更",
-    "holdCtrlForCurrentDirDrop": "[Ctrl] を押しながら現在のフォルダにドロップ",
     "moveItems": "{count} 個のアイテムを移動",
     "copyItems": "{count} 個のアイテムをコピー",
     "dropToCopyItems": "ドロップして0個のアイテムをコピー | ドロップして1個のアイテムをコピー | ドロップして{n}個のアイテムをコピー | ドロップして{n}個のアイテムをコピー",
-    "dropToMoveItems": "ドロップして0個のアイテムを移動 | ドロップして1個のアイテムを移動 | ドロップして{n}個のアイテムを移動 | ドロップして{n}個のアイテムを移動"
+    "dropToMoveItems": "ドロップして0個のアイテムを移動 | ドロップして1個のアイテムを移動 | ドロップして{n}個のアイテムを移動 | ドロップして{n}個のアイテムを移動",
+    "modifierHint": "Ctrl でコピー、Shift で移動、Ctrl+Shift でリンク作成",
+    "linkItems": "{count} 個の項目のリンクを作成",
+    "dropToLinkItems": "ドロップして {n} 個の項目のリンクを作成"
   },
   "sorting": {
     "typeShortTitles": {

@@ -106,7 +106,6 @@ export function useClipboardItemDrag(
     dragSession.startDragSession({
       sourcePaneId: CLIPBOARD_ITEM_DRAG_SOURCE_ID,
       items: [dragEntry],
-      operationType: itemOperationType,
       lockedOperationType: itemOperationType,
       cursorX: event.clientX,
       cursorY: event.clientY,

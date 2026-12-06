@@ -603,12 +603,13 @@
     "defaultTerminal": "terminal, konsole, shell, befehl, eingabeaufforderung, standard, im terminal öffnen"
   },
   "drag": {
-    "holdShiftToChangeMode": "Halten Sie [Shift] gedrückt, um den Modus zu ändern",
-    "holdCtrlForCurrentDirDrop": "Halte [Strg] gedrückt, um im aktuellen Ordner abzulegen",
     "moveItems": "{count} Element(e) verschieben",
     "copyItems": "{count} Element(e) kopieren",
     "dropToCopyItems": "Ablegen zum Kopieren von 0 Elementen | Ablegen zum Kopieren von 1 Element | Ablegen zum Kopieren von {n} Elementen | Ablegen zum Kopieren von {n} Elementen",
-    "dropToMoveItems": "Ablegen zum Verschieben von 0 Elementen | Ablegen zum Verschieben von 1 Element | Ablegen zum Verschieben von {n} Elementen | Ablegen zum Verschieben von {n} Elementen"
+    "dropToMoveItems": "Ablegen zum Verschieben von 0 Elementen | Ablegen zum Verschieben von 1 Element | Ablegen zum Verschieben von {n} Elementen | Ablegen zum Verschieben von {n} Elementen",
+    "modifierHint": "Strg zum Kopieren, Umschalt zum Verschieben, Strg+Umschalt zum Verknüpfen",
+    "linkItems": "{count} Element(e) verknüpfen",
+    "dropToLinkItems": "Ablegen, um {n} Element(e) zu verknüpfen"
   },
   "sorting": {
     "typeShortTitles": {

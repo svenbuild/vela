@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
+
+export type DragOperationType = 'copy' | 'move' | 'link';
+export type DragModifiers = Pick<MouseEvent, 'ctrlKey' | 'shiftKey'>;
+
+type DragPosition = {
+  x: number;
+  y: number;
+};
+
+type NativeDragPayload = {
+  paths: string[];
+  position: DragPosition;
+  operation?: DragOperationType | null;
+  dragId?: number;
+};
+
+export type NativeDragEvent
+  = | ({ type: 'enter' | 'over' | 'drop' } & NativeDragPayload)
+    | { type: 'leave' };
+
+export async function listenForFileDrag(handler: (event: NativeDragEvent) => void) {
+  const webview = getCurrentWebview();
+  // Tauri's onDragDropEvent strips the native operation and drag ID.
+  const listeners = await Promise.all([
+    webview.listen<NativeDragPayload>('tauri://drag-enter', event => handler({
+      ...event.payload,
+      type: 'enter',
+    })),
+    webview.listen<NativeDragPayload>('tauri://drag-over', event => handler({
+      ...event.payload,
+      type: 'over',
+    })),
+    webview.listen<NativeDragPayload>('tauri://drag-drop', event => handler({
+      ...event.payload,
+      type: 'drop',
+    })),
+    webview.listen('tauri://drag-leave', () => handler({ type: 'leave' })),
+  ]);
+  return () => listeners.forEach(unlisten => unlisten());
+}
+
+export function getDragOperation(modifiers: DragModifiers, sameVolume: boolean): DragOperationType {
+  if (modifiers.ctrlKey) {
+    return modifiers.shiftKey ? 'link' : 'copy';
+  }
+
+  return modifiers.shiftKey || sameVolume ? 'move' : 'copy';
+}
+
+export function createDragVolumeCheck(sourcePaths: string[]) {
+  function getVolume(path: string, followLink: boolean) {
+    return invoke<string | null>('get_file_drag_volume', {
+      path,
+      followLink,
+    }).catch(() => null);
+  }
+
+  const sourceVolumes = Promise.all(sourcePaths.map(path => getVolume(path, false)));
+  const results = new Map<string, Promise<boolean>>();
+
+  return (destination: string): Promise<boolean> => {
+    let result = results.get(destination);
+
+    if (!result) {
+      result = Promise.all([sourceVolumes, getVolume(destination, true)]).then(([sources, target]) =>
+        Boolean(target) && sources.every(volume => volume === target),
+      );
+      results.set(destination, result);
+    }
+
+    return result;
+  };
+}
+
+type DropRegion = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+
+// A background region must exclude folder rows that would resolve to a different path.
+export function getDropRegion(bounds: DropRegion, excluded: DropRegion[], x: number, y: number): DropRegion {
+  const region = {
+    left: bounds.left,
+    top: bounds.top,
+    right: bounds.right,
+    bottom: bounds.bottom,
+  };
+
+  for (const rect of excluded) {
+    if (x < rect.left) {
+      region.right = Math.min(region.right, rect.left);
+    }
+    else if (x >= rect.right) {
+      region.left = Math.max(region.left, rect.right);
+    }
+    else if (y < rect.top) {
+      region.bottom = Math.min(region.bottom, rect.top);
+    }
+    else if (y >= rect.bottom) {
+      region.top = Math.max(region.top, rect.bottom);
+    }
+  }
+
+  return region;
+}
+
+let nativeTargetRequest = 0;
+
+export function createNativeDropTargetReporter(paths: string[], dragId?: number) {
+  if (dragId === undefined || paths.length === 0) {
+    return null;
+  }
+
+  const sharesVolume = createDragVolumeCheck(paths);
+  let lastRegion = '';
+
+  return async (path: string, rect: DropRegion, scale: number) => {
+    const regionKey = JSON.stringify([path, rect.left, rect.top, rect.right, rect.bottom, scale]);
+
+    if (regionKey === lastRegion) {
+      return;
+    }
+
+    lastRegion = regionKey;
+    const currentRequest = ++nativeTargetRequest;
+    const sameVolume = await sharesVolume(path);
+
+    if (currentRequest !== nativeTargetRequest) {
+      return;
+    }
+
+    await invoke('set_native_file_drop_target', {
+      dragId,
+      sameVolume: sameVolume
+        ? {
+            left: rect.left * scale,
+            top: rect.top * scale,
+            right: rect.right * scale,
+            bottom: rect.bottom * scale,
+          }
+        : null,
+    }).catch(() => {});
+  };
+}

@@ -603,12 +603,13 @@
     "startupPage": "启动页, 启动, 启动时打开, 主页, 仪表板, 导航器, 上次打开的页面, 恢复, 页面"
   },
   "drag": {
-    "holdShiftToChangeMode": "按住 [Shift] 改变模式",
-    "holdCtrlForCurrentDirDrop": "按住 [Ctrl] 拖放到当前文件夹",
     "moveItems": "移动 {count} 个项目",
     "copyItems": "复制 {count} 个项目",
     "dropToCopyItems": "拖放以复制0个项目 | 拖放以复制1个项目 | 拖放以复制{n}个项目 | 拖放以复制{n}个项目",
-    "dropToMoveItems": "拖放以移动0个项目 | 拖放以移动1个项目 | 拖放以移动{n}个项目 | 拖放以移动{n}个项目"
+    "dropToMoveItems": "拖放以移动0个项目 | 拖放以移动1个项目 | 拖放以移动{n}个项目 | 拖放以移动{n}个项目",
+    "modifierHint": "Ctrl 复制，Shift 移动，Ctrl+Shift 创建链接",
+    "linkItems": "为 {count} 项创建链接",
+    "dropToLinkItems": "放下以创建 {n} 项的链接"
   },
   "sorting": {
     "typeShortTitles": {

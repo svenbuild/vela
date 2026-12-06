@@ -603,12 +603,13 @@
     "defaultTerminal": "terminal, console, shell, commande, défaut, ouvrir dans un terminal"
   },
   "drag": {
-    "holdShiftToChangeMode": "Maintenez [Shift] pour changer de mode",
-    "holdCtrlForCurrentDirDrop": "Maintenez [Ctrl] pour déposer dans le dossier actuel",
     "moveItems": "Déplacer {count} élément(s)",
     "copyItems": "Copier {count} élément(s)",
     "dropToCopyItems": "Déposer pour copier 0 élément | Déposer pour copier 1 élément | Déposer pour copier {n} éléments | Déposer pour copier {n} éléments",
-    "dropToMoveItems": "Déposer pour déplacer 0 élément | Déposer pour déplacer 1 élément | Déposer pour déplacer {n} éléments | Déposer pour déplacer {n} éléments"
+    "dropToMoveItems": "Déposer pour déplacer 0 élément | Déposer pour déplacer 1 élément | Déposer pour déplacer {n} éléments | Déposer pour déplacer {n} éléments",
+    "modifierHint": "Ctrl pour copier, Maj pour déplacer, Ctrl+Maj pour créer un lien",
+    "linkItems": "Créer des liens pour {count} élément(s)",
+    "dropToLinkItems": "Déposer pour créer des liens pour {n} élément(s)"
   },
   "sorting": {
     "typeShortTitles": {

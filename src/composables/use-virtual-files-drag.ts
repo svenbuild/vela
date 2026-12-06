@@ -5,6 +5,7 @@
 import { markRaw, onMounted } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 
@@ -19,11 +20,13 @@ export function discardStagedVirtualFiles(paths: string[]): Promise<void> {
 }
 
 function ensureVirtualFilesListeners() {
+  const target = { target: getCurrentWebview().label };
+
   listenersPromise ??= Promise.all([
     listen<{ count: number }>('app://virtual-files-drag-enter', (event) => {
       currentDragVirtualFileCount = event.payload.count;
       isCurrentDropClaimed = false;
-    }),
+    }, target),
     listen<{ paths: string[] }>('tauri://drag-drop', (event) => {
       const paths = event.payload.paths;
 
@@ -36,7 +39,7 @@ function ensureVirtualFilesListeners() {
           void discardStagedVirtualFiles(paths);
         }
       }, 0);
-    }),
+    }, target),
     listen<{ error: string }>('app://virtual-files-drop-failed', (event) => {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
@@ -47,7 +50,7 @@ function ensureVirtualFilesListeners() {
         },
         duration: 5000,
       });
-    }),
+    }, target),
   ]);
 }
 

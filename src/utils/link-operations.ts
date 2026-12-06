@@ -2,7 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { markRaw } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
 import type { Platform } from '@tauri-apps/plugin-os';
+import { toast, ToastStatic } from '@/components/ui/toaster';
+import { i18n } from '@/localization';
 import type { DirEntry } from '@/types/dir-entry';
 
 export type LinkCreationKind = 'symlink' | 'shortcut' | 'hardlink' | 'junction';
@@ -83,4 +87,60 @@ export function getAvailableLinkCreationOptions(
   }
 
   return options;
+}
+
+export async function createLinksAtDestination(
+  sourcePaths: string[],
+  destinationPath: string,
+  linkKind: LinkCreationKind,
+): Promise<CreateLinksResult> {
+  let result: CreateLinksResult;
+
+  try {
+    result = await invoke<CreateLinksResult>('create_links', {
+      sourcePaths,
+      destinationPath,
+      linkKind,
+    });
+  }
+  catch (error) {
+    result = {
+      success: false,
+      createdPaths: [],
+      failedItems: [{
+        sourcePath: '',
+        error: String(error),
+      }],
+    };
+  }
+
+  const { t } = i18n.global;
+  const count = result.createdPaths.length;
+  const firstError = result.failedItems[0]?.error || t('fileBrowser.createLinkFailed');
+  const title = result.success
+    ? t('notifications.createdNLinks', count)
+    : count
+      ? t('notifications.createdNOfNLinks', {
+          created: count,
+          total: count + result.failedItems.length,
+        })
+      : t('fileBrowser.createLinkFailed');
+  const description = result.success
+    ? ''
+    : count
+      ? t('notifications.linkCreationPartialFailureDescription', {
+          count: result.failedItems.length,
+          error: firstError,
+        })
+      : firstError;
+
+  toast.custom(markRaw(ToastStatic), {
+    componentProps: {
+      data: {
+        title,
+        description,
+      },
+    },
+  });
+  return result;
 }
