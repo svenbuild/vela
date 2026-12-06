@@ -39,6 +39,18 @@
 | Release assets | `Vela-<version>-linux.AppImage`, `.deb`, `.rpm` and `Vela-<version>-windows-setup.exe`. The updater offers the AppImage on Linux and the setup on Windows. | One naming scheme for CI and updater. |
 | CI | Lint, types, unit tests, `cargo test` and a Linux debug build on Ubuntu 24.04, plus `cargo test` and a debug build on Windows. The Windows WebDriver e2e job is dropped from CI; it still runs locally with `npm run test:e2e`. | Keep CI to the agreed jobs. |
 | Windows portable | No portable zip in releases for now. The portable mode stays in the code. | Not in the 1.0 distribution list. |
-| Flatpak | Manifest kept and renamed to `io.github.svenbuild.Vela`, not built in CI yet. | Needed later for Flathub. |
+| Flatpak | Source build on GNOME with vendored Cargo and npm dependencies. GitHub release bundles are optional. | The same offline build can be tested locally before preparing a Flathub submission. |
 | License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
 | Internal names | Internal identifiers such as the `sigma-ui` CSS classes and the `sfm://` virtual path stay. | Not visible to users; renaming adds risk without benefit. |
+
+### Flatpak permissions
+
+| Permission | Why Vela needs it |
+| --- | --- |
+| `filesystem=host` | Browse, copy, move, delete and trash files anywhere the user already has access, including removable volumes. |
+| `filesystem=xdg-run/gvfs`, `filesystem=xdg-run/gvfsd`, `talk-name=org.gtk.vfs.*` | Access network mounts including SMB and SFTP, and use GIO-backed mounts and trash. |
+| `system-talk-name=org.freedesktop.UDisks2` | Mount, eject and inspect drives through UDisks. |
+| `own-name=org.freedesktop.FileManager1` | Handle requests to show folders and files when M5 integration is enabled. Owning the name also permits talking to it. Flatpak cannot export its shared activation file. |
+| `talk-name=org.kde.StatusNotifierWatcher` | Register the system tray icon. |
+| `share=network` | Connect to remote file shares and discover and serve LAN shares. |
+| `socket=wayland`, `socket=fallback-x11`, `share=ipc`, `device=dri`, `socket=pulseaudio` | Display the UI under Wayland or X11 and render and play media previews. |

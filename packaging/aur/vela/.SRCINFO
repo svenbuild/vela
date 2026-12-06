@@ -1,0 +1,21 @@
+pkgbase = vela
+	pkgdesc = File manager with global search, quick previews and LAN sharing
+	pkgver = 1.0.0
+	pkgrel = 1
+	url = https://github.com/svenbuild/vela
+	arch = x86_64
+	license = GPL-3.0-or-later
+	makedepends = cargo
+	makedepends = nodejs-lts-krypton
+	makedepends = npm
+	depends = webkit2gtk-4.1
+	depends = libayatana-appindicator
+	depends = libx11
+	depends = openssl
+	depends = xdg-utils
+	optdepends = gvfs: network mounts and trash integration
+	optdepends = udisks2: removable drive management
+	source = vela-1.0.0.tar.gz::https://github.com/svenbuild/vela/archive/refs/tags/v1.0.0.tar.gz
+	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
+
+pkgname = vela

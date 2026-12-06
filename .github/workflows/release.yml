@@ -10,6 +10,10 @@ on:
         description: 'Existing tag to (re)build (e.g. v0.1.0)'
         required: true
         type: string
+      flatpak:
+        description: 'Also build the optional Flatpak bundle'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -53,10 +57,12 @@ jobs:
           else
             is_prerelease=false
           fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "is_prerelease=$is_prerelease" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$TAG"
+            echo "sha=$sha"
+            echo "version=$version"
+            echo "is_prerelease=$is_prerelease"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Verify package.json version matches tag
         shell: bash
@@ -191,32 +197,19 @@ jobs:
           NO_STRIP: ${{ matrix.platform == 'linux' && 'true' || '' }}
         run: npm run tauri:build -- --bundles ${{ matrix.bundles }}
 
-      - name: Upload bundles to the release
+      - name: Stage bundles
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          SHA: ${{ needs.prepare.outputs.sha }}
+          PLATFORM: ${{ matrix.platform }}
           VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
         run: |
-          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
-          if [[ "$tag_sha" != "$SHA" ]]; then
-            echo "::error::Tag $TAG moved from $SHA to $tag_sha during the build"
-            exit 1
-          fi
           mkdir -p staged
           shopt -s nullglob
           bundle_dir=src-tauri/target/release/bundle
-          bundles=(
-            "$bundle_dir"/nsis/*.exe
-            "$bundle_dir"/appimage/*.AppImage
-            "$bundle_dir"/deb/*.deb
-            "$bundle_dir"/rpm/*.rpm
-          )
-
-          if (( ${#bundles[@]} == 0 )); then
-            echo "::error::No bundles found"
-            exit 1
+          if [[ "$PLATFORM" == windows ]]; then
+            bundles=("$bundle_dir"/nsis/*.exe)
+          else
+            bundles=("$bundle_dir"/appimage/*.AppImage "$bundle_dir"/deb/*.deb "$bundle_dir"/rpm/*.rpm)
           fi
 
           for bundle in "${bundles[@]}"; do
@@ -226,6 +219,93 @@ jobs:
               *.deb) staged_asset="staged/Vela-${VERSION}-linux.deb" ;;
               *.rpm) staged_asset="staged/Vela-${VERSION}-linux.rpm" ;;
             esac
+            if [[ -e "$staged_asset" ]]; then
+              echo "::error::Multiple bundles would be named $staged_asset"
+              exit 1
+            fi
             cp "$bundle" "$staged_asset"
-            gh release upload "$TAG" "$staged_asset" --clobber
           done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.platform }}
+          path: staged/
+          if-no-files-found: error
+          compression-level: 0
+
+  flatpak:
+    name: Build optional Flatpak
+    needs: prepare
+    if: inputs.flatpak || vars.RELEASE_FLATPAK == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          submodules: true
+
+      - name: Install Flatpak Builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - name: Build source bundle
+        run: npm run flatpak:build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-flatpak
+          path: flatpak/output/Vela-${{ needs.prepare.outputs.version }}-linux.flatpak
+          if-no-files-found: error
+          compression-level: 0
+
+  upload:
+    name: Attach bundles and checksums
+    needs: [prepare, build, flatpak]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: staged
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        working-directory: staged
+        shell: bash
+        run: |
+          tag_sha="$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)"
+          if [[ "$tag_sha" != "$SHA" ]]; then
+            echo "::error::Tag $TAG moved from $SHA to $tag_sha during the build"
+            exit 1
+          fi
+
+          bundles=(
+            "Vela-${VERSION}-linux.AppImage"
+            "Vela-${VERSION}-linux.deb"
+            "Vela-${VERSION}-linux.rpm"
+            "Vela-${VERSION}-windows-setup.exe"
+          )
+          flatpak_bundle="Vela-${VERSION}-linux.flatpak"
+          if [[ ! -f "$flatpak_bundle" ]]; then
+            existing_assets="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+            if grep -Fxq "$flatpak_bundle" <<< "$existing_assets"; then
+              gh release download "$TAG" --pattern "$flatpak_bundle"
+            fi
+          fi
+          if [[ -f "$flatpak_bundle" ]]; then
+            bundles+=("$flatpak_bundle")
+          fi
+
+          sha256sum "${bundles[@]}" > SHA256SUMS
+          gh release upload "$TAG" "${bundles[@]}" SHA256SUMS --clobber
