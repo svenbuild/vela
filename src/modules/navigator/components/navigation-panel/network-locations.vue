@@ -10,7 +10,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { NetworkIcon, PlusIcon, UnplugIcon, XIcon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { useDrives } from '@/modules/home/composables';
-import MountDialog from '@/modules/home/components/mount-dialog.vue';
 import { mountNetworkShare, mountNfsLocation, showNetworkConnectionError } from '@/modules/home/utils/mount';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -26,6 +25,7 @@ const props = defineProps<{
   connections: Map<string, AbortController>;
 }>();
 const emit = defineEmits<{
+  add: [];
   navigate: [path: string];
   connect: [key: string, name: string, mount: (signal: AbortSignal) => Promise<string>];
 }>();
@@ -33,7 +33,6 @@ const { t } = useI18n();
 const { drives, refresh } = useDrives();
 const platformStore = usePlatformStore();
 const settingsStore = useUserSettingsStore();
-const dialogOpen = ref(false);
 const addButton = ref<InstanceType<typeof Button> | null>(null);
 const disconnecting = shallowReactive(new Set<string>());
 const nfsLocations = ref<NfsLocation[]>([]);
@@ -120,7 +119,7 @@ defineExpose({
       size="sm"
       variant="ghost"
       class="network-locations__add"
-      @click="dialogOpen = true"
+      @click="emit('add')"
     >
       <PlusIcon :size="16" />
       {{ t('networkLocations.add') }}
@@ -241,11 +240,6 @@ defineExpose({
         </template>
       </li>
     </ul>
-
-    <MountDialog
-      v-model:open="dialogOpen"
-      network-only
-    />
   </div>
 </template>
 

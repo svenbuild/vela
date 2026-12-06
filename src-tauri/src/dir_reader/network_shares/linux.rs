@@ -682,13 +682,10 @@ mod tests {
     }
 
     #[test]
-    fn uses_the_gvfs_path_for_remote_folders() {
+    fn rejects_gvfs_paths_without_a_live_mount() {
         let root = crate::dir_reader::drives_platform::linux_gvfs_root();
-        let path = root.join("smb-share:server=nas,share=photos/Folder with spaces");
-        assert_eq!(
-            gvfs_local_path(Some(path.clone())),
-            Some(path.to_string_lossy().into_owned())
-        );
+        let path = root.join("smb-share:server=fixture.invalid,share=absent");
+        assert_eq!(gvfs_local_path(Some(path)), None);
         assert_eq!(gvfs_local_path(Some(PathBuf::from("/mnt/photos"))), None);
         assert_eq!(gvfs_local_path(None), None);
     }

@@ -12,6 +12,7 @@ import { TreeView } from './tree-view';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRestoredChoice } from '@/composables/use-restored-active-tab';
 import QuickAccessList from '@/modules/nav-sidebar/components/quick-access-list.vue';
+import MountDialog from '@/modules/home/components/mount-dialog.vue';
 import { showNetworkConnectionError } from '@/modules/home/utils/mount';
 import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
@@ -29,6 +30,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const activeView = useRestoredChoice('navigator-navigation-panel', NAVIGATION_PANEL_VIEWS, 'tree');
+const networkDialogOpen = ref(false);
 const connections = shallowReactive(new Map<string, AbortController>());
 const panelRef = ref<HTMLElement | null>(null);
 const networkLocationsRef = ref<InstanceType<typeof NetworkLocations> | null>(null);
@@ -199,11 +201,17 @@ defineExpose({
           class="navigation-panel__view"
           :active="activeView === 'network'"
           :connections="connections"
+          @add="networkDialogOpen = true"
           @connect="connect"
           @navigate="handleNavigate"
         />
       </TabsContent>
     </Tabs>
+
+    <MountDialog
+      v-model:open="networkDialogOpen"
+      network-only
+    />
   </section>
 </template>
 
