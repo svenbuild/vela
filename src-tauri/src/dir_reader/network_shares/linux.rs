@@ -102,6 +102,10 @@ async fn mount_gvfs(
     let mount = tokio::select! {
         result = &mut receive => result,
         _ = token.cancelled() => {
+            if operation.is_showing() {
+                operation.reply(gio::MountOperationResult::Aborted);
+                operation.emit_by_name::<()>("aborted", &[]);
+            }
             cancellable.cancel();
             receive.await
         }
