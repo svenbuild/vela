@@ -29,6 +29,7 @@ static MUTATION: Mutex<()> = Mutex::new(());
 const CLAIM_PREFIX: &str = ".vela-trash-";
 const STAGING_PREFIX: &str = ".vela-restore-";
 const CLAIM_RANDOM_BYTES: usize = 16;
+const LEGACY_CLAIM_RANDOM_BYTES: usize = 6;
 // Other file managers can publish .trashinfo before moving the payload.
 const ORPHAN_INFO_GRACE: Duration = Duration::from_secs(60);
 
@@ -234,14 +235,41 @@ fn recover_if_idle(directories: &[TrashDirectory]) {
 
 fn is_claim(directory: &TrashDirectory, entry: &fs::DirEntry) -> bool {
     let name = entry.file_name();
-    name.as_bytes().starts_with(CLAIM_PREFIX.as_bytes())
-        && entry.file_type().is_ok_and(|kind| kind.is_dir())
-        && !directory.info.as_ref().is_some_and(|info| {
+    let Some(suffix) = name.as_bytes().strip_prefix(CLAIM_PREFIX.as_bytes()) else {
+        return false;
+    };
+    if !matches!(suffix.len(), CLAIM_RANDOM_BYTES | LEGACY_CLAIM_RANDOM_BYTES)
+        || !suffix.iter().all(u8::is_ascii_alphanumeric)
+        || !entry.file_type().is_ok_and(|kind| kind.is_dir())
+        || directory.info.as_ref().is_some_and(|info| {
             fd_path(info)
                 .join(info_name(&name))
                 .symlink_metadata()
                 .is_ok()
         })
+    {
+        return false;
+    }
+    suffix.len() == CLAIM_RANDOM_BYTES || legacy_claim_info(directory, entry).is_some()
+}
+
+fn payload_info(directory: &TrashDirectory, name: &OsStr) -> Option<TrashInfo> {
+    read_info(
+        &fd_path(directory.info.as_ref()?).join(info_name(name)),
+        &directory.top,
+    )
+}
+
+fn legacy_claim_info(directory: &TrashDirectory, entry: &fs::DirEntry) -> Option<TrashInfo> {
+    // Old claims used tempfile's six-character suffix without any other marker.
+    let work = open_directory(&entry.path()).ok()?;
+    check_private(&work, directory.mount).ok()?;
+    let mut children = fs::read_dir(fd_path(&work)).ok()?;
+    let child = children.next()?.ok()?;
+    if children.next().is_some() {
+        return None;
+    }
+    payload_info(directory, &child.file_name())
 }
 
 fn visit_entries(path: &Path, mut visit: impl FnMut(fs::DirEntry)) -> io::Result<()> {
@@ -278,11 +306,7 @@ fn recover_claim(directory: &TrashDirectory, entry: &fs::DirEntry) -> io::Result
     require_mount(&file, directory.mount)?;
     let claim = entry.file_name();
     if claim.as_bytes().len() == CLAIM_PREFIX.len() + CLAIM_RANDOM_BYTES {
-        if let Some(info) = directory
-            .info
-            .as_ref()
-            .and_then(|info| read_info(&fd_path(info).join(info_name(&name)), &directory.top))
-        {
+        if let Some(info) = payload_info(directory, &name) {
             if let Err(error) = remove_stale_staging(&info.original_path, &claim) {
                 log::warn!(
                     "Could not remove the incomplete restore for {}: {error}",
@@ -407,9 +431,7 @@ fn records(directories: Vec<TrashDirectory>, include_info: bool) -> Vec<Item> {
                 metadata.ctime_nsec()
             );
             let info = if include_info {
-                directory.info.as_ref().and_then(|info| {
-                    read_info(&fd_path(info).join(info_name(&name)), &directory.top)
-                })
+                payload_info(&directory, &name)
             } else {
                 None
             };

@@ -168,6 +168,42 @@ fn recovers_interrupted_claims_and_cleans_paired_staging() {
 }
 
 #[test]
+fn recovery_distinguishes_claims_from_orphans_with_similar_names() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("Trash");
+    make_trash(&root);
+    let files = root.join("files");
+    for name in [
+        ".vela-trash-backup",
+        ".vela-trash-not-a-valid-name",
+        ".vela-trash-h9K7a2",
+    ] {
+        fs::DirBuilder::new()
+            .mode(0o700)
+            .create(files.join(name))
+            .unwrap();
+    }
+    fs::write(files.join(".vela-trash-backup/keep"), "keep").unwrap();
+    fs::write(files.join(".vela-trash-h9K7a2/interrupted"), "recover").unwrap();
+    fs::write(
+        root.join("info/interrupted.trashinfo"),
+        "[Trash Info]\nPath=interrupted\n",
+    )
+    .unwrap();
+
+    assert!(recover_directory(&open_fixture_trash(&root)));
+    assert_eq!(
+        fs::read(files.join(".vela-trash-backup/keep")).unwrap(),
+        b"keep"
+    );
+    assert!(files.join(".vela-trash-not-a-valid-name").is_dir());
+    assert_eq!(fs::read(files.join("interrupted")).unwrap(), b"recover");
+    assert!(!files.join(".vela-trash-h9K7a2").exists());
+    let items = records(vec![open_fixture_trash(&root)], true);
+    assert_eq!(items.len(), 3);
+}
+
+#[test]
 fn orphan_cleanup_keeps_recent_and_live_records() {
     let temp = tempfile::tempdir().unwrap();
     make_trash(temp.path());
