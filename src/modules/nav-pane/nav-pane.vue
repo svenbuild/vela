@@ -23,6 +23,8 @@ import { getIconComponent, useUserDirectories } from '@/modules/home/composables
 import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
 import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
 import { guessPathIsFile } from '@/utils/dashboard-item-is-file';
+import { resolveDirEntry } from '@/utils/virtual-locations';
+import { NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import type { DriveInfo } from '@/types/drive-info';
@@ -128,7 +130,7 @@ const networkItems = computed<NavPaneItem[]>(() => {
         key: 'network',
         label: t('vela.navPane.network'),
         icon: GlobeIcon,
-        route: 'network',
+        path: NETWORK_VIRTUAL_PATH,
       }];
 });
 
@@ -184,12 +186,24 @@ function isActive(item: NavPaneItem) {
   return Boolean(item.path && currentPath.value && arePathsEquivalent(item.path, currentPath.value));
 }
 
+// Favorites only store a path, so their type is looked up before opening; the guess is the fallback.
+async function openPath(item: NavPaneItem & { path: string }, newTab = false) {
+  const isFile = item.isFile === undefined
+    ? false
+    : (await resolveDirEntry(item.path))?.is_file ?? item.isFile;
+
+  openNavigatorNavigablePath(router, item.path, isFile, newTab);
+}
+
 function openItem(item: NavPaneItem) {
   if (item.route) {
     void router.push({ name: item.route });
   }
   else if (item.path) {
-    openNavigatorNavigablePath(router, item.path, Boolean(item.isFile));
+    void openPath({
+      ...item,
+      path: item.path,
+    });
   }
 }
 
@@ -199,7 +213,10 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
   }
 
   event.preventDefault();
-  openNavigatorNavigablePath(router, item.path, Boolean(item.isFile), true);
+  void openPath({
+    ...item,
+    path: item.path,
+  }, true);
 }
 </script>
 

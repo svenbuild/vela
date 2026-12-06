@@ -488,6 +488,8 @@ export function useInfoPanelLayout() {
     [
       viewportWidthPx,
       viewportHeightPx,
+      infoPanelWidthDefault,
+      previewHeightDefault,
       isDynamicSize,
       isInfoPanelVisibilityAnimating,
     ],

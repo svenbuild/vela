@@ -34,7 +34,7 @@ export const fileDialogRoute: RouteRecordRaw = {
 };
 
 // Pages Vela shows in the navigation pane but does not have yet (docs/ROADMAP.md).
-export const placeholderRoutes: RouteRecordRaw[] = ['gallery', 'network', 'trash'].map(name => ({
+export const placeholderRoutes: RouteRecordRaw[] = ['gallery', 'trash'].map(name => ({
   path: `/${name}`,
   name,
   component: () => import('@/modules/placeholder/pages/placeholder.vue'),

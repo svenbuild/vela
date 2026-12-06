@@ -34,7 +34,10 @@ const preventCloseFocusReturn = computed(() =>
 
 const forwarded = useForwardPropsEmits(props, emits);
 
+// Runs the caller's own close handler too, so the setting does not replace it
 function handleCloseAutoFocus(event: Event) {
+  emits('closeAutoFocus', event);
+
   if (preventCloseFocusReturn.value) {
     event.preventDefault();
   }
@@ -47,7 +50,7 @@ function handleCloseAutoFocus(event: Event) {
       v-bind="{
         ...forwarded,
         ...$attrs,
-        ...(preventCloseFocusReturn ? { onCloseAutoFocus: handleCloseAutoFocus } : {}),
+        onCloseAutoFocus: handleCloseAutoFocus,
       }"
       class="sigma-ui-dropdown-menu-content"
       :class="$attrs.class"
@@ -60,8 +63,9 @@ function handleCloseAutoFocus(event: Event) {
 <style>
 .sigma-ui-dropdown-menu-content {
   z-index: 50;
-  overflow: hidden;
+  overflow: hidden auto;
   min-width: 8rem;
+  max-height: var(--reka-dropdown-menu-content-available-height);
   padding: var(--vela-space-3);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-menu);
