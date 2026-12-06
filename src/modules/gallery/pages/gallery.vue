@@ -638,10 +638,14 @@ const yearFormat = computed(() => new Intl.DateTimeFormat(locale.value, { year: 
   color: var(--vela-grey);
 }
 
-.gallery-page__tile[aria-selected='true'],
-.gallery-page__tile:focus-visible {
-  outline: var(--vela-focus-offset) solid var(--vela-fg);
-  outline-offset: calc(-1 * var(--vela-focus-offset));
+.gallery-page__tile[aria-selected='true']::after,
+.gallery-page__tile:focus-visible::after {
+  position: absolute;
+  border: var(--vela-focus-offset) solid var(--vela-fg);
+  border-radius: inherit;
+  content: '';
+  inset: 0;
+  pointer-events: none;
 }
 
 .gallery-page__tile img {
