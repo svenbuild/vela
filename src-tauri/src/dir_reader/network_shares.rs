@@ -35,7 +35,7 @@ impl NetworkProtocol {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct NetworkLocation {
     protocol: NetworkProtocol,
     host: String,

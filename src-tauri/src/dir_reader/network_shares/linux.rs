@@ -60,20 +60,10 @@ pub(super) async fn connect(
     }
 
     if location.protocol == NetworkProtocol::Sftp {
-        let host = bracket_ipv6(&location.host);
-        let user = location
-            .username
-            .as_deref()
-            .map(|user| format!("{user}@"))
-            .unwrap_or_default();
-        let source = format!("{user}{host}:{}", location.remote_path);
-        let port = location.port.unwrap_or(22);
-        let uri = location.uri();
-        return tauri::async_runtime::spawn_blocking(move || {
-            mount_sshfs(&source, &uri, port, &token)
-        })
-        .await
-        .map_err(|error| error.to_string())?;
+        let location = location.clone();
+        return tauri::async_runtime::spawn_blocking(move || mount_sshfs(&location, &token))
+            .await
+            .map_err(|error| error.to_string())?;
     }
 
     Err("networkLocations.errors.missingSmb".to_string())
@@ -187,12 +177,16 @@ fn gvfs_local_path(path: Option<PathBuf>) -> Option<String> {
     is_linux_gvfs_path(&path).then_some(path)
 }
 
-fn mount_sshfs(
-    source: &str,
-    uri: &str,
-    port: u16,
-    token: &CancellationToken,
-) -> Result<String, String> {
+fn mount_sshfs(location: &NetworkLocation, token: &CancellationToken) -> Result<String, String> {
+    let host = bracket_ipv6(&location.host);
+    let user = location
+        .username
+        .as_deref()
+        .map(|user| format!("{user}@"))
+        .unwrap_or_default();
+    let source = format!("{user}{host}:{}", location.remote_path);
+    let port = location.port.unwrap_or(22).to_string();
+    let ssh_options = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15"];
     let base = managed_mount_base()?;
     fs::create_dir_all(&base).map_err(|error| error.to_string())?;
     let mount_point = tempfile::Builder::new()
@@ -203,24 +197,46 @@ fn mount_sshfs(
     command
         .arg(source)
         .arg(mount_point.path())
-        .args(["-p", &port.to_string()])
+        .args(["-p", &port])
         .env("LC_ALL", "C")
-        .args(["-o", &format!("fsname={uri}")])
-        .args([
-            "-o",
-            "BatchMode=yes,ConnectTimeout=15,ServerAliveInterval=15,ServerAliveCountMax=3",
-        ]);
-    run_mount(command, "networkLocations.errors.missingSftp", token).map_err(|error| {
-        if error.contains("Host key verification failed") {
-            "networkLocations.errors.sshHostKey".to_string()
-        } else if error.contains("Permission denied (") || error.contains("Authentication failed") {
-            "networkLocations.errors.sshKeyLogin".to_string()
-        } else {
-            error
+        .args(["-o", &format!("fsname={}", location.uri())])
+        .args(ssh_options)
+        .args(["-o", "ServerAliveInterval=15,ServerAliveCountMax=3"]);
+    if let Err(error) = run_mount(command, "networkLocations.errors.missingSftp", token) {
+        let mut message = ssh_login_error(&error);
+        if message.is_none() && error.contains("Connection reset by peer") {
+            // Background SSHFS discards SSH stderr. Diagnose only an otherwise ambiguous failure.
+            let mut diagnostic = Command::new("ssh");
+            diagnostic.env("LC_ALL", "C").args(ssh_options).args([
+                "-T",
+                "-s",
+                "-oLogLevel=ERROR",
+                "-p",
+                &port,
+                "--",
+                &format!("{user}{}", location.host),
+                "sftp",
+            ]);
+            message = run_mount(diagnostic, "networkLocations.errors.missingSftp", token)
+                .err()
+                .as_deref()
+                .and_then(ssh_login_error);
         }
-    })?;
+
+        return Err(message.map_or(error, str::to_owned));
+    }
 
     Ok(mount_point.keep().to_string_lossy().into_owned())
+}
+
+fn ssh_login_error(error: &str) -> Option<&'static str> {
+    if error.contains("Host key verification failed") {
+        Some("networkLocations.errors.sshHostKey")
+    } else if error.contains("Permission denied (") || error.contains("Authentication failed") {
+        Some("networkLocations.errors.sshKeyLogin")
+    } else {
+        None
+    }
 }
 
 fn managed_mount_base() -> Result<PathBuf, String> {
