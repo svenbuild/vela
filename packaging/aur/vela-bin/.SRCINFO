@@ -9,6 +9,7 @@ pkgbase = vela-bin
 	depends = libayatana-appindicator
 	depends = libx11
 	depends = openssl
+	depends = which
 	depends = xdg-utils
 	optdepends = gvfs: network mounts and trash integration
 	optdepends = udisks2: removable drive management

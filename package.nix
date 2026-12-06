@@ -18,6 +18,7 @@
   libayatana-appindicator,
   libx11,
   udisks,
+  which,
   xdg-utils,
   zstd,
 
@@ -73,7 +74,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     zstd
   ];
 
-  nativeCheckInputs = [ bash ];
+  nativeCheckInputs = [
+    bash
+    which
+  ];
 
   # The Nix build sandbox restricts setgid and user extended attributes.
   checkFlags = [
@@ -91,7 +95,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   preFixup = ''
     gappsWrapperArgs+=(
-      --prefix PATH : ${lib.makeBinPath [ glib.bin udisks xdg-utils ]}
+      --prefix PATH : ${lib.makeBinPath [ glib.bin udisks which xdg-utils ]}
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libayatana-appindicator ]}
     )
   '';
