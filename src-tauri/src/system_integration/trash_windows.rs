@@ -320,6 +320,9 @@ const BIN_EVENTS: SHCNE_ID = SHCNE_ID(
         | SHCNE_UPDATEDIR.0
         | SHCNE_UPDATEITEM.0,
 );
+pub(crate) const DRIVE_EVENTS: SHCNE_ID = SHCNE_ID(
+    SHCNE_DRIVEADD.0 | SHCNE_DRIVEREMOVED.0 | SHCNE_MEDIAINSERTED.0 | SHCNE_MEDIAREMOVED.0,
+);
 
 struct VolumeRegistration {
     has_bin: bool,
@@ -351,7 +354,7 @@ impl RecycleBinRegistration {
             std::ptr::null_mut(),
             true,
             SHCNRF_ShellLevel,
-            SHCNE_DRIVEADD | SHCNE_DRIVEREMOVED | SHCNE_MEDIAINSERTED | SHCNE_MEDIAREMOVED,
+            DRIVE_EVENTS,
         )
         .inspect_err(|error| log::debug!("Could not register Shell drive events: {error}"))
         .ok();

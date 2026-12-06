@@ -40,7 +40,7 @@ use windows::{
 use crate::{
     clipboard_watcher::{ClipboardWatcher, POLL_INTERVAL},
     debounce::Debounce,
-    system_integration::{RecycleBinRegistration, TrashWatcher, TRASH_POLL_INTERVAL},
+    system_integration::{RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL},
 };
 
 const WINDOW_CLASS: PCWSTR = w!("VelaNotifications");
@@ -275,14 +275,21 @@ unsafe extern "system" fn window_proc(
             return LRESULT(0);
         }
         WM_RECYCLE_BIN_CHANGED | WM_RECYCLE_DRIVES_CHANGED => {
-            let notification =
-                SHChangeNotification_Lock(HANDLE(wparam.0 as *mut _), lparam.0 as u32, None, None);
+            let mut event = 0;
+            let notification = SHChangeNotification_Lock(
+                HANDLE(wparam.0 as *mut _),
+                lparam.0 as u32,
+                None,
+                Some(&mut event),
+            );
             if notification.is_invalid() {
                 return LRESULT(0);
             }
             let _ = SHChangeNotification_Unlock(notification);
             if message == WM_RECYCLE_BIN_CHANGED {
                 BIN_CHANGED
+            } else if event as u32 & DRIVE_EVENTS.0 != 0 {
+                DRIVES_CHANGED | BIN_CHANGED
             } else {
                 DRIVES_CHANGED
             }
@@ -293,7 +300,7 @@ unsafe extern "system" fn window_proc(
                 DBT_DEVICEARRIVAL | DBT_DEVICEREMOVECOMPLETE
             ) =>
         {
-            DRIVES_CHANGED
+            DRIVES_CHANGED | BIN_CHANGED
         }
         message if message != 0 && message == TASKBAR_CREATED.get() => REBUILD,
         _ => return DefWindowProcW(hwnd, message, wparam, lparam),
