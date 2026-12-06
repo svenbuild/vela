@@ -5,6 +5,13 @@ the Windows 11 Explorer and has a black, dot-matrix look.
 
 **Status: in development.** There is no stable release yet.
 
+## Coming from Sigma File Manager
+
+- Vela keeps its own profile. Settings, tags and workspaces from Sigma File
+  Manager are not imported.
+- Windows: if you turned on Sigma's replacement for the Open/Save dialogs, turn
+  it off in Sigma first, then turn on Vela's.
+
 ## Build
 
 ### NixOS
