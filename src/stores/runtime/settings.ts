@@ -8,9 +8,11 @@ import {
   computed,
   shallowRef,
   markRaw,
+  watch,
   type Component,
 } from 'vue';
 import { i18n } from '@/localization';
+import { loadAllLocaleMessages } from '@/localization/data';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
@@ -111,6 +113,7 @@ export const useSettingsStore = defineStore('settings', () => {
   });
 
   const search = ref<string>('');
+  watch(() => Boolean(search.value.trim()), loadAllLocaleMessages, { once: true });
   const allSections = shallowRef<SettingsSection[]>([]);
   const isInitialized = ref(false);
 

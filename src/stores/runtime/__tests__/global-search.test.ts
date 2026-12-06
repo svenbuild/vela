@@ -417,4 +417,32 @@ describe('global search store', () => {
       }),
     });
   });
+
+  it('polls through a failed status request and stops after the scan completes', async () => {
+    vi.useFakeTimers();
+    userSettings.globalSearch.selectedDriveRoots = ['C:/'];
+    invokeMock
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('Status temporarily unavailable'))
+      .mockResolvedValueOnce(createStatus({ is_committing: true }))
+      .mockResolvedValueOnce(createStatus({ last_scan_outcome: 'completed' }));
+    const store = useGlobalSearchStore();
+
+    await store.startScan();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(store.lastScanOutcome).toBe('completed');
+    expect(invokeMock).toHaveBeenCalledTimes(4);
+
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(invokeMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps activity detection without a reindex tick when auto-reindex is disabled', async () => {
+    userSettings.globalSearch.autoReindexWhenIdle = false;
+    invokeMock.mockResolvedValue(createStatus({ is_index_valid: true }));
+
+    await useGlobalSearchStore().initOnLaunch();
+
+    expect(startUserIdleDetectionMock).toHaveBeenCalledWith(undefined);
+  });
 });

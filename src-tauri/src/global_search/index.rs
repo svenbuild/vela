@@ -4,7 +4,7 @@
 
 use super::state::GlobalSearchIndexFields;
 use serde::{Deserialize, Serialize};
-use std::fs;
+use std::fs::{self, File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tantivy::indexer::{IndexWriter, NoMergePolicy};
@@ -116,7 +116,7 @@ pub(super) struct GlobalSearchMeta {
 }
 
 pub(super) const SCHEMA_VERSION: u32 = 1;
-pub(super) const BULK_INDEX_MEMORY_BUDGET_BYTES: usize = 100_000_000;
+pub(super) const BULK_INDEX_MEMORY_BUDGET_BYTES: usize = 30_000_000;
 const INDEX_RENAME_MAX_ATTEMPTS: usize = 100;
 const INDEX_RENAME_RETRY_DELAY: Duration = Duration::from_millis(100);
 
@@ -149,7 +149,24 @@ fn ensure_dir(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path).map_err(|error| error.to_string())
 }
 
+pub(super) fn lock_index_sidecars(base_dir: &Path) -> Result<File, String> {
+    let dir = global_search_dir(base_dir);
+    ensure_dir(&dir)?;
+    let lock = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(dir.join("sidecars.lock"))
+        .map_err(|error| error.to_string())?;
+    lock.try_lock().map_err(|error| error.to_string())?;
+    Ok(lock)
+}
+
 pub(super) fn cleanup_orphan_index_dirs(base_dir: &Path) {
+    let Ok(_lock) = lock_index_sidecars(base_dir) else {
+        return;
+    };
     let dir = global_search_dir(base_dir);
     let entries = match fs::read_dir(&dir) {
         Ok(entries) => entries,
@@ -290,6 +307,19 @@ pub(super) fn create_bulk_index_writer(index: &Index) -> Result<IndexWriter, Str
         .map_err(|error| error.to_string())?;
     writer.set_merge_policy(Box::new(NoMergePolicy));
     Ok(writer)
+}
+
+pub(super) fn commit_bulk_index(mut writer: IndexWriter) -> Result<(), String> {
+    writer.commit().map_err(|error| error.to_string())?;
+    drop(writer);
+
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: malloc_trim takes no pointers and may be called from any thread.
+    unsafe {
+        libc::malloc_trim(0);
+    }
+
+    Ok(())
 }
 
 pub(super) fn open_or_create_index(
@@ -470,14 +500,23 @@ mod tests {
     }
 
     #[test]
-    fn cleanup_orphan_index_dirs_removes_staging_and_backup_dirs() {
+    fn orphan_cleanup_waits_until_the_scan_releases_the_sidecars() {
         let temp = TempDir::new().unwrap();
         let staging_path = staging_index_dir(temp.path());
         let backup_path = unique_index_sidecar_dir(temp.path(), "backup");
 
-        fs::create_dir_all(&staging_path).unwrap();
+        let lock = lock_index_sidecars(temp.path()).unwrap();
+        let (index, _) = create_fresh_index(&staging_path).unwrap();
+        let writer = create_bulk_index_writer(&index).unwrap();
         fs::create_dir_all(&backup_path).unwrap();
 
+        cleanup_orphan_index_dirs(temp.path());
+
+        assert!(staging_path.exists());
+        assert!(backup_path.exists());
+        commit_bulk_index(writer).unwrap();
+        drop(index);
+        drop(lock);
         cleanup_orphan_index_dirs(temp.path());
 
         assert!(!staging_path.exists());

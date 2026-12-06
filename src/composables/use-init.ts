@@ -483,6 +483,9 @@ export function useInit() {
         },
         'Failed to apply launch at startup preference:',
       );
+    }
+
+    if (isMainWindow) {
       runInBackgroundWithTrace(
         'background:userStats.runDeferredMaintenance',
         () => userStatsStore.runDeferredMaintenance(),
@@ -547,9 +550,6 @@ export function useInit() {
         () => initAutoCheck(),
         'Failed to initialize app updater:',
       );
-    }
-
-    if (!isFileDialogWindow) {
       runInBackgroundWithTrace(
         'background:changelog.checkAndShow',
         () => checkAndShowChangelog(),

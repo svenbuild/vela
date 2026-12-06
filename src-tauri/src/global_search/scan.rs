@@ -11,10 +11,10 @@ use walkdir::WalkDir;
 
 use super::ignore::{builtin_ignored_paths, find_scan_root, normalize_case, IgnoredPathMatcher};
 use super::index::{
-    calculate_dir_size, cleanup_orphan_index_dirs, clear_index, create_bulk_index_writer,
-    create_fresh_index, index_dir, open_or_create_index, read_meta, remove_dir_force,
-    replace_index_dir, staging_index_dir, validate_index, validate_staged_index, write_meta,
-    GlobalSearchMeta, SCHEMA_VERSION,
+    calculate_dir_size, cleanup_orphan_index_dirs, clear_index, commit_bulk_index,
+    create_bulk_index_writer, create_fresh_index, index_dir, lock_index_sidecars, open_or_create_index,
+    read_meta, remove_dir_force, replace_index_dir, staging_index_dir, validate_index,
+    validate_staged_index, write_meta, GlobalSearchMeta, SCHEMA_VERSION,
 };
 use super::state::{now_millis, GlobalSearchIndexFields, GlobalSearchState, GLOBAL_SEARCH_STATE};
 use super::types::{
@@ -142,6 +142,13 @@ pub fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchStatus, S
     let base_dir =
         crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
 
+    let mut state = GLOBAL_SEARCH_STATE
+        .write()
+        .map_err(|error| error.to_string())?;
+    if state.status.is_scan_in_progress {
+        return Ok(state.status.clone());
+    }
+
     cleanup_orphan_index_dirs(&base_dir);
 
     let index_path = index_dir(&base_dir);
@@ -156,10 +163,6 @@ pub fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchStatus, S
     let indexed_item_count = reader.searcher().num_docs();
     let index_size = calculate_dir_size(&index_path);
     let meta = read_meta(&base_dir);
-
-    let mut state = GLOBAL_SEARCH_STATE
-        .write()
-        .map_err(|error| error.to_string())?;
 
     state.status.indexed_item_count = indexed_item_count;
     state.status.index_size_bytes = index_size;
@@ -357,14 +360,17 @@ pub async fn global_search_start_scan(
 ) -> Result<(), String> {
     let scan_started_time = now_millis();
     let scan_reason = settings.scan_reason.clone();
+    let base_dir =
+        crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
 
-    {
+    let (cancel_flag, sidecar_lock) = {
         let mut state = GLOBAL_SEARCH_STATE
             .write()
             .map_err(|error| error.to_string())?;
         if state.status.is_scan_in_progress {
             return Ok(());
         }
+        let sidecar_lock = lock_index_sidecars(&base_dir)?;
         state.status.is_scan_in_progress = true;
         state.status.is_parallel_scan = settings.parallel_scan && settings.drive_roots.len() > 1;
         state.status.scan_phase = GlobalSearchScanPhase::Scanning;
@@ -377,27 +383,18 @@ pub async fn global_search_start_scan(
         state.status.total_drives_count = settings.drive_roots.len() as u32;
         state.status.last_scan_error = None;
         state.cancel_flag.store(false, Ordering::SeqCst);
-    }
+        (state.cancel_flag.clone(), sidecar_lock)
+    };
 
-    let base_dir =
-        crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
     let index_path = index_dir(&base_dir);
     let staging_path = staging_index_dir(&base_dir);
 
-    let cancel_flag = {
-        let state = GLOBAL_SEARCH_STATE
-            .read()
-            .map_err(|error| error.to_string())?;
-        state.cancel_flag.clone()
-    };
-
     tauri::async_runtime::spawn_blocking(move || {
-        let cleanup_staging_path = staging_path.clone();
         let result =
             (|| -> Result<(u64, Vec<String>, Index, IndexReader, GlobalSearchIndexFields, u64), String> {
                 let (index, fields) = create_fresh_index(&staging_path)?;
 
-                let mut writer = create_bulk_index_writer(&index)?;
+                let writer = create_bulk_index_writer(&index)?;
 
                 let ignored_paths: Vec<String> = settings
                     .ignored_paths
@@ -419,7 +416,6 @@ pub async fn global_search_start_scan(
 
                 if valid_drive_roots.is_empty() {
                     if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
-                        state.status.is_scan_in_progress = false;
                         state.status.total_drives_count = 0;
                         state.status.current_drive_root = None;
                     }
@@ -558,8 +554,7 @@ pub async fn global_search_start_scan(
                     state.status.scan_phase = GlobalSearchScanPhase::Committing;
                 }
 
-                writer.commit().map_err(|error| error.to_string())?;
-                drop(writer);
+                commit_bulk_index(writer)?;
                 drop(index);
 
                 let final_count = indexed_count.load(Ordering::Relaxed);
@@ -586,8 +581,8 @@ pub async fn global_search_start_scan(
                 ))
             })();
 
-        if result.is_err() && cleanup_staging_path.exists() {
-            let _ = remove_dir_force(&cleanup_staging_path);
+        if result.is_err() {
+            let _ = remove_dir_force(&staging_path);
         }
 
         if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
@@ -649,6 +644,8 @@ pub async fn global_search_start_scan(
                 state.status.is_index_valid = committed_doc_count > 0;
                 let _ = write_meta(&base_dir, &meta_from_status(&state));
             }
+
+            drop(sidecar_lock);
         }
     });
 
@@ -690,7 +687,7 @@ fn global_search_index_paths_blocking(
 
     let (index, reader, fields) = open_or_create_index(&index_path)?;
 
-    let mut writer = create_bulk_index_writer(&index)?;
+    let writer = create_bulk_index_writer(&index)?;
 
     let ignored_paths: Vec<String> = settings
         .ignored_paths
@@ -771,7 +768,7 @@ fn global_search_index_paths_blocking(
     }
 
     if did_mutate_index {
-        writer.commit().map_err(|error| error.to_string())?;
+        commit_bulk_index(writer)?;
         reader.reload().map_err(|error| error.to_string())?;
 
         let new_total = reader.searcher().num_docs();
