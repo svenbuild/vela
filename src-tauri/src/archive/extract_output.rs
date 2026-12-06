@@ -169,17 +169,44 @@ fn unix_mode_of(_metadata: &fs::Metadata) -> Option<u32> {
     None
 }
 
-/// Sets the mode through the open file, never by path.
+/// Sets the mode through the open file, never by path. On Linux it goes through
+/// `/proc/self/fd`, which also works for an `O_PATH` handle.
 fn set_mode(file: &fs::File, unix_mode: Option<u32>) -> Result<(), String> {
     #[cfg(unix)]
     if let Some(mode) = unix_mode {
         use std::os::unix::fs::PermissionsExt;
-        file.set_permissions(fs::Permissions::from_mode(safe_unix_mode(mode)))
-            .map_err(|error| format!("Failed to set file permissions: {}", error))?;
+        let permissions = fs::Permissions::from_mode(safe_unix_mode(mode));
+        #[cfg(target_os = "linux")]
+        let result = {
+            use std::os::fd::AsRawFd;
+            fs::set_permissions(format!("/proc/self/fd/{}", file.as_raw_fd()), permissions)
+        };
+        #[cfg(not(target_os = "linux"))]
+        let result = file.set_permissions(permissions);
+        result.map_err(|error| format!("Failed to set file permissions: {}", error))?;
     }
     #[cfg(not(unix))]
     let _ = (file, unix_mode);
     Ok(())
+}
+
+/// Opens a staged regular file for its identity and mode only. On Linux this needs no read
+/// permission, so a file unpacked with mode 000 can still be moved into place.
+fn open_staged_file(path: &Path) -> io::Result<fs::File> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        let file = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC)
+            .open(path)?;
+        if !file.metadata()?.is_file() {
+            return Err(io::Error::other("Not a regular file"));
+        }
+        Ok(file)
+    }
+    #[cfg(not(target_os = "linux"))]
+    open_regular_file(path, false)
 }
 
 fn remove_folders(folders: &[PathBuf]) {
@@ -1003,18 +1030,19 @@ impl<'a> EntryWriter<'a> {
             return self.write_file(archive_index, outpath, &mut target.as_bytes(), None, false);
         }
 
-        let mut file = open_regular_file(&staged.path, false)
-            .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
-        let metadata = file
-            .metadata()
-            .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
-        let (id, links) = handle_identity(&file)
-            .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
+        let read_error = |error: io::Error| format!("Failed to read unpacked file: {}", error);
+        let file = open_staged_file(&staged.path).map_err(read_error)?;
+        let metadata = file.metadata().map_err(read_error)?;
+        let (id, links) = handle_identity(&file).map_err(read_error)?;
         if links > 1 {
+            let mut source = open_regular_file(&staged.path, false).map_err(read_error)?;
+            if handle_identity(&source).map_err(read_error)?.0 != id {
+                return Err(format!("{}: the unpacked file changed", UNSAFE_OUTPUT_PATH));
+            }
             return self.write_file(
                 archive_index,
                 outpath,
-                &mut file,
+                &mut source,
                 unix_mode_of(&metadata),
                 false,
             );
@@ -1147,6 +1175,21 @@ mod tests {
         writer.write(0, &mut &b"ours"[..], Some(0o200), false).unwrap();
         writer.write_hard_link(1, 0, None).unwrap();
         assert!(fs::symlink_metadata(dest.join("b.txt")).unwrap().is_file());
+    }
+
+    #[test]
+    fn an_unpacked_file_without_read_permission_is_published() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let (archive, dest) = (temp.path().join("a.rar"), temp.path().join("dest"));
+        let mut writer = writer(&archive, &dest, vec![planned(0, "a.txt", false)]);
+        fs::write(dest.join("staged"), b"x").unwrap();
+        fs::set_permissions(dest.join("staged"), fs::Permissions::from_mode(0o4200)).unwrap();
+
+        writer.publish_staged(0, Path::new("staged")).unwrap();
+        let mode = fs::symlink_metadata(dest.join("a.txt")).unwrap().permissions().mode();
+        assert_eq!(mode & 0o7777, 0o200);
+        assert!(!dest.join("staged").exists());
     }
 
     #[test]
