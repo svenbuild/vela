@@ -5,11 +5,13 @@
 use encoding_rs::Encoding;
 use serde::Serialize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use zip::result::ZipError;
 use zip::ZipArchive;
 
 use crate::utils::normalize_path;
+
+use super::format::ArchiveFormat;
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -127,8 +129,21 @@ pub fn decode_zip_entry_path_str(raw: &[u8], encoding: &str) -> Result<String, S
 #[tauri::command]
 pub fn check_archive(archive_path: String) -> Result<ArchiveCheckResult, String> {
     let path = PathBuf::from(normalize_path(&archive_path));
+    let encrypted = match ArchiveFormat::detect(&path)? {
+        ArchiveFormat::Zip => return check_zip_archive(&path),
+        ArchiveFormat::SevenZip => super::sevenz_archive::is_encrypted(&path)?,
+        _ => false,
+    };
+    Ok(ArchiveCheckResult {
+        encrypted,
+        encoding_undetermined: false,
+        detected_encoding: None,
+    })
+}
+
+fn check_zip_archive(path: &Path) -> Result<ArchiveCheckResult, String> {
     let file =
-        fs::File::open(&path).map_err(|error| format!("Failed to open archive: {}", error))?;
+        fs::File::open(path).map_err(|error| format!("Failed to open archive: {}", error))?;
     let mut archive =
         ZipArchive::new(file).map_err(|error| format!("Failed to read archive: {}", error))?;
 

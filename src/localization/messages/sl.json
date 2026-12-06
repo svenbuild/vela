@@ -1118,6 +1118,10 @@
       "errors": {
         "destinationInsideSelectedFolder": "Ciljni arhiv je znotraj izbrane mape",
         "wrongPassword": "Napačno geslo. Arhiva ni bilo mogoče dešifrirati.",
+        "rarToolMissing": "Za arhive RAR je potreben nameščen razširjevalnik: bsdtar (libarchive), unrar ali 7-Zip.",
+        "rarEncrypted": "Šifrirani arhivi RAR niso podprti. Razširite ga z unrar ali 7-Zip.",
+        "tooManyEntries": "Arhiv ima preveč vnosov za varno razširjanje.",
+        "tooLarge": "Arhiv bi se razširil v več podatkov, kot jih Vela dovoli.",
         "encodingError": "Imen datotek ni bilo mogoče dekodirati z izbranim kodiranjem."
       },
       "optionsDialog": {

@@ -137,6 +137,22 @@ fn video_thumbnail_cache_path(
     ))
 }
 
+/// The freedesktop.org cache shared with other file managers. Linux only.
+#[cfg(target_os = "linux")]
+fn shared_thumbnail_root() -> Option<PathBuf> {
+    crate::freedesktop_thumbnails::cache_root()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn shared_thumbnail_root() -> Option<PathBuf> {
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn path_to_string(path: &Path) -> String {
+    path.to_string_lossy().to_string()
+}
+
 fn thumbnail_cache_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(crate::app_dirs::app_data_dir(app)
         .map_err(|error| format!("Failed to resolve app data directory: {error}"))?
@@ -430,8 +446,10 @@ fn decode_video_thumbnail_data_url(thumbnail_data_url: &str) -> Result<Vec<u8>, 
     Ok(thumbnail)
 }
 
+/// Looks in the shared cache and asks installed thumbnailers before the own cache.
 fn get_cached_video_thumbnail_file(
     cache_dir: PathBuf,
+    shared_root: Option<PathBuf>,
     path: String,
     modified_time: u64,
     size: u64,
@@ -439,6 +457,22 @@ fn get_cached_video_thumbnail_file(
     height: u32,
 ) -> Result<Option<String>, String> {
     validate_video_thumbnail_size(width, height)?;
+
+    #[cfg(target_os = "linux")]
+    let shared_root = shared_root
+        .filter(|_| !crate::freedesktop_thumbnails::is_on_private_mount(Path::new(&path)));
+    #[cfg(target_os = "linux")]
+    if let Some(root) = &shared_root {
+        let source = crate::freedesktop_thumbnails::Source::new(Path::new(&path))?;
+        let max_dimension = width.max(height);
+        if let Ok(thumbnail) =
+            crate::freedesktop_thumbnails::thumbnail_from_system(root, &source, max_dimension)
+        {
+            return Ok(Some(path_to_string(&thumbnail)));
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = shared_root;
 
     let thumbnail_path =
         video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
@@ -603,12 +637,23 @@ fn generate_raw_image_view_file(cache_dir: PathBuf, path: String) -> Result<Stri
 
 fn generate_image_thumbnail_file(
     cache_dir: PathBuf,
+    shared_root: Option<PathBuf>,
     path: String,
     modified_time: u64,
     size: u64,
     max_dimension: u32,
 ) -> Result<String, String> {
     let source_path = Path::new(&path);
+
+    // Other files only get a thumbnail from an installed thumbnailer; skip the rest unread.
+    #[cfg(target_os = "linux")]
+    if image::ImageFormat::from_path(source_path).is_err()
+        && !is_raw_image_path(source_path)
+        && !crate::freedesktop_thumbnails::has_thumbnailer(source_path)
+    {
+        return Err("No thumbnail for this file type".to_string());
+    }
+
     let source_metadata = fs::metadata(source_path)
         .map_err(|error| format!("Failed to read image metadata: {error}"))?;
 
@@ -630,6 +675,40 @@ fn generate_image_thumbnail_file(
         return Ok(canonical_source_path.to_string_lossy().to_string());
     }
 
+    // On Linux thumbnails go to the shared cache, in its size steps (128, 256, 512, 1024),
+    // except for files on encrypted or FUSE mounts.
+    #[cfg(target_os = "linux")]
+    let shared_root = shared_root.filter(|_| {
+        !crate::freedesktop_thumbnails::is_on_private_mount(&canonical_source_path)
+    });
+    #[cfg(target_os = "linux")]
+    let shared = match shared_root {
+        Some(root) => {
+            let canonical_root = root.canonicalize().unwrap_or_else(|_| root.clone());
+            if path_is_same_or_descendant(&canonical_source_path, &canonical_root) {
+                return Ok(path_to_string(&canonical_source_path));
+            }
+            let source = crate::freedesktop_thumbnails::Source::new(source_path)?;
+            if let Some(cached) =
+                crate::freedesktop_thumbnails::find_cached(&root, &source, max_dimension)
+            {
+                return Ok(path_to_string(&cached));
+            }
+            Some((root, source))
+        }
+        None => None,
+    };
+    #[cfg(target_os = "linux")]
+    let decode_dimension = match shared {
+        Some(_) => crate::freedesktop_thumbnails::size_for(max_dimension).1,
+        None => max_dimension,
+    };
+    #[cfg(not(target_os = "linux"))]
+    let decode_dimension = {
+        let _ = shared_root;
+        max_dimension
+    };
+
     let thumbnail_path =
         thumbnail_cache_path(&cache_dir, &path, modified_time, size, max_dimension);
 
@@ -638,9 +717,27 @@ fn generate_image_thumbnail_file(
     }
 
     let thumbnail = if is_raw_image_path(source_path) {
-        decode_oriented_raw_image(source_path, max_dimension)?
+        decode_oriented_raw_image(source_path, decode_dimension)?
     } else {
-        let (source_width, source_height) = image_dimensions(source_path)?;
+        let (source_width, source_height) = match image_dimensions(source_path) {
+            Ok(dimensions) => dimensions,
+            // Videos, PDFs and other files: an installed thumbnailer may know them.
+            #[cfg(target_os = "linux")]
+            Err(error) => {
+                return match &shared {
+                    Some((root, source)) => crate::freedesktop_thumbnails::thumbnail_from_system(
+                        root,
+                        source,
+                        max_dimension,
+                    )
+                    .map(|thumbnail| path_to_string(&thumbnail))
+                    .map_err(|_| error),
+                    None => Err(error),
+                }
+            }
+            #[cfg(not(target_os = "linux"))]
+            Err(error) => return Err(error),
+        };
         validate_image_thumbnail_source(source_metadata.len(), source_width, source_height)?;
 
         if should_use_original_image_thumbnail(
@@ -653,8 +750,19 @@ fn generate_image_thumbnail_file(
             return Ok(canonical_source_path.to_string_lossy().to_string());
         }
 
-        fit_within(decode_image_thumbnail_source(source_path)?, max_dimension)
+        fit_within(
+            decode_image_thumbnail_source(source_path)?,
+            decode_dimension,
+        )
     };
+
+    #[cfg(target_os = "linux")]
+    if let Some((root, source)) = &shared {
+        match crate::freedesktop_thumbnails::store(root, source, &thumbnail, max_dimension) {
+            Ok(shared_path) => return Ok(path_to_string(&shared_path)),
+            Err(error) => log::warn!("Failed to write shared thumbnail: {error}"),
+        }
+    }
 
     store_cached_file(&thumbnail_path, |temporary_path| {
         write_image_thumbnail(&thumbnail, temporary_path)
@@ -685,7 +793,14 @@ pub async fn generate_image_thumbnail(
     let max_dimension = normalize_thumbnail_max_dimension(max_dimension);
 
     tauri::async_runtime::spawn_blocking(move || {
-        generate_image_thumbnail_file(cache_dir, path, modified_time, size, max_dimension)
+        generate_image_thumbnail_file(
+            cache_dir,
+            shared_thumbnail_root(),
+            path,
+            modified_time,
+            size,
+            max_dimension,
+        )
     })
     .await
     .map_err(|error| format!("Failed to generate image thumbnail: {error}"))?
@@ -703,7 +818,15 @@ pub async fn get_cached_video_thumbnail(
     let cache_dir = thumbnail_cache_dir(&app)?;
 
     tauri::async_runtime::spawn_blocking(move || {
-        get_cached_video_thumbnail_file(cache_dir, path, modified_time, size, width, height)
+        get_cached_video_thumbnail_file(
+            cache_dir,
+            shared_thumbnail_root(),
+            path,
+            modified_time,
+            size,
+            width,
+            height,
+        )
     })
     .await
     .map_err(|error| format!("Failed to get cached video thumbnail: {error}"))?
@@ -763,6 +886,7 @@ mod tests {
 
         let result = generate_image_thumbnail_file(
             temp_dir.path().join("cache"),
+            None,
             source_path.to_string_lossy().to_string(),
             100,
             source_path.metadata().unwrap().len(),
@@ -892,6 +1016,7 @@ mod tests {
 
         let result = generate_image_thumbnail_file(
             temp_dir.path().to_path_buf(),
+            None,
             thumbnail_path.to_string_lossy().to_string(),
             100,
             11,
@@ -914,6 +1039,7 @@ mod tests {
 
         let result = generate_image_thumbnail_file(
             cache_dir.clone(),
+            None,
             source_path.to_string_lossy().to_string(),
             100,
             source_path.metadata().unwrap().len(),
@@ -937,6 +1063,7 @@ mod tests {
 
         let result = generate_image_thumbnail_file(
             cache_dir.clone(),
+            None,
             source_path.to_string_lossy().to_string(),
             100,
             source_path.metadata().unwrap().len(),
@@ -964,6 +1091,7 @@ mod tests {
 
         let result = generate_image_thumbnail_file(
             cache_dir.clone(),
+            None,
             source_path.to_string_lossy().to_string(),
             100,
             source_path.metadata().unwrap().len(),
@@ -991,6 +1119,7 @@ mod tests {
 
         let result = generate_image_thumbnail_file(
             cache_dir.clone(),
+            None,
             source_path.to_string_lossy().to_string(),
             100,
             source_path.metadata().unwrap().len(),
@@ -1048,5 +1177,39 @@ mod tests {
         let stats = thumbnail_cache_stats(temp_dir.path()).unwrap();
         assert_eq!(stats.item_count, 0);
         assert_eq!(stats.size_bytes, 0);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_thumbnails_are_shared_with_other_file_managers() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let shared_root = temp_dir.path().join("thumbnails");
+        let source_path = temp_dir.path().join("large.png");
+        write_test_png(&source_path, 1200, 600);
+        let generate = |path: &Path| {
+            generate_image_thumbnail_file(
+                temp_dir.path().join("cache"),
+                Some(shared_root.clone()),
+                path.to_string_lossy().to_string(),
+                100,
+                path.metadata().unwrap().len(),
+                384,
+            )
+        };
+
+        let result = generate(&source_path).unwrap();
+        let source = crate::freedesktop_thumbnails::Source::new(&source_path).unwrap();
+        let expected = crate::freedesktop_thumbnails::find_cached(&shared_root, &source, 384);
+        assert_eq!(Some(Path::new(&result).to_path_buf()), expected);
+        assert!(result.contains("/x-large/"));
+        assert_eq!(image::image_dimensions(&result).unwrap(), (512, 256));
+        assert_eq!(generate(&source_path).unwrap(), result);
+
+        // A thumbnail inside the shared cache is shown as it is.
+        assert_eq!(generate(Path::new(&result)).unwrap(), result);
+
+        let text_path = temp_dir.path().join("notes.unknown-type");
+        fs::write(&text_path, b"plain text").unwrap();
+        assert!(generate(&text_path).is_err());
     }
 }

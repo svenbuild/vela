@@ -42,3 +42,6 @@
 | Flatpak | Manifest kept and renamed to `io.github.svenbuild.Vela`, not built in CI yet. | Needed later for Flathub. |
 | License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
 | Internal names | Internal identifiers such as the `sigma-ui` CSS classes and the `sfm://` virtual path stay. | Not visible to users; renaming adds risk without benefit. |
+| Helper sandbox | External thumbnailers and RAR tools run inside bubblewrap (`bwrap`) when it is installed and works: read-only bind of the input file, one private writable output folder, no network (`--unshare-all`), new session, die with Vela. Without bwrap they run as before, like in Thunar or KDE. | They parse untrusted files. |
+| RAR extraction | The archive is listed before it is extracted. Names are checked first; then the tool unpacks once into a private hidden folder inside the destination and each file is moved into place. Encrypted RAR archives are refused with a message. | No tool writes anything before Vela checked the names. |
+| Archive limits | At most 1,000,000 entries, 1 TiB unpacked and 1 GiB decoder memory (7z). | Stops archive bombs; real archives stay far below. |

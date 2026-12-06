@@ -10,6 +10,14 @@ export const ARCHIVE_ERROR_CODE_OUTPUT_ALREADY_EXISTS
   = '__ARCHIVE_OUTPUT_ALREADY_EXISTS__';
 export const ARCHIVE_ERROR_CODE_WRONG_PASSWORD
   = '__ARCHIVE_WRONG_PASSWORD__';
+export const ARCHIVE_ERROR_CODE_RAR_TOOL_MISSING
+  = '__ARCHIVE_RAR_TOOL_MISSING__';
+export const ARCHIVE_ERROR_CODE_RAR_ENCRYPTED
+  = '__ARCHIVE_RAR_ENCRYPTED__';
+export const ARCHIVE_ERROR_CODE_TOO_MANY_ENTRIES
+  = '__ARCHIVE_TOO_MANY_ENTRIES__';
+export const ARCHIVE_ERROR_CODE_TOO_LARGE
+  = '__ARCHIVE_TOO_LARGE__';
 
 const LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
   = 'Destination archive is inside a selected folder';
@@ -30,6 +38,22 @@ export function translateArchiveErrorMessage(raw: string): string {
 
   if (trimmed === ARCHIVE_ERROR_CODE_WRONG_PASSWORD) {
     return i18n.global.t('fileBrowser.archive.errors.wrongPassword');
+  }
+
+  if (trimmed === ARCHIVE_ERROR_CODE_RAR_TOOL_MISSING) {
+    return i18n.global.t('fileBrowser.archive.errors.rarToolMissing');
+  }
+
+  if (trimmed === ARCHIVE_ERROR_CODE_RAR_ENCRYPTED) {
+    return i18n.global.t('fileBrowser.archive.errors.rarEncrypted');
+  }
+
+  if (trimmed === ARCHIVE_ERROR_CODE_TOO_MANY_ENTRIES) {
+    return i18n.global.t('fileBrowser.archive.errors.tooManyEntries');
+  }
+
+  if (trimmed === ARCHIVE_ERROR_CODE_TOO_LARGE) {
+    return i18n.global.t('fileBrowser.archive.errors.tooLarge');
   }
 
   if (/encoding/i.test(trimmed)) {

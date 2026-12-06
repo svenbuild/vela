@@ -11,9 +11,10 @@ pub enum ProcessRunError {
     SpawnFailed(std::io::Error),
     WaitFailed(std::io::Error),
     TimedOut(Duration),
+    Cancelled,
+    OutputTooLarge,
 }
 
-#[cfg(unix)]
 impl ProcessRunError {
     pub fn is_missing_program(&self) -> bool {
         matches!(self, Self::SpawnFailed(spawn_error) if spawn_error.kind() == std::io::ErrorKind::NotFound)
@@ -29,6 +30,8 @@ impl ProcessRunError {
                     timeout.as_secs()
                 )
             }
+            Self::Cancelled => format!("{} was cancelled", program),
+            Self::OutputTooLarge => format!("{} wrote too much output", program),
             Self::SpawnFailed(run_error) | Self::WaitFailed(run_error) => {
                 format!("Failed to run {}: {}", program, run_error)
             }
@@ -50,27 +53,60 @@ impl ProcessRunOutput {
 
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
-fn wait_with_timeout(child: &mut Child, timeout: Duration) -> Result<ExitStatus, ProcessRunError> {
+/// Kills the child and, on Unix, the process group it leads, so helpers it started go too.
+fn kill_process_group(child: &mut Child) {
+    #[cfg(unix)]
+    if let Ok(process_id) = i32::try_from(child.id()) {
+        // Only reaches a group when the child leads one (see `run_command_captured`).
+        unsafe {
+            libc::kill(-process_id, libc::SIGKILL);
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+/// Waits for the child. `should_stop` is asked between polls; when it returns an error, or
+/// the timeout passes, the child is killed and that error is returned.
+fn wait_until_done(
+    child: &mut Child,
+    timeout: Duration,
+    should_stop: &dyn Fn() -> Option<ProcessRunError>,
+) -> Result<ExitStatus, ProcessRunError> {
     let deadline = Instant::now() + timeout;
 
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return Ok(status),
             Ok(None) => {
-                if Instant::now() >= deadline {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err(ProcessRunError::TimedOut(timeout));
+                let stop = if Instant::now() >= deadline {
+                    Some(ProcessRunError::TimedOut(timeout))
+                } else {
+                    should_stop()
+                };
+                if let Some(error) = stop {
+                    kill_process_group(child);
+                    return Err(error);
                 }
                 std::thread::sleep(POLL_INTERVAL);
             }
             Err(error) => {
-                let _ = child.kill();
-                let _ = child.wait();
+                kill_process_group(child);
                 return Err(ProcessRunError::WaitFailed(error));
             }
         }
     }
+}
+
+fn hide_console_window(command: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = command;
 }
 
 /// Runs a child process to completion (or kills it on timeout) and returns its
@@ -93,16 +129,10 @@ pub fn run_command_blocking(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x08000000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
+    hide_console_window(&mut command);
 
     let mut child = command.spawn().map_err(ProcessRunError::SpawnFailed)?;
-    wait_with_timeout(&mut child, timeout)?;
+    wait_until_done(&mut child, timeout, &|| None)?;
 
     let output = child
         .wait_with_output()
@@ -118,14 +148,12 @@ pub fn command_succeeds(program: &str, args: &[&str], timeout: Duration) -> bool
     matches!(run_command_blocking(program, args, timeout), Ok(output) if output.is_success())
 }
 
-#[cfg(unix)]
 pub struct CapturedOutput {
     pub status: ExitStatus,
     pub stdout: String,
     pub stderr: String,
 }
 
-#[cfg(unix)]
 impl CapturedOutput {
     pub fn is_success(&self) -> bool {
         self.status.success()
@@ -142,61 +170,18 @@ impl CapturedOutput {
     }
 }
 
+/// Output kept from each stream by `run_command_captured`.
 #[cfg(unix)]
-struct CaptureFile {
-    path: std::path::PathBuf,
-    file: std::fs::File,
-}
+const DEFAULT_MAX_OUTPUT_BYTES: u64 = 1024 * 1024;
 
-#[cfg(unix)]
-impl CaptureFile {
-    fn create() -> std::io::Result<Self> {
-        use std::os::unix::fs::OpenOptionsExt;
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static CAPTURE_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-        let started_nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.subsec_nanos())
-            .unwrap_or(0);
-
-        loop {
-            let file_number = CAPTURE_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!(
-                "vela-command-{}-{}-{}.log",
-                std::process::id(),
-                started_nanos,
-                file_number
-            ));
-            let open_result = std::fs::OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(&path);
-
-            match open_result {
-                Ok(file) => return Ok(Self { path, file }),
-                Err(open_error) if open_error.kind() == std::io::ErrorKind::AlreadyExists => {
-                    continue
-                }
-                Err(open_error) => return Err(open_error),
-            }
-        }
+fn read_captured(file: &std::fs::File, max_bytes: u64) -> String {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = file;
+    let mut bytes = Vec::new();
+    if file.seek(SeekFrom::Start(0)).is_ok() {
+        let _ = file.take(max_bytes).read_to_end(&mut bytes);
     }
-
-    fn read_to_string(&self) -> String {
-        std::fs::read(&self.path)
-            .map(|bytes| String::from_utf8_lossy(&bytes).to_string())
-            .unwrap_or_default()
-    }
-}
-
-#[cfg(unix)]
-impl Drop for CaptureFile {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
-    }
+    String::from_utf8_lossy(&bytes).to_string()
 }
 
 /// Runs a prepared command with optional stdin input and returns its stdout
@@ -210,22 +195,42 @@ impl Drop for CaptureFile {
 /// prompt in the terminal the app was started from.
 #[cfg(unix)]
 pub fn run_command_captured(
-    mut command: Command,
+    command: Command,
     stdin_input: Option<&str>,
     timeout: Duration,
 ) -> Result<CapturedOutput, ProcessRunError> {
-    use std::io::Write;
-    use std::os::unix::process::CommandExt;
+    run_command_captured_until(
+        command,
+        stdin_input,
+        timeout,
+        DEFAULT_MAX_OUTPUT_BYTES,
+        &|| false,
+    )
+}
 
+/// Like `run_command_captured`, but also stops the command once `cancelled` returns true or
+/// one of its outputs grows past `max_output_bytes`. Stopping kills the whole process group.
+pub fn run_command_captured_until(
+    mut command: Command,
+    stdin_input: Option<&str>,
+    timeout: Duration,
+    max_output_bytes: u64,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<CapturedOutput, ProcessRunError> {
+    use std::io::Write;
+
+    #[cfg(unix)]
     unsafe {
+        use std::os::unix::process::CommandExt;
         command.pre_exec(|| {
             libc::setsid();
             Ok(())
         });
     }
+    hide_console_window(&mut command);
 
-    let stdout_file = CaptureFile::create().map_err(ProcessRunError::SpawnFailed)?;
-    let stderr_file = CaptureFile::create().map_err(ProcessRunError::SpawnFailed)?;
+    let stdout_file = tempfile::tempfile().map_err(ProcessRunError::SpawnFailed)?;
+    let stderr_file = tempfile::tempfile().map_err(ProcessRunError::SpawnFailed)?;
 
     command
         .stdin(if stdin_input.is_some() {
@@ -235,13 +240,11 @@ pub fn run_command_captured(
         })
         .stdout(Stdio::from(
             stdout_file
-                .file
                 .try_clone()
                 .map_err(ProcessRunError::SpawnFailed)?,
         ))
         .stderr(Stdio::from(
             stderr_file
-                .file
                 .try_clone()
                 .map_err(ProcessRunError::SpawnFailed)?,
         ));
@@ -252,12 +255,21 @@ pub fn run_command_captured(
         let _ = stdin.write_all(input.as_bytes());
     }
 
-    let status = wait_with_timeout(&mut child, timeout)?;
+    let status = wait_until_done(&mut child, timeout, &|| {
+        if cancelled() {
+            return Some(ProcessRunError::Cancelled);
+        }
+        let too_large = [&stdout_file, &stderr_file].iter().any(|file| {
+            file.metadata()
+                .is_ok_and(|metadata| metadata.len() > max_output_bytes)
+        });
+        too_large.then_some(ProcessRunError::OutputTooLarge)
+    })?;
 
     Ok(CapturedOutput {
         status,
-        stdout: stdout_file.read_to_string(),
-        stderr: stderr_file.read_to_string(),
+        stdout: read_captured(&stdout_file, max_output_bytes),
+        stderr: read_captured(&stderr_file, max_output_bytes),
     })
 }
 
@@ -299,6 +311,47 @@ mod tests {
         let result = run_command_captured(command, None, Duration::from_millis(200));
 
         assert!(matches!(result, Err(ProcessRunError::TimedOut(_))));
+    }
+
+    #[test]
+    fn timeout_kills_the_whole_process_group() {
+        let temp = tempfile::tempdir().unwrap();
+        let marker = temp.path().join("survived");
+        let mut command = Command::new("sh");
+        command.args([
+            "-c",
+            &format!("(sleep 1; touch '{}') & sleep 10", marker.display()),
+        ]);
+
+        let result = run_command_captured(command, None, Duration::from_millis(200));
+
+        assert!(matches!(result, Err(ProcessRunError::TimedOut(_))));
+        std::thread::sleep(Duration::from_millis(1500));
+        assert!(!marker.exists(), "the background child kept running");
+    }
+
+    #[test]
+    fn captured_run_stops_when_cancelled_or_when_output_grows_too_large() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "sleep 10"]);
+        let result =
+            run_command_captured_until(command, None, Duration::from_secs(10), 1024, &|| true);
+        assert!(matches!(result, Err(ProcessRunError::Cancelled)));
+
+        let mut command = Command::new("sh");
+        command.args(["-c", "yes"]);
+        let result =
+            run_command_captured_until(command, None, Duration::from_secs(10), 1024, &|| false);
+        assert!(matches!(result, Err(ProcessRunError::OutputTooLarge)));
+
+        let mut command = Command::new("sh");
+        command.args(["-c", "head -c 5000 /dev/zero | tr '\\0' a"]);
+        let output =
+            run_command_captured_until(command, None, Duration::from_secs(10), 1_000_000, &|| {
+                false
+            })
+            .unwrap();
+        assert_eq!(output.stdout.len(), 5000);
     }
 
     #[test]

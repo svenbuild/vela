@@ -6,7 +6,7 @@ license = "GPL-3.0-or-later"
 authors = ["Vela contributors", "Aleksey Hoffman (Sigma File Manager)"]
 repository = "https://github.com/svenbuild/vela"
 edition = "2021"
-rust-version = "1.92"
+rust-version = "1.93"
 
 [workspace]
 members = [".", "default-file-manager-common", "default-file-manager-launcher", "file-dialog-common", "file-dialog-dll"]
@@ -56,6 +56,9 @@ tauri-plugin-single-instance = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream"] }
 futures-util = "0.3"
 zip = "9.8"
+tar = "0.4"
+xz2 = "0.1"
+flate2 = "1.1"
 sha2 = "0.11"
 tauri-plugin-clipboard-manager = "2.3.2"
 # 2.6+ uses auto-launch 0.6, which registers autostart in HKLM (all users) when SFM runs elevated
@@ -74,6 +77,10 @@ globset = "0.4.18"
 encoding_rs = "0.8"
 dunce = "1"
 arboard = "3.7"
+sevenz-rust2 = "0.27"
+zstd = "0.13"
+bzip2 = "0.6"
+tempfile = "3"
 
 # TODO: Remove this patch once drag-rs ships a fix for network-path outbound drag on Windows.
 # Upstream: https://github.com/crabnebula-dev/drag-rs/issues/72
@@ -97,6 +104,7 @@ xattr = "1.6"
 gtk = "0.18"
 gdkx11 = "0.18"
 x11 = { version = "2.21", features = ["xlib"] }
+md-5 = "0.11"
 
 [target.'cfg(windows)'.dependencies]
 vela-default-file-manager-common = { path = "default-file-manager-common" }

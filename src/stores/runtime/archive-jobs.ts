@@ -32,7 +32,7 @@ export type StartArchiveJobRequest
   | {
     kind: 'compress';
     sourcePaths: string[];
-    destinationZipPath: string;
+    destinationPath: string;
   };
 
 interface ArchiveJobProgressPayload {

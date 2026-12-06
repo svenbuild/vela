@@ -1090,6 +1090,10 @@
       "errors": {
         "destinationInsideSelectedFolder": "L'archive de destination se trouve dans un dossier sélectionné",
         "wrongPassword": "Mot de passe incorrect. L'archive n'a pas pu être déchiffrée.",
+        "rarToolMissing": "Les archives RAR nécessitent un extracteur installé : bsdtar (libarchive), unrar ou 7-Zip.",
+        "rarEncrypted": "Les archives RAR chiffrées ne sont pas prises en charge. Extrayez celle-ci avec unrar ou 7-Zip.",
+        "tooManyEntries": "L'archive contient trop d'entrées pour être extraite en toute sécurité.",
+        "tooLarge": "L'archive se décompresserait en plus de données que Vela n'en autorise.",
         "encodingError": "Impossible de décoder les noms de fichiers avec l'encodage sélectionné."
       },
       "optionsDialog": {

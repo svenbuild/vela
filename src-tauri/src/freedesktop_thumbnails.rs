@@ -1,0 +1,900 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+//! The shared thumbnail cache from the freedesktop.org thumbnail spec
+//! (`$XDG_CACHE_HOME/thumbnails`), so Vela, Thunar, Dolphin and Nautilus reuse each other's
+//! thumbnails, and the thumbnailers other programs install (`*.thumbnailer` files) for videos,
+//! PDFs and other types.
+
+use std::collections::HashMap;
+use std::fs;
+use std::io::{BufReader, BufWriter};
+use std::path::{Path, PathBuf};
+use std::sync::{Condvar, Mutex};
+use std::time::{Duration, Instant, UNIX_EPOCH};
+
+use image::DynamicImage;
+use md5::{Digest, Md5};
+use once_cell::sync::Lazy;
+
+/// Folder name and largest edge of each size, smallest first.
+const SIZES: [(&str, u32); 4] = [
+    ("normal", 128),
+    ("large", 256),
+    ("x-large", 512),
+    ("xx-large", 1024),
+];
+const FAIL_FOLDER: &str = concat!("fail/vela-", env!("CARGO_PKG_VERSION"));
+const URI_KEY: &str = "Thumb::URI";
+const MTIME_KEY: &str = "Thumb::MTime";
+const SIZE_KEY: &str = "Thumb::Size";
+const SOFTWARE_KEY: &str = "Software";
+const SOFTWARE: &str = "Vela";
+const THUMBNAILER_GROUP: &str = "[Thumbnailer Entry]";
+const THUMBNAILER_TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_RUNNING_THUMBNAILERS: usize = 2;
+/// Log output kept from a thumbnailer; it is stopped when it writes more.
+const MAX_THUMBNAILER_LOG_BYTES: u64 = 64 * 1024;
+/// Limits for the image a thumbnailer writes.
+const MAX_OUTPUT_FILE_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_OUTPUT_EDGE: u32 = 4096;
+const MAX_OUTPUT_DECODE_BYTES: u64 = 128 * 1024 * 1024;
+const MOUNTS_REFRESH_INTERVAL: Duration = Duration::from_secs(5);
+
+/// The shared cache folder, `None` when there is no home or cache folder.
+pub fn cache_root() -> Option<PathBuf> {
+    dirs::cache_dir().map(|cache| cache.join("thumbnails"))
+}
+
+/// The `file://` URI as GLib builds it, so the hash matches the other file managers.
+pub fn file_uri(path: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+    const SAFE: &[u8] = b"!$&'()*+,-./:=@_~";
+    let mut uri = String::from("file://");
+    for byte in path.as_os_str().as_bytes() {
+        if byte.is_ascii_alphanumeric() || SAFE.contains(byte) {
+            uri.push(*byte as char);
+        } else {
+            uri.push_str(&format!("%{:02X}", byte));
+        }
+    }
+    uri
+}
+
+pub fn uri_hash(uri: &str) -> String {
+    Md5::digest(uri.as_bytes())
+        .iter()
+        .map(|byte| format!("{:02x}", byte))
+        .collect()
+}
+
+/// The smallest size that is at least `max_dimension`, or the largest one.
+pub fn size_for(max_dimension: u32) -> (&'static str, u32) {
+    SIZES
+        .iter()
+        .copied()
+        .find(|(_, size)| *size >= max_dimension)
+        .unwrap_or(SIZES[SIZES.len() - 1])
+}
+
+/// What a thumbnail must record about its source to count as current.
+pub struct Source {
+    pub path: PathBuf,
+    uri: String,
+    hash: String,
+    /// `None` when the file system gives no modification time; such files get no shared
+    /// thumbnail, because it could never be checked.
+    mtime: Option<u64>,
+    size: u64,
+}
+
+impl Source {
+    /// Fails when the file cannot be read, so a cached thumbnail never shows a file the user
+    /// has no access to.
+    pub fn new(path: &Path) -> Result<Self, String> {
+        let file = fs::File::open(path).map_err(|error| format!("Failed to open file: {error}"))?;
+        let metadata = file
+            .metadata()
+            .map_err(|error| format!("Failed to read file metadata: {error}"))?;
+        let mtime = metadata
+            .modified()
+            .ok()
+            .and_then(|modified| modified.duration_since(UNIX_EPOCH).ok())
+            .map(|duration| duration.as_secs());
+        let uri = file_uri(path);
+        Ok(Self {
+            path: path.to_path_buf(),
+            hash: uri_hash(&uri),
+            uri,
+            mtime,
+            size: metadata.len(),
+        })
+    }
+
+    fn thumbnail_path(&self, root: &Path, folder: &str) -> PathBuf {
+        root.join(folder).join(format!("{}.png", self.hash))
+    }
+
+    fn is_described_by(&self, text: &HashMap<String, String>) -> bool {
+        let Some(mtime) = self.mtime else {
+            return false;
+        };
+        text.get(URI_KEY) == Some(&self.uri)
+            && text.get(MTIME_KEY) == Some(&mtime.to_string())
+            && text
+                .get(SIZE_KEY)
+                .is_none_or(|size| *size == self.size.to_string())
+    }
+}
+
+/// Reads the tEXt and iTXt chunks of a PNG without decoding the image.
+pub fn read_text_chunks(path: &Path) -> Result<HashMap<String, String>, String> {
+    let file = fs::File::open(path).map_err(|error| error.to_string())?;
+    let reader = png::Decoder::new(BufReader::new(file))
+        .read_info()
+        .map_err(|error| error.to_string())?;
+    let info = reader.info();
+    let mut text: HashMap<String, String> = info
+        .uncompressed_latin1_text
+        .iter()
+        .map(|chunk| (chunk.keyword.clone(), chunk.text.clone()))
+        .collect();
+    for chunk in &info.utf8_text {
+        if let Ok(value) = chunk.get_text() {
+            text.insert(chunk.keyword.clone(), value);
+        }
+    }
+    Ok(text)
+}
+
+fn is_current(thumbnail: &Path, source: &Source) -> bool {
+    read_text_chunks(thumbnail).is_ok_and(|text| source.is_described_by(&text))
+}
+
+/// A current thumbnail with at least `max_dimension` pixels on its longer edge.
+pub fn find_cached(root: &Path, source: &Source, max_dimension: u32) -> Option<PathBuf> {
+    let (_, needed_size) = size_for(max_dimension);
+    SIZES
+        .iter()
+        .filter(|(_, size)| *size >= needed_size)
+        .map(|(folder, _)| source.thumbnail_path(root, folder))
+        .find(|thumbnail| is_current(thumbnail, source))
+}
+
+pub fn has_failed(root: &Path, source: &Source) -> bool {
+    is_current(&source.thumbnail_path(root, FAIL_FOLDER), source)
+}
+
+fn encode_png(image: &DynamicImage, source: &Source, path: &Path) -> Result<(), String> {
+    let mtime = source.mtime.ok_or("The file has no modification time")?;
+    let rgba = image.to_rgba8();
+    let file = fs::File::create(path).map_err(|error| error.to_string())?;
+    let mut encoder = png::Encoder::new(BufWriter::new(file), rgba.width(), rgba.height());
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    for (key, value) in [
+        (URI_KEY, source.uri.clone()),
+        (MTIME_KEY, mtime.to_string()),
+        (SIZE_KEY, source.size.to_string()),
+        (SOFTWARE_KEY, SOFTWARE.to_string()),
+    ] {
+        encoder
+            .add_text_chunk(key.to_string(), value)
+            .map_err(|error| error.to_string())?;
+    }
+    let mut writer = encoder.write_header().map_err(|error| error.to_string())?;
+    writer
+        .write_image_data(rgba.as_raw())
+        .map_err(|error| error.to_string())?;
+    writer.finish().map_err(|error| error.to_string())
+}
+
+/// Writes the PNG next to its final place and renames it, so readers never see half a file.
+fn write_thumbnail(image: &DynamicImage, source: &Source, path: &Path) -> Result<(), String> {
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    let folder = path.parent().ok_or("Invalid thumbnail path")?;
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(folder)
+        .map_err(|error| format!("Failed to create thumbnail folder: {error}"))?;
+    let temporary = tempfile::Builder::new()
+        .prefix(".vela-")
+        .suffix(".png")
+        .tempfile_in(folder)
+        .map_err(|error| format!("Failed to create thumbnail: {error}"))?;
+    encode_png(image, source, temporary.path())?;
+    fs::set_permissions(temporary.path(), fs::Permissions::from_mode(0o600))
+        .map_err(|error| error.to_string())?;
+    temporary
+        .persist(path)
+        .map_err(|error| format!("Failed to save thumbnail: {error}"))?;
+    Ok(())
+}
+
+/// Saves `image` in the size folder for `max_dimension`, scaled down to fit it.
+pub fn store(
+    root: &Path,
+    source: &Source,
+    image: &DynamicImage,
+    max_dimension: u32,
+) -> Result<PathBuf, String> {
+    let (folder, size) = size_for(max_dimension);
+    let image = if image.width() > size || image.height() > size {
+        image.thumbnail(size, size)
+    } else {
+        image.clone()
+    };
+    let path = source.thumbnail_path(root, folder);
+    write_thumbnail(&image, source, &path)?;
+    Ok(path)
+}
+
+fn record_failure(root: &Path, source: &Source) {
+    let marker = DynamicImage::new_rgba8(1, 1);
+    let _ = write_thumbnail(&marker, source, &source.thumbnail_path(root, FAIL_FOLDER));
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Thumbnailer {
+    try_exec: Option<String>,
+    exec: String,
+    mime_types: Vec<String>,
+}
+
+/// Reads a `.thumbnailer` file (desktop entry syntax).
+pub fn parse_thumbnailer(content: &str) -> Option<Thumbnailer> {
+    let mut in_group = false;
+    let mut values = HashMap::new();
+    for line in content.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_group = line == THUMBNAILER_GROUP;
+        } else if in_group && !line.starts_with('#') {
+            if let Some((key, value)) = line.split_once('=') {
+                values.insert(key.trim(), value.trim());
+            }
+        }
+    }
+    let exec = values.get("Exec").filter(|exec| !exec.is_empty())?;
+    let mime_types: Vec<String> = values
+        .get("MimeType")?
+        .split(';')
+        .map(str::trim)
+        .filter(|mime_type| !mime_type.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    Some(Thumbnailer {
+        try_exec: values.get("TryExec").map(|value| value.to_string()),
+        exec: exec.to_string(),
+        mime_types,
+    })
+}
+
+/// Undoes the escapes every desktop entry string value may hold (`\s`, `\n`, `\t`, `\r`,
+/// `\\`). Other backslashes stay for the quoting rules of `Exec`.
+fn unescape_value(value: &str) -> String {
+    let mut unescaped = String::new();
+    let mut chars = value.chars();
+    while let Some(character) = chars.next() {
+        if character != '\\' {
+            unescaped.push(character);
+            continue;
+        }
+        match chars.next() {
+            Some('s') => unescaped.push(' '),
+            Some('n') => unescaped.push('\n'),
+            Some('t') => unescaped.push('\t'),
+            Some('r') => unescaped.push('\r'),
+            Some('\\') => unescaped.push('\\'),
+            Some(other) => {
+                unescaped.push('\\');
+                unescaped.push(other);
+            }
+            None => unescaped.push('\\'),
+        }
+    }
+    unescaped
+}
+
+/// Splits an `Exec` value into arguments, with the escape and quoting rules of desktop
+/// entries.
+pub fn split_exec(exec: &str) -> Vec<String> {
+    let exec = unescape_value(exec);
+    let mut args = Vec::new();
+    let mut current = String::new();
+    let mut has_arg = false;
+    let mut in_quotes = false;
+    let mut chars = exec.chars();
+    while let Some(character) = chars.next() {
+        match character {
+            '"' => {
+                in_quotes = !in_quotes;
+                has_arg = true;
+            }
+            '\\' if in_quotes => {
+                if let Some(escaped) = chars.next() {
+                    current.push(escaped);
+                }
+            }
+            ' ' | '\t' if !in_quotes => {
+                if has_arg {
+                    args.push(std::mem::take(&mut current));
+                    has_arg = false;
+                }
+            }
+            _ => {
+                current.push(character);
+                has_arg = true;
+            }
+        }
+    }
+    if has_arg {
+        args.push(current);
+    }
+    args
+}
+
+/// Fills in `%i` (input path), `%u` (input URI), `%o` (output path), `%s` (size) and `%%`.
+pub fn expand_args(
+    args: &[String],
+    input: &Path,
+    uri: &str,
+    output: &Path,
+    size: u32,
+) -> Vec<String> {
+    args.iter()
+        .map(|arg| {
+            let mut expanded = String::new();
+            let mut chars = arg.chars();
+            while let Some(character) = chars.next() {
+                if character != '%' {
+                    expanded.push(character);
+                    continue;
+                }
+                match chars.next() {
+                    Some('i') => expanded.push_str(&input.to_string_lossy()),
+                    Some('u') => expanded.push_str(uri),
+                    Some('o') => expanded.push_str(&output.to_string_lossy()),
+                    Some('s') => expanded.push_str(&size.to_string()),
+                    Some('%') => expanded.push('%'),
+                    Some(other) => {
+                        expanded.push('%');
+                        expanded.push(other);
+                    }
+                    None => expanded.push('%'),
+                }
+            }
+            expanded
+        })
+        .collect()
+}
+
+/// `$XDG_DATA_HOME/thumbnailers` first, then each `$XDG_DATA_DIRS` entry.
+fn thumbnailer_folders() -> Vec<PathBuf> {
+    let data_home = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| dirs::home_dir().map(|home| home.join(".local/share")));
+    let data_dirs = std::env::var("XDG_DATA_DIRS")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| "/usr/local/share:/usr/share".to_string());
+    data_home
+        .into_iter()
+        .chain(data_dirs.split(':').map(PathBuf::from))
+        .map(|folder| folder.join("thumbnailers"))
+        .collect()
+}
+
+/// Installed thumbnailers. A file name found in an earlier folder hides later ones.
+static THUMBNAILERS: Lazy<Vec<Thumbnailer>> = Lazy::new(|| {
+    let mut seen_names = std::collections::HashSet::new();
+    let mut thumbnailers = Vec::new();
+    for folder in thumbnailer_folders() {
+        let Ok(entries) = fs::read_dir(&folder) else {
+            continue;
+        };
+        let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
+        paths.sort();
+        for path in paths {
+            if path
+                .extension()
+                .is_none_or(|extension| extension != "thumbnailer")
+            {
+                continue;
+            }
+            if !seen_names.insert(path.file_name().map(|name| name.to_os_string())) {
+                continue;
+            }
+            let Some(thumbnailer) = fs::read_to_string(&path)
+                .ok()
+                .and_then(|content| parse_thumbnailer(&content))
+            else {
+                continue;
+            };
+            let program = thumbnailer
+                .try_exec
+                .clone()
+                .or_else(|| split_exec(&thumbnailer.exec).into_iter().next());
+            if program.is_some_and(|program| crate::sandbox::find_program(&program).is_some()) {
+                thumbnailers.push(thumbnailer);
+            }
+        }
+    }
+    thumbnailers
+});
+
+/// Whether an installed thumbnailer handles this type of file. Looks at the name only.
+pub fn has_thumbnailer(path: &Path) -> bool {
+    find_thumbnailer(path).is_some()
+}
+
+fn find_thumbnailer(path: &Path) -> Option<&'static Thumbnailer> {
+    let mime_types: Vec<String> = mime_guess::from_path(path)
+        .iter()
+        .map(|mime| mime.essence_str().to_ascii_lowercase())
+        .collect();
+    THUMBNAILERS.iter().find(|thumbnailer| {
+        thumbnailer
+            .mime_types
+            .iter()
+            .any(|mime_type| mime_types.contains(mime_type))
+    })
+}
+
+/// Allows at most `MAX_RUNNING_THUMBNAILERS` thumbnailer processes at a time.
+struct RunningSlot;
+
+static RUNNING_THUMBNAILERS: Lazy<(Mutex<usize>, Condvar)> =
+    Lazy::new(|| (Mutex::new(0), Condvar::new()));
+
+impl RunningSlot {
+    fn acquire() -> Self {
+        let (count, available) = &*RUNNING_THUMBNAILERS;
+        let mut running = count.lock().unwrap_or_else(|error| error.into_inner());
+        while *running >= MAX_RUNNING_THUMBNAILERS {
+            running = available
+                .wait(running)
+                .unwrap_or_else(|error| error.into_inner());
+        }
+        *running += 1;
+        RunningSlot
+    }
+}
+
+impl Drop for RunningSlot {
+    fn drop(&mut self) {
+        let (count, available) = &*RUNNING_THUMBNAILERS;
+        let mut running = count.lock().unwrap_or_else(|error| error.into_inner());
+        *running -= 1;
+        available.notify_one();
+    }
+}
+
+#[derive(Debug)]
+enum ThumbnailerError {
+    /// The thumbnailer ran and could not make a thumbnail for this file.
+    Failed(String),
+    /// Something else went wrong (could not start, timeout, …); worth trying again later.
+    Unavailable(String),
+}
+
+impl ThumbnailerError {
+    fn message(self) -> String {
+        match self {
+            Self::Failed(message) | Self::Unavailable(message) => message,
+        }
+    }
+}
+
+/// A folder only this user can open, for the thumbnailer's output.
+fn private_temporary_folder() -> std::io::Result<tempfile::TempDir> {
+    use std::os::unix::fs::PermissionsExt;
+    tempfile::Builder::new()
+        .prefix("vela-thumbnail-")
+        .permissions(fs::Permissions::from_mode(0o700))
+        .tempdir()
+}
+
+/// Reads the thumbnailer's image, refusing files and sizes no thumbnail needs.
+fn read_output_image(output: &Path) -> Result<DynamicImage, String> {
+    let length = fs::metadata(output)
+        .map_err(|error| error.to_string())?
+        .len();
+    if length > MAX_OUTPUT_FILE_BYTES {
+        return Err("Thumbnailer output is too large".to_string());
+    }
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_OUTPUT_EDGE);
+    limits.max_image_height = Some(MAX_OUTPUT_EDGE);
+    limits.max_alloc = Some(MAX_OUTPUT_DECODE_BYTES);
+    let mut reader = image::ImageReader::open(output)
+        .and_then(|reader| reader.with_guessed_format())
+        .map_err(|error| error.to_string())?;
+    reader.limits(limits);
+    reader
+        .decode()
+        .map_err(|error| format!("Thumbnailer output is not a usable image: {error}"))
+}
+
+fn run_thumbnailer(
+    thumbnailer: &Thumbnailer,
+    source: &Source,
+    size: u32,
+) -> Result<DynamicImage, ThumbnailerError> {
+    let output_folder = private_temporary_folder()
+        .map_err(|error| ThumbnailerError::Unavailable(error.to_string()))?;
+    let output = output_folder.path().join("thumbnail.png");
+    let args = expand_args(
+        &split_exec(&thumbnailer.exec),
+        &source.path,
+        &source.uri,
+        &output,
+        size,
+    );
+    let (program, program_args) = args
+        .split_first()
+        .ok_or_else(|| ThumbnailerError::Unavailable("Thumbnailer has no command".to_string()))?;
+    let program_path = crate::sandbox::find_program(program)
+        .ok_or_else(|| ThumbnailerError::Unavailable(format!("{program} is not installed")))?;
+    let mut command =
+        crate::sandbox::command(&program_path, &[&source.path], Some(output_folder.path()));
+    command.args(program_args);
+
+    let _slot = RunningSlot::acquire();
+    let result = crate::process_runner::run_command_captured_until(
+        command,
+        None,
+        THUMBNAILER_TIMEOUT,
+        MAX_THUMBNAILER_LOG_BYTES,
+        &|| false,
+    )
+    .map_err(|error| ThumbnailerError::Unavailable(error.describe(program)))?;
+    if !result.is_success() {
+        return Err(ThumbnailerError::Failed(format!(
+            "{} failed: {}",
+            program,
+            result.error_text()
+        )));
+    }
+
+    read_output_image(&output).map_err(ThumbnailerError::Failed)
+}
+
+/// A shared thumbnail for `path` from the cache, or made by an installed thumbnailer.
+/// Errors when no thumbnailer handles the file or it failed before. Only a thumbnailer that
+/// ran and failed is remembered as a failure; timeouts and start errors are tried again.
+pub fn thumbnail_from_system(
+    root: &Path,
+    source: &Source,
+    max_dimension: u32,
+) -> Result<PathBuf, String> {
+    if let Some(cached) = find_cached(root, source, max_dimension) {
+        return Ok(cached);
+    }
+    let thumbnailer = find_thumbnailer(&source.path).ok_or("No thumbnailer for this file type")?;
+    if has_failed(root, source) {
+        return Err("Thumbnailer failed for this file before".to_string());
+    }
+    let (_, size) = size_for(max_dimension);
+    match run_thumbnailer(thumbnailer, source, size) {
+        Ok(image) => store(root, source, &image, max_dimension),
+        Err(error) => {
+            if matches!(error, ThumbnailerError::Failed(_)) {
+                record_failure(root, source);
+            }
+            Err(error.message())
+        }
+    }
+}
+
+/// File systems whose files must not leave thumbnails in the shared cache: encrypted ones,
+/// and FUSE mounts, which include gocryptfs, encfs and cryfs.
+fn is_private_file_system(file_system: &str) -> bool {
+    file_system == "ecryptfs" || file_system == "fuse" || file_system.starts_with("fuse.")
+}
+
+/// Mount points escape spaces and similar characters as `\040` (octal).
+fn unescape_mount_point(field: &str) -> PathBuf {
+    use std::os::unix::ffi::OsStringExt;
+    let bytes = field.as_bytes();
+    let mut unescaped = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        let octal = bytes
+            .get(index + 1..index + 4)
+            .and_then(|digits| std::str::from_utf8(digits).ok())
+            .and_then(|digits| u8::from_str_radix(digits, 8).ok());
+        match (bytes[index], octal) {
+            (b'\\', Some(byte)) => {
+                unescaped.push(byte);
+                index += 4;
+            }
+            (byte, _) => {
+                unescaped.push(byte);
+                index += 1;
+            }
+        }
+    }
+    PathBuf::from(std::ffi::OsString::from_vec(unescaped))
+}
+
+/// Mount points of private file systems, from a `/proc/self/mounts` style text.
+fn private_mount_points(mounts: &str) -> Vec<PathBuf> {
+    mounts
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split(' ');
+            let mount_point = fields.nth(1)?;
+            let file_system = fields.next()?;
+            is_private_file_system(file_system).then(|| unescape_mount_point(mount_point))
+        })
+        .collect()
+}
+
+static PRIVATE_MOUNTS: Mutex<Option<(Instant, Vec<PathBuf>)>> = Mutex::new(None);
+
+/// Whether `path` is on an encrypted or FUSE mount. Re-reads the mounts every few seconds.
+pub fn is_on_private_mount(path: &Path) -> bool {
+    let Ok(mut cached) = PRIVATE_MOUNTS.lock() else {
+        return true;
+    };
+    let is_stale = cached
+        .as_ref()
+        .is_none_or(|(read_at, _)| read_at.elapsed() > MOUNTS_REFRESH_INTERVAL);
+    if is_stale {
+        let mounts = fs::read_to_string("/proc/self/mounts").unwrap_or_default();
+        *cached = Some((Instant::now(), private_mount_points(&mounts)));
+    }
+    cached
+        .as_ref()
+        .is_some_and(|(_, mount_points)| mount_points.iter().any(|mount| path.starts_with(mount)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uri_is_escaped_like_glib_and_hashed_with_md5() {
+        let uri = file_uri(Path::new("/home/user/My Photos/a#1[x]+ü.png"));
+        assert_eq!(uri, "file:///home/user/My%20Photos/a%231%5Bx%5D+%C3%BC.png");
+        // md5("file:///home/jens/photos/me.png") from the spec.
+        assert_eq!(
+            uri_hash("file:///home/jens/photos/me.png"),
+            "c6ee772d9e49320e97ec29a7eb5b1697"
+        );
+    }
+
+    #[test]
+    fn size_folders_are_chosen_by_longer_edge() {
+        assert_eq!(size_for(100), ("normal", 128));
+        assert_eq!(size_for(256), ("large", 256));
+        assert_eq!(size_for(384), ("x-large", 512));
+        assert_eq!(size_for(5000), ("xx-large", 1024));
+    }
+
+    #[test]
+    fn stored_thumbnail_has_text_chunks_and_goes_stale_when_file_changes() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("thumbnails");
+        let file = temp.path().join("photo.jpg");
+        fs::write(&file, b"source").unwrap();
+        let source = Source::new(&file).unwrap();
+
+        let image = DynamicImage::new_rgba8(900, 300);
+        let path = store(&root, &source, &image, 384).unwrap();
+        assert_eq!(
+            path,
+            root.join("x-large").join(format!("{}.png", source.hash))
+        );
+        assert_eq!(image::image_dimensions(&path).unwrap(), (512, 171));
+
+        let text = read_text_chunks(&path).unwrap();
+        assert_eq!(text[URI_KEY], file_uri(&file));
+        assert_eq!(text[MTIME_KEY], source.mtime.unwrap().to_string());
+        assert_eq!(text[SIZE_KEY], "6");
+        assert_eq!(text[SOFTWARE_KEY], SOFTWARE);
+
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+
+        assert_eq!(find_cached(&root, &source, 384), Some(path.clone()));
+        assert_eq!(find_cached(&root, &source, 100), Some(path.clone()));
+        assert_eq!(find_cached(&root, &source, 600), None);
+
+        let mut changed = Source::new(&file).unwrap();
+        changed.mtime = changed.mtime.map(|mtime| mtime + 1);
+        assert_eq!(find_cached(&root, &changed, 384), None);
+
+        let mut resized = Source::new(&file).unwrap();
+        resized.size += 1;
+        assert_eq!(find_cached(&root, &resized, 384), None);
+
+        let mut no_mtime = Source::new(&file).unwrap();
+        no_mtime.mtime = None;
+        assert_eq!(find_cached(&root, &no_mtime, 384), None);
+        assert!(store(&root, &no_mtime, &image, 384).is_err());
+    }
+
+    #[test]
+    fn unreadable_files_get_no_cached_thumbnail() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("private.jpg");
+        fs::write(&file, b"source").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
+        // root can read anything, so there is nothing to check there.
+        if fs::File::open(&file).is_err() {
+            assert!(Source::new(&file).is_err());
+        }
+    }
+
+    #[test]
+    fn private_mounts_are_found() {
+        let mounts = "\
+/dev/nvme0n1p2 / ext4 rw,relatime 0 0
+gocryptfs /home/user/Vault\\040Docs fuse.gocryptfs rw,nosuid 0 0
+/home/user/.Private /home/user/Private ecryptfs rw 0 0
+tmpfs /tmp tmpfs rw 0 0
+";
+        assert_eq!(
+            private_mount_points(mounts),
+            [
+                PathBuf::from("/home/user/Vault Docs"),
+                PathBuf::from("/home/user/Private")
+            ]
+        );
+    }
+
+    #[test]
+    fn only_real_thumbnailer_failures_are_remembered() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("thumbnails");
+        let file = temp.path().join("movie.mkv");
+        fs::write(&file, b"x").unwrap();
+        let source = Source::new(&file).unwrap();
+
+        let missing = Thumbnailer {
+            try_exec: None,
+            exec: "vela-no-such-thumbnailer %i %o".to_string(),
+            mime_types: Vec::new(),
+        };
+        assert!(matches!(
+            run_thumbnailer(&missing, &source, 128),
+            Err(ThumbnailerError::Unavailable(_))
+        ));
+        let failing = Thumbnailer {
+            try_exec: None,
+            exec: "false %i %o".to_string(),
+            mime_types: Vec::new(),
+        };
+        assert!(matches!(
+            run_thumbnailer(&failing, &source, 128),
+            Err(ThumbnailerError::Failed(_))
+        ));
+        let not_an_image = Thumbnailer {
+            try_exec: None,
+            exec: "cp %i %o".to_string(),
+            mime_types: Vec::new(),
+        };
+        assert!(matches!(
+            run_thumbnailer(&not_an_image, &source, 128),
+            Err(ThumbnailerError::Failed(_))
+        ));
+        assert!(!has_failed(&root, &source));
+    }
+
+    #[test]
+    fn failures_are_remembered_per_file_version() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("movie.mkv");
+        fs::write(&file, b"x").unwrap();
+        let source = Source::new(&file).unwrap();
+        assert!(!has_failed(temp.path(), &source));
+        record_failure(temp.path(), &source);
+        assert!(has_failed(temp.path(), &source));
+        assert!(temp.path().join(FAIL_FOLDER).is_dir());
+    }
+
+    #[test]
+    fn thumbnailer_files_are_parsed() {
+        let content = "\
+# comment
+[Desktop Entry]
+Exec=wrong
+[Thumbnailer Entry]
+TryExec=ffmpegthumbnailer
+Exec=ffmpegthumbnailer -i %i -o %o -s %s -f
+MimeType=video/mp4;Video/X-Matroska;;
+";
+        assert_eq!(
+            parse_thumbnailer(content),
+            Some(Thumbnailer {
+                try_exec: Some("ffmpegthumbnailer".to_string()),
+                exec: "ffmpegthumbnailer -i %i -o %o -s %s -f".to_string(),
+                mime_types: vec!["video/mp4".to_string(), "video/x-matroska".to_string()],
+            })
+        );
+        assert_eq!(
+            parse_thumbnailer("[Thumbnailer Entry]\nMimeType=a/b;"),
+            None
+        );
+        assert_eq!(parse_thumbnailer("[Other]\nExec=x\nMimeType=a/b;"), None);
+    }
+
+    #[test]
+    fn exec_values_are_unescaped_like_desktop_entries() {
+        assert_eq!(
+            split_exec(r#"thumb\s--flag "a\\\\b" c\\d"#),
+            ["thumb", "--flag", "a\\b", "c\\d"]
+        );
+    }
+
+    #[test]
+    fn exec_placeholders_are_expanded_per_argument() {
+        let args = split_exec(r#"thumb --size=%s "%i" -o %o --uri %u "a \"b\"" 100%%"#);
+        assert_eq!(
+            args,
+            [
+                "thumb",
+                "--size=%s",
+                "%i",
+                "-o",
+                "%o",
+                "--uri",
+                "%u",
+                "a \"b\"",
+                "100%%"
+            ]
+        );
+        let expanded = expand_args(
+            &args,
+            Path::new("/v/my movie.mkv"),
+            "file:///v/my%20movie.mkv",
+            Path::new("/tmp/out.png"),
+            512,
+        );
+        assert_eq!(
+            expanded,
+            [
+                "thumb",
+                "--size=512",
+                "/v/my movie.mkv",
+                "-o",
+                "/tmp/out.png",
+                "--uri",
+                "file:///v/my%20movie.mkv",
+                "a \"b\"",
+                "100%"
+            ]
+        );
+    }
+
+    #[test]
+    fn thumbnailer_is_run_with_its_placeholders_filled_in() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("frame one.png");
+        DynamicImage::new_rgba8(40, 20).save(&file).unwrap();
+        let source = Source::new(&file).unwrap();
+
+        let copying = Thumbnailer {
+            try_exec: None,
+            exec: "cp %i %o".to_string(),
+            mime_types: Vec::new(),
+        };
+        let image = run_thumbnailer(&copying, &source, 256).unwrap();
+        assert_eq!((image.width(), image.height()), (40, 20));
+
+        let failing = Thumbnailer {
+            try_exec: None,
+            exec: "false %i %o".to_string(),
+            mime_types: Vec::new(),
+        };
+        assert!(run_thumbnailer(&failing, &source, 256).is_err());
+    }
+}

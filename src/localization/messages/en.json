@@ -1145,6 +1145,10 @@
       "errors": {
         "destinationInsideSelectedFolder": "Destination archive is inside a selected folder",
         "wrongPassword": "Incorrect password. The archive could not be decrypted.",
+        "rarToolMissing": "RAR archives need an installed extractor: bsdtar (libarchive), unrar or 7-Zip.",
+        "rarEncrypted": "Encrypted RAR archives are not supported. Extract this one with unrar or 7-Zip.",
+        "tooManyEntries": "The archive has too many entries to extract safely.",
+        "tooLarge": "The archive would unpack to more data than Vela allows.",
         "encodingError": "Failed to decode file names with the selected encoding."
       }
     },

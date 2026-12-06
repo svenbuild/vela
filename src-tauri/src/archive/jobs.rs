@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -14,16 +14,21 @@ use tokio::sync::mpsc::UnboundedSender;
 use crate::file_operations::{path_resolution_from_entries, ConflictItem, PathResolution};
 use crate::utils::normalize_path;
 
-use super::compress::{create_zip_from_sources_with_sink, unique_zip_destination};
+use super::compress::create_archive_from_sources_with_sink;
 use super::extract::{
-    extract_zip_to_directory_with_options, list_extract_conflicts, ExtractOptions, RootFolder,
+    extract_archive_to_directory_with_options, list_extract_conflicts, ExtractOptions, RootFolder,
 };
+use super::format::{archive_stem, with_format_suffix, ArchiveFormat};
 
 pub const ARCHIVE_JOB_CANCELLED: &str = "__ARCHIVE_JOB_CANCELLED__";
 pub const ARCHIVE_ERROR_DESTINATION_INSIDE_SELECTED_FOLDER: &str =
     "__ARCHIVE_DESTINATION_INSIDE_SELECTED_FOLDER__";
 pub const ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS: &str = "__ARCHIVE_OUTPUT_ALREADY_EXISTS__";
 pub const ARCHIVE_ERROR_WRONG_PASSWORD: &str = "__ARCHIVE_WRONG_PASSWORD__";
+pub const ARCHIVE_ERROR_RAR_TOOL_MISSING: &str = "__ARCHIVE_RAR_TOOL_MISSING__";
+pub const ARCHIVE_ERROR_RAR_ENCRYPTED: &str = "__ARCHIVE_RAR_ENCRYPTED__";
+pub const ARCHIVE_ERROR_TOO_MANY_ENTRIES: &str = "__ARCHIVE_TOO_MANY_ENTRIES__";
+pub const ARCHIVE_ERROR_TOO_LARGE: &str = "__ARCHIVE_TOO_LARGE__";
 
 #[derive(Debug, Deserialize)]
 #[serde(
@@ -45,9 +50,10 @@ pub enum ArchiveJobRequest {
         encoding: Option<String>,
         per_path_resolutions: Option<Vec<PathResolution>>,
     },
+    /// The format follows the destination file name, zip by default.
     Compress {
         source_paths: Vec<String>,
-        destination_zip_path: String,
+        destination_path: String,
     },
 }
 
@@ -87,6 +93,40 @@ impl ProgressSink {
     pub fn report(&self, percent: u32, detail: String) {
         let _ = self.tx.send((percent, detail));
     }
+
+    /// A sink whose progress goes nowhere, cancelled through `cancel_archive_job(job_id)`.
+    fn registered(job_id: Option<&str>) -> Self {
+        let cancel = Arc::new(AtomicBool::new(false));
+        if let (Some(job_id), Ok(mut guard)) = (job_id, ARCHIVE_JOBS.lock()) {
+            guard.insert(job_id.to_string(), cancel.clone());
+        }
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        Self { cancel, tx }
+    }
+
+    #[cfg(test)]
+    pub fn for_test_with_progress() -> (Self, tokio::sync::mpsc::UnboundedReceiver<(u32, String)>)
+    {
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        let sink = Self {
+            cancel: Arc::new(AtomicBool::new(false)),
+            tx,
+        };
+        (sink, rx)
+    }
+
+    #[cfg(test)]
+    pub fn for_test() -> (Self, Arc<AtomicBool>) {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (tx, _) = tokio::sync::mpsc::unbounded_channel();
+        (
+            Self {
+                cancel: cancel.clone(),
+                tx,
+            },
+            cancel,
+        )
+    }
 }
 
 static ARCHIVE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
@@ -103,26 +143,63 @@ fn new_archive_job_id() -> String {
     format!("archive-{}-{}", millis, sequence)
 }
 
-fn named_folder_destination(archive: &Path) -> Result<PathBuf, String> {
+/// The folder named after the archive, next to it. The name must be one plain folder name
+/// and must not be a link, so extraction cannot be sent anywhere else.
+pub(super) fn named_folder_destination(archive: &Path) -> Result<PathBuf, String> {
     let parent = archive.parent().ok_or("Invalid archive path")?;
-    let stem = archive.file_stem().ok_or("Invalid archive name")?;
-    Ok(parent.join(stem))
+    let stem = archive_stem(archive).ok_or("Invalid archive name")?;
+    let mut components = Path::new(&stem).components();
+    let is_plain_name = matches!(
+        (components.next(), components.next()),
+        (Some(Component::Normal(name)), None) if name == stem.as_str()
+    );
+    if !is_plain_name {
+        return Err(format!("Cannot name a folder after the archive: {}", stem));
+    }
+    let parent = dunce::canonicalize(parent)
+        .map_err(|error| format!("Failed to resolve archive folder: {}", error))?;
+    let destination = parent.join(&stem);
+    if std::fs::symlink_metadata(&destination).is_ok_and(|metadata| metadata.file_type().is_symlink())
+    {
+        return Err(format!(
+            "Cannot extract into {}: it is a link",
+            destination.display()
+        ));
+    }
+    Ok(destination)
 }
 
-/// Without `destination_dir` the archive goes to the folder named after it.
+/// Without `destination_dir` the archive goes to the folder named after it. With `job_id`
+/// the check can be stopped with `cancel_archive_job`.
 #[tauri::command]
 pub async fn check_extract_conflicts(
     archive_path: String,
     destination_dir: Option<String>,
     encoding: Option<String>,
+    password: Option<String>,
+    job_id: Option<String>,
 ) -> Result<Vec<ConflictItem>, String> {
     tokio::task::spawn_blocking(move || {
+        let sink = ProgressSink::registered(job_id.as_deref());
         let archive = PathBuf::from(normalize_path(&archive_path));
-        let (destination, root_folder) = match destination_dir {
-            Some(path) => (PathBuf::from(normalize_path(&path)), RootFolder::Keep),
-            None => (named_folder_destination(&archive)?, RootFolder::Strip),
-        };
-        list_extract_conflicts(&archive, &destination, encoding.as_deref(), root_folder)
+        let result = match destination_dir {
+            Some(path) => Ok((PathBuf::from(normalize_path(&path)), RootFolder::Keep)),
+            None => named_folder_destination(&archive).map(|path| (path, RootFolder::Strip)),
+        }
+        .and_then(|(destination, root_folder)| {
+            list_extract_conflicts(
+                &archive,
+                &destination,
+                encoding.as_deref(),
+                password.as_deref().map(str::as_bytes),
+                root_folder,
+                &sink,
+            )
+        });
+        if let (Some(job_id), Ok(mut guard)) = (job_id, ARCHIVE_JOBS.lock()) {
+            guard.remove(&job_id);
+        }
+        result
     })
     .await
     .map_err(|error| format!("Conflict check failed: {}", error))?
@@ -145,7 +222,7 @@ fn run_archive_job_blocking(
             let password_bytes = password.as_deref().map(str::as_bytes);
             let encoding_label = encoding.as_deref();
             let conflict_resolutions = per_path_resolutions.map(path_resolution_from_entries);
-            extract_zip_to_directory_with_options(
+            extract_archive_to_directory_with_options(
                 &archive,
                 &destination,
                 ExtractOptions {
@@ -169,13 +246,13 @@ fn run_archive_job_blocking(
             let encoding_label = encoding.as_deref();
             let conflict_resolutions = per_path_resolutions.map(path_resolution_from_entries);
             let destination = named_folder_destination(&archive)?;
-            if destination.exists() && !destination.is_dir() {
+            if crate::utils::path_entry_exists(&destination) && !destination.is_dir() {
                 return Err(format!(
                     "Cannot create folder: {} already exists as a file",
                     destination.display()
                 ));
             }
-            extract_zip_to_directory_with_options(
+            extract_archive_to_directory_with_options(
                 &archive,
                 &destination,
                 ExtractOptions {
@@ -190,15 +267,24 @@ fn run_archive_job_blocking(
         }
         ArchiveJobRequest::Compress {
             source_paths,
-            destination_zip_path,
+            destination_path,
         } => {
             let sources: Vec<PathBuf> = source_paths
                 .into_iter()
                 .map(|path| PathBuf::from(normalize_path(&path)))
                 .collect();
-            let destination = PathBuf::from(normalize_path(&destination_zip_path));
-            let destination = unique_zip_destination(&destination);
-            create_zip_from_sources_with_sink(&sources, &destination, Some(sink))?;
+            let destination = PathBuf::from(normalize_path(&destination_path));
+            let file_name = destination
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy();
+            let format = ArchiveFormat::from_file_name(&file_name).unwrap_or(ArchiveFormat::Zip);
+            let destination = create_archive_from_sources_with_sink(
+                &sources,
+                &with_format_suffix(&destination, format),
+                format,
+                Some(sink),
+            )?;
             Ok(Some(normalize_path(&destination.to_string_lossy())))
         }
     }
