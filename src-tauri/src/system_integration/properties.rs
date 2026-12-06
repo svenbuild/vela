@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,17 +13,28 @@ pub struct FileProperties {
     symbolic_mode: String,
 }
 
+#[derive(Deserialize)]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub struct RecursivePermissions {
+    files: u32,
+    folders: u32,
+}
+
+#[derive(Serialize)]
+pub struct PermissionFailure {
+    path: String,
+    message: String,
+}
+
 #[cfg(target_os = "linux")]
 mod linux {
-    use super::FileProperties;
+    use super::{FileProperties, PermissionFailure, RecursivePermissions};
+    use crate::system_integration::linux_fs::{fd_path, mount_id};
     use nix::unistd::{Gid, Group, Uid, User};
     use std::{
         fs::{self, File, Metadata, OpenOptions, Permissions},
-        os::{
-            fd::AsRawFd,
-            unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
-        },
-        path::Path,
+        os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+        path::{Path, PathBuf},
     };
 
     const CHMOD_BITS: u32 = 0o7777;
@@ -56,10 +67,12 @@ mod linux {
         let mode = metadata.mode() & CHMOD_BITS;
 
         let owner = User::from_uid(Uid::from_raw(uid))
-            .map_err(|error| format!("Could not look up user {uid}: {error}"))?
-            .map(|owner| owner.name);
+            .ok()
+            .flatten()
+            .map(|user| user.name);
         let group = Group::from_gid(Gid::from_raw(gid))
-            .map_err(|error| format!("Could not look up group {gid}: {error}"))?
+            .ok()
+            .flatten()
             .map(|group| group.name);
 
         Ok(FileProperties {
@@ -72,64 +85,115 @@ mod linux {
         })
     }
 
-    fn open_entry(path: &Path, display: &Path) -> Result<(File, Metadata), String> {
-        let describe = |error| format!("{}: {error}", display.display());
+    fn open_entry(path: &Path) -> std::io::Result<(File, Metadata)> {
         let file = OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_PATH | libc::O_NOFOLLOW)
-            .open(path)
-            .map_err(describe)?;
-        let metadata = file.metadata().map_err(describe)?;
+            .open(path)?;
+        let metadata = file.metadata()?;
         Ok((file, metadata))
     }
 
-    fn chmod(file: &File, path: &Path, mode: u32) -> Result<(), String> {
+    fn chmod(file: &File, mode: u32) -> std::io::Result<()> {
         // O_PATH pins the file during chmod and also works on files with no read permissions.
         fs::set_permissions(fd_path(file), Permissions::from_mode(mode))
-            .map_err(|error| format!("{}: {error}", path.display()))
     }
 
-    fn fd_path(file: &File) -> std::path::PathBuf {
-        format!("/proc/self/fd/{}", file.as_raw_fd()).into()
+    struct PermissionWalk {
+        mount: u64,
+        modes: RecursivePermissions,
+        failures: Vec<PermissionFailure>,
     }
 
-    fn chmod_children(directory: &File, path: &Path, mode: u32) -> Result<(), String> {
-        let describe = |error| format!("{}: {error}", path.display());
-        for entry in fs::read_dir(fd_path(directory)).map_err(describe)? {
-            let entry = entry.map_err(describe)?;
-            let display = path.join(entry.file_name());
-            let (child, metadata) = open_entry(&entry.path(), &display)?;
-            if metadata.is_symlink() {
-                continue;
-            }
-            if metadata.is_dir() {
-                chmod_children(&child, &display, mode)?;
-            }
-            chmod(&child, &display, mode)?;
+    impl PermissionWalk {
+        fn record(&mut self, path: &Path, error: std::io::Error) {
+            self.failures.push(PermissionFailure {
+                path: path.to_string_lossy().into_owned(),
+                message: error.to_string(),
+            });
         }
-        Ok(())
+
+        fn visit(&mut self, file: &File, metadata: &Metadata, path: &Path) {
+            if metadata.is_symlink() {
+                return;
+            }
+            match mount_id(file) {
+                Ok(id) if id == self.mount => {}
+                Ok(_) => return,
+                Err(error) => {
+                    self.record(path, error);
+                    return;
+                }
+            }
+            let mode = if metadata.is_dir() {
+                if let Err(error) = self.children(file, path) {
+                    self.record(path, error);
+                }
+                self.modes.folders
+            } else {
+                self.modes.files
+            };
+            if let Err(error) = chmod(file, mode & 0o777) {
+                self.record(path, error);
+            }
+        }
+
+        fn children(&mut self, directory: &File, path: &Path) -> std::io::Result<()> {
+            for entry in fs::read_dir(fd_path(directory))? {
+                let entry = match entry {
+                    Ok(entry) => entry,
+                    Err(error) => {
+                        self.record(path, error);
+                        continue;
+                    }
+                };
+                let display = path.join(entry.file_name());
+                match open_entry(&entry.path()) {
+                    Ok((file, metadata)) => self.visit(&file, &metadata, &display),
+                    Err(error) => self.record(&display, error),
+                }
+            }
+            Ok(())
+        }
     }
 
-    pub(super) fn set(path: &Path, mode: u32, recursive: bool) -> Result<(), String> {
-        if mode & !CHMOD_BITS != 0 {
+    pub(super) fn set(
+        path: &Path,
+        mode: u32,
+        recursive: Option<RecursivePermissions>,
+    ) -> Result<Vec<PermissionFailure>, String> {
+        if mode & !CHMOD_BITS != 0
+            || recursive
+                .as_ref()
+                .is_some_and(|modes| (modes.files | modes.folders) & !CHMOD_BITS != 0)
+        {
             return Err("Permission bits must be in the range 0000 to 7777".into());
         }
-        let path = path.components().collect::<std::path::PathBuf>();
-        let (root, metadata) = open_entry(&path, &path)?;
+        let path = path.components().collect::<PathBuf>();
+        let describe = |error| format!("{}: {error}", path.display());
+        let (root, metadata) = open_entry(&path).map_err(describe)?;
         if metadata.is_symlink() {
             return Err(format!(
                 "Cannot change permissions on a symbolic link: {}",
                 path.display()
             ));
         }
-        if recursive && metadata.is_dir() {
-            chmod_children(&root, &path, mode)?;
+        if let Some(modes) = recursive {
+            let mut walk = PermissionWalk {
+                mount: mount_id(&root).map_err(describe)?,
+                modes,
+                failures: Vec::new(),
+            };
+            walk.visit(&root, &metadata, &path);
+            return Ok(walk.failures);
         }
-        chmod(&root, &path, mode)
+        chmod(&root, mode).map_err(describe)?;
+        Ok(Vec::new())
     }
 
     pub(super) fn set_executable(path: &Path, executable: bool) -> Result<(), String> {
-        let (file, metadata) = open_entry(path, path)?;
+        let describe = |error| format!("{}: {error}", path.display());
+        let (file, metadata) = open_entry(path).map_err(describe)?;
         if !metadata.is_file() {
             return Err(format!("{} is not a regular file", path.display()));
         }
@@ -139,7 +203,7 @@ mod linux {
         } else {
             mode & !0o111
         };
-        chmod(&file, path, mode)
+        chmod(&file, mode).map_err(describe)
     }
 
     #[cfg(test)]
@@ -165,14 +229,69 @@ mod linux {
             fs::set_permissions(&outside, Permissions::from_mode(0o600)).unwrap();
             std::os::unix::fs::symlink(&outside, folder.join("link")).unwrap();
 
-            set(&folder, 0o750, true).unwrap();
+            let nested = folder.join("nested");
+            fs::create_dir(&nested).unwrap();
+            let failures = set(
+                &folder,
+                0,
+                Some(RecursivePermissions {
+                    files: 0o4640,
+                    folders: 0o3750,
+                }),
+            )
+            .unwrap();
+            assert!(failures.is_empty());
             assert_eq!(get(&folder).unwrap().mode, 0o750);
-            assert_eq!(get(&child).unwrap().mode, 0o750);
+            assert_eq!(get(&nested).unwrap().mode, 0o750);
+            assert_eq!(get(&child).unwrap().mode, 0o640);
+            set_executable(&child, true).unwrap();
             assert_eq!(get(&outside).unwrap().mode, 0o600);
             set_executable(&child, false).unwrap();
             assert_eq!(get(&child).unwrap().mode, 0o640);
-            assert!(set(&folder.join("link"), 0o777, false).is_err());
-            assert!(set(&folder, 0o10000, false).is_err());
+            assert!(set(&folder.join("link"), 0o777, None).is_err());
+            assert!(set(&folder, 0o10000, None).is_err());
+        }
+
+        #[test]
+        fn recursive_chmod_skips_other_mounts_and_collects_errors() {
+            let temp = tempfile::tempdir().unwrap();
+            let folder = temp.path().join("folder");
+            let accessible = temp.path().join("accessible");
+            fs::create_dir(&folder).unwrap();
+            fs::write(&accessible, []).unwrap();
+            fs::set_permissions(&accessible, Permissions::from_mode(0o600)).unwrap();
+            let (file, metadata) = open_entry(&accessible).unwrap();
+            let mount = mount_id(&file).unwrap();
+            let mut walk = PermissionWalk {
+                mount: mount + 1,
+                modes: RecursivePermissions {
+                    files: 0o640,
+                    folders: 0o750,
+                },
+                failures: Vec::new(),
+            };
+            walk.visit(&file, &metadata, &accessible);
+            assert_eq!(get(&accessible).unwrap().mode, 0o600);
+            walk.mount = mount;
+
+            if !Uid::effective().is_root() {
+                fs::set_permissions(&folder, Permissions::from_mode(0o000)).unwrap();
+                let failures = set(
+                    temp.path(),
+                    0,
+                    Some(RecursivePermissions {
+                        files: 0o640,
+                        folders: 0o750,
+                    }),
+                )
+                .unwrap();
+                assert_eq!(failures.len(), 1);
+                assert_eq!(Path::new(&failures[0].path), folder);
+                assert_eq!(get(&folder).unwrap().mode, 0o750);
+            } else {
+                walk.visit(&file, &metadata, &accessible);
+            }
+            assert_eq!(get(&accessible).unwrap().mode, 0o640);
         }
     }
 }
@@ -191,7 +310,11 @@ pub async fn get_file_properties(path: String) -> Result<FileProperties, String>
 }
 
 #[tauri::command]
-pub async fn set_file_permissions(path: String, mode: u32, recursive: bool) -> Result<(), String> {
+pub async fn set_file_permissions(
+    path: String,
+    mode: u32,
+    recursive: Option<RecursivePermissions>,
+) -> Result<Vec<PermissionFailure>, String> {
     #[cfg(target_os = "linux")]
     return tauri::async_runtime::spawn_blocking(move || {
         linux::set(path.as_ref(), mode, recursive)

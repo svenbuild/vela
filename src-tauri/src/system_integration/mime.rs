@@ -3,7 +3,6 @@
 use crate::process_runner::run_command_captured;
 use std::{process::Command, time::Duration};
 
-pub(super) const VELA_DESKTOP_ID: &str = "io.github.svenbuild.Vela.desktop";
 pub(super) const DIRECTORY_MIME: &str = "inode/directory";
 
 fn xdg_mime(args: &[&str]) -> Result<String, String> {
@@ -70,9 +69,7 @@ mod tests {
 
     #[test]
     fn mime_association_accepts_desktop_ids_and_rejects_paths_and_invalid_mime_types() {
-        assert!(
-            validate_association("io.github.svenbuild.Vela.desktop", "inode/directory").is_ok()
-        );
+        assert!(validate_association(super::super::VELA_DESKTOP.0, DIRECTORY_MIME).is_ok());
         assert!(validate_association("image-viewer.desktop", "image/svg+xml").is_ok());
         assert!(validate_association("../viewer.desktop", "text/plain").is_err());
         assert!(validate_association("-viewer.desktop", "text/plain").is_err());

@@ -15,8 +15,18 @@ export function getFileProperties(path: string) {
   return invoke<FileProperties>('get_file_properties', { path });
 }
 
-export function setFilePermissions(path: string, mode: number, recursive = false) {
-  return invoke<void>('set_file_permissions', {
+export interface RecursivePermissions {
+  files: number;
+  folders: number;
+}
+
+export interface PermissionFailure {
+  path: string;
+  message: string;
+}
+
+export function setFilePermissions(path: string, mode: number, recursive?: RecursivePermissions) {
+  return invoke<PermissionFailure[]>('set_file_permissions', {
     path,
     mode,
     recursive,

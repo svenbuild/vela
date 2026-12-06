@@ -81,6 +81,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Feature | Status | Checked |
 | --- | --- | --- |
 | AppImage, deb, rpm | todo | |
+| Package the Linux desktop entry and FileManager1 D-Bus activation | todo | See [Linux desktop integration](../packaging/linux/README.md) |
 | Flatpak manifest, Flathub submission | todo | |
 | Nix flake package, nixpkgs PR | todo | |
 | AUR package | todo | |

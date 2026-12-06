@@ -90,7 +90,7 @@ fn maybe_emit_scan_progress(
     }
 }
 
-fn copy_symlink(source: &Path, dest: &Path) -> std::io::Result<()> {
+pub(crate) fn copy_symlink(source: &Path, dest: &Path) -> std::io::Result<()> {
     let target = fs::read_link(source)?;
     #[cfg(unix)]
     {
@@ -2232,7 +2232,7 @@ fn temporary_rename_candidate(parent: &Path, attempt: u32) -> PathBuf {
     ))
 }
 
-fn rename_exclusive(from: &Path, to: &Path) -> std::io::Result<()> {
+pub(crate) fn rename_exclusive(from: &Path, to: &Path) -> std::io::Result<()> {
     #[cfg(target_os = "linux")]
     {
         rename_exclusive_linux(from, to)

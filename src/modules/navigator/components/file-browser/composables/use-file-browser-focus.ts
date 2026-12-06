@@ -87,19 +87,22 @@ export function useFileBrowserFocus(options: {
     }
 
     if (request.type === 'path') {
-      const targetEntry = options.entries.value.find(
-        entry => arePathsEquivalent(entry.path, request.path),
-      );
+      const requestedPaths = [request.path, ...(request.additionalPaths ?? [])];
+      const [firstVisibleEntry, ...additionalEntries] = requestedPaths
+        .map(path => options.entries.value.find(entry => arePathsEquivalent(entry.path, path)))
+        .filter(entry => entry !== undefined);
 
-      if (!targetEntry) {
+      if (!firstVisibleEntry) {
         return;
       }
 
-      if (!options.selectEntryByPath(targetEntry.path, request.additionalPaths)) {
+      const additionalPaths = additionalEntries.map(entry => entry.path);
+
+      if (!options.selectEntryByPath(firstVisibleEntry.path, additionalPaths)) {
         return;
       }
 
-      const didFocus = await focusEntryInView(targetEntry.path);
+      const didFocus = await focusEntryInView(firstVisibleEntry.path);
 
       if (didFocus) {
         options.clearPendingFocusRequest();

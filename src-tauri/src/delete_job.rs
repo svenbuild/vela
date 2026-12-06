@@ -136,26 +136,7 @@ pub fn recycle_bin_unavailable_paths(paths: Vec<String>) -> Vec<String> {
     crate::utils::recycle_bin_unavailable_paths(paths)
 }
 
-#[cfg(not(target_os = "macos"))]
-fn trashed_item_order(item: &trash::TrashItem) -> i64 {
-    // On Linux the trash crate may not know the deletion time, so use the .trashinfo file's time.
-    #[cfg(unix)]
-    {
-        std::fs::metadata(&item.id)
-            .and_then(|metadata| metadata.modified())
-            .ok()
-            .and_then(|modified| modified.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|elapsed| elapsed.as_nanos() as i64)
-            .unwrap_or(0)
-    }
-
-    #[cfg(not(unix))]
-    {
-        item.time_deleted
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(target_os = "linux", windows))]
 fn original_path_key(path: &Path) -> String {
     let normalized = normalize_path(&path.to_string_lossy());
 
@@ -166,19 +147,23 @@ fn original_path_key(path: &Path) -> String {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
-fn select_trashed_items(
-    trashed_items: Vec<trash::TrashItem>,
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) fn select_trashed_items<T>(
+    trashed_items: Vec<T>,
     paths: &[String],
-) -> Result<Vec<trash::TrashItem>, String> {
+    describe: impl Fn(&T) -> Option<(std::path::PathBuf, i64)>,
+) -> Result<Vec<T>, String> {
     let wanted_keys: std::collections::HashSet<String> = paths
         .iter()
         .map(|path| original_path_key(Path::new(path)))
         .collect();
-    let mut newest_items: HashMap<String, trash::TrashItem> = HashMap::new();
+    let mut newest_items: HashMap<String, (T, i64)> = HashMap::new();
 
     for item in trashed_items {
-        let key = original_path_key(&item.original_path());
+        let Some((original, order)) = describe(&item) else {
+            continue;
+        };
+        let key = original_path_key(&original);
 
         if !wanted_keys.contains(&key) {
             continue;
@@ -186,10 +171,10 @@ fn select_trashed_items(
 
         let is_newest = newest_items
             .get(&key)
-            .is_none_or(|current| trashed_item_order(&item) > trashed_item_order(current));
+            .is_none_or(|(_, current)| order > *current);
 
         if is_newest {
-            newest_items.insert(key, item);
+            newest_items.insert(key, (item, order));
         }
     }
 
@@ -198,23 +183,29 @@ fn select_trashed_items(
         .map(|path| {
             newest_items
                 .remove(&original_path_key(Path::new(path)))
+                .map(|(item, _)| item)
                 .ok_or_else(|| format!("Not found in the trash: {}", path))
         })
         .collect()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
 fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
     if let Some(existing_path) = paths.iter().find(|path| path_entry_exists(Path::new(path))) {
         return Err(format!("Path already exists: {}", existing_path));
     }
 
     let trashed_items = trash::os_limited::list().map_err(crate::utils::format_trash_error)?;
-    let items = select_trashed_items(trashed_items, &paths)?;
+    let items = select_trashed_items(trashed_items, &paths, |item| {
+        Some((item.original_path(), item.time_deleted))
+    })?;
     trash::os_limited::restore_all(items).map_err(crate::utils::format_trash_error)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(target_os = "linux")]
+use crate::system_integration::restore_paths as restore_trashed_items_blocking;
+
+#[cfg(not(any(target_os = "linux", windows)))]
 fn restore_trashed_items_blocking(_paths: Vec<String>) -> Result<(), String> {
     Err("Restoring from the trash is not supported on macOS".to_string())
 }
@@ -390,12 +381,18 @@ mod tests {
             .to_string_lossy()
             .replace('\\', "/");
 
-        let selected = super::select_trashed_items(items, &[wanted]).unwrap();
+        let selected = super::select_trashed_items(items, &[wanted], |item| {
+            Some((item.original_path(), item.time_deleted))
+        })
+        .unwrap();
         assert_eq!(selected.len(), 1);
         assert_eq!(selected[0].time_deleted, 200);
 
         let missing = original_parent.join("c.txt").to_string_lossy().to_string();
-        assert!(super::select_trashed_items(Vec::new(), &[missing]).is_err());
+        assert!(
+            super::select_trashed_items::<trash::TrashItem>(Vec::new(), &[missing], |_| None)
+                .is_err()
+        );
     }
 
     #[test]

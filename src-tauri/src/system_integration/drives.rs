@@ -12,7 +12,12 @@ pub struct DriveEjectCapabilities {
 #[cfg(target_os = "linux")]
 mod linux {
     use super::DriveEjectCapabilities;
-    use std::{collections::HashMap, os::unix::ffi::OsStrExt, path::Path, time::Duration};
+    use std::{
+        collections::{HashMap, HashSet},
+        os::unix::ffi::OsStrExt,
+        path::Path,
+        time::Duration,
+    };
     use zbus::{
         blocking::{connection::Builder, Connection},
         fdo::ManagedObjects,
@@ -24,6 +29,9 @@ mod linux {
     const BLOCK: &str = "org.freedesktop.UDisks2.Block";
     const DRIVE: &str = "org.freedesktop.UDisks2.Drive";
     const FILESYSTEM: &str = "org.freedesktop.UDisks2.Filesystem";
+    const ENCRYPTED: &str = "org.freedesktop.UDisks2.Encrypted";
+    const PHYSICAL_VOLUME: &str = "org.freedesktop.UDisks2.PhysicalVolume";
+    const LOGICAL_VOLUME: &str = "org.freedesktop.UDisks2.LogicalVolume";
 
     type Properties = HashMap<String, OwnedValue>;
 
@@ -34,22 +42,22 @@ mod linux {
     }
 
     fn drive_path<'a>(objects: &'a ManagedObjects, device: &Path) -> Option<ObjectPath<'a>> {
-        for object in objects.values() {
-            if let Some(block) = object.get(BLOCK) {
-                let raw_device = block
-                    .get("Device")
-                    .and_then(|value| value.try_clone().ok())
-                    .and_then(|value| Vec::<u8>::try_from(value).ok());
-                if raw_device
-                    .as_deref()
-                    .and_then(|bytes| bytes.strip_suffix(&[0]))
-                    == Some(device.as_os_str().as_bytes())
-                {
-                    return value::<&ObjectPath<'_>>(block, "Drive").cloned();
-                }
-            }
+        let (block_path, block) = objects.iter().find_map(|(path, object)| {
+            let block = object.get(BLOCK)?;
+            let raw = Vec::<u8>::try_from(block.get("Device")?.try_clone().ok()?).ok()?;
+            (raw.strip_suffix(&[0]) == Some(device.as_os_str().as_bytes())).then_some((path, block))
+        })?;
+        if let Some(drive) =
+            value::<&ObjectPath<'_>>(block, "Drive").filter(|drive| drive.as_str() != "/")
+        {
+            return Some(drive.clone());
         }
-        None
+        let mut drives = objects.iter().filter_map(|(path, object)| {
+            (object.contains_key(DRIVE) && drive_members(objects, path).contains(&&**block_path))
+                .then_some(&**path)
+        });
+        let drive = drives.next()?;
+        drives.next().is_none().then(|| drive.clone())
     }
 
     fn with_drive<T>(
@@ -102,6 +110,80 @@ mod linux {
         Ok(with_drive(device, |_, _, _, drive| Ok(capabilities(drive)))?.unwrap_or_default())
     }
 
+    fn drive_members<'a>(
+        objects: &'a ManagedObjects,
+        drive: &ObjectPath<'_>,
+    ) -> Vec<&'a ObjectPath<'static>> {
+        let mut dependents = HashMap::<&ObjectPath<'_>, Vec<&ObjectPath<'static>>>::new();
+        let mut physical_volumes = HashMap::<&ObjectPath<'_>, Vec<_>>::new();
+        let mut roots = Vec::new();
+        for (path, object) in objects {
+            if let Some(block) = object.get(BLOCK) {
+                if value::<&ObjectPath<'_>>(block, "Drive") == Some(drive) {
+                    roots.push(&**path);
+                }
+                if let Some(backing) = value::<&ObjectPath<'_>>(block, "CryptoBackingDevice") {
+                    dependents.entry(backing).or_default().push(path);
+                }
+            }
+            if let Some(group) = object
+                .get(PHYSICAL_VOLUME)
+                .and_then(|volume| value::<&ObjectPath<'_>>(volume, "VolumeGroup"))
+            {
+                physical_volumes.entry(group).or_default().push(&**path);
+            }
+        }
+        for (path, object) in objects {
+            if let Some(logical) = object.get(LOGICAL_VOLUME) {
+                if let Some(block) = value::<&ObjectPath<'_>>(logical, "BlockDevice")
+                    .and_then(|path| objects.get_key_value(path).map(|(key, _)| &**key))
+                {
+                    dependents.entry(path).or_default().push(block);
+                    if let Some(members) = value::<&ObjectPath<'_>>(logical, "VolumeGroup")
+                        .and_then(|group| physical_volumes.get(group))
+                    {
+                        for member in members {
+                            dependents.entry(member).or_default().push(path);
+                        }
+                    }
+                }
+            }
+        }
+
+        fn visit<'a>(
+            path: &'a ObjectPath<'static>,
+            dependents: &HashMap<&ObjectPath<'_>, Vec<&'a ObjectPath<'static>>>,
+            seen: &mut HashSet<&'a ObjectPath<'static>>,
+            order: &mut Vec<&'a ObjectPath<'static>>,
+        ) {
+            if seen.insert(path) {
+                if let Some(children) = dependents.get(path) {
+                    for child in children {
+                        visit(child, dependents, seen, order);
+                    }
+                }
+                order.push(path);
+            }
+        }
+
+        let mut order = Vec::new();
+        let mut seen = HashSet::new();
+        for root in roots {
+            visit(root, &dependents, &mut seen, &mut order);
+        }
+        order
+    }
+
+    fn mount_points(objects: &ManagedObjects, path: &ObjectPath<'_>) -> Vec<Vec<u8>> {
+        objects
+            .get(path)
+            .and_then(|object| object.get(FILESYSTEM))
+            .and_then(|filesystem| filesystem.get("MountPoints"))
+            .and_then(|value| value.try_clone().ok())
+            .and_then(|value| Vec::<Vec<u8>>::try_from(value).ok())
+            .unwrap_or_default()
+    }
+
     pub(super) fn eject(device: &str, power_off: bool) -> Result<(), String> {
         with_drive(device, |connection, objects, path, drive| {
             let capabilities = capabilities(drive);
@@ -112,38 +194,64 @@ mod linux {
             } else {
                 return Err(format!("{device} does not support the requested removal operation"));
             };
-            let sibling_id = value::<&str>(drive, "SiblingId").filter(|id| !id.is_empty());
-            let mut mounted = Vec::new();
+            let members = drive_members(objects, path);
+            if method == "PowerOff" {
+                if let Some(sibling_id) = value::<&str>(drive, "SiblingId").filter(|id| !id.is_empty()) {
+                    for (other_path, object) in objects {
+                        let other_sibling = object.get(DRIVE).and_then(|drive| value::<&str>(drive, "SiblingId"));
+                        if &**other_path != path && other_sibling == Some(sibling_id)
+                            && drive_members(objects, other_path).iter().any(|member| !mount_points(objects, member).is_empty())
+                        {
+                            return Err("Unmount the other mounted drives on this device before powering it off".into());
+                        }
+                    }
+                }
+            }
 
-            for (object_path, object) in objects {
-                let Some(filesystem) = object.get(FILESYSTEM) else { continue };
-                let Some(block) = object.get(BLOCK) else { continue };
-                let mount_points = filesystem.get("MountPoints")
-                    .and_then(|value| value.try_clone().ok())
-                    .and_then(|value| Vec::<Vec<u8>>::try_from(value).ok())
-                    .unwrap_or_default();
-                if mount_points.is_empty() {
-                    continue;
+            let mounted: Vec<_> = members.iter().copied().filter(|member| !mount_points(objects, member).is_empty()).collect();
+            for member in &mounted {
+                let system = objects.get(*member).and_then(|object| object.get(BLOCK))
+                    .and_then(|block| value::<bool>(block, "HintSystem")).unwrap_or(false);
+                if system || mount_points(objects, member).iter().any(|mount| mount == b"/\0") {
+                    return Err("Cannot remove a drive with a mounted system filesystem".into());
                 }
-                let Some(block_drive) = value::<&ObjectPath<'_>>(block, "Drive") else { continue };
-                if block_drive == path {
-                    if value(block, "HintSystem").unwrap_or(false) || mount_points.iter().any(|mount| mount == b"/\0") {
-                        return Err("Cannot remove a drive with a mounted system filesystem".into());
-                    }
-                    mounted.push(object_path);
-                } else if method == "PowerOff" && sibling_id.is_some() {
-                    let sibling = objects.get(block_drive).and_then(|object| object.get(DRIVE))
-                        .and_then(|drive| value::<&str>(drive, "SiblingId"));
-                    if sibling == sibling_id {
-                        return Err("Unmount the other mounted drives on this device before powering it off".into());
-                    }
-                }
+            }
+
+            let active_groups: HashSet<_> = members.iter().filter_map(|member| {
+                let logical = objects.get(*member)?.get(LOGICAL_VOLUME)?;
+                value::<&ObjectPath<'_>>(logical, "VolumeGroup")
+            }).collect();
+            if objects.iter().any(|(member, object)| {
+                !members.contains(&&**member) && object.get(PHYSICAL_VOLUME)
+                    .and_then(|volume| value::<&ObjectPath<'_>>(volume, "VolumeGroup"))
+                    .is_some_and(|group| active_groups.contains(group))
+            }) {
+                return Err("Cannot remove a drive with an active LVM volume group spanning other drives".into());
             }
 
             let options = HashMap::<&str, Value<'_>>::new();
             for filesystem in mounted {
                 connection.call_method(Some(UDISKS), filesystem, Some(FILESYSTEM), "Unmount", &options)
                     .map_err(|error| format!("Could not unmount {filesystem}: {error}"))?;
+            }
+            for member in members {
+                let Some(object) = objects.get(member) else { continue };
+                let action = if object.get(ENCRYPTED)
+                    .and_then(|encrypted| value::<&ObjectPath<'_>>(encrypted, "CleartextDevice"))
+                    .is_some_and(|cleartext| cleartext.as_str() != "/")
+                {
+                    Some((ENCRYPTED, "Lock"))
+                } else if object.get(LOGICAL_VOLUME)
+                    .and_then(|logical| value::<bool>(logical, "Active")).unwrap_or(false)
+                {
+                    Some((LOGICAL_VOLUME, "Deactivate"))
+                } else {
+                    None
+                };
+                if let Some((interface, operation)) = action {
+                    connection.call_method(Some(UDISKS), member, Some(interface), operation, &options)
+                        .map_err(|error| format!("Could not {operation} {member}: {error}"))?;
+                }
             }
             connection.call_method(Some(UDISKS), path.clone(), Some(DRIVE), method, &options)
                 .map_err(|error| format!("Could not remove {device}: {error}"))?;

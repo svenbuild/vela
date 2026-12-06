@@ -6,7 +6,7 @@ import { listen } from '@tauri-apps/api/event';
 export interface TrashEntry {
   id: string;
   name: string;
-  originalPath: string;
+  originalPath: string | null;
   deletionDate: number | null; // Unix seconds
   size: number | null; // Bytes for files
   itemCount: number | null; // Immediate children for folders

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::mime::{self, DIRECTORY_MIME, VELA_DESKTOP_ID};
+use super::{
+    mime::{self, DIRECTORY_MIME},
+    VELA_DESKTOP,
+};
+use gtk::prelude::{GtkWindowExt, WidgetExt};
 use serde::Serialize;
 use std::{
     io::ErrorKind,
@@ -14,6 +18,8 @@ const SERVICE: &str = "org.freedesktop.FileManager1";
 const OBJECT: &str = "/org/freedesktop/FileManager1";
 const REQUEST_EVENT: &str = "file-manager-request";
 const ACTIVATION_ARG: &str = "--file-manager-service";
+const MAX_PENDING_REQUESTS: usize = 32;
+const MAX_ITEMS_PER_REQUEST: usize = 256;
 
 #[derive(Default)]
 struct ServiceState {
@@ -72,12 +78,20 @@ pub fn decode_cli_paths(args: &mut [String]) {
 }
 
 fn request(action: Action, uris: &[String]) -> Result<FileManagerRequest, fdo::Error> {
+    if uris.len() > MAX_ITEMS_PER_REQUEST {
+        return Err(fdo::Error::LimitsExceeded(
+            "Too many file manager targets".into(),
+        ));
+    }
     let mut request = FileManagerRequest::default();
     for uri in uris {
         let path = local_path(uri)?;
-        let metadata = std::fs::symlink_metadata(&path)
-            .map_err(|error| fdo::Error::Failed(format!("{}: {error}", path.display())))?;
-        if matches!(action, Action::Open) && !metadata.is_dir() && !path.is_dir() {
+        let metadata = match action {
+            Action::Open => std::fs::metadata(&path),
+            _ => std::fs::symlink_metadata(&path),
+        }
+        .map_err(|error| fdo::Error::Failed(format!("{}: {error}", path.display())))?;
+        if matches!(action, Action::Open) && !metadata.is_dir() {
             return Err(fdo::Error::InvalidArgs(format!(
                 "{} is not a directory",
                 path.display()
@@ -120,40 +134,75 @@ fn request(action: Action, uris: &[String]) -> Result<FileManagerRequest, fdo::E
 struct FileManager(AppHandle);
 
 impl FileManager {
-    async fn dispatch(&self, action: Action, uris: Vec<String>) -> fdo::Result<()> {
+    async fn dispatch(
+        &self,
+        action: Action,
+        uris: Vec<String>,
+        startup_id: &str,
+    ) -> fdo::Result<()> {
         let request = tauri::async_runtime::spawn_blocking(move || request(action, &uris))
             .await
             .map_err(|error| fdo::Error::Failed(error.to_string()))??;
         let app = &self.0;
-        app.state::<ServiceState>()
-            .requests
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(request);
-        crate::system_tray::focus_main_window(app);
+        {
+            let state = app.state::<ServiceState>();
+            let mut requests = state
+                .requests
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if requests.len() >= MAX_PENDING_REQUESTS {
+                return Err(fdo::Error::LimitsExceeded(
+                    "The file manager request queue is full".into(),
+                ));
+            }
+            requests.push(request);
+        }
+        focus_window(app, startup_id);
         app.emit_to("main", REQUEST_EVENT, ())
             .map_err(|error| fdo::Error::Failed(error.to_string()))
     }
 }
 
+fn focus_window(app: &AppHandle, startup_id: &str) {
+    if startup_id.is_empty() || startup_id.contains('\0') {
+        crate::system_tray::focus_main_window(app);
+        return;
+    }
+    let app = app.clone();
+    let token = startup_id.to_owned();
+    let _ = app.clone().run_on_main_thread(move || {
+        crate::main_window::with_main_window(&app, move |window| {
+            if let Ok(window) = window.gtk_window() {
+                // GTK passes this token to the window's Wayland or X11 backend.
+                window.realize();
+                window.set_startup_id(&token);
+                window.present();
+            }
+        });
+    });
+}
+
 #[zbus::interface(name = "org.freedesktop.FileManager1")]
 impl FileManager {
-    async fn show_folders(&self, uris: Vec<String>, _startup_id: &str) -> fdo::Result<()> {
-        self.dispatch(Action::Open, uris).await
+    async fn show_folders(&self, uris: Vec<String>, startup_id: &str) -> fdo::Result<()> {
+        self.dispatch(Action::Open, uris, startup_id).await
     }
 
-    async fn show_items(&self, uris: Vec<String>, _startup_id: &str) -> fdo::Result<()> {
-        self.dispatch(Action::Select, uris).await
+    async fn show_items(&self, uris: Vec<String>, startup_id: &str) -> fdo::Result<()> {
+        self.dispatch(Action::Select, uris, startup_id).await
     }
 
-    async fn show_item_properties(&self, uris: Vec<String>, _startup_id: &str) -> fdo::Result<()> {
-        self.dispatch(Action::Properties, uris).await
+    async fn show_item_properties(&self, uris: Vec<String>, startup_id: &str) -> fdo::Result<()> {
+        self.dispatch(Action::Properties, uris, startup_id).await
     }
 }
 
 fn setting_path() -> Result<PathBuf, String> {
     dirs::config_dir()
-        .map(|dir| dir.join("io.github.svenbuild.Vela/file-manager-service"))
+        .map(|dir| {
+            dir.join(VELA_DESKTOP.0.trim_end_matches(".desktop"))
+                .join("file-manager-service")
+        })
         .ok_or_else(|| "Could not locate the configuration directory".into())
 }
 
@@ -162,7 +211,7 @@ fn opted_in() -> bool {
 }
 
 fn is_default() -> Result<bool, String> {
-    Ok(mime::query_default(DIRECTORY_MIME)?.as_deref() == Some(VELA_DESKTOP_ID))
+    Ok(mime::query_default(DIRECTORY_MIME)?.as_deref() == Some(VELA_DESKTOP.0))
 }
 
 pub fn skip_unconfigured_activation() -> bool {
@@ -178,13 +227,11 @@ async fn claim(app: &AppHandle) -> Result<Connection, String> {
         .build()
         .await
         .map_err(|error| error.to_string())?;
+    // Let the bus hand us the name when the current owner exits, without replacing it.
     connection
-        .request_name_with_flags(SERVICE, fdo::RequestNameFlags::DoNotQueue.into())
+        .request_name_with_flags(SERVICE, enumflags2::BitFlags::empty())
         .await
-        .map_err(|error| match error {
-            zbus::Error::NameTaken => format!("Another file manager already owns {SERVICE}"),
-            _ => format!("Could not register {SERVICE}: {error}"),
-        })?;
+        .map_err(|error| format!("Could not register {SERVICE}: {error}"))?;
     Ok(connection)
 }
 
@@ -221,7 +268,7 @@ pub async fn get_linux_default_file_manager() -> Result<Option<String>, String> 
 pub async fn set_linux_default_file_manager(app: AppHandle) -> Result<(), String> {
     let state = app.state::<ServiceState>();
     let mut connection = state.connection.lock().await;
-    tauri::async_runtime::spawn_blocking(|| mime::set_default(VELA_DESKTOP_ID, DIRECTORY_MIME))
+    tauri::async_runtime::spawn_blocking(|| mime::set_default(VELA_DESKTOP.0, DIRECTORY_MIME))
         .await
         .map_err(|error| error.to_string())??;
     if connection.is_none() {
@@ -244,9 +291,20 @@ pub struct FileManagerServiceStatus {
 pub async fn get_file_manager_service_status(app: AppHandle) -> FileManagerServiceStatus {
     let state = app.state::<ServiceState>();
     let connection = state.connection.lock().await;
+    let owns_name = if let Some(connection) = connection.as_ref() {
+        match fdo::DBusProxy::new(connection).await {
+            Ok(proxy) => proxy
+                .get_name_owner(SERVICE.try_into().expect("valid D-Bus name"))
+                .await
+                .is_ok_and(|owner| connection.unique_name() == Some(&owner)),
+            Err(_) => false,
+        }
+    } else {
+        false
+    };
     FileManagerServiceStatus {
         enabled: opted_in(),
-        owns_name: connection.is_some(),
+        owns_name,
     }
 }
 
