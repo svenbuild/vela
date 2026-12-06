@@ -67,7 +67,9 @@ defineExpose({
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  height: calc(100vh - var(--window-toolbar-height));
+  height: 100%;
+  border-radius: var(--vela-r-panel);
+  background-color: var(--vela-s1);
   user-select: none;
 }
 
@@ -80,7 +82,7 @@ defineExpose({
   padding: 20px 40px;
   padding-right: 46px;
   margin: 0 auto;
-  gap: 24px;
+  gap: var(--vela-space-7);
 }
 
 .page-layout__top {
@@ -91,12 +93,12 @@ defineExpose({
 .page-layout__header {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .page-layout__title {
   color: hsl(var(--foreground));
-  font-size: 2rem;
+  font-size: var(--vela-text-2xl);
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -108,7 +110,7 @@ defineExpose({
 
 @media (width <= 768px) {
   .page-layout__container {
-    padding: 24px 16px;
+    padding: var(--vela-space-7) var(--vela-space-6);
     padding-right: 22px;
   }
 }

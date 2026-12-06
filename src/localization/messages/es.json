@@ -1323,5 +1323,26 @@
     "partial": "Recuento parcial",
     "unreadable": "No se puede leer",
     "skipped": "Algunos elementos no se pueden leer"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Nuevo",
+      "cut": "Cortar",
+      "sort": "Ordenar",
+      "view": "Vista",
+      "more": "Más"
+    },
+    "navPane": {
+      "home": "Inicio",
+      "gallery": "Galería",
+      "thisPc": "Este equipo",
+      "network": "Red",
+      "trash": "Papelera"
+    },
+    "placeholder": {
+      "notYet": "Aún no disponible."
+    },
+    "searchFolder": "Buscar en {name}",
+    "details": "Detalles"
   }
 }

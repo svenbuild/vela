@@ -1323,5 +1323,26 @@
     "partial": "Kısmi sayım",
     "unreadable": "Okunamıyor",
     "skipped": "Bazı öğeler okunamıyor"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Yeni",
+      "cut": "Kes",
+      "sort": "Sırala",
+      "view": "Görünüm",
+      "more": "Daha fazla"
+    },
+    "navPane": {
+      "home": "Ana sayfa",
+      "gallery": "Galeri",
+      "thisPc": "Bu bilgisayar",
+      "network": "Ağ",
+      "trash": "Çöp kutusu"
+    },
+    "placeholder": {
+      "notYet": "Henüz kullanılamıyor."
+    },
+    "searchFolder": "{name} içinde ara",
+    "details": "Ayrıntılar"
   }
 }

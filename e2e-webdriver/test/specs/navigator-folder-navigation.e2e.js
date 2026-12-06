@@ -4,9 +4,9 @@ import { $, browser } from '@wdio/globals';
 import {
   ADDRESS_BAR_PARENT_BREADCRUMB_SELECTOR,
   FILE_BROWSER_DIRECTORY_ENTRY_SELECTOR,
-  focusWindowThatContainsMainSidebar,
+  focusMainWindow,
   getNavigatorCurrentPath,
-  openNavigatorFromSidebar,
+  openNavigatorFromNavPane,
   waitForNavigatorCurrentPath,
   waitForNavigatorCurrentPathChange,
   waitForNavigatorDirectoryListing,
@@ -24,8 +24,8 @@ function isListableDirectory(directoryPath) {
 
 describe('Navigator folder navigation', () => {
   it('opens a subfolder on double-click and returns via the parent breadcrumb', async function () {
-    await focusWindowThatContainsMainSidebar();
-    await openNavigatorFromSidebar();
+    await focusMainWindow();
+    await openNavigatorFromNavPane();
     await waitForNavigatorDirectoryListing();
 
     const initialPath = await getNavigatorCurrentPath();

@@ -5,6 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { InfoIcon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
@@ -21,12 +22,19 @@ const props = defineProps<{
   isCurrentDir?: boolean;
 }>();
 
+const { t } = useI18n();
 const isCompact = useIsSmallScreen();
 const isDrawerOpen = ref(false);
 </script>
 
 <template>
   <div class="info-panel info-panel-hover-reveal">
+    <div
+      v-if="!isCompact"
+      class="info-panel__title vela-label"
+    >
+      {{ t('vela.details') }}
+    </div>
     <InfoPanelResizableLayout
       v-if="!isCompact"
       :selected-entry="props.selectedEntry"
@@ -75,6 +83,11 @@ const isDrawerOpen = ref(false);
 </template>
 
 <style scoped>
+.info-panel__title {
+  flex: none;
+  padding: var(--vela-space-6) 0 var(--vela-space-5);
+}
+
 .info-panel {
   display: flex;
   overflow: hidden;
@@ -83,9 +96,9 @@ const isDrawerOpen = ref(false);
   height: 100%;
   flex-direction: column;
   flex-shrink: 0;
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  background-color: hsl(var(--background-2));
+  padding: 0 var(--vela-pad-panel) var(--vela-pad-panel);
+  border-radius: var(--vela-r-panel);
+  background-color: var(--vela-s1);
   container-name: info-panel;
   container-type: inline-size;
 }
@@ -98,7 +111,7 @@ const isDrawerOpen = ref(false);
     min-width: unset;
     height: auto;
     container-type: normal;
-    gap: 2px 10px;
+    gap: var(--vela-space-1) var(--vela-pad-pill);
     grid-template-columns: 48px minmax(0, 1fr) auto;
     grid-template-rows: auto auto;
   }
@@ -114,8 +127,8 @@ const isDrawerOpen = ref(false);
   }
 
   .info-panel :deep(.info-panel-preview) svg {
-    width: 28px;
-    height: 28px;
+    width: var(--vela-control);
+    height: var(--vela-control);
   }
 
   .info-panel :deep(.info-panel-header) {
@@ -125,7 +138,7 @@ const isDrawerOpen = ref(false);
     align-self: end;
     padding: 0;
     border-bottom: none;
-    gap: 6px;
+    gap: var(--vela-space-3);
     grid-column: 2;
     grid-row: 1;
   }
@@ -135,7 +148,7 @@ const isDrawerOpen = ref(false);
   }
 
   .info-panel :deep(.info-panel-header__name) {
-    font-size: 13px;
+    font-size: var(--vela-text-md);
     line-height: 1.3;
   }
 
@@ -166,7 +179,7 @@ const isDrawerOpen = ref(false);
   min-height: 240px;
   max-height: calc(100vh - var(--window-toolbar-height) - 8px);
   flex-direction: column;
-  padding: 6px;
+  padding: var(--vela-space-3);
   padding-top: 0;
   border-color: hsl(var(--border));
   margin-top: 0;
@@ -179,7 +192,7 @@ const isDrawerOpen = ref(false);
   width: 100%;
   min-height: 0;
   flex: 1;
-  padding-top: 8px;
+  padding-top: var(--vela-space-4);
 }
 
 .info-panel-compact-drawer__body > .info-panel-drawer-layout {

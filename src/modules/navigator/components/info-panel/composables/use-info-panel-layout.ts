@@ -16,6 +16,7 @@ import {
   animatePanelSizes,
   type AnimatablePanelInstance,
 } from '@/modules/navigator/components/info-panel/utils/animate-info-panel-size';
+import { readTokenPx } from '@/modules/glyph-palette';
 
 const layoutResetKey = ref(0);
 
@@ -66,6 +67,16 @@ function unregisterViewportListener(): void {
   }
 }
 
+// The defaults come from the design tokens, so overriding --vela-details-width or
+// --vela-preview-height changes the details pane.
+function defaultWidthPx(): number {
+  return readTokenPx('--vela-details-width', INFO_PANEL_LAYOUT.DEFAULT_WIDTH_PX);
+}
+
+function defaultPreviewHeightPx(): number {
+  return readTokenPx('--vela-preview-height', INFO_PANEL_LAYOUT.DEFAULT_PREVIEW_HEIGHT_PX);
+}
+
 function getNavigatorAreaWidthPx(): number {
   return Math.max(viewportWidthPx.value, INFO_PANEL_LAYOUT.MIN_WIDTH_PX);
 }
@@ -76,7 +87,7 @@ function getNavigatorAreaHeightPx(): number {
 
 function getDynamicInfoPanelWidthPx(): number {
   return getScaledInfoPanelDefaultPx(
-    INFO_PANEL_LAYOUT.DEFAULT_WIDTH_PX,
+    defaultWidthPx(),
     INFO_PANEL_LAYOUT.REFERENCE_NAVIGATOR_WIDTH_PX,
     getNavigatorAreaWidthPx(),
     INFO_PANEL_LAYOUT.MIN_WIDTH_PX,
@@ -86,7 +97,7 @@ function getDynamicInfoPanelWidthPx(): number {
 
 function getDynamicPreviewHeightPx(): number {
   return getScaledInfoPanelDefaultPx(
-    INFO_PANEL_LAYOUT.DEFAULT_PREVIEW_HEIGHT_PX,
+    defaultPreviewHeightPx(),
     INFO_PANEL_LAYOUT.REFERENCE_NAVIGATOR_HEIGHT_PX,
     getNavigatorAreaHeightPx(),
     INFO_PANEL_LAYOUT.MIN_PREVIEW_HEIGHT_PX,
@@ -110,9 +121,9 @@ export function useInfoPanelLayout() {
     const { widthPx, previewHeightPx } = userSettingsStore.userSettings.navigator.infoPanel;
 
     const widthDiffersFromDefault = widthPx !== null
-      && Math.abs(widthPx - INFO_PANEL_LAYOUT.DEFAULT_WIDTH_PX) >= 1;
+      && Math.abs(widthPx - defaultWidthPx()) >= 1;
     const previewDiffersFromDefault = previewHeightPx !== null
-      && Math.abs(previewHeightPx - INFO_PANEL_LAYOUT.DEFAULT_PREVIEW_HEIGHT_PX) >= 1;
+      && Math.abs(previewHeightPx - defaultPreviewHeightPx()) >= 1;
 
     return widthDiffersFromDefault || previewDiffersFromDefault;
   });
@@ -123,7 +134,7 @@ export function useInfoPanelLayout() {
     }
 
     return userSettingsStore.userSettings.navigator.infoPanel.widthPx
-      ?? INFO_PANEL_LAYOUT.DEFAULT_WIDTH_PX;
+      ?? defaultWidthPx();
   });
 
   const previewHeightDefault = computed(() => {
@@ -132,7 +143,7 @@ export function useInfoPanelLayout() {
     }
 
     return userSettingsStore.userSettings.navigator.infoPanel.previewHeightPx
-      ?? INFO_PANEL_LAYOUT.DEFAULT_PREVIEW_HEIGHT_PX;
+      ?? defaultPreviewHeightPx();
   });
 
   const layoutSizingKey = computed(() => layoutResetKey.value);
@@ -291,9 +302,9 @@ export function useInfoPanelLayout() {
   function getStaticPanelSizes() {
     return {
       width: userSettingsStore.userSettings.navigator.infoPanel.widthPx
-        ?? INFO_PANEL_LAYOUT.DEFAULT_WIDTH_PX,
+        ?? defaultWidthPx(),
       preview: userSettingsStore.userSettings.navigator.infoPanel.previewHeightPx
-        ?? INFO_PANEL_LAYOUT.DEFAULT_PREVIEW_HEIGHT_PX,
+        ?? defaultPreviewHeightPx(),
     };
   }
 
@@ -426,11 +437,11 @@ export function useInfoPanelLayout() {
       await animatePanelSizes([
         {
           panel: infoPanelWidthPanelRef.value,
-          targetSize: INFO_PANEL_LAYOUT.DEFAULT_WIDTH_PX,
+          targetSize: defaultWidthPx(),
         },
         {
           panel: previewPanelRef.value,
-          targetSize: INFO_PANEL_LAYOUT.DEFAULT_PREVIEW_HEIGHT_PX,
+          targetSize: defaultPreviewHeightPx(),
         },
       ]);
     }
@@ -473,25 +484,12 @@ export function useInfoPanelLayout() {
     layoutResetKey.value += 1;
   }
 
-  function syncInfoPanelCssVariables() {
-    if (typeof document === 'undefined') {
-      return;
-    }
-
-    document.documentElement.style.setProperty(
-      '--info-panel-width-value',
-      String(infoPanelWidthDefault.value),
-    );
-    document.documentElement.style.setProperty(
-      '--info-panel-preview-height',
-      `${previewHeightDefault.value}px`,
-    );
-  }
-
   watch(
     [
       viewportWidthPx,
       viewportHeightPx,
+      infoPanelWidthDefault,
+      previewHeightDefault,
       isDynamicSize,
       isInfoPanelVisibilityAnimating,
     ],
@@ -530,12 +528,6 @@ export function useInfoPanelLayout() {
       void nextTick(syncPersistedPanelSizes);
     }
   });
-
-  watch(
-    [infoPanelWidthDefault, previewHeightDefault],
-    syncInfoPanelCssVariables,
-    { immediate: true },
-  );
 
   async function showInfoPanelAnimated() {
     return animateInfoPanelWidthOpen();

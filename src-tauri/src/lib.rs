@@ -21,6 +21,7 @@ mod file_operations;
 #[cfg(target_os = "linux")]
 mod freedesktop_thumbnails;
 mod global_search;
+mod glyph_state;
 mod image_thumbnails;
 mod lan_share;
 mod link_operations;
@@ -502,6 +503,7 @@ pub fn run() {
             dir_watcher::watch_directory,
             dir_watcher::unwatch_directory,
             dir_watcher::get_watched_directories,
+            glyph_state::get_glyph_state,
             file_io::read_text_preview,
             file_io::read_file_binary,
             file_io::write_file_binary,
@@ -580,6 +582,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
             .inner()
             .clone(),
     );
+    glyph_state::start_watcher(app.handle().clone());
 
     let raw_args: Vec<String> = std::env::args().collect();
 

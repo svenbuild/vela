@@ -1323,5 +1323,26 @@
     "partial": "شمارش ناقص",
     "unreadable": "قابل خواندن نیست",
     "skipped": "برخی موارد قابل خواندن نیستند"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "جدید",
+      "cut": "برش",
+      "sort": "مرتب‌سازی",
+      "view": "نما",
+      "more": "بیشتر"
+    },
+    "navPane": {
+      "home": "خانه",
+      "gallery": "گالری",
+      "thisPc": "این رایانه",
+      "network": "شبکه",
+      "trash": "سطل زباله"
+    },
+    "placeholder": {
+      "notYet": "هنوز در دسترس نیست."
+    },
+    "searchFolder": "جستجو در {name}",
+    "details": "جزئیات"
   }
 }

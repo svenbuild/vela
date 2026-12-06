@@ -14,6 +14,7 @@ import {
 import type { DirEntry } from '@/types/dir-entry';
 import type { NavigatorGrouping } from '@/types/user-settings';
 import normalizePath from '@/utils/normalize-path';
+import { readTokenPx } from '@/modules/glyph-palette';
 import { computeVerticalVirtualRange } from '@/composables/use-vertical-virtual-list';
 import {
   getFileBrowserEntrySections,
@@ -42,8 +43,9 @@ export type {
 export { getGridColumnCount } from '../utils/file-browser-virtual-rows';
 
 const LIST_SECTION_HEADER_HEIGHT = 42;
-const LIST_ENTRY_HEIGHT = 42;
-const LIST_ENTRY_WITH_DESCRIPTION_HEIGHT = 56;
+// Default of --vela-row; the description line adds a fixed height below the name.
+const LIST_ENTRY_HEIGHT = 26;
+const LIST_ENTRY_DESCRIPTION_HEIGHT = 14;
 const GRID_SECTION_HEADER_HEIGHT = 42;
 const GRID_DIR_ENTRY_HEIGHT = 52;
 const GRID_ENTRY_HEIGHT = 120;
@@ -135,11 +137,12 @@ function escapeCssAttribute(value: string): string {
   return typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"');
 }
 
-function getEntryDescriptionHeight(
+function getEntryHeight(
   entry: DirEntry,
+  entryHeight: number,
   entryDescription?: (entry: DirEntry) => string | undefined,
 ): number {
-  return entryDescription?.(entry) ? LIST_ENTRY_WITH_DESCRIPTION_HEIGHT : LIST_ENTRY_HEIGHT;
+  return entryDescription?.(entry) ? entryHeight + LIST_ENTRY_DESCRIPTION_HEIGHT : entryHeight;
 }
 
 export function resolveViewportContentWidth(viewport: HTMLElement): number {
@@ -163,9 +166,10 @@ function appendListEntryRow(
   entry: DirEntry,
   entryIndex: number,
   offset: number,
+  entryHeight: number,
   entryDescription?: (entry: DirEntry) => string | undefined,
 ): number {
-  const size = getEntryDescriptionHeight(entry, entryDescription);
+  const size = getEntryHeight(entry, entryHeight, entryDescription);
   const row: FileBrowserListVirtualRow = {
     type: 'list-entry',
     key: `list:${entry.path}`,
@@ -182,6 +186,7 @@ function appendListEntryRow(
 function createListRows(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
+  entryHeight: number,
   entryDescription?: (entry: DirEntry) => string | undefined,
 ): FileBrowserVirtualRow[] {
   const rows: FileBrowserVirtualRow[] = [];
@@ -206,7 +211,7 @@ function createListRows(
     }
 
     for (const entry of section.entries) {
-      offset = appendListEntryRow(rows, entry, entryIndex, offset, entryDescription);
+      offset = appendListEntryRow(rows, entry, entryIndex, offset, entryHeight, entryDescription);
       entryIndex += 1;
     }
   }
@@ -396,6 +401,7 @@ export function createFileBrowserVirtualRows(options: {
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: boolean;
   grouping: NavigatorGrouping;
+  listEntryHeight?: number;
 }): FileBrowserVirtualRow[] {
   const grouping = options.grouping;
 
@@ -409,7 +415,7 @@ export function createFileBrowserVirtualRows(options: {
     );
   }
 
-  return createListRows(options.entries, grouping, options.entryDescription);
+  return createListRows(options.entries, grouping, options.listEntryHeight ?? LIST_ENTRY_HEIGHT, options.entryDescription);
 }
 
 export function getFileBrowserGridNavigationEntry(
@@ -455,6 +461,8 @@ export function useFileBrowserVirtualLayout(options: {
 
   const gridGap = computed(() => getFileBrowserGridGap(!!options.increaseFileViewGaps?.()));
   const gridColumnCount = computed(() => getGridColumnCount(viewportWidth.value, gridGap.value));
+  // The row height the CSS renders, so virtualization and hit testing use the same value
+  const listEntryHeight = computed(() => readTokenPx('--vela-row', LIST_ENTRY_HEIGHT));
 
   const rows = computed<FileBrowserVirtualRow[]>(() => {
     return createFileBrowserVirtualRows({
@@ -464,6 +472,7 @@ export function useFileBrowserVirtualLayout(options: {
       entryDescription: options.entryDescription,
       increaseFileViewGaps: options.increaseFileViewGaps?.(),
       grouping: options.grouping(),
+      listEntryHeight: listEntryHeight.value,
     });
   });
 

@@ -1323,5 +1323,26 @@
     "partial": "Delno šteto",
     "unreadable": "Ni mogoče prebrati",
     "skipped": "Nekaterih elementov ni mogoče prebrati"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Novo",
+      "cut": "Izreži",
+      "sort": "Razvrsti",
+      "view": "Pogled",
+      "more": "Več"
+    },
+    "navPane": {
+      "home": "Domov",
+      "gallery": "Galerija",
+      "thisPc": "Ta računalnik",
+      "network": "Omrežje",
+      "trash": "Koš"
+    },
+    "placeholder": {
+      "notYet": "Še ni na voljo."
+    },
+    "searchFolder": "Išči v {name}",
+    "details": "Podrobnosti"
   }
 }

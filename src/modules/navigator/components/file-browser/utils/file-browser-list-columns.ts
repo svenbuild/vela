@@ -56,13 +56,13 @@ export const FILE_BROWSER_LIST_COLUMN_DEFINITIONS: readonly FileBrowserListColum
   {
     id: 'modified',
     visibilityKey: 'modified',
-    defaultMin: 120,
+    defaultMin: 140,
     defaultMax: 160,
   },
   {
     id: 'created',
     visibilityKey: 'created',
-    defaultMin: 120,
+    defaultMin: 140,
     defaultMax: 160,
   },
   {

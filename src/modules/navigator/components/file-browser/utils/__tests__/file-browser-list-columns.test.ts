@@ -145,7 +145,7 @@ describe('file-browser-list-columns', () => {
       'minmax(200px, 500px)',
       '110px',
       'minmax(70px, 90px)',
-      'minmax(120px, 160px)',
+      'minmax(140px, 160px)',
       'minmax(90px, 130px)',
     ].join(' '));
   });
@@ -170,7 +170,7 @@ describe('file-browser-list-columns', () => {
       'minmax(200px, 6fr)',
       'minmax(70px, 1fr)',
       'minmax(50px, 2fr)',
-      'minmax(120px, 1fr)',
+      'minmax(140px, 1fr)',
       'minmax(90px, 1fr)',
     ].join(' '));
   });
@@ -198,7 +198,7 @@ describe('file-browser-list-columns', () => {
       'minmax(200px, 220fr)',
       'minmax(70px, 1fr)',
       'minmax(50px, 5fr)',
-      'minmax(120px, 1fr)',
+      'minmax(140px, 1fr)',
       'minmax(90px, 1fr)',
     ].join(' '));
   });
@@ -230,7 +230,7 @@ describe('file-browser-list-columns', () => {
       kind: 90,
       size: 50,
       items: 70,
-      modified: 120,
+      modified: 140,
     });
   });
 
@@ -252,7 +252,7 @@ describe('file-browser-list-columns', () => {
         name: 400,
         items: 80,
         size: 60,
-        modified: 140,
+        modified: 160,
         kind: 100,
       },
       'name',
@@ -264,7 +264,7 @@ describe('file-browser-list-columns', () => {
     expect(redistributed.size).toBeLessThan(60);
     expect(
       Object.values(redistributed).reduce((sum, width) => sum + (width ?? 0), 0),
-    ).toBe(780);
+    ).toBe(800);
   });
 
   it('converts widths to flex weights from the space above minimums', () => {

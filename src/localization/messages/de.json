@@ -1323,5 +1323,26 @@
     "partial": "Teilweise gezählt",
     "unreadable": "Nicht lesbar",
     "skipped": "Einige Elemente nicht lesbar"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Neu",
+      "cut": "Ausschneiden",
+      "sort": "Sortieren",
+      "view": "Ansicht",
+      "more": "Mehr"
+    },
+    "navPane": {
+      "home": "Start",
+      "gallery": "Galerie",
+      "thisPc": "Dieser PC",
+      "network": "Netzwerk",
+      "trash": "Papierkorb"
+    },
+    "placeholder": {
+      "notYet": "Noch nicht verfügbar."
+    },
+    "searchFolder": "{name} durchsuchen",
+    "details": "Details"
   }
 }

@@ -18,10 +18,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <style>
 .sigma-ui-card {
-  border: 1px solid hsl(var(--border));
+  border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--radius);
   background-color: hsl(var(--card));
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
   color: hsl(var(--card-foreground));
 }
 </style>

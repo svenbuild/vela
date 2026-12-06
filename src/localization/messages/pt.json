@@ -1323,5 +1323,26 @@
     "partial": "Contagem parcial",
     "unreadable": "Não é possível ler",
     "skipped": "Alguns itens não podem ser lidos"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Novo",
+      "cut": "Recortar",
+      "sort": "Ordenar",
+      "view": "Exibir",
+      "more": "Mais"
+    },
+    "navPane": {
+      "home": "Início",
+      "gallery": "Galeria",
+      "thisPc": "Este computador",
+      "network": "Rede",
+      "trash": "Lixeira"
+    },
+    "placeholder": {
+      "notYet": "Ainda não disponível."
+    },
+    "searchFolder": "Pesquisar em {name}",
+    "details": "Detalhes"
   }
 }

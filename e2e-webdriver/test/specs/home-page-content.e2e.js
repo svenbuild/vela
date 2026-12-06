@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { $, browser } from '@wdio/globals';
 import {
-  focusWindowThatContainsMainSidebar,
+  focusMainWindow,
+  navPaneItemSelector,
   waitForPathname,
 } from '../helpers/main-window.js';
 
@@ -16,9 +17,9 @@ async function waitUntilHomeSectionNotLoading(loadingSelector) {
 
 describe('Home page content', () => {
   it('loads user directories and drives after the home route is shown', async () => {
-    await focusWindowThatContainsMainSidebar();
+    await focusMainWindow();
 
-    const homeButton = $('button.nav-sidebar-item[value="home"]');
+    const homeButton = $(navPaneItemSelector('home'));
     await homeButton.waitForClickable({ timeout: 30000 });
     await homeButton.click();
     await waitForPathname('/');

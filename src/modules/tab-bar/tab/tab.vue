@@ -72,7 +72,6 @@ const activeFileBrowserDragState = dragSession.dragState;
 const { tabDragState } = useTabDrag();
 
 const showTabPreview = true;
-const NAVIGATOR_TAB_WIDTH = 124;
 const LONG_PRESS_DELAY = 500;
 const LONG_PRESS_MOVE_THRESHOLD = 10;
 const TAB_DRAG_HOVER_OPEN_DELAY = 500;
@@ -269,9 +268,6 @@ onBeforeUnmount(() => {
             v-wave
             class="tab"
             :class="{ 'tab--active-title-bold': userSettingsStore.userSettings.navigator.boldActiveTabTitle }"
-            :style="{
-              '--tab-width': `${NAVIGATOR_TAB_WIDTH}px`
-            }"
             :is-active="isActive"
             :data-focused-pane="props.isFocusedPane || undefined"
             :data-drag-over="isDragOver || undefined"
@@ -284,10 +280,14 @@ onBeforeUnmount(() => {
             @mouseleave="handleTabMouseLeave"
           >
             <div class="tab__segment">
+              <span
+                v-if="isActive && props.isFocusedPane"
+                class="vela-dot tab__dot"
+              />
               <component
                 :is="tabIcon"
-                :size="14"
-                class="tab__icon"
+                v-else
+                class="vela-icon tab__icon"
               />
               <span class="tab__title">
                 {{ getTabDisplayName(props.tab) }}
@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
               icon
               @click.stop="emit('close-tab', props.tab)"
             >
-              <XIcon :size="14" />
+              <XIcon :size="12" />
             </button>
           </div>
         </DropdownMenuTrigger>
@@ -403,53 +403,35 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   overflow: hidden;
-  width: var(--tab-width);
+  width: var(--vela-tab-width);
   min-width: 0;
-  height: var(--tab-segment-height);
+  height: var(--vela-tab);
   align-items: center;
-  padding: 0 28px 0 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  padding: 0 calc(var(--vela-tab-close) + var(--vela-pad-pill)) 0 var(--vela-space-5);
+  border-radius: var(--vela-r-pill);
   -webkit-app-region: no-drag;
   background-color: transparent;
-  color: hsl(var(--muted-foreground));
+  color: var(--vela-grey);
   cursor: pointer;
-  gap: 8px;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  font-size: var(--vela-text-md);
+  gap: var(--vela-space-4);
+  transition: background-color var(--vela-dur-out) var(--vela-ease), color var(--vela-dur-out) var(--vela-ease);
   user-select: none;
-
-  --tab-accent: color-mix(in oklch, hsl(var(--primary)), white 35%);
 }
 
 .tab:hover {
-  background-color: hsl(var(--foreground) / 5%);
+  background-color: var(--vela-hover);
+  color: var(--vela-fg);
+  transition-duration: 0s;
 }
 
 .tab[is-active="true"] {
-  border-color: hsl(var(--primary) / 55%);
-  background-color: hsl(var(--primary) / 16%);
-  color: hsl(var(--foreground) / 90%);
-}
-
-/* Only the active tab of the focused pane carries the accent mark. */
-.tab[is-active="true"][data-focused-pane]::after {
-  position: absolute;
-  top: 50%;
-  left: 3px;
-  width: 2px;
-  height: 10px;
-  border-radius: 1px;
-  margin-top: -5px;
-  background-color: var(--tab-accent);
-  content: "";
-}
-
-.tab[is-active="true"][data-focused-pane] .tab__icon {
-  color: var(--tab-accent);
+  background-color: var(--vela-s2);
+  color: var(--vela-fg);
 }
 
 .tab[is-active="true"].tab--active-title-bold .tab__title {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tab[data-drag-over] {
@@ -463,64 +445,65 @@ onBeforeUnmount(() => {
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: var(--vela-space-4);
 }
 
 .tab__icon {
-  flex-shrink: 0;
-  opacity: 0.9;
+  color: var(--vela-grey);
+}
+
+.tab__dot {
+  margin: 0 var(--vela-space-2);
 }
 
 .tab__title {
   overflow: hidden;
   min-width: 0;
-  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tab__close-button {
   position: absolute;
-  right: 3px;
-  display: flex;
-  width: 22px;
-  height: 22px;
-  align-items: center;
-  justify-content: center;
+  right: var(--vela-space-2);
+  display: grid;
+  width: var(--vela-tab-close);
+  height: var(--vela-tab-close);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   background: transparent;
-  color: inherit;
-  opacity: 0.5;
+  color: var(--vela-grey);
+  opacity: 0;
+  place-items: center;
 }
 
 .tab:hover .tab__close-button,
 .tab[is-active="true"] .tab__close-button {
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .tab__close-button:focus-visible {
   opacity: 1;
-  outline: 2px solid hsl(var(--ring) / 50%);
-  outline-offset: var(--ring-outline-offset);
+  outline: var(--vela-border) solid var(--vela-fg);
 }
 
 .tab__close-button:hover {
-  background-color: hsl(var(--primary) / 20%);
+  background-color: var(--vela-s3);
+  color: var(--vela-fg);
 }
 
 .tab__tooltip-title {
   overflow: hidden;
-  color: hsl(var(--foreground));
-  font-size: 16px;
+  color: var(--vela-fg);
+  font-size: var(--vela-text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tab__tooltip-subtitle {
   overflow: hidden;
-  color: hsl(var(--foreground) / 50%);
-  font-size: 12px;
+  color: var(--vela-grey);
+  font: var(--vela-text-xs) var(--vela-font-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -535,14 +518,14 @@ onBeforeUnmount(() => {
 }
 
 .tab__menu-item-with-shortcut {
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .tab__menu-button {
-  color: hsl(var(--muted-foreground));
+  color: var(--vela-grey);
 }
 
 .tab__menu-button-icon {
-  margin-right: 8px;
+  margin-right: var(--vela-space-4);
 }
 </style>

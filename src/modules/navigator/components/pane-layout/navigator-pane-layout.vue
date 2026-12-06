@@ -67,6 +67,7 @@ function handleLayout(sizes: number[]) {
       </ResizablePanel>
       <ResizableHandle
         v-if="index < node.children.length - 1"
+        class="navigator-pane-layout__gutter"
         with-handle
       />
     </template>
@@ -79,7 +80,6 @@ function handleLayout(sizes: number[]) {
   min-width: 0;
   min-height: 0;
   flex: 1;
-  gap: 6px;
 }
 
 .navigator-pane-layout :deep([data-panel]) {
@@ -87,5 +87,30 @@ function handleLayout(sizes: number[]) {
   overflow: hidden;
   min-width: 0;
   min-height: 0;
+}
+
+/* The bg gap between two panes; its grip only shows on hover or while dragging */
+.navigator-pane-layout__gutter {
+  width: var(--vela-gap);
+  flex: none;
+  background-color: transparent;
+}
+
+.navigator-pane-layout__gutter[data-orientation="vertical"] {
+  width: 100%;
+  height: var(--vela-gap);
+}
+
+.navigator-pane-layout__gutter :deep(.sigma-ui-resizable-handle__grip) {
+  width: calc(2 * var(--vela-border));
+  height: var(--vela-control);
+  background-color: var(--vela-fg);
+  opacity: 0;
+  transition: opacity var(--vela-dur-out) var(--vela-ease);
+}
+
+.navigator-pane-layout__gutter:is(:hover, [data-state="drag"]) :deep(.sigma-ui-resizable-handle__grip) {
+  opacity: 1;
+  transition-duration: 0s;
 }
 </style>

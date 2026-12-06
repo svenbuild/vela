@@ -8,6 +8,7 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useAppStateStore } from '@/stores/runtime/app-state';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { useI18n } from 'vue-i18n';
+import { useNow } from '@vueuse/core';
 import {
   RefreshCwIcon,
   SettingsIcon,
@@ -45,7 +46,18 @@ import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { homeBannerStorageKeys } from '../background-storage-keys';
 
 const dropOverlayStore = useDropOverlayStore();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const now = useNow({ interval: 1000 });
+const clockText = computed(() => now.value.toLocaleTimeString(locale.value, {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: userSettingsStore.userSettings.dateTime.hour12,
+}));
+const dateText = computed(() => now.value.toLocaleDateString(locale.value, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+}));
 const userSettingsStore = useUserSettingsStore();
 const appStateStore = useAppStateStore();
 const appWindowStore = useAppWindowStore();
@@ -66,9 +78,10 @@ watch(isMediaEditorOpen, (open) => {
   dropOverlayStore.setBackgroundManagerOpen(open);
 }, { immediate: true });
 
+// The built-in art is a plain dot grid; the banner draws that itself in the theme colours.
 const currentMediaUrl = computed(() => {
   const item = currentItem.value;
-  return item ? getMediaUrl(item) : '';
+  return item && item.kind !== 'builtin' ? getMediaUrl(item) : '';
 });
 
 const currentMediaType = computed(() => {
@@ -282,14 +295,16 @@ function preventPopoverClose(event: Event) {
       />
     </div>
 
-    <div class="home-banner__overlay home-banner__overlay--top" />
-    <div class="home-banner__overlay home-banner__overlay--bottom" />
+    <div class="home-banner__clock">
+      <div class="vela-dot-text home-banner__time">
+        {{ clockText }}
+      </div>
+      <div class="vela-label home-banner__date">
+        {{ dateText }}
+      </div>
+    </div>
 
     <div class="home-banner__actions">
-      <span class="home-banner__title">
-        {{ t('pages.home') }}
-      </span>
-
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
@@ -451,111 +466,80 @@ function preventPopoverClose(event: Event) {
 .home-banner {
   position: relative;
   overflow: hidden;
-  width: 100%;
-  height: 50vh;
-  min-height: 300px;
-  max-height: 500px;
+  height: var(--vela-banner-height);
+  flex: none;
+  border-radius: var(--vela-r-tile);
+  margin: var(--vela-space-5) var(--vela-space-5) 0;
+  background-color: var(--vela-bg);
+  background-image: radial-gradient(circle, var(--vela-s3) var(--vela-grid-dot), transparent calc(1.5 * var(--vela-grid-dot)));
+  background-size: var(--vela-grid-step) var(--vela-grid-step);
 }
 
+/* The banner artwork sits on the right, the clock on the dot grid at the left */
 .home-banner__media-container {
-  width: 100%;
+  position: absolute;
+  width: 45%;
   height: 100%;
-  padding: 6px;
-  padding-left: 0;
-  border-radius: var(--radius-sm);
+  inset-inline-end: 0;
 }
 
 .home-banner__media {
-  overflow: hidden;
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-sm);
   object-fit: cover;
   pointer-events: none;
-  transition: opacity 0.5s ease;
+  transition: opacity var(--vela-dur-slow) var(--vela-ease);
 }
 
-.home-banner__overlay {
+.home-banner__clock {
   position: absolute;
-  left: 0;
-  width: 100%;
-  pointer-events: none;
+  z-index: 2;
+  top: var(--vela-banner-inset);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vela-pad-panel);
+  inset-inline-start: var(--vela-banner-inset);
 }
 
-.home-banner__overlay--top {
-  top: 0;
-  height: 100px;
-  background: linear-gradient(
-    to bottom,
-    hsl(var(--background-3)) 0%,
-    hsl(var(--background-3) / 80%) 20%,
-    hsl(var(--background-3) / 50%) 40%,
-    hsl(var(--background-3) / 20%) 70%,
-    transparent 100%
-  );
-}
-
-.home-banner__overlay--bottom {
-  bottom: 0;
-  height: 150px;
-  background: linear-gradient(
-    to top,
-    hsl(var(--background-3)) 0%,
-    hsl(var(--background-3) / 95%) 20%,
-    hsl(var(--background-3) / 70%) 40%,
-    hsl(var(--background-3) / 30%) 70%,
-    transparent 100%
-  );
+.home-banner__time {
+  color: var(--vela-fg);
+  font-size: var(--vela-dot-lg);
 }
 
 .home-banner__actions {
   position: absolute;
   z-index: 3;
-  bottom: 12px;
-  left: 16px;
+  bottom: var(--vela-space-5);
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.home-banner__title {
-  color: hsl(var(--foreground));
-  font-size: 20px;
-  font-weight: 600;
-  text-shadow: 0 1px 3px hsl(0deg 0% 0% / 50%);
+  gap: var(--vela-space-2);
+  inset-inline-start: var(--vela-space-7);
 }
 
 .home-banner__action-button {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  margin-top: 4px;
-  backdrop-filter: blur(4px);
-  background-color: hsl(var(--background) / 10%);
-}
-
-.home-banner__action-button:hover {
-  background-color: hsl(var(--background) / 50%);
+  width: var(--vela-control);
+  height: var(--vela-control);
+  color: var(--vela-grey);
 }
 
 .home-banner__action-icon {
-  stroke: hsl(var(--foreground));
+  stroke-width: var(--vela-icon-stroke);
 }
 
 .home-banner__tooltip-shortcut {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 4px;
+  margin-top: var(--vela-space-2);
   color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  gap: 12px;
+  font-size: var(--vela-text-sm);
+  gap: var(--vela-space-5);
 }
 
 .home-banner__menu-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .home-banner__position-popover {
@@ -565,7 +549,7 @@ function preventPopoverClose(event: Event) {
 .home-banner__position-controls {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--vela-space-6);
 }
 
 .home-banner__position-header {
@@ -575,27 +559,27 @@ function preventPopoverClose(event: Event) {
 }
 
 .home-banner__position-title {
-  font-size: 14px;
+  font-size: var(--vela-text-md);
   font-weight: 500;
 }
 
 .home-banner__position-reset {
-  width: 24px;
-  height: 24px;
+  width: var(--vela-control-sm);
+  height: var(--vela-control-sm);
 }
 
 .home-banner__position-slider-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .home-banner__position-label {
   color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  font-size: var(--vela-text-sm);
 }
 
 .home-banner__position-done {
-  margin-top: 4px;
+  margin-top: var(--vela-space-2);
 }
 </style>

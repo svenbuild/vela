@@ -69,32 +69,32 @@ function handleClick() {
   width: 100%;
   height: 100%;
   align-items: center;
-  padding: 0 12px 0 0;
+  padding: 0 var(--vela-pad-panel) 0 0;
   border: none;
-  border-radius: var(--radius);
-  background-color: hsl(var(--card));
-  color: hsl(var(--card-foreground));
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  color: var(--vela-fg);
   cursor: pointer;
   gap: 0;
-  grid-template-columns: 48px 1fr;
+  grid-template-columns: var(--vela-card-icon-width) 1fr;
   text-align: left;
   transition: background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
 }
 
 .user-directory-card:hover {
-  background-color: hsl(var(--muted));
+  background-color: var(--vela-s3);
   transition: background-color var(--hover-transition-duration-in);
 }
 
 .user-directory-card:focus-visible {
-  outline: 2px solid hsl(var(--ring) / 50%);
+  outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
 .user-directory-card__icon-container {
   display: flex;
-  width: 48px;
-  height: 48px;
+  width: var(--vela-card-icon-width);
+  height: var(--vela-control-lg);
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -109,14 +109,13 @@ function handleClick() {
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  padding: 8px 0;
 }
 
 .user-directory-card__name {
   overflow: hidden;
-  color: hsl(var(--foreground));
-  font-size: 13px;
-  font-weight: 500;
+  color: var(--vela-fg);
+  font-size: var(--vela-text-md);
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -1323,5 +1323,26 @@
     "partial": "部分统计",
     "unreadable": "无法读取",
     "skipped": "部分项目无法读取"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "新建",
+      "cut": "剪切",
+      "sort": "排序",
+      "view": "查看",
+      "more": "更多"
+    },
+    "navPane": {
+      "home": "主页",
+      "gallery": "图库",
+      "thisPc": "此电脑",
+      "network": "网络",
+      "trash": "回收站"
+    },
+    "placeholder": {
+      "notYet": "暂不可用。"
+    },
+    "searchFolder": "搜索 {name}",
+    "details": "详细信息"
   }
 }

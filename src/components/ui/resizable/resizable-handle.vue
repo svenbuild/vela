@@ -30,10 +30,10 @@ const forwarded = useForwardPropsEmits(props, emits);
 .sigma-ui-resizable-handle {
   position: relative;
   display: flex;
-  width: 1px;
+  width: var(--vela-border);
   align-items: center;
   justify-content: center;
-  background-color: hsl(var(--border));
+  background-color: var(--vela-line);
 }
 
 .sigma-ui-resizable-handle::after {
@@ -46,13 +46,13 @@ const forwarded = useForwardPropsEmits(props, emits);
 }
 
 .sigma-ui-resizable-handle:focus-visible {
-  outline: 1px solid hsl(var(--ring) / 50%);
-  outline-offset: 1px;
+  outline: var(--vela-border) solid var(--vela-fg);
+  outline-offset: var(--vela-border);
 }
 
 .sigma-ui-resizable-handle[data-orientation="vertical"] {
   width: 100%;
-  height: 1px;
+  height: var(--vela-border);
 }
 
 .sigma-ui-resizable-handle[data-orientation="vertical"]::after {
@@ -68,18 +68,20 @@ const forwarded = useForwardPropsEmits(props, emits);
 
 .sigma-ui-resizable-handle__grip {
   z-index: 10;
-  display: flex;
-  width: 0.75rem;
-  height: 1rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-sm);
-  background-color: hsl(var(--border));
+  width: var(--vela-grip-width);
+  height: var(--vela-control-sm);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-mute);
+  transition: background-color var(--vela-dur-out) var(--vela-ease);
+}
+
+.sigma-ui-resizable-handle:hover .sigma-ui-resizable-handle__grip,
+.sigma-ui-resizable-handle[data-state="drag"] .sigma-ui-resizable-handle__grip {
+  background-color: var(--vela-fg);
+  transition-duration: 0s;
 }
 
 .sigma-ui-resizable-handle__grip-icon {
-  width: 0.625rem;
-  height: 0.625rem;
+  display: none;
 }
 </style>

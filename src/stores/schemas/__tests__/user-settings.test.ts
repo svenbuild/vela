@@ -381,7 +381,7 @@ describe('migrateUserSettingsStorage', () => {
     expect(invalidWidthStorage.values.get('navigator.navigationPanel.widthPx')).toBeNull();
   });
 
-  it('ends ungrouped when migrating from schema version 28', async () => {
+  it('sets no grouping when migrating from schema version 28', async () => {
     const storage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 28,
     });

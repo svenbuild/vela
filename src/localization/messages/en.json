@@ -1323,5 +1323,26 @@
     "partial": "Partial count",
     "unreadable": "Can't be read",
     "skipped": "Some items can't be read"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "New",
+      "cut": "Cut",
+      "sort": "Sort",
+      "view": "View",
+      "more": "More"
+    },
+    "navPane": {
+      "home": "Home",
+      "gallery": "Gallery",
+      "thisPc": "This PC",
+      "network": "Network",
+      "trash": "Trash"
+    },
+    "placeholder": {
+      "notYet": "Not available yet."
+    },
+    "searchFolder": "Search {name}",
+    "details": "Details"
   }
 }

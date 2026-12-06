@@ -4,7 +4,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { NavSidebar, WindowToolbar } from '@/modules/shell';
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { NavPane, WindowToolbar } from '@/modules/shell';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { InfusionWrapper } from '@/components/ui/infusion';
@@ -13,6 +15,9 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { CommandPalette } from '@/modules/command-palette';
 
 const userSettingsStore = useUserSettingsStore();
+const route = useRoute();
+const navPanePlacement = computed(() => userSettingsStore.userSettings.appearance.layout.navPane);
+const shouldShowNavPane = computed(() => route.name !== 'settings' && navPanePlacement.value !== 'hidden');
 </script>
 
 <template>
@@ -25,9 +30,12 @@ const userSettingsStore = useUserSettingsStore();
     <ChangelogDialog />
     <CommandPalette />
     <TooltipProvider :delay-duration="userSettingsStore.userSettings.tooltipDelayMs">
-      <NavSidebar />
-      <div class="app-layout__main">
-        <WindowToolbar />
+      <WindowToolbar />
+      <div
+        class="app-layout__main"
+        :class="{ 'app-layout__main--nav-right': navPanePlacement === 'right' }"
+      >
+        <NavPane v-if="shouldShowNavPane" />
         <div class="app-layout__content">
           <RouterView v-slot="{ Component }">
             <div
@@ -48,11 +56,13 @@ const userSettingsStore = useUserSettingsStore();
 
 <style>
 .app-layout {
-  --default-font-family: var(--font, system-ui);
+  --default-font-family: var(--font, var(--vela-font-ui));
 
   display: flex;
   width: 100%;
   height: 100%;
+  flex-direction: column;
+  background-color: var(--vela-bg);
   font-family: var(--default-font-family);
 }
 
@@ -60,19 +70,19 @@ const userSettingsStore = useUserSettingsStore();
   position: relative;
   display: flex;
   overflow: hidden;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  flex-direction: column;
-  background-color: hsl(var(--background-3));
+  min-height: 0;
+  flex: 1;
+  padding: 0 var(--vela-gap) var(--vela-gap);
+  gap: var(--vela-gap);
 }
 
-.app-layout__main > .window-toolbar {
-  flex-shrink: 0;
+.app-layout__main--nav-right {
+  flex-direction: row-reverse;
 }
 
 .app-layout__content {
   position: relative;
+  display: flex;
   overflow: hidden;
   min-width: 0;
   min-height: 0;

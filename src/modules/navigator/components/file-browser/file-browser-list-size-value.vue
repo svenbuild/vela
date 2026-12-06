@@ -23,6 +23,7 @@ defineProps<{
   overflow: hidden;
   min-width: 50px;
   flex: 1;
+  text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

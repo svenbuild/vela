@@ -1323,5 +1323,26 @@
     "partial": "Comptage partiel",
     "unreadable": "Illisible",
     "skipped": "Certains éléments sont illisibles"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Nouveau",
+      "cut": "Couper",
+      "sort": "Trier",
+      "view": "Affichage",
+      "more": "Plus"
+    },
+    "navPane": {
+      "home": "Accueil",
+      "gallery": "Galerie",
+      "thisPc": "Ce PC",
+      "network": "Réseau",
+      "trash": "Corbeille"
+    },
+    "placeholder": {
+      "notYet": "Pas encore disponible."
+    },
+    "searchFolder": "Rechercher dans {name}",
+    "details": "Détails"
   }
 }

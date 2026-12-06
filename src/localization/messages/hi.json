@@ -1323,5 +1323,26 @@
     "partial": "आंशिक गिनती",
     "unreadable": "पढ़ा नहीं जा सकता",
     "skipped": "कुछ आइटम पढ़े नहीं जा सकते"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "नया",
+      "cut": "काटें",
+      "sort": "क्रमबद्ध करें",
+      "view": "दृश्य",
+      "more": "और"
+    },
+    "navPane": {
+      "home": "होम",
+      "gallery": "गैलरी",
+      "thisPc": "यह पीसी",
+      "network": "नेटवर्क",
+      "trash": "कचरा"
+    },
+    "placeholder": {
+      "notYet": "अभी उपलब्ध नहीं है।"
+    },
+    "searchFolder": "{name} में खोजें",
+    "details": "विवरण"
   }
 }

@@ -205,6 +205,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
           <Button
             variant="ghost"
             size="icon"
+            class="navigator-toolbar-actions__toggle"
             :class="{ 'navigator-toolbar-actions__button--active': props.isSplitView }"
             :disabled="props.isGlobalSearchOpen"
             @click="emit('toggle-split-view')"
@@ -233,6 +234,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
           <Button
             variant="ghost"
             size="icon"
+            class="navigator-toolbar-actions__toggle"
             :class="{ 'navigator-toolbar-actions__button--active': props.showInfoPanel }"
             @click="emit('toggle-info-panel')"
           >
@@ -258,37 +260,43 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   display: flex;
   align-items: center;
   align-self: stretch;
-  gap: 4px;
+  gap: var(--vela-space-2);
 }
 
 .navigator-toolbar-actions .sigma-ui-button {
-  width: 28px;
-  height: 28px;
+  width: var(--vela-control);
+  height: var(--vela-control);
+  border-radius: 50%;
 }
 
 .navigator-toolbar-actions__icon {
-  stroke: hsl(var(--foreground) / 50%);
+  stroke: currentcolor;
+  stroke-width: var(--vela-icon-stroke);
 }
 
-.navigator-toolbar-actions__button--active {
-  background-color: hsl(var(--secondary));
+/* On/off buttons: an s2 circle, white while on */
+.navigator-toolbar-actions .navigator-toolbar-actions__toggle {
+  background-color: var(--vela-s2);
+  color: var(--vela-fg);
+}
+
+.navigator-toolbar-actions .navigator-toolbar-actions__button--active,
+.navigator-toolbar-actions .navigator-toolbar-actions__button--active:hover {
+  background-color: var(--vela-fg);
+  color: var(--vela-ink);
 }
 
 .navigator-toolbar-actions__tooltip-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-}
-
-.navigator-toolbar-actions__button--active .navigator-toolbar-actions__icon {
-  stroke: hsl(var(--primary));
+  gap: var(--vela-space-5);
 }
 
 .navigator-settings-menu__title {
-  padding: 6px 8px 2px;
+  padding: var(--vela-space-3) var(--vela-space-4) var(--vela-space-1);
   color: hsl(var(--foreground));
-  font-size: 0.875rem;
+  font-size: var(--vela-text-md);
   font-weight: 600;
   line-height: 1.25rem;
 }
@@ -299,8 +307,8 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   flex: 1;
   align-items: center;
   color: hsl(var(--foreground));
-  font-size: 13px;
-  gap: 8px;
+  font-size: var(--vela-text-md);
+  gap: var(--vela-space-4);
   line-height: 1.25rem;
 }
 
@@ -311,12 +319,12 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
 
 .navigator-settings-menu__grouping-select.sigma-ui-select-trigger {
   width: 7.5rem;
-  height: 28px;
+  height: var(--vela-control);
   flex-shrink: 0;
   border: none;
   border-radius: var(--radius-sm);
   background-color: hsl(var(--secondary) / 60%);
-  font-size: 12px;
+  font-size: var(--vela-text-sm);
 }
 
 .navigator-settings-menu__grouping-select.sigma-ui-select-trigger:hover {
@@ -348,7 +356,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
 }
 
 .navigator-settings-menu__scroll-content {
-  padding: 0.25rem;
+  padding: var(--vela-space-2);
 }
 
 .navigator-settings-menu__item.sigma-ui-dropdown-menu-item {
@@ -356,12 +364,12 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   align-items: center;
   justify-content: space-between;
   cursor: default;
-  gap: 12px;
+  gap: var(--vela-space-5);
 }
 
 .navigator-settings-menu__row.sigma-ui-dropdown-menu-item {
   min-height: 36px;
-  padding-block: 4px;
+  padding-block: var(--vela-space-2);
 }
 
 .navigator-settings-menu__item.sigma-ui-dropdown-menu-item:focus,
@@ -373,7 +381,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
 .navigator-settings-menu__item-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
 .navigator-settings-menu__info-trigger {
@@ -392,8 +400,8 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
 
 .navigator-settings-menu__info-trigger:focus-visible {
   border-radius: var(--radius-xs);
-  outline: 2px solid hsl(var(--ring) / 50%);
-  outline-offset: 2px;
+  outline: calc(2 * var(--vela-border)) solid hsl(var(--ring) / 50%);
+  outline-offset: var(--vela-focus-offset);
 }
 
 .navigator-settings-menu__info-tooltip.sigma-ui-tooltip-content {
@@ -401,8 +409,8 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
 }
 
 .navigator-settings-menu__switch.sigma-ui-switch {
-  width: 1.75rem;
-  height: 1rem;
+  width: var(--vela-control);
+  height: var(--vela-icon);
 }
 
 .navigator-settings-menu__switch .sigma-ui-switch__thumb {
