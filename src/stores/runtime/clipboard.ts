@@ -210,11 +210,21 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return;
     }
 
-    clipboardItems.value = clipboardItems.value.filter(
-      clipboardItem => clipboardItem.path !== item.path,
-    );
-    clipboardIdentity = {};
-    void syncToSystemClipboard();
+    const remaining = clipboardItems.value.filter(clipboardItem => clipboardItem.path !== item.path);
+
+    if (remaining.length !== clipboardItems.value.length) {
+      updateClipboardItems(remaining);
+    }
+  }
+
+  function prepareClipboardItemRemoval(item: DirEntry): () => void {
+    const selection = clipboardIdentity;
+
+    return () => {
+      if (clipboardIdentity === selection) {
+        removeFromClipboard(item);
+      }
+    };
   }
 
   function clearClipboard() {
@@ -249,6 +259,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     identity: ClipboardIdentity,
     paths: string[],
     updatedIdentity?: ClipboardIdentity,
+    operation: 'copy' | 'move' = 'move',
   ): Promise<void> {
     await trackSystemClipboardMutation(async () => {
       if (!identity.token) {
@@ -259,6 +270,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
         const token = await invoke<string | null>('replace_system_clipboard_files_if', {
           token: identity.token,
           paths,
+          operation,
         });
 
         if (updatedIdentity) {
@@ -915,6 +927,19 @@ export const useClipboardStore = defineStore('clipboard', () => {
     useWorkspacesStore().handleDirectoryContentsChanged(paths);
   }
 
+  function updateClipboardItems(items: DirEntry[]) {
+    const previousIdentity = clipboardIdentity;
+    const updatedIdentity: ClipboardIdentity = {};
+    clipboardIdentity = updatedIdentity;
+    clipboardItems.value = items;
+    void replaceSystemClipboardFiles(
+      previousIdentity,
+      items.map(item => item.path),
+      updatedIdentity,
+      clipboardType.value === 'move' ? 'move' : 'copy',
+    );
+  }
+
   function remapPaths(oldPath: string, newPath: string): void {
     const nextItems = clipboardItems.value.map(item => remapDirEntry(item, oldPath, newPath));
     const changed = nextItems.some((item, index) => item !== clipboardItems.value[index]);
@@ -923,11 +948,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return;
     }
 
-    clipboardIdentity = {};
-    clipboardItems.value = nextItems;
-    syncToSystemClipboard().catch((error: unknown) => {
-      console.error('Failed to sync renamed clipboard paths:', error);
-    });
+    updateClipboardItems(nextItems);
   }
 
   return {
@@ -951,6 +972,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     setClipboard,
     addToClipboard,
     removeFromClipboard,
+    prepareClipboardItemRemoval,
     clearClipboard,
     discardClipboard,
     isItemInClipboard,

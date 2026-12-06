@@ -92,6 +92,7 @@ pub async fn replace_system_clipboard_files_if(
     window: tauri::WebviewWindow,
     token: String,
     paths: Vec<String>,
+    operation: String,
 ) -> Result<Option<String>, String> {
     #[cfg(windows)]
     let owner = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
@@ -102,6 +103,7 @@ pub async fn replace_system_clipboard_files_if(
         files::replace_system_clipboard_files_if_sync(
             token,
             paths,
+            operation,
             #[cfg(windows)]
             owner,
         )

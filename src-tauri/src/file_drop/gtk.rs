@@ -18,33 +18,8 @@ struct Drag {
     position: (i32, i32),
     motion: Option<gdk::Event>,
     paths: Option<Vec<String>>,
-    feedback: Feedback,
+    operation: Option<DropOperation>,
     id: u32,
-}
-
-#[derive(Default)]
-struct Feedback(Option<(DragAction, DragAction)>);
-
-impl Feedback {
-    fn update(
-        &mut self,
-        preferred: DragAction,
-        allowed: DragAction,
-        compositor: Option<DragAction>,
-    ) {
-        let selected = self
-            .0
-            .filter(|(previous, _)| *previous == preferred)
-            .and_then(|(_, selected)| {
-                compositor.or_else(|| allowed.contains(selected).then_some(selected))
-            })
-            .unwrap_or(preferred);
-        self.0 = Some((preferred, selected));
-    }
-
-    fn operation(&self) -> Option<DropOperation> {
-        self.0.and_then(|(_, selected)| drop_operation(selected))
-    }
 }
 
 thread_local! {
@@ -94,34 +69,35 @@ fn drop_operation(action: DragAction) -> Option<DropOperation> {
     }
 }
 
+fn action_at_target(
+    view: &impl IsA<::gtk::Widget>,
+    context: &gdk::DragContext,
+    same_volume: bool,
+) -> DragAction {
+    let modifiers = view.window().and_then(|window| {
+        (window.display().type_().name() == "GdkX11Display")
+            .then(|| window.device_position(&context.device()).3)
+    });
+    preferred_action(context.actions(), modifiers, same_volume)
+}
+
 fn update_status(
     view: &impl IsA<::gtk::Widget>,
     context: &gdk::DragContext,
     drag: &mut Drag,
     time: u32,
-    native_motion: bool,
 ) {
-    let allowed = context.actions();
-    let modifiers = view.window().and_then(|window| {
-        (window.display().type_().name() == "GdkX11Display")
-            .then(|| window.device_position(&context.device()).3)
-    });
-    let action = preferred_action(
-        allowed,
-        modifiers,
-        super::is_same_volume_target(drag.position()),
+    let action = action_at_target(
+        view,
+        context,
+        super::same_volume_target(drag.position()).is_some(),
     );
-    // Wayland reports the compositor's selection separately from the requested action.
-    let selected = context.selected_action();
-    let compositor = (native_motion
-        && context.protocol() == gdk::DragProtocol::Wayland
-        && !action.is_empty()
-        && action != DragAction::LINK
-        && allowed.contains(selected)
-        && drop_operation(selected).is_some())
-    .then_some(selected);
-    drag.feedback.update(action, allowed, compositor);
+    drag.operation = drop_operation(action);
     context.drag_status(action, time);
+}
+
+fn should_acknowledge(action: DragAction, selected: DragAction) -> bool {
+    action == selected && matches!(action, DragAction::COPY | DragAction::LINK)
 }
 
 fn is_replayed_motion(event: &gdk::Event) -> bool {
@@ -156,14 +132,21 @@ pub(super) fn refresh_target(id: u32) {
     });
 }
 
-fn emit_drag(window: &WebviewWindow, event: &str, drag: &Drag, paths: Option<Vec<String>>) {
+fn emit_drag(
+    window: &WebviewWindow,
+    event: &str,
+    drag: &Drag,
+    paths: Option<Vec<String>>,
+    move_target_path: Option<String>,
+) {
     let _ = window.emit_to(
         window.label(),
         event,
         DragPayload {
             position: drag.position(),
             paths,
-            operation: drag.feedback.operation(),
+            operation: drag.operation,
+            move_target_path,
             drag_id: drag.id,
             gtk_widget_coordinates: true,
         },
@@ -206,8 +189,8 @@ pub(crate) fn setup(window: &WebviewWindow) {
                 match drag.paths.as_deref() {
                     Some([]) => false,
                     Some(_) => {
-                        update_status(view, context, drag, time, !replay);
-                        emit_drag(&motion_window, "tauri://drag-over", drag, None);
+                        update_status(view, context, drag, time);
+                        emit_drag(&motion_window, "tauri://drag-over", drag, None, None);
                         true
                     }
                     None => {
@@ -231,21 +214,29 @@ pub(crate) fn setup(window: &WebviewWindow) {
                     return false;
                 }
                 drag.position = (x, y);
-                update_status(view, context, drag, time, false);
-                let operation = drag.feedback.operation();
-                if operation.is_some() {
+                let selected = context.selected_action();
+                let target = super::same_volume_target(drag.position());
+                let action = action_at_target(view, context, target.is_some());
+                drag.operation = drop_operation(action);
+                if drag.operation.is_some() {
                     let paths = drag.paths.take();
-                    emit_drag(&drop_window, "tauri://drag-drop", drag, paths);
+                    let move_target_path = target.filter(|_| action == DragAction::MOVE);
+                    emit_drag(
+                        &drop_window,
+                        "tauri://drag-drop",
+                        drag,
+                        paths,
+                        move_target_path,
+                    );
                 } else {
                     let _ = drop_window.emit_to(drop_window.label(), "tauri://drag-leave", ());
                 }
-                // Vela's file job owns the move. A Wayland move acknowledgement
-                // would let the source delete originals before that job completes.
-                context.drag_finish(
-                    matches!(operation, Some(DropOperation::Copy | DropOperation::Link)),
-                    false,
-                    time,
-                );
+                // A Wayland MOVE acknowledgement lets the source delete the files.
+                let acknowledge = should_acknowledge(action, selected);
+                if acknowledge {
+                    context.drag_status(action, time);
+                }
+                context.drag_finish(acknowledge, false, time);
                 *drag = Drag::default();
                 super::reset_target();
                 true
@@ -274,12 +265,13 @@ pub(crate) fn setup(window: &WebviewWindow) {
                     context.drag_status(DragAction::empty(), time);
                     drag.replay_motion();
                 } else {
-                    update_status(view, context, drag, time, false);
+                    update_status(view, context, drag, time);
                     emit_drag(
                         &data_window,
                         "tauri://drag-enter",
                         drag,
                         Some(paths.clone()),
+                        None,
                     );
                 }
                 drag.paths = Some(paths);
@@ -333,44 +325,30 @@ mod tests {
     #[test]
     fn drop_recalculates_x11_modifiers_and_target_volume() {
         let allowed = DragAction::COPY | DragAction::MOVE | DragAction::LINK;
-        let mut feedback = Feedback::default();
-        feedback.update(
-            preferred_action(allowed, Some(Keys::empty()), false),
-            allowed,
-            None,
-        );
-        assert!(matches!(feedback.operation(), Some(DropOperation::Copy)));
-        feedback.update(
-            preferred_action(allowed, Some(Keys::empty()), true),
-            allowed,
-            None,
-        );
-        assert!(matches!(feedback.operation(), Some(DropOperation::Move)));
-        feedback.update(
-            preferred_action(allowed, Some(Keys::CONTROL_MASK), true),
-            allowed,
-            None,
-        );
-        assert!(matches!(feedback.operation(), Some(DropOperation::Copy)));
-        feedback.update(
-            preferred_action(allowed, Some(Keys::CONTROL_MASK | Keys::SHIFT_MASK), true),
-            allowed,
-            None,
-        );
-        assert!(matches!(feedback.operation(), Some(DropOperation::Link)));
+        for (keys, same_volume, expected) in [
+            (Keys::empty(), false, DragAction::COPY),
+            (Keys::empty(), true, DragAction::MOVE),
+            (Keys::CONTROL_MASK, true, DragAction::COPY),
+            (
+                Keys::CONTROL_MASK | Keys::SHIFT_MASK,
+                true,
+                DragAction::LINK,
+            ),
+        ] {
+            assert_eq!(preferred_action(allowed, Some(keys), same_volume), expected);
+        }
     }
 
     #[test]
-    fn wayland_volume_refresh_drops_with_the_new_action_before_compositor_reply() {
-        let mut feedback = Feedback::default();
+    fn wayland_late_move_reply_cannot_change_or_acknowledge_a_copy() {
         let allowed = DragAction::COPY | DragAction::MOVE;
-        feedback.update(DragAction::COPY, allowed, Some(DragAction::COPY));
-        feedback.update(DragAction::MOVE, allowed, None);
-        feedback.update(DragAction::MOVE, allowed, None);
-        assert!(matches!(feedback.operation(), Some(DropOperation::Move)));
-        feedback.update(DragAction::MOVE, allowed, Some(DragAction::COPY));
-        assert!(matches!(feedback.operation(), Some(DropOperation::Copy)));
-        feedback.update(DragAction::MOVE, DragAction::MOVE, None);
-        assert!(matches!(feedback.operation(), Some(DropOperation::Move)));
+        let selected = preferred_action(allowed, None, true);
+        let action = preferred_action(allowed, None, false);
+
+        assert_eq!(selected, DragAction::MOVE);
+        assert!(matches!(drop_operation(action), Some(DropOperation::Copy)));
+        assert!(!should_acknowledge(action, selected));
+        assert!(!should_acknowledge(selected, selected));
+        assert!(should_acknowledge(action, DragAction::COPY));
     }
 }

@@ -16,6 +16,7 @@ import {
   getDropRegion,
   getNativeDragScale,
   listenForFileDrag,
+  resolveNativeDropOperation,
   toLogicalDragPosition,
   type DragOperationType,
 } from '@/utils/file-drag';
@@ -25,10 +26,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { getDropTargetRegistry } from '@/composables/use-drop-target-registry';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
 
-interface DropTargetInfo {
-  path: string;
-  element: Element;
-}
+import { collectPageDropTargets, findPageDropTarget, type PageDropTarget } from '@/utils/page-drop-targets';
 
 export function useFileBrowserExternalDrop(options: {
   componentRef: Ref<Element | null>;
@@ -49,7 +47,7 @@ export function useFileBrowserExternalDrop(options: {
   const isUrlDrop = ref(false);
   const isVirtualFilesDrop = ref(false);
   const isTargetingEntry = ref(false);
-  let dropTargets: DropTargetInfo[] = [];
+  let dropTargets: PageDropTarget[] = [];
   let currentDropTargetPath = '';
   let unlistenDrop: (() => void) | null = null;
   let unlistenUrlDragEnter: UnlistenFn | null = null;
@@ -78,25 +76,9 @@ export function useFileBrowserExternalDrop(options: {
   }
 
   function collectDropTargets() {
-    dropTargets = [];
-    const dropTargetRegistry = getDropTargetRegistry();
-
-    for (const container of dropTargetRegistry) {
-      const containerElement = container.entriesContainerRef.value;
-      if (!containerElement) continue;
-
-      const elements = containerElement.querySelectorAll('[data-drop-target]');
-      elements.forEach((element) => {
-        const path = element.getAttribute('data-entry-path');
-
-        if (path) {
-          dropTargets.push({
-            path,
-            element,
-          });
-        }
-      });
-    }
+    dropTargets = getDropTargetRegistry().flatMap(({ entriesContainerRef }) =>
+      entriesContainerRef.value ? collectPageDropTargets(entriesContainerRef.value) : [],
+    );
   }
 
   function refreshDropTargets() {
@@ -109,23 +91,6 @@ export function useFileBrowserExternalDrop(options: {
     if (latestDragLogicalPosition) {
       updateTargetAtLogicalPosition(latestDragLogicalPosition.x, latestDragLogicalPosition.y, true);
     }
-  }
-
-  function findDropTarget(logicalX: number, logicalY: number): DropTargetInfo | null {
-    for (const target of dropTargets) {
-      const rect = target.element.getBoundingClientRect();
-
-      if (
-        logicalX >= rect.left
-        && logicalX <= rect.right
-        && logicalY >= rect.top
-        && logicalY <= rect.bottom
-      ) {
-        return target;
-      }
-    }
-
-    return null;
   }
 
   function updateDropTargetAttributes(targetPath: string) {
@@ -158,7 +123,7 @@ export function useFileBrowserExternalDrop(options: {
   }
 
   function updateTargetAtLogicalPosition(logicalX: number, logicalY: number, forceAttributeUpdate = false) {
-    const target = findDropTarget(logicalX, logicalY);
+    const target = findPageDropTarget(dropTargets, logicalX, logicalY);
     const newTargetPath = target?.path ?? '';
     isTargetingEntry.value = Boolean(target);
 
@@ -330,11 +295,12 @@ export function useFileBrowserExternalDrop(options: {
           }
 
           if (isWithinPane) {
-            setTargetPosition(x, y);
+            collectDropTargets();
+            currentDropTargetPath = findPageDropTarget(dropTargets, x, y)?.path ?? '';
           }
 
           const targetPath = resolveDropTargetPath();
-          const operation = event.operation === undefined ? 'copy' : event.operation;
+          const operation = resolveNativeDropOperation(event, targetPath);
           const hasVirtualFiles = isVirtualFilesDrop.value;
 
           resetState();

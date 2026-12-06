@@ -72,11 +72,18 @@ fn path_volume(path: &Path, follow_link: bool) -> Option<String> {
 }
 
 #[tauri::command]
-pub(crate) async fn get_file_drag_volume(path: String, follow_link: bool) -> Option<String> {
-    tauri::async_runtime::spawn_blocking(move || path_volume(Path::new(&path), follow_link))
-        .await
-        .ok()
-        .flatten()
+pub(crate) async fn get_file_drag_volumes(
+    paths: Vec<String>,
+    follow_link: bool,
+) -> Vec<Option<String>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .iter()
+            .map(|path| path_volume(Path::new(path), follow_link))
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
 }
 
 #[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
@@ -93,6 +100,8 @@ pub(crate) struct DragPayload {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) paths: Option<Vec<String>>,
     pub(crate) operation: Option<DropOperation>,
+    #[serde(rename = "moveTargetPath", skip_serializing_if = "Option::is_none")]
+    pub(crate) move_target_path: Option<String>,
     #[serde(rename = "dragId")]
     pub(crate) drag_id: u32,
     #[cfg(target_os = "linux")]
@@ -102,6 +111,7 @@ pub(crate) struct DragPayload {
 
 #[derive(Deserialize)]
 pub(crate) struct DropRegion {
+    path: String,
     left: f64,
     top: f64,
     right: f64,
@@ -133,18 +143,19 @@ pub(crate) fn native_drag_id() -> u32 {
 }
 
 #[cfg(any(windows, all(target_os = "linux", not(feature = "cef"))))]
-pub(crate) fn is_same_volume_target(position: DragPosition) -> bool {
+pub(crate) fn same_volume_target(position: DragPosition) -> Option<String> {
     NATIVE_TARGET
         .lock()
         .unwrap()
         .same_volume
         .as_ref()
-        .is_some_and(|rect| {
+        .filter(|rect| {
             position.x >= rect.left
                 && position.x < rect.right
                 && position.y >= rect.top
                 && position.y < rect.bottom
         })
+        .map(|rect| rect.path.clone())
 }
 
 #[tauri::command]

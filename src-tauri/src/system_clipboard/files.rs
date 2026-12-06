@@ -18,6 +18,9 @@ use super::types::SystemClipboardFiles;
 #[cfg(target_os = "windows")]
 use super::windows::{set_windows_clipboard_bytes, with_windows_clipboard};
 
+#[cfg(windows)]
+static LAST_FILE_OFFER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 pub(crate) fn set_system_clipboard_files_sync(
     paths: Vec<String>,
     operation: String,
@@ -52,35 +55,46 @@ pub(crate) fn set_system_clipboard_files_sync(
 pub(crate) fn replace_system_clipboard_files_if_sync(
     token: String,
     paths: Vec<String>,
+    operation: String,
     #[cfg(windows)] owner: isize,
 ) -> Result<Option<String>, String> {
     #[cfg(windows)]
     {
         use super::windows::with_open_clipboard;
+        use std::sync::atomic::Ordering;
         use windows::Win32::Foundation::HWND;
-        use windows::Win32::System::DataExchange::{EmptyClipboard, GetClipboardSequenceNumber};
+        use windows::Win32::System::DataExchange::{
+            EmptyClipboard, GetClipboardOwner, GetClipboardSequenceNumber,
+        };
 
-        with_open_clipboard(Some(HWND(owner as _)), || unsafe {
-            if GetClipboardSequenceNumber().to_string() != token {
+        let owner = HWND(owner as _);
+        with_open_clipboard(Some(owner), || unsafe {
+            let sequence = GetClipboardSequenceNumber();
+            if sequence == 0
+                || sequence != LAST_FILE_OFFER.load(Ordering::Relaxed)
+                || token.parse() != Ok(sequence)
+                || GetClipboardOwner().ok() != Some(owner)
+            {
                 return Ok(None);
             }
             if paths.is_empty() {
                 EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"))?;
+                LAST_FILE_OFFER.store(0, Ordering::Relaxed);
                 Ok(Some(GetClipboardSequenceNumber().to_string()))
             } else {
-                windows_write_open_clipboard(&paths, true).map(Some)
+                windows_write_open_clipboard(&paths, operation == "move").map(Some)
             }
         })
     }
 
     #[cfg(target_os = "linux")]
     {
-        super::linux::replace_files_if(token, paths)
+        super::linux::replace_files_if(token, paths, operation)
     }
 
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = (token, paths);
+        let _ = (token, paths, operation);
         Ok(None)
     }
 }
@@ -195,6 +209,7 @@ fn encode_hdrop_paths(paths: &[String]) -> Vec<u16> {
 
 #[cfg(target_os = "windows")]
 unsafe fn windows_write_open_clipboard(paths: &[String], is_move: bool) -> Result<String, String> {
+    use std::sync::atomic::Ordering;
     use windows::core::w;
     use windows::Win32::Foundation::{BOOL, HANDLE, POINT};
     use windows::Win32::System::DataExchange::{
@@ -206,6 +221,7 @@ unsafe fn windows_write_open_clipboard(paths: &[String], is_move: bool) -> Resul
 
     let hdrop_paths: Vec<_> = paths.iter().map(|path| format_hdrop_path(path)).collect();
     EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"))?;
+    LAST_FILE_OFFER.store(0, Ordering::Relaxed);
 
     let dropfiles_header_size = std::mem::size_of::<DROPFILES>();
     let wide_buffer = encode_hdrop_paths(&hdrop_paths);
@@ -263,7 +279,9 @@ unsafe fn windows_write_open_clipboard(paths: &[String], is_move: bool) -> Resul
         .collect();
     let text_bytes = std::slice::from_raw_parts(text.as_ptr().cast::<u8>(), text.len() * 2);
     set_windows_clipboard_bytes(CF_UNICODETEXT.0 as u32, text_bytes)?;
-    Ok(GetClipboardSequenceNumber().to_string())
+    let sequence = GetClipboardSequenceNumber();
+    LAST_FILE_OFFER.store(sequence, Ordering::Relaxed);
+    Ok(sequence.to_string())
 }
 
 #[cfg(target_os = "windows")]

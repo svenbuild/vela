@@ -318,14 +318,12 @@ pub(super) fn set_files(paths: Vec<String>, operation: String) -> Result<String,
 pub(super) fn replace_files_if(
     token: String,
     paths: Vec<String>,
+    operation: String,
 ) -> Result<Option<String>, String> {
     let offer = (!paths.is_empty())
-        .then(|| FileOffer::new(&paths, "move"))
+        .then(|| FileOffer::new(&paths, &operation))
         .transpose()?;
     with_clipboard(move |clipboard, deadline| async move {
-        let Some(local) = LOCAL_SELECTION.with_borrow(Clone::clone) else {
-            return Ok(None);
-        };
         let is_wayland = clipboard
             .display()
             .is_some_and(|display| display.type_().name() == "GdkWaylandDisplay");
@@ -334,30 +332,38 @@ pub(super) fn replace_files_if(
         let _grab = X11ServerGrab::acquire(&clipboard);
         if is_wayland {
             sync_wayland(&clipboard);
-        }
-        let version = selection_version(&clipboard);
-        match cleanup_action(&token, &local, &version, is_wayland) {
-            Cleanup::Skip => return Ok(None),
-            Cleanup::Replace => {}
-            Cleanup::VerifyCut => {
-                let (current, files) = read_current_selection(&clipboard, deadline).await?;
-                let same_write = LOCAL_SELECTION.with_borrow(|selection| {
-                    selection
-                        .as_ref()
-                        .is_some_and(|selection| selection.id == local.id)
-                });
-                if !same_write
-                    || current.owner != local.owner
-                    || !matches_local_files(&local, &files)
-                {
-                    return Ok(None);
-                }
-            }
+            // Dispatch ownership notifications queued by the round trip before checking.
+            glib::timeout_future_with_priority(glib::Priority::DEFAULT_IDLE, Duration::ZERO).await;
         }
 
+        let Some(local) = LOCAL_SELECTION.with_borrow(Clone::clone) else {
+            return Ok(None);
+        };
+        let version = selection_version(&clipboard);
+        let verified = match cleanup_action(&token, &local, &version, is_wayland) {
+            Cleanup::Skip => return Ok(None),
+            Cleanup::Replace => version,
+            Cleanup::VerifyCut => {
+                let (current, files) = read_current_selection(&clipboard, deadline).await?;
+                if current.owner != local.owner || !matches_local_files(&local, &files) {
+                    return Ok(None);
+                }
+                current
+            }
+        };
+
+        if verified != selection_version(&clipboard)
+            || !LOCAL_SELECTION.with_borrow(|selection| {
+                selection
+                    .as_ref()
+                    .is_some_and(|selection| selection.id == local.id)
+            })
+        {
+            return Ok(None);
+        }
         check_deadline(deadline)?;
         if let Some(offer) = offer {
-            return write_files(&clipboard, &paths, "move", offer).map(Some);
+            return write_files(&clipboard, &paths, &operation, offer).map(Some);
         }
         clipboard.clear();
         LOCAL_SELECTION.with_borrow_mut(|selection| *selection = None);

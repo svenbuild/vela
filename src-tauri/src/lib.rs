@@ -403,7 +403,7 @@ pub fn run() {
             dir_reader::path_exists,
             dir_reader::path_is_regular_file,
             dir_reader::path_exists_with_timeout,
-            file_drop::get_file_drag_volume,
+            file_drop::get_file_drag_volumes,
             file_drop::set_native_file_drop_target,
             dir_reader::paths_are_directories,
             dir_reader::path_volume_is_case_sensitive,

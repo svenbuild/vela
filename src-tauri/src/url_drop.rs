@@ -197,7 +197,7 @@ impl UrlAwareDropTarget {
         keys: MODIFIERKEYS_FLAGS,
         position: DragPosition,
     ) -> DROPEFFECT {
-        let same_volume = crate::file_drop::is_same_volume_target(position);
+        let same_volume = crate::file_drop::same_volume_target(position).is_some();
         drop_effect(allowed, keys, self.has_file_paths.get(), same_volume)
     }
 }
@@ -258,6 +258,7 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
                 position,
                 operation: operation(unsafe { *pdwEffect }),
                 drag_id: crate::file_drop::native_drag_id(),
+                move_target_path: None,
             },
         );
         if !urls.is_empty() {
@@ -283,6 +284,7 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
                     position,
                     operation: operation(unsafe { *pdwEffect }),
                     drag_id: crate::file_drop::native_drag_id(),
+                    move_target_path: None,
                 },
             );
         } else {
@@ -316,15 +318,24 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
         };
 
         let position = to_client_position(self.hwnd, pt);
-        let requested_effect = self.effect(allowed, grfKeyState, position);
-        // The default can change as the webview reports a new target. A move must have
-        // been advertised to the source before release.
-        let requested_effect =
-            if requested_effect == DROPEFFECT_MOVE && self.last_effect.get() != DROPEFFECT_MOVE {
-                self.last_effect.get() & DROPEFFECT_COPY & allowed
-            } else {
-                requested_effect
-            };
+        let target = crate::file_drop::same_volume_target(position);
+        let requested_effect = drop_effect(
+            allowed,
+            grfKeyState,
+            self.has_file_paths.get(),
+            target.is_some(),
+        );
+        let shift_move = grfKeyState.contains(MK_SHIFT);
+        let requested_effect = if requested_effect == DROPEFFECT_MOVE
+            && !shift_move
+            && self.last_effect.get() != DROPEFFECT_MOVE
+        {
+            self.last_effect.get() & DROPEFFECT_COPY & allowed
+        } else {
+            requested_effect
+        };
+        let move_target_path =
+            target.filter(|_| requested_effect == DROPEFFECT_MOVE && !shift_move);
         let drag_id = crate::file_drop::native_drag_id();
         crate::file_drop::reset_target();
         let Some(drop_operation) = operation(requested_effect) else {
@@ -371,6 +382,7 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
                 paths: Some(paths),
                 position,
                 operation: Some(drop_operation),
+                move_target_path,
                 drag_id,
             },
         );

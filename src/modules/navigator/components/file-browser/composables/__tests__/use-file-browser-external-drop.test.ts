@@ -24,6 +24,7 @@ interface DragDropEventPayload {
   type: 'enter' | 'over' | 'leave' | 'drop';
   paths?: string[];
   operation?: DragOperationType | null;
+  moveTargetPath?: string;
   gtkWidgetCoordinates?: boolean;
   position?: {
     x: number;
@@ -452,6 +453,39 @@ describe('useFileBrowserExternalDrop', () => {
       },
     });
     expect(mounted.onDrop).toHaveBeenCalledWith(paths, '/current', operation);
+  });
+
+  it('copies when a folder replaced the native move target before release', async () => {
+    const mounted = await mountWideExternalDrop();
+    const paths = ['source.txt'];
+    const position = {
+      x: 50,
+      y: 50,
+    };
+    const firstTarget = createDropTarget('/first');
+    mounted.entriesContainerRef.value.append(firstTarget);
+
+    dragDropHandler?.({
+      payload: {
+        type: 'enter',
+        position,
+        paths,
+        operation: 'move',
+      },
+    });
+    firstTarget.replaceWith(createDropTarget('/second'));
+
+    dragDropHandler?.({
+      payload: {
+        type: 'drop',
+        position,
+        paths,
+        operation: 'move',
+        moveTargetPath: '/first',
+      },
+    });
+
+    expect(mounted.onDrop).toHaveBeenCalledWith(paths, '/second', 'copy');
   });
 
   it('ignores a drop whose native action was refused', async () => {

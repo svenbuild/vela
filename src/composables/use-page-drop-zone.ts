@@ -7,6 +7,7 @@ import {
   createNativeDropTargetReporter,
   getNativeDragScale,
   listenForFileDrag,
+  resolveNativeDropOperation,
   toLogicalDragPosition,
   type DragOperationType,
 } from '@/utils/file-drag';
@@ -141,13 +142,19 @@ export function usePageDropZone(options: {
         const paths = event.paths ?? [];
 
         const wasActive = isActive.value;
+        collectDropTargets();
         const target = findPageDropTarget(dropTargets, x, y);
-        const operation = event.operation === undefined ? 'copy' : event.operation;
 
         resetState();
         itemCount.value = 0;
 
-        if (!wasActive || paths.length === 0 || !target || !operation) {
+        if (!wasActive || paths.length === 0 || !target || !isPositionWithinContainer(x, y)) {
+          return;
+        }
+
+        const operation = resolveNativeDropOperation(event, target.path);
+
+        if (!operation) {
           return;
         }
 

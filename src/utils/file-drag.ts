@@ -18,6 +18,7 @@ type NativeDragPayload = {
   paths: string[];
   position: DragPosition;
   operation?: DragOperationType | null;
+  moveTargetPath?: string;
   dragId?: number;
   gtkWidgetCoordinates?: boolean;
 };
@@ -66,23 +67,31 @@ export function getDragOperation(modifiers: DragModifiers, sameVolume: boolean):
   return modifiers.shiftKey || sameVolume ? 'move' : 'copy';
 }
 
-export function createDragVolumeCheck(sourcePaths: string[]) {
-  function getVolume(path: string, followLink: boolean) {
-    return invoke<string | null>('get_file_drag_volume', {
-      path,
-      followLink,
-    }).catch(() => null);
+export function resolveNativeDropOperation(event: NativeDragPayload, targetPath: string): DragOperationType | null {
+  if (event.operation === 'move' && event.moveTargetPath !== undefined && event.moveTargetPath !== targetPath) {
+    return 'copy';
   }
 
-  const sourceVolumes = Promise.all(sourcePaths.map(path => getVolume(path, false)));
+  return event.operation === undefined ? 'copy' : event.operation;
+}
+
+export function createDragVolumeCheck(sourcePaths: string[]) {
+  function getVolumes(paths: string[], followLink: boolean) {
+    return invoke<(string | null)[]>('get_file_drag_volumes', {
+      paths,
+      followLink,
+    }).catch(() => []);
+  }
+
+  const sourceVolumes = getVolumes(sourcePaths, false);
   const results = new Map<string, Promise<boolean>>();
 
   return (destination: string): Promise<boolean> => {
     let result = results.get(destination);
 
     if (!result) {
-      result = Promise.all([sourceVolumes, getVolume(destination, true)]).then(([sources, target]) =>
-        Boolean(target) && sources.every(volume => volume === target),
+      result = Promise.all([sourceVolumes, getVolumes([destination], true)]).then(([sources, [target]]) =>
+        Boolean(target) && sources.length === sourcePaths.length && sources.every(volume => volume === target),
       );
       results.set(destination, result);
     }
@@ -121,13 +130,24 @@ export function getDropRegion(bounds: DropRegion, excluded: DropRegion[], x: num
 }
 
 let nativeTargetRequest = 0;
+let nativeVolumeCheck: {
+  dragId: number;
+  sharesVolume: ReturnType<typeof createDragVolumeCheck>;
+} | null = null;
 
 export function createNativeDropTargetReporter(paths: string[], dragId?: number) {
   if (dragId === undefined || paths.length === 0) {
     return null;
   }
 
-  const sharesVolume = createDragVolumeCheck(paths);
+  if (nativeVolumeCheck?.dragId !== dragId) {
+    nativeVolumeCheck = {
+      dragId,
+      sharesVolume: createDragVolumeCheck(paths),
+    };
+  }
+
+  const { sharesVolume } = nativeVolumeCheck;
   let lastRegion = '';
   let lastRequest = 0;
 
@@ -151,6 +171,7 @@ export function createNativeDropTargetReporter(paths: string[], dragId?: number)
       dragId,
       sameVolume: sameVolume
         ? {
+            path,
             left: rect.left * scale,
             top: rect.top * scale,
             right: rect.right * scale,

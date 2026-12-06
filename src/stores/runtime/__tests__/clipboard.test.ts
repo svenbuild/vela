@@ -473,6 +473,7 @@ describe('clipboard store', () => {
     expect(invokeMock).toHaveBeenCalledWith('replace_system_clipboard_files_if', {
       token: '1',
       paths: [],
+      operation: 'move',
     });
   });
 
@@ -530,6 +531,7 @@ describe('clipboard store', () => {
     expect(invokeMock).toHaveBeenCalledWith('replace_system_clipboard_files_if', {
       token: 'old',
       paths: [],
+      operation: 'move',
     });
   });
 
@@ -571,6 +573,7 @@ describe('clipboard store', () => {
     expect(invokeMock).toHaveBeenCalledWith('replace_system_clipboard_files_if', {
       token: 'cut',
       paths: [],
+      operation: 'move',
     });
   });
 
@@ -610,6 +613,7 @@ describe('clipboard store', () => {
     expect(invokeMock).toHaveBeenCalledWith('replace_system_clipboard_files_if', {
       token: 'cut',
       paths: [remaining.path],
+      operation: 'move',
     });
     await store.pasteItems('C:/Target', transferMock);
     expect(transferMock).toHaveBeenLastCalledWith([remaining.path], 'C:/Target', 'move');
@@ -628,9 +632,58 @@ describe('clipboard store', () => {
       expect(invokeMock).toHaveBeenCalledWith('replace_system_clipboard_files_if', {
         token: 'old',
         paths: [],
+        operation: 'move',
       });
     });
     expect(store.hasItems).toBe(false);
+  });
+
+  it('keeps a newer cut of the same item when a single-item move finishes', () => {
+    const entry = createEntry();
+    const store = useClipboardStore();
+    store.setClipboard('move', [entry], { syncToSystemClipboard: false });
+    const removeMovedItem = store.prepareClipboardItemRemoval(entry);
+    store.setClipboard('move', [entry], { syncToSystemClipboard: false });
+
+    removeMovedItem();
+
+    expect(store.clipboardItems).toEqual([entry]);
+  });
+
+  it('keeps clipboard ownership checks through a rename and item removal', async () => {
+    const entry = createEntry({ path: 'C:/Source/file.txt' });
+    const other = createEntry({ path: 'C:/Source/other.txt' });
+    const renamedPath = 'C:/Source/renamed.txt';
+    const store = useClipboardStore();
+    let currentToken = 'original';
+
+    invokeMock.mockImplementation(async (command, args) => {
+      if (command === 'set_system_clipboard_files') return currentToken;
+
+      if (command === 'replace_system_clipboard_files_if' && args.token === currentToken) {
+        currentToken = 'renamed';
+        return currentToken;
+      }
+
+      return null;
+    });
+
+    store.setClipboard('move', [entry, other]);
+    store.remapPaths(entry.path, renamedPath);
+    await vi.waitFor(() => expect(currentToken).toBe('renamed'));
+    currentToken = 'text-from-another-app';
+    store.removeFromClipboard(other);
+
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('replace_system_clipboard_files_if', {
+        token: 'renamed',
+        paths: [renamedPath],
+        operation: 'move',
+      });
+    });
+    expect(currentToken).toBe('text-from-another-app');
+    expect(store.clipboardItems.map(item => item.path)).toEqual([renamedPath]);
+    expect(invokeMock.mock.calls.filter(([command]) => command === 'set_system_clipboard_files')).toHaveLength(1);
   });
 
   it('pastes virtual files from apps like Outlook when the clipboard has no paths or image', async () => {
