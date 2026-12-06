@@ -960,10 +960,9 @@ impl<'a> EntryWriter<'a> {
             return Ok(());
         };
         let target_path = self.output.reach(&target)?;
-        let mut source = open_regular_file(&target_path.path, false)
-            .map_err(|error| format!("Failed to read tar link target: {}", error))?;
         let link_target_changed = format!("{}: the link target changed", UNSAFE_OUTPUT_PATH);
-        if handle_identity(&source).ok().map(|(id, _)| id) != Some(target_id) {
+        // Checked without opening, so a target without read permission can still be linked.
+        if identity_at(&target_path.path).ok() != Some(target_id) {
             return Err(link_target_changed);
         }
         let link_path = self.output.reach(&outpath)?;
@@ -977,6 +976,11 @@ impl<'a> EntryWriter<'a> {
             self.output.track_file(&outpath, target_id);
             self.finish_file(archive_index, outpath, target_id);
             return Ok(());
+        }
+        let mut source = open_regular_file(&target_path.path, false)
+            .map_err(|error| format!("Failed to read tar link target: {}", error))?;
+        if handle_identity(&source).ok().map(|(id, _)| id) != Some(target_id) {
+            return Err(link_target_changed);
         }
         self.write_file(archive_index, outpath, &mut source, unix_mode, false)
     }
@@ -1127,6 +1131,22 @@ mod tests {
             assert!(writer.write_hard_link(1, 0, None).is_err());
             assert!(fs::symlink_metadata(dest.join("b.txt")).is_err());
         }
+    }
+
+    #[test]
+    fn a_hard_link_to_a_file_without_read_permission_works() {
+        let temp = tempfile::tempdir().unwrap();
+        let (archive, dest) = (temp.path().join("a.tar"), temp.path().join("dest"));
+        let mut link = planned(1, "b.txt", false);
+        link.link_target = Some(0);
+        let mut writer = writer(
+            &archive,
+            &dest,
+            vec![planned(0, "a.txt", false), link],
+        );
+        writer.write(0, &mut &b"ours"[..], Some(0o200), false).unwrap();
+        writer.write_hard_link(1, 0, None).unwrap();
+        assert!(fs::symlink_metadata(dest.join("b.txt")).unwrap().is_file());
     }
 
     #[test]
