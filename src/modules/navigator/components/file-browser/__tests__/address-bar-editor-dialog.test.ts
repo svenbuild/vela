@@ -584,7 +584,10 @@ describe('address bar editor dialog', () => {
   });
 
   it('keeps a selection made while the opening directory read is still pending', async () => {
-    const { promise: pathExists, resolve: finishPathLookup } = Promise.withResolvers<boolean>();
+    let finishPathLookup: (exists: boolean) => void = () => {};
+    const pathExists = new Promise<boolean>((resolveLookup) => {
+      finishPathLookup = resolveLookup;
+    });
     mockAddressBarInvoke([], pathExists);
 
     const wrapper = mountAddressBarEditor();
