@@ -6042,6 +6042,7 @@ dependencies = [
  "lru 0.18.5",
  "mdns-sd",
  "mime_guess",
+ "nix",
  "notify",
  "once_cell",
  "png 0.18.1",
@@ -6086,6 +6087,7 @@ dependencies = [
  "windows-sys 0.59.0",
  "winreg 0.56.0",
  "xz2",
+ "zbus",
  "zip",
 ]
 
