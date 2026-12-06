@@ -3,7 +3,6 @@
   rustPlatform,
   pkgs,
   importNpmLock,
-  _7zz,
   bash,
   bubblewrap,
   glib,
@@ -39,6 +38,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   nativeCheckInputs = [
     bash
+    libarchive
     which
   ];
 
@@ -58,10 +58,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
   '';
 
   preFixup = ''
-    # RAR extraction uses Bubblewrap to sandbox external tools.
     gappsWrapperArgs+=(
-      --prefix PATH : ${lib.makeBinPath [ bubblewrap glib.bin udisks which xdg-utils ]}
-      --suffix PATH : ${lib.makeBinPath [ _7zz libarchive ]}
+      --prefix PATH : ${lib.makeBinPath [ glib.bin udisks which xdg-utils ]}
+      --suffix PATH : ${lib.makeBinPath [ bubblewrap libarchive ]}
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libayatana-appindicator ]}
     )
   '';

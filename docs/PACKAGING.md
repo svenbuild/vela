@@ -8,7 +8,7 @@ and run `npm ci` for the native bundles.
 | Format | Build command |
 | --- | --- |
 | AppImage on Linux | `npm run tauri:build:appimage` |
-| deb and rpm on Linux | `npm run tauri:build -- --bundles deb,rpm` |
+| deb and rpm on Linux | `npm run tauri:build` |
 | NSIS installer on Windows | `npm run tauri:build -- --bundles nsis` |
 | Nix flake on Linux | `nix build` |
 
@@ -17,10 +17,10 @@ build uses a separate Tauri config so it gets a visible desktop entry.
 Tauri places packages in `src-tauri/target/release/bundle/`. The flake calls
 [package.nix](../package.nix) and puts the executable at `result/bin/vela`.
 
-The deb and rpm recommend Bubblewrap, 7-Zip and RAR tools. The deb
-recommends `7zip` or `p7zip-full`, plus `libarchive-tools` or a RAR plug-in.
-The rpm recommends `7zip` and `bsdtar`. The Nix wrapper puts Bubblewrap on
-Vela's PATH and appends `7zz` and `bsdtar` as fallbacks after system tools.
+Both the deb and rpm recommend Bubblewrap. The deb also recommends
+`libarchive-tools`, `7zip-rar` or `p7zip-rar`, and the rpm recommends `bsdtar`.
+Vela can also use a system-installed `unrar`. The Nix wrapper appends
+Bubblewrap and `bsdtar` to Vela's PATH after the system tools.
 See [Linux desktop integration](../packaging/linux/README.md)
 for the FileManager1 service template.
 
@@ -35,7 +35,8 @@ for the FileManager1 service template.
    with the AppImage, deb, rpm, Windows installer and `SHA256SUMS`.
 3. Keep the release in draft until the workflow succeeds. The upload job
    attaches files to that draft's release ID and verifies all bundles before
-   attaching `SHA256SUMS`. Then verify the assets and checksums and publish
-   the draft manually. A workflow retry reuses matching assets. If a rebuild
+   attaching `SHA256SUMS`, then checks that the tag still points to the build
+   commit. Verify the assets and checksums and publish the draft manually.
+   A workflow retry reuses matching assets. If a rebuild
    produces different files, remove the old assets and checksum from the
    draft before retrying.

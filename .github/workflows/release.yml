@@ -366,3 +366,4 @@ jobs:
             upload_asset SHA256SUMS
           fi
           verify_draft
+          verify_tag

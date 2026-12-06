@@ -78,7 +78,6 @@
     "licenseFile": "../LICENSE.md",
     "targets": [
       "nsis",
-      "appimage",
       "deb",
       "rpm"
     ],
@@ -89,7 +88,7 @@
         }
       },
       "deb": {
-        "recommends": ["bubblewrap", "7zip | p7zip-full", "libarchive-tools | 7zip-rar | p7zip-rar"],
+        "recommends": ["bubblewrap", "libarchive-tools | 7zip-rar | p7zip-rar"],
         "desktopTemplate": "../packaging/linux/hidden.desktop",
         "files": {
           "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md",
@@ -100,7 +99,7 @@
         }
       },
       "rpm": {
-        "recommends": ["bubblewrap", "7zip", "bsdtar"],
+        "recommends": ["bubblewrap", "bsdtar"],
         "desktopTemplate": "../packaging/linux/hidden.desktop",
         "files": {
           "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md",
