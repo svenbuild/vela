@@ -5,8 +5,13 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import {
-  computed, inject, nextTick, ref, watch, onBeforeUnmount, type Ref,
+  computed, inject, markRaw, nextTick, ref, shallowRef, watch, onBeforeUnmount, type Ref,
 } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast, ToastStatic } from '@/components/ui/toaster';
+import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
+import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
+import { resolveDirEntry } from '@/utils/virtual-locations';
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import DirEntryContextMenu from './dir-entry-context-menu.vue';
 import FileBrowserOpenWithDialog from '@/modules/navigator/components/file-browser/file-browser-open-with-dialog.vue';
@@ -28,12 +33,14 @@ const props = withDefaults(defineProps<{
   isFile?: boolean;
   disableDestructiveActions?: boolean;
   disableDropTarget?: boolean;
+  resolveEntryOnMenuOpen?: boolean;
   isCurrentDirectoryContext?: boolean;
   driveMetadata?: DriveEntryMetadata | null;
 }>(), {
   isFile: false,
   disableDestructiveActions: false,
   disableDropTarget: false,
+  resolveEntryOnMenuOpen: false,
   isCurrentDirectoryContext: false,
   driveMetadata: null,
 });
@@ -56,10 +63,15 @@ const {
 const permanentDeleteIsOpen = permanentDeleteConfirm.isOpen;
 const permanentDeletePendingEntries = permanentDeleteConfirm.pendingEntries;
 
+const { t } = useI18n();
 const workspacesStore = useWorkspacesStore();
+const dirSizesStore = useDirSizesStore();
+const linkMetadataStore = useLinkMetadataStore();
 const openWithDialogOpen = ref(false);
 const contextMenuOpenCount = inject(CONTEXT_MENU_OPEN_COUNT_KEY, null);
-const showContextMenuContent = ref(false);
+const resolvedMenuEntry = shallowRef<DirEntry | null>(null);
+const isResolvingMenuEntry = ref(false);
+let menuRequest = 0;
 const isContextMenuOpenForThisInstance = ref(false);
 const renameDialogOpen = ref(false);
 const isRenameDialogMounted = ref(false);
@@ -147,26 +159,24 @@ function handleMiddleClick(event: MouseEvent) {
   openEntriesInNewTabs([dirEntry.value]);
 }
 
-function handleContextMenu() {
-  showContextMenuContent.value = true;
-}
+const menuEntry = computed(() => props.resolveEntryOnMenuOpen ? resolvedMenuEntry.value : dirEntry.value);
 
-function handleContextMenuOpenChange(isOpen: boolean) {
+async function handleContextMenuOpenChange(isOpen: boolean) {
+  const request = ++menuRequest;
   isContextMenuOpenForThisInstance.value = isOpen;
+  adjustOpenCount(isOpen ? 1 : -1);
 
-  if (!isOpen) {
-    showContextMenuContent.value = false;
+  if (!isOpen || !props.resolveEntryOnMenuOpen) return;
+
+  const path = props.path;
+  resolvedMenuEntry.value = null;
+  isResolvingMenuEntry.value = true;
+  const entry = await resolveDirEntry(path);
+
+  if (request === menuRequest && path === props.path) {
+    resolvedMenuEntry.value = entry;
+    isResolvingMenuEntry.value = false;
   }
-
-  if (!contextMenuOpenCount) return;
-
-  contextMenuOpenCount.value += isOpen ? 1 : -1;
-}
-
-function closeContextMenu() {
-  void nextTick(() => {
-    showContextMenuContent.value = false;
-  });
 }
 
 async function handleRename(entry: DirEntry) {
@@ -192,11 +202,24 @@ function handleRenameCancel() {
 
 async function handleCreateLink(kind: LinkCreationKind) {
   const destination = getParentPath(props.path);
-  if (!destination) return;
+
+  if (!destination) {
+    toast.custom(markRaw(ToastStatic), {
+      componentProps: {
+        data: {
+          title: t('fileBrowser.createLinkFailed'),
+          description: t('fileBrowser.linkNeedsParent'),
+        },
+      },
+    });
+    return;
+  }
 
   const result = await createLinksAtDestination([props.path], destination, kind);
 
   if (result.createdPaths.length) {
+    dirSizesStore.invalidate([destination]);
+    linkMetadataStore.invalidate([props.path, ...result.createdPaths]);
     workspacesStore.handleDirectoryContentsChanged([destination]);
   }
 }
@@ -234,21 +257,21 @@ function handleNewItemCancel() {
         class="dir-entry-interactive"
         :data-drop-target="!isFile && !props.disableDropTarget || undefined"
         :data-entry-path="!isFile && !props.disableDropTarget ? path : undefined"
-        @contextmenu="handleContextMenu"
         @mousedown="handleMiddleClick"
       >
         <slot />
       </div>
     </ContextMenuTrigger>
     <DirEntryContextMenu
-      v-if="showContextMenuContent"
-      :entries="[dirEntry]"
+      v-if="isContextMenuOpenForThisInstance"
+      :entries="menuEntry ? [menuEntry] : []"
+      :loading="isResolvingMenuEntry"
+      :path="path"
       :disable-destructive-actions="props.disableDestructiveActions"
       :is-current-directory-context="props.isCurrentDirectoryContext"
       @rename="handleRename"
       @paste="handlePaste"
       @create-new-item="handleCreateNewItem"
-      @action-handled="closeContextMenu"
       @open-with="openWithDialogOpen = true"
       @create-link="handleCreateLink"
     >
@@ -262,9 +285,9 @@ function handleNewItemCancel() {
   </ContextMenu>
 
   <FileBrowserOpenWithDialog
-    v-if="openWithDialogOpen"
+    v-if="openWithDialogOpen && menuEntry"
     v-model:open="openWithDialogOpen"
-    :entries="[dirEntry]"
+    :entries="[menuEntry]"
   />
 
   <FileBrowserRenameDialog

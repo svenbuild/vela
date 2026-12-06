@@ -2,7 +2,7 @@
 
 <script setup lang="ts">
 import {
-  computed, onBeforeUnmount, ref, shallowRef, watch,
+  computed, onBeforeUnmount, ref, shallowReactive, watch,
 } from 'vue';
 import { useCssVar, useElementSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
@@ -12,20 +12,28 @@ import {
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { useVerticalVirtualList } from '@/composables/use-vertical-virtual-list';
-import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
+import { useItemOpener } from '@/composables/use-item-opener';
 import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
 import { getImageSrc } from '@/modules/navigator/components/file-browser/utils';
 import { shouldAlwaysUseOriginalImageEntry } from '@/modules/navigator/utils/resolve-image-display-src';
 import { useVideoThumbnails } from '@/modules/navigator/components/file-browser/composables/use-video-thumbnails';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { useQuickViewStore } from '@/stores/runtime/quick-view';
+import { quickViewSupportedPathsFromVisibleEntries, useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { FILE_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
-import { canonicalizePath } from '@/utils/normalize-path';
-import { groupGalleryItems, type GalleryMonth } from '../utils/gallery-items';
-import { discardUnusedGalleryListings, getGalleryListing } from '../utils/gallery-listing';
+import { normalizePathForComparison } from '@/utils/file-operation-paths';
+import { useTextDirection } from '@/composables/use-text-direction';
+import { groupGalleryItems, mergeGalleryListings, type GalleryMonth } from '../utils/gallery-items';
+import {
+  cancelPendingGalleryListings,
+  discardUnusedGalleryListings,
+  galleryListingsRevision,
+  getGalleryListing,
+  invalidateGalleryListings,
+  type GalleryListing,
+} from '../utils/gallery-listing';
 
 type GalleryRow = {
   key: string;
@@ -40,11 +48,13 @@ const platformStore = usePlatformStore();
 const pathsStore = useUserPathsStore();
 const settingsStore = useUserSettingsStore();
 const quickView = useQuickViewStore();
-const { openItem } = useDirEntryActions();
+const { openItem } = useItemOpener();
+const { isRtl } = useTextDirection();
 const images = useImageThumbnails();
 const videos = useVideoThumbnails();
 
-const entries = shallowRef<DirEntry[]>([]);
+const sourceListings = shallowReactive(new Map<string, GalleryListing>());
+const truncated = computed(() => [...sourceListings.values()].some(source => source.truncated));
 const loading = ref(true);
 const failed = ref(false);
 const pickerOpen = ref(false);
@@ -59,43 +69,48 @@ const picturesPath = computed(() => pathsStore.userPaths.pictureDir);
 const folders = computed(() => [...new Map(
   [picturesPath.value, ...settingsStore.userSettings.galleryFolders]
     .filter(Boolean)
-    .map(path => [canonicalizePath(path), path]),
+    .map(path => [normalizePathForComparison(path), path]),
 ).values()]);
 
 function isVideo(entry: DirEntry) {
   return entry.ext !== null && videoExtensions.has(entry.ext);
 }
 
-watch([folders, refreshCount], async ([paths, refresh], previous, onCleanup) => {
-  let cancelled = false;
+watch([folders, refreshCount, galleryListingsRevision], ([paths], _previous, onCleanup) => {
+  let active = true;
   onCleanup(() => {
-    cancelled = true;
+    active = false;
   });
-  loading.value = true;
+
+  let remaining = paths.length;
+  loading.value = remaining > 0;
   failed.value = false;
   discardUnusedGalleryListings(paths);
 
-  const forceRefresh = previous?.[1] !== undefined && previous[1] !== refresh;
-  const results = await Promise.allSettled(paths.map(path => getGalleryListing(path, forceRefresh)));
-  if (cancelled) return;
-
-  const media = new Map<string, DirEntry>();
-
-  for (const result of results) {
-    if (result.status === 'fulfilled') {
-      for (const entry of result.value) {
-        media.set(canonicalizePath(entry.path), entry);
-      }
-    }
-    else {
-      failed.value = true;
-      console.error('Failed to read Gallery folder:', result.reason);
-    }
+  for (const path of sourceListings.keys()) {
+    if (!paths.includes(path)) sourceListings.delete(path);
   }
 
-  entries.value = [...media.values()];
-  loading.value = false;
+  for (const path of paths) {
+    void getGalleryListing(path).then((listing) => {
+      if (active) sourceListings.set(path, listing);
+    }).catch((error) => {
+      if (!active) return;
+
+      sourceListings.delete(path);
+      failed.value = true;
+      console.error('Failed to read Gallery folder:', error);
+    }).finally(() => {
+      remaining--;
+      if (active && remaining === 0) loading.value = false;
+    });
+  }
 }, { immediate: true });
+
+function refresh() {
+  invalidateGalleryListings(folders.value);
+  refreshCount.value++;
+}
 
 async function addFolder() {
   try {
@@ -104,7 +119,7 @@ async function addFolder() {
       title: t('vela.gallery.addFolder'),
     });
 
-    if (path && !folders.value.some(folder => canonicalizePath(folder) === canonicalizePath(path))) {
+    if (path && !folders.value.some(folder => normalizePathForComparison(folder) === normalizePathForComparison(path))) {
       await settingsStore.set('galleryFolders', [...settingsStore.userSettings.galleryFolders, path]);
     }
   }
@@ -118,7 +133,9 @@ async function removeFolder(path: string) {
   await settingsStore.set('galleryFolders', settingsStore.userSettings.galleryFolders.filter(folder => folder !== path));
 }
 
-const allMonths = computed(() => groupGalleryItems(entries.value));
+const allMonths = computed(() => groupGalleryItems(mergeGalleryListings(
+  [...sourceListings.values()].map(listing => listing.entries),
+)));
 const months = computed(() => {
   const needle = search.value.trim().toLocaleLowerCase(locale.value);
   if (filter.value === 'all' && !needle) return allMonths.value;
@@ -167,6 +184,7 @@ const {
   setScrollViewportRef,
   handleScroll,
   setScrollTop,
+  scrollItemIntoView,
 } = useVerticalVirtualList({
   items: rows,
   getItemSize: row => Number.parseFloat(('month' in row ? headerHeight.value : rowHeight.value) ?? '') || 0,
@@ -175,12 +193,108 @@ watch(viewport, setScrollViewportRef);
 
 watch([filter, search], () => setScrollTop(0));
 
+const rowByPath = computed(() => {
+  const index = new Map<string, number>();
+
+  rows.value.forEach((row, rowIndex) => {
+    if ('entries' in row) {
+      row.entries.forEach(entry => index.set(entry.path, rowIndex));
+    }
+  });
+  return index;
+});
 const visibleMedia = computed(() => visibleItems.value.flatMap(({ item }) => 'entries' in item ? item.entries : []));
+const activeTileId = computed(() => {
+  if (!selectedPath.value) return undefined;
+
+  for (const { item, index } of visibleItems.value) {
+    if (!('entries' in item)) continue;
+
+    const column = item.entries.findIndex(entry => entry.path === selectedPath.value);
+    if (column !== -1) return tileId(index, column);
+  }
+
+  return undefined;
+});
+
+function tileId(row: number, column: number) {
+  return `gallery-tile-${row}-${column}`;
+}
+
+function selectEntry(entry: DirEntry) {
+  selectedPath.value = entry.path;
+  viewport.value?.focus({ preventScroll: true });
+}
+
+function focusGallery() {
+  if (!rowByPath.value.has(selectedPath.value)) {
+    selectedPath.value = visibleMedia.value[0]?.path ?? '';
+  }
+}
+
+function handleGalleryKeydown(event: KeyboardEvent) {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+
+  const rowIndex = rowByPath.value.get(selectedPath.value);
+
+  if (rowIndex === undefined) {
+    focusGallery();
+    return;
+  }
+
+  const row = rows.value[rowIndex];
+  if (!('entries' in row)) return;
+
+  const column = row.entries.findIndex(entry => entry.path === selectedPath.value);
+
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    event.stopPropagation();
+    const entry = row.entries[column];
+
+    if (event.key === 'Enter') void openItem(entry.path, true);
+    else {
+      const paths = quickViewSupportedPathsFromVisibleEntries(months.value.flatMap(month => month.entries));
+      void quickView.toggleQuickView(entry.path, paths);
+    }
+
+    return;
+  }
+
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+
+  event.preventDefault();
+  const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown';
+  const forward = vertical ? event.key === 'ArrowDown' : (event.key === 'ArrowRight') !== isRtl.value;
+  const direction = forward ? 1 : -1;
+  const nextColumn = column + direction;
+
+  if (!vertical && row.entries[nextColumn]) {
+    selectedPath.value = row.entries[nextColumn].path;
+    scrollItemIntoView(rowIndex);
+    return;
+  }
+
+  let nextRowIndex = rowIndex + direction;
+  const adjacent = rows.value[nextRowIndex];
+
+  if (adjacent && 'month' in adjacent) nextRowIndex += direction;
+  const nextRow = rows.value[nextRowIndex];
+
+  if (!nextRow || !('entries' in nextRow)) return;
+
+  const targetColumn = vertical ? Math.min(column, nextRow.entries.length - 1) : forward ? 0 : nextRow.entries.length - 1;
+  selectedPath.value = nextRow.entries[targetColumn].path;
+  scrollItemIntoView(nextRowIndex);
+}
+
 watch(visibleMedia, (current, previous) => {
-  const retained = new Set(current);
+  const retained = new Map(current.map(entry => [entry.path, entry]));
 
   for (const entry of previous) {
-    if (!retained.has(entry)) {
+    const next = retained.get(entry.path);
+
+    if (next?.modified_time !== entry.modified_time || next.size !== entry.size) {
       images.forgetImageThumbnail(entry);
 
       if (isVideo(entry)) {
@@ -204,6 +318,7 @@ const thumbnailSources = computed(() => new Map(visibleMedia.value.map(entry =>
   [entry.path, getThumbnail(entry)])));
 
 onBeforeUnmount(() => {
+  cancelPendingGalleryListings();
   images.clearThumbnails();
   videos.clearThumbnails();
 });
@@ -247,7 +362,7 @@ const yearFormat = computed(() => new Intl.DateTimeFormat(locale.value, { year: 
         :aria-label="t('vela.gallery.refresh')"
         :title="t('vela.gallery.refresh')"
         :disabled="loading"
-        @click="refreshCount++"
+        @click="refresh"
       >
         <RefreshCwIcon :size="16" />
       </Button>
@@ -302,6 +417,13 @@ const yearFormat = computed(() => new Intl.DateTimeFormat(locale.value, { year: 
       {{ t('vela.gallery.readFailed') }}
     </p>
     <p
+      v-if="truncated"
+      class="gallery-page__status"
+      role="status"
+    >
+      {{ t('vela.gallery.sourceLimit') }}
+    </p>
+    <p
       v-if="!rows.length && !failed"
       class="gallery-page__status"
       role="status"
@@ -312,6 +434,12 @@ const yearFormat = computed(() => new Intl.DateTimeFormat(locale.value, { year: 
     <div
       ref="viewport"
       class="gallery-page__scroll"
+      role="listbox"
+      tabindex="0"
+      :aria-label="t('vela.navPane.gallery')"
+      :aria-activedescendant="activeTileId"
+      @focus="focusGallery"
+      @keydown="handleGalleryKeydown"
       @scroll.passive="handleScroll"
     >
       <div
@@ -323,7 +451,7 @@ const yearFormat = computed(() => new Intl.DateTimeFormat(locale.value, { year: 
           :style="windowStyle"
         >
           <template
-            v-for="{ item } in visibleItems"
+            v-for="{ item, index } in visibleItems"
             :key="item.key"
           >
             <h2
@@ -339,17 +467,19 @@ const yearFormat = computed(() => new Intl.DateTimeFormat(locale.value, { year: 
               :style="gridStyle"
             >
               <button
-                v-for="entry in item.entries"
+                v-for="(entry, column) in item.entries"
+                :id="tileId(index, column)"
                 :key="entry.path"
                 type="button"
                 class="gallery-page__tile"
                 :aria-label="entry.name"
-                :aria-pressed="entry.path === selectedPath"
+                role="option"
+                tabindex="-1"
+                :aria-selected="entry.path === selectedPath"
                 :title="entry.name"
-                @click="selectedPath = entry.path"
+                @mousedown.prevent
+                @click="selectEntry(entry)"
                 @dblclick="openItem(entry.path, true)"
-                @keydown.enter.prevent="openItem(entry.path, true)"
-                @keydown.space.prevent.stop="quickView.toggleQuickView(entry.path)"
               >
                 <img
                   v-if="thumbnailSources.get(entry.path)"
@@ -460,6 +590,15 @@ const yearFormat = computed(() => new Intl.DateTimeFormat(locale.value, { year: 
   scrollbar-gutter: stable;
 }
 
+.gallery-page__scroll:focus {
+  outline: none;
+}
+
+.gallery-page__scroll:focus-visible:not([aria-activedescendant]) {
+  outline: var(--vela-border) solid var(--vela-fg);
+  outline-offset: calc(-1 * var(--vela-focus-offset));
+}
+
 .gallery-page__spacer {
   position: relative;
 }
@@ -499,7 +638,7 @@ const yearFormat = computed(() => new Intl.DateTimeFormat(locale.value, { year: 
   color: var(--vela-grey);
 }
 
-.gallery-page__tile[aria-pressed='true'],
+.gallery-page__tile[aria-selected='true'],
 .gallery-page__tile:focus-visible {
   outline: var(--vela-focus-offset) solid var(--vela-fg);
   outline-offset: calc(-1 * var(--vela-focus-offset));

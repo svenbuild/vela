@@ -23,7 +23,7 @@
     "dashboard": "Painel",
     "notes": "Notas",
     "settings": "Configuração",
-    "gallery": "Gallery"
+    "gallery": "Galeria"
   },
   "language": {
     "language": "Idioma"
@@ -1098,9 +1098,9 @@
       "addToFavorites": "Adicionar aos favoritos",
       "removeFromFavorites": "Remover dos favoritos",
       "createLink": "Criar link",
-      "open": "Open",
-      "openInNewPane": "Open in new pane",
-      "copyAsPath": "Copy as path"
+      "open": "Abrir",
+      "openInNewPane": "Abrir em novo painel",
+      "copyAsPath": "Copiar como caminho"
     },
     "linkTypes": {
       "symlink": "Link simbólico",
@@ -1202,7 +1202,8 @@
     "propertyDetails": {
       "owner": "Proprietário: {name}",
       "group": "Grupo: {name}",
-      "permissions": "Permissões: {symbolicMode} ({mode})"
+      "permissions": "Permissões: {symbolicMode} ({mode})",
+      "moreItems": "Mais {count} item | Mais {count} itens"
     },
     "clipboardReadFailed": "Não foi possível ler a área de transferência. Tente colar novamente.",
     "groups": {
@@ -1222,7 +1223,8 @@
       "huge": "Enorme (1 - 4 GB)",
       "gigantic": "Gigantesco (> 4 GB)",
       "otherNames": "Outros"
-    }
+    },
+    "linkNeedsParent": "É preciso ter uma pasta pai para criar um link."
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",
@@ -1349,24 +1351,25 @@
     "searchFolder": "Pesquisar em {name}",
     "details": "Detalhes",
     "home": {
-      "recentFiles": "Recent files",
-      "greeting": "Welcome, {name}."
+      "recentFiles": "Arquivos recentes",
+      "greeting": "Boas-vindas, {name}."
     },
     "gallery": {
-      "mediaType": "Media type",
+      "mediaType": "Tipo de mídia",
       "filters": {
-        "all": "All",
-        "photos": "Photos",
-        "videos": "Videos"
+        "all": "Todos",
+        "photos": "Fotos",
+        "videos": "Vídeos"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
-      "folders": "Gallery folders",
-      "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
-      "readFailed": "Some Gallery folders could not be read.",
-      "empty": "No photos or videos found.",
-      "itemCount": "{count} item | {count} items"
+      "search": "Pesquisar na galeria",
+      "refresh": "Atualizar a galeria",
+      "folders": "Pastas da galeria",
+      "addFolder": "Adicionar pasta",
+      "removeFolder": "Remover {path} da galeria",
+      "readFailed": "Não foi possível ler algumas pastas da galeria.",
+      "empty": "Nenhuma foto ou vídeo encontrado.",
+      "itemCount": "{count} item | {count} itens",
+      "sourceLimit": "Algumas pastas atingiram o limite de itens da galeria."
     }
   }
 }

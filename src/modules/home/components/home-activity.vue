@@ -5,7 +5,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FileIcon, FolderIcon } from '@lucide/vue';
 import { DirEntryInteractive } from '@/components/dir-entry-interactive';
-import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
+import { useItemOpener } from '@/composables/use-item-opener';
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
@@ -24,7 +24,7 @@ const RECENT_FILE_COUNT = 6;
 const { t, locale } = useI18n();
 const stats = useUserStatsStore();
 const settings = useUserSettingsStore();
-const { openItem } = useDirEntryActions();
+const { openItem } = useItemOpener();
 const recent = computed(() => stats.sortedHistory.filter(item => item.isFile).slice(0, RECENT_FILE_COUNT));
 const { clockRef } = useRelativeDateDisplayClock(() => recent.value.length > 0);
 
@@ -86,6 +86,7 @@ async function activate(item: HomeItem) {
         :key="item.path"
         :path="item.path"
         :is-file="item.isFile"
+        :resolve-entry-on-menu-open="item.openedAt === undefined"
       >
         <button
           type="button"

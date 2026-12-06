@@ -23,7 +23,7 @@
     "dashboard": "Tableau de bord",
     "notes": "Notes",
     "settings": "Paramètres",
-    "gallery": "Gallery"
+    "gallery": "Galerie"
   },
   "language": {
     "language": "Langue"
@@ -1101,9 +1101,9 @@
       "addToFavorites": "Ajouter aux favoris",
       "removeFromFavorites": "Retirer des favoris",
       "createLink": "Créer un lien",
-      "open": "Open",
-      "openInNewPane": "Open in new pane",
-      "copyAsPath": "Copy as path"
+      "open": "Ouvrir",
+      "openInNewPane": "Ouvrir dans un nouveau volet",
+      "copyAsPath": "Copier en tant que chemin"
     },
     "linkTypes": {
       "symlink": "Lien symbolique",
@@ -1203,7 +1203,8 @@
     "propertyDetails": {
       "owner": "Propriétaire : {name}",
       "group": "Groupe : {name}",
-      "permissions": "Autorisations : {symbolicMode} ({mode})"
+      "permissions": "Autorisations : {symbolicMode} ({mode})",
+      "moreItems": "{count} élément de plus | {count} éléments de plus"
     },
     "clipboardReadFailed": "Impossible de lire le presse-papiers. Réessayez de coller.",
     "groups": {
@@ -1223,7 +1224,8 @@
       "huge": "Très grand (1 - 4 GB)",
       "gigantic": "Gigantesque (> 4 GB)",
       "otherNames": "Autres"
-    }
+    },
+    "linkNeedsParent": "La création d’un lien nécessite un dossier parent."
   },
   "openWith": {
     "loadingPrograms": "Chargement des programmes...",
@@ -1349,24 +1351,25 @@
     "searchFolder": "Rechercher dans {name}",
     "details": "Détails",
     "home": {
-      "recentFiles": "Recent files",
-      "greeting": "Welcome, {name}."
+      "recentFiles": "Fichiers récents",
+      "greeting": "Bienvenue, {name}."
     },
     "gallery": {
-      "mediaType": "Media type",
+      "mediaType": "Type de média",
       "filters": {
-        "all": "All",
+        "all": "Tous",
         "photos": "Photos",
-        "videos": "Videos"
+        "videos": "Vidéos"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
-      "folders": "Gallery folders",
-      "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
-      "readFailed": "Some Gallery folders could not be read.",
-      "empty": "No photos or videos found.",
-      "itemCount": "{count} item | {count} items"
+      "search": "Rechercher dans la galerie",
+      "refresh": "Actualiser la galerie",
+      "folders": "Dossiers de la galerie",
+      "addFolder": "Ajouter un dossier",
+      "removeFolder": "Retirer {path} de la galerie",
+      "readFailed": "Impossible de lire certains dossiers de la galerie.",
+      "empty": "Aucune photo ni vidéo trouvée.",
+      "itemCount": "{count} élément | {count} éléments",
+      "sourceLimit": "Certains dossiers ont atteint la limite de la galerie."
     }
   }
 }

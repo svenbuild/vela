@@ -23,7 +23,7 @@
     "dashboard": "Վահանակ",
     "notes": "Նշումներ",
     "settings": "Կարգավորումներ",
-    "gallery": "Gallery"
+    "gallery": "Պատկերասրահ"
   },
   "language": {
     "language": "Լեզու"
@@ -1131,9 +1131,9 @@
       "openInNewTab": "Բացել նոր թաբում",
       "addToFavorites": "Ավելացնել սիրվածներին",
       "removeFromFavorites": "Հեռացնել սիրվածներից",
-      "open": "Open",
-      "openInNewPane": "Open in new pane",
-      "copyAsPath": "Copy as path"
+      "open": "Բացել",
+      "openInNewPane": "Բացել նոր վահանակում",
+      "copyAsPath": "Պատճենել որպես ուղի"
     },
     "linkTypes": {
       "symlink": "Սիմվոլիկ հղում",
@@ -1233,7 +1233,8 @@
     "propertyDetails": {
       "owner": "Սեփականատեր՝ {name}",
       "group": "Խումբ՝ {name}",
-      "permissions": "Թույլտվություններ՝ {symbolicMode} ({mode})"
+      "permissions": "Թույլտվություններ՝ {symbolicMode} ({mode})",
+      "moreItems": "Եվս {count} տարր"
     },
     "clipboardReadFailed": "Չհաջողվեց կարդալ սեղմատախտակը։ Կրկին փորձեք տեղադրել։",
     "groups": {
@@ -1253,7 +1254,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "linkNeedsParent": "Հղում ստեղծելու համար պետք է վերադաս պանակ։"
   },
   "openWith": {
     "loadingPrograms": "Ծրագրերը բեռնվում են...",
@@ -1349,24 +1351,25 @@
     "searchFolder": "Որոնել {name}-ում",
     "details": "Մանրամասներ",
     "home": {
-      "recentFiles": "Recent files",
-      "greeting": "Welcome, {name}."
+      "recentFiles": "Վերջին ֆայլերը",
+      "greeting": "Բարի գալուստ, {name}։"
     },
     "gallery": {
-      "mediaType": "Media type",
+      "mediaType": "Մեդիայի տեսակը",
       "filters": {
-        "all": "All",
-        "photos": "Photos",
-        "videos": "Videos"
+        "all": "Բոլորը",
+        "photos": "Լուսանկարներ",
+        "videos": "Տեսանյութեր"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
-      "folders": "Gallery folders",
-      "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
-      "readFailed": "Some Gallery folders could not be read.",
-      "empty": "No photos or videos found.",
-      "itemCount": "{count} item | {count} items"
+      "search": "Որոնել պատկերասրահում",
+      "refresh": "Թարմացնել պատկերասրահը",
+      "folders": "Պատկերասրահի պանակները",
+      "addFolder": "Ավելացնել պանակ",
+      "removeFolder": "Հեռացնել {path}-ը պատկերասրահից",
+      "readFailed": "Չհաջողվեց կարդալ պատկերասրահի որոշ պանակներ։",
+      "empty": "Լուսանկարներ կամ տեսանյութեր չեն գտնվել։",
+      "itemCount": "{count} տարր",
+      "sourceLimit": "Որոշ պանակներ հասել են պատկերասրահի տարրերի սահմանաչափին։"
     }
   }
 }

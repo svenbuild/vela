@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { invalidateGalleryListings } from '@/modules/gallery/utils/gallery-listing';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LazyStore } from '@tauri-apps/plugin-store';
@@ -781,6 +782,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   const lastModifiedDirectoryPaths = ref<string[] | null>(null);
 
   function handleDirectoryContentsChanged(directoryPaths: string[]) {
+    invalidateGalleryListings(directoryPaths);
     lastModifiedDirectoryPaths.value = directoryPaths;
   }
 
@@ -792,6 +794,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathRenamed(oldPath: string, newPath: string) {
+    invalidateGalleryListings([oldPath, newPath]);
     forEachKnownTab(tab => updateTabPathAfterRename(tab, oldPath, newPath));
     updateTabHistoryPaths(path => replacePathPrefix(path, oldPath, newPath));
     pathRenameEpoch.value += 1;
@@ -802,6 +805,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathsMoved(movedPaths: MovedPathPair[]) {
+    invalidateGalleryListings(movedPaths.flatMap(({ from, to }) => [from, to]));
     const resolveMovedPath = createMovedPathResolver(movedPaths);
     forEachKnownTab(tab => updateTabPathAfterMove(tab, resolveMovedPath));
     updateTabHistoryPaths(resolveMovedPath);
@@ -810,6 +814,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathsDeleted(paths: string[]) {
+    invalidateGalleryListings(paths);
     const defaultDirectoryPath = resolveDefaultDirectoryPath(
       createDefaultDirectoryResolveInput(
         userSettingsStore.userSettings.navigator?.defaultDirectory,

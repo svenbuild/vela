@@ -23,7 +23,7 @@
     "dashboard": "ダッシュボード",
     "notes": "ノート",
     "settings": "環境設定",
-    "gallery": "Gallery"
+    "gallery": "ギャラリー"
   },
   "language": {
     "language": "言語"
@@ -1099,9 +1099,9 @@
       "addToFavorites": "お気に入りに追加",
       "removeFromFavorites": "お気に入りから外す",
       "createLink": "リンクを作成",
-      "open": "Open",
-      "openInNewPane": "Open in new pane",
-      "copyAsPath": "Copy as path"
+      "open": "開く",
+      "openInNewPane": "新しいペインで開く",
+      "copyAsPath": "パスとしてコピー"
     },
     "linkTypes": {
       "symlink": "シンボリックリンク",
@@ -1203,7 +1203,8 @@
     "propertyDetails": {
       "owner": "所有者: {name}",
       "group": "グループ: {name}",
-      "permissions": "アクセス権: {symbolicMode} ({mode})"
+      "permissions": "アクセス権: {symbolicMode} ({mode})",
+      "moreItems": "ほか {count} 件"
     },
     "clipboardReadFailed": "クリップボードを読み取れませんでした。もう一度貼り付けてください。",
     "groups": {
@@ -1223,7 +1224,8 @@
       "huge": "特大 (1 - 4 GB)",
       "gigantic": "巨大 (> 4 GB)",
       "otherNames": "その他"
-    }
+    },
+    "linkNeedsParent": "リンクを作成するには親フォルダーが必要です。"
   },
   "openWith": {
     "loadingPrograms": "プログラムを読み込み中...",
@@ -1349,24 +1351,25 @@
     "searchFolder": "{name} を検索",
     "details": "詳細",
     "home": {
-      "recentFiles": "Recent files",
-      "greeting": "Welcome, {name}."
+      "recentFiles": "最近使ったファイル",
+      "greeting": "ようこそ、{name}さん。"
     },
     "gallery": {
-      "mediaType": "Media type",
+      "mediaType": "メディアの種類",
       "filters": {
-        "all": "All",
-        "photos": "Photos",
-        "videos": "Videos"
+        "all": "すべて",
+        "photos": "写真",
+        "videos": "動画"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
-      "folders": "Gallery folders",
-      "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
-      "readFailed": "Some Gallery folders could not be read.",
-      "empty": "No photos or videos found.",
-      "itemCount": "{count} item | {count} items"
+      "search": "ギャラリーを検索",
+      "refresh": "ギャラリーを更新",
+      "folders": "ギャラリーのフォルダー",
+      "addFolder": "フォルダーを追加",
+      "removeFolder": "{path} をギャラリーから削除",
+      "readFailed": "ギャラリー内の一部のフォルダーを読み込めませんでした。",
+      "empty": "写真や動画が見つかりませんでした。",
+      "itemCount": "{count} 件",
+      "sourceLimit": "一部のフォルダーがギャラリーの項目数の上限に達しました。"
     }
   }
 }

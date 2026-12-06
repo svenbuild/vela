@@ -23,7 +23,7 @@
     "dashboard": "Tablero",
     "notes": "Notas",
     "settings": "Configuración",
-    "gallery": "Gallery"
+    "gallery": "Galería"
   },
   "language": {
     "language": "Idioma"
@@ -1101,9 +1101,9 @@
       "addToFavorites": "Añadir a favoritos",
       "removeFromFavorites": "Quitar de favoritos",
       "createLink": "Crear enlace",
-      "open": "Open",
-      "openInNewPane": "Open in new pane",
-      "copyAsPath": "Copy as path"
+      "open": "Abrir",
+      "openInNewPane": "Abrir en un panel nuevo",
+      "copyAsPath": "Copiar como ruta"
     },
     "linkTypes": {
       "symlink": "Enlace simbólico",
@@ -1203,7 +1203,8 @@
     "propertyDetails": {
       "owner": "Propietario: {name}",
       "group": "Grupo: {name}",
-      "permissions": "Permisos: {symbolicMode} ({mode})"
+      "permissions": "Permisos: {symbolicMode} ({mode})",
+      "moreItems": "{count} elemento más | {count} elementos más"
     },
     "clipboardReadFailed": "No se pudo leer el portapapeles. Intenta pegar de nuevo.",
     "groups": {
@@ -1223,7 +1224,8 @@
       "huge": "Enorme (1 - 4 GB)",
       "gigantic": "Gigantesco (> 4 GB)",
       "otherNames": "Otros"
-    }
+    },
+    "linkNeedsParent": "Para crear un enlace se necesita una carpeta superior."
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",
@@ -1349,24 +1351,25 @@
     "searchFolder": "Buscar en {name}",
     "details": "Detalles",
     "home": {
-      "recentFiles": "Recent files",
-      "greeting": "Welcome, {name}."
+      "recentFiles": "Archivos recientes",
+      "greeting": "Te damos la bienvenida, {name}."
     },
     "gallery": {
-      "mediaType": "Media type",
+      "mediaType": "Tipo de archivo multimedia",
       "filters": {
-        "all": "All",
-        "photos": "Photos",
-        "videos": "Videos"
+        "all": "Todo",
+        "photos": "Fotos",
+        "videos": "Vídeos"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
-      "folders": "Gallery folders",
-      "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
-      "readFailed": "Some Gallery folders could not be read.",
-      "empty": "No photos or videos found.",
-      "itemCount": "{count} item | {count} items"
+      "search": "Buscar en la galería",
+      "refresh": "Actualizar la galería",
+      "folders": "Carpetas de la galería",
+      "addFolder": "Añadir carpeta",
+      "removeFolder": "Quitar {path} de la galería",
+      "readFailed": "No se pudieron leer algunas carpetas de la galería.",
+      "empty": "No se encontraron fotos ni vídeos.",
+      "itemCount": "{count} elemento | {count} elementos",
+      "sourceLimit": "Algunas carpetas alcanzaron el límite de elementos de la galería."
     }
   }
 }

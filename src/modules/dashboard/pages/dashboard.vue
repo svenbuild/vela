@@ -42,7 +42,7 @@ import DashboardOpenFolderButton from '@/modules/dashboard/components/dashboard-
 import DashboardTaggedView from '@/modules/dashboard/components/dashboard-tagged-view.vue';
 import EntryCard from '@/modules/dashboard/components/entry-card.vue';
 import { provideDashboardEntryPreviews } from '@/modules/dashboard/composables/use-dashboard-entry-previews';
-import { useDashboardItemOpener } from '@/modules/dashboard/composables/use-dashboard-item-opener';
+import { useItemOpener } from '@/composables/use-item-opener';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
 import type { FavoriteItem } from '@/types/user-stats';
@@ -56,7 +56,7 @@ const { t } = useI18n();
 const route = useRoute();
 const userStatsStore = useUserStatsStore();
 provideDashboardEntryPreviews();
-const { openItem } = useDashboardItemOpener();
+const { openItem } = useItemOpener();
 
 const DASHBOARD_TABS = ['favorites', 'tagged', 'frequent', 'history'] as const;
 

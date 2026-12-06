@@ -7,10 +7,11 @@ use crate::utils::{
     is_hidden_from_metadata, metadata_times_unix_ms, normalize_path, path_extension_lowercase,
 };
 use rayon::prelude::*;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use tokio_util::sync::CancellationToken;
 
 use super::types::{
     DirContents, DirEntry, DirEntryItemCount, DirEntryLinkMetadata, DirEntryLinkStatus,
@@ -757,36 +758,149 @@ pub fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>
     Ok(None)
 }
 
-pub fn read_gallery_folder(path: String, extensions: Vec<String>) -> Result<Vec<DirEntry>, String> {
+const MAX_GALLERY_ITEMS_PER_SOURCE: usize = 50_000;
+
+#[derive(Serialize)]
+pub struct GalleryListing {
+    entries: Vec<DirEntry>,
+    truncated: bool,
+}
+
+fn gallery_hidden_or_system(path: &Path, metadata: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_SYSTEM;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_SYSTEM.0 != 0 {
+            return true;
+        }
+    }
+
+    is_hidden_from_metadata(path, metadata)
+}
+
+fn gallery_walk_entry(entry: &walkdir::DirEntry) -> bool {
+    if entry.depth() == 0 {
+        return true;
+    }
+
+    let name = entry.file_name().to_string_lossy();
+    if name.starts_with('.')
+        || name.eq_ignore_ascii_case("$RECYCLE.BIN")
+        || name.eq_ignore_ascii_case("@eaDir")
+    {
+        return false;
+    }
+
+    #[cfg(windows)]
+    if entry.file_type().is_dir() {
+        return entry.metadata().is_ok_and(|metadata| {
+            !gallery_hidden_or_system(entry.path(), &metadata)
+                && !is_windows_junction_reparse_tag(windows_reparse_tag(entry.path(), &metadata))
+        });
+    }
+
+    true
+}
+
+pub fn read_gallery_folder(
+    path: String,
+    extensions: Vec<String>,
+    token: &CancellationToken,
+) -> Result<GalleryListing, String> {
     let path = Path::new(&path);
     if !path.is_absolute() {
         return Err("Gallery folder must be an absolute path".into());
     }
 
-    let metadata = match fs::metadata(path) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(error.to_string()),
+    let mut listing = GalleryListing {
+        entries: Vec::new(),
+        truncated: false,
     };
-    if !metadata.is_dir() {
-        return Err("Gallery folder is not a directory".into());
-    }
-
     let extensions: HashSet<_> = extensions.into_iter().collect();
-    let mut entries = Vec::new();
-    for entry in walkdir::WalkDir::new(path).min_depth(1) {
-        let entry = match entry {
+    let mut walker = walkdir::WalkDir::new(path)
+        .into_iter()
+        .filter_entry(gallery_walk_entry);
+
+    while !token.is_cancelled() {
+        let Some(result) = walker.next() else {
+            break;
+        };
+        let entry = match result {
             Ok(entry) => entry,
-            Err(error) if error.depth() == 0 => return Err(error.to_string()),
+            Err(error) if error.depth() == 0 => {
+                if error
+                    .io_error()
+                    .is_some_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+                {
+                    return Ok(listing);
+                }
+                return Err(error.to_string());
+            }
             Err(_) => continue,
         };
-        if entry.file_type().is_file()
-            && path_extension_lowercase(entry.path()).is_some_and(|ext| extensions.contains(&ext))
-        {
-            entries.extend(read_entry(entry.path(), ReadEntryOptions::default()));
+
+        if entry.depth() == 0 {
+            if !entry.file_type().is_dir() {
+                return Err("Gallery folder is not a directory".into());
+            }
+            continue;
         }
+
+        if !entry.file_type().is_file() {
+            continue;
+        }
+
+        let ext = path_extension_lowercase(entry.path());
+        if !ext.as_ref().is_some_and(|ext| extensions.contains(ext)) {
+            continue;
+        }
+
+        let (Some(path), Some(name), Ok(metadata)) = (
+            entry.path().to_str(),
+            entry.file_name().to_str(),
+            entry.metadata(),
+        ) else {
+            continue;
+        };
+        if gallery_hidden_or_system(entry.path(), &metadata) {
+            continue;
+        }
+        if listing.entries.len() == MAX_GALLERY_ITEMS_PER_SOURCE {
+            listing.truncated = true;
+            break;
+        }
+
+        let (modified_time, accessed_time, created_time) = metadata_times_unix_ms(&metadata);
+        listing.entries.push(DirEntry {
+            name: name.into(),
+            path: normalize_path(path),
+            mime: get_mime_type(&ext),
+            ext,
+            size: metadata.len(),
+            item_count: None,
+            modified_time,
+            accessed_time,
+            created_time,
+            is_file: true,
+            is_dir: false,
+            is_hidden: false,
+            is_symlink: false,
+            link_type: None,
+            link_target: None,
+            link_status: None,
+            hard_link_count: None,
+        });
     }
-    Ok(entries)
+
+    if token.is_cancelled() {
+        return Err("Gallery scan cancelled".into());
+    }
+
+    listing.entries.sort_unstable_by(|a, b| {
+        b.modified_time.cmp(&a.modified_time).then_with(|| a.path.cmp(&b.path))
+    });
+    Ok(listing)
 }
 
 pub fn get_dir_entry(path: String) -> Result<DirEntry, String> {
@@ -975,15 +1089,37 @@ mod tests {
         #[cfg(unix)]
         std::os::unix::fs::symlink(root, nested.join("loop")).unwrap();
 
+        for excluded in [".hidden", "$RECYCLE.BIN", "@eaDir", ".Trash-1000"] {
+            let folder = root.join(excluded);
+            fs::create_dir(&folder).unwrap();
+            fs::write(folder.join("hidden.jpg"), b"hidden").unwrap();
+        }
+
         let mut entries = read_gallery_folder(
             root.to_str().unwrap().to_string(),
             vec!["jpg".into(), "webm".into()],
+            &CancellationToken::new(),
         )
-        .unwrap();
+        .unwrap()
+        .entries;
         entries.sort_unstable_by(|left, right| left.name.cmp(&right.name));
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0].name, "movie.webm");
         assert_eq!(entries[1].name, "photo.JPG");
+    }
+
+    #[test]
+    fn cancelled_gallery_scan_does_not_open_its_source() {
+        let source = tempfile::tempdir().unwrap();
+        let token = CancellationToken::new();
+        token.cancel();
+
+        let result = read_gallery_folder(
+            source.path().to_str().unwrap().into(),
+            vec!["jpg".into()],
+            &token,
+        );
+        assert!(result.is_err());
     }
 
     #[test]

@@ -424,7 +424,6 @@ export function useImageThumbnails() {
     cancelImageThumbnail(entry);
     const key = getImageThumbnailKey(entry, normalizeImageThumbnailMaxDimension());
     delete imageThumbnails.value[key];
-    failedThumbnails.delete(key);
   }
 
   function clearThumbnails() {

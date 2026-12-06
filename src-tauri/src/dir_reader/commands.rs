@@ -2,6 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use std::{collections::HashMap, sync::Mutex, time::Duration};
+use tokio_util::sync::CancellationToken;
+
 use super::drives;
 use super::mount;
 use super::mountable;
@@ -9,7 +12,7 @@ use super::network_shares;
 use super::path_helpers;
 use super::read::{self, DirItemCountOptions, ReadDirOptions};
 use super::types::{
-    DirContents, DirEntry, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, MountableDevice,
+    DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, MountableDevice,
 };
 
 #[tauri::command]
@@ -22,14 +25,52 @@ pub async fn read_dir(
         .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
 }
 
+const GALLERY_SCAN_TIMEOUT: Duration = Duration::from_secs(30);
+
+#[derive(Default)]
+pub struct GalleryScans {
+    tokens: Mutex<HashMap<String, CancellationToken>>,
+}
+
+#[tauri::command]
+pub fn prepare_gallery_scan(scans: tauri::State<'_, GalleryScans>, request_id: String) {
+    scans.tokens.lock().unwrap().entry(request_id).or_default();
+}
+
+#[tauri::command]
+pub fn cancel_gallery_scan(scans: tauri::State<'_, GalleryScans>, request_id: String) {
+    if let Some(token) = scans.tokens.lock().unwrap().remove(&request_id) {
+        token.cancel();
+    }
+}
+
 #[tauri::command]
 pub async fn read_gallery_folder(
+    scans: tauri::State<'_, GalleryScans>,
+    request_id: String,
     path: String,
     extensions: Vec<String>,
-) -> Result<Vec<DirEntry>, String> {
-    tauri::async_runtime::spawn_blocking(move || read::read_gallery_folder(path, extensions))
-        .await
-        .map_err(|error| error.to_string())?
+) -> Result<read::GalleryListing, String> {
+    let token = scans
+        .tokens
+        .lock()
+        .unwrap()
+        .get(&request_id)
+        .cloned()
+        .ok_or("Gallery scan cancelled")?;
+    let worker_token = token.clone();
+    let task = tauri::async_runtime::spawn_blocking(move || {
+        read::read_gallery_folder(path, extensions, &worker_token)
+    });
+
+    let result = tokio::select! {
+        _ = token.cancelled() => Err("Gallery scan cancelled".into()),
+        _ = tokio::time::sleep(GALLERY_SCAN_TIMEOUT) => Err("Gallery source timed out".into()),
+        result = task => result.map_err(|error| error.to_string()).and_then(|listing| listing),
+    };
+
+    cancel_gallery_scan(scans, request_id);
+    result
 }
 
 #[tauri::command]

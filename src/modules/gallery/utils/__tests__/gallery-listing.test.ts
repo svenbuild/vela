@@ -1,26 +1,53 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { describe, expect, it, vi } from 'vitest';
+import {
+  beforeEach, describe, expect, it, vi,
+} from 'vitest';
 import { invoke } from '@tauri-apps/api/core';
-import { discardUnusedGalleryListings, getGalleryListing } from '../gallery-listing';
+import {
+  cancelPendingGalleryListings,
+  discardUnusedGalleryListings,
+  getGalleryListing,
+  invalidateGalleryListings,
+} from '../gallery-listing';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 
+function scanCount() {
+  return vi.mocked(invoke).mock.calls.filter(([name]) => name === 'read_gallery_folder').length;
+}
+
 describe('Gallery listing cache', () => {
-  it('shares pending and completed scans and supports refresh and removal', async () => {
-    vi.mocked(invoke).mockResolvedValue([]);
+  beforeEach(() => {
     discardUnusedGalleryListings([]);
+    vi.mocked(invoke).mockReset().mockResolvedValue({
+      entries: [],
+      truncated: false,
+    });
+  });
 
-    const listing = getGalleryListing('/pictures', false);
-    expect(getGalleryListing('/pictures/', false)).toBe(listing);
-    await listing;
-    expect(getGalleryListing('/pictures', false)).toBe(listing);
+  it('invalidates only matching sources and keeps the others cached', async () => {
+    const pictures = getGalleryListing('/pictures');
+    expect(getGalleryListing('/pictures/')).toBe(pictures);
+    const wallpapers = getGalleryListing('/wallpapers');
+    await Promise.all([pictures, wallpapers]);
 
-    await getGalleryListing('/pictures', true);
-    expect(invoke).toHaveBeenCalledTimes(2);
+    invalidateGalleryListings(['/pictures/trip/photo.jpg']);
+    expect(getGalleryListing('/wallpapers')).toBe(wallpapers);
+    expect(getGalleryListing('/pictures')).not.toBe(pictures);
+    await getGalleryListing('/pictures');
+    expect(scanCount()).toBe(3);
+  });
 
-    discardUnusedGalleryListings([]);
-    await getGalleryListing('/pictures', false);
-    expect(invoke).toHaveBeenCalledTimes(3);
+  it('cancels a pending request before a scan can start and keeps finished sources', async () => {
+    const finished = getGalleryListing('/wallpapers');
+    await finished;
+    const pending = getGalleryListing('/pictures');
+    cancelPendingGalleryListings();
+
+    await expect(pending).rejects.toThrow('Gallery scan cancelled');
+    expect(invoke).toHaveBeenCalledWith('cancel_gallery_scan', expect.any(Object));
+    expect(getGalleryListing('/wallpapers')).toBe(finished);
+    expect(scanCount()).toBe(1);
   });
 });

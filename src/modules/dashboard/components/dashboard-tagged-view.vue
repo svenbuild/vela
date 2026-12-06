@@ -48,7 +48,7 @@ import DashboardTagSidebar from '@/modules/dashboard/components/dashboard-tag-si
 import DashboardTaggedItemMeta from '@/modules/dashboard/components/dashboard-tagged-item-meta.vue';
 import DashboardTypeFilter from '@/modules/dashboard/components/dashboard-type-filter.vue';
 import EntryCard from '@/modules/dashboard/components/entry-card.vue';
-import { useDashboardItemOpener } from '@/modules/dashboard/composables/use-dashboard-item-opener';
+import { useItemOpener } from '@/composables/use-item-opener';
 import { useDashboardItemSizes } from '@/modules/dashboard/composables/use-dashboard-item-sizes';
 
 const ITEM_LAYOUTS = ['list', 'grid'] as const;
@@ -58,7 +58,7 @@ const dashboardContentEntrance = getDashboardContentEntranceBinding();
 const route = useRoute();
 const router = useRouter();
 const userStatsStore = useUserStatsStore();
-const { openItem } = useDashboardItemOpener();
+const { openItem } = useItemOpener();
 
 const preferredTagId = useRestoredActiveTab('dashboard-tagged-tag', '');
 const sortMode = useRestoredChoice('dashboard-tagged-sort', TAGGED_ITEM_SORT_MODES, 'custom');

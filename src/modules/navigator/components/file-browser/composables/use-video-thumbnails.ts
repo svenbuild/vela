@@ -350,7 +350,6 @@ export function useVideoThumbnails() {
     cancelVideoThumbnail(entry);
     const key = getVideoThumbnailKey(entry, normalizeVideoThumbnailSize());
     delete videoThumbnails.value[key];
-    failedThumbnails.delete(key);
   }
 
   function clearThumbnails() {

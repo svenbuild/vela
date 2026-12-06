@@ -1203,7 +1203,8 @@
     "propertyDetails": {
       "owner": "Eigentümer: {name}",
       "group": "Gruppe: {name}",
-      "permissions": "Berechtigungen: {symbolicMode} ({mode})"
+      "permissions": "Berechtigungen: {symbolicMode} ({mode})",
+      "moreItems": "{count} weiteres Element | {count} weitere Elemente"
     },
     "clipboardReadFailed": "Die Zwischenablage konnte nicht gelesen werden. Versuche es erneut.",
     "groups": {
@@ -1223,7 +1224,8 @@
       "huge": "Riesig (1 - 4 GB)",
       "gigantic": "Gigantisch (> 4 GB)",
       "otherNames": "Andere"
-    }
+    },
+    "linkNeedsParent": "Ein Link benötigt einen übergeordneten Ordner."
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",
@@ -1366,7 +1368,8 @@
       "removeFolder": "{path} aus der Galerie entfernen",
       "readFailed": "Einige Galerieordner konnten nicht gelesen werden.",
       "empty": "Keine Fotos oder Videos gefunden.",
-      "itemCount": "{count} Element | {count} Elemente"
+      "itemCount": "{count} Element | {count} Elemente",
+      "sourceLimit": "Einige Ordner haben das Limit der Galerie erreicht."
     }
   }
 }

@@ -30,7 +30,7 @@ import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { openNavigatorNavigablePath, openNavigatorPathInNewPane } from '@/utils/open-navigator-directory';
 import { showFileManagerProperties } from '@/utils/file-manager-requests';
-import { openPathDefault } from '@/utils/open-path-default';
+import { useItemOpener } from '@/composables/use-item-opener';
 import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
 import { planDeleteJobs } from '@/utils/recycle-bin-delete';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -41,6 +41,7 @@ import { isValidFileName } from '@/utils/is-valid-file-name';
 
 export function useDirEntryActions() {
   const { t } = useI18n();
+  const { openItem } = useItemOpener();
   const platformStore = usePlatformStore();
   const router = useRouter();
   const workspacesStore = useWorkspacesStore();
@@ -79,30 +80,6 @@ export function useDirEntryActions() {
 
   function openEntry(path: string, isFile: boolean) {
     openNavigatorNavigablePath(router, path, isFile);
-  }
-
-  async function openItem(path: string, isFile: boolean) {
-    const target = await resolveNavigableItemTarget(path, isFile);
-
-    if (!target.opensAsFile) {
-      openEntry(target.targetPath, false);
-      return;
-    }
-
-    try {
-      await openPathDefault(target.targetPath);
-      await userStatsStore.recordItemOpen(target.targetPath, true);
-    }
-    catch (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('fileBrowser.actions.open'),
-            description: String(error),
-          },
-        },
-      });
-    }
   }
 
   function copyItems(entries: DirEntry[]) {
@@ -489,7 +466,6 @@ export function useDirEntryActions() {
     handleContextMenuAction,
     openEntriesInNewTabs,
     openEntry,
-    openItem,
     copyItems,
     cutItems,
     pasteItems,

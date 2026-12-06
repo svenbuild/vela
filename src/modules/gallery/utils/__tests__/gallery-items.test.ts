@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
-import { groupGalleryItems } from '../gallery-items';
+import { groupGalleryItems, mergeGalleryListings } from '../gallery-items';
 
 function media(name: string, modified: Date): DirEntry {
   return {
@@ -28,7 +28,9 @@ describe('Gallery month groups', () => {
     const december = media('clip.webm', new Date(2025, 11, 31, 23, 59));
     const january = media('new.jpg', new Date(2026, 0, 1));
     const later = media('later.jpg', new Date(2026, 0, 9));
-    const entries = Object.freeze([old, january, december, later]);
+    const first = [january, december, old];
+    const second = [later, january];
+    const entries = mergeGalleryListings([first, second]);
 
     expect(groupGalleryItems(entries).map(group => ({
       month: group.date.getMonth(),

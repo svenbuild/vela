@@ -23,7 +23,7 @@
     "dashboard": "Дашборд",
     "notes": "Заметки",
     "settings": "Настройки",
-    "gallery": "Gallery"
+    "gallery": "Галерея"
   },
   "language": {
     "language": "Язык"
@@ -1129,9 +1129,9 @@
       "addToFavorites": "Добавить в избранное",
       "removeFromFavorites": "Убрать из избранного",
       "createLink": "Создать ссылку",
-      "open": "Open",
-      "openInNewPane": "Open in new pane",
-      "copyAsPath": "Copy as path"
+      "open": "Открыть",
+      "openInNewPane": "Открыть в новой панели",
+      "copyAsPath": "Копировать как путь"
     },
     "linkTypes": {
       "symlink": "Символическая ссылка",
@@ -1233,7 +1233,8 @@
     "propertyDetails": {
       "owner": "Владелец: {name}",
       "group": "Группа: {name}",
-      "permissions": "Права доступа: {symbolicMode} ({mode})"
+      "permissions": "Права доступа: {symbolicMode} ({mode})",
+      "moreItems": "Ещё {count} элементов | Ещё {count} элемент | Ещё {count} элемента | Ещё {count} элементов"
     },
     "clipboardReadFailed": "Не удалось прочитать буфер обмена. Попробуйте вставить ещё раз.",
     "groups": {
@@ -1253,7 +1254,8 @@
       "huge": "Огромные (1 - 4 GB)",
       "gigantic": "Гигантские (> 4 GB)",
       "otherNames": "Другие"
-    }
+    },
+    "linkNeedsParent": "Для создания ссылки нужна родительская папка."
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",
@@ -1349,24 +1351,25 @@
     "searchFolder": "Поиск в {name}",
     "details": "Сведения",
     "home": {
-      "recentFiles": "Recent files",
-      "greeting": "Welcome, {name}."
+      "recentFiles": "Недавние файлы",
+      "greeting": "Добро пожаловать, {name}."
     },
     "gallery": {
-      "mediaType": "Media type",
+      "mediaType": "Тип медиа",
       "filters": {
-        "all": "All",
-        "photos": "Photos",
-        "videos": "Videos"
+        "all": "Все",
+        "photos": "Фото",
+        "videos": "Видео"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
-      "folders": "Gallery folders",
-      "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
-      "readFailed": "Some Gallery folders could not be read.",
-      "empty": "No photos or videos found.",
-      "itemCount": "{count} item | {count} items"
+      "search": "Поиск в галерее",
+      "refresh": "Обновить галерею",
+      "folders": "Папки галереи",
+      "addFolder": "Добавить папку",
+      "removeFolder": "Убрать {path} из галереи",
+      "readFailed": "Не удалось прочитать некоторые папки галереи.",
+      "empty": "Фото и видео не найдены.",
+      "itemCount": "{count} элементов | {count} элемент | {count} элемента | {count} элементов",
+      "sourceLimit": "Некоторые папки достигли предела числа элементов галереи."
     }
   }
 }

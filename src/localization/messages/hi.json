@@ -23,7 +23,7 @@
     "dashboard": "डैशबोर्ड",
     "notes": "टिप्पणियाँ",
     "settings": "सेटिंग्स",
-    "gallery": "Gallery"
+    "gallery": "गैलरी"
   },
   "language": {
     "language": "भाषा"
@@ -1129,9 +1129,9 @@
       "addToFavorites": "पसंदीदा में जोड़े",
       "removeFromFavorites": "पसंदीदा से हटाएँ",
       "createLink": "लिंक बनाएं",
-      "open": "Open",
-      "openInNewPane": "Open in new pane",
-      "copyAsPath": "Copy as path"
+      "open": "खोलें",
+      "openInNewPane": "नए फलक में खोलें",
+      "copyAsPath": "पथ के रूप में कॉपी करें"
     },
     "linkTypes": {
       "symlink": "प्रतीकात्मक लिंक",
@@ -1233,7 +1233,8 @@
     "propertyDetails": {
       "owner": "स्वामी: {name}",
       "group": "समूह: {name}",
-      "permissions": "अनुमतियाँ: {symbolicMode} ({mode})"
+      "permissions": "अनुमतियाँ: {symbolicMode} ({mode})",
+      "moreItems": "{count} और आइटम"
     },
     "clipboardReadFailed": "क्लिपबोर्ड पढ़ा नहीं जा सका। फिर से पेस्ट करें।",
     "groups": {
@@ -1253,7 +1254,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "linkNeedsParent": "लिंक बनाने के लिए मूल फ़ोल्डर चाहिए।"
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",
@@ -1349,24 +1351,25 @@
     "searchFolder": "{name} में खोजें",
     "details": "विवरण",
     "home": {
-      "recentFiles": "Recent files",
-      "greeting": "Welcome, {name}."
+      "recentFiles": "हाल की फ़ाइलें",
+      "greeting": "स्वागत है, {name}।"
     },
     "gallery": {
-      "mediaType": "Media type",
+      "mediaType": "मीडिया का प्रकार",
       "filters": {
-        "all": "All",
-        "photos": "Photos",
-        "videos": "Videos"
+        "all": "सभी",
+        "photos": "फ़ोटो",
+        "videos": "वीडियो"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
-      "folders": "Gallery folders",
-      "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
-      "readFailed": "Some Gallery folders could not be read.",
-      "empty": "No photos or videos found.",
-      "itemCount": "{count} item | {count} items"
+      "search": "गैलरी में खोजें",
+      "refresh": "गैलरी रीफ़्रेश करें",
+      "folders": "गैलरी के फ़ोल्डर",
+      "addFolder": "फ़ोल्डर जोड़ें",
+      "removeFolder": "गैलरी से {path} हटाएँ",
+      "readFailed": "गैलरी के कुछ फ़ोल्डर पढ़े नहीं जा सके।",
+      "empty": "कोई फ़ोटो या वीडियो नहीं मिला।",
+      "itemCount": "{count} आइटम",
+      "sourceLimit": "कुछ फ़ोल्डर गैलरी की आइटम सीमा तक पहुँच गए।"
     }
   }
 }

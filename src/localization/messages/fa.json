@@ -23,7 +23,7 @@
     "dashboard": "داشبورد",
     "notes": "یادداشت",
     "settings": "تنظیمات",
-    "gallery": "Gallery"
+    "gallery": "گالری"
   },
   "language": {
     "language": "زبان"
@@ -1094,9 +1094,9 @@
       "addToFavorites": "افزودن به موردعلاقه‌ها",
       "removeFromFavorites": "حذف از موردعلاقه‌ها",
       "createLink": "ایجاد پیوند",
-      "open": "Open",
-      "openInNewPane": "Open in new pane",
-      "copyAsPath": "Copy as path"
+      "open": "باز کردن",
+      "openInNewPane": "باز کردن در پنل جدید",
+      "copyAsPath": "کپی به‌عنوان مسیر"
     },
     "linkTypes": {
       "symlink": "پیوند نمادین",
@@ -1198,7 +1198,8 @@
     "propertyDetails": {
       "owner": "مالک: {name}",
       "group": "گروه: {name}",
-      "permissions": "مجوزها: {symbolicMode} ({mode})"
+      "permissions": "مجوزها: {symbolicMode} ({mode})",
+      "moreItems": "{count} مورد دیگر"
     },
     "clipboardReadFailed": "خواندن کلیپ‌بورد ممکن نبود. دوباره جای‌گذاری کنید.",
     "groups": {
@@ -1218,7 +1219,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "linkNeedsParent": "برای ساخت پیوند به پوشهٔ بالادست نیاز است."
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",
@@ -1349,24 +1351,25 @@
     "searchFolder": "جستجو در {name}",
     "details": "جزئیات",
     "home": {
-      "recentFiles": "Recent files",
-      "greeting": "Welcome, {name}."
+      "recentFiles": "پرونده‌های اخیر",
+      "greeting": "{name}، خوش آمدید."
     },
     "gallery": {
-      "mediaType": "Media type",
+      "mediaType": "نوع رسانه",
       "filters": {
-        "all": "All",
-        "photos": "Photos",
-        "videos": "Videos"
+        "all": "همه",
+        "photos": "عکس‌ها",
+        "videos": "ویدیوها"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
-      "folders": "Gallery folders",
-      "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
-      "readFailed": "Some Gallery folders could not be read.",
-      "empty": "No photos or videos found.",
-      "itemCount": "{count} item | {count} items"
+      "search": "جست‌وجو در گالری",
+      "refresh": "به‌روزرسانی گالری",
+      "folders": "پوشه‌های گالری",
+      "addFolder": "افزودن پوشه",
+      "removeFolder": "حذف {path} از گالری",
+      "readFailed": "خواندن برخی پوشه‌های گالری ممکن نبود.",
+      "empty": "هیچ عکس یا ویدیویی پیدا نشد.",
+      "itemCount": "{count} مورد",
+      "sourceLimit": "برخی پوشه‌ها به سقف تعداد موارد گالری رسیدند."
     }
   }
 }
