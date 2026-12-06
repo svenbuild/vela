@@ -2,11 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use jiff::{tz::TimeZone, Timestamp};
 use sevenz_rust2::ArchiveEntry as SevenZipEntry;
 use std::collections::HashSet;
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 use walkdir::WalkDir;
 use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
@@ -23,8 +25,26 @@ fn path_to_zip_entry_path(path: &Path) -> String {
     normalize_path(&path.to_string_lossy())
 }
 
-fn zip_file_options() -> SimpleFileOptions {
-    SimpleFileOptions::default().compression_method(CompressionMethod::Deflated)
+fn zip_file_options(modified: Option<SystemTime>) -> SimpleFileOptions {
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    let modified = modified
+        .and_then(|time| Timestamp::try_from(time).ok())
+        .and_then(|time| {
+            let local = time.to_zoned_datetime(TimeZone::system());
+            zip::DateTime::from_date_and_time(
+                local.year().try_into().ok()?,
+                local.month() as u8,
+                local.day() as u8,
+                local.hour() as u8,
+                local.minute() as u8,
+                local.second() as u8,
+            )
+            .ok()
+        });
+    match modified {
+        Some(time) => options.last_modified_time(time),
+        None => options,
+    }
 }
 
 fn is_stored_as_link(path: &Path) -> bool {
@@ -122,12 +142,13 @@ impl Read for ExactLength<'_> {
 }
 
 impl ArchiveBuilder for ZipWriter<fs::File> {
-    fn add_directory(&mut self, name: &str, _disk_path: &Path) -> io::Result<()> {
-        ZipWriter::add_directory(self, name, zip_file_options()).map_err(io::Error::other)
+    fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()> {
+        let options = zip_file_options(fs::metadata(disk_path)?.modified().ok());
+        ZipWriter::add_directory(self, name, options).map_err(io::Error::other)
     }
 
     fn add_link(&mut self, name: &str, target: &Path, _disk_path: &Path) -> io::Result<()> {
-        self.add_symlink(name, path_to_zip_entry_path(target), zip_file_options())
+        self.add_symlink(name, path_to_zip_entry_path(target), zip_file_options(None))
             .map_err(io::Error::other)
     }
 
@@ -138,15 +159,12 @@ impl ArchiveBuilder for ZipWriter<fs::File> {
         metadata: &fs::Metadata,
         contents: &mut dyn Read,
     ) -> io::Result<()> {
-        #[allow(unused_mut)]
-        let mut options = zip_file_options();
+        let options = zip_file_options(metadata.modified().ok());
         #[cfg(unix)]
-        {
+        let options = {
             use std::os::unix::fs::PermissionsExt;
-            options = options.unix_permissions(metadata.permissions().mode());
-        }
-        #[cfg(not(unix))]
-        let _ = metadata;
+            options.unix_permissions(metadata.permissions().mode())
+        };
         self.start_file(name, options).map_err(io::Error::other)?;
         io::copy(contents, self).map(|_| ())
     }
@@ -436,6 +454,41 @@ mod tests {
             assert_eq!(entry.is_symlink(), expected_link, "{name}");
             assert_eq!(content, expected_content, "{name}");
         }
+    }
+
+    #[test]
+    fn zip_preserves_file_modified_time_in_local_time() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("notes.txt");
+        fs::write(&source, b"notes").unwrap();
+        let local_time = jiff::civil::datetime(2020, 7, 14, 12, 34, 56, 0);
+        let modified = local_time
+            .to_zoned_datetime(TimeZone::system())
+            .unwrap()
+            .timestamp()
+            .into();
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&source)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+
+        let destination = temp.path().join("notes.zip");
+        let zip_path = create_archive_from_sources_with_sink(
+            &[source],
+            &destination,
+            ArchiveFormat::Zip,
+            None,
+        )
+        .unwrap();
+
+        let mut archive = zip::ZipArchive::new(fs::File::open(zip_path).unwrap()).unwrap();
+        let entry = archive.by_name("notes.txt").unwrap();
+        assert_eq!(
+            entry.last_modified(),
+            Some(zip::DateTime::from_date_and_time(2020, 7, 14, 12, 34, 56).unwrap())
+        );
     }
 
     #[test]

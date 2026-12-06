@@ -794,7 +794,7 @@
   "version": "Versão",
   "active": "Ativo",
   "close": "Fechar",
-  "type": "Escrever",
+  "type": "Tipo",
   "image": "Imagem",
   "video": "Vídeo",
   "drive": "dirigir",
@@ -1158,7 +1158,7 @@
         "extract": "Extrair"
       }
     },
-    "kind": "Tipo",
+    "kind": "Categoria",
     "links": "Links",
     "linkTarget": "Destino do link",
     "linkStatus": "Status do link",

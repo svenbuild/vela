@@ -794,7 +794,7 @@
   "version": "Version",
   "active": "Actif",
   "close": "Fermer",
-  "type": "Taper",
+  "type": "Type",
   "image": "Image",
   "video": "Vidéo",
   "drive": "Lecteur",
@@ -1161,7 +1161,7 @@
         "extract": "Extraire"
       }
     },
-    "kind": "Type",
+    "kind": "Catégorie",
     "links": "Liens",
     "linkTarget": "Cible du lien",
     "linkStatus": "État du lien",

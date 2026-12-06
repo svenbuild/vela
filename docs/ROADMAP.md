@@ -12,6 +12,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Remove extensions/marketplace, macOS and CEF code | done | yes |
 | Updater points to `svenbuild/vela` | done | tests only, no release yet |
 | CI: lint, types, unit tests, Rust tests, Linux and Windows builds | review | |
+| Settings choices update when the language changes | review | locale-switch regression test |
 
 ## M1 Look and shell
 
@@ -63,7 +64,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Rename, new file/folder, batch rename | todo | |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
-| Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | review | |
+| Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | review | ZIP modified-time regression test |
 | Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers) | review | yes (Linux) |
 
 ## M5 System integration

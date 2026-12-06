@@ -22,10 +22,10 @@ import type { StartupPage } from '@/types/user-settings';
 const userSettingsStore = useUserSettingsStore();
 const { t } = useI18n();
 
-const pageOptions: {
+const pageOptions = computed<{
   name: string;
   value: StartupPage;
-}[] = [
+}[]>(() => [
   {
     name: t('settings.general.startupPage.last'),
     value: 'last',
@@ -42,12 +42,12 @@ const pageOptions: {
     name: t('pages.navigator'),
     value: 'navigator',
   },
-];
+]);
 
 const selectedPage = computed({
   get: () => {
     const value = userSettingsStore.userSettings.startupPage ?? 'home';
-    return pageOptions.find(option => option.value === value) ?? pageOptions[0];
+    return pageOptions.value.find(option => option.value === value) ?? pageOptions.value[0];
   },
   set: (option) => {
     if (option) {
