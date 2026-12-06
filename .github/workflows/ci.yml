@@ -118,3 +118,10 @@ jobs:
 
       - name: Debug build
         run: npx tauri build --debug --no-bundle
+
+      - name: Upload Windows debug build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vela-windows-debug
+          path: src-tauri/target/debug/vela.exe
+          retention-days: 7
