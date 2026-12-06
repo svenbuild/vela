@@ -7,9 +7,9 @@ use notify::{event::ModifyKind, Config, EventKind, RecommendedWatcher, Recursive
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
@@ -30,6 +30,7 @@ struct WatcherHandle {
     id: u64,
     ref_count: usize,
     messages: Sender<WatcherMessage>,
+    cancelled: Arc<AtomicBool>,
 }
 
 fn retain_existing_watcher(watchers: &mut HashMap<String, WatcherHandle>, path: &str) -> bool {
@@ -46,17 +47,19 @@ fn insert_watcher(
     watchers: &mut HashMap<String, WatcherHandle>,
     path: &str,
     messages: Sender<WatcherMessage>,
-) -> u64 {
+) -> (u64, Arc<AtomicBool>) {
     let id = NEXT_WATCHER_ID.fetch_add(1, Ordering::Relaxed);
+    let cancelled = Arc::new(AtomicBool::new(false));
     watchers.insert(
         path.to_string(),
         WatcherHandle {
             id,
             ref_count: 1,
             messages,
+            cancelled: Arc::clone(&cancelled),
         },
     );
-    id
+    (id, cancelled)
 }
 
 fn release_watcher(watchers: &mut HashMap<String, WatcherHandle>, path: &str) -> bool {
@@ -70,6 +73,7 @@ fn release_watcher(watchers: &mut HashMap<String, WatcherHandle>, path: &str) ->
         return false;
     }
 
+    handle.cancelled.store(true, Ordering::Release);
     let _ = handle.messages.send(WatcherMessage::Stop);
     watchers.remove(path);
     true
@@ -173,6 +177,15 @@ fn emit_dir_change(app_handle: &AppHandle, watched_path: &str, changed_path: Str
     }
 }
 
+fn receive_watcher_message(
+    messages: &Receiver<WatcherMessage>,
+    cancelled: &AtomicBool,
+    deadline: Instant,
+) -> Option<Result<WatcherMessage, RecvTimeoutError>> {
+    let message = messages.recv_timeout(deadline.saturating_duration_since(Instant::now()));
+    (!cancelled.load(Ordering::Acquire)).then_some(message)
+}
+
 fn run_watcher_loop(
     app_handle: AppHandle,
     watched_path: String,
@@ -180,12 +193,13 @@ fn run_watcher_loop(
     mut watcher: RecommendedWatcher,
     mut volume_monitor: VolumeMonitor,
     messages: Receiver<WatcherMessage>,
+    cancelled: Arc<AtomicBool>,
 ) {
     let debounce_duration = Duration::from_millis(300);
     let mut last_emit_time: Option<Instant> = None;
     let mut pending_emit_at: Option<Instant> = None;
 
-    loop {
+    while !cancelled.load(Ordering::Acquire) {
         if Instant::now() >= volume_monitor.next_check() && volume_monitor.check_changed() {
             let _ = watcher.unwatch(&volume_monitor.path);
 
@@ -196,6 +210,9 @@ fn run_watcher_loop(
                 }
             }
 
+            if cancelled.load(Ordering::Acquire) {
+                break;
+            }
             emit_dir_change(&app_handle, &watched_path, String::new(), "change");
             last_emit_time = Some(Instant::now());
             pending_emit_at = None;
@@ -204,7 +221,10 @@ fn run_watcher_loop(
         let volume_deadline = volume_monitor.next_check();
         let deadline =
             pending_emit_at.map_or(volume_deadline, |emit_at| emit_at.min(volume_deadline));
-        match messages.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        let Some(message) = receive_watcher_message(&messages, &cancelled, deadline) else {
+            break;
+        };
+        match message {
             Ok(WatcherMessage::Event(event)) => {
                 if !is_relevant_event(&event.kind) {
                     continue;
@@ -301,7 +321,7 @@ pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String>
         .watch(&watch_path, RecursiveMode::NonRecursive)
         .map_err(|err| format!("Failed to watch {}: {}", path, err))?;
 
-    let watcher_id = insert_watcher(&mut watchers, &normalized_path, messages);
+    let (watcher_id, cancelled) = insert_watcher(&mut watchers, &normalized_path, messages);
     drop(watchers);
     let volume_monitor = VolumeMonitor::new(watch_path);
 
@@ -319,6 +339,7 @@ pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String>
             watcher,
             volume_monitor,
             receiver,
+            cancelled,
         );
     });
 
@@ -370,9 +391,9 @@ mod tests {
     fn a_stopping_watcher_does_not_remove_its_replacement() {
         let mut watchers = HashMap::new();
         let (send, _receive) = std::sync::mpsc::channel();
-        let old_id = insert_watcher(&mut watchers, "/folder", send.clone());
+        let (old_id, _) = insert_watcher(&mut watchers, "/folder", send.clone());
         release_watcher(&mut watchers, "/folder");
-        let new_id = insert_watcher(&mut watchers, "/folder", send);
+        let (new_id, _) = insert_watcher(&mut watchers, "/folder", send);
 
         remove_finished_watcher(&mut watchers, "/folder", old_id);
 
@@ -380,6 +401,19 @@ mod tests {
             watchers.get("/folder").map(|handle| handle.id),
             Some(new_id)
         );
+    }
+
+    #[test]
+    fn stopping_a_watcher_skips_events_queued_before_stop() {
+        let mut watchers = HashMap::new();
+        let (send, receive) = std::sync::mpsc::channel();
+        let event = notify::Event::new(EventKind::Create(notify::event::CreateKind::File));
+        send.send(WatcherMessage::Event(event)).unwrap();
+        let (_, cancelled) = insert_watcher(&mut watchers, "/folder", send);
+
+        assert!(release_watcher(&mut watchers, "/folder"));
+        assert!(receive_watcher_message(&receive, &cancelled, Instant::now()).is_none());
+        assert!(matches!(receive.try_recv(), Ok(WatcherMessage::Stop)));
     }
 
     #[test]

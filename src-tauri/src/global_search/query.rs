@@ -15,7 +15,7 @@ use tantivy::Term;
 use super::ignore::{
     builtin_ignored_paths, find_scan_root, get_drive_root, normalize_case, IgnoredPathMatcher,
 };
-use super::index::{index_dir, open_or_create_index};
+use super::index::{index_dir, open_or_create_index, try_lock_index_files};
 use super::scoring::{calculate_similarity_score, get_min_score_for_query_length};
 use super::state::{GlobalSearchIndexFields, GLOBAL_SEARCH_STATE};
 use super::types::{GlobalSearchQueryOptions, GlobalSearchResultEntry};
@@ -156,6 +156,9 @@ fn global_search_query_blocking(
     };
 
     if needs_open {
+        let Some(_index_lock) = try_lock_index_files(&base_dir)? else {
+            return Ok(Vec::new());
+        };
         let (index, reader, fields) = open_or_create_index(&index_path)?;
         let mut state = GLOBAL_SEARCH_STATE
             .write()

@@ -29,6 +29,7 @@
 | Pane cap | 16 | Owner asked for a cap between 10 and 20. |
 | Webview on Linux | WebKitGTK (Tauri default). The Chromium (CEF) variant is removed. | The CEF runtime is a stub in this checkout and doubles the build matrix. |
 | Background search maintenance | The main window initializes search and schedules idle rescans. Search status polls during scans, and the idle reindex timer runs only while auto-reindex is enabled. | Auxiliary windows share the native index. One scheduler avoids duplicate work and timers. |
+| Search index file lock | `sidecars.lock` guards live-index initialization, orphan cleanup, and full and incremental writes through publication. | Processes sharing a profile must finish each index update before another process opens or changes its files. |
 | Global shortcut startup | The native plugin starts on first registration of an effective shortcut, including the default binding when assigned. | A profile with every shortcut unassigned can avoid starting the OS listener. |
 | Release profile | Use thin LTO, one codegen unit and stripped binaries. The `devtools` Cargo feature is opt-in. Keep panic unwinding. | Reduce release footprint and preserve the Windows file-dialog panic handlers. |
 | Returning file drags | A native drag that leaves Vela and comes back remains copy-only. | Outbound drags offer copy so the receiving app cannot delete the originals. |

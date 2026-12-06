@@ -15,12 +15,12 @@ pub async fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchSta
 }
 
 #[tauri::command]
-pub fn global_search_get_status() -> Result<GlobalSearchStatus, String> {
+pub async fn global_search_get_status() -> Result<GlobalSearchStatus, String> {
     super::scan::global_search_get_status()
 }
 
 #[tauri::command]
-pub fn global_search_cancel_scan() -> Result<(), String> {
+pub async fn global_search_cancel_scan() -> Result<(), String> {
     super::scan::global_search_cancel_scan()
 }
 

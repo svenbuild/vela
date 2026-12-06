@@ -61,6 +61,14 @@ def cpu_ticks(path):
     return int(fields[11]) + int(fields[12])
 
 
+def process_identity(pid):
+    data = read(f"/proc/{pid}/stat")
+    if not data:
+        return None
+    fields = data[data.rfind(")") + 2:].split()
+    return None if fields[0] in ("Z", "X", "x") else fields[19]
+
+
 def ctxt(path):
     total = 0
     for line in read(path).splitlines():
@@ -90,7 +98,11 @@ def snapshot(root):
     snap = {}
     for pid in tree(root):
         threads = {}
-        for tid in os.listdir(f"/proc/{pid}/task") if os.path.isdir(f"/proc/{pid}/task") else []:
+        try:
+            tids = os.listdir(f"/proc/{pid}/task")
+        except OSError:
+            continue
+        for tid in tids:
             base = f"/proc/{pid}/task/{tid}"
             threads[tid] = (read(f"{base}/comm").strip(), cpu_ticks(f"{base}/stat"), ctxt(f"{base}/status"))
         snap[pid] = {
@@ -100,6 +112,15 @@ def snapshot(root):
             "threads": threads,
         }
     return snap
+
+
+def checked_snapshot(root, identity):
+    if identity is None or process_identity(root) != identity:
+        sys.exit(f"Process {root} exited or changed identity during measurement")
+    result = snapshot(root)
+    if root not in result or process_identity(root) != identity:
+        sys.exit(f"Process {root} exited or changed identity during measurement")
+    return result
 
 
 def cmd_mem(root):
@@ -113,19 +134,21 @@ def cmd_mem(root):
 
 
 def cmd_startup(root, seconds):
+    identity = process_identity(root)
+    if identity is None:
+        sys.exit(f"Process {root} is not running")
     time.sleep(seconds)
-    snap = snapshot(root)
-    if not snap.get(root, {}).get("comm"):
-        sys.exit("App exited during the startup measurement")
+    snap = checked_snapshot(root, identity)
     cpu = sum(proc["cpu"] for proc in snap.values()) / HZ
     wrote = sum(proc["io"].get("write_bytes", 0) for proc in snap.values())
     print(f"STARTUP cpu {cpu:.2f}s  write {wrote / 1024:.1f} KiB over {seconds:g}s")
 
 
 def cmd_idle(root, seconds):
-    a = snapshot(root)
+    identity = process_identity(root)
+    a = checked_snapshot(root, identity)
     time.sleep(seconds)
-    b = snapshot(root)
+    b = checked_snapshot(root, identity)
     total_cpu = total_sw = total_w = total_r = 0
     by_thread = {}
     for pid, after in b.items():

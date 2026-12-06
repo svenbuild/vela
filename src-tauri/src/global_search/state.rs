@@ -21,6 +21,7 @@ pub(super) struct GlobalSearchIndexFields {
     pub(super) size: Field,
 }
 
+#[cfg_attr(test, derive(Clone))]
 pub(super) struct GlobalSearchState {
     pub(super) status: GlobalSearchStatus,
     pub(super) index: Option<Index>,

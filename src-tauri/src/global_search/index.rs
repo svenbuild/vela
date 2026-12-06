@@ -4,7 +4,7 @@
 
 use super::state::GlobalSearchIndexFields;
 use serde::{Deserialize, Serialize};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tantivy::indexer::{IndexWriter, NoMergePolicy};
@@ -149,7 +149,7 @@ fn ensure_dir(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path).map_err(|error| error.to_string())
 }
 
-pub(super) fn lock_index_sidecars(base_dir: &Path) -> Result<File, String> {
+pub(super) fn try_lock_index_files(base_dir: &Path) -> Result<Option<File>, String> {
     let dir = global_search_dir(base_dir);
     ensure_dir(&dir)?;
     let lock = OpenOptions::new()
@@ -159,14 +159,14 @@ pub(super) fn lock_index_sidecars(base_dir: &Path) -> Result<File, String> {
         .write(true)
         .open(dir.join("sidecars.lock"))
         .map_err(|error| error.to_string())?;
-    lock.try_lock().map_err(|error| error.to_string())?;
-    Ok(lock)
+    match lock.try_lock() {
+        Ok(()) => Ok(Some(lock)),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 pub(super) fn cleanup_orphan_index_dirs(base_dir: &Path) {
-    let Ok(_lock) = lock_index_sidecars(base_dir) else {
-        return;
-    };
     let dir = global_search_dir(base_dir);
     let entries = match fs::read_dir(&dir) {
         Ok(entries) => entries,
@@ -309,17 +309,12 @@ pub(super) fn create_bulk_index_writer(index: &Index) -> Result<IndexWriter, Str
     Ok(writer)
 }
 
-pub(super) fn commit_bulk_index(mut writer: IndexWriter) -> Result<(), String> {
-    writer.commit().map_err(|error| error.to_string())?;
-    drop(writer);
-
+pub(super) fn trim_index_memory() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: malloc_trim takes no pointers and may be called from any thread.
     unsafe {
         libc::malloc_trim(0);
     }
-
-    Ok(())
 }
 
 pub(super) fn open_or_create_index(
@@ -505,18 +500,20 @@ mod tests {
         let staging_path = staging_index_dir(temp.path());
         let backup_path = unique_index_sidecar_dir(temp.path(), "backup");
 
-        let lock = lock_index_sidecars(temp.path()).unwrap();
+        let lock = try_lock_index_files(temp.path()).unwrap().unwrap();
         let (index, _) = create_fresh_index(&staging_path).unwrap();
-        let writer = create_bulk_index_writer(&index).unwrap();
+        let mut writer = create_bulk_index_writer(&index).unwrap();
         fs::create_dir_all(&backup_path).unwrap();
 
-        cleanup_orphan_index_dirs(temp.path());
+        assert!(try_lock_index_files(temp.path()).unwrap().is_none());
 
         assert!(staging_path.exists());
         assert!(backup_path.exists());
-        commit_bulk_index(writer).unwrap();
+        writer.commit().unwrap();
+        drop(writer);
         drop(index);
         drop(lock);
+        let _lock = try_lock_index_files(temp.path()).unwrap().unwrap();
         cleanup_orphan_index_dirs(temp.path());
 
         assert!(!staging_path.exists());
