@@ -129,16 +129,18 @@ export function createNativeDropTargetReporter(paths: string[], dragId?: number)
 
   const sharesVolume = createDragVolumeCheck(paths);
   let lastRegion = '';
+  let lastRequest = 0;
 
   return async (path: string, rect: DropRegion, scale: number) => {
     const regionKey = JSON.stringify([path, rect.left, rect.top, rect.right, rect.bottom, scale]);
 
-    if (regionKey === lastRegion) {
+    if (regionKey === lastRegion && lastRequest === nativeTargetRequest) {
       return;
     }
 
     lastRegion = regionKey;
     const currentRequest = ++nativeTargetRequest;
+    lastRequest = currentRequest;
     const sameVolume = await sharesVolume(path);
 
     if (currentRequest !== nativeTargetRequest) {
