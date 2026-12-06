@@ -210,9 +210,11 @@ onBeforeUnmount(() => {
 .tab-bar {
   display: flex;
   max-width: 100%;
-  height: 100%;
+  height: var(--vela-tabstrip);
+  flex: none;
   align-items: center;
-  gap: 4px;
+  padding: var(--vela-space-2) var(--vela-space-3) 0;
+  gap: var(--vela-space-2);
 }
 
 .tab-bar__base-container {
@@ -225,32 +227,30 @@ onBeforeUnmount(() => {
 .tab-bar__base {
   display: flex;
   width: fit-content;
-  height: calc(var(--window-toolbar-height) - 4px);
+  height: var(--vela-tab);
   align-items: center;
   justify-content: center;
 }
 
 .tab-bar__add-tab-button {
-  color: hsl(var(--muted-foreground));
+  color: var(--vela-grey);
 }
 
 .tab-bar__tooltip {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
 .tab-bar__tooltip-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--vela-space-5);
 }
 
 .tab-bar--compact {
   width: 100%;
-  height: var(--window-toolbar-height);
-  padding: 0;
 }
 
 .tab-bar--compact .tab-bar__base-container {

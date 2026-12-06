@@ -61,6 +61,7 @@ tauri-plugin-single-instance = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream"] }
 futures-util = "0.3"
 zip = "9.8"
+jiff = { version = "1", default-features = false, features = ["tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
 tar = "0.4"
 xz2 = "0.1"
 flate2 = "1.1"
@@ -103,7 +104,6 @@ libc = "0.2"
 nix = { version = "0.31", features = ["user"] }
 zbus = "5"
 enumflags2 = "0.7"
-jiff = { version = "1", default-features = false, features = ["std", "tz-system"] }
 tempfile = "3"
 xattr = "1.6"
 gtk = "0.18"
@@ -145,6 +145,7 @@ windows = { version = "0.58", features = [
     "Win32_Security",
     "Win32_Security_Authorization",
     "Win32_NetworkManagement_WNet",
+    "Win32_NetworkManagement_NetManagement",
 ] }
 windows-sys = { version = "0.59", features = [
     "Win32_UI_Shell",

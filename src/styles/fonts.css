@@ -1,0 +1,43 @@
+/* Vela fonts, bundled in public/fonts (SIL OFL 1.1, public/fonts/OFL.txt).
+   Doto needs @font-face: as a system font its ROND axis is ignored. */
+@font-face {
+  font-family: Doto;
+  font-weight: 100 900;
+  src: url("/fonts/Doto-Variable.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 300;
+  src: url("/fonts/SpaceGrotesk-Light.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 400;
+  src: url("/fonts/SpaceGrotesk-Regular.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 500;
+  src: url("/fonts/SpaceGrotesk-Medium.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 600;
+  src: url("/fonts/SpaceGrotesk-SemiBold.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 400;
+  src: url("/fonts/SpaceMono-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 700;
+  src: url("/fonts/SpaceMono-Bold.ttf") format("truetype");
+}

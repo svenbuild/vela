@@ -110,10 +110,6 @@ export function useAppUpdater() {
   }
 
   async function checkForUpdates(): Promise<UpdateInfo | null> {
-    if (platformStore.appUpdatesManagedExternally) {
-      return null;
-    }
-
     if (isCooldownActive.value && !EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
       return updateInfo.value;
     }
@@ -376,10 +372,6 @@ export function useAppUpdater() {
     isInitialized.value = true;
     await initVersion();
 
-    if (platformStore.appUpdatesManagedExternally) {
-      return;
-    }
-
     if (!userSettingsStore.userSettings.appUpdates.autoCheck) {
       return;
     }
@@ -395,12 +387,6 @@ export function useAppUpdater() {
   }
 
   async function onAutoCheckSettingChanged(enabled: boolean) {
-    if (platformStore.appUpdatesManagedExternally) {
-      stopPeriodicCheck();
-      dismissActiveUpdateToast();
-      return;
-    }
-
     if (enabled) {
       const result = await checkForUpdates();
 

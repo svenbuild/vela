@@ -21,29 +21,29 @@ const model = defineModel<string | number>();
 .sigma-ui-input {
   display: flex;
   width: 100%;
-  height: 2.5rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-sm);
-  background-color: hsl(var(--input));
-  font-size: 0.875rem;
-  padding-block: 0.5rem;
-  padding-inline: 0.75rem;
+  height: var(--vela-control);
+  border: var(--vela-border) solid transparent;
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  color: var(--vela-fg);
+  font-size: var(--vela-text-md);
+  padding-inline: var(--vela-space-5);
 }
 
 .sigma-ui-input::file-selector-button {
   border: 0;
   background-color: transparent;
-  font-size: 0.875rem;
+  font-size: var(--vela-text-md);
   font-weight: 500;
 }
 
 .sigma-ui-input::placeholder {
-  color: hsl(var(--muted-foreground));
+  color: var(--vela-grey);
 }
 
 .sigma-ui-input:focus-visible {
-  outline: 2px solid hsl(var(--ring) / 50%);
-  outline-offset: var(--ring-outline-offset);
+  border-color: var(--vela-fg);
+  outline: none;
 }
 
 .sigma-ui-input:disabled {

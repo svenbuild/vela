@@ -937,6 +937,41 @@
   "networkRemotePath": "Oddaljena pot",
   "networkMountName": "Priklopi kot",
   "connect": "Poveži",
+  "networkLocations": {
+    "add": "Dodaj omrežno mesto",
+    "remember": "Zapomni si to mesto",
+    "mapDrive": "Preslikaj omrežni pogon",
+    "connected": "Povezana mesta",
+    "saved": "Shranjena mesta",
+    "forget": "Pozabi mesto",
+    "eject": "Izvrzi",
+    "nfsSetup": "Skrbnik lahko priklopi ta izvoz NFS ali ga z možnostjo user ali users doda v /etc/fstab.",
+    "saveFailed": "Omrežnega mesta ni bilo mogoče shraniti",
+    "errors": {
+      "invalidAddress": "Vnesite veljaven naslov strežnika",
+      "passwordInAddress": "Odstranite geslo iz naslova strežnika",
+      "invalidUsername": "Vnesite veljavno uporabniško ime brez gesla",
+      "nfsPort": "Vrata NFS nastavite v /etc/fstab",
+      "invalidPath": "Vnesite veljavno mapo v skupni rabi ali oddaljeno pot",
+      "missingShare": "Vnesite ime mape v skupni rabi",
+      "wrongProtocol": "Naslov strežnika mora uporabljati izbrani protokol",
+      "missingSmb": "Namestite in omogočite GVfs s podporo za SMB in FUSE ter se znova prijavite",
+      "missingSftp": "Namestite in omogočite GVfs s podporo za SFTP in FUSE ali namestite SSHFS",
+      "missingFuse": "Za dostop do mape namestite in omogočite gvfs-fuse ter se znova prijavite",
+      "missingMountDirectory": "Mape za priklopno točko ni bilo mogoče najti",
+      "missingMount": "Ukaz mount ni na voljo",
+      "busyMount": "Na tem mestu je že priklopljen drug datotečni sistem ali drug izvoz NFS",
+      "windowsSmb": "Windows podpira povezave SMB na vratih 445",
+      "cannotOpen": "Mape v skupni rabi ni bilo mogoče odpreti. Preverite pot in pravice dostopa",
+      "noDriveLetter": "Na voljo ni nobene črke pogona",
+      "sshHostKey": "SSH ni mogel preveriti ključa strežnika. Povežite se z ukazom ssh v terminalu, preverite ključ in poskusite znova",
+      "sshKeyLogin": "Nadomestna povezava prek SSHFS zahteva prijavo s ključem SSH",
+      "timedOut": "Čas za povezavo ali opravilo je potekel",
+      "cancelled": "Povezava je preklicana",
+      "mountChanged": "Priklop se je spremenil. Znova ga izberite na osveženem seznamu",
+      "cannotDisconnect": "Tega priklopa v Veli ni mogoče odklopiti"
+    }
+  },
   "mountDialog": {
     "networkTitle": "Poveži se z omrežnim mestom",
     "networkDescription": "Poveži se s skupno mapo na drugem računalniku ali strežniku",
@@ -1255,5 +1290,26 @@
     "partial": "Delno šteto",
     "unreadable": "Ni mogoče prebrati",
     "skipped": "Nekaterih elementov ni mogoče prebrati"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Novo",
+      "cut": "Izreži",
+      "sort": "Razvrsti",
+      "view": "Pogled",
+      "more": "Več"
+    },
+    "navPane": {
+      "home": "Domov",
+      "gallery": "Galerija",
+      "thisPc": "Ta računalnik",
+      "network": "Omrežje",
+      "trash": "Koš"
+    },
+    "placeholder": {
+      "notYet": "Še ni na voljo."
+    },
+    "searchFolder": "Išči v {name}",
+    "details": "Podrobnosti"
   }
 }

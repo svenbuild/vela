@@ -5,16 +5,19 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { ArrowLeftIcon } from '@lucide/vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import Spacer from './spacer.vue';
 import WindowActions from './window-actions.vue';
 import { GlobalSearchToolbarButton } from '@/modules/global-search';
 import { LanShareReplaceDialog, LanShareToolbarButton } from '@/modules/lan-share';
 import { StatusCenterToolbarButton } from '@/modules/status-center';
-import { CommandPaletteToolbarButton } from '@/modules/command-palette';
+import { CommandBar, VelaMark } from '@/modules/command-bar';
 import { clearDocumentTextSelection } from '@/utils/document-selection';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 interface ToolbarDragSession {
   pointerId: number;
@@ -27,16 +30,18 @@ const WINDOW_DRAG_CLICK_SUPPRESSION_MS = 300;
 const WINDOW_DRAG_EXCLUDED_SELECTOR = '.tab-bar';
 
 const route = useRoute();
+const router = useRouter();
+const { t } = useI18n();
 const appWindow = getCurrentWindow();
 const appWindowStore = useAppWindowStore();
+const userSettingsStore = useUserSettingsStore();
 
 let toolbarDragSession: ToolbarDragSession | null = null;
 let shouldSuppressNextToolbarClick = false;
 let toolbarClickSuppressionTimeout: number | undefined;
 
-const isAbsolute = computed(() => {
-  return route.name === 'home';
-});
+const isSettingsPage = computed(() => route.name === 'settings');
+const shouldShowCommandBar = computed(() => !isSettingsPage.value && userSettingsStore.userSettings.appearance.layout.commandBar);
 
 const shouldShowGlobalSearchButton = computed(() => {
   return route.name === 'home' || route.name === 'navigator';
@@ -168,7 +173,6 @@ onBeforeUnmount(() => {
   <div
     class="window-toolbar"
     :class="{
-      'window-toolbar--absolute': isAbsolute,
       'window-toolbar--fullscreen': appWindowStore.isMainWindowFullscreen
     }"
   >
@@ -178,8 +182,19 @@ onBeforeUnmount(() => {
       @pointerdown.capture="handleToolbarPointerDown"
     >
       <LanShareReplaceDialog />
-      <div class="window-toolbar-leading-teleport-target" />
-      <CommandPaletteToolbarButton />
+      <VelaMark class="window-toolbar-mark" />
+      <CommandBar v-if="shouldShowCommandBar" />
+      <template v-else-if="isSettingsPage">
+        <button
+          type="button"
+          class="vela-icon-button vela-icon-button--lg vela-icon-button--round"
+          :aria-label="t('shortcuts.navigatePageBack')"
+          @click="router.back()"
+        >
+          <ArrowLeftIcon class="vela-icon" />
+        </button>
+        <span class="vela-label">{{ t('pages.settings') }}</span>
+      </template>
       <div class="window-toolbar-primary-teleport-target" />
       <Spacer class="window-toolbar-spacer" />
       <div class="window-toolbar-secondary-teleport-target" />
@@ -188,73 +203,56 @@ onBeforeUnmount(() => {
         <StatusCenterToolbarButton v-if="shouldShowNavigatorToolbarExtras" />
         <GlobalSearchToolbarButton v-if="shouldShowGlobalSearchButton" />
       </div>
+      <span class="vela-vsep" />
       <WindowActions />
     </div>
   </div>
 </template>
 
 <style scoped>
-.window-toolbar-leading-teleport-target {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  align-self: stretch;
-}
-
-.window-toolbar-leading-teleport-target:empty {
-  display: none;
+.window-toolbar-mark {
+  margin-right: var(--vela-space-3);
 }
 
 .window-toolbar-primary-teleport-target {
   display: flex;
-  max-width: 50%;
+  min-width: 0;
+  align-items: center;
+  gap: var(--vela-space-4);
 }
 
-@media (width <= 1024px) {
-  .window-toolbar-primary-teleport-target {
-    display: flex;
-    max-width: 30%;
-  }
+.window-toolbar-primary-teleport-target:empty,
+.window-toolbar-secondary-teleport-target:empty {
+  display: none;
 }
 
 .window-toolbar-secondary-teleport-target {
   display: flex;
   min-width: 0;
-  max-width: 50%;
   align-items: center;
-  align-self: stretch;
   justify-content: flex-end;
-  gap: 4px;
-}
-
-.window-toolbar-secondary-teleport-target :deep(> *) {
-  align-self: stretch;
+  gap: var(--vela-space-4);
 }
 
 .window-toolbar-tertiary {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: var(--vela-space-2);
 }
 
 .window-toolbar {
   position: relative;
   z-index: 10;
   display: flex;
-  height: var(--window-toolbar-height);
+  height: var(--vela-commandbar);
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  background-color: transparent;
-}
-
-.window-toolbar--absolute {
-  position: absolute;
-  top: 0;
-  background: transparent;
-  inset-inline: 0;
+  background-color: var(--vela-bg);
 }
 
 .window-toolbar-action-layer > .window-toolbar-spacer {
   z-index: 4;
+  align-self: stretch;
   -webkit-app-region: drag;
 }
 
@@ -264,13 +262,11 @@ onBeforeUnmount(() => {
   display: flex;
   width: 100%;
   height: 100%;
-  flex: 1 1 auto;
   align-items: center;
-  justify-content: center;
+  padding: 0 var(--vela-space-4) 0 var(--vela-pad-panel);
   -webkit-app-region: drag;
-  gap: 8px;
+  gap: var(--vela-space-4);
   inset-inline-start: 0;
-  padding-inline-start: 4px;
 }
 
 .window-toolbar-action-layer :deep(*) {
@@ -279,6 +275,11 @@ onBeforeUnmount(() => {
 
 .window-toolbar-action-layer > * {
   z-index: 6;
+}
+
+/* Fixed slots: only the command bar (and the spacer) give up width in a narrow window */
+.window-toolbar-action-layer > :not(.command-bar, .window-toolbar-spacer) {
+  flex-shrink: 0;
 }
 
 .window-toolbar--fullscreen .window-toolbar-action-layer > .window-toolbar-spacer,

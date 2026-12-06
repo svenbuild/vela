@@ -1,12 +1,9 @@
 { pkgs ? import <nixpkgs> { } }:
 
 let
-  runtimeLibs = with pkgs; [
-    webkitgtk_4_1
-    gtk3
+  deps = import ./nix/deps.nix pkgs;
+  runtimeLibs = deps.buildInputs ++ (with pkgs; [
     libsoup_3
-    glib
-    glib-networking
     cairo
     pango
     gdk-pixbuf
@@ -14,36 +11,29 @@ let
     harfbuzz
     librsvg
     openssl
-    libayatana-appindicator
     dbus
     xdotool
     xz
     zlib
     stdenv.cc.cc.lib
-  ];
+  ]);
 in
 pkgs.mkShell {
-  nativeBuildInputs = with pkgs; [
-    pkg-config
+  nativeBuildInputs = deps.nativeBuildInputs ++ (with pkgs; [
     rustc
     cargo
     clippy
     rustfmt
-    nodejs_24
-    wrapGAppsHook3
     gobject-introspection
     xdg-utils
     # bsdtar, used for RAR archives (also in the Rust tests)
     libarchive
     # sandbox for thumbnailers and RAR tools (also in the Rust tests)
     bubblewrap
-  ];
+  ]);
 
   buildInputs = runtimeLibs ++ (with pkgs; [
     gst_all_1.gstreamer
-    gst_all_1.gst-plugins-base
-    gst_all_1.gst-plugins-good
-    gst_all_1.gst-plugins-bad
   ]);
 
   LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;

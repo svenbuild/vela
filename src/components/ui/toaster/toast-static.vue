@@ -135,7 +135,7 @@ const hiddenSourcePathCount = computed(() => (
   width: 100%;
   min-width: 0;
   align-items: flex-start;
-  gap: 0.25rem;
+  gap: var(--vela-space-2);
 }
 
 .sigma-ui-toast-static__header {
@@ -154,8 +154,8 @@ const hiddenSourcePathCount = computed(() => (
 
 .sigma-ui-toast-static__description {
   width: 100%;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-sm);
   line-height: 1.4;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -165,9 +165,9 @@ const hiddenSourcePathCount = computed(() => (
   display: flex;
   width: 100%;
   flex-direction: column;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
-  gap: 0.25rem;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-sm);
+  gap: var(--vela-space-2);
   line-height: 1.35;
 }
 
@@ -178,7 +178,7 @@ const hiddenSourcePathCount = computed(() => (
 }
 
 .sigma-ui-toast-static__path--destination {
-  color: hsl(var(--foreground));
+  color: var(--vela-fg);
 }
 
 .sigma-ui-toast-static__paths-arrow {
@@ -189,13 +189,13 @@ const hiddenSourcePathCount = computed(() => (
   display: flex;
   width: 100%;
   align-items: center;
-  padding-top: 0.25rem;
+  padding-top: var(--vela-space-2);
 }
 
 .sigma-ui-toast-static__toolbar-buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--vela-space-3);
 }
 </style>

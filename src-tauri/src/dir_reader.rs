@@ -9,15 +9,14 @@ mod drives_platform;
 pub(crate) mod mount;
 mod mountable;
 mod network_shares;
+pub use network_shares::ConnectionRequests;
 mod path_helpers;
 mod path_volume;
 mod read;
 mod types;
 
 #[allow(unused_imports)]
-pub use types::{
-    DirContents, DirEntry, DriveInfo, MountableDevice, NetworkShareParams, OpenedDirectoryTimes,
-};
+pub use types::{DirContents, DirEntry, DriveInfo, MountableDevice, OpenedDirectoryTimes};
 
 pub use commands::*;
 pub(crate) use path_volume::path_is_on_network_volume;

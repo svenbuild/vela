@@ -66,12 +66,30 @@ describe('virtual-locations', () => {
     expect(driveEntry.size).toBe(1000);
     expect(driveEntry.drive_metadata).toEqual({
       drive_type: 'SSD',
+      file_system: 'NTFS',
       is_removable: false,
       is_mounted: true,
       mount_point: 'C:\\',
       device_path: '\\\\.\\C:',
     });
     expect(driveEntry.item_count).toBeNull();
+  });
+
+  it('changes the drive list signature when a share is remounted at the same path', () => {
+    const drive = {
+      name: 'photos (nas)',
+      path: '/mnt/photos',
+      mount_point: '/mnt/photos',
+      file_system: 'nfs4',
+      drive_type: 'Network',
+      is_mounted: true,
+      mount_id: '12',
+    } as DriveInfo;
+    expect(getLocationsDriveListDisplaySignature([drive]))
+      .not.toBe(getLocationsDriveListDisplaySignature([{
+        ...drive,
+        mount_id: '14',
+      }]));
   });
 
   it('builds locations directory contents from drive snapshots', () => {
@@ -234,6 +252,14 @@ describe('virtual-locations', () => {
     expect(getLocationsEntriesDisplaySignature(entries)).toBe(baseSignature);
     expect(getLocationsDriveListDisplaySignature([renamedDrive])).not.toBe(baseSignature);
     expect(getLocationsDriveListDisplaySignature([resizedDrive])).not.toBe(baseSignature);
+    expect(getLocationsDriveListDisplaySignature([{
+      ...baseDrive,
+      device_path: 'replacement',
+    }])).not.toBe(baseSignature);
+    expect(getLocationsDriveListDisplaySignature([{
+      ...baseDrive,
+      can_disconnect: false,
+    }])).not.toBe(baseSignature);
   });
 
   describe('getNavigableParentPath', () => {

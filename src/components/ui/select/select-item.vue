@@ -41,19 +41,20 @@ const forwardedProps = useForwardProps(props);
   position: relative;
   display: flex;
   width: 100%;
+  height: var(--vela-row);
   align-items: center;
-  padding: 0.375rem 2rem 0.375rem 0.5rem;
-  border-radius: var(--radius-sm);
-  color: hsl(var(--foreground));
+  padding: 0 var(--vela-select-indent) 0 var(--vela-pad-pill);
+  border-radius: var(--vela-r-pill);
+  color: var(--vela-fg);
   cursor: default;
-  font-size: 0.875rem;
+  font-size: var(--vela-text-md);
   outline: none;
   user-select: none;
 }
 
 .sigma-ui-select-item:focus {
-  background-color: hsl(var(--secondary-foreground) / 5%);
-  color: hsl(var(--secondary-foreground));
+  background-color: var(--vela-selected);
+  color: var(--vela-selected-ink);
 }
 
 .sigma-ui-select-item[data-disabled] {
@@ -63,16 +64,16 @@ const forwardedProps = useForwardProps(props);
 
 .sigma-ui-select-item__indicator-wrapper {
   position: absolute;
-  right: 0.5rem;
+  right: var(--vela-space-4);
   display: flex;
-  width: 0.875rem;
-  height: 0.875rem;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
   align-items: center;
   justify-content: center;
 }
 
 .sigma-ui-select-item__check-icon {
-  width: 1rem;
-  height: 1rem;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
 }
 </style>

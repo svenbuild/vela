@@ -121,11 +121,11 @@ function handleViewportScroll(event: Event) {
   flex: 1;
   flex-direction: column;
 
-  --file-browser-list-row-padding-y: 10px;
+  --file-browser-list-row-padding-y: 0px;
   --file-browser-list-row-padding-x: 16px;
   --file-browser-list-header-padding-x: 16px;
-  --file-browser-list-header-padding-y: 10px;
-  --file-browser-list-header-height: calc((var(--file-browser-list-header-padding-y) * 2) + 1rem + 1px);
+  --file-browser-list-header-padding-y: 0px;
+  --file-browser-list-header-height: var(--vela-row-head);
   --file-browser-grid-section-header-height: calc(8px + 2px + 1rem + 16px);
   --file-browser-grid-section-header-bleed: 1px;
   --file-browser-list-column-gap: 16px;
@@ -231,8 +231,8 @@ function handleViewportScroll(event: Event) {
   left: 0;
   display: none;
   box-sizing: border-box;
-  border: 1px solid hsl(var(--primary) / 55%);
-  background: hsl(var(--primary) / 18%);
+  border: var(--vela-border) solid var(--vela-grey);
+  background: var(--vela-drop);
   pointer-events: none;
   will-change: transform, width, height;
 }

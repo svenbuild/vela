@@ -36,15 +36,14 @@ function closeWindow() {
   <div class="window-actions">
     <Tooltip>
       <TooltipTrigger as-child>
-        <div
-          class="window-toolbar-button"
+        <button
+          type="button"
+          class="vela-icon-button vela-icon-button--lg vela-icon-button--grey"
+          :aria-label="t('window.minimizeWindow')"
           @click="minimizeWindow"
         >
-          <MinusIcon
-            class="window-toolbar-button-icon"
-            :size="16"
-          />
-        </div>
+          <MinusIcon class="vela-icon" />
+        </button>
       </TooltipTrigger>
       <TooltipContent>
         {{ t('window.minimizeWindow') }}
@@ -52,15 +51,14 @@ function closeWindow() {
     </Tooltip>
     <Tooltip>
       <TooltipTrigger as-child>
-        <div
-          class="window-toolbar-button"
+        <button
+          type="button"
+          class="vela-icon-button vela-icon-button--lg vela-icon-button--grey"
+          :aria-label="t('window.toggleWindowSize')"
           @click="maximizeWindow"
         >
-          <SquareIcon
-            class="window-toolbar-button-icon"
-            :size="14"
-          />
-        </div>
+          <SquareIcon :size="12" />
+        </button>
       </TooltipTrigger>
       <TooltipContent>
         {{ t('window.toggleWindowSize') }}
@@ -68,15 +66,14 @@ function closeWindow() {
     </Tooltip>
     <Tooltip>
       <TooltipTrigger as-child>
-        <div
-          class="window-toolbar-button window-toolbar-button--red"
+        <button
+          type="button"
+          class="vela-icon-button vela-icon-button--lg vela-icon-button--grey"
+          :aria-label="t('window.closeWindow')"
           @click="closeWindow"
         >
-          <XIcon
-            class="window-toolbar-button-icon"
-            :size="18"
-          />
-        </div>
+          <XIcon class="vela-icon" />
+        </button>
       </TooltipTrigger>
       <TooltipContent>
         {{ t('window.closeWindow') }}
@@ -89,27 +86,6 @@ function closeWindow() {
 .window-actions {
   z-index: 2;
   display: flex;
-}
-
-.window-toolbar-button {
-  display: inline-flex;
-  width: 46px;
-  height: var(--window-toolbar-height);
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  user-select: none;
-}
-
-.window-toolbar-button:hover {
-  background: hsl(var(--foreground) / 10%);
-}
-
-.window-toolbar-button-icon {
-  stroke: hsl(var(--foreground) / 50%);
-}
-
-.window-toolbar-button--red:hover {
-  background: hsl(var(--destructive) / 50%);
+  gap: var(--vela-space-4);
 }
 </style>

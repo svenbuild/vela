@@ -7,14 +7,14 @@ import {
   isUnixSystemMountRoot,
   isWindowsLocationsMountRoot,
 } from '@/utils/system-mount-roots';
-import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
+import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 
 export function isProtectedSystemPath(path: string, platform: string | null): boolean {
   if (!path) {
     return false;
   }
 
-  if (isVirtualLocationPath(path)) {
+  if (isDriveListVirtualPath(path)) {
     return true;
   }
 

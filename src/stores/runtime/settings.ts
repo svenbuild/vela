@@ -155,7 +155,6 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: GroupingSection },
       { default: FontsSection },
       { default: DropdownFocusSection },
-      { default: QuickAccessHoverSection },
       { default: TooltipsSection },
       { default: ClipboardSection },
       { default: InfoPanelSection },
@@ -190,7 +189,6 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/appearance/grouping.vue'),
       import('@/modules/settings/ui/categories/appearance/fonts.vue'),
       import('@/modules/settings/ui/categories/appearance/dropdown-focus.vue'),
-      import('@/modules/settings/ui/categories/appearance/quick-access-hover.vue'),
       import('@/modules/settings/ui/categories/appearance/tooltips.vue'),
       import('@/modules/settings/ui/categories/appearance/clipboard.vue'),
       import('@/modules/settings/ui/categories/appearance/info-panel.vue'),
@@ -229,17 +227,13 @@ export const useSettingsStore = defineStore('settings', () => {
         component: markRaw(WhatsNewSection),
         category: 'general',
       },
-      ...(platformStore.appUpdatesManagedExternally
-        ? []
-        : [
-            {
-              key: 'appUpdates',
-              titleKey: 'appUpdates',
-              tags: 'settingsTags.updates',
-              component: markRaw(AppUpdatesSection),
-              category: 'general',
-            },
-          ]),
+      {
+        key: 'appUpdates',
+        titleKey: 'appUpdates',
+        tags: 'settingsTags.updates',
+        component: markRaw(AppUpdatesSection),
+        category: 'general',
+      },
       {
         key: 'startup',
         titleKey: 'settings.general.startupBehavior',
@@ -350,13 +344,6 @@ export const useSettingsStore = defineStore('settings', () => {
         titleKey: 'settings.uiElements.preventDropdownCloseFocusReturn',
         tags: 'settingsTags.uiElements',
         component: markRaw(DropdownFocusSection),
-        category: 'appearance',
-      },
-      {
-        key: 'quickAccessHover',
-        titleKey: 'settings.uiElements.quickAccessOnHover',
-        tags: 'settingsTags.quickAccess',
-        component: markRaw(QuickAccessHoverSection),
         category: 'appearance',
       },
       {

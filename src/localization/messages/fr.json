@@ -794,7 +794,7 @@
   "version": "Version",
   "active": "Actif",
   "close": "Fermer",
-  "type": "Taper",
+  "type": "Type",
   "image": "Image",
   "video": "Vidéo",
   "drive": "Lecteur",
@@ -907,6 +907,41 @@
   "networkRemotePath": "Chemin distant",
   "networkMountName": "Monter sous",
   "connect": "Connecter",
+  "networkLocations": {
+    "add": "Ajouter un emplacement réseau",
+    "remember": "Mémoriser cet emplacement",
+    "mapDrive": "Connecter un lecteur réseau",
+    "connected": "Emplacements connectés",
+    "saved": "Emplacements enregistrés",
+    "forget": "Oublier cet emplacement",
+    "eject": "Éjecter",
+    "nfsSetup": "Un administrateur peut monter cet export NFS ou l’ajouter à /etc/fstab avec l’option user ou users.",
+    "saveFailed": "Impossible d’enregistrer l’emplacement réseau",
+    "errors": {
+      "invalidAddress": "Saisissez une adresse de serveur valide",
+      "passwordInAddress": "Retirez le mot de passe de l’adresse du serveur",
+      "invalidUsername": "Saisissez un nom d’utilisateur valide sans mot de passe",
+      "nfsPort": "Définissez le port NFS dans /etc/fstab",
+      "invalidPath": "Saisissez un dossier partagé ou un chemin distant valide",
+      "missingShare": "Saisissez le nom du dossier partagé",
+      "wrongProtocol": "L’adresse du serveur doit utiliser le protocole sélectionné",
+      "missingSmb": "Installez et activez GVfs avec la prise en charge de SMB et FUSE, puis reconnectez-vous",
+      "missingSftp": "Installez et activez GVfs avec la prise en charge de SFTP et FUSE, ou installez SSHFS",
+      "missingFuse": "Installez et activez gvfs-fuse pour parcourir ce partage, puis reconnectez-vous",
+      "missingMountDirectory": "Aucun dossier trouvé pour le point de montage",
+      "missingMount": "La commande mount est indisponible",
+      "busyMount": "Un autre système de fichiers ou export NFS est déjà monté à cet emplacement",
+      "windowsSmb": "Windows prend en charge les connexions SMB sur le port 445",
+      "cannotOpen": "Impossible d’ouvrir le dossier partagé. Vérifiez le chemin et vos droits d’accès",
+      "noDriveLetter": "Aucune lettre de lecteur disponible",
+      "sshHostKey": "SSH n’a pas pu vérifier la clé du serveur. Connectez-vous avec ssh dans un terminal pour la vérifier, puis réessayez",
+      "sshKeyLogin": "La connexion de secours via SSHFS nécessite une authentification par clé SSH",
+      "timedOut": "Le délai d’attente de la connexion ou de l’opération a expiré",
+      "cancelled": "Connexion annulée",
+      "mountChanged": "Le montage a changé. Sélectionnez-le à nouveau dans la liste actualisée",
+      "cannotDisconnect": "Ce montage ne peut pas être déconnecté depuis Vela"
+    }
+  },
   "mountDialog": {
     "networkTitle": "Se connecter à un emplacement réseau",
     "networkDescription": "Se connecter à un dossier partagé sur un autre ordinateur ou serveur",
@@ -1126,7 +1161,7 @@
         "extract": "Extraire"
       }
     },
-    "kind": "Type",
+    "kind": "Catégorie",
     "links": "Liens",
     "linkTarget": "Cible du lien",
     "linkStatus": "État du lien",
@@ -1255,5 +1290,26 @@
     "partial": "Comptage partiel",
     "unreadable": "Illisible",
     "skipped": "Certains éléments sont illisibles"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Nouveau",
+      "cut": "Couper",
+      "sort": "Trier",
+      "view": "Affichage",
+      "more": "Plus"
+    },
+    "navPane": {
+      "home": "Accueil",
+      "gallery": "Galerie",
+      "thisPc": "Ce PC",
+      "network": "Réseau",
+      "trash": "Corbeille"
+    },
+    "placeholder": {
+      "notYet": "Pas encore disponible."
+    },
+    "searchFolder": "Rechercher dans {name}",
+    "details": "Détails"
   }
 }

@@ -27,6 +27,7 @@ function createNetworkDriveEntry(path = 'Z:/'): DirEntry {
     mime: null,
     drive_metadata: {
       drive_type: 'Network',
+      file_system: 'NTFS',
       is_removable: false,
       is_mounted: true,
       mount_point: 'Z:\\',
@@ -59,6 +60,7 @@ describe('getDisconnectDriveTarget', () => {
       devicePath: 'Z:\\',
       mountPoint: 'Z:\\',
       driveType: 'Network',
+      filesystem: 'NTFS',
     });
   });
 });
@@ -67,6 +69,7 @@ describe('canDisconnectDriveMetadata', () => {
   it('allows network metadata on every platform', () => {
     expect(canDisconnectDriveMetadata({
       drive_type: 'Network',
+      file_system: 'NTFS',
       is_removable: false,
       is_mounted: true,
       mount_point: 'Z:\\',
@@ -77,6 +80,7 @@ describe('canDisconnectDriveMetadata', () => {
   it('blocks unmounted metadata', () => {
     expect(canDisconnectDriveMetadata({
       drive_type: 'Network',
+      file_system: 'NTFS',
       is_removable: false,
       is_mounted: false,
       mount_point: 'Z:\\',
@@ -87,6 +91,7 @@ describe('canDisconnectDriveMetadata', () => {
   it('blocks non-removable linux root filesystem', () => {
     expect(canDisconnectDriveMetadata({
       drive_type: 'SSD',
+      file_system: 'ext4',
       is_removable: false,
       is_mounted: true,
       mount_point: '/',
@@ -97,6 +102,7 @@ describe('canDisconnectDriveMetadata', () => {
   it('allows removable linux mounts', () => {
     expect(canDisconnectDriveMetadata({
       drive_type: 'SSD',
+      file_system: 'ext4',
       is_removable: true,
       is_mounted: true,
       mount_point: '/media/user/Backup',

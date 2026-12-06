@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNavigatorItemIcon } from '@/composables/use-navigator-item-icon';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
-import { isWslPath } from '@/utils/normalize-path';
+import { getNetworkRootLabel, isWslPath } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelLayout } from './composables/use-info-panel-layout';
 
@@ -46,6 +46,16 @@ const entryFallbackIconComponent = computed<Component>(() => {
   return fallbackIconComponent.value;
 });
 
+const entryName = computed(() => {
+  const entry = props.selectedEntry;
+
+  if (!entry) {
+    return undefined;
+  }
+
+  return getNetworkRootLabel(entry.path) ?? entry.name;
+});
+
 const rootComponent = computed<Component | 'img'>(() => {
   return iconSrc.value ? 'img' : entryFallbackIconComponent.value;
 });
@@ -75,7 +85,7 @@ const rootProps = computed<Record<string, unknown>>(() => {
       :class="{ 'info-panel-header__icon--folder': selectedEntry?.is_dir }"
     />
     <span class="info-panel-header__name">
-      {{ selectedEntry?.name || t('noData') }}
+      {{ entryName || t('noData') }}
     </span>
     <div
       v-if="props.showResetButton && hasCustomPanelSizes"
@@ -103,39 +113,32 @@ const rootProps = computed<Record<string, unknown>>(() => {
 <style scoped>
 .info-panel-header {
   display: flex;
-  height: 60px;
-  min-height: 60px;
+  min-height: var(--vela-commandbar);
   flex-shrink: 0;
-  align-items: center;
-  padding: 0 16px;
-  border-bottom: 1px solid hsl(var(--border));
-  gap: 12px;
+  align-items: flex-end;
+  padding: 0 0 var(--vela-space-3);
+  gap: var(--vela-space-4);
 }
 
 .info-panel-header__actions {
   display: flex;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--vela-control);
+  height: var(--vela-control);
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
 }
 
 .info-panel-header__icon {
-  flex-shrink: 0;
-  color: hsl(var(--muted-foreground));
-}
-
-.info-panel-header__icon--folder {
-  color: hsl(var(--primary));
+  display: none;
 }
 
 .info-panel-header__name {
   overflow: hidden;
   min-width: 0;
   flex: 1;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--vela-text-lg);
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

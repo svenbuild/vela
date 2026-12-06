@@ -52,7 +52,10 @@ type LayoutType = 'list' | 'grid';
 
 const props = defineProps<{
   path: string;
+  /** Element to place the menu at instead of its trigger (the command bar's More button). */
+  reference?: HTMLElement | null;
 }>();
+const open = defineModel<boolean>('open', { default: false });
 
 const { t } = useI18n();
 const {
@@ -61,6 +64,15 @@ const {
   hasFolderSettings,
 } = useNavigatorFolderSettings(() => props.path);
 const canEditFolder = computed(() => Boolean(canonicalizePath(props.path)));
+
+// When the menu hangs on another element (its own trigger is hidden), focus returns to that element
+function handleCloseAutoFocus(event: Event) {
+  if (props.reference && !event.defaultPrevented) {
+    event.preventDefault();
+    props.reference.focus();
+  }
+}
+
 const currentLayout = computed(() => applied.value.layout);
 const showHiddenFiles = computed(() => applied.value.showHiddenFiles);
 const grouping = computed(() => applied.value.grouping);
@@ -160,27 +172,34 @@ async function handleUseGlobalSettings() {
 </script>
 
 <template>
-  <DropdownMenu v-if="canEditFolder">
+  <DropdownMenu
+    v-if="canEditFolder"
+    v-model:open="open"
+  >
     <Tooltip>
       <TooltipTrigger as-child>
         <DropdownMenuTrigger as-child>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="file-browser-pane-options-menu__button"
-            :aria-label="t('settings.navigator.thisFolderOptions')"
-          >
-            <EllipsisVerticalIcon
-              :size="18"
-              class="file-browser-pane-options-menu__icon"
-            />
-          </Button>
+          <slot name="trigger">
+            <Button
+              variant="ghost"
+              size="icon"
+              class="file-browser-pane-options-menu__button"
+              :aria-label="t('settings.navigator.thisFolderOptions')"
+            >
+              <EllipsisVerticalIcon
+                :size="18"
+                class="file-browser-pane-options-menu__icon"
+              />
+            </Button>
+          </slot>
         </DropdownMenuTrigger>
       </TooltipTrigger>
       <DropdownMenuContent
         :side="'bottom'"
         :align="'end'"
+        :reference="props.reference ?? undefined"
         class="navigator-settings-menu"
+        @close-auto-focus="handleCloseAutoFocus"
       >
         <ScrollArea
           type="auto"
@@ -350,6 +369,10 @@ async function handleUseGlobalSettings() {
       </TooltipContent>
     </Tooltip>
   </DropdownMenu>
+  <slot
+    v-else
+    name="trigger"
+  />
 </template>
 
 <style scoped>
@@ -369,12 +392,12 @@ async function handleUseGlobalSettings() {
 .file-browser-pane-options-menu__override {
   display: flex;
   flex-direction: column;
-  padding: 4px;
-  border: 1px solid hsl(var(--primary) / 32%);
+  padding: var(--vela-space-2);
+  border: var(--vela-border) solid hsl(var(--primary) / 32%);
   border-radius: var(--radius-sm);
-  margin: 6px 4px 2px;
+  margin: var(--vela-space-3) var(--vela-space-2) var(--vela-space-1);
   background-color: hsl(var(--primary) / 12%);
-  gap: 2px;
+  gap: var(--vela-space-1);
 }
 
 .file-browser-pane-options-menu__action-swap {
@@ -385,8 +408,8 @@ async function handleUseGlobalSettings() {
 .file-browser-pane-options-menu__action-face {
   display: flex;
   align-items: center;
-  font-size: 13px;
-  gap: 8px;
+  font-size: var(--vela-text-md);
+  gap: var(--vela-space-4);
   grid-area: 1 / 1;
   opacity: 1;
   transition: opacity 0.18s ease;
@@ -404,11 +427,11 @@ async function handleUseGlobalSettings() {
 .file-browser-pane-options-menu__note {
   display: flex;
   align-items: flex-start;
-  padding: 4px 6px 2px;
+  padding: var(--vela-space-2) var(--vela-space-3) var(--vela-space-1);
   color: hsl(var(--muted-foreground));
-  font-size: 11px;
+  font-size: var(--vela-text-xs);
   font-weight: 600;
-  gap: 8px;
+  gap: var(--vela-space-4);
   letter-spacing: 0.01em;
   line-height: 1.35;
 }
@@ -417,7 +440,7 @@ async function handleUseGlobalSettings() {
   width: 6px;
   height: 6px;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: var(--vela-r-pill);
   margin-top: 0.28rem;
   background-color: hsl(var(--primary));
 }
@@ -444,8 +467,8 @@ async function handleUseGlobalSettings() {
 .file-browser-pane-options-menu__action {
   display: flex;
   align-items: center;
-  font-size: 13px;
-  gap: 8px;
+  font-size: var(--vela-text-md);
+  gap: var(--vela-space-4);
 }
 
 .file-browser-pane-options-menu__action-icon {

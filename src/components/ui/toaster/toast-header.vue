@@ -83,7 +83,7 @@ const formattedTitle = computed(() => {
   width: 100%;
   min-width: 0;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--vela-space-2);
 }
 
 .sigma-ui-toast-header__row {
@@ -91,15 +91,16 @@ const formattedTitle = computed(() => {
   width: 100%;
   min-width: 0;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--vela-space-4);
 }
 
 .sigma-ui-toast-header__title-prefix {
   overflow: hidden;
   min-width: 0;
   flex-shrink: 1;
-  font-size: 0.875rem;
-  font-weight: 600;
+  color: var(--vela-fg);
+  font-size: var(--vela-text-md);
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -109,16 +110,14 @@ const formattedTitle = computed(() => {
   overflow: hidden;
   min-width: 0;
   max-width: 50%;
+  height: var(--vela-control-sm);
   align-items: center;
-  padding: 4px 8px;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-sm);
-  background-color: hsl(var(--secondary) / 50%);
-  color: hsl(var(--foreground));
-  font-size: 0.75rem;
-  font-weight: 500;
-  gap: 6px;
-  line-height: 1.2;
+  padding: 0 var(--vela-pad-pill);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  color: var(--vela-fg);
+  font-size: var(--vela-text-sm);
+  gap: var(--vela-space-3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -130,19 +129,20 @@ const formattedTitle = computed(() => {
 
 .sigma-ui-toast-header__count-tag {
   flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background-color: hsl(var(--muted));
-  font-size: 0.75rem;
-  font-weight: 500;
+  padding: var(--vela-space-1) var(--vela-space-4);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  color: var(--vela-grey);
+  font: var(--vela-label)/1.2 var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
 }
 
 .sigma-ui-toast-header__subtitle {
   width: 100%;
   min-width: 0;
-  color: hsl(var(--foreground) / 75%);
-  font-size: 0.875rem;
-  font-weight: 500;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-sm);
   overflow-wrap: anywhere;
   white-space: normal;
 }

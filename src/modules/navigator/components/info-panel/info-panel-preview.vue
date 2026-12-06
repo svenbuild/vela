@@ -296,8 +296,8 @@ watch(
   min-height: 0;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
-  background-color: hsl(var(--background-3));
+  border-radius: var(--vela-r-tile);
+  background-color: var(--vela-s2);
 }
 
 .info-panel-preview__placeholder {
@@ -313,8 +313,8 @@ watch(
   box-sizing: border-box;
   flex-direction: column;
   align-items: center;
-  padding: 12px 16px;
-  gap: 8px;
+  padding: var(--vela-space-5) var(--vela-space-6);
+  gap: var(--vela-space-4);
   text-align: center;
 }
 
@@ -326,26 +326,26 @@ watch(
 .info-panel-preview__blocked-hint {
   margin: 0;
   color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  font-size: var(--vela-text-sm);
   line-height: 1.4;
 }
 
 .info-panel-preview__blocked-hint {
   color: hsl(var(--muted-foreground) / 70%);
-  font-size: 11px;
+  font-size: var(--vela-text-xs);
 }
 
 .info-panel-preview__shortcut {
-  padding: 0 4px;
+  padding: 0 var(--vela-space-2);
   border-radius: calc(var(--radius-sm) - 1px);
   background-color: hsl(var(--muted) / 70%);
   font-family: inherit;
-  font-size: 10px;
+  font-size: var(--vela-label);
   font-weight: 600;
 }
 
 .info-panel-preview__icon--folder {
-  color: hsl(var(--primary) / 50%);
+  color: var(--vela-grey);
 }
 
 .info-panel-preview__media-container {
@@ -369,7 +369,7 @@ watch(
 }
 
 .info-panel-preview__media-container--audio {
-  padding: 8px 12px;
+  padding: var(--vela-space-4) var(--vela-space-5);
 }
 
 .info-panel-preview__audio {
@@ -413,10 +413,10 @@ watch(
 
 .info-panel-preview__text-body {
   box-sizing: border-box;
-  padding: 8px 10px;
+  padding: var(--vela-space-4) var(--vela-pad-pill);
   color: hsl(var(--muted-foreground));
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  font-size: 11px;
+  font-size: var(--vela-text-xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
   white-space: pre-wrap;

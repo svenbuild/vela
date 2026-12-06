@@ -3,10 +3,11 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  ref, computed, type Ref, type ComputedRef, watchEffect,
+  ref, computed, type Ref, type ComputedRef, watch,
 } from 'vue';
-import type { Theme } from '@/types/user-settings';
+import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
+import { applyVelaTheme, glyphPalette, startGlyphPaletteSync } from '@/modules/glyph-palette';
 
 export type ThemeTransitionOrigin = {
   x: number;
@@ -29,6 +30,7 @@ export function useTheme(
   themeSettingRef: Ref<Theme> | ComputedRef<Theme>,
   transitionOriginRef?: Ref<ThemeTransitionOrigin | null> | ComputedRef<ThemeTransitionOrigin | null>,
   transitionsEnabledRef?: Ref<boolean> | ComputedRef<boolean>,
+  appearanceRef?: Ref<AppearanceSettings> | ComputedRef<AppearanceSettings>,
 ) {
   const currentTheme = ref<'light' | 'dark'>('dark');
   const isDark = computed(() => currentTheme.value === 'dark');
@@ -40,8 +42,9 @@ export function useTheme(
   }
 
   function applyBaseTheme(theme: 'light' | 'dark') {
-    currentTheme.value = theme;
-    document.documentElement.classList.toggle('dark', currentTheme.value === 'dark');
+    const appearance = appearanceRef?.value;
+    const palette = appearance?.glyphPalette === false ? null : glyphPalette.value;
+    currentTheme.value = applyVelaTheme(theme, palette, appearance?.tokens, appearance?.customCss);
   }
 
   function resolveBuiltinTheme(theme: 'light' | 'dark' | 'system'): 'light' | 'dark' {
@@ -141,6 +144,10 @@ export function useTheme(
   }
 
   function setTheme(theme: Theme) {
+    if (hasAppliedTheme && theme === appliedTheme) {
+      return;
+    }
+
     if ((transitionsEnabledRef?.value ?? true) && hasAppliedTheme && theme !== appliedTheme) {
       runThemeTransition(() => applyTheme(theme));
     }
@@ -169,13 +176,22 @@ export function useTheme(
 
   function init() {
     setTheme(themeSettingRef.value);
+    // One apply per change: the theme selection, or the palette, tokens and custom CSS.
+    watch(themeSettingRef, setTheme);
+    watch(
+      [
+        glyphPalette,
+        () => appearanceRef?.value.glyphPalette,
+        () => appearanceRef?.value.tokens,
+        () => appearanceRef?.value.customCss,
+      ],
+      () => applyTheme(themeSettingRef.value),
+      { deep: true },
+    );
+    void startGlyphPaletteSync();
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     mediaQuery.addEventListener('change', handleSystemThemeChange);
   }
-
-  watchEffect(() => {
-    setTheme(themeSettingRef.value);
-  });
 
   init();
 

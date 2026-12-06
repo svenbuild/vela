@@ -16,15 +16,16 @@
 | Kept from Sigma | Global search, Quick View, tags, command palette, LAN sharing, dashboard and home banner. |
 | Removed from Sigma | Extensions and the marketplace. |
 | Price | Free, no donation links. |
-| Distribution | GitHub Releases (AppImage, deb, rpm, Windows installer), Nix flake, Flathub, nixpkgs, AUR, winget. |
+| Distribution | GitHub Releases (AppImage, deb, rpm, Windows NSIS installer, SHA256SUMS) and the Nix flake in this repo. No store or distro submissions, decided by the owner on 2026-12-06. |
 | Languages | All 17 Sigma languages. |
+| Customization | Everything about the look can be changed later in an Appearance settings page: colours and themes (Glyph live, presets, own colour per role, theme files to import and export), fonts per role, sizes and density, radius, gaps, borders, transparency and blur, animations on/off and their speed, which bars and panels are visible and where, icon style, and a custom CSS field. |
 | Owner's PC | After 1.0, Vela becomes the default file manager on the owner's NixOS PC (Thunar stays installed). |
 
 ## Technical (decided during the work)
 
 | Topic | Decision | Why |
 | --- | --- | --- |
-| App ID | `io.github.svenbuild.Vela` | Flathub needs a reverse-DNS ID that the owner controls. |
+| App ID | `io.github.svenbuild.Vela` | The Linux desktop entry and AppStream metadata use a reverse-DNS ID under the owner's namespace. |
 | Pane cap | 16 | Owner asked for a cap between 10 and 20. |
 | Webview on Linux | WebKitGTK (Tauri default). The Chromium (CEF) variant is removed. | The CEF runtime is a stub in this checkout and doubles the build matrix. |
 | Background search maintenance | The main window initializes search and schedules idle rescans. Search status polls during scans, and the idle reindex timer runs only while auto-reindex is enabled. | Auxiliary windows share the native index. One scheduler avoids duplicate work and timers. |
@@ -39,11 +40,14 @@
 | Command palette | Kept with built-in commands only (open settings, reload window). | Its commands came from extensions. |
 | Themes | Only the built-in themes (dark, light, system) and icon themes (default, system). | Extra themes came from extensions. |
 | Icon | Placeholder in Glyph style: black rounded square, white dot-matrix V, one red dot. Source `src-tauri/icons/vela-icon.svg`. | Until a final icon exists. |
-| Release assets | `Vela-<version>-linux.AppImage`, `.deb`, `.rpm` and `Vela-<version>-windows-setup.exe`. The updater offers the AppImage on Linux and the setup on Windows. | One naming scheme for CI and updater. |
-| CI | Lint, types, unit tests, `cargo test` and a Linux debug build on Ubuntu 24.04, plus `cargo test` and a debug build on Windows. The Windows WebDriver e2e job is dropped from CI; it still runs locally with `npm run test:e2e`. | Keep CI to the agreed jobs. |
+| Release assets | `Vela-<version>-linux.AppImage`, `.deb`, `.rpm`, `Vela-<version>-windows-setup.exe` and `SHA256SUMS`. The updater offers the AppImage to self-managed Linux installs and the setup to installed Windows copies. Managed installs and copies without a matching asset get a release-page link. | One naming scheme for CI and updater. |
+| CI | Lint, types, unit tests, `cargo test` and a Linux debug build on Ubuntu 24.04, plus `cargo test` and a debug build on Windows. CI also evaluates the Nix flake without building. The Windows WebDriver e2e job is dropped from CI; it still runs locally with `npm run test:e2e`. | Keep CI to the agreed jobs. |
 | Windows portable | No portable zip in releases for now. The portable mode stays in the code. | Not in the 1.0 distribution list. |
-| Flatpak | Manifest kept and renamed to `io.github.svenbuild.Vela`, not built in CI yet. | Needed later for Flathub. |
 | License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
+| Design tokens | All colours, fonts, sizes, gaps, lines, radii and durations come from `--vela-*` variables in `src/styles/tokens.css`; components never hard-code them. Three layers, later ones win: built-in theme (dark/light), Glyph live palette, user overrides (`appearance.tokens`). `appearance.customCss` is added last. `--vela-motion` scales every duration (0 turns animations off). | One place to change the look, so the Appearance page only has to write settings. |
+| Layout flags | `appearance.layout`: nav pane `left`, `right` or `hidden`; command bar and status bar on/off. The details pane keeps Sigma's `navigator.infoPanel.show`. Its side (left/right) comes with the M2 pane layout. | The page that sets them comes after M1; M2 rewrites the pane area. |
+| Defaults | Theme dark (the black, white and red fallback when Glyph is off), font Space Grotesk, no grouping (folders and files mixed until M3 sorting), Sigma's colour overlay (infusion) off, no dialog blur. Settings migrations fill missing values with these defaults. | Match the renders. Sigma's overlay greyed out the whole UI. |
+| Content Security Policy | All webviews only load from the app itself, the asset protocol (local files), `data:` and `blob:`; IPC is allowed. Nothing from the internet, also not from custom CSS. Remote images in previews (for example badges in a README) do not load. | Custom CSS and previewed files must not reach the network. The updater runs in Rust and is not affected. |
 | Internal names | Internal identifiers such as the `sigma-ui` CSS classes and the `sfm://` virtual path stay. | Not visible to users; renaming adds risk without benefit. |
 | Pane model | A workspace holds a flat list of panes (each with its own tabs and active tab), a layout tree of horizontal and vertical splits with sizes in percent, and the focused pane. Splits in the same direction are merged into one row or column. | The flat list keeps tab lookups and path updates simple; the tree gives nested splits. |
 | Old tab groups | Panes are saved under their own key `paneWorkspaces`. Sigma's tab groups under `workspaces` are never written, so an older build still opens its own last session. They are read only when no pane data exists: the first tab of every group goes to pane 1, the second tab of split groups to pane 2 (side by side). The current tab stays active. | Keeps every saved tab and makes a downgrade safe. |
@@ -58,3 +62,4 @@
 | RAR extraction | The archive is listed before it is extracted. Names are checked first; then the tool unpacks once into a private hidden folder inside the destination, must have unpacked exactly the listed entries (path and type), and each file is moved into place without replacing anything; files the tool unpacked as hard links are copied. A tool that cannot read RAR at all (p7zip without its RAR codec) counts as missing. Extraction stops before unpacking when the listed size does not fit the free space. Encrypted RAR archives are refused with a message. | No tool writes anything before Vela checked the names. |
 | Archive limits | At most 1,000,000 entries, 1 TiB unpacked, 1 GiB decoder memory (7z, xz), 256 folder levels and 4096 bytes per entry path, checked while the archive is read. A 7z header may be about 10 MiB, enough for 100,000 and more entries: the 7z reader reserves memory for every entry the header declares before Vela can count them. | Stops archive bombs; real archives stay far below. |
 | Extraction output | Every output path is opened below the destination without following links (Linux: `openat2` with `RESOLVE_BENEATH`; Windows: no reparse point on the way). An entry inside a file or link of the same archive is refused. A rollback only removes files that are still the ones the job made. | A folder swapped for a link during extraction cannot send files elsewhere. |
+| Windows network locations | SMB via UNC paths or a mapped drive. SFTP and NFS mounting are out of scope for 1.0. | Windows SMB is built in. GVfs and the SSHFS fallback are Linux integrations. |

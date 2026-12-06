@@ -56,7 +56,7 @@ type PageOption = {
   value: InfusionPage;
 };
 
-const pageSpecificOptions: PageOption[] = [
+const pageSpecificOptions = computed<PageOption[]>(() => [
   {
     name: t('pages.home'),
     value: 'home',
@@ -73,7 +73,7 @@ const pageSpecificOptions: PageOption[] = [
     name: t('pages.settings'),
     value: 'settings',
   },
-];
+]);
 
 const selectedPageValue = computed({
   get: () => {
@@ -88,7 +88,7 @@ const selectedPageValue = computed({
 });
 
 const selectedPageName = computed(() => {
-  const option = pageSpecificOptions.find(opt => opt.value === selectedPageValue.value);
+  const option = pageSpecificOptions.value.find(opt => opt.value === selectedPageValue.value);
 
   return option?.name || '';
 });

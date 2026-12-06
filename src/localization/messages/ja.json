@@ -907,6 +907,41 @@
   "networkRemotePath": "リモートパス",
   "networkMountName": "マウント名",
   "connect": "接続",
+  "networkLocations": {
+    "add": "ネットワークの場所を追加",
+    "remember": "この場所を記憶する",
+    "mapDrive": "ネットワークドライブを割り当てる",
+    "connected": "接続済みの場所",
+    "saved": "保存済みの場所",
+    "forget": "この場所を削除",
+    "eject": "取り出す",
+    "nfsSetup": "管理者がこの NFS エクスポートをマウントするか、user または users オプションを付けて /etc/fstab に追加できます。",
+    "saveFailed": "ネットワークの場所を保存できませんでした",
+    "errors": {
+      "invalidAddress": "有効なサーバーアドレスを入力してください",
+      "passwordInAddress": "サーバーアドレスからパスワードを削除してください",
+      "invalidUsername": "パスワードを含まない有効なユーザー名を入力してください",
+      "nfsPort": "NFS のポートは /etc/fstab で設定してください",
+      "invalidPath": "有効な共有フォルダー名かリモートパスを入力してください",
+      "missingShare": "共有フォルダー名を入力してください",
+      "wrongProtocol": "サーバーアドレスには選択したプロトコルを指定してください",
+      "missingSmb": "SMB と FUSE に対応した GVfs をインストールして有効にし、再ログインしてください",
+      "missingSftp": "SFTP と FUSE に対応した GVfs をインストールして有効にするか、SSHFS をインストールしてください",
+      "missingFuse": "この共有を閲覧するには gvfs-fuse をインストールして有効にし、再ログインしてください",
+      "missingMountDirectory": "マウント先のフォルダーが見つかりません",
+      "missingMount": "mount コマンドを使用できません",
+      "busyMount": "この場所には別のファイルシステムまたは NFS エクスポートがマウントされています",
+      "windowsSmb": "Windows はポート 445 の SMB 接続に対応しています",
+      "cannotOpen": "共有フォルダーを開けませんでした。パスとアクセス権を確認してください",
+      "noDriveLetter": "使用できるドライブ文字がありません",
+      "sshHostKey": "SSH がサーバーの鍵を確認できませんでした。端末から ssh で接続して鍵を確認し、もう一度お試しください",
+      "sshKeyLogin": "SSHFS で接続するには SSH 鍵での認証が必要です",
+      "timedOut": "接続または操作がタイムアウトしました",
+      "cancelled": "接続をキャンセルしました",
+      "mountChanged": "マウントが変更されました。更新された一覧から選択し直してください",
+      "cannotDisconnect": "このマウントは Vela から切断できません"
+    }
+  },
   "mountDialog": {
     "networkTitle": "ネットワークの場所に接続",
     "networkDescription": "別のコンピューターやサーバーの共有フォルダーに接続します",
@@ -1255,5 +1290,26 @@
     "partial": "一部のみ集計",
     "unreadable": "読み取れません",
     "skipped": "一部の項目を読み取れません"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "新規",
+      "cut": "切り取り",
+      "sort": "並べ替え",
+      "view": "表示",
+      "more": "その他"
+    },
+    "navPane": {
+      "home": "ホーム",
+      "gallery": "ギャラリー",
+      "thisPc": "PC",
+      "network": "ネットワーク",
+      "trash": "ごみ箱"
+    },
+    "placeholder": {
+      "notYet": "まだ利用できません。"
+    },
+    "searchFolder": "{name} を検索",
+    "details": "詳細"
   }
 }

@@ -4,4 +4,3 @@
 
 export { default as NavigationPanel } from './navigation-panel.vue';
 export { default as NavigationPanelFrame } from './navigation-panel-frame.vue';
-export { default as NavigationPanelToggle } from './navigation-panel-toggle.vue';

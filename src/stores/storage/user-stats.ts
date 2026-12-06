@@ -32,7 +32,7 @@ import {
 import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
-import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
+import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
@@ -601,7 +601,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
     const nonExistentPaths = new Set<string>();
     let resolvedCheckCount = 0;
-    const pathsToCheck = Array.from(allPaths).filter(path => !isVirtualLocationPath(path));
+    const pathsToCheck = Array.from(allPaths).filter(path => !isDriveListVirtualPath(path));
 
     if (pathsToCheck.length === 0) return;
 

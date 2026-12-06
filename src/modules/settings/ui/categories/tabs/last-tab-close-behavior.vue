@@ -22,10 +22,10 @@ import { XCircleIcon } from '@lucide/vue';
 const userSettingsStore = useUserSettingsStore();
 const { t } = useI18n();
 
-const behaviorOptions: {
+const behaviorOptions = computed<{
   name: string;
   value: LastTabCloseBehavior;
-}[] = [
+}[]>(() => [
   {
     name: t('settings.tabs.lastTabCloseBehavior.createDefaultTab'),
     value: 'createDefaultTab',
@@ -38,12 +38,12 @@ const behaviorOptions: {
     name: t('settings.tabs.lastTabCloseBehavior.navigateToHomePage'),
     value: 'navigateToHomePage',
   },
-];
+]);
 
 const selectedBehavior = computed({
   get: () => {
     const value = userSettingsStore.userSettings.navigator?.lastTabCloseBehavior ?? 'createDefaultTab';
-    return behaviorOptions.find(option => option.value === value) ?? behaviorOptions[0];
+    return behaviorOptions.value.find(option => option.value === value) ?? behaviorOptions.value[0];
   },
   set: (option) => {
     if (option) {

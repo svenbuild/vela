@@ -93,7 +93,7 @@ pub(super) fn should_skip_linux_mount(file_system: &str, name: &str, mount_point
 }
 
 #[cfg(target_os = "linux")]
-fn linux_gvfs_root() -> std::path::PathBuf {
+pub(super) fn linux_gvfs_root() -> std::path::PathBuf {
     dirs::runtime_dir()
         .unwrap_or_else(|| {
             std::path::PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() }))
@@ -119,6 +119,15 @@ const GVFS_NETWORK_MOUNT_TYPES: [&str; 8] = [
 ];
 
 #[cfg(any(target_os = "linux", test))]
+fn gvfs_mount_field<'a>(details: &'a str, key: &str) -> Option<std::borrow::Cow<'a, str>> {
+    let value = details.split(',').find_map(|pair| {
+        let (field, value) = pair.split_once('=')?;
+        (field == key).then_some(value)
+    })?;
+    Some(urlencoding::decode(value).unwrap_or(std::borrow::Cow::Borrowed(value)))
+}
+
+#[cfg(any(target_os = "linux", test))]
 pub(super) fn gvfs_network_mount_display_name(mount_name: &str) -> Option<String> {
     let (mount_type, details) = mount_name.split_once(':')?;
 
@@ -126,18 +135,16 @@ pub(super) fn gvfs_network_mount_display_name(mount_name: &str) -> Option<String
         return None;
     }
 
-    let value_of = |key: &str| {
-        details.split(',').find_map(|pair| {
-            pair.split_once('=')
-                .filter(|(pair_key, _)| *pair_key == key)
-                .map(|(_, value)| {
-                    urlencoding::decode(value)
-                        .map(|decoded| decoded.into_owned())
-                        .unwrap_or_else(|_| value.to_string())
-                })
-        })
-    };
+    let value_of = |key: &str| gvfs_mount_field(details, key);
     let server = value_of("server").or_else(|| value_of("host"))?;
+    if mount_type == "sftp" {
+        let port = value_of("port").and_then(|port| port.parse().ok());
+        return Some(sftp_display_name(
+            &server,
+            value_of("user").as_deref(),
+            port,
+        ));
+    }
     let share = value_of("share")
         .or_else(|| value_of("volume"))
         .or_else(|| {
@@ -145,14 +152,60 @@ pub(super) fn gvfs_network_mount_display_name(mount_name: &str) -> Option<String
                 prefix
                     .rsplit('/')
                     .find(|segment| !segment.is_empty())
-                    .map(str::to_string)
+                    .map(|segment| std::borrow::Cow::Owned(segment.to_string()))
             })
         });
 
     Some(match share {
         Some(share) => format!("{} ({})", share, server),
-        None => server,
+        None => server.into_owned(),
     })
+}
+
+#[cfg(any(target_os = "linux", test))]
+pub(super) fn sftp_display_name(host: &str, user: Option<&str>, port: Option<u16>) -> String {
+    let host = super::network_shares::bracket_ipv6(host.trim_matches(['[', ']']));
+    let port = port
+        .filter(|&port| port != 22)
+        .map(|port| format!(":{port}"))
+        .unwrap_or_default();
+    let user = user
+        .filter(|user| !user.is_empty())
+        .map(|user| format!("{user}@"))
+        .unwrap_or_default();
+    format!("{user}{host}{port} (SFTP)")
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn gvfs_network_mount_uri(mount_name: &str) -> Option<String> {
+    use super::network_shares::{bracket_ipv6, encode_path};
+
+    let (mount_type, details) = mount_name.split_once(':')?;
+    let value_of = |key: &str| gvfs_mount_field(details, key);
+    let (scheme, host, path) = match mount_type {
+        "smb-share" => ("smb", value_of("server")?, value_of("share")?),
+        "sftp" => (
+            "sftp",
+            value_of("host")?,
+            value_of("prefix").unwrap_or_default(),
+        ),
+        "nfs" => ("nfs", value_of("host")?, value_of("prefix")?),
+        _ => return None,
+    };
+    let host = bracket_ipv6(&host);
+    let user = value_of("user")
+        .map(|user| {
+            let domain = value_of("domain")
+                .map(|domain| format!("{};", urlencoding::encode(&domain)))
+                .unwrap_or_default();
+            format!("{domain}{}@", urlencoding::encode(&user))
+        })
+        .unwrap_or_default();
+    let port = value_of("port")
+        .map(|port| format!(":{port}"))
+        .unwrap_or_default();
+    let path = encode_path(path.trim_matches('/'));
+    Some(format!("{scheme}://{user}{host}{port}/{path}"))
 }
 
 #[cfg(target_os = "linux")]
@@ -160,16 +213,21 @@ pub(super) fn append_linux_gvfs_network_mounts(
     drives: &mut Vec<DriveInfo>,
     seen_paths: &mut std::collections::HashSet<String>,
 ) {
-    let Ok(entries) = std::fs::read_dir(linux_gvfs_root()) else {
+    use super::network_shares::gvfs;
+
+    let root = linux_gvfs_root();
+    let Some(kernel_id) = gvfs::fuse_mount_id(&root) else {
         return;
     };
-
-    for entry in entries.flatten() {
-        let mount_name = entry.file_name().to_string_lossy().to_string();
-        let Some(display_name) = gvfs_network_mount_display_name(&mount_name) else {
+    for mount in gvfs::list_mounts() {
+        let mount_name = mount.name.as_str();
+        let Some(display_name) = gvfs_network_mount_display_name(mount_name) else {
             continue;
         };
-        let mount_point = entry.path().to_string_lossy().to_string();
+        if std::path::Path::new(&mount.path).parent() != Some(root.as_path()) {
+            continue;
+        }
+        let mount_point = mount.path.clone();
 
         if !seen_paths.insert(mount_point.clone()) {
             continue;
@@ -192,6 +250,9 @@ pub(super) fn append_linux_gvfs_network_mounts(
             is_read_only: false,
             is_mounted: true,
             device_path: mount_point,
+            can_disconnect: Some(true),
+            network_uri: gvfs_network_mount_uri(mount_name),
+            mount_id: Some(mount.id(kernel_id)),
         });
     }
 }
@@ -228,6 +289,11 @@ pub(super) fn append_windows_network_drives(
             continue;
         }
 
+        let remote = super::network_shares::windows::drive_letter_remote_name(&format!(
+            "{}:",
+            letter as char
+        ));
+        let can_disconnect = remote.is_some();
         let mount_point = root_path_str.clone();
         let path = normalize_path(&mount_point);
 
@@ -284,18 +350,35 @@ pub(super) fn append_windows_network_drives(
             .is_ok()
         };
 
-        if !got_size || total_size == 0 {
-            continue;
-        }
-
         let used_space = total_size.saturating_sub(free_space);
-        let percent_used = ((used_space as f64 / total_size as f64) * 100.0).round();
-
-        let display_name = if volume_name.is_empty() {
-            format!("Network Drive ({}:)", letter as char)
+        let percent_used = if got_size && total_size != 0 {
+            ((used_space as f64 / total_size as f64) * 100.0).round()
         } else {
-            format!("{} ({}:)", volume_name, letter as char)
+            0.0
         };
+
+        let (display_name, network_uri) = remote
+            .as_deref()
+            .and_then(|remote| remote.strip_prefix(r"\\"))
+            .and_then(|remote| remote.trim_end_matches('\\').split_once('\\'))
+            .map(|(host, share)| {
+                let host = host.to_ascii_lowercase();
+                let share = share.replace('\\', "/");
+                let name = share.split('/').next().unwrap_or(&share);
+                let path = super::network_shares::encode_path(&share);
+                (
+                    format!("{name} ({host})"),
+                    Some(format!("smb://{host}/{path}")),
+                )
+            })
+            .unwrap_or_else(|| {
+                let label = if volume_name.is_empty() {
+                    "Network Drive"
+                } else {
+                    &volume_name
+                };
+                (format!("{} ({}:)", label, letter as char), None)
+            });
 
         let is_read_only = (flags & FILE_READ_ONLY_VOLUME) != 0;
 
@@ -312,7 +395,10 @@ pub(super) fn append_windows_network_drives(
             is_removable: false,
             is_read_only,
             is_mounted: true,
-            device_path: mount_point,
+            device_path: remote.unwrap_or_default(),
+            can_disconnect: Some(can_disconnect),
+            network_uri,
+            mount_id: None,
         });
     }
 }
@@ -451,6 +537,9 @@ pub(super) fn create_windows_wsl_drive_info(distribution_name: &str) -> DriveInf
         is_read_only: false,
         is_mounted: true,
         device_path: normalized_mount_point,
+        can_disconnect: Some(false),
+        network_uri: None,
+        mount_id: None,
     }
 }
 
@@ -513,8 +602,8 @@ mod tests {
             Some("media (192.168.1.5)".to_string())
         );
         assert_eq!(
-            gvfs_network_mount_display_name("sftp:host=build.lan,user=alex"),
-            Some("build.lan".to_string())
+            gvfs_network_mount_display_name("sftp:host=build.lan,user=alex,port=2222"),
+            Some("alex@build.lan:2222 (SFTP)".to_string())
         );
         assert_eq!(
             gvfs_network_mount_display_name("nfs:host=nas,prefix=%2Fexport%2Fbackups"),

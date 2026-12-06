@@ -462,8 +462,8 @@ watch(imagePreviewPlaceholderSrc, () => {
     <div
       class="file-browser-grid-card__info"
       :class="{
-        'file-browser-grid-card__info--overlay': props.variant === 'image' || props.variant === 'video' || otherThumbnail,
-        'file-browser-grid-card__info--bottom': props.variant === 'other' && !otherThumbnail,
+        'file-browser-grid-card__info--overlay': props.variant === 'image' || (props.variant === 'video' && videoThumbnail) || otherThumbnail,
+        'file-browser-grid-card__info--bottom': (props.variant === 'other' && !otherThumbnail) || (props.variant === 'video' && !videoThumbnail),
       }"
     >
       <FileBrowserEntryIcon
@@ -520,8 +520,8 @@ watch(imagePreviewPlaceholderSrc, () => {
   overflow: hidden;
   height: var(--navigator-grid-view-entry-height);
   flex-direction: column;
-  border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-tile);
   background: hsl(var(--background-2));
   contain-intrinsic-size: auto var(--navigator-grid-view-entry-height);
   content-visibility: auto;
@@ -543,9 +543,9 @@ watch(imagePreviewPlaceholderSrc, () => {
   height: var(--navigator-grid-view-dir-entry-height);
   flex-direction: row;
   align-items: center;
-  padding: 8px 12px;
+  padding: var(--vela-space-4) var(--vela-space-5);
   contain-intrinsic-size: auto var(--navigator-grid-view-dir-entry-height);
-  gap: 10px;
+  gap: var(--vela-pad-pill);
 }
 
 .file-browser-grid-card--dir .file-browser-grid-card__preview {
@@ -600,7 +600,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 .file-browser-grid-card--folder-meter-icon .file-browser-grid-card__info {
   display: grid;
   align-content: center;
-  gap: 2px 8px;
+  gap: var(--vela-space-1) var(--vela-space-4);
   grid-template-columns: auto minmax(0, 1fr);
 }
 
@@ -616,7 +616,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card--folder-meter-large .file-browser-grid-card__name {
   height: 20px;
-  font-size: 14px;
+  font-size: var(--vela-text-md);
   font-weight: 600;
   line-height: 20px;
 }
@@ -627,6 +627,14 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card--folder-meter .file-browser-grid-card__overlay {
   border-radius: 0 var(--folder-meter-radius) var(--folder-meter-radius) var(--folder-meter-radius);
+}
+
+.file-browser-grid-card--folder-meter[data-selected] .file-browser-grid-folder-meter {
+  --folder-meter-surface: var(--file-browser-selected-bg, var(--vela-selected));
+}
+
+.file-browser-grid-card--folder-meter[data-in-clipboard] .file-browser-grid-folder-meter {
+  --folder-meter-surface: var(--vela-s2);
 }
 
 .file-browser-grid-card--image,
@@ -682,30 +690,30 @@ watch(imagePreviewPlaceholderSrc, () => {
 }
 
 .file-browser-grid-card__icon--folder {
-  color: hsl(var(--primary));
+  color: var(--vela-grey);
 }
 
 .file-browser-grid-card__info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--vela-space-1);
 }
 
 .file-browser-grid-card__info--overlay {
   position: absolute;
   z-index: 2;
   bottom: 0;
-  padding: 8px 10px;
-  background: linear-gradient(to top, hsl(0deg 0% 0% / 80%) 0%, transparent 100%);
-  color: white;
+  padding: var(--vela-space-4) var(--vela-pad-pill);
+  background: linear-gradient(to top, var(--vela-scrim) 70%, transparent 100%);
+  color: var(--vela-fg);
   inset-inline: 0;
 }
 
-.file-browser-grid-card--other .file-browser-grid-card__info--bottom {
+.file-browser-grid-card__info--bottom {
   position: absolute;
   z-index: 2;
   bottom: 0;
-  padding: 8px 10px;
+  padding: var(--vela-space-4) var(--vela-pad-pill);
   color: hsl(var(--foreground));
   inset-inline: 0;
 }
@@ -723,14 +731,14 @@ watch(imagePreviewPlaceholderSrc, () => {
 .file-browser-grid-card--icon-full .file-browser-grid-card__icon {
   width: 48px;
   height: 48px;
-  margin: 8px;
+  margin: var(--vela-space-4);
 }
 
 .file-browser-grid-card__name {
   overflow: hidden;
   height: 18px;
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--vela-text-md);
   font-weight: 500;
   line-height: 18px;
   overflow-wrap: break-word;
@@ -740,11 +748,11 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card__meta {
   display: flex;
-  height: 16px;
+  height: var(--vela-icon);
   flex-shrink: 0;
   align-items: center;
-  font-size: 11px;
-  gap: 6px;
+  font-size: var(--vela-text-xs);
+  gap: var(--vela-space-3);
   line-height: 16px;
   opacity: 0.8;
 }
@@ -786,21 +794,19 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card__overlay-container {
   position: absolute;
-  z-index: 3;
   inset: 0;
   pointer-events: none;
 }
 
 .file-browser-grid-card__overlay {
   position: absolute;
-  border-radius: 7px;
+  border-radius: var(--vela-r-thumb);
   inset: 0;
   pointer-events: none;
 }
 
 .file-browser-grid-card__overlay--selected {
-  background-color: hsl(var(--primary) / 20%);
-  box-shadow: inset 0 0 0 2px hsl(var(--primary) / 60%);
+  background-color: var(--file-browser-selected-bg, var(--vela-selected));
   opacity: 0;
 }
 
@@ -813,7 +819,20 @@ watch(imagePreviewPlaceholderSrc, () => {
 }
 
 .file-browser-grid-card--image[data-selected] .file-browser-grid-card__overlay--selected {
-  background-color: hsl(var(--primary) / 50%);
+  background-color: var(--vela-s3);
+}
+
+.file-browser-grid-card--image:is([data-selected], [data-in-clipboard]) .file-browser-grid-card__image {
+  width: calc(100% - 2 * var(--vela-space-3));
+  height: calc(100% - 2 * var(--vela-space-3));
+  border-radius: var(--vela-r-thumb);
+  inset: var(--vela-space-3);
+}
+
+.file-browser-grid-card[data-selected]:not(.file-browser-grid-card--image) .file-browser-grid-card__name,
+.file-browser-grid-card[data-selected]:not(.file-browser-grid-card--image) .file-browser-grid-card__meta,
+.file-browser-grid-card[data-selected]:not(.file-browser-grid-card--image) .file-browser-grid-card__icon {
+  color: var(--file-browser-selected-ink, var(--vela-selected-ink));
 }
 
 .file-browser-grid-card__overlay--clipboard {
@@ -821,26 +840,22 @@ watch(imagePreviewPlaceholderSrc, () => {
 }
 
 .file-browser-grid-card[data-in-clipboard][data-clipboard-type="copy"] .file-browser-grid-card__overlay--clipboard {
-  background-color: hsl(var(--success) / 6%);
-  box-shadow: inset 0 0 0 2px hsl(var(--success) / 40%);
+  background-color: var(--vela-s2);
   opacity: 1;
 }
 
 .file-browser-grid-card[data-in-clipboard][data-clipboard-type="move"] .file-browser-grid-card__overlay--clipboard {
-  background-color: hsl(var(--dangerous) / 6%);
-  box-shadow: inset 0 0 0 2px hsl(var(--dangerous) / 40%);
+  background-color: var(--vela-s2);
   opacity: 1;
 }
 
 .file-browser-grid-card[data-selected][data-in-clipboard][data-clipboard-type="copy"] .file-browser-grid-card__overlay--clipboard {
-  background-color: hsl(var(--success) / 10%);
-  box-shadow: inset 0 0 0 2px hsl(var(--success) / 60%);
+  background-color: var(--vela-s2);
   opacity: 1;
 }
 
 .file-browser-grid-card[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-grid-card__overlay--clipboard {
-  background-color: hsl(var(--dangerous) / 10%);
-  box-shadow: inset 0 0 0 2px hsl(var(--dangerous) / 60%);
+  background-color: var(--vela-s2);
   opacity: 1;
 }
 
@@ -870,6 +885,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 }
 
 .file-browser-grid-card__overlay--hover {
+  z-index: 3;
   background-color: hsl(var(--foreground) / 5%);
   opacity: 0;
   transition: opacity var(--hover-transition-duration-out) var(--hover-transition-easing-out);
@@ -881,6 +897,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 }
 
 .file-browser-grid-card[data-drag-over] .file-browser-grid-card__overlay--hover {
+  z-index: 3;
   background-color: var(--drop-target-background);
   opacity: 1;
   outline: var(--drop-target-outline);

@@ -321,6 +321,7 @@ onUnmounted(() => {
         :is-active-pane="true"
         :entry-filter="fileDialog.entryFilter"
         :intercept-file-open="true"
+        show-folder-actions
         hide-status-bar
         @update:selected-entries="fileDialog.handleSelectionChange"
         @update:current-dir-entry="fileDialog.handleCurrentDirChange"
