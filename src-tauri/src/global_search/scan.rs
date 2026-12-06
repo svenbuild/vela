@@ -282,6 +282,7 @@ pub fn global_search_cancel_scan() -> Result<(), String> {
     if state.status.is_scan_in_progress && !state.status.is_committing {
         state.cancel_flag.store(true, Ordering::SeqCst);
         state.status.scan_phase = GlobalSearchScanPhase::Canceling;
+        state.pending_scan = None;
     }
     Ok(())
 }
@@ -950,13 +951,27 @@ mod tests {
         let previous_state = GLOBAL_SEARCH_STATE.read().unwrap().clone();
         let (mut slot, _) = FullScanSlot::request(scan_settings(Manual)).unwrap().unwrap();
         assert!(FullScanSlot::request(scan_settings(DriveChange)).unwrap().is_none());
-        assert!(FullScanSlot::request(scan_settings(SettingsChange)).unwrap().is_none());
         global_search_cancel_scan().unwrap();
+        assert!(FullScanSlot::request(scan_settings(SettingsChange)).unwrap().is_none());
 
         let next = slot.next(false).unwrap();
         assert_eq!(next.scan_reason, SettingsChange);
         assert!(global_search_get_status().unwrap().is_scan_in_progress);
         assert!(!slot.cancel_flag.load(Ordering::SeqCst));
+        assert!(slot.next(false).is_none());
+        assert!(!global_search_get_status().unwrap().is_scan_in_progress);
+        *GLOBAL_SEARCH_STATE.write().unwrap() = previous_state;
+    }
+
+    #[test]
+    fn cancel_drops_a_queued_scan() {
+        use super::super::types::GlobalSearchScanReason::*;
+        let _test_guard = GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
+        let previous_state = GLOBAL_SEARCH_STATE.read().unwrap().clone();
+        let (mut slot, _) = FullScanSlot::request(scan_settings(Manual)).unwrap().unwrap();
+        assert!(FullScanSlot::request(scan_settings(DriveChange)).unwrap().is_none());
+        global_search_cancel_scan().unwrap();
+
         assert!(slot.next(false).is_none());
         assert!(!global_search_get_status().unwrap().is_scan_in_progress);
         *GLOBAL_SEARCH_STATE.write().unwrap() = previous_state;
