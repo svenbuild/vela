@@ -12,6 +12,7 @@ use super::windows::{
     ensure_windows_ole_initialized, windows_open_clipboard, with_windows_clipboard,
 };
 
+#[cfg(not(target_os = "linux"))]
 pub fn read_clipboard_change_token_sync() -> Result<String, String> {
     #[cfg(target_os = "windows")]
     {
@@ -22,11 +23,6 @@ pub fn read_clipboard_change_token_sync() -> Result<String, String> {
 
             return Ok(GetClipboardSequenceNumber().to_string());
         }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        Ok(super::linux::change_token())
     }
 
     #[cfg(not(any(target_os = "linux", windows)))]
