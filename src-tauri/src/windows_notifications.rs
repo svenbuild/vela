@@ -4,7 +4,10 @@ use std::{
     cell::Cell,
     io,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicU8, Ordering},
+        Arc, Mutex, OnceLock,
+    },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
@@ -18,15 +21,16 @@ use windows::{
         System::{
             DataExchange::{AddClipboardFormatListener, RemoveClipboardFormatListener},
             LibraryLoader::GetModuleHandleW,
-            Threading::{CreateEventW, SetEvent, INFINITE},
+            Threading::{CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE},
         },
         UI::{
             Shell::{SHChangeNotification_Lock, SHChangeNotification_Unlock},
             WindowsAndMessaging::{
                 CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-                MsgWaitForMultipleObjectsEx, PeekMessageW, RegisterClassW, UnregisterClassW,
-                HWND_MESSAGE, MSG, MWMO_INPUTAVAILABLE, PM_REMOVE, QS_ALLINPUT, WINDOW_EX_STYLE,
-                WINDOW_STYLE, WM_APP, WM_CLIPBOARDUPDATE, WM_QUIT, WNDCLASSW,
+                MsgWaitForMultipleObjectsEx, PeekMessageW, RegisterClassW, RegisterWindowMessageW,
+                UnregisterClassW, DBT_DEVICEARRIVAL, DBT_DEVICEREMOVECOMPLETE, MSG,
+                MWMO_INPUTAVAILABLE, PM_REMOVE, QS_ALLINPUT, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP,
+                WM_CLIPBOARDUPDATE, WM_DEVICECHANGE, WM_QUIT, WNDCLASSW,
             },
         },
     },
@@ -34,60 +38,154 @@ use windows::{
 
 use crate::{
     clipboard_watcher::{ClipboardWatcher, POLL_INTERVAL},
+    debounce::Debounce,
     system_integration::{RecycleBinRegistration, TrashWatcher, TRASH_POLL_INTERVAL},
 };
 
 const WINDOW_CLASS: PCWSTR = w!("VelaNotifications");
 const WM_RECYCLE_BIN_CHANGED: u32 = WM_APP + 1;
 const WM_RECYCLE_DRIVES_CHANGED: u32 = WM_APP + 2;
-const TRASH_DEBOUNCE: Duration = Duration::from_millis(300);
+const BIN_CHANGED: u8 = 1;
+const DRIVES_CHANGED: u8 = 2;
+const REBUILD: u8 = 4;
+const CHANGE_DELAY: Duration = Duration::from_millis(300);
+const MAX_CHANGE_DELAY: Duration = Duration::from_secs(1);
+const RETRY_DELAY: Duration = Duration::from_secs(1);
+const SHUTDOWN_WAIT_MS: u32 = 500;
 
 thread_local! {
     static CLIPBOARD_CHANGED: Cell<bool> = const { Cell::new(false) };
-    static TRASH_CHANGED: Cell<bool> = const { Cell::new(false) };
-    static DRIVES_CHANGED: Cell<bool> = const { Cell::new(false) };
+    static TRASH_FLAGS: Cell<u8> = const { Cell::new(0) };
+    static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
 }
 
-static WORKER: Mutex<Option<Worker>> = Mutex::new(None);
+static WORKERS: Mutex<Option<Workers>> = Mutex::new(None);
 
-struct Worker {
-    shutdown: Arc<OwnedHandle>,
-    thread: JoinHandle<()>,
+struct TrashSignals {
+    wake: OwnedHandle,
+    pending: AtomicU8,
+}
+
+struct Shared {
+    shutdown: OwnedHandle,
+    window: OnceLock<Option<usize>>,
+    trash: OnceLock<TrashSignals>,
+}
+
+impl Shared {
+    fn request_trash(&self, flags: u8) {
+        if let Some(trash) = self.trash.get() {
+            if trash.pending.fetch_or(flags, Ordering::Release) == 0 {
+                if let Err(error) = unsafe { SetEvent(handle(&trash.wake)) } {
+                    log::warn!("Could not wake Recycle Bin watcher: {error}");
+                }
+            }
+        }
+    }
+}
+
+struct Workers {
+    shared: Arc<Shared>,
+    window: JoinHandle<()>,
+    trash: Option<JoinHandle<()>>,
+}
+
+fn ensure_started(workers: &mut Option<Workers>, app: AppHandle) -> io::Result<&mut Workers> {
+    if workers.is_none() {
+        let shared = Arc::new(Shared {
+            shutdown: create_event(true)?,
+            window: OnceLock::new(),
+            trash: OnceLock::new(),
+        });
+        let state = shared.clone();
+        let window = thread::Builder::new()
+            .name("windows-notifications".into())
+            .spawn(move || run_window(&app, &state))?;
+        *workers = Some(Workers {
+            shared,
+            window,
+            trash: None,
+        });
+    }
+    Ok(workers.as_mut().unwrap())
 }
 
 pub(crate) fn start(app: AppHandle) {
-    let mut worker = WORKER.lock().unwrap();
-    if worker.is_none() {
-        match Worker::spawn(app) {
-            Ok(started) => *worker = Some(started),
-            Err(error) => log::warn!("Could not start Windows notifications: {error}"),
+    if let Err(error) = ensure_started(&mut WORKERS.lock().unwrap(), app) {
+        log::warn!("Could not start Windows notifications: {error}");
+    }
+}
+
+pub(crate) fn start_trash(app: AppHandle) -> io::Result<()> {
+    let mut workers = WORKERS.lock().unwrap();
+    let workers = ensure_started(&mut workers, app.clone())?;
+    if workers
+        .trash
+        .as_ref()
+        .is_some_and(|thread| !thread.is_finished())
+    {
+        return Ok(());
+    }
+    let shared = workers.shared.clone();
+    if shared.trash.get().is_none() {
+        let _ = shared.trash.set(TrashSignals {
+            wake: create_event(false)?,
+            pending: AtomicU8::new(0),
+        });
+    }
+    shared.request_trash(REBUILD);
+    workers.trash = Some(
+        thread::Builder::new()
+            .name("windows-recycle-bin".into())
+            .spawn(move || run_trash(&app, &shared))?,
+    );
+    Ok(())
+}
+
+pub(crate) fn queue_trash_refresh() -> bool {
+    let workers = WORKERS.lock().unwrap();
+    if let Some(workers) = workers.as_ref() {
+        if workers
+            .trash
+            .as_ref()
+            .is_some_and(|thread| !thread.is_finished())
+        {
+            workers.shared.request_trash(BIN_CHANGED);
+            return true;
         }
     }
+    false
 }
 
 pub(crate) fn stop() {
-    if let Some(worker) = WORKER.lock().unwrap().take() {
-        if let Err(error) = unsafe { SetEvent(HANDLE(worker.shutdown.as_raw_handle())) } {
-            log::warn!("Could not stop Windows notifications: {error}");
-            return;
+    let Some(workers) = WORKERS.lock().unwrap().take() else {
+        return;
+    };
+    if let Err(error) = unsafe { SetEvent(handle(&workers.shared.shutdown)) } {
+        log::warn!("Could not stop Windows notifications: {error}");
+        return;
+    }
+    let threads = [Some(workers.window), workers.trash];
+    let handles: Vec<_> = threads.iter().flatten().map(handle).collect();
+    if unsafe { WaitForMultipleObjects(&handles, true, SHUTDOWN_WAIT_MS) } == WAIT_OBJECT_0 {
+        for thread in threads.into_iter().flatten() {
+            if thread.join().is_err() {
+                log::warn!("Windows notification worker stopped unexpectedly");
+            }
         }
-        if worker.thread.join().is_err() {
-            log::warn!("Windows notifications thread stopped unexpectedly");
-        }
+    } else {
+        log::warn!("Windows notification workers did not stop before exit");
     }
 }
 
-impl Worker {
-    fn spawn(app: AppHandle) -> io::Result<Self> {
-        let event =
-            unsafe { CreateEventW(None, true, false, PCWSTR::null()) }.map_err(io::Error::other)?;
-        let shutdown = Arc::new(unsafe { OwnedHandle::from_raw_handle(event.0) });
-        let shutdown_for_thread = shutdown.clone();
-        let thread = thread::Builder::new()
-            .name("windows-notifications".into())
-            .spawn(move || run(&app, HANDLE(shutdown_for_thread.as_raw_handle())))?;
-        Ok(Self { shutdown, thread })
-    }
+fn handle(owned: &impl AsRawHandle) -> HANDLE {
+    HANDLE(owned.as_raw_handle())
+}
+
+fn create_event(manual_reset: bool) -> io::Result<OwnedHandle> {
+    let event = unsafe { CreateEventW(None, manual_reset, false, PCWSTR::null()) }
+        .map_err(io::Error::other)?;
+    Ok(unsafe { OwnedHandle::from_raw_handle(event.0) })
 }
 
 struct MessageWindow {
@@ -99,6 +197,11 @@ struct MessageWindow {
 impl MessageWindow {
     fn new() -> windows::core::Result<Self> {
         unsafe {
+            let taskbar_created = RegisterWindowMessageW(w!("TaskbarCreated"));
+            if taskbar_created == 0 {
+                log::warn!("Could not register TaskbarCreated: {}", Error::from_win32());
+            }
+            TASKBAR_CREATED.set(taskbar_created);
             let instance = HINSTANCE(GetModuleHandleW(PCWSTR::null())?.0);
             let class = WNDCLASSW {
                 hInstance: instance,
@@ -118,7 +221,7 @@ impl MessageWindow {
                 0,
                 0,
                 0,
-                HWND_MESSAGE,
+                None,
                 None,
                 instance,
                 None,
@@ -161,139 +264,199 @@ unsafe extern "system" fn window_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
-    match message {
-        WM_CLIPBOARDUPDATE => CLIPBOARD_CHANGED.set(true),
+    let flag = match message {
+        WM_CLIPBOARDUPDATE => {
+            CLIPBOARD_CHANGED.set(true);
+            return LRESULT(0);
+        }
         WM_RECYCLE_BIN_CHANGED | WM_RECYCLE_DRIVES_CHANGED => {
             let notification =
                 SHChangeNotification_Lock(HANDLE(wparam.0 as *mut _), lparam.0 as u32, None, None);
-            if !notification.is_invalid() {
-                let _ = SHChangeNotification_Unlock(notification);
-                if message == WM_RECYCLE_BIN_CHANGED {
-                    TRASH_CHANGED.set(true);
-                } else {
-                    DRIVES_CHANGED.set(true);
-                }
+            if notification.is_invalid() {
+                return LRESULT(0);
+            }
+            let _ = SHChangeNotification_Unlock(notification);
+            if message == WM_RECYCLE_BIN_CHANGED {
+                BIN_CHANGED
+            } else {
+                DRIVES_CHANGED
             }
         }
+        WM_DEVICECHANGE
+            if matches!(
+                wparam.0 as u32,
+                DBT_DEVICEARRIVAL | DBT_DEVICEREMOVECOMPLETE
+            ) =>
+        {
+            DRIVES_CHANGED
+        }
+        message if message != 0 && message == TASKBAR_CREATED.get() => REBUILD,
         _ => return DefWindowProcW(hwnd, message, wparam, lparam),
-    }
-    LRESULT(0)
+    };
+    TRASH_FLAGS.set(TRASH_FLAGS.get() | flag);
+    LRESULT((message == WM_DEVICECHANGE) as isize)
 }
 
-fn run(app: &AppHandle, shutdown: HANDLE) {
+fn next_wait(
+    now: Instant,
+    pending: bool,
+    deadlines: impl IntoIterator<Item = Option<Instant>>,
+) -> u32 {
+    if pending {
+        return 0;
+    }
+    deadlines
+        .into_iter()
+        .flatten()
+        .min()
+        .map_or(INFINITE, |deadline| {
+            if deadline <= now {
+                return 0;
+            }
+            (deadline.duration_since(now).as_millis() + 1).min(u128::from(INFINITE - 1)) as u32
+        })
+}
+
+fn pump(handles: &[HANDLE], wait: u32) -> bool {
+    let result = unsafe {
+        MsgWaitForMultipleObjectsEx(Some(handles), wait, QS_ALLINPUT, MWMO_INPUTAVAILABLE)
+    };
+    if result == WAIT_OBJECT_0 {
+        return false;
+    }
+    if result == WAIT_FAILED {
+        log::warn!(
+            "Windows notifications could not wait for messages: {}",
+            Error::from_win32()
+        );
+        return false;
+    }
+    let mut message = MSG::default();
+    if unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() } {
+        if message.message == WM_QUIT {
+            return false;
+        }
+        unsafe { DispatchMessageW(&message) };
+    }
+    true
+}
+
+fn run_window(app: &AppHandle, shared: &Shared) {
     let mut clipboard = ClipboardWatcher::new();
     let window = MessageWindow::new()
         .inspect_err(|error| {
             log::warn!("Windows notification window unavailable, using polling: {error}")
         })
         .ok();
-    let watch_trash = !crate::app_dirs::is_isolated();
-    let mut recycle_bin = window.as_ref().filter(|_| watch_trash).and_then(|window| {
-        RecycleBinRegistration::new(
-            window.hwnd,
-            WM_RECYCLE_BIN_CHANGED,
-            WM_RECYCLE_DRIVES_CHANGED,
-        )
-        .inspect_err(|error| log::warn!("Recycle Bin listener unavailable, using polling: {error}"))
-        .ok()
-    });
-
-    let mut trash = TrashWatcher::default();
-    let poll_trash = watch_trash && recycle_bin.is_none();
-    if poll_trash {
-        trash.init_polling();
+    let _ = shared
+        .window
+        .set(window.as_ref().map(|window| window.hwnd.0 as usize));
+    shared.request_trash(REBUILD);
+    let polling = window
+        .as_ref()
+        .is_none_or(|window| !window.clipboard_registered);
+    let mut poll_at = polling.then(|| Instant::now() + POLL_INTERVAL);
+    while pump(
+        &[handle(&shared.shutdown)],
+        next_wait(
+            Instant::now(),
+            CLIPBOARD_CHANGED.get() || TRASH_FLAGS.get() != 0,
+            [poll_at],
+        ),
+    ) {
+        let flags = TRASH_FLAGS.replace(0);
+        if flags != 0 {
+            shared.request_trash(flags);
+        }
+        let now = Instant::now();
+        if CLIPBOARD_CHANGED.replace(false) || due(poll_at, now) {
+            clipboard.refresh(app);
+            poll_at = polling.then(|| now + POLL_INTERVAL);
+        }
     }
-    let now = Instant::now();
-    let mut clipboard_schedule = Schedule::new(
-        now,
-        window
-            .as_ref()
-            .is_none_or(|window| !window.clipboard_registered)
-            .then_some(POLL_INTERVAL),
-    );
-    let mut trash_schedule = Schedule::new(now, poll_trash.then_some(TRASH_POLL_INTERVAL));
+}
 
-    loop {
-        let wait = if CLIPBOARD_CHANGED.get() || TRASH_CHANGED.get() || DRIVES_CHANGED.get() {
-            0
-        } else {
-            [clipboard_schedule.due, trash_schedule.due]
-                .into_iter()
-                .flatten()
-                .min()
-                .map_or(INFINITE, |due| {
-                    (due.saturating_duration_since(Instant::now()).as_millis() as u32) + 1
+fn due(deadline: Option<Instant>, now: Instant) -> bool {
+    deadline.is_some_and(|deadline| deadline <= now)
+}
+
+fn run_trash(app: &AppHandle, shared: &Shared) {
+    let signals = shared.trash.get().unwrap();
+    let handles = [handle(&shared.shutdown), handle(&signals.wake)];
+    let mut registration = None;
+    let mut watcher = TrashWatcher::default();
+    let mut rebuild = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
+    let mut drives = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
+    let mut contents = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
+    let mut poll_at = None;
+    let mut retry_at = None;
+    let mut started = false;
+
+    while pump(
+        &handles,
+        next_wait(
+            Instant::now(),
+            signals.pending.load(Ordering::Acquire) != 0,
+            [
+                rebuild.deadline,
+                drives.deadline,
+                contents.deadline,
+                poll_at,
+                retry_at,
+            ],
+        ),
+    ) {
+        let flags = signals.pending.swap(0, Ordering::AcqRel);
+        let now = Instant::now();
+        if flags & REBUILD != 0 && shared.window.get().is_some() {
+            rebuild.change(now);
+        }
+        if flags & DRIVES_CHANGED != 0 && registration.is_some() {
+            drives.change(now);
+        }
+        if flags & BIN_CHANGED != 0 {
+            contents.change(now);
+        }
+
+        if rebuild.ready(now) {
+            drop(registration.take());
+            registration = shared.window.get().copied().flatten().and_then(|window| {
+                RecycleBinRegistration::new(
+                    HWND(window as *mut _),
+                    WM_RECYCLE_BIN_CHANGED,
+                    WM_RECYCLE_DRIVES_CHANGED,
+                )
+                .inspect_err(|error| {
+                    log::warn!("Recycle Bin listener unavailable, using polling: {error}")
                 })
-        };
-        let result = unsafe {
-            MsgWaitForMultipleObjectsEx(Some(&[shutdown]), wait, QS_ALLINPUT, MWMO_INPUTAVAILABLE)
-        };
-        if result == WAIT_OBJECT_0 {
-            return;
-        }
-        if result == WAIT_FAILED {
-            log::warn!(
-                "Windows notifications could not wait for messages: {}",
-                Error::from_win32()
-            );
-            return;
-        }
-
-        let mut message = MSG::default();
-        if unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() } {
-            if message.message == WM_QUIT {
-                return;
+                .ok()
+            });
+            poll_at = registration.is_none().then_some(now);
+            if started {
+                contents.change(now);
             }
-            unsafe { DispatchMessageW(&message) };
+            started = true;
         }
-
-        let mut trash_changed = TRASH_CHANGED.replace(false);
-        if DRIVES_CHANGED.replace(false) {
-            if let Some(watcher) = recycle_bin.as_mut() {
-                match watcher.refresh_volumes() {
-                    Ok(changed) => trash_changed |= changed,
-                    Err(error) => {
-                        log::warn!(
-                            "Could not update Recycle Bin listeners, using polling: {error}"
-                        );
-                        recycle_bin = None;
-                        trash.refresh(app, true);
-                        trash_schedule = Schedule::new(Instant::now(), Some(TRASH_POLL_INTERVAL));
-                    }
+        if drives.ready(now) {
+            if let Some(registration) = registration.as_mut() {
+                if registration.refresh_volumes() {
+                    contents.change(now);
                 }
             }
         }
-        if trash_changed && recycle_bin.is_some() {
-            trash_schedule.due = Some(Instant::now() + TRASH_DEBOUNCE);
-        }
-        if CLIPBOARD_CHANGED.replace(false) || clipboard_schedule.take_due(Instant::now()) {
-            clipboard.refresh(app);
-        }
-        if trash_schedule.take_due(Instant::now()) {
-            trash.refresh(app, recycle_bin.is_some());
-        }
-    }
-}
 
-struct Schedule {
-    due: Option<Instant>,
-    interval: Option<Duration>,
-}
-
-impl Schedule {
-    fn new(now: Instant, interval: Option<Duration>) -> Self {
-        Self {
-            due: interval.map(|interval| now + interval),
-            interval,
+        let notification = contents.ready(now) | due(retry_at, now);
+        if notification || due(poll_at, now) {
+            if let Err(error) = watcher.refresh(app, notification) {
+                log::debug!("Could not refresh Recycle Bin: {error}");
+                retry_at = notification.then(|| Instant::now() + RETRY_DELAY);
+            } else {
+                retry_at = None;
+            }
+            if poll_at.is_some() {
+                poll_at = Some(Instant::now() + TRASH_POLL_INTERVAL);
+            }
         }
-    }
-
-    fn take_due(&mut self, now: Instant) -> bool {
-        if self.due.is_some_and(|due| due <= now) {
-            self.due = self.interval.map(|interval| now + interval);
-            return true;
-        }
-        false
     }
 }
 
@@ -302,26 +465,31 @@ mod tests {
     use super::*;
 
     #[test]
-    fn notification_burst_moves_the_deadline_and_fires_once() {
+    fn waits_for_the_first_due_task_or_a_pending_signal() {
         let now = Instant::now();
-        let mut schedule = Schedule::new(now, None);
-        assert!(!schedule.take_due(now));
-
-        schedule.due = Some(now + TRASH_DEBOUNCE);
-        let last_notification = now + Duration::from_millis(100);
-        schedule.due = Some(last_notification + TRASH_DEBOUNCE);
-        assert!(!schedule.take_due(now + TRASH_DEBOUNCE));
-        assert!(schedule.take_due(last_notification + TRASH_DEBOUNCE));
-        assert!(!schedule.take_due(last_notification + TRASH_POLL_INTERVAL));
+        assert_eq!(next_wait(now, false, [None, None]), INFINITE);
+        assert_eq!(next_wait(now, true, [None]), 0);
+        assert_eq!(next_wait(now, false, [Some(now)]), 0);
+        assert_eq!(
+            next_wait(
+                now,
+                false,
+                [Some(now + POLL_INTERVAL), Some(now + CHANGE_DELAY)]
+            ),
+            301
+        );
     }
 
     #[test]
-    fn polling_repeats_at_the_fallback_interval() {
-        let now = Instant::now();
-        let mut schedule = Schedule::new(now, POLL_INTERVAL.into());
-        assert!(!schedule.take_due(now));
-        assert!(schedule.take_due(now + POLL_INTERVAL));
-        assert!(!schedule.take_due(now + POLL_INTERVAL));
-        assert!(schedule.take_due(now + POLL_INTERVAL * 2));
+    fn continuous_notifications_cannot_postpone_a_scan() {
+        let start = Instant::now();
+        let mut changes = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
+        for step in 0..10 {
+            let now = start + Duration::from_millis(step * 100);
+            changes.change(now);
+            assert!(!changes.ready(now));
+        }
+        assert!(changes.ready(start + MAX_CHANGE_DELAY));
+        assert!(!changes.ready(start + MAX_CHANGE_DELAY));
     }
 }

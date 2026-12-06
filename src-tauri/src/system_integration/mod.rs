@@ -21,14 +21,8 @@ pub use trash::*;
 #[cfg(target_os = "linux")]
 pub use file_manager::*;
 
-pub fn setup(app: &tauri::AppHandle) {
-    #[cfg(not(windows))]
-    if !crate::app_dirs::is_isolated() {
-        trash::watch(app.clone());
-    }
-    #[cfg(windows)]
-    let _ = app;
-    #[cfg(target_os = "linux")]
+#[cfg(target_os = "linux")]
+pub(crate) fn setup(app: &tauri::AppHandle) {
     file_manager::setup(app);
 }
 

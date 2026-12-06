@@ -81,18 +81,40 @@ fn restore_batch<T>(
         .collect())
 }
 
-#[cfg(not(windows))]
-pub(super) fn watch(app: AppHandle) {
+#[tauri::command]
+pub fn start_trash_watcher(app: AppHandle) -> Result<(), String> {
+    #[cfg(windows)]
+    return crate::windows_notifications::start_trash(app).map_err(|error| error.to_string());
+
     #[cfg(target_os = "linux")]
-    std::thread::spawn(move || platform::watch(app));
-    #[cfg(not(target_os = "linux"))]
-    let _ = app;
+    {
+        static WATCHER_STARTED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+        let mut started = WATCHER_STARTED.lock().unwrap();
+        if !*started {
+            std::thread::Builder::new()
+                .name("trash-watcher".into())
+                .spawn(move || platform::watch(app))
+                .map_err(|error| error.to_string())?;
+            *started = true;
+        }
+        Ok(())
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
+    {
+        let _ = app;
+        Err("Watching the trash is unsupported on this platform".into())
+    }
 }
 
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) fn notify_mutation(app: &AppHandle) {
     #[cfg(target_os = "linux")]
     if platform::queue_mutation(app) {
+        return;
+    }
+    #[cfg(windows)]
+    if crate::windows_notifications::queue_trash_refresh() {
         return;
     }
     let _ = app.emit(CHANGED, ());

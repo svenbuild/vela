@@ -9,6 +9,8 @@ mod background_sources;
 mod clipboard_source;
 mod clipboard_watcher;
 mod copy_move_job;
+#[cfg(any(target_os = "linux", windows))]
+mod debounce;
 mod default_file_manager;
 mod delete_job;
 mod dir_reader;
@@ -457,6 +459,7 @@ pub fn run() {
             open_with::open_native_properties,
             open_with::set_default_app_for_mime,
             system_integration::list_trash,
+            system_integration::start_trash_watcher,
             system_integration::trash_item_count,
             system_integration::restore_trash_items,
             system_integration::purge_trash_items,
@@ -486,6 +489,7 @@ pub fn run() {
             system_clipboard::paste_system_clipboard_image,
             system_clipboard::paste_saved_clipboard_image,
             clipboard_source::get_clipboard_source_context,
+            #[cfg(any(target_os = "linux", windows))]
             clipboard_watcher::ensure_system_clipboard_watcher,
             system_icons::get_system_icon,
             terminal::get_available_terminals,
@@ -552,6 +556,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     }
 
     system_tray::setup_system_tray(app.handle())?;
+    #[cfg(target_os = "linux")]
     system_integration::setup(app.handle());
     #[cfg(any(target_os = "linux", windows))]
     clipboard_watcher::ensure_clipboard_watcher(app.handle().clone());

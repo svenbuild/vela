@@ -17,7 +17,7 @@ use trash::{os_limited, TrashItem};
 use windows::{
     core::{HSTRING, PCWSTR},
     Win32::{
-        Foundation::{ERROR_DEVICE_NOT_CONNECTED, ERROR_NOT_READY, HWND},
+        Foundation::HWND,
         Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
         System::{
             Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED},
@@ -242,22 +242,25 @@ pub(crate) struct TrashWatcher {
 }
 
 impl TrashWatcher {
-    pub(crate) fn init_polling(&mut self) {
-        self.previous = list().ok().map(|items| items.iter().map(id).collect());
+    fn observe(&mut self, current: HashSet<String>, from_notification: bool) -> bool {
+        let changed = self
+            .previous
+            .as_ref()
+            .map_or(from_notification, |previous| *previous != current);
+        self.previous = Some(current);
+        changed
     }
 
-    pub(crate) fn refresh(&mut self, app: &AppHandle, from_notification: bool) {
-        if let Ok(items) = list() {
-            let current: HashSet<_> = items.iter().map(id).collect();
-            if self
-                .previous
-                .as_ref()
-                .map_or(from_notification, |previous| *previous != current)
-            {
-                let _ = app.emit(CHANGED, ());
-            }
-            self.previous = Some(current);
+    pub(crate) fn refresh(
+        &mut self,
+        app: &AppHandle,
+        from_notification: bool,
+    ) -> Result<(), String> {
+        let current = list()?.iter().map(id).collect();
+        if self.observe(current, from_notification) {
+            let _ = app.emit(CHANGED, ());
         }
+        Ok(())
     }
 }
 
@@ -328,7 +331,7 @@ pub(crate) struct RecycleBinRegistration {
     message: u32,
     drives_message: u32,
     _shell: ShellRegistration,
-    _drive_events: ShellRegistration,
+    _drive_events: Option<ShellRegistration>,
     volumes: HashMap<PathBuf, VolumeRegistration>,
     _apartment: ShellApartment,
 }
@@ -349,7 +352,9 @@ impl RecycleBinRegistration {
             true,
             SHCNRF_ShellLevel,
             SHCNE_DRIVEADD | SHCNE_DRIVEREMOVED | SHCNE_MEDIAINSERTED | SHCNE_MEDIAREMOVED,
-        )?;
+        )
+        .inspect_err(|error| log::debug!("Could not register Shell drive events: {error}"))
+        .ok();
         let mut watcher = Self {
             window,
             message,
@@ -359,14 +364,18 @@ impl RecycleBinRegistration {
             volumes: HashMap::new(),
             _apartment: apartment,
         };
-        watcher.refresh_volumes()?;
+        watcher.refresh_volumes();
         Ok(watcher)
     }
 
-    pub(crate) fn refresh_volumes(&mut self) -> Result<bool, String> {
+    pub(crate) fn refresh_volumes(&mut self) -> bool {
         let mask = unsafe { GetLogicalDrives() };
         if mask == 0 {
-            return Err(io::Error::last_os_error().to_string());
+            log::debug!(
+                "Could not list Recycle Bin drives: {}",
+                io::Error::last_os_error()
+            );
+            return false;
         }
         let mut roots = HashSet::new();
         let mut changed = false;
@@ -383,22 +392,23 @@ impl RecycleBinRegistration {
             let bin = root.join(RECYCLE_BIN_DIR);
             let has_bin = match bin.try_exists() {
                 Ok(has_bin) => has_bin,
-                Err(error)
-                    if error.raw_os_error().is_some_and(|code| {
-                        code == ERROR_NOT_READY.0 as i32
-                            || code == ERROR_DEVICE_NOT_CONNECTED.0 as i32
-                    }) =>
-                {
-                    continue
+                Err(error) => {
+                    log::debug!("Skipping Recycle Bin {}: {error}", bin.display());
+                    continue;
                 }
-                Err(error) => return Err(format!("{}: {error}", bin.display())),
             };
             if !self
                 .volumes
                 .get(&root)
                 .is_some_and(|volume| volume.has_bin == has_bin)
             {
-                let registration = self.watch_volume_path(&root, &bin, has_bin)?;
+                let registration = match self.watch_volume_path(&root, &bin, has_bin) {
+                    Ok(registration) => registration,
+                    Err(error) => {
+                        log::debug!("Skipping Recycle Bin for {}: {error}", root.display());
+                        continue;
+                    }
+                };
                 self.volumes.insert(
                     root.clone(),
                     VolumeRegistration {
@@ -412,7 +422,7 @@ impl RecycleBinRegistration {
         }
         let previous_count = self.volumes.len();
         self.volumes.retain(|root, _| roots.contains(root));
-        Ok(changed || self.volumes.len() != previous_count)
+        changed || self.volumes.len() != previous_count
     }
 
     fn watch_volume_path(
@@ -443,5 +453,21 @@ impl RecycleBinRegistration {
         }
         ShellRegistration::new(self.window, message, pidl, has_bin, sources, events)
             .map_err(|error| format!("{}: {error}", path.display()))
+    }
+}
+
+#[cfg(test)]
+mod watcher_tests {
+    use super::*;
+
+    #[test]
+    fn overlapping_notifications_emit_only_when_the_snapshot_changes() {
+        let mut watcher = TrashWatcher::default();
+        let entry = HashSet::from(["file".to_owned()]);
+        assert!(!watcher.observe(HashSet::new(), false));
+        assert!(watcher.observe(entry.clone(), true));
+        assert!(!watcher.observe(entry.clone(), true));
+        assert!(!watcher.observe(entry, false));
+        assert!(watcher.observe(HashSet::new(), true));
     }
 }
