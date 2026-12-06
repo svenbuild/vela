@@ -12,7 +12,7 @@ import {
   getDropTargetRegistry,
   getCrossPaneDropTargetPaneId,
 } from '@/composables/use-drop-target-registry';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isDriveListVirtualPath } from '@/utils/virtual-locations';
 
 import { createDragVolumeCheck, getDragOperation, type DragModifiers, type DragOperationType } from '@/utils/file-drag';
 
@@ -433,7 +433,7 @@ function markSourceDetached(sourcePaneId: number) {
 }
 
 function dropOn(destinationPath: string, modifiers?: DragModifiers): boolean {
-  if (!activeSession || !destinationPath || dragState.value.items.length === 0 || isVirtualLocationPath(destinationPath)) {
+  if (!activeSession || !destinationPath || dragState.value.items.length === 0 || isDriveListVirtualPath(destinationPath)) {
     return false;
   }
 

@@ -17,8 +17,11 @@ import { mountNetworkShare, mountNfsLocation, showNetworkConnectionError } from 
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DriveInfo } from '@/types/drive-info';
-import { networkLocationKey, networkLocationLabel, type NetworkLocation, type NfsLocation } from '@/types/network-location';
+import {
+  networkLocationKey, networkLocationLabel, networkLocationUri, type NetworkLocation, type NfsLocation,
+} from '@/types/network-location';
 import { disconnectDrive } from '@/utils/disconnect-drive';
+import { isGvfsMount } from '@/utils/normalize-path';
 
 const props = defineProps<{ active: boolean }>();
 const emit = defineEmits<{ navigate: [path: string] }>();
@@ -34,7 +37,10 @@ onUnmounted(() => connections.forEach(connection => connection.abort()));
 const nfsLocations = ref<NfsLocation[]>([]);
 
 const networkMounts = computed(() => drives.value.filter(drive => drive.drive_type === 'Network'));
-const savedLocations = computed(() => settingsStore.userSettings.networkLocations);
+const savedLocations = computed(() => settingsStore.userSettings.networkLocations.filter((location) => {
+  const uri = networkLocationUri(location);
+  return !networkMounts.value.some(drive => drive.network_uri === uri);
+}));
 const unmountedNfsLocations = computed(() => nfsLocations.value.filter(location => (
   !networkMounts.value.some(drive => drive.mount_point === location.mount_point && drive.device_path === location.source)
 )));
@@ -51,10 +57,6 @@ watch(() => props.active && platformStore.isLinux, async (active) => {
     showNetworkConnectionError('NFS', error);
   }
 }, { immediate: true });
-
-function isGvfsMount(drive: DriveInfo): boolean {
-  return platformStore.isLinux && drive.device_path === drive.mount_point;
-}
 
 async function connect(key: string, name: string, mount: (signal: AbortSignal) => Promise<string>) {
   const connection = new AbortController();
@@ -88,6 +90,7 @@ async function disconnect(drive: DriveInfo) {
       devicePath: drive.device_path,
       mountPoint: drive.mount_point,
       driveType: drive.drive_type,
+      filesystem: drive.file_system,
     });
     await refresh();
   }
@@ -99,7 +102,7 @@ async function disconnect(drive: DriveInfo) {
 async function forget(location: NetworkLocation) {
   try {
     const key = networkLocationKey(location);
-    await settingsStore.set('networkLocations', savedLocations.value.filter(saved => networkLocationKey(saved) !== key));
+    await settingsStore.set('networkLocations', settingsStore.userSettings.networkLocations.filter(saved => networkLocationKey(saved) !== key));
   }
   catch (error) {
     showNetworkConnectionError(networkLocationLabel(location), error);
@@ -174,7 +177,7 @@ defineExpose({
           variant="ghost"
           size="sm"
           class="network-locations__location"
-          :title="networkLocationLabel(location)"
+          :title="networkLocationUri(location)"
           :disabled="connections.has(networkLocationKey(location))"
           @click="connectSaved(location)"
         >

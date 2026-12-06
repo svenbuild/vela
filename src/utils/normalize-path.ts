@@ -5,7 +5,7 @@
 import { systemDrives } from '@/stores/runtime/system-drives';
 import type { DriveInfo } from '@/types/drive-info';
 import { getPlatformInfo, isPlatformInfoInitialized } from '@/utils/platform-info';
-import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
+import { isNetworkVirtualPath, isVirtualLocationPath } from '@/utils/virtual-path-constants';
 
 function backslashIsPathSeparator(): boolean {
   return !isPlatformInfoInitialized() || getPlatformInfo().isWindows;
@@ -178,9 +178,23 @@ export function getGvfsMountForPath(path: string): DriveInfo | undefined {
     return undefined;
   }
 
-  return systemDrives.value.find(drive => drive.drive_type === 'Network'
-    && drive.device_path === drive.mount_point
-    && isSameOrDescendantPath(path, drive.path));
+  return systemDrives.value.find(drive => isGvfsMount(drive) && isSameOrDescendantPath(path, drive.path));
+}
+
+export function isGvfsMount(drive: DriveInfo): boolean {
+  return drive.drive_type === 'Network' && drive.mount_point.startsWith('/') && !drive.mount_point.startsWith('//')
+    && drive.device_path === drive.mount_point;
+}
+
+export function isGvfsRootPath(path: string): boolean {
+  const root = canonicalizePath(path);
+  return root.endsWith('/gvfs') && (/^\/run\/user\/\d+\/gvfs$/.test(root)
+    || systemDrives.value.some(drive => isGvfsMount(drive) && getParentPath(drive.path) === root));
+}
+
+export function getGvfsRootLabel(path: string): string | undefined {
+  const mount = getGvfsMountForPath(path);
+  return mount && canonicalizePath(path) === canonicalizePath(mount.path) ? mount.name : undefined;
 }
 
 export function getGvfsPathUrl(path: string): string | undefined {
@@ -197,6 +211,10 @@ export function getGvfsPathUrl(path: string): string | undefined {
 }
 
 export function getPathDisplayName(path: string, translate?: (key: string) => string): string {
+  if (isNetworkVirtualPath(path) || isGvfsRootPath(path)) {
+    return translate ? translate('networkTab') : 'Network';
+  }
+
   if (isVirtualLocationPath(path)) {
     if (translate) {
       return translate('locations');
@@ -215,13 +233,7 @@ export function getPathDisplayName(path: string, translate?: (key: string) => st
     return '/';
   }
 
-  const mount = getGvfsMountForPath(normalizedPath);
-
-  if (mount && canonicalizePath(normalizedPath) === canonicalizePath(mount.path)) {
-    return mount.name;
-  }
-
-  const leafName = getPathLeafName(normalizedPath);
+  const leafName = getGvfsRootLabel(normalizedPath) ?? getPathLeafName(normalizedPath);
   return leafName || normalizedPath;
 }
 

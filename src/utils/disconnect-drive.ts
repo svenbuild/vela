@@ -20,6 +20,7 @@ export async function disconnectDrive(target: DisconnectDriveTarget): Promise<Di
       devicePath: target.devicePath,
       mountPoint: target.mountPoint,
       driveType: target.driveType,
+      filesystem: target.filesystem,
     });
 
     return { success: true };

@@ -255,12 +255,7 @@ onUnmounted(() => {
             :disable-drop-target="part.disableDropTarget"
             :is-current-directory-context="part.isLast"
           >
-            <span
-              v-if="part.useNetworkDropdown"
-              class="address-bar__part"
-            >{{ part.name }}</span>
             <button
-              v-else
               class="address-bar__part"
               :class="{ 'address-bar__part--last': part.isLast }"
               :title="part.displayRootIcon ? part.name : part.path"

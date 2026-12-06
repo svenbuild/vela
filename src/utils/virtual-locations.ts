@@ -5,9 +5,11 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { DirContents, DirEntry, ReadDirOptions } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
+import { systemDrives } from '@/stores/runtime/system-drives';
 import normalizePath, {
   canonicalizePath,
   getGvfsMountForPath,
+  isGvfsRootPath,
   getParentPath,
   getPathDisplayName,
   isUncShareRootPath,
@@ -19,15 +21,18 @@ import {
   isWindowsLocationsScopePath,
 } from '@/utils/system-mount-roots';
 import {
+  isNetworkVirtualPath,
   isVirtualDirectoryPath,
   isVirtualLocationPath,
   isWslHostVirtualPath,
   LOCATIONS_VIRTUAL_PATH,
+  NETWORK_VIRTUAL_PATH,
   WSL_HOST_VIRTUAL_PATH,
 } from '@/utils/virtual-path-constants';
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
 
 export {
+  isDriveListVirtualPath,
   isVirtualDirectoryPath,
   isVirtualLocationPath,
   isWslHostVirtualPath,
@@ -36,12 +41,20 @@ export {
 } from '@/utils/virtual-path-constants';
 
 export function virtualLocationPathExists(path: string): boolean {
-  return isVirtualDirectoryPath(path);
+  return isVirtualDirectoryPath(getNavigationPath(path));
+}
+
+export function getNavigationPath(path: string): string {
+  return isNetworkVirtualPath(path) || isGvfsRootPath(path) ? NETWORK_VIRTUAL_PATH : normalizePath(path);
 }
 
 export function getVirtualLocationDisplayName(path: string, translate: (key: string) => string): string | null {
   if (isVirtualLocationPath(path)) {
     return translate('locations');
+  }
+
+  if (isNetworkVirtualPath(path) || isGvfsRootPath(path)) {
+    return translate('networkTab');
   }
 
   if (isWslHostVirtualPath(path)) {
@@ -113,11 +126,19 @@ export function getWslDistributionDrives(drives: DriveInfo[]): DriveInfo[] {
 }
 
 export function buildLocationsDirectoryFromDrives(drives: DriveInfo[]): DirContents {
+  return buildDriveDirectory(LOCATIONS_VIRTUAL_PATH, drives);
+}
+
+function buildNetworkDirectory(drives: DriveInfo[]): DirContents {
+  return buildDriveDirectory(NETWORK_VIRTUAL_PATH, drives.filter(drive => drive.drive_type === 'Network'));
+}
+
+function buildDriveDirectory(path: string, drives: DriveInfo[]): DirContents {
   const entries = drives.map(drive => driveInfoToDirEntry(drive));
   const directoryCount = entries.length;
 
   return {
-    path: LOCATIONS_VIRTUAL_PATH,
+    path,
     entries,
     total_count: directoryCount,
     dir_count: directoryCount,
@@ -136,6 +157,9 @@ function formatLocationsEntryDisplaySignature(entry: DirEntry): string {
     entry.name,
     String(entry.size),
     entry.drive_metadata?.drive_type ?? '',
+    entry.drive_metadata?.device_path ?? '',
+    entry.drive_metadata?.file_system ?? '',
+    String(entry.drive_metadata?.can_disconnect ?? ''),
     entry.drive_metadata?.is_removable ? '1' : '0',
     entry.item_count === null ? '' : String(entry.item_count),
   ].join('\x1f');
@@ -184,6 +208,10 @@ export async function readWslHostDirectory(): Promise<DirContents> {
 }
 
 export function buildVirtualDirectoryFromDrives(path: string, drives: DriveInfo[]): DirContents | null {
+  if (isNetworkVirtualPath(path)) {
+    return buildNetworkDirectory(drives);
+  }
+
   if (isVirtualLocationPath(path)) {
     return buildLocationsDirectoryFromDrives(drives);
   }
@@ -199,6 +227,10 @@ export async function resolveDirectoryContents(
   path: string,
   options?: ReadDirOptions,
 ): Promise<DirContents> {
+  if (isNetworkVirtualPath(getNavigationPath(path))) {
+    return buildNetworkDirectory(systemDrives.value);
+  }
+
   if (isVirtualLocationPath(path)) {
     return readLocationsDirectory();
   }
@@ -217,6 +249,10 @@ export async function resolveDirEntry(
   path: string,
   timeoutMs?: number,
 ): Promise<DirEntry | null> {
+  if (isNetworkVirtualPath(getNavigationPath(path))) {
+    return createDirectoryEntry(NETWORK_VIRTUAL_PATH, getPathDisplayName(NETWORK_VIRTUAL_PATH));
+  }
+
   if (isVirtualLocationPath(path)) {
     return createLocationsDirEntry();
   }
@@ -242,13 +278,13 @@ export async function getLocationsDrivePaths(): Promise<string[]> {
 }
 
 export function getNavigableParentPath(path: string, platform: string | null): string | null {
-  const normalizedPath = normalizePath(path);
+  const normalizedPath = getNavigationPath(path);
 
   if (isVirtualLocationPath(normalizedPath)) {
     return null;
   }
 
-  if (isWslHostVirtualPath(normalizedPath)) {
+  if (isWslHostVirtualPath(normalizedPath) || isNetworkVirtualPath(normalizedPath)) {
     return LOCATIONS_VIRTUAL_PATH;
   }
 

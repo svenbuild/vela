@@ -86,7 +86,6 @@ impl NetworkLocation {
         let mut username = self
             .username
             .as_deref()
-            .map(str::trim)
             .filter(|name| !name.is_empty())
             .map(str::to_string);
         if username.is_none() && !url.username().is_empty() {
@@ -98,7 +97,8 @@ impl NetworkLocation {
             });
         }
         if username.as_ref().is_some_and(|user| {
-            user.starts_with('-')
+            user.trim().is_empty()
+                || user.starts_with('-')
                 || user
                     .chars()
                     .any(|character| character.is_control() || matches!(character, ':' | '/' | '@'))
@@ -115,10 +115,10 @@ impl NetworkLocation {
             return Err("networkLocations.errors.nfsPort".to_string());
         }
 
-        let path = if self.remote_path.trim().is_empty() {
-            decode_url_field(url.path())?
+        let path = if self.remote_path.is_empty() {
+            decode_url_path(url.path())?
         } else {
-            self.remote_path.trim().to_string()
+            self.remote_path
         };
         let path = if self.protocol == NetworkProtocol::Smb {
             path.replace('\\', "/")
@@ -186,14 +186,27 @@ pub(super) fn encode_path(path: &str) -> String {
 }
 
 fn validate_path(path: &str) -> Result<(), String> {
-    if path.chars().any(char::is_control)
-        || path
-            .split(['/', '\\'])
-            .any(|part| matches!(part, "." | ".."))
+    if path.contains('\\')
+        || path.chars().any(char::is_control)
+        || path.split('/').any(|part| matches!(part, "." | ".."))
     {
         return Err("networkLocations.errors.invalidPath".to_string());
     }
     Ok(())
+}
+
+fn decode_url_path(path: &str) -> Result<String, String> {
+    path.split('/')
+        .map(|segment| {
+            let decoded = decode_url_field(segment)?;
+            if decoded.contains(['/', '\\']) {
+                return Err("networkLocations.errors.invalidPath".into());
+            }
+            validate_path(&decoded)?;
+            Ok(decoded)
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map(|segments| segments.join("/"))
 }
 
 fn parse_address(protocol: NetworkProtocol, input: &str) -> Result<Url, String> {
@@ -211,7 +224,7 @@ fn parse_address(protocol: NetworkProtocol, input: &str) -> Result<Url, String> 
             return Err(invalid_address());
         }
         if let Some((_, path)) = rest.split_once('/') {
-            validate_path(&decode_url_field(path)?)?;
+            decode_url_path(path)?;
         }
         return Url::parse(input).map_err(|_| invalid_address());
     }
@@ -342,6 +355,8 @@ mod tests {
             ("nas", ""),
             ("nas", "/share/../private"),
             ("smb://nas/share/%2E%2E/private", ""),
+            ("smb://nas/share/one%2Ftwo", ""),
+            ("smb://nas/share/one%5Ctwo", ""),
             ("sftp://nas/share", ""),
             ("smb://nas/Photos?query", ""),
             ("smb:///Photos", ""),
@@ -356,6 +371,30 @@ mod tests {
                     .is_err(),
                 "{host}"
             );
+        }
+    }
+
+    #[test]
+    fn normalizing_saved_locations_preserves_path_bytes() {
+        for (protocol, address, path) in [
+            (NetworkProtocol::Smb, "smb://nas/Photos%20", "Photos "),
+            (NetworkProtocol::Sftp, "sftp://nas/%252F/a%20", "/%2F/a "),
+            (
+                NetworkProtocol::Nfs,
+                "nfs://nas/Team%20Files//a%20",
+                "/Team Files//a ",
+            ),
+        ] {
+            let connected = location(protocol, address, "").normalize().unwrap();
+            assert_eq!(connected.remote_path.as_bytes(), path.as_bytes());
+            let saved = serde_json::to_string(&connected).unwrap();
+            let reconnected = serde_json::from_str::<NetworkLocation>(&saved)
+                .unwrap()
+                .normalize()
+                .unwrap();
+            assert_eq!(reconnected.remote_path.as_bytes(), path.as_bytes());
+            #[cfg(target_os = "linux")]
+            assert_eq!(reconnected.uri(), address);
         }
     }
 

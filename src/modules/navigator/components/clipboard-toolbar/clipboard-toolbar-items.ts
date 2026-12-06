@@ -11,7 +11,7 @@ import {
   getParentPath,
   isDestinationInsideAnySourceDirectory,
 } from '@/utils/file-operation-paths';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isDriveListVirtualPath } from '@/utils/virtual-locations';
 
 export const MAX_VISIBLE_CLIPBOARD_ITEMS = 100;
 export const CLIPBOARD_ITEM_PREVIEW_SIZE = 48;
@@ -169,7 +169,7 @@ export function canTransferClipboardItemTo(
   destinationPath: string | undefined,
   operation: 'copy' | 'move' = 'copy',
 ): boolean {
-  if (!destinationPath || isVirtualLocationPath(destinationPath)) {
+  if (!destinationPath || isDriveListVirtualPath(destinationPath)) {
     return false;
   }
 

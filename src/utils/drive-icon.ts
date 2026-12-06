@@ -11,6 +11,7 @@ import type { DriveEntryMetadata, DriveInfo } from '@/types/drive-info';
 export function createDriveEntryMetadata(drive: DriveInfo): DriveEntryMetadata {
   return {
     drive_type: drive.drive_type,
+    file_system: drive.file_system,
     is_removable: drive.is_removable,
     is_mounted: drive.is_mounted,
     mount_point: drive.mount_point,

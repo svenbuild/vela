@@ -22,6 +22,7 @@ export type DriveInfo = {
 
 export type DriveEntryMetadata = {
   drive_type: string;
+  file_system: string;
   is_removable: boolean;
   is_mounted: boolean;
   mount_point: string;

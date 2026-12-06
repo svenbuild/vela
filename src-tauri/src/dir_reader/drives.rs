@@ -105,17 +105,13 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
         let can_disconnect = None;
         #[cfg(target_os = "linux")]
         let (device_path, can_disconnect) = if is_network_fs {
-            let mut at_path = mounts
-                .iter()
-                .filter(|mount| mount.path == disk.mount_point());
-            if let Some(mount) = at_path.next().filter(|_| at_path.next().is_none()) {
+            if let Some(mount) = super::mount::unique_mount_at(&mounts, disk.mount_point())
+                .ok()
+                .flatten()
+                .filter(|mount| mount.filesystem == file_system)
+            {
                 let source = mount.source.to_string_lossy().into_owned();
-                let allowed = super::network_shares::linux::can_disconnect_mount(
-                    &file_system,
-                    &source,
-                    &mount_point,
-                    &nfs,
-                );
+                let allowed = super::network_shares::linux::can_disconnect_mount(mount, &nfs);
                 (source, Some(allowed))
             } else {
                 (device_path, Some(false))
@@ -125,22 +121,44 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
         };
 
         #[cfg(target_os = "linux")]
-        let display_name = if file_system == "fuse.sshfs" {
+        let (display_name, network_uri) = if file_system == "fuse.sshfs" {
             tauri::Url::parse(&device_path)
                 .ok()
                 .filter(|uri| uri.scheme() == "sftp")
                 .and_then(|uri| {
                     let username = urlencoding::decode(uri.username()).ok()?;
-                    Some(super::drives_platform::sftp_display_name(
+                    let name = super::drives_platform::sftp_display_name(
                         uri.host_str()?,
                         Some(&username),
                         uri.port(),
-                    ))
+                    );
+                    Some((name, Some(device_path.clone())))
                 })
-                .unwrap_or(display_name)
+                .unwrap_or((display_name, None))
+        } else if matches!(file_system.as_ref(), "nfs" | "nfs4") {
+            device_path
+                .split_once(":/")
+                .map(|(host, export)| {
+                    let host = host.to_ascii_lowercase();
+                    let path = export.trim_end_matches('/');
+                    let export = path
+                        .rsplit('/')
+                        .next()
+                        .filter(|name| !name.is_empty())
+                        .unwrap_or("/");
+                    let uri = format!(
+                        "nfs://{}/{}",
+                        host,
+                        super::network_shares::encode_path(path)
+                    );
+                    (format!("{export} ({host})"), Some(uri))
+                })
+                .unwrap_or((display_name, None))
         } else {
-            display_name
+            (display_name, None)
         };
+        #[cfg(windows)]
+        let network_uri = None;
 
         drives.push(DriveInfo {
             name: display_name,
@@ -157,7 +175,7 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
             is_mounted: true,
             device_path,
             can_disconnect,
-            network_uri: None,
+            network_uri,
         });
     }
 

@@ -15,7 +15,7 @@ import normalizePath, {
 } from '@/utils/normalize-path';
 import {
   driveInfoToDirEntry,
-  isVirtualLocationPath,
+  isDriveListVirtualPath,
   LOCATIONS_VIRTUAL_PATH,
 } from '@/utils/virtual-locations';
 
@@ -278,7 +278,7 @@ export function addressBarPathHasNoParentDirectory(trimmedNormalizedQuery: strin
     return false;
   }
 
-  if (isVirtualLocationPath(trimmedNormalizedQuery)) {
+  if (isDriveListVirtualPath(trimmedNormalizedQuery)) {
     return true;
   }
 

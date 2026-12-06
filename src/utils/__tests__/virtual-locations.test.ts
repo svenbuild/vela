@@ -66,6 +66,7 @@ describe('virtual-locations', () => {
     expect(driveEntry.size).toBe(1000);
     expect(driveEntry.drive_metadata).toEqual({
       drive_type: 'SSD',
+      file_system: 'NTFS',
       is_removable: false,
       is_mounted: true,
       mount_point: 'C:\\',
@@ -234,6 +235,14 @@ describe('virtual-locations', () => {
     expect(getLocationsEntriesDisplaySignature(entries)).toBe(baseSignature);
     expect(getLocationsDriveListDisplaySignature([renamedDrive])).not.toBe(baseSignature);
     expect(getLocationsDriveListDisplaySignature([resizedDrive])).not.toBe(baseSignature);
+    expect(getLocationsDriveListDisplaySignature([{
+      ...baseDrive,
+      device_path: 'replacement',
+    }])).not.toBe(baseSignature);
+    expect(getLocationsDriveListDisplaySignature([{
+      ...baseDrive,
+      can_disconnect: false,
+    }])).not.toBe(baseSignature);
   });
 
   describe('getNavigableParentPath', () => {

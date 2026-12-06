@@ -34,6 +34,7 @@ import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-targe
 import {
   buildVirtualDirectoryFromDrives,
   getNavigableParentPath,
+  getNavigationPath,
   isVirtualDirectoryPath,
   isVirtualLocationPath,
   resolveDirectoryContents,
@@ -123,7 +124,7 @@ export function useFileBrowserNavigation(
   }
 
   async function directoryPathExists(path: string): Promise<boolean> {
-    if (isVirtualDirectoryPath(path)) {
+    if (isVirtualDirectoryPath(getNavigationPath(path))) {
       return true;
     }
 
@@ -631,7 +632,7 @@ export function useFileBrowserNavigation(
     invalidateLinkMetadata = false,
   ) {
     const requestGeneration = ++readGeneration;
-    const normalizedPath = normalizePath(path);
+    const normalizedPath = getNavigationPath(path);
     const preserveSelection = preserveSelectionForPath !== null
       && normalizePath(preserveSelectionForPath) === normalizedPath;
     const isNewDirectory = normalizedPath !== currentPath.value && !preserveSelection;
@@ -670,7 +671,7 @@ export function useFileBrowserNavigation(
       logDirWatcherDiag('readDir loading directory', { path: normalizedPath });
       const readOptions = createReadDirOptions(normalizedPath);
       const [result] = await Promise.all([
-        loadDirectoryContents(path, readOptions),
+        loadDirectoryContents(normalizedPath, readOptions),
         stopWatcherPromise,
       ]);
 

@@ -8,6 +8,7 @@ import {
   isUnixFilesystemRoot,
   canonicalizePath,
   getGvfsMountForPath,
+  isGvfsRootPath,
   getPathSegments,
   joinPath,
 } from '@/utils/normalize-path';
@@ -17,6 +18,7 @@ import {
   LOCATIONS_VIRTUAL_PATH,
   shouldPrependLocationsCrumb,
 } from '@/utils/virtual-locations';
+import { isNetworkVirtualPath, NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
 export type AddressBarPart = {
   path: string;
@@ -49,6 +51,20 @@ export function buildAddressBarParts(
     }];
   }
 
+  const networkCrumb = {
+    path: NETWORK_VIRTUAL_PATH,
+    name: networkLabel,
+    disableDropTarget: true,
+    useNetworkDropdown: true,
+  };
+
+  if (isNetworkVirtualPath(currentPath) || isGvfsRootPath(currentPath)) {
+    return [{
+      ...networkCrumb,
+      isLast: true,
+    }];
+  }
+
   const normalizedPath = canonicalizePath(currentPath);
   const mount = getGvfsMountForPath(normalizedPath);
 
@@ -58,11 +74,8 @@ export function buildAddressBarParts(
 
     return [
       {
-        path: LOCATIONS_VIRTUAL_PATH,
-        name: networkLabel,
+        ...networkCrumb,
         isLast: false,
-        disableDropTarget: true,
-        useNetworkDropdown: true,
       },
       {
         path: rootPath,

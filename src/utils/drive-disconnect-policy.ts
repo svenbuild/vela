@@ -9,6 +9,7 @@ export type DisconnectDriveTarget = {
   devicePath: string;
   mountPoint: string;
   driveType: string;
+  filesystem: string;
 };
 
 export type DisconnectDriveResult = {
@@ -63,5 +64,6 @@ export function getDisconnectDriveTarget(entry: DirEntry): DisconnectDriveTarget
     devicePath: metadata.device_path,
     mountPoint: metadata.mount_point,
     driveType: metadata.drive_type,
+    filesystem: metadata.file_system,
   };
 }

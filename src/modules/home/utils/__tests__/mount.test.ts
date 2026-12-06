@@ -64,7 +64,7 @@ describe('networkLocationFromForm', () => {
       host: 'nas.local',
       port: null,
       username: null,
-      remote_path: 'media',
+      remote_path: ' media ',
       map_drive: true,
     });
   });
@@ -85,6 +85,19 @@ describe('mountNetworkShare', () => {
   beforeEach(() => {
     invokeMock.mockReset();
     refreshDrivesMock.mockReset();
+  });
+
+  it('returns the path while the drive refresh is still pending', async () => {
+    const location = networkLocationFromForm(createForm());
+    const connection = {
+      path: 'Z:/',
+      location,
+    };
+    invokeMock.mockResolvedValue(connection);
+    refreshDrivesMock.mockReturnValue(new Promise(() => {}));
+
+    await expect(mountNetworkShare(location)).resolves.toEqual(connection);
+    expect(refreshDrivesMock).toHaveBeenCalledOnce();
   });
 
   it('returns the canonical location and mount point even if the drive list fails to refresh', async () => {

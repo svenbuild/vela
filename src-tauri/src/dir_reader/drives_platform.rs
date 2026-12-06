@@ -351,11 +351,28 @@ pub(super) fn append_windows_network_drives(
             0.0
         };
 
-        let display_name = if volume_name.is_empty() {
-            format!("Network Drive ({}:)", letter as char)
-        } else {
-            format!("{} ({}:)", volume_name, letter as char)
-        };
+        let (display_name, network_uri) = remote
+            .as_deref()
+            .and_then(|remote| remote.strip_prefix(r"\\"))
+            .and_then(|remote| remote.trim_end_matches('\\').split_once('\\'))
+            .map(|(host, share)| {
+                let host = host.to_ascii_lowercase();
+                let share = share.replace('\\', "/");
+                let name = share.split('/').next().unwrap_or(&share);
+                let path = super::network_shares::encode_path(&share);
+                (
+                    format!("{name} ({host})"),
+                    Some(format!("smb://{host}/{path}")),
+                )
+            })
+            .unwrap_or_else(|| {
+                let label = if volume_name.is_empty() {
+                    "Network Drive"
+                } else {
+                    &volume_name
+                };
+                (format!("{} ({}:)", label, letter as char), None)
+            });
 
         let is_read_only = (flags & FILE_READ_ONLY_VOLUME) != 0;
 
@@ -374,7 +391,7 @@ pub(super) fn append_windows_network_drives(
             is_mounted: true,
             device_path: remote.unwrap_or_default(),
             can_disconnect: Some(can_disconnect),
-            network_uri: None,
+            network_uri,
         });
     }
 }

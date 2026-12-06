@@ -3,10 +3,19 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 export const LOCATIONS_VIRTUAL_PATH = 'sfm://locations';
+export const NETWORK_VIRTUAL_PATH = 'sfm://network';
 export const WSL_HOST_VIRTUAL_PATH = '//wsl.localhost';
 
 export function isVirtualLocationPath(path: string): boolean {
   return path.replace(/\\/g, '/') === LOCATIONS_VIRTUAL_PATH;
+}
+
+export function isNetworkVirtualPath(path: string): boolean {
+  return path.replace(/\\/g, '/').replace(/\/+$/, '') === NETWORK_VIRTUAL_PATH;
+}
+
+export function isDriveListVirtualPath(path: string): boolean {
+  return isVirtualLocationPath(path) || isNetworkVirtualPath(path);
 }
 
 export function isWslHostVirtualPath(path: string): boolean {
@@ -16,5 +25,5 @@ export function isWslHostVirtualPath(path: string): boolean {
 }
 
 export function isVirtualDirectoryPath(path: string): boolean {
-  return isVirtualLocationPath(path) || isWslHostVirtualPath(path);
+  return isDriveListVirtualPath(path) || isWslHostVirtualPath(path);
 }

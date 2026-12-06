@@ -70,7 +70,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Feature | Status | Checked |
 | --- | --- | --- |
 | USB drives: mount, unmount, eject | wip | |
-| Network: SMB, SFTP, NFS | review | Linux GVfs with cancellable mounts, readable paths, an SSHFS fallback, and NFS entries from fstab. Windows SMB via UNC paths and mapped drives with native credential prompts. |
+| Network: SMB, SFTP, NFS | review | Linux GVfs with a Network view, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Disconnect checks the live mount and fstab permissions. Windows SMB via UNC paths and mapped drives with native credential prompts. |
 | Clipboard with other apps (Wayland, X11, Windows) | review | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
 | Drag and drop with other apps (Wayland, X11, Windows) | review | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane |

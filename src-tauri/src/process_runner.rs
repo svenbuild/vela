@@ -62,17 +62,17 @@ fn wait_with_timeout(
     let deadline = Instant::now() + timeout;
 
     loop {
-        #[cfg(unix)]
-        if cancelled() {
-            kill(child);
-            let _ = child.wait();
-            return Err(ProcessRunError::Cancelled);
-        }
         #[cfg(windows)]
         let _ = &cancelled;
         match child.try_wait() {
             Ok(Some(status)) => return Ok(status),
             Ok(None) => {
+                #[cfg(unix)]
+                if cancelled() {
+                    kill(child);
+                    let _ = child.wait();
+                    return Err(ProcessRunError::Cancelled);
+                }
                 if Instant::now() >= deadline {
                     kill(child);
                     let _ = child.wait();

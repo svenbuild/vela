@@ -86,7 +86,7 @@ export function networkLocationFromForm(form: NetworkShareForm): NetworkLocation
     host: form.host.trim(),
     port: form.protocol === 'sftp' ? parsePort(form.port).port : null,
     username: form.protocol !== 'nfs' ? form.username.trim() || null : null,
-    remote_path: form.remotePath.trim(),
+    remote_path: form.remotePath,
     map_drive: form.mapDrive,
   };
 }
@@ -107,8 +107,7 @@ async function connect<T>(command: string, args: Record<string, unknown>, signal
       requestId,
     });
     signal?.throwIfAborted();
-    await refreshDrivesQuietly();
-    signal?.throwIfAborted();
+    void refreshDrivesQuietly();
     return result;
   }
   finally {

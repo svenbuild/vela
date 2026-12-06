@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BookmarkIcon, FolderTreeIcon, NetworkIcon } from '@lucide/vue';
 import NetworkLocations from './network-locations.vue';
@@ -12,11 +12,12 @@ import { TreeView } from './tree-view';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRestoredChoice } from '@/composables/use-restored-active-tab';
 import QuickAccessList from '@/modules/nav-sidebar/components/quick-access-list.vue';
+import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
 const QUICK_ACCESS_ITEM_SELECTOR = '.navigation-panel__quick-access :is(button, [role="button"]):not(.quick-access-panel__section-drag-handle)';
 const NAVIGATION_PANEL_VIEWS = ['tree', 'quick-access', 'network'] as const;
 
-defineProps<{
+const props = defineProps<{
   activePath: string;
   updatesPaused: boolean;
 }>();
@@ -31,6 +32,12 @@ const panelRef = ref<HTMLElement | null>(null);
 const networkLocationsRef = ref<InstanceType<typeof NetworkLocations> | null>(null);
 const treeViewRef = ref<InstanceType<typeof TreeView> | null>(null);
 const isTreeViewActive = computed(() => activeView.value === 'tree');
+
+watch(() => props.activePath, (path) => {
+  if (isNetworkVirtualPath(path)) {
+    activeView.value = 'network';
+  }
+}, { immediate: true });
 
 function handleNavigate(path: string) {
   emit('navigate', path);

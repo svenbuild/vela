@@ -90,8 +90,9 @@ pub async fn disconnect_drive(
     device_path: String,
     mount_point: String,
     drive_type: String,
+    filesystem: String,
 ) -> Result<(), String> {
-    mount::disconnect_drive(device_path, mount_point, drive_type).await
+    mount::disconnect_drive(device_path, mount_point, drive_type, filesystem).await
 }
 
 #[tauri::command]

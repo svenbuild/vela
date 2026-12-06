@@ -5,7 +5,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { systemDrives } from '@/stores/runtime/system-drives';
 import { getGvfsPathUrl, getPathDisplayName } from '@/utils/normalize-path';
-import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
+import { LOCATIONS_VIRTUAL_PATH, NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
+import { getNavigationPath, resolveDirEntry } from '@/utils/virtual-locations';
 import { buildAddressBarParts } from '../address-bar-parts';
 
 describe('buildAddressBarParts', () => {
@@ -35,10 +36,24 @@ describe('buildAddressBarParts', () => {
     const nested = `${root}/Photos and videos`;
     const parts = buildAddressBarParts(nested, 'linux', 'Locations', 'Network');
     expect(parts.map(part => part.name)).toEqual(['Network', 'vela-test (127.0.0.1)', 'Photos and videos']);
-    expect(parts.map(part => part.path)).toEqual([LOCATIONS_VIRTUAL_PATH, root, nested]);
+    expect(parts.map(part => part.path)).toEqual([NETWORK_VIRTUAL_PATH, root, nested]);
     expect(getPathDisplayName(root)).toBe('vela-test (127.0.0.1)');
     expect(getGvfsPathUrl(nested)).toBe('smb://127.0.0.1:41445/vela-test/Photos%20and%20videos');
     expect(getGvfsPathUrl(`${root}-copy/Photos`)).toBeUndefined();
+  });
+
+  it('redirects the GVfs directory to Network', async () => {
+    const path = '/run/user/1000/gvfs/';
+    expect(getNavigationPath(path)).toBe(NETWORK_VIRTUAL_PATH);
+    expect((await resolveDirEntry(path))?.path).toBe(NETWORK_VIRTUAL_PATH);
+    expect(getPathDisplayName(path, key => `t:${key}`)).toBe('t:networkTab');
+    expect(buildAddressBarParts(path, 'linux', 'Locations', 'Network')).toMatchObject([
+      {
+        path: NETWORK_VIRTUAL_PATH,
+        name: 'Network',
+        isLast: true,
+      },
+    ]);
   });
 
   it('builds Locations > / for the unix filesystem root', () => {

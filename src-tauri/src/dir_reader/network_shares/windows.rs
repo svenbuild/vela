@@ -7,13 +7,19 @@ use super::{
     CONNECTION_TIMEOUT, MOUNT_CHANGED,
 };
 use crate::utils::normalize_path;
-use std::time::Instant;
-use tokio::sync::{Semaphore, SemaphorePermit};
+use std::{
+    collections::HashSet,
+    sync::{LazyLock, Mutex},
+    time::Instant,
+};
 use tokio_util::sync::CancellationToken;
 use windows::core::{HRESULT, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
     BOOL, ERROR_ALREADY_ASSIGNED, ERROR_CANCELLED, ERROR_DEVICE_ALREADY_REMEMBERED,
     ERROR_EXTENDED_ERROR, HWND, NO_ERROR, WIN32_ERROR,
+};
+use windows::Win32::NetworkManagement::NetManagement::{
+    NERR_UseNotFound, NetApiBufferFree, NetUseGetInfo, USE_INFO_0,
 };
 use windows::Win32::NetworkManagement::WNet::{
     WNetAddConnection3W, WNetCancelConnection2W, WNetGetConnectionW, WNetGetLastErrorW,
@@ -69,7 +75,25 @@ fn describe_error(error_code: WIN32_ERROR) -> String {
     }
 }
 
-static NETWORK_WORK: Semaphore = Semaphore::const_new(1);
+static NETWORK_WORK: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
+
+struct NetworkWork(String);
+
+impl NetworkWork {
+    fn start(unc: &str) -> Result<Self, String> {
+        let key = unc.trim_end_matches('\\').to_lowercase();
+        if !NETWORK_WORK.lock().unwrap().insert(key.clone()) {
+            return Err("networkLocations.errors.busyMount".into());
+        }
+        Ok(Self(key))
+    }
+}
+
+impl Drop for NetworkWork {
+    fn drop(&mut self) {
+        NETWORK_WORK.lock().unwrap().remove(&self.0);
+    }
+}
 
 pub(in crate::dir_reader) fn drive_letter_remote_name(drive_letter: &str) -> Option<String> {
     let local_name = to_wide(drive_letter);
@@ -91,9 +115,33 @@ pub(in crate::dir_reader) fn drive_letter_remote_name(drive_letter: &str) -> Opt
 }
 
 fn is_mapping_for(letter: &str, unc: &str) -> bool {
-    drive_letter_remote_name(letter).is_some_and(|remote| {
-        remote.trim_end_matches('\\').to_lowercase() == unc.trim_end_matches('\\').to_lowercase()
-    })
+    drive_letter_remote_name(letter).is_some_and(|remote| same_unc(&remote, unc))
+}
+
+fn same_unc(left: &str, right: &str) -> bool {
+    left.trim_end_matches('\\').to_lowercase() == right.trim_end_matches('\\').to_lowercase()
+}
+
+fn deviceless_connection(unc: &str) -> Option<bool> {
+    let name = to_wide(unc);
+    let mut buffer = std::ptr::null_mut();
+    unsafe {
+        match NetUseGetInfo(PCWSTR::null(), PCWSTR(name.as_ptr()), 0, Some(&mut buffer)) {
+            NERR_UseNotFound => Some(false),
+            0 if !buffer.is_null() => {
+                let info = &*buffer.cast::<USE_INFO_0>();
+                let deviceless = info.ui0_local.is_null() || info.ui0_local.as_wide().is_empty();
+                let remote = (!info.ui0_remote.is_null())
+                    .then(|| info.ui0_remote.to_string().ok())
+                    .flatten();
+                NetApiBufferFree(Some(buffer.cast()));
+                remote
+                    .filter(|remote| deviceless && same_unc(remote, unc))
+                    .map(|_| true)
+            }
+            _ => None,
+        }
+    }
 }
 
 fn drive_root(access_name: &str) -> String {
@@ -101,20 +149,27 @@ fn drive_root(access_name: &str) -> String {
 }
 
 struct NewMapping {
-    letter: String,
+    letter: Option<String>,
     unc: String,
-    permit: Option<SemaphorePermit<'static>>,
+    work: Option<NetworkWork>,
 }
 
 impl Drop for NewMapping {
     fn drop(&mut self) {
-        if let Some(permit) = self.permit.take() {
-            let letter = std::mem::take(&mut self.letter);
+        if let Some(work) = self.work.take() {
+            let letter = self.letter.take();
             let unc = std::mem::take(&mut self.unc);
             tauri::async_runtime::spawn_blocking(move || {
-                let _permit = permit;
-                let _ =
-                    disconnect_network_drive(&letter, &unc, Instant::now() + CONNECTION_TIMEOUT);
+                let _work = work;
+                if let Some(letter) = letter {
+                    let _ = disconnect_network_drive(
+                        &letter,
+                        &unc,
+                        Instant::now() + CONNECTION_TIMEOUT,
+                    );
+                } else if deviceless_connection(&unc) == Some(true) {
+                    let _ = cancel_connection(&unc, Default::default());
+                }
             });
         }
     }
@@ -138,30 +193,36 @@ pub(super) async fn connect(
     let username = location.username.clone();
     let map_drive = location.map_drive;
     let hwnd = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
-    let permit = NETWORK_WORK
-        .acquire()
-        .await
-        .map_err(|error| error.to_string())?;
+    let work = NetworkWork::start(&unc)?;
+    let worker_token = token.clone();
     let (path, mut mapping) = tauri::async_runtime::spawn_blocking(move || {
         let hwnd = HWND(hwnd as *mut _);
-        let mut permit = Some(permit);
+        let token = worker_token;
+        let mut work = Some(work);
         check_cancelled(&token)?;
         let (root, mapping) = if map_drive {
             let (letter, new) = map_network_drive(hwnd, &unc, username.as_deref(), &token)?;
             let root = drive_root(&letter);
             let mapping = new.then(|| NewMapping {
-                letter,
+                letter: Some(letter),
                 unc,
-                permit: permit.take(),
+                work: work.take(),
             });
             (root, mapping)
         } else {
             let root = drive_root(&unc);
+            let was_absent = deviceless_connection(&unc) == Some(false);
+            check_cancelled(&token)?;
             let result = add_connection(hwnd, &unc, None, username.as_deref());
             if result != NO_ERROR {
                 return Err(describe_error(result));
             }
-            (root, None)
+            let mapping = was_absent.then(|| NewMapping {
+                letter: None,
+                unc,
+                work: work.take(),
+            });
+            (root, mapping)
         };
         check_cancelled(&token)?;
 
@@ -176,9 +237,9 @@ pub(super) async fn connect(
     .await
     .map_err(|error| error.to_string())??;
 
+    check_cancelled(&token)?;
     if let Some(mapping) = &mut mapping {
-        // The caller received the result before its deadline.
-        drop(mapping.permit.take());
+        drop(mapping.work.take());
     }
     Ok(path)
 }
@@ -257,13 +318,10 @@ fn map_network_drive(
 
 pub(in crate::dir_reader) async fn disconnect(letter: String, unc: String) -> Result<(), String> {
     let deadline = Instant::now() + CONNECTION_TIMEOUT;
+    let work = NetworkWork::start(&unc)?;
     tokio::time::timeout(CONNECTION_TIMEOUT, async move {
-        let permit = NETWORK_WORK
-            .acquire()
-            .await
-            .map_err(|error| error.to_string())?;
         tauri::async_runtime::spawn_blocking(move || {
-            let _permit = permit;
+            let _work = work;
             disconnect_network_drive(&letter, &unc, deadline)
         })
         .await
@@ -288,14 +346,15 @@ fn disconnect_network_drive(
         return Err(CONNECTION_TIMED_OUT.into());
     }
 
-    let local_name = to_wide(drive_letter);
-    let result = unsafe {
-        WNetCancelConnection2W(
-            PCWSTR(local_name.as_ptr()),
-            CONNECT_UPDATE_PROFILE,
-            BOOL::from(false),
-        )
-    };
+    cancel_connection(drive_letter, CONNECT_UPDATE_PROFILE)
+}
+
+fn cancel_connection(
+    name: &str,
+    flags: windows::Win32::NetworkManagement::WNet::NET_CONNECT_FLAGS,
+) -> Result<(), String> {
+    let name = to_wide(name);
+    let result = unsafe { WNetCancelConnection2W(PCWSTR(name.as_ptr()), flags, BOOL::from(false)) };
 
     if result != NO_ERROR {
         return Err(describe_error(result));

@@ -27,7 +27,7 @@ import { createTrashUndo, showRenamedToast } from '@/composables/file-operation-
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import normalizePath, { getParentDirectory, joinPath } from '@/utils/normalize-path';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isDriveListVirtualPath } from '@/utils/virtual-locations';
 import {
   arePathsEquivalent,
   getSharedSourceDirectory,
@@ -507,7 +507,7 @@ export function useFileBrowserSelection(
   }
 
   async function handleExternalDrop(sourcePaths: string[], targetPath: string, operation: DragOperationType = 'copy'): Promise<boolean> {
-    if (isVirtualLocationPath(targetPath)) {
+    if (isDriveListVirtualPath(targetPath)) {
       return false;
     }
 
@@ -790,7 +790,7 @@ export function useFileBrowserSelection(
       ? targetPaths
       : [currentPathRef.value];
 
-    if (directoryPaths.some(directoryPath => isVirtualLocationPath(directoryPath))) {
+    if (directoryPaths.some(directoryPath => isDriveListVirtualPath(directoryPath))) {
       return false;
     }
 

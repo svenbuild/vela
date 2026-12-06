@@ -58,7 +58,7 @@ import {
   removeNavigatorFolderSettingsPaths,
   type StoredNavigatorFolderSettingsMap,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
-import { isNetworkLocation } from '@/types/network-location';
+import { parseNetworkLocation } from '@/types/network-location';
 import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
@@ -386,7 +386,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
       if (normalizedKey === 'networkLocations') {
         userSettings.value.networkLocations = Array.isArray(value)
-          ? value.filter(isNetworkLocation)
+          ? value.map(parseNetworkLocation).filter(location => location !== null)
           : [];
         continue;
       }
