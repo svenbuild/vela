@@ -85,11 +85,13 @@
         }
       },
       "deb": {
+        "recommends": ["bubblewrap", "libarchive-tools | 7zip-rar | p7zip-rar"],
         "files": {
           "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md"
         }
       },
       "rpm": {
+        "recommends": ["bubblewrap", "bsdtar"],
         "files": {
           "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md"
         }

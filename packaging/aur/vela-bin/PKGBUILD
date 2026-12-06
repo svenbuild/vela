@@ -6,7 +6,13 @@ arch=('x86_64')
 url='https://github.com/svenbuild/vela'
 license=('GPL-3.0-or-later')
 depends=('webkit2gtk-4.1' 'libayatana-appindicator' 'libx11' 'openssl' 'which' 'xdg-utils')
-optdepends=('gvfs: network mounts and trash integration' 'udisks2: removable drive management')
+optdepends=(
+  'bubblewrap: sandbox external thumbnailers and archive helpers'
+  'gvfs: network mounts and trash integration'
+  'udisks2: removable drive management'
+  'libarchive: RAR listing and extraction through bsdtar'
+  '7zip: RAR listing and extraction where the RAR decoder is available'
+)
 provides=("vela=$pkgver")
 conflicts=('vela')
 _deb="Vela-$pkgver-linux.deb"

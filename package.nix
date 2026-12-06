@@ -9,6 +9,7 @@
   wrapGAppsHook3,
   aws-lc,
   bash,
+  bubblewrap,
   glib,
   glib-networking,
   gtk3,
@@ -95,7 +96,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   preFixup = ''
     gappsWrapperArgs+=(
-      --prefix PATH : ${lib.makeBinPath [ glib.bin udisks which xdg-utils ]}
+      --prefix PATH : ${lib.makeBinPath [ bubblewrap glib.bin udisks which xdg-utils ]}
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libayatana-appindicator ]}
     )
   '';

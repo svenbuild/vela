@@ -85,6 +85,19 @@ installer. In your fork of `microsoft/winget-pkgs`, copy the version directory
 to `manifests/s/svenbuild/Vela/` and [open a PR against
 `master`](https://github.com/microsoft/winget-pkgs/blob/master/doc/Authoring.md).
 
+## Optional Linux runtime tools
+
+The Nix wrapper puts Bubblewrap (`bwrap`) on Vela's PATH. The deb and rpm
+recommend `bubblewrap`, and the AUR packages list it as optional. Vela uses
+it to sandbox external thumbnailers and RAR helpers when available. Flatpak
+uses its own sandbox.
+
+For RAR on native Linux, make a supported tool available on PATH. Use
+`bsdtar` from libarchive (`libarchive-tools` on Debian and Ubuntu,
+`bsdtar` on Fedora), or 7-Zip (`7z` or `7zz`) with its RAR decoder.
+On Debian and Ubuntu, `7zip-rar` or `p7zip-rar` supplies the decoder where
+available. These tools are optional for Vela.
+
 ## Linux D-Bus activation
 
 The flake and AUR recipes install the service template under

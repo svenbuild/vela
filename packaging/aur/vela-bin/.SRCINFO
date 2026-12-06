@@ -11,8 +11,11 @@ pkgbase = vela-bin
 	depends = openssl
 	depends = which
 	depends = xdg-utils
+	optdepends = bubblewrap: sandbox external thumbnailers and archive helpers
 	optdepends = gvfs: network mounts and trash integration
 	optdepends = udisks2: removable drive management
+	optdepends = libarchive: RAR listing and extraction through bsdtar
+	optdepends = 7zip: RAR listing and extraction where the RAR decoder is available
 	provides = vela=1.0.0
 	conflicts = vela
 	noextract = Vela-1.0.0-linux.deb
