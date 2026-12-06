@@ -8,6 +8,7 @@ import {
 import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { applyVelaTheme, glyphPalette, startGlyphPaletteSync } from '@/modules/glyph-palette';
+import { appearanceLook, appearanceToTokens } from '@/modules/appearance';
 
 export type ThemeTransitionOrigin = {
   x: number;
@@ -43,8 +44,31 @@ export function useTheme(
 
   function applyBaseTheme(theme: 'light' | 'dark') {
     const appearance = appearanceRef?.value;
-    const palette = appearance?.glyphPalette === false ? null : glyphPalette.value;
-    currentTheme.value = applyVelaTheme(theme, palette, appearance?.tokens, appearance?.customCss);
+
+    if (!appearance) {
+      currentTheme.value = applyVelaTheme(theme, glyphPalette.value);
+      return;
+    }
+
+    // Explicit token overrides win over the tokens of the knobs
+    currentTheme.value = applyVelaTheme(
+      theme,
+      appearance.glyphPalette ? glyphPalette.value : null,
+      {
+        ...appearanceToTokens(appearance),
+        ...appearance.tokens,
+      },
+      appearance.customCss,
+      {
+        transparency: appearance.transparency,
+        blur: appearance.blur > 0,
+        animations: appearance.animations,
+      },
+    );
+  }
+
+  function transitionsEnabled() {
+    return (transitionsEnabledRef?.value ?? true) && appearanceRef?.value.animations !== false;
   }
 
   function resolveBuiltinTheme(theme: 'light' | 'dark' | 'system'): 'light' | 'dark' {
@@ -148,7 +172,7 @@ export function useTheme(
       return;
     }
 
-    if ((transitionsEnabledRef?.value ?? true) && hasAppliedTheme && theme !== appliedTheme) {
+    if (transitionsEnabled() && hasAppliedTheme && theme !== appliedTheme) {
       runThemeTransition(() => applyTheme(theme));
     }
     else {
@@ -165,7 +189,7 @@ export function useTheme(
 
   function handleSystemThemeChange(event: MediaQueryListEvent) {
     if (themeSettingRef.value === 'system') {
-      if (transitionsEnabledRef?.value ?? true) {
+      if (transitionsEnabled()) {
         runThemeTransition(() => applyBaseTheme(event.matches ? 'dark' : 'light'));
       }
       else {
@@ -176,14 +200,12 @@ export function useTheme(
 
   function init() {
     setTheme(themeSettingRef.value);
-    // One apply per change: the theme selection, or the palette, tokens and custom CSS.
+    // One apply per change: the theme selection, or the palette and the look settings (not the layout).
     watch(themeSettingRef, setTheme);
     watch(
       [
         glyphPalette,
-        () => appearanceRef?.value.glyphPalette,
-        () => appearanceRef?.value.tokens,
-        () => appearanceRef?.value.customCss,
+        () => (appearanceRef ? appearanceLook(appearanceRef.value) : null),
       ],
       () => applyTheme(themeSettingRef.value),
       { deep: true },

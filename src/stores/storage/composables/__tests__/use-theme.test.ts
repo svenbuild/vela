@@ -8,6 +8,7 @@ import {
 } from 'vitest';
 import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { themeVersion } from '@/modules/glyph-palette';
+import { createDefaultAppearance } from '@/modules/appearance';
 import { useTheme } from '@/stores/storage/composables/use-theme';
 
 describe('useTheme', () => {
@@ -194,16 +195,7 @@ describe('useTheme', () => {
 
   it('applies the theme once per change', async () => {
     const theme = ref<Theme>('dark');
-    const appearance = ref<AppearanceSettings>({
-      glyphPalette: true,
-      tokens: {},
-      customCss: '',
-      layout: {
-        navPane: 'left',
-        commandBar: true,
-        statusBar: true,
-      },
-    });
+    const appearance = ref<AppearanceSettings>(createDefaultAppearance());
     useTheme(theme, undefined, ref(false), appearance);
     const start = themeVersion.value;
 
@@ -218,5 +210,42 @@ describe('useTheme', () => {
     appearance.value.customCss = ':root { --vela-fg: red; }';
     await nextTick();
     expect(themeVersion.value - start).toBe(3);
+
+    appearance.value.density = 'comfortable';
+    await nextTick();
+    expect(themeVersion.value - start).toBe(4);
+
+    // The layout is not part of the theme
+    appearance.value.layout.navPane = 'right';
+    await nextTick();
+    expect(themeVersion.value - start).toBe(4);
+  });
+
+  it('turns the look settings into tokens and root classes', async () => {
+    function rootValue(name: string) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    const appearance = ref<AppearanceSettings>(createDefaultAppearance());
+    useTheme(ref<Theme>('dark'), undefined, ref(false), appearance);
+    const root = document.documentElement;
+
+    expect(root.classList.contains('vela-blur')).toBe(false);
+    expect(root.classList.contains('vela-no-motion')).toBe(false);
+
+    appearance.value.density = 'normal';
+    appearance.value.blur = 8;
+    appearance.value.animations = false;
+    appearance.value.tokens = { '--vela-gap': '9px' };
+    appearance.value.gap = 12;
+    await nextTick();
+
+    expect(rootValue('--vela-density')).toBe('1');
+    expect(rootValue('--vela-blur')).toBe('8px');
+    expect(rootValue('--vela-motion')).toBe('0');
+    // An explicit token wins over the knob
+    expect(rootValue('--vela-gap')).toBe('9px');
+    expect(root.classList.contains('vela-blur')).toBe(true);
+    expect(root.classList.contains('vela-no-motion')).toBe(true);
   });
 });

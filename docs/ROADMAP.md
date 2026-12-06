@@ -26,7 +26,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Details and preview pane | done | yes |
 | Status bar | done | yes |
 | Animations (glide easing, 140 ms) | done | yes |
-| Appearance settings (themes, fonts, density, shape, layout, custom CSS) | todo | |
+| Appearance settings (themes, presets, own colours, theme files, fonts, density, shape, effects, layout, custom CSS) | done | yes, `docs/design/screens/appearance-*.png` |
 
 ## M2 Tabs and split view
 

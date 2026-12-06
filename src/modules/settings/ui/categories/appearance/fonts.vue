@@ -6,263 +6,157 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TypeIcon, RotateCcwIcon, RefreshCwIcon } from '@lucide/vue';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { SettingsItem } from '@/modules/settings';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { TypeIcon, RefreshCwIcon } from '@lucide/vue';
 import { getSystemFonts } from 'tauri-plugin-system-fonts-api';
+import { BaseCombobox } from '@/components/base';
+import { Slider } from '@/components/ui/slider';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SettingsItem } from '@/modules/settings';
+import { DENSITIES, FONT_ROLES } from '@/modules/appearance';
+import { useAppearanceSettings } from '@/modules/settings/composables/use-appearance-settings';
+import type { AppearanceDensity, AppearanceFonts } from '@/types/user-settings';
+import AppearanceRow from './appearance-row.vue';
+import ResetButton from './reset-button.vue';
 
-const DEFAULT_FONT = 'system-ui';
-
-interface FontOption {
+type FontOption = {
   name: string;
-  type: string;
-}
+  value: string;
+};
 
-const userSettingsStore = useUserSettingsStore();
+const BUNDLED_FONTS: Record<keyof AppearanceFonts, string> = {
+  display: 'Doto',
+  ui: 'Space Grotesk',
+  mono: 'Space Mono',
+};
+
+const { appearance, setAppearance, resetAppearance, useSlider } = useAppearanceSettings();
 const { t } = useI18n();
+const fontSize = useSlider('fontSize');
 
-const fonts = ref<FontOption[]>([]);
+const systemFonts = ref<string[]>([]);
 const isFetchingFonts = ref(false);
 
-const defaultFont = computed(() => {
-  const fromStore = userSettingsStore.userSettingsDefault?.text?.font;
-  return typeof fromStore === 'string' ? fromStore : DEFAULT_FONT;
-});
-
-const fontOptions = computed(() => {
-  const current = userSettingsStore.userSettings.text.font;
-  const hasCurrent = fonts.value.some(font => font.name === current);
-  const defaultEntry = {
-    name: defaultFont.value,
-    type: '',
-  };
-  const currentEntry = {
-    name: current,
-    type: '',
-  };
-  const base = hasCurrent
-    ? fonts.value
-    : [defaultEntry, currentEntry, ...fonts.value];
-  const unique = Array.from(
-    new Map(base.map(font => [font.name, font])).values(),
-  );
-  return unique;
-});
-
-const selectedFont = computed({
-  get: () => {
-    const name = userSettingsStore.userSettings.text.font;
-    return (
-      fontOptions.value.find(font => font.name === name) ?? {
-        name,
-        type: '',
-      }
-    );
-  },
-  set: (font: FontOption) => {
-    userSettingsStore.set('text.font', font.name);
-  },
-});
-
-function isDefaultFont(fontName: string): boolean {
-  return fontName === defaultFont.value;
-}
-
-async function fetchSystemFonts(): Promise<void> {
+async function fetchSystemFonts() {
   isFetchingFonts.value = true;
 
   try {
-    const list = await getSystemFonts();
-    const mapped: FontOption[] = list.map(font => ({
-      name: font.name,
-      type: font.style ?? '',
-    }));
-    fonts.value = [{
-      name: defaultFont.value,
-      type: '',
-    }, ...mapped];
+    const fonts = await getSystemFonts();
+    systemFonts.value = [...new Set(fonts.map(font => font.name))].sort((first, second) => first.localeCompare(second));
   }
   catch {
-    fonts.value = [{
-      name: defaultFont.value,
-      type: '',
-    }];
+    systemFonts.value = [];
   }
   finally {
     isFetchingFonts.value = false;
   }
 }
 
-function resetFont(): void {
-  userSettingsStore.set('text.font', defaultFont.value);
+function fontOptions(role: keyof AppearanceFonts): FontOption[] {
+  const current = appearance.value.fonts[role];
+  const names = current && !systemFonts.value.includes(current) ? [current, ...systemFonts.value] : systemFonts.value;
+
+  return [
+    {
+      name: t('settings.appearance.bundledFont', { font: BUNDLED_FONTS[role] }),
+      value: '',
+    },
+    ...names.map(name => ({
+      name,
+      value: name,
+    })),
+  ];
 }
 
-onMounted(() => {
-  fetchSystemFonts();
-});
+const optionsByRole = computed(() => Object.fromEntries(FONT_ROLES.map(role => [role, fontOptions(role)])) as Record<keyof AppearanceFonts, FontOption[]>);
+
+function selectedFont(role: keyof AppearanceFonts) {
+  return optionsByRole.value[role].find(option => option.value === appearance.value.fonts[role]);
+}
+
+function setFont(role: keyof AppearanceFonts, option: { value?: unknown } | null) {
+  if (option && typeof option.value === 'string') {
+    void setAppearance({
+      fonts: {
+        ...appearance.value.fonts,
+        [role]: option.value,
+      },
+    });
+  }
+}
+
+function setDensity(density: string | number) {
+  void setAppearance({ density: density as AppearanceDensity });
+}
+
+onMounted(fetchSystemFonts);
 </script>
 
 <template>
   <SettingsItem
-    :title="t('settings.fonts.fonts')"
-    :description="t('settings.fonts.selectedFont')"
+    :title="t('settings.appearance.textAndDensity')"
     :icon="TypeIcon"
   >
-    <div class="fonts-row">
-      <div class="fonts-select-wrap">
-        <Select
-          v-model="selectedFont"
-          by="name"
+    <ResetButton @click="resetAppearance(['fonts', 'fontSize', 'density'])" />
+
+    <template #nested>
+      <AppearanceRow
+        v-for="role in FONT_ROLES"
+        :key="role"
+        :label="t(`settings.appearance.fontRoles.${role}`)"
+        :hint="t(`settings.appearance.fontRoleHints.${role}`)"
+      >
+        <BaseCombobox
+          :model-value="selectedFont(role)"
+          :options="optionsByRole[role]"
+          by="value"
+          trigger-width="240px"
+          :search-placeholder="t('search')"
+          :empty-text="t('noData')"
+          @update:model-value="setFont(role, $event)"
+        />
+      </AppearanceRow>
+
+      <AppearanceRow :label="t('settings.fonts.reFetchSystemFonts')">
+        <button
+          type="button"
+          class="vela-icon-button vela-icon-button--round"
           :disabled="isFetchingFonts"
+          :aria-label="t('settings.fonts.reFetchSystemFonts')"
+          @click="fetchSystemFonts"
         >
-          <SelectTrigger class="fonts-select-trigger">
-            <SelectValue>
-              <template v-if="isFetchingFonts">
-                <span class="fonts-loading">
-                  {{ t('loadingDots') }}
-                </span>
-              </template>
-              <span
-                v-else
-                class="fonts-selected-name__wrapper"
-                :style="{ fontFamily: selectedFont?.name }"
-              >
-                <span
-                  class="fonts-selected-name"
-                  :style="{ fontFamily: selectedFont?.name }"
-                >
-                  {{ selectedFont?.name ?? defaultFont }}
-                </span>
-                <span class="fonts-selected-name--default">
-                  <template v-if="isDefaultFont(selectedFont?.name)">
-                    ({{ t('settings.fonts.defaultFont') }})
-                  </template>
-                </span>
-              </span>
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent class="fonts-select-content">
-            <SelectItem
-              v-for="font in fontOptions"
-              :key="font.name"
-              :value="font"
+          <RefreshCwIcon class="vela-icon" />
+        </button>
+      </AppearanceRow>
+
+      <AppearanceRow :label="t('settings.appearance.textSize', { n: appearance.fontSize })">
+        <Slider
+          v-model="fontSize.model.value"
+          :min="fontSize.range.min"
+          :max="fontSize.range.max"
+          :step="fontSize.range.step"
+          @value-commit="fontSize.commit"
+        />
+      </AppearanceRow>
+
+      <AppearanceRow
+        :label="t('settings.appearance.density')"
+        :hint="t('settings.appearance.densityHint')"
+      >
+        <Tabs
+          :model-value="appearance.density"
+          @update:model-value="setDensity"
+        >
+          <TabsList>
+            <TabsTrigger
+              v-for="density in DENSITIES"
+              :key="density"
+              :value="density"
             >
-              <SelectItemText>
-                <span
-                  class="font-option-name"
-                  :style="{ fontFamily: font.name }"
-                >
-                  {{ font.name }}
-                </span>
-                <span
-                  class="font-option-meta"
-                  :style="{ fontFamily: font.name }"
-                >
-                  {{ font.type }}
-                  <template v-if="isDefaultFont(font.name)">
-                    ({{ t('settings.fonts.defaultFont') }})
-                  </template>
-                </span>
-              </SelectItemText>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            variant="outline"
-            size="icon"
-            :disabled="isFetchingFonts"
-            @click="fetchSystemFonts()"
-          >
-            <RefreshCwIcon class="fonts-action-icon" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {{ t('settings.fonts.reFetchSystemFonts') }}
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            variant="outline"
-            size="icon"
-            @click="resetFont()"
-          >
-            <RotateCcwIcon class="fonts-action-icon" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {{ t('settings.fonts.resetFontToDefault') }}
-        </TooltipContent>
-      </Tooltip>
-    </div>
+              {{ t(`settings.appearance.densities.${density}`) }}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </AppearanceRow>
+    </template>
   </SettingsItem>
 </template>
-
-<style scoped>
-.fonts-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.fonts-select-wrap {
-  min-width: 200px;
-  max-width: 400px;
-}
-
-.fonts-select-trigger {
-  min-height: 2.5rem;
-}
-
-.fonts-select-content {
-  max-height: 320px;
-}
-
-.fonts-loading {
-  opacity: 0.8;
-}
-
-.fonts-selected-name {
-  font-size: 0.875rem;
-  text-transform: capitalize;
-}
-
-.fonts-selected-name--default {
-  color: hsl(var(--muted-foreground) / 70%);
-}
-
-.fonts-action-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.font-option-name {
-  display: block;
-  font-size: 0.875rem;
-  text-transform: capitalize;
-}
-
-.font-option-meta {
-  display: block;
-  font-size: 0.75rem;
-  opacity: 0.8;
-}
-</style>

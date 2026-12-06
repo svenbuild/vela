@@ -6,9 +6,9 @@ import { parseColor, themeVersion } from './css-probe';
 
 export type BaseTheme = 'light' | 'dark';
 
-type PaletteRole = 'bg' | 's1' | 's2' | 's3' | 'mute' | 'grey' | 'fg' | 'ink' | 'accent' | 'onAccent' | 'red';
+export type PaletteRole = 'bg' | 's1' | 's2' | 's3' | 'mute' | 'grey' | 'fg' | 'ink' | 'accent' | 'onAccent' | 'red';
 
-const ROLE_VARIABLES: Record<PaletteRole, string> = {
+export const ROLE_VARIABLES: Record<PaletteRole, string> = {
   bg: '--vela-bg',
   s1: '--vela-s1',
   s2: '--vela-s2',
@@ -90,7 +90,28 @@ function roundTenth(value: number) {
 
 const THEME_ELEMENT_ID = 'vela-theme';
 const USER_CSS_ELEMENT_ID = 'vela-user-css';
-const COLOR_TOKENS = new Set(Object.values(ROLE_VARIABLES));
+const ALPHA_ROLES: PaletteRole[] = ['bg', 's1'];
+
+/** Every token that holds a colour: the palette roles and the colours derived from them in tokens.css. */
+export const COLOR_TOKENS = new Set([
+  ...Object.values(ROLE_VARIABLES),
+  '--vela-hover',
+  '--vela-selected',
+  '--vela-selected-ink',
+  '--vela-selected-dim',
+  '--vela-line',
+  '--vela-folder',
+  '--vela-folder-line',
+]);
+
+/** Effects that need more than a token: classes on <html> and translucent window and panel colours. */
+export type ThemeEffects = {
+  /** Percent, 0 = opaque. Applies to bg (the window) and s1 (panels, menus, dialogs). */
+  transparency?: number;
+  /** Allows backdrop-filter (vela.css removes it everywhere without this). */
+  blur?: boolean;
+  animations?: boolean;
+};
 
 /** User overrides only ever touch design tokens, and a colour role only takes a valid colour. */
 export function sanitizeTokenOverrides(tokens: unknown): Record<string, string> {
@@ -141,24 +162,28 @@ function setDeclarations(rule: CSSRule | undefined, values: Record<string, strin
  * 2. the Glyph palette (if any): roles and corners, a `:root` rule in the theme element,
  * 3. user token overrides: a second `:root` rule in the theme element,
  * 4. the user's custom CSS, in its own element after the theme element.
- * Sigma's colour variables are then derived from the resulting roles (a third rule).
+ * Sigma's colour variables are then derived from the resulting roles (a third rule), and with
+ * transparency a fourth rule makes the resolved bg and s1 translucent.
  */
 export function applyVelaTheme(
   baseTheme: BaseTheme,
   palette: VelaPalette | null,
   tokenOverrides: Record<string, string> = {},
   customCss = '',
+  effects: ThemeEffects = {},
 ): BaseTheme {
   const root = document.documentElement;
   const theme: BaseTheme = palette ? (palette.light ? 'light' : 'dark') : baseTheme;
 
   root.dataset.theme = theme;
   root.classList.toggle('dark', theme === 'dark');
+  root.classList.toggle('vela-blur', effects.blur === true);
+  root.classList.toggle('vela-no-motion', effects.animations === false);
 
-  // One rule per layer: Glyph palette, user tokens, Sigma's derived colours
-  const themeElement = getStyleElement(THEME_ELEMENT_ID, ':root {}\n:root {}\n:root {}');
+  // One rule per layer: Glyph palette, user tokens, Sigma's derived colours, transparency
+  const themeElement = getStyleElement(THEME_ELEMENT_ID, ':root {}\n:root {}\n:root {}\n:root {}');
   const userCssElement = getStyleElement(USER_CSS_ELEMENT_ID);
-  const [glyphRule, userRule, sigmaRule] = Array.from(themeElement.sheet?.cssRules ?? []);
+  const [glyphRule, userRule, sigmaRule, alphaRule] = Array.from(themeElement.sheet?.cssRules ?? []);
 
   if (userCssElement.textContent !== customCss) {
     userCssElement.textContent = customCss;
@@ -172,6 +197,7 @@ export function applyVelaTheme(
     : {});
 
   setDeclarations(userRule, sanitizeTokenOverrides(tokenOverrides));
+  setDeclarations(alphaRule, {});
 
   const computed = getComputedStyle(root);
   const sigmaColors: Record<string, string> = {};
@@ -184,7 +210,20 @@ export function applyVelaTheme(
     }
   }
 
+  const opacity = 1 - Math.min(100, Math.max(0, effects.transparency ?? 0)) / 100;
+  const translucent: Record<string, string> = {};
+
+  for (const role of opacity < 1 ? ALPHA_ROLES : []) {
+    const channels = parseColor(computed.getPropertyValue(ROLE_VARIABLES[role]));
+
+    if (channels) {
+      const [red, green, blue] = channels.slice(0, 3).map(channel => Math.round(channel * 255));
+      translucent[ROLE_VARIABLES[role]] = `rgb(${red} ${green} ${blue} / ${roundTenth(channels[3] * opacity * 100)}%)`;
+    }
+  }
+
   setDeclarations(sigmaRule, sigmaColors);
+  setDeclarations(alphaRule, translucent);
   themeVersion.value += 1;
   return theme;
 }

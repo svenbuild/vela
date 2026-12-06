@@ -80,6 +80,36 @@ describe('applyVelaTheme', () => {
     expect(rootValue('--vela-row')).toBe('26px');
   });
 
+  it('makes the resolved window and panel colours translucent, and only them', () => {
+    applyVelaTheme('dark', null, {
+      '--vela-bg': '#102030',
+      '--vela-s1': 'white',
+    }, '', { transparency: 25 });
+    expect(rootValue('--vela-bg')).toBe('rgb(16 32 48 / 75%)');
+    expect(rootValue('--vela-s1')).toBe('rgb(255 255 255 / 75%)');
+    expect(rootValue('--vela-fg')).toBe('#F2F2F2');
+    // Sigma's colours stay opaque and are taken from the opaque roles
+    expect(rootValue('--background')).toBe('0 0% 100%');
+
+    applyVelaTheme('dark', null, { '--vela-bg': '#102030' });
+    expect(rootValue('--vela-bg')).toBe('#102030');
+  });
+
+  it('sets the effect classes on <html>', () => {
+    const root = document.documentElement;
+
+    applyVelaTheme('dark', null, {}, '', {
+      blur: true,
+      animations: false,
+    });
+    expect(root.classList.contains('vela-blur')).toBe(true);
+    expect(root.classList.contains('vela-no-motion')).toBe(true);
+
+    applyVelaTheme('dark', null);
+    expect(root.classList.contains('vela-blur')).toBe(false);
+    expect(root.classList.contains('vela-no-motion')).toBe(false);
+  });
+
   it('takes light or dark from the palette, else from the base theme', () => {
     expect(applyVelaTheme('light', null)).toBe('light');
     expect(applyVelaTheme('light', buildGlyphPalette({ light: false }))).toBe('dark');

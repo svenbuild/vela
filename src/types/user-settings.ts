@@ -202,10 +202,6 @@ export type PerformanceSettings = {
   prelaunchPrintViewWindow: boolean;
 };
 
-export type TextSettings = {
-  font: string;
-};
-
 export type ClipboardSettings = {
   showToolbarForExternalImages: boolean;
   showToolbarForExternalPaths: boolean;
@@ -215,6 +211,19 @@ export type QuickAccessSectionId = 'favorites' | 'tagged';
 
 export type NavPanePlacement = 'left' | 'right' | 'hidden';
 
+export type AppearanceDensity = 'compact' | 'normal' | 'comfortable';
+
+export type AppearanceBorders = 'none' | 'thin' | 'thick';
+
+export type AppearanceIconStroke = 'thin' | 'normal' | 'bold';
+
+/** Font family per role; an empty name keeps the bundled font. */
+export type AppearanceFonts = {
+  display: string;
+  ui: string;
+  mono: string;
+};
+
 /** Look and layout, read by the token layer (src/styles/tokens.css) and the app shell. */
 export type AppearanceSettings = {
   /** Follow the live Glyph palette when glyph.json exists. */
@@ -223,6 +232,23 @@ export type AppearanceSettings = {
   tokens: Record<string, string>;
   /** Extra CSS appended after all app styles. */
   customCss: string;
+  fonts: AppearanceFonts;
+  /** Default UI text size in px; every text size scales with it. */
+  fontSize: number;
+  density: AppearanceDensity;
+  /** Corner radius in percent of the design (on top of Glyph's corners). 0 also squares the pills. */
+  corners: number;
+  /** Gap between panels and the window edge in px. */
+  gap: number;
+  borders: AppearanceBorders;
+  /** Window and panel transparency in percent, 0 = opaque. */
+  transparency: number;
+  /** Backdrop blur of menus and dialogs in px, 0 = off (no backdrop-filter anywhere). */
+  blur: number;
+  animations: boolean;
+  /** Animation duration in percent of the design, 50 = twice as fast. */
+  animationSpeed: number;
+  iconStroke: AppearanceIconStroke;
   layout: {
     navPane: NavPanePlacement;
     commandBar: boolean;
@@ -234,7 +260,6 @@ export type UserSettings = {
   language: LocalizationLanguage;
   theme: Theme;
   appearance: AppearanceSettings;
-  text: TextSettings;
   transparentToolbars: boolean;
   dateTime: DateTime;
   navigator: UserSettingsNavigator;

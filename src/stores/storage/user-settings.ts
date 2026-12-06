@@ -21,7 +21,7 @@ import {
   DEFAULT_BACKGROUND_FILE_NAME,
 } from '@/data/background-media';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
-import { sanitizeTokenOverrides } from '@/modules/glyph-palette';
+import { createDefaultAppearance, normalizeAppearance } from '@/modules/appearance';
 import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
@@ -91,19 +91,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       isRtl: false,
     },
     theme: 'dark',
-    appearance: {
-      glyphPalette: true,
-      tokens: {},
-      customCss: '',
-      layout: {
-        navPane: 'left',
-        commandBar: true,
-        statusBar: true,
-      },
-    },
-    text: {
-      font: 'Space Grotesk',
-    },
+    appearance: createDefaultAppearance(),
     transparentToolbars: false,
     dateTime: {
       month: 'short',
@@ -352,9 +340,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     document.documentElement.style.setProperty('--sigma-visual-filter-contrast', String(contrast));
   }
 
-  const defaultFontFamily = computed(
-    () => userSettings.value.text?.font ?? 'Space Grotesk',
-  );
   const themeSettingRef = computed(() => userSettings.value.theme);
   const normalizedThemeSelection = computed(() => normalizeThemeSelection(userSettings.value.theme));
   const { setTheme } = useTheme(
@@ -411,7 +396,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
 
     normalizeInfusionPagesBlendSettings();
-    userSettings.value.appearance.tokens = sanitizeTokenOverrides(userSettings.value.appearance.tokens);
+    userSettings.value.appearance = normalizeAppearance(userSettings.value.appearance);
   }
 
   function normalizeInfusionPagesBlendSettings() {
@@ -766,7 +751,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   return {
     userSettings,
     userSettingsDefault,
-    defaultFontFamily,
     init,
     set,
     setMany,

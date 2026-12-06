@@ -21,10 +21,7 @@ const shouldShowNavPane = computed(() => route.name !== 'settings' && navPanePla
 </script>
 
 <template>
-  <div
-    class="app-layout"
-    :style="{ '--font': userSettingsStore.defaultFontFamily }"
-  >
+  <div class="app-layout">
     <InfusionWrapper />
     <Toaster />
     <ChangelogDialog />
@@ -56,13 +53,12 @@ const shouldShowNavPane = computed(() => route.name !== 'settings' && navPanePla
 
 <style>
 .app-layout {
-  --default-font-family: var(--font, var(--vela-font-ui));
+  --default-font-family: var(--vela-font-ui);
 
   display: flex;
   width: 100%;
   height: 100%;
   flex-direction: column;
-  background-color: var(--vela-bg);
   font-family: var(--default-font-family);
 }
 

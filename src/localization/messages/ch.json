@@ -364,11 +364,7 @@
       "dialogOverlayBlur": "对话框背景模糊：{n}px"
     },
     "fonts": {
-      "fonts": "字体",
-      "selectedFont": "选择的字体",
-      "defaultFont": "默认字体",
-      "reFetchSystemFonts": "重新获取系统字体",
-      "resetFontToDefault": "将字体重置为默认值"
+      "reFetchSystemFonts": "重新获取系统字体"
     },
     "dateTime": {
       "dateTime": "日期时间",
@@ -551,7 +547,106 @@
         "launchAtStartupAction": "启用（推荐）"
       }
     },
-    "unavailableInPortableVersion": "便携版不可用"
+    "unavailableInPortableVersion": "便携版不可用",
+    "appearance": {
+      "resetSection": "Reset to default",
+      "themeDescription": "Light or dark, the live Glyph palette and ready-made colour sets.",
+      "glyphPalette": "Glyph palette",
+      "glyphLive": "Live: colours follow glyph.json.",
+      "glyphMissing": "On, but glyph.json was not found. The theme below is used.",
+      "glyphOff": "Off: the theme and own colours below are used.",
+      "lightOrDark": "Light or dark",
+      "glyphDecidesTheme": "The Glyph palette decides this while it is live.",
+      "turnGlyphOff": "Turn Glyph off",
+      "presets": "Presets",
+      "colors": "Own colours",
+      "colorsDescription": "Empty fields keep the colour of the theme.",
+      "colorsOverGlyph": "Own colours win over the live Glyph palette. Empty fields keep its colour.",
+      "useThemeColor": "Use the theme colour",
+      "colorRoles": {
+        "bg": "Window background",
+        "s1": "Panels and menus",
+        "s2": "Fields and hover",
+        "s3": "Raised surfaces",
+        "fg": "Text",
+        "grey": "Secondary text",
+        "mute": "Disabled",
+        "line": "Lines",
+        "selected": "Selection",
+        "selected-ink": "Selected text",
+        "ink": "Text on pills",
+        "accent": "Accent",
+        "on-accent": "Text on accent",
+        "red": "Alarm",
+        "folder": "Folders"
+      },
+      "textAndDensity": "Fonts and density",
+      "fontRoles": {
+        "display": "Display font",
+        "ui": "Interface font",
+        "mono": "Label font"
+      },
+      "fontRoleHints": {
+        "display": "Large numbers and short words",
+        "ui": "All running text",
+        "mono": "Labels, sizes and dates"
+      },
+      "bundledFont": "{font} (built in)",
+      "textSize": "Text size: {n} px",
+      "density": "Density",
+      "densityHint": "Height of rows, tabs and bars",
+      "densities": {
+        "compact": "Compact",
+        "normal": "Normal",
+        "comfortable": "Comfortable"
+      },
+      "shapeAndEffects": "Shape and effects",
+      "effectsDescription": "Transparency and blur cost speed and are off by default.",
+      "corners": "Corner radius",
+      "gap": "Gap between panels",
+      "transparency": "Transparency",
+      "blur": "Blur behind menus and dialogs",
+      "borders": "Borders",
+      "borderStyles": {
+        "none": "None",
+        "thin": "Thin",
+        "thick": "Thick"
+      },
+      "animations": "Animations",
+      "animationSpeed": "Animation duration",
+      "layout": "Layout",
+      "navPane": "Navigation pane",
+      "navPanePlacements": {
+        "left": "Left",
+        "right": "Right",
+        "hidden": "Hidden"
+      },
+      "commandBar": "Command bar",
+      "statusBar": "Status bar",
+      "detailsPane": "Details pane",
+      "iconStroke": "Icon lines",
+      "iconStrokes": {
+        "thin": "Thin",
+        "normal": "Normal",
+        "bold": "Bold"
+      },
+      "customCss": "Custom CSS",
+      "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
+      "themeFile": "Theme file",
+      "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
+      "importTheme": "Import",
+      "exportTheme": "Export",
+      "resetAll": "Reset all appearance",
+      "themeImported": "Theme imported",
+      "themeExported": "Theme exported",
+      "themeFileErrors": {
+        "tooLarge": "The file is larger than 256 KB.",
+        "invalidJson": "The file is not valid JSON.",
+        "wrongFormat": "This is not a Vela theme file.",
+        "newerVersion": "The theme file needs a newer Vela.",
+        "externalReference": "The theme loads files or web addresses (@import, url() or //). Only data: URLs are allowed."
+      }
+    }
   },
   "projectGithubButtons": {
     "projectPage": "项目页面",
@@ -600,7 +695,12 @@
     "defaultTerminal": "终端, 控制台, shell, 命令, 默认, 在终端中打开",
     "tabsWorkspaces": "标签, 工作区, 关闭, 最后一个标签, 默认标签",
     "defaultDirectory": "主页, locations, 此电脑, 计算机, 驱动器, 默认文件夹, 默认目录, 新标签, 自定义路径",
-    "startupPage": "启动页, 启动, 启动时打开, 主页, 仪表板, 导航器, 上次打开的页面, 恢复, 页面"
+    "startupPage": "启动页, 启动, 启动时打开, 主页, 仪表板, 导航器, 上次打开的页面, 恢复, 页面",
+    "colors": "colour, color, palette, accent, background",
+    "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
+    "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
+    "customCss": "css, style, custom",
+    "themeFile": "theme, import, export, file, reset"
   },
   "drag": {
     "moveItems": "移动 {count} 个项目",

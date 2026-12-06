@@ -47,33 +47,35 @@
   --vela-dot-leading: 0.85;                 /* Doto line height */
   --vela-dot-track: 0.02em;    /* tracking of Doto numbers */
 
-  /* ---- type scale ---- */
-  --vela-text-2xs: 9px;        /* tiny mono tags (network file system) */
-  --vela-text-xs: 11px;        /* tile meta, tooltips */
-  --vela-text-sm: 12px;        /* secondary text in rows (type) */
-  --vela-text-md: 13px;        /* default: rows, menus, nav pane, tabs */
-  --vela-text-lg: 15px;        /* dialog titles, file name in details pane */
-  --vela-text-xl: 20px;        /* page titles in Space Grotesk */
-  --vela-text-2xl: 30px;       /* greeting on the home page (weight 300) */
-  --vela-text-num: 11.5px;     /* Space Mono numbers in rows: dates, sizes, properties */
-  --vela-label: 10px;          /* Space Mono caps: column heads, section labels, status bar */
-  --vela-label-lg: 11px;       /* Space Mono caps: buttons, segmented controls */
+  /* ---- type scale (Doto sizes do not scale) ---- */
+  --vela-text-scale: 1;        /* Appearance "text size" / 13 px */
+  --vela-text-2xs: calc(9px * var(--vela-text-scale));     /* tiny mono tags (network file system) */
+  --vela-text-xs: calc(11px * var(--vela-text-scale));     /* tile meta, tooltips */
+  --vela-text-sm: calc(12px * var(--vela-text-scale));     /* secondary text in rows (type) */
+  --vela-text-md: calc(13px * var(--vela-text-scale));     /* default: rows, menus, nav pane, tabs */
+  --vela-text-lg: calc(15px * var(--vela-text-scale));     /* dialog titles, file name in details pane */
+  --vela-text-xl: calc(20px * var(--vela-text-scale));     /* page titles in Space Grotesk */
+  --vela-text-2xl: calc(30px * var(--vela-text-scale));    /* greeting on the home page (weight 300) */
+  --vela-text-num: calc(11.5px * var(--vela-text-scale));  /* Space Mono numbers in rows: dates, sizes, properties */
+  --vela-label: calc(10px * var(--vela-text-scale));       /* Space Mono caps: column heads, section labels, status bar */
+  --vela-label-lg: calc(11px * var(--vela-text-scale));    /* Space Mono caps: buttons, segmented controls */
   --vela-label-track: 0.14em;  /* tracking of every Space Mono caps label (Glyph Lb) */
   --vela-dot-sm: 26px;         /* Doto: smallest allowed, octal mode, counters */
   --vela-dot-md: 40px;         /* Doto: settings section, progress percent */
   --vela-dot-lg: 72px;         /* Doto: home banner clock */
 
-  /* ---- density: compact (the only density in 1.0) ---- */
-  --vela-row: 26px;            /* file row, nav item, menu item */
-  --vela-row-head: 24px;       /* column header */
-  --vela-control: 28px;        /* address bar, search, segmented track, icon buttons */
-  --vela-control-sm: 24px;     /* buttons inside a track, round icon buttons in menus */
-  --vela-tab: 26px;            /* tab pill */
+  /* ---- density: 0 compact (design), 1 normal, 2 comfortable ---- */
+  --vela-density: 0;
+  --vela-row: calc(26px + 4px * var(--vela-density));         /* file row, nav item, menu item */
+  --vela-row-head: calc(24px + 2px * var(--vela-density));    /* column header */
+  --vela-control: calc(28px + 2px * var(--vela-density));     /* address bar, search, segmented track, icon buttons */
+  --vela-control-sm: calc(24px + 2px * var(--vela-density));  /* buttons inside a track, round icon buttons in menus */
+  --vela-tab: calc(26px + 2px * var(--vela-density));         /* tab pill */
   --vela-tab-width: 164px;     /* width of a tab pill */
-  --vela-tabstrip: 34px;       /* tab strip of a pane */
-  --vela-navrow: 36px;         /* back/forward/up/refresh + address + search */
-  --vela-commandbar: 44px;     /* top bar: New, commands, sort, view, window buttons */
-  --vela-statusbar: 24px;      /* bottom line of a pane */
+  --vela-tabstrip: calc(34px + 4px * var(--vela-density));    /* tab strip of a pane */
+  --vela-navrow: calc(36px + 4px * var(--vela-density));      /* back/forward/up/refresh + address + search */
+  --vela-commandbar: calc(44px + 4px * var(--vela-density));  /* top bar: New, commands, sort, view, window buttons */
+  --vela-statusbar: calc(24px + 2px * var(--vela-density));   /* bottom line of a pane */
   --vela-icon: 16px;           /* icons in rows, menus, buttons */
   --vela-icon-stroke: 1.7;     /* lucide stroke width everywhere */
 
@@ -129,13 +131,17 @@
   --vela-properties-min-width: 200px;
   --vela-property-label-min: 80px; /* label column in the details pane */
 
-  /* ---- radii (Glyph "corners" setting scales them, circles stay circles) ---- */
-  --vela-corners: 1;                                   /* 0 = square, 1 = as designed (Glyph corners / 100) */
-  --vela-r-panel: calc(16px * var(--vela-corners));    /* floating panels, dialogs */
-  --vela-r-menu: calc(14px * var(--vela-corners));     /* menus, popovers */
-  --vela-r-tile: calc(10px * var(--vela-corners));     /* tiles, thumbnails, cards in pages */
-  --vela-r-thumb: calc(6px * var(--vela-corners));     /* small thumbnails in rows */
-  --vela-r-pill: 999px;                                /* rows, tabs, fields, buttons: always pills */
+  /* ---- radii (Glyph "corners" and the Appearance corner scale multiply, circles stay circles) ---- */
+  --vela-corners: 1;           /* 0 = square, 1 = as designed (Glyph corners / 100) */
+  --vela-corner-scale: 1;      /* Appearance "corners" / 100 */
+  --vela-r-panel: calc(16px * var(--vela-corners) * var(--vela-corner-scale));  /* floating panels, dialogs */
+  --vela-r-menu: calc(14px * var(--vela-corners) * var(--vela-corner-scale));   /* menus, popovers */
+  --vela-r-tile: calc(10px * var(--vela-corners) * var(--vela-corner-scale));   /* tiles, thumbnails, cards in pages */
+  --vela-r-thumb: calc(6px * var(--vela-corners) * var(--vela-corner-scale));   /* small thumbnails in rows */
+  --vela-r-pill: 999px;        /* rows, tabs, fields, buttons: pills (0 only when corners are 0 %) */
+
+  /* ---- effects (opt-in, off by default) ---- */
+  --vela-blur: 0px;            /* backdrop blur of menus and dialogs; only used while <html> has .vela-blur */
 
   /* ---- motion (Glyph "glide") ---- */
   --vela-motion: 1;                                    /* speed factor: 0 = off, 2 = half speed */
