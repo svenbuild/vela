@@ -9,7 +9,7 @@ use sevenz_rust2::{Archive, ArchiveEntry, BlockDecoder, EncoderMethod, Password}
 
 use super::extract::ExtractOptions;
 use super::extract_output::{
-    finish_plan, push_planned, safe_entry_path, EntryWriter, PlannedEntry, MAX_DECODER_MEMORY_KB,
+    finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry, MAX_DECODER_MEMORY_KB,
 };
 use super::jobs::{ProgressSink, ARCHIVE_ERROR_TOO_LARGE, ARCHIVE_ERROR_WRONG_PASSWORD};
 
@@ -65,7 +65,7 @@ fn plan_entries(
     archive: &Archive,
     sink: Option<&ProgressSink>,
 ) -> Result<Vec<PlannedEntry>, String> {
-    let mut entries = Vec::new();
+    let mut plan = PlanBuilder::default();
     for (archive_index, entry) in archive.files.iter().enumerate() {
         if entry.is_anti_item() {
             continue;
@@ -76,9 +76,9 @@ fn plan_entries(
             size: entry.size(),
             archive_index,
         };
-        push_planned(&mut entries, planned, sink)?;
+        plan.push(planned, sink)?;
     }
-    Ok(entries)
+    Ok(plan.into_entries())
 }
 
 pub fn plan(
@@ -104,7 +104,7 @@ pub fn extract(path: &Path, dest_dir: &Path, options: ExtractOptions<'_>) -> Res
     let password = to_password(options.password);
     let (mut file, archive) = read_archive(path, &password)?;
     let encrypted = !password.is_empty() && has_encrypted_blocks(&archive);
-    let entries = finish_plan(plan_entries(&archive, options.sink)?, options.root_folder)?;
+    let entries = finish_plan(plan_entries(&archive, options.sink)?, options.root_folder);
     let mut writer = EntryWriter::start(
         path,
         dest_dir,
@@ -162,8 +162,7 @@ pub fn extract(path: &Path, dest_dir: &Path, options: ExtractOptions<'_>) -> Res
         }
     }
 
-    writer.commit();
-    Ok(())
+    writer.commit()
 }
 
 /// Unix mode and file type bits in the form 7-Zip stores them.

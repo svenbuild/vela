@@ -37,6 +37,7 @@ const fileBrowserContext = inject(FILE_BROWSER_CONTEXT_KEY, undefined);
 const archiveJobsStore = useArchiveJobsStore();
 
 const CREATABLE_ARCHIVE_EXTENSIONS = ['zip', '7z', 'tar.gz', 'tar.xz', 'tar.zst', 'tar.bz2', 'tar'];
+const ARCHIVE_EXTENSIONS = [...CREATABLE_ARCHIVE_EXTENSIONS, 'tgz', 'txz', 'tzst', 'tbz2', 'tbz', 'rar'];
 
 function parentDirectoryOfEntry(entry: DirEntry): string {
   const path = entry.path;
@@ -109,7 +110,18 @@ const archiveEntry = computed(() => (extractFolderName.value ? props.selectedEnt
 
 const showExtractSubmenu = computed(() => archiveEntry.value !== null);
 
-const showCompressSubmenu = computed(() => props.selectedEntries.length > 0 && extractFolderName.value === null);
+// Files that are zips inside (.docx, .jar, .apk) can still be compressed; only a name that
+// says archive hides it.
+const showCompressSubmenu = computed(() => {
+  const [entry] = props.selectedEntries;
+
+  if (props.selectedEntries.length !== 1 || entry.is_dir) {
+    return props.selectedEntries.length > 0;
+  }
+
+  const name = entry.name.toLowerCase();
+  return !ARCHIVE_EXTENSIONS.some(extension => name.endsWith(`.${extension}`));
+});
 
 const archiveStemForExtractLabel = computed(() => extractFolderName.value ?? '');
 

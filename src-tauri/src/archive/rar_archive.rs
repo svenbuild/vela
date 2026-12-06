@@ -8,29 +8,42 @@
 //! destination (same file system), and each listed file is moved into place with the same
 //! path checks as every other format. The tools run in the sandbox from `crate::sandbox`.
 
+use std::cell::Cell;
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::process_runner::{run_command_captured_until, CapturedOutput, ProcessRunError};
 use crate::sandbox;
 
 use super::extract::ExtractOptions;
 use super::extract_output::{
-    finish_plan, push_planned, safe_entry_path, EntryWriter, PlannedEntry,
+    finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry,
 };
 use super::jobs::{
     ProgressSink, ARCHIVE_ERROR_RAR_ENCRYPTED, ARCHIVE_ERROR_RAR_TOOL_MISSING,
-    ARCHIVE_ERROR_TOO_MANY_ENTRIES, ARCHIVE_JOB_CANCELLED,
+    ARCHIVE_ERROR_TOO_LARGE, ARCHIVE_ERROR_TOO_MANY_ENTRIES, ARCHIVE_JOB_CANCELLED,
 };
 
 const LIST_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const EXTRACT_TIMEOUT: Duration = Duration::from_secs(24 * 60 * 60);
 const MAX_LISTING_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_EXTRACT_OUTPUT_BYTES: u64 = 4 * 1024 * 1024;
+/// How often the size of the unpacked files is checked while the tool runs.
+const STAGED_SIZE_INTERVAL: Duration = Duration::from_secs(1);
 /// unrar's exit code for a missing or wrong password.
 const UNRAR_BAD_PASSWORD: i32 = 11;
+/// What 7-Zip and bsdtar (libarchive) print for encrypted archives.
+const ENCRYPTED_MESSAGES: &[&str] = &[
+    "Wrong password",
+    "Encryption is not supported",
+    "RAR encryption support unavailable",
+    "is encrypted, but currently not supported",
+    "Reading encrypted data is not currently supported",
+];
+const ARCHIVE_CHANGED: &str = "The archive changed while it was being extracted";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum ToolKind {
@@ -145,8 +158,8 @@ impl ToolKind {
         }
     }
 
-    fn parse(self, output: &str) -> Vec<Listed> {
-        match self {
+    fn parse(self, output: &str) -> Result<Vec<Listed>, String> {
+        Ok(match self {
             ToolKind::Unrar => {
                 parse_key_value_listing(output, ": ", |entry, key, value| match key {
                     "Type" => entry.is_dir = value == "Directory",
@@ -167,8 +180,11 @@ impl ToolKind {
                     _ => {}
                 })
             }
-            ToolKind::Bsdtar => output.lines().filter_map(parse_bsdtar_line).collect(),
-        }
+            ToolKind::Bsdtar => output
+                .lines()
+                .filter_map(|line| parse_bsdtar_line(line).transpose())
+                .collect::<Result<_, _>>()?,
+        })
     }
 }
 
@@ -193,25 +209,39 @@ fn parse_key_value_listing(
 }
 
 /// Reads one `bsdtar -tv` line: mode, links, owner, group, size, three date fields, name.
-fn parse_bsdtar_line(line: &str) -> Option<Listed> {
+/// Links end in " -> target" or " link to target"; a link whose name holds that text too
+/// cannot be read safely and fails.
+fn parse_bsdtar_line(line: &str) -> Result<Option<Listed>, String> {
     let mut rest = line;
     let mut fields = Vec::new();
     for _ in 0..8 {
         rest = rest.trim_start();
-        let end = rest.find(' ')?;
+        let Some(end) = rest.find(' ') else {
+            return Ok(None);
+        };
         fields.push(&rest[..end]);
         rest = &rest[end..];
     }
-    let name = rest.strip_prefix(' ')?;
-    let name = match fields[0].chars().next()? {
-        'l' => name.split(" -> ").next()?,
-        _ => name.split(" link to ").next()?,
+    let Some(name) = rest.strip_prefix(' ') else {
+        return Ok(None);
     };
-    Some(Listed {
+    let link_separator = match fields[0].chars().next() {
+        Some('l') => Some(" -> "),
+        Some('h') => Some(" link to "),
+        _ => None,
+    };
+    let name = match link_separator {
+        None => name,
+        Some(separator) => match name.split_once(separator) {
+            Some((name, target)) if !target.contains(separator) => name,
+            _ => return Err(format!("bsdtar listed an ambiguous link: {}", name)),
+        },
+    };
+    Ok(Some(Listed {
         is_dir: fields[0].starts_with('d'),
         size: fields[4].parse().unwrap_or(0),
         ..Listed::new(name)
-    })
+    }))
 }
 
 /// `Failed` lets the next tool try; `Fatal` stops (unsafe names, cancel, password, …).
@@ -226,26 +256,68 @@ impl From<String> for ToolError {
     }
 }
 
-fn mentions_encryption(text: &str) -> bool {
-    let text = text.to_lowercase();
-    text.contains("encrypt") || text.contains("password")
+/// Whether the tool stopped because the archive is encrypted.
+fn is_encrypted_error(tool: &RarTool, output: &CapturedOutput) -> bool {
+    match tool.kind {
+        ToolKind::Unrar => output.status.code() == Some(UNRAR_BAD_PASSWORD),
+        ToolKind::Bsdtar | ToolKind::SevenZip => {
+            let error_text = output.error_text();
+            ENCRYPTED_MESSAGES
+                .iter()
+                .any(|message| error_text.contains(message))
+        }
+    }
+}
+
+/// Total size of the regular files in `folder`.
+fn unpacked_size(folder: &Path) -> u64 {
+    walkdir::WalkDir::new(folder)
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item.metadata().ok())
+        .filter(|metadata| metadata.is_file())
+        .map(|metadata| metadata.len())
+        .sum()
+}
+
+/// Where a tool may write, and how much it may unpack there.
+struct Output<'a> {
+    folder: &'a Path,
+    max_bytes: u64,
 }
 
 fn run(
     tool: &RarTool,
     args: Vec<OsString>,
     archive: &Path,
-    writable: Option<&Path>,
+    unpack: Option<Output<'_>>,
     max_output_bytes: u64,
     timeout: Duration,
     sink: Option<&ProgressSink>,
 ) -> Result<CapturedOutput, ToolError> {
+    let writable = unpack.as_ref().map(|unpack| unpack.folder);
     let mut command = sandbox::command(&tool.program, &[archive], writable);
     command.args(args).env("LC_ALL", "C.UTF-8");
-    let cancelled = || sink.is_some_and(|progress_sink| progress_sink.check_cancelled().is_err());
+    let too_large = Cell::new(false);
+    let last_size_check = Cell::new(Instant::now());
+    let stop = || {
+        if sink.is_some_and(|progress_sink| progress_sink.check_cancelled().is_err()) {
+            return true;
+        }
+        if let Some(unpack) = &unpack {
+            if last_size_check.get().elapsed() >= STAGED_SIZE_INTERVAL {
+                last_size_check.set(Instant::now());
+                too_large.set(unpacked_size(unpack.folder) > unpack.max_bytes);
+            }
+        }
+        too_large.get()
+    };
     let output =
-        match run_command_captured_until(command, None, timeout, max_output_bytes, &cancelled) {
+        match run_command_captured_until(command, None, timeout, max_output_bytes, &stop) {
             Ok(output) => output,
+            Err(ProcessRunError::Cancelled) if too_large.get() => {
+                return Err(ToolError::Fatal(ARCHIVE_ERROR_TOO_LARGE.to_string()))
+            }
             Err(ProcessRunError::Cancelled) => {
                 return Err(ToolError::Fatal(ARCHIVE_JOB_CANCELLED.to_string()))
             }
@@ -257,16 +329,13 @@ fn run(
     if output.is_success() {
         return Ok(output);
     }
-    let error_text = output.error_text();
-    let bad_password =
-        tool.kind == ToolKind::Unrar && output.status.code() == Some(UNRAR_BAD_PASSWORD);
-    if bad_password || mentions_encryption(&error_text) {
+    if !sandbox::sandbox_failed(&output) && is_encrypted_error(tool, &output) {
         return Err(ToolError::Fatal(ARCHIVE_ERROR_RAR_ENCRYPTED.to_string()));
     }
     Err(ToolError::Failed(format!(
         "{} could not read the RAR archive: {}",
         tool.name(),
-        error_text
+        output.error_text()
     )))
 }
 
@@ -285,7 +354,7 @@ fn list(
         LIST_TIMEOUT,
         sink,
     )?;
-    let listed = tool.kind.parse(&output.stdout);
+    let listed = tool.kind.parse(&output.stdout).map_err(ToolError::Failed)?;
     if listed.is_empty() {
         return Err(ToolError::Failed(format!(
             "{} listed no files in the RAR archive",
@@ -303,7 +372,7 @@ fn plan_listed(
     listed: &[Listed],
     sink: Option<&ProgressSink>,
 ) -> Result<Vec<PlannedEntry>, String> {
-    let mut entries = Vec::new();
+    let mut plan = PlanBuilder::default();
     for (archive_index, entry) in listed.iter().enumerate() {
         let planned = PlannedEntry {
             relative_path: safe_entry_path(Path::new(&entry.name))?,
@@ -311,9 +380,9 @@ fn plan_listed(
             size: entry.size,
             archive_index,
         };
-        push_planned(&mut entries, planned, sink)?;
+        plan.push(planned, sink)?;
     }
-    Ok(entries)
+    Ok(plan.into_entries())
 }
 
 /// Runs `attempt` with each tool until one works. Keeps the last error.
@@ -373,16 +442,17 @@ fn extract_with(
 
 /// A hidden folder only this user can open, inside the destination.
 fn create_staging_folder(dest_dir: &Path) -> Result<tempfile::TempDir, String> {
-    let mut builder = tempfile::Builder::new();
-    builder.prefix(".vela-rar-");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        builder.permissions(fs::Permissions::from_mode(0o700));
-    }
-    builder
-        .tempdir_in(dest_dir)
+    sandbox::private_folder(dest_dir, ".vela-rar-")
         .map_err(|error| format!("Failed to create temporary folder: {}", error))
+}
+
+/// `path` in the form paths are compared in: Windows ignores case.
+fn path_key(path: &Path) -> PathBuf {
+    if cfg!(windows) {
+        PathBuf::from(path.to_string_lossy().to_lowercase())
+    } else {
+        path.to_path_buf()
+    }
 }
 
 /// Where the tool put `name`. Fails when a folder on the way is a link out of `staging`.
@@ -391,10 +461,46 @@ fn staged_path(staging: &Path, name: &str) -> Result<PathBuf, String> {
     let staged = staging.join(&relative_path);
     let parent = staged.parent().unwrap_or(staging);
     match dunce::canonicalize(parent) {
-        Ok(resolved) if resolved == parent => Ok(staged),
+        Ok(resolved) if path_key(&resolved) == path_key(parent) => Ok(staged),
         Ok(_) => Err("Extraction blocked due to unsafe output path".to_string()),
         Err(_) => Ok(staged),
     }
+}
+
+/// Fails unless the tool unpacked only listed entries, files with their listed size. The
+/// tool reads the archive again by its name, so it may have changed since it was listed.
+fn check_staged(staging: &Path, listed: &[Listed]) -> Result<(), ToolError> {
+    // Listed size per path; `None` for folders.
+    let mut expected: HashMap<PathBuf, Option<u64>> = HashMap::new();
+    for entry in listed {
+        let relative_path = safe_entry_path(Path::new(&entry.name))?;
+        for folder in relative_path.ancestors().skip(1) {
+            expected.entry(path_key(folder)).or_insert(None);
+        }
+        expected.insert(
+            path_key(&relative_path),
+            (!entry.is_dir).then_some(entry.size),
+        );
+    }
+    for item in walkdir::WalkDir::new(staging).min_depth(1) {
+        let item = item.map_err(|error| format!("Failed to read unpacked files: {}", error))?;
+        let relative_path = item.path().strip_prefix(staging).unwrap_or(item.path());
+        let matches = match expected.get(&path_key(relative_path)) {
+            None => false,
+            Some(Some(size)) if item.file_type().is_file() => {
+                item.metadata().is_ok_and(|metadata| metadata.len() == *size)
+            }
+            Some(_) => true,
+        };
+        if !matches {
+            return Err(ToolError::Failed(format!(
+                "{}: {}",
+                ARCHIVE_CHANGED,
+                relative_path.display()
+            )));
+        }
+    }
+    Ok(())
 }
 
 fn extract_listed(
@@ -404,7 +510,7 @@ fn extract_listed(
     dest_dir: &Path,
     options: &ExtractOptions<'_>,
 ) -> Result<(), ToolError> {
-    let entries = finish_plan(plan_listed(listed, options.sink)?, options.root_folder)?;
+    let entries = finish_plan(plan_listed(listed, options.sink)?, options.root_folder);
     let mut writer = EntryWriter::start(
         archive,
         dest_dir,
@@ -417,15 +523,21 @@ fn extract_listed(
         .map_err(|error| format!("Failed to resolve temporary folder: {}", error))?;
 
     let args = tool.kind.extract_args(archive, &staging);
+    // The tool must not unpack more than it listed.
+    let unpack = Output {
+        folder: &staging,
+        max_bytes: listed.iter().map(|entry| entry.size).sum(),
+    };
     run(
         tool,
         args,
         archive,
-        Some(&staging),
+        Some(unpack),
         MAX_EXTRACT_OUTPUT_BYTES,
         EXTRACT_TIMEOUT,
         options.sink,
     )?;
+    check_staged(&staging, listed)?;
 
     for (archive_index, entry) in listed.iter().enumerate() {
         match writer.planned(archive_index) {
@@ -457,8 +569,7 @@ fn extract_listed(
         }
     }
 
-    writer.commit();
-    Ok(())
+    Ok(writer.commit()?)
 }
 
 #[cfg(unix)]
@@ -495,7 +606,7 @@ Details: RAR 5
       Target: a.txt
 ";
         assert_eq!(
-            ToolKind::Unrar.parse(unrar),
+            ToolKind::Unrar.parse(unrar).unwrap(),
             vec![
                 Listed {
                     name: "dir with space/a.txt".into(),
@@ -527,7 +638,7 @@ Size = 0
 Encrypted = +
 ";
         assert_eq!(
-            ToolKind::SevenZip.parse(sevenz),
+            ToolKind::SevenZip.parse(sevenz).unwrap(),
             vec![
                 Listed {
                     size: 20,
@@ -543,16 +654,21 @@ Encrypted = +
 
         let bsdtar = "\
 -rw-r--r--  0 0      0          20 Jun 26  2011 test file.txt
+-rw-r--r--  0 0      0           3 Jun 26  2011 a link to b
 lrwxrwxrwx  0 0      0           0 Jun 24  2011 testlink -> test.txt
 hrw-r--r--  0 user   group       0 Jun 24 12:00 hard link to test file.txt
 drwxr-xr-x  0 0      0           0 Jun 26  2011 testdir
 ";
         assert_eq!(
-            ToolKind::Bsdtar.parse(bsdtar),
+            ToolKind::Bsdtar.parse(bsdtar).unwrap(),
             vec![
                 Listed {
                     size: 20,
                     ..Listed::new("test file.txt")
+                },
+                Listed {
+                    size: 3,
+                    ..Listed::new("a link to b")
                 },
                 Listed::new("testlink"),
                 Listed::new("hard"),
@@ -562,6 +678,10 @@ drwxr-xr-x  0 0      0           0 Jun 26  2011 testdir
                 },
             ]
         );
+
+        // A hard link whose name also holds " link to " cannot be split safely.
+        let ambiguous = "hrw-r--r--  0 0      0           0 Jun 24 12:00 a link to b link to c";
+        assert!(ToolKind::Bsdtar.parse(ambiguous).is_err());
     }
 
     #[cfg(unix)]
@@ -709,6 +829,49 @@ drwxr-xr-x  0 0      0           0 Jun 26  2011 testdir
             let error = extract_with(&[tool], &archive, &dest, options(RootFolder::Keep));
             assert!(error.unwrap_err().contains("unsafe output path"));
             assert_eq!(fs::read(outside.join("a.txt")).unwrap(), b"private");
+            assert!(!dest.exists());
+        }
+
+        #[test]
+        fn unpacked_files_must_match_the_listing() {
+            let (temp, archive, tools) = setup();
+            let unpacks = [
+                format!("{GOOD_UNPACK}; printf x > \"$out/extra.txt\""),
+                "mkdir -p \"$out/top\" && printf alphabet > \"$out/top/a.txt\"".to_string(),
+                format!("{GOOD_UNPACK}; ln \"$out/top/a.txt\" \"$out/top/b.txt\""),
+            ];
+            let listings = [
+                GOOD_LISTING.to_string(),
+                GOOD_LISTING.to_string(),
+                format!("{GOOD_LISTING}\nName: top/b.txt\nType: File\nSize: 5"),
+            ];
+            for (index, (unpack, listing)) in unpacks.iter().zip(&listings).enumerate() {
+                let tool = fake_unrar(&tools, &format!("unrar-{index}"), listing, unpack);
+                let dest = temp.path().join(format!("dest-{index}"));
+                let error = extract_with(&[tool], &archive, &dest, options(RootFolder::Keep));
+                let message = error.unwrap_err();
+                assert!(
+                    message.contains("changed") || message.contains("more than one link"),
+                    "{message}"
+                );
+                assert!(!dest.exists(), "{index}");
+            }
+        }
+
+        #[test]
+        fn a_tool_that_unpacks_more_than_listed_is_stopped() {
+            let (temp, archive, tools) = setup();
+            let tool = fake_unrar(
+                &tools,
+                "unrar",
+                GOOD_LISTING,
+                "mkdir -p \"$out/top\" && head -c 100000 /dev/zero > \"$out/top/a.txt\"; sleep 20",
+            );
+            let dest = temp.path().join("dest");
+            let started = Instant::now();
+            let error = extract_with(&[tool], &archive, &dest, options(RootFolder::Keep));
+            assert_eq!(error.unwrap_err(), ARCHIVE_ERROR_TOO_LARGE);
+            assert!(started.elapsed() < Duration::from_secs(10));
             assert!(!dest.exists());
         }
 

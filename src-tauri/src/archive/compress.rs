@@ -79,13 +79,46 @@ fn build_archive_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, 
     Ok(result)
 }
 
-/// One archive format. Entry names use `/`; folder names end with `/`.
+/// One archive format. Entry names use `/`; folder names end with `/`. `metadata` of a file
+/// comes from the open handle that `contents` reads.
 trait ArchiveBuilder {
     fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()>;
     fn add_link(&mut self, name: &str, target: &Path, disk_path: &Path) -> io::Result<()>;
-    fn add_file(&mut self, name: &str, disk_path: &Path, contents: &mut dyn Read)
-        -> io::Result<()>;
+    fn add_file(
+        &mut self,
+        name: &str,
+        disk_path: &Path,
+        metadata: &fs::Metadata,
+        contents: &mut dyn Read,
+    ) -> io::Result<()>;
     fn finish(self: Box<Self>) -> io::Result<()>;
+}
+
+/// Reads exactly `remaining` bytes and fails when the file ends sooner, so a file that
+/// changes while it is compressed never leaves a tar header with the wrong size.
+struct ExactLength<'a> {
+    inner: &'a mut dyn Read,
+    remaining: u64,
+}
+
+impl Read for ExactLength<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if self.remaining == 0 {
+            return Ok(0);
+        }
+        let length = buffer
+            .len()
+            .min(usize::try_from(self.remaining).unwrap_or(usize::MAX));
+        let count = self.inner.read(&mut buffer[..length])?;
+        if count == 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "File got shorter while it was compressed",
+            ));
+        }
+        self.remaining -= count as u64;
+        Ok(count)
+    }
 }
 
 impl ArchiveBuilder for ZipWriter<fs::File> {
@@ -101,7 +134,8 @@ impl ArchiveBuilder for ZipWriter<fs::File> {
     fn add_file(
         &mut self,
         name: &str,
-        disk_path: &Path,
+        _disk_path: &Path,
+        metadata: &fs::Metadata,
         contents: &mut dyn Read,
     ) -> io::Result<()> {
         #[allow(unused_mut)]
@@ -109,10 +143,10 @@ impl ArchiveBuilder for ZipWriter<fs::File> {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            options = options.unix_permissions(fs::metadata(disk_path)?.permissions().mode());
+            options = options.unix_permissions(metadata.permissions().mode());
         }
         #[cfg(not(unix))]
-        let _ = disk_path;
+        let _ = metadata;
         self.start_file(name, options).map_err(io::Error::other)?;
         io::copy(contents, self).map(|_| ())
     }
@@ -141,12 +175,17 @@ impl ArchiveBuilder for tar::Builder<TarEncoder> {
     fn add_file(
         &mut self,
         name: &str,
-        disk_path: &Path,
+        _disk_path: &Path,
+        metadata: &fs::Metadata,
         contents: &mut dyn Read,
     ) -> io::Result<()> {
         let mut header = tar::Header::new_gnu();
-        header.set_metadata_in_mode(&fs::metadata(disk_path)?, tar::HeaderMode::Complete);
-        self.append_data(&mut header, name, contents)
+        header.set_metadata_in_mode(metadata, tar::HeaderMode::Complete);
+        let mut contents = ExactLength {
+            inner: contents,
+            remaining: metadata.len(),
+        };
+        self.append_data(&mut header, name, &mut contents)
     }
 
     fn finish(self: Box<Self>) -> io::Result<()> {
@@ -183,13 +222,13 @@ impl ArchiveBuilder for sevenz_rust2::ArchiveWriter<fs::File> {
         &mut self,
         name: &str,
         disk_path: &Path,
+        metadata: &fs::Metadata,
         contents: &mut dyn Read,
     ) -> io::Result<()> {
-        let metadata = fs::metadata(disk_path)?;
         #[allow(unused_mut)]
         let mut entry = SevenZipEntry::from_path(disk_path, name.to_string());
         #[cfg(unix)]
-        set_sevenz_unix_attributes(&mut entry, &metadata);
+        set_sevenz_unix_attributes(&mut entry, metadata);
         let contents = (metadata.len() > 0).then_some(contents);
         self.push_archive_entry(entry, contents)
             .map(|_| ())
@@ -243,11 +282,10 @@ fn write_entries(
         } else if entry_name.ends_with('/') {
             builder.add_directory(&entry_name, &disk_path)?;
         } else {
-            let mut contents = CancellableReader {
-                inner: fs::File::open(&disk_path)?,
-                sink,
-            };
-            builder.add_file(&entry_name, &disk_path, &mut contents)?;
+            let file = fs::File::open(&disk_path)?;
+            let metadata = file.metadata()?;
+            let mut contents = CancellableReader { inner: file, sink };
+            builder.add_file(&entry_name, &disk_path, &metadata, &mut contents)?;
         }
     }
 
@@ -324,6 +362,23 @@ pub fn create_archive_from_sources_with_sink(
 mod tests {
     use super::*;
     use std::io::Read;
+
+    #[test]
+    fn tar_entry_fails_when_the_file_got_shorter() {
+        let mut shorter: &[u8] = b"abc";
+        let mut contents = ExactLength {
+            inner: &mut shorter,
+            remaining: 5,
+        };
+        assert!(io::copy(&mut contents, &mut io::sink()).is_err());
+
+        let mut longer: &[u8] = b"abcdefgh";
+        let mut contents = ExactLength {
+            inner: &mut longer,
+            remaining: 5,
+        };
+        assert_eq!(io::copy(&mut contents, &mut io::sink()).unwrap(), 5);
+    }
 
     #[cfg(unix)]
     fn create_link(target: &Path, link: &Path, _is_dir: bool) -> std::io::Result<()> {

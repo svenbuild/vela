@@ -12,7 +12,7 @@ use crate::file_operations::ConflictItem;
 
 use super::encoding::decode_zip_entry_path_str;
 use super::extract_output::{
-    find_output_conflicts, finish_plan, push_planned, safe_entry_path, ConflictResolutions,
+    find_output_conflicts, finish_plan, safe_entry_path, ConflictResolutions, PlanBuilder,
     EntryWriter, PlannedEntry,
 };
 use super::format::ArchiveFormat;
@@ -202,7 +202,7 @@ fn plan_zip_entries<R: Read + Seek>(
     encoding: Option<&str>,
     sink: Option<&ProgressSink>,
 ) -> Result<Vec<PlannedEntry>, String> {
-    let mut entries = Vec::new();
+    let mut plan = PlanBuilder::default();
 
     for archive_index in 0..archive.len() {
         let file = archive
@@ -214,10 +214,10 @@ fn plan_zip_entries<R: Read + Seek>(
             size: file.size(),
             archive_index,
         };
-        push_planned(&mut entries, planned, sink)?;
+        plan.push(planned, sink)?;
     }
 
-    Ok(entries)
+    Ok(plan.into_entries())
 }
 
 fn extract_zip(
@@ -229,7 +229,7 @@ fn extract_zip(
     let entries = finish_plan(
         plan_zip_entries(&mut archive, options.encoding, options.sink)?,
         options.root_folder,
-    )?;
+    );
     let mut writer = EntryWriter::start(
         zip_path,
         dest_dir,
@@ -257,8 +257,7 @@ fn extract_zip(
         }
     }
 
-    writer.commit();
-    Ok(())
+    writer.commit()
 }
 
 /// Lists the entries that would be written, in archive order. Nothing is unpacked.
@@ -277,7 +276,7 @@ fn plan_archive(
         ArchiveFormat::Rar => rar_archive::plan(archive_path, sink)?,
         tar_format => tar_archive::plan(archive_path, tar_format, sink, true)?,
     };
-    finish_plan(entries, root_folder)
+    Ok(finish_plan(entries, root_folder))
 }
 
 pub fn list_extract_conflicts(
@@ -291,7 +290,7 @@ pub fn list_extract_conflicts(
     let format = ArchiveFormat::detect(archive_path)?;
     let entries = plan_archive(archive_path, format, encoding, password, root_folder, sink)?;
 
-    Ok(find_output_conflicts(&entries, dest_dir)
+    Ok(find_output_conflicts(&entries, dest_dir, Some(sink))?
         .into_iter()
         .map(|conflict| {
             ConflictItem::for_archive_entry(

@@ -2,19 +2,27 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{self, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
 use super::extract::{CancellableReader, ExtractOptions};
 use super::extract_output::{
-    finish_plan, push_planned, safe_entry_path, EntryWriter, PlannedEntry,
+    finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry, MAX_ARCHIVE_ENTRIES,
+    MAX_DECODER_MEMORY_KB,
 };
 use super::format::ArchiveFormat;
-use super::jobs::ProgressSink;
+use super::jobs::{ProgressSink, ARCHIVE_ERROR_TOO_LARGE, ARCHIVE_ERROR_TOO_MANY_ENTRIES};
+
+/// Headers, long names and pax records allowed in front of each entry's data. The tar crate
+/// reads them into memory, so they must stay small.
+const MAX_ENTRY_METADATA_BYTES: u64 = 1024 * 1024;
+const ARCHIVE_CHANGED: &str = "The archive changed while it was being extracted";
 
 pub(super) fn decompressed<R: Read + 'static>(
     file: R,
@@ -24,7 +32,14 @@ pub(super) fn decompressed<R: Read + 'static>(
     Ok(match format {
         ArchiveFormat::Tar => Box::new(reader),
         ArchiveFormat::TarGz => Box::new(flate2::bufread::MultiGzDecoder::new(reader)),
-        ArchiveFormat::TarXz => Box::new(xz2::bufread::XzDecoder::new_multi_decoder(reader)),
+        ArchiveFormat::TarXz => {
+            let stream = xz2::stream::Stream::new_auto_decoder(
+                MAX_DECODER_MEMORY_KB as u64 * 1024,
+                xz2::stream::CONCATENATED,
+            )
+            .map_err(|error| format!("Failed to read xz stream: {}", error))?;
+            Box::new(xz2::bufread::XzDecoder::new_stream(reader, stream))
+        }
         ArchiveFormat::TarZst => Box::new(
             zstd::stream::read::Decoder::with_buffer(reader)
                 .map_err(|error| format!("Failed to read zstd stream: {}", error))?,
@@ -34,18 +49,42 @@ pub(super) fn decompressed<R: Read + 'static>(
     })
 }
 
-type TarReader<'a> = CancellableReader<'a, Box<dyn Read>>;
+/// Fails instead of reading past `limit`, which `for_each_entry` sets for each entry.
+struct BoundedReader<R> {
+    inner: R,
+    position: u64,
+    limit: Rc<Cell<u64>>,
+}
 
-/// A read error, or the cancel that caused it.
+impl<R: Read> Read for BoundedReader<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let allowed = self.limit.get().saturating_sub(self.position);
+        if allowed == 0 {
+            return Err(io::Error::other(ARCHIVE_ERROR_TOO_LARGE));
+        }
+        let length = buffer.len().min(usize::try_from(allowed).unwrap_or(usize::MAX));
+        let count = self.inner.read(&mut buffer[..length])?;
+        self.position += count as u64;
+        Ok(count)
+    }
+}
+
+type TarReader<'a> = BoundedReader<CancellableReader<'a, Box<dyn Read>>>;
+
+/// A read error, or the cancel or limit that caused it.
 fn read_error(sink: Option<&ProgressSink>, what: &str, error: io::Error) -> String {
     if let Some(Err(cancelled)) = sink.map(ProgressSink::check_cancelled) {
         return cancelled;
+    }
+    if error.to_string().contains(ARCHIVE_ERROR_TOO_LARGE) {
+        return ARCHIVE_ERROR_TOO_LARGE.to_string();
     }
     format!("Failed to read {}: {}", what, error)
 }
 
 /// Calls `visit` with the archive index of every tar entry, in archive order. Reading stops
-/// as soon as the job is cancelled, also inside a long entry.
+/// as soon as the job is cancelled, also inside a long entry, and once there are too many
+/// entries or too much data in front of one.
 fn for_each_entry<'s>(
     path: &Path,
     format: ArchiveFormat,
@@ -54,15 +93,28 @@ fn for_each_entry<'s>(
 ) -> Result<(), String> {
     let file =
         fs::File::open(path).map_err(|error| format!("Failed to open archive: {}", error))?;
-    let mut archive = tar::Archive::new(CancellableReader {
-        inner: decompressed(file, format)?,
-        sink,
+    let limit = Rc::new(Cell::new(MAX_ENTRY_METADATA_BYTES));
+    let mut archive = tar::Archive::new(BoundedReader {
+        inner: CancellableReader {
+            inner: decompressed(file, format)?,
+            sink,
+        },
+        position: 0,
+        limit: limit.clone(),
     });
     let entries = archive
         .entries()
         .map_err(|error| read_error(sink, "tar entries", error))?;
     for (archive_index, entry) in entries.enumerate() {
+        if archive_index >= MAX_ARCHIVE_ENTRIES {
+            return Err(ARCHIVE_ERROR_TOO_MANY_ENTRIES.to_string());
+        }
         let mut entry = entry.map_err(|error| read_error(sink, "tar entry", error))?;
+        // For a sparse file `size` is the expanded size, which is more than it takes here.
+        let data_end = entry
+            .raw_file_position()
+            .saturating_add(entry.size().div_ceil(512).saturating_mul(512));
+        limit.set(data_end.saturating_add(MAX_ENTRY_METADATA_BYTES));
         visit(archive_index, &mut entry)?;
     }
     Ok(())
@@ -75,11 +127,57 @@ fn entry_path(entry: &tar::Entry<'_, TarReader<'_>>) -> Result<PathBuf, String> 
     safe_entry_path(&path)
 }
 
-fn is_extracted_type(entry_type: tar::EntryType) -> bool {
-    entry_type.is_dir()
-        || entry_type.is_file()
-        || entry_type.is_symlink()
-        || entry_type.is_hard_link()
+/// Regular files include contiguous (`7`) and GNU sparse (`S`) files; the tar crate fills in
+/// the holes of sparse files. Devices, FIFOs and similar entries are not extracted.
+fn is_regular_file(entry_type: tar::EntryType) -> bool {
+    entry_type.is_file() || entry_type.is_contiguous() || entry_type.is_gnu_sparse()
+}
+
+/// Turns tar entries into planned entries, the same way for the plan and the extraction.
+#[derive(Default)]
+struct TarPlanner {
+    /// Archive index and size of each path seen so far.
+    seen: HashMap<PathBuf, (usize, u64)>,
+}
+
+impl TarPlanner {
+    /// `None` for entries that are not extracted. A hard link counts with the size of its
+    /// target, because it is copied where the file system has no hard links.
+    fn plan(
+        &mut self,
+        archive_index: usize,
+        entry: &tar::Entry<'_, TarReader<'_>>,
+    ) -> Result<Option<PlannedEntry>, String> {
+        let entry_type = entry.header().entry_type();
+        let size = if entry_type.is_hard_link() {
+            self.link_target(entry)?.map_or(0, |(_, size)| size)
+        } else if entry_type.is_dir() || entry_type.is_symlink() || is_regular_file(entry_type) {
+            entry.size()
+        } else {
+            return Ok(None);
+        };
+        let relative_path = entry_path(entry)?;
+        self.seen
+            .insert(relative_path.clone(), (archive_index, size));
+        Ok(Some(PlannedEntry {
+            relative_path,
+            is_dir: entry_type.is_dir(),
+            size,
+            archive_index,
+        }))
+    }
+
+    /// Archive index and size of the entry a hard link points to.
+    fn link_target(
+        &self,
+        entry: &tar::Entry<'_, TarReader<'_>>,
+    ) -> Result<Option<(usize, u64)>, String> {
+        let target = entry
+            .link_name()
+            .map_err(|error| format!("Failed to read tar link: {}", error))?
+            .unwrap_or_default();
+        Ok(self.seen.get(&safe_entry_path(&target)?).copied())
+    }
 }
 
 /// Identifies one version of an archive file.
@@ -88,6 +186,9 @@ struct PlanKey {
     path: PathBuf,
     length: u64,
     modified: Option<SystemTime>,
+    /// Device and inode.
+    #[cfg(unix)]
+    file: (u64, u64),
 }
 
 impl PlanKey {
@@ -97,12 +198,18 @@ impl PlanKey {
             path: path.to_path_buf(),
             length: metadata.len(),
             modified: metadata.modified().ok(),
+            #[cfg(unix)]
+            file: {
+                use std::os::unix::fs::MetadataExt;
+                (metadata.dev(), metadata.ino())
+            },
         })
     }
 }
 
 /// The plan of the last conflict check. Reading a compressed tar means decompressing all of
 /// it, so the extraction that follows the check reuses this instead of reading it again.
+/// The extraction compares every entry with it, so a changed archive is noticed.
 static REMEMBERED_PLAN: Mutex<Option<(PlanKey, Vec<PlannedEntry>)>> = Mutex::new(None);
 
 fn take_remembered_plan(key: &PlanKey) -> Option<Vec<PlannedEntry>> {
@@ -125,21 +232,15 @@ pub fn plan(
     let entries = match remembered {
         Some(entries) => entries,
         None => {
-            let mut entries = Vec::new();
+            let mut builder = PlanBuilder::default();
+            let mut planner = TarPlanner::default();
             for_each_entry(path, format, sink, |archive_index, entry| {
-                let entry_type = entry.header().entry_type();
-                if !is_extracted_type(entry_type) {
-                    return Ok(());
+                match planner.plan(archive_index, entry)? {
+                    Some(planned) => builder.push(planned, sink),
+                    None => Ok(()),
                 }
-                let planned = PlannedEntry {
-                    relative_path: entry_path(entry)?,
-                    is_dir: entry_type.is_dir(),
-                    size: entry.size(),
-                    archive_index,
-                };
-                push_planned(&mut entries, planned, sink)
             })?;
-            entries
+            builder.into_entries()
         }
     };
     if let (true, Some(key), Ok(mut remembered)) = (remember, key, REMEMBERED_PLAN.lock()) {
@@ -154,27 +255,31 @@ pub fn extract(
     dest_dir: &Path,
     options: ExtractOptions<'_>,
 ) -> Result<(), String> {
-    let entries = finish_plan(
-        plan(path, format, options.sink, false)?,
-        options.root_folder,
-    )?;
+    let planned = plan(path, format, options.sink, false)?;
     let mut writer = EntryWriter::start(
         path,
         dest_dir,
-        entries,
+        finish_plan(planned.clone(), options.root_folder),
         options.conflict_resolutions,
         options.sink,
     )?;
-    let mut indexes_by_path: HashMap<PathBuf, usize> = HashMap::new();
+    let mut expected = planned.iter();
+    let mut planner = TarPlanner::default();
 
     for_each_entry(path, format, options.sink, |archive_index, entry| {
+        let Some(entry_plan) = planner.plan(archive_index, entry)? else {
+            return Ok(());
+        };
+        if expected.next() != Some(&entry_plan) {
+            return Err(ARCHIVE_CHANGED.to_string());
+        }
         if writer.planned(archive_index).is_none() {
             return Ok(());
         }
         let entry_type = entry.header().entry_type();
-        let relative_path = entry_path(entry)?;
+        let mode = entry.header().mode().ok();
 
-        let written = if entry_type.is_symlink() {
+        if entry_type.is_symlink() {
             // Like zip: a link becomes a regular file that holds the link target.
             let target = entry.link_name_bytes().unwrap_or_default().into_owned();
             writer.write(archive_index, &mut target.as_slice(), None, false)
@@ -183,27 +288,24 @@ pub fn extract(
                 .link_name()
                 .map_err(|error| format!("Failed to read tar link: {}", error))?
                 .unwrap_or_default();
-            let target_index = indexes_by_path
-                .get(&safe_entry_path(&target)?)
+            let (target_index, _) = planner
+                .link_target(entry)?
                 .ok_or_else(|| format!("Tar link target is missing: {}", target.display()))?;
             // A link to a file the user chose to skip is skipped as well.
-            let Some(target_output) = writer.output_of(*target_index) else {
+            let Some(target_output) = writer.output_of(target_index) else {
                 return Ok(());
             };
-            let mut target_file = fs::File::open(target_output)
-                .map_err(|error| format!("Failed to read tar link target: {}", error))?;
-            let mode = entry.header().mode().ok();
-            writer.write(archive_index, &mut target_file, mode, false)
+            let target_output = target_output.to_path_buf();
+            writer.write_hard_link(archive_index, &target_output, mode)
         } else {
-            let mode = entry.header().mode().ok();
             writer.write(archive_index, entry, mode, false)
-        };
-        indexes_by_path.insert(relative_path, archive_index);
-        written
+        }
     })?;
+    if expected.next().is_some() {
+        return Err(ARCHIVE_CHANGED.to_string());
+    }
 
-    writer.commit();
-    Ok(())
+    writer.commit()
 }
 
 pub enum TarEncoder {

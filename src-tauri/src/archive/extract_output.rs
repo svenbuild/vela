@@ -8,7 +8,8 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
 use crate::file_operations::{
-    ensure_replace_keeps_source, get_path_resolution, unique_sibling_path, ConflictResolution,
+    ensure_replace_keeps_source, get_path_resolution, rename_exclusive, unique_sibling_path,
+    ConflictResolution,
 };
 use crate::utils::{path_entry_exists, remove_dir_or_file, unique_path_with_index};
 
@@ -27,10 +28,12 @@ pub type ConflictResolutions = HashMap<String, ConflictResolution>;
 /// Limits that stop archive bombs before they use up memory, disk or time.
 pub const MAX_ARCHIVE_ENTRIES: usize = 1_000_000;
 pub const MAX_EXPANDED_BYTES: u64 = 1 << 40;
-/// Largest dictionary or model a 7z decoder may allocate.
+/// Largest dictionary or model a 7z or xz decoder may allocate.
 pub const MAX_DECODER_MEMORY_KB: usize = 1 << 20;
+/// Memory for the entry names of one plan.
+const MAX_PLAN_NAME_BYTES: usize = 256 * 1024 * 1024;
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PlannedEntry {
     pub relative_path: PathBuf,
     pub is_dir: bool,
@@ -44,12 +47,19 @@ pub struct OutputConflict {
     pub source_size: Option<u64>,
 }
 
-pub fn find_output_conflicts(entries: &[PlannedEntry], dest_dir: &Path) -> Vec<OutputConflict> {
+pub fn find_output_conflicts(
+    entries: &[PlannedEntry],
+    dest_dir: &Path,
+    sink: Option<&ProgressSink>,
+) -> Result<Vec<OutputConflict>, String> {
     let mut existing_directories = HashSet::new();
     let mut reported_paths = HashSet::new();
     let mut conflicts = Vec::new();
 
     for entry in entries {
+        if let Some(progress_sink) = sink {
+            progress_sink.check_cancelled()?;
+        }
         let component_count = entry.relative_path.components().count();
         let mut relative_path = PathBuf::new();
 
@@ -84,13 +94,38 @@ pub fn find_output_conflicts(entries: &[PlannedEntry], dest_dir: &Path) -> Vec<O
         }
     }
 
-    conflicts
+    Ok(conflicts)
+}
+
+/// Device and inode of `path`, so a rollback only removes the files this job made. Other
+/// systems compare the path alone.
+#[cfg(unix)]
+fn file_identity(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    fs::symlink_metadata(path)
+        .ok()
+        .map(|metadata| (metadata.dev(), metadata.ino()))
+}
+
+#[cfg(not(unix))]
+fn file_identity(_path: &Path) -> Option<(u64, u64)> {
+    None
+}
+
+#[cfg(unix)]
+fn link_count(metadata: &fs::Metadata) -> u64 {
+    std::os::unix::fs::MetadataExt::nlink(metadata)
+}
+
+#[cfg(not(unix))]
+fn link_count(_metadata: &fs::Metadata) -> u64 {
+    1
 }
 
 /// Puts the destination back the way it was unless `commit` is called.
 #[derive(Default)]
 pub struct ExtractionRollback {
-    created_files: Vec<PathBuf>,
+    created_files: Vec<(PathBuf, Option<(u64, u64)>)>,
     created_directories: Vec<PathBuf>,
     set_aside_paths: Vec<(PathBuf, PathBuf)>,
 }
@@ -111,7 +146,8 @@ impl ExtractionRollback {
     }
 
     pub fn track_file(&mut self, path: &Path) {
-        self.created_files.push(path.to_path_buf());
+        self.created_files
+            .push((path.to_path_buf(), file_identity(path)));
     }
 
     fn set_aside(&mut self, path: &Path) -> Result<(), String> {
@@ -119,7 +155,7 @@ impl ExtractionRollback {
         backup_name.push(".vela-replaced");
         let backup_path =
             unique_path_with_index(&path.with_file_name(backup_name), 1, "backup", None, None);
-        fs::rename(path, &backup_path)
+        rename_exclusive(path, &backup_path)
             .map_err(|error| format!("Failed to replace {}: {}", path.display(), error))?;
         self.set_aside_paths.push((path.to_path_buf(), backup_path));
         Ok(())
@@ -142,14 +178,16 @@ impl ExtractionRollback {
 
 impl Drop for ExtractionRollback {
     fn drop(&mut self) {
-        for path in self.created_files.iter().rev() {
-            let _ = fs::remove_file(path);
+        for (path, identity) in self.created_files.iter().rev() {
+            if file_identity(path) == *identity {
+                let _ = fs::remove_file(path);
+            }
         }
         for path in self.created_directories.iter().rev() {
             let _ = fs::remove_dir(path);
         }
         for (path, backup_path) in self.set_aside_paths.iter().rev() {
-            if let Err(error) = fs::rename(backup_path, path) {
+            if let Err(error) = rename_exclusive(backup_path, path) {
                 log::error!(
                     "Failed to restore {} from {}: {}",
                     path.display(),
@@ -265,49 +303,84 @@ impl<'a> OutputResolver<'a> {
     }
 }
 
-/// Turns an archive entry name into a relative output path. Rejects absolute paths and `..`.
+/// Whether Windows can create a file with this name: no alternate data stream (`:`), no
+/// device name such as `CON` or `COM1`, no trailing dot or space.
+pub fn is_windows_safe_name(name: &str) -> bool {
+    if name.contains(':') || name.ends_with(['.', ' ']) {
+        return false;
+    }
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_ascii_uppercase();
+    let numbered_device = (stem.starts_with("COM") || stem.starts_with("LPT"))
+        && stem.len() == 4
+        && stem.as_bytes()[3].is_ascii_digit()
+        && stem.as_bytes()[3] != b'0';
+    !numbered_device && !matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+}
+
+/// Turns an archive entry name into a relative output path. Rejects absolute paths, `..`
+/// and, on Windows, names Windows cannot use.
 pub fn safe_entry_path(entry_name: &Path) -> Result<PathBuf, String> {
     if !is_safe_archive_relative_path(entry_name) {
         return Err("Archive contains unsafe path entry".to_string());
     }
-    Ok(entry_name
+    let relative_path: PathBuf = entry_name
         .components()
         .filter(|component| matches!(component, Component::Normal(_)))
-        .collect())
+        .collect();
+    if cfg!(windows)
+        && !relative_path
+            .iter()
+            .all(|name| is_windows_safe_name(&name.to_string_lossy()))
+    {
+        return Err(format!(
+            "Archive contains a name Windows cannot use: {}",
+            relative_path.display()
+        ));
+    }
+    Ok(relative_path)
 }
 
-/// Adds `entry` to a plan that is being read, stopping on cancel or when there are too many.
-pub fn push_planned(
-    entries: &mut Vec<PlannedEntry>,
-    entry: PlannedEntry,
-    sink: Option<&ProgressSink>,
-) -> Result<(), String> {
-    if let Some(progress_sink) = sink {
-        progress_sink.check_cancelled()?;
+/// The plan of an archive that is being read. Each entry is checked against the limits as
+/// it comes in, so a hostile archive stops early.
+#[derive(Default)]
+pub struct PlanBuilder {
+    entries: Vec<PlannedEntry>,
+    total_size: u64,
+    name_bytes: usize,
+}
+
+impl PlanBuilder {
+    /// Adds `entry`, stopping on cancel or when the archive is too large.
+    pub fn push(&mut self, entry: PlannedEntry, sink: Option<&ProgressSink>) -> Result<(), String> {
+        if let Some(progress_sink) = sink {
+            progress_sink.check_cancelled()?;
+        }
+        self.total_size = self.total_size.saturating_add(entry.size);
+        self.name_bytes = self
+            .name_bytes
+            .saturating_add(entry.relative_path.as_os_str().len());
+        if self.entries.len() >= MAX_ARCHIVE_ENTRIES || self.name_bytes > MAX_PLAN_NAME_BYTES {
+            return Err(ARCHIVE_ERROR_TOO_MANY_ENTRIES.to_string());
+        }
+        if self.total_size > MAX_EXPANDED_BYTES {
+            return Err(ARCHIVE_ERROR_TOO_LARGE.to_string());
+        }
+        self.entries.push(entry);
+        Ok(())
     }
-    if entries.len() >= MAX_ARCHIVE_ENTRIES {
-        return Err(ARCHIVE_ERROR_TOO_MANY_ENTRIES.to_string());
+
+    pub fn into_entries(self) -> Vec<PlannedEntry> {
+        self.entries
     }
-    entries.push(entry);
-    Ok(())
 }
 
 /// Strips the shared root folder if asked and drops entries that end up with an empty path.
-/// Fails when the entries add up to more than `MAX_EXPANDED_BYTES`.
-pub fn finish_plan(
-    mut entries: Vec<PlannedEntry>,
-    root_folder: RootFolder,
-) -> Result<Vec<PlannedEntry>, String> {
-    if entries.len() > MAX_ARCHIVE_ENTRIES {
-        return Err(ARCHIVE_ERROR_TOO_MANY_ENTRIES.to_string());
-    }
-    let total_size = entries
-        .iter()
-        .fold(0u64, |total, entry| total.saturating_add(entry.size));
-    if total_size > MAX_EXPANDED_BYTES {
-        return Err(ARCHIVE_ERROR_TOO_LARGE.to_string());
-    }
-
+pub fn finish_plan(mut entries: Vec<PlannedEntry>, root_folder: RootFolder) -> Vec<PlannedEntry> {
     if root_folder == RootFolder::Strip {
         let entry_paths: Vec<_> = entries
             .iter()
@@ -323,7 +396,7 @@ pub fn finish_plan(
     }
 
     entries.retain(|entry| !entry.relative_path.as_os_str().is_empty());
-    Ok(entries)
+    entries
 }
 
 /// Where `EntryWriter::begin` decided an entry goes.
@@ -357,7 +430,9 @@ impl<'a> EntryWriter<'a> {
         conflict_resolutions: Option<&'a ConflictResolutions>,
         sink: Option<&'a ProgressSink>,
     ) -> Result<Self, String> {
-        if conflict_resolutions.is_none() && !find_output_conflicts(&entries, dest_dir).is_empty() {
+        if conflict_resolutions.is_none()
+            && !find_output_conflicts(&entries, dest_dir, sink)?.is_empty()
+        {
             return Err(ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string());
         }
 
@@ -487,7 +562,17 @@ impl<'a> EntryWriter<'a> {
         let Target::File(outpath) = self.begin(archive_index)? else {
             return Ok(());
         };
+        self.write_file(archive_index, outpath, contents, unix_mode, encrypted)
+    }
 
+    fn write_file(
+        &mut self,
+        archive_index: usize,
+        outpath: PathBuf,
+        contents: &mut dyn Read,
+        unix_mode: Option<u32>,
+        encrypted: bool,
+    ) -> Result<(), String> {
         let mut outfile = fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -519,8 +604,29 @@ impl<'a> EntryWriter<'a> {
         self.finish_file(archive_index, outpath, unix_mode)
     }
 
+    /// Writes a hard link to `target`, a file this job wrote. Copies it where the file
+    /// system has no hard links; the plan counts the link with the size of its target.
+    pub fn write_hard_link(
+        &mut self,
+        archive_index: usize,
+        target: &Path,
+        unix_mode: Option<u32>,
+    ) -> Result<(), String> {
+        let Target::File(outpath) = self.begin(archive_index)? else {
+            return Ok(());
+        };
+        if fs::hard_link(target, &outpath).is_ok() {
+            self.rollback.track_file(&outpath);
+            // The link shares the mode of its target.
+            return self.finish_file(archive_index, outpath, None);
+        }
+        let mut source = fs::File::open(target)
+            .map_err(|error| format!("Failed to read tar link target: {}", error))?;
+        self.write_file(archive_index, outpath, &mut source, unix_mode, false)
+    }
+
     /// Moves a file that a tool already unpacked into its place. `staged` must be on the
-    /// same file system as the destination.
+    /// same file system as the destination. Never replaces a file that appeared meanwhile.
     pub fn move_into_place(
         &mut self,
         archive_index: usize,
@@ -530,22 +636,35 @@ impl<'a> EntryWriter<'a> {
         let Target::File(outpath) = self.begin(archive_index)? else {
             return Ok(());
         };
-        let size = fs::symlink_metadata(staged)
-            .map_err(|error| format!("Failed to read unpacked file: {}", error))?
-            .len();
-        self.count_written(size)?;
-
-        if path_entry_exists(&outpath) {
-            return Err(ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string());
+        let metadata = fs::symlink_metadata(staged)
+            .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
+        // A second link could reach a file outside, whose mode would then change.
+        if link_count(&metadata) > 1 {
+            return Err(format!(
+                "Unpacked file has more than one link: {}",
+                staged.display()
+            ));
         }
-        fs::rename(staged, &outpath)
-            .map_err(|error| format!("Failed to move unpacked file: {}", error))?;
+        self.count_written(metadata.len())?;
+
+        rename_exclusive(staged, &outpath).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::AlreadyExists {
+                ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string()
+            } else {
+                format!("Failed to move unpacked file: {}", error)
+            }
+        })?;
         self.rollback.track_file(&outpath);
 
         self.finish_file(archive_index, outpath, unix_mode)
     }
 
-    pub fn commit(self) {
+    /// Keeps the written files, unless the job was cancelled meanwhile.
+    pub fn commit(self) -> Result<(), String> {
+        if let Some(progress_sink) = self.sink {
+            progress_sink.check_cancelled()?;
+        }
         self.rollback.commit();
+        Ok(())
     }
 }

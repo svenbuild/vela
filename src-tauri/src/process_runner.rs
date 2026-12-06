@@ -53,27 +53,75 @@ impl ProcessRunOutput {
 
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
-/// Kills the child and, on Unix, the process group it leads, so helpers it started go too.
-fn kill_process_group(child: &mut Child) {
-    #[cfg(unix)]
-    if let Ok(process_id) = i32::try_from(child.id()) {
-        // Only reaches a group when the child leads one (see `run_command_captured`).
-        unsafe {
-            libc::kill(-process_id, libc::SIGKILL);
+/// The child and the programs it starts. On Unix that is the process group the child leads
+/// (see `run_command_captured_until`). On Windows the child is put in a job object right
+/// after it starts; a program it starts in that first moment can escape.
+struct ProcessTree {
+    #[cfg(windows)]
+    job: Option<windows::Win32::Foundation::HANDLE>,
+}
+
+impl ProcessTree {
+    fn new(child: &Child) -> Self {
+        #[cfg(windows)]
+        {
+            use std::os::windows::io::AsRawHandle;
+            use windows::Win32::Foundation::{CloseHandle, HANDLE};
+            use windows::Win32::System::JobObjects::{AssignProcessToJobObject, CreateJobObjectW};
+            let job = unsafe { CreateJobObjectW(None, windows::core::PCWSTR::null()) }.ok();
+            let job = job.filter(|job| {
+                let assigned =
+                    unsafe { AssignProcessToJobObject(*job, HANDLE(child.as_raw_handle())) };
+                if assigned.is_err() {
+                    let _ = unsafe { CloseHandle(*job) };
+                }
+                assigned.is_ok()
+            });
+            Self { job }
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = child;
+            Self {}
         }
     }
-    let _ = child.kill();
-    let _ = child.wait();
+
+    fn kill(&self, child: &mut Child) {
+        #[cfg(unix)]
+        if let Ok(process_id) = i32::try_from(child.id()) {
+            // Only reaches a group when the child leads one.
+            unsafe {
+                libc::kill(-process_id, libc::SIGKILL);
+            }
+        }
+        #[cfg(windows)]
+        if let Some(job) = self.job {
+            let _ = unsafe { windows::Win32::System::JobObjects::TerminateJobObject(job, 1) };
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+#[cfg(windows)]
+impl Drop for ProcessTree {
+    fn drop(&mut self) {
+        if let Some(job) = self.job {
+            let _ = unsafe { windows::Win32::Foundation::CloseHandle(job) };
+        }
+    }
 }
 
 /// Waits for the child. `should_stop` is asked between polls; when it returns an error, or
-/// the timeout passes, the child is killed and that error is returned.
+/// the timeout passes, the child and the programs it started are killed and that error is
+/// returned.
 fn wait_until_done(
     child: &mut Child,
     timeout: Duration,
     should_stop: &dyn Fn() -> Option<ProcessRunError>,
 ) -> Result<ExitStatus, ProcessRunError> {
     let deadline = Instant::now() + timeout;
+    let tree = ProcessTree::new(child);
 
     loop {
         match child.try_wait() {
@@ -85,13 +133,13 @@ fn wait_until_done(
                     should_stop()
                 };
                 if let Some(error) = stop {
-                    kill_process_group(child);
+                    tree.kill(child);
                     return Err(error);
                 }
                 std::thread::sleep(POLL_INTERVAL);
             }
             Err(error) => {
-                kill_process_group(child);
+                tree.kill(child);
                 return Err(ProcessRunError::WaitFailed(error));
             }
         }
@@ -255,16 +303,22 @@ pub fn run_command_captured_until(
         let _ = stdin.write_all(input.as_bytes());
     }
 
+    let output_too_large = || {
+        [&stdout_file, &stderr_file].iter().any(|file| {
+            file.metadata()
+                .is_ok_and(|metadata| metadata.len() > max_output_bytes)
+        })
+    };
     let status = wait_until_done(&mut child, timeout, &|| {
         if cancelled() {
             return Some(ProcessRunError::Cancelled);
         }
-        let too_large = [&stdout_file, &stderr_file].iter().any(|file| {
-            file.metadata()
-                .is_ok_and(|metadata| metadata.len() > max_output_bytes)
-        });
-        too_large.then_some(ProcessRunError::OutputTooLarge)
+        output_too_large().then_some(ProcessRunError::OutputTooLarge)
     })?;
+    // A child that wrote too much and exited between two polls; never return cut output.
+    if output_too_large() {
+        return Err(ProcessRunError::OutputTooLarge);
+    }
 
     Ok(CapturedOutput {
         status,
@@ -340,6 +394,13 @@ mod tests {
 
         let mut command = Command::new("sh");
         command.args(["-c", "yes"]);
+        let result =
+            run_command_captured_until(command, None, Duration::from_secs(10), 1024, &|| false);
+        assert!(matches!(result, Err(ProcessRunError::OutputTooLarge)));
+
+        // Can exit before the first poll; the size is checked after it ended too.
+        let mut command = Command::new("sh");
+        command.args(["-c", "head -c 5000 /dev/zero"]);
         let result =
             run_command_captured_until(command, None, Duration::from_secs(10), 1024, &|| false);
         assert!(matches!(result, Err(ProcessRunError::OutputTooLarge)));

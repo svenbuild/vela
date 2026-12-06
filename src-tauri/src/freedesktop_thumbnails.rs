@@ -93,7 +93,8 @@ impl Source {
     /// Fails when the file cannot be read, so a cached thumbnail never shows a file the user
     /// has no access to.
     pub fn new(path: &Path) -> Result<Self, String> {
-        let file = fs::File::open(path).map_err(|error| format!("Failed to open file: {error}"))?;
+        let file = open_regular_file(path, true)
+            .map_err(|error| format!("Failed to open file: {error}"))?;
         let metadata = file
             .metadata()
             .map_err(|error| format!("Failed to read file metadata: {error}"))?;
@@ -126,6 +127,25 @@ impl Source {
                 .get(SIZE_KEY)
                 .is_none_or(|size| *size == self.size.to_string())
     }
+}
+
+/// Opens a regular file for reading. A FIFO or device fails instead of blocking the worker,
+/// and with `follow_links` false so does a link.
+fn open_regular_file(path: &Path, follow_links: bool) -> std::io::Result<fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let flags = if follow_links {
+        libc::O_NONBLOCK
+    } else {
+        libc::O_NONBLOCK | libc::O_NOFOLLOW
+    };
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(flags)
+        .open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::other("Not a regular file"));
+    }
+    Ok(file)
 }
 
 /// Reads the tEXt and iTXt chunks of a PNG without decoding the image.
@@ -488,20 +508,11 @@ impl ThumbnailerError {
     }
 }
 
-/// A folder only this user can open, for the thumbnailer's output.
-fn private_temporary_folder() -> std::io::Result<tempfile::TempDir> {
-    use std::os::unix::fs::PermissionsExt;
-    tempfile::Builder::new()
-        .prefix("vela-thumbnail-")
-        .permissions(fs::Permissions::from_mode(0o700))
-        .tempdir()
-}
-
-/// Reads the thumbnailer's image, refusing files and sizes no thumbnail needs.
+/// Reads the thumbnailer's image, refusing links, FIFOs and sizes no thumbnail needs.
 fn read_output_image(output: &Path) -> Result<DynamicImage, String> {
-    let length = fs::metadata(output)
-        .map_err(|error| error.to_string())?
-        .len();
+    let file = open_regular_file(output, false)
+        .map_err(|error| format!("Thumbnailer output is not usable: {error}"))?;
+    let length = file.metadata().map_err(|error| error.to_string())?.len();
     if length > MAX_OUTPUT_FILE_BYTES {
         return Err("Thumbnailer output is too large".to_string());
     }
@@ -509,8 +520,8 @@ fn read_output_image(output: &Path) -> Result<DynamicImage, String> {
     limits.max_image_width = Some(MAX_OUTPUT_EDGE);
     limits.max_image_height = Some(MAX_OUTPUT_EDGE);
     limits.max_alloc = Some(MAX_OUTPUT_DECODE_BYTES);
-    let mut reader = image::ImageReader::open(output)
-        .and_then(|reader| reader.with_guessed_format())
+    let mut reader = image::ImageReader::new(BufReader::new(file))
+        .with_guessed_format()
         .map_err(|error| error.to_string())?;
     reader.limits(limits);
     reader
@@ -523,7 +534,7 @@ fn run_thumbnailer(
     source: &Source,
     size: u32,
 ) -> Result<DynamicImage, ThumbnailerError> {
-    let output_folder = private_temporary_folder()
+    let output_folder = crate::sandbox::private_folder(&std::env::temp_dir(), "vela-thumbnail-")
         .map_err(|error| ThumbnailerError::Unavailable(error.to_string()))?;
     let output = output_folder.path().join("thumbnail.png");
     let args = expand_args(
@@ -551,6 +562,9 @@ fn run_thumbnailer(
         &|| false,
     )
     .map_err(|error| ThumbnailerError::Unavailable(error.describe(program)))?;
+    if crate::sandbox::sandbox_failed(&result) {
+        return Err(ThumbnailerError::Unavailable(result.error_text()));
+    }
     if !result.is_success() {
         return Err(ThumbnailerError::Failed(format!(
             "{} failed: {}",
@@ -633,23 +647,30 @@ fn private_mount_points(mounts: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-static PRIVATE_MOUNTS: Mutex<Option<(Instant, Vec<PathBuf>)>> = Mutex::new(None);
+/// Private mount points and when they were read; `None` when the mount table is unreadable.
+type PrivateMounts = (Instant, Option<Vec<PathBuf>>);
+
+static PRIVATE_MOUNTS: Mutex<Option<PrivateMounts>> = Mutex::new(None);
 
 /// Whether `path` is on an encrypted or FUSE mount. Re-reads the mounts every few seconds.
+/// When the path cannot be resolved or the mounts cannot be read, it counts as private.
 pub fn is_on_private_mount(path: &Path) -> bool {
-    let Ok(mut cached) = PRIVATE_MOUNTS.lock() else {
+    let (Ok(path), Ok(mut cached)) = (path.canonicalize(), PRIVATE_MOUNTS.lock()) else {
         return true;
     };
     let is_stale = cached
         .as_ref()
         .is_none_or(|(read_at, _)| read_at.elapsed() > MOUNTS_REFRESH_INTERVAL);
     if is_stale {
-        let mounts = fs::read_to_string("/proc/self/mounts").unwrap_or_default();
-        *cached = Some((Instant::now(), private_mount_points(&mounts)));
+        let mount_points = fs::read_to_string("/proc/self/mounts")
+            .ok()
+            .map(|mounts| private_mount_points(&mounts));
+        *cached = Some((Instant::now(), mount_points));
     }
-    cached
-        .as_ref()
-        .is_some_and(|(_, mount_points)| mount_points.iter().any(|mount| path.starts_with(mount)))
+    match cached.as_ref() {
+        Some((_, Some(mount_points))) => mount_points.iter().any(|mount| path.starts_with(mount)),
+        _ => true,
+    }
 }
 
 #[cfg(test)]

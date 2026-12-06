@@ -193,7 +193,7 @@ fn named_folder_extraction_strips_the_shared_root_for_every_format() {
 
 /// Writes a tar entry with a raw name, bypassing the checks of the tar crate.
 fn append_raw_tar_entry(
-    builder: &mut tar::Builder<fs::File>,
+    builder: &mut tar::Builder<impl Write>,
     name: &str,
     entry_type: tar::EntryType,
     link_name: Option<&str>,
@@ -283,6 +283,12 @@ fn tar_links_never_point_outside_the_destination() {
     );
     extract(&tar_path, &dest).unwrap();
     assert_eq!(fs::read(dest.join("hard.txt")).unwrap(), b"alpha");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let inode = |name: &str| fs::metadata(dest.join(name)).unwrap().ino();
+        assert_eq!(inode("hard.txt"), inode("a.txt"), "a real hard link");
+    }
     let link = fs::symlink_metadata(dest.join("up")).unwrap();
     assert!(link.is_file());
     assert_eq!(fs::read(dest.join("up")).unwrap(), b"../../etc");
@@ -324,7 +330,7 @@ fn encrypted_sevenz_needs_the_right_password() {
         .unwrap();
     writer.finish().unwrap();
 
-    let check = encoding::check_archive(archive.to_string_lossy().to_string()).unwrap();
+    let check = encoding::check_archive_path(&archive.to_string_lossy()).unwrap();
     assert!(check.encrypted);
 
     let wrong_dest = temp.path().join("wrong");
@@ -479,9 +485,7 @@ fn named_folder_must_be_a_plain_name_and_not_a_link() {
 
 #[test]
 fn plans_stop_on_cancel_and_on_limits() {
-    use super::extract_output::{
-        finish_plan, push_planned, PlannedEntry, MAX_ARCHIVE_ENTRIES, MAX_EXPANDED_BYTES,
-    };
+    use super::extract_output::{PlanBuilder, PlannedEntry, MAX_ARCHIVE_ENTRIES, MAX_EXPANDED_BYTES};
     use super::jobs::{ARCHIVE_ERROR_TOO_LARGE, ARCHIVE_ERROR_TOO_MANY_ENTRIES};
     let entry = |size| PlannedEntry {
         relative_path: PathBuf::from("a"),
@@ -490,15 +494,16 @@ fn plans_stop_on_cancel_and_on_limits() {
         archive_index: 0,
     };
 
-    let huge = vec![entry(MAX_EXPANDED_BYTES), entry(1)];
-    assert_eq!(
-        finish_plan(huge, RootFolder::Keep).err().unwrap(),
-        ARCHIVE_ERROR_TOO_LARGE
-    );
+    let mut huge = PlanBuilder::default();
+    huge.push(entry(MAX_EXPANDED_BYTES), None).unwrap();
+    assert_eq!(huge.push(entry(1), None).unwrap_err(), ARCHIVE_ERROR_TOO_LARGE);
 
-    let mut full = vec![entry(0); MAX_ARCHIVE_ENTRIES];
+    let mut full = PlanBuilder::default();
+    for _ in 0..MAX_ARCHIVE_ENTRIES {
+        full.push(entry(0), None).unwrap();
+    }
     assert_eq!(
-        push_planned(&mut full, entry(0), None).unwrap_err(),
+        full.push(entry(0), None).unwrap_err(),
         ARCHIVE_ERROR_TOO_MANY_ENTRIES
     );
     drop(full);
@@ -506,7 +511,9 @@ fn plans_stop_on_cancel_and_on_limits() {
     let (sink, cancel) = ProgressSink::for_test();
     cancel.store(true, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(
-        push_planned(&mut Vec::new(), entry(0), Some(&sink)).unwrap_err(),
+        PlanBuilder::default()
+            .push(entry(0), Some(&sink))
+            .unwrap_err(),
         ARCHIVE_JOB_CANCELLED
     );
 
@@ -587,27 +594,97 @@ fn tar_hard_link_to_a_skipped_file_is_skipped() {
 }
 
 #[test]
-fn tar_plan_of_the_conflict_check_is_reused_once() {
+fn tar_extraction_notices_an_archive_that_changed_after_the_check() {
     let temp = tempfile::tempdir().unwrap();
     let tar_path = temp.path().join("one.tar");
     write_raw_tar(&tar_path, &[("a.txt", tar::EntryType::Regular, None, b"a")]);
+    super::tar_archive::plan(&tar_path, ArchiveFormat::Tar, None, true).unwrap();
 
-    let checked = super::tar_archive::plan(&tar_path, ArchiveFormat::Tar, None, true).unwrap();
-    // Replace the archive with garbage of the same length and time: the remembered plan is used.
+    // Same length, time and inode: the remembered plan is used, and does not match.
     let modified = fs::metadata(&tar_path).unwrap().modified().unwrap();
-    let length = fs::metadata(&tar_path).unwrap().len() as usize;
-    fs::write(&tar_path, vec![0u8; length]).unwrap();
-    fs::File::options()
-        .write(true)
-        .open(&tar_path)
-        .unwrap()
-        .set_modified(modified)
-        .unwrap();
-    let reused = super::tar_archive::plan(&tar_path, ArchiveFormat::Tar, None, false).unwrap();
-    assert_eq!(reused.len(), checked.len());
-    // It was taken, so the next plan reads the file again.
-    let again = super::tar_archive::plan(&tar_path, ArchiveFormat::Tar, None, false).unwrap();
-    assert!(again.is_empty());
+    let mut changed = Vec::new();
+    let mut builder = tar::Builder::new(&mut changed);
+    append_raw_tar_entry(&mut builder, "b.txt", tar::EntryType::Regular, None, b"b");
+    builder.finish().unwrap();
+    drop(builder);
+    let mut file = fs::File::options().write(true).open(&tar_path).unwrap();
+    file.write_all(&changed).unwrap();
+    file.set_modified(modified).unwrap();
+    drop(file);
+
+    let dest = temp.path().join("dest");
+    let error = extract(&tar_path, &dest).unwrap_err();
+    assert!(error.contains("changed"), "{error}");
+    assert!(!dest.exists());
+}
+
+#[test]
+fn tar_sparse_and_contiguous_files_are_extracted() {
+    fn octal(field: &mut [u8; 12], value: u64) {
+        field.copy_from_slice(format!("{value:011o}\0").as_bytes());
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let tar_path = temp.path().join("special.tar");
+    let mut builder = tar::Builder::new(fs::File::create(&tar_path).unwrap());
+    append_raw_tar_entry(
+        &mut builder,
+        "contiguous.txt",
+        tar::EntryType::Continuous,
+        None,
+        b"same",
+    );
+    let mut header = tar::Header::new_gnu();
+    header.set_path("sparse.bin").unwrap();
+    header.set_entry_type(tar::EntryType::GNUSparse);
+    header.set_mode(0o644);
+    header.set_size(3);
+    let gnu = header.as_gnu_mut().unwrap();
+    octal(&mut gnu.sparse[0].offset, 5);
+    octal(&mut gnu.sparse[0].numbytes, 3);
+    // GNU tar ends the map with an empty block at the end of the file.
+    octal(&mut gnu.sparse[1].offset, 10);
+    octal(&mut gnu.sparse[1].numbytes, 0);
+    octal(&mut gnu.realsize, 10);
+    header.set_cksum();
+    builder.append(&header, &b"abc"[..]).unwrap();
+    builder.finish().unwrap();
+    drop(builder);
+
+    let dest = temp.path().join("dest");
+    extract(&tar_path, &dest).unwrap();
+    assert_eq!(fs::read(dest.join("contiguous.txt")).unwrap(), b"same");
+    assert_eq!(fs::read(dest.join("sparse.bin")).unwrap(), b"\0\0\0\0\0abc\0\0");
+}
+
+#[test]
+fn tar_metadata_in_front_of_an_entry_is_limited() {
+    let temp = tempfile::tempdir().unwrap();
+    let tar_path = temp.path().join("long-name.tar");
+    let long_name = vec![b'a'; 2 * 1024 * 1024];
+    let mut builder = tar::Builder::new(fs::File::create(&tar_path).unwrap());
+    let mut header = tar::Header::new_gnu();
+    header.as_gnu_mut().unwrap().name[..13].copy_from_slice(b"././@LongLink");
+    header.set_entry_type(tar::EntryType::GNULongName);
+    header.set_size(long_name.len() as u64);
+    header.set_cksum();
+    builder.append(&header, &long_name[..]).unwrap();
+    append_raw_tar_entry(&mut builder, "x", tar::EntryType::Regular, None, b"x");
+    builder.finish().unwrap();
+    drop(builder);
+
+    let error = super::tar_archive::plan(&tar_path, ArchiveFormat::Tar, None, false).unwrap_err();
+    assert_eq!(error, super::jobs::ARCHIVE_ERROR_TOO_LARGE);
+}
+
+#[test]
+fn windows_only_accepts_names_windows_can_create() {
+    use super::extract_output::is_windows_safe_name;
+    for name in ["a.txt", "CONSOLE", "com0", "COM10", ".hidden", "LPTX"] {
+        assert!(is_windows_safe_name(name), "{name}");
+    }
+    for name in ["a:b", "file.txt:stream", "CON", "nul.txt", "Com1", "lpt9.log", "x.", "x "] {
+        assert!(!is_windows_safe_name(name), "{name}");
+    }
 }
 
 #[test]
