@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import type { DirChangePayload } from '@/modules/navigator/constants/dir-watcher';
+
+const { listenMock, unlistenMock } = vi.hoisted(() => ({
+  listenMock: vi.fn(),
+  unlistenMock: vi.fn(),
+}));
+
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: listenMock,
+}));
+
+import { subscribeDirChange } from '../dir-change-listener';
+
+function payload(watchedPath: string, changedPath: string): DirChangePayload {
+  return {
+    watchedPath,
+    changedPath,
+    kind: 'change',
+  };
+}
+
+describe('shared directory change listener', () => {
+  it('uses one listener and sends a change only to the panes it affects', async () => {
+    let emit: (event: { payload: DirChangePayload }) => void = () => {};
+
+    listenMock.mockImplementation(async (_event: string, handler: typeof emit) => {
+      emit = handler;
+      return unlistenMock;
+    });
+
+    const paneHandlers = ['/home/a', '/home/b', '/home/a/sub'].map((watchedPath) => {
+      const onChange = vi.fn();
+      const unsubscribe = subscribeDirChange({
+        getWatchedPath: () => watchedPath,
+        onChange,
+      });
+      return {
+        onChange,
+        unsubscribe,
+      };
+    });
+
+    expect(listenMock).toHaveBeenCalledTimes(1);
+
+    emit({ payload: payload('/home/a', '/home/a/file.txt') });
+    expect(paneHandlers.map(pane => pane.onChange.mock.calls.length)).toEqual([1, 0, 0]);
+
+    // The folder shown in the third pane is deleted.
+    emit({ payload: payload('/home/a', '/home/a/sub') });
+    expect(paneHandlers.map(pane => pane.onChange.mock.calls.length)).toEqual([2, 0, 1]);
+
+    paneHandlers.forEach(pane => pane.unsubscribe());
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(unlistenMock).toHaveBeenCalledTimes(1);
+  });
+});

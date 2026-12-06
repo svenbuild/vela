@@ -4,6 +4,7 @@
 
 import { ref } from 'vue';
 import { UI_CONSTANTS } from '@/constants';
+import { blockTextSelection, unblockTextSelection } from '@/utils/document-selection';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import {
   getPaneDropZone,
@@ -143,10 +144,6 @@ function handleKeyDown(event: KeyboardEvent) {
   }
 }
 
-function preventTextSelection(event: Event) {
-  event.preventDefault();
-}
-
 function stopTabDrag() {
   pendingDrag = null;
   tabDragState.value = null;
@@ -156,7 +153,7 @@ function stopTabDrag() {
   window.removeEventListener('pointerup', handlePointerUp);
   window.removeEventListener('pointercancel', stopTabDrag);
   window.removeEventListener('keydown', handleKeyDown, true);
-  document.removeEventListener('selectstart', preventTextSelection, true);
+  unblockTextSelection();
 }
 
 function startTabPointerDrag(tab: Tab, event: PointerEvent) {
@@ -174,7 +171,7 @@ function startTabPointerDrag(tab: Tab, event: PointerEvent) {
   window.addEventListener('pointerup', handlePointerUp);
   window.addEventListener('pointercancel', stopTabDrag);
   window.addEventListener('keydown', handleKeyDown, true);
-  document.addEventListener('selectstart', preventTextSelection, true);
+  blockTextSelection();
 }
 
 export function useTabDrag() {

@@ -217,9 +217,9 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   {
     id: 'toggleSplitView',
     labelKey: 'shortcuts.toggleSplitView',
+    // No default key: merging all panes has no undo, and Ctrl+S is pressed by reflex.
     defaultKeys: {
-      ctrl: true,
-      key: 's',
+      key: '',
     },
     scope: 'navigator',
     conditions: {

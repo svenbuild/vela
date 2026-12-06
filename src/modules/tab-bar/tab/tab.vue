@@ -127,7 +127,7 @@ function handlePointerDown(event: PointerEvent) {
 
 const isActive = computed(() => props.pane.activeTabId === props.tab.id);
 
-const canCloseAllDuplicateTabs = computed(() => workspacesStore.hasDuplicatePathTabs);
+const canCloseDuplicateTabs = computed(() => workspacesStore.hasDuplicatePathTabs(props.pane.id));
 const dropTargetTab = computed(() => (props.tab.type === 'directory' ? props.tab : undefined));
 const isFileBrowserDragActive = computed(() => activeFileBrowserDragState.value.isActive);
 const isTabPreviewDisabled = computed(() =>
@@ -235,9 +235,9 @@ function closeOtherTabs() {
   workspacesStore.closeOtherTabs(props.tab);
 }
 
-function closeAllDuplicateTabs() {
-  if (canCloseAllDuplicateTabs.value) {
-    workspacesStore.closeAllDuplicatePathTabs();
+function closeDuplicateTabs() {
+  if (canCloseDuplicateTabs.value) {
+    workspacesStore.closeDuplicatePathTabs(props.pane.id);
   }
 }
 
@@ -344,6 +344,7 @@ onBeforeUnmount(() => {
         </DropdownMenuItem>
         <DropdownMenuItem
           v-if="workspacesStore.paneCount > 1"
+          :disabled="!workspacesStore.canClosePane"
           @select="workspacesStore.closePane(props.pane.id)"
         >
           <SquareXIcon
@@ -367,8 +368,8 @@ onBeforeUnmount(() => {
           {{ t('tabs.closeAllTabs') }}
         </DropdownMenuItem>
         <DropdownMenuItem
-          :disabled="!canCloseAllDuplicateTabs"
-          @select="closeAllDuplicateTabs"
+          :disabled="!canCloseDuplicateTabs"
+          @select="closeDuplicateTabs"
         >
           <Layers
             class="tab__menu-button-icon"

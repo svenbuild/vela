@@ -23,6 +23,8 @@ export type PaneRect = {
 
 export type PaneDropZone = PaneSide | 'center';
 
+export type PaneState = Pick<Workspace, 'panes' | 'layout' | 'focusedPaneId'>;
+
 const PANE_EDGE_DROP_FRACTION = 0.25;
 
 export function createPane(tabs: Tab[], activeTabId?: string): Pane {
@@ -41,7 +43,7 @@ export function getActiveTab(pane: Pane | null | undefined): Tab | null {
   return pane.tabs.find(tab => tab.id === pane.activeTabId) ?? pane.tabs[0] ?? null;
 }
 
-export function findPane(workspace: Workspace, paneId: string): Pane | null {
+export function findPane(workspace: PaneState, paneId: string): Pane | null {
   return workspace.panes.find(pane => pane.id === paneId) ?? null;
 }
 
@@ -366,7 +368,7 @@ export function addPaneSplit(workspace: Workspace, targetPaneId: string, side: P
   return true;
 }
 
-export function removePane(workspace: Workspace, paneId: string): string | null {
+export function removePane(workspace: PaneState, paneId: string): string | null {
   const neighbourPaneId = getNeighbourPaneId(workspace.layout, paneId);
   workspace.panes = workspace.panes.filter(pane => pane.id !== paneId);
   workspace.layout = workspace.layout ? removePaneFromLayout(workspace.layout, paneId) : null;
@@ -468,12 +470,12 @@ export function moveTabToSplit(workspace: Workspace, tabId: string, targetPaneId
 }
 
 // Closing a pane keeps its tabs: they move to the neighbour pane.
-export function closePane(workspace: Workspace, paneId: string): boolean {
+export function closePane(workspace: PaneState, paneId: string): boolean {
   const pane = findPane(workspace, paneId);
   const neighbourPaneId = getNeighbourPaneId(workspace.layout, paneId);
   const neighbourPane = neighbourPaneId ? findPane(workspace, neighbourPaneId) : null;
 
-  if (!pane || !neighbourPane) {
+  if (!pane || !neighbourPane || neighbourPane === pane) {
     return false;
   }
 
@@ -503,15 +505,60 @@ export function mergeAllPanes(workspace: Workspace, keepPaneId: string): boolean
   return true;
 }
 
-export function setSplitSizes(layout: PaneLayoutNode | null, splitId: string, sizes: number[]): boolean {
+// Every size gets at least the minimum, the rest is shared in proportion so the sizes add up to 100.
+export function normalizeSplitSizes(sizes: number[]): number[] {
+  const minSize = UI_CONSTANTS.WORKSPACE_PANE_MIN_SIZE_PERCENT;
+  const validSizes = sizes.map(size => (Number.isFinite(size) && size > 0 ? size : 0));
+  const total = validSizes.reduce((sum, size) => sum + size, 0);
+  let result = total > 0
+    ? validSizes.map(size => size * 100 / total)
+    : validSizes.map(() => 100 / validSizes.length);
+  const isRaised = result.map(() => false);
+  let hasChanged = true;
+
+  while (hasChanged) {
+    hasChanged = false;
+    result.forEach((size, index) => {
+      if (!isRaised[index] && size < minSize) {
+        isRaised[index] = true;
+        hasChanged = true;
+      }
+    });
+
+    const freeSpace = 100 - isRaised.filter(Boolean).length * minSize;
+    const freeTotal = result.reduce((sum, size, index) => (isRaised[index] ? sum : sum + size), 0);
+    result = result.map((size, index) => (isRaised[index] ? minSize : size * freeSpace / freeTotal));
+  }
+
+  return result;
+}
+
+function getChildKey(node: PaneLayoutNode): string {
+  return node.type === 'pane' ? node.paneId : node.id;
+}
+
+export function getSplitChildIds(node: PaneSplitNode): string[] {
+  return node.children.map(getChildKey);
+}
+
+// Changes whenever the children of a split change, so a component keyed by it is rebuilt.
+export function getLayoutNodeKey(node: PaneLayoutNode): string {
+  return node.type === 'pane' ? node.paneId : `${node.id}:${getSplitChildIds(node).join(',')}`;
+}
+
+// Sizes only apply when they belong to the current child order of the split.
+export function setSplitSizes(layout: PaneLayoutNode | null, splitId: string, childIds: string[], sizes: number[]): boolean {
   if (!layout || layout.type === 'pane') {
     return false;
   }
 
   if (layout.id === splitId) {
+    const currentChildIds = getSplitChildIds(layout);
+    const isCurrentOrder = childIds.length === currentChildIds.length
+      && childIds.every((childId, index) => childId === currentChildIds[index]);
     const isUnchanged = sizes.every((size, index) => Math.abs(size - (layout.sizes[index] ?? 0)) < 0.01);
 
-    if (sizes.length !== layout.children.length || isUnchanged) {
+    if (!isCurrentOrder || sizes.length !== childIds.length || isUnchanged) {
       return false;
     }
 
@@ -519,7 +566,7 @@ export function setSplitSizes(layout: PaneLayoutNode | null, splitId: string, si
     return true;
   }
 
-  return layout.children.some(child => setSplitSizes(child, splitId, sizes));
+  return layout.children.some(child => setSplitSizes(child, splitId, childIds, sizes));
 }
 
 // Old Sigma format: a list of tab groups where a group holds one tab, or two tabs for a split.

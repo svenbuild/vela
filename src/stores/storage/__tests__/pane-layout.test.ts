@@ -16,7 +16,9 @@ import {
   migrateTabGroupsToPanes,
   moveTab,
   moveTabToSplit,
+  normalizeSplitSizes,
   removePaneFromLayout,
+  setSplitSizes,
   splitLayout,
 } from '@/stores/storage/pane-layout';
 import type { PaneLayoutNode, Tab, Workspace } from '@/types/workspaces';
@@ -257,6 +259,52 @@ describe('tab and pane drop rules', () => {
 
     expect(closePane(workspace, firstPaneId)).toBe(true);
     expect(getTabIds(workspace)).toEqual([['c', 'a', 'b']]);
+  });
+
+  it('does not close a pane whose only neighbour is itself', () => {
+    const workspace = createWorkspace(['a']);
+    const paneId = workspace.panes[0].id;
+    workspace.layout = {
+      type: 'split',
+      id: 'root',
+      direction: 'horizontal',
+      sizes: [50, 50],
+      children: [leaf(paneId), leaf(paneId)],
+    };
+
+    expect(closePane(workspace, paneId)).toBe(false);
+    expect(getTabIds(workspace)).toEqual([['a'], ['a']]);
+  });
+});
+
+describe('split sizes', () => {
+  it('raises sizes to 5 % and keeps the total at 100', () => {
+    expect(normalizeSplitSizes([100, 0])).toEqual([95, 5]);
+    expect(normalizeSplitSizes([0, 0])).toEqual([50, 50]);
+    expect(normalizeSplitSizes([60, 40])).toEqual([60, 40]);
+
+    const sizes = normalizeSplitSizes([5.1, 94.9, 0]);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(5);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100);
+  });
+
+  it('applies sizes only for the current child order', () => {
+    const layout = splitLayout({
+      type: 'split',
+      id: 'root',
+      direction: 'horizontal',
+      sizes: [60, 40],
+      children: [leaf('a'), leaf('b')],
+    }, 'a', 'c', 'right');
+
+    expect(layout).toMatchObject({
+      children: [leaf('a'), leaf('c'), leaf('b')],
+      sizes: [30, 30, 40],
+    });
+    expect(setSplitSizes(layout, 'root', ['a', 'b'], [60, 40])).toBe(false);
+    expect(setSplitSizes(layout, 'root', ['a', 'b', 'c'], [46, 31, 23])).toBe(false);
+    expect(setSplitSizes(layout, 'root', ['a', 'c', 'b'], [20, 40, 40])).toBe(true);
+    expect(layout).toMatchObject({ sizes: [20, 40, 40] });
   });
 });
 

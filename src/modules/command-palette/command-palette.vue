@@ -16,6 +16,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
 
 type PaletteCommand = {
   id: string;
@@ -26,6 +27,7 @@ type PaletteCommand = {
 const { t } = useI18n();
 const router = useRouter();
 const shortcutsStore = useShortcutsStore();
+const workspacesStore = useWorkspacesStore();
 const isOpen = ref(false);
 
 const commands: PaletteCommand[] = [
@@ -34,6 +36,13 @@ const commands: PaletteCommand[] = [
     titleKey: 'openSettings',
     run: async () => {
       await router.push({ name: 'settings' });
+    },
+  },
+  {
+    id: 'navigator.toggleSplitView',
+    titleKey: 'shortcuts.toggleSplitView',
+    run: () => {
+      workspacesStore.toggleSplitView();
     },
   },
   {

@@ -35,7 +35,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Up to 16 panes, horizontal and vertical splits, resizable | review | yes |
 | Drag tabs between panes and to pane edges | review | yes |
 | Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | review | yes |
-| Focused pane drives command bar, info panel and the active tab mark | review | yes |
+| Focused pane drives command bar, info panel and the active tab mark | review | info panel and tab mark yes; command bar pending M1 |
+| Reorder tabs by touch | todo | follow-up: needs `touch-action` on the tab strip without breaking its swipe scroll |
 
 ## M3 File views
 

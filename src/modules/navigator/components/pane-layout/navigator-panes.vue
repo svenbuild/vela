@@ -11,13 +11,13 @@ import { FileBrowser } from '@/modules/navigator/components/file-browser';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { getActiveTab } from '@/stores/storage/pane-layout';
+import { computePaneRects, getActiveTab, getLayoutNodeKey } from '@/stores/storage/pane-layout';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import type { PaneLayoutNode } from '@/types/workspaces';
 import NavigatorPaneLayout from './navigator-pane-layout.vue';
 
-defineProps<{
+const props = defineProps<{
   layout: PaneLayoutNode;
   trackRelativeTime: boolean;
 }>();
@@ -40,9 +40,18 @@ function getPane(paneId: string) {
   return workspacesStore.panes.find(pane => pane.id === paneId);
 }
 
-function getPaneIndex(paneId: string): number {
-  return workspacesStore.panes.findIndex(pane => pane.id === paneId);
-}
+const RECT_EPSILON = 1e-6;
+
+// The external clipboard widget sits in the bottom-left corner of the window.
+const bottomLeftPaneId = computed(() => {
+  for (const [paneId, rect] of computePaneRects(props.layout)) {
+    if (rect.x < RECT_EPSILON && rect.y + rect.height > 1 - RECT_EPSILON) {
+      return paneId;
+    }
+  }
+
+  return null;
+});
 
 function getLayoutForPath(path: string | undefined): 'list' | 'grid' {
   return resolveNavigatorFolderSettings(
@@ -58,7 +67,10 @@ function getPaneDropZone(paneId: string) {
 </script>
 
 <template>
-  <NavigatorPaneLayout :node="layout">
+  <NavigatorPaneLayout
+    :key="getLayoutNodeKey(layout)"
+    :node="layout"
+  >
     <template #pane="{ paneId }">
       <div
         v-if="getPane(paneId)"
@@ -82,7 +94,7 @@ function getPaneDropZone(paneId: string) {
             :key="getActiveTab(getPane(paneId))!.id"
             :ref="(element) => emit('paneRef', element, paneId)"
             :tab="getActiveTab(getPane(paneId))!"
-            :pane-index="getPaneIndex(paneId)"
+            :is-bottom-left-pane="paneId === bottomLeftPaneId"
             :layout="getLayoutForPath(getActiveTab(getPane(paneId))!.path)"
             :track-relative-time="trackRelativeTime"
             :is-active-pane="paneId === workspacesStore.focusedPane?.id"

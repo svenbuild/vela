@@ -14,6 +14,7 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import { useNavigatorStore } from '@/stores/runtime/navigator';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { UI_CONSTANTS } from '@/constants';
 import clone from '@/utils/clone';
 import {
@@ -46,10 +47,11 @@ import type {
 import type { ComputedRef } from 'vue';
 import {
   migrateWorkspacesStorage,
-  parseWorkspaces,
+  parseStoredWorkspaces,
+  readStoredWorkspaces,
   serializeWorkspaces,
+  writeStoredWorkspaces,
   WORKSPACES_SCHEMA_VERSION,
-  WORKSPACES_SCHEMA_VERSION_KEY,
 } from '@/stores/schemas/workspaces';
 import {
   addPaneSplit,
@@ -120,9 +122,14 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   const paneCount: ComputedRef<number> = computed(() => currentWorkspace.value?.panes.length ?? 0);
 
+  // While global search is open only the focused pane is shown, so the layout stays as it is.
+  const isLayoutLocked: ComputedRef<boolean> = computed(() => useGlobalSearchStore().isOpen);
+
   const canSplitPane: ComputedRef<boolean> = computed(() => (
-    !!currentWorkspace.value && canAddPane(currentWorkspace.value)
+    !!currentWorkspace.value && canAddPane(currentWorkspace.value) && !isLayoutLocked.value
   ));
+
+  const canClosePane: ComputedRef<boolean> = computed(() => paneCount.value > 1 && !isLayoutLocked.value);
 
   const focusedPane: ComputedRef<Pane | null> = computed(() => {
     const workspace = currentWorkspace.value;
@@ -377,14 +384,15 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     });
   }
 
-  const hasDuplicatePathTabs = computed(() => (
-    currentWorkspace.value?.panes.some(pane => getDuplicatePathTabs(pane).length > 0) ?? false
-  ));
+  function hasDuplicatePathTabs(paneId: string): boolean {
+    const pane = currentWorkspace.value ? findPane(currentWorkspace.value, paneId) : null;
+    return !!pane && getDuplicatePathTabs(pane).length > 0;
+  }
 
-  async function closeAllDuplicatePathTabs() {
-    const duplicateTabs = currentWorkspace.value?.panes.flatMap(getDuplicatePathTabs) ?? [];
+  async function closeDuplicatePathTabs(paneId: string) {
+    const pane = currentWorkspace.value ? findPane(currentWorkspace.value, paneId) : null;
 
-    for (const tab of duplicateTabs) {
+    for (const tab of pane ? getDuplicatePathTabs(pane) : []) {
       await closeTab(tab);
     }
   }
@@ -644,7 +652,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     const sourcePane = workspace ? findPane(workspace, paneId ?? workspace.focusedPaneId) : null;
     const sourceTab = tab ?? getActiveTab(sourcePane);
 
-    if (!workspace || !sourcePane || !sourceTab) {
+    if (!workspace || !sourcePane || !sourceTab || isLayoutLocked.value) {
       return false;
     }
 
@@ -653,23 +661,27 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   function closePane(paneId?: string): boolean {
     const workspace = currentWorkspace.value;
-    return workspace ? closePaneInWorkspace(workspace, paneId ?? workspace.focusedPaneId) : false;
+
+    if (!workspace || isLayoutLocked.value) {
+      return false;
+    }
+
+    return closePaneInWorkspace(workspace, paneId ?? workspace.focusedPaneId);
   }
 
   // One pane: split it to the right. More panes: merge all tabs into the focused pane.
-  function toggleSplitView() {
+  function toggleSplitView(): boolean {
     const workspace = currentWorkspace.value;
 
-    if (!workspace) {
-      return;
+    if (!workspace || isLayoutLocked.value) {
+      return false;
     }
 
     if (workspace.panes.length > 1) {
-      mergeAllPanes(workspace, workspace.focusedPaneId);
+      return mergeAllPanes(workspace, workspace.focusedPaneId);
     }
-    else {
-      splitPane('right');
-    }
+
+    return splitPane('right');
   }
 
   function moveTab(tabId: string, targetPaneId: string, index: number): boolean {
@@ -682,8 +694,8 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return workspace ? moveTabToSplitInWorkspace(workspace, tabId, targetPaneId, side) : false;
   }
 
-  function setSplitSizes(splitId: string, sizes: number[]) {
-    setSplitSizesInLayout(currentWorkspace.value?.layout ?? null, splitId, sizes);
+  function setSplitSizes(splitId: string, childIds: string[], sizes: number[]) {
+    setSplitSizesInLayout(currentWorkspace.value?.layout ?? null, splitId, childIds, sizes);
   }
 
   const lastRenamedPath = ref<{
@@ -741,8 +753,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   async function loadWorkspaces() {
     try {
-      const storedWorkspacesValue = await workspacesStorage.value?.get<unknown>('workspaces');
-      return applyLoadedWorkspaces(storedWorkspacesValue);
+      return applyLoadedWorkspaces(workspacesStorage.value ? await readStoredWorkspaces(workspacesStorage.value) : null);
     }
     catch (error) {
       console.error('Failed to load workspaces:', error);
@@ -755,9 +766,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   async function saveWorkspaces() {
     try {
       if (workspacesStorage.value && isInitialized.value) {
-        await workspacesStorage.value.set(WORKSPACES_SCHEMA_VERSION_KEY, WORKSPACES_SCHEMA_VERSION);
-        await workspacesStorage.value.set('workspaces', persistedWorkspaces.value);
-        await workspacesStorage.value.save();
+        await writeStoredWorkspaces(workspacesStorage.value, workspaces.value);
       }
     }
     catch (error) {
@@ -775,9 +784,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     { deep: true },
   );
 
-  function applyLoadedWorkspaces(storedWorkspacesValue: unknown): boolean {
-    const storedWorkspaces = storedWorkspacesValue ? parseWorkspaces(storedWorkspacesValue) : null;
-
+  function applyLoadedWorkspaces(storedWorkspaces: Workspace[] | null): boolean {
     if (!storedWorkspaces) {
       return false;
     }
@@ -797,7 +804,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       return false;
     }
 
-    return applyLoadedWorkspaces(bootstrapRecord.workspaces);
+    return applyLoadedWorkspaces(parseStoredWorkspaces(bootstrapRecord));
   }
 
   async function init(
@@ -866,6 +873,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     panes,
     paneCount,
     canSplitPane,
+    canClosePane,
     focusedPane,
     tabs,
     currentTab,
@@ -886,7 +894,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     closeTab,
     closeAllTabs,
     closeOtherTabs,
-    closeAllDuplicatePathTabs,
+    closeDuplicatePathTabs,
     hasDuplicatePathTabs,
     focusPane,
     focusPaneInDirection,

@@ -5,10 +5,12 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
+import { UI_CONSTANTS } from '@/constants';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { getLayoutNodeKey, getSplitChildIds } from '@/stores/storage/pane-layout';
 import type { PaneLayoutNode } from '@/types/workspaces';
 
-defineProps<{
+const props = defineProps<{
   node: PaneLayoutNode;
 }>();
 
@@ -16,12 +18,16 @@ defineSlots<{
   pane: (props: { paneId: string }) => unknown;
 }>();
 
-const PANE_MIN_SIZE_PERCENT = 5;
-
 const workspacesStore = useWorkspacesStore();
 
-function getNodeKey(node: PaneLayoutNode): string {
-  return node.type === 'pane' ? node.paneId : node.id;
+// The splitter keeps the order and sizes its panels had when they mounted. Every instance is
+// keyed by getLayoutNodeKey, so it is rebuilt when the children change and its child ids stay fixed.
+const childIds = props.node.type === 'split' ? getSplitChildIds(props.node) : [];
+
+function handleLayout(sizes: number[]) {
+  if (props.node.type === 'split') {
+    workspacesStore.setSplitSizes(props.node.id, childIds, sizes);
+  }
 }
 </script>
 
@@ -35,19 +41,22 @@ function getNodeKey(node: PaneLayoutNode): string {
     v-else
     :direction="node.direction"
     class="navigator-pane-layout"
-    @layout="workspacesStore.setSplitSizes(node.id, $event)"
+    @layout="handleLayout"
   >
     <template
       v-for="(child, index) in node.children"
-      :key="getNodeKey(child)"
+      :key="childIds[index]"
     >
       <ResizablePanel
-        :id="getNodeKey(child)"
+        :id="childIds[index]"
         :order="index"
         :default-size="node.sizes[index]"
-        :min-size="PANE_MIN_SIZE_PERCENT"
+        :min-size="UI_CONSTANTS.WORKSPACE_PANE_MIN_SIZE_PERCENT"
       >
-        <NavigatorPaneLayout :node="child">
+        <NavigatorPaneLayout
+          :key="getLayoutNodeKey(child)"
+          :node="child"
+        >
           <template #pane="slotProps">
             <slot
               name="pane"

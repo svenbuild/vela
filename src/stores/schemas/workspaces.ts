@@ -10,7 +10,15 @@ import type {
   Tab,
   TabAction,
 } from '@/types/workspaces';
-import { getPaneOrder, migrateTabGroupsToPanes } from '@/stores/storage/pane-layout';
+import { UI_CONSTANTS } from '@/constants';
+import {
+  closePane,
+  findPane,
+  getPaneOrder,
+  migrateTabGroupsToPanes,
+  normalizeSplitSizes,
+  type PaneState,
+} from '@/stores/storage/pane-layout';
 import type { StorageAdapter } from './schema-utils';
 import {
   clampIndex,
@@ -22,7 +30,8 @@ import {
 } from './schema-utils';
 
 export const WORKSPACES_SCHEMA_VERSION_KEY = '__schemaVersion';
-export const WORKSPACES_SCHEMA_VERSION = 2;
+export const WORKSPACES_SCHEMA_VERSION = 1;
+export const PANE_WORKSPACES_KEY = 'paneWorkspaces';
 
 function parseTabType(value: unknown): Tab['type'] {
   if (value === 'directory' || value === 'file' || value === 'search') {
@@ -32,7 +41,29 @@ function parseTabType(value: unknown): Tab['type'] {
   return 'directory';
 }
 
-function parseTab(tabValue: unknown): Tab | null {
+// Ids seen so far while parsing. A repeated id gets a new one so lookups by id stay unique.
+type SeenIds = {
+  panes: Set<string>;
+  tabs: Set<string>;
+  splits: Set<string>;
+};
+
+function createSeenIds(): SeenIds {
+  return {
+    panes: new Set(),
+    tabs: new Set(),
+    splits: new Set(),
+  };
+}
+
+function takeUniqueId(value: unknown, seen: Set<string>): string {
+  const storedId = getString(value, '');
+  const id = storedId && !seen.has(storedId) ? storedId : uniqueId();
+  seen.add(id);
+  return id;
+}
+
+function parseTab(tabValue: unknown, seenIds: SeenIds): Tab | null {
   if (!isRecord(tabValue)) {
     return null;
   }
@@ -43,11 +74,10 @@ function parseTab(tabValue: unknown): Tab | null {
     return null;
   }
 
-  const tabId = getString(tabValue.id, uniqueId());
   const tabName = getString(tabValue.name, '');
 
   return {
-    id: tabId,
+    id: takeUniqueId(tabValue.id, seenIds.tabs),
     name: tabName || tabPath,
     path: tabPath,
     type: parseTabType(tabValue.type),
@@ -57,22 +87,22 @@ function parseTab(tabValue: unknown): Tab | null {
   };
 }
 
-function parseTabs(tabsValue: unknown): Tab[] {
+function parseTabs(tabsValue: unknown, seenIds: SeenIds): Tab[] {
   if (!Array.isArray(tabsValue)) {
     return [];
   }
 
   return tabsValue
-    .map(parseTab)
+    .map(tabValue => parseTab(tabValue, seenIds))
     .filter((tab): tab is Tab => tab !== null);
 }
 
-function parsePane(paneValue: unknown): Pane | null {
+function parsePane(paneValue: unknown, seenIds: SeenIds): Pane | null {
   if (!isRecord(paneValue)) {
     return null;
   }
 
-  const tabs = parseTabs(paneValue.tabs);
+  const tabs = parseTabs(paneValue.tabs, seenIds);
 
   if (tabs.length === 0) {
     return null;
@@ -81,25 +111,30 @@ function parsePane(paneValue: unknown): Pane | null {
   const activeTabId = getString(paneValue.activeTabId, '');
 
   return {
-    id: getString(paneValue.id, uniqueId()),
+    id: takeUniqueId(paneValue.id, seenIds.panes),
     tabs,
     activeTabId: tabs.some(tab => tab.id === activeTabId) ? activeTabId : tabs[0].id,
   };
 }
 
-function parseLayout(layoutValue: unknown, paneIds: Set<string>): PaneLayoutNode | null {
+// Leaves of unknown panes and repeated leaves of a pane are dropped.
+function parseLayout(layoutValue: unknown, paneIds: Set<string>, usedPaneIds: Set<string>, seenIds: SeenIds): PaneLayoutNode | null {
   if (!isRecord(layoutValue)) {
     return null;
   }
 
   if (layoutValue.type === 'pane') {
     const paneId = getString(layoutValue.paneId, '');
-    return paneIds.has(paneId)
-      ? {
-          type: 'pane',
-          paneId,
-        }
-      : null;
+
+    if (!paneIds.has(paneId) || usedPaneIds.has(paneId)) {
+      return null;
+    }
+
+    usedPaneIds.add(paneId);
+    return {
+      type: 'pane',
+      paneId,
+    };
   }
 
   if (layoutValue.type !== 'split' || !Array.isArray(layoutValue.children)) {
@@ -112,11 +147,11 @@ function parseLayout(layoutValue: unknown, paneIds: Set<string>): PaneLayoutNode
   const sizes: number[] = [];
 
   layoutValue.children.forEach((childValue, index) => {
-    const child = parseLayout(childValue, paneIds);
+    const child = parseLayout(childValue, paneIds, usedPaneIds, seenIds);
 
     if (child) {
       children.push(child);
-      sizes.push(Math.max(getNumber(storedSizes[index], 0), 0));
+      sizes.push(getNumber(storedSizes[index], 0));
     }
   });
 
@@ -128,22 +163,18 @@ function parseLayout(layoutValue: unknown, paneIds: Set<string>): PaneLayoutNode
     return children[0];
   }
 
-  const sizeTotal = sizes.reduce((total, size) => total + size, 0);
-
   return {
     type: 'split',
-    id: getString(layoutValue.id, uniqueId()),
+    id: takeUniqueId(layoutValue.id, seenIds.splits),
     direction,
     children,
-    sizes: sizeTotal > 0
-      ? sizes.map(size => size * 100 / sizeTotal)
-      : sizes.map(() => 100 / sizes.length),
+    sizes: normalizeSplitSizes(sizes),
   };
 }
 
-function parsePaneLayout(workspaceValue: Record<string, unknown>): Pick<Workspace, 'panes' | 'layout' | 'focusedPaneId'> | null {
+function parsePaneLayout(workspaceValue: Record<string, unknown>, seenIds: SeenIds): PaneState | null {
   const panes = (Array.isArray(workspaceValue.panes) ? workspaceValue.panes : [])
-    .map(parsePane)
+    .map(paneValue => parsePane(paneValue, seenIds))
     .filter((pane): pane is Pane => pane !== null);
 
   if (panes.length === 0) {
@@ -151,7 +182,7 @@ function parsePaneLayout(workspaceValue: Record<string, unknown>): Pick<Workspac
   }
 
   const paneIds = new Set(panes.map(pane => pane.id));
-  let layout = parseLayout(workspaceValue.layout, paneIds);
+  let layout = parseLayout(workspaceValue.layout, paneIds, new Set(), seenIds);
   const layoutPaneIds = new Set(getPaneOrder(layout));
   const orphanPanes = panes.filter(pane => !layoutPaneIds.has(pane.id));
 
@@ -175,18 +206,27 @@ function parsePaneLayout(workspaceValue: Record<string, unknown>): Pick<Workspac
         };
   }
 
-  const focusedPaneId = getString(workspaceValue.focusedPaneId, '');
-
-  return {
+  const paneState: PaneState = {
     panes,
     layout,
-    focusedPaneId: paneIds.has(focusedPaneId) ? focusedPaneId : panes[0].id,
+    focusedPaneId: getString(workspaceValue.focusedPaneId, ''),
   };
+
+  // Panes over the cap are closed from the end; their tabs move to the neighbour pane.
+  while (paneState.panes.length > UI_CONSTANTS.WORKSPACE_MAX_PANE_COUNT) {
+    closePane(paneState, getPaneOrder(paneState.layout).at(-1)!);
+  }
+
+  if (!findPane(paneState, paneState.focusedPaneId)) {
+    paneState.focusedPaneId = getPaneOrder(paneState.layout)[0];
+  }
+
+  return paneState;
 }
 
-function parseLegacyTabGroups(workspaceValue: Record<string, unknown>, currentTabGroupIndex?: number) {
+function parseLegacyTabGroups(workspaceValue: Record<string, unknown>, seenIds: SeenIds, currentTabGroupIndex?: number) {
   const tabGroups = (Array.isArray(workspaceValue.tabGroups) ? workspaceValue.tabGroups : [])
-    .map(parseTabs)
+    .map(group => parseTabs(group, seenIds))
     .filter(group => group.length > 0);
 
   if (tabGroups.length === 0) {
@@ -238,6 +278,7 @@ export function parseWorkspaces(
   }
 
   const parsedWorkspaces: Workspace[] = [];
+  const seenIds = createSeenIds();
 
   for (const workspaceValue of workspacesValue) {
     if (!isRecord(workspaceValue)) {
@@ -245,9 +286,8 @@ export function parseWorkspaces(
     }
 
     const isCurrent = getBoolean(workspaceValue.isCurrent, false);
-    const paneLayout = 'panes' in workspaceValue
-      ? parsePaneLayout(workspaceValue)
-      : parseLegacyTabGroups(workspaceValue, isCurrent ? legacyCurrentTabGroupIndex : undefined);
+    const paneLayout = parsePaneLayout(workspaceValue, seenIds)
+      ?? parseLegacyTabGroups(workspaceValue, seenIds, isCurrent ? legacyCurrentTabGroupIndex : undefined);
 
     if (!paneLayout) {
       continue;
@@ -279,18 +319,11 @@ export function parseWorkspaces(
 }
 
 async function migrateWorkspacesStep(storage: StorageAdapter, fromVersion: number, toVersion: number) {
-  if (fromVersion === 1 && toVersion === 2) {
-    const storedWorkspaces = await storage.get<unknown>('workspaces');
-    const storedCurrentTabGroupIndex = await storage.get<unknown>('currentTabGroupIndex');
-    const legacyCurrentTabGroupIndex = typeof storedCurrentTabGroupIndex === 'number'
-      ? storedCurrentTabGroupIndex
-      : undefined;
-    const migratedWorkspaces = parseWorkspaces(storedWorkspaces, legacyCurrentTabGroupIndex);
-
-    if (migratedWorkspaces) {
-      await storage.set('workspaces', serializeWorkspaces(migratedWorkspaces));
-    }
+  if (fromVersion === 0 && toVersion === 1) {
+    return;
   }
+
+  void storage;
 }
 
 export function serializeWorkspaces(workspaces: Workspace[]) {
@@ -314,6 +347,29 @@ export function serializeWorkspaces(workspaces: Workspace[]) {
       })),
     })),
   }));
+}
+
+// Panes are stored under their own key. The Sigma tab groups under `workspaces` are only read,
+// as long as no pane data exists, so an older build still finds its own session.
+export function parseStoredWorkspaces(record: Record<string, unknown>): Workspace[] | null {
+  const legacyCurrentTabGroupIndex = typeof record.currentTabGroupIndex === 'number'
+    ? record.currentTabGroupIndex
+    : undefined;
+
+  return parseWorkspaces(record[PANE_WORKSPACES_KEY])
+    ?? parseWorkspaces(record.workspaces, legacyCurrentTabGroupIndex);
+}
+
+export async function readStoredWorkspaces(storage: StorageAdapter): Promise<Workspace[] | null> {
+  const keys = [PANE_WORKSPACES_KEY, 'workspaces', 'currentTabGroupIndex'];
+  const values = await Promise.all(keys.map(key => storage.get<unknown>(key)));
+  return parseStoredWorkspaces(Object.fromEntries(keys.map((key, index) => [key, values[index]])));
+}
+
+export async function writeStoredWorkspaces(storage: StorageAdapter, workspaces: Workspace[]) {
+  await storage.set(WORKSPACES_SCHEMA_VERSION_KEY, WORKSPACES_SCHEMA_VERSION);
+  await storage.set(PANE_WORKSPACES_KEY, serializeWorkspaces(workspaces));
+  await storage.save();
 }
 
 export async function migrateWorkspacesStorage(storage: StorageAdapter) {

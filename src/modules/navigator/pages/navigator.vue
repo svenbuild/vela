@@ -412,16 +412,6 @@ watch(
   },
 );
 
-function handleToggleSplitView() {
-  if (globalSearchStore.isOpen) return;
-  workspacesStore.toggleSplitView();
-}
-
-function handleSplitPane(side: PaneSide): boolean {
-  if (globalSearchStore.isOpen) return false;
-  return workspacesStore.splitPane(side);
-}
-
 const splitViewMode = computed(() => userSettingsStore.userSettings.navigator.splitViewMode);
 
 const isLinkedMode = computed(() => splitViewMode.value === 'linked' && isSplitView.value);
@@ -436,22 +426,25 @@ function syncLinkedPane(entries: DirEntry[], paneId: string) {
     workspacesStore.panes[0]?.id ?? null,
     workspacesStore.paneCount,
   );
+  const secondPane = workspacesStore.panes[1];
+  const secondTab = getActiveTab(secondPane);
 
-  if (!targetPath) {
+  if (!targetPath || !secondPane || !secondTab) {
     return;
   }
 
   queueLinkedPaneNavigation(
     linkedPaneSyncQueue,
-    targetPath,
-    () => drainLinkedPaneSyncQueue(
-      linkedPaneSyncQueue,
-      () => workspacesStore.paneCount,
-      () => {
-        const secondPaneId = workspacesStore.panes[1]?.id;
-        return secondPaneId ? paneRefsMap.value.get(secondPaneId)?.navigateToPath : undefined;
-      },
-    ),
+    {
+      path: targetPath,
+      paneId: secondPane.id,
+      tabId: secondTab.id,
+    },
+    () => drainLinkedPaneSyncQueue(linkedPaneSyncQueue, (navigation) => {
+      const pane = workspacesStore.panes[1];
+      const isSameTarget = pane?.id === navigation.paneId && getActiveTab(pane)?.id === navigation.tabId;
+      return isSameTarget ? paneRefsMap.value.get(pane.id)?.navigateToPath : undefined;
+    }),
   );
 }
 
@@ -1180,16 +1173,10 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('switchToRightPane', () => switchToAdjacentPane('right'));
   shortcutsStore.registerHandler('switchToUpperPane', () => switchToAdjacentPane('top'));
   shortcutsStore.registerHandler('switchToLowerPane', () => switchToAdjacentPane('bottom'));
-  shortcutsStore.registerHandler('toggleSplitView', () => {
-    if (globalSearchStore.isOpen) return false;
-    handleToggleSplitView();
-  });
-  shortcutsStore.registerHandler('splitPaneRight', () => handleSplitPane('right'));
-  shortcutsStore.registerHandler('splitPaneDown', () => handleSplitPane('bottom'));
-  shortcutsStore.registerHandler('closePane', () => {
-    if (globalSearchStore.isOpen) return false;
-    return workspacesStore.closePane();
-  });
+  shortcutsStore.registerHandler('toggleSplitView', () => workspacesStore.toggleSplitView());
+  shortcutsStore.registerHandler('splitPaneRight', () => workspacesStore.splitPane('right'));
+  shortcutsStore.registerHandler('splitPaneDown', () => workspacesStore.splitPane('bottom'));
+  shortcutsStore.registerHandler('closePane', () => workspacesStore.closePane());
   shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
 }
@@ -1212,7 +1199,7 @@ onUnmounted(() => {
     :is-split-view="isSplitView"
     :show-info-panel="showInfoPanel"
     :is-global-search-open="globalSearchStore.isOpen"
-    @toggle-split-view="handleToggleSplitView"
+    @toggle-split-view="workspacesStore.toggleSplitView()"
     @toggle-info-panel="handleToggleInfoPanel"
   />
   <div class="navigator-page">

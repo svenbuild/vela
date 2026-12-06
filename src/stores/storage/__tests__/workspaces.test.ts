@@ -98,6 +98,15 @@ vi.mock('@/stores/storage/user-paths', () => ({
   }),
 }));
 
+vi.mock('@/stores/runtime/global-search', async () => {
+  const { reactive } = await import('vue');
+  const globalSearchState = reactive({ isOpen: false });
+
+  return {
+    useGlobalSearchStore: () => globalSearchState,
+  };
+});
+
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
     userSettings: userSettingsMock,
@@ -105,6 +114,7 @@ vi.mock('@/stores/storage/user-settings', () => ({
 }));
 
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 
 describe('workspaces storage tabs and panes', () => {
   beforeEach(() => {
@@ -117,35 +127,39 @@ describe('workspaces storage tabs and panes', () => {
     toastCustomMock.mockReset();
     updateInfoPanelMock.mockReset();
     userSettingsMock.navigator.lastTabCloseBehavior = 'createDefaultTab';
+    useGlobalSearchStore().isOpen = false;
     userSettingsMock.navigator.defaultDirectory = {
       kind: 'userHome',
       customPath: '',
     };
   });
 
-  it('closes duplicate path tabs in each pane and keeps the leftmost tab', async () => {
+  it('closes duplicate path tabs only in the given pane and keeps the leftmost tab', async () => {
     const keepTab = createTab('keep-tab', 'C:\\Users\\aleks\\Projects\\');
     const duplicateTab = createTab('duplicate-tab', 'c:/users/aleks/projects');
     const thirdDuplicateTab = createTab('third-duplicate-tab', 'C:/USERS/ALEKS/PROJECTS///');
     const uniqueTab = createTab('unique-tab', 'D:/Docs');
     const otherPaneTab = createTab('other-pane-tab', 'C:/Users/aleks/Projects');
+    const otherPaneDuplicateTab = createTab('other-pane-duplicate-tab', 'C:/Users/aleks/Projects');
 
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [
       createWorkspace([
         [keepTab, duplicateTab, uniqueTab, thirdDuplicateTab],
-        [otherPaneTab],
+        [otherPaneTab, otherPaneDuplicateTab],
       ]),
     ];
+    const [firstPane, secondPane] = workspacesStore.panes;
 
-    expect(workspacesStore.hasDuplicatePathTabs).toBe(true);
-    await workspacesStore.closeAllDuplicatePathTabs();
+    expect(workspacesStore.hasDuplicatePathTabs(firstPane.id)).toBe(true);
+    await workspacesStore.closeDuplicatePathTabs(firstPane.id);
 
     expect(getPaneTabIds(workspacesStore)).toEqual([
       ['keep-tab', 'unique-tab'],
-      ['other-pane-tab'],
+      ['other-pane-tab', 'other-pane-duplicate-tab'],
     ]);
-    expect(workspacesStore.hasDuplicatePathTabs).toBe(false);
+    expect(workspacesStore.hasDuplicatePathTabs(firstPane.id)).toBe(false);
+    expect(workspacesStore.hasDuplicatePathTabs(secondPane.id)).toBe(true);
   });
 
   it('does not close tabs that only differ by case on case-sensitive paths', async () => {
@@ -155,7 +169,7 @@ describe('workspaces storage tabs and panes', () => {
 
     workspacesStore.workspaces = [createWorkspace([[lowerCaseTab, upperCaseTab]])];
 
-    await workspacesStore.closeAllDuplicatePathTabs();
+    await workspacesStore.closeDuplicatePathTabs(workspacesStore.panes[0].id);
 
     expect(getPaneTabIds(workspacesStore)).toEqual([['lower-case-tab', 'upper-case-tab']]);
   });
@@ -346,6 +360,26 @@ describe('workspaces storage tabs and panes', () => {
     workspacesStore.toggleSplitView();
 
     expect(workspacesStore.paneCount).toBe(2);
+  });
+
+  it('keeps the layout while global search is open', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A')],
+      [createTab('b', 'C:/B')],
+    ])];
+    useGlobalSearchStore().isOpen = true;
+
+    expect(workspacesStore.canSplitPane).toBe(false);
+    expect(workspacesStore.canClosePane).toBe(false);
+    expect(workspacesStore.splitPane('right', workspacesStore.panes[0].id)).toBe(false);
+    expect(workspacesStore.closePane(workspacesStore.panes[0].id)).toBe(false);
+    expect(workspacesStore.toggleSplitView()).toBe(false);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
+
+    useGlobalSearchStore().isOpen = false;
+
+    expect(workspacesStore.closePane(workspacesStore.panes[0].id)).toBe(true);
   });
 
   it('closing the last tab of a pane removes the pane', async () => {
@@ -566,14 +600,14 @@ describe('workspaces storage tabs and panes', () => {
       path: 'mock/user-workspaces.json',
       status: 'ready',
       data: {
-        __schemaVersion: 2,
-        workspaces: [
+        __schemaVersion: 1,
+        paneWorkspaces: [
           createWorkspace([
             [createTab('bootstrapped-tab', 'C:/Users/aleks/Projects')],
           ]),
         ],
       },
-      schemaVersion: 2,
+      schemaVersion: 1,
       error: null,
       recovery: null,
     });
@@ -623,14 +657,14 @@ describe('workspaces storage tabs and panes', () => {
       path: 'mock/user-workspaces.json',
       status: 'ready',
       data: {
-        __schemaVersion: 2,
-        workspaces: [
+        __schemaVersion: 1,
+        paneWorkspaces: [
           createWorkspace([
             [createTab('wsl-tab', '//wsl.localhost/Ubuntu-24.04')],
           ]),
         ],
       },
-      schemaVersion: 2,
+      schemaVersion: 1,
       error: null,
       recovery: null,
     });
@@ -668,14 +702,14 @@ describe('workspaces storage tabs and panes', () => {
       path: 'mock/user-workspaces.json',
       status: 'ready',
       data: {
-        __schemaVersion: 2,
-        workspaces: [
+        __schemaVersion: 1,
+        paneWorkspaces: [
           createWorkspace([
             [createTab('timed-out-tab', 'C:/Users/aleks/Projects')],
           ]),
         ],
       },
-      schemaVersion: 2,
+      schemaVersion: 1,
       error: null,
       recovery: null,
     });

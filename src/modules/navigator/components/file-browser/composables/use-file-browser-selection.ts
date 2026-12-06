@@ -273,6 +273,16 @@ export function useFileBrowserSelection(
     }
   }
 
+  // A refresh can remove selected entries, for example when they were moved to another pane.
+  function keepListedSelection(listedEntries: DirEntry[]) {
+    const listedPaths = new Set(listedEntries.map(entry => entry.path));
+    const keptEntries = selectedEntries.value.filter(entry => listedPaths.has(entry.path));
+
+    if (keptEntries.length !== selectedEntries.value.length) {
+      setSelection(keptEntries);
+    }
+  }
+
   function selectEntryByPath(path: string, additionalPaths: string[] = []): boolean {
     const targetEntry = entriesRef.value.find(
       entry => arePathsEquivalent(entry.path, path),
@@ -1075,6 +1085,7 @@ export function useFileBrowserSelection(
     isEntrySelected,
     replaceSelection,
     setSelection,
+    keepListedSelection,
     handleEntryMouseDown,
     handleEntryMouseUp,
     handleEntryFocus,

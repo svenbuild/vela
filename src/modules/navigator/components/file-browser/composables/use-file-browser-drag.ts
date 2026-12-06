@@ -5,6 +5,7 @@
 import { computed, onUnmounted, type Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import { UI_CONSTANTS } from '@/constants';
+import { blockTextSelection, unblockTextSelection } from '@/utils/document-selection';
 import {
   getCrossPaneDropTargetPaneId,
   registerDropContainer,
@@ -69,6 +70,7 @@ export function useFileBrowserDrag(options: {
     mouseDownY = event.clientY;
     thresholdReached = false;
     isMouseDown = true;
+    blockTextSelection();
 
     window.addEventListener('mousemove', handleDragMouseMove);
     window.addEventListener('mouseup', handleDragMouseUp);
@@ -129,6 +131,11 @@ export function useFileBrowserDrag(options: {
 
     window.removeEventListener('mousemove', handleDragMouseMove);
     window.removeEventListener('mouseup', handleDragMouseUp);
+
+    // A started drag keeps the block until the drag session ends.
+    if (!dragSession.dragState.value.isActive) {
+      unblockTextSelection();
+    }
   }
 
   onUnmounted(() => {
