@@ -62,45 +62,43 @@ function handleCloseAutoFocus(event: Event) {
   z-index: 50;
   overflow: hidden;
   min-width: 8rem;
-  padding: 0.25rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(var(--backdrop-filter-blur));
-  background-color: hsl(var(--popover));
-  box-shadow: var(--shadow-lg);
-  color: hsl(var(--popover-foreground));
+  padding: var(--vela-space-3);
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-menu);
+  background-color: var(--vela-s1);
+  color: var(--vela-fg);
   transform-origin: var(--reka-dropdown-menu-content-transform-origin);
 }
 
 .sigma-ui-dropdown-menu-content[data-state="open"] {
-  animation: sigma-ui-dropdown-menu-fade-in 200ms ease-out;
+  animation: sigma-ui-dropdown-menu-fade-in var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-dropdown-menu-content[data-state="closed"] {
-  animation: sigma-ui-dropdown-menu-fade-out 100ms ease-in forwards;
+  animation: sigma-ui-dropdown-menu-fade-out var(--vela-dur) var(--vela-ease) forwards;
 }
 
 @keyframes sigma-ui-dropdown-menu-fade-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(calc(-1 * var(--vela-shift)));
   }
 
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
 }
 
 @keyframes sigma-ui-dropdown-menu-fade-out {
   from {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
 
   to {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(calc(-1 * var(--vela-shift)));
   }
 }
 </style>

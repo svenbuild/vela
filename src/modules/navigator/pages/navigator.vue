@@ -48,7 +48,7 @@ import { InfoPanel } from '@/modules/navigator/components/info-panel';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
 import { NavigatorToolbarActions } from '@/modules/navigator/components/navigator-toolbar-actions';
-import { NavigationPanelFrame, NavigationPanelToggle } from '@/modules/navigator/components/navigation-panel';
+import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
 import {
   navigationPanelLayoutKey,
   useNavigationPanelLayout,
@@ -1297,7 +1297,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <NavigationPanelToggle />
   <NavigatorToolbarActions
     :is-split-view="isSplitView"
     :show-info-panel="showInfoPanel"
@@ -1306,7 +1305,6 @@ onUnmounted(() => {
     @toggle-info-panel="handleToggleInfoPanel"
   />
   <div class="navigator-page">
-    <TabBar v-if="!isSmallScreen" />
     <div class="navigator-page__main">
       <div
         v-if="isSmallScreen"
@@ -1346,6 +1344,7 @@ onUnmounted(() => {
             :min-size="infoPanelLayout.MAIN_MIN_WIDTH_PERCENT"
           >
             <div class="navigator-page__panes-wrapper">
+              <TabBar teleport-target="" />
               <div class="navigator-page__panes-container">
                 <GlobalSearchView
                   ref="globalSearchViewRef"
@@ -1614,11 +1613,10 @@ onUnmounted(() => {
 .navigator-page {
   display: flex;
   overflow: hidden;
-  height: calc(100vh - var(--window-toolbar-height));
+  width: 100%;
+  height: 100%;
   flex-direction: column;
-  padding-right: 6px;
-  padding-bottom: 6px;
-  color: hsl(var(--foreground));
+  color: var(--vela-fg);
 }
 
 .navigator-page__main {
@@ -1626,7 +1624,7 @@ onUnmounted(() => {
   overflow: hidden;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
 .navigator-page__workspace {
@@ -1659,6 +1657,7 @@ onUnmounted(() => {
   min-width: 0;
   max-width: 16px;
   flex-shrink: 0;
+  background-color: transparent;
   opacity: 1;
   transition:
     max-width var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
@@ -1705,7 +1704,6 @@ onUnmounted(() => {
   height: 100%;
   min-height: 0;
   flex: 1;
-  gap: 6px;
 }
 
 .navigator-page__panes :deep([data-panel]) {
@@ -1724,7 +1722,8 @@ onUnmounted(() => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  border-radius: var(--vela-r-panel);
+  background-color: var(--vela-s1);
 }
 
 .navigator-page__panes-container {
@@ -1734,19 +1733,17 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   container-type: inline-size;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
 .navigator-page__search-panel {
-  min-width: 280px;
+  min-width: var(--vela-pane-min-width);
   flex: 1;
-  border-radius: var(--radius-sm);
 }
 
 .navigator-page__pane {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-sm);
 }
 
 .navigator-page__compact-header {
@@ -1759,7 +1756,7 @@ onUnmounted(() => {
 }
 
 .navigator-page__compact-header :deep(.info-panel) {
-  padding: 8px;
+  padding: var(--vela-space-4);
   border-radius: 0;
 }
 

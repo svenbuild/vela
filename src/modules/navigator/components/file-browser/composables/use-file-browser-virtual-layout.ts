@@ -42,8 +42,8 @@ export type {
 export { getGridColumnCount } from '../utils/file-browser-virtual-rows';
 
 const LIST_SECTION_HEADER_HEIGHT = 42;
-const LIST_ENTRY_HEIGHT = 42;
-const LIST_ENTRY_WITH_DESCRIPTION_HEIGHT = 56;
+const LIST_ENTRY_HEIGHT = 26;
+const LIST_ENTRY_WITH_DESCRIPTION_HEIGHT = 40;
 const GRID_SECTION_HEADER_HEIGHT = 42;
 const GRID_DIR_ENTRY_HEIGHT = 52;
 const GRID_ENTRY_HEIGHT = 120;

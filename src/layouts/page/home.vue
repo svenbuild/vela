@@ -15,8 +15,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 <style>
 .home-layout {
-  height: 100vh;
+  height: 100%;
   padding: 0;
+  border-radius: var(--vela-r-panel);
+  background-color: var(--vela-s1);
   user-select: none;
 }
 </style>

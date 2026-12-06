@@ -55,8 +55,8 @@ describe('createFileBrowserVirtualRows', () => {
       entryDescription: entry => (entry.name === 'second' ? 'Description' : undefined),
     });
 
-    expect(rows.map(row => row.start)).toEqual([0, 42, 98]);
-    expect(rows.map(row => row.size)).toEqual([42, 56, 42]);
+    expect(rows.map(row => row.start)).toEqual([0, 26, 66]);
+    expect(rows.map(row => row.size)).toEqual([26, 40, 26]);
   });
 
   it('creates grid section and item rows from responsive columns', () => {

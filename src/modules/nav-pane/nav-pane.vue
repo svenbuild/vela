@@ -1,0 +1,344 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+License: GNU GPLv3 or later. See the license file in the project root for more information.
+-->
+
+<script setup lang="ts">
+import { computed, type Component } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  FolderIcon,
+  GaugeIcon,
+  GlobeIcon,
+  HouseIcon,
+  ImagesIcon,
+  SettingsIcon,
+  Trash2Icon,
+} from '@lucide/vue';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { useDrives } from '@/modules/home/composables';
+import { getIconComponent, useUserDirectories } from '@/modules/home/composables/use-user-directories';
+import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
+import { openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
+import { getPathDisplayName } from '@/utils/normalize-path';
+import type { DriveInfo } from '@/types/drive-info';
+
+type NavPaneItem = {
+  key: string;
+  label: string;
+  icon: Component;
+  route?: string;
+  path?: string;
+  tag?: string;
+  meter?: {
+    lit: number;
+    alarm: boolean;
+  };
+};
+
+const METER_SEGMENTS = 10;
+const DRIVE_ALARM_PERCENT = 90;
+
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const workspacesStore = useWorkspacesStore();
+const userStatsStore = useUserStatsStore();
+const { drives } = useDrives();
+const { userDirectories } = useUserDirectories();
+
+const currentPath = computed(() => (route.name === 'navigator' ? workspacesStore.currentTab?.path ?? '' : ''));
+
+const topItems = computed<NavPaneItem[]>(() => [
+  {
+    key: 'home',
+    label: t('vela.navPane.home'),
+    icon: HouseIcon,
+    route: 'home',
+  },
+  {
+    key: 'gallery',
+    label: t('vela.navPane.gallery'),
+    icon: ImagesIcon,
+    route: 'gallery',
+  },
+]);
+
+const quickAccessItems = computed<NavPaneItem[]>(() => {
+  const directories = userDirectories.value
+    .filter(directory => directory.id !== 'home')
+    .map(directory => ({
+      key: `dir:${directory.id}`,
+      label: directory.customTitle || (directory.titleKey ? t(directory.titleKey) : getPathDisplayName(directory.path)),
+      icon: getIconComponent(directory.customIconName || directory.iconName),
+      path: directory.path,
+    }));
+  const favorites = userStatsStore.favorites
+    .filter(favorite => !directories.some(directory => arePathsEquivalent(directory.path, favorite.path)))
+    .map(favorite => ({
+      key: `fav:${favorite.path}`,
+      label: getPathDisplayName(favorite.path) || favorite.path,
+      icon: FolderIcon,
+      path: favorite.path,
+    }));
+
+  return [...directories, ...favorites];
+});
+
+function getDriveItem(drive: DriveInfo): NavPaneItem {
+  const percentUsed = Math.min(100, Math.max(0, drive.percent_used));
+
+  return {
+    key: `drive:${drive.path}`,
+    label: drive.name.trim() || getPathDisplayName(drive.path) || drive.path,
+    icon: getDriveIconComponent(createDriveEntryMetadata(drive)),
+    path: drive.path,
+    tag: drive.drive_type === 'Network' ? drive.file_system : undefined,
+    meter: drive.drive_type === 'Network'
+      ? undefined
+      : {
+          lit: Math.round(percentUsed / (100 / METER_SEGMENTS)),
+          alarm: percentUsed >= DRIVE_ALARM_PERCENT,
+        },
+  };
+}
+
+const driveItems = computed(() => drives.value
+  .filter(drive => drive.drive_type !== 'Network')
+  .map(getDriveItem));
+
+const networkItems = computed<NavPaneItem[]>(() => {
+  const items = drives.value
+    .filter(drive => drive.drive_type === 'Network')
+    .map(getDriveItem);
+
+  return items.length > 0
+    ? items
+    : [{
+        key: 'network',
+        label: t('vela.navPane.network'),
+        icon: GlobeIcon,
+        route: 'network',
+      }];
+});
+
+const bottomItems = computed<NavPaneItem[]>(() => [
+  {
+    key: 'dashboard',
+    label: t('pages.dashboard'),
+    icon: GaugeIcon,
+    route: 'dashboard',
+  },
+  {
+    key: 'trash',
+    label: t('vela.navPane.trash'),
+    icon: Trash2Icon,
+    route: 'trash',
+  },
+  {
+    key: 'settings',
+    label: t('pages.settings'),
+    icon: SettingsIcon,
+    route: 'settings',
+  },
+]);
+
+const sections = computed(() => [
+  {
+    key: 'top',
+    label: '',
+    items: topItems.value,
+  },
+  {
+    key: 'quick-access',
+    label: t('quickAccess.title'),
+    items: quickAccessItems.value,
+  },
+  {
+    key: 'this-pc',
+    label: t('vela.navPane.thisPc'),
+    items: driveItems.value,
+  },
+  {
+    key: 'network',
+    label: t('vela.navPane.network'),
+    items: networkItems.value,
+  },
+]);
+
+function isActive(item: NavPaneItem) {
+  if (item.route) {
+    return route.name === item.route;
+  }
+
+  return Boolean(item.path && currentPath.value && arePathsEquivalent(item.path, currentPath.value));
+}
+
+function openItem(item: NavPaneItem) {
+  if (item.route) {
+    void router.push({ name: item.route });
+  }
+  else if (item.path) {
+    openNavigatorPath(router, item.path);
+  }
+}
+
+function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
+  if (event.button !== 1 || !item.path) {
+    return;
+  }
+
+  event.preventDefault();
+  openNavigatorPathInNewTab(router, item.path);
+}
+</script>
+
+<template>
+  <nav
+    class="nav-pane vela-panel"
+    data-e2e-root="nav-pane"
+  >
+    <div class="nav-pane__scroll">
+      <template
+        v-for="section in sections"
+        :key="section.key"
+      >
+        <div
+          v-if="section.label && section.items.length > 0"
+          class="nav-pane__label vela-label"
+        >
+          {{ section.label }}
+        </div>
+        <button
+          v-for="item in section.items"
+          :key="item.key"
+          type="button"
+          class="nav-pane__item"
+          :class="{ 'nav-pane__item--active': isActive(item) }"
+          :title="item.path"
+          @click="openItem(item)"
+          @mousedown="handleMouseDown($event, item)"
+        >
+          <component
+            :is="item.icon"
+            class="vela-icon nav-pane__icon"
+          />
+          <span class="nav-pane__text">{{ item.label }}</span>
+          <span
+            v-if="item.tag"
+            class="nav-pane__tag"
+          >{{ item.tag }}</span>
+          <span
+            v-if="item.meter"
+            class="vela-meter"
+            :class="{ 'vela-meter--alarm': item.meter.alarm }"
+          >
+            <i
+              v-for="segment in METER_SEGMENTS"
+              :key="segment"
+              :class="{ 'vela-meter__lit': segment <= item.meter.lit }"
+            />
+          </span>
+        </button>
+      </template>
+    </div>
+    <div class="nav-pane__bottom">
+      <button
+        v-for="item in bottomItems"
+        :key="item.key"
+        type="button"
+        class="nav-pane__item"
+        :class="{ 'nav-pane__item--active': isActive(item) }"
+        @click="openItem(item)"
+      >
+        <component
+          :is="item.icon"
+          class="vela-icon nav-pane__icon"
+        />
+        <span class="nav-pane__text">{{ item.label }}</span>
+      </button>
+    </div>
+  </nav>
+</template>
+
+<style scoped>
+.nav-pane {
+  display: flex;
+  width: var(--vela-nav-width);
+  flex: none;
+  flex-direction: column;
+  padding: var(--vela-space-4) var(--vela-space-3);
+}
+
+.nav-pane__scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.nav-pane__bottom {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--vela-space-4);
+}
+
+.nav-pane__label {
+  padding: var(--vela-space-6) var(--vela-pad-pill) var(--vela-space-3);
+  line-height: 1;
+}
+
+.nav-pane__item {
+  display: flex;
+  height: var(--vela-row);
+  flex: none;
+  align-items: center;
+  padding: 0 var(--vela-pad-pill);
+  border: none;
+  border-radius: var(--vela-r-pill);
+  background-color: transparent;
+  color: var(--vela-fg);
+  font: inherit;
+  gap: var(--vela-gap-icon);
+  text-align: start;
+  transition: background-color var(--vela-dur-out) var(--vela-ease), color var(--vela-dur-out) var(--vela-ease);
+  white-space: nowrap;
+}
+
+.nav-pane__item:hover {
+  background-color: var(--vela-hover);
+  transition-duration: 0s;
+}
+
+.nav-pane__icon {
+  color: var(--vela-grey);
+}
+
+.nav-pane__item--active,
+.nav-pane__item--active:hover {
+  background-color: var(--vela-selected);
+  color: var(--vela-selected-ink);
+}
+
+.nav-pane__item--active .nav-pane__icon {
+  color: var(--vela-selected-ink);
+}
+
+.nav-pane__text {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+
+.nav-pane__tag {
+  color: var(--vela-grey);
+  font: var(--vela-text-2xs) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
+}
+</style>

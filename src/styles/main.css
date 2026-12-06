@@ -30,10 +30,11 @@
 
   body {
     overflow: hidden;
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
+    background-color: var(--vela-bg);
+    color: var(--vela-fg);
     filter: brightness(calc(var(--sigma-visual-filter-brightness, 100) * 1%))
       contrast(calc(var(--sigma-visual-filter-contrast, 100) * 1%));
+    font: 400 var(--vela-text-md)/1.25 var(--vela-font-ui);
   }
 
   img,
@@ -103,27 +104,28 @@
     }
   }
 
+  /* Menus and dialogs fade and move 4 px (Glyph glide) */
   @keyframes sigma-ui-fade-in-scale {
     from {
       opacity: 0;
-      transform: scale(0.95);
+      transform: translateY(calc(-1 * var(--vela-shift)));
     }
 
     to {
       opacity: 1;
-      transform: scale(1);
+      transform: translateY(0);
     }
   }
 
   @keyframes sigma-ui-fade-out-scale {
     from {
       opacity: 1;
-      transform: scale(1);
+      transform: translateY(0);
     }
 
     to {
       opacity: 0;
-      transform: scale(0.95);
+      transform: translateY(calc(-1 * var(--vela-shift)));
     }
   }
 
@@ -179,21 +181,21 @@
 
   /* CSS animations */
   .animate-fade-in {
-    --animate-fade-in-duration: 0.5s;
+    --animate-fade-in-duration: var(--vela-dur-slow);
 
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) ease;
+    animation: sigma-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
   }
 
   .animate-fade-in-fast {
-    --animate-fade-in-duration: 0.15s;
+    --animate-fade-in-duration: var(--vela-dur);
 
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) ease;
+    animation: sigma-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
   }
 
   .animate-fade-in-x2 {
-    --animate-fade-in-duration: 1s;
+    --animate-fade-in-duration: var(--vela-dur-slow);
 
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) ease;
+    animation: sigma-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
   }
 
   .animate-sigma-ui-spin {
@@ -203,14 +205,24 @@
   /* Vue transitions */
   .fade-slide-top-enter-active,
   .fade-slide-top-leave-active {
-    transition: all 0.3s ease;
+    transition: opacity var(--vela-dur) var(--vela-ease), transform var(--vela-dur) var(--vela-ease);
   }
 
   .fade-slide-top-enter-from,
   .fade-slide-top-leave-to {
-    filter: blur(4px);
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--vela-shift));
+  }
+}
+
+/* With reduced motion from the system, everything is instant */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
   }
 }
 

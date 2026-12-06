@@ -1241,5 +1241,26 @@
     "partial": "جزوی گنتی",
     "unreadable": "پڑھا نہیں جا سکتا",
     "skipped": "کچھ آئٹمز پڑھے نہیں جا سکتے"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "نیا",
+      "cut": "کاٹیں",
+      "sort": "ترتیب دیں",
+      "view": "منظر",
+      "more": "مزید"
+    },
+    "navPane": {
+      "home": "ہوم",
+      "gallery": "گیلری",
+      "thisPc": "یہ پی سی",
+      "network": "نیٹ ورک",
+      "trash": "ردی کی ٹوکری"
+    },
+    "placeholder": {
+      "notYet": "ابھی دستیاب نہیں۔"
+    },
+    "searchFolder": "{name} میں تلاش کریں",
+    "details": "تفصیلات"
   }
 }

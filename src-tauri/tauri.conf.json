@@ -24,7 +24,7 @@
         "transparent": true,
         "shadow": true,
         "visible": false,
-        "backgroundColor": "#242227"
+        "backgroundColor": "#000000"
       },
       {
         "label": "quick-view",

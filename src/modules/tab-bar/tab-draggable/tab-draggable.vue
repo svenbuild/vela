@@ -75,10 +75,7 @@ function onDragStart() {
 
 <style scoped>
 .tab-draggable {
-  height: var(--tab-height);
-  padding: var(--tab-rail-padding);
-  border: 1px solid hsl(var(--foreground) / 10%);
-  border-radius: var(--radius-lg);
+  height: var(--vela-tab);
 }
 
 .item-drag-handle {
@@ -90,23 +87,16 @@ function onDragStart() {
 <style>
 .draggable-list__item--drag-active {
   z-index: 100;
-  backdrop-filter: blur(24px);
-  background-color: hsl(var(--background-2) / 50%);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
   cursor: grabbing;
   opacity: 1 !important;
 }
 
 .draggable-list__item--drag-active .tab {
-  border: 1px solid hsl(var(--primary) / 50%);
-  background-color: hsl(var(--background-2) / 50%);
-  box-shadow: 0 4px 12px hsl(var(--background) / 80%);
+  background-color: var(--vela-s3);
+  color: var(--vela-fg);
   cursor: grabbing;
-}
-
-.draggable-list__item .tab:active {
-  border: 1px solid hsl(var(--primary) / 50%);
-  background-color: hsl(var(--background-2) / 50%);
-  transition: border 0.5s ease;
 }
 
 .draggable-list__item + .draggable-list__item .item-drag-handle::before {
@@ -114,7 +104,7 @@ function onDragStart() {
   top: 25%;
   bottom: 25%;
   left: 0;
-  width: 1px;
+  width: var(--vela-border);
   background-color: hsl(var(--foreground) / 12%);
   content: "";
 }

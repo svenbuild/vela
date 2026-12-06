@@ -30,7 +30,7 @@ const staggerBinding = getStaggerSlideUpBinding(getNextSettingsItemStaggerIndex(
           v-if="props.icon"
           :is="props.icon"
           class="settings-view-item__icon"
-          :size="24"
+          :size="16"
         />
         <div>
           <div class="settings-view-item__title-row">
@@ -69,9 +69,7 @@ const staggerBinding = getStaggerSlideUpBinding(getNextSettingsItemStaggerIndex(
 <style scoped>
 .settings-view-item {
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius);
-  background-color: hsl(var(--card));
+  border-bottom: var(--vela-border) solid var(--vela-line);
   container-type: inline-size;
 }
 
@@ -80,7 +78,7 @@ const staggerBinding = getStaggerSlideUpBinding(getNextSettingsItemStaggerIndex(
   flex-flow: row nowrap;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem;
+  padding: var(--vela-pad-panel) 0;
   gap: 2rem;
 }
 
@@ -99,34 +97,35 @@ const staggerBinding = getStaggerSlideUpBinding(getNextSettingsItemStaggerIndex(
 
 .settings-view-item__icon {
   flex-shrink: 0;
-  color: hsl(var(--icon));
+  color: var(--vela-grey);
+  stroke-width: var(--vela-icon-stroke);
 }
 
 .settings-view-item__title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--vela-space-4);
 }
 
 .settings-view-item__title {
   margin: 0;
-  color: hsl(var(--foreground));
-  font-size: 1rem;
-  font-weight: 600;
+  color: var(--vela-fg);
+  font-size: var(--vela-text-md);
+  font-weight: 500;
 }
 
 .settings-view-item__description {
   margin: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-sm);
   line-height: 1.4;
 }
 
 .settings-view-item__content {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--vela-space-5);
 }
 
 .settings-view-item__nested {
@@ -134,9 +133,8 @@ const staggerBinding = getStaggerSlideUpBinding(getNextSettingsItemStaggerIndex(
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 0.875rem 1rem;
-  border-top: 1px solid hsl(var(--border));
-  background-color: hsl(var(--background));
+  padding: var(--vela-space-5) 0;
+  border-top: var(--vela-border) solid var(--vela-line);
   gap: 1rem 2rem;
 }
 </style>

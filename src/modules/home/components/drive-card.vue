@@ -260,24 +260,24 @@ async function handleUnmount(clickEvent: MouseEvent) {
   align-items: center;
   padding: 0;
   border: none;
-  border-radius: var(--radius);
-  background-color: hsl(var(--card));
-  color: hsl(var(--card-foreground));
+  border-radius: var(--vela-r-tile);
+  background-color: var(--vela-s2);
+  color: var(--vela-fg);
   cursor: pointer;
   gap: 0;
   grid-template-columns: 56px 1fr auto;
-  padding-inline-end: 8px;
+  padding-inline-end: var(--vela-space-4);
   text-align: start;
   transition: background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
 }
 
 .drive-card:hover {
-  background-color: hsl(var(--muted));
+  background-color: var(--vela-s3);
   transition: background-color var(--hover-transition-duration-in);
 }
 
 .drive-card:focus-visible {
-  outline: 2px solid hsl(var(--ring) / 20%);
+  outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
@@ -304,7 +304,7 @@ async function handleUnmount(clickEvent: MouseEvent) {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: var(--vela-space-1);
 }
 
 .drive-card--circular .drive-card__preview {
@@ -317,9 +317,8 @@ async function handleUnmount(clickEvent: MouseEvent) {
 }
 
 .drive-card__percent {
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
 }
 
 .drive-card__content {
@@ -327,28 +326,30 @@ async function handleUnmount(clickEvent: MouseEvent) {
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  padding: 8px 0;
-  gap: 4px;
+  padding: var(--vela-space-4) 0;
+  gap: var(--vela-space-2);
 }
 
 .drive-card__name {
   overflow: hidden;
-  color: hsl(var(--foreground));
-  font-size: 13px;
-  font-weight: 500;
+  color: var(--vela-fg);
+  font-size: var(--vela-text-md);
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .drive-card__space-info {
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
 }
 
 .drive-card__eject {
   display: flex;
-  width: 28px;
-  height: 28px;
+  width: var(--vela-control);
+  height: var(--vela-control);
   align-items: center;
   justify-content: center;
   padding: 0;

@@ -6,10 +6,10 @@ Windows 11 Explorer layout. Density of mockup C, style of mockup A
 
 | File | What it is |
 | --- | --- |
-| `tokens.css` | All colours, sizes, fonts and motion as CSS custom properties. Use only these. |
+| `src/styles/tokens.css` | All colours, sizes, fonts and motion as CSS custom properties. Use only these. The app and `spec.html` load the same file. |
 | `spec.html` | The visual spec at real size (1440 px window). It wins over this README when they disagree. |
 | `renders/*.png` | Screenshots of each section of `spec.html`. |
-| `fonts/` | Doto, Space Grotesk, Space Mono (SIL OFL 1.1, `fonts/OFL.txt`). |
+| `public/fonts/` | Doto, Space Grotesk, Space Mono (SIL OFL 1.1, `public/fonts/OFL.txt`), shipped with the app. |
 
 ## Colour
 

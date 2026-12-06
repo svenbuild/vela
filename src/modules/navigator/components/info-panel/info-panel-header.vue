@@ -103,39 +103,32 @@ const rootProps = computed<Record<string, unknown>>(() => {
 <style scoped>
 .info-panel-header {
   display: flex;
-  height: 60px;
-  min-height: 60px;
+  min-height: var(--vela-commandbar);
   flex-shrink: 0;
-  align-items: center;
-  padding: 0 16px;
-  border-bottom: 1px solid hsl(var(--border));
-  gap: 12px;
+  align-items: flex-end;
+  padding: 0 0 var(--vela-space-3);
+  gap: var(--vela-space-4);
 }
 
 .info-panel-header__actions {
   display: flex;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--vela-control);
+  height: var(--vela-control);
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
 }
 
 .info-panel-header__icon {
-  flex-shrink: 0;
-  color: hsl(var(--muted-foreground));
-}
-
-.info-panel-header__icon--folder {
-  color: hsl(var(--primary));
+  display: none;
 }
 
 .info-panel-header__name {
   overflow: hidden;
   min-width: 0;
   flex: 1;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--vela-text-lg);
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

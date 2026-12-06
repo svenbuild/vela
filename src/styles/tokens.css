@@ -1,5 +1,14 @@
 /*
- * Vela design tokens.
+ * Vela design tokens. Every colour, font, size, gap, line, radius and
+ * duration in the UI comes from a variable in this file; components never
+ * hard-code them.
+ *
+ * Three layers, later ones win:
+ *   1. built-in theme: the blocks below (dark, light),
+ *   2. Glyph live palette: roles and corners from glyph.json, inline on <html>,
+ *   3. user overrides: settings appearance.tokens, inline on <html>, applied last
+ *      (src/modules/glyph-palette/apply-theme.ts).
+ *
  *
  * The colour roles are the Glyph palette roles (quickshell/glyph/Theme.qml):
  * bg, s1, s2, s3, mute, grey, fg, plus accent and red. At runtime Vela reads
@@ -34,14 +43,17 @@
   --vela-font-mono: "Space Mono", ui-monospace, monospace;   /* upper-case labels, sizes, dates, shortcuts */
   --vela-dot-axes: "ROND" 100, "wght" 900;  /* Doto always with round, heavy dots (Glyph Num.qml) */
   --vela-dot-leading: 0.85;                 /* Doto line height */
+  --vela-dot-track: 0.02em;    /* tracking of Doto numbers */
 
   /* ---- type scale ---- */
+  --vela-text-2xs: 9px;        /* tiny mono tags (network file system) */
   --vela-text-xs: 11px;        /* tile meta, tooltips */
   --vela-text-sm: 12px;        /* secondary text in rows (type) */
   --vela-text-md: 13px;        /* default: rows, menus, nav pane, tabs */
   --vela-text-lg: 15px;        /* dialog titles, file name in details pane */
   --vela-text-xl: 20px;        /* page titles in Space Grotesk */
   --vela-text-2xl: 30px;       /* greeting on the home page (weight 300) */
+  --vela-text-num: 11.5px;     /* Space Mono numbers in rows: dates, sizes, properties */
   --vela-label: 10px;          /* Space Mono caps: column heads, section labels, status bar */
   --vela-label-lg: 11px;       /* Space Mono caps: buttons, segmented controls */
   --vela-label-track: 0.14em;  /* tracking of every Space Mono caps label (Glyph Lb) */
@@ -71,12 +83,48 @@
   --vela-space-6: 16px;
   --vela-space-7: 24px;
   --vela-gap: var(--vela-space-3);
+  --vela-pad-pill: 10px;       /* inline padding of rows, nav items, menu items, pills */
+  --vela-pad-menu: 6px;        /* inner padding of menus and popovers */
+  --vela-pad-panel: 14px;      /* inner padding of the details pane */
+  --vela-gap-icon: 9px;        /* icon to text in rows, nav items and menu items */
+
+  /* ---- lines ---- */
+  --vela-border: 1px;          /* borders, dividers, focus outlines */
+  --vela-focus-offset: 2px;    /* outline offset of focus rings */
 
   /* ---- layout widths ---- */
   --vela-nav-width: 208px;     /* navigation pane */
   --vela-details-width: 248px; /* details / preview pane */
   --vela-pane-min-width: 280px;  /* a file pane never gets narrower; more panes scroll the split */
   --vela-pane-min-height: 180px;
+
+  /* ---- component sizes ---- */
+  --vela-control-lg: 34px;         /* large button, user folder card height */
+  --vela-card-icon-width: 40px;    /* icon cell of a user folder card */
+  --vela-statusbtn: 20px;          /* button in the status bar */
+  --vela-mark-size: 20px;          /* Vela mark in the command bar */
+  --vela-divider-height: 12px;     /* thin divider between tab parts */
+  --vela-tab-close: 18px;          /* close button of a tab */
+  --vela-grip-width: 3px;          /* grip of a resize handle */
+  --vela-dot-size: 6px;            /* the accent dot */
+  --vela-dot-box: 10px;            /* box that holds the accent dot in settings nav */
+  --vela-meter-seg-width: 3px;     /* one segment of the drive meter */
+  --vela-meter-seg-height: 8px;
+  --vela-switch-width: 40px;       /* toggle track */
+  --vela-switch-height: 22px;
+  --vela-switch-pad: 3px;          /* space between track and knob */
+  --vela-banner-height: 260px;     /* home banner */
+  --vela-banner-inset: 32px;       /* clock distance to the banner edge */
+  --vela-grid-step: 10px;          /* dot grid of the banner */
+  --vela-grid-dot: 1px;            /* dot radius of that grid */
+  --vela-select-indent: 2rem;      /* room for the check mark in menu items */
+  --vela-toolbar-address-min: 140px;
+  --vela-toolbar-actions-min: 120px;
+  --vela-toolbar-actions-width: 200px;
+  --vela-page-gutter: 64px;        /* side padding of placeholder pages */
+  --vela-preview-height: 220px;    /* preview in the details pane */
+  --vela-properties-min-width: 200px;
+  --vela-property-label-min: 80px; /* label column in the details pane */
 
   /* ---- radii (Glyph "corners" setting scales them, circles stay circles) ---- */
   --vela-corners: 1;                                   /* 0 = square, 1 = as designed (Glyph corners / 100) */
@@ -87,16 +135,19 @@
   --vela-r-pill: 999px;                                /* rows, tabs, fields, buttons: always pills */
 
   /* ---- motion (Glyph "glide") ---- */
-  --vela-ease: cubic-bezier(0.25, 1, 0.5, 1); /* ease-out-quart, no overshoot */
-  --vela-dur: 140ms;                          /* menus, pills, pane focus, dialogs */
-  --vela-dur-out: 140ms;                      /* hover leaves; hover enters instantly */
-  --vela-dur-slow: 280ms;                     /* page change, banner */
+  --vela-motion: 1;                                    /* speed factor: 0 = off, 2 = half speed */
+  --vela-ease: cubic-bezier(0.25, 1, 0.5, 1);          /* ease-out-quart, no overshoot */
+  --vela-dur: calc(140ms * var(--vela-motion));        /* menus, pills, pane focus, dialogs */
+  --vela-dur-out: calc(140ms * var(--vela-motion));    /* hover leaves; hover enters instantly */
+  --vela-dur-slow: calc(280ms * var(--vela-motion));   /* page change, banner */
+  --vela-shift: 4px;                                   /* how far menus and popovers slide in */
 }
 
 /* Light theme: same layout, greys reversed, red unchanged (Glyph glyphLight). */
 :root[data-theme="light"],
 .vela-light {
   color-scheme: light;
+
   --vela-bg: #E9E9E9;
   --vela-s1: #FFFFFF;
   --vela-s2: #F1F1F1;
@@ -113,8 +164,10 @@
 
 /* Example of a scheme palette: Catppuccin Mocha as Glyph's schemes.js maps it.
    At runtime these values come from glyph.json, this class only exists for the spec. */
+
 .vela-mocha {
   color-scheme: dark;
+
   --vela-bg: #181825;
   --vela-s1: #1E1E2E;
   --vela-s2: #313244;
@@ -132,6 +185,7 @@
    (the root and the theme classes below), because a custom property that uses
    var() is resolved where it is declared. A runtime palette sets the roles on
    <html>, so the :root copy is enough for the app. */
+
 :root,
 .vela-light,
 .vela-mocha {

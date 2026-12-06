@@ -17,15 +17,16 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Visual spec, tokens and rules (`docs/design/`) | review | renders |
-| Glyph design tokens, bundled fonts (Doto, Space Grotesk, Space Mono) | todo | |
-| Live Glyph palette (`glyph.json`), fallback black/white/red | todo | |
-| Title bar with window controls | todo | |
-| Command bar (New, Cut, Copy, Paste, Rename, Share, Delete, Sort, View, more) | todo | |
-| Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | todo | |
-| Details and preview pane | todo | |
-| Status bar | todo | |
-| Animations (glide easing, 140 ms) | todo | |
+| Visual spec, tokens and rules (`docs/design/`) | done | renders |
+| Glyph design tokens, bundled fonts (Doto, Space Grotesk, Space Mono) | done | yes, `docs/design/screens/` |
+| Live Glyph palette (`glyph.json`), fallback black/white/red | done | yes, real palette, fallback and a live change |
+| Title bar with window controls | done | yes |
+| Command bar (New, Cut, Copy, Paste, Rename, Share, Delete, Sort, View, more) | done | yes |
+| Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes (Gallery, Network, Trash are placeholder pages) |
+| Details and preview pane | done | yes |
+| Status bar | done | yes |
+| Animations (glide easing, 140 ms) | done | yes |
+| Appearance settings (themes, fonts, density, shape, layout, custom CSS) | todo | |
 
 ## M2 Tabs and split view
 

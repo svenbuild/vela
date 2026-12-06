@@ -1241,5 +1241,26 @@
     "partial": "一部のみ集計",
     "unreadable": "読み取れません",
     "skipped": "一部の項目を読み取れません"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "新規",
+      "cut": "切り取り",
+      "sort": "並べ替え",
+      "view": "表示",
+      "more": "その他"
+    },
+    "navPane": {
+      "home": "ホーム",
+      "gallery": "ギャラリー",
+      "thisPc": "PC",
+      "network": "ネットワーク",
+      "trash": "ごみ箱"
+    },
+    "placeholder": {
+      "notYet": "まだ利用できません。"
+    },
+    "searchFolder": "{name} を検索",
+    "details": "詳細"
   }
 }

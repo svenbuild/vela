@@ -4,7 +4,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { Button } from '@/components/ui/button';
 import { useSettingsStore } from '@/stores/runtime/settings';
 import { computed } from 'vue';
 
@@ -17,7 +16,6 @@ const props = defineProps<Props>();
 const settingsStore = useSettingsStore();
 
 const isActive = computed(() => settingsStore.currentTab === props.name);
-const variant = computed(() => isActive.value ? 'secondary' : 'ghost');
 
 function handleClick() {
   settingsStore.setCurrentTab(props.name);
@@ -25,25 +23,47 @@ function handleClick() {
 </script>
 
 <template>
-  <Button
-    :variant="variant"
-    size="sm"
+  <button
+    type="button"
     class="settings-nav-item"
     :class="{ 'settings-nav-item--active': isActive }"
     @click="handleClick"
   >
-    {{ props.label }}
-  </Button>
+    <span
+      v-if="isActive"
+      class="vela-dot settings-nav-item__dot"
+    />
+    <span class="vela-dot-text settings-nav-item__label">{{ props.label }}</span>
+  </button>
 </template>
 
 <style scoped>
 .settings-nav-item {
+  display: flex;
   width: 100%;
-  justify-content: flex-start;
-  text-align: left;
+  align-items: center;
+  padding: var(--vela-space-2) 0;
+  border: none;
+  background: transparent;
+  color: var(--vela-mute);
+  gap: var(--vela-space-5);
+  text-align: start;
+  text-transform: uppercase;
+  transition: color var(--vela-dur-out) var(--vela-ease);
 }
 
-.settings-nav-item--active {
-  font-weight: 600;
+.settings-nav-item:hover {
+  color: var(--vela-grey);
+  transition-duration: 0s;
+}
+
+.settings-nav-item--active,
+.settings-nav-item--active:hover {
+  color: var(--vela-fg);
+}
+
+.settings-nav-item__dot {
+  width: var(--vela-dot-box);
+  height: var(--vela-dot-box);
 }
 </style>

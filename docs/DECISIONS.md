@@ -18,6 +18,7 @@
 | Price | Free, no donation links. |
 | Distribution | GitHub Releases (AppImage, deb, rpm, Windows installer), Nix flake, Flathub, nixpkgs, AUR, winget. |
 | Languages | All 17 Sigma languages. |
+| Customization | Everything about the look can be changed later in an Appearance settings page: colours and themes (Glyph live, presets, own colour per role, theme files to import and export), fonts per role, sizes and density, radius, gaps, borders, transparency and blur, animations on/off and their speed, which bars and panels are visible and where, icon style, and a custom CSS field. |
 | Owner's PC | After 1.0, Vela becomes the default file manager on the owner's NixOS PC (Thunar stays installed). |
 
 ## Technical (decided during the work)
@@ -41,4 +42,7 @@
 | Windows portable | No portable zip in releases for now. The portable mode stays in the code. | Not in the 1.0 distribution list. |
 | Flatpak | Manifest kept and renamed to `io.github.svenbuild.Vela`, not built in CI yet. | Needed later for Flathub. |
 | License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
+| Design tokens | All colours, fonts, sizes, gaps, lines, radii and durations come from `--vela-*` variables in `src/styles/tokens.css`; components never hard-code them. Three layers, later ones win: built-in theme (dark/light), Glyph live palette, user overrides (`appearance.tokens`). `appearance.customCss` is added last. `--vela-motion` scales every duration (0 turns animations off). | One place to change the look, so the Appearance page only has to write settings. |
+| Layout flags | `appearance.layout`: nav pane `left`, `right` or `hidden`; command bar and status bar on/off. The details pane keeps Sigma's `navigator.infoPanel.show`. Its side (left/right) comes with the M2 pane layout. | The page that sets them comes after M1; M2 rewrites the pane area. |
+| Defaults | Theme follows the system, font Space Grotesk, no grouping (folders and files mixed until M3 sorting), Sigma's colour overlay (infusion) off, no dialog blur. Settings migrations fill missing values with these defaults. | Match the renders. Sigma's overlay greyed out the whole UI. |
 | Internal names | Internal identifiers such as the `sigma-ui` CSS classes and the `sfm://` virtual path stay. | Not visible to users; renaming adds risk without benefit. |

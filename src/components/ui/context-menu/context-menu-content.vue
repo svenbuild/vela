@@ -39,45 +39,43 @@ const forwarded = useForwardPropsEmits(props, emits);
   z-index: 50;
   overflow: hidden;
   min-width: 8rem;
-  padding: 0.25rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(var(--backdrop-filter-blur));
-  background-color: hsl(var(--popover));
-  box-shadow: var(--shadow-md);
-  color: hsl(var(--popover-foreground));
+  padding: var(--vela-space-3);
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-menu);
+  background-color: var(--vela-s1);
+  color: var(--vela-fg);
   transform-origin: var(--reka-context-menu-content-transform-origin);
 }
 
 .sigma-ui-context-menu-content[data-state="open"] {
-  animation: sigma-ui-context-menu-fade-in 150ms ease-out;
+  animation: sigma-ui-context-menu-fade-in var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-context-menu-content[data-state="closed"] {
-  animation: sigma-ui-context-menu-fade-out 100ms ease-in forwards;
+  animation: sigma-ui-context-menu-fade-out var(--vela-dur) var(--vela-ease) forwards;
 }
 
 @keyframes sigma-ui-context-menu-fade-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(calc(-1 * var(--vela-shift)));
   }
 
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
 }
 
 @keyframes sigma-ui-context-menu-fade-out {
   from {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
 
   to {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(calc(-1 * var(--vela-shift)));
   }
 }
 </style>

@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import { getScrollRestorationKey } from '@/stores/runtime/scroll-restoration';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useFileBrowser } from './composables/use-file-browser';
 import { useOpenCopiedPath } from './composables/use-open-copied-path';
 import { provideFileBrowserContext } from './composables/use-file-browser-context';
@@ -85,17 +86,11 @@ const fb = useFileBrowser({
 });
 
 const externalClipboardContext = useExternalClipboardContext();
-
-const folderOptionsPath = computed(() => {
-  if (props.tab?.type === 'search') {
-    return '';
-  }
-
-  return fb.currentPath.value;
-});
+const userSettingsStore = useUserSettingsStore();
+const showStatusBar = computed(() => !props.hideStatusBar && userSettingsStore.userSettings.appearance.layout.statusBar);
 
 const reserveExternalClipboardFootprint = computed(() => !fb.isExternalMode
-  && !props.hideStatusBar
+  && showStatusBar.value
   && (props.paneIndex === 0 || props.paneIndex === undefined));
 
 const footerStyle = computed(() => {
@@ -256,6 +251,7 @@ defineExpose({
   <div
     ref="fileBrowserRef"
     class="file-browser"
+    :class="{ 'file-browser--inactive-pane': props.isActivePane === false }"
   >
     <FileBrowserToolbar
       v-if="!hideToolbar"
@@ -268,7 +264,6 @@ defineExpose({
       :can-go-up="!!fb.parentPath.value"
       :is-loading="fb.isLoading.value || fb.isRefreshing.value"
       :is-split-view="props.isSplitView"
-      :folder-path="folderOptionsPath"
       @go-back="fb.goBack"
       @go-forward="fb.goForward"
       @go-up="fb.navigateToParent"
@@ -297,7 +292,7 @@ defineExpose({
     />
 
     <div
-      v-if="!hideStatusBar"
+      v-if="showStatusBar"
       class="file-browser__footer"
       :style="footerStyle"
     >
@@ -393,6 +388,12 @@ defineExpose({
   flex-direction: column;
 }
 
+/* Selection in a pane without focus turns from the white pill into an s3 pill */
+.file-browser--inactive-pane {
+  --file-browser-selected-bg: var(--vela-selected-dim);
+  --file-browser-selected-ink: var(--vela-fg);
+}
+
 .file-browser__footer {
   display: flex;
   flex-shrink: 0;
@@ -408,8 +409,8 @@ defineExpose({
 .cross-pane-drop-overlay {
   position: absolute;
   z-index: 80;
-  border: 2px dashed hsl(var(--primary) / 40%);
-  border-radius: var(--radius-md);
+  border: var(--vela-border) dashed var(--vela-grey);
+  border-radius: var(--vela-r-panel);
   inset: 0;
   pointer-events: none;
 }

@@ -23,23 +23,23 @@ const props = defineProps<TabsListProps>();
   display: inline-flex;
   overflow: auto hidden;
   max-width: 100%;
-  height: 2.5rem;
+  height: var(--vela-control);
   align-items: center;
   justify-content: center;
-  padding: 4px;
-  border-radius: var(--radius-md);
-  background-color: hsl(var(--secondary) / 60%);
-  color: hsl(var(--muted-foreground));
+  padding: var(--vela-space-1);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  color: var(--vela-grey);
   scrollbar-color: hsl(var(--border)) transparent;
   scrollbar-width: thin;
 }
 
 .sigma-ui-tabs-list.sigma-ui-tabs-list--page {
   display: flex;
-  padding: 4px;
-  border-radius: var(--radius);
-  background-color: hsl(var(--muted) / 50%);
-  gap: 4px;
+  padding: var(--vela-space-1);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  gap: var(--vela-space-1);
 }
 
 .sigma-ui-tabs-list::-webkit-scrollbar {
@@ -51,7 +51,7 @@ const props = defineProps<TabsListProps>();
 }
 
 .sigma-ui-tabs-list::-webkit-scrollbar-thumb {
-  border-radius: 3px;
+  border-radius: var(--vela-space-1);
   background-color: hsl(var(--border));
 }
 

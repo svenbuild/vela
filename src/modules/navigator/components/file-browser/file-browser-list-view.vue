@@ -538,7 +538,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
             <div class="file-browser-list-view__entry-name">
               <FileBrowserEntryIcon
                 :entry="row.entry"
-                :size="18"
+                :size="16"
                 class="file-browser-list-view__entry-icon"
                 :class="{ 'file-browser-list-view__entry-icon--folder': row.entry.is_dir }"
               />
@@ -638,8 +638,8 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   box-sizing: border-box;
   flex-shrink: 0;
   align-items: center;
-  padding-bottom: 2px;
-  background-color: hsl(var(--background-3));
+  padding-bottom: var(--vela-space-1);
+  background-color: var(--vela-s1);
 }
 
 .file-browser-list-view__section :deep(.file-browser-grid-section-bar) {
@@ -657,15 +657,15 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   width: max-content;
   min-width: 100%;
   min-height: var(--navigator-list-view-entry-height);
+  align-items: center;
   padding: var(--file-browser-list-row-padding-y) var(--file-browser-list-row-padding-x);
   border: none;
-  border-bottom: 1px solid hsl(var(--border) / 50%);
   background: transparent;
-  color: hsl(var(--foreground));
+  color: var(--vela-fg);
   column-gap: var(--file-browser-list-column-gap);
   contain: layout paint style;
   cursor: default;
-  font-size: 13px;
+  font-size: var(--vela-text-md);
   grid-template-columns: var(--file-browser-list-columns);
   padding-inline-end: calc(var(--file-browser-list-row-padding-x) + var(--file-browser-list-columns-button-width));
   scroll-margin-top: var(--file-browser-list-header-height);
@@ -689,7 +689,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry[data-link-status="broken"] .file-browser-list-view__entry-text {
   text-decoration: line-through;
   text-decoration-color: hsl(var(--dangerous) / 70%);
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: var(--vela-border);
 }
 
 .file-browser-list-view__entry-name {
@@ -698,16 +698,13 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   display: flex;
   overflow: hidden;
   align-items: center;
-  gap: 10px;
+  gap: var(--vela-gap-icon);
 }
 
 .file-browser-list-view__entry-icon {
   flex-shrink: 0;
-  color: hsl(var(--muted-foreground));
-}
-
-.file-browser-list-view__entry-icon--folder {
-  color: hsl(var(--primary));
+  color: var(--vela-grey);
+  stroke-width: var(--vela-icon-stroke);
 }
 
 .file-browser-list-view__entry-name-content {
@@ -716,7 +713,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--vela-space-1);
 }
 
 .file-browser-list-view__entry-name-row {
@@ -724,7 +721,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   overflow: hidden;
   min-width: 0;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .file-browser-list-view__entry-text {
@@ -738,8 +735,8 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry-description,
 .file-browser-list-view__entry-link-target {
   overflow: hidden;
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -749,7 +746,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: 4px;
+  gap: var(--vela-space-2);
   opacity: 0.85;
 }
 
@@ -797,10 +794,17 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   position: relative;
   z-index: 1;
   overflow: hidden;
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.file-browser-list-view__entry-items,
+.file-browser-list-view__entry-size,
+.file-browser-list-view__entry-modified,
+.file-browser-list-view__entry-created {
+  font: var(--vela-text-num) var(--vela-font-mono);
 }
 
 .file-browser-list-view__entry-tags {
@@ -815,7 +819,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry-size {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
 .file-browser-list-view__entry-links,
@@ -875,8 +879,9 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry::after {
   position: absolute;
   z-index: 0;
+  border-radius: var(--vela-r-pill);
   content: "";
-  inset: 0;
+  inset: 0 var(--vela-space-3);
   pointer-events: none;
 }
 
@@ -884,81 +889,55 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   opacity: 0;
 }
 
+/* Selection: a white pill in the focused pane, s3 in the others; neighbours join into one shape */
 .file-browser-list-view__entry[data-selected]::before {
-  background-color: hsl(var(--primary) / 12%);
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 40%);
+  background-color: var(--file-browser-selected-bg, var(--vela-selected));
   opacity: 1;
 }
 
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"]::before {
-  background-color: hsl(var(--success) / 6%);
-  box-shadow: inset 0 0 0 1px hsl(var(--success) / 30%), inset 3px 0 0 0 hsl(var(--success) / 50%);
+.file-browser-list-view__virtual-row:has(> [data-selected]) + .file-browser-list-view__virtual-row > [data-selected]::before {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.file-browser-list-view__virtual-row:has(+ .file-browser-list-view__virtual-row > [data-selected]) > [data-selected]::before {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.file-browser-list-view__entry[data-selected],
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-icon,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-kind,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-links,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-link-status,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-items,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-size,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-modified,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-created,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-tags,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-description {
+  color: var(--file-browser-selected-ink, var(--vela-selected-ink));
+}
+
+/* Copied or cut items wait in the clipboard: an s2 pill, cut ones also dimmed */
+.file-browser-list-view__entry[data-in-clipboard]:not([data-selected])::before {
+  background-color: var(--vela-s2);
   opacity: 1;
 }
 
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"]::before {
-  background-color: hsl(var(--dangerous) / 6%);
-  box-shadow: inset 0 0 0 1px hsl(var(--dangerous) / 30%), inset 3px 0 0 0 hsl(var(--dangerous) / 50%);
-  opacity: 1;
-}
-
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="copy"]::before {
-  background-color: hsl(var(--success) / 10%);
-  box-shadow: inset 0 0 0 1px hsl(var(--success) / 50%), inset 3px 0 0 0 hsl(var(--success) / 70%);
-  opacity: 1;
-}
-
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"]::before {
-  background-color: hsl(var(--dangerous) / 10%);
-  box-shadow: inset 0 0 0 1px hsl(var(--dangerous) / 50%), inset 3px 0 0 0 hsl(var(--dangerous) / 70%);
-  opacity: 1;
-}
-
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-text,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-items,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-kind,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-links,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-size,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-modified,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-created,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-link-status,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.tag-selector__trigger) {
-  color: hsl(var(--dangerous));
-}
-
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-text,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-items,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-size,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-modified,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-created,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags :deep(.tag-selector__trigger) {
-  color: hsl(var(--success));
-}
-
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-text,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-items,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-size,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-modified,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-created,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags,
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
-.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.tag-selector__trigger) {
-  color: hsl(var(--dangerous));
+.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] {
+  opacity: 0.55;
 }
 
 .file-browser-list-view__entry::after {
-  background-color: hsl(var(--foreground) / 5%);
+  background-color: var(--vela-hover);
   opacity: 0;
-  transition: opacity var(--hover-transition-duration-out) var(--hover-transition-easing-out);
+  transition: opacity var(--vela-dur-out) var(--vela-ease);
 }
 
-.file-browser-list-view__entry:hover::after {
+.file-browser-list-view__entry:not([data-selected]):hover::after {
   opacity: 1;
-  transition: opacity var(--hover-transition-duration-in);
+  transition-duration: 0s;
 }
 
 .file-browser-list-view__entry[data-drag-over]::after {
@@ -966,7 +945,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   opacity: 1;
   outline: var(--drop-target-outline);
   outline-offset: var(--drop-target-outline-offset);
-  transition: opacity var(--hover-transition-duration-in);
+  transition-duration: 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -980,7 +959,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   display: flex;
   align-items: center;
   cursor: help;
-  gap: 4px;
+  gap: var(--vela-space-2);
 }
 
 </style>

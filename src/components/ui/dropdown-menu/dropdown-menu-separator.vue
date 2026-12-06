@@ -21,8 +21,8 @@ const props = defineProps<DropdownMenuSeparatorProps>();
 
 <style>
 .sigma-ui-dropdown-menu-separator {
-  height: 1px;
-  margin: 0.25rem -0.25rem;
-  background-color: hsl(var(--border));
+  height: var(--vela-border);
+  margin: var(--vela-space-2);
+  background-color: var(--vela-line);
 }
 </style>

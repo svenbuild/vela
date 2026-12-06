@@ -1241,5 +1241,26 @@
     "partial": "ספירה חלקית",
     "unreadable": "לא ניתן לקריאה",
     "skipped": "חלק מהפריטים אינם קריאים"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "חדש",
+      "cut": "גזור",
+      "sort": "מיון",
+      "view": "תצוגה",
+      "more": "עוד"
+    },
+    "navPane": {
+      "home": "בית",
+      "gallery": "גלריה",
+      "thisPc": "מחשב זה",
+      "network": "רשת",
+      "trash": "אשפה"
+    },
+    "placeholder": {
+      "notYet": "עדיין לא זמין."
+    },
+    "searchFolder": "חיפוש ב-{name}",
+    "details": "פרטים"
   }
 }

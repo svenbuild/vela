@@ -31,20 +31,19 @@ const settingsStore = useSettingsStore();
   position: sticky;
   top: 0;
   display: flex;
-  max-height: calc(100vh - var(--window-toolbar-height));
+  max-height: 100%;
   flex-direction: column;
   align-self: start;
-  padding-right: 1rem;
-  border-right: 1px solid hsl(var(--border));
-  gap: 1rem;
+  padding-right: var(--vela-space-6);
+  gap: var(--vela-space-6);
   overflow-y: auto;
 }
 
 .settings-nav__items {
   display: flex;
   flex-direction: column;
-  padding: 4px;
-  gap: 0.25rem;
+  padding: var(--vela-space-2);
+  gap: var(--vela-space-2);
 }
 
 @media (width <= 768px) {

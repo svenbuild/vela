@@ -244,7 +244,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
 .file-browser-toolbar-nav-buttons {
   display: flex;
   flex-shrink: 0;
-  gap: 4px;
+  gap: var(--vela-space-2);
 }
 
 .file-browser-toolbar-nav-buttons--expanded {
@@ -256,13 +256,14 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
 }
 
 .file-browser-toolbar-nav-buttons__button {
-  width: 36px;
-  height: 36px;
+  width: var(--vela-control-sm);
+  height: var(--vela-control-sm);
 }
 
 .file-browser-toolbar-nav-buttons__icon {
-  width: 18px;
-  height: 18px;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
+  stroke-width: var(--vela-icon-stroke);
 }
 
 .file-browser-toolbar-nav-buttons__icon--spin {
@@ -287,7 +288,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--vela-space-5);
 }
 
 .file-browser-toolbar-nav-buttons__menu-item-with-shortcut {
@@ -295,7 +296,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
   align-items: center;
 }
 
-@container (width < 600px) {
+@container (width < 360px) {
   .file-browser-toolbar-nav-buttons--expanded {
     display: none;
   }

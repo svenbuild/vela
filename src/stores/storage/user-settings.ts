@@ -88,9 +88,19 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       isHumanReviewed: true,
       isRtl: false,
     },
-    theme: 'dark',
+    theme: 'system',
+    appearance: {
+      glyphPalette: true,
+      tokens: {},
+      customCss: '',
+      layout: {
+        navPane: 'left',
+        commandBar: true,
+        statusBar: true,
+      },
+    },
     text: {
-      font: 'system-ui',
+      font: 'Space Grotesk',
     },
     transparentToolbars: false,
     dateTime: {
@@ -162,7 +172,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         links: false,
         linkTarget: false,
         linkStatus: false,
-        items: true,
+        items: false,
         size: true,
         modified: true,
         created: false,
@@ -171,14 +181,14 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       listColumnFillWidth: true,
       listColumnWidths: {},
       listColumnFlexWeights: {},
-      listColumnOrder: ['items', 'size', 'modified', 'created', 'tags', 'kind', 'links', 'linkStatus'],
+      listColumnOrder: ['modified', 'kind', 'size', 'items', 'created', 'tags', 'links', 'linkStatus'],
       listSortColumn: null,
       listSortDirection: 'asc',
       gridSortColumn: 'name',
       gridSortDirection: 'asc',
       enableBoxSelection: false,
       increaseFileViewGaps: false,
-      grouping: 'kind',
+      grouping: 'none',
     },
     globalSearch: {
       scanDepth: 7,
@@ -211,7 +221,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     },
     userDirectories: {},
     infusion: {
-      enabled: true,
+      enabled: false,
       sameSettingsForAllPages: true,
       selectedPageToCustomize: '',
       pauseVideoWhenIdle: true,
@@ -305,7 +315,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     return {
       brightness: 100,
       contrast: 100,
-      dialogOverlayBlur: 8,
+      dialogOverlayBlur: 0,
     };
   }
 
@@ -340,11 +350,16 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   }
 
   const defaultFontFamily = computed(
-    () => userSettings.value.text?.font ?? 'system-ui',
+    () => userSettings.value.text?.font ?? 'Space Grotesk',
   );
   const themeSettingRef = computed(() => userSettings.value.theme);
   const normalizedThemeSelection = computed(() => normalizeThemeSelection(userSettings.value.theme));
-  const { setTheme } = useTheme(themeSettingRef, themeTransitionOrigin, themeTransitionsEnabled);
+  const { setTheme } = useTheme(
+    themeSettingRef,
+    themeTransitionOrigin,
+    themeTransitionsEnabled,
+    computed(() => userSettings.value.appearance),
+  );
 
   watch(
     () => [

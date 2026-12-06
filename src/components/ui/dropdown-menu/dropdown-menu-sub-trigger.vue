@@ -30,14 +30,14 @@ const forwardedProps = useForwardProps(props);
 <style>
 .sigma-ui-dropdown-menu-sub-trigger {
   display: flex;
+  height: var(--vela-row);
   align-items: center;
-  padding: 0.375rem 0.5rem;
-  border-radius: var(--radius-sm);
+  padding: 0 var(--vela-pad-pill);
+  border-radius: var(--vela-r-pill);
   cursor: default;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: var(--vela-text-md);
   outline: none;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: none;
   user-select: none;
 }
 
@@ -52,12 +52,12 @@ const forwardedProps = useForwardProps(props);
 }
 
 .sigma-ui-dropdown-menu-sub-trigger--inset {
-  padding-left: 2rem;
+  padding-left: var(--vela-select-indent);
 }
 
 .sigma-ui-dropdown-menu-sub-trigger__icon {
-  width: 1rem;
-  height: 1rem;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
   margin-left: auto;
 }
 </style>
