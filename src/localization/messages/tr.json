@@ -1137,7 +1137,12 @@
     "linkMetadataPerformanceWarning": "Bellek kullanımını artırabilir ve performansı düşürebilir.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Minimum genişlikleri ayarla",
-    "items": "Öğeler"
+    "items": "Öğeler",
+    "propertyDetails": {
+      "owner": "Sahip: {name}",
+      "group": "Grup: {name}",
+      "permissions": "İzinler: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",

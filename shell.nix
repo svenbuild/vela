@@ -32,6 +32,7 @@ pkgs.mkShell {
     nodejs_24
     wrapGAppsHook3
     gobject-introspection
+    xdg-utils
   ];
 
   buildInputs = runtimeLibs ++ (with pkgs; [

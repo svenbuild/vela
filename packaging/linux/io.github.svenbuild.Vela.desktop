@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vela
+GenericName=File Manager
+Exec=vela %U
+Icon=io.github.svenbuild.Vela
+Terminal=false
+Categories=System;FileManager;
+MimeType=inode/directory;

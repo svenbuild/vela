@@ -1137,7 +1137,12 @@
       "unsupported": "Non pris en charge"
     },
     "linkMetadataPerformanceWarning": "Peut augmenter l'utilisation de la mémoire et réduire les performances.",
-    "items": "Éléments"
+    "items": "Éléments",
+    "propertyDetails": {
+      "owner": "Propriétaire : {name}",
+      "group": "Groupe : {name}",
+      "permissions": "Autorisations : {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "Chargement des programmes...",

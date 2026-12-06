@@ -1167,7 +1167,12 @@
     "linkMetadataPerformanceWarning": "Может увеличить использование памяти и снизить производительность.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Установить минимальную ширину",
-    "items": "Элементы"
+    "items": "Элементы",
+    "propertyDetails": {
+      "owner": "Владелец: {name}",
+      "group": "Группа: {name}",
+      "permissions": "Права доступа: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",

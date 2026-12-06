@@ -1167,7 +1167,12 @@
       "unsupported": "Չի աջակցվում"
     },
     "linkMetadataPerformanceWarning": "Կարող է մեծացնել հիշողության օգտագործումը և նվազեցնել կատարողականությունը։",
-    "items": "Իրեր"
+    "items": "Իրեր",
+    "propertyDetails": {
+      "owner": "Սեփականատեր՝ {name}",
+      "group": "Խումբ՝ {name}",
+      "permissions": "Թույլտվություններ՝ {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "Ծրագրերը բեռնվում են...",

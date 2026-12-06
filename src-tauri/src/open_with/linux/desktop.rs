@@ -205,34 +205,10 @@ pub(super) fn get_mimeapps_entries(mime_type: &str) -> MimeappsEntries {
 }
 
 pub(super) fn get_xdg_default_app(mime_type: &str) -> Option<String> {
-    let output = Command::new("xdg-mime")
-        .args(["query", "default", mime_type])
-        .output()
-        .map_err(|command_error| {
-            log::warn!(
-                "Open With Linux: xdg-mime default failed for {}: {}",
-                mime_type,
-                command_error
-            );
-        })
-        .ok()?;
-
-    if !output.status.success() {
-        let stderr_value = String::from_utf8_lossy(&output.stderr);
-        log::warn!(
-            "Open With Linux: xdg-mime default exited non-zero for {}: {}",
-            mime_type,
-            stderr_value.trim()
-        );
-        return None;
-    }
-
-    let value = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if value.is_empty() {
-        None
-    } else {
-        Some(value)
-    }
+    crate::system_integration::mime::query_default(mime_type)
+        .map_err(|error| log::warn!("Open With Linux: could not query default for {mime_type}: {error}"))
+        .ok()
+        .flatten()
 }
 
 fn get_mimeinfo_cache_apps(mime_type: &str) -> Vec<String> {
@@ -560,7 +536,7 @@ fn get_icon_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-pub(super) fn find_desktop_file(desktop_id: &str) -> Option<PathBuf> {
+pub(crate) fn find_desktop_file(desktop_id: &str) -> Option<PathBuf> {
     let mut search_dirs: Vec<PathBuf> = Vec::new();
 
     if let Ok(data_home) = env::var("XDG_DATA_HOME") {
@@ -602,7 +578,29 @@ pub(super) fn find_desktop_file(desktop_id: &str) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_gio_mime_output;
+    use super::*;
+
+    #[test]
+    fn reads_only_the_main_desktop_entry_section() {
+        let temp = tempfile::tempdir().unwrap();
+        let desktop_file = temp.path().join("viewer.desktop");
+        fs::write(&desktop_file, "[Desktop Entry]\nName=Viewer\nName[de]=Betrachter\nExec=\"/opt/file viewer\" %U\nIcon=viewer\n[Desktop Action New]\nName=Other\nExec=ignored\n").unwrap();
+        let entry = read_desktop_entry(&desktop_file).unwrap();
+        assert_eq!(entry.name.as_deref(), Some("Viewer"));
+        assert_eq!(entry.icon.as_deref(), Some("viewer"));
+        assert_eq!(parse_exec_command(entry.exec.as_deref().unwrap()).as_deref(), Some("/opt/file viewer"));
+    }
+
+    #[test]
+    fn reads_mimeapps_sections_and_keeps_the_first_default() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("mimeapps.list");
+        fs::write(&file, "[Default Applications]\nimage/png=other.desktop;\ntext/plain=first.desktop;second.desktop;\ntext/plain=ignored.desktop;\n[Added Associations]\ntext/plain=extra.desktop;extra.desktop;\n[Removed Associations]\ntext/plain=removed.desktop;\n").unwrap();
+        let mut entries = MimeappsEntries { default_app: None, recommended_apps: Vec::new(), other_apps: Vec::new() };
+        read_mimeapps_file(&file, "text/plain", &mut entries);
+        assert_eq!(entries.default_app.as_deref(), Some("first.desktop"));
+        assert_eq!(entries.other_apps, vec!["extra.desktop"]);
+    }
 
     #[test]
     fn parse_gio_mime_output_reads_default_recommended_and_registered() {

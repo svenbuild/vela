@@ -1137,7 +1137,12 @@
     "linkMetadataPerformanceWarning": "可能会增加内存使用量并降低性能。",
     "fillColumnWidth": "填充可用宽度",
     "setMinimumColumnWidths": "设置最小宽度",
-    "items": "项目"
+    "items": "项目",
+    "propertyDetails": {
+      "owner": "所有者：{name}",
+      "group": "群组：{name}",
+      "permissions": "权限：{symbolicMode}（{mode}）"
+    }
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",

@@ -97,6 +97,7 @@ export function useInit() {
   const { checkAndShowChangelog } = useChangelog();
   const { initAutoCheck } = useAppUpdater();
   useClipboardFocusSync();
+  let fileManagerRequestsUnlisten: UnlistenFn | null = null;
   let appLaunchArgsUnlisten: UnlistenFn | null = null;
   let auxiliaryWindowLifecycleUnlisten: UnlistenFn | null = null;
   const backgroundTasks = new Set<Promise<void>>();
@@ -446,6 +447,32 @@ export function useInit() {
           await revealMainWindow(initialLaunchContext, true);
         }
       }
+
+      if (isMainWindow && platformStore.isLinux) {
+        const { listenForFileManagerRequests, showFileManagerProperties } = await import('@/utils/file-manager-requests');
+        fileManagerRequestsUnlisten = await listenForFileManagerRequests(async (request) => {
+          if (globalSearchStore.isOpen) {
+            globalSearchStore.close();
+          }
+
+          if (request.targets.length > 0) {
+            await router.push({ name: 'navigator' });
+          }
+
+          for (const target of request.targets) {
+            await workspacesStore.openOrFocusTabGroup(target.directoryPath);
+
+            if (target.selection.length) {
+              workspacesStore.setPendingLaunchReveal(target.directoryPath, target.selection);
+            }
+          }
+
+          if (request.propertiesPaths.length) {
+            void showFileManagerProperties(request.propertiesPaths)
+              .catch(error => console.error('Failed to show file properties:', error));
+          }
+        });
+      }
     }, 'Failed to restore startup tabs:');
 
     if (!isFileDialogWindow) {
@@ -555,6 +582,7 @@ export function useInit() {
       unregisterAppLaunchArgsListener();
     }
 
+    fileManagerRequestsUnlisten?.();
     appWindowStore.disposeMainWindowStateListeners();
 
     if (auxiliaryWindowLifecycleUnlisten) {

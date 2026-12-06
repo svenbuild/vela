@@ -74,7 +74,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   const workspaces = ref<Workspace[]>(createDefaultWorkspaces());
   const pendingLaunchRevealQueue = ref<Array<{
     parentPath: string;
-    entryPath: string;
+    entryPaths: string[];
   }>>([]);
   const closedTabGroupHistory = ref<ClosedTabGroupHistoryEntry[]>([]);
   const currentTabPathNavigationRequest = ref<CurrentTabPathNavigationRequest | null>(null);
@@ -1044,10 +1044,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
-  function setPendingLaunchReveal(parentPath: string, entryPath: string) {
+  function setPendingLaunchReveal(parentPath: string, entryPath: string | string[]) {
     pendingLaunchRevealQueue.value.push({
       parentPath: normalizePath(parentPath),
-      entryPath: normalizePath(entryPath),
+      entryPaths: [entryPath].flat().map(path => normalizePath(path)),
     });
   }
 

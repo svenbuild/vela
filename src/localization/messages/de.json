@@ -1137,7 +1137,12 @@
       "unsupported": "Nicht unterstützt"
     },
     "linkMetadataPerformanceWarning": "Kann die Speichernutzung erhöhen und die Leistung verringern.",
-    "items": "Elemente"
+    "items": "Elemente",
+    "propertyDetails": {
+      "owner": "Eigentümer: {name}",
+      "group": "Gruppe: {name}",
+      "permissions": "Berechtigungen: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",

@@ -1167,7 +1167,12 @@
     "linkMetadataPerformanceWarning": "मेमोरी उपयोग बढ़ा सकता है और प्रदर्शन घटा सकता है।",
     "fillColumnWidth": "उपलब्ध चौड़ाई भरें",
     "setMinimumColumnWidths": "न्यूनतम चौड़ाई सेट करें",
-    "items": "सामान"
+    "items": "सामान",
+    "propertyDetails": {
+      "owner": "स्वामी: {name}",
+      "group": "समूह: {name}",
+      "permissions": "अनुमतियाँ: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",

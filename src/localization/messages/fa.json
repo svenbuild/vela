@@ -1132,7 +1132,12 @@
     "linkMetadataPerformanceWarning": "ممکن است مصرف حافظه را افزایش دهد و عملکرد را کاهش دهد.",
     "fillColumnWidth": "پر کردن عرض موجود",
     "setMinimumColumnWidths": "تنظیم حداقل عرض‌ها",
-    "items": "موارد"
+    "items": "موارد",
+    "propertyDetails": {
+      "owner": "مالک: {name}",
+      "group": "گروه: {name}",
+      "permissions": "مجوزها: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",

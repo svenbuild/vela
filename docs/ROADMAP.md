@@ -57,10 +57,10 @@ app with a screenshot (Linux; Windows where it applies).
 | --- | --- | --- |
 | Copy/move with progress and conflict dialog | todo | |
 | Undo | todo | |
-| Trash: browse, restore, empty | todo | |
+| Trash: browse, restore, empty | wip | |
 | Rename, new file/folder, batch rename | todo | |
-| Open with, set default app | todo | |
-| Properties with permissions and owner | todo | |
+| Open with, set default app | wip | |
+| Properties with permissions and owner | wip | |
 | Archives: zip, tar(.gz/.xz/.zst), 7z | todo | |
 | Thumbnails: images, RAW, video, PDF | todo | |
 
@@ -68,11 +68,11 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| USB drives: mount, unmount, eject | todo | |
+| USB drives: mount, unmount, eject | wip | |
 | Network: SMB, SFTP, NFS | todo | |
 | Clipboard with other apps (Wayland, cut and copy) | todo | |
 | Drag and drop with other apps (Wayland, Windows) | todo | |
-| Default file manager (xdg-mime, FileManager1 DBus; Windows) | todo | |
+| Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | |
 | Windows shortcuts | todo | |
 | LAN sharing | todo | |
 

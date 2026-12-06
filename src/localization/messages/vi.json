@@ -1137,7 +1137,12 @@
     "linkMetadataPerformanceWarning": "Có thể tăng mức sử dụng bộ nhớ và giảm hiệu năng.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Đặt độ rộng tối thiểu",
-    "items": "Mục"
+    "items": "Mục",
+    "propertyDetails": {
+      "owner": "Chủ sở hữu: {name}",
+      "group": "Nhóm: {name}",
+      "permissions": "Quyền: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",

@@ -99,7 +99,7 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   navigateToPath?: (path: string) => Promise<void>;
   openFile?: (path: string) => Promise<void>;
   refresh?: () => void | Promise<void>;
-  requestFocusEntryAfterRefresh?: (parentDirectoryPath: string, entryPath: string) => void;
+  requestFocusEntryAfterRefresh?: (parentDirectoryPath: string, entryPath: string | string[]) => void;
   startRename?: (entry: DirEntry) => void;
   getFocusedEntryRect?: () => DOMRect | null;
   selectEntryNearestTo?: (sourceRect: DOMRect | null) => Promise<void>;
@@ -665,7 +665,7 @@ function applyPendingLaunchReveal() {
 
   pane.requestFocusEntryAfterRefresh(
     pendingLaunchReveal.parentPath,
-    pendingLaunchReveal.entryPath,
+    pendingLaunchReveal.entryPaths,
   );
   workspacesStore.clearPendingLaunchReveal();
 }

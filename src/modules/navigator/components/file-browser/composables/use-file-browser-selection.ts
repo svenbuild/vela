@@ -8,6 +8,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { invoke } from '@tauri-apps/api/core';
+import type { PendingFocusRequest } from './use-file-browser-focus';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -104,18 +105,6 @@ export function useFileBrowserSelection(
     entry: null as DirEntry | null,
   });
 
-  type PendingFocusRequest
-    = {
-      type: 'path';
-      targetPath: string;
-      path: string;
-    }
-    | {
-      type: 'diff';
-      targetPath: string;
-      previousPaths: Set<string>;
-    };
-
   const pendingFocusRequest = ref<PendingFocusRequest | null>(null);
   const focusRevealStaleRestoreGuardUntil = ref(0);
 
@@ -133,12 +122,17 @@ export function useFileBrowserSelection(
     );
   }
 
-  function requestFocusEntryAfterRefresh(parentDirectoryPath: string, entryPath: string) {
-    pendingFocusRequest.value = {
-      type: 'path',
-      targetPath: normalizePath(parentDirectoryPath),
-      path: normalizePath(entryPath),
-    };
+  function requestFocusEntryAfterRefresh(parentDirectoryPath: string, entryPath: string | string[]) {
+    const [path, ...additionalPaths] = [entryPath].flat().map(value => normalizePath(value));
+
+    if (path) {
+      pendingFocusRequest.value = {
+        type: 'path',
+        targetPath: normalizePath(parentDirectoryPath),
+        path,
+        additionalPaths,
+      };
+    }
   }
 
   watch(() => workspacesStore.lastRenamedPath, (renamed) => {
@@ -278,7 +272,7 @@ export function useFileBrowserSelection(
     }
   }
 
-  function selectEntryByPath(path: string): boolean {
+  function selectEntryByPath(path: string, additionalPaths: string[] = []): boolean {
     const targetEntry = entriesRef.value.find(
       entry => arePathsEquivalent(entry.path, path),
     );
@@ -287,7 +281,10 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    replaceSelection(targetEntry);
+    const additionalEntries = entriesRef.value.filter(
+      entry => additionalPaths.some(candidate => arePathsEquivalent(entry.path, candidate)),
+    );
+    setSelection([...additionalEntries, targetEntry]);
     return true;
   }
 

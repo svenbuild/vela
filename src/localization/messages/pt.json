@@ -1136,7 +1136,12 @@
     "linkMetadataPerformanceWarning": "Pode aumentar o uso de memória e reduzir o desempenho.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Definir larguras mínimas",
-    "items": "Itens"
+    "items": "Itens",
+    "propertyDetails": {
+      "owner": "Proprietário: {name}",
+      "group": "Grupo: {name}",
+      "permissions": "Permissões: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",

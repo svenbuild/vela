@@ -1167,7 +1167,12 @@
       "unsupported": "לא נתמך"
     },
     "linkMetadataPerformanceWarning": "עלול להגדיל את צריכת הזיכרון ולפגוע בביצועים.",
-    "items": "פריטים"
+    "items": "פריטים",
+    "propertyDetails": {
+      "owner": "בעלים: {name}",
+      "group": "קבוצה: {name}",
+      "permissions": "הרשאות: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",

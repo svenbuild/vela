@@ -1080,6 +1080,11 @@
       "notCalculated": "Size not calculated, or auto-calculation was canceled due to time limit",
       "note": "Select a folder and click \"Get size\" in the info panel for full size calculation."
     },
+    "propertyDetails": {
+      "owner": "Owner: {name}",
+      "group": "Group: {name}",
+      "permissions": "Permissions: {symbolicMode} ({mode})"
+    },
     "actions": {
       "rename": "Rename",
       "copy": "Copy",

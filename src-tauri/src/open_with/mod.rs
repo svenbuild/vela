@@ -11,6 +11,25 @@ mod windows;
 #[cfg(target_os = "linux")]
 mod linux;
 
+#[cfg(target_os = "linux")]
+pub(crate) use linux::find_desktop_file as find_linux_desktop_file;
+
+#[tauri::command]
+pub async fn set_default_app_for_mime(desktop_id: String, mime_type: String) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    return tauri::async_runtime::spawn_blocking(move || {
+        crate::system_integration::mime::set_default(&desktop_id, &mime_type)
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (desktop_id, mime_type);
+        Err("Setting a default app by MIME type is unsupported on this platform".into())
+    }
+}
+
 pub use types::{GetAssociatedProgramsResult, GetShellContextMenuResult, OpenWithResult};
 
 use std::path::Path;

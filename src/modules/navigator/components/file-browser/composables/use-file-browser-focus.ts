@@ -8,11 +8,12 @@ import {
 import type { DirEntry } from '@/types/dir-entry';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 
-type PendingFocusRequest
+export type PendingFocusRequest
   = | {
     type: 'path';
     targetPath: string;
     path: string;
+    additionalPaths?: string[];
   }
   | {
     type: 'diff';
@@ -24,7 +25,7 @@ export function useFileBrowserFocus(options: {
   entries: Ref<DirEntry[]>;
   pendingFocusRequest: Ref<PendingFocusRequest | null>;
   currentPath: Ref<string>;
-  selectEntryByPath: (path: string) => boolean;
+  selectEntryByPath: (path: string, additionalPaths?: string[]) => boolean;
   clearPendingFocusRequest: () => void;
   scrollToPath?: (path: string, align?: ScrollLogicalPosition) => Promise<boolean>;
   getEntryElement?: (path: string) => HTMLElement | null;
@@ -94,7 +95,7 @@ export function useFileBrowserFocus(options: {
         return;
       }
 
-      if (!options.selectEntryByPath(targetEntry.path)) {
+      if (!options.selectEntryByPath(targetEntry.path, request.additionalPaths)) {
         return;
       }
 

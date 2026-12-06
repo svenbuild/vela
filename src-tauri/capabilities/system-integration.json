@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "system-integration",
+  "description": "Allows the main window to show file properties from desktop requests",
+  "platforms": ["linux"],
+  "windows": ["main"],
+  "permissions": ["dialog:allow-message"]
+}

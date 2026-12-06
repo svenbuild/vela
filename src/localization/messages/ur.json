@@ -1167,7 +1167,12 @@
     "linkMetadataPerformanceWarning": "میموری کے استعمال کو بڑھا سکتا ہے اور کارکردگی کو کم کر سکتا ہے۔",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "کم از کم چوڑائیاں مقرر کریں",
-    "items": "اشیاء"
+    "items": "اشیاء",
+    "propertyDetails": {
+      "owner": "مالک: {name}",
+      "group": "گروپ: {name}",
+      "permissions": "اجازتیں: {symbolicMode} ({mode})"
+    }
   },
   "openWith": {
     "loadingPrograms": "پروگرامز لوڈ ہو رہے ہیں…",
