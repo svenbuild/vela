@@ -260,8 +260,10 @@ async function handleConnect() {
 
   try {
     const { path, location } = await mountNetworkShare(request);
+
     if (remember) {
       const locations = userSettingsStore.userSettings.networkLocations;
+
       if (!locations.some(saved => networkLocationKey(saved) === networkLocationKey(location))) {
         try {
           await userSettingsStore.set('networkLocations', [...locations, location]);

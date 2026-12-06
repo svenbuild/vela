@@ -56,7 +56,10 @@ describe('parsePort', () => {
 
 describe('networkLocationFromForm', () => {
   it('keeps only connection settings for the request', () => {
-    expect(networkLocationFromForm(createForm({ remember: true, mapDrive: true }))).toEqual({
+    expect(networkLocationFromForm(createForm({
+      remember: true,
+      mapDrive: true,
+    }))).toEqual({
       protocol: 'smb',
       host: 'nas.local',
       port: null,
@@ -86,7 +89,10 @@ describe('mountNetworkShare', () => {
 
   it('returns the canonical location and mount point even if the drive list fails to refresh', async () => {
     const location = networkLocationFromForm(createForm());
-    const connection = { path: 'Z:/', location };
+    const connection = {
+      path: 'Z:/',
+      location,
+    };
     invokeMock.mockResolvedValue(connection);
     refreshDrivesMock.mockRejectedValue(new Error('busy'));
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});

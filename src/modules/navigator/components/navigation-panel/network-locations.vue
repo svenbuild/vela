@@ -72,6 +72,7 @@ function connectSaved(location: NetworkLocation) {
 
 async function disconnect(drive: DriveInfo) {
   pendingPath.value = drive.path;
+
   try {
     await disconnectDrive({
       devicePath: drive.device_path,
