@@ -8,7 +8,8 @@ use super::{
 };
 use crate::dir_reader::drives_platform::{gvfs_network_mount_uri, linux_gvfs_root};
 use crate::dir_reader::mount::{
-    linux_mount_id, read_linux_mounts, unique_mount_at, unmount_fuse, LinuxMount,
+    cleanup_mount, cleanup_nfs, linux_mount_id, open_mount_at, read_linux_mounts, unique_mount_at,
+    unmount_fuse, LinuxMount,
 };
 use crate::process_runner::{
     run_command_captured_until, ProcessRunError, DEFAULT_MAX_OUTPUT_BYTES,
@@ -247,14 +248,11 @@ fn gvfs_local_path(path: Option<PathBuf>) -> Option<String> {
     path.into_os_string().into_string().ok()
 }
 
-fn cleanup_sshfs(path: &Path, mount_id: Option<u64>) {
-    if let Some(id) = mount_id {
-        let verify = || {
-            (linux_mount_id(path) == Some(id))
-                .then_some(())
-                .ok_or_else(|| super::MOUNT_CHANGED.into())
-        };
-        let _ = unmount_fuse(&path.to_string_lossy(), verify);
+fn cleanup_sshfs(path: &Path, mounted: Option<fs::File>) {
+    if let Some(mounted) = mounted {
+        cleanup_mount(path, mounted, |verify| {
+            let _ = unmount_fuse(&path.to_string_lossy(), verify);
+        });
     }
     let _ = fs::remove_dir(path);
 }
@@ -292,12 +290,11 @@ fn mount_sshfs(
         .args(["-o", "ServerAliveInterval=15,ServerAliveCountMax=3"]);
     let result = run_mount(command, "networkLocations.errors.missingSftp", token);
     let mounts = read_linux_mounts()?;
-    let mount_id = unique_mount_at(&mounts, &mount_point)?
+    let mounted = unique_mount_at(&mounts, &mount_point)?
         .filter(|mount| mount.filesystem == "fuse.sshfs" && mount.source == Path::new(&uri))
-        .filter(|mount| linux_mount_id(&mount_point) == Some(mount.id))
-        .map(|mount| mount.id);
+        .and_then(open_mount_at);
     if let Err(error) = result {
-        cleanup_sshfs(&mount_point, mount_id);
+        cleanup_sshfs(&mount_point, mounted);
         let mut message = ssh_login_error(&error);
         if message.is_none() && error.contains("Connection reset by peer") {
             // Background SSHFS discards SSH stderr. Diagnose only an otherwise ambiguous failure.
@@ -321,7 +318,7 @@ fn mount_sshfs(
         return Err(message.map_or(error, str::to_owned));
     }
 
-    let Some(mount_id) = mount_id else {
+    let Some(mounted) = mounted else {
         cleanup_sshfs(&mount_point, None);
         return Err("networkLocations.errors.cannotOpen".into());
     };
@@ -331,7 +328,7 @@ fn mount_sshfs(
             if !commit {
                 tauri::async_runtime::spawn_blocking(move || {
                     let _work = work;
-                    cleanup_sshfs(&mount_point, Some(mount_id));
+                    cleanup_sshfs(&mount_point, Some(mounted));
                 });
             }
         },
@@ -490,7 +487,7 @@ fn connect_nfs(source: &str, token: &CancellationToken) -> Result<PendingMount, 
         .iter()
         .filter(|mount| matches_nfs_mount(mount, source))
     {
-        if linux_mount_id(&mount.path) == Some(mount.id) {
+        if open_mount_at(mount).is_some() {
             return Ok(PendingMount::existing(
                 mount.path.to_string_lossy().into_owned(),
             ));
@@ -565,15 +562,12 @@ fn nfs_mount_at(
     mounts: &[LinuxMount],
     source: &str,
     mount_point: &Path,
-) -> Result<Option<u64>, String> {
+) -> Result<Option<fs::File>, String> {
     let busy = "networkLocations.errors.busyMount";
     match unique_mount_at(mounts, mount_point).map_err(|_| busy)? {
         None => Ok(None),
-        Some(mount)
-            if matches_nfs_mount(mount, source)
-                && linux_mount_id(mount_point) == Some(mount.id) =>
-        {
-            Ok(Some(mount.id))
+        Some(mount) if matches_nfs_mount(mount, source) => {
+            open_mount_at(mount).map(Some).ok_or_else(|| busy.into())
         }
         Some(_) => Err(busy.into()),
     }
@@ -628,13 +622,13 @@ fn mount_nfs(
     if !result.is_success() {
         return Err(result.error_text());
     }
-    let id = nfs_mount_at(&read_linux_mounts()?, source, path)?
+    let mounted = nfs_mount_at(&read_linux_mounts()?, source, path)?
         .ok_or("networkLocations.errors.cannotOpen")?;
     let pending = PendingMount::new(mount_point.clone(), move |commit| {
         if !commit {
             tauri::async_runtime::spawn_blocking(move || {
                 let _work = work;
-                let _ = crate::dir_reader::mount::unmount_nfs(&mount_point, id);
+                cleanup_nfs(&mount_point, mounted);
             });
         }
     });

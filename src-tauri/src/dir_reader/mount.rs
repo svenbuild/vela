@@ -255,7 +255,13 @@ fn verify_mount(
     let mount = unique_mount_at(&mounts, path)?
         .filter(|mount| mount.source == Path::new(source) && mount.filesystem == filesystem)
         .ok_or(MOUNT_CHANGED)?;
-    if mount_id != Some(mount.id.to_string().as_str()) || linux_mount_id(path) != Some(mount.id) {
+    let file = open_mount_at(mount).ok_or(MOUNT_CHANGED)?;
+    let expected_id = if is_network {
+        crate::system_integration::linux_fs::unique_mount_id(&file).ok_or(MOUNT_CHANGED)?
+    } else {
+        mount.id
+    };
+    if mount_id != Some(expected_id.to_string().as_str()) {
         return Err(MOUNT_CHANGED.into());
     }
     if is_network && !linux::can_disconnect_mount(mount, &linux::nfs_locations()) {
@@ -295,16 +301,61 @@ pub(super) fn visible_mount_in_table(mounts: &[LinuxMount], candidate: &LinuxMou
 }
 
 #[cfg(target_os = "linux")]
-pub(super) fn unmount_nfs(path: &str, id: u64) -> Result<(), String> {
-    if linux_mount_id(std::path::Path::new(path)) != Some(id) {
-        return Err(super::network_shares::MOUNT_CHANGED.into());
+pub(super) fn open_mount_at(mount: &LinuxMount) -> Option<std::fs::File> {
+    use crate::system_integration::linux_fs::{mount_id, open_path};
+
+    let file = open_path(&mount.path, 0).ok()?;
+    if mount_id(&file).ok() != Some(mount.id) {
+        return None;
     }
-    let output = run_tool("umount", &[path], UNMOUNT_TIMEOUT)?;
-    if output.is_success() {
-        Ok(())
-    } else {
-        Err(output.error_text())
+    read_linux_mounts()
+        .ok()?
+        .iter()
+        .any(|live| {
+            live.id == mount.id
+                && live.path == mount.path
+                && live.source == mount.source
+                && live.filesystem == mount.filesystem
+        })
+        .then_some(file)
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn cleanup_mount(
+    path: &std::path::Path,
+    mounted: std::fs::File,
+    unmount: impl FnOnce(&dyn Fn() -> Result<(), String>),
+) {
+    use super::network_shares::MOUNT_CHANGED;
+    use crate::system_integration::linux_fs::{mount_id, open_path, unique_mount_id};
+
+    let id = mount_id(&mounted).ok();
+    let unique_id = unique_mount_id(&mounted);
+    let verify = || {
+        let file = open_path(path, 0).map_err(|_| MOUNT_CHANGED)?;
+        if id.is_some()
+            && mount_id(&file).ok() == id
+            && unique_id.is_none_or(|expected| unique_mount_id(&file) == Some(expected))
+        {
+            Ok(())
+        } else {
+            Err(MOUNT_CHANGED.into())
+        }
+    };
+    // This fd keeps the old mount ID alive even on kernels without unique IDs.
+    if verify().is_ok() {
+        drop(mounted);
+        unmount(&verify);
     }
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn cleanup_nfs(path: &str, mounted: std::fs::File) {
+    cleanup_mount(std::path::Path::new(path), mounted, |verify| {
+        if verify().is_ok() {
+            let _ = run_tool("umount", &[path], UNMOUNT_TIMEOUT);
+        }
+    });
 }
 
 #[cfg(target_os = "linux")]

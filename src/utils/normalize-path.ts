@@ -178,7 +178,7 @@ export function getNetworkMountForPath(path: string): DriveInfo | undefined {
     return undefined;
   }
 
-  return systemDrives.value.find(drive => (isGvfsMount(drive) || (drive.file_system === 'fuse.sshfs' && drive.can_disconnect))
+  return systemDrives.value.find(drive => (isGvfsMount(drive) || (drive.file_system === 'fuse.sshfs' && drive.network_uri?.startsWith('sftp://')))
     && isSameOrDescendantPath(path, drive.path));
 }
 

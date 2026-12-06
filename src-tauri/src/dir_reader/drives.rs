@@ -120,7 +120,7 @@ fn append_linux_drives(
         let mount_id = Some(mount.id.to_string());
         let drive = if is_network_filesystem(file_system) {
             let (name, network_uri) = network_display(file_system, &device_path, name);
-            let (total_space, available_space) = network_capacity(mount);
+            let (unique_id, (total_space, available_space)) = network_capacity(mount);
             let used_space = total_space.saturating_sub(available_space);
             DriveInfo {
                 name,
@@ -136,9 +136,11 @@ fn append_linux_drives(
                 is_read_only: mount.read_only,
                 is_mounted: true,
                 device_path,
-                can_disconnect: Some(linux::can_disconnect_mount(mount, &nfs)),
+                can_disconnect: Some(
+                    unique_id.is_some() && linux::can_disconnect_mount(mount, &nfs),
+                ),
                 network_uri,
-                mount_id,
+                mount_id: unique_id.map(|id| id.to_string()).or(mount_id),
             }
         } else {
             let Some(disk) = disks.iter_mut().find(|disk| {
@@ -199,7 +201,7 @@ fn network_display(filesystem: &str, source: &str, fallback: String) -> (String,
 }
 
 #[cfg(target_os = "linux")]
-fn network_capacity(mount: &super::mount::LinuxMount) -> (u64, u64) {
+fn network_capacity(mount: &super::mount::LinuxMount) -> (Option<u64>, Capacity) {
     use std::{
         collections::HashMap,
         path::PathBuf,
@@ -209,20 +211,21 @@ fn network_capacity(mount: &super::mount::LinuxMount) -> (u64, u64) {
 
     const TIMEOUT: Duration = Duration::from_millis(2500);
     const REFRESH_INTERVAL: Duration = Duration::from_secs(5);
-    type Capacity = (u64, u64);
     struct Probe {
         id: u64,
         started: Instant,
+        unique_id: Option<u64>,
         result: Option<Capacity>,
-        pending: Option<mpsc::Receiver<Option<Capacity>>>,
+        pending: Option<mpsc::Receiver<CapacityUpdate>>,
     }
     static PROBES: LazyLock<Mutex<HashMap<PathBuf, Probe>>> = LazyLock::new(Mutex::default);
 
     let mut probes = PROBES.lock().unwrap();
     probes.retain(|_, probe| {
-        if let Some(pending) = &probe.pending {
+        while let Some(pending) = &probe.pending {
             match pending.try_recv() {
-                Ok(result) => {
+                Ok(CapacityUpdate::MountId(id)) => probe.unique_id = id,
+                Ok(CapacityUpdate::Measured(result)) => {
                     probe.result = result;
                     probe.pending = None;
                 }
@@ -236,6 +239,7 @@ fn network_capacity(mount: &super::mount::LinuxMount) -> (u64, u64) {
     let probe = probes.entry(mount.path.clone()).or_insert_with(|| Probe {
         id: mount.id,
         started: Instant::now() - REFRESH_INTERVAL,
+        unique_id: None,
         result: None,
         pending: None,
     });
@@ -248,36 +252,57 @@ fn network_capacity(mount: &super::mount::LinuxMount) -> (u64, u64) {
         let started = Instant::now();
         if std::thread::Builder::new()
             .spawn(move || {
-                let result = read_network_capacity(&path, id);
-                let _ = send.send((started.elapsed() <= TIMEOUT).then_some(result).flatten());
+                let result = read_network_capacity(&path, id, &send);
+                let _ = send.send(CapacityUpdate::Measured(
+                    (started.elapsed() <= TIMEOUT).then_some(result).flatten(),
+                ));
             })
             .is_ok()
         {
             probe.pending = Some(receive);
         }
         if probe.id != id {
+            probe.unique_id = None;
             probe.result = None;
         }
         probe.id = id;
         probe.started = started;
     }
-    if probe.id == mount.id && !(probe.pending.is_some() && probe.started.elapsed() > TIMEOUT) {
-        probe.result.unwrap_or_default()
-    } else {
-        (0, 0)
+    if probe.id != mount.id {
+        return (None, Capacity::default());
     }
+    let capacity = if probe.pending.is_some() && probe.started.elapsed() > TIMEOUT {
+        Capacity::default()
+    } else {
+        probe.result.unwrap_or_default()
+    };
+    (probe.unique_id, capacity)
 }
 
 #[cfg(target_os = "linux")]
-fn read_network_capacity(path: &std::path::Path, expected_id: u64) -> Option<(u64, u64)> {
+type Capacity = (u64, u64);
+
+#[cfg(target_os = "linux")]
+enum CapacityUpdate {
+    MountId(Option<u64>),
+    Measured(Option<Capacity>),
+}
+
+#[cfg(target_os = "linux")]
+fn read_network_capacity(
+    path: &std::path::Path,
+    expected_id: u64,
+    updates: &std::sync::mpsc::Sender<CapacityUpdate>,
+) -> Option<Capacity> {
     use std::{mem::MaybeUninit, os::fd::AsRawFd};
 
-    use crate::system_integration::linux_fs::{mount_id, open_path};
+    use crate::system_integration::linux_fs::{mount_id, open_path, unique_mount_id};
 
     let file = open_path(path, 0).ok()?;
     if mount_id(&file).ok() != Some(expected_id) {
         return None;
     }
+    let _ = updates.send(CapacityUpdate::MountId(unique_mount_id(&file)));
     let mut stats = MaybeUninit::uninit();
     if unsafe { libc::fstatvfs(file.as_raw_fd(), stats.as_mut_ptr()) } != 0 {
         return None;
