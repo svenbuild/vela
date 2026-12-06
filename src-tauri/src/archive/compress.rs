@@ -143,7 +143,8 @@ impl Read for ExactLength<'_> {
 
 impl ArchiveBuilder for ZipWriter<fs::File> {
     fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()> {
-        let options = zip_file_options(fs::metadata(disk_path)?.modified().ok());
+        let modified = fs::metadata(disk_path).and_then(|metadata| metadata.modified());
+        let options = zip_file_options(modified.ok());
         ZipWriter::add_directory(self, name, options).map_err(io::Error::other)
     }
 
