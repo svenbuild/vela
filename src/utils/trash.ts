@@ -52,6 +52,7 @@ export function emptyTrash() {
 
 export async function listenForTrashChanges(onChange: () => void) {
   const unlisten = await listen('trash-changed', onChange);
+
   try {
     await invoke('start_trash_watcher');
     return unlisten;
