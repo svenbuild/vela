@@ -462,8 +462,8 @@ watch(imagePreviewPlaceholderSrc, () => {
     <div
       class="file-browser-grid-card__info"
       :class="{
-        'file-browser-grid-card__info--overlay': props.variant === 'image' || props.variant === 'video' || otherThumbnail,
-        'file-browser-grid-card__info--bottom': props.variant === 'other' && !otherThumbnail,
+        'file-browser-grid-card__info--overlay': props.variant === 'image' || (props.variant === 'video' && videoThumbnail) || otherThumbnail,
+        'file-browser-grid-card__info--bottom': (props.variant === 'other' && !otherThumbnail) || (props.variant === 'video' && !videoThumbnail),
       }"
     >
       <FileBrowserEntryIcon
@@ -709,7 +709,7 @@ watch(imagePreviewPlaceholderSrc, () => {
   inset-inline: 0;
 }
 
-.file-browser-grid-card--other .file-browser-grid-card__info--bottom {
+.file-browser-grid-card__info--bottom {
   position: absolute;
   z-index: 2;
   bottom: 0;
@@ -823,8 +823,8 @@ watch(imagePreviewPlaceholderSrc, () => {
 }
 
 .file-browser-grid-card--image:is([data-selected], [data-in-clipboard]) .file-browser-grid-card__image {
-  width: auto;
-  height: auto;
+  width: calc(100% - 2 * var(--vela-space-3));
+  height: calc(100% - 2 * var(--vela-space-3));
   border-radius: var(--vela-r-thumb);
   inset: var(--vela-space-3);
 }

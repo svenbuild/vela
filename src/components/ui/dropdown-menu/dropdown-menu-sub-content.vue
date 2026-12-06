@@ -39,8 +39,9 @@ const forwarded = useForwardPropsEmits(props, emits);
 <style>
 .sigma-ui-dropdown-menu-sub-content {
   z-index: 50;
-  overflow: hidden;
+  overflow: hidden auto;
   min-width: 8rem;
+  max-height: var(--reka-dropdown-menu-content-available-height);
   padding: var(--vela-space-3);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-menu);

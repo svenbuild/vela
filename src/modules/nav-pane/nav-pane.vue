@@ -83,7 +83,7 @@ const quickAccessItems = computed<NavPaneItem[]>(() => {
   const favorites = userStatsStore.favorites
     .filter(favorite => !directories.some(directory => arePathsEquivalent(directory.path, favorite.path)))
     .map((favorite) => {
-      const isFile = guessPathIsFile(favorite.path);
+      const isFile = guessPathIsFile(getPathDisplayName(favorite.path));
 
       return {
         key: `fav:${favorite.path}`,
@@ -119,20 +119,17 @@ const driveItems = computed(() => drives.value
   .filter(drive => drive.drive_type !== 'Network')
   .map(getDriveItem));
 
-const networkItems = computed<NavPaneItem[]>(() => {
-  const items = drives.value
+const networkItems = computed<NavPaneItem[]>(() => [
+  {
+    key: 'network',
+    label: t('vela.navPane.network'),
+    icon: GlobeIcon,
+    path: NETWORK_VIRTUAL_PATH,
+  },
+  ...drives.value
     .filter(drive => drive.drive_type === 'Network')
-    .map(getDriveItem);
-
-  return items.length > 0
-    ? items
-    : [{
-        key: 'network',
-        label: t('vela.navPane.network'),
-        icon: GlobeIcon,
-        path: NETWORK_VIRTUAL_PATH,
-      }];
-});
+    .map(getDriveItem),
+]);
 
 const bottomItems = computed<NavPaneItem[]>(() => [
   {
@@ -187,16 +184,23 @@ function isActive(item: NavPaneItem) {
 }
 
 // Favorites only store a path, so their type is looked up before opening; the guess is the fallback.
+// A newer click wins over a lookup that is still waiting.
+let openRequest = 0;
+
 async function openPath(item: NavPaneItem & { path: string }, newTab = false) {
+  const request = ++openRequest;
   const isFile = item.isFile === undefined
     ? false
     : (await resolveDirEntry(item.path))?.is_file ?? item.isFile;
 
-  openNavigatorNavigablePath(router, item.path, isFile, newTab);
+  if (request === openRequest) {
+    openNavigatorNavigablePath(router, item.path, isFile, newTab);
+  }
 }
 
 function openItem(item: NavPaneItem) {
   if (item.route) {
+    openRequest += 1;
     void router.push({ name: item.route });
   }
   else if (item.path) {

@@ -34,13 +34,13 @@ const preventCloseFocusReturn = computed(() =>
 
 const forwarded = useForwardPropsEmits(props, emits);
 
-// Runs the caller's own close handler too, so the setting does not replace it
+// Applies the setting, then runs the caller's own close handler, so the setting does not replace it
 function handleCloseAutoFocus(event: Event) {
-  emits('closeAutoFocus', event);
-
   if (preventCloseFocusReturn.value) {
     event.preventDefault();
   }
+
+  emits('closeAutoFocus', event);
 }
 </script>
 

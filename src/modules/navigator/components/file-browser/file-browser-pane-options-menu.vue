@@ -64,6 +64,15 @@ const {
   hasFolderSettings,
 } = useNavigatorFolderSettings(() => props.path);
 const canEditFolder = computed(() => Boolean(canonicalizePath(props.path)));
+
+// When the menu hangs on another element (its own trigger is hidden), focus returns to that element
+function handleCloseAutoFocus(event: Event) {
+  if (props.reference && !event.defaultPrevented) {
+    event.preventDefault();
+    props.reference.focus();
+  }
+}
+
 const currentLayout = computed(() => applied.value.layout);
 const showHiddenFiles = computed(() => applied.value.showHiddenFiles);
 const grouping = computed(() => applied.value.grouping);
@@ -190,6 +199,7 @@ async function handleUseGlobalSettings() {
         :align="'end'"
         :reference="props.reference ?? undefined"
         class="navigator-settings-menu"
+        @close-auto-focus="handleCloseAutoFocus"
       >
         <ScrollArea
           type="auto"
