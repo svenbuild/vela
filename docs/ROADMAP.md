@@ -17,6 +17,7 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
+| Visual spec, tokens and rules (`docs/design/`) | review | renders |
 | Glyph design tokens, bundled fonts (Doto, Space Grotesk, Space Mono) | todo | |
 | Live Glyph palette (`glyph.json`), fallback black/white/red | todo | |
 | Title bar with window controls | todo | |
