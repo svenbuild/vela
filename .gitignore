@@ -29,8 +29,5 @@ coverage
 
 *.tsbuildinfo
 
-flatpak/.deb-input/
-flatpak/.build/
-flatpak/.repo/
-flatpak/output/
-.flatpak-builder/
+/result
+/result-*

@@ -901,6 +901,7 @@ fn current_thread_nice() -> i32 {
 #[test]
 fn dir_size_threads_run_at_a_lower_priority() {
     let _lock = test_lock();
+    let caller_nice = current_thread_nice();
     let (sender, receiver) = std::sync::mpsc::channel();
     DIR_SIZE_POOL.spawn(move || {
         sender
@@ -908,14 +909,14 @@ fn dir_size_threads_run_at_a_lower_priority() {
             .expect("dir size thread nice");
     });
     let pool_nice = receiver.recv().expect("dir size thread nice");
-    let caller_nice = current_thread_nice();
     assert!(
         pool_nice >= DIR_SIZE_THREAD_NICE,
         "dir size thread nice was {pool_nice}"
     );
-    assert!(
-        caller_nice < pool_nice,
-        "dir size priority changed the caller nice ({caller_nice})"
+    assert_eq!(
+        current_thread_nice(),
+        caller_nice,
+        "dir size priority changed the caller nice"
     );
 }
 

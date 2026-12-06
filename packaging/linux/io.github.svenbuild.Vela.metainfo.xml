@@ -2,14 +2,14 @@
 <component type="desktop-application">
   <id>io.github.svenbuild.Vela</id>
   <name>Vela</name>
-  <summary>File manager for Linux and Windows</summary>
+  <summary>Browse, organize, preview and share files</summary>
   <developer id="io.github.svenbuild">
     <name>Vela contributors</name>
   </developer>
   <description>
     <p>
-      Vela is a file manager for Linux and Windows. It takes part of its layout
-      from the Windows 11 Explorer and has a black, dot-matrix look.
+      Vela is a desktop file manager with global search, tags, a command palette,
+      and quick previews. Share files with other devices on your local network.
     </p>
     <p>
       Vela is based on Sigma File Manager by Aleksey Hoffman.
@@ -17,12 +17,15 @@
   </description>
   <launchable type="desktop-id">io.github.svenbuild.Vela.desktop</launchable>
   <categories>
-    <category>Utility</category>
+    <category>System</category>
     <category>FileManager</category>
   </categories>
   <url type="homepage">https://github.com/svenbuild/vela</url>
   <url type="bugtracker">https://github.com/svenbuild/vela/issues</url>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
+  <releases>
+    <release type="development" version="0.1.0" date="2026-12-06"/>
+  </releases>
   <content_rating type="oars-1.1"/>
 </component>

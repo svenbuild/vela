@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
@@ -21,16 +21,20 @@ concurrency:
 jobs:
   prepare:
     name: Prepare release
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.context.outputs.tag }}
       sha: ${{ steps.context.outputs.sha }}
       version: ${{ steps.context.outputs.version }}
       is_prerelease: ${{ steps.context.outputs.is_prerelease }}
+      release_id: ${{ steps.draft.outputs.release_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Resolve tag, commit and version
         id: context
@@ -53,10 +57,12 @@ jobs:
           else
             is_prerelease=false
           fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "is_prerelease=$is_prerelease" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$TAG"
+            echo "sha=$sha"
+            echo "version=$version"
+            echo "is_prerelease=$is_prerelease"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Verify package.json version matches tag
         shell: bash
@@ -70,6 +76,7 @@ jobs:
           fi
 
       - name: Ensure draft release exists
+        id: draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
@@ -115,8 +122,8 @@ jobs:
           else
             is_draft="$(gh release view "$TAG" --json isDraft --jq '.isDraft')"
             if [[ "$is_draft" != "true" ]]; then
-              echo "Release $TAG is already published; leaving its notes untouched."
-              exit 0
+              echo "::error::Release $TAG is already published"
+              exit 1
             fi
             existing_notes_file="$(mktemp)"
             cleaned_notes_file="$(mktemp)"
@@ -137,8 +144,14 @@ jobs:
             fi
 
             gh release edit "$TAG" --notes-file "$updated_notes_file"
-            echo "Release $TAG already exists; assets will be added/replaced."
           fi
+
+          release_id="$(gh release view "$TAG" --json databaseId,isDraft --jq 'select(.isDraft) | .databaseId')"
+          if [[ -z "$release_id" ]]; then
+            echo "::error::Release $TAG must still be a draft"
+            exit 1
+          fi
+          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.platform }})
@@ -152,7 +165,7 @@ jobs:
             bundles: nsis
           - platform: linux
             os: ubuntu-24.04
-            bundles: appimage,deb,rpm
+            bundles: deb,rpm
 
     runs-on: ${{ matrix.os }}
 
@@ -160,6 +173,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
 
       - name: Setup Volta
         uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
@@ -187,35 +201,30 @@ jobs:
         run: npm ci
 
       - name: Build bundles
-        env:
-          NO_STRIP: ${{ matrix.platform == 'linux' && 'true' || '' }}
         run: npm run tauri:build -- --bundles ${{ matrix.bundles }}
 
-      - name: Upload bundles to the release
+      - name: Build AppImage
+        if: matrix.platform == 'linux'
+        run: npm run tauri:build:appimage
+
+      - name: Stage bundles
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          SHA: ${{ needs.prepare.outputs.sha }}
+          PLATFORM: ${{ matrix.platform }}
           VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
         run: |
-          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
-          if [[ "$tag_sha" != "$SHA" ]]; then
-            echo "::error::Tag $TAG moved from $SHA to $tag_sha during the build"
-            exit 1
-          fi
           mkdir -p staged
           shopt -s nullglob
           bundle_dir=src-tauri/target/release/bundle
-          bundles=(
-            "$bundle_dir"/nsis/*.exe
-            "$bundle_dir"/appimage/*.AppImage
-            "$bundle_dir"/deb/*.deb
-            "$bundle_dir"/rpm/*.rpm
-          )
-
-          if (( ${#bundles[@]} == 0 )); then
-            echo "::error::No bundles found"
+          if [[ "$PLATFORM" == windows ]]; then
+            bundles=("$bundle_dir"/nsis/*.exe)
+            expected_count=1
+          else
+            bundles=("$bundle_dir"/appimage/*.AppImage "$bundle_dir"/deb/*.deb "$bundle_dir"/rpm/*.rpm)
+            expected_count=3
+          fi
+          if (( ${#bundles[@]} != expected_count )); then
+            echo "::error::Expected $expected_count $PLATFORM bundles, found ${#bundles[@]}"
             exit 1
           fi
 
@@ -226,6 +235,135 @@ jobs:
               *.deb) staged_asset="staged/Vela-${VERSION}-linux.deb" ;;
               *.rpm) staged_asset="staged/Vela-${VERSION}-linux.rpm" ;;
             esac
+            if [[ -e "$staged_asset" ]]; then
+              echo "::error::Multiple bundles would be named $staged_asset"
+              exit 1
+            fi
             cp "$bundle" "$staged_asset"
-            gh release upload "$TAG" "$staged_asset" --clobber
           done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.platform }}
+          path: staged/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  upload:
+    name: Attach bundles and checksums
+    permissions:
+      contents: write
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: staged
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+        working-directory: staged
+        shell: bash
+        run: |
+          bundles=(
+            "Vela-${VERSION}-linux.AppImage"
+            "Vela-${VERSION}-linux.deb"
+            "Vela-${VERSION}-linux.rpm"
+            "Vela-${VERSION}-windows-setup.exe"
+          )
+
+          sha256sum "${bundles[@]}" > SHA256SUMS
+          declare -A expected_digests uploaded
+          while read -r digest asset; do
+            expected_digests["$asset"]="sha256:$digest"
+          done < <(cat SHA256SUMS; sha256sum SHA256SUMS)
+
+          verify_tag() {
+            local object type tag_sha
+            object="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" \
+              --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .object | [.type, .sha] | @tsv")"
+            read -r type tag_sha <<< "$object"
+            while [[ "$type" == tag ]]; do
+              object="$(gh api "repos/$GH_REPO/git/tags/$tag_sha" \
+                --jq '.object | [.type, .sha] | @tsv')"
+              read -r type tag_sha <<< "$object"
+            done
+            if [[ "$type" != commit || "$tag_sha" != "$SHA" ]]; then
+              echo "::error::Tag $TAG no longer resolves to $SHA"
+              exit 1
+            fi
+          }
+
+          release_endpoint="repos/$GH_REPO/releases/$RELEASE_ID"
+
+          verify_draft() {
+            if ! upload_url="$(gh api "$release_endpoint" \
+              --jq "select(.draft and .tag_name == \"$TAG\") | .upload_url")" || [[ -z "$upload_url" ]]; then
+              echo "::error::Release $RELEASE_ID must still be a draft for $TAG"
+              exit 1
+            fi
+          }
+
+          read_assets() {
+            local assets asset state digest
+            assets="$(gh api --paginate "$release_endpoint/assets" \
+              --jq '.[] | [.name, .state, .digest] | @tsv')"
+            uploaded=()
+            while IFS=$'\t' read -r asset state digest; do
+              [[ -n "$asset" ]] || continue
+              if [[ -z "${expected_digests[$asset]:-}" ]]; then
+                echo "::error::Unexpected asset on release $TAG: $asset (state: $state)"
+                exit 1
+              fi
+              if [[ "$state" != uploaded || "$digest" != "${expected_digests[$asset]}" ]]; then
+                echo "::error::Existing asset $asset differs from the staged file (state: $state)"
+                exit 1
+              fi
+              uploaded["$asset"]=true
+            done <<< "$assets"
+          }
+
+          upload_asset() {
+            local asset="$1"
+            verify_draft
+            curl --fail --silent --show-error --output /dev/null --request POST \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header 'Content-Type: application/octet-stream' \
+              --upload-file "$asset" "${upload_url%%\{*}?name=$asset"
+          }
+
+          verify_tag
+          verify_draft
+          read_assets
+          for bundle in "${bundles[@]}"; do
+            if [[ ! ${uploaded[$bundle]:-} ]]; then
+              if [[ ${uploaded[SHA256SUMS]:-} ]]; then
+                echo "::error::Release $TAG has checksums but is missing bundles"
+                exit 1
+              fi
+              upload_asset "$bundle"
+            fi
+          done
+
+          verify_tag
+          read_assets
+          for bundle in "${bundles[@]}"; do
+            if [[ ! ${uploaded[$bundle]:-} ]]; then
+              echo "::error::Bundle $bundle is missing from release $TAG"
+              exit 1
+            fi
+          done
+          if [[ ! ${uploaded[SHA256SUMS]:-} ]]; then
+            upload_asset SHA256SUMS
+          fi
+          verify_draft
+          verify_tag

@@ -24,19 +24,6 @@ use vela_default_file_manager_common::{
 };
 
 #[cfg(windows)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum LauncherRegistryOwner {
-    Current,
-    Legacy,
-}
-
-#[cfg(windows)]
-struct EnableRegistryKeys {
-    original: Vec<RegistryKeySnapshot>,
-    rollback: Vec<RegistryKeySnapshot>,
-}
-
-#[cfg(windows)]
 const PORTABLE_UNAVAILABLE_ERROR: &str =
     "Setting Vela as the default file manager is not available in the portable version.";
 
@@ -56,12 +43,8 @@ fn normalize_command(command: &str) -> String {
 }
 
 #[cfg(windows)]
-fn launcher_executable_path(owner: LauncherRegistryOwner) -> Result<String, String> {
-    let launcher_path = match owner {
-        LauncherRegistryOwner::Current => windows_installation::deployed_launcher_path(),
-        LauncherRegistryOwner::Legacy => windows_installation::legacy_deployed_launcher_path(),
-    }
-    .ok_or_else(|| {
+fn launcher_executable_path() -> Result<String, String> {
+    let launcher_path = windows_installation::deployed_launcher_path().ok_or_else(|| {
         "Failed to resolve LOCALAPPDATA for the default file manager launcher".to_string()
     })?;
 
@@ -69,14 +52,14 @@ fn launcher_executable_path(owner: LauncherRegistryOwner) -> Result<String, Stri
 }
 
 #[cfg(windows)]
-fn expected_folder_command(owner: LauncherRegistryOwner) -> Result<String, String> {
-    let launcher_path = launcher_executable_path(owner)?;
+fn expected_folder_command() -> Result<String, String> {
+    let launcher_path = launcher_executable_path()?;
     Ok(format!("\"{launcher_path}\" \"%1\""))
 }
 
 #[cfg(windows)]
-fn expected_open_new_window_command(owner: LauncherRegistryOwner) -> Result<String, String> {
-    let launcher_path = launcher_executable_path(owner)?;
+fn expected_open_new_window_command() -> Result<String, String> {
+    let launcher_path = launcher_executable_path()?;
     Ok(format!("\"{launcher_path}\""))
 }
 
@@ -91,9 +74,9 @@ fn command_key_is_owned_by_sfm(command_key: &str, expected_command: &str) -> Res
 }
 
 #[cfg(windows)]
-fn registry_is_owned_by_launcher(owner: LauncherRegistryOwner) -> Result<bool, String> {
-    let expected_folder = expected_folder_command(owner)?;
-    let expected_open_new_window = expected_open_new_window_command(owner)?;
+fn registry_is_owned_by_launcher() -> Result<bool, String> {
+    let expected_folder = expected_folder_command()?;
+    let expected_open_new_window = expected_open_new_window_command()?;
 
     Ok(
         command_key_is_owned_by_sfm(FOLDER_OPEN_COMMAND_KEY, &expected_folder)?
@@ -103,23 +86,9 @@ fn registry_is_owned_by_launcher(owner: LauncherRegistryOwner) -> Result<bool, S
 }
 
 #[cfg(windows)]
-fn launcher_registry_owner() -> Result<Option<LauncherRegistryOwner>, String> {
-    if registry_is_owned_by_launcher(LauncherRegistryOwner::Current)? {
-        return Ok(Some(LauncherRegistryOwner::Current));
-    }
-    if registry_is_owned_by_launcher(LauncherRegistryOwner::Legacy)? {
-        return Ok(Some(LauncherRegistryOwner::Legacy));
-    }
-
-    Ok(None)
-}
-
-#[cfg(windows)]
-fn expected_owned_registry_roots(
-    owner: LauncherRegistryOwner,
-) -> Result<Vec<RegistryKeySnapshot>, String> {
-    let folder_command = expected_folder_command(owner)?;
-    let open_new_window_command = expected_open_new_window_command(owner)?;
+fn expected_owned_registry_roots() -> Result<Vec<RegistryKeySnapshot>, String> {
+    let folder_command = expected_folder_command()?;
+    let open_new_window_command = expected_open_new_window_command()?;
 
     Ok(vec![
         key_snapshot(
@@ -186,39 +155,6 @@ fn absent_registry_roots() -> Vec<RegistryKeySnapshot> {
 }
 
 #[cfg(windows)]
-fn registry_keys_for_enable(
-    current_keys: &[RegistryKeySnapshot],
-    existing_snapshot: Option<DefaultFileManagerRegistrySnapshot>,
-    registry_owner: Option<LauncherRegistryOwner>,
-) -> Result<EnableRegistryKeys, String> {
-    let is_legacy_migration = registry_owner == Some(LauncherRegistryOwner::Legacy);
-
-    let original = match existing_snapshot {
-        Some(snapshot) if current_keys == snapshot.owned_keys => snapshot.original_keys,
-        Some(_) if is_legacy_migration => Err(
-            "Registry commands of the launcher in the install folder contain changes not recorded in the restore snapshot. Refusing to migrate them automatically.".to_string(),
-        )?,
-        None if is_legacy_migration => {
-            if current_keys
-                != expected_owned_registry_roots(LauncherRegistryOwner::Legacy)?
-            {
-                return Err(
-                    "Registry commands of the launcher in the install folder contain external values. Refusing to migrate them without a restore snapshot.".to_string(),
-                );
-            }
-
-            absent_registry_roots()
-        }
-        _ => current_keys.to_vec(),
-    };
-
-    Ok(EnableRegistryKeys {
-        original,
-        rollback: current_keys.to_vec(),
-    })
-}
-
-#[cfg(windows)]
 fn create_absent_originals_snapshot(
     application_launch_target: String,
     owned_keys: Vec<RegistryKeySnapshot>,
@@ -249,7 +185,7 @@ fn ensure_current_integration(app_handle: &tauri::AppHandle) -> Result<(), Strin
             }
 
             let current_keys = snapshot_registry_roots()?;
-            if current_keys != expected_owned_registry_roots(LauncherRegistryOwner::Current)? {
+            if current_keys != expected_owned_registry_roots()? {
                 return Err(
                     "Vela owns the file manager registry commands, but its restore snapshot is missing or unreadable and the registry contains external values. The launcher was repaired, but the restore snapshot was left unchanged.".to_string(),
                 );
@@ -269,13 +205,9 @@ fn detect_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, St
         return Ok(false);
     }
 
-    match launcher_registry_owner()? {
-        Some(LauncherRegistryOwner::Current) => {
-            let application_launch_target = launcher::application_launch_target()?;
-            return launcher::deployment_is_current(&application_launch_target);
-        }
-        Some(LauncherRegistryOwner::Legacy) => return Ok(true),
-        None => {}
+    if registry_is_owned_by_launcher()? {
+        let application_launch_target = launcher::application_launch_target()?;
+        return launcher::deployment_is_current(&application_launch_target);
     }
 
     let snapshot = match read_snapshot(app_handle) {
@@ -292,18 +224,12 @@ fn detect_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, St
 
 #[cfg(windows)]
 pub fn is_current_default_file_manager() -> Result<bool, String> {
-    if !default_file_manager_is_supported() {
+    if !default_file_manager_is_supported() || !registry_is_owned_by_launcher()? {
         return Ok(false);
     }
 
-    match launcher_registry_owner()? {
-        Some(LauncherRegistryOwner::Current) => {
-            let application_launch_target = launcher::application_launch_target()?;
-            launcher::deployment_is_current(&application_launch_target)
-        }
-        Some(LauncherRegistryOwner::Legacy) => Ok(true),
-        None => Ok(false),
-    }
+    let application_launch_target = launcher::application_launch_target()?;
+    launcher::deployment_is_current(&application_launch_target)
 }
 
 #[cfg(windows)]
@@ -344,31 +270,23 @@ fn restore_with_rollback(
 
 #[cfg(windows)]
 fn enable_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, String> {
-    let registry_owner = launcher_registry_owner()?;
-
-    if registry_owner == Some(LauncherRegistryOwner::Current) {
+    if registry_is_owned_by_launcher()? {
         ensure_current_integration(app_handle)?;
         return detect_default_file_manager(app_handle);
     }
 
-    let existing_snapshot = match read_snapshot(app_handle) {
-        Ok(snapshot) => snapshot,
-        Err(error) if registry_owner == Some(LauncherRegistryOwner::Legacy) => {
-            eprintln!("Ignoring unreadable registry snapshot while migrating the registry keys of the launcher in the install folder: {error}");
-            None
-        }
-        Err(error) => return Err(error),
-    };
-
+    let existing_snapshot = read_snapshot(app_handle)?;
     let current_keys = snapshot_registry_roots()?;
-    let is_legacy_migration = registry_owner == Some(LauncherRegistryOwner::Legacy);
-    let registry_keys = registry_keys_for_enable(&current_keys, existing_snapshot, registry_owner)?;
+    let original_keys = match existing_snapshot {
+        Some(snapshot) if current_keys == snapshot.owned_keys => snapshot.original_keys,
+        _ => current_keys.clone(),
+    };
 
     let application_launch_target = launcher::application_launch_target()?;
     launcher::ensure_deployment(&application_launch_target)?;
 
-    let folder_command = expected_folder_command(LauncherRegistryOwner::Current)?;
-    let open_new_window_command = expected_open_new_window_command(LauncherRegistryOwner::Current)?;
+    let folder_command = expected_folder_command()?;
+    let open_new_window_command = expected_open_new_window_command()?;
 
     let apply_result = (|| {
         write_shell_command(FOLDER_OPEN_COMMAND_KEY, &folder_command)?;
@@ -378,13 +296,13 @@ fn enable_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, St
     })();
 
     if let Err(error) = apply_result {
-        return Err(rollback_failed_enable(&registry_keys.rollback, error));
+        return Err(rollback_failed_enable(&current_keys, error));
     }
 
     let owned_keys = match snapshot_registry_roots() {
         Ok(keys) => keys,
         Err(error) => {
-            return Err(rollback_failed_enable(&registry_keys.rollback, error));
+            return Err(rollback_failed_enable(&current_keys, error));
         }
     };
 
@@ -392,21 +310,15 @@ fn enable_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, St
         version: SNAPSHOT_VERSION,
         created_at_unix_seconds: current_unix_time_seconds(),
         executable_path: application_launch_target,
-        original_keys: registry_keys.original,
+        original_keys,
         owned_keys,
     };
 
     if let Err(error) = write_snapshot(&snapshot) {
-        return Err(rollback_failed_enable(&registry_keys.rollback, error));
+        return Err(rollback_failed_enable(&current_keys, error));
     }
     if let Err(error) = remove_legacy_snapshot(app_handle) {
         eprintln!("Failed to remove migrated registry snapshot: {error}");
-    }
-
-    if is_legacy_migration {
-        if let Err(error) = launcher::remove_legacy_deployment() {
-            eprintln!("Failed to remove migrated default file manager launcher: {error}");
-        }
     }
 
     detect_default_file_manager(app_handle)
@@ -414,10 +326,10 @@ fn enable_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, St
 
 #[cfg(windows)]
 fn disable_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, String> {
-    let registry_owner = launcher_registry_owner()?;
+    let registry_is_owned = registry_is_owned_by_launcher()?;
     let snapshot = match read_snapshot(app_handle) {
         Ok(snapshot) => snapshot,
-        Err(error) if registry_owner.is_some() => {
+        Err(error) if registry_is_owned => {
             eprintln!(
                 "Using safe snapshot recovery while disabling the default file manager: {error}"
             );
@@ -440,22 +352,17 @@ fn disable_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, S
         if let Err(error) = launcher::remove_deployment() {
             eprintln!("Failed to remove default file manager launcher: {error}");
         }
-        if registry_owner == Some(LauncherRegistryOwner::Legacy) {
-            if let Err(error) = launcher::remove_legacy_deployment() {
-                eprintln!("Failed to remove legacy default file manager launcher: {error}");
-            }
-        }
 
         return detect_default_file_manager(app_handle);
     }
 
-    let Some(registry_owner) = registry_owner else {
+    if !registry_is_owned {
         remove_snapshot(app_handle)?;
         return Ok(false);
-    };
+    }
 
     let current_keys = snapshot_registry_roots()?;
-    if current_keys != expected_owned_registry_roots(registry_owner)? {
+    if current_keys != expected_owned_registry_roots()? {
         return Err(
             "Vela owns the file manager registry commands, but no valid restore snapshot exists and the registry contains external values. Refusing to overwrite those values.".to_string(),
         );
@@ -464,17 +371,8 @@ fn disable_default_file_manager(app_handle: &tauri::AppHandle) -> Result<bool, S
     restore_with_rollback(&absent_registry_roots(), &current_keys)?;
     remove_snapshot(app_handle)?;
 
-    match registry_owner {
-        LauncherRegistryOwner::Current => {
-            if let Err(error) = launcher::remove_deployment() {
-                eprintln!("Failed to remove default file manager launcher: {error}");
-            }
-        }
-        LauncherRegistryOwner::Legacy => {
-            if let Err(error) = launcher::remove_legacy_deployment() {
-                eprintln!("Failed to remove legacy default file manager launcher: {error}");
-            }
-        }
+    if let Err(error) = launcher::remove_deployment() {
+        eprintln!("Failed to remove default file manager launcher: {error}");
     }
 
     detect_default_file_manager(app_handle)
@@ -497,23 +395,19 @@ fn apply_default_file_manager(
 }
 
 #[cfg(windows)]
-pub fn migrate_legacy_default_file_manager(app_handle: &tauri::AppHandle) -> Result<(), String> {
+pub fn repair_default_file_manager(app_handle: &tauri::AppHandle) -> Result<(), String> {
     if !default_file_manager_is_supported() {
         return Ok(());
     }
 
-    let should_migrate = match launcher_registry_owner()? {
-        Some(LauncherRegistryOwner::Legacy) => true,
-        Some(LauncherRegistryOwner::Current) => {
-            return ensure_current_integration(app_handle);
-        }
-        None => match read_snapshot(app_handle)? {
-            Some(snapshot) => snapshot_registry_roots()? == snapshot.owned_keys,
-            None => false,
-        },
-    };
+    if registry_is_owned_by_launcher()? {
+        return ensure_current_integration(app_handle);
+    }
 
-    if should_migrate {
+    let Some(snapshot) = read_snapshot(app_handle)? else {
+        return Ok(());
+    };
+    if snapshot_registry_roots()? == snapshot.owned_keys {
         enable_default_file_manager(app_handle)?;
     }
 
@@ -526,7 +420,7 @@ mod tests {
 
     #[test]
     fn owned_snapshot_detects_external_registry_changes() {
-        let owned_keys = expected_owned_registry_roots(LauncherRegistryOwner::Current).unwrap();
+        let owned_keys = expected_owned_registry_roots().unwrap();
         let mut changed_keys = owned_keys.clone();
 
         changed_keys[0]
@@ -534,14 +428,6 @@ mod tests {
             .push(snapshot_string_value("ExternalValue", "external"));
 
         assert_ne!(changed_keys, owned_keys);
-    }
-
-    #[test]
-    fn legacy_and_current_registry_snapshots_target_different_launchers() {
-        let current_keys = expected_owned_registry_roots(LauncherRegistryOwner::Current).unwrap();
-        let legacy_keys = expected_owned_registry_roots(LauncherRegistryOwner::Legacy).unwrap();
-
-        assert_ne!(current_keys, legacy_keys);
     }
 
     #[test]
@@ -554,54 +440,6 @@ mod tests {
             assert!(key.values.is_empty());
             assert!(key.subkeys.is_empty());
         }
-    }
-
-    #[test]
-    fn legacy_migration_preserves_snapshot_originals() {
-        let original_keys = absent_registry_roots();
-        let owned_keys = expected_owned_registry_roots(LauncherRegistryOwner::Legacy).unwrap();
-        let snapshot = DefaultFileManagerRegistrySnapshot {
-            version: SNAPSHOT_VERSION,
-            created_at_unix_seconds: 123,
-            executable_path: "legacy.exe".to_string(),
-            original_keys: original_keys.clone(),
-            owned_keys: owned_keys.clone(),
-        };
-
-        let result = registry_keys_for_enable(
-            &owned_keys,
-            Some(snapshot),
-            Some(LauncherRegistryOwner::Legacy),
-        )
-        .unwrap();
-
-        assert_eq!(result.original, original_keys);
-        assert_eq!(result.rollback, owned_keys);
-    }
-
-    #[test]
-    fn exact_legacy_state_without_snapshot_uses_absent_originals() {
-        let owned_keys = expected_owned_registry_roots(LauncherRegistryOwner::Legacy).unwrap();
-        let result =
-            registry_keys_for_enable(&owned_keys, None, Some(LauncherRegistryOwner::Legacy))
-                .unwrap();
-
-        assert_eq!(result.original, absent_registry_roots());
-        assert_eq!(result.rollback, owned_keys);
-    }
-
-    #[test]
-    fn legacy_migration_without_snapshot_rejects_external_registry_data() {
-        let mut changed_keys =
-            expected_owned_registry_roots(LauncherRegistryOwner::Legacy).unwrap();
-        changed_keys[0]
-            .values
-            .push(snapshot_string_value("ExternalValue", "external"));
-
-        let result =
-            registry_keys_for_enable(&changed_keys, None, Some(LauncherRegistryOwner::Legacy));
-
-        assert!(result.is_err());
     }
 
     #[test]

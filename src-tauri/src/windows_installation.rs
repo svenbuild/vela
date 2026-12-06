@@ -13,9 +13,6 @@ pub use vela_default_file_manager_common::{
 };
 
 #[cfg(windows)]
-pub const LEGACY_DEFAULT_FILE_MANAGER_DATA_DIR_NAME: &str = "Vela";
-
-#[cfg(windows)]
 pub const DEFAULT_FILE_MANAGER_LAUNCHER_FILE_NAME: &str = "vela-launcher.exe";
 
 #[cfg(windows)]
@@ -26,33 +23,7 @@ pub fn default_file_manager_data_dir() -> Option<PathBuf> {
 }
 
 #[cfg(windows)]
-pub fn legacy_default_file_manager_data_dir() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|local_app_data| {
-        PathBuf::from(local_app_data).join(LEGACY_DEFAULT_FILE_MANAGER_DATA_DIR_NAME)
-    })
-}
-
-#[cfg(windows)]
 pub fn deployed_launcher_path() -> Option<PathBuf> {
     default_file_manager_data_dir()
         .map(|data_dir| data_dir.join(DEFAULT_FILE_MANAGER_LAUNCHER_FILE_NAME))
-}
-
-#[cfg(windows)]
-pub fn legacy_deployed_launcher_path() -> Option<PathBuf> {
-    legacy_default_file_manager_data_dir()
-        .map(|data_dir| data_dir.join(DEFAULT_FILE_MANAGER_LAUNCHER_FILE_NAME))
-}
-
-#[cfg(all(test, windows))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn launcher_data_directory_does_not_overlap_default_nsis_install_directory() {
-        assert_ne!(
-            DEFAULT_FILE_MANAGER_DATA_DIR_NAME,
-            LEGACY_DEFAULT_FILE_MANAGER_DATA_DIR_NAME
-        );
-    }
 }
