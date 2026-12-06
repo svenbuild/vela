@@ -93,10 +93,15 @@ export function remapDirEntry(entry: DirEntry, oldPath: string, newPath: string)
   }
 
   if (arePathsEquivalent(entry.path, oldPath)) {
+    const name = getPathLeafName(updatedPath);
+    // Same rule as the Rust listing: no extension when the only dot is the first character
+    const dotIndex = name.lastIndexOf('.');
+
     return {
       ...entry,
       path: updatedPath,
-      name: getPathLeafName(updatedPath),
+      name,
+      ext: entry.is_file ? (dotIndex > 0 ? name.slice(dotIndex + 1).toLowerCase() : null) : entry.ext,
     };
   }
 
@@ -104,6 +109,23 @@ export function remapDirEntry(entry: DirEntry, oldPath: string, newPath: string)
     ...entry,
     path: updatedPath,
   };
+}
+
+// Returns null when no entry changed, so callers keep their array; copies only from the first change.
+export function remapDirEntries(entries: DirEntry[], oldPath: string, newPath: string): DirEntry[] | null {
+  let remappedEntries: DirEntry[] | null = null;
+
+  for (let index = 0; index < entries.length; index++) {
+    const remappedEntry = remapDirEntry(entries[index], oldPath, newPath);
+
+    if (remappedEntry !== entries[index]) {
+      remappedEntries ??= entries.slice(0, index);
+    }
+
+    remappedEntries?.push(remappedEntry);
+  }
+
+  return remappedEntries;
 }
 
 export function getParentPath(path: string): string {

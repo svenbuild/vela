@@ -10,7 +10,7 @@ import {
   getDirEntryLinksSortValueFromFields,
   getDirEntryLinkStatusKeyFromFields,
 } from '@/utils/dir-entry-link-metadata';
-import { createDirEntryKindLabeler, getDirEntryKindFromFields } from '@/utils/dir-entry-kind';
+import { createDirEntryKindLabeler, getDirEntryKind } from '@/utils/dir-entry-kind';
 import { i18n } from '@/localization';
 import type { LinkMetadataSortFields } from '@/stores/runtime/link-metadata';
 
@@ -140,7 +140,7 @@ function compareStrings(first: string, second: string): number {
 
 /**
  * Natural name order (file2 before file10, case-insensitive, locale-aware), as one rank per
- * entry. Names the collator calls equal share a rank, so they keep their listing order.
+ * entry. Names with equal sort keys share a rank, so they keep their listing order.
  * Sorting 100k names with `Intl.Collator` alone takes about 600 ms, so the entries are
  * first sorted by a cheap precomputed key. The collator then only checks the almost
  * sorted result, which the engine's merge sort does in about one compare per entry.
@@ -304,10 +304,7 @@ function getPrimarySortValues(
 
     case 'kind': {
       const getLabel = createDirEntryKindLabeler(options.translate ?? i18n.global.t);
-      const labels = items.map((entry) => {
-        const linkType = getLinkSortFields?.(entry).link_type ?? entry.link_type;
-        return getLabel(getDirEntryKindFromFields(entry.name, entry.ext, entry.is_dir, linkType));
-      });
+      const labels = items.map(entry => getLabel(getDirEntryKind(entry)));
       return rankValues(labels, label => label, nameCollator.compare);
     }
 

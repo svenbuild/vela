@@ -49,7 +49,7 @@ export function useFileBrowserEntries(
   });
 
   // Name order of the whole listing: computed once, reused by every sort, filter, column
-  // change and by refreshes that keep the same paths.
+  // change and by refreshes that keep the same paths and names.
   let previousNameRanks: FileBrowserNameRanks | null = null;
   const nameRanks = computed(() => {
     previousNameRanks = updateFileBrowserNameRanks(dirContents.value?.entries ?? [], previousNameRanks);

@@ -27,7 +27,7 @@ import clone from '@/utils/clone';
 import {
   arePathsEquivalent,
   createMovedPathResolver,
-  remapDirEntry,
+  remapDirEntries,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
 import normalizePath, { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
@@ -256,17 +256,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     tab.name = getPathDisplayName(path) || path;
   }
 
-  // Works on the raw arrays so cached listings do not turn into arrays of proxies,
-  // and returns null when no entry changed so unaffected tabs keep their array.
+  // Works on the raw arrays so cached listings do not turn into arrays of proxies
   function remapEntries(entries: DirEntry[], oldPath: string, newPath: string): DirEntry[] | null {
-    let hasChanged = false;
-    const remappedEntries = toRaw(entries).map((entry) => {
-      const remappedEntry = remapDirEntry(entry, oldPath, newPath);
-      hasChanged ||= remappedEntry !== entry;
-      return remappedEntry;
-    });
-
-    return hasChanged ? remappedEntries : null;
+    return remapDirEntries(toRaw(entries), oldPath, newPath);
   }
 
   function remapTabEntries(tab: Tab, oldPath: string, newPath: string) {

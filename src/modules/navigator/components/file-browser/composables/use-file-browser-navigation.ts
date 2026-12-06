@@ -29,7 +29,7 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import {
   arePathsEquivalent,
   createMovedPathResolver,
-  remapDirEntry,
+  remapDirEntries,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
 import normalizePath, { getPathDisplayName } from '@/utils/normalize-path';
@@ -872,11 +872,17 @@ export function useFileBrowserNavigation(
     }
 
     const updatedDirectoryPath = replacePathPrefix(dirContents.value.path, oldPath, newPath);
+    const entries = remapDirEntries(dirContents.value.entries, oldPath, newPath);
+
+    // Unrelated listings keep their object, so sorting and grouping do not run again
+    if (!entries && (updatedDirectoryPath ?? dirContents.value.path) === dirContents.value.path) {
+      return;
+    }
 
     dirContents.value = {
       ...dirContents.value,
       path: updatedDirectoryPath ?? dirContents.value.path,
-      entries: dirContents.value.entries.map(entry => remapDirEntry(entry, oldPath, newPath)),
+      entries: entries ?? dirContents.value.entries,
     };
   }
 
