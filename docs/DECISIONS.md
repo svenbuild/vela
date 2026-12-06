@@ -27,6 +27,7 @@
 | App ID | `io.github.svenbuild.Vela` | Flathub needs a reverse-DNS ID that the owner controls. |
 | Pane cap | 16 | Owner asked for a cap between 10 and 20. |
 | Webview on Linux | WebKitGTK (Tauri default). The Chromium (CEF) variant is removed. | The CEF runtime is a stub in this checkout and doubles the build matrix. |
+| Returning file drags | A native drag that leaves Vela and comes back remains copy-only. | Outbound drags offer copy so the receiving app cannot delete the originals. |
 | macOS | Code is removed. | Not a target platform. |
 | Windows signing | Unsigned in 1.0. | Signing needs a paid certificate or a SignPath approval in the owner's name. |
 | Home banner media | Sigma's bundled photos and videos are replaced by own Glyph-style artwork. | Their licenses are not documented. |

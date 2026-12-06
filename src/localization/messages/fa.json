@@ -1133,7 +1133,8 @@
     "linkMetadataPerformanceWarning": "ممکن است مصرف حافظه را افزایش دهد و عملکرد را کاهش دهد.",
     "fillColumnWidth": "پر کردن عرض موجود",
     "setMinimumColumnWidths": "تنظیم حداقل عرض‌ها",
-    "items": "موارد"
+    "items": "موارد",
+    "clipboardReadFailed": "خواندن کلیپ‌بورد ممکن نبود. دوباره جای‌گذاری کنید."
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",

@@ -1138,7 +1138,8 @@
       "unsupported": "Non pris en charge"
     },
     "linkMetadataPerformanceWarning": "Peut augmenter l'utilisation de la mémoire et réduire les performances.",
-    "items": "Éléments"
+    "items": "Éléments",
+    "clipboardReadFailed": "Impossible de lire le presse-papiers. Réessayez de coller."
   },
   "openWith": {
     "loadingPrograms": "Chargement des programmes...",

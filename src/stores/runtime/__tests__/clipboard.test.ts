@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { toast } from '@/components/ui/toaster';
+import { i18n } from '@/localization';
 import type { DirEntry } from '@/types/dir-entry';
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -382,6 +384,13 @@ describe('clipboard store', () => {
 
   it('saves clipboard image before paste when temp file is missing', async () => {
     invokeMock.mockImplementation(async (commandName: string) => {
+      if (commandName === 'read_system_clipboard_files') {
+        return {
+          paths: [],
+          operation: 'copy',
+        };
+      }
+
       if (commandName === 'save_system_clipboard_image_to_temp') {
         return {
           path: 'C:/Temp/clipboard-image.png',
@@ -422,6 +431,13 @@ describe('clipboard store', () => {
 
   it('clears local and system clipboard state after a successful image paste', async () => {
     invokeMock.mockImplementation(async (commandName: string) => {
+      if (commandName === 'read_system_clipboard_files') {
+        return {
+          paths: [],
+          operation: 'copy',
+        };
+      }
+
       if (commandName === 'paste_saved_clipboard_image') {
         return {
           success: true,
@@ -460,24 +476,23 @@ describe('clipboard store', () => {
     });
   });
 
-  it('keeps copied files when a system clipboard read fails and local paste succeeds', async () => {
-    invokeMock.mockRejectedValue('OpenClipboard failed: Access is denied. (0x80070005)');
-    transferMock.mockResolvedValue({
-      success: true,
-      copiedCount: 1,
-      cancelled: false,
-      sourcePathIsDir: [false],
-      movedPaths: [],
-    });
+  it.each([
+    'GTK clipboard owner changed during read',
+    'GTK clipboard request timed out',
+    'OpenClipboard failed: Access is denied. (0x80070005)',
+  ])('refuses to paste a cached cut after a clipboard read failure (%s)', async (error) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    invokeMock.mockRejectedValue(error);
     const store = useClipboardStore();
-    store.setClipboard('copy', [createEntry()], { syncToSystemClipboard: false });
+    store.setClipboard('move', [createEntry()], { syncToSystemClipboard: false });
 
     const result = await store.pasteItems('C:/Target', transferMock);
 
-    expect(result.success).toBe(true);
-    expect(transferMock).toHaveBeenCalledWith(['C:/Source/file.txt'], 'C:/Target', 'copy');
+    expect(result.success).toBe(false);
+    expect(transferMock).not.toHaveBeenCalled();
     expect(store.hasItems).toBe(true);
-    expect(invokeMock.mock.calls.map(([command]) => command)).not.toContain('replace_system_clipboard_files_if');
+    expect(invokeMock.mock.calls).toEqual([['read_system_clipboard_files']]);
+    expect(toast.error).toHaveBeenLastCalledWith(i18n.global.t('fileBrowser.clipboardReadFailed'));
   });
 
   it('keeps a newer cut of the same files when a paste finishes', async () => {

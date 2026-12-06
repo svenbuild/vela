@@ -29,6 +29,15 @@ pub fn normalize_path(path: &str) -> String {
     path.to_string()
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) fn local_path_from_uri(uri: &str) -> Option<String> {
+    let (path, host) = gtk::glib::filename_from_uri(uri).ok()?;
+    if host.is_some_and(|name| !name.eq_ignore_ascii_case("localhost")) {
+        return None;
+    }
+    path.into_os_string().into_string().ok()
+}
+
 pub fn path_is_descendant_of(child: &str, ancestor: &str) -> bool {
     if child == ancestor {
         return false;

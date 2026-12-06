@@ -8,16 +8,20 @@ import {
   onUnmounted,
   type Ref,
 } from 'vue';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { storeToRefs } from 'pinia';
-import { createNativeDropTargetReporter, getDropRegion, listenForFileDrag, type DragOperationType } from '@/utils/file-drag';
+import {
+  createNativeDropTargetReporter,
+  getDropRegion,
+  getNativeDragScale,
+  listenForFileDrag,
+  toLogicalDragPosition,
+  type DragOperationType,
+} from '@/utils/file-drag';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
-import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { UI_ZOOM_DEFAULT } from '@/utils/ui-zoom';
 import { getDropTargetRegistry } from '@/composables/use-drop-target-registry';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
 
@@ -36,7 +40,6 @@ export function useFileBrowserExternalDrop(options: {
 }) {
   const dismissalLayerStore = useDismissalLayerStore();
   const dropOverlayStore = useDropOverlayStore();
-  const platformStore = usePlatformStore();
   const userSettingsStore = useUserSettingsStore();
   const { isBackgroundManagerOpen } = storeToRefs(dropOverlayStore);
   const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
@@ -55,34 +58,16 @@ export function useFileBrowserExternalDrop(options: {
   let currentDragHasPaths = false;
   let currentDragHasVirtualFiles = false;
   let reportTarget: ReturnType<typeof createNativeDropTargetReporter> = null;
+  let dragScale = 1;
   let latestDragLogicalPosition: {
     x: number;
     y: number;
   } | null = null;
 
-  function toLogicalPosition(physicalX: number, physicalY: number): {
-    x: number;
-    y: number;
-  } {
-    // GTK drag events already report widget coordinates in logical pixels.
-    const scaleFactor = dragScale();
-    return {
-      x: physicalX / scaleFactor,
-      y: physicalY / scaleFactor,
-    };
-  }
-
-  function dragScale() {
-    return platformStore.isLinux
-      ? userSettingsStore.userSettings.UIZoomLevel ?? UI_ZOOM_DEFAULT
-      : window.devicePixelRatio || 1;
-  }
-
-  function isPhysicalPositionWithinComponent(physicalX: number, physicalY: number): boolean {
+  function isPositionWithinComponent(x: number, y: number): boolean {
     const element = options.componentRef.value;
     if (!element) return false;
 
-    const { x, y } = toLogicalPosition(physicalX, physicalY);
     const rect = element.getBoundingClientRect();
     return (
       x >= rect.left
@@ -190,13 +175,16 @@ export function useFileBrowserExternalDrop(options: {
       const excluded = precedingTargets.map(item => item.element.getBoundingClientRect()).filter(rect =>
         rect.right > bounds.left && rect.left < bounds.right && rect.bottom > bounds.top && rect.top < bounds.bottom,
       );
-      void reportTarget(path, getDropRegion(bounds, excluded, logicalX, logicalY), dragScale());
+      void reportTarget(path, getDropRegion(bounds, excluded, logicalX, logicalY), dragScale);
     }
   }
 
-  function updateTargetAtPhysicalPosition(physicalX: number, physicalY: number) {
-    latestDragLogicalPosition = toLogicalPosition(physicalX, physicalY);
-    updateTargetAtLogicalPosition(latestDragLogicalPosition.x, latestDragLogicalPosition.y);
+  function setTargetPosition(x: number, y: number) {
+    latestDragLogicalPosition = {
+      x,
+      y,
+    };
+    updateTargetAtLogicalPosition(x, y);
   }
 
   function deactivatePane() {
@@ -230,7 +218,6 @@ export function useFileBrowserExternalDrop(options: {
     isVirtualFilesDrop.value = currentDragHasVirtualFiles;
     isUrlDrop.value = !currentDragHasPaths && !currentDragHasVirtualFiles;
     collectDropTargets();
-    getCurrentWindow().setFocus();
     dismissalLayerId = dismissalLayerStore.registerLayer('drag', () => resetState(), 300);
   }
 
@@ -296,6 +283,14 @@ export function useFileBrowserExternalDrop(options: {
         return;
       }
 
+      if (event.type === 'leave') {
+        resetState();
+        return;
+      }
+
+      dragScale = getNativeDragScale(event, userSettingsStore.userSettings.UIZoomLevel);
+      const { x, y } = toLogicalDragPosition(event.position, dragScale);
+
       if (event.type === 'enter') {
         const paths = event.paths ?? [];
         const virtualFileCount = getVirtualFileCount();
@@ -307,9 +302,7 @@ export function useFileBrowserExternalDrop(options: {
       }
 
       if (event.type === 'enter' || event.type === 'over') {
-        const position = event.position;
-
-        if (!isPhysicalPositionWithinComponent(position.x, position.y)) {
+        if (!isPositionWithinComponent(x, y)) {
           if (isExternalDragActive.value) {
             deactivatePane();
           }
@@ -322,17 +315,13 @@ export function useFileBrowserExternalDrop(options: {
         }
 
         externalDragOperationType.value = event.operation === undefined ? 'copy' : event.operation;
-        updateTargetAtPhysicalPosition(position.x, position.y);
-      }
-      else if (event.type === 'leave') {
-        resetState();
+        setTargetPosition(x, y);
       }
       else if (event.type === 'drop') {
         const paths = event.paths ?? [];
 
         if (paths.length > 0) {
-          const { x, y } = event.position;
-          const isWithinPane = isPhysicalPositionWithinComponent(x, y);
+          const isWithinPane = isPositionWithinComponent(x, y);
 
           if (isWithinPane && !isExternalDragActive.value) {
             currentDragHasPaths = true;
@@ -341,7 +330,7 @@ export function useFileBrowserExternalDrop(options: {
           }
 
           if (isWithinPane) {
-            updateTargetAtPhysicalPosition(x, y);
+            setTargetPosition(x, y);
           }
 
           const targetPath = resolveDropTargetPath();

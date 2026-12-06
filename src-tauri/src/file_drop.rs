@@ -95,6 +95,9 @@ pub(crate) struct DragPayload {
     pub(crate) operation: Option<DropOperation>,
     #[serde(rename = "dragId")]
     pub(crate) drag_id: u32,
+    #[cfg(target_os = "linux")]
+    #[serde(rename = "gtkWidgetCoordinates")]
+    pub(crate) gtk_widget_coordinates: bool,
 }
 
 #[derive(Deserialize)]
@@ -146,8 +149,13 @@ pub(crate) fn is_same_volume_target(position: DragPosition) -> bool {
 
 #[tauri::command]
 pub(crate) fn set_native_file_drop_target(drag_id: u32, same_volume: Option<DropRegion>) {
-    let mut target = NATIVE_TARGET.lock().unwrap();
-    if target.id == drag_id {
+    {
+        let mut target = NATIVE_TARGET.lock().unwrap();
+        if target.id != drag_id {
+            return;
+        }
         target.same_volume = same_volume;
     }
+    #[cfg(all(target_os = "linux", not(feature = "cef")))]
+    ::gtk::glib::idle_add_once(move || gtk::refresh_target(drag_id));
 }

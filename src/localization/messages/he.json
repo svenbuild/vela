@@ -1168,7 +1168,8 @@
       "unsupported": "לא נתמך"
     },
     "linkMetadataPerformanceWarning": "עלול להגדיל את צריכת הזיכרון ולפגוע בביצועים.",
-    "items": "פריטים"
+    "items": "פריטים",
+    "clipboardReadFailed": "לא ניתן לקרוא את הלוח. יש לנסות להדביק שוב."
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",

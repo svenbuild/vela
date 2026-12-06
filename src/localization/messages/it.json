@@ -1138,7 +1138,8 @@
     "linkMetadataPerformanceWarning": "Può aumentare l'uso della memoria e ridurre le prestazioni.",
     "fillColumnWidth": "Riempi la larghezza disponibile",
     "setMinimumColumnWidths": "Imposta larghezze minime",
-    "items": "Elementi"
+    "items": "Elementi",
+    "clipboardReadFailed": "Impossibile leggere gli appunti. Riprova a incollare."
   },
   "openWith": {
     "loadingPrograms": "Caricamento programmi...",

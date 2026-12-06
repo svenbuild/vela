@@ -1138,7 +1138,8 @@
     "linkMetadataPerformanceWarning": "Bellek kullanımını artırabilir ve performansı düşürebilir.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Minimum genişlikleri ayarla",
-    "items": "Öğeler"
+    "items": "Öğeler",
+    "clipboardReadFailed": "Pano okunamadı. Yeniden yapıştırmayı deneyin."
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",

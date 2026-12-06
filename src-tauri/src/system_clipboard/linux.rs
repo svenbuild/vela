@@ -8,10 +8,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use futures_util::future::{select, Either};
+use gdkx11::X11Display;
 use gtk::glib::translate::*;
 use gtk::{gdk, glib, prelude::*, Clipboard, SelectionData, TargetEntry, TargetFlags, TargetList};
+use x11::xlib;
 
 use super::types::SystemClipboardFiles;
+use crate::utils::local_path_from_uri;
 
 const URI_LIST: &str = "text/uri-list";
 const GNOME_FILES: &str = "x-special/gnome-copied-files";
@@ -20,22 +24,132 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(2);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 thread_local! {
-    static LAST_SELECTION: RefCell<Option<(String, Option<gdk::Window>)>> = const { RefCell::new(None) };
+    static LOCAL_SELECTION: RefCell<Option<LocalSelection>> = const { RefCell::new(None) };
 }
 
-fn selection_owner(clipboard: &Clipboard) -> Option<gdk::Window> {
-    gdk::selection_owner_get_for_display(&clipboard.display()?, &clipboard.selection()?)
+#[derive(Clone, PartialEq, Eq)]
+enum SelectionOwner {
+    X11(xlib::Window),
+    Other(Option<gdk::Window>),
 }
 
-fn remember_selection(token: &str, owner: Option<gdk::Window>) {
-    LAST_SELECTION.with_borrow_mut(|selection| *selection = Some((token.to_owned(), owner)));
+impl SelectionOwner {
+    fn is_known(&self) -> bool {
+        match self {
+            Self::X11(owner) => *owner != 0,
+            Self::Other(owner) => owner.is_some(),
+        }
+    }
 }
 
-fn note_local_write(clipboard: &Clipboard) -> String {
+#[derive(PartialEq, Eq)]
+struct SelectionVersion {
+    generation: u64,
+    owner: SelectionOwner,
+}
+
+#[derive(Clone)]
+struct LocalSelection {
+    id: u64,
+    owner: SelectionOwner,
+    paths: Vec<String>,
+    operation: String,
+}
+
+fn selection_version(clipboard: &Clipboard) -> SelectionVersion {
+    let display = clipboard.display().expect("GTK clipboard display");
+    let selection = clipboard.selection().expect("GTK clipboard selection");
+    let owner = if let Some(x11) = display.downcast_ref::<X11Display>() {
+        let atom = gdkx11::functions::x11_atom_to_xatom_for_display(x11, &selection);
+        // GDK's X11 lookup only returns windows it already knows.
+        SelectionOwner::X11(unsafe {
+            let display = gdkx11::ffi::gdk_x11_display_get_xdisplay(x11.to_glib_none().0);
+            xlib::XGetSelectionOwner(display, atom)
+        })
+    } else {
+        SelectionOwner::Other(gdk::selection_owner_get_for_display(&display, &selection))
+    };
+    SelectionVersion {
+        generation: GENERATION.load(Ordering::Relaxed),
+        owner,
+    }
+}
+
+fn sync_wayland(clipboard: &Clipboard) {
+    if let Some(display) = clipboard
+        .display()
+        .filter(|display| display.type_().name() == "GdkWaylandDisplay")
+    {
+        display.sync();
+    }
+}
+
+fn local_selection_token(generation: u64, local_id: u64) -> String {
+    // Focus notifications can change the generation without replacing Vela's offer.
+    format!("{generation}:{local_id}")
+}
+
+fn note_local_write(clipboard: &Clipboard, paths: &[String], operation: &str) -> String {
     GENERATION.fetch_add(1, Ordering::Relaxed);
-    let token = change_token();
-    remember_selection(&token, selection_owner(clipboard));
-    token
+    let version = selection_version(clipboard);
+    let id = version.generation;
+    LOCAL_SELECTION.with_borrow_mut(|selection| {
+        *selection = Some(LocalSelection {
+            id,
+            owner: version.owner,
+            paths: paths.to_vec(),
+            operation: operation.to_string(),
+        });
+    });
+    local_selection_token(id, id)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Cleanup {
+    Skip,
+    Replace,
+    VerifyCut,
+}
+
+fn cleanup_action(
+    token: &str,
+    local: &LocalSelection,
+    version: &SelectionVersion,
+    is_wayland: bool,
+) -> Cleanup {
+    let Some((generation, id)) = token.split_once(':') else {
+        return Cleanup::Skip;
+    };
+    if id.parse() != Ok(local.id) || !local.owner.is_known() || local.owner != version.owner {
+        return Cleanup::Skip;
+    }
+    if generation.parse() == Ok(version.generation) {
+        Cleanup::Replace
+    } else if is_wayland && local.operation == "move" {
+        Cleanup::VerifyCut
+    } else {
+        Cleanup::Skip
+    }
+}
+
+fn matches_local_files(local: &LocalSelection, files: &SystemClipboardFiles) -> bool {
+    local.operation == files.operation && local.paths == files.paths
+}
+
+struct X11ServerGrab(X11Display);
+
+impl X11ServerGrab {
+    fn acquire(clipboard: &Clipboard) -> Option<Self> {
+        let display = clipboard.display()?.downcast::<X11Display>().ok()?;
+        display.grab();
+        Some(Self(display))
+    }
+}
+
+impl Drop for X11ServerGrab {
+    fn drop(&mut self) {
+        self.0.ungrab();
+    }
 }
 
 pub(super) fn change_token() -> String {
@@ -74,14 +188,21 @@ fn with_clipboard<T: Send + 'static, F: Future<Output = Result<T, String>> + 'st
 
         glib::MainContext::default().spawn_local(async move {
             let result = match get_clipboard() {
-                Ok(clipboard) => operation(clipboard, deadline).await,
+                Ok(clipboard) => {
+                    let timeout =
+                        glib::timeout_future(deadline.saturating_duration_since(Instant::now()));
+                    match select(Box::pin(operation(clipboard, deadline)), timeout).await {
+                        Either::Left((result, _)) => result,
+                        Either::Right(_) => Err("GTK clipboard request timed out".to_string()),
+                    }
+                }
                 Err(error) => Err(error),
             };
             let _ = send.send(result);
         });
     });
     receive
-        .recv_timeout(REQUEST_TIMEOUT)
+        .recv_timeout(deadline.saturating_duration_since(Instant::now()))
         .map_err(|error| format!("GTK clipboard request: {error}"))?
 }
 
@@ -107,13 +228,7 @@ fn decode_uris(data: &str) -> Vec<String> {
     data.trim_end_matches('\0')
         .lines()
         .filter(|line| !line.starts_with('#') && !line.contains('\0'))
-        .filter_map(|uri| {
-            let (path, host) = glib::filename_from_uri(uri).ok()?;
-            if host.is_some_and(|name| !name.eq_ignore_ascii_case("localhost")) {
-                return None;
-            }
-            path.into_os_string().into_string().ok()
-        })
+        .filter_map(local_path_from_uri)
         .collect()
 }
 
@@ -140,9 +255,27 @@ fn decode_nautilus_files(data: &str) -> Option<SystemClipboardFiles> {
     decode_gnome_files(contents)
 }
 
-fn write_files(clipboard: &Clipboard, paths: &[String], operation: &str) -> Result<String, String> {
-    let formats = encode_files(paths, operation == "move")?;
-    let text = paths.join("\n");
+struct FileOffer {
+    formats: Vec<(&'static str, String)>,
+    text: String,
+}
+
+impl FileOffer {
+    fn new(paths: &[String], operation: &str) -> Result<Self, String> {
+        Ok(Self {
+            formats: encode_files(paths, operation == "move")?,
+            text: paths.join("\n"),
+        })
+    }
+}
+
+fn write_files(
+    clipboard: &Clipboard,
+    paths: &[String],
+    operation: &str,
+    offer: FileOffer,
+) -> Result<String, String> {
+    let FileOffer { formats, text } = offer;
     let entries = formats
         .iter()
         .enumerate()
@@ -170,15 +303,15 @@ fn write_files(clipboard: &Clipboard, paths: &[String], operation: &str) -> Resu
     }) {
         return Err("Failed to set GTK file clipboard".to_string());
     }
-    Ok(note_local_write(clipboard))
+    Ok(note_local_write(clipboard, paths, operation))
 }
 
 pub(super) fn set_files(paths: Vec<String>, operation: String) -> Result<String, String> {
+    let offer = FileOffer::new(&paths, &operation)?;
     with_clipboard(move |clipboard, deadline| async move {
-        if Instant::now() >= deadline {
-            return Err("GTK clipboard write timed out".to_string());
-        }
-        write_files(&clipboard, &paths, &operation)
+        let _grab = X11ServerGrab::acquire(&clipboard);
+        check_deadline(deadline)?;
+        write_files(&clipboard, &paths, &operation, offer)
     })
 }
 
@@ -186,25 +319,50 @@ pub(super) fn replace_files_if(
     token: String,
     paths: Vec<String>,
 ) -> Result<Option<String>, String> {
+    let offer = (!paths.is_empty())
+        .then(|| FileOffer::new(&paths, "move"))
+        .transpose()?;
     with_clipboard(move |clipboard, deadline| async move {
-        let matches_selection = LAST_SELECTION.with_borrow(|selection| {
-            selection.as_ref().is_some_and(|(observed_token, owner)| {
-                observed_token == &token && *owner == selection_owner(&clipboard)
-            })
-        });
-        if Instant::now() >= deadline || token != change_token() || !matches_selection {
+        let Some(local) = LOCAL_SELECTION.with_borrow(Clone::clone) else {
             return Ok(None);
+        };
+        let is_wayland = clipboard
+            .display()
+            .is_some_and(|display| display.type_().name() == "GdkWaylandDisplay");
+
+        // Keep the X11 owner check and write on the same connection under one grab.
+        let _grab = X11ServerGrab::acquire(&clipboard);
+        if is_wayland {
+            sync_wayland(&clipboard);
+        }
+        let version = selection_version(&clipboard);
+        match cleanup_action(&token, &local, &version, is_wayland) {
+            Cleanup::Skip => return Ok(None),
+            Cleanup::Replace => {}
+            Cleanup::VerifyCut => {
+                let (current, files) = read_current_selection(&clipboard, deadline).await?;
+                let same_write = LOCAL_SELECTION.with_borrow(|selection| {
+                    selection
+                        .as_ref()
+                        .is_some_and(|selection| selection.id == local.id)
+                });
+                if !same_write
+                    || current.owner != local.owner
+                    || !matches_local_files(&local, &files)
+                {
+                    return Ok(None);
+                }
+            }
         }
 
-        if !paths.is_empty() {
-            return write_files(&clipboard, &paths, "move").map(Some);
-        }
-        // GTK can only clear a selection it owns. Claim it with no data targets first.
-        if !clipboard.set_with_data(&[], |_, _, _| {}) {
-            return Err("Could not take ownership of the GTK clipboard".to_string());
+        check_deadline(deadline)?;
+        if let Some(offer) = offer {
+            return write_files(&clipboard, &paths, "move", offer).map(Some);
         }
         clipboard.clear();
-        Ok(Some(note_local_write(&clipboard)))
+        LOCAL_SELECTION.with_borrow_mut(|selection| *selection = None);
+        GENERATION.fetch_add(1, Ordering::Relaxed);
+        Ok(Some(change_token()))
     })
 }
 
@@ -221,23 +379,38 @@ pub(super) fn read_text() -> Result<String, String> {
 async fn request<T: 'static>(
     clipboard: &Clipboard,
     atom: &gdk::Atom,
+    deadline: Instant,
     convert: impl FnOnce(&SelectionData) -> T + 'static,
 ) -> Result<T, String> {
+    check_deadline(deadline)?;
     let (send, receive) = tokio::sync::oneshot::channel();
     clipboard.request_contents(atom, move |_, selection| {
-        let _ = send.send(convert(selection));
+        if !send.is_closed() {
+            let _ = send.send(convert(selection));
+        }
     });
     receive.await.map_err(|error| error.to_string())
 }
 
-async fn read_selection(clipboard: &Clipboard) -> Result<SystemClipboardFiles, String> {
+fn check_deadline(deadline: Instant) -> Result<(), String> {
+    if Instant::now() >= deadline {
+        return Err("GTK clipboard request timed out".to_string());
+    }
+    Ok(())
+}
+
+async fn read_selection(
+    clipboard: &Clipboard,
+    deadline: Instant,
+) -> Result<SystemClipboardFiles, String> {
     let targets = request(
         clipboard,
         &gdk::Atom::intern("TARGETS"),
+        deadline,
         SelectionData::targets,
     )
     .await?
-    .unwrap_or_default();
+    .ok_or_else(|| "Failed to read GTK clipboard targets".to_string())?;
     let read = |mime| {
         let atom = gdk::Atom::intern(mime);
         let available = targets.contains(&atom);
@@ -245,12 +418,14 @@ async fn read_selection(clipboard: &Clipboard) -> Result<SystemClipboardFiles, S
             if !available {
                 return Ok(None);
             }
-            request(clipboard, &atom, |selection| {
+            request(clipboard, &atom, deadline, |selection| {
                 (selection.length() >= 0)
                     .then(|| String::from_utf8(selection.data()).ok())
                     .flatten()
             })
-            .await
+            .await?
+            .map(Some)
+            .ok_or_else(|| format!("Failed to read GTK clipboard target {mime}"))
         }
     };
 
@@ -278,16 +453,71 @@ async fn read_selection(clipboard: &Clipboard) -> Result<SystemClipboardFiles, S
     Ok(decode_uri_list(uris.as_deref(), marker.as_deref()))
 }
 
-pub(super) fn read_files() -> Result<SystemClipboardFiles, String> {
-    with_clipboard(|clipboard, _| async move {
-        let token = change_token();
-        let initial_owner = selection_owner(&clipboard);
-        let mut files = read_selection(&clipboard).await?;
-        if token != change_token() || initial_owner != selection_owner(&clipboard) {
-            return Err("GTK clipboard owner changed during read".to_string());
+async fn read_current_selection(
+    clipboard: &Clipboard,
+    deadline: Instant,
+) -> Result<(SelectionVersion, SystemClipboardFiles), String> {
+    for _ in 0..2 {
+        check_deadline(deadline)?;
+        let (send, changed) = tokio::sync::oneshot::channel();
+        let send = RefCell::new(Some(send));
+        let handler = clipboard.connect_local("owner-change", false, move |_| {
+            if let Some(send) = send.take() {
+                let _ = send.send(());
+            }
+            None
+        });
+        let _handler = OwnerChangeHandler(clipboard, Some(handler));
+
+        let read = async {
+            sync_wayland(clipboard);
+            let version = selection_version(clipboard);
+            let files = if version.owner == SelectionOwner::X11(0) {
+                Ok(decode_uri_list(None, None))
+            } else {
+                read_selection(clipboard, deadline).await
+            };
+            sync_wayland(clipboard);
+            // Let GTK dispatch owner notices queued by the Wayland round trip.
+            glib::timeout_future_with_priority(glib::Priority::DEFAULT_IDLE, Duration::ZERO).await;
+            (version, files)
+        };
+        if let Either::Left(((version, files), _)) = select(Box::pin(read), changed).await {
+            if version == selection_version(clipboard) {
+                check_deadline(deadline)?;
+                return files.map(|files| (version, files));
+            }
         }
-        remember_selection(&token, initial_owner);
-        files.token = Some(token);
+    }
+    Err("GTK clipboard owner changed during read".to_string())
+}
+
+struct OwnerChangeHandler<'a>(&'a Clipboard, Option<glib::SignalHandlerId>);
+
+impl Drop for OwnerChangeHandler<'_> {
+    fn drop(&mut self) {
+        if let Some(handler) = self.1.take() {
+            self.0.disconnect(handler);
+        }
+    }
+}
+
+pub(super) fn read_files() -> Result<SystemClipboardFiles, String> {
+    with_clipboard(|clipboard, deadline| async move {
+        let (version, mut files) = read_current_selection(&clipboard, deadline).await?;
+        files.token = Some(LOCAL_SELECTION.with_borrow(|selection| {
+            selection
+                .as_ref()
+                .filter(|local| {
+                    local.owner == version.owner
+                        && local.owner.is_known()
+                        && matches_local_files(local, &files)
+                })
+                .map_or_else(
+                    || version.generation.to_string(),
+                    |local| local_selection_token(version.generation, local.id),
+                )
+        }));
         Ok(files)
     })
 }
@@ -306,6 +536,67 @@ fn decode_uri_list(uris: Option<&str>, marker: Option<&str>) -> SystemClipboardF
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn local_cut() -> LocalSelection {
+        LocalSelection {
+            id: 7,
+            owner: SelectionOwner::X11(10),
+            paths: vec!["/tmp/cut".into()],
+            operation: "move".into(),
+        }
+    }
+
+    #[test]
+    fn x11_cleanup_requires_the_same_owner_and_write() {
+        let local = local_cut();
+        let mut current = SelectionVersion {
+            generation: 8,
+            owner: local.owner.clone(),
+        };
+        assert_eq!(
+            cleanup_action("8:7", &local, &current, false),
+            Cleanup::Replace
+        );
+        assert_eq!(
+            cleanup_action("7:7", &local, &current, false),
+            Cleanup::Skip
+        );
+        assert_eq!(
+            cleanup_action("8:6", &local, &current, false),
+            Cleanup::Skip
+        );
+        assert_eq!(cleanup_action("8", &local, &current, false), Cleanup::Skip);
+        current.owner = SelectionOwner::X11(11);
+        assert_eq!(
+            cleanup_action("8:7", &local, &current, false),
+            Cleanup::Skip
+        );
+    }
+
+    #[test]
+    fn wayland_focus_changes_require_the_same_owner_and_cut_contents() {
+        let mut local = local_cut();
+        let mut current = SelectionVersion {
+            generation: 8,
+            owner: local.owner.clone(),
+        };
+        assert_eq!(
+            cleanup_action("7:7", &local, &current, true),
+            Cleanup::VerifyCut
+        );
+
+        let mut files = decode_gnome_files("cut\nfile:///tmp/cut").unwrap();
+        assert!(matches_local_files(&local, &files));
+        files.operation = "copy".into();
+        assert!(!matches_local_files(&local, &files));
+        files = decode_gnome_files("cut\nfile:///tmp/other").unwrap();
+        assert!(!matches_local_files(&local, &files));
+
+        current.owner = SelectionOwner::Other(None);
+        assert_eq!(cleanup_action("7:7", &local, &current, true), Cleanup::Skip);
+        local.owner = current.owner.clone();
+        assert_eq!(cleanup_action("7:7", &local, &current, true), Cleanup::Skip);
+    }
 
     #[test]
     fn encodes_native_formats_with_escaped_uris_and_plain_text() {

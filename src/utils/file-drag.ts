@@ -4,6 +4,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { UI_ZOOM_DEFAULT } from '@/utils/ui-zoom';
 
 export type DragOperationType = 'copy' | 'move' | 'link';
 export type DragModifiers = Pick<MouseEvent, 'ctrlKey' | 'shiftKey'>;
@@ -18,6 +19,7 @@ type NativeDragPayload = {
   position: DragPosition;
   operation?: DragOperationType | null;
   dragId?: number;
+  gtkWidgetCoordinates?: boolean;
 };
 
 export type NativeDragEvent
@@ -43,6 +45,17 @@ export async function listenForFileDrag(handler: (event: NativeDragEvent) => voi
     webview.listen('tauri://drag-leave', () => handler({ type: 'leave' })),
   ]);
   return () => listeners.forEach(unlisten => unlisten());
+}
+
+export function getNativeDragScale(event: NativeDragPayload, uiZoomLevel?: number): number {
+  return event.gtkWidgetCoordinates ? uiZoomLevel ?? UI_ZOOM_DEFAULT : window.devicePixelRatio || 1;
+}
+
+export function toLogicalDragPosition({ x, y }: DragPosition, scale: number): DragPosition {
+  return {
+    x: x / scale,
+    y: y / scale,
+  };
 }
 
 export function getDragOperation(modifiers: DragModifiers, sameVolume: boolean): DragOperationType {

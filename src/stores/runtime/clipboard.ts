@@ -304,7 +304,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     }
   }
 
-  async function readSystemClipboardFiles(): Promise<SystemFileClipboard | null> {
+  async function readSystemClipboardFiles(forPaste = false): Promise<SystemFileClipboard | null> {
     try {
       const result = await invoke<{
         paths: string[];
@@ -319,8 +319,12 @@ export const useClipboardStore = defineStore('clipboard', () => {
       };
     }
     catch (error) {
-      if (!isTransientClipboardAccessError(error)) {
+      if (forPaste || !isTransientClipboardAccessError(error)) {
         console.error('Failed to read system clipboard files:', error);
+      }
+
+      if (forPaste) {
+        toast.error(i18n.global.t('fileBrowser.clipboardReadFailed'));
       }
 
       return null;
@@ -329,7 +333,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
 
   async function readSystemClipboardFilesForPaste(): Promise<SystemFileClipboard | null> {
     await waitForPendingSystemClipboardMutation();
-    const systemClipboard = await readSystemClipboardFiles();
+    const systemClipboard = await readSystemClipboardFiles(true);
 
     if (!systemClipboard || systemClipboard.paths.length > 0) {
       return systemClipboard;
@@ -818,13 +822,14 @@ export const useClipboardStore = defineStore('clipboard', () => {
 
     try {
       const systemClipboard = await readSystemClipboardFilesForPaste();
-      const selection = clipboardIdentity;
-      const fileClipboard = systemClipboard ?? {
-        paths: clipboardItems.value.map(item => item.path),
-        operation: isMoveOperation.value ? 'move' : 'copy',
-      };
 
-      if (!fileClipboard.paths.length) {
+      if (!systemClipboard) {
+        return noTransfer;
+      }
+
+      const selection = clipboardIdentity;
+
+      if (!systemClipboard.paths.length) {
         const result = await pasteSystemClipboardImage(destinationPath);
 
         if (!result.success) {
@@ -847,7 +852,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
         };
       }
 
-      const { paths, operation } = fileClipboard;
+      const { paths, operation } = systemClipboard;
 
       try {
         const result = await transfer(paths, destinationPath, operation);
@@ -879,7 +884,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
         return result;
       }
       finally {
-        if (systemClipboard?.isStaged) {
+        if (systemClipboard.isStaged) {
           await discardStagedVirtualFiles(paths);
         }
       }

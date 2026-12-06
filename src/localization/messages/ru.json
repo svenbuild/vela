@@ -1168,7 +1168,8 @@
     "linkMetadataPerformanceWarning": "Может увеличить использование памяти и снизить производительность.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Установить минимальную ширину",
-    "items": "Элементы"
+    "items": "Элементы",
+    "clipboardReadFailed": "Не удалось прочитать буфер обмена. Попробуйте вставить ещё раз."
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",

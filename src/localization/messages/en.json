@@ -1070,6 +1070,7 @@
     "cannotPasteIntoItself": "Cannot paste a folder into itself",
     "cannotCreateLinkInsideItself": "Cannot create a folder link inside itself",
     "noItemsInClipboard": "No items in clipboard",
+    "clipboardReadFailed": "Could not read the clipboard. Try pasting again.",
     "invalidClipboardOperation": "Invalid clipboard operation",
     "copyFailed": "Copy failed",
     "moveFailed": "Move failed",

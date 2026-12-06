@@ -71,7 +71,7 @@ app with a screenshot (Linux; Windows where it applies).
 | --- | --- | --- |
 | USB drives: mount, unmount, eject | todo | |
 | Network: SMB, SFTP, NFS | todo | |
-| Clipboard with other apps (Wayland, X11, Windows) | review | Hyprland with Thunar and isolated X11, copy and cut. Clipboard content is not stored when Vela exits. |
+| Clipboard with other apps (Wayland, X11, Windows) | review | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
 | Drag and drop with other apps (Wayland, X11, Windows) | review | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | todo | |
 | Windows shortcuts | todo | |

@@ -1168,7 +1168,8 @@
     "linkMetadataPerformanceWarning": "میموری کے استعمال کو بڑھا سکتا ہے اور کارکردگی کو کم کر سکتا ہے۔",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "کم از کم چوڑائیاں مقرر کریں",
-    "items": "اشیاء"
+    "items": "اشیاء",
+    "clipboardReadFailed": "کلپ بورڈ نہیں پڑھا جا سکا۔ دوبارہ پیسٹ کرنے کی کوشش کریں۔"
   },
   "openWith": {
     "loadingPrograms": "پروگرامز لوڈ ہو رہے ہیں…",

@@ -1138,7 +1138,8 @@
       "unsupported": "No compatible"
     },
     "linkMetadataPerformanceWarning": "Puede aumentar el uso de memoria y reducir el rendimiento.",
-    "items": "Elementos"
+    "items": "Elementos",
+    "clipboardReadFailed": "No se pudo leer el portapapeles. Intenta pegar de nuevo."
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",

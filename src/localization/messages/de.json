@@ -1138,7 +1138,8 @@
       "unsupported": "Nicht unterstützt"
     },
     "linkMetadataPerformanceWarning": "Kann die Speichernutzung erhöhen und die Leistung verringern.",
-    "items": "Elemente"
+    "items": "Elemente",
+    "clipboardReadFailed": "Die Zwischenablage konnte nicht gelesen werden. Versuche es erneut."
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",

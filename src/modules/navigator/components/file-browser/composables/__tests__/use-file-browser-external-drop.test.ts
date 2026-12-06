@@ -24,6 +24,7 @@ interface DragDropEventPayload {
   type: 'enter' | 'over' | 'leave' | 'drop';
   paths?: string[];
   operation?: DragOperationType | null;
+  gtkWidgetCoordinates?: boolean;
   position?: {
     x: number;
     y: number;
@@ -35,7 +36,6 @@ const setFocusMock = vi.fn();
 const registerLayerMock = vi.fn(() => 'drag-layer');
 const unregisterLayerMock = vi.fn();
 let dragDropHandler: ((event: { payload: DragDropEventPayload }) => void) | null = null;
-let isLinux = false;
 let uiZoomLevel = 1;
 const eventHandlers = new Map<string, (event: { payload: unknown }) => void>();
 const invokeMock = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -61,10 +61,6 @@ vi.mock('@tauri-apps/api/webview', () => ({
       return Promise.resolve(() => webviewHandlers.delete(name));
     },
   }),
-}));
-
-vi.mock('@/stores/runtime/platform', () => ({
-  usePlatformStore: () => ({ isLinux }),
 }));
 
 vi.mock('@/stores/storage/user-settings', () => ({
@@ -201,7 +197,6 @@ describe('useFileBrowserExternalDrop', () => {
   beforeEach(() => {
     dragDropHandler = null;
     webviewHandlers.clear();
-    isLinux = false;
     uiZoomLevel = 1;
     invokeMock.mockClear();
     setFocusMock.mockClear();
@@ -259,7 +254,7 @@ describe('useFileBrowserExternalDrop', () => {
     });
 
     expect(firstTarget.hasAttribute('data-drag-over')).toBe(true);
-    expect(setFocusMock).toHaveBeenCalled();
+    expect(setFocusMock).not.toHaveBeenCalled();
 
     firstTarget.remove();
 
@@ -292,7 +287,7 @@ describe('useFileBrowserExternalDrop', () => {
     });
   }
 
-  function emitDrop(paths: string[], x = 150, y = 150) {
+  function emitDrop(paths: string[], x = 150, y = 150, gtkWidgetCoordinates = false) {
     eventHandlers.get('tauri://drag-drop')?.({
       payload: {
         paths,
@@ -302,6 +297,7 @@ describe('useFileBrowserExternalDrop', () => {
       payload: {
         type: 'drop',
         paths,
+        gtkWidgetCoordinates,
         position: {
           x,
           y,
@@ -337,15 +333,31 @@ describe('useFileBrowserExternalDrop', () => {
     return mounted;
   }
 
-  it('uses the Linux webview zoom to locate the drop target', async () => {
-    isLinux = true;
+  it('uses the GTK webview zoom to locate the drop target', async () => {
     uiZoomLevel = 1.5;
     const mounted = await mountWideExternalDrop();
     mounted.entriesContainerRef.value.append(createDropTarget('zoomed-folder'));
 
-    emitDrop(['source.txt'], 120, 120);
+    emitDrop(['source.txt'], 120, 120, true);
 
     expect(mounted.onDrop).toHaveBeenCalledWith(['source.txt'], 'zoomed-folder', 'copy');
+  });
+
+  it('uses the device pixel ratio for drops reported in physical pixels', async () => {
+    uiZoomLevel = 1.5;
+    vi.stubGlobal('devicePixelRatio', 2);
+
+    try {
+      const mounted = await mountWideExternalDrop();
+      mounted.entriesContainerRef.value.append(createDropTarget('scaled-folder'));
+
+      emitDrop(['source.txt'], 150, 150);
+
+      expect(mounted.onDrop).toHaveBeenCalledWith(['source.txt'], 'scaled-folder', 'copy');
+    }
+    finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('copies virtual files from apps like Outlook, then removes the staging folder', async () => {

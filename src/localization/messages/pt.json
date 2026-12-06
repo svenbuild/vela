@@ -1137,7 +1137,8 @@
     "linkMetadataPerformanceWarning": "Pode aumentar o uso de memória e reduzir o desempenho.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Definir larguras mínimas",
-    "items": "Itens"
+    "items": "Itens",
+    "clipboardReadFailed": "Não foi possível ler a área de transferência. Tente colar novamente."
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",
