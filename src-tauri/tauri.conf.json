@@ -70,12 +70,31 @@
   },
   "bundle": {
     "active": true,
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE.md",
     "targets": [
       "nsis",
       "appimage",
       "deb",
       "rpm"
     ],
+    "linux": {
+      "appimage": {
+        "files": {
+          "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md"
+        }
+      },
+      "deb": {
+        "files": {
+          "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/licenses/vela/LICENSE.md": "../LICENSE.md"
+        }
+      }
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser",
