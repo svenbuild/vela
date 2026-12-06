@@ -1076,7 +1076,6 @@
       "hardlink": "Hardlink",
       "junction": "Junction",
       "shortcutWindows": "Verknüpfung (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Desktop-Eintrag (.desktop)"
     },
     "archive": {

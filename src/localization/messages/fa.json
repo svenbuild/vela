@@ -1069,7 +1069,6 @@
       "hardlink": "پیوند سخت",
       "junction": "Junction",
       "shortcutWindows": "میانبر (.lnk)",
-      "shortcutMacos": "نام مستعار",
       "shortcutLinux": "ورودی دسکتاپ (.desktop)"
     },
     "archive": {

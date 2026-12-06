@@ -1076,7 +1076,6 @@
       "hardlink": "Lien physique",
       "junction": "Jonction",
       "shortcutWindows": "Raccourci (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Entrée de bureau (.desktop)"
     },
     "archive": {

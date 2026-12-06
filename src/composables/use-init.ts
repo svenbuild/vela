@@ -49,7 +49,6 @@ import { useClipboardFocusSync } from '@/composables/use-clipboard-focus-sync';
 import { toggleMainWindowFullscreen } from '@/utils/window-fullscreen';
 import { removeAppSplash } from '@/utils/app-splash';
 import { logInitTrace, traceInitStep } from '@/utils/init-trace';
-import { warmPathComparisonVolumeCache } from '@/utils/path-comparison-volume-cache';
 import { preloadNavigatorRoute } from '@/utils/open-navigator-directory';
 import {
   persistLastRoute,
@@ -330,7 +329,6 @@ export function useInit() {
     logInitTrace(`init started (mainWindow=${isMainWindow})`);
 
     await traceInitStep('platformStore.init', () => platformStore.init());
-    await traceInitStep('pathComparisonVolumeCache.warm', () => warmPathComparisonVolumeCache());
     await traceInitStep('userPathsStore.init', () => userPathsStore.init());
     await traceInitStep('userSettingsStore.init', () => userSettingsStore.init());
 

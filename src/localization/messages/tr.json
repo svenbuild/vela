@@ -1074,7 +1074,6 @@
       "hardlink": "Sabit bağlantı",
       "junction": "Junction",
       "shortcutWindows": "Kısayol (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Masaüstü girdisi (.desktop)"
     },
     "archive": {

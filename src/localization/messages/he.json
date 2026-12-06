@@ -1104,7 +1104,6 @@
       "symlink": "קישור סימבולי",
       "shortcut": "קיצור דרך",
       "shortcutWindows": "קיצור דרך (.lnk)",
-      "shortcutMacos": "כינוי",
       "shortcutLinux": "רשומת שולחן עבודה (.desktop)",
       "hardlink": "קישור קשיח",
       "junction": "צומת"

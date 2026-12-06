@@ -349,10 +349,6 @@ vi.mock('@/utils/open-navigator-directory', () => ({
   preloadNavigatorRoute: vi.fn(),
 }));
 
-vi.mock('@/utils/path-comparison-volume-cache', () => ({
-  warmPathComparisonVolumeCache: vi.fn().mockResolvedValue(undefined),
-}));
-
 describe('useInit startup restoration', () => {
   beforeEach(() => {
     vi.useFakeTimers();

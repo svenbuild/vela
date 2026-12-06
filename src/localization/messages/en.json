@@ -1104,7 +1104,6 @@
       "symlink": "Symbolic link",
       "shortcut": "Shortcut",
       "shortcutWindows": "Shortcut (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Desktop entry (.desktop)",
       "hardlink": "Hard link",
       "junction": "Junction"

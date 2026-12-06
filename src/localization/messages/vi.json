@@ -1074,7 +1074,6 @@
       "hardlink": "Liên kết cứng",
       "junction": "Junction",
       "shortcutWindows": "Lối tắt (.lnk)",
-      "shortcutMacos": "Bí danh",
       "shortcutLinux": "Mục desktop (.desktop)"
     },
     "archive": {

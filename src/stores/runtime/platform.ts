@@ -24,9 +24,8 @@ export const usePlatformStore = defineStore('platform', () => {
   const webviewCompositingDisabled = ref(false);
 
   const isWindows = computed(() => currentPlatform.value === 'windows');
-  const isMacOS = computed(() => currentPlatform.value === 'macos');
   const isLinux = computed(() => currentPlatform.value === 'linux');
-  const isUnix = computed(() => isMacOS.value || isLinux.value);
+  const isUnix = computed(() => isLinux.value);
   const isMicrosoftStoreInstallation = computed(
     () => isWindows.value && appUpdatesManagedExternally.value,
   );
@@ -72,7 +71,6 @@ export const usePlatformStore = defineStore('platform', () => {
     currentPlatform,
     appUpdatesManagedExternally,
     isWindows,
-    isMacOS,
     isLinux,
     isUnix,
     isMicrosoftStoreInstallation,

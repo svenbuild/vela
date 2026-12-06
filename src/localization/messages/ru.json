@@ -1104,7 +1104,6 @@
       "hardlink": "Жесткая ссылка",
       "junction": "Точка соединения",
       "shortcutWindows": "Ярлык (.lnk)",
-      "shortcutMacos": "Алиас",
       "shortcutLinux": "Desktop-файл (.desktop)"
     },
     "archive": {

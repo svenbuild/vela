@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   handleDirectoryContentsChanged: vi.fn(),
   restoreItems: vi.fn(),
   restoreFolderSettings: vi.fn(),
-  platform: { isMacOS: false },
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
@@ -37,7 +36,6 @@ vi.mock('@/stores/runtime/copy-move-jobs', () => ({
 vi.mock('@/stores/runtime/dir-sizes', () => ({
   useDirSizesStore: () => ({ invalidate: vi.fn() }),
 }));
-vi.mock('@/stores/runtime/platform', () => ({ usePlatformStore: () => mocks.platform }));
 vi.mock('@/stores/storage/workspaces', () => ({
   useWorkspacesStore: () => ({
     handleDirectoryContentsChanged: mocks.handleDirectoryContentsChanged,
@@ -58,7 +56,6 @@ vi.mock('@/stores/storage/user-settings', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.platform.isMacOS = false;
 });
 
 describe('rename undo', () => {
@@ -145,11 +142,5 @@ describe('trash undo', () => {
 
     await expect(createTrashUndo(['/docs/a.txt'])?.()).rejects.toBe('not found');
     expect(mocks.restoreItems).not.toHaveBeenCalled();
-  });
-
-  it('is not offered on macOS', () => {
-    mocks.platform.isMacOS = true;
-
-    expect(createTrashUndo(['/docs/a.txt'])).toBeNull();
   });
 });

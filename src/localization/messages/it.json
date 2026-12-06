@@ -1074,7 +1074,6 @@
       "hardlink": "Collegamento fisico",
       "junction": "Junction",
       "shortcutWindows": "Collegamento (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Voce desktop (.desktop)"
     },
     "archive": {

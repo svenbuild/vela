@@ -1104,7 +1104,6 @@
       "hardlink": "हार्ड लिंक",
       "junction": "जंक्शन",
       "shortcutWindows": "शॉर्टकट (.lnk)",
-      "shortcutMacos": "उपनाम",
       "shortcutLinux": "डेस्कटॉप प्रविष्टि (.desktop)"
     },
     "archive": {

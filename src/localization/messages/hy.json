@@ -1104,7 +1104,6 @@
       "symlink": "Սիմվոլիկ հղում",
       "shortcut": "Կարճուղի",
       "shortcutWindows": "Կարճուղի (.lnk)",
-      "shortcutMacos": "Այլանուն",
       "shortcutLinux": "Desktop ֆայլ (.desktop)",
       "hardlink": "Կոշտ հղում",
       "junction": "Հանգույց (միացման կետ)"

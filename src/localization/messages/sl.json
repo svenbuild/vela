@@ -1104,7 +1104,6 @@
       "hardlink": "Trda povezava",
       "junction": "Junction",
       "shortcutWindows": "Bližnjica (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Namizni vnos (.desktop)"
     },
     "archive": {

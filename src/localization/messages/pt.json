@@ -1073,7 +1073,6 @@
       "hardlink": "Link físico",
       "junction": "Junction",
       "shortcutWindows": "Atalho (.lnk)",
-      "shortcutMacos": "Alias",
       "shortcutLinux": "Entrada desktop (.desktop)"
     },
     "archive": {

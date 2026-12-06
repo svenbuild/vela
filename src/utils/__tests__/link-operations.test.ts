@@ -60,7 +60,6 @@ describe('getAvailableLinkCreationOptions', () => {
     ];
 
     expect(optionLabelKeys(entries, 'windows')[0]).toBe('fileBrowser.linkTypes.shortcutWindows');
-    expect(optionLabelKeys(entries, 'macos')[0]).toBe('fileBrowser.linkTypes.shortcutMacos');
     expect(optionLabelKeys(entries, 'linux')[0]).toBe('fileBrowser.linkTypes.shortcutLinux');
   });
 

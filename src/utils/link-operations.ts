@@ -29,13 +29,6 @@ function getShortcutLinkCreationOption(platform: Platform | null): LinkCreationO
     };
   }
 
-  if (platform === 'macos') {
-    return {
-      kind: 'shortcut',
-      labelKey: 'fileBrowser.linkTypes.shortcutMacos',
-    };
-  }
-
   if (platform === 'linux') {
     return {
       kind: 'shortcut',

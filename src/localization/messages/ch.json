@@ -1074,7 +1074,6 @@
       "hardlink": "硬链接",
       "junction": "联接",
       "shortcutWindows": "快捷方式 (.lnk)",
-      "shortcutMacos": "替身",
       "shortcutLinux": "桌面项 (.desktop)"
     },
     "archive": {

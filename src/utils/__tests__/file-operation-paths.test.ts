@@ -220,19 +220,3 @@ describe('remapDirEntry', () => {
     expect(remapDirEntry(file, '/tmp/draft.txt', '/tmp/Draft.txt')).toBe(file);
   });
 });
-
-describe('path-comparison-volume-cache keys', () => {
-  it('uses drive prefix for Windows-style paths', () => {
-    expect(pathComparisonCache.getVolumeCacheKeyForNormalizedPath('d:/Projects/a')).toBe('D:/');
-  });
-
-  it('uses /Volumes mount segment when present', () => {
-    expect(pathComparisonCache.getVolumeCacheKeyForNormalizedPath('/Volumes/MyDisk/x')).toBe(
-      '/Volumes/MyDisk',
-    );
-  });
-
-  it('uses filesystem root for other absolute unix paths', () => {
-    expect(pathComparisonCache.getVolumeCacheKeyForNormalizedPath('/home/user')).toBe('/');
-  });
-});

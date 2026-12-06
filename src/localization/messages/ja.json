@@ -1074,7 +1074,6 @@
       "hardlink": "ハードリンク",
       "junction": "ジャンクション",
       "shortcutWindows": "ショートカット (.lnk)",
-      "shortcutMacos": "エイリアス",
       "shortcutLinux": "デスクトップエントリ (.desktop)"
     },
     "archive": {

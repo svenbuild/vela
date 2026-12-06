@@ -1104,7 +1104,6 @@
       "hardlink": "ہارڈ لنک",
       "junction": "جنکشن",
       "shortcutWindows": "شارٹ کٹ (.lnk)",
-      "shortcutMacos": "عرف",
       "shortcutLinux": "ڈیسک ٹاپ اندراج (.desktop)"
     },
     "archive": {

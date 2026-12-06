@@ -14,7 +14,6 @@ function toPlatformInfo(os: PlatformOS, arch: string): PlatformInfo {
     arch,
     pathSeparator: os === 'windows' ? '\\' : '/',
     isWindows: os === 'windows',
-    isMacos: os === 'macos',
     isLinux: os === 'linux',
   };
 }
