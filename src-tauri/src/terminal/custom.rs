@@ -492,7 +492,7 @@ mod tests {
         #[cfg(windows)]
         {
             let system_root = std::env::var("SystemRoot").expect("SystemRoot");
-            let cmd_path = Path::new(&system_root).join("System32").join("cmd.exe");
+            let cmd_path = std::path::Path::new(&system_root).join("System32").join("cmd.exe");
             assert!(custom_terminal_program_is_available(
                 cmd_path.to_str().expect("utf8 path")
             ));
