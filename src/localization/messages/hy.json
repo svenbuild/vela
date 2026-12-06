@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "Նոր թաբ",
     "duplicateTab": "Կրկնօրինակել թաբը",
-    "separateTabs": "Առանձնացնել թաբերը",
     "closeOtherTabs": "Փակել այլ թաբերը",
     "closeDuplicateTabs": "Փակել կրկնվող թաբերը",
     "closeAllTabs": "Փակել բոլոր թաբերը",
     "defaultTabOpened": "Բացվեց լռելյայն թաբը",
     "closedTabRestored": "Թաբը վերաբացվեց",
-    "noClosedTabsToRestore": "Փակված թաբ չկա վերաբացելու համար"
+    "noClosedTabsToRestore": "Փակված թաբ չկա վերաբացելու համար",
+    "splitRight": "Բաժանել աջ",
+    "splitDown": "Բաժանել ներքև",
+    "closePane": "Փակել վահանակը",
+    "lastTabKeptDuringSearch": "Վահանակի վերջին ներդիրը բաց է մնում, քանի դեռ որոնումը բաց է"
   },
   "splitView": "Կիսված տեսք",
   "splitViewModeSplit": "Կիսել",
@@ -699,6 +702,11 @@
     "navigateHistoryForward": "Գնալ առաջ՝ պատմություն",
     "switchToLeftPane": "Անցնել ձախ մաս",
     "switchToRightPane": "Անցնել աջ մաս",
+    "switchToUpperPane": "Անցնել վերին վահանակին",
+    "switchToLowerPane": "Անցնել ստորին վահանակին",
+    "splitPaneRight": "Բաժանել վահանակը աջ",
+    "splitPaneDown": "Բաժանել վահանակը ներքև",
+    "closePane": "Փակել վահանակը",
     "focusUnfocusFilterField": "Ֆոկուսացնել/ապաֆոկուսացնել ֆիլտրի դաշտը",
     "focusUnfocusSettingsSearch": "Ֆոկուսացնել / ապաֆոկուսացնել կարգավորումների որոնումը",
     "showHideGlobalSearch": "Ցուցադրել / թաքցնել գլոբալ որոնումը",
@@ -1139,6 +1147,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "Նպատակային արխիվը գտնվում է ընտրված պանակի ներսում",
         "wrongPassword": "Սխալ գաղտնաբառ։ Արխիվը չհաջողվեց վերծանել։",
+        "rarToolMissing": "RAR արխիվների համար անհրաժեշտ է տեղադրված ապաարխիվացման ծրագիր՝ bsdtar (libarchive), unrar կամ 7-Zip։",
+        "rarEncrypted": "Գաղտնագրված RAR արխիվները չեն աջակցվում։ Բացեք այս մեկը unrar-ով կամ 7-Zip-ով։",
+        "tooManyEntries": "Արխիվում չափազանց շատ տարրեր կան՝ անվտանգ բացելու համար։",
+        "pathTooLong": "Արխիվում կա ուղի, որը չափազանց երկար կամ խորն է՝ անվտանգ բացելու համար։",
+        "notEnoughSpace": "Այս արխիվը բացելու համար բավարար ազատ տեղ չկա։",
+        "tooLarge": "Արխիվը կբացվի ավելի շատ տվյալների, քան թույլ է տալիս Vela-ն։",
         "encodingError": "Չհաջողվեց վերծանել ֆայլերի անունները ընտրված կոդավորմամբ։"
       }
     },

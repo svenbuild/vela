@@ -176,4 +176,18 @@ describe('useConflictResolutionDialog', () => {
     expect(conflictDialogState.value.isOpen).toBe(false);
     expect(toastErrorMock).toHaveBeenCalledWith('notifications.conflictCheckFailed');
   });
+
+  it('reports conflict check failures with the caller\'s message when given', async () => {
+    const { showConflictDialog } = useConflictResolutionDialog();
+    const resolutionPromise = showConflictDialog(
+      'copy',
+      async () => {
+        throw new Error('__ARCHIVE_RAR_TOOL_MISSING__');
+      },
+      error => `described ${(error as Error).message}`,
+    );
+
+    await expect(resolutionPromise).resolves.toBeNull();
+    expect(toastErrorMock).toHaveBeenCalledWith('described __ARCHIVE_RAR_TOOL_MISSING__');
+  });
 });

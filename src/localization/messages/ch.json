@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "新标签页",
     "duplicateTab": "复制标签页",
-    "separateTabs": "拆分标签页",
     "closeOtherTabs": "关闭其他标签",
     "closeDuplicateTabs": "关闭所有重复标签",
     "closeAllTabs": "关闭所有标签",
     "defaultTabOpened": "已打开默认标签页",
     "closedTabRestored": "已恢复关闭的标签页",
-    "noClosedTabsToRestore": "没有可恢复的已关闭标签页"
+    "noClosedTabsToRestore": "没有可恢复的已关闭标签页",
+    "splitRight": "向右拆分",
+    "splitDown": "向下拆分",
+    "closePane": "关闭窗格",
+    "lastTabKeptDuringSearch": "搜索打开时，窗格的最后一个标签页保持打开"
   },
   "splitView": "分屏视图",
   "splitViewModeSplit": "分割",
@@ -670,6 +673,11 @@
     "navigateHistoryForward": "在历史记录中前进",
     "switchToLeftPane": "切换到左窗格",
     "switchToRightPane": "切换到右窗格",
+    "switchToUpperPane": "切换到上方窗格",
+    "switchToLowerPane": "切换到下方窗格",
+    "splitPaneRight": "向右拆分窗格",
+    "splitPaneDown": "向下拆分窗格",
+    "closePane": "关闭窗格",
     "focusUnfocusFilterField": "聚焦/不聚焦过滤字段",
     "focusUnfocusSettingsSearch": "聚焦/取消聚焦设置搜索",
     "showHideGlobalSearch": "显示/隐藏全局搜索",
@@ -1088,6 +1096,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "目标归档位于所选文件夹内",
         "wrongPassword": "密码错误，无法解密压缩包。",
+        "rarToolMissing": "RAR 压缩包需要已安装的解压工具：bsdtar (libarchive)、unrar 或 7-Zip。",
+        "rarEncrypted": "不支持加密的 RAR 压缩包。请使用 unrar 或 7-Zip 解压。",
+        "tooManyEntries": "压缩包中的条目太多，无法安全解压。",
+        "pathTooLong": "压缩包中有路径过长或层级过深，无法安全解压。",
+        "notEnoughSpace": "可用空间不足，无法解压此压缩包。",
+        "tooLarge": "压缩包解压后的数据量超出 Vela 允许的上限。",
         "encodingError": "无法使用所选编码解码文件名。"
       },
       "optionsDialog": {

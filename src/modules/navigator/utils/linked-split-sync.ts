@@ -4,29 +4,36 @@
 
 import type { DirEntry } from '@/types/dir-entry';
 
+// The pane and tab that showed the second pane when the folder was selected.
+export type LinkedPaneNavigation = {
+  path: string;
+  paneId: string;
+  tabId: string;
+};
+
 export type LinkedPaneSyncQueueState = {
-  pendingPath: string | null;
+  pending: LinkedPaneNavigation | null;
   isSyncing: boolean;
 };
 
 export function createLinkedPaneSyncQueueState(): LinkedPaneSyncQueueState {
   return {
-    pendingPath: null,
+    pending: null,
     isSyncing: false,
   };
 }
 
 export function getLinkedPaneNavigationTarget(
   entries: DirEntry[],
-  tabId: string,
-  leftPaneTabId: string | null,
-  tabGroupLength: number,
+  paneId: string,
+  firstPaneId: string | null,
+  paneCount: number,
 ): string | null {
-  if (tabGroupLength < 2 || !leftPaneTabId) {
+  if (paneCount < 2 || !firstPaneId) {
     return null;
   }
 
-  if (tabId !== leftPaneTabId) {
+  if (paneId !== firstPaneId) {
     return null;
   }
 
@@ -37,10 +44,10 @@ export function getLinkedPaneNavigationTarget(
   return entries[0].path;
 }
 
+// getNavigate returns nothing when the pane or its active tab changed; the navigation is then dropped.
 export async function drainLinkedPaneSyncQueue(
   queue: LinkedPaneSyncQueueState,
-  getTabGroupLength: () => number,
-  getRightPaneNavigate: () => ((path: string) => Promise<void>) | undefined,
+  getNavigate: (navigation: LinkedPaneNavigation) => ((path: string) => Promise<void>) | undefined,
 ): Promise<void> {
   if (queue.isSyncing) {
     return;
@@ -49,20 +56,10 @@ export async function drainLinkedPaneSyncQueue(
   queue.isSyncing = true;
 
   try {
-    while (queue.pendingPath) {
-      if (getTabGroupLength() < 2) {
-        return;
-      }
-
-      const navigateToPath = getRightPaneNavigate();
-
-      if (!navigateToPath) {
-        return;
-      }
-
-      const targetPath = queue.pendingPath;
-      queue.pendingPath = null;
-      await navigateToPath(targetPath);
+    while (queue.pending) {
+      const navigation = queue.pending;
+      queue.pending = null;
+      await getNavigate(navigation)?.(navigation.path);
     }
   }
   finally {
@@ -72,10 +69,10 @@ export async function drainLinkedPaneSyncQueue(
 
 export function queueLinkedPaneNavigation(
   queue: LinkedPaneSyncQueueState,
-  targetPath: string,
+  navigation: LinkedPaneNavigation,
   drainQueue: () => Promise<void>,
 ): void {
-  queue.pendingPath = targetPath;
+  queue.pending = navigation;
 
   if (queue.isSyncing) {
     return;

@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "Thẻ mới",
     "duplicateTab": "Nhân bản thẻ",
-    "separateTabs": "Tách thẻ",
     "closeOtherTabs": "Đóng các thẻ khác",
     "closeDuplicateTabs": "Đóng tất cả bản trùng",
     "closeAllTabs": "Đóng tất cả thẻ",
     "defaultTabOpened": "Đã mở thẻ mặc định",
     "closedTabRestored": "Đã khôi phục thẻ đã đóng",
-    "noClosedTabsToRestore": "Không có thẻ đã đóng nào để khôi phục"
+    "noClosedTabsToRestore": "Không có thẻ đã đóng nào để khôi phục",
+    "splitRight": "Chia sang phải",
+    "splitDown": "Chia xuống dưới",
+    "closePane": "Đóng ngăn",
+    "lastTabKeptDuringSearch": "Thẻ cuối cùng của một ngăn vẫn mở khi tìm kiếm đang mở"
   },
   "splitView": "Chế độ chia màn hình",
   "splitViewModeSplit": "Chia",
@@ -670,6 +673,11 @@
     "navigateHistoryForward": "Tiến tới trong lịch sử",
     "switchToLeftPane": "Chuyển sang ngăn bên trái",
     "switchToRightPane": "Chuyển sang ngăn bên phải",
+    "switchToUpperPane": "Chuyển sang ngăn trên",
+    "switchToLowerPane": "Chuyển sang ngăn dưới",
+    "splitPaneRight": "Chia ngăn sang phải",
+    "splitPaneDown": "Chia ngăn xuống dưới",
+    "closePane": "Đóng ngăn",
     "focusUnfocusFilterField": "Trường bộ lọc lấy nét/không lấy nét",
     "focusUnfocusSettingsSearch": "Lấy nét / không lấy nét tìm kiếm cài đặt",
     "showHideGlobalSearch": "Hiển thị / ẩn tìm kiếm toàn cầu",
@@ -1088,6 +1096,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "Tệp lưu trữ đích nằm trong một thư mục đã chọn",
         "wrongPassword": "Mật khẩu không đúng. Không thể giải mã tệp nén.",
+        "rarToolMissing": "Tệp nén RAR cần một trình giải nén đã cài đặt: bsdtar (libarchive), unrar hoặc 7-Zip.",
+        "rarEncrypted": "Không hỗ trợ tệp nén RAR được mã hóa. Hãy giải nén tệp này bằng unrar hoặc 7-Zip.",
+        "tooManyEntries": "Tệp nén có quá nhiều mục để giải nén an toàn.",
+        "pathTooLong": "Tệp nén chứa một đường dẫn quá dài hoặc quá sâu để giải nén an toàn.",
+        "notEnoughSpace": "Không đủ dung lượng trống để giải nén tệp này.",
+        "tooLarge": "Tệp nén sẽ giải nén ra nhiều dữ liệu hơn mức Vela cho phép.",
         "encodingError": "Không thể giải mã tên tệp bằng bảng mã đã chọn."
       },
       "optionsDialog": {

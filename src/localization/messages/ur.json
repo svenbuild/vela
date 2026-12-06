@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "نیا ٹیب",
     "duplicateTab": "ٹیب نقل کریں",
-    "separateTabs": "ٹیبز الگ کریں",
     "closeOtherTabs": "دوسرے ٹیب بند کریں",
     "closeDuplicateTabs": "تمام ڈپلیکیٹ بند کریں",
     "closeAllTabs": "تمام ٹیب بند کریں",
     "defaultTabOpened": "ڈیفالٹ ٹیب کھولا گیا",
     "closedTabRestored": "بند ٹیب بحال کر دیا گیا",
-    "noClosedTabsToRestore": "بحال کرنے کے لیے کوئی بند ٹیب نہیں"
+    "noClosedTabsToRestore": "بحال کرنے کے لیے کوئی بند ٹیب نہیں",
+    "splitRight": "دائیں تقسیم کریں",
+    "splitDown": "نیچے تقسیم کریں",
+    "closePane": "پین بند کریں",
+    "lastTabKeptDuringSearch": "جب تک تلاش کھلی ہے، پین کا آخری ٹیب کھلا رہتا ہے"
   },
   "splitView": "تقسیم شدہ منظر",
   "splitViewModeSplit": "تقسیم شدہ",
@@ -699,6 +702,11 @@
     "navigateHistoryForward": "سابقات میں آگے جائیں",
     "switchToLeftPane": "بائیں پین پر جائیں",
     "switchToRightPane": "دائیں پین پر جائیں",
+    "switchToUpperPane": "اوپر والے پین پر جائیں",
+    "switchToLowerPane": "نیچے والے پین پر جائیں",
+    "splitPaneRight": "پین کو دائیں تقسیم کریں",
+    "splitPaneDown": "پین کو نیچے تقسیم کریں",
+    "closePane": "پین بند کریں",
     "focusUnfocusFilterField": "فلٹر فیلڈ فوکس / ان فوکس کریں",
     "focusUnfocusSettingsSearch": "ترتیبات تلاش فوکس / ان فوکس کریں",
     "showHideGlobalSearch": "عالمی تلاش دکھائیں / چھپائیں",
@@ -1118,6 +1126,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "منزل آرکائیو منتخب فولڈرز میں سے ایک کے اندر ہے",
         "wrongPassword": "غلط پاس ورڈ۔ آرکائیو ڈی کرپٹ نہیں ہو سکا۔",
+        "rarToolMissing": "RAR آرکائیوز کے لیے ایک انسٹال شدہ ایکسٹریکٹر درکار ہے: bsdtar (libarchive)، unrar یا 7-Zip۔",
+        "rarEncrypted": "خفیہ کردہ RAR آرکائیوز معاون نہیں ہیں۔ اسے unrar یا 7-Zip سے نکالیں۔",
+        "tooManyEntries": "آرکائیو میں محفوظ طریقے سے نکالنے کے لیے بہت زیادہ اندراجات ہیں۔",
+        "pathTooLong": "آرکائیو میں ایک راستہ ہے جو محفوظ طریقے سے نکالنے کے لیے بہت لمبا یا گہرا ہے۔",
+        "notEnoughSpace": "اس آرکائیو کو نکالنے کے لیے کافی خالی جگہ نہیں ہے۔",
+        "tooLarge": "آرکائیو Vela کی اجازت سے زیادہ ڈیٹا میں کھلے گا۔",
         "encodingError": "منتخب انکوڈنگ سے فائل نام ڈی کوڈ نہیں ہو سکے۔"
       },
       "optionsDialog": {

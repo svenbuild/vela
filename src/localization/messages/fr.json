@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "Nouvel onglet",
     "duplicateTab": "Dupliquer l'onglet",
-    "separateTabs": "Séparer les onglets",
     "closeOtherTabs": "Fermer les autres onglets",
     "closeDuplicateTabs": "Fermer tous les doublons",
     "closeAllTabs": "Fermer tous les onglets",
     "defaultTabOpened": "L'onglet par défaut a été ouvert",
     "closedTabRestored": "Onglet fermé restauré",
-    "noClosedTabsToRestore": "Aucun onglet fermé à restaurer"
+    "noClosedTabsToRestore": "Aucun onglet fermé à restaurer",
+    "splitRight": "Diviser à droite",
+    "splitDown": "Diviser en bas",
+    "closePane": "Fermer le volet",
+    "lastTabKeptDuringSearch": "Le dernier onglet d'un volet reste ouvert tant que la recherche est ouverte"
   },
   "splitView": "Vue partagée",
   "splitViewModeSplit": "Partagée",
@@ -670,6 +673,11 @@
     "navigateHistoryForward": "Avancer dans l'historique",
     "switchToLeftPane": "Passer au panneau gauche",
     "switchToRightPane": "Passer au panneau droit",
+    "switchToUpperPane": "Passer au volet supérieur",
+    "switchToLowerPane": "Passer au volet inférieur",
+    "splitPaneRight": "Diviser le volet à droite",
+    "splitPaneDown": "Diviser le volet en bas",
+    "closePane": "Fermer le volet",
     "focusUnfocusFilterField": "Champ de filtre Focus / Unfocus",
     "focusUnfocusSettingsSearch": "Focus / Unfocus recherche des paramètres",
     "showHideGlobalSearch": "Afficher / masquer la recherche globale",
@@ -1090,6 +1098,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "L'archive de destination se trouve dans un dossier sélectionné",
         "wrongPassword": "Mot de passe incorrect. L'archive n'a pas pu être déchiffrée.",
+        "rarToolMissing": "Les archives RAR nécessitent un extracteur installé : bsdtar (libarchive), unrar ou 7-Zip.",
+        "rarEncrypted": "Les archives RAR chiffrées ne sont pas prises en charge. Extrayez celle-ci avec unrar ou 7-Zip.",
+        "tooManyEntries": "L'archive contient trop d'entrées pour être extraite en toute sécurité.",
+        "pathTooLong": "L'archive contient un chemin trop long ou trop profond pour être extrait en toute sécurité.",
+        "notEnoughSpace": "L'espace libre est insuffisant pour extraire cette archive.",
+        "tooLarge": "L'archive se décompresserait en plus de données que Vela n'en autorise.",
         "encodingError": "Impossible de décoder les noms de fichiers avec l'encodage sélectionné."
       },
       "optionsDialog": {

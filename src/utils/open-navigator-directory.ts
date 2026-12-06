@@ -65,17 +65,17 @@ async function resolveNavigatorLaunchTarget(rawPath: string): Promise<LaunchTarg
 async function applyLaunchTarget(
   router: Router,
   launchTarget: LaunchTarget,
-  openedNewTabGroup: { value: boolean },
+  openedNewTab: { value: boolean },
   newTab = false,
 ): Promise<void> {
   const workspacesStore = useWorkspacesStore();
 
-  if (!newTab && (isNavigatorRoute(router) || openedNewTabGroup.value)) {
+  if (!newTab && (isNavigatorRoute(router) || openedNewTab.value)) {
     await workspacesStore.openPathInCurrentTab(launchTarget.directoryPath);
   }
   else {
-    await workspacesStore.openNewTabGroup(launchTarget.directoryPath);
-    openedNewTabGroup.value = true;
+    await workspacesStore.openNewTab(launchTarget.directoryPath);
+    openedNewTab.value = true;
   }
 
   if (launchTarget.focusPath) {
@@ -90,7 +90,7 @@ export function openNavigatorPathInNewTab(router: Router, path: string): void {
   ensureNavigatorRoute(router);
 
   runNavigatorOpenTask(async () => {
-    await useWorkspacesStore().openNewTabGroup(path);
+    await useWorkspacesStore().openNewTab(path);
   });
 }
 
@@ -105,14 +105,14 @@ export function openNavigatorPath(
     const optimisticTarget = createOptimisticLaunchTarget(path);
 
     runNavigatorOpenTask(async () => {
-      const openedNewTabGroup = { value: false };
+      const openedNewTab = { value: false };
 
-      await applyLaunchTarget(router, optimisticTarget, openedNewTabGroup);
+      await applyLaunchTarget(router, optimisticTarget, openedNewTab);
 
       const resolvedTarget = await resolveNavigatorLaunchTarget(path);
 
       if (resolvedTarget && needsLaunchTargetCorrection(optimisticTarget, resolvedTarget)) {
-        await applyLaunchTarget(router, resolvedTarget, openedNewTabGroup);
+        await applyLaunchTarget(router, resolvedTarget, openedNewTab);
       }
     });
 
@@ -120,8 +120,8 @@ export function openNavigatorPath(
   }
 
   runNavigatorOpenTask(async () => {
-    const openedNewTabGroup = { value: false };
-    await applyLaunchTarget(router, createOptimisticLaunchTarget(path), openedNewTabGroup);
+    const openedNewTab = { value: false };
+    await applyLaunchTarget(router, createOptimisticLaunchTarget(path), openedNewTab);
   });
 }
 
@@ -135,11 +135,11 @@ export function openNavigatorContainingDirectory(router: Router, itemPath: strin
   ensureNavigatorRoute(router);
 
   runNavigatorOpenTask(async () => {
-    const openedNewTabGroup = { value: false };
+    const openedNewTab = { value: false };
     await applyLaunchTarget(router, {
       directoryPath: parentPath,
       focusPath: itemPath,
-    }, openedNewTabGroup);
+    }, openedNewTab);
   });
 }
 

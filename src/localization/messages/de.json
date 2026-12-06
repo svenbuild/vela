@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "Neuer Tab",
     "duplicateTab": "Tab duplizieren",
-    "separateTabs": "Tabs trennen",
     "closeOtherTabs": "Andere Tabs schließen",
     "closeDuplicateTabs": "Alle Duplikate schließen",
     "closeAllTabs": "Alle Tabs schließen",
     "defaultTabOpened": "Standard-Tab wurde geöffnet",
     "closedTabRestored": "Geschlossener Tab wiederhergestellt",
-    "noClosedTabsToRestore": "Keine geschlossenen Tabs zum Wiederherstellen"
+    "noClosedTabsToRestore": "Keine geschlossenen Tabs zum Wiederherstellen",
+    "splitRight": "Rechts teilen",
+    "splitDown": "Unten teilen",
+    "closePane": "Bereich schließen",
+    "lastTabKeptDuringSearch": "Der letzte Tab eines Bereichs bleibt offen, solange die Suche offen ist"
   },
   "splitView": "Geteilte Ansicht",
   "splitViewModeSplit": "Geteilt",
@@ -670,6 +673,11 @@
     "navigateHistoryForward": "Im Verlauf vorwärts",
     "switchToLeftPane": "Zum linken Bereich wechseln",
     "switchToRightPane": "Zum rechten Bereich wechseln",
+    "switchToUpperPane": "Zum oberen Bereich wechseln",
+    "switchToLowerPane": "Zum unteren Bereich wechseln",
+    "splitPaneRight": "Bereich rechts teilen",
+    "splitPaneDown": "Bereich unten teilen",
+    "closePane": "Bereich schließen",
     "focusUnfocusFilterField": "Fokus-/Unfokus-Filterfeld",
     "focusUnfocusSettingsSearch": "Einstellungssuche fokussieren/entfokussieren",
     "showHideGlobalSearch": "Globale Suche ein-/ausblenden",
@@ -1090,6 +1098,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "Das Ziel-Archiv liegt in einem ausgewählten Ordner",
         "wrongPassword": "Falsches Passwort. Das Archiv konnte nicht entschlüsselt werden.",
+        "rarToolMissing": "Für RAR-Archive wird ein installiertes Entpackprogramm benötigt: bsdtar (libarchive), unrar oder 7-Zip.",
+        "rarEncrypted": "Verschlüsselte RAR-Archive werden nicht unterstützt. Entpacken Sie dieses mit unrar oder 7-Zip.",
+        "tooManyEntries": "Das Archiv hat zu viele Einträge, um es sicher zu entpacken.",
+        "pathTooLong": "Das Archiv enthält einen Pfad, der zu lang oder zu tief verschachtelt ist, um ihn sicher zu entpacken.",
+        "notEnoughSpace": "Es ist nicht genug freier Speicher vorhanden, um dieses Archiv zu entpacken.",
+        "tooLarge": "Das Archiv würde mehr Daten entpacken, als Vela erlaubt.",
         "encodingError": "Dateinamen konnten mit der gewählten Kodierung nicht dekodiert werden."
       },
       "optionsDialog": {

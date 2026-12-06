@@ -9,15 +9,17 @@ import { useI18n } from 'vue-i18n';
 import { useTimeoutFn, useEventListener } from '@vueuse/core';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import type { Tab } from '@/types/workspaces';
+import type { Pane, Tab } from '@/types/workspaces';
 import type { Component } from 'vue';
 import {
   CopyPlusIcon,
   FolderIcon,
   HardDriveIcon,
   Layers,
+  PanelBottomIcon,
+  PanelRightIcon,
   SearchIcon,
-  UngroupIcon,
+  SquareXIcon,
   XIcon,
   XLineTopIcon,
 } from '@lucide/vue';
@@ -43,20 +45,21 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useFileBrowserDragSession } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag-session';
+import { useTabDrag } from '@/modules/tab-bar/composables/use-tab-drag';
 
 interface Props {
-  tabGroup: Tab[];
+  tab: Tab;
+  pane: Pane;
+  isFocusedPane: boolean;
   previewEnabled: boolean;
   userDirectories: UserDirectory[];
 }
 
 interface Emits {
-  (event: 'close-tab', value: Tab[]): void;
+  (event: 'close-tab', value: Tab): void;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  tabGroup: () => ([]),
-});
+const props = defineProps<Props>();
 
 const emit = defineEmits<Emits>();
 
@@ -66,6 +69,7 @@ const shortcutsStore = useShortcutsStore();
 const userSettingsStore = useUserSettingsStore();
 const dragSession = useFileBrowserDragSession();
 const activeFileBrowserDragState = dragSession.dragState;
+const { tabDragState } = useTabDrag();
 
 const showTabPreview = true;
 const NAVIGATOR_TAB_WIDTH = 164;
@@ -121,24 +125,22 @@ function handlePointerDown(event: PointerEvent) {
   startLongPressTimer();
 }
 
-const isActive = computed(() => (
-  props.tabGroup?.[0]?.id === workspacesStore.currentTabGroup?.[0]?.id
-));
+const isActive = computed(() => props.pane.activeTabId === props.tab.id);
 
-const canCloseAllDuplicateTabs = computed(() => workspacesStore.hasDuplicatePathTabs);
-const dropTargetTab = computed(() => props.tabGroup.find(tab => tab.type === 'directory'));
+const canCloseDuplicateTabs = computed(() => workspacesStore.hasDuplicatePathTabs(props.pane.id));
+const dropTargetTab = computed(() => (props.tab.type === 'directory' ? props.tab : undefined));
 const isFileBrowserDragActive = computed(() => activeFileBrowserDragState.value.isActive);
 const isTabPreviewDisabled = computed(() =>
-  !(props.previewEnabled && showTabPreview) || isDropdownOpen.value || isFileBrowserDragActive.value,
+  !(props.previewEnabled && showTabPreview) || isDropdownOpen.value || isFileBrowserDragActive.value || !!tabDragState.value,
 );
 const canDropOnTab = computed(() => isFileBrowserDragActive.value && !!dropTargetTab.value?.path);
 
 const { start: startDragHoverOpenTimer, stop: stopDragHoverOpenTimer } = useTimeoutFn(() => {
-  if (!isFileBrowserDragActive.value || isActive.value || props.tabGroup.length === 0) {
+  if (!isFileBrowserDragActive.value || isActive.value) {
     return;
   }
 
-  workspacesStore.openTabGroup(props.tabGroup);
+  workspacesStore.activateTab(props.tab);
 }, TAB_DRAG_HOVER_OPEN_DELAY, { immediate: false });
 
 function getTabDisplayName(tab: Tab | undefined): string {
@@ -164,15 +166,15 @@ function getTabIcon(tab: Tab): Component {
   return userDirectory ? getIconComponent(userDirectory.iconName) : FolderIcon;
 }
 
-const tabIcons = computed(() => props.tabGroup.map(getTabIcon));
+const tabIcon = computed(() => getTabIcon(props.tab));
 
-function tabOnClick(tabGroup: Tab[]) {
+function tabOnClick() {
   if (isLongPressing.value) {
     isLongPressing.value = false;
     return;
   }
 
-  workspacesStore.openTabGroup(tabGroup);
+  workspacesStore.activateTab(props.tab);
 }
 
 function handleContextMenu(event: MouseEvent) {
@@ -184,12 +186,12 @@ function handleTabMouseDown(event: MouseEvent) {
   if (event.button === 1) {
     event.preventDefault();
     event.stopPropagation();
-    emit('close-tab', props.tabGroup);
+    emit('close-tab', props.tab);
   }
 }
 
 function handleTabMouseEnter() {
-  if (!isFileBrowserDragActive.value || props.tabGroup.length === 0) {
+  if (!isFileBrowserDragActive.value) {
     return;
   }
 
@@ -222,31 +224,25 @@ function handleTabMouseUp(event: MouseEvent) {
 }
 
 async function duplicateTab() {
-  const path = props.tabGroup[0]?.path;
-
-  if (!path) {
-    return;
-  }
-
-  await workspacesStore.openNewTabGroup(path);
+  await workspacesStore.openNewTab(props.tab.path, { paneId: props.pane.id });
 }
 
-function separateTabs() {
-  workspacesStore.separateTabGroup(props.tabGroup);
+function splitPane(side: 'right' | 'bottom') {
+  workspacesStore.splitPane(side, props.pane.id, props.tab);
 }
 
 function closeOtherTabs() {
-  workspacesStore.closeOtherTabGroups(props.tabGroup);
+  workspacesStore.closeOtherTabs(props.tab);
 }
 
-function closeAllDuplicateTabs() {
-  if (canCloseAllDuplicateTabs.value) {
-    workspacesStore.closeAllDuplicatePathTabs();
+function closeDuplicateTabs() {
+  if (canCloseDuplicateTabs.value) {
+    workspacesStore.closeDuplicatePathTabs(props.pane.id);
   }
 }
 
 function closeAllTabs() {
-  workspacesStore.closeAllTabGroups();
+  workspacesStore.closeAllTabs();
 }
 
 onBeforeUnmount(() => {
@@ -269,17 +265,17 @@ onBeforeUnmount(() => {
           :disabled="true"
         >
           <div
-            v-if="tabGroup.length"
             ref="tabRef"
             v-wave
             class="tab"
             :class="{ 'tab--active-title-bold': userSettingsStore.userSettings.navigator.boldActiveTabTitle }"
             :style="{
-              '--tab-width': `${props.tabGroup.length === 2 ? NAVIGATOR_TAB_WIDTH * 2 : NAVIGATOR_TAB_WIDTH}px`
+              '--tab-width': `${NAVIGATOR_TAB_WIDTH}px`
             }"
             :is-active="isActive"
+            :data-focused-pane="props.isFocusedPane || undefined"
             :data-drag-over="isDragOver || undefined"
-            @click.stop="tabOnClick(props.tabGroup)"
+            @click.stop="tabOnClick"
             @mousedown="handleTabMouseDown"
             @mouseup="handleTabMouseUp"
             @contextmenu="handleContextMenu"
@@ -287,35 +283,26 @@ onBeforeUnmount(() => {
             @mouseenter="handleTabMouseEnter"
             @mouseleave="handleTabMouseLeave"
           >
-            <template
-              v-for="(tab, index) in props.tabGroup"
-              :key="tab.id"
-            >
+            <div class="tab__segment">
               <span
-                v-if="index > 0"
-                class="tab__divider"
+                v-if="isActive && props.isFocusedPane"
+                class="vela-dot tab__dot"
               />
-              <div class="tab__segment">
-                <span
-                  v-if="isActive && tab.id === workspacesStore.currentTab?.id"
-                  class="vela-dot tab__dot"
-                />
-                <component
-                  :is="tabIcons[index]"
-                  v-else
-                  class="vela-icon tab__icon"
-                />
-                <span class="tab__title">
-                  {{ getTabDisplayName(tab) }}
-                </span>
-              </div>
-            </template>
+              <component
+                :is="tabIcon"
+                v-else
+                class="vela-icon tab__icon"
+              />
+              <span class="tab__title">
+                {{ getTabDisplayName(props.tab) }}
+              </span>
+            </div>
 
             <button
               class="tab__close-button"
               x-small
               icon
-              @click.stop="emit('close-tab', props.tabGroup)"
+              @click.stop="emit('close-tab', props.tab)"
             >
               <XIcon :size="12" />
             </button>
@@ -340,14 +327,35 @@ onBeforeUnmount(() => {
           </DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem
-          v-if="props.tabGroup.length > 1"
-          @select="separateTabs"
+          :disabled="!workspacesStore.canSplitPane"
+          @select="splitPane('right')"
         >
-          <UngroupIcon
+          <PanelRightIcon
             class="tab__menu-button-icon"
             :size="14"
           />
-          {{ t('tabs.separateTabs') }}
+          {{ t('tabs.splitRight') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          :disabled="!workspacesStore.canSplitPane"
+          @select="splitPane('bottom')"
+        >
+          <PanelBottomIcon
+            class="tab__menu-button-icon"
+            :size="14"
+          />
+          {{ t('tabs.splitDown') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-if="workspacesStore.paneCount > 1"
+          :disabled="!workspacesStore.canClosePane"
+          @select="workspacesStore.closePane(props.pane.id)"
+        >
+          <SquareXIcon
+            class="tab__menu-button-icon"
+            :size="14"
+          />
+          {{ t('tabs.closePane') }}
         </DropdownMenuItem>
         <DropdownMenuItem @select="closeOtherTabs">
           <XLineTopIcon
@@ -356,7 +364,10 @@ onBeforeUnmount(() => {
           />
           {{ t('tabs.closeOtherTabs') }}
         </DropdownMenuItem>
-        <DropdownMenuItem @select="closeAllTabs">
+        <DropdownMenuItem
+          :disabled="!workspacesStore.canCloseAllTabs"
+          @select="closeAllTabs"
+        >
           <XIcon
             class="tab__menu-button-icon"
             :size="14"
@@ -364,8 +375,8 @@ onBeforeUnmount(() => {
           {{ t('tabs.closeAllTabs') }}
         </DropdownMenuItem>
         <DropdownMenuItem
-          :disabled="!canCloseAllDuplicateTabs"
-          @select="closeAllDuplicateTabs"
+          :disabled="!canCloseDuplicateTabs"
+          @select="closeDuplicateTabs"
         >
           <Layers
             class="tab__menu-button-icon"
@@ -379,16 +390,11 @@ onBeforeUnmount(() => {
         class="tab__tooltip-content"
       >
         <span>
-          <div
-            v-for="(tab, index) in props.tabGroup"
-            :key="index"
-          >
-            <div class="tab__tooltip-title">
-              {{ getTabDisplayName(tab) }}
-            </div>
-            <div class="tab__tooltip-subtitle">
-              {{ getPathDisplayValue(tab.path) }}
-            </div>
+          <div class="tab__tooltip-title">
+            {{ getTabDisplayName(props.tab) }}
+          </div>
+          <div class="tab__tooltip-subtitle">
+            {{ getPathDisplayValue(props.tab.path) }}
           </div>
         </span>
       </TooltipContent>
@@ -452,13 +458,6 @@ onBeforeUnmount(() => {
 
 .tab__dot {
   margin: 0 var(--vela-space-2);
-}
-
-.tab__divider {
-  width: var(--vela-border);
-  height: var(--vela-divider-height);
-  flex-shrink: 0;
-  background-color: var(--vela-line);
 }
 
 .tab__title {

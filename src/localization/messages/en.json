@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "New tab",
     "duplicateTab": "Duplicate tab",
-    "separateTabs": "Separate tabs",
+    "splitRight": "Split right",
+    "splitDown": "Split down",
+    "closePane": "Close pane",
     "closeOtherTabs": "Close other tabs",
     "closeDuplicateTabs": "Close all duplicates",
     "closeAllTabs": "Close all tabs",
     "defaultTabOpened": "Default tab was opened",
     "closedTabRestored": "Closed tab restored",
-    "noClosedTabsToRestore": "No closed tabs to restore"
+    "noClosedTabsToRestore": "No closed tabs to restore",
+    "lastTabKeptDuringSearch": "The last tab of a pane stays open while search is open"
   },
   "splitView": "Split view",
   "splitViewModeSplit": "Split",
@@ -699,6 +702,11 @@
     "navigateHistoryForward": "Go forward in history",
     "switchToLeftPane": "Switch to left pane",
     "switchToRightPane": "Switch to right pane",
+    "switchToUpperPane": "Switch to upper pane",
+    "switchToLowerPane": "Switch to lower pane",
+    "splitPaneRight": "Split pane right",
+    "splitPaneDown": "Split pane down",
+    "closePane": "Close pane",
     "focusUnfocusFilterField": "Focus / unfocus filter field",
     "focusUnfocusSettingsSearch": "Focus / unfocus settings search",
     "showHideGlobalSearch": "Show / hide global search",
@@ -1145,6 +1153,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "Destination archive is inside a selected folder",
         "wrongPassword": "Incorrect password. The archive could not be decrypted.",
+        "rarToolMissing": "RAR archives need an installed extractor: bsdtar (libarchive), unrar or 7-Zip.",
+        "rarEncrypted": "Encrypted RAR archives are not supported. Extract this one with unrar or 7-Zip.",
+        "tooManyEntries": "The archive has too many entries to extract safely.",
+        "pathTooLong": "The archive holds a path that is too long or too deep to extract safely.",
+        "notEnoughSpace": "There is not enough free space to extract this archive.",
+        "tooLarge": "The archive would unpack to more data than Vela allows.",
         "encodingError": "Failed to decode file names with the selected encoding."
       }
     },

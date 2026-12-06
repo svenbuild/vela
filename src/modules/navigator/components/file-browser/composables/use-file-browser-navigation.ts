@@ -8,14 +8,15 @@ import {
   watch,
   nextTick,
   onUnmounted,
+  reactive,
+  toRef,
 } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { homeDir } from '@tauri-apps/api/path';
 import { openPathsDefault } from '@/utils/open-path-default';
 import type { DirEntry, DirContents, ReadDirOptions } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
-import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { useWorkspacesStore, type TabHistory } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
@@ -47,10 +48,10 @@ import {
   resolveDefaultDirectory,
 } from '@/utils/resolve-default-directory';
 import {
-  DIR_CHANGE_EVENT,
   DIR_WATCHER_DEBOUNCE_MS,
   type DirChangePayload,
 } from '@/modules/navigator/constants/dir-watcher';
+import { subscribeDirChange } from '@/modules/navigator/utils/dir-change-listener';
 
 const DIRECTORY_DWELL_TIME_MS = 3000;
 
@@ -144,14 +145,22 @@ export function useFileBrowserNavigation(
   const isLoading = ref(false);
   const isRefreshing = ref(false);
   const error = ref<string | null>(null);
-  const history = ref<string[]>([]);
-  const historyIndex = ref(-1);
+  // The history belongs to the tab, so it survives when the layout rebuilds this file browser.
+  const tabId = tab()?.id;
+  const tabHistory = tabId
+    ? workspacesStore.getTabHistory(tabId)
+    : reactive<TabHistory>({
+        paths: [],
+        index: -1,
+      });
+  const history = toRef(tabHistory, 'paths');
+  const historyIndex = toRef(tabHistory, 'index');
   const pathInput = ref('');
   let pendingDirectoryRecordTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingDirectoryPath: string | null = null;
 
   let watchedPath: string | null = null;
-  let dirChangeUnlisten: UnlistenFn | null = null;
+  let unsubscribeDirChange: (() => void) | null = null;
   let watcherRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
   let iconPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -242,6 +251,33 @@ export function useFileBrowserNavigation(
     return result;
   }
 
+  // A change in the watched folder refreshes it; a change of the folder or a parent checks that it still exists.
+  function handleDirChange(payload: DirChangePayload) {
+    if (payload.watchedPath === watchedPath) {
+      if (watcherRefreshTimer) {
+        clearTimeout(watcherRefreshTimer);
+      }
+
+      watcherRefreshTimer = setTimeout(() => {
+        if (currentPath.value && watchedPath === currentPath.value) {
+          silentRefresh();
+        }
+
+        watcherRefreshTimer = null;
+      }, DIR_WATCHER_DEBOUNCE_MS);
+    }
+    else if (currentPath.value) {
+      if (watcherValidationTimer) {
+        clearTimeout(watcherValidationTimer);
+      }
+
+      watcherValidationTimer = setTimeout(() => {
+        validateCurrentPath();
+        watcherValidationTimer = null;
+      }, DIR_WATCHER_DEBOUNCE_MS);
+    }
+  }
+
   function startWatching(path: string): Promise<void> {
     const normalizedPath = normalizePath(path);
 
@@ -278,40 +314,10 @@ export function useFileBrowserNavigation(
 
         logDirWatcherDiag('startWatching complete', { path: normalizedPath });
 
-        if (!dirChangeUnlisten) {
-          const unlisten = await listen<DirChangePayload>(DIR_CHANGE_EVENT, (event) => {
-            if (event.payload.watchedPath === watchedPath) {
-              if (watcherRefreshTimer) {
-                clearTimeout(watcherRefreshTimer);
-              }
-
-              watcherRefreshTimer = setTimeout(() => {
-                if (currentPath.value && watchedPath === currentPath.value) {
-                  silentRefresh();
-                }
-
-                watcherRefreshTimer = null;
-              }, DIR_WATCHER_DEBOUNCE_MS);
-            }
-            else if (currentPath.value) {
-              if (watcherValidationTimer) {
-                clearTimeout(watcherValidationTimer);
-              }
-
-              watcherValidationTimer = setTimeout(() => {
-                validateCurrentPath();
-                watcherValidationTimer = null;
-              }, DIR_WATCHER_DEBOUNCE_MS);
-            }
-          });
-
-          if (isDisposed) {
-            unlisten();
-            return;
-          }
-
-          dirChangeUnlisten = unlisten;
-        }
+        unsubscribeDirChange ??= subscribeDirChange({
+          getWatchedPath: () => watchedPath,
+          onChange: handleDirChange,
+        });
       }
       catch (error) {
         console.error('[dir-watcher-diag] Failed to start directory watcher:', error);
@@ -382,10 +388,8 @@ export function useFileBrowserNavigation(
       iconPrefetchTimer = null;
     }
 
-    if (dirChangeUnlisten) {
-      dirChangeUnlisten();
-      dirChangeUnlisten = null;
-    }
+    unsubscribeDirChange?.();
+    unsubscribeDirChange = null;
   });
 
   const canGoBack = computed(() => historyIndex.value > 0);
@@ -414,6 +418,7 @@ export function useFileBrowserNavigation(
     readOptions: ReadDirOptions,
     options: {
       addToHistory: boolean;
+      historyIndex?: number;
       invalidateLinkMetadata: boolean;
       updateTabName: boolean;
     },
@@ -448,6 +453,9 @@ export function useFileBrowserNavigation(
 
       history.value.push(result.path);
       historyIndex.value = history.value.length - 1;
+    }
+    else if (options.historyIndex !== undefined) {
+      historyIndex.value = options.historyIndex;
     }
 
     nextTick(() => {
@@ -624,11 +632,13 @@ export function useFileBrowserNavigation(
     };
   });
 
+  // historyIndex: the Back/Forward cursor to set once the folder is loaded.
   async function readDir(
     path: string,
     addToHistory = true,
     forceLoading = false,
     invalidateLinkMetadata = false,
+    historyIndex?: number,
   ) {
     const requestGeneration = ++readGeneration;
     const normalizedPath = normalizePath(path);
@@ -680,6 +690,7 @@ export function useFileBrowserNavigation(
 
       applyDirectoryContents(result, readOptions, {
         addToHistory,
+        historyIndex,
         invalidateLinkMetadata,
         updateTabName: true,
       });
@@ -767,23 +778,24 @@ export function useFileBrowserNavigation(
     );
   }
 
+  // The cursor moves only when the folder is loaded. A file browser rebuilt meanwhile still sees the
+  // old cursor next to the old tab path, so it does not add a history entry and drop Forward.
+  async function goToHistoryIndex(targetIndex: number) {
+    cancelPendingDirectoryRecord();
+    const targetPath = history.value[targetIndex];
+    await readDir(targetPath, false, false, false, targetIndex);
+    schedulePendingDirectoryRecordIfCurrent(targetPath);
+  }
+
   async function goBack() {
     if (canGoBack.value) {
-      cancelPendingDirectoryRecord();
-      historyIndex.value--;
-      const targetPath = history.value[historyIndex.value];
-      await readDir(targetPath, false);
-      schedulePendingDirectoryRecordIfCurrent(targetPath);
+      await goToHistoryIndex(historyIndex.value - 1);
     }
   }
 
   async function goForward() {
     if (canGoForward.value) {
-      cancelPendingDirectoryRecord();
-      historyIndex.value++;
-      const targetPath = history.value[historyIndex.value];
-      await readDir(targetPath, false);
-      schedulePendingDirectoryRecordIfCurrent(targetPath);
+      await goToHistoryIndex(historyIndex.value + 1);
     }
   }
 
@@ -835,7 +847,7 @@ export function useFileBrowserNavigation(
     const currentTab = tab();
 
     if (currentTab?.path) {
-      await readDir(currentTab.path);
+      await readDir(currentTab.path, !arePathsEquivalent(history.value[historyIndex.value] ?? '', currentTab.path));
 
       if (error.value) {
         await navigateToDefaultDirectory();
@@ -868,9 +880,6 @@ export function useFileBrowserNavigation(
 
     const pathBeforeRename = currentPath.value;
     applyRenamedPathToVisibleEntries(renamed.oldPath, renamed.newPath);
-    history.value = history.value.map(historyPath => (
-      replacePathPrefix(historyPath, renamed.oldPath, renamed.newPath) ?? historyPath
-    ));
 
     const updatedPath = replacePathPrefix(pathBeforeRename, renamed.oldPath, renamed.newPath);
 
@@ -891,10 +900,7 @@ export function useFileBrowserNavigation(
   watch(() => workspacesStore.lastMovedPaths, async (movedPaths) => {
     if (!movedPaths || !currentPath.value) return;
 
-    const resolveMovedPath = createMovedPathResolver(movedPaths);
-    history.value = history.value.map(historyPath => resolveMovedPath(historyPath) ?? historyPath);
-
-    const updatedPath = resolveMovedPath(currentPath.value);
+    const updatedPath = createMovedPathResolver(movedPaths)(currentPath.value);
 
     if (updatedPath) {
       await readDir(updatedPath, false);

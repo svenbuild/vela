@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "Новая вкладка",
     "duplicateTab": "Дублировать вкладку",
-    "separateTabs": "Разделить вкладки",
     "closeOtherTabs": "Закрыть другие вкладки",
     "closeDuplicateTabs": "Закрыть все дубликаты",
     "closeAllTabs": "Закрыть все вкладки",
     "defaultTabOpened": "Открыта вкладка по умолчанию",
     "closedTabRestored": "Закрытая вкладка восстановлена",
-    "noClosedTabsToRestore": "Нет закрытых вкладок для восстановления"
+    "noClosedTabsToRestore": "Нет закрытых вкладок для восстановления",
+    "splitRight": "Разделить вправо",
+    "splitDown": "Разделить вниз",
+    "closePane": "Закрыть панель",
+    "lastTabKeptDuringSearch": "Последняя вкладка панели остаётся открытой, пока открыт поиск"
   },
   "splitView": "Разделённый вид",
   "splitViewModeSplit": "Разделённый",
@@ -699,6 +702,11 @@
     "navigateHistoryForward": "Вперёд по истории",
     "switchToLeftPane": "Переключиться на левую панель",
     "switchToRightPane": "Переключиться на правую панель",
+    "switchToUpperPane": "Перейти к верхней панели",
+    "switchToLowerPane": "Перейти к нижней панели",
+    "splitPaneRight": "Разделить панель вправо",
+    "splitPaneDown": "Разделить панель вниз",
+    "closePane": "Закрыть панель",
     "focusUnfocusFilterField": "Фокусировать/расфокусировать поле фильтра",
     "focusUnfocusSettingsSearch": "Фокусировать/расфокусировать поиск настроек",
     "showHideGlobalSearch": "Показать/скрыть глобальный поиск",
@@ -1118,6 +1126,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "Архив назначения находится внутри выбранной папки",
         "wrongPassword": "Неверный пароль. Не удалось расшифровать архив.",
+        "rarToolMissing": "Для архивов RAR нужна установленная программа распаковки: bsdtar (libarchive), unrar или 7-Zip.",
+        "rarEncrypted": "Зашифрованные архивы RAR не поддерживаются. Распакуйте этот архив с помощью unrar или 7-Zip.",
+        "tooManyEntries": "В архиве слишком много элементов для безопасной распаковки.",
+        "pathTooLong": "В архиве есть путь, слишком длинный или глубокий для безопасной распаковки.",
+        "notEnoughSpace": "Недостаточно свободного места для распаковки этого архива.",
+        "tooLarge": "Архив распакуется в больший объём данных, чем допускает Vela.",
         "encodingError": "Не удалось декодировать имена файлов с выбранной кодировкой."
       },
       "optionsDialog": {

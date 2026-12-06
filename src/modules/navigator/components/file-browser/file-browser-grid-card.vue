@@ -138,9 +138,18 @@ const videoThumbnail = computed(() => {
 
   return ctx.getVideoThumbnail(props.entry);
 });
+// PDFs and other files get thumbnails from the system thumbnailers on Linux.
+const hasSystemThumbnail = computed(() => props.variant === 'other' && platformStore.isLinux);
+const otherThumbnail = computed(() => {
+  if (!hasSystemThumbnail.value || !isPreviewInLoadRange.value) {
+    return undefined;
+  }
+
+  return ctx.getImageThumbnail(props.entry, imageThumbnailMaxDimension.value);
+});
 
 function shouldLoadPreviewNearViewport(): boolean {
-  return props.variant === 'image' || props.variant === 'video';
+  return props.variant === 'image' || props.variant === 'video' || hasSystemThumbnail.value;
 }
 
 function disconnectPreviewIntersectionObserver(): void {
@@ -250,7 +259,7 @@ function handleImagePreviewPlaceholderLoad(): void {
 }
 
 function cancelPreviewThumbnail(): void {
-  if (props.variant === 'image') {
+  if (props.variant === 'image' || hasSystemThumbnail.value) {
     ctx.cancelImageThumbnail(props.entry, imageThumbnailMaxDimension.value);
   }
   else if (props.variant === 'video') {
@@ -354,8 +363,8 @@ watch(imagePreviewPlaceholderSrc, () => {
       `file-browser-grid-card--${props.variant}`,
       {
         'file-browser-grid-card--hidden': props.entry.is_hidden,
-        'file-browser-grid-card--image': props.variant === 'video' && videoThumbnail,
-        'file-browser-grid-card--icon-full': props.variant === 'other'
+        'file-browser-grid-card--image': (props.variant === 'video' && videoThumbnail) || otherThumbnail,
+        'file-browser-grid-card--icon-full': (props.variant === 'other' && !otherThumbnail)
           || shouldShowImageFallback
           || (props.variant === 'video' && !videoThumbnail),
         'file-browser-grid-card--folder-meter': showFolderMeter,
@@ -436,6 +445,12 @@ watch(imagePreviewPlaceholderSrc, () => {
           class="file-browser-grid-card__icon"
         />
       </template>
+      <img
+        v-else-if="otherThumbnail"
+        :src="otherThumbnail"
+        :alt="props.entry.name"
+        class="file-browser-grid-card__image animate-fade-in-x2"
+      >
       <FileBrowserEntryIcon
         v-else
         :entry="props.entry"
@@ -447,8 +462,8 @@ watch(imagePreviewPlaceholderSrc, () => {
     <div
       class="file-browser-grid-card__info"
       :class="{
-        'file-browser-grid-card__info--overlay': props.variant === 'image' || props.variant === 'video',
-        'file-browser-grid-card__info--bottom': props.variant === 'other',
+        'file-browser-grid-card__info--overlay': props.variant === 'image' || props.variant === 'video' || otherThumbnail,
+        'file-browser-grid-card__info--bottom': props.variant === 'other' && !otherThumbnail,
       }"
     >
       <FileBrowserEntryIcon

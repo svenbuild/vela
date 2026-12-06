@@ -29,7 +29,6 @@ import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dia
 
 const props = withDefaults(defineProps<{
   tab?: Tab;
-  paneIndex?: number;
   layout?: 'list' | 'grid';
   externalEntries?: DirEntry[];
   basePath?: string;
@@ -39,11 +38,11 @@ const props = withDefaults(defineProps<{
   trackRelativeTime?: boolean;
   isActivePane?: boolean;
   isSplitView?: boolean;
+  isBottomLeftPane?: boolean;
   entryFilter?: (entry: DirEntry) => boolean;
   interceptFileOpen?: boolean;
 }>(), {
   tab: undefined,
-  paneIndex: undefined,
   layout: undefined,
   externalEntries: undefined,
   basePath: undefined,
@@ -51,6 +50,7 @@ const props = withDefaults(defineProps<{
   trackRelativeTime: true,
   isActivePane: undefined,
   isSplitView: false,
+  isBottomLeftPane: true,
   entryFilter: undefined,
   interceptFileOpen: false,
 });
@@ -65,7 +65,7 @@ const fileBrowserRef = ref<HTMLElement | null>(null);
 const addressBarEditorRef = ref<InstanceType<typeof AddressBarEditorDialog> | null>(null);
 
 function getScrollStateKey(): string | undefined {
-  return props.tab ? getScrollRestorationKey('navigator', props.tab.id, props.paneIndex ?? 0) : undefined;
+  return props.tab ? getScrollRestorationKey('navigator', props.tab.id) : undefined;
 }
 
 const fb = useFileBrowser({
@@ -77,8 +77,7 @@ const fb = useFileBrowser({
   onCurrentDirEntryChange: entry => emit('update:currentDirEntry', entry),
   onOpenEntry: entry => emit('openEntry', entry),
   componentRef: fileBrowserRef,
-  isDefaultPane: props.paneIndex === 0 || props.paneIndex === undefined,
-  isActivePane: () => props.isActivePane ?? (props.paneIndex === 0 || props.paneIndex === undefined),
+  isActivePane: () => props.isActivePane ?? true,
   entryDescription: props.entryDescription,
   scrollStateKey: getScrollStateKey,
   entryFilter: () => props.entryFilter,
@@ -91,7 +90,7 @@ const showStatusBar = computed(() => !props.hideStatusBar && userSettingsStore.u
 
 const reserveExternalClipboardFootprint = computed(() => !fb.isExternalMode
   && showStatusBar.value
-  && (props.paneIndex === 0 || props.paneIndex === undefined));
+  && props.isBottomLeftPane);
 
 const footerStyle = computed(() => {
   const footprintPx = reserveExternalClipboardFootprint.value
@@ -202,7 +201,8 @@ provideFileBrowserContext({
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   entryDescription: props.entryDescription,
   requestArchiveOptions,
-  requestConflictResolution: loadConflicts => fb.showConflictDialog('copy', loadConflicts),
+  requestConflictResolution: (loadConflicts, describeError) =>
+    fb.showConflictDialog('copy', loadConflicts, describeError),
 });
 
 defineExpose({

@@ -7,7 +7,7 @@ import {
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
-import type { Tab, TabGroup, Workspace } from '@/types/workspaces';
+import type { Tab, Workspace } from '@/types/workspaces';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
 const {
@@ -98,6 +98,15 @@ vi.mock('@/stores/storage/user-paths', () => ({
   }),
 }));
 
+vi.mock('@/stores/runtime/global-search', async () => {
+  const { reactive } = await import('vue');
+  const globalSearchState = reactive({ isOpen: false });
+
+  return {
+    useGlobalSearchStore: () => globalSearchState,
+  };
+});
+
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
     userSettings: userSettingsMock,
@@ -105,8 +114,9 @@ vi.mock('@/stores/storage/user-settings', () => ({
 }));
 
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 
-describe('workspaces storage duplicate tabs', () => {
+describe('workspaces storage tabs and panes', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     closeWindowMock.mockReset();
@@ -117,113 +127,39 @@ describe('workspaces storage duplicate tabs', () => {
     toastCustomMock.mockReset();
     updateInfoPanelMock.mockReset();
     userSettingsMock.navigator.lastTabCloseBehavior = 'createDefaultTab';
+    useGlobalSearchStore().isOpen = false;
     userSettingsMock.navigator.defaultDirectory = {
       kind: 'userHome',
       customPath: '',
     };
   });
 
-  it('consumes a launch reveal only for the matching open directory', () => {
-    const store = useWorkspacesStore();
-    store.setPendingLaunchReveal('/first', ['/first/a', '/first/b']);
-    store.setPendingLaunchReveal('/second', '/second/c');
-
-    expect(store.takePendingLaunchReveal('/unrelated')).toBeUndefined();
-    expect(store.takePendingLaunchReveal('/second')).toMatchObject({
-      parentPath: '/second',
-      entryPaths: ['/second/c'],
-    });
-    expect(store.takePendingLaunchReveal('/first')).toMatchObject({
-      parentPath: '/first',
-      entryPaths: ['/first/a', '/first/b'],
-    });
-    expect(store.pendingLaunchRevealQueue).toHaveLength(0);
-  });
-
-  it('activates the matching pane in the active split group', async () => {
-    const store = useWorkspacesStore();
-    const workspace = createWorkspace([
-      [createTab('duplicate', '/right')],
-      [createTab('left', '/left'), createTab('right', '/right')],
-    ]);
-    workspace.currentTabGroupIndex = 1;
-    store.workspaces = [workspace];
-    invokeMock.mockResolvedValue({ entries: [] });
-
-    await store.openOrFocusTabGroup('/right');
-
-    expect(store.currentTab?.id).toBe('right');
-    expect(store.currentWorkspace?.currentTabGroupIndex).toBe(1);
-  });
-
-  it('expires unconsumed launch reveals', () => {
-    vi.useFakeTimers();
-
-    try {
-      const store = useWorkspacesStore();
-      store.setPendingLaunchReveal('/first', '/first/a');
-      vi.advanceTimersByTime(5000);
-      expect(store.takePendingLaunchReveal('/first')).toBeUndefined();
-      expect(store.pendingLaunchRevealQueue).toHaveLength(0);
-    }
-    finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('closes duplicate single-tab groups for matching Windows paths and keeps the leftmost tab', async () => {
+  it('closes duplicate path tabs only in the given pane and keeps the leftmost tab', async () => {
     const keepTab = createTab('keep-tab', 'C:\\Users\\aleks\\Projects\\');
     const duplicateTab = createTab('duplicate-tab', 'c:/users/aleks/projects');
     const thirdDuplicateTab = createTab('third-duplicate-tab', 'C:/USERS/ALEKS/PROJECTS///');
-    const splitLeftTab = createTab('split-left-tab', 'C:/Users/aleks/Projects');
-    const splitRightTab = createTab('split-right-tab', 'D:/Archive');
     const uniqueTab = createTab('unique-tab', 'D:/Docs');
+    const otherPaneTab = createTab('other-pane-tab', 'C:/Users/aleks/Projects');
+    const otherPaneDuplicateTab = createTab('other-pane-duplicate-tab', 'C:/Users/aleks/Projects');
 
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [
       createWorkspace([
-        [keepTab],
-        [duplicateTab],
-        [splitLeftTab, splitRightTab],
-        [thirdDuplicateTab],
-        [uniqueTab],
+        [keepTab, duplicateTab, uniqueTab, thirdDuplicateTab],
+        [otherPaneTab, otherPaneDuplicateTab],
       ]),
     ];
+    const [firstPane, secondPane] = workspacesStore.panes;
 
-    await workspacesStore.closeAllDuplicatePathTabs();
+    expect(workspacesStore.hasDuplicatePathTabs(firstPane.id)).toBe(true);
+    await workspacesStore.closeDuplicatePathTabs(firstPane.id);
 
-    expect(workspacesStore.currentWorkspace?.tabGroups).toEqual([
-      [keepTab],
-      [splitLeftTab, splitRightTab],
-      [uniqueTab],
+    expect(getPaneTabIds(workspacesStore)).toEqual([
+      ['keep-tab', 'unique-tab'],
+      ['other-pane-tab', 'other-pane-duplicate-tab'],
     ]);
-  });
-
-  it('closes duplicate paths across the workspace and keeps the leftmost tab for each path', async () => {
-    const firstFooTab = createTab('first-foo-tab', 'C:/Projects/Foo');
-    const secondFooTab = createTab('second-foo-tab', 'c:/projects/foo');
-    const firstBarTab = createTab('first-bar-tab', 'D:/Archive/Bar');
-    const secondBarTab = createTab('second-bar-tab', 'd:/archive/bar');
-    const uniqueTab = createTab('unique-tab', 'E:/Docs');
-
-    const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [firstFooTab],
-        [uniqueTab],
-        [secondFooTab],
-        [firstBarTab],
-        [secondBarTab],
-      ]),
-    ];
-
-    await workspacesStore.closeAllDuplicatePathTabs();
-
-    expect(workspacesStore.currentWorkspace?.tabGroups).toEqual([
-      [firstFooTab],
-      [uniqueTab],
-      [firstBarTab],
-    ]);
+    expect(workspacesStore.hasDuplicatePathTabs(firstPane.id)).toBe(false);
+    expect(workspacesStore.hasDuplicatePathTabs(secondPane.id)).toBe(true);
   });
 
   it('does not close tabs that only differ by case on case-sensitive paths', async () => {
@@ -231,38 +167,25 @@ describe('workspaces storage duplicate tabs', () => {
     const upperCaseTab = createTab('upper-case-tab', '/Projects/docs');
     const workspacesStore = useWorkspacesStore();
 
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [lowerCaseTab],
-        [upperCaseTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[lowerCaseTab, upperCaseTab]])];
 
-    await workspacesStore.closeAllDuplicatePathTabs();
+    await workspacesStore.closeDuplicatePathTabs(workspacesStore.panes[0].id);
 
-    expect(workspacesStore.currentWorkspace?.tabGroups).toEqual([
-      [lowerCaseTab],
-      [upperCaseTab],
-    ]);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['lower-case-tab', 'upper-case-tab']]);
   });
 
-  it('opens a path in the current tab without creating a new tab group', async () => {
+  it('opens a path in the current tab without creating a new tab', async () => {
     mockDirectoryReadResponses();
 
     const currentTab = createTab('current-tab', 'C:/Users/aleks/Projects');
     const otherTab = createTab('other-tab', 'C:/Users/aleks/Documents');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [currentTab],
-        [otherTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[currentTab, otherTab]])];
     currentTab.filterQuery = 'notes';
 
     await workspacesStore.openPathInCurrentTab('D:/');
 
-    expect(workspacesStore.currentWorkspace?.tabGroups).toHaveLength(2);
+    expect(workspacesStore.tabs).toHaveLength(2);
     expect(workspacesStore.currentTab?.id).toBe('current-tab');
     expect(workspacesStore.currentTab?.path).toBe('D:/');
     expect(workspacesStore.currentTab?.filterQuery).toBe('');
@@ -299,13 +222,9 @@ describe('workspaces storage duplicate tabs', () => {
 
     const currentTab = createTab('current-tab', 'C:/Users/aleks/Projects');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [currentTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[currentTab]])];
 
-    const projectsOpen = workspacesStore.openTabGroup([currentTab]);
+    const projectsOpen = workspacesStore.activateTab(currentTab);
     const documentsOpen = workspacesStore.openPathInCurrentTab('D:/Documents');
 
     documentsRead.resolve(createDirContents('D:/Documents', 'D:/Documents/current.txt'));
@@ -323,29 +242,21 @@ describe('workspaces storage duplicate tabs', () => {
 
     const currentTab = createTab('current-tab', 'D:/');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [currentTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[currentTab]])];
 
     await workspacesStore.openPathInCurrentTab('D:/');
 
     expect(workspacesStore.consumeCurrentTabPathNavigationRequest('current-tab', 'D:/')).toBe(false);
   });
 
-  it('opens a path in the focused split pane tab', async () => {
+  it('opens a path in the active tab of the focused pane', async () => {
     mockDirectoryReadResponses();
 
     const leftTab = createTab('left-tab', 'C:/Users/aleks/Projects');
     const rightTab = createTab('right-tab', 'C:/Users/aleks/Documents');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [leftTab, rightTab],
-      ]),
-    ];
-    workspacesStore.setCurrentTabIndex(1);
+    workspacesStore.workspaces = [createWorkspace([[leftTab], [rightTab]])];
+    workspacesStore.focusPane(workspacesStore.panes[1].id);
 
     await workspacesStore.openPathInCurrentTab('D:/');
 
@@ -354,149 +265,318 @@ describe('workspaces storage duplicate tabs', () => {
     expect(workspacesStore.currentTab?.id).toBe('right-tab');
   });
 
-  it.each([
-    {
-      name: 'keeps the left pane open when it was active',
-      currentTabGroupIndex: 1,
-      currentTabIndex: 0,
-      expectedTabId: 'left-tab',
-    },
-    {
-      name: 'keeps the right pane open when it was active',
-      currentTabGroupIndex: 1,
-      currentTabIndex: 1,
-      expectedTabId: 'right-tab',
-    },
-    {
-      name: 'keeps a tab before the split tab open',
-      currentTabGroupIndex: 0,
-      currentTabIndex: 0,
-      expectedTabId: 'first-tab',
-    },
-    {
-      name: 'keeps a tab after the split tab open',
-      currentTabGroupIndex: 2,
-      currentTabIndex: 0,
-      expectedTabId: 'last-tab',
-    },
-  ])('separates a split tab into two tabs: $name', ({ currentTabGroupIndex, currentTabIndex, expectedTabId }) => {
-    const splitTabGroup = [createTab('left-tab', 'C:/Left'), createTab('right-tab', 'C:/Right')];
-    splitTabGroup.forEach((tab) => {
-      tab.paneWidth = 50;
-    });
+  it('opens a new tab in the focused pane and makes it active', async () => {
+    mockDirectoryReadResponses();
+
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [{
-      ...createWorkspace([
-        [createTab('first-tab', 'C:/First')],
-        splitTabGroup,
-        [createTab('last-tab', 'C:/Last')],
-      ]),
-      currentTabGroupIndex,
-      currentTabIndex,
-    }];
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('left-tab', 'C:/Left')],
+      [createTab('right-tab', 'C:/Right')],
+    ])];
+    workspacesStore.focusPane(workspacesStore.panes[1].id);
 
-    workspacesStore.separateTabGroup(splitTabGroup);
+    await workspacesStore.openNewTab('D:/New');
 
-    expect(workspacesStore.currentWorkspace?.tabGroups.map(tabGroup => tabGroup.map(tab => tab.id))).toEqual([
-      ['first-tab'],
-      ['left-tab'],
-      ['right-tab'],
-      ['last-tab'],
-    ]);
-    expect(workspacesStore.currentTab?.id).toBe(expectedTabId);
-    expect(workspacesStore.tabs.every(tab => tab.paneWidth === 100)).toBe(true);
+    expect(getPaneTabIds(workspacesStore)[1]).toHaveLength(2);
+    expect(workspacesStore.currentTab?.path).toBe('D:/New');
+    expect(workspacesStore.focusedPane?.id).toBe(workspacesStore.panes[1].id);
   });
 
-  it('restores the most recently closed tab group at its previous position', async () => {
+  it('activating a tab of another pane moves the focus to that pane', async () => {
+    mockDirectoryReadResponses();
+
+    const rightTab = createTab('right-tab', 'C:/Right');
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([[createTab('left-tab', 'C:/Left')], [rightTab]])];
+
+    await workspacesStore.activateTab(rightTab);
+
+    expect(workspacesStore.focusedPane?.id).toBe(workspacesStore.panes[1].id);
+    expect(workspacesStore.currentTab?.id).toBe('right-tab');
+  });
+
+  it('splits the focused pane right and down up to 16 panes', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([[createTab('first-tab', 'C:/First')]])];
+
+    expect(workspacesStore.splitPane('right')).toBe(true);
+    expect(workspacesStore.paneCount).toBe(2);
+    expect(workspacesStore.currentTab?.path).toBe('C:/First');
+    expect(workspacesStore.currentTab?.id).not.toBe('first-tab');
+
+    expect(workspacesStore.splitPane('bottom')).toBe(true);
+    expect(workspacesStore.currentWorkspace?.layout).toMatchObject({
+      type: 'split',
+      direction: 'horizontal',
+      children: [
+        { type: 'pane' },
+        {
+          type: 'split',
+          direction: 'vertical',
+        },
+      ],
+    });
+
+    while (workspacesStore.canSplitPane) {
+      workspacesStore.splitPane('right');
+    }
+
+    expect(workspacesStore.paneCount).toBe(16);
+    expect(workspacesStore.splitPane('right')).toBe(false);
+    expect(workspacesStore.paneCount).toBe(16);
+  });
+
+  it('closing a pane moves its tabs to the neighbour pane', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('left-tab', 'C:/Left')],
+      [createTab('right-a', 'C:/RightA'), createTab('right-b', 'C:/RightB')],
+    ])];
+    workspacesStore.focusPane(workspacesStore.panes[1].id);
+
+    expect(workspacesStore.closePane()).toBe(true);
+
+    expect(getPaneTabIds(workspacesStore)).toEqual([['left-tab', 'right-a', 'right-b']]);
+    expect(workspacesStore.currentWorkspace?.layout).toEqual({
+      type: 'pane',
+      paneId: workspacesStore.panes[0].id,
+    });
+    expect(workspacesStore.closePane()).toBe(false);
+  });
+
+  it('toggles split view: splits one pane, merges several panes into the focused one', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A')],
+      [createTab('b', 'C:/B')],
+      [createTab('c', 'C:/C')],
+    ])];
+    workspacesStore.focusPane(workspacesStore.panes[1].id);
+
+    workspacesStore.toggleSplitView();
+
+    expect(getPaneTabIds(workspacesStore)).toEqual([['b', 'a', 'c']]);
+
+    workspacesStore.toggleSplitView();
+
+    expect(workspacesStore.paneCount).toBe(2);
+  });
+
+  it('keeps the layout while global search is open', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A')],
+      [createTab('b', 'C:/B')],
+    ])];
+    useGlobalSearchStore().isOpen = true;
+
+    expect(workspacesStore.canSplitPane).toBe(false);
+    expect(workspacesStore.canClosePane).toBe(false);
+    expect(workspacesStore.splitPane('right', workspacesStore.panes[0].id)).toBe(false);
+    expect(workspacesStore.closePane(workspacesStore.panes[0].id)).toBe(false);
+    expect(workspacesStore.toggleSplitView()).toBe(false);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
+
+    useGlobalSearchStore().isOpen = false;
+
+    expect(workspacesStore.closePane(workspacesStore.panes[0].id)).toBe(true);
+  });
+
+  it('keeps panes while global search is open when a tab is dragged to an edge or the last tab of a pane is closed', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const lastTab = createTab('b', 'C:/B');
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A'), createTab('a2', 'C:/A2')],
+      [lastTab],
+    ])];
+    useGlobalSearchStore().isOpen = true;
+
+    expect(workspacesStore.moveTabToSplit('a2', workspacesStore.panes[0].id, 'right')).toBe(false);
+    await workspacesStore.closeTab(lastTab);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a', 'a2'], ['b']]);
+
+    await workspacesStore.closeTab(workspacesStore.panes[0].tabs[1]);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
+  });
+
+  it('keeps all panes on "Close all tabs" while global search is open', async () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A')],
+      [createTab('b', 'C:/B')],
+    ])];
+    useGlobalSearchStore().isOpen = true;
+
+    expect(workspacesStore.canCloseAllTabs).toBe(false);
+    await workspacesStore.closeAllTabs();
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
+
+    useGlobalSearchStore().isOpen = false;
+    expect(workspacesStore.canCloseAllTabs).toBe(true);
+  });
+
+  it('keeps the only tab while global search is open and says why', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const onlyTab = createTab('only', 'C:/Only');
+    workspacesStore.workspaces = [createWorkspace([[onlyTab]])];
+    useGlobalSearchStore().isOpen = true;
+
+    await workspacesStore.closeTab(onlyTab);
+
+    expect(getPaneTabIds(workspacesStore)).toEqual([['only']]);
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(toastCustomMock).toHaveBeenCalledTimes(1);
+    expect(toastCustomMock.mock.calls[0][1].componentProps.data.title).toBe('tabs.lastTabKeptDuringSearch');
+  });
+
+  it('does not move the last tab of a pane to another pane while global search is open', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A')],
+      [createTab('b', 'C:/B'), createTab('b2', 'C:/B2')],
+    ])];
+    const [leftPane, rightPane] = workspacesStore.panes;
+    useGlobalSearchStore().isOpen = true;
+
+    expect(workspacesStore.moveTab('a', rightPane.id, 0)).toBe(false);
+    expect(workspacesStore.moveTab('b2', rightPane.id, 0)).toBe(true);
+    expect(workspacesStore.moveTab('b2', leftPane.id, 1)).toBe(true);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a', 'b2'], ['b']]);
+  });
+
+  it('keeps the history of a tab when it moves and drops it when the tab is closed', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const rightTab = createTab('right-tab', 'C:/Right');
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('left-tab', 'C:/Left'), createTab('other-tab', 'C:/Other')],
+      [rightTab],
+    ])];
+    const history = workspacesStore.getTabHistory('left-tab');
+    history.paths.push('C:/Left', 'C:/Left/sub');
+    history.index = 1;
+
+    // A split rebuilds the file browser of the left tab; it finds its history again.
+    workspacesStore.splitPane('right', workspacesStore.panes[1].id);
+    expect(workspacesStore.getTabHistory('left-tab')).toBe(history);
+
+    workspacesStore.moveTab('left-tab', workspacesStore.panes[1].id, 0);
+    expect(workspacesStore.getTabHistory('left-tab')).toBe(history);
+
+    await workspacesStore.closeTab(workspacesStore.panes[1].tabs[0]);
+    expect(workspacesStore.getTabHistory('left-tab')).not.toBe(history);
+  });
+
+  it('updates the history of a hidden tab when a folder is renamed or moved', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([[createTab('shown', '/shown'), createTab('hidden', '/elsewhere')]])];
+    const history = workspacesStore.getTabHistory('hidden');
+    history.paths.push('/data/old', '/data/old/sub', '/elsewhere');
+    history.index = 2;
+
+    workspacesStore.handlePathRenamed('/data/old', '/data/new');
+    expect(history.paths).toEqual(['/data/new', '/data/new/sub', '/elsewhere']);
+
+    workspacesStore.handlePathsMoved([{
+      from: '/data/new/sub',
+      to: '/archive/sub',
+    }]);
+    expect(history.paths).toEqual(['/data/new', '/archive/sub', '/elsewhere']);
+    expect(history.index).toBe(2);
+  });
+
+  it('closing the last tab of a pane removes the pane', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const rightTab = createTab('right-tab', 'C:/Right');
+    workspacesStore.workspaces = [createWorkspace([[createTab('left-tab', 'C:/Left')], [rightTab]])];
+    workspacesStore.focusPane(workspacesStore.panes[1].id);
+
+    await workspacesStore.closeTab(rightTab);
+
+    expect(getPaneTabIds(workspacesStore)).toEqual([['left-tab']]);
+    expect(workspacesStore.currentTab?.id).toBe('left-tab');
+  });
+
+  it('moves a tab between panes and into a new split', () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A'), createTab('b', 'C:/B')],
+      [createTab('c', 'C:/C')],
+    ])];
+    const [leftPane, rightPane] = workspacesStore.panes;
+
+    expect(workspacesStore.moveTab('b', rightPane.id, 0)).toBe(true);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b', 'c']]);
+    expect(workspacesStore.focusedPane?.id).toBe(rightPane.id);
+    expect(workspacesStore.currentTab?.id).toBe('b');
+
+    expect(workspacesStore.moveTabToSplit('c', leftPane.id, 'bottom')).toBe(true);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['c'], ['b']]);
+    expect(workspacesStore.currentTab?.id).toBe('c');
+  });
+
+  it('restores the most recently closed tab at its previous position in its pane', async () => {
     mockDirectoryReadResponses();
 
     const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
     const secondTab = createTab('second-tab', 'C:/Users/aleks/Second');
     const thirdTab = createTab('third-tab', 'C:/Users/aleks/Third');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [firstTab],
-        [secondTab],
-        [thirdTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[firstTab, secondTab, thirdTab]])];
 
-    await workspacesStore.closeTabGroup([secondTab]);
-    const restored = await workspacesStore.restoreLastClosedTabGroup();
+    await workspacesStore.closeTab(secondTab);
+    const restored = await workspacesStore.restoreLastClosedTab();
 
     expect(restored).toBe(true);
-    expect(workspacesStore.currentWorkspace?.tabGroups.map(tabGroup => tabGroup[0]?.path)).toEqual([
+    expect(workspacesStore.tabs.map(tab => tab.path)).toEqual([
       'C:/Users/aleks/First',
       'C:/Users/aleks/Second',
       'C:/Users/aleks/Third',
     ]);
-    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(1);
-    expect(workspacesStore.currentTabGroup?.[0]?.path).toBe('C:/Users/aleks/Second');
-    expect(workspacesStore.currentTabGroup?.[0]?.id).not.toBe(secondTab.id);
+    expect(workspacesStore.currentTab?.path).toBe('C:/Users/aleks/Second');
+    expect(workspacesStore.currentTab?.id).not.toBe(secondTab.id);
   });
 
-  it('switches to the next and previous opened tab groups and wraps around', async () => {
+  it('switches to the next and previous tab of the focused pane and wraps around', async () => {
     mockDirectoryReadResponses();
 
-    const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
-    const secondTab = createTab('second-tab', 'C:/Users/aleks/Second');
-    const thirdTab = createTab('third-tab', 'C:/Users/aleks/Third');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [firstTab],
-        [secondTab],
-        [thirdTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[
+      createTab('first-tab', 'C:/Users/aleks/First'),
+      createTab('second-tab', 'C:/Users/aleks/Second'),
+      createTab('third-tab', 'C:/Users/aleks/Third'),
+    ]])];
 
-    await expect(workspacesStore.switchToAdjacentTabGroup('next')).resolves.toBe(true);
-    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(1);
-    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('second-tab');
+    await expect(workspacesStore.switchToAdjacentTab('next')).resolves.toBe(true);
+    expect(workspacesStore.currentTab?.id).toBe('second-tab');
 
-    await expect(workspacesStore.switchToAdjacentTabGroup('next')).resolves.toBe(true);
-    await expect(workspacesStore.switchToAdjacentTabGroup('next')).resolves.toBe(true);
-    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(0);
-    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('first-tab');
+    await expect(workspacesStore.switchToAdjacentTab('next')).resolves.toBe(true);
+    await expect(workspacesStore.switchToAdjacentTab('next')).resolves.toBe(true);
+    expect(workspacesStore.currentTab?.id).toBe('first-tab');
 
-    await expect(workspacesStore.switchToAdjacentTabGroup('previous')).resolves.toBe(true);
-    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(2);
-    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('third-tab');
+    await expect(workspacesStore.switchToAdjacentTab('previous')).resolves.toBe(true);
+    expect(workspacesStore.currentTab?.id).toBe('third-tab');
   });
 
-  it('keeps the current tab when only one tab group is open', async () => {
+  it('keeps the current tab when the pane has only one tab', async () => {
     mockDirectoryReadResponses();
 
-    const onlyTab = createTab('only-tab', 'C:/Users/aleks/Only');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [onlyTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[createTab('only-tab', 'C:/Users/aleks/Only')]])];
 
-    await expect(workspacesStore.switchToAdjacentTabGroup('next')).resolves.toBe(true);
-    await expect(workspacesStore.switchToAdjacentTabGroup('previous')).resolves.toBe(true);
-    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(0);
-    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('only-tab');
+    await expect(workspacesStore.switchToAdjacentTab('next')).resolves.toBe(true);
+    await expect(workspacesStore.switchToAdjacentTab('previous')).resolves.toBe(true);
+    expect(workspacesStore.currentTab?.id).toBe('only-tab');
   });
 
-  it('shows the restored path when restoring a closed tab group', async () => {
+  it('shows the restored path when restoring a closed tab', async () => {
     mockDirectoryReadResponses();
 
-    const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
     const secondTab = createTab('second-tab', 'C:/Users/aleks/Second');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [firstTab],
-        [secondTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[createTab('first-tab', 'C:/Users/aleks/First'), secondTab]])];
 
-    await workspacesStore.closeTabGroup([secondTab]);
-    await workspacesStore.restoreLastClosedTabGroup();
+    await workspacesStore.closeTab(secondTab);
+    await workspacesStore.restoreLastClosedTab();
 
     expect(toastCustomMock).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
       componentProps: {
@@ -508,10 +588,10 @@ describe('workspaces storage duplicate tabs', () => {
     }));
   });
 
-  it('shows a toast when there is no closed tab group to restore', async () => {
+  it('shows a toast when there is no closed tab to restore', async () => {
     const workspacesStore = useWorkspacesStore();
 
-    const restored = await workspacesStore.restoreLastClosedTabGroup();
+    const restored = await workspacesStore.restoreLastClosedTab();
 
     expect(restored).toBe(false);
     expect(toastCustomMock).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
@@ -523,69 +603,71 @@ describe('workspaces storage duplicate tabs', () => {
     }));
   });
 
-  it('restores a closed tab group with renamed paths', async () => {
+  it('restores a closed tab with renamed paths', async () => {
     mockDirectoryReadResponses();
 
-    const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
     const renamedTab = createTab('renamed-tab', 'C:/Users/aleks/Old/Child');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [firstTab],
-        [renamedTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[createTab('first-tab', 'C:/Users/aleks/First'), renamedTab]])];
 
-    await workspacesStore.closeTabGroup([renamedTab]);
+    await workspacesStore.closeTab(renamedTab);
     workspacesStore.handlePathRenamed('C:/Users/aleks/Old', 'C:/Users/aleks/New');
-    const restored = await workspacesStore.restoreLastClosedTabGroup();
+    const restored = await workspacesStore.restoreLastClosedTab();
 
     expect(restored).toBe(true);
-    expect(workspacesStore.currentTabGroup?.[0]?.path).toBe('C:/Users/aleks/New/Child');
+    expect(workspacesStore.currentTab?.path).toBe('C:/Users/aleks/New/Child');
   });
 
-  it('restores a closed tab group with deleted paths redirected to home', async () => {
+  it('restores a closed tab with deleted paths redirected to home', async () => {
     mockDirectoryReadResponses();
 
-    const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
     const deletedTab = createTab('deleted-tab', 'C:/Users/aleks/Deleted/Child');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [firstTab],
-        [deletedTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[createTab('first-tab', 'C:/Users/aleks/First'), deletedTab]])];
 
-    await workspacesStore.closeTabGroup([deletedTab]);
+    await workspacesStore.closeTab(deletedTab);
     workspacesStore.handlePathsDeleted(['C:/Users/aleks/Deleted']);
-    const restored = await workspacesStore.restoreLastClosedTabGroup();
+    const restored = await workspacesStore.restoreLastClosedTab();
 
     expect(restored).toBe(true);
-    expect(workspacesStore.currentTabGroup?.[0]?.path).toBe('C:/Users/aleks');
+    expect(workspacesStore.currentTab?.path).toBe('C:/Users/aleks');
   });
 
-  it('keeps only the 20 most recent closed tab groups', async () => {
+  it('keeps only the 20 most recent closed tabs', async () => {
     mockDirectoryReadResponses();
 
-    const tabGroups = Array.from({ length: 25 }, (_unused, tabNumber) => ([
-      createTab(`tab-${tabNumber}`, `C:/Users/aleks/Tab-${tabNumber}`),
-    ]));
+    const tabs = Array.from({ length: 25 }, (_unused, tabNumber) => (
+      createTab(`tab-${tabNumber}`, `C:/Users/aleks/Tab-${tabNumber}`)
+    ));
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace(tabGroups),
-    ];
+    workspacesStore.workspaces = [createWorkspace([tabs])];
 
-    workspacesStore.closeOtherTabGroups(tabGroups[0]);
+    workspacesStore.closeOtherTabs(tabs[0]);
 
-    expect(workspacesStore.closedTabGroupHistory).toHaveLength(20);
-    expect(workspacesStore.closedTabGroupHistory[0]?.tabGroup[0]?.path).toBe('C:/Users/aleks/Tab-5');
+    expect(workspacesStore.closedTabHistory).toHaveLength(20);
+    expect(workspacesStore.closedTabHistory[0]?.tab.path).toBe('C:/Users/aleks/Tab-5');
 
-    const restored = await workspacesStore.restoreLastClosedTabGroup();
+    const restored = await workspacesStore.restoreLastClosedTab();
 
     expect(restored).toBe(true);
-    expect(workspacesStore.currentTabGroup?.[0]?.path).toBe('C:/Users/aleks/Tab-24');
-    expect(workspacesStore.closedTabGroupHistory).toHaveLength(19);
+    expect(workspacesStore.currentTab?.path).toBe('C:/Users/aleks/Tab-24');
+    expect(workspacesStore.closedTabHistory).toHaveLength(19);
+  });
+
+  it('focuses an open tab with the path, preferring the focused pane', async () => {
+    mockDirectoryReadResponses();
+
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('left-docs', 'C:/Docs')],
+      [createTab('right-other', 'C:/Other'), createTab('right-docs', 'c:/docs/')],
+    ])];
+    workspacesStore.focusPane(workspacesStore.panes[1].id);
+
+    await workspacesStore.openOrFocusTab('C:/Docs');
+
+    expect(workspacesStore.currentTab?.id).toBe('right-docs');
+    expect(workspacesStore.tabs).toHaveLength(3);
   });
 
   it('hydrates from startup bootstrap without reading workspaces from LazyStore', async () => {
@@ -621,8 +703,7 @@ describe('workspaces storage duplicate tabs', () => {
       status: 'ready',
       data: {
         __schemaVersion: 1,
-        currentTabGroupIndex: 0,
-        workspaces: [
+        paneWorkspaces: [
           createWorkspace([
             [createTab('bootstrapped-tab', 'C:/Users/aleks/Projects')],
           ]),
@@ -634,7 +715,7 @@ describe('workspaces storage duplicate tabs', () => {
     });
 
     expect(lazyStoreGetMock).not.toHaveBeenCalled();
-    expect(workspacesStore.workspaces[0]?.tabGroups[0]?.[0]?.path).toBe('C:/Users/aleks/Projects');
+    expect(workspacesStore.currentTab?.path).toBe('C:/Users/aleks/Projects');
     expect(invokeMock).toHaveBeenCalledWith('read_dir_with_timeout', {
       path: 'C:/Users/aleks/Projects',
       timeoutMs: 5000,
@@ -679,8 +760,7 @@ describe('workspaces storage duplicate tabs', () => {
       status: 'ready',
       data: {
         __schemaVersion: 1,
-        currentTabGroupIndex: 0,
-        workspaces: [
+        paneWorkspaces: [
           createWorkspace([
             [createTab('wsl-tab', '//wsl.localhost/Ubuntu-24.04')],
           ]),
@@ -725,8 +805,7 @@ describe('workspaces storage duplicate tabs', () => {
       status: 'ready',
       data: {
         __schemaVersion: 1,
-        currentTabGroupIndex: 0,
-        workspaces: [
+        paneWorkspaces: [
           createWorkspace([
             [createTab('timed-out-tab', 'C:/Users/aleks/Projects')],
           ]),
@@ -801,9 +880,8 @@ describe('workspaces storage duplicate tabs', () => {
       ]),
     ];
 
-    await workspacesStore.addNewTabGroup();
+    const newTab = await workspacesStore.addNewTab();
 
-    const newTab = workspacesStore.currentWorkspace?.tabGroups.at(-1)?.[0];
     expect(newTab?.path).toBe('sfm://locations');
   });
 
@@ -821,9 +899,8 @@ describe('workspaces storage duplicate tabs', () => {
       ]),
     ];
 
-    await workspacesStore.addNewTabGroup();
+    const newTab = await workspacesStore.addNewTab();
 
-    const newTab = workspacesStore.currentWorkspace?.tabGroups.at(-1)?.[0];
     expect(newTab?.path).toBe('D:/Work');
   });
 
@@ -841,9 +918,8 @@ describe('workspaces storage duplicate tabs', () => {
       ]),
     ];
 
-    await workspacesStore.addNewTabGroup();
+    const newTab = await workspacesStore.addNewTab();
 
-    const newTab = workspacesStore.currentWorkspace?.tabGroups.at(-1)?.[0];
     expect(newTab?.path).toBe('C:/Users/aleks');
   });
 
@@ -857,17 +933,12 @@ describe('workspaces storage duplicate tabs', () => {
     const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
     const deletedTab = createTab('deleted-tab', 'C:/Users/aleks/Deleted/Child');
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [
-      createWorkspace([
-        [firstTab],
-        [deletedTab],
-      ]),
-    ];
+    workspacesStore.workspaces = [createWorkspace([[firstTab, deletedTab]])];
 
-    await workspacesStore.closeTabGroup([deletedTab]);
+    await workspacesStore.closeTab(deletedTab);
     workspacesStore.handlePathsDeleted(['C:/Users/aleks/Deleted']);
 
-    expect(workspacesStore.closedTabGroupHistory[0]?.tabGroup[0]?.path).toBe('sfm://locations');
+    expect(workspacesStore.closedTabHistory[0]?.tab.path).toBe('sfm://locations');
   });
 
   it('creates the last-tab fallback at the configured default directory', async () => {
@@ -885,10 +956,10 @@ describe('workspaces storage duplicate tabs', () => {
       ]),
     ];
 
-    await workspacesStore.closeAllTabGroups();
+    await workspacesStore.closeAllTabs();
 
-    expect(workspacesStore.currentWorkspace?.tabGroups).toHaveLength(1);
-    expect(workspacesStore.currentTabGroup?.[0]?.path).toBe('D:/Work');
+    expect(workspacesStore.tabs).toHaveLength(1);
+    expect(workspacesStore.currentTab?.path).toBe('D:/Work');
   });
 });
 
@@ -903,7 +974,7 @@ describe('workspaces moved paths', () => {
     const sourceTab = createTab('source', '/source');
     sourceTab.dirEntries = [createDirEntry('folder', '/source/folder')];
     const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [createWorkspace([[movedTab], [sourceTab]])];
+    workspacesStore.workspaces = [createWorkspace([[movedTab, sourceTab]])];
 
     workspacesStore.handlePathsMoved([{
       from: '/source/folder',
@@ -964,17 +1035,41 @@ describe('workspaces path rename', () => {
   });
 });
 
-function createWorkspace(tabGroups: TabGroup[]): Workspace {
+function createWorkspace(paneTabs: Tab[][]): Workspace {
+  const panes = paneTabs.map((tabs, index) => ({
+    id: `pane-${index}`,
+    tabs,
+    activeTabId: tabs[0].id,
+  }));
+
   return {
     id: 0,
     isPrimary: true,
     isCurrent: true,
     name: 'primary',
     actions: [],
-    tabGroups,
-    currentTabGroupIndex: 0,
-    currentTabIndex: 0,
+    panes,
+    layout: panes.length === 1
+      ? {
+          type: 'pane',
+          paneId: panes[0].id,
+        }
+      : {
+          type: 'split',
+          id: 'root',
+          direction: 'horizontal',
+          children: panes.map(pane => ({
+            type: 'pane' as const,
+            paneId: pane.id,
+          })),
+          sizes: panes.map(() => 100 / panes.length),
+        },
+    focusedPaneId: panes[0].id,
   };
+}
+
+function getPaneTabIds(workspacesStore: ReturnType<typeof useWorkspacesStore>): string[][] {
+  return workspacesStore.panes.map(pane => pane.tabs.map(tab => tab.id));
 }
 
 function createDirEntry(name: string, path: string): DirEntry {
@@ -1001,7 +1096,6 @@ function createTab(id: string, path: string): Tab {
     name: path,
     path,
     type: 'directory',
-    paneWidth: 100,
     filterQuery: '',
     dirEntries: [],
     selectedDirEntries: [],

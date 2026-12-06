@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "नया टैब",
     "duplicateTab": "टैब डुप्लिकेट करें",
-    "separateTabs": "टैब अलग करें",
     "closeOtherTabs": "अन्य टैब बंद करें",
     "closeDuplicateTabs": "सभी डुप्लिकेट बंद करें",
     "closeAllTabs": "सभी टैब को बंद करें",
     "defaultTabOpened": "डिफ़ॉल्ट टैब खोला गया था",
     "closedTabRestored": "बंद टैब पुनर्स्थापित किया गया",
-    "noClosedTabsToRestore": "पुनर्स्थापित करने के लिए कोई बंद टैब नहीं"
+    "noClosedTabsToRestore": "पुनर्स्थापित करने के लिए कोई बंद टैब नहीं",
+    "splitRight": "दाईं ओर विभाजित करें",
+    "splitDown": "नीचे विभाजित करें",
+    "closePane": "पैन बंद करें",
+    "lastTabKeptDuringSearch": "खोज खुली रहने तक पैन का अंतिम टैब खुला रहता है"
   },
   "splitView": "भाजित दृश्य",
   "splitViewModeSplit": "भाजित",
@@ -699,6 +702,11 @@
     "navigateHistoryForward": "इतिहास में आगे जाएँ",
     "switchToLeftPane": "बाएँ फलक पर स्विच करें",
     "switchToRightPane": "दाएँ फलक पर स्विच करें",
+    "switchToUpperPane": "ऊपरी पैन पर जाएँ",
+    "switchToLowerPane": "निचले पैन पर जाएँ",
+    "splitPaneRight": "पैन को दाईं ओर विभाजित करें",
+    "splitPaneDown": "पैन को नीचे विभाजित करें",
+    "closePane": "पैन बंद करें",
     "focusUnfocusFilterField": "फ़ोकस / अनफ़ोकस फ़िल्टर फ़ील्ड",
     "focusUnfocusSettingsSearch": "Focus / unfocus settings search",
     "showHideGlobalSearch": "वैश्विक खोज दिखाएँ/छिपाएँ",
@@ -1118,6 +1126,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "गंतव्य संग्रह एक चयनित फ़ोल्डर के अंदर है",
         "wrongPassword": "गलत पासवर्ड। आर्काइव डिक्रिप्ट नहीं हो सका।",
+        "rarToolMissing": "RAR आर्काइव के लिए एक इंस्टॉल किया गया एक्सट्रैक्टर चाहिए: bsdtar (libarchive), unrar या 7-Zip।",
+        "rarEncrypted": "एन्क्रिप्टेड RAR आर्काइव समर्थित नहीं हैं। इसे unrar या 7-Zip से निकालें।",
+        "tooManyEntries": "आर्काइव में सुरक्षित रूप से निकालने के लिए बहुत अधिक प्रविष्टियाँ हैं।",
+        "pathTooLong": "आर्काइव में एक पथ है जो सुरक्षित रूप से निकालने के लिए बहुत लंबा या बहुत गहरा है।",
+        "notEnoughSpace": "इस आर्काइव को निकालने के लिए पर्याप्त खाली जगह नहीं है।",
+        "tooLarge": "आर्काइव Vela की अनुमति से अधिक डेटा में खुलेगा।",
         "encodingError": "चयनित एन्कोडिंग से फ़ाइल नाम डिकोड नहीं हो सके।"
       },
       "optionsDialog": {

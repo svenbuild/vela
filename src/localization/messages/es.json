@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "Nueva pestaña",
     "duplicateTab": "Duplicar pestaña",
-    "separateTabs": "Separar pestañas",
     "closeOtherTabs": "Cerrar otras pestañas",
     "closeDuplicateTabs": "Cerrar todos los duplicados",
     "closeAllTabs": "Cerrar todas las pestañas",
     "defaultTabOpened": "Se abrió la pestaña predeterminada",
     "closedTabRestored": "Pestaña cerrada restaurada",
-    "noClosedTabsToRestore": "No hay pestañas cerradas para restaurar"
+    "noClosedTabsToRestore": "No hay pestañas cerradas para restaurar",
+    "splitRight": "Dividir a la derecha",
+    "splitDown": "Dividir abajo",
+    "closePane": "Cerrar panel",
+    "lastTabKeptDuringSearch": "La última pestaña de un panel permanece abierta mientras la búsqueda está abierta"
   },
   "splitView": "Vista dividida",
   "splitViewModeSplit": "Dividida",
@@ -670,6 +673,11 @@
     "navigateHistoryForward": "Ir adelante en el historial",
     "switchToLeftPane": "Cambiar al panel izquierdo",
     "switchToRightPane": "Cambiar al panel derecho",
+    "switchToUpperPane": "Cambiar al panel superior",
+    "switchToLowerPane": "Cambiar al panel inferior",
+    "splitPaneRight": "Dividir panel a la derecha",
+    "splitPaneDown": "Dividir panel abajo",
+    "closePane": "Cerrar panel",
     "focusUnfocusFilterField": "Campo de filtro de enfoque/desenfoque",
     "focusUnfocusSettingsSearch": "Enfocar/desenfocar búsqueda de configuración",
     "showHideGlobalSearch": "Mostrar/ocultar búsqueda global",
@@ -1090,6 +1098,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "El archivo de destino está dentro de una carpeta seleccionada",
         "wrongPassword": "Contraseña incorrecta. No se pudo descifrar el archivo.",
+        "rarToolMissing": "Los archivos RAR necesitan un extractor instalado: bsdtar (libarchive), unrar o 7-Zip.",
+        "rarEncrypted": "Los archivos RAR cifrados no son compatibles. Extráelo con unrar o 7-Zip.",
+        "tooManyEntries": "El archivo tiene demasiadas entradas para extraerlo de forma segura.",
+        "pathTooLong": "El archivo contiene una ruta demasiado larga o profunda para extraerla de forma segura.",
+        "notEnoughSpace": "No hay suficiente espacio libre para extraer este archivo.",
+        "tooLarge": "El archivo se descomprimiría en más datos de los que Vela permite.",
         "encodingError": "No se pudieron decodificar los nombres de archivo con la codificación seleccionada."
       },
       "optionsDialog": {

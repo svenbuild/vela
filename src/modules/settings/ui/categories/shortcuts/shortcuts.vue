@@ -69,6 +69,10 @@ import {
   ChevronsLeftIcon,
   PanelLeftOpenIcon,
   PanelRightOpenIcon,
+  FlipVerticalIcon,
+  PanelRightIcon,
+  PanelBottomIcon,
+  SquareXIcon,
 } from '@lucide/vue';
 import type { Component } from 'vue';
 import {
@@ -149,6 +153,11 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   goUpDirectory: ArrowUpIcon,
   switchToLeftPane: FlipHorizontalIcon,
   switchToRightPane: FlipHorizontalIcon,
+  switchToUpperPane: FlipVerticalIcon,
+  switchToLowerPane: FlipVerticalIcon,
+  splitPaneRight: PanelRightIcon,
+  splitPaneDown: PanelBottomIcon,
+  closePane: SquareXIcon,
   uiZoomIncrease: PlusIcon,
   uiZoomDecrease: MinusIcon,
   toggleFullscreen: FullscreenIcon,

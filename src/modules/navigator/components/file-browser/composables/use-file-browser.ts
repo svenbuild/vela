@@ -338,6 +338,12 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     () => grouping.value,
   );
 
+  watch(dataSource.dirContents, (contents) => {
+    if (contents) {
+      selection.keepListedSelection(contents.entries);
+    }
+  });
+
   const virtualLayout = useFileBrowserVirtualLayout({
     entries: visualEntries,
     layout: options.layout,

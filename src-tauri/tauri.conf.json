@@ -72,7 +72,11 @@
         "enable": true,
         "scope": [
           "**",
-          "$APPDATA/**"
+          "$APPDATA/**",
+          "$CACHE/thumbnails/normal/**",
+          "$CACHE/thumbnails/large/**",
+          "$CACHE/thumbnails/x-large/**",
+          "$CACHE/thumbnails/xx-large/**"
         ]
       }
     }

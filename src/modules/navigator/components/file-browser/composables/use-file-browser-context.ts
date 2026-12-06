@@ -69,6 +69,7 @@ export interface FileBrowserContext {
   entryDescription?: (entry: DirEntry) => string | undefined;
   requestConflictResolution: (
     loadConflicts: () => Promise<ConflictItem[]>,
+    describeError?: (error: unknown) => string,
   ) => Promise<ConflictResolutionPayload | null | undefined>;
   requestArchiveOptions: (
     needsPassword?: boolean,

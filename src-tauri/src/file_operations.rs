@@ -2229,6 +2229,8 @@ fn temporary_rename_candidate(parent: &Path, attempt: u32) -> PathBuf {
     ))
 }
 
+/// Renames `from` to `to`, failing with `AlreadyExists` instead of replacing a file that is
+/// there, even one that appears at the same moment.
 pub(crate) fn rename_exclusive(from: &Path, to: &Path) -> std::io::Result<()> {
     #[cfg(target_os = "linux")]
     {
@@ -2266,10 +2268,17 @@ fn rename_exclusive_linux(from: &Path, to: &Path) -> std::io::Result<()> {
     };
 
     if result == 0 {
-        Ok(())
-    } else {
-        Err(std::io::Error::last_os_error())
+        return Ok(());
     }
+    let error = std::io::Error::last_os_error();
+    // Some file systems have no RENAME_NOREPLACE. For a file, linking fails as well when the
+    // name is taken, so link and unlink does the same.
+    let unsupported = matches!(error.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS));
+    if unsupported && fs::symlink_metadata(from).is_ok_and(|metadata| metadata.is_file()) {
+        fs::hard_link(from, to)?;
+        return fs::remove_file(from);
+    }
+    Err(error)
 }
 
 #[cfg(target_os = "linux")]

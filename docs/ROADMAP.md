@@ -32,11 +32,12 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Workspace model: panes with own tabs, schema migration | todo | |
-| Up to 16 panes, horizontal and vertical splits, resizable | todo | |
-| Drag tabs between panes | todo | |
-| Drag files between panes (move, Ctrl copy) | todo | |
-| Focused pane drives command bar and status bar | todo | |
+| Workspace model: panes with own tabs, schema migration | review | yes |
+| Up to 16 panes, horizontal and vertical splits, resizable | review | yes |
+| Drag tabs between panes and to pane edges | review | yes |
+| Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | review | yes |
+| Focused pane drives command bar, info panel and the active tab mark | review | info panel and tab mark yes; command bar pending M1 |
+| Reorder tabs by touch | todo | follow-up: needs `touch-action` on the tab strip without breaking its swipe scroll |
 
 ## M3 File views
 
@@ -63,8 +64,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Rename, new file/folder, batch rename | todo | |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
-| Archives: zip, tar(.gz/.xz/.zst), 7z | todo | |
-| Thumbnails: images, RAW, video, PDF | todo | |
+| Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | review | |
+| Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers) | review | yes (Linux) |
 
 ## M5 System integration
 

@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "新しいタブ",
     "duplicateTab": "タブを複製",
-    "separateTabs": "タブを分ける",
     "closeOtherTabs": "他のタブを閉じる",
     "closeDuplicateTabs": "すべての重複を閉じる",
     "closeAllTabs": "すべてのタブを閉じる",
     "defaultTabOpened": "デフォルトタブが開きました",
     "closedTabRestored": "閉じたタブを復元しました",
-    "noClosedTabsToRestore": "復元できる閉じたタブはありません"
+    "noClosedTabsToRestore": "復元できる閉じたタブはありません",
+    "splitRight": "右に分割",
+    "splitDown": "下に分割",
+    "closePane": "ペインを閉じる",
+    "lastTabKeptDuringSearch": "検索中はペインの最後のタブを閉じられません"
   },
   "splitView": "分割表示",
   "splitViewModeSplit": "分割",
@@ -670,6 +673,11 @@
     "navigateHistoryForward": "履歴を進む",
     "switchToLeftPane": "左ペインに切り替え",
     "switchToRightPane": "右ペインに切り替え",
+    "switchToUpperPane": "上のペインに切り替え",
+    "switchToLowerPane": "下のペインに切り替え",
+    "splitPaneRight": "ペインを右に分割",
+    "splitPaneDown": "ペインを下に分割",
+    "closePane": "ペインを閉じる",
     "focusUnfocusFilterField": "フォーカス/フォーカス解除フィルタ フィールド",
     "focusUnfocusSettingsSearch": "設定検索のフォーカス/フォーカス解除",
     "showHideGlobalSearch": "グローバル検索の表示/非表示",
@@ -1088,6 +1096,12 @@
       "errors": {
         "destinationInsideSelectedFolder": "出力先のアーカイブが選択したフォルダー内にあります",
         "wrongPassword": "パスワードが正しくありません。アーカイブを復号できませんでした。",
+        "rarToolMissing": "RAR アーカイブにはインストール済みの展開ツールが必要です: bsdtar (libarchive)、unrar または 7-Zip。",
+        "rarEncrypted": "暗号化された RAR アーカイブには対応していません。unrar または 7-Zip で展開してください。",
+        "tooManyEntries": "アーカイブの項目が多すぎて安全に展開できません。",
+        "pathTooLong": "アーカイブに、安全に展開するには長すぎるか深すぎるパスがあります。",
+        "notEnoughSpace": "このアーカイブを展開する空き容量が足りません。",
+        "tooLarge": "アーカイブの展開後のデータ量が Vela の上限を超えます。",
         "encodingError": "選択したエンコーディングでファイル名をデコードできませんでした。"
       },
       "optionsDialog": {

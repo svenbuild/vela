@@ -18,6 +18,8 @@ mod file_dialog;
 mod file_drop;
 mod file_io;
 mod file_operations;
+#[cfg(target_os = "linux")]
+mod freedesktop_thumbnails;
 mod global_search;
 mod glyph_state;
 mod image_thumbnails;
@@ -28,6 +30,7 @@ mod main_window_state;
 mod open_with;
 mod process_runner;
 mod raw_image_preview;
+mod sandbox;
 mod startup_storage_bootstrap;
 mod system_clipboard;
 mod system_icons;
@@ -424,6 +427,7 @@ pub fn run() {
             archive::jobs::cancel_archive_job,
             archive::jobs::check_extract_conflicts,
             archive::encoding::check_archive,
+            archive::format::extract_folder_name,
             copy_move_job::start_copy_move_job,
             copy_move_job::cancel_copy_move_job,
             delete_job::recycle_bin_unavailable_paths,

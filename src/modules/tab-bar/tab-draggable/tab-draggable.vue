@@ -4,72 +4,70 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { Container, Draggable, type DropResult } from 'vue3-smooth-dnd';
-import { applyDropResult } from '@/utils/reorder-matching-items';
-import { removeSmoothDndCursorStyleOnRelease } from '@/utils/smooth-dnd-cursor';
+import { computed } from 'vue';
+import { useTabDrag } from '@/modules/tab-bar/composables/use-tab-drag';
+import type { Tab } from '@/types/workspaces';
 
-interface Props<T> {
-  items: T[];
-  parentSelector: string;
-}
+const props = defineProps<{
+  items: Tab[];
+  paneId: string;
+}>();
 
-interface Emits<T> {
-  (event: 'set', value: T[]): void;
-  (event: 'drag-start'): void;
-  (event: 'drag-end'): void;
-}
+defineSlots<{
+  item: (props: { item: Tab }) => unknown;
+}>();
 
-const props = withDefaults(defineProps<Props<unknown>>(), {
+const { tabDragState, startTabPointerDrag } = useTabDrag();
+
+const dropIndex = computed(() => {
+  const target = tabDragState.value?.target;
+  return target?.kind === 'strip' && target.paneId === props.paneId ? target.index : null;
 });
 
-const emit = defineEmits<Emits<unknown>>();
+function getDropMarker(index: number): 'before' | 'after' | undefined {
+  if (dropIndex.value === index) {
+    return 'before';
+  }
 
-function getItemGhostParent() {
-  return document.querySelector(props.parentSelector);
+  if (dropIndex.value === props.items.length && index === props.items.length - 1) {
+    return 'after';
+  }
+
+  return undefined;
 }
 
-function onDrop(dropResult: DropResult) {
-  emit('set', applyDropResult(props.items, dropResult));
-}
+function handlePointerDown(item: Tab, event: PointerEvent) {
+  if ((event.target as Element | null)?.closest('button')) {
+    return;
+  }
 
-function onDragStart() {
-  removeSmoothDndCursorStyleOnRelease();
-  emit('drag-start');
+  startTabPointerDrag(item, event);
 }
 </script>
 
 <template>
   <div class="tab-draggable">
-    <Container
+    <div
       v-if="props.items.length > 0"
       class="draggable-list--horizontal"
-      drag-class="draggable-list__item--drag-active"
-      :animation-duration="250"
-      :get-ghost-parent="getItemGhostParent"
-      drag-handle-selector=".item-drag-handle"
-      lock-axis="x"
-      orientation="horizontal"
-      @drop="onDrop"
-      @drag-start="onDragStart"
-      @drag-end="emit('drag-end')"
     >
-      <Draggable
+      <div
         v-for="(item, index) in props.items"
-        :key="'draggable-item-' + index"
+        :key="item.id"
         class="draggable-list__item"
-        border
+        :class="{ 'draggable-list__item--drag-active': tabDragState?.tab.id === item.id }"
+        :data-tab-id="item.id"
+        :data-tab-drop-marker="getDropMarker(index)"
+        @pointerdown="handlePointerDown(item, $event)"
       >
-        <div
-          class="item-drag-handle"
-          drag
-        >
+        <div class="item-drag-handle">
           <slot
             name="item"
             :item="item"
           />
         </div>
-      </Draggable>
-    </Container>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -85,32 +83,42 @@ function onDragStart() {
 </style>
 
 <style>
+.draggable-list--horizontal {
+  display: flex;
+}
+
+.draggable-list__item {
+  position: relative;
+}
+
 .draggable-list__item--drag-active {
-  z-index: 100;
-  border-radius: var(--vela-r-pill);
-  background-color: var(--vela-s2);
   cursor: grabbing;
-  opacity: 1 !important;
+  opacity: 0.5;
+}
+
+/* Where a dragged tab lands in this strip */
+.draggable-list__item[data-tab-drop-marker]::after {
+  position: absolute;
+  z-index: 1;
+  top: var(--vela-space-2);
+  bottom: var(--vela-space-2);
+  width: calc(2 * var(--vela-border));
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-fg);
+  content: "";
+}
+
+.draggable-list__item[data-tab-drop-marker="before"]::after {
+  left: calc(-1 * var(--vela-border));
+}
+
+.draggable-list__item[data-tab-drop-marker="after"]::after {
+  right: calc(-1 * var(--vela-border));
 }
 
 .draggable-list__item--drag-active .tab {
   background-color: var(--vela-s3);
   color: var(--vela-fg);
   cursor: grabbing;
-}
-
-.draggable-list__item + .draggable-list__item .item-drag-handle::before {
-  position: absolute;
-  top: 25%;
-  bottom: 25%;
-  left: 0;
-  width: var(--vela-border);
-  background-color: hsl(var(--foreground) / 12%);
-  content: "";
-}
-
-.draggable-list__item:is(:hover, :has(.tab[is-active="true"])) + .draggable-list__item .item-drag-handle::before,
-.draggable-list__item + .draggable-list__item:is(:hover, :has(.tab[is-active="true"])) .item-drag-handle::before {
-  display: none;
 }
 </style>

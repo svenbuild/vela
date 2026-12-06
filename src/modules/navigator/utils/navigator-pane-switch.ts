@@ -2,39 +2,42 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import type { PaneSide } from '@/types/workspaces';
+
 export type NavigatorPaneSwitchTarget
   = | { kind: 'navigation-panel' }
     | {
       kind: 'pane';
-      paneIndex: number;
+      paneId: string;
     };
 
+// targetPaneId is the nearest pane on that side of the focused pane, or null when there is none.
 export function getNavigatorPaneSwitchTarget(options: {
-  direction: 'left' | 'right';
-  paneCount: number;
-  activePaneIndex: number;
+  side: PaneSide;
+  targetPaneId: string | null;
+  firstPaneId: string | null;
   isNavigationPanelOpen: boolean;
   isNavigationPanelFocused: boolean;
 }): NavigatorPaneSwitchTarget | null {
   if (options.isNavigationPanelFocused) {
-    return options.direction === 'right'
+    return options.side === 'right' && options.firstPaneId
       ? {
           kind: 'pane',
-          paneIndex: 0,
+          paneId: options.firstPaneId,
         }
       : null;
   }
 
-  if (options.direction === 'left' && options.activePaneIndex === 0 && options.isNavigationPanelOpen) {
+  if (options.targetPaneId) {
+    return {
+      kind: 'pane',
+      paneId: options.targetPaneId,
+    };
+  }
+
+  if (options.side === 'left' && options.isNavigationPanelOpen) {
     return { kind: 'navigation-panel' };
   }
 
-  if (options.paneCount < 2) {
-    return null;
-  }
-
-  return {
-    kind: 'pane',
-    paneIndex: options.direction === 'left' ? 0 : 1,
-  };
+  return null;
 }

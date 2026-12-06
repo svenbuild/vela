@@ -6,4 +6,10 @@ pub mod compress;
 pub mod encoding;
 pub mod extract;
 mod extract_output;
+pub mod format;
+#[cfg(test)]
+mod format_tests;
 pub mod jobs;
+mod rar_archive;
+mod sevenz_archive;
+mod tar_archive;

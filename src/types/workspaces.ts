@@ -10,23 +10,45 @@ export type Workspace = {
   isCurrent: boolean;
   name: string;
   actions: TabAction[];
-  tabGroups: TabGroup[];
-  currentTabGroupIndex: number;
-  currentTabIndex: number;
+  panes: Pane[];
+  layout: PaneLayoutNode | null;
+  focusedPaneId: string;
 };
+
+export type Pane = {
+  id: string;
+  tabs: Tab[];
+  activeTabId: string;
+};
+
+export type SplitDirection = 'horizontal' | 'vertical';
+
+export type PaneSide = 'left' | 'right' | 'top' | 'bottom';
+
+export type PaneLeafNode = {
+  type: 'pane';
+  paneId: string;
+};
+
+export type PaneSplitNode = {
+  type: 'split';
+  id: string;
+  direction: SplitDirection;
+  children: PaneLayoutNode[];
+  sizes: number[];
+};
+
+export type PaneLayoutNode = PaneLeafNode | PaneSplitNode;
 
 export type Tab = {
   id: string;
   name: string;
   path: string;
   type: 'directory' | 'file' | 'search';
-  paneWidth: number;
   filterQuery: string;
   dirEntries: DirEntry[];
   selectedDirEntries: DirEntry[];
 };
-
-export type TabGroup = Tab[];
 
 export type TabAction = {
   name: string;
