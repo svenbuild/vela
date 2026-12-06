@@ -26,11 +26,12 @@ use windows::{
         UI::{
             Shell::{SHChangeNotification_Lock, SHChangeNotification_Unlock},
             WindowsAndMessaging::{
-                CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-                MsgWaitForMultipleObjectsEx, PeekMessageW, RegisterClassW, RegisterWindowMessageW,
-                UnregisterClassW, DBT_DEVICEARRIVAL, DBT_DEVICEREMOVECOMPLETE, MSG,
-                MWMO_INPUTAVAILABLE, PM_REMOVE, QS_ALLINPUT, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP,
-                WM_CLIPBOARDUPDATE, WM_DEVICECHANGE, WM_QUIT, WNDCLASSW,
+                ChangeWindowMessageFilterEx, CreateWindowExW, DefWindowProcW, DestroyWindow,
+                DispatchMessageW, MsgWaitForMultipleObjectsEx, PeekMessageW, RegisterClassW,
+                RegisterWindowMessageW, UnregisterClassW, DBT_DEVICEARRIVAL,
+                DBT_DEVICEREMOVECOMPLETE, MSG, MSGFLT_ALLOW, MWMO_INPUTAVAILABLE, PM_REMOVE,
+                QS_ALLINPUT, WINDOW_STYLE, WM_APP, WM_CLIPBOARDUPDATE, WM_DEVICECHANGE, WM_QUIT,
+                WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
             },
         },
     },
@@ -213,7 +214,7 @@ impl MessageWindow {
                 return Err(Error::from_win32());
             }
             let hwnd = match CreateWindowExW(
-                WINDOW_EX_STYLE::default(),
+                WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
                 WINDOW_CLASS,
                 PCWSTR::null(),
                 WINDOW_STYLE::default(),
@@ -232,6 +233,10 @@ impl MessageWindow {
                     return Err(error);
                 }
             };
+            if taskbar_created != 0 {
+                // Explorer can run at a lower integrity level than Vela.
+                let _ = ChangeWindowMessageFilterEx(hwnd, taskbar_created, MSGFLT_ALLOW, None);
+            }
             let clipboard_registered = AddClipboardFormatListener(hwnd)
                 .inspect_err(|error| {
                     log::warn!("Clipboard listener unavailable, using polling: {error}")
