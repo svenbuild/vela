@@ -66,7 +66,7 @@ export function isListSortColumn(value: string): value is ListSortColumn {
 }
 
 export function isLinkMetadataSortColumn(column: ListSortColumn | null): boolean {
-  return column === 'kind' || column === 'links' || column === 'linkStatus';
+  return column === 'links' || column === 'linkStatus';
 }
 
 export function getFileBrowserListColumnLabelKey(columnId: FileBrowserListColumnLabelId): string {

@@ -31,13 +31,6 @@ export interface ContextMenuState {
   selectedEntries: DirEntry[];
 }
 
-export interface GroupedEntries {
-  dirs: DirEntry[];
-  images: DirEntry[];
-  videos: DirEntry[];
-  others: DirEntry[];
-}
-
 export type ContextMenuAction = 'rename' | 'copy' | 'cut' | 'link' | 'paste' | 'delete' | 'delete-permanently' | 'open-with' | 'properties' | 'quick-view' | 'print' | 'share' | 'open-in-new-tab' | 'toggle-favorite' | 'edit-tags' | 'copy-path' | 'create-file' | 'create-directory' | 'disconnect';
 
 export type SelectionType = 'single' | 'multiple';

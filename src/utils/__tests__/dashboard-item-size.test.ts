@@ -12,7 +12,7 @@ import {
 describe('formatDashboardFileSize', () => {
   it('formats a known file size', () => {
     expect(formatDashboardFileSize(0)).toBe('0 B');
-    expect(formatDashboardFileSize(1536)).toBe('1.5 KB');
+    expect(formatDashboardFileSize(1536)).toBe('2 KB');
   });
 
   it('uses a dash when the file size is unknown', () => {

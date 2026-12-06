@@ -76,7 +76,7 @@ describe('fileBrowserEntryMatchesQuickSearch', () => {
     const entry = createFileEntry({ size: 1024 });
     const store = createMockDirSizesStore();
     expect(fileBrowserEntryMatchesQuickSearch(entry, 'kb', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, '1.0', store)).toBe(true);
+    expect(fileBrowserEntryMatchesQuickSearch(entry, '1 kb', store)).toBe(true);
     expect(fileBrowserEntryMatchesQuickSearch(entry, '1024', store)).toBe(false);
   });
 

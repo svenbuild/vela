@@ -6,6 +6,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { isProxy } from 'vue';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { Tab, Workspace } from '@/types/workspaces';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
@@ -1016,6 +1017,27 @@ describe('workspaces path rename', () => {
       name: 'File.txt',
       path: 'C:/Notes/File.txt',
     });
+  });
+
+  it('keeps listings raw and leaves unaffected tabs alone on rename', () => {
+    const renamedEntry = createDirEntry('old.txt', 'C:/Notes/old.txt');
+    const otherEntry = createDirEntry('other.txt', 'C:/Notes/other.txt');
+    const notesTab = createTab('notes', 'C:/Notes');
+    notesTab.dirEntries = [renamedEntry, otherEntry];
+    notesTab.selectedDirEntries = [otherEntry];
+    const photosTab = createTab('photos', 'C:/Photos');
+    photosTab.dirEntries = [createDirEntry('photo.jpg', 'C:/Photos/photo.jpg')];
+    const photosEntries = photosTab.dirEntries;
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([[notesTab, photosTab]])];
+    const selectedEntries = notesTab.selectedDirEntries;
+
+    workspacesStore.handlePathRenamed('C:/Notes/old.txt', 'C:/Notes/new.txt');
+
+    expect(notesTab.dirEntries[0]?.path).toBe('C:/Notes/new.txt');
+    expect(notesTab.dirEntries.some(entry => isProxy(entry))).toBe(false);
+    expect(notesTab.selectedDirEntries).toBe(selectedEntries);
+    expect(photosTab.dirEntries).toBe(photosEntries);
   });
 
   it('updates the tab path and child paths when a directory is renamed only by case', () => {

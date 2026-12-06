@@ -20,4 +20,12 @@ export const NAVIGATOR_GROUPING_OPTIONS: readonly {
     value: 'modified',
     labelKey: 'fileBrowser.modified',
   },
+  {
+    value: 'size',
+    labelKey: 'fileBrowser.size',
+  },
+  {
+    value: 'name',
+    labelKey: 'fileBrowser.name',
+  },
 ];

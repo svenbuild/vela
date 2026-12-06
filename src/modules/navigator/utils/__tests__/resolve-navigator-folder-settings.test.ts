@@ -85,6 +85,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     enableBoxSelection: false,
     increaseFileViewGaps: false,
     grouping: 'kind',
+    foldersFirst: true,
     ...overrides,
   };
 }
@@ -188,7 +189,7 @@ describe('resolve navigator folder settings', () => {
           layout: 'not-a-layout',
           showHiddenFiles: 'yes',
           listSortColumn: 'modified',
-          grouping: 'name',
+          grouping: 'not-a-grouping',
         } as unknown as NavigatorFolderSettings,
       },
     });
