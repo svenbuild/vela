@@ -72,7 +72,7 @@ app with a screenshot (Linux; Windows where it applies).
 | USB drives: mount, unmount, eject | todo | |
 | Network: SMB, SFTP, NFS | todo | |
 | Clipboard with other apps (Wayland, X11, Windows) | review | Hyprland with Thunar and isolated X11, copy and cut |
-| Drag and drop with other apps (Wayland, X11, Windows) | review | Hyprland and Thunar, both directions |
+| Drag and drop with other apps (Wayland, X11, Windows) | review | Thunar on Hyprland and isolated X11, both directions |
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | todo | |
 | Windows shortcuts | todo | |
 | LAN sharing | todo | |

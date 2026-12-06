@@ -29,6 +29,7 @@ interface DragDropEventPayload {
   };
 }
 
+const setFocusMock = vi.fn();
 const registerLayerMock = vi.fn(() => 'drag-layer');
 const unregisterLayerMock = vi.fn();
 let dragDropHandler: ((event: { payload: DragDropEventPayload }) => void) | null = null;
@@ -56,6 +57,10 @@ vi.mock('@tauri-apps/api/webview', () => ({
 
 vi.mock('@/stores/runtime/platform', () => ({
   usePlatformStore: () => ({ isLinux: false }),
+}));
+
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({ setFocus: setFocusMock }),
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -184,6 +189,7 @@ describe('useFileBrowserExternalDrop', () => {
   beforeEach(() => {
     dragDropHandler = null;
     invokeMock.mockClear();
+    setFocusMock.mockClear();
     registerLayerMock.mockClear();
     unregisterLayerMock.mockClear();
 
@@ -238,6 +244,7 @@ describe('useFileBrowserExternalDrop', () => {
     });
 
     expect(firstTarget.hasAttribute('data-drag-over')).toBe(true);
+    expect(setFocusMock).toHaveBeenCalled();
 
     firstTarget.remove();
 

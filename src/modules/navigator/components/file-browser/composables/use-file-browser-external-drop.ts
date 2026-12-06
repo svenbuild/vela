@@ -10,6 +10,7 @@ import {
   type Ref,
 } from 'vue';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { storeToRefs } from 'pinia';
 import type { DragOperationType } from './use-file-browser-drag';
@@ -249,6 +250,7 @@ export function useFileBrowserExternalDrop(options: {
     isUrlDrop.value = !currentDragHasPaths && !currentDragHasVirtualFiles;
     externalDragOperationType.value = isCopyOnlyDrop.value ? 'copy' : 'move';
     collectDropTargets();
+    getCurrentWindow().setFocus();
     dismissalLayerId = dismissalLayerStore.registerLayer('drag', () => resetState(), 300);
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
