@@ -22,7 +22,8 @@
     "navigator": "Explorador",
     "dashboard": "Tablero",
     "notes": "Notas",
-    "settings": "Configuración"
+    "settings": "Configuración",
+    "gallery": "Gallery"
   },
   "language": {
     "language": "Idioma"
@@ -1106,7 +1107,10 @@
       "openInNewTab": "Abrir en nueva pestaña",
       "addToFavorites": "Añadir a favoritos",
       "removeFromFavorites": "Quitar de favoritos",
-      "createLink": "Crear enlace"
+      "createLink": "Crear enlace",
+      "open": "Open",
+      "openInNewPane": "Open in new pane",
+      "copyAsPath": "Copy as path"
     },
     "linkTypes": {
       "symlink": "Enlace simbólico",
@@ -1310,6 +1314,26 @@
       "notYet": "Aún no disponible."
     },
     "searchFolder": "Buscar en {name}",
-    "details": "Detalles"
+    "details": "Detalles",
+    "home": {
+      "recentFiles": "Recent files",
+      "greeting": "Welcome, {name}."
+    },
+    "gallery": {
+      "mediaType": "Media type",
+      "filters": {
+        "all": "All",
+        "photos": "Photos",
+        "videos": "Videos"
+      },
+      "search": "Search Gallery",
+      "refresh": "Refresh Gallery",
+      "folders": "Gallery folders",
+      "addFolder": "Add folder",
+      "removeFolder": "Remove {path} from Gallery",
+      "readFailed": "Some Gallery folders could not be read.",
+      "empty": "No photos or videos found.",
+      "itemCount": "{count} item | {count} items"
+    }
   }
 }

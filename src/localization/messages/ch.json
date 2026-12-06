@@ -22,7 +22,8 @@
     "navigator": "导航器",
     "dashboard": "仪表板",
     "notes": "笔记",
-    "settings": "设置"
+    "settings": "设置",
+    "gallery": "Gallery"
   },
   "language": {
     "language": "语言"
@@ -1104,7 +1105,10 @@
       "openInNewTab": "在新标签页中打开",
       "addToFavorites": "添加到收藏",
       "removeFromFavorites": "从收藏中移除",
-      "createLink": "创建链接"
+      "createLink": "创建链接",
+      "open": "Open",
+      "openInNewPane": "Open in new pane",
+      "copyAsPath": "Copy as path"
     },
     "linkTypes": {
       "symlink": "符号链接",
@@ -1310,6 +1314,26 @@
       "notYet": "暂不可用。"
     },
     "searchFolder": "搜索 {name}",
-    "details": "详细信息"
+    "details": "详细信息",
+    "home": {
+      "recentFiles": "Recent files",
+      "greeting": "Welcome, {name}."
+    },
+    "gallery": {
+      "mediaType": "Media type",
+      "filters": {
+        "all": "All",
+        "photos": "Photos",
+        "videos": "Videos"
+      },
+      "search": "Search Gallery",
+      "refresh": "Refresh Gallery",
+      "folders": "Gallery folders",
+      "addFolder": "Add folder",
+      "removeFolder": "Remove {path} from Gallery",
+      "readFailed": "Some Gallery folders could not be read.",
+      "empty": "No photos or videos found.",
+      "itemCount": "{count} item | {count} items"
+    }
   }
 }

@@ -22,7 +22,8 @@
     "navigator": "ناوبر",
     "dashboard": "داشبورد",
     "notes": "یادداشت",
-    "settings": "تنظیمات"
+    "settings": "تنظیمات",
+    "gallery": "Gallery"
   },
   "language": {
     "language": "زبان"
@@ -1099,7 +1100,10 @@
       "openInNewTab": "باز کردن در برگه جدید",
       "addToFavorites": "افزودن به موردعلاقه‌ها",
       "removeFromFavorites": "حذف از موردعلاقه‌ها",
-      "createLink": "ایجاد پیوند"
+      "createLink": "ایجاد پیوند",
+      "open": "Open",
+      "openInNewPane": "Open in new pane",
+      "copyAsPath": "Copy as path"
     },
     "linkTypes": {
       "symlink": "پیوند نمادین",
@@ -1310,6 +1314,26 @@
       "notYet": "هنوز در دسترس نیست."
     },
     "searchFolder": "جستجو در {name}",
-    "details": "جزئیات"
+    "details": "جزئیات",
+    "home": {
+      "recentFiles": "Recent files",
+      "greeting": "Welcome, {name}."
+    },
+    "gallery": {
+      "mediaType": "Media type",
+      "filters": {
+        "all": "All",
+        "photos": "Photos",
+        "videos": "Videos"
+      },
+      "search": "Search Gallery",
+      "refresh": "Refresh Gallery",
+      "folders": "Gallery folders",
+      "addFolder": "Add folder",
+      "removeFolder": "Remove {path} from Gallery",
+      "readFailed": "Some Gallery folders could not be read.",
+      "empty": "No photos or videos found.",
+      "itemCount": "{count} item | {count} items"
+    }
   }
 }

@@ -31,7 +31,7 @@ const displayTitle = computed(() => {
 });
 
 const iconComponent = computed(() => {
-  return getIconComponent(props.directory.iconName);
+  return getIconComponent(props.directory.customIconName || props.directory.iconName);
 });
 
 function handleClick() {
@@ -49,7 +49,7 @@ function handleClick() {
     <div class="user-directory-card__icon-container">
       <component
         :is="iconComponent"
-        :size="20"
+        :size="16"
         class="user-directory-card__icon"
       />
     </div>
@@ -94,7 +94,7 @@ function handleClick() {
 .user-directory-card__icon-container {
   display: flex;
   width: var(--vela-card-icon-width);
-  height: var(--vela-control-lg);
+  height: var(--vela-row);
   flex-shrink: 0;
   align-items: center;
   justify-content: center;

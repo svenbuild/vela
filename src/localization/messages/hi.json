@@ -22,7 +22,8 @@
     "navigator": "फ़ाइल एक्सप्लोरर",
     "dashboard": "डैशबोर्ड",
     "notes": "टिप्पणियाँ",
-    "settings": "सेटिंग्स"
+    "settings": "सेटिंग्स",
+    "gallery": "Gallery"
   },
   "language": {
     "language": "भाषा"
@@ -1134,7 +1135,10 @@
       "openInNewTab": "नए टैब में खोलें",
       "addToFavorites": "पसंदीदा में जोड़े",
       "removeFromFavorites": "पसंदीदा से हटाएँ",
-      "createLink": "लिंक बनाएं"
+      "createLink": "लिंक बनाएं",
+      "open": "Open",
+      "openInNewPane": "Open in new pane",
+      "copyAsPath": "Copy as path"
     },
     "linkTypes": {
       "symlink": "प्रतीकात्मक लिंक",
@@ -1310,6 +1314,26 @@
       "notYet": "अभी उपलब्ध नहीं है।"
     },
     "searchFolder": "{name} में खोजें",
-    "details": "विवरण"
+    "details": "विवरण",
+    "home": {
+      "recentFiles": "Recent files",
+      "greeting": "Welcome, {name}."
+    },
+    "gallery": {
+      "mediaType": "Media type",
+      "filters": {
+        "all": "All",
+        "photos": "Photos",
+        "videos": "Videos"
+      },
+      "search": "Search Gallery",
+      "refresh": "Refresh Gallery",
+      "folders": "Gallery folders",
+      "addFolder": "Add folder",
+      "removeFolder": "Remove {path} from Gallery",
+      "readFailed": "Some Gallery folders could not be read.",
+      "empty": "No photos or videos found.",
+      "itemCount": "{count} item | {count} items"
+    }
   }
 }

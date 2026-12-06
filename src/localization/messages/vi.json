@@ -22,7 +22,8 @@
     "navigator": "Trình duyệt tệp",
     "dashboard": "Bảng điều khiển",
     "notes": "Ghi chú",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "gallery": "Gallery"
   },
   "language": {
     "language": "Ngôn ngữ"
@@ -1104,7 +1105,10 @@
       "openInNewTab": "Mở trong thẻ mới",
       "addToFavorites": "Thêm vào yêu thích",
       "removeFromFavorites": "Bỏ khỏi yêu thích",
-      "createLink": "Tạo liên kết"
+      "createLink": "Tạo liên kết",
+      "open": "Open",
+      "openInNewPane": "Open in new pane",
+      "copyAsPath": "Copy as path"
     },
     "linkTypes": {
       "symlink": "Liên kết tượng trưng",
@@ -1310,6 +1314,26 @@
       "notYet": "Chưa khả dụng."
     },
     "searchFolder": "Tìm trong {name}",
-    "details": "Chi tiết"
+    "details": "Chi tiết",
+    "home": {
+      "recentFiles": "Recent files",
+      "greeting": "Welcome, {name}."
+    },
+    "gallery": {
+      "mediaType": "Media type",
+      "filters": {
+        "all": "All",
+        "photos": "Photos",
+        "videos": "Videos"
+      },
+      "search": "Search Gallery",
+      "refresh": "Refresh Gallery",
+      "folders": "Gallery folders",
+      "addFolder": "Add folder",
+      "removeFolder": "Remove {path} from Gallery",
+      "readFailed": "Some Gallery folders could not be read.",
+      "empty": "No photos or videos found.",
+      "itemCount": "{count} item | {count} items"
+    }
   }
 }

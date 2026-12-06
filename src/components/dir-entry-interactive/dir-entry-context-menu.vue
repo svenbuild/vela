@@ -14,6 +14,8 @@ import FileBrowserActionsMenu from '@/modules/navigator/components/file-browser/
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import type { DirEntry } from '@/types/dir-entry';
 import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
+import { getContextMenuPasteTarget } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
+import type { LinkCreationKind } from '@/utils/link-operations';
 
 const props = withDefaults(defineProps<{
   entries: DirEntry[];
@@ -29,6 +31,8 @@ const emit = defineEmits<{
   createNewItem: [type: 'file' | 'directory', targetPaths: string[]];
   paste: [targetDir: string];
   actionHandled: [];
+  openWith: [];
+  createLink: [kind: LinkCreationKind];
 }>();
 
 const { handleContextMenuAction } = useDirEntryActions();
@@ -47,9 +51,7 @@ function handleAction(action: ContextMenuAction) {
   }
 
   if (action === 'paste') {
-    const targetDir = props.entries.length === 1 && !props.entries[0].is_file
-      ? props.entries[0].path
-      : undefined;
+    const targetDir = getContextMenuPasteTarget(props.entries);
 
     if (targetDir) {
       emit('paste', targetDir);
@@ -82,6 +84,8 @@ function handleAction(action: ContextMenuAction) {
       :disable-destructive-actions="props.disableDestructiveActions"
       :is-current-directory-context="props.isCurrentDirectoryContext"
       @action="handleAction"
+      @open-custom-dialog="emit('openWith'); closeContextMenuAfterAction()"
+      @create-link="emit('createLink', $event); closeContextMenuAfterAction()"
     >
       <template
         v-if="$slots['quick-actions']"
@@ -95,8 +99,7 @@ function handleAction(action: ContextMenuAction) {
 
 <style>
 .dir-entry-context-menu.sigma-ui-context-menu-content {
-  min-width: 250px;
-  max-width: 300px;
-  padding: 8px;
+  min-width: var(--vela-context-menu-width);
+  max-width: var(--vela-context-menu-max-width);
 }
 </style>

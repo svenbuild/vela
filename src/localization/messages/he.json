@@ -22,7 +22,8 @@
     "navigator": "ניווט",
     "dashboard": "לוח מחוונים",
     "notes": "פתקים",
-    "settings": "הגדרות"
+    "settings": "הגדרות",
+    "gallery": "Gallery"
   },
   "language": {
     "language": "שפה"
@@ -1136,7 +1137,10 @@
       "share": "שתף ברשת המקומית",
       "openInNewTab": "פתח בלשונית חדשה",
       "addToFavorites": "הוסף למועדפים",
-      "removeFromFavorites": "הסר מהמועדפים"
+      "removeFromFavorites": "הסר מהמועדפים",
+      "open": "Open",
+      "openInNewPane": "Open in new pane",
+      "copyAsPath": "Copy as path"
     },
     "linkTypes": {
       "symlink": "קישור סימבולי",
@@ -1310,6 +1314,26 @@
       "notYet": "עדיין לא זמין."
     },
     "searchFolder": "חיפוש ב-{name}",
-    "details": "פרטים"
+    "details": "פרטים",
+    "home": {
+      "recentFiles": "Recent files",
+      "greeting": "Welcome, {name}."
+    },
+    "gallery": {
+      "mediaType": "Media type",
+      "filters": {
+        "all": "All",
+        "photos": "Photos",
+        "videos": "Videos"
+      },
+      "search": "Search Gallery",
+      "refresh": "Refresh Gallery",
+      "folders": "Gallery folders",
+      "addFolder": "Add folder",
+      "removeFolder": "Remove {path} from Gallery",
+      "readFailed": "Some Gallery folders could not be read.",
+      "empty": "No photos or videos found.",
+      "itemCount": "{count} item | {count} items"
+    }
   }
 }

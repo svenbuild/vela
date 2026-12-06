@@ -6,8 +6,20 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction, ContextMenuItemConfig, EntryType, SelectionType } from '@/modules/navigator/components/file-browser/types';
 import { isActionBlockedByEntryPolicy } from '@/utils/entry-action-policy';
 import { canDisconnectDriveEntry } from '@/utils/drive-disconnect-policy';
+import { getParentPath } from '@/utils/normalize-path';
+import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
 
 const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
+  {
+    action: 'open',
+    selectionTypes: ['single', 'multiple'],
+    entryTypes: ['file', 'directory'],
+  },
+  {
+    action: 'open-in-new-pane',
+    selectionTypes: ['single'],
+    entryTypes: ['directory'],
+  },
   {
     action: 'rename',
     selectionTypes: ['single'],
@@ -85,8 +97,6 @@ const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
   },
 ];
 
-const WINDOWS_ONLY_ACTIONS = new Set<ContextMenuAction>(['properties']);
-
 function getSelectionStats(entries: DirEntry[]) {
   const selectionType: SelectionType = entries.length === 1 ? 'single' : 'multiple';
   const entryTypes = new Set<EntryType>();
@@ -121,7 +131,7 @@ export function isContextMenuActionVisible(
     return isContextMenuActionVisible('delete', entries, options);
   }
 
-  if (action === 'open-in-new-tab' && options?.canOpenTabs === false) {
+  if ((action === 'open-in-new-tab' || action === 'open-in-new-pane') && options?.canOpenTabs === false) {
     return false;
   }
 
@@ -156,10 +166,6 @@ export function isContextMenuActionVisible(
     return false;
   }
 
-  if (WINDOWS_ONLY_ACTIONS.has(action) && platform !== 'windows') {
-    return false;
-  }
-
   if (isActionBlockedByEntryPolicy(action, entries, platform, options)) {
     return false;
   }
@@ -169,4 +175,10 @@ export function isContextMenuActionVisible(
 
 export function getContextMenuSelectionStats(entries: DirEntry[]) {
   return getSelectionStats(entries);
+}
+
+export function getContextMenuPasteTarget(entries: readonly DirEntry[]): string | undefined {
+  if (entries.length !== 1) return getSharedSourceDirectory(entries.map(entry => entry.path)) ?? undefined;
+  const [entry] = entries;
+  return entry.is_dir ? entry.path : getParentPath(entry.path) ?? undefined;
 }

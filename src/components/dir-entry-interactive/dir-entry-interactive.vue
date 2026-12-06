@@ -9,6 +9,7 @@ import {
 } from 'vue';
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import DirEntryContextMenu from './dir-entry-context-menu.vue';
+import FileBrowserOpenWithDialog from '@/modules/navigator/components/file-browser/file-browser-open-with-dialog.vue';
 import FileBrowserRenameDialog from '@/modules/navigator/components/file-browser/file-browser-rename-dialog.vue';
 import FileBrowserNewItemDialog from '@/modules/navigator/components/file-browser/file-browser-new-item-dialog.vue';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
@@ -18,7 +19,9 @@ import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
 import { CONTEXT_MENU_OPEN_COUNT_KEY } from './index';
 import type { DirEntry } from '@/types/dir-entry';
 import type { DriveEntryMetadata } from '@/types/drive-info';
-import { getPathDisplayName } from '@/utils/normalize-path';
+import { getParentPath, getPathDisplayName } from '@/utils/normalize-path';
+import { createLinksAtDestination, type LinkCreationKind } from '@/utils/link-operations';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
 
 const props = withDefaults(defineProps<{
   path: string;
@@ -53,6 +56,8 @@ const {
 const permanentDeleteIsOpen = permanentDeleteConfirm.isOpen;
 const permanentDeletePendingEntries = permanentDeleteConfirm.pendingEntries;
 
+const workspacesStore = useWorkspacesStore();
+const openWithDialogOpen = ref(false);
 const contextMenuOpenCount = inject(CONTEXT_MENU_OPEN_COUNT_KEY, null);
 const showContextMenuContent = ref(false);
 const isContextMenuOpenForThisInstance = ref(false);
@@ -185,6 +190,17 @@ function handleRenameCancel() {
   renameTarget.value = null;
 }
 
+async function handleCreateLink(kind: LinkCreationKind) {
+  const destination = getParentPath(props.path);
+  if (!destination) return;
+
+  const result = await createLinksAtDestination([props.path], destination, kind);
+
+  if (result.createdPaths.length) {
+    workspacesStore.handleDirectoryContentsChanged([destination]);
+  }
+}
+
 function handlePaste(targetDir: string) {
   pasteItems(targetDir);
 }
@@ -233,6 +249,8 @@ function handleNewItemCancel() {
       @paste="handlePaste"
       @create-new-item="handleCreateNewItem"
       @action-handled="closeContextMenu"
+      @open-with="openWithDialogOpen = true"
+      @create-link="handleCreateLink"
     >
       <template
         v-if="$slots['quick-actions']"
@@ -242,6 +260,12 @@ function handleNewItemCancel() {
       </template>
     </DirEntryContextMenu>
   </ContextMenu>
+
+  <FileBrowserOpenWithDialog
+    v-if="openWithDialogOpen"
+    v-model:open="openWithDialogOpen"
+    :entries="[dirEntry]"
+  />
 
   <FileBrowserRenameDialog
     v-if="isRenameDialogMounted"

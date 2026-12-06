@@ -9,7 +9,7 @@ use super::network_shares;
 use super::path_helpers;
 use super::read::{self, DirItemCountOptions, ReadDirOptions};
 use super::types::{
-    DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, MountableDevice,
+    DirContents, DirEntry, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, MountableDevice,
 };
 
 #[tauri::command]
@@ -20,6 +20,16 @@ pub async fn read_dir(
     tauri::async_runtime::spawn_blocking(move || read::read_dir(path, options))
         .await
         .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
+}
+
+#[tauri::command]
+pub async fn read_gallery_folder(
+    path: String,
+    extensions: Vec<String>,
+) -> Result<Vec<DirEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || read::read_gallery_folder(path, extensions))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]

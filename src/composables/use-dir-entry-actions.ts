@@ -28,7 +28,9 @@ import { arePathsEquivalent, getSharedSourceDirectory } from '@/utils/file-opera
 import { getRenameConflictError } from '@/utils/rename-conflict';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
-import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
+import { openNavigatorNavigablePath, openNavigatorPathInNewPane } from '@/utils/open-navigator-directory';
+import { showFileManagerProperties } from '@/utils/file-manager-requests';
+import { openPathDefault } from '@/utils/open-path-default';
 import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
 import { planDeleteJobs } from '@/utils/recycle-bin-delete';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -77,6 +79,30 @@ export function useDirEntryActions() {
 
   function openEntry(path: string, isFile: boolean) {
     openNavigatorNavigablePath(router, path, isFile);
+  }
+
+  async function openItem(path: string, isFile: boolean) {
+    const target = await resolveNavigableItemTarget(path, isFile);
+
+    if (!target.opensAsFile) {
+      openEntry(target.targetPath, false);
+      return;
+    }
+
+    try {
+      await openPathDefault(target.targetPath);
+      await userStatsStore.recordItemOpen(target.targetPath, true);
+    }
+    catch (error) {
+      toast.custom(markRaw(ToastStatic), {
+        componentProps: {
+          data: {
+            title: t('fileBrowser.actions.open'),
+            description: String(error),
+          },
+        },
+      });
+    }
   }
 
   function copyItems(entries: DirEntry[]) {
@@ -354,7 +380,8 @@ export function useDirEntryActions() {
   }
 
   async function openProperties(entries: DirEntry[]) {
-    if (!platformStore.isWindows || entries.length === 0) {
+    if (platformStore.isLinux) {
+      await showFileManagerProperties(entries.map(entry => entry.path));
       return;
     }
 
@@ -391,6 +418,12 @@ export function useDirEntryActions() {
     if (entries.length === 0) return;
 
     switch (action) {
+      case 'open':
+        void openItem(entries[0].path, entries[0].is_file);
+        break;
+      case 'open-in-new-pane':
+        openNavigatorPathInNewPane(router, entries[0].path);
+        break;
       case 'copy':
         copyItems(entries);
         break;
@@ -456,6 +489,7 @@ export function useDirEntryActions() {
     handleContextMenuAction,
     openEntriesInNewTabs,
     openEntry,
+    openItem,
     copyItems,
     cutItems,
     pasteItems,

@@ -757,6 +757,38 @@ pub fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>
     Ok(None)
 }
 
+pub fn read_gallery_folder(path: String, extensions: Vec<String>) -> Result<Vec<DirEntry>, String> {
+    let path = Path::new(&path);
+    if !path.is_absolute() {
+        return Err("Gallery folder must be an absolute path".into());
+    }
+
+    let metadata = match fs::metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.to_string()),
+    };
+    if !metadata.is_dir() {
+        return Err("Gallery folder is not a directory".into());
+    }
+
+    let extensions: HashSet<_> = extensions.into_iter().collect();
+    let mut entries = Vec::new();
+    for entry in walkdir::WalkDir::new(path).min_depth(1) {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) if error.depth() == 0 => return Err(error.to_string()),
+            Err(_) => continue,
+        };
+        if entry.file_type().is_file()
+            && path_extension_lowercase(entry.path()).is_some_and(|ext| extensions.contains(&ext))
+        {
+            entries.extend(read_entry(entry.path(), ReadEntryOptions::default()));
+        }
+    }
+    Ok(entries)
+}
+
 pub fn get_dir_entry(path: String) -> Result<DirEntry, String> {
     let entry_path = Path::new(&path);
 
@@ -930,6 +962,29 @@ pub async fn read_dir_with_timeout(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gallery_lists_matching_media_below_the_source() {
+        let temp_dir = tempfile::tempdir().expect("create gallery source");
+        let root = temp_dir.path();
+        let nested = root.join("folder.jpg");
+        fs::create_dir(&nested).unwrap();
+        fs::write(nested.join("photo.JPG"), b"photo").unwrap();
+        fs::write(root.join("movie.webm"), b"movie").unwrap();
+        fs::write(root.join("notes.txt"), b"notes").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(root, nested.join("loop")).unwrap();
+
+        let mut entries = read_gallery_folder(
+            root.to_str().unwrap().to_string(),
+            vec!["jpg".into(), "webm".into()],
+        )
+        .unwrap();
+        entries.sort_unstable_by(|left, right| left.name.cmp(&right.name));
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].name, "movie.webm");
+        assert_eq!(entries[1].name, "photo.JPG");
+    }
 
     #[test]
     fn read_entry_marks_hard_linked_files() {

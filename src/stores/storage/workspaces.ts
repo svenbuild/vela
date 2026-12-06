@@ -696,6 +696,20 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return addPaneSplit(workspace, sourcePane.id, side, createPane([createTabCopy(sourceTab)]));
   }
 
+  async function openPathInNewPane(path: string): Promise<boolean> {
+    const workspace = currentWorkspace.value;
+    const pane = focusedPane.value;
+
+    if (!workspace || !pane || !canSplitPane.value) {
+      return false;
+    }
+
+    const tab = await createNewTab(path);
+    return currentWorkspace.value === workspace
+      && !isLayoutLocked.value
+      && addPaneSplit(workspace, pane.id, 'right', createPane([tab]));
+  }
+
   function closePane(paneId?: string): boolean {
     const workspace = currentWorkspace.value;
 
@@ -955,6 +969,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     focusPane,
     focusPaneInDirection,
     splitPane,
+    openPathInNewPane,
     closePane,
     toggleSplitView,
     moveTab,

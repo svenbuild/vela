@@ -390,6 +390,7 @@ pub fn run() {
             system_tray::reload_webview,
             system_tray::update_tray_shortcut,
             dir_reader::read_dir,
+            dir_reader::read_gallery_folder,
             dir_reader::read_dir_with_timeout,
             dir_reader::get_dir_entry_with_timeout,
             dir_reader::get_link_metadata_batch,
