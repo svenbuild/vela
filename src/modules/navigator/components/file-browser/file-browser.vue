@@ -41,6 +41,7 @@ const props = withDefaults(defineProps<{
   isBottomLeftPane?: boolean;
   entryFilter?: (entry: DirEntry) => boolean;
   interceptFileOpen?: boolean;
+  showFolderActions?: boolean;
 }>(), {
   tab: undefined,
   layout: undefined,
@@ -53,6 +54,7 @@ const props = withDefaults(defineProps<{
   isBottomLeftPane: true,
   entryFilter: undefined,
   interceptFileOpen: false,
+  showFolderActions: false,
 });
 
 const emit = defineEmits<{
@@ -264,6 +266,7 @@ defineExpose({
       :can-go-up="!!fb.parentPath.value"
       :is-loading="fb.isLoading.value || fb.isRefreshing.value"
       :is-split-view="props.isSplitView"
+      :folder-actions-path="props.showFolderActions ? fb.currentPath.value : undefined"
       @go-back="fb.goBack"
       @go-forward="fb.goForward"
       @go-up="fb.navigateToParent"

@@ -8,6 +8,8 @@ import { getPathDisplayName } from '@/utils/normalize-path';
 import FileBrowserToolbarAddressBar from './file-browser-toolbar-address-bar.vue';
 import FileBrowserToolbarNavButtons from './file-browser-toolbar-nav-buttons.vue';
 import FileBrowserToolbarFilter from './file-browser-toolbar-filter.vue';
+import FileBrowserToolbarCreateButton from './file-browser-toolbar-create-button.vue';
+import FileBrowserPaneOptionsMenu from './file-browser-pane-options-menu.vue';
 
 withDefaults(defineProps<{
   pathInput: string;
@@ -19,8 +21,10 @@ withDefaults(defineProps<{
   isFilterOpen: boolean;
   focusFilterInput: boolean;
   isSplitView?: boolean;
+  folderActionsPath?: string;
 }>(), {
   isSplitView: false,
+  folderActionsPath: undefined,
 });
 
 const emit = defineEmits<{
@@ -76,6 +80,12 @@ function handleAddressBarNavigate(path: string) {
       />
 
       <div class="file-browser-toolbar__actions">
+        <!-- Windows without the command bar (the file dialog) keep New and the view options here -->
+        <FileBrowserToolbarCreateButton
+          v-if="folderActionsPath !== undefined"
+          @create-new-directory="emit('createNewDirectory')"
+          @create-new-file="emit('createNewFile')"
+        />
         <FileBrowserToolbarFilter
           :filter-query="filterQuery"
           :is-filter-open="isFilterOpen"
@@ -84,6 +94,10 @@ function handleAddressBarNavigate(path: string) {
           @update:filter-query="emit('update:filterQuery', $event)"
           @update:is-filter-open="emit('update:isFilterOpen', $event)"
           @filter-input-focused="emit('filterInputFocused')"
+        />
+        <FileBrowserPaneOptionsMenu
+          v-if="folderActionsPath !== undefined"
+          :path="folderActionsPath"
         />
       </div>
     </div>
