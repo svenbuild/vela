@@ -6,6 +6,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { DriveInfo } from '@/types/drive-info';
+import { systemDrives as drives } from '@/stores/runtime/system-drives';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const DRIVE_POLL_FAST_INTERVAL_MS = 1000;
@@ -13,7 +14,6 @@ const DRIVE_POLL_SLOW_INTERVAL_MS = 5000;
 const DRIVE_FETCH_SLOW_THRESHOLD_MS = 3000;
 const DRIVE_FETCH_HEALTHY_RECOVERY_COUNT = 3;
 
-const drives = ref<DriveInfo[]>([]);
 const isLoading = ref(false);
 const error = ref<string | null>(null);
 

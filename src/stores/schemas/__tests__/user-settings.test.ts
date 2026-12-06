@@ -31,6 +31,38 @@ function createStorageAdapter(initialEntries: Record<string, unknown>): StorageA
 }
 
 describe('migrateUserSettingsStorage', () => {
+  it('adds an empty network location list to existing settings', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+      'navigator.grouping': 'modified',
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('networkLocations')).toEqual([]);
+    expect(storage.values.get('navigator.grouping')).toBe('modified');
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+  });
+
+  it('preserves saved network locations when migrating', async () => {
+    const networkLocations = [{
+      protocol: 'smb',
+      host: 'nas.local',
+      port: null,
+      username: null,
+      remote_path: 'Photos',
+      map_drive: false,
+    }];
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+      networkLocations,
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('networkLocations')).toEqual(networkLocations);
+  });
+
   it('defaults relative dates to enabled for older settings files', async () => {
     const storage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 7,
@@ -373,13 +405,13 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
   });
 
-  it('replaces the old kind grouping default and keeps other groupings at schema version 30', async () => {
+  it('replaces the old kind grouping default and keeps other groupings at schema version 31', async () => {
     const kindStorage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 30,
       'navigator.grouping': 'kind',
     });
     const modifiedStorage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 30,
       'navigator.grouping': 'modified',
     });
 

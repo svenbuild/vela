@@ -21,7 +21,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { normalizeDefaultTerminalSettings, normalizeTerminalProgram, selectedDetectedTerminalId } from '@/utils/default-terminal';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { getDirectoryPathFromEntry } from '@/utils/virtual-location-action-target';
-import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
+import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 import { ShieldIcon, TerminalSquareIcon } from '@lucide/vue';
 import FileBrowserTerminalAdminHint from './file-browser-terminal-admin-hint.vue';
 
@@ -44,7 +44,7 @@ const targetDirectoryPath = computed(() => {
 
   const path = getDirectoryPathFromEntry(firstEntry);
 
-  if (!path || isVirtualLocationPath(path)) {
+  if (!path || isDriveListVirtualPath(path)) {
     return null;
   }
 

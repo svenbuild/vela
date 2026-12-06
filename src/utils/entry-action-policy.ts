@@ -2,6 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { systemDrives } from '@/stores/runtime/system-drives';
+import { canonicalizePath } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { isProtectedSystemPath } from '@/utils/is-protected-system-path';
@@ -32,12 +34,15 @@ const SYSTEM_MOUNT_ROOT_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
   'delete-permanently',
 ]);
 
-export function getEntryActionPolicy(path: string, platform: string | null): EntryActionPolicy {
+export function getEntryActionPolicy(path: string, platform: string | null, metadata?: DirEntry['drive_metadata']): EntryActionPolicy {
   if (isVirtualDirectoryPath(path)) {
     return 'virtual-location';
   }
 
-  if (isProtectedSystemPath(path, platform)) {
+  const canonicalPath = canonicalizePath(path);
+
+  if (metadata || isProtectedSystemPath(path, platform)
+    || systemDrives.value.some(drive => canonicalizePath(drive.path) === canonicalPath)) {
     return 'system-mount-root';
   }
 
@@ -61,7 +66,7 @@ export function isActionBlockedByEntryPolicy(
   }
 
   for (const entry of entries) {
-    const policy = getEntryActionPolicy(entry.path, platform);
+    const policy = getEntryActionPolicy(entry.path, platform, entry.drive_metadata);
 
     if (policy === 'virtual-location' && VIRTUAL_LOCATION_BLOCKED_ACTIONS.has(action)) {
       return true;

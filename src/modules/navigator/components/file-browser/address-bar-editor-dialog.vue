@@ -7,6 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import {
   computed,
   nextTick,
+  onUnmounted,
   ref,
   shallowRef,
   toRaw,
@@ -40,13 +41,15 @@ import type { DirContents, DirEntry } from '@/types/dir-entry';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserDirectories, type UserDirectory } from '@/modules/home/composables';
+import { Button } from '@/components/ui/button';
+import { mountNetworkShare, networkLocationFromUrl, showNetworkConnectionError } from '@/modules/home/utils/mount';
 import { useAddressBarStableDriveList } from './composables/use-address-bar-stable-drive-list';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { matchesShortcut, useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { expandLeadingTilde } from '@/utils/expand-leading-tilde';
-import normalizePath, { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, { canonicalizePath, getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
 import {
   resolveDirEntry,
   resolveDirectoryContents,
@@ -150,6 +153,8 @@ const dirSizesStore = useDirSizesStore();
 
 const isOpen = ref(false);
 const mode = ref<AddressBarEditorMode>('path');
+const networkConnection = shallowRef<AbortController | null>(null);
+onUnmounted(() => networkConnection.value?.abort());
 const query = ref('');
 const selectedIndex = ref(-1);
 const suggestionState = shallowRef<AddressBarSuggestionState>({
@@ -598,6 +603,19 @@ async function refreshSuggestions(
 ): Promise<void> {
   const requestId = ++suggestionRequestId;
   const normalizedTrimmedQuery = normalizePath(nextQuery).trim();
+
+  if (networkLocationFromUrl(normalizedTrimmedQuery)) {
+    mode.value = 'path';
+    suggestionState.value = {
+      kind: 'empty',
+      groups: [],
+      exactEntry: null,
+      directoryPath: null,
+    };
+    selectedIndex.value = -1;
+    return;
+  }
+
   const homeDirectory = userPathsStore.userPaths.homeDir;
   const expandedQuery = expandLeadingTilde(normalizedTrimmedQuery, homeDirectory);
   const queryExpandsTilde = expandedQuery !== normalizedTrimmedQuery;
@@ -767,6 +785,7 @@ watch(isOpen, (open) => {
     return;
   }
 
+  networkConnection.value?.abort();
   clearStableDriveListSnapshotForAddressBar();
 });
 
@@ -988,7 +1007,38 @@ async function openEntry(entry: DirEntry): Promise<void> {
   emit('openFile', entry.path);
 }
 
+async function openNetworkUrl(location: NonNullable<ReturnType<typeof networkLocationFromUrl>>) {
+  if (networkConnection.value) {
+    return;
+  }
+
+  const connection = new AbortController();
+  networkConnection.value = connection;
+
+  try {
+    const { path } = await mountNetworkShare(location, connection.signal);
+    networkConnection.value = null;
+    isOpen.value = false;
+    emit('openDirectory', path);
+  }
+  catch (error) {
+    if (!connection.signal.aborted) {
+      showNetworkConnectionError(location.protocol.toUpperCase(), error);
+    }
+  }
+  finally {
+    networkConnection.value = null;
+  }
+}
+
 async function openActiveEntry(): Promise<void> {
+  const location = networkLocationFromUrl(query.value.trim());
+
+  if (location) {
+    await openNetworkUrl(location);
+    return;
+  }
+
   const selectedCollapsibleGroup = getSelectedCollapsibleGroup();
 
   if (selectedCollapsibleGroup) {
@@ -1188,7 +1238,9 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
   await nextTick();
   suppressDebouncedSuggestionsOnQueryMutation.value = true;
 
-  const initialQuery = modeToOpen === 'path' ? ensureAddressBarDirectoryQuery(props.currentPath) : '';
+  const initialQuery = modeToOpen === 'path'
+    ? getNetworkPathUrl(props.currentPath) ?? ensureAddressBarDirectoryQuery(props.currentPath)
+    : '';
 
   query.value = initialQuery;
   suppressDebouncedSuggestionsOnQueryMutation.value = false;
@@ -1282,8 +1334,17 @@ defineExpose({
         v-bind="pathEditorYieldMarkerBindings"
         v-model="query"
         :placeholder="inputPlaceholder"
+        :readonly="networkConnection !== null"
         @keydown="handleInputKeydown"
       />
+      <Button
+        v-if="networkConnection"
+        size="sm"
+        variant="ghost"
+        @click="networkConnection?.abort()"
+      >
+        {{ t('cancel') }}
+      </Button>
     </div>
     <ScrollAreaRoot
       v-bind="pathEditorYieldMarkerBindings"
@@ -1297,7 +1358,7 @@ defineExpose({
         @scroll.passive="suggestionVirtualList.handleScroll"
       >
         <div
-          v-if="flatNavigableRowCount === 0"
+          v-if="flatNavigableRowCount === 0 && !networkLocationFromUrl(query.trim())"
           class="address-bar-editor__empty"
         >
           {{ t('settings.addressBar.noMatchingEntries') }}

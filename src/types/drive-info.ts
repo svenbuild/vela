@@ -16,14 +16,20 @@ export type DriveInfo = {
   is_read_only: boolean;
   is_mounted: boolean;
   device_path: string;
+  mount_id?: string | null;
+  can_disconnect?: boolean | null;
+  network_uri?: string | null;
 };
 
 export type DriveEntryMetadata = {
   drive_type: string;
+  file_system: string;
   is_removable: boolean;
   is_mounted: boolean;
   mount_point: string;
   device_path: string;
+  mount_id?: string | null;
+  can_disconnect?: boolean | null;
 };
 
 export type MountableDevice = {

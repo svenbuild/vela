@@ -367,6 +367,7 @@ pub fn run() {
         .plugin(tauri_plugin_system_fonts::init())
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .manage(dir_reader::ConnectionRequests::default())
         .invoke_handler(tauri::generate_handler![
             app_dirs::get_app_dirs,
             configure_webview_hide_pdf_more_settings,
@@ -404,6 +405,13 @@ pub fn run() {
             dir_reader::mount_drive,
             dir_reader::disconnect_drive,
             dir_reader::mount_network_share,
+            dir_reader::register_network_connection,
+            dir_reader::finish_network_connection,
+            dir_reader::cancel_network_connection,
+            #[cfg(target_os = "linux")]
+            dir_reader::get_nfs_locations,
+            #[cfg(target_os = "linux")]
+            dir_reader::mount_nfs_location,
             dir_size::get_dir_size,
             dir_size::get_dir_sizes_batch,
             dir_size::get_dir_size_progress,
@@ -518,6 +526,9 @@ pub fn run() {
                 }
             }
             if let tauri::WindowEvent::Destroyed = event {
+                window
+                    .state::<dir_reader::ConnectionRequests>()
+                    .cancel_window(window.label());
                 if window.label() == "main" {
                     tokio::spawn(async { lan_share::stop_lan_share().await.ok() });
                 }
@@ -640,10 +651,7 @@ mod tests {
             "shell:MyComputerFolder".to_string(),
         ]);
 
-        assert_eq!(
-            result.filtered_args,
-            vec!["vela.exe".to_string()]
-        );
+        assert_eq!(result.filtered_args, vec!["vela.exe".to_string()]);
         assert!(result.delegated_paths.is_empty());
         assert!(result.had_absorbed_paths);
         assert!(!result.had_delegated_paths());

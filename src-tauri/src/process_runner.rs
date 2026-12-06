@@ -252,7 +252,7 @@ impl CapturedOutput {
 
 /// Output kept from each stream by `run_command_captured`.
 #[cfg(unix)]
-const DEFAULT_MAX_OUTPUT_BYTES: u64 = 1024 * 1024;
+pub(crate) const DEFAULT_MAX_OUTPUT_BYTES: u64 = 1024 * 1024;
 
 fn read_captured(file: &std::fs::File, max_bytes: u64) -> String {
     use std::io::{Read, Seek, SeekFrom};
@@ -303,7 +303,9 @@ pub fn run_command_captured_until(
     unsafe {
         use std::os::unix::process::CommandExt;
         command.pre_exec(|| {
-            libc::setsid();
+            if libc::setsid() < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
             Ok(())
         });
     }
@@ -329,6 +331,9 @@ pub fn run_command_captured_until(
                 .map_err(ProcessRunError::CaptureFailed)?,
         ));
 
+    if cancelled() {
+        return Err(ProcessRunError::Cancelled);
+    }
     let mut child = command.spawn().map_err(ProcessRunError::SpawnFailed)?;
 
     if let (Some(input), Some(mut stdin)) = (stdin_input, child.stdin.take()) {

@@ -90,6 +90,9 @@ pub struct DriveInfo {
     pub is_read_only: bool,
     pub is_mounted: bool,
     pub device_path: String,
+    pub can_disconnect: Option<bool>,
+    pub network_uri: Option<String>,
+    pub mount_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -99,16 +102,4 @@ pub struct MountableDevice {
     pub file_system: String,
     pub size: u64,
     pub is_removable: bool,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct NetworkShareParams {
-    pub protocol: String,
-    pub host: String,
-    pub port: Option<u16>,
-    pub username: Option<String>,
-    pub password: Option<String>,
-    pub remote_path: String,
-    #[serde(default)]
-    pub mount_name: Option<String>,
 }
