@@ -28,5 +28,15 @@
 | Webview on Linux | WebKitGTK (Tauri default). The Chromium (CEF) variant is removed. | The CEF runtime is a stub in this checkout and doubles the build matrix. |
 | macOS | Code is removed. | Not a target platform. |
 | Windows signing | Unsigned in 1.0. | Signing needs a paid certificate or a SignPath approval in the owner's name. |
-| Home banner media | Sigma's bundled photos and videos are replaced by own Glyph-style artwork. | Their licenses are not documented. |
+| Home banner media | Sigma's bundled photos and videos are replaced by own Glyph-style artwork. Until then one built-in black image with a white dot grid is used for the home banner, page backgrounds and the dashboard hero. Nothing is downloaded. | Their licenses are not documented. |
 | Updater | Checks `svenbuild/vela` releases. | Must not offer upstream Sigma builds. |
+| Version | Starts at 0.1.0. The changelog starts empty; release notes open on their own only when the changelog has an entry for the running version. | New product, Sigma's history does not apply. |
+| Command palette | Kept with built-in commands only (open settings, reload window). | Its commands came from extensions. |
+| Themes | Only the built-in themes (dark, light, system) and icon themes (default, system). | Extra themes came from extensions. |
+| Icon | Placeholder in Glyph style: black rounded square, white dot-matrix V, one red dot. Source `src-tauri/icons/vela-icon.svg`. | Until a final icon exists. |
+| Release assets | `Vela-<version>-linux.AppImage`, `.deb`, `.rpm` and `Vela-<version>-windows-setup.exe`. The updater offers the AppImage on Linux and the setup on Windows. | One naming scheme for CI and updater. |
+| CI | Lint, types, unit tests, `cargo test` and a Linux debug build on Ubuntu 24.04, plus a Windows debug build. The Windows WebDriver e2e job is dropped from CI; it still runs locally with `npm run test:e2e`. | Keep CI to the agreed jobs. |
+| Windows portable | No portable zip in releases for now. The portable mode stays in the code. | Not in the 1.0 distribution list. |
+| Flatpak | Manifest kept and renamed to `io.github.svenbuild.Vela`, not built in CI yet. | Needed later for Flathub. |
+| License notice | LICENSE.md keeps Sigma's notice and adds that Vela is a modified version. | GPL-3 asks for a notice on modified works. |
+| Internal names | Internal identifiers such as the `sigma-ui` CSS classes and the `sfm://` virtual path stay. | Not visible to users; renaming adds risk without benefit. |

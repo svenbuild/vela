@@ -8,10 +8,10 @@ app with a screenshot (Linux; Windows where it applies).
 | Feature | Status | Checked |
 | --- | --- | --- |
 | Dev shell (`shell.nix`), builds and runs on NixOS | done | yes |
-| Rebrand to Vela (name, IDs, icons, About, credits) | todo | |
-| Remove extensions/marketplace, macOS and CEF code | todo | |
-| Updater points to `svenbuild/vela` | todo | |
-| CI: lint, types, unit tests, Rust tests, Linux and Windows builds | todo | |
+| Rebrand to Vela (name, IDs, icons, About, credits) | done | yes |
+| Remove extensions/marketplace, macOS and CEF code | done | yes |
+| Updater points to `svenbuild/vela` | done | tests only, no release yet |
+| CI: lint, types, unit tests, Rust tests, Linux and Windows builds | review | |
 
 ## M1 Look and shell
 
