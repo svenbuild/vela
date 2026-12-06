@@ -3,11 +3,13 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use super::{
-    bracket_ipv6, NetworkLocation, NetworkProtocol, CONNECTION_CANCELLED, CONNECTION_TIMED_OUT,
-    CONNECTION_TIMEOUT,
+    bracket_ipv6, gvfs, NetworkLocation, NetworkProtocol, NetworkWork, PendingMount,
+    CONNECTION_CANCELLED, CONNECTION_TIMED_OUT, CONNECTION_TIMEOUT,
 };
-use crate::dir_reader::drives_platform::is_linux_gvfs_path;
-use crate::dir_reader::mount::{read_linux_mounts, unique_mount_at, unmount_fuse, LinuxMount};
+use crate::dir_reader::drives_platform::{gvfs_network_mount_uri, linux_gvfs_root};
+use crate::dir_reader::mount::{
+    linux_mount_id, read_linux_mounts, unique_mount_at, unmount_fuse, LinuxMount,
+};
 use crate::process_runner::{run_command_captured_until, ProcessRunError};
 use crate::utils::unescape_mount_field;
 use gtk::{gio, glib, prelude::*};
@@ -17,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 const NFS_SETUP_HINT: &str = "networkLocations.nfsSetup";
@@ -25,7 +28,8 @@ pub(super) async fn connect(
     window: tauri::Window,
     location: &NetworkLocation,
     token: CancellationToken,
-) -> Result<String, String> {
+    pause: watch::Sender<bool>,
+) -> Result<PendingMount, String> {
     if location.protocol == NetworkProtocol::Nfs {
         let source = format!("{}:{}", bracket_ipv6(&location.host), location.remote_path);
         return tauri::async_runtime::spawn_blocking(move || connect_nfs(&source, &token))
@@ -33,6 +37,9 @@ pub(super) async fn connect(
             .map_err(|error| error.to_string())?;
     }
 
+    let uri = location.uri();
+    let work =
+        NetworkWork::start(gvfs_share_key(&uri).ok_or("networkLocations.errors.invalidAddress")?)?;
     let scheme = location.protocol.scheme();
     let available = tauri::async_runtime::spawn_blocking(move || {
         gio::Vfs::default()
@@ -44,7 +51,6 @@ pub(super) async fn connect(
     .map_err(|error| error.to_string())?;
 
     if available {
-        let uri = location.uri();
         let (send, receive) = tokio::sync::oneshot::channel();
         let parent = window.clone();
         let worker_token = token.clone();
@@ -52,71 +58,55 @@ pub(super) async fn connect(
             .run_on_main_thread(move || {
                 let parent = parent.gtk_window().ok();
                 glib::MainContext::default().spawn_local(async move {
-                    let result = mount_gvfs(&uri, parent.as_ref(), &worker_token).await;
+                    let result =
+                        mount_gvfs(&uri, parent.as_ref(), &worker_token, pause, work).await;
                     let _ = send.send(result);
                 });
             })
             .map_err(|error| error.to_string())?;
-        let (path, pending) = receive.await.map_err(|error| error.to_string())??;
-        if token.is_cancelled() {
-            return Err(CONNECTION_CANCELLED.into());
-        }
-        if let Some(mut pending) = pending {
-            pending.0.take();
-        }
-        return Ok(path);
+        return receive.await.map_err(|error| error.to_string())?;
     }
 
     if location.protocol == NetworkProtocol::Sftp {
         let location = location.clone();
-        let worker_token = token.clone();
-        let mut pending =
-            tauri::async_runtime::spawn_blocking(move || mount_sshfs(&location, &worker_token))
-                .await
-                .map_err(|error| error.to_string())??;
-        if token.is_cancelled() {
-            return Err(CONNECTION_CANCELLED.into());
-        }
-        return Ok(pending.path.take().unwrap().to_string_lossy().into_owned());
+        return tauri::async_runtime::spawn_blocking(move || mount_sshfs(&location, &token, work))
+            .await
+            .map_err(|error| error.to_string())?;
     }
 
     Err("networkLocations.errors.missingSmb".to_string())
 }
 
-struct PendingGvfsMount(Option<String>);
-
-fn cleanup_gvfs(uri: String) -> tauri::async_runtime::JoinHandle<()> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let context = glib::MainContext::new();
-        context.block_on(async {
-            if let Ok(mount) =
-                gio::File::for_uri(&uri).find_enclosing_mount(None::<&gio::Cancellable>)
-            {
-                let _ = tokio::select! {
-                    _ = glib::timeout_future(CONNECTION_TIMEOUT) => Ok(()),
-                    result = mount.unmount_with_operation_future(
-                        gio::MountUnmountFlags::NONE,
-                        None::<&gio::MountOperation>,
-                    ) => result,
-                };
-            }
-        });
-    })
-}
-
-impl Drop for PendingGvfsMount {
-    fn drop(&mut self) {
-        if let Some(uri) = self.0.take() {
-            drop(cleanup_gvfs(uri));
-        }
-    }
+pub(super) fn gvfs_share_key(uri: &str) -> Option<String> {
+    let url = tauri::Url::parse(uri).ok()?;
+    let protocol = url.scheme();
+    let host = url.host_str()?.to_ascii_lowercase();
+    let port = url
+        .port()
+        .unwrap_or(if protocol == "smb" { 445 } else { 22 });
+    let share = if protocol == "smb" {
+        urlencoding::decode(url.path().split('/').nth(1)?)
+            .ok()?
+            .to_lowercase()
+    } else {
+        String::new()
+    };
+    Some(format!("{protocol}://{host}:{port}/{share}"))
 }
 
 async fn mount_gvfs(
     uri: &str,
     parent: Option<&gtk::ApplicationWindow>,
     token: &CancellationToken,
-) -> Result<(String, Option<PendingGvfsMount>), String> {
+    pause: watch::Sender<bool>,
+    work: NetworkWork,
+) -> Result<PendingMount, String> {
+    if token.is_cancelled() {
+        return Err(CONNECTION_CANCELLED.into());
+    }
+    let before = tauri::async_runtime::spawn_blocking(gvfs::list_mounts)
+        .await
+        .map_err(|error| error.to_string())?;
     if token.is_cancelled() {
         return Err(CONNECTION_CANCELLED.into());
     }
@@ -124,7 +114,9 @@ async fn mount_gvfs(
     let operation = gtk::MountOperation::new(parent);
     let prompt_token = token.clone();
     operation.connect_is_showing_notify(move |operation| {
-        if prompt_token.is_cancelled() && operation.is_showing() {
+        let showing = operation.is_showing();
+        pause.send_replace(showing);
+        if prompt_token.is_cancelled() && showing {
             let operation = operation.clone();
             glib::idle_add_local_once(move || abort_mount_prompt(&operation));
         }
@@ -156,23 +148,51 @@ async fn mount_gvfs(
         Err(error) => return Err(error.message().to_string()),
     };
 
-    let result = tokio::select! {
-        biased;
-        _ = token.cancelled() => Err(CONNECTION_CANCELLED.into()),
-        result = resolve_gvfs_path(uri, &file) => result,
-    };
-    match result {
-        Ok(path) => Ok((
-            path,
-            newly_mounted.then(|| PendingGvfsMount(Some(uri.to_owned()))),
-        )),
-        Err(error) => {
-            if newly_mounted {
-                let _ = cleanup_gvfs(uri.to_owned()).await;
+    let mut pending = if newly_mounted {
+        let uri = uri.to_owned();
+        let mount = tauri::async_runtime::spawn_blocking(move || {
+            let path = gio::File::for_uri(&uri).path();
+            let key = gvfs_share_key(&uri);
+            let mut added = gvfs::list_mounts()
+                .into_iter()
+                .filter(|mount| !before.iter().any(|previous| previous.same_backend(mount)))
+                .collect::<Vec<_>>();
+
+            if let Some(index) = added.iter().position(|mount| {
+                !mount.path.is_empty()
+                    && path
+                        .as_ref()
+                        .is_some_and(|path| path.starts_with(&mount.path))
+            }) {
+                return Some(added.swap_remove(index));
             }
-            Err(error)
-        }
-    }
+            let mut matching = added.into_iter().filter(|mount| {
+                gvfs_network_mount_uri(&mount.name).and_then(|uri| gvfs_share_key(&uri)) == key
+            });
+            let mount = matching.next()?;
+            matching.next().is_none().then_some(mount)
+        })
+        .await
+        .map_err(|error| error.to_string())?
+        .ok_or(super::MOUNT_CHANGED)?;
+        PendingMount::new(String::new(), move |commit| {
+            if !commit {
+                tauri::async_runtime::spawn_blocking(move || {
+                    let _work = work;
+                    let _ = mount.unmount();
+                });
+            }
+        })
+    } else {
+        PendingMount::existing(String::new())
+    };
+
+    pending.path = tokio::select! {
+        biased;
+        _ = token.cancelled() => return Err(CONNECTION_CANCELLED.into()),
+        result = resolve_gvfs_path(uri, &file) => result?,
+    };
+    Ok(pending)
 }
 
 fn abort_mount_prompt(operation: &gtk::MountOperation) {
@@ -213,40 +233,35 @@ async fn resolve_gvfs_path(uri: &str, file: &gio::File) -> Result<String, String
 }
 
 fn gvfs_local_path(path: Option<PathBuf>) -> Option<String> {
-    let path = path?.into_os_string().into_string().ok()?;
-    is_linux_gvfs_path(&path).then_some(path)
-}
-
-struct PendingSshfsMount {
-    path: Option<PathBuf>,
-    source: String,
-}
-
-impl Drop for PendingSshfsMount {
-    fn drop(&mut self) {
-        if let Some(path) = self.path.take() {
-            let source = std::mem::take(&mut self.source);
-            tauri::async_runtime::spawn_blocking(move || cleanup_sshfs(&path, &source));
-        }
+    let path = path?;
+    let root = linux_gvfs_root();
+    if !path.starts_with(&root) || path == root {
+        return None;
     }
+    let id = gvfs::fuse_mount_id(&root)?;
+    if linux_mount_id(&path) != Some(id) {
+        return None;
+    }
+    path.into_os_string().into_string().ok()
 }
 
-fn cleanup_sshfs(path: &Path, source: &str) {
-    let verify = || {
-        let mounts = read_linux_mounts()?;
-        unique_mount_at(&mounts, path)?
-            .filter(|mount| mount.filesystem == "fuse.sshfs" && mount.source == Path::new(source))
-            .map(|_| ())
-            .ok_or_else(|| super::MOUNT_CHANGED.into())
-    };
-    let _ = unmount_fuse(&path.to_string_lossy(), verify);
+fn cleanup_sshfs(path: &Path, mount_id: Option<u64>) {
+    if let Some(id) = mount_id {
+        let verify = || {
+            (linux_mount_id(path) == Some(id))
+                .then_some(())
+                .ok_or_else(|| super::MOUNT_CHANGED.into())
+        };
+        let _ = unmount_fuse(&path.to_string_lossy(), verify);
+    }
     let _ = fs::remove_dir(path);
 }
 
 fn mount_sshfs(
     location: &NetworkLocation,
     token: &CancellationToken,
-) -> Result<PendingSshfsMount, String> {
+    work: NetworkWork,
+) -> Result<PendingMount, String> {
     let host = bracket_ipv6(&location.host);
     let user = location
         .username
@@ -273,15 +288,14 @@ fn mount_sshfs(
         .args(["-o", &format!("fsname={uri}")])
         .args(ssh_options)
         .args(["-o", "ServerAliveInterval=15,ServerAliveCountMax=3"]);
-    let result = run_mount(command, "networkLocations.errors.missingSftp", token).and_then(|()| {
-        if token.is_cancelled() {
-            Err(CONNECTION_CANCELLED.into())
-        } else {
-            Ok(())
-        }
-    });
+    let result = run_mount(command, "networkLocations.errors.missingSftp", token);
+    let mounts = read_linux_mounts()?;
+    let mount_id = unique_mount_at(&mounts, &mount_point)?
+        .filter(|mount| mount.filesystem == "fuse.sshfs" && mount.source == Path::new(&uri))
+        .filter(|mount| linux_mount_id(&mount_point) == Some(mount.id))
+        .map(|mount| mount.id);
     if let Err(error) = result {
-        cleanup_sshfs(&mount_point, &uri);
+        cleanup_sshfs(&mount_point, mount_id);
         let mut message = ssh_login_error(&error);
         if message.is_none() && error.contains("Connection reset by peer") {
             // Background SSHFS discards SSH stderr. Diagnose only an otherwise ambiguous failure.
@@ -305,10 +319,21 @@ fn mount_sshfs(
         return Err(message.map_or(error, str::to_owned));
     }
 
-    Ok(PendingSshfsMount {
-        path: Some(mount_point),
-        source: uri,
-    })
+    let Some(mount_id) = mount_id else {
+        cleanup_sshfs(&mount_point, None);
+        return Err("networkLocations.errors.cannotOpen".into());
+    };
+    Ok(PendingMount::new(
+        mount_point.to_string_lossy().into_owned(),
+        move |commit| {
+            if !commit {
+                tauri::async_runtime::spawn_blocking(move || {
+                    let _work = work;
+                    cleanup_sshfs(&mount_point, Some(mount_id));
+                });
+            }
+        },
+    ))
 }
 
 fn ssh_login_error(error: &str) -> Option<&'static str> {
@@ -367,6 +392,7 @@ pub struct NfsLocation {
     source: String,
     mount_point: String,
     can_mount: bool,
+    mounted: bool,
     #[serde(skip)]
     any_user_can_unmount: bool,
 }
@@ -396,6 +422,7 @@ fn parse_fstab(contents: &str) -> Vec<NfsLocation> {
             Some(NfsLocation {
                 source: decode_mount_field(source),
                 mount_point: decode_mount_field(mount_point),
+                mounted: false,
                 can_mount: matches!(permission, Some("user" | "users")),
                 any_user_can_unmount: permission == Some("users"),
             })
@@ -411,6 +438,35 @@ pub(crate) fn nfs_locations() -> Vec<NfsLocation> {
     fs::read_to_string("/etc/fstab").map_or_else(|_| Vec::new(), |contents| parse_fstab(&contents))
 }
 
+pub(crate) fn nfs_locations_with_status() -> Vec<NfsLocation> {
+    let mounts = read_linux_mounts().unwrap_or_default();
+    nfs_locations()
+        .into_iter()
+        .map(|mut entry| {
+            entry.mounted = mounts.iter().any(|mount| {
+                mount.path == Path::new(&entry.mount_point)
+                    && matches_nfs_mount(mount, &entry.source)
+                    && crate::dir_reader::mount::visible_mount_in_table(&mounts, mount)
+            });
+            entry
+        })
+        .collect()
+}
+
+pub(in crate::dir_reader) fn nfs_work(source: &str) -> Result<NetworkWork, String> {
+    let (host, export) = source.split_once(":/").ok_or(NFS_SETUP_HINT)?;
+    NetworkWork::start(format!(
+        "nfs://{}/{}",
+        host.to_ascii_lowercase(),
+        export.trim_end_matches('/')
+    ))
+}
+
+fn matches_nfs_mount(mount: &LinuxMount, source: &str) -> bool {
+    matches!(mount.filesystem.as_str(), "nfs" | "nfs4")
+        && same_nfs_source(&mount.source.to_string_lossy(), source)
+}
+
 fn same_nfs_source(left: &str, right: &str) -> bool {
     left.split_once(":/")
         .zip(right.split_once(":/"))
@@ -420,14 +476,17 @@ fn same_nfs_source(left: &str, right: &str) -> bool {
         })
 }
 
-fn connect_nfs(source: &str, token: &CancellationToken) -> Result<String, String> {
+fn connect_nfs(source: &str, token: &CancellationToken) -> Result<PendingMount, String> {
+    let work = nfs_work(source)?;
     let mounts = read_linux_mounts()?;
-    if let Some(mount) = mounts.iter().find(|mount| {
-        matches!(mount.filesystem.as_str(), "nfs" | "nfs4")
-            && same_nfs_source(source, &mount.source.to_string_lossy())
-    }) {
-        if nfs_is_mounted(&mounts, source, &mount.path)? {
-            return Ok(mount.path.to_string_lossy().into_owned());
+    for mount in mounts
+        .iter()
+        .filter(|mount| matches_nfs_mount(mount, source))
+    {
+        if linux_mount_id(&mount.path) == Some(mount.id) {
+            return Ok(PendingMount::existing(
+                mount.path.to_string_lossy().into_owned(),
+            ));
         }
     }
 
@@ -435,7 +494,7 @@ fn connect_nfs(source: &str, token: &CancellationToken) -> Result<String, String
         .into_iter()
         .find(|entry| entry.can_mount && same_nfs_source(source, &entry.source))
         .ok_or(NFS_SETUP_HINT)?;
-    mount_nfs_location(&entry.source, entry.mount_point, token)
+    mount_nfs(&entry.source, entry.mount_point, token, work)
 }
 
 pub(crate) fn can_disconnect_mount(mount: &LinuxMount, nfs: &[NfsLocation]) -> bool {
@@ -495,15 +554,19 @@ fn nfs_utab_owner_matches(contents: &str, mount: &LinuxMount, username: &str) ->
         .unwrap_or(false)
 }
 
-fn nfs_is_mounted(mounts: &[LinuxMount], source: &str, mount_point: &Path) -> Result<bool, String> {
+fn nfs_mount_at(
+    mounts: &[LinuxMount],
+    source: &str,
+    mount_point: &Path,
+) -> Result<Option<u64>, String> {
     let busy = "networkLocations.errors.busyMount";
     match unique_mount_at(mounts, mount_point).map_err(|_| busy)? {
-        None => Ok(false),
+        None => Ok(None),
         Some(mount)
-            if matches!(mount.filesystem.as_str(), "nfs" | "nfs4")
-                && same_nfs_source(&mount.source.to_string_lossy(), source) =>
+            if matches_nfs_mount(mount, source)
+                && linux_mount_id(mount_point) == Some(mount.id) =>
         {
-            Ok(true)
+            Ok(Some(mount.id))
         }
         Some(_) => Err(busy.into()),
     }
@@ -513,7 +576,16 @@ pub(crate) fn mount_nfs_location(
     source: &str,
     mount_point: String,
     token: &CancellationToken,
-) -> Result<String, String> {
+) -> Result<PendingMount, String> {
+    mount_nfs(source, mount_point, token, nfs_work(source)?)
+}
+
+fn mount_nfs(
+    source: &str,
+    mount_point: String,
+    token: &CancellationToken,
+    work: NetworkWork,
+) -> Result<PendingMount, String> {
     let entries = nfs_locations();
     let mut entries = entries
         .iter()
@@ -527,15 +599,39 @@ pub(crate) fn mount_nfs_location(
     }
 
     let path = Path::new(&mount_point);
-    if !nfs_is_mounted(&read_linux_mounts()?, source, path)? {
-        let mut command = Command::new("mount");
-        command.args(["--target", &mount_point]);
-        run_mount(command, "networkLocations.errors.missingMount", token)?;
-        if !nfs_is_mounted(&read_linux_mounts()?, source, path)? {
-            return Err("networkLocations.errors.cannotOpen".into());
-        }
+    if nfs_mount_at(&read_linux_mounts()?, source, path)?.is_some() {
+        return Ok(PendingMount::existing(mount_point));
     }
-    Ok(mount_point)
+    if token.is_cancelled() {
+        return Err(CONNECTION_CANCELLED.into());
+    }
+    // Let the worker learn the outcome after the caller cancels.
+    let result = super::super::mount::run_program(
+        "mount",
+        &["--target", &mount_point],
+        super::super::mount::DEVICE_MOUNT_TIMEOUT,
+    )
+    .map_err(|error| {
+        if error.is_missing_program() {
+            "networkLocations.errors.missingMount".to_owned()
+        } else {
+            error.describe("mount")
+        }
+    })?;
+    if !result.is_success() {
+        return Err(result.error_text());
+    }
+    let id = nfs_mount_at(&read_linux_mounts()?, source, path)?
+        .ok_or("networkLocations.errors.cannotOpen")?;
+    let pending = PendingMount::new(mount_point.clone(), move |commit| {
+        if !commit {
+            tauri::async_runtime::spawn_blocking(move || {
+                let _work = work;
+                let _ = crate::dir_reader::mount::unmount_nfs(&mount_point, id);
+            });
+        }
+    });
+    Ok(pending)
 }
 
 #[cfg(test)]
@@ -548,10 +644,10 @@ mod tests {
         let mount_point = tempfile::tempdir_in(fixture.path()).unwrap().keep();
         let remote_file = mount_point.join("remote-file");
         fs::write(&remote_file, b"on the server").unwrap();
-        cleanup_sshfs(&mount_point, "sftp://nas/");
+        cleanup_sshfs(&mount_point, None);
         assert_eq!(fs::read(remote_file).unwrap(), b"on the server");
         let empty = tempfile::tempdir_in(fixture.path()).unwrap().keep();
-        cleanup_sshfs(&empty, "sftp://nas/");
+        cleanup_sshfs(&empty, None);
         assert!(!empty.exists());
     }
 
@@ -562,10 +658,11 @@ mod tests {
         let nfs = "23 1 0:23 / /mnt/backups rw - nfs4 NAS:/Backups/ rw\n";
         let mounts = read_mounts_from(nfs.as_bytes()).unwrap();
         let target = Path::new("/mnt/backups");
-        assert!(nfs_is_mounted(&mounts, "nas:/Backups", target).unwrap());
-        assert!(nfs_is_mounted(&mounts, "nas:/backups", target).is_err());
+        assert!(matches_nfs_mount(&mounts[0], "nas:/Backups"));
+        assert!(nfs_mount_at(&mounts, "nas:/Backups", target).is_err());
+        assert!(nfs_mount_at(&mounts, "nas:/backups", target).is_err());
         let covered = format!("{nfs}24 23 0:24 / /mnt/backups rw - tmpfs tmpfs rw\n");
-        assert!(nfs_is_mounted(
+        assert!(nfs_mount_at(
             &read_mounts_from(covered.as_bytes()).unwrap(),
             "nas:/Backups",
             target

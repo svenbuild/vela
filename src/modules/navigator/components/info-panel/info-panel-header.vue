@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNavigatorItemIcon } from '@/composables/use-navigator-item-icon';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
-import { getGvfsRootLabel, isWslPath } from '@/utils/normalize-path';
+import { getNetworkRootLabel, isWslPath } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelLayout } from './composables/use-info-panel-layout';
 
@@ -53,7 +53,7 @@ const entryName = computed(() => {
     return undefined;
   }
 
-  return getGvfsRootLabel(entry.path) ?? entry.name;
+  return getNetworkRootLabel(entry.path) ?? entry.name;
 });
 
 const rootComponent = computed<Component | 'img'>(() => {

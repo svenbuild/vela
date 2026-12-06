@@ -75,6 +75,23 @@ describe('virtual-locations', () => {
     expect(driveEntry.item_count).toBeNull();
   });
 
+  it('changes the drive list signature when a share is remounted at the same path', () => {
+    const drive = {
+      name: 'photos (nas)',
+      path: '/mnt/photos',
+      mount_point: '/mnt/photos',
+      file_system: 'nfs4',
+      drive_type: 'Network',
+      is_mounted: true,
+      mount_id: '12',
+    } as DriveInfo;
+    expect(getLocationsDriveListDisplaySignature([drive]))
+      .not.toBe(getLocationsDriveListDisplaySignature([{
+        ...drive,
+        mount_id: '14',
+      }]));
+  });
+
   it('builds locations directory contents from drive snapshots', () => {
     const drivePayload: DriveInfo = {
       name: 'Local Disk (C:)',

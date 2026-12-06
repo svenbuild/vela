@@ -92,6 +92,7 @@ pub struct DriveInfo {
     pub device_path: String,
     pub can_disconnect: Option<bool>,
     pub network_uri: Option<String>,
+    pub mount_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

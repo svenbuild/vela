@@ -95,23 +95,35 @@ async function connect<T>(command: string, args: Record<string, unknown>, signal
   const requestId = uniqueId();
 
   function cancel() {
-    void invoke('cancel_network_connection', { requestId }).catch(console.error);
+    return invoke('cancel_network_connection', { requestId }).catch(console.error);
+  }
+
+  function abort() {
+    void cancel();
   }
 
   signal?.throwIfAborted();
-  signal?.addEventListener('abort', cancel, { once: true });
+  await invoke('register_network_connection', { requestId });
+  signal?.addEventListener('abort', abort, { once: true });
 
   try {
+    signal?.throwIfAborted();
     const result = await invoke<T>(command, {
       ...args,
       requestId,
     });
     signal?.throwIfAborted();
+    await invoke('finish_network_connection', { requestId });
     void refreshDrivesQuietly();
     return result;
   }
+  catch (error) {
+    await cancel();
+    signal?.throwIfAborted();
+    throw error;
+  }
   finally {
-    signal?.removeEventListener('abort', cancel);
+    signal?.removeEventListener('abort', abort);
   }
 }
 

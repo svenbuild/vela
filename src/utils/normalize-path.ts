@@ -173,12 +173,13 @@ export function isSameOrDescendantPath(childPath: string, parentPath: string): b
   return canonicalChildPath.startsWith(`${canonicalParentPath}/`);
 }
 
-export function getGvfsMountForPath(path: string): DriveInfo | undefined {
+export function getNetworkMountForPath(path: string): DriveInfo | undefined {
   if (!path.startsWith('/')) {
     return undefined;
   }
 
-  return systemDrives.value.find(drive => isGvfsMount(drive) && isSameOrDescendantPath(path, drive.path));
+  return systemDrives.value.find(drive => (isGvfsMount(drive) || (drive.file_system === 'fuse.sshfs' && drive.can_disconnect))
+    && isSameOrDescendantPath(path, drive.path));
 }
 
 export function isGvfsMount(drive: DriveInfo): boolean {
@@ -192,13 +193,13 @@ export function isGvfsRootPath(path: string): boolean {
     || systemDrives.value.some(drive => isGvfsMount(drive) && getParentPath(drive.path) === root));
 }
 
-export function getGvfsRootLabel(path: string): string | undefined {
-  const mount = getGvfsMountForPath(path);
+export function getNetworkRootLabel(path: string): string | undefined {
+  const mount = getNetworkMountForPath(path);
   return mount && canonicalizePath(path) === canonicalizePath(mount.path) ? mount.name : undefined;
 }
 
-export function getGvfsPathUrl(path: string): string | undefined {
-  const mount = getGvfsMountForPath(path);
+export function getNetworkPathUrl(path: string): string | undefined {
+  const mount = getNetworkMountForPath(path);
 
   if (!mount?.network_uri) {
     return undefined;
@@ -233,7 +234,7 @@ export function getPathDisplayName(path: string, translate?: (key: string) => st
     return '/';
   }
 
-  const leafName = getGvfsRootLabel(normalizedPath) ?? getPathLeafName(normalizedPath);
+  const leafName = getNetworkRootLabel(normalizedPath) ?? getPathLeafName(normalizedPath);
   return leafName || normalizedPath;
 }
 
@@ -252,5 +253,5 @@ export function getPathDisplayValue(path: string): string {
     return canonicalizePath(normalizedPath);
   }
 
-  return getGvfsPathUrl(normalizedPath) ?? normalizedPath;
+  return getNetworkPathUrl(normalizedPath) ?? normalizedPath;
 }

@@ -177,7 +177,7 @@ pub(super) fn sftp_display_name(host: &str, user: Option<&str>, port: Option<u16
 }
 
 #[cfg(target_os = "linux")]
-fn gvfs_network_mount_uri(mount_name: &str) -> Option<String> {
+pub(super) fn gvfs_network_mount_uri(mount_name: &str) -> Option<String> {
     use super::network_shares::{bracket_ipv6, encode_path};
 
     let (mount_type, details) = mount_name.split_once(':')?;
@@ -213,16 +213,21 @@ pub(super) fn append_linux_gvfs_network_mounts(
     drives: &mut Vec<DriveInfo>,
     seen_paths: &mut std::collections::HashSet<String>,
 ) {
-    let Ok(entries) = std::fs::read_dir(linux_gvfs_root()) else {
+    use super::network_shares::gvfs;
+
+    let root = linux_gvfs_root();
+    let Some(kernel_id) = gvfs::fuse_mount_id(&root) else {
         return;
     };
-
-    for entry in entries.flatten() {
-        let mount_name = entry.file_name().to_string_lossy().to_string();
-        let Some(display_name) = gvfs_network_mount_display_name(&mount_name) else {
+    for mount in gvfs::list_mounts() {
+        let mount_name = mount.name.as_str();
+        let Some(display_name) = gvfs_network_mount_display_name(mount_name) else {
             continue;
         };
-        let mount_point = entry.path().to_string_lossy().to_string();
+        if std::path::Path::new(&mount.path).parent() != Some(root.as_path()) {
+            continue;
+        }
+        let mount_point = mount.path.clone();
 
         if !seen_paths.insert(mount_point.clone()) {
             continue;
@@ -246,7 +251,8 @@ pub(super) fn append_linux_gvfs_network_mounts(
             is_mounted: true,
             device_path: mount_point,
             can_disconnect: Some(true),
-            network_uri: gvfs_network_mount_uri(&mount_name),
+            network_uri: gvfs_network_mount_uri(mount_name),
+            mount_id: Some(mount.id(kernel_id)),
         });
     }
 }
@@ -392,6 +398,7 @@ pub(super) fn append_windows_network_drives(
             device_path: remote.unwrap_or_default(),
             can_disconnect: Some(can_disconnect),
             network_uri,
+            mount_id: None,
         });
     }
 }
@@ -532,6 +539,7 @@ pub(super) fn create_windows_wsl_drive_info(distribution_name: &str) -> DriveInf
         device_path: normalized_mount_point,
         can_disconnect: Some(false),
         network_uri: None,
+        mount_id: None,
     }
 }
 

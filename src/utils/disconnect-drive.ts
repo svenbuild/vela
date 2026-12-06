@@ -16,12 +16,7 @@ import {
 
 export async function disconnectDrive(target: DisconnectDriveTarget): Promise<DisconnectDriveResult> {
   try {
-    await invoke('disconnect_drive', {
-      devicePath: target.devicePath,
-      mountPoint: target.mountPoint,
-      driveType: target.driveType,
-      filesystem: target.filesystem,
-    });
+    await invoke('disconnect_drive', target);
 
     return { success: true };
   }

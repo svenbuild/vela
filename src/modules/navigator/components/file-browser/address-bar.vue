@@ -42,7 +42,7 @@ import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { getPathDisplayName } from '@/utils/normalize-path';
+import { getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
 import {
   buildLocationsDirectoryFromDrives,
   resolveDirectoryContents,
@@ -258,7 +258,7 @@ onUnmounted(() => {
             <button
               class="address-bar__part"
               :class="{ 'address-bar__part--last': part.isLast }"
-              :title="part.displayRootIcon ? part.name : part.path"
+              :title="part.displayRootIcon ? part.name : (getNetworkPathUrl(part.path) ?? part.path)"
               :aria-label="part.name"
               @click.stop="!part.isLast && navigateToPart(part.path)"
             >

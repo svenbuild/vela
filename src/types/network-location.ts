@@ -17,6 +17,7 @@ export type NfsLocation = {
   source: string;
   mount_point: string;
   can_mount: boolean;
+  mounted: boolean;
 };
 
 function isCanonicalHost(host: string): boolean {
@@ -97,6 +98,26 @@ export function networkLocationUri(location: NetworkLocation): string {
     : `${encodeUrlField(username.slice(0, domainEnd))};${encodeUrlField(username.slice(domainEnd + 1))}`;
 
   return `${location.protocol}://${user ? `${user}@` : ''}${host}${port}/${path}`;
+}
+
+export function isConnectedNetworkLocation(location: NetworkLocation, uri: string | null | undefined, isWindows: boolean): boolean {
+  if (isWindows && location.protocol === 'smb') {
+    if (!uri || (location.port && location.port !== 445)) {
+      return false;
+    }
+
+    try {
+      const connected = new URL(uri);
+      return connected.protocol === 'smb:'
+        && connected.hostname.toLowerCase() === bracketHost(location.host.toLowerCase())
+        && decodeURIComponent(connected.pathname.split('/')[1] ?? '').toLowerCase() === location.remote_path.split('/')[0].toLowerCase();
+    }
+    catch {
+      return false;
+    }
+  }
+
+  return uri === networkLocationUri(location);
 }
 
 export function networkLocationLabel(location: NetworkLocation): string {

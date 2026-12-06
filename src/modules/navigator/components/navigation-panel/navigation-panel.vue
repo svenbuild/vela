@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowReactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BookmarkIcon, FolderTreeIcon, NetworkIcon } from '@lucide/vue';
 import NetworkLocations from './network-locations.vue';
@@ -12,6 +12,7 @@ import { TreeView } from './tree-view';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRestoredChoice } from '@/composables/use-restored-active-tab';
 import QuickAccessList from '@/modules/nav-sidebar/components/quick-access-list.vue';
+import { showNetworkConnectionError } from '@/modules/home/utils/mount';
 import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
 const QUICK_ACCESS_ITEM_SELECTOR = '.navigation-panel__quick-access :is(button, [role="button"]):not(.quick-access-panel__section-drag-handle)';
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const activeView = useRestoredChoice('navigator-navigation-panel', NAVIGATION_PANEL_VIEWS, 'tree');
+const connections = shallowReactive(new Map<string, AbortController>());
 const panelRef = ref<HTMLElement | null>(null);
 const networkLocationsRef = ref<InstanceType<typeof NetworkLocations> | null>(null);
 const treeViewRef = ref<InstanceType<typeof TreeView> | null>(null);
@@ -41,6 +43,28 @@ watch(() => props.activePath, (path) => {
 
 function handleNavigate(path: string) {
   emit('navigate', path);
+}
+
+async function connect(key: string, name: string, mount: (signal: AbortSignal) => Promise<string>) {
+  if (connections.has(key)) {
+    return;
+  }
+
+  const connection = new AbortController();
+  connections.set(key, connection);
+
+  try {
+    const path = await mount(connection.signal);
+    emit('navigate', path);
+  }
+  catch (error) {
+    if (!connection.signal.aborted) {
+      showNetworkConnectionError(name, error);
+    }
+  }
+  finally {
+    connections.delete(key);
+  }
 }
 
 function getQuickAccessItems(): HTMLElement[] {
@@ -174,6 +198,8 @@ defineExpose({
           ref="networkLocationsRef"
           class="navigation-panel__view"
           :active="activeView === 'network'"
+          :connections="connections"
+          @connect="connect"
           @navigate="handleNavigate"
         />
       </TabsContent>

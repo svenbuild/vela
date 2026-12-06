@@ -7,7 +7,7 @@ import {
   isUncPath,
   isUnixFilesystemRoot,
   canonicalizePath,
-  getGvfsMountForPath,
+  getNetworkMountForPath,
   isGvfsRootPath,
   getPathSegments,
   joinPath,
@@ -66,7 +66,7 @@ export function buildAddressBarParts(
   }
 
   const normalizedPath = canonicalizePath(currentPath);
-  const mount = getGvfsMountForPath(normalizedPath);
+  const mount = getNetworkMountForPath(normalizedPath);
 
   if (mount) {
     const rootPath = canonicalizePath(mount.path);

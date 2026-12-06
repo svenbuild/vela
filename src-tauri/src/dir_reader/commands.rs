@@ -91,8 +91,9 @@ pub async fn disconnect_drive(
     mount_point: String,
     drive_type: String,
     filesystem: String,
+    mount_id: Option<String>,
 ) -> Result<(), String> {
-    mount::disconnect_drive(device_path, mount_point, drive_type, filesystem).await
+    mount::disconnect_drive(device_path, mount_point, drive_type, filesystem, mount_id).await
 }
 
 #[tauri::command]
@@ -102,6 +103,25 @@ pub async fn mount_network_share(
     location: network_shares::NetworkLocation,
 ) -> Result<network_shares::NetworkConnection, String> {
     network_shares::connect(window, request_id, location).await
+}
+
+#[tauri::command]
+pub fn register_network_connection(
+    window: tauri::Window,
+    request_id: String,
+) -> Result<(), String> {
+    use tauri::Manager;
+    window
+        .state::<network_shares::ConnectionRequests>()
+        .register(&window, request_id)
+}
+
+#[tauri::command]
+pub fn finish_network_connection(window: tauri::Window, request_id: String) -> Result<(), String> {
+    use tauri::Manager;
+    window
+        .state::<network_shares::ConnectionRequests>()
+        .finish(&window, request_id)
 }
 
 #[tauri::command]
@@ -115,7 +135,7 @@ pub fn cancel_network_connection(window: tauri::Window, request_id: String) {
 #[cfg(target_os = "linux")]
 #[tauri::command]
 pub async fn get_nfs_locations() -> Result<Vec<network_shares::linux::NfsLocation>, String> {
-    tauri::async_runtime::spawn_blocking(network_shares::linux::nfs_locations)
+    tauri::async_runtime::spawn_blocking(network_shares::linux::nfs_locations_with_status)
         .await
         .map_err(|error| error.to_string())
 }
@@ -128,7 +148,7 @@ pub async fn mount_nfs_location(
     source: String,
     mount_point: String,
 ) -> Result<String, String> {
-    network_shares::with_connection_deadline(&window, request_id, async move |token| {
+    network_shares::with_connection_deadline(&window, request_id, async move |token, _| {
         tauri::async_runtime::spawn_blocking(move || {
             network_shares::linux::mount_nfs_location(&source, mount_point, &token)
         })

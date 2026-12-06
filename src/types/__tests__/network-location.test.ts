@@ -3,7 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import { networkLocationLabel, networkLocationUri, parseNetworkLocation, type NetworkLocation } from '@/types/network-location';
+import {
+  isConnectedNetworkLocation, networkLocationLabel, networkLocationUri, parseNetworkLocation, type NetworkLocation,
+} from '@/types/network-location';
 
 const smb: NetworkLocation = {
   protocol: 'smb',
@@ -92,5 +94,21 @@ describe('saved network locations', () => {
       remote_path: 'Photos /%2F',
     });
     expect(networkLocationUri(location!)).toBe('smb://WORK;ann@nas/Photos%20/%252F');
+  });
+});
+
+describe('isConnectedNetworkLocation', () => {
+  it('matches a Windows SMB share by host and share regardless of account or subfolder', () => {
+    const location = {
+      ...smb,
+      host: 'nas',
+      username: 'alice',
+      port: 445,
+      remote_path: 'Älbum/photos',
+    };
+    expect(isConnectedNetworkLocation(location, 'smb://NAS/%C3%A4LBUM', true)).toBe(true);
+    expect(isConnectedNetworkLocation(location, 'smb://NAS/Other', true)).toBe(false);
+    expect(isConnectedNetworkLocation(location, 'smb://other/%C3%A4LBUM', true)).toBe(false);
+    expect(location.username).toBe('alice');
   });
 });

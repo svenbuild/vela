@@ -141,6 +141,7 @@ async function handleUnmount(clickEvent: MouseEvent) {
       devicePath: props.drive.device_path,
       mountPoint: props.drive.mount_point,
       driveType: props.drive.drive_type,
+      mountId: props.drive.mount_id,
       filesystem: props.drive.file_system,
     });
     await refreshDrives();

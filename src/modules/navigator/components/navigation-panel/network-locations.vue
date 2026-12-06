@@ -4,9 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import {
-  computed, onUnmounted, ref, shallowReactive, watch,
-} from 'vue';
+import { computed, ref, shallowReactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { NetworkIcon, PlusIcon, UnplugIcon, XIcon } from '@lucide/vue';
@@ -18,66 +16,64 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DriveInfo } from '@/types/drive-info';
 import {
-  networkLocationKey, networkLocationLabel, networkLocationUri, type NetworkLocation, type NfsLocation,
+  isConnectedNetworkLocation, networkLocationKey, networkLocationLabel, networkLocationUri, type NetworkLocation, type NfsLocation,
 } from '@/types/network-location';
 import { disconnectDrive } from '@/utils/disconnect-drive';
 import { isGvfsMount } from '@/utils/normalize-path';
 
-const props = defineProps<{ active: boolean }>();
-const emit = defineEmits<{ navigate: [path: string] }>();
+const props = defineProps<{
+  active: boolean;
+  connections: Map<string, AbortController>;
+}>();
+const emit = defineEmits<{
+  navigate: [path: string];
+  connect: [key: string, name: string, mount: (signal: AbortSignal) => Promise<string>];
+}>();
 const { t } = useI18n();
 const { drives, refresh } = useDrives();
 const platformStore = usePlatformStore();
 const settingsStore = useUserSettingsStore();
 const dialogOpen = ref(false);
 const addButton = ref<InstanceType<typeof Button> | null>(null);
-const connections = shallowReactive(new Map<string, AbortController>());
 const disconnecting = shallowReactive(new Set<string>());
-onUnmounted(() => connections.forEach(connection => connection.abort()));
 const nfsLocations = ref<NfsLocation[]>([]);
 
 const networkMounts = computed(() => drives.value.filter(drive => drive.drive_type === 'Network'));
-const savedLocations = computed(() => settingsStore.userSettings.networkLocations.filter((location) => {
-  const uri = networkLocationUri(location);
-  return !networkMounts.value.some(drive => drive.network_uri === uri);
-}));
-const unmountedNfsLocations = computed(() => nfsLocations.value.filter(location => (
-  !networkMounts.value.some(drive => drive.mount_point === location.mount_point && drive.device_path === location.source)
+const savedLocations = computed(() => settingsStore.userSettings.networkLocations.filter(location => (
+  !networkMounts.value.some(drive => isConnectedNetworkLocation(location, drive.network_uri, platformStore.isWindows))
 )));
+const unmountedNfsLocations = computed(() => nfsLocations.value.filter(location => !location.mounted));
 
-watch(() => props.active && platformStore.isLinux, async (active) => {
+const nfsMountSignature = computed(() => networkMounts.value
+  .filter(drive => drive.file_system === 'nfs' || drive.file_system === 'nfs4')
+  .map(drive => drive.mount_id).join(','));
+
+watch([() => props.active && platformStore.isLinux, nfsMountSignature], async ([active], _, onCleanup) => {
   if (!active) {
     return;
   }
 
+  let stale = false;
+  onCleanup(() => {
+    stale = true;
+  });
+
   try {
-    nfsLocations.value = await invoke<NfsLocation[]>('get_nfs_locations');
+    const locations = await invoke<NfsLocation[]>('get_nfs_locations');
+
+    if (!stale) {
+      nfsLocations.value = locations;
+    }
   }
   catch (error) {
-    showNetworkConnectionError('NFS', error);
+    if (!stale) {
+      showNetworkConnectionError('NFS', error);
+    }
   }
 }, { immediate: true });
 
-async function connect(key: string, name: string, mount: (signal: AbortSignal) => Promise<string>) {
-  const connection = new AbortController();
-  connections.set(key, connection);
-
-  try {
-    const path = await mount(connection.signal);
-    emit('navigate', path);
-  }
-  catch (error) {
-    if (!connection.signal.aborted) {
-      showNetworkConnectionError(name, error);
-    }
-  }
-  finally {
-    connections.delete(key);
-  }
-}
-
 function connectSaved(location: NetworkLocation) {
-  return connect(networkLocationKey(location), networkLocationLabel(location), async signal => (
+  emit('connect', networkLocationKey(location), networkLocationLabel(location), async signal => (
     await mountNetworkShare(location, signal)
   ).path);
 }
@@ -91,6 +87,7 @@ async function disconnect(drive: DriveInfo) {
       mountPoint: drive.mount_point,
       driveType: drive.drive_type,
       filesystem: drive.file_system,
+      mountId: drive.mount_id,
     });
     await refresh();
   }
@@ -222,7 +219,7 @@ defineExpose({
             class="network-locations__location"
             :title="location.mount_point"
             :disabled="connections.has(location.mount_point)"
-            @click="connect(location.mount_point, location.source, signal => mountNfsLocation(location.mount_point, location.source, signal))"
+            @click="emit('connect', location.mount_point, location.source, signal => mountNfsLocation(location.mount_point, location.source, signal))"
           >
             <NetworkIcon :size="16" />
             <span>{{ location.source }}</span>

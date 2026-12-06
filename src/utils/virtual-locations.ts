@@ -8,7 +8,7 @@ import type { DriveInfo } from '@/types/drive-info';
 import { systemDrives } from '@/stores/runtime/system-drives';
 import normalizePath, {
   canonicalizePath,
-  getGvfsMountForPath,
+  getNetworkMountForPath,
   isGvfsRootPath,
   getParentPath,
   getPathDisplayName,
@@ -159,6 +159,7 @@ function formatLocationsEntryDisplaySignature(entry: DirEntry): string {
     entry.drive_metadata?.drive_type ?? '',
     entry.drive_metadata?.device_path ?? '',
     entry.drive_metadata?.file_system ?? '',
+    entry.drive_metadata?.mount_id ?? '',
     String(entry.drive_metadata?.can_disconnect ?? ''),
     entry.drive_metadata?.is_removable ? '1' : '0',
     entry.item_count === null ? '' : String(entry.item_count),
@@ -296,10 +297,10 @@ export function getNavigableParentPath(path: string, platform: string | null): s
     return WSL_HOST_VIRTUAL_PATH;
   }
 
-  const mount = getGvfsMountForPath(canonicalPath);
+  const mount = getNetworkMountForPath(canonicalPath);
 
   if (mount && canonicalPath === canonicalizePath(mount.path)) {
-    return LOCATIONS_VIRTUAL_PATH;
+    return NETWORK_VIRTUAL_PATH;
   }
 
   if (isProtectedSystemPath(canonicalPath, platform)) {

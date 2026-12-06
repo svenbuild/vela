@@ -3,10 +3,17 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, sync::Mutex, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{LazyLock, Mutex},
+    time::Duration,
+};
 use tauri::{Manager, Url};
+use tokio::{sync::watch, time::Instant};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(target_os = "linux")]
+pub(super) mod gvfs;
 #[cfg(target_os = "linux")]
 pub(super) mod linux;
 #[cfg(windows)]
@@ -251,50 +258,180 @@ pub(super) const CONNECTION_TIMED_OUT: &str = "networkLocations.errors.timedOut"
 pub(super) const CONNECTION_CANCELLED: &str = "networkLocations.errors.cancelled";
 pub(super) const MOUNT_CHANGED: &str = "networkLocations.errors.mountChanged";
 
-#[derive(Default)]
-pub struct ConnectionRequests(Mutex<HashMap<(String, String), CancellationToken>>);
+static NETWORK_WORK: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 
-impl ConnectionRequests {
-    pub fn cancel(&self, window: &tauri::Window, request_id: String) {
-        if let Some(token) = self
-            .0
-            .lock()
-            .unwrap()
-            .get(&(window.label().into(), request_id))
-        {
-            token.cancel();
+pub(super) struct NetworkWork(String);
+
+impl NetworkWork {
+    fn start(key: String) -> Result<Self, String> {
+        if !NETWORK_WORK.lock().unwrap().insert(key.clone()) {
+            return Err("networkLocations.errors.busyMount".into());
+        }
+        Ok(Self(key))
+    }
+}
+
+impl Drop for NetworkWork {
+    fn drop(&mut self) {
+        NETWORK_WORK.lock().unwrap().remove(&self.0);
+    }
+}
+
+pub(super) struct PendingMount {
+    path: String,
+    finish: Option<Box<dyn FnOnce(bool) + Send>>,
+}
+
+impl PendingMount {
+    fn existing(path: String) -> Self {
+        Self { path, finish: None }
+    }
+
+    fn new(path: String, finish: impl FnOnce(bool) + Send + 'static) -> Self {
+        Self {
+            path,
+            finish: Some(Box::new(finish)),
+        }
+    }
+
+    fn commit(mut self) {
+        if let Some(finish) = self.finish.take() {
+            finish(true);
         }
     }
 }
 
-pub async fn with_connection_deadline<T>(
+impl Drop for PendingMount {
+    fn drop(&mut self) {
+        if let Some(finish) = self.finish.take() {
+            finish(false);
+        }
+    }
+}
+
+#[derive(Default)]
+struct ConnectionRequest {
+    token: CancellationToken,
+    started: bool,
+    mount: Option<PendingMount>,
+}
+
+#[derive(Default)]
+pub struct ConnectionRequests(Mutex<HashMap<(String, String), ConnectionRequest>>);
+
+impl ConnectionRequests {
+    pub fn register(&self, window: &tauri::Window, request_id: String) -> Result<(), String> {
+        let mut active = self.0.lock().unwrap();
+        let key = (window.label().into(), request_id);
+        match active.entry(key) {
+            std::collections::hash_map::Entry::Occupied(_) => {
+                Err("networkLocations.errors.busyMount".into())
+            }
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                entry.insert(ConnectionRequest::default());
+                Ok(())
+            }
+        }
+    }
+
+    pub fn cancel(&self, window: &tauri::Window, request_id: String) {
+        self.remove(&(window.label().into(), request_id));
+    }
+
+    pub fn cancel_window(&self, label: &str) {
+        self.0.lock().unwrap().retain(|(window, _), request| {
+            if window == label {
+                request.token.cancel();
+                false
+            } else {
+                true
+            }
+        });
+    }
+
+    fn remove(&self, key: &(String, String)) {
+        if let Some(request) = self.0.lock().unwrap().remove(key) {
+            request.token.cancel();
+        }
+    }
+
+    pub fn finish(&self, window: &tauri::Window, request_id: String) -> Result<(), String> {
+        let mount = self
+            .0
+            .lock()
+            .unwrap()
+            .remove(&(window.label().into(), request_id))
+            .and_then(|request| request.mount)
+            .ok_or(CONNECTION_CANCELLED)?;
+        mount.commit();
+        Ok(())
+    }
+}
+
+async fn noninteractive_timeout(mut paused: watch::Receiver<bool>) {
+    let mut remaining = CONNECTION_TIMEOUT;
+    loop {
+        if *paused.borrow_and_update() {
+            if paused.changed().await.is_err() {
+                return;
+            }
+            continue;
+        }
+
+        let start = Instant::now();
+        tokio::select! {
+            biased;
+            change = paused.changed() => {
+                if change.is_err() {
+                    return;
+                }
+                remaining = remaining.saturating_sub(start.elapsed());
+            }
+            _ = tokio::time::sleep(remaining) => return,
+        }
+    }
+}
+
+pub async fn with_connection_deadline(
     window: &tauri::Window,
     request_id: String,
-    connect: impl AsyncFnOnce(CancellationToken) -> Result<T, String>,
-) -> Result<T, String> {
+    connect: impl AsyncFnOnce(CancellationToken, watch::Sender<bool>) -> Result<PendingMount, String>,
+) -> Result<String, String> {
     let requests = window.state::<ConnectionRequests>();
     let key = (window.label().to_string(), request_id);
-    let token = CancellationToken::new();
-    {
+    let token = {
         let mut active = requests.0.lock().unwrap();
-        match active.entry(key.clone()) {
-            std::collections::hash_map::Entry::Occupied(_) => {
-                return Err("networkLocations.errors.busyMount".into());
-            }
-            std::collections::hash_map::Entry::Vacant(entry) => entry.insert(token.clone()),
-        };
-    }
+        let request = active.get_mut(&key).ok_or(CONNECTION_CANCELLED)?;
+        if request.started {
+            return Err("networkLocations.errors.busyMount".into());
+        }
+        request.started = true;
+        request.token.clone()
+    };
+    let (pause, paused) = watch::channel(false);
 
     let result = tokio::select! {
         biased;
         _ = token.cancelled() => Err(CONNECTION_CANCELLED.into()),
-        result = tokio::time::timeout(CONNECTION_TIMEOUT, connect(token.clone())) => {
-            result.unwrap_or_else(|_| Err(CONNECTION_TIMED_OUT.into()))
-        }
+        result = connect(token.clone(), pause.clone()) => result,
+        _ = noninteractive_timeout(paused) => Err(CONNECTION_TIMED_OUT.into()),
     };
-    token.cancel();
-    requests.0.lock().unwrap().remove(&key);
-    result
+    match result {
+        Ok(mount) => {
+            let path = mount.path.clone();
+            let mut active = requests.0.lock().unwrap();
+            let request = active
+                .get_mut(&key)
+                .filter(|request| !request.token.is_cancelled())
+                .ok_or(CONNECTION_CANCELLED)?;
+            request.mount = Some(mount);
+            Ok(path)
+        }
+        Err(error) => {
+            requests.remove(&key);
+            Err(error)
+        }
+    }
 }
 
 pub async fn connect(
@@ -302,9 +439,17 @@ pub async fn connect(
     request_id: String,
     location: NetworkLocation,
 ) -> Result<NetworkConnection, String> {
-    let location = location.normalize()?;
-    let path = with_connection_deadline(&window, request_id, async |token| {
-        connect_platform(window.clone(), &location, token).await
+    let location = match location.normalize() {
+        Ok(location) => location,
+        Err(error) => {
+            window
+                .state::<ConnectionRequests>()
+                .cancel(&window, request_id);
+            return Err(error);
+        }
+    };
+    let path = with_connection_deadline(&window, request_id, async |token, pause| {
+        connect_platform(window.clone(), &location, token, pause).await
     })
     .await?;
 
@@ -314,6 +459,24 @@ pub async fn connect(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn credential_prompt_pauses_only_the_remaining_connection_budget() {
+        let (pause, paused) = watch::channel(false);
+        let deadline = tokio::spawn(noninteractive_timeout(paused));
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(20)).await;
+        pause.send_replace(true);
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(60)).await;
+        assert!(!deadline.is_finished());
+
+        pause.send_replace(false);
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(9)).await;
+        assert!(!deadline.is_finished());
+        deadline.await.unwrap();
+    }
 
     fn location(protocol: NetworkProtocol, host: &str, path: &str) -> NetworkLocation {
         NetworkLocation {

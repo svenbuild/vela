@@ -49,7 +49,7 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { matchesShortcut, useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { expandLeadingTilde } from '@/utils/expand-leading-tilde';
-import normalizePath, { canonicalizePath, getGvfsPathUrl, getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, { canonicalizePath, getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
 import {
   resolveDirEntry,
   resolveDirectoryContents,
@@ -1239,7 +1239,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
   suppressDebouncedSuggestionsOnQueryMutation.value = true;
 
   const initialQuery = modeToOpen === 'path'
-    ? getGvfsPathUrl(props.currentPath) ?? ensureAddressBarDirectoryQuery(props.currentPath)
+    ? getNetworkPathUrl(props.currentPath) ?? ensureAddressBarDirectoryQuery(props.currentPath)
     : '';
 
   query.value = initialQuery;

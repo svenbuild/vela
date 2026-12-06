@@ -118,18 +118,37 @@ describe('mountNetworkShare', () => {
     consoleError.mockRestore();
   });
 
-  it('cancels the same backend request and ignores a late success', async () => {
+  it('cancels a request that was aborted during registration without starting the mount', async () => {
     const location = networkLocationFromForm(createForm());
     const controller = new AbortController();
-    invokeMock.mockResolvedValueOnce({
-      path: 'Z:/',
-      location,
-    }).mockResolvedValue(undefined);
+    invokeMock.mockResolvedValue(undefined);
 
     const pending = mountNetworkShare(location, controller.signal);
     controller.abort();
 
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(invokeMock.mock.calls.map(([command]) => command)).toEqual([
+      'register_network_connection',
+      'cancel_network_connection',
+    ]);
+    expect(refreshDrivesMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a late mount result and leaves its cleanup to the registered request', async () => {
+    const location = networkLocationFromForm(createForm());
+    const controller = new AbortController();
+    invokeMock.mockImplementation(async (command) => {
+      if (command === 'mount_network_share') {
+        controller.abort();
+        return {
+          path: 'Z:/',
+          location,
+        };
+      }
+    });
+
+    await expect(mountNetworkShare(location, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(invokeMock).not.toHaveBeenCalledWith('finish_network_connection', expect.anything());
     expect(invokeMock).toHaveBeenLastCalledWith('cancel_network_connection', {
       requestId: invokeMock.mock.calls[0][1].requestId,
     });

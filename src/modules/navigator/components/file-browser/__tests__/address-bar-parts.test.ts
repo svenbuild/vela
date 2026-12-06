@@ -4,9 +4,9 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { systemDrives } from '@/stores/runtime/system-drives';
-import { getGvfsPathUrl, getPathDisplayName } from '@/utils/normalize-path';
+import { getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
 import { LOCATIONS_VIRTUAL_PATH, NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
-import { getNavigationPath, resolveDirEntry } from '@/utils/virtual-locations';
+import { getNavigableParentPath, getNavigationPath, resolveDirEntry } from '@/utils/virtual-locations';
 import { buildAddressBarParts } from '../address-bar-parts';
 
 describe('buildAddressBarParts', () => {
@@ -38,8 +38,35 @@ describe('buildAddressBarParts', () => {
     expect(parts.map(part => part.name)).toEqual(['Network', 'vela-test (127.0.0.1)', 'Photos and videos']);
     expect(parts.map(part => part.path)).toEqual([NETWORK_VIRTUAL_PATH, root, nested]);
     expect(getPathDisplayName(root)).toBe('vela-test (127.0.0.1)');
-    expect(getGvfsPathUrl(nested)).toBe('smb://127.0.0.1:41445/vela-test/Photos%20and%20videos');
-    expect(getGvfsPathUrl(`${root}-copy/Photos`)).toBeUndefined();
+    expect(getNavigableParentPath(root, 'linux')).toBe(NETWORK_VIRTUAL_PATH);
+    expect(getNetworkPathUrl(nested)).toBe('smb://127.0.0.1:41445/vela-test/Photos%20and%20videos');
+    expect(getNetworkPathUrl(`${root}-copy/Photos`)).toBeUndefined();
+  });
+
+  it('uses the Network breadcrumb and parent for an SSHFS root', () => {
+    const root = '/home/ann/.cache/vela/mounts/sftp-fixture';
+    const source = 'sftp://ann@nas:2222/';
+    systemDrives.value = [{
+      drive_type: 'Network',
+      name: 'ann@nas:2222 (SFTP)',
+      path: root,
+      mount_point: root,
+      device_path: source,
+      file_system: 'fuse.sshfs',
+      network_uri: source,
+      can_disconnect: true,
+      total_space: 0,
+      available_space: 0,
+      used_space: 0,
+      percent_used: 0,
+      is_removable: false,
+      is_read_only: false,
+      is_mounted: true,
+    }];
+    expect(buildAddressBarParts(root, 'linux', 'Locations', 'Network').map(part => part.name))
+      .toEqual(['Network', 'ann@nas:2222 (SFTP)']);
+    expect(getNavigableParentPath(root, 'linux')).toBe(NETWORK_VIRTUAL_PATH);
+    expect(getNavigableParentPath(`${root}/photos`, 'linux')).toBe(root);
   });
 
   it('redirects the GVfs directory to Network', async () => {
