@@ -46,7 +46,7 @@ mod windows_print_view_webview;
 use serde::Serialize;
 use tauri::{Emitter, Manager};
 
-const SIGMA_AUTOSTART_CLI_FLAG: &str = "--sigma-autostart";
+const VELA_AUTOSTART_CLI_FLAG: &str = "--vela-autostart";
 const AUXILIARY_WINDOW_RELEASE_EVENT: &str = "auxiliary-window:release";
 const PRINT_VIEW_NATIVE_CLOSE_REQUESTED_EVENT: &str = "print-view:native-close-requested";
 
@@ -169,7 +169,7 @@ fn is_file_dialog_window(label: &str) -> bool {
 }
 
 fn launched_from_autostart(args: &[String]) -> bool {
-    args.iter().any(|arg| arg == SIGMA_AUTOSTART_CLI_FLAG)
+    args.iter().any(|arg| arg == VELA_AUTOSTART_CLI_FLAG)
 }
 
 #[cfg(windows)]
@@ -331,7 +331,7 @@ pub fn run() {
     if !app_dirs::is_portable() {
         builder = builder.plugin(
             tauri_plugin_autostart::Builder::new()
-                .args([SIGMA_AUTOSTART_CLI_FLAG])
+                .args([VELA_AUTOSTART_CLI_FLAG])
                 .build(),
         );
     }
@@ -577,7 +577,7 @@ mod tests {
     #[test]
     fn delegated_shell_namespace_paths_are_removed_from_launch_args() {
         let result = filter_shell_namespace_args(vec![
-            "sigma-file-manager.exe".to_string(),
+            "vela.exe".to_string(),
             "shell:downloads".to_string(),
             "C:\\Users\\aleks\\Documents".to_string(),
         ]);
@@ -585,7 +585,7 @@ mod tests {
         assert_eq!(
             result.filtered_args,
             vec![
-                "sigma-file-manager.exe".to_string(),
+                "vela.exe".to_string(),
                 "C:\\Users\\aleks\\Documents".to_string(),
             ]
         );
@@ -597,13 +597,13 @@ mod tests {
     #[test]
     fn absorbed_shell_namespace_paths_are_tracked_without_delegation() {
         let result = filter_shell_namespace_args(vec![
-            "sigma-file-manager.exe".to_string(),
+            "vela.exe".to_string(),
             "shell:MyComputerFolder".to_string(),
         ]);
 
         assert_eq!(
             result.filtered_args,
-            vec!["sigma-file-manager.exe".to_string()]
+            vec!["vela.exe".to_string()]
         );
         assert!(result.delegated_paths.is_empty());
         assert!(result.had_absorbed_paths);

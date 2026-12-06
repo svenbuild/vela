@@ -445,7 +445,7 @@ mod tests {
         let temp_dir = tempfile::tempdir().expect("create temp dir");
         let directory_path = temp_dir.path().to_str().expect("utf8 directory");
         let missing_program =
-            prepare_custom_terminal_launch("/tmp/sigma-missing-terminal-bin", &[], directory_path)
+            prepare_custom_terminal_launch("/tmp/vela-missing-terminal-bin", &[], directory_path)
                 .expect_err("missing program");
         let missing_program = missing_program.into_result();
         assert_eq!(
@@ -459,7 +459,7 @@ mod tests {
         let missing_directory = prepare_custom_terminal_launch(
             program_path.to_str().expect("utf8 program"),
             &[],
-            "/tmp/sigma-missing-terminal-dir",
+            "/tmp/vela-missing-terminal-dir",
         )
         .expect_err("missing directory");
         let missing_directory = missing_directory.into_result();
@@ -470,7 +470,7 @@ mod tests {
         assert!(!missing_directory.allow_fallback);
         assert_eq!(
             missing_directory.error.as_deref(),
-            Some("/tmp/sigma-missing-terminal-dir")
+            Some("/tmp/vela-missing-terminal-dir")
         );
     }
 
@@ -494,7 +494,7 @@ mod tests {
         #[cfg(not(windows))]
         assert!(custom_terminal_program_is_available("sh"));
         assert!(!custom_terminal_program_is_available(
-            "sigma-file-manager-missing-terminal"
+            "vela-missing-terminal"
         ));
     }
 

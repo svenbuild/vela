@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "سگما فائل مینیجر",
+    "name": "Vela",
     "description": "یہ ایک مفت، اوپن سورس، جدید اور پیشَرفتہ فائل مینیجر ایپ ہے، جو GNU GPLv3 یا اس کے بعد کے ورژن کے تحت لائسنس یافتہ ہے۔",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Aleksey Hoffman کے {project} پر مبنی۔"
   },
   "units": {
     "px": "px"
@@ -562,13 +563,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Sigma File Manager کو ڈیفالٹ فائل مینیجر بنائیں",
+        "title": "Vela کو ڈیفالٹ فائل مینیجر بنائیں",
         "description": "یہ اختیار سسٹم رجسٹری بدلتا ہے اور غیر متوقع اثر کر سکتا ہے۔ اپنے خطرے پر آگے بڑھیں۔",
         "unavailableInMicrosoftStore": "Microsoft Store ورژن میں دستیاب نہیں"
       },
       "fileDialog": {
-        "title": "کھولنے اور محفوظ کرنے کے ڈائیلاگ کے لیے Sigma File Manager استعمال کریں",
-        "description": "دوسری ایپس کے کھولنے، محفوظ کرنے اور فولڈر منتخب کرنے کے ڈائیلاگ Sigma File Manager میں کھلیں گے۔ ایڈمنسٹریٹر کے طور پر چلنے والی ایپس اور 32 بٹ ایپس Windows ڈائیلاگ ہی استعمال کریں گی۔ یہ آپشن سسٹم رجسٹری میں تبدیلی کرتا ہے۔",
+        "title": "کھولنے اور محفوظ کرنے کے ڈائیلاگ کے لیے Vela استعمال کریں",
+        "description": "دوسری ایپس کے کھولنے، محفوظ کرنے اور فولڈر منتخب کرنے کے ڈائیلاگ Vela میں کھلیں گے۔ ایڈمنسٹریٹر کے طور پر چلنے والی ایپس اور 32 بٹ ایپس Windows ڈائیلاگ ہی استعمال کریں گی۔ یہ آپشن سسٹم رجسٹری میں تبدیلی کرتا ہے۔",
         "unavailableOnArm": "Windows کے ARM ورژنز پر دستیاب نہیں",
         "unavailable": "اس ورژن میں دستیاب نہیں",
         "conflict": "کوئی دوسرا پروگرام پہلے ہی ان ڈائیلاگز کی جگہ لے رہا ہے: {path}",

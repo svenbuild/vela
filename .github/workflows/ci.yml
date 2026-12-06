@@ -278,7 +278,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     env:
-      SFM_E2E_ARTIFACTS_DIR: ${{ github.workspace }}\e2e-webdriver\artifacts
+      VELA_E2E_ARTIFACTS_DIR: ${{ github.workspace }}\e2e-webdriver\artifacts
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -336,7 +336,7 @@ jobs:
         run: |
           $policyKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
           New-Item -Path $policyKey -Force | Out-Null
-          New-ItemProperty -Path $policyKey -Name 'sigma-file-manager.exe' -PropertyType String -Value '--remote-debugging-port=0' -Force | Out-Null
+          New-ItemProperty -Path $policyKey -Name 'vela.exe' -PropertyType String -Value '--remote-debugging-port=0' -Force | Out-Null
 
       - name: Build app (debug)
         timeout-minutes: 30
@@ -353,13 +353,13 @@ jobs:
         shell: pwsh
         run: |
           $leaks = @()
-          $roamingDirectory = Join-Path $env:APPDATA 'com.sigma-file-manager.app'
+          $roamingDirectory = Join-Path $env:APPDATA 'io.github.svenbuild.Vela'
           if (Test-Path $roamingDirectory) { $leaks += $roamingDirectory }
           # Tauri creates this folder for the WebView profile before the
           # WEBVIEW2_USER_DATA_FOLDER override applies; it must stay empty.
-          $localDirectory = Join-Path $env:LOCALAPPDATA 'com.sigma-file-manager.app'
+          $localDirectory = Join-Path $env:LOCALAPPDATA 'io.github.svenbuild.Vela'
           if ((Test-Path $localDirectory) -and (Get-ChildItem -Force $localDirectory | Select-Object -First 1)) { $leaks += $localDirectory }
-          $leftoverRunDirectories = Get-ChildItem -Force -Directory -Path ([System.IO.Path]::GetTempPath()) -Filter 'sfm-e2e-*' -ErrorAction SilentlyContinue
+          $leftoverRunDirectories = Get-ChildItem -Force -Directory -Path ([System.IO.Path]::GetTempPath()) -Filter 'vela-e2e-*' -ErrorAction SilentlyContinue
           foreach ($runDirectory in $leftoverRunDirectories) { $leaks += $runDirectory.FullName }
           if ($leaks.Count -gt 0) {
             Write-Host "Unexpected app data after the e2e run:"

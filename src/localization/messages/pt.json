@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "é um aplicativo gratuito, de código aberto, avançado e moderno de gerenciamento de arquivos, licenciado sob GNU GPLv3 ou posterior.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Baseado no {project} de Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -533,13 +534,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Definir o Sigma File Manager como gerenciador de arquivos padrão",
+        "title": "Definir o Vela como gerenciador de arquivos padrão",
         "description": "Esta opção modifica o registro do sistema e pode causar efeitos colaterais inesperados no seu dispositivo. Continue por sua conta e risco.",
         "unavailableInMicrosoftStore": "Não disponível na versão da Microsoft Store"
       },
       "fileDialog": {
-        "title": "Usar o Sigma File Manager nas janelas de abrir e salvar",
-        "description": "As janelas de abrir, salvar e selecionar pasta de outros aplicativos abrem no Sigma File Manager. Aplicativos executados como administrador e aplicativos de 32 bits mantêm a janela do Windows. Esta opção modifica o registro do sistema.",
+        "title": "Usar o Vela nas janelas de abrir e salvar",
+        "description": "As janelas de abrir, salvar e selecionar pasta de outros aplicativos abrem no Vela. Aplicativos executados como administrador e aplicativos de 32 bits mantêm a janela do Windows. Esta opção modifica o registro do sistema.",
         "unavailableOnArm": "Indisponível nas versões ARM do Windows",
         "unavailable": "Indisponível nesta versão",
         "conflict": "Outro programa já substitui essas janelas: {path}",

@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "یک برنامه مدیریت فایل رایگان، منبع باز، پیشرفته و مدرن است که تحت مجوز GNU GPLv3 یا جدیدتر است.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "بر پایه {project} از Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -528,13 +529,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Sigma File Manager را به عنوان مدیر فایل پیش فرض تنظیم کنید",
+        "title": "Vela را به عنوان مدیر فایل پیش فرض تنظیم کنید",
         "description": "این گزینه رجیستری سیستم را تغییر می دهد و ممکن است عوارض جانبی غیرمنتظره ای روی دستگاه شما داشته باشد. با مسئولیت خود ادامه دهید.",
         "unavailableInMicrosoftStore": "در نسخه Microsoft Store در دسترس نیست"
       },
       "fileDialog": {
-        "title": "استفاده از Sigma File Manager برای پنجره‌های باز کردن و ذخیره",
-        "description": "پنجره‌های باز کردن، ذخیره و انتخاب پوشه در برنامه‌های دیگر در Sigma File Manager باز می‌شوند. برنامه‌هایی که با دسترسی مدیر اجرا می‌شوند و برنامه‌های ۳۲ بیتی همچنان از پنجره Windows استفاده می‌کنند. این گزینه رجیستری سیستم را تغییر می‌دهد.",
+        "title": "استفاده از Vela برای پنجره‌های باز کردن و ذخیره",
+        "description": "پنجره‌های باز کردن، ذخیره و انتخاب پوشه در برنامه‌های دیگر در Vela باز می‌شوند. برنامه‌هایی که با دسترسی مدیر اجرا می‌شوند و برنامه‌های ۳۲ بیتی همچنان از پنجره Windows استفاده می‌کنند. این گزینه رجیستری سیستم را تغییر می‌دهد.",
         "unavailableOnArm": "در نسخه‌های ARM ویندوز در دسترس نیست",
         "unavailable": "در این نسخه در دسترس نیست",
         "conflict": "برنامه دیگری از قبل جایگزین این پنجره‌ها شده است: {path}",

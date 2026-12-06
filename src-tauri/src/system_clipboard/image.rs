@@ -314,7 +314,7 @@ pub(crate) fn paste_saved_clipboard_image_sync(
 
 fn system_clipboard_image_temp_dir() -> Result<PathBuf, String> {
     let temp_dir = std::env::temp_dir()
-        .join("sigma-file-manager")
+        .join("vela")
         .join("clipboard");
     fs::create_dir_all(&temp_dir)
         .map_err(|error| format!("Failed to create clipboard temp directory: {error}"))?;

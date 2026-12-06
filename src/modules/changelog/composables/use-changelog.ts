@@ -171,7 +171,8 @@ export function useChangelog() {
     }
 
     const lastSeenVersion = userSettingsStore.userSettings.changelog?.lastSeenVersion;
-    return lastSeenVersion !== appVersion.value;
+    const hasReleaseNotes = releases.value.some(release => release.version === appVersion.value);
+    return hasReleaseNotes && lastSeenVersion !== appVersion.value;
   });
 
   const shouldAutoShow = computed(() => {
@@ -189,7 +190,7 @@ export function useChangelog() {
     }
     catch (error) {
       console.error('Failed to get app version:', error);
-      appVersion.value = releases.value[0]?.version || '2.0.0-alpha.5';
+      appVersion.value = releases.value[0]?.version || '';
       isInitialized.value = true;
     }
 

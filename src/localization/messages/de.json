@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "ist eine freie, quelloffene, fortschrittliche, moderne Dateimanager-Anwendung, lizenziert unter GNU GPLv3 oder höher.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Basiert auf {project} von Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -533,13 +534,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Sigma File Manager als Standard-Dateimanager festlegen",
+        "title": "Vela als Standard-Dateimanager festlegen",
         "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort.",
         "unavailableInMicrosoftStore": "In der Microsoft Store-Version nicht verfügbar"
       },
       "fileDialog": {
-        "title": "Sigma File Manager für Öffnen- und Speichern-Dialoge verwenden",
-        "description": "Die Dialoge zum Öffnen, Speichern und Auswählen von Ordnern anderer Apps öffnen sich in Sigma File Manager. Apps, die als Administrator laufen, und 32-Bit-Apps behalten den Windows-Dialog. Diese Option ändert die Systemregistrierung.",
+        "title": "Vela für Öffnen- und Speichern-Dialoge verwenden",
+        "description": "Die Dialoge zum Öffnen, Speichern und Auswählen von Ordnern anderer Apps öffnen sich in Vela. Apps, die als Administrator laufen, und 32-Bit-Apps behalten den Windows-Dialog. Diese Option ändert die Systemregistrierung.",
         "unavailableOnArm": "Nicht verfügbar unter ARM-Versionen von Windows",
         "unavailable": "In dieser Version nicht verfügbar",
         "conflict": "Ein anderes Programm ersetzt diese Dialoge bereits: {path}",

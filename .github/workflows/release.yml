@@ -101,7 +101,7 @@ jobs:
               flags+=(--prerelease)
             fi
             gh release create "$TAG" \
-              --title "Sigma File Manager v$VERSION" \
+              --title "Vela v$VERSION" \
               --notes-file "$release_notes_file" \
               "${flags[@]}"
           else
@@ -240,17 +240,17 @@ jobs:
           for bundle in "${bundles[@]}"; do
             case "$bundle" in
               *.AppImage)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-linux.AppImage"
+                staged_asset="staged/Vela-${VERSION}-linux.AppImage"
                 ;;
               *.deb)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-linux.deb"
+                staged_asset="staged/Vela-${VERSION}-linux.deb"
                 ;;
               *.exe)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-windows-setup.exe"
+                staged_asset="staged/Vela-${VERSION}-windows-setup.exe"
                 ;;
               *)
                 extension="${bundle##*.}"
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-${PLATFORM}.${extension}"
+                staged_asset="staged/Vela-${VERSION}-${PLATFORM}.${extension}"
                 ;;
             esac
 
@@ -266,7 +266,7 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: unsigned-windows-setup
-          path: staged/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-setup.exe
+          path: staged/Vela-${{ needs.prepare.outputs.version }}-windows-setup.exe
           if-no-files-found: error
 
       - name: Build Windows portable executable
@@ -280,15 +280,15 @@ jobs:
         shell: bash
         run: |
           mkdir -p staged-portable
-          cp src-tauri/target/release/sigma-file-manager.exe \
-            "staged-portable/Sigma-File-Manager-${VERSION}-windows-portable.exe"
+          cp src-tauri/target/release/vela.exe \
+            "staged-portable/Vela-${VERSION}-windows-portable.exe"
 
       - name: Upload unsigned Windows portable artifact
         if: matrix.platform == 'windows'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: unsigned-windows-portable
-          path: staged-portable/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-portable.exe
+          path: staged-portable/Vela-${{ needs.prepare.outputs.version }}-windows-portable.exe
           if-no-files-found: error
 
       - name: Upload Linux binary
@@ -299,14 +299,14 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
         run: |
-          binary="src-tauri/target/release/sigma-file-manager"
+          binary="src-tauri/target/release/vela"
           if [[ ! -f "$binary" ]]; then
             echo "::error::Linux binary not found at $binary"
             exit 1
           fi
           chmod +x "$binary"
           mkdir -p staged
-          staged_binary="staged/Sigma-File-Manager-${VERSION}-linux-binary"
+          staged_binary="staged/Vela-${VERSION}-linux-binary"
           cp "$binary" "$staged_binary"
           gh release upload "$TAG" "$staged_binary" --clobber
 
@@ -329,7 +329,7 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
         run: |
-          flatpak_bundle="flatpak/output/Sigma-File-Manager-${VERSION}-linux.flatpak"
+          flatpak_bundle="flatpak/output/Vela-${VERSION}-linux.flatpak"
           if [[ ! -f "$flatpak_bundle" ]]; then
             echo "::error::Flatpak bundle not found at $flatpak_bundle"
             exit 1
@@ -339,7 +339,7 @@ jobs:
   sign-windows:
     name: Sign Windows installer (SignPath)
     needs: [prepare, build]
-    if: github.repository == 'aleksey-hoffman/sigma-file-manager'
+    if: github.repository == 'svenbuild/vela'
     runs-on: windows-2025
     timeout-minutes: 360
     permissions:
@@ -378,7 +378,7 @@ jobs:
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: sigma-file-manager
+          project-slug: vela
           signing-policy-slug: release-signing
           artifact-configuration-slug: windows-signed-setup
           github-artifact-id: ${{ steps.artifact.outputs.id }}
@@ -396,7 +396,7 @@ jobs:
         id: verify
         shell: pwsh
         env:
-          INSTALLER: Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-setup.exe
+          INSTALLER: Vela-${{ needs.prepare.outputs.version }}-windows-setup.exe
         run: |
           $signedDir = Join-Path $env:GITHUB_WORKSPACE "signed"
           $signedPath = Join-Path $signedDir $env:INSTALLER
@@ -443,9 +443,9 @@ jobs:
       contents: write
       actions: read
     env:
-      SIGN_PORTABLE: ${{ github.repository == 'aleksey-hoffman/sigma-file-manager' }}
-      PORTABLE_EXE: Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-portable.exe
-      PORTABLE_ZIP: ${{ github.repository == 'aleksey-hoffman/sigma-file-manager' && format('Sigma-File-Manager-{0}-windows-portable.zip', needs.prepare.outputs.version) || format('Sigma-File-Manager-{0}-windows-portable-unsigned.zip', needs.prepare.outputs.version) }}
+      SIGN_PORTABLE: ${{ github.repository == 'svenbuild/vela' }}
+      PORTABLE_EXE: Vela-${{ needs.prepare.outputs.version }}-windows-portable.exe
+      PORTABLE_ZIP: ${{ github.repository == 'svenbuild/vela' && format('Vela-{0}-windows-portable.zip', needs.prepare.outputs.version) || format('Vela-{0}-windows-portable-unsigned.zip', needs.prepare.outputs.version) }}
 
     steps:
       - name: Download unsigned portable executable
@@ -497,7 +497,7 @@ jobs:
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: sigma-file-manager
+          project-slug: vela
           signing-policy-slug: release-signing
           artifact-configuration-slug: ${{ vars.SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG }}
           github-artifact-id: ${{ steps.artifact.outputs.id }}
@@ -540,9 +540,9 @@ jobs:
           if (Test-Path $packageDir) {
             Remove-Item -Recurse -Force $packageDir
           }
-          $appDir = Join-Path $packageDir "Sigma File Manager"
+          $appDir = Join-Path $packageDir "Vela"
           New-Item -ItemType Directory -Force -Path $appDir | Out-Null
-          Copy-Item (Join-Path $env:GITHUB_WORKSPACE "portable/$env:PORTABLE_EXE") (Join-Path $appDir "Sigma File Manager.exe")
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE "portable/$env:PORTABLE_EXE") (Join-Path $appDir "Vela.exe")
           Compress-Archive -Path $appDir -DestinationPath (Join-Path $env:GITHUB_WORKSPACE $env:PORTABLE_ZIP) -Force
 
       - name: Upload portable zip to GitHub release
@@ -650,7 +650,7 @@ jobs:
             echo "::error::Expected 1 Chromium AppImage bundle, found ${#bundles[@]}"
             exit 1
           fi
-          staged_asset="staged-chromium/Sigma-File-Manager-${VERSION}-linux.chromium-x86_64.AppImage"
+          staged_asset="staged-chromium/Vela-${VERSION}-linux.chromium-x86_64.AppImage"
           cp "${bundles[0]}" "$staged_asset"
           chmod +x "$staged_asset"
           gh release upload "$TAG" "$staged_asset" --clobber
@@ -749,7 +749,7 @@ jobs:
             echo "::error::Expected 1 macOS dmg bundle, found ${#bundles[@]}"
             exit 1
           fi
-          staged_asset="staged-macos/Sigma-File-Manager-${VERSION}-macos-${ARCH}.dmg"
+          staged_asset="staged-macos/Vela-${VERSION}-macos-${ARCH}.dmg"
           cp "${bundles[0]}" "$staged_asset"
           gh release upload "$TAG" "$staged_asset" --clobber
 

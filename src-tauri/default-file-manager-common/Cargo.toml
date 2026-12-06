@@ -1,6 +1,6 @@
 [package]
-name = "sfm-default-file-manager-common"
-description = "Shared state for Sigma File Manager shell integration"
+name = "vela-default-file-manager-common"
+description = "Shared state for Vela shell integration"
 version = "2.3.0"
 license = "GPL-3.0-or-later"
 authors = ["Aleksey Hoffman"]

@@ -95,7 +95,7 @@ export async function resolveEdgeDriverPath(options = {}) {
     return null;
   }
 
-  const explicitDriverPath = process.env.SFM_MS_EDGE_DRIVER_PATH;
+  const explicitDriverPath = process.env.VELA_MS_EDGE_DRIVER_PATH;
   if (explicitDriverPath) {
     return explicitDriverPath;
   }
@@ -103,7 +103,7 @@ export async function resolveEdgeDriverPath(options = {}) {
   const webViewVersion = getWebView2VersionOnWindows();
   if (!webViewVersion) {
     throw new Error(
-      'Could not detect Microsoft Edge WebView2 runtime version. Install WebView2 or set SFM_MS_EDGE_DRIVER_PATH.',
+      'Could not detect Microsoft Edge WebView2 runtime version. Install WebView2 or set VELA_MS_EDGE_DRIVER_PATH.',
     );
   }
 

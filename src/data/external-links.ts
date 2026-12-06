@@ -3,36 +3,20 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 const githubMainBranch = 'main';
-const githubUser = 'aleksey-hoffman';
-const githubRepo = 'sigma-file-manager';
-const githubFullRepoName = `${githubUser}/${githubRepo}`;
-const githubBaseUrl = 'https://github.com';
-const githubBaseApiUrl = 'https://api.github.com/repos';
-const githubUserLink = `${githubBaseUrl}/${githubUser}`;
-const githubRepoLink = `${githubBaseUrl}/${githubFullRepoName}`;
-const githubRepoApiLink = `${githubBaseApiUrl}/${githubFullRepoName}`;
+const githubRepoLink = 'https://github.com/svenbuild/vela';
 const githubLicenseLink = `${githubRepoLink}/blob/${githubMainBranch}/LICENSE.md`;
 const githubChangelogLink = `${githubRepoLink}/blob/${githubMainBranch}/CHANGELOG.md`;
 const githubIssuesLink = `${githubRepoLink}/issues/`;
 const githubDiscussionsLink = `${githubRepoLink}/discussions/`;
-const githubIssueTemplateProblemReport = `${githubRepoLink}/issues/new?template=Problem_report.md`;
-const githubIssueTemplateFeatureRequest = `${githubRepoLink}/issues/new?template=Feature_request.md`;
 const githubAllReleases = `${githubRepoLink}/releases`;
-const githubLatestRelease = `${githubRepoLink}/releases/latest`;
-const githubReadmeSupportSectionLink = `${githubRepoLink}#supporters`;
+const sigmaFileManagerRepoLink = 'https://github.com/aleksey-hoffman/sigma-file-manager';
 
 export default {
-  githubRepo,
-  githubUserLink,
   githubRepoLink,
-  githubRepoApiLink,
   githubLicenseLink,
   githubChangelogLink,
   githubIssuesLink,
   githubDiscussionsLink,
-  githubIssueTemplateProblemReport,
-  githubIssueTemplateFeatureRequest,
   githubAllReleases,
-  githubLatestRelease,
-  githubReadmeSupportSectionLink,
+  sigmaFileManagerRepoLink,
 };

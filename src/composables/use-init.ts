@@ -29,7 +29,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { SIGMA_AUTOSTART_CLI_FLAG } from '@/constants/autostart';
+import { VELA_AUTOSTART_CLI_FLAG } from '@/constants/autostart';
 import { applyLaunchAtStartupPreference } from '@/utils/autostart-sync';
 import { isIsolatedDataDir, isPortableDataDir } from '@/utils/app-dirs';
 import {
@@ -183,7 +183,7 @@ export function useInit() {
         'revealMainWindow:get_launch_context',
         () => invoke<LaunchContext>('get_launch_context'),
       );
-      const launchedFromOsAutostart = launchContext.args.includes(SIGMA_AUTOSTART_CLI_FLAG);
+      const launchedFromOsAutostart = launchContext.args.includes(VELA_AUTOSTART_CLI_FLAG);
       const stayHiddenAfterAutostart = launchedFromOsAutostart
         && userSettingsStore.userSettings.launchAtStartupHidden;
       const keepHidden = stayHiddenAfterAutostart

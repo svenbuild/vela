@@ -1,10 +1,10 @@
 [package]
-name = "sigma-file-manager"
-description = "Sigma File Manager"
-version = "2.3.0"
+name = "vela"
+description = "Vela file manager"
+version = "0.1.0"
 license = "GPL-3.0-or-later"
-authors = ["Aleksey Hoffman"]
-repository = "https://github.com/aleksey-hoffman/sigma-file-manager"
+authors = ["Vela contributors", "Aleksey Hoffman (Sigma File Manager)"]
+repository = "https://github.com/svenbuild/vela"
 edition = "2021"
 rust-version = "1.92"
 
@@ -15,7 +15,7 @@ resolver = "2"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
-name = "sigma_file_manager_lib"
+name = "vela_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
@@ -90,8 +90,8 @@ tokio = { version = "1", features = ["macros", "test-util"] }
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-sfm-default-file-manager-common = { path = "default-file-manager-common" }
-sfm-file-dialog-common = { path = "file-dialog-common" }
+vela-default-file-manager-common = { path = "default-file-manager-common" }
+vela-file-dialog-common = { path = "file-dialog-common" }
 winreg = "0.56"
 roxmltree = "0.21"
 webview-com-bindings-core = { package = "windows-core", version = "0.62.2" }

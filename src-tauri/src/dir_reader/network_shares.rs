@@ -432,7 +432,7 @@ mod unix_mount {
 
     fn managed_mount_base() -> Result<PathBuf, String> {
         dirs::cache_dir()
-            .map(|directory| directory.join("sigma-file-manager").join("mounts"))
+            .map(|directory| directory.join("vela").join("mounts"))
             .ok_or_else(|| "Could not find a folder for the mount point".to_string())
     }
 

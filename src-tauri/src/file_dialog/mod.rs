@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-//! Sigma File Manager as the Open / Save dialog of other apps (Windows). The dialog DLL
+//! Vela as the Open / Save dialog of other apps (Windows). The dialog DLL
 //! (file-dialog-dll) runs inside the app and asks over a pipe (`server`); each request gets a
 //! picker window here, and the user's choice goes back the same way.
 
@@ -18,7 +18,7 @@ mod window;
 use serde::Serialize;
 
 #[cfg(windows)]
-pub use sfm_file_dialog_common::LAUNCH_FLAG;
+pub use vela_file_dialog_common::LAUNCH_FLAG;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,7 +50,7 @@ mod windows_sessions {
     use std::time::Duration;
 
     use serde::Serialize;
-    use sfm_file_dialog_common::{DialogMode, DialogOutcome, DialogRequest, DialogResponse};
+    use vela_file_dialog_common::{DialogMode, DialogOutcome, DialogRequest, DialogResponse};
     use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
     use tokio::sync::oneshot;
 
@@ -107,7 +107,7 @@ mod windows_sessions {
                 server::start(app.clone());
             }
             Some(super::UnavailableReason::Isolated)
-                if sfm_file_dialog_common::e2e_pipe_name().is_some() =>
+                if vela_file_dialog_common::e2e_pipe_name().is_some() =>
             {
                 server::start(app.clone());
             }
@@ -299,12 +299,12 @@ mod windows_sessions {
     }
 
     /// Loads the picker ahead of the first dialog, hidden, so that dialog opens at once. Only
-    /// while Sigma File Manager answers the dialogs: it costs a WebView of its own.
+    /// while Vela answers the dialogs: it costs a WebView of its own.
     pub fn prelaunch(app: &AppHandle) -> Result<(), String> {
         let answers_dialogs = match integration::unavailable_reason() {
             None => integration::is_enabled(),
             Some(super::UnavailableReason::Isolated) => {
-                sfm_file_dialog_common::e2e_pipe_name().is_some()
+                vela_file_dialog_common::e2e_pipe_name().is_some()
             }
             Some(_) => false,
         };
@@ -387,7 +387,7 @@ pub fn file_dialog_show_window(window: tauri::WebviewWindow) -> Result<(), Strin
 pub fn file_dialog_answer(
     window: tauri::WebviewWindow,
     session_id: u64,
-    response: sfm_file_dialog_common::DialogResponse,
+    response: vela_file_dialog_common::DialogResponse,
 ) -> Result<(), String> {
     answer(&window, session_id, response)
 }

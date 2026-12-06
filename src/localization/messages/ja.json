@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "はフリー、オープンソース、高機能、モダンなファイルマネージャーアプリで、GNU GPLv3またはそれ以降でライセンスされています。",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Aleksey Hoffman による {project} をベースにしています。"
   },
   "units": {
     "px": "px"
@@ -533,13 +534,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Sigma File Manager を既定のファイルマネージャーとして設定",
+        "title": "Vela を既定のファイルマネージャーとして設定",
         "description": "このオプションはシステム レジストリを変更するため、デバイスで予期しない副作用が発生する可能性があります。自己責任で続行してください。",
         "unavailableInMicrosoftStore": "Microsoft Store 版では利用できません"
       },
       "fileDialog": {
-        "title": "開く・保存ダイアログに Sigma File Manager を使う",
-        "description": "ほかのアプリの「開く」「保存」「フォルダーの選択」ダイアログが Sigma File Manager で開きます。管理者として実行中のアプリと 32 ビットアプリは Windows のダイアログのままです。このオプションはシステムのレジストリを変更します。",
+        "title": "開く・保存ダイアログに Vela を使う",
+        "description": "ほかのアプリの「開く」「保存」「フォルダーの選択」ダイアログが Vela で開きます。管理者として実行中のアプリと 32 ビットアプリは Windows のダイアログのままです。このオプションはシステムのレジストリを変更します。",
         "unavailableOnArm": "ARM 版 Windows では利用できません",
         "unavailable": "このバージョンでは利用できません",
         "conflict": "別のプログラムがすでにこれらのダイアログを置き換えています: {path}",

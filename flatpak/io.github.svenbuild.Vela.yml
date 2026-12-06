@@ -1,8 +1,8 @@
-id: com.sigmafilemanager.app
+id: io.github.svenbuild.Vela
 runtime: org.gnome.Platform
 runtime-version: '51'
 sdk: org.gnome.Sdk
-command: sigma-file-manager
+command: vela
 appstream-compose: false
 
 build-options:
@@ -29,24 +29,24 @@ modules:
   # which the GNOME runtime doesn't ship.
   - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
 
-  - name: sigma-file-manager
+  - name: vela
     buildsystem: simple
     sources:
       - type: file
-        path: .deb-input/sigma-file-manager.deb
+        path: .deb-input/vela.deb
       - type: file
-        path: com.sigma-file-manager.app.metainfo.xml
+        path: io.github.svenbuild.Vela.metainfo.xml
     build-commands:
       - set -e
       - mkdir deb-extract
-      - ar -x sigma-file-manager.deb --output deb-extract
+      - ar -x vela.deb --output deb-extract
       - tar -C deb-extract -xf deb-extract/data.tar.*
-      - install -Dm755 deb-extract/usr/bin/sigma-file-manager /app/bin/sigma-file-manager
+      - install -Dm755 deb-extract/usr/bin/vela /app/bin/vela
       - |
-        if [ -d deb-extract/usr/lib/sigma-file-manager ]; then
-          mkdir -p /app/lib/sigma-file-manager
-          cp -a deb-extract/usr/lib/sigma-file-manager/. /app/lib/sigma-file-manager/
-          find /app/lib/sigma-file-manager -type f -exec chmod 644 {} \;
+        if [ -d deb-extract/usr/lib/vela ]; then
+          mkdir -p /app/lib/vela
+          cp -a deb-extract/usr/lib/vela/. /app/lib/vela/
+          find /app/lib/vela -type f -exec chmod 644 {} \;
         fi
       - |
         desktop_file=$(find deb-extract/usr/share/applications -maxdepth 1 -name '*.desktop' -print -quit)
@@ -54,18 +54,18 @@ modules:
           echo "No desktop file found in deb package"
           exit 1
         fi
-        sed -i 's/^Icon=.*/Icon=com.sigmafilemanager.app/' "$desktop_file"
+        sed -i 's/^Icon=.*/Icon=io.github.svenbuild.Vela/' "$desktop_file"
         if grep -q '^Categories=' "$desktop_file"; then
           sed -i 's/^Categories=.*/Categories=Utility;FileManager;/' "$desktop_file"
         else
           printf '\nCategories=Utility;FileManager;\n' >> "$desktop_file"
         fi
-        install -Dm644 "$desktop_file" /app/share/applications/com.sigmafilemanager.app.desktop
+        install -Dm644 "$desktop_file" /app/share/applications/io.github.svenbuild.Vela.desktop
       - |
         for icon_size in 32x32 128x128 256x256@2; do
           icon_source=$(find "deb-extract/usr/share/icons/hicolor/${icon_size}/apps" -name '*.png' -print -quit 2>/dev/null || true)
           if [ -n "$icon_source" ]; then
-            install -Dm644 "$icon_source" "/app/share/icons/hicolor/${icon_size}/apps/com.sigmafilemanager.app.png"
+            install -Dm644 "$icon_source" "/app/share/icons/hicolor/${icon_size}/apps/io.github.svenbuild.Vela.png"
           fi
         done
-      - install -Dm644 com.sigma-file-manager.app.metainfo.xml /app/share/metainfo/com.sigmafilemanager.app.metainfo.xml
+      - install -Dm644 io.github.svenbuild.Vela.metainfo.xml /app/share/metainfo/io.github.svenbuild.Vela.metainfo.xml

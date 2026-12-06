@@ -15,11 +15,11 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 const defaultAppDirs = {
-  appDataDir: 'C:\\Users\\user\\AppData\\Roaming\\com.sigma-file-manager.app',
-  appConfigDir: 'C:\\Users\\user\\AppData\\Roaming\\com.sigma-file-manager.app',
-  appLocalDataDir: 'C:\\Users\\user\\AppData\\Local\\com.sigma-file-manager.app',
-  appCacheDir: 'C:\\Users\\user\\AppData\\Local\\com.sigma-file-manager.app',
-  appLogDir: 'C:\\Users\\user\\AppData\\Local\\com.sigma-file-manager.app\\logs',
+  appDataDir: 'C:\\Users\\user\\AppData\\Roaming\\io.github.svenbuild.Vela',
+  appConfigDir: 'C:\\Users\\user\\AppData\\Roaming\\io.github.svenbuild.Vela',
+  appLocalDataDir: 'C:\\Users\\user\\AppData\\Local\\io.github.svenbuild.Vela',
+  appCacheDir: 'C:\\Users\\user\\AppData\\Local\\io.github.svenbuild.Vela',
+  appLogDir: 'C:\\Users\\user\\AppData\\Local\\io.github.svenbuild.Vela\\logs',
   isolatedRoot: null,
   portableRoot: null,
 };
@@ -52,7 +52,7 @@ describe('app-dirs', () => {
   it('reports an isolated data folder', async () => {
     invokeMock.mockResolvedValue({
       ...defaultAppDirs,
-      isolatedRoot: '/tmp/sfm-e2e-1',
+      isolatedRoot: '/tmp/vela-e2e-1',
     });
     const appDirs = await importAppDirs();
 
@@ -62,7 +62,7 @@ describe('app-dirs', () => {
   it('reports a portable data folder', async () => {
     invokeMock.mockResolvedValue({
       ...defaultAppDirs,
-      portableRoot: 'D:\\Sigma File Manager\\sigma-file-manager-data',
+      portableRoot: 'D:\\Vela\\vela-data',
     });
     const appDirs = await importAppDirs();
 

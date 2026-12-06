@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "הוא יישום מתקדם ומודרני לניהול קבצים, חופשי ובקוד פתוח, המופץ ברישיון GNU GPLv3 או מתקדם יותר.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "מבוסס על {project} מאת Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -562,13 +563,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "הגדר את Sigma File Manager כמנהל הקבצים שמוגדר כברירת מחדל",
+        "title": "הגדר את Vela כמנהל הקבצים שמוגדר כברירת מחדל",
         "description": "אפשרות זו משנה את רישום המערכת ועלולה לגרום לתופעות לוואי בלתי צפויות במכשירך. המשך על אחריותך.",
         "unavailableInMicrosoftStore": "לא זמין בגרסת Microsoft Store"
       },
       "fileDialog": {
-        "title": "שימוש ב-Sigma File Manager לחלונות פתיחה ושמירה",
-        "description": "חלונות הפתיחה, השמירה ובחירת התיקייה של אפליקציות אחרות ייפתחו ב-Sigma File Manager. אפליקציות שרצות כמנהל ואפליקציות 32 סיביות ימשיכו להשתמש בחלון של Windows. אפשרות זו משנה את רישום המערכת.",
+        "title": "שימוש ב-Vela לחלונות פתיחה ושמירה",
+        "description": "חלונות הפתיחה, השמירה ובחירת התיקייה של אפליקציות אחרות ייפתחו ב-Vela. אפליקציות שרצות כמנהל ואפליקציות 32 סיביות ימשיכו להשתמש בחלון של Windows. אפשרות זו משנה את רישום המערכת.",
         "unavailableOnArm": "לא זמין בגרסאות ARM של Windows",
         "unavailable": "לא זמין בגרסה זו",
         "conflict": "תוכנה אחרת כבר מחליפה את החלונות האלה: {path}",

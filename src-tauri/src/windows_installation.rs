@@ -6,20 +6,20 @@
 use std::path::PathBuf;
 
 #[cfg(windows)]
-pub use sfm_default_file_manager_common::{
+pub use vela_default_file_manager_common::{
     DEFAULT_FILE_MANAGER_DATA_DIR_NAME, DEFAULT_FILE_MANAGER_LAUNCH_TARGET_FILE_NAME,
     DEFAULT_FILE_MANAGER_REGISTRY_SNAPSHOT_FILE_NAME, FOLDER_EXPLORE_COMMAND_KEY,
     FOLDER_OPEN_COMMAND_KEY, OPEN_NEW_WINDOW_COMMAND_KEY, ROOT_REGISTRY_KEYS,
 };
 
 #[cfg(windows)]
-pub const LEGACY_DEFAULT_FILE_MANAGER_DATA_DIR_NAME: &str = "Sigma File Manager";
+pub const LEGACY_DEFAULT_FILE_MANAGER_DATA_DIR_NAME: &str = "Vela";
 
 #[cfg(windows)]
-pub const DEFAULT_FILE_MANAGER_LAUNCHER_FILE_NAME: &str = "sigma-file-manager-launcher.exe";
+pub const DEFAULT_FILE_MANAGER_LAUNCHER_FILE_NAME: &str = "vela-launcher.exe";
 
 #[cfg(windows)]
-pub const APP_EXECUTION_ALIAS_FILE_NAME: &str = "sigma-file-manager.exe";
+pub const APP_EXECUTION_ALIAS_FILE_NAME: &str = "vela.exe";
 
 #[cfg(windows)]
 pub fn executable_path_indicates_windows_store_install(executable_path: &str) -> bool {
@@ -115,10 +115,10 @@ mod tests {
     #[test]
     fn executable_path_indicates_windows_store_install_matches_windows_apps() {
         assert!(executable_path_indicates_windows_store_install(
-            r"C:\Program Files\WindowsApps\6609AlekseyHoffman.SigmaFileManager_2.1.0.0_x64__abc123\sigma-file-manager.exe"
+            r"C:\Program Files\WindowsApps\6609AlekseyHoffman.SigmaFileManager_2.1.0.0_x64__abc123\vela.exe"
         ));
         assert!(!executable_path_indicates_windows_store_install(
-            r"C:\Program Files\Sigma File Manager\sigma-file-manager.exe"
+            r"C:\Program Files\Vela\vela.exe"
         ));
     }
 

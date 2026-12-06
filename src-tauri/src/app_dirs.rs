@@ -7,11 +7,11 @@
 //! isolated e2e runs.
 //!
 //! Portable builds keep their folders under the configured portable data root
-//! next to the executable (or in a `sigma-file-manager-data` sidecar folder next
+//! next to the executable (or in a `vela-data` sidecar folder next
 //! to an AppImage on Linux) and use a per-root application identifier so each
 //! portable copy has its own single-instance lock.
 //!
-//! In debug builds only, setting `SFM_E2E_DATA_DIR` to an absolute path moves
+//! In debug builds only, setting `VELA_E2E_DATA_DIR` to an absolute path moves
 //! all of them under that folder, so WebDriver e2e runs never read or write the
 //! user's real app data. Release builds compile the e2e override out.
 
@@ -23,10 +23,10 @@ use sha2::{Digest, Sha256};
 use tauri::utils::config::AppDirectoriesOverride;
 use tauri::{Manager, Runtime};
 
-const INSTALLED_IDENTIFIER: &str = "com.sigma-file-manager.app";
-const PORTABLE_IDENTIFIER_PREFIX: &str = "com.sigma-file-manager.portable";
+const INSTALLED_IDENTIFIER: &str = "io.github.svenbuild.Vela";
+const PORTABLE_IDENTIFIER_PREFIX: &str = "io.github.svenbuild.Vela.portable";
 #[cfg(target_os = "linux")]
-const APPIMAGE_PORTABLE_DATA_DIR_NAME: &str = "sigma-file-manager-data";
+const APPIMAGE_PORTABLE_DATA_DIR_NAME: &str = "vela-data";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PortableMode {
@@ -37,11 +37,11 @@ pub struct PortableMode {
 static PORTABLE_MODE: OnceLock<PortableMode> = OnceLock::new();
 
 #[cfg(debug_assertions)]
-pub const E2E_DATA_DIR_ENV: &str = "SFM_E2E_DATA_DIR";
+pub const E2E_DATA_DIR_ENV: &str = "VELA_E2E_DATA_DIR";
 #[cfg(debug_assertions)]
-const E2E_PRINT_DATA_DIRS_FLAG: &str = "--sfm-e2e-print-data-dirs";
+const E2E_PRINT_DATA_DIRS_FLAG: &str = "--vela-e2e-print-data-dirs";
 #[cfg(debug_assertions)]
-const E2E_MARKER_FILE_NAME: &str = "sfm-e2e-isolated-data-dir.json";
+const E2E_MARKER_FILE_NAME: &str = "vela-e2e-isolated-data-dir.json";
 #[cfg(debug_assertions)]
 const E2E_WEBVIEW_SUBDIR_NAME: &str = "webview";
 
@@ -468,7 +468,7 @@ mod tests {
             None
         );
 
-        let absolute = std::env::temp_dir().join("sfm-e2e-test");
+        let absolute = std::env::temp_dir().join("vela-e2e-test");
         assert_eq!(
             isolated_root_from_env_value(Some(absolute.clone().into_os_string())),
             Some(absolute)
@@ -482,7 +482,7 @@ mod tests {
             .iter()
             .all(|dir| dir.isolated_subdir_name() != E2E_WEBVIEW_SUBDIR_NAME));
 
-        let root = std::env::temp_dir().join("sfm-e2e-test");
+        let root = std::env::temp_dir().join("vela-e2e-test");
         let mut dirs: Vec<PathBuf> = AppDir::ALL
             .iter()
             .map(|dir| isolated_dir(&root, *dir))
@@ -507,7 +507,7 @@ mod portable_tests {
 
     #[test]
     fn portable_root_layout_matches_the_sidecar_directories() {
-        let root = Path::new("/portable/sigma-file-manager-data");
+        let root = Path::new("/portable/vela-data");
         assert_eq!(portable_dir(root, AppDir::Data), root);
         assert_eq!(portable_dir(root, AppDir::Config), root);
         assert_eq!(portable_dir(root, AppDir::LocalData), root);
@@ -519,13 +519,13 @@ mod portable_tests {
     fn relative_override_resolves_next_to_the_app() {
         let app_dir = std::env::temp_dir().join("sfm-portable-app");
         let mode = resolve_portable_mode(
-            Some(&root_override("./sigma-file-manager-data")),
+            Some(&root_override("./vela-data")),
             &app_dir,
             false,
         )
         .expect("portable mode");
 
-        assert_eq!(mode.root, app_dir.join("sigma-file-manager-data"));
+        assert_eq!(mode.root, app_dir.join("vela-data"));
         assert_eq!(mode.app_dir, app_dir);
     }
 
@@ -567,7 +567,7 @@ mod portable_tests {
     #[test]
     #[cfg(windows)]
     fn root_relative_and_drive_relative_overrides_are_not_portable() {
-        let app_dir = PathBuf::from(r"D:\Apps\Sigma File Manager");
+        let app_dir = PathBuf::from(r"D:\Apps\Vela");
 
         assert_eq!(
             resolve_portable_mode(Some(&root_override(r"\data")), &app_dir, false),
@@ -590,7 +590,7 @@ mod portable_tests {
         assert_eq!(config["identifier"], INSTALLED_IDENTIFIER);
         assert_eq!(
             portable_config["app"]["appDirectoriesOverride"],
-            "./sigma-file-manager-data"
+            "./vela-data"
         );
     }
 
@@ -598,10 +598,10 @@ mod portable_tests {
     fn portable_identifier_is_stable_and_unique_per_root() {
         let first_root = std::env::temp_dir()
             .join("sfm-portable-copy-a")
-            .join("sigma-file-manager-data");
+            .join("vela-data");
         let second_root = std::env::temp_dir()
             .join("sfm-portable-copy-b")
-            .join("sigma-file-manager-data");
+            .join("vela-data");
 
         let first_identifier = portable_identifier(&first_root);
         let second_identifier = portable_identifier(&second_root);
@@ -609,13 +609,13 @@ mod portable_tests {
         assert_eq!(first_identifier, portable_identifier(&first_root));
         assert_ne!(first_identifier, second_identifier);
         assert_ne!(first_identifier, INSTALLED_IDENTIFIER);
-        assert!(first_identifier.starts_with("com.sigma-file-manager.portable-"));
+        assert!(first_identifier.starts_with("io.github.svenbuild.Vela.portable-"));
     }
 
     #[test]
     fn startup_fails_closed_when_portable_root_cannot_resolve_app_dir() {
         assert!(resolve_portable_mode_for_startup(
-            Some(&root_override("./sigma-file-manager-data")),
+            Some(&root_override("./vela-data")),
             None,
             false
         )
@@ -630,10 +630,10 @@ mod portable_tests {
     #[test]
     #[cfg(unix)]
     fn appimage_detection_requires_current_exe_inside_appdir() {
-        let appimage = Some(OsStr::new("/home/user/Apps/Sigma.AppImage"));
-        let appdir = Some(OsStr::new("/tmp/.mount_Sigma-123456"));
-        let mounted_exe = Path::new("/tmp/.mount_Sigma-123456/usr/bin/sigma-file-manager");
-        let installed_exe = Path::new("/usr/bin/sigma-file-manager");
+        let appimage = Some(OsStr::new("/home/user/Apps/Vela.AppImage"));
+        let appdir = Some(OsStr::new("/tmp/.mount_Vela-123456"));
+        let mounted_exe = Path::new("/tmp/.mount_Vela-123456/usr/bin/vela");
+        let installed_exe = Path::new("/usr/bin/vela");
 
         assert!(is_running_as_appimage(appimage, appdir, Some(mounted_exe)));
         assert!(!is_running_as_appimage(
@@ -647,7 +647,7 @@ mod portable_tests {
             Some(installed_exe)
         ));
         assert!(!is_running_as_appimage(
-            Some(OsStr::new("Sigma.AppImage")),
+            Some(OsStr::new("Vela.AppImage")),
             appdir,
             Some(mounted_exe)
         ));

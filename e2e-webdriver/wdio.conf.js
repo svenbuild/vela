@@ -9,30 +9,30 @@ import { resolveEdgeDriverPath } from './scripts/resolve-edge-driver.mjs';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 const repoRoot = path.resolve(__dirname, '..');
-const tauriBinaryName = process.platform === 'win32' ? 'sigma-file-manager.exe' : 'sigma-file-manager';
+const tauriBinaryName = process.platform === 'win32' ? 'vela.exe' : 'vela';
 const applicationPath = path.join(repoRoot, 'src-tauri', 'target', 'debug', tauriBinaryName);
 const tauriDriverName = process.platform === 'win32' ? 'tauri-driver.exe' : 'tauri-driver';
 const tauriDriverPath = path.join(os.homedir(), '.cargo', 'bin', tauriDriverName);
 const failureArtifactsDirectory = path.resolve(
-  process.env.SFM_E2E_ARTIFACTS_DIR || path.join(__dirname, 'artifacts'),
+  process.env.VELA_E2E_ARTIFACTS_DIR || path.join(__dirname, 'artifacts'),
 );
 
 // Isolated app data
 // -----------------
-// Every run gets a fresh temporary folder (os.tmpdir()/sfm-e2e-<timestamp>-<random>)
-// and the app under test receives it as SFM_E2E_DATA_DIR. Debug builds then keep
+// Every run gets a fresh temporary folder (os.tmpdir()/vela-e2e-<timestamp>-<random>)
+// and the app under test receives it as VELA_E2E_DATA_DIR. Debug builds then keep
 // all app data there (settings, workspaces, stats, thumbnails,
 // global search index, window state, logs and the WebView2 profile), so local
 // runs never read or write the data of an installed SFM. The suite refuses to
 // launch the app unless the override is confirmed, and the folder is deleted
-// when the run ends; set SFM_E2E_KEEP_DATA=1 to keep it for debugging.
+// when the run ends; set VELA_E2E_KEEP_DATA=1 to keep it for debugging.
 // Tests may still browse the real file system read-only (e.g. the home folder).
-const E2E_DATA_DIR_ENV = 'SFM_E2E_DATA_DIR';
-const E2E_DATA_DIR_OWNER_ENV = 'SFM_E2E_DATA_DIR_OWNER_PID';
-const E2E_DATA_DIR_PREFIX = 'sfm-e2e-';
-const E2E_PRINT_DATA_DIRS_FLAG = '--sfm-e2e-print-data-dirs';
-const E2E_MARKER_FILE_NAME = 'sfm-e2e-isolated-data-dir.json';
-const E2E_ABORT_FILE_NAME = 'sfm-e2e-abort.txt';
+const E2E_DATA_DIR_ENV = 'VELA_E2E_DATA_DIR';
+const E2E_DATA_DIR_OWNER_ENV = 'VELA_E2E_DATA_DIR_OWNER_PID';
+const E2E_DATA_DIR_PREFIX = 'vela-e2e-';
+const E2E_PRINT_DATA_DIRS_FLAG = '--vela-e2e-print-data-dirs';
+const E2E_MARKER_FILE_NAME = 'vela-e2e-isolated-data-dir.json';
+const E2E_ABORT_FILE_NAME = 'vela-e2e-abort.txt';
 const E2E_WEBVIEW_SUBDIR = 'webview';
 
 const e2eDataDirectory = resolveRunDataDirectory();
@@ -162,7 +162,7 @@ export const config = {
       copyAppLogsToFailureArtifacts();
     }
 
-    if (process.env.SFM_E2E_KEEP_DATA === '1') {
+    if (process.env.VELA_E2E_KEEP_DATA === '1') {
       console.log(`Keeping isolated e2e data folder: ${e2eDataDirectory}`);
       return;
     }
@@ -172,7 +172,7 @@ export const config = {
 };
 
 function buildApplicationIfNeeded() {
-  if (process.env.SFM_SKIP_TAURI_BUILD_FOR_WEBDRIVER === '1') {
+  if (process.env.VELA_SKIP_TAURI_BUILD_FOR_WEBDRIVER === '1') {
     const distIndexPath = path.join(repoRoot, 'dist', 'index.html');
     if (!fs.existsSync(applicationPath)) {
       throw new Error(
@@ -315,7 +315,7 @@ function assertApplicationUsesIsolatedDataDirectory() {
 
 // Runs in each spec worker right after the app starts: the running process
 // must report every app folder inside the run folder, and the marker it writes
-// at startup proves SFM_E2E_DATA_DIR reached it through tauri-driver.
+// at startup proves VELA_E2E_DATA_DIR reached it through tauri-driver.
 async function assertRunningAppUsesIsolatedDataDirectory() {
   let appDirs = null;
   await browser.waitUntil(async () => {

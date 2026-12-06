@@ -163,7 +163,7 @@ impl CaptureFile {
         loop {
             let file_number = CAPTURE_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "sigma-file-manager-command-{}-{}-{}.log",
+                "vela-command-{}-{}-{}.log",
                 std::process::id(),
                 started_nanos,
                 file_number

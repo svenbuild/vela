@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "это бесплатный, продвинутый, современный файловый менеджер с открытым исходным кодом, лицензированный по GNU GPLv3 или более поздней версии.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Основан на {project} от Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -562,13 +563,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Сделать Sigma File Manager файловым менеджером по умолчанию",
+        "title": "Сделать Vela файловым менеджером по умолчанию",
         "description": "Эта опция изменяет системный реестр и может вызвать неожиданные побочные эффекты на вашем устройстве. Продолжайте на свой страх и риск.",
         "unavailableInMicrosoftStore": "Недоступно в версии из Microsoft Store"
       },
       "fileDialog": {
-        "title": "Использовать Sigma File Manager для окон открытия и сохранения",
-        "description": "Окна открытия, сохранения и выбора папки в других приложениях открываются в Sigma File Manager. Приложения, запущенные от имени администратора, и 32-битные приложения используют окно Windows. Эта опция изменяет системный реестр.",
+        "title": "Использовать Vela для окон открытия и сохранения",
+        "description": "Окна открытия, сохранения и выбора папки в других приложениях открываются в Vela. Приложения, запущенные от имени администратора, и 32-битные приложения используют окно Windows. Эта опция изменяет системный реестр.",
         "unavailableOnArm": "Недоступно в ARM-версиях Windows",
         "unavailable": "Недоступно в этой версии",
         "conflict": "Эти окна уже заменяет другая программа: {path}",

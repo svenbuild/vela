@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "est une application gratuite, open source, avancée et moderne de gestion de fichiers, sous licence GNU GPLv3 ou ultérieure.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Basé sur {project} d'Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -533,13 +534,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Définir Sigma File Manager comme gestionnaire de fichiers par défaut",
+        "title": "Définir Vela comme gestionnaire de fichiers par défaut",
         "description": "Cette option modifie le registre système et peut avoir des effets secondaires inattendus sur votre appareil. Continuez à vos propres risques.",
         "unavailableInMicrosoftStore": "Indisponible dans la version Microsoft Store"
       },
       "fileDialog": {
-        "title": "Utiliser Sigma File Manager pour les boîtes de dialogue Ouvrir et Enregistrer",
-        "description": "Les boîtes de dialogue Ouvrir, Enregistrer et Sélectionner un dossier des autres applications s'ouvrent dans Sigma File Manager. Les applications lancées en tant qu'administrateur et les applications 32 bits gardent la boîte de dialogue Windows. Cette option modifie le registre du système.",
+        "title": "Utiliser Vela pour les boîtes de dialogue Ouvrir et Enregistrer",
+        "description": "Les boîtes de dialogue Ouvrir, Enregistrer et Sélectionner un dossier des autres applications s'ouvrent dans Vela. Les applications lancées en tant qu'administrateur et les applications 32 bits gardent la boîte de dialogue Windows. Cette option modifie le registre du système.",
         "unavailableOnArm": "Non disponible sur les versions ARM de Windows",
         "unavailable": "Non disponible dans cette version",
         "conflict": "Un autre programme remplace déjà ces boîtes de dialogue : {path}",

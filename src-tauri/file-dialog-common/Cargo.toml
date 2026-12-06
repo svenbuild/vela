@@ -1,6 +1,6 @@
 [package]
-name = "sfm-file-dialog-common"
-description = "Protocol shared by Sigma File Manager and its Open / Save dialog DLL"
+name = "vela-file-dialog-common"
+description = "Protocol shared by Vela and its Open / Save dialog DLL"
 version = "2.3.0"
 license = "GPL-3.0-or-later"
 authors = ["Aleksey Hoffman"]

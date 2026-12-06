@@ -18,7 +18,7 @@ use winreg::{
 };
 
 use crate::windows_installation;
-use sfm_default_file_manager_common::{
+use vela_default_file_manager_common::{
     registry_roots_are_valid, snapshot_is_valid, DefaultFileManagerRegistrySnapshot,
     RegistryKeySnapshot, RegistryValueSnapshot,
 };

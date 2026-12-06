@@ -2,13 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-//! Starting Sigma File Manager from inside the app when it isn't running yet. It must start as
+//! Starting Vela from inside the app when it isn't running yet. It must start as
 //! the user's own program, not as a child that shares the app's job, token or environment.
 
 use std::ffi::c_void;
 use std::path::Path;
 
-use sfm_file_dialog_common::LAUNCH_FLAG;
+use vela_file_dialog_common::LAUNCH_FLAG;
 use windows::core::{w, HSTRING, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::{
@@ -138,7 +138,7 @@ fn executable_version(executable: &Path) -> Option<[u32; 3]> {
     }
 }
 
-/// An older Sigma File Manager left installed over the one that deployed this DLL doesn't know
+/// An older Vela left installed over the one that deployed this DLL doesn't know
 /// the file dialog flag: it would open its main window and every dialog would wait for a pipe
 /// that never comes.
 fn ensure_not_older(executable: &Path) -> Result<(), String> {
@@ -162,7 +162,7 @@ fn ensure_not_older(executable: &Path) -> Result<(), String> {
 }
 
 /// Starts `executable` with the file dialog flag, detached from the app. Refuses when the exe
-/// is older than this DLL, when the app's token would make Sigma File Manager a crippled single
+/// is older than this DLL, when the app's token would make Vela a crippled single
 /// instance (low integrity, restricted, AppContainer), or when the app's job doesn't let it
 /// break away.
 pub fn start(executable: &Path) -> Result<(), String> {

@@ -13,7 +13,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use sfm_file_dialog_common::{
+use vela_file_dialog_common::{
     DIALOG_CLSIDS, DLL_FILE_EXTENSION, DLL_FILE_NAME_PREFIX, FILE_DIALOG_DIR_NAME,
     LAUNCH_TARGET_FILE_NAME,
 };
@@ -25,7 +25,7 @@ use super::{IntegrationStatus, UnavailableReason};
 use crate::windows_installation;
 
 const DIALOG_DLL_BYTES: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/sigma_file_manager_dialog.dll"));
+    include_bytes!(concat!(env!("OUT_DIR"), "/vela_dialog.dll"));
 
 pub fn data_directory() -> Option<PathBuf> {
     windows_installation::default_file_manager_data_dir()
@@ -224,7 +224,7 @@ pub fn set_enabled(enabled: bool) -> Result<IntegrationStatus, String> {
     }
     if let Some(reason) = unavailable_reason() {
         return Err(format!(
-            "Sigma File Manager can't replace the file dialogs here ({reason:?})"
+            "Vela can't replace the file dialogs here ({reason:?})"
         ));
     }
     if let Some(path) = conflicting_dialog_path() {
@@ -260,7 +260,7 @@ mod tests {
     #[test]
     fn only_dll_names_with_our_prefix_count_as_ours() {
         assert!(is_our_dll(
-            r"C:\Users\a\AppData\Local\x\file-dialog\Sigma-File-Manager-Dialog-0a1b2c.dll"
+            r"C:\Users\a\AppData\Local\x\file-dialog\Vela-Dialog-0a1b2c.dll"
         ));
         assert!(!is_our_dll(
             r"C:\Program Files\Other File Manager\other_dialog.dll"

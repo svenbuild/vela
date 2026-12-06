@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "app": {
-    "appDirectoriesOverride": "./sigma-file-manager-data"
+    "appDirectoriesOverride": "./vela-data"
   },
   "bundle": {
     "active": false

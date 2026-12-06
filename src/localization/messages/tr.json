@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "ücretsiz, açık kaynaklı, gelişmiş, modern bir dosya yöneticisi uygulamasıdır, GNU GPLv3 veya üstü altında lisanslanmıştır.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Aleksey Hoffman'ın {project} uygulamasını temel alır."
   },
   "units": {
     "px": "px"
@@ -533,13 +534,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Sigma File Manager'i varsayılan dosya yöneticisi olarak ayarla",
+        "title": "Vela'yı varsayılan dosya yöneticisi olarak ayarla",
         "description": "Bu seçenek sistem kaydını değiştirir ve cihazınızda beklenmedik yan etkilere neden olabilir. Riski kabul ederek devam edin.",
         "unavailableInMicrosoftStore": "Microsoft Store sürümünde kullanılamaz"
       },
       "fileDialog": {
-        "title": "Açma ve kaydetme pencereleri için Sigma File Manager'ı kullan",
-        "description": "Diğer uygulamaların açma, kaydetme ve klasör seçme pencereleri Sigma File Manager'da açılır. Yönetici olarak çalışan uygulamalar ve 32 bit uygulamalar Windows penceresini kullanmaya devam eder. Bu seçenek sistem kayıt defterini değiştirir.",
+        "title": "Açma ve kaydetme pencereleri için Vela'yı kullan",
+        "description": "Diğer uygulamaların açma, kaydetme ve klasör seçme pencereleri Vela'da açılır. Yönetici olarak çalışan uygulamalar ve 32 bit uygulamalar Windows penceresini kullanmaya devam eder. Bu seçenek sistem kayıt defterini değiştirir.",
         "unavailableOnArm": "Windows'un ARM sürümlerinde kullanılamaz",
         "unavailable": "Bu sürümde kullanılamaz",
         "conflict": "Bu pencereleri zaten başka bir program değiştiriyor: {path}",

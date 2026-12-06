@@ -1,8 +1,9 @@
 {
   "app": {
-    "name": "Sigma File Manager",
+    "name": "Vela",
     "description": "je brezplačni, odprtokodni, napredni, moderen upravitelj datotek, licenciran pod GNU GPLv3 ali poznejšo licenco.",
-    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
+    "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
+    "basedOn": "Temelji na {project} avtorja Aleksey Hoffman."
   },
   "units": {
     "px": "px"
@@ -562,13 +563,13 @@
     },
     "experimental": {
       "defaultFileManager": {
-        "title": "Nastavi Sigma File Manager kot privzeti upravljalnik datotek",
+        "title": "Nastavi Vela kot privzeti upravljalnik datotek",
         "description": "Ta možnost spremeni sistemski register in lahko povzroči nepričakovane stranske učinke na vaši napravi. Nadaljujte na lastno odgovornost.",
         "unavailableInMicrosoftStore": "Ni na voljo v različici iz trgovine Microsoft Store"
       },
       "fileDialog": {
-        "title": "Uporabi Sigma File Manager za okna za odpiranje in shranjevanje",
-        "description": "Okna za odpiranje, shranjevanje in izbiro mape v drugih aplikacijah se odprejo v Sigma File Manager. Aplikacije, ki tečejo kot skrbnik, in 32-bitne aplikacije ohranijo okno Windows. Ta možnost spremeni sistemski register.",
+        "title": "Uporabi Vela za okna za odpiranje in shranjevanje",
+        "description": "Okna za odpiranje, shranjevanje in izbiro mape v drugih aplikacijah se odprejo v Vela. Aplikacije, ki tečejo kot skrbnik, in 32-bitne aplikacije ohranijo okno Windows. Ta možnost spremeni sistemski register.",
         "unavailableOnArm": "Ni na voljo v različicah Windows za ARM",
         "unavailable": "V tej različici ni na voljo",
         "conflict": "Ta okna že nadomešča drug program: {path}",
