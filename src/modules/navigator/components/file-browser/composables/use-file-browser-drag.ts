@@ -139,7 +139,10 @@ export function useFileBrowserDrag(options: {
   }
 
   onUnmounted(() => {
-    cleanupMouseActivation();
+    if (isMouseDown) {
+      cleanupMouseActivation();
+    }
+
     unregisterDropContainer(paneId);
     dragSession.markSourceDetached(paneId);
   });

@@ -8,13 +8,15 @@ import {
   watch,
   nextTick,
   onUnmounted,
+  reactive,
+  toRef,
 } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { homeDir } from '@tauri-apps/api/path';
 import { openPathsDefault } from '@/utils/open-path-default';
 import type { DirEntry, DirContents, ReadDirOptions } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
-import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { useWorkspacesStore, type TabHistory } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
@@ -143,8 +145,16 @@ export function useFileBrowserNavigation(
   const isLoading = ref(false);
   const isRefreshing = ref(false);
   const error = ref<string | null>(null);
-  const history = ref<string[]>([]);
-  const historyIndex = ref(-1);
+  // The history belongs to the tab, so it survives when the layout rebuilds this file browser.
+  const tabId = tab()?.id;
+  const tabHistory = tabId
+    ? workspacesStore.getTabHistory(tabId)
+    : reactive<TabHistory>({
+        paths: [],
+        index: -1,
+      });
+  const history = toRef(tabHistory, 'paths');
+  const historyIndex = toRef(tabHistory, 'index');
   const pathInput = ref('');
   let pendingDirectoryRecordTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingDirectoryPath: string | null = null;
@@ -829,7 +839,7 @@ export function useFileBrowserNavigation(
     const currentTab = tab();
 
     if (currentTab?.path) {
-      await readDir(currentTab.path);
+      await readDir(currentTab.path, !arePathsEquivalent(history.value[historyIndex.value] ?? '', currentTab.path));
 
       if (error.value) {
         await navigateToDefaultDirectory();

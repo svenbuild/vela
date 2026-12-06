@@ -6,7 +6,13 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { defineStore } from 'pinia';
-import { ref, watch, computed, markRaw } from 'vue';
+import {
+  ref,
+  reactive,
+  watch,
+  computed,
+  markRaw,
+} from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import router from '@/router';
@@ -82,6 +88,12 @@ type ClosedTabHistoryEntry = {
   index: number;
 };
 
+// Back/Forward history of a tab. It is kept here because a file browser is rebuilt when the layout changes.
+export type TabHistory = {
+  paths: string[];
+  index: number;
+};
+
 type CurrentTabPathNavigationRequest = {
   tabId: string;
   path: string;
@@ -107,6 +119,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   let launchRevealTimer: ReturnType<typeof setTimeout> | undefined;
   const closedTabHistory = ref<ClosedTabHistoryEntry[]>([]);
   const currentTabPathNavigationRequest = ref<CurrentTabPathNavigationRequest | null>(null);
+  const tabHistories = new Map<string, TabHistory>();
 
   const primaryWorkspace: ComputedRef<Workspace | null> = computed(() => (
     workspaces.value?.find(workspace => workspace.isPrimary) || null
@@ -288,6 +301,25 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     closedTabHistory.value.forEach(entry => callback(entry.tab));
   }
 
+  // Histories of closed tabs are dropped when a new history is created.
+  function getTabHistory(tabId: string): TabHistory {
+    let history = tabHistories.get(tabId);
+
+    if (!history) {
+      const knownTabIds = new Set(workspaces.value.flatMap(workspace => workspace.panes.flatMap(pane => pane.tabs.map(tab => tab.id))));
+      [...tabHistories.keys()]
+        .filter(id => !knownTabIds.has(id))
+        .forEach(id => tabHistories.delete(id));
+      history = reactive({
+        paths: [],
+        index: -1,
+      });
+      tabHistories.set(tabId, history);
+    }
+
+    return history;
+  }
+
   function showToast(title: string, description?: string) {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
@@ -312,6 +344,11 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
     if (tabs.value.length <= 1) {
       await closeAllTabs();
+      return;
+    }
+
+    // While the layout is locked, the last tab of a pane stays so the pane is not removed.
+    if (isLayoutLocked.value && pane.tabs.length === 1) {
       return;
     }
 
@@ -691,7 +728,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   function moveTabToSplit(tabId: string, targetPaneId: string, side: PaneSide): boolean {
     const workspace = currentWorkspace.value;
-    return workspace ? moveTabToSplitInWorkspace(workspace, tabId, targetPaneId, side) : false;
+    return workspace && !isLayoutLocked.value ? moveTabToSplitInWorkspace(workspace, tabId, targetPaneId, side) : false;
   }
 
   function setSplitSizes(splitId: string, childIds: string[], sizes: number[]) {
@@ -766,7 +803,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   async function saveWorkspaces() {
     try {
       if (workspacesStorage.value && isInitialized.value) {
-        await writeStoredWorkspaces(workspacesStorage.value, workspaces.value);
+        await writeStoredWorkspaces(workspacesStorage.value, persistedWorkspaces.value);
       }
     }
     catch (error) {
@@ -872,12 +909,14 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     currentWorkspace,
     panes,
     paneCount,
+    isLayoutLocked,
     canSplitPane,
     canClosePane,
     focusedPane,
     tabs,
     currentTab,
     closedTabHistory,
+    getTabHistory,
     pendingLaunchRevealQueue,
     init,
     addNewTab,

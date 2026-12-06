@@ -59,6 +59,10 @@ describe('shared directory change listener', () => {
     emit({ payload: payload('/home/a', '/home/a/sub') });
     expect(paneHandlers.map(pane => pane.onChange.mock.calls.length)).toEqual([2, 0, 1]);
 
+    // A coalesced event has no changed path: every pane at or below the watched folder checks its folder.
+    emit({ payload: payload('/home/a', '') });
+    expect(paneHandlers.map(pane => pane.onChange.mock.calls.length)).toEqual([3, 0, 2]);
+
     paneHandlers.forEach(pane => pane.unsubscribe());
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(unlistenMock).toHaveBeenCalledTimes(1);

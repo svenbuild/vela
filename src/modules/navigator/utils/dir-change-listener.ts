@@ -15,9 +15,10 @@ const subscribers = new Set<DirChangeSubscriber>();
 let unlistenPromise: Promise<UnlistenFn> | null = null;
 
 // A change reaches the panes that watch that folder, or show a folder inside the changed path.
+// Coalesced events have no changed path, so every pane at or below the watched folder checks its folder.
 export function isDirChangeForPath(payload: DirChangePayload, watchedPath: string): boolean {
   return payload.watchedPath === watchedPath
-    || (!!payload.changedPath && isSameOrDescendantPath(watchedPath, payload.changedPath));
+    || isSameOrDescendantPath(watchedPath, payload.changedPath || payload.watchedPath);
 }
 
 function dispatchDirChange(payload: DirChangePayload) {

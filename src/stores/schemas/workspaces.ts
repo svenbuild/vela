@@ -16,7 +16,7 @@ import {
   findPane,
   getPaneOrder,
   migrateTabGroupsToPanes,
-  normalizeSplitSizes,
+  normalizeLayoutSizes,
   type PaneState,
 } from '@/stores/storage/pane-layout';
 import type { StorageAdapter } from './schema-utils';
@@ -168,7 +168,7 @@ function parseLayout(layoutValue: unknown, paneIds: Set<string>, usedPaneIds: Se
     id: takeUniqueId(layoutValue.id, seenIds.splits),
     direction,
     children,
-    sizes: normalizeSplitSizes(sizes),
+    sizes,
   };
 }
 
@@ -202,14 +202,15 @@ function parsePaneLayout(workspaceValue: Record<string, unknown>, seenIds: SeenI
           id: uniqueId(),
           direction: 'horizontal',
           children,
-          sizes: children.map(() => 100 / children.length),
+          sizes: children.map(() => 1),
         };
   }
 
+  const savedFocusedPaneId = getString(workspaceValue.focusedPaneId, '');
   const paneState: PaneState = {
     panes,
     layout,
-    focusedPaneId: getString(workspaceValue.focusedPaneId, ''),
+    focusedPaneId: savedFocusedPaneId,
   };
 
   // Panes over the cap are closed from the end; their tabs move to the neighbour pane.
@@ -217,9 +218,11 @@ function parsePaneLayout(workspaceValue: Record<string, unknown>, seenIds: SeenI
     closePane(paneState, getPaneOrder(paneState.layout).at(-1)!);
   }
 
-  if (!findPane(paneState, paneState.focusedPaneId)) {
-    paneState.focusedPaneId = getPaneOrder(paneState.layout)[0];
-  }
+  // Sizes are stored as read until here and made valid once for the final tree.
+  normalizeLayoutSizes(paneState.layout);
+  paneState.focusedPaneId = findPane(paneState, savedFocusedPaneId)
+    ? savedFocusedPaneId
+    : getPaneOrder(paneState.layout)[0];
 
   return paneState;
 }
@@ -366,9 +369,9 @@ export async function readStoredWorkspaces(storage: StorageAdapter): Promise<Wor
   return parseStoredWorkspaces(Object.fromEntries(keys.map((key, index) => [key, values[index]])));
 }
 
-export async function writeStoredWorkspaces(storage: StorageAdapter, workspaces: Workspace[]) {
+export async function writeStoredWorkspaces(storage: StorageAdapter, workspaces: ReturnType<typeof serializeWorkspaces>) {
   await storage.set(WORKSPACES_SCHEMA_VERSION_KEY, WORKSPACES_SCHEMA_VERSION);
-  await storage.set(PANE_WORKSPACES_KEY, serializeWorkspaces(workspaces));
+  await storage.set(PANE_WORKSPACES_KEY, workspaces);
   await storage.save();
 }
 

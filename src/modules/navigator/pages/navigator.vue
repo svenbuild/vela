@@ -275,12 +275,21 @@ const currentDirEntry = ref<DirEntry | null>(
 
 const focusedPaneId = computed(() => workspacesStore.focusedPane?.id ?? null);
 
+// The latest folder entry of every pane, so the info panel keeps its metadata when a pane gets the focus.
+const paneDirEntries = new Map<string, DirEntry | null>();
+
 watch(() => workspacesStore.currentWorkspace?.panes.map(pane => pane.id), (paneIds) => {
   const existingPaneIds = new Set(paneIds ?? []);
 
   for (const paneId of paneRefsMap.value.keys()) {
     if (!existingPaneIds.has(paneId)) {
       paneRefsMap.value.delete(paneId);
+    }
+  }
+
+  for (const paneId of paneDirEntries.keys()) {
+    if (!existingPaneIds.has(paneId)) {
+      paneDirEntries.delete(paneId);
     }
   }
 });
@@ -293,8 +302,11 @@ watch(
     const tab = workspacesStore.currentTab;
     const pane = paneId && paneId !== previousPaneId ? paneRefsMap.value.get(paneId) : undefined;
     const paneShowsTab = !!pane?.currentPath && !!tab && arePathsEquivalent(pane.currentPath, tab.path);
+    const paneDirEntry = paneId ? paneDirEntries.get(paneId) : null;
     selectedEntries.value = pane && paneShowsTab ? readPaneSelectedEntries(pane) : [];
-    currentDirEntry.value = getDirectoryDirEntryFromTab(tab);
+    currentDirEntry.value = paneDirEntry && tab && arePathsEquivalent(paneDirEntry.path, tab.path)
+      ? paneDirEntry
+      : getDirectoryDirEntryFromTab(tab);
   },
 );
 
@@ -344,9 +356,10 @@ const singlePanePastePath = computed(() => {
   return currentPath;
 });
 
-// Paste to a given pane is offered for a two-pane split, as in Sigma. With more panes, paste goes to the focused pane.
+// Paste to a given pane is offered for a two-pane split, as in Sigma. With more panes, or while
+// global search hides the other pane, paste goes to the focused pane.
 const panePasteTargets = computed(() => {
-  if (workspacesStore.paneCount !== 2) {
+  if (workspacesStore.paneCount !== 2 || globalSearchStore.isOpen) {
     return [];
   }
 
@@ -493,6 +506,8 @@ function handleSearchSelectionChange(entries: DirEntry[]) {
 }
 
 function handleCurrentDirChange(entry: DirEntry | null, paneId: string) {
+  paneDirEntries.set(paneId, entry);
+
   if (paneId === focusedPaneId.value) {
     currentDirEntry.value = entry;
   }

@@ -12,6 +12,7 @@ import {
   getNeighbourPaneId,
   getPaneDropZone,
   getPaneOrder,
+  getSplitChildIds,
   getTabInsertIndex,
   migrateTabGroupsToPanes,
   moveTab,
@@ -288,6 +289,33 @@ describe('split sizes', () => {
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100);
   });
 
+  it('handles huge weights and more children than the minimum allows', () => {
+    expect(normalizeSplitSizes([1e308, 1e308])).toEqual([50, 50]);
+    expect(normalizeSplitSizes([1e308, 1e308, Number.NaN])).toEqual([47.5, 47.5, 5]);
+    expect(normalizeSplitSizes(Array(21).fill(1))).toEqual(Array(21).fill(100 / 21));
+  });
+
+  it('keeps a pane and a split with the same id apart', () => {
+    const childIds = getSplitChildIds({
+      type: 'split',
+      id: 'root',
+      direction: 'horizontal',
+      sizes: [50, 50],
+      children: [
+        leaf('a'),
+        {
+          type: 'split',
+          id: 'a',
+          direction: 'vertical',
+          sizes: [50, 50],
+          children: [leaf('b'), leaf('c')],
+        },
+      ],
+    });
+
+    expect(childIds).toEqual(['pane:a', 'split:a']);
+  });
+
   it('applies sizes only for the current child order', () => {
     const layout = splitLayout({
       type: 'split',
@@ -301,9 +329,9 @@ describe('split sizes', () => {
       children: [leaf('a'), leaf('c'), leaf('b')],
       sizes: [30, 30, 40],
     });
-    expect(setSplitSizes(layout, 'root', ['a', 'b'], [60, 40])).toBe(false);
-    expect(setSplitSizes(layout, 'root', ['a', 'b', 'c'], [46, 31, 23])).toBe(false);
-    expect(setSplitSizes(layout, 'root', ['a', 'c', 'b'], [20, 40, 40])).toBe(true);
+    expect(setSplitSizes(layout, 'root', ['pane:a', 'pane:b'], [60, 40])).toBe(false);
+    expect(setSplitSizes(layout, 'root', ['pane:a', 'pane:b', 'pane:c'], [46, 31, 23])).toBe(false);
+    expect(setSplitSizes(layout, 'root', ['pane:a', 'pane:c', 'pane:b'], [20, 40, 40])).toBe(true);
     expect(layout).toMatchObject({ sizes: [20, 40, 40] });
   });
 });

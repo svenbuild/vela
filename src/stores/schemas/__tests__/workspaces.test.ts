@@ -137,7 +137,7 @@ describe('workspaces storage keys', () => {
       ...paneSession.panes[1].tabs[0],
       id: 'added-in-vela',
     });
-    await writeStoredWorkspaces(storage, [paneSession]);
+    await writeStoredWorkspaces(storage, serializeWorkspaces([paneSession]));
 
     // The older build finds its own data, and its schema version, untouched.
     expect(storage.values.get(WORKSPACES_SCHEMA_VERSION_KEY)).toBe(1);
@@ -366,6 +366,76 @@ describe('workspaces load repair', () => {
     const { sizes } = workspace.layout as Extract<PaneLayoutNode, { type: 'split' }>;
 
     expect(sizes).toEqual([90, 5, 5]);
+  });
+
+  function expectValidSizes(layout: PaneLayoutNode | null) {
+    if (layout?.type !== 'split') {
+      return;
+    }
+
+    const minSize = layout.sizes.length * 5 > 100 ? 100 / layout.sizes.length : 5;
+    layout.sizes.forEach(size => expect(size).toBeGreaterThanOrEqual(minSize - 1e-9));
+    expect(layout.sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100);
+    layout.children.forEach(expectValidSizes);
+  }
+
+  function rowOfPanes(paneIds: string[], sizes: number[]) {
+    return {
+      type: 'split',
+      id: 'root',
+      direction: 'horizontal',
+      sizes,
+      children: paneIds.map(leaf),
+    };
+  }
+
+  it('caps 21 equal panes in one row and keeps every size at 5 % or more', () => {
+    const paneIds = Array.from({ length: 21 }, (_, index) => `p${index}`);
+    const [workspace] = parseWorkspaces([paneWorkspace(
+      paneIds.map(id => paneRecord(id, [`${id}-tab`])),
+      rowOfPanes(paneIds, paneIds.map(() => 100 / 21)),
+    )])!;
+
+    expect(workspace.panes).toHaveLength(16);
+    expectValidSizes(workspace.layout);
+    expect(getTabIds(workspace)).toHaveLength(21);
+  });
+
+  it('caps 30 panes that the layout lost and gives them valid sizes', () => {
+    const paneIds = Array.from({ length: 30 }, (_, index) => `p${index}`);
+    const [workspace] = parseWorkspaces([paneWorkspace(
+      paneIds.map(id => paneRecord(id, [`${id}-tab`])),
+      leaf('p0'),
+    )])!;
+
+    expectValidLayout(workspace);
+    expect(workspace.panes).toHaveLength(16);
+    expectValidSizes(workspace.layout);
+    expect(getTabIds(workspace)).toHaveLength(30);
+  });
+
+  it('turns huge weights into valid sizes without NaN', () => {
+    const paneIds = Array.from({ length: 18 }, (_, index) => `p${index}`);
+    const [workspace] = parseWorkspaces([paneWorkspace(
+      paneIds.map(id => paneRecord(id, [`${id}-tab`])),
+      rowOfPanes(paneIds, paneIds.map(() => 1e308)),
+    )])!;
+    const { sizes } = workspace.layout as Extract<PaneLayoutNode, { type: 'split' }>;
+
+    expect(sizes.some(Number.isNaN)).toBe(false);
+    expectValidSizes(workspace.layout);
+  });
+
+  it('keeps the saved focus when that pane survives the cap', () => {
+    const paneIds = Array.from({ length: 18 }, (_, index) => `p${index}`);
+    const [workspace] = parseWorkspaces([paneWorkspace(
+      paneIds.map(id => paneRecord(id, [`${id}-tab`])),
+      rowOfPanes(paneIds, paneIds.map(() => 1)),
+      'p3',
+    )])!;
+
+    expect(workspace.panes).toHaveLength(16);
+    expect(workspace.focusedPaneId).toBe('p3');
   });
 
   it('repairs a focused pane id that does not exist', () => {

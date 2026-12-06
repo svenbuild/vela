@@ -382,6 +382,40 @@ describe('workspaces storage tabs and panes', () => {
     expect(workspacesStore.closePane(workspacesStore.panes[0].id)).toBe(true);
   });
 
+  it('keeps panes while global search is open when a tab is dragged to an edge or the last tab of a pane is closed', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const lastTab = createTab('b', 'C:/B');
+    workspacesStore.workspaces = [createWorkspace([
+      [createTab('a', 'C:/A'), createTab('a2', 'C:/A2')],
+      [lastTab],
+    ])];
+    useGlobalSearchStore().isOpen = true;
+
+    expect(workspacesStore.moveTabToSplit('a2', workspacesStore.panes[0].id, 'right')).toBe(false);
+    await workspacesStore.closeTab(lastTab);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a', 'a2'], ['b']]);
+
+    await workspacesStore.closeTab(workspacesStore.panes[0].tabs[1]);
+    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
+  });
+
+  it('keeps the history of a tab until the tab is closed', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const rightTab = createTab('right-tab', 'C:/Right');
+    workspacesStore.workspaces = [createWorkspace([[createTab('left-tab', 'C:/Left')], [rightTab]])];
+    const history = workspacesStore.getTabHistory('left-tab');
+    history.paths.push('C:/Left', 'C:/Left/sub');
+    history.index = 1;
+
+    // A split rebuilds the file browser of the left tab; it finds its history again.
+    workspacesStore.splitPane('right', workspacesStore.panes[1].id);
+    expect(workspacesStore.getTabHistory('left-tab')).toBe(history);
+
+    await workspacesStore.closeTab(workspacesStore.panes[0].tabs[0]);
+    workspacesStore.getTabHistory('right-tab');
+    expect(workspacesStore.getTabHistory('left-tab')).not.toBe(history);
+  });
+
   it('closing the last tab of a pane removes the pane', async () => {
     const workspacesStore = useWorkspacesStore();
     const rightTab = createTab('right-tab', 'C:/Right');

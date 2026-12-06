@@ -83,6 +83,25 @@ function createSplitNode(direction: SplitDirection, children: PaneLayoutNode[]):
   };
 }
 
+// Scales sizes in proportion so they add up to newTotal. Huge sizes such as 1e308 do not overflow to NaN.
+function scaleSizes(sizes: number[], newTotal: number): number[] {
+  const validSizes = sizes.map(size => (size > 0 ? Math.min(size, Number.MAX_VALUE) : 0));
+  const total = validSizes.reduce((sum, size) => sum + size, 0);
+
+  if (total === 0) {
+    return sizes.map(() => newTotal / sizes.length);
+  }
+
+  if (!Number.isFinite(total * newTotal)) {
+    const maxSize = Math.max(...validSizes);
+    const shares = validSizes.map(size => size / maxSize);
+    const sharesTotal = shares.reduce((sum, share) => sum + share, 0);
+    return shares.map(share => share / sharesTotal * newTotal);
+  }
+
+  return validSizes.map(size => size * newTotal / total);
+}
+
 // Inlines child splits that run in the same direction as their parent.
 function flattenSplit(node: PaneSplitNode): PaneSplitNode {
   const children: PaneLayoutNode[] = [];
@@ -92,9 +111,10 @@ function flattenSplit(node: PaneSplitNode): PaneSplitNode {
     const size = node.sizes[index] ?? 0;
 
     if (child.type === 'split' && child.direction === node.direction) {
+      const childSizes = scaleSizes(child.sizes, size);
       child.children.forEach((grandChild, grandChildIndex) => {
         children.push(grandChild);
-        sizes.push(size * (child.sizes[grandChildIndex] ?? 0) / 100);
+        sizes.push(childSizes[grandChildIndex] ?? 0);
       });
       return;
     }
@@ -506,13 +526,15 @@ export function mergeAllPanes(workspace: Workspace, keepPaneId: string): boolean
 }
 
 // Every size gets at least the minimum, the rest is shared in proportion so the sizes add up to 100.
+// When the minimum does not fit, all sizes are equal.
 export function normalizeSplitSizes(sizes: number[]): number[] {
   const minSize = UI_CONSTANTS.WORKSPACE_PANE_MIN_SIZE_PERCENT;
-  const validSizes = sizes.map(size => (Number.isFinite(size) && size > 0 ? size : 0));
-  const total = validSizes.reduce((sum, size) => sum + size, 0);
-  let result = total > 0
-    ? validSizes.map(size => size * 100 / total)
-    : validSizes.map(() => 100 / validSizes.length);
+
+  if (minSize * sizes.length >= 100) {
+    return sizes.map(() => 100 / sizes.length);
+  }
+
+  let result = scaleSizes(sizes, 100);
   const isRaised = result.map(() => false);
   let hasChanged = true;
 
@@ -533,8 +555,16 @@ export function normalizeSplitSizes(sizes: number[]): number[] {
   return result;
 }
 
+export function normalizeLayoutSizes(layout: PaneLayoutNode | null) {
+  if (layout?.type === 'split') {
+    layout.sizes = normalizeSplitSizes(layout.sizes);
+    layout.children.forEach(normalizeLayoutSizes);
+  }
+}
+
+// The prefix keeps a pane and a split with the same id apart.
 function getChildKey(node: PaneLayoutNode): string {
-  return node.type === 'pane' ? node.paneId : node.id;
+  return node.type === 'pane' ? `pane:${node.paneId}` : `split:${node.id}`;
 }
 
 export function getSplitChildIds(node: PaneSplitNode): string[] {
