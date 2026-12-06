@@ -1091,6 +1091,8 @@
         "rarToolMissing": "Tệp nén RAR cần một trình giải nén đã cài đặt: bsdtar (libarchive), unrar hoặc 7-Zip.",
         "rarEncrypted": "Không hỗ trợ tệp nén RAR được mã hóa. Hãy giải nén tệp này bằng unrar hoặc 7-Zip.",
         "tooManyEntries": "Tệp nén có quá nhiều mục để giải nén an toàn.",
+        "pathTooLong": "Tệp nén chứa một đường dẫn quá dài hoặc quá sâu để giải nén an toàn.",
+        "notEnoughSpace": "Không đủ dung lượng trống để giải nén tệp này.",
         "tooLarge": "Tệp nén sẽ giải nén ra nhiều dữ liệu hơn mức Vela cho phép.",
         "encodingError": "Không thể giải mã tên tệp bằng bảng mã đã chọn."
       },

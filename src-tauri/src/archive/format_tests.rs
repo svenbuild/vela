@@ -213,7 +213,10 @@ fn append_raw_tar_entry(
     builder.append(&header, contents).unwrap();
 }
 
-fn write_raw_tar(path: &Path, entries: &[(&str, tar::EntryType, Option<&str>, &[u8])]) {
+/// Name, type, link target and contents of a tar entry.
+type RawTarEntry<'a> = (&'a str, tar::EntryType, Option<&'a str>, &'a [u8]);
+
+fn write_raw_tar(path: &Path, entries: &[RawTarEntry<'_>]) {
     let mut builder = tar::Builder::new(fs::File::create(path).unwrap());
     for (name, entry_type, link_name, contents) in entries {
         append_raw_tar_entry(&mut builder, name, *entry_type, *link_name, contents);
@@ -492,6 +495,7 @@ fn plans_stop_on_cancel_and_on_limits() {
         is_dir: false,
         size,
         archive_index: 0,
+        link_target: None,
     };
 
     let mut huge = PlanBuilder::default();
@@ -558,7 +562,7 @@ fn tar_with_a_path_twice_keeps_the_later_entry() {
 }
 
 #[test]
-fn tar_hard_link_to_a_skipped_file_is_skipped() {
+fn tar_hard_link_to_a_skipped_file_still_gets_its_data() {
     let temp = tempfile::tempdir().unwrap();
     let tar_path = temp.path().join("links.tar");
     write_raw_tar(
@@ -589,8 +593,83 @@ fn tar_hard_link_to_a_skipped_file_is_skipped() {
     )
     .unwrap();
     assert_eq!(fs::read(dest.join("a.txt")).unwrap(), b"mine");
-    assert!(!dest.join("hard.txt").exists());
+    assert_eq!(fs::read(dest.join("hard.txt")).unwrap(), b"alpha");
     assert_eq!(fs::read(dest.join("c.txt")).unwrap(), b"see");
+    let leftovers: Vec<_> = fs::read_dir(&dest).unwrap().flatten().collect();
+    assert_eq!(leftovers.len(), 3);
+}
+
+#[test]
+fn entries_inside_a_file_or_link_are_refused() {
+    let temp = tempfile::tempdir().unwrap();
+    let cases: [&[RawTarEntry<'_>]; 3] = [
+        &[
+            ("link", tar::EntryType::Symlink, Some("/tmp"), b""),
+            ("link/x", tar::EntryType::Regular, None, b"x"),
+        ],
+        &[
+            ("dir/a/x", tar::EntryType::Regular, None, b"x"),
+            ("dir/a", tar::EntryType::Regular, None, b"a"),
+        ],
+        &[
+            ("same", tar::EntryType::Regular, None, b"a"),
+            ("same", tar::EntryType::Directory, None, b""),
+        ],
+    ];
+    for (index, entries) in cases.iter().enumerate() {
+        let tar_path = temp.path().join(format!("nested-{index}.tar"));
+        write_raw_tar(&tar_path, entries);
+        let dest = temp.path().join(format!("dest-{index}"));
+        let error = extract(&tar_path, &dest).unwrap_err();
+        assert!(error.contains("inside a file or link"), "{index}: {error}");
+        assert!(!dest.exists(), "{index}");
+    }
+
+    let zip_path = temp.path().join("nested.zip");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
+    for name in ["a", "a/b"] {
+        writer
+            .start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+    }
+    writer.finish().unwrap();
+    assert!(extract(&zip_path, &temp.path().join("zip-dest")).is_err());
+}
+
+#[test]
+fn too_deep_or_too_long_paths_are_refused_and_deep_ones_below_work() {
+    use super::extract_output::{MAX_PATH_BYTES, MAX_PATH_COMPONENTS};
+    use super::jobs::ARCHIVE_ERROR_PATH_TOO_LONG;
+    let temp = tempfile::tempdir().unwrap();
+    let deep = |depth: usize| vec!["d"; depth].join("/");
+    let long_name = "n".repeat(MAX_PATH_BYTES / 2);
+    let cases = [
+        format!("{}/file", deep(MAX_PATH_COMPONENTS)),
+        format!("{long_name}/{long_name}/file"),
+    ];
+    for (index, name) in cases.iter().enumerate() {
+        let zip_path = temp.path().join(format!("deep-{index}.zip"));
+        let mut writer = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
+        writer
+            .start_file(name.as_str(), zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writer.finish().unwrap();
+        let error = extract(&zip_path, &temp.path().join(format!("dest-{index}"))).unwrap_err();
+        assert_eq!(error, ARCHIVE_ERROR_PATH_TOO_LONG, "{index}");
+    }
+
+    // Just below the limit, the folders are created one by one.
+    let name = format!("{}/file", deep(MAX_PATH_COMPONENTS - 1));
+    let zip_path = temp.path().join("deep-ok.zip");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
+    writer
+        .start_file(name.as_str(), zip::write::SimpleFileOptions::default())
+        .unwrap();
+    writer.write_all(b"deep").unwrap();
+    writer.finish().unwrap();
+    let dest = temp.path().join("dest-ok");
+    extract(&zip_path, &dest).unwrap();
+    assert_eq!(fs::read(dest.join(&name)).unwrap(), b"deep");
 }
 
 #[test]
@@ -679,10 +758,30 @@ fn tar_metadata_in_front_of_an_entry_is_limited() {
 #[test]
 fn windows_only_accepts_names_windows_can_create() {
     use super::extract_output::is_windows_safe_name;
-    for name in ["a.txt", "CONSOLE", "com0", "COM10", ".hidden", "LPTX"] {
+    for name in ["a.txt", "CONSOLE", "com0", "COM10", ".hidden", "LPTX", "CONIN", "ü.txt"] {
         assert!(is_windows_safe_name(name), "{name}");
     }
-    for name in ["a:b", "file.txt:stream", "CON", "nul.txt", "Com1", "lpt9.log", "x.", "x "] {
+    for name in [
+        "a:b",
+        "file.txt:stream",
+        "CON",
+        "nul.txt",
+        "Com1",
+        "lpt9.log",
+        "x.",
+        "x ",
+        "conin$",
+        "CONOUT$.txt",
+        "COM¹",
+        "lpt³.log",
+        "a<b",
+        "a>b",
+        "a\"b",
+        "a|b",
+        "a?b",
+        "a*b",
+        "tab\there",
+    ] {
         assert!(!is_windows_safe_name(name), "{name}");
     }
 }

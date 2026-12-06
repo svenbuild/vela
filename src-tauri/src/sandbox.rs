@@ -5,7 +5,7 @@
 //! Helper programs that parse untrusted files (thumbnailers, RAR tools). On Linux they run
 //! inside bubblewrap when it is installed and works: they see the system folders, the input
 //! file read-only and one writable output folder, and nothing else; no network, a new
-//! session, and they die with Vela. Without bubblewrap they run directly, like in Thunar or
+//! session, only the environment variables they need, and they die with Vela. Without bubblewrap they run directly, like in Thunar or
 //! Dolphin.
 
 use std::path::{Path, PathBuf};
@@ -69,6 +69,16 @@ mod linux {
     use std::process::Command;
     use std::sync::LazyLock;
     use std::time::Duration;
+
+    /// Environment variables a sandboxed program gets from Vela; others are dropped.
+    const PASSED_ENVIRONMENT: &[&str] = &[
+        "PATH",
+        "LANG",
+        "LANGUAGE",
+        "LC_ALL",
+        "LC_CTYPE",
+        "XDG_DATA_DIRS",
+    ];
 
     /// Read-only system folders. Missing ones are skipped.
     const SYSTEM_FOLDERS: &[&str] = &[
@@ -145,6 +155,13 @@ mod linux {
     ) -> Command {
         let (args, program_path) = sandbox_args(program, read_only, writable);
         let mut command = Command::new(bwrap);
+        // bwrap hands its environment to the program, so it starts with a clean one. Callers
+        // may still set variables on the returned command.
+        command.env_clear().envs(
+            PASSED_ENVIRONMENT
+                .iter()
+                .filter_map(|name| Some((name, std::env::var_os(name)?))),
+        );
         command.args(args).arg(program_path);
         command
     }
@@ -191,11 +208,13 @@ mod tests {
         std::fs::write(&secret, b"secret").unwrap();
         std::fs::create_dir(&output).unwrap();
 
+        // Cargo sets CARGO_MANIFEST_DIR for tests; the sandbox must not pass it on.
         let script = format!(
-            "cat '{}' > '{}/copy'; cat '{}' > '{}/leak' 2>/dev/null; true",
+            "cat '{}' > '{}/copy'; cat '{}' > '{}/leak' 2>/dev/null; printf %s \"$CARGO_MANIFEST_DIR\" > '{}/env'; true",
             input.display(),
             output.display(),
             secret.display(),
+            output.display(),
             output.display()
         );
         let mut command = command(program, &[&input], Some(&output));
@@ -207,6 +226,7 @@ mod tests {
         assert_eq!(linux::BWRAP.is_some(), sandbox_expected(), "sandbox fell back");
         if linux::BWRAP.is_some() {
             assert_eq!(std::fs::read(output.join("leak")).unwrap_or_default(), b"");
+            assert_eq!(std::fs::read(output.join("env")).unwrap(), b"");
         }
     }
 

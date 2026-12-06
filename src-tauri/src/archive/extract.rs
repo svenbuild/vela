@@ -213,11 +213,12 @@ fn plan_zip_entries<R: Read + Seek>(
             is_dir: file.is_dir(),
             size: file.size(),
             archive_index,
+            link_target: None,
         };
         plan.push(planned, sink)?;
     }
 
-    Ok(plan.into_entries())
+    plan.into_entries()
 }
 
 fn extract_zip(

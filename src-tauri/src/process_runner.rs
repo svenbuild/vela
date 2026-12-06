@@ -13,6 +13,8 @@ pub enum ProcessRunError {
     TimedOut(Duration),
     Cancelled,
     OutputTooLarge,
+    /// The files for the program's output could not be created.
+    CaptureFailed(std::io::Error),
 }
 
 impl ProcessRunError {
@@ -32,6 +34,9 @@ impl ProcessRunError {
             }
             Self::Cancelled => format!("{} was cancelled", program),
             Self::OutputTooLarge => format!("{} wrote too much output", program),
+            Self::CaptureFailed(capture_error) => {
+                format!("Failed to capture the output of {}: {}", program, capture_error)
+            }
             Self::SpawnFailed(run_error) | Self::WaitFailed(run_error) => {
                 format!("Failed to run {}: {}", program, run_error)
             }
@@ -55,7 +60,8 @@ const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
 /// The child and the programs it starts. On Unix that is the process group the child leads
 /// (see `run_command_captured_until`). On Windows the child is put in a job object right
-/// after it starts; a program it starts in that first moment can escape.
+/// after it starts, which kills them all when it is closed; a program it starts in that
+/// first moment can escape.
 struct ProcessTree {
     #[cfg(windows)]
     job: Option<windows::Win32::Foundation::HANDLE>,
@@ -65,18 +71,15 @@ impl ProcessTree {
     fn new(child: &Child) -> Self {
         #[cfg(windows)]
         {
-            use std::os::windows::io::AsRawHandle;
-            use windows::Win32::Foundation::{CloseHandle, HANDLE};
-            use windows::Win32::System::JobObjects::{AssignProcessToJobObject, CreateJobObjectW};
-            let job = unsafe { CreateJobObjectW(None, windows::core::PCWSTR::null()) }.ok();
-            let job = job.filter(|job| {
-                let assigned =
-                    unsafe { AssignProcessToJobObject(*job, HANDLE(child.as_raw_handle())) };
-                if assigned.is_err() {
-                    let _ = unsafe { CloseHandle(*job) };
-                }
-                assigned.is_ok()
-            });
+            let job = job_for(child)
+                .inspect_err(|error| {
+                    log::warn!(
+                        "Programs started by process {} cannot be stopped with it: {}",
+                        child.id(),
+                        error
+                    )
+                })
+                .ok();
             Self { job }
         }
         #[cfg(not(windows))]
@@ -101,6 +104,35 @@ impl ProcessTree {
         let _ = child.kill();
         let _ = child.wait();
     }
+}
+
+/// A job object that holds `child` and kills everything in it when it is closed.
+#[cfg(windows)]
+fn job_for(child: &Child) -> windows::core::Result<windows::Win32::Foundation::HANDLE> {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+    let job = unsafe { CreateJobObjectW(None, windows::core::PCWSTR::null()) }?;
+    let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    let result = unsafe {
+        SetInformationJobObject(
+            job,
+            JobObjectExtendedLimitInformation,
+            &limits as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION as *const std::ffi::c_void,
+            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        )
+    }
+    .and_then(|()| unsafe { AssignProcessToJobObject(job, HANDLE(child.as_raw_handle())) });
+    if let Err(error) = result {
+        let _ = unsafe { CloseHandle(job) };
+        return Err(error);
+    }
+    Ok(job)
 }
 
 #[cfg(windows)]
@@ -277,8 +309,8 @@ pub fn run_command_captured_until(
     }
     hide_console_window(&mut command);
 
-    let stdout_file = tempfile::tempfile().map_err(ProcessRunError::SpawnFailed)?;
-    let stderr_file = tempfile::tempfile().map_err(ProcessRunError::SpawnFailed)?;
+    let stdout_file = tempfile::tempfile().map_err(ProcessRunError::CaptureFailed)?;
+    let stderr_file = tempfile::tempfile().map_err(ProcessRunError::CaptureFailed)?;
 
     command
         .stdin(if stdin_input.is_some() {
@@ -289,12 +321,12 @@ pub fn run_command_captured_until(
         .stdout(Stdio::from(
             stdout_file
                 .try_clone()
-                .map_err(ProcessRunError::SpawnFailed)?,
+                .map_err(ProcessRunError::CaptureFailed)?,
         ))
         .stderr(Stdio::from(
             stderr_file
                 .try_clone()
-                .map_err(ProcessRunError::SpawnFailed)?,
+                .map_err(ProcessRunError::CaptureFailed)?,
         ));
 
     let mut child = command.spawn().map_err(ProcessRunError::SpawnFailed)?;

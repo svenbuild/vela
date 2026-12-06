@@ -18,6 +18,10 @@ export const ARCHIVE_ERROR_CODE_TOO_MANY_ENTRIES
   = '__ARCHIVE_TOO_MANY_ENTRIES__';
 export const ARCHIVE_ERROR_CODE_TOO_LARGE
   = '__ARCHIVE_TOO_LARGE__';
+export const ARCHIVE_ERROR_CODE_PATH_TOO_LONG
+  = '__ARCHIVE_PATH_TOO_LONG__';
+export const ARCHIVE_ERROR_CODE_NOT_ENOUGH_SPACE
+  = '__ARCHIVE_NOT_ENOUGH_SPACE__';
 
 const LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
   = 'Destination archive is inside a selected folder';
@@ -54,6 +58,14 @@ export function translateArchiveErrorMessage(raw: string): string {
 
   if (trimmed === ARCHIVE_ERROR_CODE_TOO_LARGE) {
     return i18n.global.t('fileBrowser.archive.errors.tooLarge');
+  }
+
+  if (trimmed === ARCHIVE_ERROR_CODE_PATH_TOO_LONG) {
+    return i18n.global.t('fileBrowser.archive.errors.pathTooLong');
+  }
+
+  if (trimmed === ARCHIVE_ERROR_CODE_NOT_ENOUGH_SPACE) {
+    return i18n.global.t('fileBrowser.archive.errors.notEnoughSpace');
   }
 
   if (/encoding/i.test(trimmed)) {

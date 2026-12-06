@@ -3,15 +3,15 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use std::cell::Cell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::{self, BufReader, Read, Write};
+use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-use super::extract::{CancellableReader, ExtractOptions};
+use super::extract::{copy_with_periodic_cancel, CancellableReader, ExtractOptions};
 use super::extract_output::{
     finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry, MAX_ARCHIVE_ENTRIES,
     MAX_DECODER_MEMORY_KB,
@@ -149,10 +149,11 @@ impl TarPlanner {
         entry: &tar::Entry<'_, TarReader<'_>>,
     ) -> Result<Option<PlannedEntry>, String> {
         let entry_type = entry.header().entry_type();
-        let size = if entry_type.is_hard_link() {
-            self.link_target(entry)?.map_or(0, |(_, size)| size)
+        let (size, link_target) = if entry_type.is_hard_link() {
+            let target = self.link_target(entry)?;
+            (target.map_or(0, |(_, size)| size), target.map(|(index, _)| index))
         } else if entry_type.is_dir() || entry_type.is_symlink() || is_regular_file(entry_type) {
-            entry.size()
+            (entry.size(), None)
         } else {
             return Ok(None);
         };
@@ -164,6 +165,7 @@ impl TarPlanner {
             is_dir: entry_type.is_dir(),
             size,
             archive_index,
+            link_target,
         }))
     }
 
@@ -240,7 +242,7 @@ pub fn plan(
                     None => Ok(()),
                 }
             })?;
-            builder.into_entries()
+            builder.into_entries()?
         }
     };
     if let (true, Some(key), Ok(mut remembered)) = (remember, key, REMEMBERED_PLAN.lock()) {
@@ -263,6 +265,15 @@ pub fn extract(
         options.conflict_resolutions,
         options.sink,
     )?;
+    // Files that planned hard links point to. When the user skipped one, its data is kept
+    // in a private unnamed file so that the links still get it.
+    let link_targets: HashSet<usize> = planned
+        .iter()
+        .filter(|entry| writer.planned(entry.archive_index).is_some())
+        .filter_map(|entry| entry.link_target)
+        .collect();
+    let mut skipped_targets: Option<fs::File> = None;
+    let mut skipped_data: HashMap<usize, (u64, u64)> = HashMap::new();
     let mut expected = planned.iter();
     let mut planner = TarPlanner::default();
 
@@ -284,21 +295,36 @@ pub fn extract(
             let target = entry.link_name_bytes().unwrap_or_default().into_owned();
             writer.write(archive_index, &mut target.as_slice(), None, false)
         } else if entry_type.is_hard_link() {
-            let target = entry
-                .link_name()
-                .map_err(|error| format!("Failed to read tar link: {}", error))?
-                .unwrap_or_default();
-            let (target_index, _) = planner
-                .link_target(entry)?
-                .ok_or_else(|| format!("Tar link target is missing: {}", target.display()))?;
-            // A link to a file the user chose to skip is skipped as well.
-            let Some(target_output) = writer.output_of(target_index) else {
-                return Ok(());
-            };
-            let target_output = target_output.to_path_buf();
-            writer.write_hard_link(archive_index, &target_output, mode)
+            let target_index = entry_plan
+                .link_target
+                .ok_or("Tar link target is missing")?;
+            match (writer.output_of(target_index), skipped_data.get(&target_index)) {
+                (Some(_), _) => writer.write_hard_link(archive_index, target_index, mode),
+                (None, Some(&(start, length))) => {
+                    let file = skipped_targets.as_mut().ok_or("Tar link target is missing")?;
+                    file.seek(SeekFrom::Start(start))
+                        .map_err(|error| format!("Failed to read tar link target: {}", error))?;
+                    writer.write(archive_index, &mut file.take(length), mode, false)
+                }
+                (None, None) => Err("Tar link target is missing".to_string()),
+            }
         } else {
-            writer.write(archive_index, entry, mode, false)
+            writer.write(archive_index, entry, mode, false)?;
+            if link_targets.contains(&archive_index) && writer.output_of(archive_index).is_none() {
+                let file = match &mut skipped_targets {
+                    Some(file) => file,
+                    None => skipped_targets.insert(
+                        tempfile::tempfile_in(dest_dir)
+                            .map_err(|error| format!("Failed to create temporary file: {}", error))?,
+                    ),
+                };
+                let start = file
+                    .seek(SeekFrom::End(0))
+                    .map_err(|error| format!("Failed to write temporary file: {}", error))?;
+                let length = copy_with_periodic_cancel(entry, file, options.sink)?;
+                skipped_data.insert(archive_index, (start, length));
+            }
+            Ok(())
         }
     })?;
     if expected.next().is_some() {

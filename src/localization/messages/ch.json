@@ -1091,6 +1091,8 @@
         "rarToolMissing": "RAR 压缩包需要已安装的解压工具：bsdtar (libarchive)、unrar 或 7-Zip。",
         "rarEncrypted": "不支持加密的 RAR 压缩包。请使用 unrar 或 7-Zip 解压。",
         "tooManyEntries": "压缩包中的条目太多，无法安全解压。",
+        "pathTooLong": "压缩包中有路径过长或层级过深，无法安全解压。",
+        "notEnoughSpace": "可用空间不足，无法解压此压缩包。",
         "tooLarge": "压缩包解压后的数据量超出 Vela 允许的上限。",
         "encodingError": "无法使用所选编码解码文件名。"
       },

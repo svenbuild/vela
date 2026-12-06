@@ -458,16 +458,17 @@ fn get_cached_video_thumbnail_file(
 ) -> Result<Option<String>, String> {
     validate_video_thumbnail_size(width, height)?;
 
-    #[cfg(target_os = "linux")]
-    let shared_root = shared_root
-        .filter(|_| !crate::freedesktop_thumbnails::is_on_private_mount(Path::new(&path)));
+    // Not for files on encrypted or FUSE mounts.
     #[cfg(target_os = "linux")]
     if let Some(root) = &shared_root {
         let source = crate::freedesktop_thumbnails::Source::new(Path::new(&path))?;
         let max_dimension = width.max(height);
-        if let Ok(thumbnail) =
-            crate::freedesktop_thumbnails::thumbnail_from_system(root, &source, max_dimension)
-        {
+        let thumbnail = (!source.is_on_private_mount())
+            .then(|| {
+                crate::freedesktop_thumbnails::thumbnail_from_system(root, &source, max_dimension)
+            })
+            .and_then(Result::ok);
+        if let Some(thumbnail) = thumbnail {
             return Ok(Some(path_to_string(&thumbnail)));
         }
     }
@@ -678,10 +679,6 @@ fn generate_image_thumbnail_file(
     // On Linux thumbnails go to the shared cache, in its size steps (128, 256, 512, 1024),
     // except for files on encrypted or FUSE mounts.
     #[cfg(target_os = "linux")]
-    let shared_root = shared_root.filter(|_| {
-        !crate::freedesktop_thumbnails::is_on_private_mount(&canonical_source_path)
-    });
-    #[cfg(target_os = "linux")]
     let shared = match shared_root {
         Some(root) => {
             let canonical_root = root.canonicalize().unwrap_or_else(|_| root.clone());
@@ -689,12 +686,15 @@ fn generate_image_thumbnail_file(
                 return Ok(path_to_string(&canonical_source_path));
             }
             let source = crate::freedesktop_thumbnails::Source::new(source_path)?;
-            if let Some(cached) =
+            if source.is_on_private_mount() {
+                None
+            } else if let Some(cached) =
                 crate::freedesktop_thumbnails::find_cached(&root, &source, max_dimension)
             {
                 return Ok(path_to_string(&cached));
+            } else {
+                Some((root, source))
             }
-            Some((root, source))
         }
         None => None,
     };

@@ -18,6 +18,8 @@ use image::DynamicImage;
 use md5::{Digest, Md5};
 use once_cell::sync::Lazy;
 
+use crate::utils::open_regular_file;
+
 /// Folder name and largest edge of each size, smallest first.
 const SIZES: [(&str, u32); 4] = [
     ("normal", 128),
@@ -81,6 +83,9 @@ pub fn size_for(max_dimension: u32) -> (&'static str, u32) {
 /// What a thumbnail must record about its source to count as current.
 pub struct Source {
     pub path: PathBuf,
+    /// Where the opened file really is, read from its handle. The mount check and the
+    /// thumbnailer both use this, so they see the same file.
+    real_path: PathBuf,
     uri: String,
     hash: String,
     /// `None` when the file system gives no modification time; such files get no shared
@@ -93,8 +98,11 @@ impl Source {
     /// Fails when the file cannot be read, so a cached thumbnail never shows a file the user
     /// has no access to.
     pub fn new(path: &Path) -> Result<Self, String> {
+        use std::os::fd::AsRawFd;
         let file = open_regular_file(path, true)
             .map_err(|error| format!("Failed to open file: {error}"))?;
+        let real_path = fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))
+            .map_err(|error| format!("Failed to resolve file: {error}"))?;
         let metadata = file
             .metadata()
             .map_err(|error| format!("Failed to read file metadata: {error}"))?;
@@ -106,6 +114,7 @@ impl Source {
         let uri = file_uri(path);
         Ok(Self {
             path: path.to_path_buf(),
+            real_path,
             hash: uri_hash(&uri),
             uri,
             mtime,
@@ -127,25 +136,6 @@ impl Source {
                 .get(SIZE_KEY)
                 .is_none_or(|size| *size == self.size.to_string())
     }
-}
-
-/// Opens a regular file for reading. A FIFO or device fails instead of blocking the worker,
-/// and with `follow_links` false so does a link.
-fn open_regular_file(path: &Path, follow_links: bool) -> std::io::Result<fs::File> {
-    use std::os::unix::fs::OpenOptionsExt;
-    let flags = if follow_links {
-        libc::O_NONBLOCK
-    } else {
-        libc::O_NONBLOCK | libc::O_NOFOLLOW
-    };
-    let file = fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(flags)
-        .open(path)?;
-    if !file.metadata()?.is_file() {
-        return Err(std::io::Error::other("Not a regular file"));
-    }
-    Ok(file)
 }
 
 /// Reads the tEXt and iTXt chunks of a PNG without decoding the image.
@@ -539,8 +529,8 @@ fn run_thumbnailer(
     let output = output_folder.path().join("thumbnail.png");
     let args = expand_args(
         &split_exec(&thumbnailer.exec),
-        &source.path,
-        &source.uri,
+        &source.real_path,
+        &file_uri(&source.real_path),
         &output,
         size,
     );
@@ -550,7 +540,7 @@ fn run_thumbnailer(
     let program_path = crate::sandbox::find_program(program)
         .ok_or_else(|| ThumbnailerError::Unavailable(format!("{program} is not installed")))?;
     let mut command =
-        crate::sandbox::command(&program_path, &[&source.path], Some(output_folder.path()));
+        crate::sandbox::command(&program_path, &[&source.real_path], Some(output_folder.path()));
     command.args(program_args);
 
     let _slot = RunningSlot::acquire();
@@ -652,24 +642,28 @@ type PrivateMounts = (Instant, Option<Vec<PathBuf>>);
 
 static PRIVATE_MOUNTS: Mutex<Option<PrivateMounts>> = Mutex::new(None);
 
-/// Whether `path` is on an encrypted or FUSE mount. Re-reads the mounts every few seconds.
-/// When the path cannot be resolved or the mounts cannot be read, it counts as private.
-pub fn is_on_private_mount(path: &Path) -> bool {
-    let (Ok(path), Ok(mut cached)) = (path.canonicalize(), PRIVATE_MOUNTS.lock()) else {
-        return true;
-    };
-    let is_stale = cached
-        .as_ref()
-        .is_none_or(|(read_at, _)| read_at.elapsed() > MOUNTS_REFRESH_INTERVAL);
-    if is_stale {
-        let mount_points = fs::read_to_string("/proc/self/mounts")
-            .ok()
-            .map(|mounts| private_mount_points(&mounts));
-        *cached = Some((Instant::now(), mount_points));
-    }
-    match cached.as_ref() {
-        Some((_, Some(mount_points))) => mount_points.iter().any(|mount| path.starts_with(mount)),
-        _ => true,
+impl Source {
+    /// Whether the file is on an encrypted or FUSE mount. Re-reads the mounts every few
+    /// seconds. When the mounts cannot be read, it counts as private.
+    pub fn is_on_private_mount(&self) -> bool {
+        let Ok(mut cached) = PRIVATE_MOUNTS.lock() else {
+            return true;
+        };
+        let is_stale = cached
+            .as_ref()
+            .is_none_or(|(read_at, _)| read_at.elapsed() > MOUNTS_REFRESH_INTERVAL);
+        if is_stale {
+            let mount_points = fs::read_to_string("/proc/self/mounts")
+                .ok()
+                .map(|mounts| private_mount_points(&mounts));
+            *cached = Some((Instant::now(), mount_points));
+        }
+        match cached.as_ref() {
+            Some((_, Some(mount_points))) => mount_points
+                .iter()
+                .any(|mount| self.real_path.starts_with(mount)),
+            _ => true,
+        }
     }
 }
 

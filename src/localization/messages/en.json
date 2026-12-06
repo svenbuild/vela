@@ -1148,6 +1148,8 @@
         "rarToolMissing": "RAR archives need an installed extractor: bsdtar (libarchive), unrar or 7-Zip.",
         "rarEncrypted": "Encrypted RAR archives are not supported. Extract this one with unrar or 7-Zip.",
         "tooManyEntries": "The archive has too many entries to extract safely.",
+        "pathTooLong": "The archive holds a path that is too long or too deep to extract safely.",
+        "notEnoughSpace": "There is not enough free space to extract this archive.",
         "tooLarge": "The archive would unpack to more data than Vela allows.",
         "encodingError": "Failed to decode file names with the selected encoding."
       }

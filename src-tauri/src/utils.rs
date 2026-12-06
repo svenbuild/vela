@@ -145,6 +145,30 @@ pub fn source_and_destination_same_directory(source: &Path, destination: &Path) 
         .unwrap_or(false)
 }
 
+/// Opens a regular file for reading. A FIFO or device fails instead of blocking, and with
+/// `follow_links` false so does a link.
+pub fn open_regular_file(path: &Path, follow_links: bool) -> std::io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        let no_follow = if follow_links { 0 } else { libc::O_NOFOLLOW };
+        options.custom_flags(libc::O_NONBLOCK | no_follow);
+    }
+    #[cfg(windows)]
+    if !follow_links {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+        options.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
+    }
+    let file = options.open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::other("Not a regular file"));
+    }
+    Ok(file)
+}
+
 pub fn path_entry_exists(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
 }

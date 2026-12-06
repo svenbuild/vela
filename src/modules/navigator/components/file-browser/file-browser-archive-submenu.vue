@@ -242,16 +242,18 @@ async function extractArchive(
   // Reading a large archive can take a while; closing the dialog stops the check.
   const checkJobId = uniqueId();
   let isChecking = true;
-  const resolution = await fileBrowserContext?.requestConflictResolution(() =>
-    invoke<ConflictItem[]>('check_extract_conflicts', {
-      archivePath,
-      destinationDir,
-      encoding: archiveOptions.encoding,
-      password: archiveOptions.password,
-      jobId: checkJobId,
-    }).finally(() => {
-      isChecking = false;
-    }),
+  const resolution = await fileBrowserContext?.requestConflictResolution(
+    () =>
+      invoke<ConflictItem[]>('check_extract_conflicts', {
+        archivePath,
+        destinationDir,
+        encoding: archiveOptions.encoding,
+        password: archiveOptions.password,
+        jobId: checkJobId,
+      }).finally(() => {
+        isChecking = false;
+      }),
+    error => translateArchiveErrorMessage(error instanceof Error ? error.message : String(error)),
   );
 
   if (resolution === null) {

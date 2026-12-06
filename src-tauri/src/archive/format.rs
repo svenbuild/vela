@@ -3,10 +3,10 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
 
-use crate::utils::normalize_path;
+use crate::utils::{normalize_path, open_regular_file};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArchiveFormat {
@@ -78,10 +78,11 @@ impl ArchiveFormat {
     /// in front (self-extracting) are found by their central directory. Old tar files without
     /// the "ustar" marker fall back to the name.
     pub fn detect(path: &Path) -> Result<Self, String> {
-        let file =
-            fs::File::open(path).map_err(|error| format!("Failed to open archive: {}", error))?;
+        // A FIFO or device fails here instead of blocking.
+        let file = open_regular_file(path, true)
+            .map_err(|error| format!("Failed to open archive: {}", error))?;
         let header =
-            read_tar_header(file).map_err(|error| format!("Failed to read archive: {}", error))?;
+            read_tar_header(&file).map_err(|error| format!("Failed to read archive: {}", error))?;
         let file_name = path.file_name().unwrap_or_default().to_string_lossy();
         let named = Self::from_file_name(&file_name);
 
@@ -91,7 +92,7 @@ impl ArchiveFormat {
         {
             let is_tar_stream = !format.is_compressed_tar()
                 || named == Some(*format)
-                || holds_tar_header(path, *format);
+                || holds_tar_header(&file, *format);
             return if is_tar_stream {
                 Ok(*format)
             } else {
@@ -103,7 +104,7 @@ impl ArchiveFormat {
             return Ok(ArchiveFormat::Tar);
         }
 
-        if zip::ZipArchive::new(fs::File::open(path).map_err(|error| error.to_string())?).is_ok() {
+        if zip::ZipArchive::new(file).is_ok() {
             return Ok(ArchiveFormat::Zip);
         }
 
@@ -135,9 +136,10 @@ fn is_tar_header(header: &[u8]) -> bool {
 
 /// Whether the decompressed stream starts with a tar header, so a plain `notes.txt.gz` is
 /// not offered for extraction.
-fn holds_tar_header(path: &Path, format: ArchiveFormat) -> bool {
-    fs::File::open(path)
+fn holds_tar_header(file: &fs::File, format: ArchiveFormat) -> bool {
+    file.try_clone()
         .ok()
+        .filter(|mut file| file.rewind().is_ok())
         .and_then(|file| super::tar_archive::decompressed(file, format).ok())
         .and_then(|stream| read_tar_header(stream).ok())
         .is_some_and(|header| is_tar_header(&header))

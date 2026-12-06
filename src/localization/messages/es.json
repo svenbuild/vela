@@ -1093,6 +1093,8 @@
         "rarToolMissing": "Los archivos RAR necesitan un extractor instalado: bsdtar (libarchive), unrar o 7-Zip.",
         "rarEncrypted": "Los archivos RAR cifrados no son compatibles. Extráelo con unrar o 7-Zip.",
         "tooManyEntries": "El archivo tiene demasiadas entradas para extraerlo de forma segura.",
+        "pathTooLong": "El archivo contiene una ruta demasiado larga o profunda para extraerla de forma segura.",
+        "notEnoughSpace": "No hay suficiente espacio libre para extraer este archivo.",
         "tooLarge": "El archivo se descomprimiría en más datos de los que Vela permite.",
         "encodingError": "No se pudieron decodificar los nombres de archivo con la codificación seleccionada."
       },

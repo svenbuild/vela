@@ -11,7 +11,15 @@ use super::extract::ExtractOptions;
 use super::extract_output::{
     finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry, MAX_DECODER_MEMORY_KB,
 };
-use super::jobs::{ProgressSink, ARCHIVE_ERROR_TOO_LARGE, ARCHIVE_ERROR_WRONG_PASSWORD};
+use super::jobs::{
+    ProgressSink, ARCHIVE_ERROR_TOO_LARGE, ARCHIVE_ERROR_TOO_MANY_ENTRIES,
+    ARCHIVE_ERROR_WRONG_PASSWORD,
+};
+
+/// The 7z reader reserves one entry for each entry the header declares before Vela can count
+/// them, and a header declares at most one entry per byte. Its size is therefore limited, so
+/// that reservation stays below 1 GiB.
+const MAX_HEADER_KB: usize = (1 << 30) / std::mem::size_of::<ArchiveEntry>() / 1024;
 
 /// 7-Zip sets this attribute bit when the upper 16 bits hold a Unix file mode.
 pub const UNIX_EXTENSION_ATTRIBUTE: u32 = 0x8000;
@@ -27,9 +35,9 @@ fn to_password(password: Option<&[u8]>) -> Password {
 fn read_archive(path: &Path, password: &Password) -> Result<(fs::File, Archive), String> {
     let mut file =
         fs::File::open(path).map_err(|error| format!("Failed to open archive: {}", error))?;
-    let archive = Archive::read_with_memory_limit(&mut file, password, MAX_DECODER_MEMORY_KB)
+    let archive = Archive::read_with_memory_limit(&mut file, password, MAX_HEADER_KB)
         .map_err(|error| match error {
-            sevenz_rust2::Error::MaxMemLimited { .. } => ARCHIVE_ERROR_TOO_LARGE.to_string(),
+            sevenz_rust2::Error::MaxMemLimited { .. } => ARCHIVE_ERROR_TOO_MANY_ENTRIES.to_string(),
             sevenz_rust2::Error::PasswordRequired if password.is_empty() => {
                 "Archive needs a password".to_string()
             }
@@ -54,7 +62,7 @@ fn has_encrypted_blocks(archive: &Archive) -> bool {
 pub fn is_encrypted(path: &Path) -> Result<bool, String> {
     let mut file =
         fs::File::open(path).map_err(|error| format!("Failed to open archive: {}", error))?;
-    match Archive::read_with_memory_limit(&mut file, &Password::empty(), MAX_DECODER_MEMORY_KB) {
+    match Archive::read_with_memory_limit(&mut file, &Password::empty(), MAX_HEADER_KB) {
         Ok(archive) => Ok(has_encrypted_blocks(&archive)),
         Err(sevenz_rust2::Error::PasswordRequired) => Ok(true),
         Err(error) => Err(format!("Failed to read 7z archive: {}", error)),
@@ -75,10 +83,11 @@ fn plan_entries(
             is_dir: entry.is_directory(),
             size: entry.size(),
             archive_index,
+            link_target: None,
         };
         plan.push(planned, sink)?;
     }
-    Ok(plan.into_entries())
+    plan.into_entries()
 }
 
 pub fn plan(

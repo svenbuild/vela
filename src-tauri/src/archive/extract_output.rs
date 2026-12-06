@@ -2,16 +2,17 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::Read;
+use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 
 use crate::file_operations::{
     ensure_replace_keeps_source, get_path_resolution, rename_exclusive, unique_sibling_path,
     ConflictResolution,
 };
-use crate::utils::{path_entry_exists, remove_dir_or_file, unique_path_with_index};
+use crate::utils::{open_regular_file, remove_dir_or_file, unique_path_with_index};
 
 #[cfg(unix)]
 use super::extract::safe_unix_mode;
@@ -19,8 +20,9 @@ use super::extract::{
     copy_with_periodic_cancel, is_safe_archive_relative_path, shared_root_directory, RootFolder,
 };
 use super::jobs::{
-    ProgressSink, ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS, ARCHIVE_ERROR_TOO_LARGE,
-    ARCHIVE_ERROR_TOO_MANY_ENTRIES, ARCHIVE_ERROR_WRONG_PASSWORD, ARCHIVE_JOB_CANCELLED,
+    ProgressSink, ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS, ARCHIVE_ERROR_PATH_TOO_LONG,
+    ARCHIVE_ERROR_TOO_LARGE, ARCHIVE_ERROR_TOO_MANY_ENTRIES, ARCHIVE_ERROR_WRONG_PASSWORD,
+    ARCHIVE_JOB_CANCELLED,
 };
 
 pub type ConflictResolutions = HashMap<String, ConflictResolution>;
@@ -32,6 +34,10 @@ pub const MAX_EXPANDED_BYTES: u64 = 1 << 40;
 pub const MAX_DECODER_MEMORY_KB: usize = 1 << 20;
 /// Memory for the entry names of one plan.
 const MAX_PLAN_NAME_BYTES: usize = 256 * 1024 * 1024;
+/// Deepest and longest entry path.
+pub const MAX_PATH_COMPONENTS: usize = 256;
+pub const MAX_PATH_BYTES: usize = 4096;
+const UNSAFE_OUTPUT_PATH: &str = "Extraction blocked due to unsafe output path";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlannedEntry {
@@ -39,6 +45,8 @@ pub struct PlannedEntry {
     pub is_dir: bool,
     pub size: u64,
     pub archive_index: usize,
+    /// For a tar hard link, the archive index of the file it points to.
+    pub link_target: Option<usize>,
 }
 
 pub struct OutputConflict {
@@ -74,11 +82,11 @@ pub fn find_output_conflicts(
             let needs_directory = !is_entry || entry.is_dir;
             let output_path = dest_dir.join(&relative_path);
 
-            if !path_entry_exists(&output_path) {
+            let Ok(metadata) = fs::symlink_metadata(&output_path) else {
                 break;
-            }
+            };
 
-            if needs_directory && output_path.is_dir() {
+            if needs_directory && metadata.is_dir() {
                 existing_directories.insert(relative_path.clone());
                 continue;
             }
@@ -97,73 +105,384 @@ pub fn find_output_conflicts(
     Ok(conflicts)
 }
 
-/// Device and inode of `path`, so a rollback only removes the files this job made. Other
-/// systems compare the path alone.
+/// Volume, file number and, where the file system records it, creation time; a freed inode
+/// number is soon used again. A rollback removes only files that still have the identity
+/// they had when this job made them.
+type FileId = (u64, u64, Option<std::time::SystemTime>);
+
+/// Identity and link count of an open file.
 #[cfg(unix)]
-fn file_identity(path: &Path) -> Option<(u64, u64)> {
+fn handle_identity(file: &fs::File) -> io::Result<(FileId, u64)> {
     use std::os::unix::fs::MetadataExt;
-    fs::symlink_metadata(path)
-        .ok()
-        .map(|metadata| (metadata.dev(), metadata.ino()))
+    let metadata = file.metadata()?;
+    Ok((
+        (metadata.dev(), metadata.ino(), metadata.created().ok()),
+        metadata.nlink(),
+    ))
+}
+
+#[cfg(windows)]
+fn handle_identity(file: &fs::File) -> io::Result<(FileId, u64)> {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Storage::FileSystem::{
+        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+    };
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info) }
+        .map_err(|error| io::Error::other(error.message()))?;
+    let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
+    Ok((
+        (u64::from(info.dwVolumeSerialNumber), index, None),
+        u64::from(info.nNumberOfLinks),
+    ))
+}
+
+/// Identity of what is at `path`, without following a link.
+#[cfg(unix)]
+fn identity_at(path: &Path) -> io::Result<FileId> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = fs::symlink_metadata(path)?;
+    Ok((metadata.dev(), metadata.ino(), metadata.created().ok()))
+}
+
+#[cfg(windows)]
+fn identity_at(path: &Path) -> io::Result<FileId> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    let file = fs::OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path)?;
+    Ok(handle_identity(&file)?.0)
+}
+
+#[cfg(unix)]
+fn unix_mode_of(metadata: &fs::Metadata) -> Option<u32> {
+    use std::os::unix::fs::PermissionsExt;
+    Some(metadata.permissions().mode())
 }
 
 #[cfg(not(unix))]
-fn file_identity(_path: &Path) -> Option<(u64, u64)> {
+fn unix_mode_of(_metadata: &fs::Metadata) -> Option<u32> {
     None
 }
 
-#[cfg(unix)]
-fn link_count(metadata: &fs::Metadata) -> u64 {
-    std::os::unix::fs::MetadataExt::nlink(metadata)
+/// Sets the mode through the open file, never by path.
+fn set_mode(file: &fs::File, unix_mode: Option<u32>) -> Result<(), String> {
+    #[cfg(unix)]
+    if let Some(mode) = unix_mode {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(fs::Permissions::from_mode(safe_unix_mode(mode)))
+            .map_err(|error| format!("Failed to set file permissions: {}", error))?;
+    }
+    #[cfg(not(unix))]
+    let _ = (file, unix_mode);
+    Ok(())
 }
 
-#[cfg(not(unix))]
-fn link_count(_metadata: &fs::Metadata) -> u64 {
-    1
+fn remove_folders(folders: &[PathBuf]) {
+    for folder in folders.iter().rev() {
+        let _ = fs::remove_dir(folder);
+    }
 }
 
-/// Puts the destination back the way it was unless `commit` is called.
-#[derive(Default)]
+/// The destination of one extraction. Output paths are relative to it and are reached only
+/// through real folders below it, never through a link, also when a folder is swapped for
+/// a link while the job runs.
+struct OutputRoot {
+    path: PathBuf,
+    #[cfg(target_os = "linux")]
+    folder: fs::File,
+}
+
+/// An output path reached through its opened parent folder. The path is valid while this
+/// lives.
+struct Reached {
+    path: PathBuf,
+    #[cfg(target_os = "linux")]
+    _parent: fs::File,
+}
+
+impl OutputRoot {
+    fn open(path: &Path) -> io::Result<Self> {
+        Ok(Self {
+            path: path.to_path_buf(),
+            #[cfg(target_os = "linux")]
+            folder: {
+                use std::os::unix::fs::OpenOptionsExt;
+                fs::OpenOptions::new()
+                    .read(true)
+                    .custom_flags(libc::O_DIRECTORY)
+                    .open(path)?
+            },
+        })
+    }
+
+    fn reach(&self, relative_path: &Path) -> Result<Reached, String> {
+        let name = relative_path.file_name().ok_or(UNSAFE_OUTPUT_PATH)?;
+        let parent = relative_path.parent().unwrap_or(Path::new(""));
+        self.open_parent(parent, name)
+            .map_err(|error| format!("{}: {}", UNSAFE_OUTPUT_PATH, error))
+    }
+
+    /// The parent is opened below the root without following links (`openat2`), and the
+    /// path goes through that open folder.
+    #[cfg(target_os = "linux")]
+    fn open_parent(&self, parent: &Path, name: &std::ffi::OsStr) -> io::Result<Reached> {
+        use std::os::fd::AsRawFd;
+        let parent = beneath::open_folder(&self.folder, parent)?;
+        Ok(Reached {
+            path: Path::new("/proc/self/fd")
+                .join(parent.as_raw_fd().to_string())
+                .join(name),
+            _parent: parent,
+        })
+    }
+
+    /// Every folder below the root on the way must be a real folder, not a link, junction
+    /// or other reparse point.
+    #[cfg(not(target_os = "linux"))]
+    fn open_parent(&self, parent: &Path, name: &std::ffi::OsStr) -> io::Result<Reached> {
+        let mut folder = self.path.clone();
+        for component in parent.components() {
+            let Component::Normal(component) = component else {
+                return Err(io::Error::from(io::ErrorKind::InvalidInput));
+            };
+            folder.push(component);
+            let metadata = fs::symlink_metadata(&folder)?;
+            if !metadata.is_dir() || is_reparse_point(&metadata) {
+                return Err(io::Error::other("not a plain folder"));
+            }
+        }
+        Ok(Reached {
+            path: folder.join(name),
+        })
+    }
+}
+
+#[cfg(windows)]
+fn is_reparse_point(metadata: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn is_reparse_point(metadata: &fs::Metadata) -> bool {
+    metadata.file_type().is_symlink()
+}
+
+#[cfg(target_os = "linux")]
+mod beneath {
+    use std::ffi::CString;
+    use std::fs::File;
+    use std::io;
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::{Component, Path};
+
+    const FOLDER_FLAGS: libc::c_int = libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC;
+
+    fn c_path(path: &Path) -> io::Result<CString> {
+        CString::new(path.as_os_str().as_bytes())
+            .map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))
+    }
+
+    fn opened(fd: i64) -> io::Result<File> {
+        if fd < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(unsafe { File::from_raw_fd(fd as libc::c_int) })
+    }
+
+    /// Opens the folder `relative` below `root`. Fails when a part of it is a link or not
+    /// a folder.
+    pub fn open_folder(root: &File, relative: &Path) -> io::Result<File> {
+        let path = c_path(if relative.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            relative
+        })?;
+        let mut how: libc::open_how = unsafe { std::mem::zeroed() };
+        how.flags = FOLDER_FLAGS as u64;
+        how.resolve = libc::RESOLVE_BENEATH | libc::RESOLVE_NO_SYMLINKS;
+        let fd = unsafe {
+            libc::syscall(
+                libc::SYS_openat2,
+                root.as_raw_fd(),
+                path.as_ptr(),
+                &how as *const libc::open_how,
+                std::mem::size_of::<libc::open_how>(),
+            )
+        };
+        match opened(fd) {
+            // Kernels before 5.6, and sandboxes that block the call.
+            Err(error) if matches!(error.raw_os_error(), Some(libc::ENOSYS | libc::EPERM)) => {
+                open_folder_by_components(root, relative)
+            }
+            result => result,
+        }
+    }
+
+    /// The same, one folder at a time, each opened with `O_NOFOLLOW`.
+    pub fn open_folder_by_components(root: &File, relative: &Path) -> io::Result<File> {
+        let mut folder =
+            opened(unsafe { libc::openat(root.as_raw_fd(), c".".as_ptr(), FOLDER_FLAGS) }.into())?;
+        for component in relative.components() {
+            let Component::Normal(name) = component else {
+                return Err(io::Error::from(io::ErrorKind::InvalidInput));
+            };
+            let name = c_path(Path::new(name))?;
+            let fd = unsafe {
+                libc::openat(folder.as_raw_fd(), name.as_ptr(), FOLDER_FLAGS | libc::O_NOFOLLOW)
+            };
+            folder = opened(fd.into())?;
+        }
+        Ok(folder)
+    }
+}
+
+/// The output of one extraction. Puts the destination back the way it was unless `commit`
+/// is called.
 pub struct ExtractionRollback {
-    created_files: Vec<(PathBuf, Option<(u64, u64)>)>,
+    root: OutputRoot,
+    /// Folders made on the way to the destination, outside of `root`.
+    created_destination: Vec<PathBuf>,
+    /// The other paths are relative to `root`.
+    created_files: Vec<(PathBuf, FileId)>,
     created_directories: Vec<PathBuf>,
+    /// Replaced entries and where they wait until the job ends.
     set_aside_paths: Vec<(PathBuf, PathBuf)>,
 }
 
 impl ExtractionRollback {
-    pub fn create_directory(&mut self, path: &Path) -> Result<(), String> {
-        if path.is_dir() {
-            return Ok(());
+    /// Creates `dest_dir` and its missing parents.
+    fn start(dest_dir: &Path) -> Result<Self, String> {
+        let missing: Vec<&Path> = dest_dir
+            .ancestors()
+            .take_while(|folder| !folder.as_os_str().is_empty() && !folder.is_dir())
+            .collect();
+        let mut created_destination = Vec::new();
+        let root = missing
+            .iter()
+            .rev()
+            .try_for_each(|folder| {
+                fs::create_dir(folder)?;
+                created_destination.push(folder.to_path_buf());
+                Ok(())
+            })
+            .and_then(|()| OutputRoot::open(dest_dir));
+        match root {
+            Ok(root) => Ok(Self {
+                root,
+                created_destination,
+                created_files: Vec::new(),
+                created_directories: Vec::new(),
+                set_aside_paths: Vec::new(),
+            }),
+            Err(error) => {
+                remove_folders(&created_destination);
+                Err(format!("Failed to create directory: {}", error))
+            }
         }
+    }
 
-        if let Some(parent) = path.parent() {
-            self.create_directory(parent)?;
+    fn reach(&self, relative_path: &Path) -> Result<Reached, String> {
+        self.root.reach(relative_path)
+    }
+
+    /// What is at `relative_path`, links not followed; `None` when nothing is there.
+    fn entry_metadata(&self, relative_path: &Path) -> Result<Option<fs::Metadata>, String> {
+        match fs::symlink_metadata(self.reach(relative_path)?.path) {
+            Ok(metadata) => Ok(Some(metadata)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(format!(
+                "Failed to read {}: {}",
+                relative_path.display(),
+                error
+            )),
         }
+    }
 
-        fs::create_dir(path).map_err(|error| format!("Failed to create directory: {}", error))?;
-        self.created_directories.push(path.to_path_buf());
+    fn create_directory(&mut self, relative_path: &Path) -> Result<(), String> {
+        fs::create_dir(self.reach(relative_path)?.path)
+            .map_err(|error| format!("Failed to create directory: {}", error))?;
+        self.created_directories.push(relative_path.to_path_buf());
         Ok(())
     }
 
-    pub fn track_file(&mut self, path: &Path) {
-        self.created_files
-            .push((path.to_path_buf(), file_identity(path)));
+    /// A new empty file; fails when something is at `relative_path` already.
+    fn create_file(&mut self, relative_path: &Path) -> Result<(fs::File, FileId), String> {
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(self.reach(relative_path)?.path)
+            .map_err(|error| {
+                if error.kind() == io::ErrorKind::AlreadyExists {
+                    ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string()
+                } else {
+                    format!("Failed to create file: {}", error)
+                }
+            })?;
+        let (id, _) = handle_identity(&file)
+            .map_err(|error| format!("Failed to read the new file: {}", error))?;
+        self.track_file(relative_path, id);
+        Ok((file, id))
     }
 
-    fn set_aside(&mut self, path: &Path) -> Result<(), String> {
-        let mut backup_name = path.file_name().unwrap_or_default().to_os_string();
+    /// Records a file this job moved or linked to `relative_path`.
+    fn track_file(&mut self, relative_path: &Path, id: FileId) {
+        self.created_files.push((relative_path.to_path_buf(), id));
+    }
+
+    /// Removes the file at `relative_path` if it still is `id`.
+    fn remove_file(&self, relative_path: &Path, id: FileId) -> Result<(), String> {
+        let reached = self.reach(relative_path)?;
+        if identity_at(&reached.path).ok() != Some(id) {
+            return Err(format!(
+                "{} changed while the archive was being extracted",
+                relative_path.display()
+            ));
+        }
+        fs::remove_file(&reached.path).map_err(|error| {
+            format!("Failed to replace {}: {}", relative_path.display(), error)
+        })
+    }
+
+    fn set_aside(&mut self, relative_path: &Path) -> Result<(), String> {
+        let mut backup_name = relative_path.file_name().unwrap_or_default().to_os_string();
         backup_name.push(".vela-replaced");
-        let backup_path =
-            unique_path_with_index(&path.with_file_name(backup_name), 1, "backup", None, None);
-        rename_exclusive(path, &backup_path)
-            .map_err(|error| format!("Failed to replace {}: {}", path.display(), error))?;
-        self.set_aside_paths.push((path.to_path_buf(), backup_path));
+        let backup = unique_path_with_index(
+            &self.root.path.join(relative_path).with_file_name(backup_name),
+            1,
+            "backup",
+            None,
+            None,
+        );
+        let backup_path = relative_path.with_file_name(backup.file_name().unwrap_or_default());
+        rename_exclusive(
+            &self.reach(relative_path)?.path,
+            &self.reach(&backup_path)?.path,
+        )
+        .map_err(|error| format!("Failed to replace {}: {}", relative_path.display(), error))?;
+        self.set_aside_paths
+            .push((relative_path.to_path_buf(), backup_path));
         Ok(())
+    }
+
+    fn restore(&self, path: &Path, backup_path: &Path) -> Result<(), String> {
+        rename_exclusive(&self.reach(backup_path)?.path, &self.reach(path)?.path)
+            .map_err(|error| error.to_string())
     }
 
     pub fn commit(mut self) {
-        for (path, backup_path) in self.set_aside_paths.drain(..) {
-            if let Err(error) = remove_dir_or_file(&backup_path) {
+        for (path, backup_path) in std::mem::take(&mut self.set_aside_paths) {
+            let removed = self
+                .reach(&backup_path)
+                .and_then(|reached| remove_dir_or_file(&reached.path));
+            if let Err(error) = removed {
                 log::warn!(
                     "Failed to remove the replaced copy of {}: {}",
                     path.display(),
@@ -173,21 +492,22 @@ impl ExtractionRollback {
         }
         self.created_files.clear();
         self.created_directories.clear();
+        self.created_destination.clear();
     }
 }
 
 impl Drop for ExtractionRollback {
     fn drop(&mut self) {
-        for (path, identity) in self.created_files.iter().rev() {
-            if file_identity(path) == *identity {
-                let _ = fs::remove_file(path);
-            }
+        for (path, id) in self.created_files.iter().rev() {
+            let _ = self.remove_file(path, *id);
         }
         for path in self.created_directories.iter().rev() {
-            let _ = fs::remove_dir(path);
+            if let Ok(reached) = self.reach(path) {
+                let _ = fs::remove_dir(reached.path);
+            }
         }
         for (path, backup_path) in self.set_aside_paths.iter().rev() {
-            if let Err(error) = rename_exclusive(backup_path, path) {
+            if let Err(error) = self.restore(path, backup_path) {
                 log::error!(
                     "Failed to restore {} from {}: {}",
                     path.display(),
@@ -196,117 +516,114 @@ impl Drop for ExtractionRollback {
                 );
             }
         }
+        remove_folders(&self.created_destination);
     }
 }
 
-/// Decides where each entry goes. `None` means the entry is skipped.
-pub struct OutputResolver<'a> {
+/// Decides where each entry goes, relative to the destination. `None` means the entry is
+/// skipped.
+struct OutputResolver<'a> {
     archive_path: &'a Path,
-    dest_dir: &'a Path,
-    canonical_dest_dir: PathBuf,
     resolutions: Option<&'a ConflictResolutions>,
+    /// Where each archive folder seen so far goes; `None` when it is skipped.
     directories: HashMap<PathBuf, Option<PathBuf>>,
 }
 
-impl<'a> OutputResolver<'a> {
-    pub fn new(
-        archive_path: &'a Path,
-        dest_dir: &'a Path,
-        canonical_dest_dir: PathBuf,
-        resolutions: Option<&'a ConflictResolutions>,
-    ) -> Self {
-        Self {
-            archive_path,
-            dest_dir,
-            canonical_dest_dir,
-            resolutions,
-            directories: HashMap::new(),
-        }
-    }
-
+impl OutputResolver<'_> {
     fn resolve_conflict(
         &self,
-        path: &Path,
-        rollback: &mut ExtractionRollback,
+        path: PathBuf,
+        output: &mut ExtractionRollback,
     ) -> Result<Option<PathBuf>, String> {
         let resolutions = self
             .resolutions
             .ok_or_else(|| ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string())?;
+        let full_path = output.root.path.join(&path);
 
-        match get_path_resolution(resolutions, path) {
+        match get_path_resolution(resolutions, &full_path) {
             ConflictResolution::Skip => Ok(None),
-            ConflictResolution::AutoRename => unique_sibling_path(path).map(Some),
+            ConflictResolution::AutoRename => {
+                let renamed = unique_sibling_path(&full_path)?;
+                Ok(Some(path.with_file_name(renamed.file_name().unwrap_or_default())))
+            }
             ConflictResolution::Replace => {
-                ensure_replace_keeps_source(self.archive_path, path)?;
-                rollback.set_aside(path)?;
-                Ok(Some(path.to_path_buf()))
+                ensure_replace_keeps_source(self.archive_path, &full_path)?;
+                output.set_aside(&path)?;
+                Ok(Some(path))
             }
         }
     }
 
-    pub fn resolve_directory(
+    /// Where the archive folder `relative_path` goes. Creates the folders on the way.
+    fn resolve_directory(
         &mut self,
         relative_path: &Path,
-        rollback: &mut ExtractionRollback,
+        output: &mut ExtractionRollback,
     ) -> Result<Option<PathBuf>, String> {
-        if let Some(directory) = self.directories.get(relative_path) {
-            return Ok(directory.clone());
-        }
-
-        let (Some(parent), Some(name)) = (relative_path.parent(), relative_path.file_name()) else {
-            return Ok(Some(self.dest_dir.to_path_buf()));
-        };
-        let Some(parent_directory) = self.resolve_directory(parent, rollback)? else {
-            self.directories.insert(relative_path.to_path_buf(), None);
-            return Ok(None);
-        };
-        let candidate = parent_directory.join(name);
-        let directory = if candidate.is_dir() || !path_entry_exists(&candidate) {
-            Some(candidate)
-        } else {
-            self.resolve_conflict(&candidate, rollback)?
-        };
-
-        if let Some(directory) = &directory {
-            rollback.create_directory(directory)?;
-            let resolved_directory = directory
-                .canonicalize()
-                .map_err(|error| format!("Failed to resolve output directory: {}", error))?;
-            if !resolved_directory.starts_with(&self.canonical_dest_dir) {
-                return Err("Extraction blocked due to unsafe output path".to_string());
+        let mut archive_path = PathBuf::new();
+        let mut directory = PathBuf::new();
+        for component in relative_path.components() {
+            archive_path.push(component);
+            let resolved = match self.directories.get(&archive_path) {
+                Some(resolved) => resolved.clone(),
+                None => {
+                    let candidate = directory.join(component);
+                    let resolved = match output.entry_metadata(&candidate)? {
+                        Some(metadata) if metadata.is_dir() => Some(candidate),
+                        existing => {
+                            let resolved = match existing {
+                                None => Some(candidate),
+                                Some(_) => self.resolve_conflict(candidate, output)?,
+                            };
+                            if let Some(resolved) = &resolved {
+                                output.create_directory(resolved)?;
+                            }
+                            resolved
+                        }
+                    };
+                    self.directories
+                        .insert(archive_path.clone(), resolved.clone());
+                    resolved
+                }
+            };
+            match resolved {
+                Some(resolved) => directory = resolved,
+                None => return Ok(None),
             }
         }
-
-        self.directories
-            .insert(relative_path.to_path_buf(), directory.clone());
-        Ok(directory)
+        Ok(Some(directory))
     }
 
-    pub fn resolve_file(
+    fn resolve_file(
         &mut self,
         relative_path: &Path,
-        rollback: &mut ExtractionRollback,
+        output: &mut ExtractionRollback,
     ) -> Result<Option<PathBuf>, String> {
         let (Some(parent), Some(name)) = (relative_path.parent(), relative_path.file_name()) else {
             return Ok(None);
         };
-        let Some(directory) = self.resolve_directory(parent, rollback)? else {
+        let Some(directory) = self.resolve_directory(parent, output)? else {
             return Ok(None);
         };
         let candidate = directory.join(name);
 
-        if path_entry_exists(&candidate) {
-            self.resolve_conflict(&candidate, rollback)
+        if output.entry_metadata(&candidate)?.is_some() {
+            self.resolve_conflict(candidate, output)
         } else {
             Ok(Some(candidate))
         }
     }
 }
 
-/// Whether Windows can create a file with this name: no alternate data stream (`:`), no
-/// device name such as `CON` or `COM1`, no trailing dot or space.
+/// Whether Windows can create a file with this name: none of `<>:"|?*` (`:` would also
+/// reach an alternate data stream) or control characters, no device name such as `CON`,
+/// `CONIN$` or `COM1` (also `COM¹`), no trailing dot or space.
 pub fn is_windows_safe_name(name: &str) -> bool {
-    if name.contains(':') || name.ends_with(['.', ' ']) {
+    if name.ends_with(['.', ' '])
+        || name
+            .chars()
+            .any(|character| character < ' ' || "<>:\"|?*".contains(character))
+    {
         return false;
     }
     let stem = name
@@ -315,11 +632,20 @@ pub fn is_windows_safe_name(name: &str) -> bool {
         .unwrap_or_default()
         .trim_end()
         .to_ascii_uppercase();
-    let numbered_device = (stem.starts_with("COM") || stem.starts_with("LPT"))
-        && stem.len() == 4
-        && stem.as_bytes()[3].is_ascii_digit()
-        && stem.as_bytes()[3] != b'0';
-    !numbered_device && !matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+    let numbered_device = ["COM", "LPT"].iter().any(|prefix| {
+        stem.strip_prefix(prefix).is_some_and(|number| {
+            let mut characters = number.chars();
+            matches!(
+                (characters.next(), characters.next()),
+                (Some('1'..='9' | '¹' | '²' | '³'), None)
+            )
+        })
+    });
+    !numbered_device
+        && !matches!(
+            stem.as_str(),
+            "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+        )
 }
 
 /// Turns an archive entry name into a relative output path. Rejects absolute paths, `..`
@@ -360,6 +686,11 @@ impl PlanBuilder {
         if let Some(progress_sink) = sink {
             progress_sink.check_cancelled()?;
         }
+        if entry.relative_path.as_os_str().len() > MAX_PATH_BYTES
+            || entry.relative_path.components().count() > MAX_PATH_COMPONENTS
+        {
+            return Err(ARCHIVE_ERROR_PATH_TOO_LONG.to_string());
+        }
         self.total_size = self.total_size.saturating_add(entry.size);
         self.name_bytes = self
             .name_bytes
@@ -374,8 +705,38 @@ impl PlanBuilder {
         Ok(())
     }
 
-    pub fn into_entries(self) -> Vec<PlannedEntry> {
-        self.entries
+    /// The entries. Fails when an entry lies inside a file or link of the archive (`link`
+    /// followed by `link/x`): writing it would follow the link.
+    pub fn into_entries(self) -> Result<Vec<PlannedEntry>, String> {
+        // Sorted by components, the paths inside a path follow it directly.
+        let mut sorted: Vec<&PlannedEntry> = self.entries.iter().collect();
+        sorted.sort_by_cached_key(|entry| (path_key(&entry.relative_path), entry.is_dir));
+        let mut last_file: Option<Cow<'_, Path>> = None;
+        for entry in sorted {
+            let key = path_key(&entry.relative_path);
+            if let Some(file) = &last_file {
+                // The same file twice is allowed (tar -r), anything else at or below it not.
+                if key.starts_with(file) && (key != *file || entry.is_dir) {
+                    return Err(format!(
+                        "Archive contains an entry inside a file or link: {}",
+                        entry.relative_path.display()
+                    ));
+                }
+            }
+            if !entry.is_dir {
+                last_file = Some(key);
+            }
+        }
+        Ok(self.entries)
+    }
+}
+
+/// `path` in the form paths are compared in: Windows ignores case.
+pub fn path_key(path: &Path) -> Cow<'_, Path> {
+    if cfg!(windows) {
+        Cow::Owned(PathBuf::from(path.to_string_lossy().to_lowercase()))
+    } else {
+        Cow::Borrowed(path)
     }
 }
 
@@ -403,6 +764,7 @@ pub fn finish_plan(mut entries: Vec<PlannedEntry>, root_folder: RootFolder) -> V
 enum Target {
     /// Skipped, already handled, or a folder that is now created.
     Done,
+    /// The output path, relative to the destination.
     File(PathBuf),
 }
 
@@ -411,12 +773,14 @@ enum Target {
 /// destination is put back the way it was.
 pub struct EntryWriter<'a> {
     resolver: OutputResolver<'a>,
-    rollback: ExtractionRollback,
+    output: ExtractionRollback,
     entries: Vec<PlannedEntry>,
     positions: HashMap<usize, usize>,
-    outputs: HashMap<usize, PathBuf>,
-    /// Files this job wrote, by relative path, so a later entry with the same path replaces them.
-    written_files: HashMap<PathBuf, PathBuf>,
+    /// The file written for each archive index.
+    outputs: HashMap<usize, (PathBuf, FileId)>,
+    /// The archive index written last for each archive path, so a later entry with the
+    /// same path replaces it.
+    written_files: HashMap<PathBuf, usize>,
     handled: HashSet<usize>,
     written_bytes: u64,
     sink: Option<&'a ProgressSink>,
@@ -436,11 +800,7 @@ impl<'a> EntryWriter<'a> {
             return Err(ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string());
         }
 
-        let mut rollback = ExtractionRollback::default();
-        rollback.create_directory(dest_dir)?;
-        let canonical_dest_dir = dest_dir
-            .canonicalize()
-            .map_err(|error| format!("Failed to resolve destination: {}", error))?;
+        let output = ExtractionRollback::start(dest_dir)?;
         let positions = entries
             .iter()
             .enumerate()
@@ -448,13 +808,12 @@ impl<'a> EntryWriter<'a> {
             .collect();
 
         Ok(Self {
-            resolver: OutputResolver::new(
+            resolver: OutputResolver {
                 archive_path,
-                dest_dir,
-                canonical_dest_dir,
-                conflict_resolutions,
-            ),
-            rollback,
+                resolutions: conflict_resolutions,
+                directories: HashMap::new(),
+            },
+            output,
             entries,
             positions,
             outputs: HashMap::new(),
@@ -472,9 +831,12 @@ impl<'a> EntryWriter<'a> {
             .map(|position| self.entries[*position].is_dir)
     }
 
-    /// The file written for `archive_index`, `None` when it was skipped or not written yet.
+    /// The file written for `archive_index`, relative to the destination; `None` when it
+    /// was skipped or not written yet.
     pub fn output_of(&self, archive_index: usize) -> Option<&Path> {
-        self.outputs.get(&archive_index).map(PathBuf::as_path)
+        self.outputs
+            .get(&archive_index)
+            .map(|(path, _)| path.as_path())
     }
 
     /// Reports progress, creates folders and decides where a file goes.
@@ -495,21 +857,24 @@ impl<'a> EntryWriter<'a> {
 
         if entry.is_dir {
             self.resolver
-                .resolve_directory(&entry.relative_path, &mut self.rollback)?;
+                .resolve_directory(&entry.relative_path, &mut self.output)?;
             return Ok(Target::Done);
         }
 
         // Tar archives can hold the same path twice (tar -r); the later entry wins.
-        if let Some(earlier) = self.written_files.get(&entry.relative_path) {
-            fs::remove_file(earlier)
-                .map_err(|error| format!("Failed to replace {}: {}", earlier.display(), error))?;
+        let earlier = self
+            .written_files
+            .get(&entry.relative_path)
+            .and_then(|index| self.outputs.get(index));
+        if let Some((earlier, id)) = earlier {
+            self.output.remove_file(earlier, *id)?;
             return Ok(Target::File(earlier.clone()));
         }
 
         Ok(
             match self
                 .resolver
-                .resolve_file(&entry.relative_path, &mut self.rollback)?
+                .resolve_file(&entry.relative_path, &mut self.output)?
             {
                 Some(outpath) => Target::File(outpath),
                 None => Target::Done,
@@ -517,29 +882,12 @@ impl<'a> EntryWriter<'a> {
         )
     }
 
-    fn finish_file(
-        &mut self,
-        archive_index: usize,
-        outpath: PathBuf,
-        unix_mode: Option<u32>,
-    ) -> Result<(), String> {
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            if let Some(mode) = unix_mode {
-                fs::set_permissions(&outpath, fs::Permissions::from_mode(safe_unix_mode(mode)))
-                    .map_err(|error| format!("Failed to set file permissions: {}", error))?;
-            }
-        }
-        #[cfg(not(unix))]
-        let _ = unix_mode;
-
+    fn finish_file(&mut self, archive_index: usize, outpath: PathBuf, id: FileId) {
         let relative_path = self.entries[self.positions[&archive_index]]
             .relative_path
             .clone();
-        self.written_files.insert(relative_path, outpath.clone());
-        self.outputs.insert(archive_index, outpath);
-        Ok(())
+        self.written_files.insert(relative_path, archive_index);
+        self.outputs.insert(archive_index, (outpath, id));
     }
 
     fn count_written(&mut self, bytes: u64) -> Result<(), String> {
@@ -573,18 +921,7 @@ impl<'a> EntryWriter<'a> {
         unix_mode: Option<u32>,
         encrypted: bool,
     ) -> Result<(), String> {
-        let mut outfile = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&outpath)
-            .map_err(|error| {
-                if error.kind() == std::io::ErrorKind::AlreadyExists {
-                    ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string()
-                } else {
-                    format!("Failed to create file: {}", error)
-                }
-            })?;
-        self.rollback.track_file(&outpath);
+        let (mut outfile, id) = self.output.create_file(&outpath)?;
 
         let budget = MAX_EXPANDED_BYTES.saturating_sub(self.written_bytes);
         let copied = copy_with_periodic_cancel(
@@ -600,63 +937,87 @@ impl<'a> EntryWriter<'a> {
             }
         })?;
         self.count_written(copied)?;
+        set_mode(&outfile, unix_mode)?;
 
-        self.finish_file(archive_index, outpath, unix_mode)
+        self.finish_file(archive_index, outpath, id);
+        Ok(())
     }
 
-    /// Writes a hard link to `target`, a file this job wrote. Copies it where the file
+    /// Writes a hard link to the file written for `target_index`. Copies it where the file
     /// system has no hard links; the plan counts the link with the size of its target.
     pub fn write_hard_link(
         &mut self,
         archive_index: usize,
-        target: &Path,
+        target_index: usize,
         unix_mode: Option<u32>,
     ) -> Result<(), String> {
+        let (target, target_id) = self
+            .outputs
+            .get(&target_index)
+            .cloned()
+            .ok_or("Tar link target is missing")?;
         let Target::File(outpath) = self.begin(archive_index)? else {
             return Ok(());
         };
-        if fs::hard_link(target, &outpath).is_ok() {
-            self.rollback.track_file(&outpath);
+        let target_path = self.output.reach(&target)?;
+        if fs::hard_link(&target_path.path, self.output.reach(&outpath)?.path).is_ok() {
             // The link shares the mode of its target.
-            return self.finish_file(archive_index, outpath, None);
+            self.output.track_file(&outpath, target_id);
+            self.finish_file(archive_index, outpath, target_id);
+            return Ok(());
         }
-        let mut source = fs::File::open(target)
+        let mut source = open_regular_file(&target_path.path, false)
             .map_err(|error| format!("Failed to read tar link target: {}", error))?;
         self.write_file(archive_index, outpath, &mut source, unix_mode, false)
     }
 
-    /// Moves a file that a tool already unpacked into its place. `staged` must be on the
-    /// same file system as the destination. Never replaces a file that appeared meanwhile.
-    pub fn move_into_place(
-        &mut self,
-        archive_index: usize,
-        staged: &Path,
-        unix_mode: Option<u32>,
-    ) -> Result<(), String> {
+    /// Puts an entry a tool unpacked into its place. `staged` is relative to the destination,
+    /// so it is on the same file system. A file is moved, a link becomes a regular file that
+    /// holds the link target (like zip), and a file that has a second name is copied, so the
+    /// output never shares its data with another name. Never replaces a file that appeared
+    /// meanwhile.
+    pub fn publish_staged(&mut self, archive_index: usize, staged: &Path) -> Result<(), String> {
         let Target::File(outpath) = self.begin(archive_index)? else {
             return Ok(());
         };
-        let metadata = fs::symlink_metadata(staged)
+        let staged = self.output.reach(staged)?;
+        let metadata = fs::symlink_metadata(&staged.path)
             .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
-        // A second link could reach a file outside, whose mode would then change.
-        if link_count(&metadata) > 1 {
-            return Err(format!(
-                "Unpacked file has more than one link: {}",
-                staged.display()
-            ));
+        if metadata.file_type().is_symlink() {
+            let target = fs::read_link(&staged.path).map_err(|error| error.to_string())?;
+            let target = target.to_string_lossy().into_owned();
+            return self.write_file(archive_index, outpath, &mut target.as_bytes(), None, false);
+        }
+
+        let mut file = open_regular_file(&staged.path, false)
+            .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
+        let metadata = file
+            .metadata()
+            .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
+        let (id, links) = handle_identity(&file)
+            .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
+        if links > 1 {
+            return self.write_file(
+                archive_index,
+                outpath,
+                &mut file,
+                unix_mode_of(&metadata),
+                false,
+            );
         }
         self.count_written(metadata.len())?;
+        set_mode(&file, unix_mode_of(&metadata))?;
 
-        rename_exclusive(staged, &outpath).map_err(|error| {
-            if error.kind() == std::io::ErrorKind::AlreadyExists {
+        rename_exclusive(&staged.path, &self.output.reach(&outpath)?.path).map_err(|error| {
+            if error.kind() == io::ErrorKind::AlreadyExists {
                 ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string()
             } else {
                 format!("Failed to move unpacked file: {}", error)
             }
         })?;
-        self.rollback.track_file(&outpath);
-
-        self.finish_file(archive_index, outpath, unix_mode)
+        self.output.track_file(&outpath, id);
+        self.finish_file(archive_index, outpath, id);
+        Ok(())
     }
 
     /// Keeps the written files, unless the job was cancelled meanwhile.
@@ -664,7 +1025,98 @@ impl<'a> EntryWriter<'a> {
         if let Some(progress_sink) = self.sink {
             progress_sink.check_cancelled()?;
         }
-        self.rollback.commit();
+        self.output.commit();
         Ok(())
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    fn planned(index: usize, path: &str, is_dir: bool) -> PlannedEntry {
+        PlannedEntry {
+            relative_path: PathBuf::from(path),
+            is_dir,
+            size: 1,
+            archive_index: index,
+            link_target: None,
+        }
+    }
+
+    fn writer<'a>(archive: &'a Path, dest: &'a Path, entries: Vec<PlannedEntry>) -> EntryWriter<'a> {
+        EntryWriter::start(archive, dest, entries, None, None).unwrap()
+    }
+
+    #[test]
+    fn a_folder_swapped_for_a_link_during_extraction_is_not_followed() {
+        let temp = tempfile::tempdir().unwrap();
+        let (archive, dest, outside) = (
+            temp.path().join("a.zip"),
+            temp.path().join("dest"),
+            temp.path().join("outside"),
+        );
+        fs::create_dir(&outside).unwrap();
+        let mut writer = writer(
+            &archive,
+            &dest,
+            vec![
+                planned(0, "dir", true),
+                planned(1, "dir/a.txt", false),
+                planned(2, "dir/b.txt", false),
+            ],
+        );
+        writer.write(0, &mut io::empty(), None, false).unwrap();
+        writer.write(1, &mut &b"a"[..], None, false).unwrap();
+
+        // Another program swaps the folder for a link between two entries.
+        fs::rename(dest.join("dir"), temp.path().join("moved")).unwrap();
+        std::os::unix::fs::symlink(&outside, dest.join("dir")).unwrap();
+
+        let error = writer.write(2, &mut &b"b"[..], None, false).unwrap_err();
+        assert!(error.contains(UNSAFE_OUTPUT_PATH), "{error}");
+        assert!(!outside.join("b.txt").exists());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn folders_are_opened_without_following_links_also_without_openat2() {
+        let temp = tempfile::tempdir().unwrap();
+        fs::create_dir_all(temp.path().join("real/inner")).unwrap();
+        std::os::unix::fs::symlink(temp.path().join("real"), temp.path().join("link")).unwrap();
+        let root = fs::File::open(temp.path()).unwrap();
+        for open in [beneath::open_folder, beneath::open_folder_by_components] {
+            assert!(open(&root, Path::new("real/inner")).is_ok());
+            assert!(open(&root, Path::new("")).is_ok());
+            assert!(open(&root, Path::new("link")).is_err());
+            assert!(open(&root, Path::new("link/inner")).is_err());
+            assert!(open(&root, Path::new("../real")).is_err());
+        }
+    }
+
+    #[test]
+    fn rollback_and_duplicates_never_remove_a_file_that_replaced_ours() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.tar");
+        let dest = temp.path().join("dest");
+        let entries = vec![planned(0, "a.txt", false), planned(1, "a.txt", false)];
+
+        let mut first = writer(&archive, &dest, entries.clone());
+        first.write(0, &mut &b"ours"[..], None, false).unwrap();
+        fs::remove_file(dest.join("a.txt")).unwrap();
+        fs::write(dest.join("a.txt"), b"foreign").unwrap();
+        // The second entry with the same path must not delete the foreign file.
+        assert!(first.write(1, &mut &b"later"[..], None, false).is_err());
+        drop(first);
+        assert_eq!(fs::read(dest.join("a.txt")).unwrap(), b"foreign");
+
+        fs::remove_dir_all(&dest).unwrap();
+        let mut second = writer(&archive, &dest, entries);
+        second.write(0, &mut &b"ours"[..], None, false).unwrap();
+        fs::remove_file(dest.join("a.txt")).unwrap();
+        fs::write(dest.join("a.txt"), b"foreign").unwrap();
+        // No commit: the rollback runs and keeps the foreign file.
+        drop(second);
+        assert_eq!(fs::read(dest.join("a.txt")).unwrap(), b"foreign");
     }
 }
