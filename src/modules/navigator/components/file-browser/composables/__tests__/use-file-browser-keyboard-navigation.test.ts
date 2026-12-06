@@ -131,17 +131,18 @@ describe('useFileBrowserKeyboardNavigation', () => {
       initialSelection: clips,
     });
 
-    navigation.navigateRight();
-    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['photo.png']);
-
+    // Kind groups: Folder, MP4 video, PNG image, Text.
     navigation.navigateRight();
     expect(selectedEntries.value.map(entry => entry.name)).toEqual(['movie.mp4']);
+
+    navigation.navigateRight();
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['photo.png']);
 
     navigation.navigateRight();
     expect(selectedEntries.value.map(entry => entry.name)).toEqual(['notes.txt']);
 
     navigation.navigateLeft();
-    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['movie.mp4']);
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['photo.png']);
   });
 
   it('follows sort order in an ungrouped grid', () => {
@@ -280,20 +281,20 @@ describe('useFileBrowserKeyboardNavigation', () => {
     });
 
     navigation.navigateRight(true);
-    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['clips', 'photo.png']);
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['clips', 'movie.mp4']);
     expect(lastSelectedEntry.value?.name).toBe('clips');
-    expect(focusedEntry.value?.name).toBe('photo.png');
+    expect(focusedEntry.value?.name).toBe('movie.mp4');
 
     navigation.navigateRight(true);
     expect(selectedEntries.value.map(entry => entry.name)).toEqual([
       'clips',
-      'photo.png',
       'movie.mp4',
+      'photo.png',
     ]);
 
     navigation.navigateLeft(true);
-    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['clips', 'photo.png']);
-    expect(focusedEntry.value?.name).toBe('photo.png');
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['clips', 'movie.mp4']);
+    expect(focusedEntry.value?.name).toBe('movie.mp4');
   });
 
   it('extends grid selection vertically through visual order between rows', () => {

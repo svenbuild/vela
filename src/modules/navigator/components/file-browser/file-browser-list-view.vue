@@ -21,7 +21,7 @@ import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-dis
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { useFileBrowserTags } from './composables/use-file-browser-tags';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
-import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
+import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay } from '@/utils/dir-size-display';
 import {
   useFileBrowserVisibleListColumns,
   type FileBrowserVisibleOptionalListColumn,
@@ -33,6 +33,7 @@ import type {
   FileBrowserListVirtualRow,
 } from './composables/use-file-browser-virtual-layout';
 import type { ItemTag } from '@/types/user-stats';
+import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 import {
   getDirEntryKindKey,
   getDirEntryLinksDisplay,
@@ -217,7 +218,7 @@ function getEntrySizeDisplay(entry: DirEntry): FileBrowserListSizeDisplay {
 
   if (!sizeInfo) {
     return {
-      display: UNKNOWN_DIR_SIZE,
+      display: '',
       isLoadingWithProgress: false,
       isSkeletonVisible: false,
     };
@@ -367,7 +368,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const entryDescription = ctx.entryDescription?.(entry);
   const clipboardPathType = clipboardPathsMap.value.get(entry.path) || undefined;
   const isSelected = ctx.isEntrySelected(entry);
-  const kindLabel = visible.kind ? t(getDirEntryKindKey(entry)) : '';
+  const kindLabel = visible.kind ? getDirEntryKindLabel(entry, t) : '';
   const linkTargetKindLabel = visible.linkTarget && entry.link_type ? t(getDirEntryKindKey(entry)) : '';
   const isMetadataColumnVisible = visible.links || visible.linkStatus;
   const itemsDisplay = visible.items ? getItemsDisplay(entry) : '';
@@ -447,7 +448,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
       rows.push({
         kind: 'section',
         key: row.key,
-        label: row.labelKey ? t(row.labelKey) : '',
+        label: row.label,
         count: row.count,
         icon: row.icon,
         entryStyle: {

@@ -24,8 +24,8 @@ import type { RelativeTimeTranslations } from '@/modules/navigator/components/fi
 import { getPathDisplayValue } from '@/utils/normalize-path';
 import { formatRelativeDateDisplay } from '@/utils/relative-date-display';
 import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
+import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 import {
-  getDirEntryKindKey,
   getDirEntryLinksDisplay,
   getDirEntryLinkStatusKey,
 } from '@/utils/dir-entry-link-metadata';
@@ -249,7 +249,7 @@ const properties = computed<PropertyItem[]>(() => {
 
   items.push({
     title: t('fileBrowser.kind'),
-    value: t(getDirEntryKindKey(entry)),
+    value: getDirEntryKindLabel(entry, t),
   });
   items.push({
     title: t('fileBrowser.links'),
@@ -273,11 +273,7 @@ const compactItems = computed<string[]>(() => {
   const entry = selectedEntryWithMetadata.value;
   const items: string[] = [];
 
-  const kindDisplay = entry.link_type
-    ? t(getDirEntryKindKey(entry))
-    : (entry.is_dir ? t('directory') : (entry.ext ? `.${entry.ext}` : t('file')));
-
-  items.push(kindDisplay);
+  items.push(getDirEntryKindLabel(entry, t));
 
   if (entry.is_file) {
     items.push(formatBytes(entry.size));

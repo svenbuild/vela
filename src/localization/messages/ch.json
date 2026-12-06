@@ -477,11 +477,7 @@
       "thisFolderDefaultActions": "此文件夹覆盖默认设置",
       "useGlobalSettings": "重置为默认设置",
       "grouping": "分组",
-      "groupingToday": "今天",
-      "groupingYesterday": "昨天",
-      "groupingThisWeek": "本周",
-      "groupingThisMonth": "本月",
-      "groupingOlder": "更早"
+      "foldersFirst": "文件夹优先"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1000,15 +996,12 @@
     "columns": "列",
     "tags": "标签",
     "folders": "文件夹",
-    "images": "图片",
-    "videos": "视频",
     "video": "视频",
     "pdfPreviewFrameTitle": "PDF 预览",
     "infoPanelLoadPreview": "加载预览",
     "infoPanelPreviewDisabled": "此文件类型的自动预览已关闭",
     "infoPanelPreviewTooLarge": "大文件 ({size})，不会自动加载预览",
     "infoPanelPreviewQuickViewHint": "或按 {shortcut} 在快速查看中打开",
-    "otherFiles": "其他文件",
     "itemCount": "{count} 个项目",
     "itemCountShort": "{count}项",
     "fileCount": "0 个文件 | 1 个文件 | {count} 个文件 | {count} 个文件",
@@ -1134,7 +1127,29 @@
       "symlink": "符号链接",
       "shortcut": "快捷方式",
       "junction": "连接点",
-      "hardlinkedFile": "硬链接文件"
+      "hardlinkedFile": "硬链接文件",
+      "text": "文本",
+      "markdown": "Markdown",
+      "document": "文档",
+      "spreadsheet": "电子表格",
+      "presentation": "演示文稿",
+      "ebook": "电子书",
+      "shellScript": "Shell 脚本",
+      "batchFile": "批处理文件",
+      "powershellScript": "PowerShell 脚本",
+      "archive": "压缩包",
+      "diskImage": "磁盘映像",
+      "application": "应用程序",
+      "package": "软件包",
+      "library": "库",
+      "imageOf": "{format} 图像",
+      "videoOf": "{format} 视频",
+      "audioOf": "{format} 音频",
+      "archiveOf": "{format} 压缩包",
+      "documentOf": "{format} 文档",
+      "fontOf": "{format} 字体",
+      "sourceOf": "{format} 源文件",
+      "fileOf": "{format} 文件"
     },
     "linkStatuses": {
       "valid": "有效",
@@ -1151,7 +1166,25 @@
       "group": "群组：{name}",
       "permissions": "权限：{symbolicMode}（{mode}）"
     },
-    "clipboardReadFailed": "无法读取剪贴板。请重新粘贴。"
+    "clipboardReadFailed": "无法读取剪贴板。请重新粘贴。",
+    "groups": {
+      "today": "今天",
+      "yesterday": "昨天",
+      "earlierThisWeek": "本周早些时候",
+      "lastWeek": "上周",
+      "earlierThisMonth": "本月早些时候",
+      "lastMonth": "上个月",
+      "earlierThisYear": "今年早些时候",
+      "longAgo": "很久以前",
+      "empty": "空 (0 KB)",
+      "tiny": "极小 (0 - 16 KB)",
+      "small": "小 (16 KB - 1 MB)",
+      "medium": "中 (1 - 128 MB)",
+      "large": "大 (128 MB - 1 GB)",
+      "huge": "特大 (1 - 4 GB)",
+      "gigantic": "巨大 (> 4 GB)",
+      "otherNames": "其他"
+    }
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",

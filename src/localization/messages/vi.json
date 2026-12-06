@@ -477,11 +477,7 @@
       "thisFolderDefaultActions": "Thư mục này ghi đè cài đặt mặc định",
       "useGlobalSettings": "Đặt lại cài đặt mặc định",
       "grouping": "Nhóm",
-      "groupingToday": "Hôm nay",
-      "groupingYesterday": "Hôm qua",
-      "groupingThisWeek": "Tuần này",
-      "groupingThisMonth": "Tháng này",
-      "groupingOlder": "Cũ hơn"
+      "foldersFirst": "Thư mục trước"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1000,15 +996,12 @@
     "columns": "Cột",
     "tags": "Thẻ",
     "folders": "Thư mục",
-    "images": "Hình ảnh",
-    "videos": "Video",
     "video": "Video",
     "pdfPreviewFrameTitle": "Xem trước PDF",
     "infoPanelLoadPreview": "Tải bản xem trước",
     "infoPanelPreviewDisabled": "Xem trước tự động đã tắt cho loại tệp này",
     "infoPanelPreviewTooLarge": "Tệp lớn ({size}). Bản xem trước không tự động tải",
     "infoPanelPreviewQuickViewHint": "Hoặc nhấn {shortcut} để mở trong Xem nhanh",
-    "otherFiles": "Tập tin khác",
     "itemCount": "{count} mục",
     "itemCountShort": "{count} mục",
     "fileCount": "0 tệp | 1 tệp | {count} tệp | {count} tệp",
@@ -1134,7 +1127,29 @@
       "symlink": "Liên kết tượng trưng",
       "shortcut": "Lối tắt",
       "junction": "Điểm nối",
-      "hardlinkedFile": "Tệp liên kết cứng"
+      "hardlinkedFile": "Tệp liên kết cứng",
+      "text": "Văn bản",
+      "markdown": "Markdown",
+      "document": "Tài liệu",
+      "spreadsheet": "Bảng tính",
+      "presentation": "Bản trình bày",
+      "ebook": "Sách điện tử",
+      "shellScript": "Tập lệnh shell",
+      "batchFile": "Tệp batch",
+      "powershellScript": "Tập lệnh PowerShell",
+      "archive": "Tệp nén",
+      "diskImage": "Ảnh đĩa",
+      "application": "Ứng dụng",
+      "package": "Gói",
+      "library": "Thư viện",
+      "imageOf": "Ảnh {format}",
+      "videoOf": "Video {format}",
+      "audioOf": "Âm thanh {format}",
+      "archiveOf": "Tệp nén {format}",
+      "documentOf": "Tài liệu {format}",
+      "fontOf": "Phông chữ {format}",
+      "sourceOf": "Tệp mã nguồn {format}",
+      "fileOf": "Tệp {format}"
     },
     "linkStatuses": {
       "valid": "Hợp lệ",
@@ -1151,7 +1166,25 @@
       "group": "Nhóm: {name}",
       "permissions": "Quyền: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "Không thể đọc bảng nhớ tạm. Hãy thử dán lại."
+    "clipboardReadFailed": "Không thể đọc bảng nhớ tạm. Hãy thử dán lại.",
+    "groups": {
+      "today": "Hôm nay",
+      "yesterday": "Hôm qua",
+      "earlierThisWeek": "Đầu tuần này",
+      "lastWeek": "Tuần trước",
+      "earlierThisMonth": "Đầu tháng này",
+      "lastMonth": "Tháng trước",
+      "earlierThisYear": "Đầu năm nay",
+      "longAgo": "Lâu rồi",
+      "empty": "Trống (0 KB)",
+      "tiny": "Rất nhỏ (0 - 16 KB)",
+      "small": "Nhỏ (16 KB - 1 MB)",
+      "medium": "Trung bình (1 - 128 MB)",
+      "large": "Lớn (128 MB - 1 GB)",
+      "huge": "Rất lớn (1 - 4 GB)",
+      "gigantic": "Khổng lồ (> 4 GB)",
+      "otherNames": "Khác"
+    }
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",

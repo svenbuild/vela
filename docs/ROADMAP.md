@@ -46,7 +46,8 @@ app with a screenshot (Linux; Windows where it applies).
 | List view | todo | |
 | Tiles view | todo | |
 | Icons: small, medium, large, extra large | todo | |
-| Sort and group by | todo | |
+| Sort: folders first, natural name order, Kind names, Kind column sortable | review | yes (Linux) |
+| Group by none, Kind, Date modified, Size, Name (per folder) | review | yes (Linux); command bar menu entries pending M1 |
 | Multi-select (click, Shift, Ctrl, box) | todo | |
 | Context menu in Windows order | todo | |
 | Home page (recent, favourites, banner) | todo | |

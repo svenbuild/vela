@@ -103,6 +103,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     enableBoxSelection: false,
     increaseFileViewGaps: false,
     grouping: 'kind',
+    foldersFirst: true,
     ...overrides,
   };
 }

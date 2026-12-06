@@ -506,11 +506,7 @@
       "thisFolderDefaultActions": "Эта папка переопределяет настройки по умолчанию",
       "useGlobalSettings": "Сбросить до настроек по умолчанию",
       "grouping": "Группировать",
-      "groupingToday": "Сегодня",
-      "groupingYesterday": "Вчера",
-      "groupingThisWeek": "На этой неделе",
-      "groupingThisMonth": "В этом месяце",
-      "groupingOlder": "Ранее"
+      "foldersFirst": "Папки сначала"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1030,15 +1026,12 @@
     "columns": "Столбцы",
     "tags": "Теги",
     "folders": "Папки",
-    "images": "Изображения",
-    "videos": "Видео",
     "video": "Видео",
     "pdfPreviewFrameTitle": "Предпросмотр PDF",
     "infoPanelLoadPreview": "Загрузить превью",
     "infoPanelPreviewDisabled": "Автоматическое превью для этого типа файлов выключено",
     "infoPanelPreviewTooLarge": "Большой файл ({size}). Превью не загружается автоматически",
     "infoPanelPreviewQuickViewHint": "Или нажмите {shortcut}, чтобы открыть в быстром просмотре",
-    "otherFiles": "Другие файлы",
     "itemCount": "{count} элементов",
     "itemCountShort": "{count} эл.",
     "fileCount": "0 файлов | 1 файл | {count} файла | {count} файлов",
@@ -1164,7 +1157,29 @@
       "symlink": "Символическая ссылка",
       "shortcut": "Ярлык",
       "junction": "Точка соединения",
-      "hardlinkedFile": "Файл с жесткой ссылкой"
+      "hardlinkedFile": "Файл с жесткой ссылкой",
+      "text": "Текст",
+      "markdown": "Markdown",
+      "document": "Документ",
+      "spreadsheet": "Электронная таблица",
+      "presentation": "Презентация",
+      "ebook": "Электронная книга",
+      "shellScript": "Скрипт оболочки",
+      "batchFile": "Пакетный файл",
+      "powershellScript": "Скрипт PowerShell",
+      "archive": "Архив",
+      "diskImage": "Образ диска",
+      "application": "Приложение",
+      "package": "Пакет",
+      "library": "Библиотека",
+      "imageOf": "Изображение {format}",
+      "videoOf": "Видео {format}",
+      "audioOf": "Аудио {format}",
+      "archiveOf": "Архив {format}",
+      "documentOf": "Документ {format}",
+      "fontOf": "Шрифт {format}",
+      "sourceOf": "Исходный код {format}",
+      "fileOf": "Файл {format}"
     },
     "linkStatuses": {
       "valid": "Действительна",
@@ -1181,7 +1196,25 @@
       "group": "Группа: {name}",
       "permissions": "Права доступа: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "Не удалось прочитать буфер обмена. Попробуйте вставить ещё раз."
+    "clipboardReadFailed": "Не удалось прочитать буфер обмена. Попробуйте вставить ещё раз.",
+    "groups": {
+      "today": "Сегодня",
+      "yesterday": "Вчера",
+      "earlierThisWeek": "Ранее на этой неделе",
+      "lastWeek": "На прошлой неделе",
+      "earlierThisMonth": "Ранее в этом месяце",
+      "lastMonth": "В прошлом месяце",
+      "earlierThisYear": "Ранее в этом году",
+      "longAgo": "Давно",
+      "empty": "Пустые (0 KB)",
+      "tiny": "Крошечные (0 - 16 KB)",
+      "small": "Маленькие (16 KB - 1 MB)",
+      "medium": "Средние (1 - 128 MB)",
+      "large": "Большие (128 MB - 1 GB)",
+      "huge": "Огромные (1 - 4 GB)",
+      "gigantic": "Гигантские (> 4 GB)",
+      "otherNames": "Другие"
+    }
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",

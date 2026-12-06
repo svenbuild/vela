@@ -477,11 +477,7 @@
       "thisFolderDefaultActions": "Esta carpeta sustituye los ajustes predeterminados",
       "useGlobalSettings": "Restablecer ajustes predeterminados",
       "grouping": "Agrupar",
-      "groupingToday": "Hoy",
-      "groupingYesterday": "Ayer",
-      "groupingThisWeek": "Esta semana",
-      "groupingThisMonth": "Este mes",
-      "groupingOlder": "Anterior"
+      "foldersFirst": "Carpetas primero"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1002,15 +998,12 @@
     "setMinimumColumnWidths": "Establecer anchos mínimos",
     "tags": "Etiquetas",
     "folders": "Carpetas",
-    "images": "Imágenes",
-    "videos": "Videos",
     "video": "Video",
     "pdfPreviewFrameTitle": "Vista previa del PDF",
     "infoPanelLoadPreview": "Cargar vista previa",
     "infoPanelPreviewDisabled": "La vista previa automática está desactivada para este tipo de archivo",
     "infoPanelPreviewTooLarge": "Archivo grande ({size}). La vista previa no se carga automáticamente",
     "infoPanelPreviewQuickViewHint": "O pulsa {shortcut} para abrirlo en Vista rápida",
-    "otherFiles": "Otros archivos",
     "itemCount": "{count} elementos",
     "itemCountShort": "{count} elem.",
     "fileCount": "0 archivos | 1 archivo | {count} archivos | {count} archivos",
@@ -1136,7 +1129,29 @@
       "symlink": "Enlace simbólico",
       "shortcut": "Acceso directo",
       "junction": "Unión",
-      "hardlinkedFile": "Archivo con enlace duro"
+      "hardlinkedFile": "Archivo con enlace duro",
+      "text": "Texto",
+      "markdown": "Markdown",
+      "document": "Documento",
+      "spreadsheet": "Hoja de cálculo",
+      "presentation": "Presentación",
+      "ebook": "Libro electrónico",
+      "shellScript": "Script de shell",
+      "batchFile": "Archivo por lotes",
+      "powershellScript": "Script de PowerShell",
+      "archive": "Archivo comprimido",
+      "diskImage": "Imagen de disco",
+      "application": "Aplicación",
+      "package": "Paquete",
+      "library": "Biblioteca",
+      "imageOf": "Imagen {format}",
+      "videoOf": "Vídeo {format}",
+      "audioOf": "Audio {format}",
+      "archiveOf": "Archivo comprimido {format}",
+      "documentOf": "Documento {format}",
+      "fontOf": "Fuente {format}",
+      "sourceOf": "Código fuente {format}",
+      "fileOf": "Archivo {format}"
     },
     "linkStatuses": {
       "valid": "Válido",
@@ -1151,7 +1166,25 @@
       "group": "Grupo: {name}",
       "permissions": "Permisos: {symbolicMode} ({mode})"
     },
-    "clipboardReadFailed": "No se pudo leer el portapapeles. Intenta pegar de nuevo."
+    "clipboardReadFailed": "No se pudo leer el portapapeles. Intenta pegar de nuevo.",
+    "groups": {
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "earlierThisWeek": "Anteriormente esta semana",
+      "lastWeek": "La semana pasada",
+      "earlierThisMonth": "Anteriormente este mes",
+      "lastMonth": "El mes pasado",
+      "earlierThisYear": "Anteriormente este año",
+      "longAgo": "Hace mucho tiempo",
+      "empty": "Vacío (0 KB)",
+      "tiny": "Diminuto (0 - 16 KB)",
+      "small": "Pequeño (16 KB - 1 MB)",
+      "medium": "Mediano (1 - 128 MB)",
+      "large": "Grande (128 MB - 1 GB)",
+      "huge": "Enorme (1 - 4 GB)",
+      "gigantic": "Gigantesco (> 4 GB)",
+      "otherNames": "Otros"
+    }
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",

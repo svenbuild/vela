@@ -4,6 +4,7 @@
 
 import {
   ref,
+  shallowRef,
   computed,
   watch,
   nextTick,
@@ -141,7 +142,8 @@ export function useFileBrowserNavigation(
   }
 
   const currentPath = ref('');
-  const dirContents = ref<DirContents | null>(null);
+  // Shallow: a listing can hold 100k entries, which must not become reactive proxies.
+  const dirContents = shallowRef<DirContents | null>(null);
   const isLoading = ref(false);
   const isRefreshing = ref(false);
   const error = ref<string | null>(null);
