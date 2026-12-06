@@ -614,6 +614,14 @@ watch(imagePreviewPlaceholderSrc, () => {
   border-radius: 0 var(--folder-meter-radius) var(--folder-meter-radius) var(--folder-meter-radius);
 }
 
+.file-browser-grid-card--folder-meter[data-selected] .file-browser-grid-folder-meter {
+  --folder-meter-surface: var(--file-browser-selected-bg, var(--vela-selected));
+}
+
+.file-browser-grid-card--folder-meter[data-in-clipboard] .file-browser-grid-folder-meter {
+  --folder-meter-surface: var(--vela-s2);
+}
+
 .file-browser-grid-card--image,
 .file-browser-grid-card--video,
 .file-browser-grid-card--other {
@@ -771,7 +779,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card__overlay-container {
   position: absolute;
-  z-index: 3;
+  z-index: 0;
   inset: 0;
   pointer-events: none;
 }
@@ -798,6 +806,13 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card--image[data-selected] .file-browser-grid-card__overlay--selected {
   background-color: var(--vela-s3);
+}
+
+.file-browser-grid-card--image:is([data-selected], [data-in-clipboard]) .file-browser-grid-card__image {
+  width: auto;
+  height: auto;
+  border-radius: var(--vela-r-thumb);
+  inset: var(--vela-space-3);
 }
 
 .file-browser-grid-card[data-selected]:not(.file-browser-grid-card--image) .file-browser-grid-card__name,

@@ -66,10 +66,11 @@ async function applyLaunchTarget(
   router: Router,
   launchTarget: LaunchTarget,
   openedNewTabGroup: { value: boolean },
+  newTab = false,
 ): Promise<void> {
   const workspacesStore = useWorkspacesStore();
 
-  if (isNavigatorRoute(router) || openedNewTabGroup.value) {
+  if (!newTab && (isNavigatorRoute(router) || openedNewTabGroup.value)) {
     await workspacesStore.openPathInCurrentTab(launchTarget.directoryPath);
   }
   else {
@@ -146,20 +147,19 @@ export function openNavigatorNavigablePath(
   router: Router,
   path: string,
   isFile: boolean,
+  newTab = false,
 ): void {
   ensureNavigatorRoute(router);
 
   runNavigatorOpenTask(async () => {
-    const navigableItemTarget = await resolveNavigableItemTarget(path, isFile);
-    const directoryPath = navigableItemTarget.opensAsFile
-      ? getParentDirectory(navigableItemTarget.targetPath)
-      : navigableItemTarget.targetPath;
+    const { targetPath, opensAsFile } = await resolveNavigableItemTarget(path, isFile);
+    const launchTarget = opensAsFile
+      ? {
+          directoryPath: getParentDirectory(targetPath),
+          focusPath: targetPath,
+        }
+      : createOptimisticLaunchTarget(targetPath);
 
-    const openedNewTabGroup = { value: false };
-    await applyLaunchTarget(
-      router,
-      createOptimisticLaunchTarget(directoryPath),
-      openedNewTabGroup,
-    );
+    await applyLaunchTarget(router, launchTarget, { value: false }, newTab);
   });
 }

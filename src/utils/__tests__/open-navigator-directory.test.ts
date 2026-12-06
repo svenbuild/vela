@@ -34,7 +34,7 @@ vi.mock('@/router/routes', () => ({
   loadNavigatorRoute: vi.fn(async () => ({})),
 }));
 
-import { openNavigatorContainingDirectory, openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
+import { openNavigatorContainingDirectory, openNavigatorNavigablePath, openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
 import { loadNavigatorRoute } from '@/router/routes';
 
 function createRouter(routeName: string | symbol | null | undefined): Router {
@@ -212,5 +212,38 @@ describe('openNavigatorPathInNewTab', () => {
     await vi.waitFor(() => {
       expect(openNewTabGroupMock).toHaveBeenCalledWith('D:/');
     });
+  });
+});
+
+describe('openNavigatorNavigablePath', () => {
+  beforeEach(() => {
+    openNewTabGroupMock.mockReset().mockResolvedValue(undefined);
+    openPathInCurrentTabMock.mockReset().mockResolvedValue(undefined);
+    setPendingLaunchRevealMock.mockReset();
+  });
+
+  it('opens the parent folder of a file and selects the file', async () => {
+    const router = createRouter('navigator');
+
+    openNavigatorNavigablePath(router, '/home/user/notes.txt', true);
+
+    await vi.waitFor(() => {
+      expect(openPathInCurrentTabMock).toHaveBeenCalledWith('/home/user');
+    });
+
+    expect(setPendingLaunchRevealMock).toHaveBeenCalledWith('/home/user', '/home/user/notes.txt');
+  });
+
+  it('opens a file in a new tab group on middle click', async () => {
+    const router = createRouter('navigator');
+
+    openNavigatorNavigablePath(router, '/home/user/notes.txt', true, true);
+
+    await vi.waitFor(() => {
+      expect(openNewTabGroupMock).toHaveBeenCalledWith('/home/user');
+    });
+
+    expect(openPathInCurrentTabMock).not.toHaveBeenCalled();
+    expect(setPendingLaunchRevealMock).toHaveBeenCalledWith('/home/user', '/home/user/notes.txt');
   });
 });

@@ -20,7 +20,8 @@ import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useDrives } from '@/modules/home/composables';
 import { getIconComponent, useUserDirectories } from '@/modules/home/composables/use-user-directories';
 import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
-import { openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
+import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
+import { guessPathIsFile } from '@/utils/dashboard-item-is-file';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import type { DriveInfo } from '@/types/drive-info';
@@ -31,6 +32,7 @@ type NavPaneItem = {
   icon: Component;
   route?: string;
   path?: string;
+  isFile?: boolean;
   tag?: string;
   meter?: {
     lit: number;
@@ -82,6 +84,7 @@ const quickAccessItems = computed<NavPaneItem[]>(() => {
       label: getPathDisplayName(favorite.path) || favorite.path,
       icon: FolderIcon,
       path: favorite.path,
+      isFile: guessPathIsFile(favorite.path),
     }));
 
   return [...directories, ...favorites];
@@ -181,7 +184,7 @@ function openItem(item: NavPaneItem) {
     void router.push({ name: item.route });
   }
   else if (item.path) {
-    openNavigatorPath(router, item.path);
+    openNavigatorNavigablePath(router, item.path, Boolean(item.isFile));
   }
 }
 
@@ -191,7 +194,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
   }
 
   event.preventDefault();
-  openNavigatorPathInNewTab(router, item.path);
+  openNavigatorNavigablePath(router, item.path, Boolean(item.isFile), true);
 }
 </script>
 
