@@ -11,32 +11,34 @@ app with a screenshot (Linux; Windows where it applies).
 | Rebrand to Vela (name, IDs, icons, About, credits) | done | yes |
 | Remove extensions/marketplace, macOS and CEF code | done | yes |
 | Updater points to `svenbuild/vela` | done | tests only, no release yet |
-| CI: lint, types, unit tests, Rust tests, Linux and Windows builds | review | |
-| Settings choices update when the language changes | review | locale-switch regression test |
+| CI: lint, types, unit tests, Rust tests, Linux and Windows builds | done | |
+| Settings choices update when the language changes | done | locale-switch regression test |
 
 ## M1 Look and shell
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Visual spec, tokens and rules (`docs/design/`) | review | renders |
-| Glyph design tokens, bundled fonts (Doto, Space Grotesk, Space Mono) | todo | |
-| Live Glyph palette (`glyph.json`), fallback black/white/red | todo | |
-| Title bar with window controls | todo | |
-| Command bar (New, Cut, Copy, Paste, Rename, Share, Delete, Sort, View, more) | todo | |
-| Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | todo | |
-| Details and preview pane | todo | |
-| Status bar | todo | |
-| Animations (glide easing, 140 ms) | todo | |
+| Visual spec, tokens and rules (`docs/design/`) | done | renders |
+| Glyph design tokens, bundled fonts (Doto, Space Grotesk, Space Mono) | done | yes, `docs/design/screens/` |
+| Live Glyph palette (`glyph.json`), fallback black/white/red | done | yes, real palette, fallback and a live change |
+| Title bar with window controls | done | yes |
+| Command bar (New, Cut, Copy, Paste, Rename, Share, Delete, Sort, View, more) | done | yes |
+| Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes (Gallery, Network, Trash are placeholder pages) |
+| Details and preview pane | done | yes |
+| Status bar | done | yes |
+| Animations (glide easing, 140 ms) | done | yes |
+| Appearance settings (themes, fonts, density, shape, layout, custom CSS) | todo | |
 
 ## M2 Tabs and split view
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Workspace model: panes with own tabs, schema migration | review | yes |
-| Up to 16 panes, horizontal and vertical splits, resizable | review | yes |
-| Drag tabs between panes and to pane edges | review | yes |
-| Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | review | yes |
-| Focused pane drives command bar, info panel and the active tab mark | review | info panel and tab mark yes; command bar pending M1 |
+| Workspace model: panes with own tabs, schema migration | done | yes |
+| Up to 16 panes, horizontal and vertical splits, resizable | done | yes |
+| Drag tabs between panes and to pane edges | done | yes |
+| Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | done | yes |
+| Focused pane drives command bar, info panel and the active tab mark | done | yes |
+| Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes, `docs/design/screens/split-*.png` |
 | Reorder tabs by touch | todo | follow-up: needs `touch-action` on the tab strip without breaking its swipe scroll |
 
 ## M3 File views
@@ -64,17 +66,17 @@ app with a screenshot (Linux; Windows where it applies).
 | Rename, new file/folder, batch rename | todo | |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
-| Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | review | ZIP modified-time regression test |
-| Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers) | review | yes (Linux) |
+| Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | ZIP modified-time regression test |
+| Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers) | done | yes (Linux) |
 
 ## M5 System integration
 
 | Feature | Status | Checked |
 | --- | --- | --- |
 | USB drives: mount, unmount, eject | wip | |
-| Network: SMB, SFTP, NFS | review | Linux GVfs with a Network view, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Mount roots are protected from file actions. Disconnect and cancelled connections check the live mount identity. Network capacity is fetched separately from the mount list. Windows SMB via UNC paths and mapped drives with native credential prompts. |
-| Clipboard with other apps (Wayland, X11, Windows) | review | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
-| Drag and drop with other apps (Wayland, X11, Windows) | review | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
+| Network: SMB, SFTP, NFS | done | Linux GVfs with a Network view, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Mount roots are protected from file actions. Disconnect and cancelled connections check the live mount identity. Network capacity is fetched separately from the mount list. Windows SMB via UNC paths and mapped drives with native credential prompts. |
+| Clipboard with other apps (Wayland, X11, Windows) | done | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
+| Drag and drop with other apps (Wayland, X11, Windows) | done | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane. Windows repairs the current launcher at startup. |
 | Windows shortcuts | todo | |
 | LAN sharing | todo | |
@@ -83,10 +85,10 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| AppImage, deb, rpm | review | release workflow |
-| Package the Linux desktop entry and FileManager1 D-Bus activation | review | deb, rpm and Nix share the desktop ID and opt-in [service template](../packaging/linux/README.md) |
-| Nix flake package | review | flake build and headless launch |
-| Windows installer | review | release workflow |
+| AppImage, deb, rpm | done | release workflow |
+| Package the Linux desktop entry and FileManager1 D-Bus activation | done | deb, rpm and Nix share the desktop ID and opt-in [service template](../packaging/linux/README.md) |
+| Nix flake package | done | flake build and headless launch |
+| Windows installer | done | release workflow |
 | README with screenshots | todo | |
 | All 17 languages complete | todo | |
 | Release 1.0 on GitHub | todo | |

@@ -1,6 +1,11 @@
 import { $, browser } from '@wdio/globals';
 
-export const NAV_SIDEBAR_ROOT_SELECTOR = '[data-e2e-root="nav-sidebar"]';
+export const NAV_PANE_ROOT_SELECTOR = '[data-e2e-root="nav-pane"]';
+
+// An item of the navigation pane by its key: home, gallery, dashboard, trash, settings, drive:<path>, ...
+export function navPaneItemSelector(key) {
+  return `button.nav-pane__item[value="${key}"]`;
+}
 
 export const ADDRESS_BAR_BREADCRUMBS_SELECTOR = '[data-e2e-root="address-bar-breadcrumbs"]';
 export const FILE_BROWSER_LOADING_SELECTOR = '[data-e2e-root="file-browser-loading"]';
@@ -13,12 +18,12 @@ export const DIALOG_OVERLAY_SELECTOR = '.sigma-ui-dialog-overlay';
 
 const CHANGELOG_DIALOG_APPEAR_TIMEOUT_MS = 5000;
 
-export async function focusWindowThatContainsMainSidebar() {
+export async function focusMainWindow() {
   await browser.waitUntil(async () => {
     const handles = await browser.getWindowHandles();
     for (const handle of handles) {
       await browser.switchToWindow(handle);
-      if (await $(NAV_SIDEBAR_ROOT_SELECTOR).isExisting()) {
+      if (await $(NAV_PANE_ROOT_SELECTOR).isExisting()) {
         return true;
       }
     }
@@ -26,7 +31,7 @@ export async function focusWindowThatContainsMainSidebar() {
   }, {
     timeout: 120000,
     interval: 250,
-    timeoutMsg: 'Expected a window containing the main app sidebar (not the quick-view window)',
+    timeoutMsg: 'Expected a window containing the navigation pane (not the quick-view window)',
   });
 
   await dismissChangelogDialogIfShown();
@@ -69,10 +74,11 @@ export async function waitForPathname(expectedPathname) {
   });
 }
 
-export async function openNavigatorFromSidebar() {
-  const navigatorButton = $('button.nav-sidebar-item[value="navigator"]');
-  await navigatorButton.waitForClickable({ timeout: 30000 });
-  await navigatorButton.click();
+// The navigation pane has no navigator entry; opening the first drive shows the navigator.
+export async function openNavigatorFromNavPane() {
+  const driveButton = $('button.nav-pane__item[value^="drive:"]');
+  await driveButton.waitForClickable({ timeout: 30000 });
+  await driveButton.click();
   await waitForPathname('/navigator');
 }
 

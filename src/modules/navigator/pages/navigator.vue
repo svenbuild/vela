@@ -49,7 +49,7 @@ import { InfoPanel } from '@/modules/navigator/components/info-panel';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
 import { NavigatorToolbarActions } from '@/modules/navigator/components/navigator-toolbar-actions';
-import { NavigationPanelFrame, NavigationPanelToggle } from '@/modules/navigator/components/navigation-panel';
+import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
 import {
   navigationPanelLayoutKey,
   useNavigationPanelLayout,
@@ -1110,12 +1110,14 @@ function handleGoUpDirectoryShortcut(): boolean {
   return callActivePaneMethod('navigateToParent');
 }
 
-function handleCreateNewItemShortcut(type: 'file' | 'directory'): boolean {
-  if (globalSearchStore.isOpen) return false;
-
-  if (hasBlockingDismissalLayersForNavigatorShortcuts()) return false;
-
-  if (hasBlockingRekaDismissableLayersForNavigatorShortcuts()) return false;
+// The layer guards only apply to the keyboard. The command bar's New menu calls this without an
+// event while its own dropdown is still open.
+function handleCreateNewItemShortcut(type: 'file' | 'directory', event?: KeyboardEvent | MouseEvent): boolean {
+  if (event && (globalSearchStore.isOpen
+    || hasBlockingDismissalLayersForNavigatorShortcuts()
+    || hasBlockingRekaDismissableLayersForNavigatorShortcuts())) {
+    return false;
+  }
 
   const pane = getNavigatorPaneRef();
 
@@ -1132,8 +1134,8 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('openEntry', () => openAddressBarEditor('entry'));
   shortcutsStore.registerHandler('toggleFilter', handleFilterShortcut);
   shortcutsStore.registerHandler('reloadCurrentDirectory', handleReloadShortcut);
-  shortcutsStore.registerHandler('createNewFile', () => handleCreateNewItemShortcut('file'));
-  shortcutsStore.registerHandler('createNewDirectory', () => handleCreateNewItemShortcut('directory'));
+  shortcutsStore.registerHandler('createNewFile', event => handleCreateNewItemShortcut('file', event));
+  shortcutsStore.registerHandler('createNewDirectory', event => handleCreateNewItemShortcut('directory', event));
   shortcutsStore.registerHandler('copyCurrentDirectoryPath', handleCopyCurrentDirectoryPathShortcut);
   shortcutsStore.registerHandler('openCopiedPath', () => callActivePaneMethod('openCopiedPath'));
   shortcutsStore.registerHandler('copy', handleCopyShortcut);
@@ -1195,7 +1197,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <NavigationPanelToggle />
   <NavigatorToolbarActions
     :is-split-view="isSplitView"
     :show-info-panel="showInfoPanel"
@@ -1397,11 +1398,10 @@ onUnmounted(() => {
 .navigator-page {
   display: flex;
   overflow: hidden;
-  height: calc(100vh - var(--window-toolbar-height));
+  width: 100%;
+  height: 100%;
   flex-direction: column;
-  padding-right: 6px;
-  padding-bottom: 6px;
-  color: hsl(var(--foreground));
+  color: var(--vela-fg);
 }
 
 .navigator-page__main {
@@ -1409,11 +1409,11 @@ onUnmounted(() => {
   overflow: hidden;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
 .navigator-page__workspace {
-  --navigator-workspace-gap: 6px;
+  --navigator-workspace-gap: var(--vela-gap);
 
   display: flex;
   overflow: hidden;
@@ -1442,6 +1442,7 @@ onUnmounted(() => {
   min-width: 0;
   max-width: 16px;
   flex-shrink: 0;
+  background-color: transparent;
   opacity: 1;
   transition:
     max-width var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
@@ -1490,7 +1491,6 @@ onUnmounted(() => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
 }
 
 .navigator-page__panes-container {
@@ -1500,13 +1500,12 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   container-type: inline-size;
-  gap: 6px;
+  gap: var(--vela-gap);
 }
 
 .navigator-page__search-panel {
-  min-width: 280px;
+  min-width: var(--vela-pane-min-width);
   flex: 1;
-  border-radius: var(--radius-sm);
 }
 
 .navigator-page__compact-header {
@@ -1519,7 +1518,7 @@ onUnmounted(() => {
 }
 
 .navigator-page__compact-header :deep(.info-panel) {
-  padding: 8px;
+  padding: var(--vela-space-4);
   border-radius: 0;
 }
 

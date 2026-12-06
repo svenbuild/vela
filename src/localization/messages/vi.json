@@ -1290,5 +1290,26 @@
     "partial": "Đếm một phần",
     "unreadable": "Không thể đọc",
     "skipped": "Một số mục không thể đọc"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Mới",
+      "cut": "Cắt",
+      "sort": "Sắp xếp",
+      "view": "Xem",
+      "more": "Thêm"
+    },
+    "navPane": {
+      "home": "Trang chủ",
+      "gallery": "Thư viện",
+      "thisPc": "PC này",
+      "network": "Mạng",
+      "trash": "Thùng rác"
+    },
+    "placeholder": {
+      "notYet": "Chưa khả dụng."
+    },
+    "searchFolder": "Tìm trong {name}",
+    "details": "Chi tiết"
   }
 }

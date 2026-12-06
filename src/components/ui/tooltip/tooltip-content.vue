@@ -38,58 +38,56 @@ const forwarded = useForwardPropsEmits(props, emits);
 .sigma-ui-tooltip-content {
   z-index: 50;
   overflow: hidden;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-md);
-  animation: sigma-ui-tooltip-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
-  backdrop-filter: blur(var(--backdrop-filter-blur));
-  background-color: hsl(var(--popover));
-  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
-  color: hsl(var(--popover-foreground));
-  font-size: 0.875rem;
+  padding: var(--vela-space-2) var(--vela-pad-pill);
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-tile);
+  animation: sigma-ui-tooltip-in var(--vela-dur) var(--vela-ease);
+  background-color: var(--vela-s1);
+  color: var(--vela-fg);
+  font-size: var(--vela-text-xs);
 }
 
 .sigma-ui-tooltip-content[data-side="bottom"] {
-  animation: sigma-ui-tooltip-in-bottom 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sigma-ui-tooltip-in-bottom var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-tooltip-content[data-side="top"] {
-  animation: sigma-ui-tooltip-in-top 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sigma-ui-tooltip-in-top var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-tooltip-content[data-side="left"] {
-  animation: sigma-ui-tooltip-in-left 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sigma-ui-tooltip-in-left var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-tooltip-content[data-side="right"] {
-  animation: sigma-ui-tooltip-in-right 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sigma-ui-tooltip-in-right var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-tooltip-content[data-state="closed"] {
-  animation: sigma-ui-tooltip-out 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sigma-ui-tooltip-out var(--vela-dur) var(--vela-ease);
 }
 
 @keyframes sigma-ui-tooltip-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(calc(-1 * var(--vela-shift)));
   }
 
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
 }
 
 @keyframes sigma-ui-tooltip-out {
   from {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
 
   to {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(calc(-1 * var(--vela-shift)));
   }
 }
 

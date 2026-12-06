@@ -1290,5 +1290,26 @@
     "partial": "Conteggio parziale",
     "unreadable": "Non leggibile",
     "skipped": "Alcuni elementi non sono leggibili"
+  },
+  "vela": {
+    "commandBar": {
+      "new": "Nuovo",
+      "cut": "Taglia",
+      "sort": "Ordina",
+      "view": "Visualizza",
+      "more": "Altro"
+    },
+    "navPane": {
+      "home": "Home",
+      "gallery": "Galleria",
+      "thisPc": "Questo PC",
+      "network": "Rete",
+      "trash": "Cestino"
+    },
+    "placeholder": {
+      "notYet": "Non ancora disponibile."
+    },
+    "searchFolder": "Cerca in {name}",
+    "details": "Dettagli"
   }
 }

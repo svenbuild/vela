@@ -86,25 +86,21 @@ usePageDropZone({
 .home-page__content {
   display: flex;
   flex-direction: column;
-  padding: 0 16px 24px;
-  gap: 8px;
-}
-
-.home-page__content--without-banner {
-  margin-top: 52px;
+  padding: var(--vela-space-6) var(--vela-space-5) var(--vela-space-7);
+  gap: var(--vela-space-6);
 }
 
 .home-page__header {
   display: flex;
   flex-direction: column;
-  margin-bottom: 8px;
-  gap: 8px;
+  margin-bottom: var(--vela-space-4);
+  gap: var(--vela-space-4);
 }
 
 .home-page__title {
-  color: hsl(var(--foreground));
-  font-size: 2rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  color: var(--vela-fg);
+  font: 900 var(--vela-dot-md)/var(--vela-dot-leading) var(--vela-font-dot);
+  font-variation-settings: var(--vela-dot-axes);
+  text-transform: uppercase;
 }
 </style>

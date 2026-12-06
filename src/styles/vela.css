@@ -1,0 +1,192 @@
+/* Shared Vela pieces (docs/design/README.md). Colours and sizes come from tokens.css only. */
+
+/* Space Mono caps: column heads, section labels, status line */
+.vela-label {
+  color: var(--vela-grey);
+  font: var(--vela-label)/1.2 var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The one accent dot: active tab of the focused pane, active settings section */
+.vela-dot {
+  width: var(--vela-dot-size);
+  height: var(--vela-dot-size);
+  flex: none;
+  border-radius: 50%;
+  background-color: var(--vela-accent);
+}
+
+/* Doto numbers and short words, never below 26 px */
+.vela-dot-text {
+  font: 900 var(--vela-dot-sm)/var(--vela-dot-leading) var(--vela-font-dot);
+  font-variation-settings: var(--vela-dot-axes);
+  letter-spacing: var(--vela-dot-track);
+}
+
+/* Round icon button (24, or 28 with --lg); --round adds the s2 circle, --on turns it white */
+.vela-icon-button {
+  display: grid;
+  width: var(--vela-control-sm);
+  height: var(--vela-control-sm);
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--vela-fg);
+  place-items: center;
+  transition: background-color var(--vela-dur-out) var(--vela-ease), color var(--vela-dur-out) var(--vela-ease);
+}
+
+.vela-icon-button--lg {
+  width: var(--vela-control);
+  height: var(--vela-control);
+}
+
+.vela-icon-button--round {
+  background-color: var(--vela-s2);
+}
+
+.vela-icon-button:hover:not(:disabled) {
+  background-color: var(--vela-hover);
+  transition-duration: 0s;
+}
+
+.vela-icon-button--round:hover:not(:disabled) {
+  background-color: var(--vela-s3);
+}
+
+.vela-icon-button--on,
+.vela-icon-button--on:hover:not(:disabled) {
+  background-color: var(--vela-fg);
+  color: var(--vela-ink);
+}
+
+.vela-icon-button:disabled {
+  color: var(--vela-mute);
+}
+
+.vela-icon-button--grey {
+  color: var(--vela-grey);
+}
+
+/* s2 pill that holds buttons */
+.vela-track {
+  display: flex;
+  height: var(--vela-control);
+  flex: none;
+  align-items: center;
+  padding: 0 var(--vela-space-1);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-s2);
+  gap: var(--vela-space-1);
+}
+
+/* Text button inside a track: Space Mono caps, white pill while open */
+.vela-track-button {
+  display: flex;
+  height: var(--vela-control-sm);
+  align-items: center;
+  padding: 0 var(--vela-pad-pill);
+  border: none;
+  border-radius: var(--vela-r-pill);
+  background-color: transparent;
+  color: var(--vela-fg);
+  font: var(--vela-label-lg)/1 var(--vela-font-mono);
+  gap: var(--vela-space-3);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
+  transition: background-color var(--vela-dur-out) var(--vela-ease), color var(--vela-dur-out) var(--vela-ease);
+  white-space: nowrap;
+}
+
+.vela-track-button:hover:not(:disabled) {
+  background-color: var(--vela-s3);
+  transition-duration: 0s;
+}
+
+.vela-track-button[data-state="open"],
+.vela-track-button--on,
+.vela-track-button--on:hover:not(:disabled) {
+  background-color: var(--vela-fg);
+  color: var(--vela-ink);
+}
+
+.vela-track-button:disabled {
+  color: var(--vela-mute);
+}
+
+/* The primary button: a white pill (New, Continue, Apply) */
+.vela-primary-button {
+  display: inline-flex;
+  height: var(--vela-control);
+  flex: none;
+  align-items: center;
+  padding: 0 var(--vela-pad-panel) 0 var(--vela-pad-pill);
+  border: none;
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-fg);
+  color: var(--vela-ink);
+  font: 700 var(--vela-label-lg)/1 var(--vela-font-mono);
+  gap: var(--vela-space-3);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.vela-primary-button[data-state="open"] {
+  outline: calc(2 * var(--vela-border)) solid var(--vela-fg);
+  outline-offset: var(--vela-focus-offset);
+}
+
+.vela-primary-button:disabled {
+  background-color: var(--vela-s2);
+  color: var(--vela-mute);
+}
+
+/* Floating panel on the bg */
+.vela-panel {
+  overflow: hidden;
+  border-radius: var(--vela-r-panel);
+  background-color: var(--vela-s1);
+}
+
+/* Drive meter: 10 segments, lit ones grey, red when nearly full */
+.vela-meter {
+  display: flex;
+  flex: none;
+  gap: var(--vela-space-1);
+}
+
+.vela-meter > i {
+  width: var(--vela-meter-seg-width);
+  height: var(--vela-meter-seg-height);
+  border-radius: var(--vela-space-1);
+  background-color: var(--vela-s3);
+}
+
+.vela-meter > i.vela-meter__lit {
+  background-color: var(--vela-grey);
+}
+
+.vela-meter--alarm > i.vela-meter__lit {
+  background-color: var(--vela-red);
+}
+
+/* Lucide icons: stroke 1.7, grey when idle */
+.vela-icon {
+  width: var(--vela-icon);
+  height: var(--vela-icon);
+  flex: none;
+  stroke-width: var(--vela-icon-stroke);
+}
+
+.vela-vsep {
+  width: var(--vela-border);
+  height: var(--vela-icon);
+  flex: none;
+  margin: 0 var(--vela-space-2);
+  background-color: var(--vela-line);
+}

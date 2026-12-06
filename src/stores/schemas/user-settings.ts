@@ -379,7 +379,7 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     const existingColumnOrder = await storage.get<unknown>('navigator.listColumnOrder');
 
     if (!Array.isArray(existingColumnOrder)) {
-      await storage.set('navigator.listColumnOrder', ['items', 'size', 'modified', 'created', 'tags', 'kind', 'links', 'linkStatus']);
+      await storage.set('navigator.listColumnOrder', ['modified', 'kind', 'size', 'items', 'created', 'tags', 'links', 'linkStatus']);
     }
 
     await setDefaultBooleanIfMissing(storage, 'navigator.listColumnFillWidth', !hasSavedColumnWidths);
@@ -496,7 +496,7 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     const grouping = await storage.get<unknown>('navigator.grouping');
 
     if (grouping === undefined || grouping === null) {
-      await storage.set('navigator.grouping', 'kind');
+      await storage.set('navigator.grouping', 'none');
     }
   }
 

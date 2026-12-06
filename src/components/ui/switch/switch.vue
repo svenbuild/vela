@@ -30,87 +30,54 @@ const forwarded = useForwardPropsEmits(props, emits);
 </template>
 
 <style>
+/* Toggle: s3 track with a grey knob, on = white track with an ink knob */
 .sigma-ui-switch {
   display: inline-flex;
-  width: 40px;
-  height: 20px;
+  width: var(--vela-switch-width);
+  height: var(--vela-switch-height);
   flex-shrink: 0;
   align-items: center;
-  border: 2px solid transparent;
-  border-radius: var(--radius-full);
+  padding: 0 var(--vela-switch-pad);
+  border: none;
+  border-radius: var(--vela-r-pill);
   cursor: pointer;
-  transition-duration: 150ms;
-  transition-property: color, background-color, border-color;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-switch:focus-visible {
-  outline: 2px solid hsl(var(--ring) / 50%);
-  outline-offset: var(--ring-outline-offset);
+  outline: var(--vela-border) solid var(--vela-fg);
+  outline-offset: var(--vela-focus-offset);
 }
 
 .sigma-ui-switch:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.4;
 }
 
 .sigma-ui-switch[data-state="checked"] {
-  background-color: hsl(var(--primary));
-  box-shadow: 0 4px 16px hsl(var(--primary) / 30%);
+  background-color: var(--vela-fg);
 }
 
 .sigma-ui-switch[data-state="unchecked"] {
-  background-color: hsl(218deg 14% 84% / 70%);
+  background-color: var(--vela-s3);
 }
 
 .sigma-ui-switch__thumb {
   display: block;
-  width: 16px;
-  height: 16px;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-full);
-  animation: none;
-  background-color: hsl(var(--background) / 90%);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
+  width: var(--vela-icon);
+  height: var(--vela-icon);
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-grey);
   pointer-events: none;
-  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform var(--vela-dur) var(--vela-ease), background-color var(--vela-dur) var(--vela-ease);
 }
 
 .sigma-ui-switch__thumb[data-state="checked"] {
-  animation: sigma-ui-thumb-motion-blur-in 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  transform: translateX(1.25rem);
+  background-color: var(--vela-ink);
+  transform: translateX(calc(var(--vela-switch-width) - var(--vela-switch-height)));
 }
 
 .sigma-ui-switch__thumb[data-state="unchecked"] {
-  animation: sigma-ui-thumb-motion-blur-out 150ms cubic-bezier(0.4, 0, 0.2, 1);
   transform: translateX(0);
-}
-
-@keyframes sigma-ui-thumb-motion-blur-in {
-  0% {
-    filter: blur(0);
-  }
-
-  50% {
-    filter: blur(2px);
-  }
-
-  100% {
-    filter: blur(0);
-  }
-}
-
-@keyframes sigma-ui-thumb-motion-blur-out {
-  0% {
-    filter: blur(0);
-  }
-
-  50% {
-    filter: blur(2px);
-  }
-
-  100% {
-    filter: blur(0);
-  }
 }
 </style>

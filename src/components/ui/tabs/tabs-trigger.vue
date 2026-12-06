@@ -27,19 +27,18 @@ const forwardedProps = useForwardProps(props);
   flex: 1 0 auto;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
-  font-weight: 500;
-  gap: 0.375rem;
-  padding-inline: 0.75rem;
-  transition-duration: 150ms;
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: var(--vela-r-pill);
+  font: var(--vela-label-lg)/1 var(--vela-font-mono);
+  gap: var(--vela-space-3);
+  letter-spacing: var(--vela-label-track);
+  padding-inline: var(--vela-space-5);
+  text-transform: uppercase;
+  transition: background-color var(--vela-dur) var(--vela-ease), color var(--vela-dur) var(--vela-ease);
   white-space: nowrap;
 }
 
 .sigma-ui-tabs-trigger:focus-visible {
-  outline: 2px solid hsl(var(--ring) / 50%);
+  outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
@@ -49,10 +48,7 @@ const forwardedProps = useForwardProps(props);
 }
 
 .sigma-ui-tabs-trigger[data-state="active"] {
-  background-color: hsl(var(--muted));
-  box-shadow:
-    0 1px 3px 0 rgb(0 0 0 / 10%),
-    0 1px 2px -1px rgb(0 0 0 / 10%);
-  color: hsl(var(--foreground));
+  background-color: var(--vela-fg);
+  color: var(--vela-ink);
 }
 </style>

@@ -30,35 +30,35 @@ const forwardedProps = useForwardProps(props);
 <style>
 .sigma-ui-context-menu-sub-trigger {
   display: flex;
+  height: var(--vela-row);
   align-items: center;
-  padding: 0.375rem 0.5rem;
-  border-radius: var(--radius-sm);
+  padding: 0 var(--vela-pad-pill);
+  border-radius: var(--vela-r-pill);
   cursor: default;
-  font-size: 0.875rem;
-  gap: 0.625rem;
-  line-height: 1.25rem;
+  font-size: var(--vela-text-md);
+  gap: var(--vela-gap-icon);
   outline: none;
-  transition: background-color 0s;
+  transition: none;
   user-select: none;
 }
 
 .sigma-ui-context-menu-sub-trigger:focus {
-  background-color: hsl(var(--secondary) / 50%);
-  color: hsl(var(--popover-foreground) / 80%);
+  background-color: var(--vela-selected);
+  color: var(--vela-selected-ink);
 }
 
 .sigma-ui-context-menu-sub-trigger[data-state="open"] {
-  background-color: hsl(var(--secondary) / 50%);
-  color: hsl(var(--popover-foreground) / 80%);
+  background-color: var(--vela-selected);
+  color: var(--vela-selected-ink);
 }
 
 .sigma-ui-context-menu-sub-trigger--inset {
-  padding-left: 2rem;
+  padding-left: var(--vela-select-indent);
 }
 
 .sigma-ui-context-menu-sub-trigger__icon {
-  width: 1rem;
-  height: 1rem;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
   margin-left: auto;
 }
 </style>

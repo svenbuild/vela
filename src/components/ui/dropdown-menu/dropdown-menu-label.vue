@@ -23,14 +23,14 @@ const forwardedProps = useForwardProps(props);
 
 <style>
 .sigma-ui-dropdown-menu-label {
-  padding: 0.375rem 0.5rem;
-  color: hsl(var(--foreground));
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.25rem;
+  padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-space-2);
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
 }
 
 .sigma-ui-dropdown-menu-label--inset {
-  padding-left: 2rem;
+  padding-left: var(--vela-select-indent);
 }
 </style>

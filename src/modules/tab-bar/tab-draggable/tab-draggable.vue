@@ -73,10 +73,7 @@ function handlePointerDown(item: Tab, event: PointerEvent) {
 
 <style scoped>
 .tab-draggable {
-  height: var(--tab-height);
-  padding: var(--tab-rail-padding);
-  border: 1px solid hsl(var(--foreground) / 10%);
-  border-radius: var(--radius-lg);
+  height: var(--vela-tab);
 }
 
 .item-drag-handle {
@@ -99,50 +96,29 @@ function handlePointerDown(item: Tab, event: PointerEvent) {
   opacity: 0.5;
 }
 
+/* Where a dragged tab lands in this strip */
 .draggable-list__item[data-tab-drop-marker]::after {
   position: absolute;
   z-index: 1;
-  top: 15%;
-  bottom: 15%;
-  width: 2px;
-  border-radius: 1px;
-  background-color: hsl(var(--primary));
+  top: var(--vela-space-2);
+  bottom: var(--vela-space-2);
+  width: calc(2 * var(--vela-border));
+  border-radius: var(--vela-r-pill);
+  background-color: var(--vela-fg);
   content: "";
 }
 
 .draggable-list__item[data-tab-drop-marker="before"]::after {
-  left: -1px;
+  left: calc(-1 * var(--vela-border));
 }
 
 .draggable-list__item[data-tab-drop-marker="after"]::after {
-  right: -1px;
+  right: calc(-1 * var(--vela-border));
 }
 
 .draggable-list__item--drag-active .tab {
-  border: 1px solid hsl(var(--primary) / 50%);
-  background-color: hsl(var(--background-2) / 50%);
-  box-shadow: 0 4px 12px hsl(var(--background) / 80%);
+  background-color: var(--vela-s3);
+  color: var(--vela-fg);
   cursor: grabbing;
-}
-
-.draggable-list__item .tab:active {
-  border: 1px solid hsl(var(--primary) / 50%);
-  background-color: hsl(var(--background-2) / 50%);
-  transition: border 0.5s ease;
-}
-
-.draggable-list__item + .draggable-list__item .item-drag-handle::before {
-  position: absolute;
-  top: 25%;
-  bottom: 25%;
-  left: 0;
-  width: 1px;
-  background-color: hsl(var(--foreground) / 12%);
-  content: "";
-}
-
-.draggable-list__item:is(:hover, :has(.tab[is-active="true"])) + .draggable-list__item .item-drag-handle::before,
-.draggable-list__item + .draggable-list__item:is(:hover, :has(.tab[is-active="true"])) .item-drag-handle::before {
-  display: none;
 }
 </style>

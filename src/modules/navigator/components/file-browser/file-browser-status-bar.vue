@@ -14,7 +14,6 @@ import {
   EllipsisVerticalIcon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
@@ -74,8 +73,6 @@ const totalCount = computed(() => props.dirContents?.entries.length ?? 0);
 const isFiltered = computed(() => props.filteredCount !== totalCount.value);
 const hiddenCount = computed(() => Math.max(totalCount.value - props.filteredCount, 0));
 const hasSelection = computed(() => (props.selectedCount ?? 0) > 0);
-
-const showActivePaneIndicator = computed(() => props.isSplitView && props.isActivePane);
 
 const selectedEntriesArray = computed(() => props.selectedEntries ?? []);
 
@@ -245,21 +242,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 </script>
 
 <template>
-  <div
-    class="file-browser-status-bar"
-    :class="{ 'file-browser-status-bar--active-pane': showActivePaneIndicator }"
-  >
-    <Tooltip v-if="showActivePaneIndicator">
-      <TooltipTrigger as-child>
-        <span
-          class="file-browser-status-bar__active-pane-indicator"
-          :aria-label="t('fileBrowser.activePane')"
-        />
-      </TooltipTrigger>
-      <TooltipContent>
-        {{ t('fileBrowser.activePane') }}
-      </TooltipContent>
-    </Tooltip>
+  <div class="file-browser-status-bar">
     <div class="file-browser-status-bar__main">
       <template v-if="hasSelection">
         <span class="file-browser-status-bar__selected-count">
@@ -456,51 +439,17 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 <style scoped>
 .file-browser-status-bar {
   display: flex;
-  height: 32px;
+  height: var(--vela-statusbar);
   flex-shrink: 0;
   align-items: center;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  border-top: 1px solid hsl(var(--border));
-  background-color: hsl(var(--background-2));
-  color: hsl(var(--muted-foreground));
+  padding: 0 var(--vela-space-6);
+  color: var(--vela-grey);
   container-type: inline-size;
-  font-size: 12px;
-  gap: 8px;
-}
-
-.file-browser-status-bar--active-pane {
-  background:
-    linear-gradient(
-      90deg,
-      hsl(var(--primary) / 30%) 0%,
-      hsl(var(--primary) / 14%) 36px,
-      hsl(var(--primary) / 5%) 72px,
-      transparent 112px
-    ),
-    hsl(var(--background-2));
-  box-shadow: inset 0 0 28px hsl(var(--primary) / 16%);
-}
-
-.file-browser-status-bar__active-pane-indicator {
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-  background: radial-gradient(
-    circle at center,
-    hsl(0deg 0% 100%) 0%,
-    hsl(0deg 0% 100% / 85%) 18%,
-    hsl(var(--primary)) 55%,
-    hsl(var(--primary)) 100%
-  );
-  box-shadow:
-    0 0 2px hsl(0deg 0% 100% / 95%),
-    0 0 4px hsl(var(--primary)),
-    0 0 8px hsl(var(--primary)),
-    0 0 14px 3px hsl(var(--primary) / 95%),
-    0 0 24px 8px hsl(var(--primary) / 75%);
-  filter: blur(1px);
+  font: var(--vela-label)/1 var(--vela-font-mono);
+  gap: var(--vela-space-4);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .file-browser-status-bar__main {
@@ -509,7 +458,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   flex: 1;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .file-browser-status-bar__selected-count {
@@ -517,15 +466,15 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--vela-space-2);
 }
 
 .file-browser-status-bar__separator {
-  color: hsl(var(--muted-foreground) / 50%);
+  color: var(--vela-grey);
 }
 
 .file-browser-status-bar__size-info {
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .file-browser-status-bar__count-detail {
@@ -537,13 +486,13 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 4px;
+  gap: var(--vela-space-2);
 }
 
 .file-browser-status-bar__actions--expanded {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--vela-space-2);
 }
 
 .file-browser-status-bar__actions--collapsed {
@@ -551,10 +500,11 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 }
 
 .file-browser-status-bar__button {
-  height: 26px;
-  padding: 0 8px;
-  font-size: 11px;
-  gap: 4px;
+  height: var(--vela-statusbtn);
+  padding: 0 var(--vela-space-4);
+  color: var(--vela-grey);
+  font-size: var(--vela-label);
+  gap: var(--vela-space-2);
 }
 
 .file-browser-status-bar__button-text {
@@ -589,7 +539,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 .file-browser-status-bar__popover-content {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--vela-space-4);
 }
 
 .file-browser-status-bar__filter-input {
@@ -597,9 +547,9 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 }
 
 .file-browser-status-bar__items-header {
-  padding: 4px 12px;
+  padding: var(--vela-space-2) var(--vela-space-5);
   color: hsl(var(--muted-foreground));
-  font-size: 11px;
+  font-size: var(--vela-text-xs);
 }
 
 .file-browser-status-bar__scroll-area {
@@ -613,15 +563,15 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 .file-browser-status-bar__items-list {
   display: flex;
   flex-direction: column;
-  margin: 8px;
-  gap: 2px;
+  margin: var(--vela-space-4);
+  gap: var(--vela-space-1);
 }
 
 .file-browser-status-bar__item {
   display: flex;
   align-items: stretch;
-  border-radius: 4px;
-  gap: 8px;
+  border-radius: var(--vela-space-2);
+  gap: var(--vela-space-4);
 }
 
 .file-browser-status-bar__item:hover {
@@ -635,13 +585,13 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  padding: 6px 0 6px 8px;
-  gap: 2px;
+  padding: var(--vela-space-3) 0 var(--vela-space-3) var(--vela-space-4);
+  gap: var(--vela-space-1);
 }
 
 .file-browser-status-bar__item-name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--vela-text-md);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -650,7 +600,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 .file-browser-status-bar__item-path {
   overflow: hidden;
   color: hsl(var(--muted-foreground));
-  font-size: 11px;
+  font-size: var(--vela-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -661,16 +611,16 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 }
 
 .file-browser-status-bar__no-items {
-  padding: 16px;
+  padding: var(--vela-space-6);
   color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  font-size: var(--vela-text-sm);
   text-align: center;
 }
 
 .file-browser-status-bar__menu {
   min-width: 250px;
   max-width: 300px;
-  padding: 8px;
+  padding: var(--vela-space-4);
 }
 </style>
 
@@ -679,6 +629,6 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   width: 36px;
   height: auto;
   min-height: 100%;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--vela-space-2) var(--vela-space-2) 0;
 }
 </style>

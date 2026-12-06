@@ -15,13 +15,11 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
   width: 100%;
   box-sizing: border-box;
   flex-direction: column;
-  padding: 1rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius);
-  backdrop-filter: blur(24px);
-  background-color: hsl(var(--background) / 50%);
-  box-shadow: var(--shadow-md);
-  gap: 0.25rem;
-  transition: backdrop-filter 160ms ease, background-color 160ms ease;
+  padding: var(--vela-space-6);
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-menu);
+  background-color: var(--vela-s1);
+  gap: var(--vela-space-2);
+  transition: background-color var(--vela-dur) var(--vela-ease);
 }
 </style>

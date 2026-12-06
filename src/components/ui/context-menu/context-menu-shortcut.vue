@@ -19,9 +19,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <style>
 .sigma-ui-context-menu-shortcut {
   margin-left: auto;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  opacity: 0.7;
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  padding-inline-start: var(--vela-space-6);
+  text-transform: uppercase;
 }
 </style>

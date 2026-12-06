@@ -277,14 +277,14 @@ defineExpose({
   display: grid;
   width: max-content;
   min-width: 100%;
+  height: var(--vela-row-head);
   align-items: center;
   padding: var(--file-browser-list-header-padding-y) var(--file-browser-list-header-padding-x);
-  color: hsl(var(--muted-foreground));
+  color: var(--vela-grey);
   column-gap: var(--file-browser-list-column-gap);
-  font-size: 12px;
-  font-weight: 500;
+  font: var(--vela-label)/1 var(--vela-font-mono);
   grid-template-columns: var(--file-browser-list-columns);
-  line-height: 1rem;
+  letter-spacing: var(--vela-label-track);
   text-transform: uppercase;
 }
 
@@ -299,14 +299,13 @@ defineExpose({
 
 .file-browser-list-view__header-container {
   flex-shrink: 0;
-  border-bottom: 1px solid hsl(var(--border));
   background-color: hsl(var(--background-3));
 }
 
 .file-browser-list-view__columns-button {
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: var(--vela-row-head);
+  height: var(--vela-row-head);
   flex-shrink: 0;
   color: hsl(var(--muted-foreground));
 }
@@ -319,7 +318,7 @@ defineExpose({
   height: 12px;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--vela-r-pill);
   background-color: hsl(var(--background-3));
   color: hsl(var(--warning));
   inset-inline-end: 1px;
@@ -328,14 +327,18 @@ defineExpose({
 </style>
 
 <style>
+.file-browser-list-view__header-item.file-browser-list-view__header-size {
+  margin-inline-start: auto;
+}
+
 .file-browser-list-view__header-item {
   display: flex;
   width: max-content;
   max-width: 100%;
   align-items: center;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  gap: 8px;
+  padding: var(--vela-space-1) var(--vela-space-3);
+  border-radius: var(--vela-r-pill);
+  gap: var(--vela-space-3);
   white-space: nowrap;
 }
 
@@ -350,11 +353,11 @@ defineExpose({
 }
 
 .file-browser-list-view__header-item--sortable:hover {
-  color: hsl(var(--foreground));
+  color: var(--vela-fg);
 }
 
 .file-browser-list-view__header-item--sortable:focus-visible {
-  outline: 2px solid hsl(var(--ring) / 50%);
+  outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
@@ -393,12 +396,12 @@ defineExpose({
   display: flex;
   max-width: 300px;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--vela-pad-pill);
 }
 
 .file-browser-list-view__size-tooltip-title {
   color: hsl(var(--foreground));
-  font-size: 12px;
+  font-size: var(--vela-text-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -407,13 +410,13 @@ defineExpose({
 .file-browser-list-view__size-tooltip-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--vela-space-3);
 }
 
 .file-browser-list-view__size-tooltip-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--vela-pad-pill);
 }
 
 .file-browser-list-view__size-tooltip-label {
@@ -422,12 +425,12 @@ defineExpose({
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: var(--vela-space-1) var(--vela-space-4);
+  border-radius: var(--vela-space-2);
   background-color: hsl(var(--primary) / 15%);
   color: hsl(var(--primary));
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 11px;
+  font-size: var(--vela-text-xs);
   font-weight: 500;
 }
 
@@ -447,15 +450,15 @@ defineExpose({
 
 .file-browser-list-view__size-tooltip-desc {
   color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  font-size: var(--vela-text-sm);
   line-height: 1.4;
 }
 
 .file-browser-list-view__size-tooltip-note {
-  padding-top: 6px;
-  border-top: 1px solid hsl(var(--border) / 50%);
+  padding-top: var(--vela-space-3);
+  border-top: var(--vela-border) solid hsl(var(--border) / 50%);
   color: hsl(var(--muted-foreground));
-  font-size: 11px;
+  font-size: var(--vela-text-xs);
   font-style: italic;
   line-height: 1.4;
 }
@@ -465,7 +468,7 @@ defineExpose({
   width: auto;
   min-width: 200px;
   flex-direction: column;
-  padding: 8px 12px;
-  gap: 8px;
+  padding: var(--vela-space-4) var(--vela-space-5);
+  gap: var(--vela-space-4);
 }
 </style>
