@@ -11,12 +11,12 @@ import type { DirEntry } from '@/types/dir-entry';
 
 const {
   getDirEntryMock,
-  openNewTabGroupMock,
+  openNewTabMock,
   openPathInCurrentTabMock,
   setPendingLaunchRevealMock,
 } = vi.hoisted(() => ({
   getDirEntryMock: vi.fn(),
-  openNewTabGroupMock: vi.fn(),
+  openNewTabMock: vi.fn(),
   openPathInCurrentTabMock: vi.fn(),
   setPendingLaunchRevealMock: vi.fn(),
 }));
@@ -24,7 +24,7 @@ const {
 vi.mock('@/stores/storage/workspaces', () => ({
   useWorkspacesStore: () => ({
     getDirEntry: getDirEntryMock,
-    openNewTabGroup: openNewTabGroupMock,
+    openNewTab: openNewTabMock,
     openPathInCurrentTab: openPathInCurrentTabMock,
     setPendingLaunchReveal: setPendingLaunchRevealMock,
   }),
@@ -65,7 +65,7 @@ function createEntry(overrides: Partial<DirEntry> & Pick<DirEntry, 'path'>): Dir
 describe('openNavigatorPath', () => {
   beforeEach(() => {
     getDirEntryMock.mockReset();
-    openNewTabGroupMock.mockReset().mockResolvedValue(undefined);
+    openNewTabMock.mockReset().mockResolvedValue(undefined);
     openPathInCurrentTabMock.mockReset().mockResolvedValue(undefined);
     setPendingLaunchRevealMock.mockReset();
     vi.mocked(loadNavigatorRoute).mockClear();
@@ -82,7 +82,7 @@ describe('openNavigatorPath', () => {
     openNavigatorPath(router, 'C:/Users/aleks/Downloads', { resolvePath: true });
 
     expect(router.push).toHaveBeenCalledWith({ name: 'navigator' });
-    expect(openNewTabGroupMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
+    expect(openNewTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
 
     resolveDirEntry?.(createEntry({
       path: 'C:/Users/aleks/Downloads',
@@ -107,11 +107,11 @@ describe('openNavigatorPath', () => {
     openNavigatorPath(router, 'C:/Users/aleks/Downloads', { resolvePath: true });
 
     await vi.waitFor(() => {
-      expect(openNewTabGroupMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
+      expect(openNewTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
       expect(openPathInCurrentTabMock).toHaveBeenCalledWith('D:/Resolved/Downloads');
     });
 
-    expect(openNewTabGroupMock).toHaveBeenCalledTimes(1);
+    expect(openNewTabMock).toHaveBeenCalledTimes(1);
   });
 
   it('reveals files after resolving a file path', async () => {
@@ -144,13 +144,13 @@ describe('openNavigatorPath', () => {
     });
 
     expect(router.push).not.toHaveBeenCalled();
-    expect(openNewTabGroupMock).not.toHaveBeenCalled();
+    expect(openNewTabMock).not.toHaveBeenCalled();
   });
 });
 
 describe('openNavigatorContainingDirectory', () => {
   beforeEach(() => {
-    openNewTabGroupMock.mockReset().mockResolvedValue(undefined);
+    openNewTabMock.mockReset().mockResolvedValue(undefined);
     openPathInCurrentTabMock.mockReset().mockResolvedValue(undefined);
     setPendingLaunchRevealMock.mockReset();
   });
@@ -163,7 +163,7 @@ describe('openNavigatorContainingDirectory', () => {
     expect(router.push).toHaveBeenCalledWith({ name: 'navigator' });
 
     await vi.waitFor(() => {
-      expect(openNewTabGroupMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
+      expect(openNewTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
       expect(setPendingLaunchRevealMock).toHaveBeenCalledWith(
         'C:/Users/aleks/Downloads',
         'C:/Users/aleks/Downloads/report.pdf',
@@ -177,14 +177,14 @@ describe('openNavigatorContainingDirectory', () => {
     openNavigatorContainingDirectory(router, 'C:/');
 
     expect(router.push).not.toHaveBeenCalled();
-    expect(openNewTabGroupMock).not.toHaveBeenCalled();
+    expect(openNewTabMock).not.toHaveBeenCalled();
     expect(setPendingLaunchRevealMock).not.toHaveBeenCalled();
   });
 });
 
 describe('openNavigatorPathInNewTab', () => {
   beforeEach(() => {
-    openNewTabGroupMock.mockReset().mockResolvedValue(undefined);
+    openNewTabMock.mockReset().mockResolvedValue(undefined);
     openPathInCurrentTabMock.mockReset().mockResolvedValue(undefined);
   });
 
@@ -196,7 +196,7 @@ describe('openNavigatorPathInNewTab', () => {
     expect(router.push).toHaveBeenCalledWith({ name: 'navigator' });
 
     await vi.waitFor(() => {
-      expect(openNewTabGroupMock).toHaveBeenCalledWith('D:/');
+      expect(openNewTabMock).toHaveBeenCalledWith('D:/');
     });
 
     expect(openPathInCurrentTabMock).not.toHaveBeenCalled();
@@ -210,7 +210,7 @@ describe('openNavigatorPathInNewTab', () => {
     expect(router.push).not.toHaveBeenCalled();
 
     await vi.waitFor(() => {
-      expect(openNewTabGroupMock).toHaveBeenCalledWith('D:/');
+      expect(openNewTabMock).toHaveBeenCalledWith('D:/');
     });
   });
 });

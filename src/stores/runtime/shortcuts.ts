@@ -217,9 +217,9 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   {
     id: 'toggleSplitView',
     labelKey: 'shortcuts.toggleSplitView',
+    // No default key: merging all panes has no undo, and Ctrl+S is pressed by reflex.
     defaultKeys: {
-      ctrl: true,
-      key: 's',
+      key: '',
     },
     scope: 'navigator',
     conditions: {
@@ -747,6 +747,79 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     defaultKeys: {
       ctrl: true,
       key: 'ArrowRight',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'switchToUpperPane',
+    labelKey: 'shortcuts.switchToUpperPane',
+    defaultKeys: {
+      ctrl: true,
+      key: 'ArrowUp',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'switchToLowerPane',
+    labelKey: 'shortcuts.switchToLowerPane',
+    defaultKeys: {
+      ctrl: true,
+      key: 'ArrowDown',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'splitPaneRight',
+    labelKey: 'shortcuts.splitPaneRight',
+    defaultKeys: {
+      ctrl: true,
+      shift: true,
+      key: 's',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'splitPaneDown',
+    labelKey: 'shortcuts.splitPaneDown',
+    defaultKeys: {
+      ctrl: true,
+      shift: true,
+      key: 'd',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'closePane',
+    labelKey: 'shortcuts.closePane',
+    defaultKeys: {
+      ctrl: true,
+      shift: true,
+      key: 'w',
     },
     scope: 'navigator',
     conditions: {

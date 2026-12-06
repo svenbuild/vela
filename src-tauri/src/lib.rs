@@ -564,15 +564,13 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         app.state::<startup_storage_bootstrap::StartupStorageBootstrapState>()
             .inner(),
     );
-    // The migration can rewrite the user's real default-file-manager registry
+    // Repair can rewrite the user's real default-file-manager registry
     // integration, which lives outside the app folders, so isolated e2e runs skip it.
     #[cfg(windows)]
     if app_dirs::is_isolated() {
-        log::info!("Isolated e2e data folder in use; skipping default file manager migration");
-    } else if let Err(error) =
-        default_file_manager::migrate_legacy_default_file_manager(app.handle())
-    {
-        eprintln!("Failed to migrate legacy default file manager integration: {error}");
+        log::info!("Isolated e2e data folder in use; skipping default file manager repair");
+    } else if let Err(error) = default_file_manager::repair_default_file_manager(app.handle()) {
+        eprintln!("Failed to repair default file manager integration: {error}");
     }
     #[cfg(windows)]
     file_dialog::setup(app.handle());

@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+import { ref } from 'vue';
+import { UI_CONSTANTS } from '@/constants';
+import { blockTextSelection, unblockTextSelection } from '@/utils/document-selection';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import {
+  getPaneDropZone,
+  getTabInsertIndex,
+  type PaneDropZone,
+} from '@/stores/storage/pane-layout';
+import type { Tab } from '@/types/workspaces';
+
+export type TabDropTarget
+  = | {
+    kind: 'strip';
+    paneId: string;
+    index: number;
+  }
+  | {
+    kind: 'pane';
+    paneId: string;
+    zone: PaneDropZone;
+  };
+
+type TabDragState = {
+  tab: Tab;
+  cursorX: number;
+  cursorY: number;
+  target: TabDropTarget | null;
+};
+
+const tabDragState = ref<TabDragState | null>(null);
+let pendingDrag: {
+  tab: Tab;
+  startX: number;
+  startY: number;
+} | null = null;
+
+export function resolveTabDropTarget(element: Element | null, clientX: number, clientY: number): TabDropTarget | null {
+  const paneElement = element?.closest('[data-pane-id]');
+  const paneId = paneElement?.getAttribute('data-pane-id');
+
+  if (!element || !paneElement || !paneId) {
+    return null;
+  }
+
+  const stripElement = element.closest('.tab-bar');
+
+  if (stripElement) {
+    const tabRects = [...stripElement.querySelectorAll('[data-tab-id]')]
+      .map(tabElement => tabElement.getBoundingClientRect());
+
+    return {
+      kind: 'strip',
+      paneId,
+      index: getTabInsertIndex(tabRects, clientX),
+    };
+  }
+
+  const bodyElement = paneElement.querySelector('[data-pane-body]') ?? paneElement;
+
+  // While the layout is locked a tab cannot open a new split, so the edges act like the middle.
+  return {
+    kind: 'pane',
+    paneId,
+    zone: useWorkspacesStore().isLayoutLocked
+      ? 'center'
+      : getPaneDropZone(bodyElement.getBoundingClientRect(), clientX, clientY),
+  };
+}
+
+function resolveTabDropTargetAt(event: PointerEvent): TabDropTarget | null {
+  return resolveTabDropTarget(document.elementFromPoint(event.clientX, event.clientY), event.clientX, event.clientY);
+}
+
+function updateTarget(event: PointerEvent) {
+  if (!tabDragState.value) {
+    return;
+  }
+
+  tabDragState.value = {
+    ...tabDragState.value,
+    cursorX: event.clientX,
+    cursorY: event.clientY,
+    target: resolveTabDropTargetAt(event),
+  };
+}
+
+function handlePointerMove(event: PointerEvent) {
+  if (tabDragState.value) {
+    updateTarget(event);
+    return;
+  }
+
+  if (!pendingDrag) {
+    return;
+  }
+
+  const distance = Math.max(Math.abs(event.clientX - pendingDrag.startX), Math.abs(event.clientY - pendingDrag.startY));
+
+  if (distance > UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD) {
+    tabDragState.value = {
+      tab: pendingDrag.tab,
+      cursorX: event.clientX,
+      cursorY: event.clientY,
+      target: null,
+    };
+    document.body.style.cursor = 'grabbing';
+    updateTarget(event);
+  }
+}
+
+function applyDrop(tab: Tab, target: TabDropTarget) {
+  const workspacesStore = useWorkspacesStore();
+
+  if (target.kind === 'strip') {
+    workspacesStore.moveTab(tab.id, target.paneId, target.index);
+    return;
+  }
+
+  if (target.zone === 'center') {
+    const targetPane = workspacesStore.panes.find(pane => pane.id === target.paneId);
+
+    if (targetPane && !targetPane.tabs.some(paneTab => paneTab.id === tab.id)) {
+      workspacesStore.moveTab(tab.id, target.paneId, targetPane.tabs.length);
+    }
+
+    return;
+  }
+
+  workspacesStore.moveTabToSplit(tab.id, target.paneId, target.zone);
+}
+
+// The target is resolved again on release: the layout may have changed since the last move.
+function handlePointerUp(event: PointerEvent) {
+  const state = tabDragState.value;
+  const target = state ? resolveTabDropTargetAt(event) : null;
+  stopTabDrag();
+
+  if (state && target) {
+    applyDrop(state.tab, target);
+  }
+}
+
+function handleKeyDown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && (tabDragState.value || pendingDrag)) {
+    event.stopPropagation();
+    stopTabDrag();
+  }
+}
+
+function stopTabDrag() {
+  pendingDrag = null;
+  tabDragState.value = null;
+  document.body.style.cursor = '';
+  window.removeEventListener('pointermove', handlePointerMove);
+  window.removeEventListener('pointerup', handlePointerUp);
+  window.removeEventListener('pointercancel', stopTabDrag);
+  window.removeEventListener('keydown', handleKeyDown, true);
+  unblockTextSelection();
+}
+
+function startTabPointerDrag(tab: Tab, event: PointerEvent) {
+  if (event.button !== 0 || event.pointerType === 'touch') {
+    return;
+  }
+
+  stopTabDrag();
+  pendingDrag = {
+    tab,
+    startX: event.clientX,
+    startY: event.clientY,
+  };
+  window.addEventListener('pointermove', handlePointerMove);
+  window.addEventListener('pointerup', handlePointerUp);
+  window.addEventListener('pointercancel', stopTabDrag);
+  window.addEventListener('keydown', handleKeyDown, true);
+  blockTextSelection();
+}
+
+export function useTabDrag() {
+  return {
+    tabDragState,
+    startTabPointerDrag,
+  };
+}

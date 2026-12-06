@@ -9,9 +9,9 @@ type SwitchOptions = Parameters<typeof getNavigatorPaneSwitchTarget>[0];
 
 function getTarget(options: Partial<SwitchOptions>) {
   return getNavigatorPaneSwitchTarget({
-    direction: 'left',
-    paneCount: 1,
-    activePaneIndex: 0,
+    side: 'left',
+    targetPaneId: null,
+    firstPaneId: 'first',
     isNavigationPanelOpen: true,
     isNavigationPanelFocused: false,
     ...options,
@@ -19,60 +19,39 @@ function getTarget(options: Partial<SwitchOptions>) {
 }
 
 describe('getNavigatorPaneSwitchTarget', () => {
-  it('moves left from the right pane to the left pane and then to the navigation panel', () => {
-    expect(getTarget({
-      paneCount: 2,
-      activePaneIndex: 1,
-    })).toEqual({
+  it('moves to the neighbour pane on that side', () => {
+    expect(getTarget({ targetPaneId: 'left' })).toEqual({
       kind: 'pane',
-      paneIndex: 0,
-    });
-    expect(getTarget({ paneCount: 2 })).toEqual({ kind: 'navigation-panel' });
-  });
-
-  it('moves right from the navigation panel to the left pane and then to the right pane', () => {
-    expect(getTarget({
-      direction: 'right',
-      paneCount: 2,
-      activePaneIndex: 1,
-      isNavigationPanelFocused: true,
-    })).toEqual({
-      kind: 'pane',
-      paneIndex: 0,
+      paneId: 'left',
     });
     expect(getTarget({
-      direction: 'right',
-      paneCount: 2,
+      side: 'bottom',
+      targetPaneId: 'lower',
     })).toEqual({
       kind: 'pane',
-      paneIndex: 1,
+      paneId: 'lower',
     });
   });
 
-  it('moves between the navigation panel and a single pane', () => {
+  it('moves left from the leftmost pane to the navigation panel', () => {
     expect(getTarget({})).toEqual({ kind: 'navigation-panel' });
+  });
+
+  it('moves right from the navigation panel to the first pane', () => {
     expect(getTarget({
-      direction: 'right',
+      side: 'right',
+      targetPaneId: 'other',
       isNavigationPanelFocused: true,
     })).toEqual({
       kind: 'pane',
-      paneIndex: 0,
+      paneId: 'first',
     });
   });
 
   it('stays in place when there is nothing in that direction', () => {
     expect(getTarget({ isNavigationPanelFocused: true })).toBeNull();
-    expect(getTarget({ direction: 'right' })).toBeNull();
+    expect(getTarget({ side: 'right' })).toBeNull();
+    expect(getTarget({ side: 'top' })).toBeNull();
     expect(getTarget({ isNavigationPanelOpen: false })).toBeNull();
-  });
-
-  it('keeps the left pane as the target in split view when the navigation panel is closed', () => {
-    expect(getTarget({
-      paneCount: 2,
-      isNavigationPanelOpen: false,
-    })).toEqual({
-      kind: 'pane',
-      paneIndex: 0,
-    });
   });
 });

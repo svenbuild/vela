@@ -31,11 +31,12 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Workspace model: panes with own tabs, schema migration | todo | |
-| Up to 16 panes, horizontal and vertical splits, resizable | todo | |
-| Drag tabs between panes | todo | |
-| Drag files between panes (move, Ctrl copy) | todo | |
-| Focused pane drives command bar and status bar | todo | |
+| Workspace model: panes with own tabs, schema migration | review | yes |
+| Up to 16 panes, horizontal and vertical splits, resizable | review | yes |
+| Drag tabs between panes and to pane edges | review | yes |
+| Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | review | yes |
+| Focused pane drives command bar, info panel and the active tab mark | review | info panel and tab mark yes; command bar pending M1 |
+| Reorder tabs by touch | todo | follow-up: needs `touch-action` on the tab strip without breaking its swipe scroll |
 
 ## M3 File views
 
@@ -73,7 +74,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Network: SMB, SFTP, NFS | review | Linux GVfs with a Network view, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Mount roots are protected from file actions. Disconnect and cancelled connections check the live mount identity. Network capacity is fetched separately from the mount list. Windows SMB via UNC paths and mapped drives with native credential prompts. |
 | Clipboard with other apps (Wayland, X11, Windows) | review | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
 | Drag and drop with other apps (Wayland, X11, Windows) | review | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
-| Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane |
+| Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane. Windows repairs the current launcher at startup. |
 | Windows shortcuts | todo | |
 | LAN sharing | todo | |
 

@@ -113,14 +113,6 @@ pub fn remove_deployment() -> Result<(), String> {
     remove_owned_deployment_files(&data_dir)
 }
 
-pub fn remove_legacy_deployment() -> Result<(), String> {
-    let Some(data_dir) = windows_installation::legacy_default_file_manager_data_dir() else {
-        return Ok(());
-    };
-
-    remove_owned_deployment_files(&data_dir)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

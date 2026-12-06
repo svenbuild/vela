@@ -35,23 +35,23 @@ function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
 }
 
 describe('getLinkedPaneNavigationTarget', () => {
-  it('returns folder path for a single folder selection on the left pane', () => {
+  it('returns folder path for a single folder selection in the first pane', () => {
     const folder = createEntry({ path: 'C:/Projects/demo' });
 
-    expect(getLinkedPaneNavigationTarget([folder], 'left-tab', 'left-tab', 2)).toBe('C:/Projects/demo');
+    expect(getLinkedPaneNavigationTarget([folder], 'first-pane', 'first-pane', 2)).toBe('C:/Projects/demo');
   });
 
-  it('returns null for right pane selections', () => {
+  it('returns null for selections in other panes', () => {
     const folder = createEntry();
 
-    expect(getLinkedPaneNavigationTarget([folder], 'right-tab', 'left-tab', 2)).toBeNull();
+    expect(getLinkedPaneNavigationTarget([folder], 'second-pane', 'first-pane', 2)).toBeNull();
   });
 
   it('returns null for multi-selection', () => {
     const firstFolder = createEntry({ path: 'C:/Dir/a' });
     const secondFolder = createEntry({ path: 'C:/Dir/b' });
 
-    expect(getLinkedPaneNavigationTarget([firstFolder, secondFolder], 'left-tab', 'left-tab', 2)).toBeNull();
+    expect(getLinkedPaneNavigationTarget([firstFolder, secondFolder], 'first-pane', 'first-pane', 2)).toBeNull();
   });
 
   it('returns null for file selections', () => {
@@ -64,26 +64,46 @@ describe('getLinkedPaneNavigationTarget', () => {
       mime: 'text/plain',
     });
 
-    expect(getLinkedPaneNavigationTarget([file], 'left-tab', 'left-tab', 2)).toBeNull();
+    expect(getLinkedPaneNavigationTarget([file], 'first-pane', 'first-pane', 2)).toBeNull();
   });
 
   it('returns null when split view has fewer than two panes', () => {
     const folder = createEntry();
 
-    expect(getLinkedPaneNavigationTarget([folder], 'left-tab', 'left-tab', 1)).toBeNull();
+    expect(getLinkedPaneNavigationTarget([folder], 'first-pane', 'first-pane', 1)).toBeNull();
   });
 });
 
+function navigation(path: string) {
+  return {
+    path,
+    paneId: 'second-pane',
+    tabId: 'second-tab',
+  };
+}
+
 describe('linked pane sync queue', () => {
-  it('navigates the right pane to the queued folder path', async () => {
+  it('navigates the second pane to the queued folder path', async () => {
     const queue = createLinkedPaneSyncQueueState();
     const navigateToPath = vi.fn(async () => {});
 
-    queue.pendingPath = 'C:/Projects/demo';
-    await drainLinkedPaneSyncQueue(queue, () => 2, () => navigateToPath);
+    queue.pending = navigation('C:/Projects/demo');
+    await drainLinkedPaneSyncQueue(queue, () => navigateToPath);
 
     expect(navigateToPath).toHaveBeenCalledWith('C:/Projects/demo');
-    expect(queue.pendingPath).toBeNull();
+    expect(queue.pending).toBeNull();
+    expect(queue.isSyncing).toBe(false);
+  });
+
+  it('drops a queued navigation when the target pane or tab changed', async () => {
+    const queue = createLinkedPaneSyncQueueState();
+    const getNavigate = vi.fn(() => undefined);
+
+    queue.pending = navigation('C:/Projects/demo');
+    await drainLinkedPaneSyncQueue(queue, getNavigate);
+
+    expect(getNavigate).toHaveBeenCalledWith(navigation('C:/Projects/demo'));
+    expect(queue.pending).toBeNull();
     expect(queue.isSyncing).toBe(false);
   });
 
@@ -104,15 +124,15 @@ describe('linked pane sync queue', () => {
       }
     });
 
-    queue.pendingPath = 'C:/Dir/first';
-    const drainPromise = drainLinkedPaneSyncQueue(queue, () => 2, () => navigateToPath);
-    queue.pendingPath = 'C:/Dir/second';
+    queue.pending = navigation('C:/Dir/first');
+    const drainPromise = drainLinkedPaneSyncQueue(queue, () => navigateToPath);
+    queue.pending = navigation('C:/Dir/second');
 
     resolveFirstNavigation();
     await drainPromise;
 
     expect(navigationOrder).toEqual(['C:/Dir/first', 'C:/Dir/second']);
-    expect(queue.pendingPath).toBeNull();
+    expect(queue.pending).toBeNull();
     expect(queue.isSyncing).toBe(false);
   });
 
@@ -120,11 +140,11 @@ describe('linked pane sync queue', () => {
     const queue = createLinkedPaneSyncQueueState();
     const navigateToPath = vi.fn(async () => {});
     const drainQueue = vi.fn(async () => {
-      await drainLinkedPaneSyncQueue(queue, () => 2, () => navigateToPath);
+      await drainLinkedPaneSyncQueue(queue, () => navigateToPath);
     });
 
-    queueLinkedPaneNavigation(queue, 'C:/Dir/first', drainQueue);
-    queueLinkedPaneNavigation(queue, 'C:/Dir/second', drainQueue);
+    queueLinkedPaneNavigation(queue, navigation('C:/Dir/first'), drainQueue);
+    queueLinkedPaneNavigation(queue, navigation('C:/Dir/second'), drainQueue);
 
     await drainQueue.mock.results[0]?.value;
 

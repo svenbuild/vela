@@ -21,28 +21,22 @@ import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useUserDirectories } from '@/modules/home/composables/use-user-directories';
 import { useHorizontalScrollFade } from '@/composables/use-horizontal-scroll-fade';
 import { getScrollLeftToRevealInFadedContainer } from '@/composables/get-scroll-left-to-reveal-in-faded-container';
-import type { Tab as TabType, TabGroup } from '@/types/workspaces';
+import type { Pane } from '@/types/workspaces';
 import { PlusIcon } from '@lucide/vue';
 
 const { t } = useI18n();
 
-const props = withDefaults(defineProps<{
-  teleportTarget?: string;
-  compact?: boolean;
-}>(), {
-  teleportTarget: '.window-toolbar-primary-teleport-target',
-  compact: false,
-});
+const props = defineProps<{
+  pane: Pane;
+  isFocusedPane: boolean;
+}>();
 
 const workspacesStore = useWorkspacesStore();
 const shortcutsStore = useShortcutsStore();
 const { userDirectories } = useUserDirectories();
 
-const tabGroupCount = computed(() => workspacesStore.currentWorkspace?.tabGroups?.length ?? 0);
-const lastTabId = computed(() => workspacesStore.currentWorkspace?.tabGroups?.at(-1)?.at(-1)?.id);
-const teleportDisabled = computed(() => !props.teleportTarget);
-const teleportTo = computed(() => props.teleportTarget || 'body');
-const { openNewTabGroup, closeTabGroup, setTabs } = workspacesStore;
+const tabCount = computed(() => props.pane.tabs.length);
+const lastTabId = computed(() => props.pane.tabs.at(-1)?.id);
 
 const previewEnabled = ref(true);
 const scrollContainerRef = ref<HTMLElement | null>(null);
@@ -52,7 +46,7 @@ const { fadeWidth, scrollFadeClass, scrollFadeStyle, updateScrollFade } = useHor
   scrollContentRef,
 });
 
-watch([tabGroupCount, lastTabId], ([newCount, newLastTabId], [previousCount, previousLastTabId]) => {
+watch([tabCount, lastTabId], ([newCount, newLastTabId], [previousCount, previousLastTabId]) => {
   nextTick(() => {
     if (newCount > previousCount && newLastTabId !== previousLastTabId) {
       scrollTabBarToEnd();
@@ -64,16 +58,9 @@ watch([tabGroupCount, lastTabId], ([newCount, newLastTabId], [previousCount, pre
 });
 
 watch(
-  [
-    () => workspacesStore.currentTabGroup?.[0]?.id,
-    () => workspacesStore.currentTabGroup?.length,
-  ],
-  ([currentTabId]) => {
-    if (!currentTabId) {
-      return;
-    }
-
-    scrollSelectedTabGroupIntoView();
+  [() => props.pane.activeTabId, tabCount],
+  () => {
+    scrollActiveTabIntoView();
   },
 );
 
@@ -115,7 +102,7 @@ function scrollTabBarToEnd() {
   });
 }
 
-function scrollSelectedTabGroupIntoView() {
+function scrollActiveTabIntoView() {
   nextTick(() => {
     const container = scrollContainerRef.value;
     const selectedTab = container?.querySelector('.tab[is-active="true"]');
@@ -145,7 +132,7 @@ function scrollSelectedTabGroupIntoView() {
 }
 
 onMounted(() => {
-  scrollSelectedTabGroupIntoView();
+  scrollActiveTabIntoView();
 });
 
 onBeforeUnmount(() => {
@@ -156,72 +143,62 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport
-    :to="teleportTo"
-    :disabled="teleportDisabled"
-  >
+  <div class="tab-bar tab-bar--compact animate-sigma-ui-fade-in">
     <div
-      class="tab-bar animate-sigma-ui-fade-in"
-      :class="{ 'tab-bar--compact': compact }"
+      ref="scrollContainerRef"
+      class="tab-bar__base-container"
+      :class="scrollFadeClass"
+      :style="scrollFadeStyle"
+      @wheel.prevent="handleWheel"
+      @scroll="onScroll"
     >
       <div
-        ref="scrollContainerRef"
-        class="tab-bar__base-container"
-        :class="scrollFadeClass"
-        :style="scrollFadeStyle"
-        @wheel.prevent="handleWheel"
-        @scroll="onScroll"
+        ref="scrollContentRef"
+        class="tab-bar__base"
       >
-        <div
-          ref="scrollContentRef"
-          class="tab-bar__base"
+        <TabDraggable
+          :items="props.pane.tabs"
+          :pane-id="props.pane.id"
         >
-          <TabDraggable
-            :items="workspacesStore.currentWorkspace?.tabGroups || []"
-            :draggable-bg-color-var="'window-toolbar-color'"
-            parent-selector=".tab-bar"
-            @set="setTabs($event as TabGroup[])"
-            @drag-start="previewEnabled = false"
-            @drag-end="previewEnabled = true"
-          >
-            <template #item="{ item }">
-              <Tab
-                :tab-group="(item as TabType[])"
-                :preview-enabled="previewEnabled"
-                :user-directories="userDirectories"
-                @close-tab="closeTabGroup($event)"
-              />
-            </template>
-          </TabDraggable>
-        </div>
+          <template #item="{ item }">
+            <Tab
+              :tab="item"
+              :pane="props.pane"
+              :is-focused-pane="props.isFocusedPane"
+              :preview-enabled="previewEnabled"
+              :user-directories="userDirectories"
+              @close-tab="workspacesStore.closeTab($event)"
+            />
+          </template>
+        </TabDraggable>
       </div>
-
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            class="tab-bar__add-tab-button"
-            variant="ghost"
-            size="xs"
-            @click="openNewTabGroup()"
-          >
-            <PlusIcon :size="14" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          <div class="tab-bar__tooltip">
-            <div class="tab-bar__tooltip-row">
-              {{ t('tabs.newTab') }}
-              <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('openNewTab') }}</ContextMenuShortcut>
-            </div>
-            <div class="tab-bar__tooltip-row">
-              {{ t('shortcuts.duplicateCurrentTab') }}
-              <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('duplicateCurrentTab') }}</ContextMenuShortcut>
-            </div>
-          </div>
-        </TooltipContent>
-      </Tooltip>
     </div>
-  </Teleport>
+
+    <Tooltip>
+      <TooltipTrigger as-child>
+        <Button
+          class="tab-bar__add-tab-button"
+          variant="ghost"
+          size="xs"
+          @click="workspacesStore.openNewTab(undefined, { paneId: props.pane.id })"
+        >
+          <PlusIcon :size="14" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <div class="tab-bar__tooltip">
+          <div class="tab-bar__tooltip-row">
+            {{ t('tabs.newTab') }}
+            <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('openNewTab') }}</ContextMenuShortcut>
+          </div>
+          <div class="tab-bar__tooltip-row">
+            {{ t('shortcuts.duplicateCurrentTab') }}
+            <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('duplicateCurrentTab') }}</ContextMenuShortcut>
+          </div>
+        </div>
+      </TooltipContent>
+    </Tooltip>
+  </div>
 </template>
 
 <style>

@@ -23,7 +23,7 @@ const {
   invokeMock,
   isIsolatedDataDirMock,
   isPortableDataDirMock,
-  openOrFocusTabGroupMock,
+  openOrFocusTabMock,
   platformInitMock,
   quickViewEnsureMainWindowDisplayedPathListenerMock,
   removeAppSplashMock,
@@ -39,7 +39,7 @@ const {
   userStatsInitMock,
   userStatsRunDeferredMaintenanceMock,
   workspacesInitMock,
-  workspacesLoadCurrentTabGroupMock,
+  workspacesLoadCurrentTabMock,
   userSettingsMock,
   userSettingsSetMock,
 } = vi.hoisted(() => ({
@@ -59,7 +59,7 @@ const {
   invokeMock: vi.fn(),
   isIsolatedDataDirMock: vi.fn(),
   isPortableDataDirMock: vi.fn(),
-  openOrFocusTabGroupMock: vi.fn(),
+  openOrFocusTabMock: vi.fn(),
   platformInitMock: vi.fn(),
   quickViewEnsureMainWindowDisplayedPathListenerMock: vi.fn(),
   removeAppSplashMock: vi.fn(),
@@ -75,7 +75,7 @@ const {
   userStatsInitMock: vi.fn(),
   userStatsRunDeferredMaintenanceMock: vi.fn(),
   workspacesInitMock: vi.fn(),
-  workspacesLoadCurrentTabGroupMock: vi.fn(),
+  workspacesLoadCurrentTabMock: vi.fn(),
   userSettingsMock: {
     launchAtStartup: false,
     launchAtStartupHidden: false,
@@ -167,8 +167,8 @@ vi.mock('@/stores/storage/user-stats', () => ({
 vi.mock('@/stores/storage/workspaces', () => ({
   useWorkspacesStore: () => ({
     init: workspacesInitMock,
-    loadCurrentTabGroup: workspacesLoadCurrentTabGroupMock,
-    openOrFocusTabGroup: openOrFocusTabGroupMock,
+    loadCurrentTab: workspacesLoadCurrentTabMock,
+    openOrFocusTab: openOrFocusTabMock,
     getDirEntry: getDirEntryMock,
     clearPendingLaunchReveals: vi.fn(),
     setPendingLaunchReveal: setPendingLaunchRevealMock,
@@ -348,7 +348,7 @@ describe('useInit startup restoration', () => {
     invokeMock.mockReset();
     isIsolatedDataDirMock.mockReset().mockResolvedValue(false);
     isPortableDataDirMock.mockReset().mockResolvedValue(false);
-    openOrFocusTabGroupMock.mockReset().mockResolvedValue(undefined);
+    openOrFocusTabMock.mockReset().mockResolvedValue(undefined);
     platformInitMock.mockReset().mockResolvedValue(undefined);
     quickViewEnsureMainWindowDisplayedPathListenerMock.mockReset().mockResolvedValue(undefined);
     removeAppSplashMock.mockReset();
@@ -364,7 +364,7 @@ describe('useInit startup restoration', () => {
     userStatsInitMock.mockReset().mockResolvedValue(undefined);
     userStatsRunDeferredMaintenanceMock.mockReset().mockResolvedValue(undefined);
     workspacesInitMock.mockReset().mockResolvedValue(undefined);
-    workspacesLoadCurrentTabGroupMock.mockReset().mockResolvedValue(undefined);
+    workspacesLoadCurrentTabMock.mockReset().mockResolvedValue(undefined);
     userSettingsSetMock.mockReset().mockResolvedValue(undefined);
     userSettingsMock.launchAtStartup = false;
     userSettingsMock.launchAtStartupHidden = false;
@@ -396,12 +396,12 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    workspacesLoadCurrentTabGroupMock.mockImplementation(async () => {
-      callOrder.push('loadCurrentTabGroup');
+    workspacesLoadCurrentTabMock.mockImplementation(async () => {
+      callOrder.push('loadCurrentTab');
     });
 
-    openOrFocusTabGroupMock.mockImplementation(async (path: string) => {
-      callOrder.push(`openOrFocusTabGroup:${path}`);
+    openOrFocusTabMock.mockImplementation(async (path: string) => {
+      callOrder.push(`openOrFocusTab:${path}`);
     });
 
     showWindowMock.mockImplementation(async () => {
@@ -420,11 +420,11 @@ describe('useInit startup restoration', () => {
 
     await completeInit(init, awaitBackgroundTasks);
 
-    expect(workspacesInitMock).toHaveBeenCalledWith(undefined, { loadInitialTabGroup: false });
-    expect(callOrder.indexOf('loadCurrentTabGroup')).toBeGreaterThan(-1);
-    expect(callOrder.indexOf('openOrFocusTabGroup:C:/Launch')).toBeGreaterThan(-1);
-    expect(callOrder.indexOf('loadCurrentTabGroup')).toBeLessThan(
-      callOrder.indexOf('openOrFocusTabGroup:C:/Launch'),
+    expect(workspacesInitMock).toHaveBeenCalledWith(undefined, { loadInitialTab: false });
+    expect(callOrder.indexOf('loadCurrentTab')).toBeGreaterThan(-1);
+    expect(callOrder.indexOf('openOrFocusTab:C:/Launch')).toBeGreaterThan(-1);
+    expect(callOrder.indexOf('loadCurrentTab')).toBeLessThan(
+      callOrder.indexOf('openOrFocusTab:C:/Launch'),
     );
   });
 
@@ -443,12 +443,12 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    workspacesLoadCurrentTabGroupMock.mockImplementation(async () => {
-      callOrder.push('loadCurrentTabGroup');
+    workspacesLoadCurrentTabMock.mockImplementation(async () => {
+      callOrder.push('loadCurrentTab');
     });
 
-    openOrFocusTabGroupMock.mockImplementation(async (path: string) => {
-      callOrder.push(`openOrFocusTabGroup:${path}`);
+    openOrFocusTabMock.mockImplementation(async (path: string) => {
+      callOrder.push(`openOrFocusTab:${path}`);
     });
 
     setPendingLaunchRevealMock.mockImplementation((path: string) => {
@@ -475,16 +475,16 @@ describe('useInit startup restoration', () => {
 
     await completeInit(init);
 
-    expect(workspacesLoadCurrentTabGroupMock).toHaveBeenCalledTimes(1);
-    expect(openOrFocusTabGroupMock).toHaveBeenCalledTimes(2);
+    expect(workspacesLoadCurrentTabMock).toHaveBeenCalledTimes(1);
+    expect(openOrFocusTabMock).toHaveBeenCalledTimes(2);
     expect(setPendingLaunchRevealMock).toHaveBeenCalledWith('C:/Launch', 'C:/Launch/first.txt');
     expect(setPendingLaunchRevealMock).toHaveBeenCalledWith('C:/Second', 'C:/Second/second.txt');
-    expect(callOrder.indexOf('openOrFocusTabGroup:C:/Second')).toBeLessThan(
+    expect(callOrder.indexOf('openOrFocusTab:C:/Second')).toBeLessThan(
       callOrder.indexOf('setPendingLaunchReveal:C:/Launch'),
     );
     expect(showWindowMock).toHaveBeenCalledTimes(1);
-    expect(callOrder.indexOf('loadCurrentTabGroup')).toBeLessThan(callOrder.indexOf('showMainWindow'));
-    expect(callOrder.indexOf('openOrFocusTabGroup:C:/Launch')).toBeLessThan(
+    expect(callOrder.indexOf('loadCurrentTab')).toBeLessThan(callOrder.indexOf('showMainWindow'));
+    expect(callOrder.indexOf('openOrFocusTab:C:/Launch')).toBeLessThan(
       callOrder.indexOf('showMainWindow'),
     );
   });
@@ -566,7 +566,7 @@ describe('useInit startup restoration', () => {
 
     await completeInit(init, awaitBackgroundTasks);
 
-    expect(workspacesLoadCurrentTabGroupMock).toHaveBeenCalledWith(
+    expect(workspacesLoadCurrentTabMock).toHaveBeenCalledWith(
       expect.objectContaining({ dirEntryTimeoutMs: expect.any(Number) }),
     );
   });

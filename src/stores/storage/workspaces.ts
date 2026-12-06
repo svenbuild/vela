@@ -6,7 +6,13 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { defineStore } from 'pinia';
-import { ref, watch, computed, markRaw } from 'vue';
+import {
+  ref,
+  reactive,
+  watch,
+  computed,
+  markRaw,
+} from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import router from '@/router';
@@ -14,6 +20,7 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import { useNavigatorStore } from '@/stores/runtime/navigator';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { UI_CONSTANTS } from '@/constants';
 import clone from '@/utils/clone';
 import {
@@ -37,14 +44,37 @@ import {
 import uniqueId from '@/utils/unique-id';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
-import type { Workspace, Tab, TabGroup } from '@/types/workspaces';
+import type {
+  Pane,
+  PaneSide,
+  Tab,
+  Workspace,
+} from '@/types/workspaces';
 import type { ComputedRef } from 'vue';
 import {
   migrateWorkspacesStorage,
-  parseWorkspaces,
+  parseStoredWorkspaces,
+  readStoredWorkspaces,
+  serializeWorkspaces,
+  writeStoredWorkspaces,
   WORKSPACES_SCHEMA_VERSION,
-  WORKSPACES_SCHEMA_VERSION_KEY,
 } from '@/stores/schemas/workspaces';
+import {
+  addPaneSplit,
+  canAddPane,
+  closePane as closePaneInWorkspace,
+  createPane,
+  findPane,
+  findPaneInDirection,
+  findPaneOfTab,
+  getActiveTab,
+  getOrderedPanes,
+  mergeAllPanes,
+  moveTab as moveTabInWorkspace,
+  moveTabToSplit as moveTabToSplitInWorkspace,
+  removeTab,
+  setSplitSizes as setSplitSizesInLayout,
+} from './pane-layout';
 import {
   canUseStartupStorageFastPath,
   getStartupStorageFile,
@@ -52,8 +82,15 @@ import {
   type StartupStorageFileBootstrap,
 } from './utils/startup-storage-bootstrap';
 
-type ClosedTabGroupHistoryEntry = {
-  tabGroup: TabGroup;
+type ClosedTabHistoryEntry = {
+  tab: Tab;
+  paneId: string;
+  index: number;
+};
+
+// Back/Forward history of a tab. It is kept here because a file browser is rebuilt when the layout changes.
+export type TabHistory = {
+  paths: string[];
   index: number;
 };
 
@@ -62,7 +99,7 @@ type CurrentTabPathNavigationRequest = {
   path: string;
 };
 
-const CLOSED_TAB_GROUP_HISTORY_LIMIT = 20;
+const CLOSED_TAB_HISTORY_LIMIT = 20;
 const LAUNCH_REVEAL_TIMEOUT_MS = 5000;
 
 export const useWorkspacesStore = defineStore('workspaces', () => {
@@ -80,8 +117,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     expiresAt: number;
   }>>([]);
   let launchRevealTimer: ReturnType<typeof setTimeout> | undefined;
-  const closedTabGroupHistory = ref<ClosedTabGroupHistoryEntry[]>([]);
+  const closedTabHistory = ref<ClosedTabHistoryEntry[]>([]);
   const currentTabPathNavigationRequest = ref<CurrentTabPathNavigationRequest | null>(null);
+  const tabHistories = new Map<string, TabHistory>();
 
   const primaryWorkspace: ComputedRef<Workspace | null> = computed(() => (
     workspaces.value?.find(workspace => workspace.isPrimary) || null
@@ -91,38 +129,44 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     workspaces.value?.find(workspace => workspace.isCurrent) || null
   ));
 
-  const currentTabGroup: ComputedRef<TabGroup | null> = computed(() => (
-    currentWorkspace?.value?.tabGroups[currentWorkspace?.value?.currentTabGroupIndex || 0] || null
+  const panes: ComputedRef<Pane[]> = computed(() => (
+    currentWorkspace.value ? getOrderedPanes(currentWorkspace.value) : []
   ));
 
-  const currentTab: ComputedRef<Tab | null> = computed(() => (
-    currentTabGroup?.value?.[currentWorkspace?.value?.currentTabIndex || 0] || null
+  const paneCount: ComputedRef<number> = computed(() => currentWorkspace.value?.panes.length ?? 0);
+
+  // While global search is open only the focused pane is shown, so the layout stays as it is.
+  const isLayoutLocked: ComputedRef<boolean> = computed(() => useGlobalSearchStore().isOpen);
+
+  const canSplitPane: ComputedRef<boolean> = computed(() => (
+    !!currentWorkspace.value && canAddPane(currentWorkspace.value) && !isLayoutLocked.value
   ));
 
-  const tabGroupCount: ComputedRef<number> = computed(() => (
-    currentWorkspace.value?.tabGroups?.length || 0
-  ));
+  const canClosePane: ComputedRef<boolean> = computed(() => paneCount.value > 1 && !isLayoutLocked.value);
+  // "Close all tabs" removes every pane, so it waits while search keeps the split layout.
+  const canCloseAllTabs: ComputedRef<boolean> = computed(() => paneCount.value <= 1 || !isLayoutLocked.value);
+
+  const focusedPane: ComputedRef<Pane | null> = computed(() => {
+    const workspace = currentWorkspace.value;
+
+    if (!workspace) {
+      return null;
+    }
+
+    return findPane(workspace, workspace.focusedPaneId) ?? workspace.panes[0] ?? null;
+  });
+
+  const currentTab: ComputedRef<Tab | null> = computed(() => getActiveTab(focusedPane.value));
 
   const tabs: ComputedRef<Tab[]> = computed(() => (
-    currentWorkspace.value?.tabGroups?.flat() || []
+    currentWorkspace.value?.panes.flatMap(pane => pane.tabs) || []
   ));
 
-  watch(() => currentWorkspace?.value?.tabGroups?.length, (value) => {
+  watch(() => currentWorkspace.value?.panes.length, (value) => {
     if (value === 0) {
       preloadDefaultTab();
     }
   });
-
-  function getCurrentTabGroup(workspace: Workspace) {
-    return workspace.tabGroups[workspace.currentTabGroupIndex || 0];
-  }
-
-  function getTabGroupIndex(workspace: Workspace | null, tabGroup: TabGroup): number | undefined {
-    return workspace?.tabGroups
-      ?.findIndex((_tabGroup: TabGroup) => (
-        _tabGroup.some((_tab: Tab) => _tab.id === tabGroup[0].id)
-      ));
-  }
 
   function createDefaultWorkspaces(): Workspace[] {
     return [
@@ -132,9 +176,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
         isCurrent: true,
         name: 'primary',
         actions: [],
-        tabGroups: [],
-        currentTabGroupIndex: 0,
-        currentTabIndex: 0,
+        panes: [],
+        layout: null,
+        focusedPaneId: '',
       },
     ];
   }
@@ -154,23 +198,28 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       name: tabName,
       path: tabPath,
       type: 'directory',
-      paneWidth: 100,
       filterQuery: '',
       dirEntries: [],
       selectedDirEntries: [],
     };
   }
 
-  async function preloadDefaultTab() {
-    await addNewTabGroup();
-
-    if (currentTabGroup.value) {
-      openTabGroup(currentTabGroup.value);
-    }
+  function resetWorkspaceToTab(workspace: Workspace, tab: Tab) {
+    const pane = createPane([tab]);
+    workspace.panes = [pane];
+    workspace.layout = {
+      type: 'pane',
+      paneId: pane.id,
+    };
+    workspace.focusedPaneId = pane.id;
   }
 
-  function addTabGroup(tabGroup: Tab[]) {
-    currentWorkspace.value?.tabGroups?.push(tabGroup);
+  async function preloadDefaultTab() {
+    const tab = await addNewTab();
+
+    if (tab) {
+      await activateTab(tab);
+    }
   }
 
   function createClosedTabSnapshot(tab: Tab): Tab {
@@ -181,29 +230,24 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return tabSnapshot;
   }
 
-  function createClosedTabGroupSnapshot(tabGroup: TabGroup): TabGroup {
-    return tabGroup.map(createClosedTabSnapshot);
-  }
-
-  function recordClosedTabGroup(tabGroup: TabGroup, index: number) {
-    if (!tabGroup.length) {
-      return;
-    }
-
-    closedTabGroupHistory.value.push({
-      tabGroup: createClosedTabGroupSnapshot(tabGroup),
+  // A closed tab is discarded, so its Back/Forward history goes too. A restored tab gets a new id.
+  function recordClosedTab(tab: Tab, paneId: string, index: number) {
+    tabHistories.delete(tab.id);
+    closedTabHistory.value.push({
+      tab: createClosedTabSnapshot(tab),
+      paneId,
       index,
     });
 
-    const overflowCount = closedTabGroupHistory.value.length - CLOSED_TAB_GROUP_HISTORY_LIMIT;
+    const overflowCount = closedTabHistory.value.length - CLOSED_TAB_HISTORY_LIMIT;
 
     if (overflowCount > 0) {
-      closedTabGroupHistory.value.splice(0, overflowCount);
+      closedTabHistory.value.splice(0, overflowCount);
     }
   }
 
-  function recordClosedTabGroups(entries: ClosedTabGroupHistoryEntry[]) {
-    entries.forEach(entry => recordClosedTabGroup(entry.tabGroup, entry.index));
+  function recordClosedPaneTabs(pane: Pane) {
+    pane.tabs.forEach((tab, index) => recordClosedTab(tab, pane.id, index));
   }
 
   function updateTabPath(tab: Tab, path: string) {
@@ -211,106 +255,112 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     tab.name = getPathDisplayName(path) || path;
   }
 
-  function updateTabGroupPathsAfterRename(tabGroup: TabGroup, oldPath: string, newPath: string) {
-    for (const tab of tabGroup) {
-      const updatedPath = replacePathPrefix(tab.path, oldPath, newPath);
+  function updateTabPathAfterRename(tab: Tab, oldPath: string, newPath: string) {
+    const updatedPath = replacePathPrefix(tab.path, oldPath, newPath);
 
-      if (updatedPath !== null) {
-        updateTabPath(tab, updatedPath);
-      }
-
-      tab.dirEntries = tab.dirEntries.map(entry => remapDirEntry(entry, oldPath, newPath));
-      tab.selectedDirEntries = tab.selectedDirEntries.map(entry => remapDirEntry(entry, oldPath, newPath));
+    if (updatedPath !== null) {
+      updateTabPath(tab, updatedPath);
     }
+
+    tab.dirEntries = tab.dirEntries.map(entry => remapDirEntry(entry, oldPath, newPath));
+    tab.selectedDirEntries = tab.selectedDirEntries.map(entry => remapDirEntry(entry, oldPath, newPath));
   }
 
-  function updateTabGroupPathsAfterMove(
-    tabGroup: TabGroup,
-    resolveMovedPath: (path: string) => string | null,
-  ) {
-    for (const tab of tabGroup) {
-      const previousPath = tab.path;
-      const updatedPath = resolveMovedPath(previousPath);
+  function updateTabPathAfterMove(tab: Tab, resolveMovedPath: (path: string) => string | null) {
+    const previousPath = tab.path;
+    const updatedPath = resolveMovedPath(previousPath);
 
-      if (updatedPath === null) {
-        continue;
-      }
-
-      updateTabPath(tab, updatedPath);
-      tab.dirEntries = tab.dirEntries.map(entry => remapDirEntry(entry, previousPath, updatedPath));
-      tab.selectedDirEntries = tab.selectedDirEntries.map(
-        entry => remapDirEntry(entry, previousPath, updatedPath),
-      );
+    if (updatedPath === null) {
+      return;
     }
+
+    updateTabPath(tab, updatedPath);
+    tab.dirEntries = tab.dirEntries.map(entry => remapDirEntry(entry, previousPath, updatedPath));
+    tab.selectedDirEntries = tab.selectedDirEntries.map(
+      entry => remapDirEntry(entry, previousPath, updatedPath),
+    );
   }
 
   function isPathAffectedByDeletedPath(path: string, deletedPath: string): boolean {
     return path === deletedPath || path.startsWith(deletedPath + '/');
   }
 
-  function updateTabGroupPathsAfterDelete(tabGroup: TabGroup, deletedPaths: string[], fallbackPath: string) {
-    for (const tab of tabGroup) {
-      const isAffected = deletedPaths.some(deletedPath =>
-        isPathAffectedByDeletedPath(tab.path, deletedPath),
-      );
+  function updateTabPathAfterDelete(tab: Tab, deletedPaths: string[], fallbackPath: string) {
+    const isAffected = deletedPaths.some(deletedPath =>
+      isPathAffectedByDeletedPath(tab.path, deletedPath),
+    );
 
-      if (isAffected) {
-        updateTabPath(tab, fallbackPath);
-      }
+    if (isAffected) {
+      updateTabPath(tab, fallbackPath);
     }
   }
 
-  function showClosedTabRestoredToast(path: string) {
+  function forEachKnownTab(callback: (tab: Tab) => void) {
+    for (const workspace of workspaces.value) {
+      for (const pane of workspace.panes) {
+        pane.tabs.forEach(callback);
+      }
+    }
+
+    closedTabHistory.value.forEach(entry => callback(entry.tab));
+  }
+
+  function getTabHistory(tabId: string): TabHistory {
+    let history = tabHistories.get(tabId);
+
+    if (!history) {
+      history = reactive({
+        paths: [],
+        index: -1,
+      });
+      tabHistories.set(tabId, history);
+    }
+
+    return history;
+  }
+
+  function showToast(title: string, description?: string) {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
-        data: {
-          title: t('tabs.closedTabRestored'),
-          description: path,
-        },
+        data: description === undefined
+          ? { title }
+          : {
+              title,
+              description,
+            },
       },
       duration: 2000,
     });
   }
 
-  function showNoClosedTabToRestoreToast() {
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: t('tabs.noClosedTabsToRestore'),
-        },
-      },
-      duration: 2000,
-    });
-  }
+  async function closeTab(tab: Tab) {
+    const workspace = currentWorkspace.value;
+    const pane = workspace ? findPaneOfTab(workspace, tab.id) : null;
 
-  async function closeTabGroup(tabGroup: Tab[]) {
-    if (tabGroupCount.value <= 1) {
-      await closeAllTabGroups();
+    if (!workspace || !pane) {
       return;
     }
 
-    const initialCurrentTabGroupIndex = currentWorkspace.value?.currentTabGroupIndex ?? -1;
-    const isInitialClosingTabGroupCurrent = currentTabGroup.value?.[0]?.id === tabGroup[0].id;
-    const initialClosingTabGroupIndex = currentWorkspace.value?.tabGroups
-      ?.findIndex(_tabGroup => _tabGroup[0].id === tabGroup[0].id);
-    const initialLastTabIndex = tabGroupCount.value - 1;
-
-    if (typeof initialClosingTabGroupIndex === 'number' && initialClosingTabGroupIndex !== -1) {
-      const previousTabGroupIndex = Math.max(0, initialClosingTabGroupIndex);
-      recordClosedTabGroup(tabGroup, initialClosingTabGroupIndex);
-      currentWorkspace.value?.tabGroups?.splice(initialClosingTabGroupIndex, 1);
-      setCurrentTabGroupAfterClosing({
-        initialCurrentTabGroupIndex,
-        isInitialClosingTabGroupCurrent,
-        initialLastTabIndex,
-        previousTabGroupIndex,
-        initialClosingTabGroupIndex,
-      });
+    // While the layout is locked, the last tab of a pane stays so the pane is not removed.
+    if (isLayoutLocked.value && pane.tabs.length === 1) {
+      showToast(t('tabs.lastTabKeptDuringSearch'));
+      return;
     }
+
+    if (tabs.value.length <= 1) {
+      await closeAllTabs();
+      return;
+    }
+
+    const index = pane.tabs.findIndex(paneTab => paneTab.id === tab.id);
+    recordClosedTab(tab, pane.id, index);
+    removeTab(workspace, tab.id);
   }
 
-  async function closeAllTabGroups() {
-    if (!currentWorkspace.value) {
+  async function closeAllTabs() {
+    const workspace = currentWorkspace.value;
+
+    if (!workspace || !canCloseAllTabs.value) {
       return;
     }
 
@@ -321,64 +371,34 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       return;
     }
 
-    const closedTabGroups = currentWorkspace.value.tabGroups.map((tabGroup, index) => ({
-      tabGroup,
-      index,
-    }));
+    getOrderedPanes(workspace).forEach(recordClosedPaneTabs);
+    const newTab = await createNewTab();
+    resetWorkspaceToTab(workspace, newTab);
+    await activateTab(newTab);
 
     if (behavior === 'navigateToHomePage') {
-      recordClosedTabGroups(closedTabGroups);
-      const newTab = await createNewTab();
-      const newTabGroup = [newTab];
-      currentWorkspace.value.tabGroups = [newTabGroup];
-      currentWorkspace.value.currentTabGroupIndex = 0;
-      currentWorkspace.value.currentTabIndex = 0;
-      await openTabGroup(newTabGroup);
       await router.push({ name: 'home' });
       return;
     }
 
-    recordClosedTabGroups(closedTabGroups);
-    const newTab = await createNewTab();
-    const newTabGroup = [newTab];
-    currentWorkspace.value.tabGroups = [newTabGroup];
-    currentWorkspace.value.currentTabGroupIndex = 0;
-    currentWorkspace.value.currentTabIndex = 0;
-    await openTabGroup(newTabGroup);
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: t('tabs.defaultTabOpened'),
-        },
-      },
-      duration: 2000,
-    });
+    showToast(t('tabs.defaultTabOpened'));
   }
 
-  function closeOtherTabGroups(keepTabGroup?: Tab[]) {
-    if (!currentWorkspace.value) {
+  function closeOtherTabs(keepTab: Tab) {
+    const workspace = currentWorkspace.value;
+    const pane = workspace ? findPaneOfTab(workspace, keepTab.id) : null;
+
+    if (!pane) {
       return;
     }
 
-    const tabGroupToKeep = keepTabGroup || currentTabGroup.value;
-
-    if (!tabGroupToKeep) {
-      return;
-    }
-
-    const closedTabGroups = currentWorkspace.value.tabGroups
-      .map((tabGroup, index) => ({
-        tabGroup,
-        index,
-      }))
-      .filter(entry => entry.tabGroup[0]?.id !== tabGroupToKeep[0]?.id);
-
-    recordClosedTabGroups(closedTabGroups);
-
-    const tabGroupCopy = [...tabGroupToKeep];
-    currentWorkspace.value.tabGroups = [tabGroupCopy];
-    currentWorkspace.value.currentTabGroupIndex = 0;
-    currentWorkspace.value.currentTabIndex = 0;
+    pane.tabs.forEach((tab, index) => {
+      if (tab.id !== keepTab.id) {
+        recordClosedTab(tab, pane.id, index);
+      }
+    });
+    pane.tabs = [keepTab];
+    pane.activeTabId = keepTab.id;
   }
 
   function tabPathDedupKey(path: string): string {
@@ -386,161 +406,84 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return /^[A-Za-z]:/.test(normalizedPath) ? normalizedPath.toLowerCase() : normalizedPath;
   }
 
-  function getSingleTabGroupsByPathDedupKey(workspace: Workspace): Map<string, {
-    index: number;
-    tab: Tab;
-  }[]> {
-    const pathToSingleTabGroups = new Map<string, {
-      index: number;
-      tab: Tab;
-    }[]>();
+  function getDuplicatePathTabs(pane: Pane): Tab[] {
+    const seenKeys = new Set<string>();
 
-    workspace.tabGroups.forEach((tabGroup, index) => {
-      if (tabGroup.length !== 1) {
-        return;
-      }
-
-      const tab = tabGroup[0];
+    return pane.tabs.filter((tab) => {
       const key = tabPathDedupKey(tab.path);
-      const list = pathToSingleTabGroups.get(key) ?? [];
-      list.push({
-        index,
-        tab,
-      });
-      pathToSingleTabGroups.set(key, list);
-    });
 
-    return pathToSingleTabGroups;
-  }
-
-  const hasDuplicatePathTabs = computed(() => {
-    if (!currentWorkspace.value) {
-      return false;
-    }
-
-    for (const entries of getSingleTabGroupsByPathDedupKey(currentWorkspace.value).values()) {
-      if (entries.length > 1) {
+      if (seenKeys.has(key)) {
         return true;
       }
-    }
 
-    return false;
-  });
+      seenKeys.add(key);
+      return false;
+    });
+  }
 
-  async function closeAllDuplicatePathTabs() {
-    if (!currentWorkspace.value) {
-      return;
-    }
+  function hasDuplicatePathTabs(paneId: string): boolean {
+    const pane = currentWorkspace.value ? findPane(currentWorkspace.value, paneId) : null;
+    return !!pane && getDuplicatePathTabs(pane).length > 0;
+  }
 
-    const workspace = currentWorkspace.value;
-    const pathToSingleTabGroups = getSingleTabGroupsByPathDedupKey(workspace);
-    const indicesToRemove = new Set<number>();
+  async function closeDuplicatePathTabs(paneId: string) {
+    const pane = currentWorkspace.value ? findPane(currentWorkspace.value, paneId) : null;
 
-    for (const entries of pathToSingleTabGroups.values()) {
-      if (entries.length <= 1) {
-        continue;
-      }
-
-      const sortedByIndex = [...entries].sort((left, right) => left.index - right.index);
-      const keepEntry = sortedByIndex[0];
-
-      for (const entry of sortedByIndex) {
-        if (entry.index !== keepEntry.index) {
-          indicesToRemove.add(entry.index);
-        }
-      }
-    }
-
-    if (indicesToRemove.size === 0) {
-      return;
-    }
-
-    const sortedIndices = [...indicesToRemove].sort((left, right) => right - left);
-    const groupsToClose = sortedIndices
-      .map(index => workspace.tabGroups[index])
-      .filter((group): group is Tab[] => Array.isArray(group));
-
-    for (const tabGroup of groupsToClose) {
-      await closeTabGroup(tabGroup);
+    for (const tab of pane ? getDuplicatePathTabs(pane) : []) {
+      await closeTab(tab);
     }
   }
 
-  function setCurrentTabGroupAfterClosing(params: {
-    initialCurrentTabGroupIndex: number;
-    isInitialClosingTabGroupCurrent: boolean;
-    initialLastTabIndex: number;
-    previousTabGroupIndex: number;
-    initialClosingTabGroupIndex: number;
-  }) {
-    const {
-      initialCurrentTabGroupIndex,
-      isInitialClosingTabGroupCurrent,
-      initialLastTabIndex,
-      previousTabGroupIndex,
-      initialClosingTabGroupIndex,
-    } = params;
+  async function addNewTab(path?: string, paneId?: string): Promise<Tab | null> {
+    const workspace = currentWorkspace.value;
 
-    if (isInitialClosingTabGroupCurrent) {
-      if (initialClosingTabGroupIndex < tabGroupCount.value) {
-        setCurrentTabGroupIndex(previousTabGroupIndex);
-        setCurrentTabIndex(0);
-      }
-      else {
-        setCurrentTabGroupIndex(previousTabGroupIndex - 1);
-        setCurrentTabIndex(0);
-      }
+    if (!workspace) {
+      return null;
+    }
+
+    const newTab = await createNewTab(path);
+    const pane = (paneId ? findPane(workspace, paneId) : null) ?? focusedPane.value;
+
+    if (pane) {
+      pane.tabs.push(newTab);
     }
     else {
-      if (initialClosingTabGroupIndex < initialCurrentTabGroupIndex) {
-        if (initialCurrentTabGroupIndex === initialLastTabIndex) {
-          setCurrentTabGroupIndex(tabGroupCount.value - 1);
-          setCurrentTabIndex(0);
-        }
-      }
+      resetWorkspaceToTab(workspace, newTab);
     }
+
+    return newTab;
   }
 
-  function closeTab(workspace: Workspace, tabGroupIndex: number, tabIndex: number) {
-    const tabGroup = workspace.tabGroups[tabGroupIndex];
+  async function openNewTab(path?: string, options?: {
+    activate?: boolean;
+    paneId?: string;
+  }) {
+    const newTab = await addNewTab(path, options?.paneId);
 
-    if (tabGroup) {
-      tabGroup.splice(tabIndex, 1);
-      setCurrentTabIndex(0);
-    }
-  }
-
-  async function addNewTabGroup(path?: string) {
-    const newTab = await createNewTab(path);
-    const newTabGroup = [newTab];
-    addTabGroup(newTabGroup);
-    return newTabGroup;
-  }
-
-  async function openNewTabGroup(path?: string, options?: { activate?: boolean }) {
-    const newTabGroup = await addNewTabGroup(path);
-
-    if (options?.activate !== false) {
-      openTabGroup(newTabGroup);
+    if (newTab && options?.activate !== false) {
+      await activateTab(newTab);
     }
   }
 
   async function openPathInCurrentTab(path: string) {
-    if (!currentTab.value || !currentTabGroup.value) {
-      await openNewTabGroup(path);
+    const tab = currentTab.value;
+
+    if (!tab) {
+      await openNewTab(path);
       return;
     }
 
-    currentTabPathNavigationRequest.value = normalizePath(currentTab.value.path) === normalizePath(path)
+    currentTabPathNavigationRequest.value = normalizePath(tab.path) === normalizePath(path)
       ? null
       : {
-          tabId: currentTab.value.id,
+          tabId: tab.id,
           path,
         };
-    updateTabPath(currentTab.value, path);
-    currentTab.value.dirEntries = [];
-    currentTab.value.selectedDirEntries = [];
-    currentTab.value.filterQuery = '';
-    await loadCurrentTabGroup();
+    updateTabPath(tab, path);
+    tab.dirEntries = [];
+    tab.selectedDirEntries = [];
+    tab.filterQuery = '';
+    await loadCurrentTab();
   }
 
   function consumeCurrentTabPathNavigationRequest(tabId: string, path: string): boolean {
@@ -558,75 +501,66 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return true;
   }
 
-  async function restoreLastClosedTabGroup(): Promise<boolean> {
-    if (!currentWorkspace.value) {
-      showNoClosedTabToRestoreToast();
+  async function restoreLastClosedTab(): Promise<boolean> {
+    const workspace = currentWorkspace.value;
+    const historyEntry = workspace ? closedTabHistory.value.pop() : undefined;
+
+    if (!workspace || !historyEntry) {
+      showToast(t('tabs.noClosedTabsToRestore'));
       return false;
     }
 
-    const historyEntry = closedTabGroupHistory.value.pop();
+    const restoredTab = createClosedTabSnapshot(historyEntry.tab);
+    const pane = findPane(workspace, historyEntry.paneId) ?? focusedPane.value;
 
-    if (!historyEntry) {
-      showNoClosedTabToRestoreToast();
-      return false;
+    if (pane) {
+      const index = Math.min(Math.max(historyEntry.index, 0), pane.tabs.length);
+      pane.tabs.splice(index, 0, restoredTab);
+    }
+    else {
+      resetWorkspaceToTab(workspace, restoredTab);
     }
 
-    const restoredTabGroup = createClosedTabGroupSnapshot(historyEntry.tabGroup);
-    const restoredTabGroupIndex = Math.min(
-      Math.max(historyEntry.index, 0),
-      currentWorkspace.value.tabGroups.length,
-    );
-
-    currentWorkspace.value.tabGroups.splice(restoredTabGroupIndex, 0, restoredTabGroup);
-    setCurrentTabIndex(0);
-    await openTabGroup(restoredTabGroup);
-    showClosedTabRestoredToast(restoredTabGroup[0].path);
+    await activateTab(restoredTab);
+    showToast(t('tabs.closedTabRestored'), restoredTab.path);
     return true;
   }
 
-  async function switchToAdjacentTabGroup(direction: 'next' | 'previous'): Promise<boolean> {
-    if (!currentWorkspace.value) {
+  async function switchToAdjacentTab(direction: 'next' | 'previous'): Promise<boolean> {
+    const pane = focusedPane.value;
+
+    if (!pane) {
       return false;
     }
 
-    const tabGroups = currentWorkspace.value.tabGroups;
-    const tabGroupTotal = tabGroups.length;
-
-    if (tabGroupTotal < 2) {
+    if (pane.tabs.length < 2) {
       return true;
     }
 
-    const currentIndex = currentWorkspace.value.currentTabGroupIndex || 0;
+    const currentIndex = Math.max(pane.tabs.findIndex(tab => tab.id === pane.activeTabId), 0);
     const offset = direction === 'next' ? 1 : -1;
-    const nextIndex = (currentIndex + offset + tabGroupTotal) % tabGroupTotal;
-    const nextTabGroup = tabGroups[nextIndex];
-
-    if (!nextTabGroup) {
-      return false;
-    }
-
-    await openTabGroup(nextTabGroup);
+    const nextTab = pane.tabs[(currentIndex + offset + pane.tabs.length) % pane.tabs.length];
+    await activateTab(nextTab);
     return true;
   }
 
-  async function openOrFocusTabGroup(path: string) {
-    function hasPath(tab: Tab) {
-      return arePathsEquivalent(tab.path, path);
+  // Prefers the focused tab, then a tab in the focused pane, then the first match in pane order.
+  async function openOrFocusTab(path: string) {
+    function hasPath(tab: Tab | null | undefined) {
+      return !!tab && arePathsEquivalent(tab.path, path);
     }
 
-    const existingIndex = currentTabGroup.value?.some(hasPath)
-      ? currentWorkspace.value?.currentTabGroupIndex ?? 0
-      : currentWorkspace.value?.tabGroups.findIndex(group => group.some(hasPath)) ?? -1;
-    const tabGroup = currentWorkspace.value?.tabGroups[existingIndex];
+    const existingTab = [
+      currentTab.value,
+      ...(focusedPane.value?.tabs ?? []),
+      ...panes.value.flatMap(pane => pane.tabs),
+    ].find(hasPath);
 
-    if (tabGroup) {
-      const current = tabGroup === currentTabGroup.value ? currentTab.value : null;
-      setCurrentTabGroupIndex(existingIndex);
-      setCurrentTabIndex(current && hasPath(current) ? tabGroup.indexOf(current) : tabGroup.findIndex(hasPath));
-      await loadTabGroupDirEntries(tabGroup);
+    if (existingTab) {
+      await activateTab(existingTab);
     }
     else {
-      await openNewTabGroup(path);
+      await openNewTab(path);
     }
   }
 
@@ -634,90 +568,66 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     tab.filterQuery = filterQuery;
   }
 
-  function setCurrentTabGroupIndex(newTabGroupGroupIndex: number) {
-    const index = Math.max(0, newTabGroupGroupIndex);
+  function focusPane(paneId: string) {
+    const workspace = currentWorkspace.value;
 
-    if (currentWorkspace.value && currentWorkspace.value.tabGroups[index]) {
-      currentWorkspace.value.currentTabGroupIndex = index;
+    if (workspace && findPane(workspace, paneId)) {
+      workspace.focusedPaneId = paneId;
     }
   }
 
-  function setCurrentTabIndex(newTabGroupIndex: number) {
-    const index = Math.max(0, newTabGroupIndex);
+  function focusPaneInDirection(side: PaneSide): string | null {
+    const workspace = currentWorkspace.value;
 
-    if (currentWorkspace.value) {
-      currentWorkspace.value.currentTabIndex = index;
+    if (!workspace) {
+      return null;
     }
+
+    const paneId = findPaneInDirection(workspace.layout, workspace.focusedPaneId, side);
+
+    if (paneId) {
+      workspace.focusedPaneId = paneId;
+    }
+
+    return paneId;
   }
 
-  async function setTabs(tabGroups: TabGroup[]) {
-    let currentTabGroupId = '';
-
-    if (!tabGroups.length) {
+  async function loadTabDirEntries(tab: Tab, options: { timeoutMs?: number } = {}) {
+    if (tab.type !== 'directory') {
       return;
     }
 
-    if (currentTabGroup.value) {
-      currentTabGroupId = currentTab?.value?.id ?? '';
-    }
+    const requestedPath = normalizePath(tab.path);
+    const dirEntries = await getDirEntries({
+      path: tab.path,
+      timeoutMs: options.timeoutMs,
+    });
 
-    if (currentWorkspace.value) {
-      currentWorkspace.value.tabGroups = tabGroups;
-    }
-
-    const newCurrentTabGroupIndex = currentWorkspace.value?.tabGroups
-      ?.findIndex(_tabGroup => _tabGroup.some(tab => tab.id === currentTabGroupId)) ?? -1;
-    setCurrentTabGroupIndex(newCurrentTabGroupIndex);
-  }
-
-  async function loadTabGroupDirEntries(tabGroup: TabGroup, options: { timeoutMs?: number } = {}) {
-    await Promise.all(tabGroup.map(async (tab: Tab) => {
-      if (tab.type === 'directory') {
-        const requestedPath = normalizePath(tab.path);
-        const dirEntries = await getDirEntries({
-          path: tab.path,
-          timeoutMs: options.timeoutMs,
-        });
-
-        if (tab.type === 'directory' && normalizePath(tab.path) === requestedPath) {
-          tab.dirEntries = dirEntries;
-        }
-      }
-    }));
-  }
-
-  async function openTabGroup(tabGroup: TabGroup, options: { dirEntryTimeoutMs?: number } = {}) {
-    try {
-      const tabGroupIndex = getTabGroupIndex(currentWorkspace.value, tabGroup);
-
-      if (typeof tabGroupIndex !== 'number' || tabGroupIndex === -1 || !checkTabGroupExists(tabGroup)) {
-        throw Error('Tab doesn\'t exist');
-      }
-
-      if (tabGroup !== currentTabGroup.value) {
-        setCurrentTabIndex(0);
-      }
-
-      setCurrentTabGroupIndex(tabGroupIndex);
-      await loadTabGroupDirEntries(tabGroup, { timeoutMs: options.dirEntryTimeoutMs });
-      updateInfoPanel(tabGroup, options);
-    }
-    catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      throw Error(`Could not open tab: ${errorMessage}`);
+    if (tab.type === 'directory' && normalizePath(tab.path) === requestedPath) {
+      tab.dirEntries = dirEntries;
     }
   }
 
-  async function updateInfoPanel(tabGroup: TabGroup, options: { dirEntryTimeoutMs?: number } = {}) {
+  async function activateTab(tab: Tab, options: { dirEntryTimeoutMs?: number } = {}) {
+    const workspace = currentWorkspace.value;
+    const pane = workspace ? findPaneOfTab(workspace, tab.id) : null;
+
+    if (!workspace || !pane) {
+      throw Error('Could not open tab: Tab doesn\'t exist');
+    }
+
+    pane.activeTabId = tab.id;
+    workspace.focusedPaneId = pane.id;
+    await loadTabDirEntries(tab, { timeoutMs: options.dirEntryTimeoutMs });
+    void updateInfoPanel(tab, options);
+  }
+
+  async function updateInfoPanel(tab: Tab, options: { dirEntryTimeoutMs?: number } = {}) {
     const dirEntry = await getDirEntry({
-      path: tabGroup[0].path,
+      path: tab.path,
       timeoutMs: options.dirEntryTimeoutMs,
     });
     await navigatorStore.updateInfoPanel(dirEntry);
-  }
-
-  function checkTabGroupExists(tabGroup: TabGroup) {
-    return tabGroup.some(tab => tabs.value.some((_tab: Tab) => _tab.id === tab.id));
   }
 
   async function getDirEntry(params: {
@@ -761,83 +671,75 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
-  async function loadCurrentTabGroup(options: { dirEntryTimeoutMs?: number } = {}) {
-    if (currentTabGroup.value) {
-      await openTabGroup(currentTabGroup.value, options);
+  async function loadCurrentTab(options: { dirEntryTimeoutMs?: number } = {}) {
+    if (currentTab.value) {
+      await activateTab(currentTab.value, options);
     }
   }
 
-  function isTabGroupSplit(tabGroup: TabGroup) {
-    return tabGroup.length > 1;
-  }
-
-  function toggleSplitView() {
-    if (!currentWorkspace.value) {
-      return;
-    }
-
-    const tabGroup = getCurrentTabGroup(currentWorkspace.value);
-
-    if (isTabGroupSplit(tabGroup)) {
-      disableSplitView(currentWorkspace.value, tabGroup);
-    }
-    else {
-      enableSplitView(tabGroup);
-    }
-  }
-
-  function disableSplitView(workspace: Workspace, tabGroup: TabGroup) {
-    closeTab(workspace, workspace.currentTabGroupIndex, tabGroup.length - 1);
-    adjustSplitViewPanes(tabGroup);
-  }
-
-  function enableSplitView(tabGroup: TabGroup) {
-    const maxPaneCountReached = tabGroup.length >= UI_CONSTANTS.WORKSPACE_MAX_PANE_COUNT;
-
-    if (tabGroup && !maxPaneCountReached) {
-      splitTabGroup(tabGroup);
-      adjustSplitViewPanes(tabGroup);
-    }
-  }
-
-  function splitTabGroup(tabGroup: TabGroup) {
-    const newTab = clone(tabGroup[0]);
+  function createTabCopy(tab: Tab): Tab {
+    const newTab = clone(tab);
     newTab.id = uniqueId();
-    tabGroup.push(newTab);
+    return newTab;
   }
 
-  function separateTabGroup(tabGroup: TabGroup) {
+  // The new pane opens the folder of the source tab (default: the active tab) and gets the focus.
+  function splitPane(side: PaneSide, paneId?: string, tab?: Tab): boolean {
     const workspace = currentWorkspace.value;
-    const tabGroupIndex = getTabGroupIndex(workspace, tabGroup) ?? -1;
+    const sourcePane = workspace ? findPane(workspace, paneId ?? workspace.focusedPaneId) : null;
+    const sourceTab = tab ?? getActiveTab(sourcePane);
 
-    if (!workspace || tabGroupIndex < 0 || !isTabGroupSplit(tabGroup)) {
-      return;
+    if (!workspace || !sourcePane || !sourceTab || isLayoutLocked.value) {
+      return false;
     }
 
-    const separatedTabGroups = workspace.tabGroups[tabGroupIndex].map(tab => [tab]);
-    const isCurrentTabGroup = workspace.currentTabGroupIndex === tabGroupIndex;
-    let nextTabGroupIndex = workspace.currentTabGroupIndex;
-
-    if (isCurrentTabGroup) {
-      nextTabGroupIndex += Math.min(workspace.currentTabIndex, separatedTabGroups.length - 1);
-    }
-    else if (workspace.currentTabGroupIndex > tabGroupIndex) {
-      nextTabGroupIndex += separatedTabGroups.length - 1;
-    }
-
-    separatedTabGroups.forEach(adjustSplitViewPanes);
-    workspace.tabGroups.splice(tabGroupIndex, 1, ...separatedTabGroups);
-    setCurrentTabGroupIndex(nextTabGroupIndex);
-
-    if (isCurrentTabGroup) {
-      setCurrentTabIndex(0);
-    }
+    return addPaneSplit(workspace, sourcePane.id, side, createPane([createTabCopy(sourceTab)]));
   }
 
-  function adjustSplitViewPanes(tabGroup: TabGroup) {
-    tabGroup.forEach((tab: Tab) => {
-      tab.paneWidth = Math.round(100 / (tabGroup.length || 1));
-    });
+  function closePane(paneId?: string): boolean {
+    const workspace = currentWorkspace.value;
+
+    if (!workspace || isLayoutLocked.value) {
+      return false;
+    }
+
+    return closePaneInWorkspace(workspace, paneId ?? workspace.focusedPaneId);
+  }
+
+  // One pane: split it to the right. More panes: merge all tabs into the focused pane.
+  function toggleSplitView(): boolean {
+    const workspace = currentWorkspace.value;
+
+    if (!workspace || isLayoutLocked.value) {
+      return false;
+    }
+
+    if (workspace.panes.length > 1) {
+      return mergeAllPanes(workspace, workspace.focusedPaneId);
+    }
+
+    return splitPane('right');
+  }
+
+  // While the layout is locked, a move that would empty and so remove a pane is refused.
+  function moveTab(tabId: string, targetPaneId: string, index: number): boolean {
+    const workspace = currentWorkspace.value;
+    const sourcePane = workspace ? findPaneOfTab(workspace, tabId) : null;
+
+    if (!workspace || (isLayoutLocked.value && sourcePane?.id !== targetPaneId && sourcePane?.tabs.length === 1)) {
+      return false;
+    }
+
+    return moveTabInWorkspace(workspace, tabId, targetPaneId, index);
+  }
+
+  function moveTabToSplit(tabId: string, targetPaneId: string, side: PaneSide): boolean {
+    const workspace = currentWorkspace.value;
+    return workspace && !isLayoutLocked.value ? moveTabToSplitInWorkspace(workspace, tabId, targetPaneId, side) : false;
+  }
+
+  function setSplitSizes(splitId: string, childIds: string[], sizes: number[]) {
+    setSplitSizesInLayout(currentWorkspace.value?.layout ?? null, splitId, childIds, sizes);
   }
 
   const lastRenamedPath = ref<{
@@ -853,17 +755,16 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     lastModifiedDirectoryPaths.value = directoryPaths;
   }
 
+  // Histories are updated here for every tab, also for tabs whose file browser is not shown.
+  function updateTabHistoryPaths(resolvePath: (path: string) => string | null) {
+    tabHistories.forEach((history) => {
+      history.paths = history.paths.map(path => resolvePath(path) ?? path);
+    });
+  }
+
   function handlePathRenamed(oldPath: string, newPath: string) {
-    for (const workspace of workspaces.value) {
-      for (const tabGroup of workspace.tabGroups) {
-        updateTabGroupPathsAfterRename(tabGroup, oldPath, newPath);
-      }
-    }
-
-    for (const historyEntry of closedTabGroupHistory.value) {
-      updateTabGroupPathsAfterRename(historyEntry.tabGroup, oldPath, newPath);
-    }
-
+    forEachKnownTab(tab => updateTabPathAfterRename(tab, oldPath, newPath));
+    updateTabHistoryPaths(path => replacePathPrefix(path, oldPath, newPath));
     pathRenameEpoch.value += 1;
     lastRenamedPath.value = {
       oldPath,
@@ -873,17 +774,8 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   function handlePathsMoved(movedPaths: MovedPathPair[]) {
     const resolveMovedPath = createMovedPathResolver(movedPaths);
-
-    for (const workspace of workspaces.value) {
-      for (const tabGroup of workspace.tabGroups) {
-        updateTabGroupPathsAfterMove(tabGroup, resolveMovedPath);
-      }
-    }
-
-    for (const historyEntry of closedTabGroupHistory.value) {
-      updateTabGroupPathsAfterMove(historyEntry.tabGroup, resolveMovedPath);
-    }
-
+    forEachKnownTab(tab => updateTabPathAfterMove(tab, resolveMovedPath));
+    updateTabHistoryPaths(resolveMovedPath);
     pathRenameEpoch.value += 1;
     lastMovedPaths.value = movedPaths;
   }
@@ -896,16 +788,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       ),
     );
 
-    for (const workspace of workspaces.value) {
-      for (const tabGroup of workspace.tabGroups) {
-        updateTabGroupPathsAfterDelete(tabGroup, paths, defaultDirectoryPath);
-      }
-    }
-
-    for (const historyEntry of closedTabGroupHistory.value) {
-      updateTabGroupPathsAfterDelete(historyEntry.tabGroup, paths, defaultDirectoryPath);
-    }
-
+    forEachKnownTab(tab => updateTabPathAfterDelete(tab, paths, defaultDirectoryPath));
     lastDeletedPaths.value = paths;
   }
 
@@ -923,9 +806,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   async function loadWorkspaces() {
     try {
-      const storedWorkspacesValue = await workspacesStorage.value?.get<unknown>('workspaces');
-      const storedCurrentTabGroupIndex = await workspacesStorage.value?.get<number>('currentTabGroupIndex');
-      return applyLoadedWorkspaces(storedWorkspacesValue, storedCurrentTabGroupIndex);
+      return applyLoadedWorkspaces(workspacesStorage.value ? await readStoredWorkspaces(workspacesStorage.value) : null);
     }
     catch (error) {
       console.error('Failed to load workspaces:', error);
@@ -933,33 +814,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
-  const persistedWorkspaces = computed(() => workspaces.value.map(workspace => ({
-    id: workspace.id,
-    isPrimary: workspace.isPrimary,
-    isCurrent: workspace.isCurrent,
-    name: workspace.name,
-    actions: workspace.actions,
-    currentTabGroupIndex: workspace.currentTabGroupIndex,
-    currentTabIndex: workspace.currentTabIndex,
-    tabGroups: workspace.tabGroups.map(tabGroup =>
-      tabGroup.map(tab => ({
-        id: tab.id,
-        name: tab.name,
-        path: tab.path,
-        type: tab.type,
-        paneWidth: tab.paneWidth,
-        filterQuery: tab.filterQuery,
-      })),
-    ),
-  })));
+  const persistedWorkspaces = computed(() => serializeWorkspaces(workspaces.value));
 
   async function saveWorkspaces() {
     try {
       if (workspacesStorage.value && isInitialized.value) {
-        await workspacesStorage.value.set(WORKSPACES_SCHEMA_VERSION_KEY, WORKSPACES_SCHEMA_VERSION);
-        await workspacesStorage.value.set('workspaces', persistedWorkspaces.value);
-        await workspacesStorage.value.set('currentTabGroupIndex', currentWorkspace.value?.currentTabGroupIndex ?? 0);
-        await workspacesStorage.value.save();
+        await writeStoredWorkspaces(workspacesStorage.value, persistedWorkspaces.value);
       }
     }
     catch (error) {
@@ -977,22 +837,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     { deep: true },
   );
 
-  function applyLoadedWorkspaces(
-    storedWorkspacesValue: unknown,
-    storedCurrentTabGroupIndex: unknown,
-  ): boolean {
-    const storedWorkspaces = storedWorkspacesValue ? parseWorkspaces(storedWorkspacesValue) : null;
-
+  function applyLoadedWorkspaces(storedWorkspaces: Workspace[] | null): boolean {
     if (!storedWorkspaces) {
       return false;
     }
 
     workspaces.value = storedWorkspaces;
-
-    if (typeof storedCurrentTabGroupIndex === 'number' && Number.isFinite(storedCurrentTabGroupIndex)) {
-      setCurrentTabGroupIndex(storedCurrentTabGroupIndex);
-    }
-
     return true;
   }
 
@@ -1007,15 +857,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       return false;
     }
 
-    return applyLoadedWorkspaces(
-      bootstrapRecord.workspaces,
-      bootstrapRecord.currentTabGroupIndex,
-    );
+    return applyLoadedWorkspaces(parseStoredWorkspaces(bootstrapRecord));
   }
 
   async function init(
     bootstrapFile?: StartupStorageFileBootstrap,
-    options?: { loadInitialTabGroup?: boolean },
+    options?: { loadInitialTab?: boolean },
   ) {
     try {
       const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('workspaces');
@@ -1037,8 +884,8 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
       isInitialized.value = true;
 
-      if (options?.loadInitialTabGroup !== false) {
-        await loadCurrentTabGroup();
+      if (options?.loadInitialTab !== false) {
+        await loadCurrentTab();
       }
     }
     catch (error) {
@@ -1076,32 +923,43 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     workspaces,
     primaryWorkspace,
     currentWorkspace,
+    panes,
+    paneCount,
+    isLayoutLocked,
+    canSplitPane,
+    canClosePane,
+    canCloseAllTabs,
+    focusedPane,
     tabs,
-    currentTabGroup,
     currentTab,
-    closedTabGroupHistory,
+    closedTabHistory,
+    getTabHistory,
     pendingLaunchRevealQueue,
     init,
-    addNewTabGroup,
-    openNewTabGroup,
+    addNewTab,
+    openNewTab,
     openPathInCurrentTab,
     consumeCurrentTabPathNavigationRequest,
-    restoreLastClosedTabGroup,
-    switchToAdjacentTabGroup,
-    openOrFocusTabGroup,
+    restoreLastClosedTab,
+    switchToAdjacentTab,
+    openOrFocusTab,
     preloadDefaultTab,
     getDirEntry,
-    loadCurrentTabGroup,
-    openTabGroup,
-    closeTabGroup,
-    closeAllTabGroups,
-    closeOtherTabGroups,
-    closeAllDuplicatePathTabs,
+    loadCurrentTab,
+    activateTab,
+    closeTab,
+    closeAllTabs,
+    closeOtherTabs,
+    closeDuplicatePathTabs,
     hasDuplicatePathTabs,
-    setCurrentTabIndex,
-    setTabs,
+    focusPane,
+    focusPaneInDirection,
+    splitPane,
+    closePane,
     toggleSplitView,
-    separateTabGroup,
+    moveTab,
+    moveTabToSplit,
+    setSplitSizes,
     setTabFilterQuery,
     clearPendingLaunchReveals,
     setPendingLaunchReveal,

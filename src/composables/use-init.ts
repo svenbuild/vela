@@ -245,7 +245,7 @@ export function useInit() {
         return;
       }
 
-      await workspacesStore.openOrFocusTabGroup(directoryPath);
+      await workspacesStore.openOrFocusTab(directoryPath);
     }
 
     if (request === launchRequest) {
@@ -352,7 +352,7 @@ export function useInit() {
 
     let initialLaunchContext: LaunchContext | undefined;
     let openedInitialLaunchTargets = false;
-    let loadedInitialTabGroup = false;
+    let loadedInitialTab = false;
 
     if (!isFileDialogWindow) {
       await traceInitStep(
@@ -366,7 +366,7 @@ export function useInit() {
     await traceInitStep('userStatsStore.init', () => userStatsStore.init());
     await traceInitStep(
       'workspacesStore.init',
-      () => workspacesStore.init(undefined, { loadInitialTabGroup: false }),
+      () => workspacesStore.init(undefined, { loadInitialTab: false }),
     );
 
     if (isMainWindow) {
@@ -378,12 +378,12 @@ export function useInit() {
       if (initialLaunchContext.hadAbsorbedShellPaths) {
         try {
           await traceInitStep(
-            'workspacesStore.loadCurrentTabGroup (absorbed shell)',
-            () => workspacesStore.loadCurrentTabGroup({
+            'workspacesStore.loadCurrentTab (absorbed shell)',
+            () => workspacesStore.loadCurrentTab({
               dirEntryTimeoutMs: STARTUP_DIR_ENTRY_TIMEOUT_MS,
             }),
           );
-          loadedInitialTabGroup = true;
+          loadedInitialTab = true;
           openedInitialLaunchTargets = await traceInitStep(
             'openDirectoriesFromLaunchArgs (absorbed shell)',
             () => openDirectoriesFromLaunchArgs(initialLaunchContext as LaunchContext),
@@ -437,11 +437,11 @@ export function useInit() {
         return;
       }
 
-      if (!loadedInitialTabGroup) {
-        await workspacesStore.loadCurrentTabGroup({
+      if (!loadedInitialTab) {
+        await workspacesStore.loadCurrentTab({
           dirEntryTimeoutMs: STARTUP_DIR_ENTRY_TIMEOUT_MS,
         });
-        loadedInitialTabGroup = true;
+        loadedInitialTab = true;
       }
 
       if (isMainWindow && initialLaunchContext && !openedInitialLaunchTargets) {

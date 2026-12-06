@@ -13,6 +13,7 @@ import {
   getCrossPaneDropTargetPaneId,
 } from '@/composables/use-drop-target-registry';
 import { isDriveListVirtualPath } from '@/utils/virtual-locations';
+import { blockTextSelection, unblockTextSelection } from '@/utils/document-selection';
 
 import { createDragVolumeCheck, getDragOperation, type DragModifiers, type DragOperationType } from '@/utils/file-drag';
 
@@ -373,6 +374,7 @@ function cleanupDragSession() {
 
   document.body.style.userSelect = '';
   document.body.style.cursor = '';
+  unblockTextSelection();
 
   window.removeEventListener('mousemove', handleMouseMove);
   window.removeEventListener('mouseup', handleMouseUp);
@@ -417,6 +419,7 @@ function startDragSession(options: DragSessionOptions) {
 
   document.body.style.userSelect = 'none';
   document.body.style.cursor = 'grabbing';
+  blockTextSelection();
 
   window.addEventListener('mousemove', handleMouseMove);
   window.addEventListener('mouseup', handleMouseUp);

@@ -60,7 +60,6 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
       name: '',
       path: session.value.startFolder ? normalizePath(session.value.startFolder) : '',
       type: 'directory',
-      paneWidth: 100,
       filterQuery: '',
       dirEntries: [],
       selectedDirEntries: [],

@@ -93,13 +93,16 @@
   "tabs": {
     "newTab": "برگه جدید",
     "duplicateTab": "تکرار برگه",
-    "separateTabs": "جدا کردن برگه‌ها",
     "closeOtherTabs": "بستن سایر برگه ها",
     "closeDuplicateTabs": "بستن همه تکراری‌ها",
     "closeAllTabs": "بستن همه برگه ها",
     "defaultTabOpened": "برگه پیش‌فرض باز شد",
     "closedTabRestored": "برگه بسته‌شده بازیابی شد",
-    "noClosedTabsToRestore": "برگه بسته‌شده‌ای برای بازیابی وجود ندارد"
+    "noClosedTabsToRestore": "برگه بسته‌شده‌ای برای بازیابی وجود ندارد",
+    "splitRight": "تقسیم به راست",
+    "splitDown": "تقسیم به پایین",
+    "closePane": "بستن پنل",
+    "lastTabKeptDuringSearch": "تا زمانی که جستجو باز است، آخرین زبانه یک پنل باز می‌ماند"
   },
   "filter": {
     "filter": "فیلتر",
@@ -665,6 +668,11 @@
     "navigateHistoryForward": "رفتن به جلو در تاریخچه",
     "switchToLeftPane": "تعویض به پنل چپ",
     "switchToRightPane": "تعویض به پنل راست",
+    "switchToUpperPane": "رفتن به پنل بالایی",
+    "switchToLowerPane": "رفتن به پنل پایینی",
+    "splitPaneRight": "تقسیم پنل به راست",
+    "splitPaneDown": "تقسیم پنل به پایین",
+    "closePane": "بستن پنل",
     "focusUnfocusFilterField": "فیلد فیلتر فوکوس / عدم تمرکز",
     "focusUnfocusSettingsSearch": "فوکوس / عدم تمرکز جستجوی تنظیمات",
     "showHideGlobalSearch": "نمایش / پنهان کردن جستجوی جهانی",

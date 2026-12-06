@@ -15,8 +15,9 @@ import {
   type Ref,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TabBar } from '@/modules/tab-bar';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
+import { NavigatorPanes } from '@/modules/navigator/components/pane-layout';
+import { findPaneInDirection, getActiveTab } from '@/stores/storage/pane-layout';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
@@ -62,8 +63,7 @@ import {
 import { isFileBrowserFilterTypingInProgress } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { GlobalSearchView } from '@/modules/global-search';
 import type { DirEntry } from '@/types/dir-entry';
-import type { Tab } from '@/types/workspaces';
-import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import type { PaneLayoutNode, PaneSide, Tab } from '@/types/workspaces';
 
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
@@ -81,6 +81,7 @@ import {
   queueLinkedPaneNavigation,
 } from '@/modules/navigator/utils/linked-split-sync';
 import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
+import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-paste-target';
 import { getPathDisplayName } from '@/utils/normalize-path';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
@@ -205,7 +206,6 @@ function getDirectoryDirEntryFromTab(tab: Tab | null | undefined): DirEntry | nu
 }
 
 const paneRefsMap = ref<Map<string, FileBrowserInstance>>(new Map());
-const singlePaneRef = ref<FileBrowserInstance | null>(null);
 const globalSearchViewRef = ref<GlobalSearchViewInstance | null>(null);
 const isSearchSelectionActive = ref(false);
 const {
@@ -273,27 +273,43 @@ watch(selectedEntries, (entries) => {
 const currentDirEntry = ref<DirEntry | null>(
   getDirectoryDirEntryFromTab(workspacesStore.currentTab),
 );
-const activeTabId = computed(() => workspacesStore.currentTab?.id ?? null);
 
-watch(() => workspacesStore.currentTabGroup, (newGroup, oldGroup) => {
-  const currentTabIds = new Set(
-    workspacesStore.currentTabGroup?.map(tab => tab.id) || [],
-  );
+const focusedPaneId = computed(() => workspacesStore.focusedPane?.id ?? null);
 
-  for (const tabId of paneRefsMap.value.keys()) {
-    if (!currentTabIds.has(tabId)) {
-      paneRefsMap.value.delete(tabId);
+// The latest folder entry of every pane, so the info panel keeps its metadata when a pane gets the focus.
+const paneDirEntries = new Map<string, DirEntry | null>();
+
+watch(() => workspacesStore.currentWorkspace?.panes.map(pane => pane.id), (paneIds) => {
+  const existingPaneIds = new Set(paneIds ?? []);
+
+  for (const paneId of paneRefsMap.value.keys()) {
+    if (!existingPaneIds.has(paneId)) {
+      paneRefsMap.value.delete(paneId);
     }
   }
 
-  const newPrimaryTabId = newGroup?.[0]?.id;
-  const oldPrimaryTabId = oldGroup?.[0]?.id;
-
-  if (oldPrimaryTabId !== undefined && newPrimaryTabId !== oldPrimaryTabId) {
-    selectedEntries.value = [];
-    currentDirEntry.value = getDirectoryDirEntryFromTab(workspacesStore.currentTab ?? newGroup?.[0]);
+  for (const paneId of paneDirEntries.keys()) {
+    if (!existingPaneIds.has(paneId)) {
+      paneDirEntries.delete(paneId);
+    }
   }
 });
+
+// The info panel and the selection follow the focused pane and its active tab.
+// A pane keeps its selection when it gets the focus; a tab switch starts with none.
+watch(
+  () => [focusedPaneId.value, workspacesStore.currentTab?.id] as const,
+  ([paneId], [previousPaneId]) => {
+    const tab = workspacesStore.currentTab;
+    const pane = paneId && paneId !== previousPaneId ? paneRefsMap.value.get(paneId) : undefined;
+    const paneShowsTab = !!pane?.currentPath && !!tab && arePathsEquivalent(pane.currentPath, tab.path);
+    const paneDirEntry = paneId ? paneDirEntries.get(paneId) : null;
+    selectedEntries.value = pane && paneShowsTab ? readPaneSelectedEntries(pane) : [];
+    currentDirEntry.value = paneDirEntry && tab && arePathsEquivalent(paneDirEntry.path, tab.path)
+      ? paneDirEntry
+      : getDirectoryDirEntryFromTab(tab);
+  },
+);
 
 const infoPanelEntry = computed(() => {
   if (selectedEntries.value.length > 0) {
@@ -303,24 +319,24 @@ const infoPanelEntry = computed(() => {
   return currentDirEntry.value;
 });
 
-const isSplitView = computed(() => {
-  return (workspacesStore.currentTabGroup?.length ?? 0) > 1;
-});
+const isSplitView = computed(() => workspacesStore.paneCount > 1);
 
-const activeSplitTab = computed(() => {
-  if (!isSplitView.value || !activeTabId.value) {
-    return undefined;
+// Global search shows next to the focused pane only; the layout itself stays untouched.
+const visibleLayout = computed<PaneLayoutNode | null>(() => {
+  const layout = workspacesStore.currentWorkspace?.layout ?? null;
+
+  if (globalSearchStore.isOpen && focusedPaneId.value) {
+    return {
+      type: 'pane',
+      paneId: focusedPaneId.value,
+    };
   }
 
-  return workspacesStore.currentTabGroup?.find(tab => tab.id === activeTabId.value);
-});
-
-const navigationPanelTab = computed(() => {
-  return activeSplitTab.value ?? workspacesStore.currentTabGroup?.[0];
+  return layout;
 });
 
 const navigationPanelPath = computed(() => {
-  const tab = navigationPanelTab.value;
+  const tab = workspacesStore.currentTab;
   return tab?.type === 'directory' ? tab.path : '';
 });
 
@@ -330,29 +346,35 @@ const currentActivePath = computed(() => {
   return currentDirEntry.value?.path;
 });
 
-const singlePanePastePath = computed(() => {
-  const currentPath = currentActivePath.value;
-  const actionContext = getVirtualLocationActionContext(selectedEntries.value, currentPath);
+// The toolbar shows this destination and the Paste action uses it.
+const singlePanePastePath = computed(() => getFocusedPanePastePath(
+  currentActivePath.value,
+  selectedEntries.value,
+  isSearchSelectionActive.value,
+));
 
-  if (actionContext.isBrowsingVirtualLocations) {
-    return actionContext.actionDirectoryPath ?? undefined;
+// Paste to a given pane is offered for a two-pane split, as in Sigma. With more panes, or while
+// global search hides the other pane, paste goes to the focused pane.
+const panePasteTargets = computed(() => {
+  if (workspacesStore.paneCount !== 2 || globalSearchStore.isOpen) {
+    return [];
   }
 
-  return currentPath;
+  return workspacesStore.panes.map((pane, paneIndex) => ({
+    paneIndex,
+    path: getActiveTab(pane)?.path,
+  }));
 });
 
 const externalClipboardPasteTargets = computed<ExternalClipboardPasteTarget[]>(() => {
-  if (!isSplitView.value) {
+  if (panePasteTargets.value.length === 0) {
     return [{
       paneIndex: null,
       path: singlePanePastePath.value,
     }];
   }
 
-  return [0, 1].map(paneIndex => ({
-    paneIndex,
-    path: workspacesStore.currentTabGroup?.[paneIndex]?.path,
-  }));
+  return panePasteTargets.value;
 });
 
 async function copyClipboardImageTo(destinationPath: string) {
@@ -380,39 +402,18 @@ provideExternalClipboardContext({
   copyClipboardImageTo,
 });
 
-function getLayoutForPath(path: string | undefined): 'list' | 'grid' {
-  return resolveNavigatorFolderSettings(
-    userSettingsStore.userSettings.navigator,
-    path ?? '',
-  ).layout;
-}
-
-const wasSplitViewBeforeSearch = ref(false);
-
 watch(() => globalSearchStore.isOpen, (isOpen) => {
-  if (isOpen) {
-    wasSplitViewBeforeSearch.value = isSplitView.value;
-
-    if (isSplitView.value) {
-      workspacesStore.toggleSplitView();
-    }
-  }
-  else {
-    if (wasSplitViewBeforeSearch.value && !isSplitView.value) {
-      workspacesStore.toggleSplitView();
-    }
-
-    if (isSearchSelectionActive.value) {
-      isSearchSelectionActive.value = false;
-      selectedEntries.value = [];
-    }
+  if (!isOpen && isSearchSelectionActive.value) {
+    isSearchSelectionActive.value = false;
+    selectedEntries.value = [];
   }
 });
 
+// A ShowItems or launch reveal is applied by the focused pane once it shows the parent folder.
 watch(
   () => [
     workspacesStore.pendingLaunchRevealQueue,
-    getLaunchRevealPane()?.currentPath,
+    getNavigatorPaneRef()?.currentPath,
   ] as const,
   applyPendingLaunchReveal,
   {
@@ -421,93 +422,70 @@ watch(
   },
 );
 
-function handleToggleSplitView() {
-  if (globalSearchStore.isOpen) return;
-  workspacesStore.toggleSplitView();
-}
-
 const splitViewMode = computed(() => userSettingsStore.userSettings.navigator.splitViewMode);
 
 const isLinkedMode = computed(() => splitViewMode.value === 'linked' && isSplitView.value);
 
 const linkedPaneSyncQueue = createLinkedPaneSyncQueueState();
 
-function syncLinkedPane(entries: DirEntry[], tabId: string) {
-  const tabGroup = workspacesStore.currentTabGroup;
+// Linked mode: a folder selected in the first pane opens in the second pane.
+function syncLinkedPane(entries: DirEntry[], paneId: string) {
   const targetPath = getLinkedPaneNavigationTarget(
     entries,
-    tabId,
-    tabGroup?.[0]?.id ?? null,
-    tabGroup?.length ?? 0,
+    paneId,
+    workspacesStore.panes[0]?.id ?? null,
+    workspacesStore.paneCount,
   );
+  const secondPane = workspacesStore.panes[1];
+  const secondTab = getActiveTab(secondPane);
 
-  if (!targetPath) {
+  if (!targetPath || !secondPane || !secondTab) {
     return;
   }
 
   queueLinkedPaneNavigation(
     linkedPaneSyncQueue,
-    targetPath,
-    () => drainLinkedPaneSyncQueue(
-      linkedPaneSyncQueue,
-      () => workspacesStore.currentTabGroup?.length ?? 0,
-      () => {
-        const latestTabGroup = workspacesStore.currentTabGroup;
-
-        if (!latestTabGroup || latestTabGroup.length < 2) {
-          return undefined;
-        }
-
-        return paneRefsMap.value.get(latestTabGroup[1].id)?.navigateToPath;
-      },
-    ),
+    {
+      path: targetPath,
+      paneId: secondPane.id,
+      tabId: secondTab.id,
+    },
+    () => drainLinkedPaneSyncQueue(linkedPaneSyncQueue, (navigation) => {
+      const pane = workspacesStore.panes[1];
+      const isSameTarget = pane?.id === navigation.paneId && getActiveTab(pane)?.id === navigation.tabId;
+      return isSameTarget ? paneRefsMap.value.get(pane.id)?.navigateToPath : undefined;
+    }),
   );
 }
 
 async function handleNavigationPanelNavigate(path: string) {
-  const tabId = navigationPanelTab.value?.id;
-  const pane = (tabId ? paneRefsMap.value.get(tabId) : undefined) ?? singlePaneRef.value;
-
   try {
-    await pane?.navigateToPath?.(path);
+    await getNavigatorPaneRef()?.navigateToPath?.(path);
   }
   catch (caughtError: unknown) {
     console.error('Failed to open directory from navigation panel:', caughtError);
   }
 }
 
-function activateTabPane(tabId: string) {
-  const tabIndex = workspacesStore.currentTabGroup?.findIndex(tab => tab.id === tabId) ?? -1;
-
-  if (tabIndex >= 0) {
-    workspacesStore.setCurrentTabIndex(tabIndex);
-  }
-}
-
-function handleSelectionChange(entries: DirEntry[], tabId?: string) {
-  if (isLinkedMode.value && tabId) {
-    syncLinkedPane(entries, tabId);
+function handleSelectionChange(entries: DirEntry[], paneId: string) {
+  if (isLinkedMode.value) {
+    syncLinkedPane(entries, paneId);
   }
 
   if (entries.length > 0) {
     isSearchSelectionActive.value = false;
     globalSearchViewRef.value?.clearSelections?.();
+    workspacesStore.focusPane(paneId);
     selectedEntries.value = entries;
 
-    if (tabId) {
-      activateTabPane(tabId);
-
-      paneRefsMap.value.forEach((pane, paneTabId) => {
-        if (paneTabId !== tabId) {
-          pane.clearSelection();
-        }
-      });
-    }
+    paneRefsMap.value.forEach((pane, otherPaneId) => {
+      if (otherPaneId !== paneId) {
+        pane.clearSelection();
+      }
+    });
   }
-  else if (!isSearchSelectionActive.value && entries.length === 0) {
-    if (!tabId || tabId === activeTabId.value || activeTabId.value === null) {
-      selectedEntries.value = [];
-    }
+  else if (!isSearchSelectionActive.value && paneId === focusedPaneId.value) {
+    selectedEntries.value = [];
   }
 }
 
@@ -517,10 +495,6 @@ function handleSearchSelectionChange(entries: DirEntry[]) {
     selectedEntries.value = entries;
 
     paneRefsMap.value.forEach(pane => pane.clearSelection());
-
-    if (singlePaneRef.value) {
-      singlePaneRef.value.clearSelection();
-    }
   }
   else {
     isSearchSelectionActive.value = false;
@@ -528,29 +502,32 @@ function handleSearchSelectionChange(entries: DirEntry[]) {
   }
 }
 
-function handleCurrentDirChange(entry: DirEntry | null) {
-  currentDirEntry.value = entry;
+function handleCurrentDirChange(entry: DirEntry | null, paneId: string) {
+  paneDirEntries.set(paneId, entry);
+
+  if (paneId === focusedPaneId.value) {
+    currentDirEntry.value = entry;
+  }
 }
 
-function handlePaneFocus(tabId: string) {
-  activateTabPane(tabId);
-  syncActivePaneSelectionToGlobal();
+function handlePaneFocus(paneId: string) {
+  workspacesStore.focusPane(paneId);
 }
 
-function handlePaneEmptyAreaPointerDown(tabId: string, event: PointerEvent) {
+function handlePaneEmptyAreaPointerDown(paneId: string, event: PointerEvent) {
   if (event.button !== 0 || !isFileBrowserEmptyAreaClickTarget(event.target)) {
     return;
   }
 
-  handlePaneFocus(tabId);
+  handlePaneFocus(paneId);
 }
 
-function setPaneRef(element: FileBrowserInstance | null, tabId: string) {
+function setPaneRef(element: FileBrowserInstance | null, paneId: string) {
   if (element) {
-    paneRefsMap.value.set(tabId, element);
+    paneRefsMap.value.set(paneId, element);
   }
   else {
-    paneRefsMap.value.delete(tabId);
+    paneRefsMap.value.delete(paneId);
   }
 }
 
@@ -587,64 +564,16 @@ async function refreshFileBrowsersAtPaths(directoryPaths: string[]) {
     scheduleRefresh(pane);
   }
 
-  scheduleRefresh(singlePaneRef.value);
-
   await Promise.all(refreshTasks);
 }
 
-function getFocusedSplitPaneRef(): FileBrowserInstance | undefined {
-  const activeElement = document.activeElement;
-
-  if (!(activeElement instanceof HTMLElement)) {
-    return undefined;
-  }
-
-  for (const pane of paneRefsMap.value.values()) {
-    if (pane.rootElement?.contains(activeElement)) {
-      return pane;
-    }
-  }
-
-  return undefined;
-}
-
 function getNavigatorPaneRef(): FileBrowserInstance | undefined {
-  if (!isSplitView.value) {
-    const currentTabId = workspacesStore.currentTabGroup?.[0]?.id;
-
-    if (currentTabId && paneRefsMap.value.has(currentTabId)) {
-      return paneRefsMap.value.get(currentTabId);
-    }
-
-    return singlePaneRef.value || undefined;
-  }
-
-  const focusedPane = getFocusedSplitPaneRef();
-
-  if (focusedPane) {
-    return focusedPane;
-  }
-
-  if (activeTabId.value && paneRefsMap.value.has(activeTabId.value)) {
-    return paneRefsMap.value.get(activeTabId.value);
-  }
-
-  const firstCurrentTabId = workspacesStore.currentTabGroup?.[0]?.id;
-
-  if (firstCurrentTabId && paneRefsMap.value.has(firstCurrentTabId)) {
-    return paneRefsMap.value.get(firstCurrentTabId);
-  }
-
-  return undefined;
-}
-
-function getLaunchRevealPane() {
-  const tabId = workspacesStore.currentTab?.id ?? workspacesStore.currentTabGroup?.[0]?.id;
-  return tabId ? paneRefsMap.value.get(tabId) : singlePaneRef.value;
+  const paneId = focusedPaneId.value;
+  return (paneId ? paneRefsMap.value.get(paneId) : undefined) ?? paneRefsMap.value.values().next().value;
 }
 
 function applyPendingLaunchReveal() {
-  const pane = getLaunchRevealPane();
+  const pane = getNavigatorPaneRef();
 
   if (!pane?.currentPath || !pane.requestFocusEntryAfterRefresh) {
     return;
@@ -683,16 +612,6 @@ function readPaneSelectedEntries(pane: FileBrowserInstance): DirEntry[] {
   return [...paneSelection.value];
 }
 
-function syncActivePaneSelectionToGlobal() {
-  const pane = getActivePaneRef();
-
-  if (!pane) {
-    return;
-  }
-
-  selectedEntries.value = readPaneSelectedEntries(pane);
-}
-
 function getActivePaneSelectedEntries(): DirEntry[] {
   const pane = getActivePaneRef();
 
@@ -710,8 +629,8 @@ function getNavigatorActionContext(currentDirectoryPath?: string) {
   );
 }
 
-function getTabGroupFallbackPath(): string | undefined {
-  return activeSplitTab.value?.path || workspacesStore.currentTabGroup?.[0]?.path;
+function getFocusedTabFallbackPath(): string | undefined {
+  return workspacesStore.currentTab?.path;
 }
 
 function getActiveCurrentPath(): string | undefined {
@@ -721,18 +640,7 @@ function getActiveCurrentPath(): string | undefined {
     return pane.currentPath;
   }
 
-  return getTabGroupFallbackPath();
-}
-
-function getPasteTargetPath(): string | undefined {
-  const currentPath = getActiveCurrentPath();
-  const actionContext = getNavigatorActionContext(currentPath);
-
-  if (actionContext.isBrowsingVirtualLocations) {
-    return actionContext.actionDirectoryPath ?? undefined;
-  }
-
-  return currentPath;
+  return getFocusedTabFallbackPath();
 }
 
 async function handleGlobalSearchOpenEntry(entry: DirEntry) {
@@ -875,8 +783,8 @@ function handleCutShortcut() {
 }
 
 async function handlePasteShortcut() {
-  const pane = getActivePaneRef();
-  const pasteTargetPath = getPasteTargetPath();
+  const pane = getNavigatorPaneRef();
+  const pasteTargetPath = singlePanePastePath.value;
 
   if (!pane || !pasteTargetPath) {
     return;
@@ -886,15 +794,11 @@ async function handlePasteShortcut() {
 }
 
 async function handlePasteToPane(paneIndex: number) {
-  const tabGroup = workspacesStore.currentTabGroup;
-  if (!tabGroup) return;
+  const target = workspacesStore.panes[paneIndex];
+  const tab = getActiveTab(target);
+  const pane = target ? paneRefsMap.value.get(target.id) : undefined;
 
-  const tab = tabGroup[paneIndex];
-  if (!tab) return;
-
-  const pane = paneRefsMap.value.get(tab.id);
-
-  if (!pane) {
+  if (!tab || !pane) {
     return;
   }
 
@@ -936,10 +840,6 @@ function clearAllSelections() {
   paneRefsMap.value.forEach((pane) => {
     pane.clearSelection();
   });
-
-  if (singlePaneRef.value) {
-    singlePaneRef.value.clearSelection();
-  }
 }
 
 function handleEscapeKey(): boolean {
@@ -1034,7 +934,7 @@ async function openTerminalWithOptions(asAdmin: boolean) {
 }
 
 async function handleOpenNewTabShortcut() {
-  await workspacesStore.openNewTabGroup();
+  await workspacesStore.openNewTab();
 }
 
 async function handleDuplicateCurrentTabShortcut() {
@@ -1053,7 +953,7 @@ async function handleDuplicateCurrentTabShortcut() {
       getActivePaneRef()?.performSelectionAction?.('open-in-new-tab');
       return;
     case 'clone-path':
-      await workspacesStore.openNewTabGroup(target.path);
+      await workspacesStore.openNewTab(target.path);
       return;
 
     default: {
@@ -1064,23 +964,23 @@ async function handleDuplicateCurrentTabShortcut() {
 }
 
 async function handleCloseCurrentTabShortcut() {
-  const tabGroup = workspacesStore.currentTabGroup;
+  const tab = workspacesStore.currentTab;
 
-  if (tabGroup) {
-    await workspacesStore.closeTabGroup(tabGroup);
+  if (tab) {
+    await workspacesStore.closeTab(tab);
   }
 }
 
 async function handleRestoreLastClosedTabShortcut() {
-  return workspacesStore.restoreLastClosedTabGroup();
+  return workspacesStore.restoreLastClosedTab();
 }
 
 async function handleSwitchToNextTabShortcut() {
-  return workspacesStore.switchToAdjacentTabGroup('next');
+  return workspacesStore.switchToAdjacentTab('next');
 }
 
 async function handleSwitchToPreviousTabShortcut() {
-  return workspacesStore.switchToAdjacentTabGroup('previous');
+  return workspacesStore.switchToAdjacentTab('previous');
 }
 
 async function handleOpenTerminalShortcut() {
@@ -1109,24 +1009,20 @@ function getFocusedItemRect(): DOMRect | null {
   return getNavigatorPaneRef()?.getFocusedEntryRect?.() ?? null;
 }
 
-function switchToPane(paneIndex: number): boolean {
-  const targetTab = workspacesStore.currentTabGroup?.[paneIndex];
-  const targetPane = targetTab ? paneRefsMap.value.get(targetTab.id) : singlePaneRef.value;
+function switchToPane(paneId: string): boolean {
+  const targetPane = paneRefsMap.value.get(paneId);
 
   if (!targetPane) return false;
 
   const sourceRect = getFocusedItemRect();
   blurNavigationPanel();
+  workspacesStore.focusPane(paneId);
 
-  if (targetTab && isSplitView.value) {
-    activateTabPane(targetTab.id);
-
-    paneRefsMap.value.forEach((pane, tabId) => {
-      if (tabId !== targetTab.id) {
-        pane.clearSelection();
-      }
-    });
-  }
+  paneRefsMap.value.forEach((pane, otherPaneId) => {
+    if (otherPaneId !== paneId) {
+      pane.clearSelection();
+    }
+  });
 
   targetPane.selectEntryNearestTo?.(sourceRect);
   return true;
@@ -1138,24 +1034,24 @@ function switchToNavigationPanel(): boolean {
   return true;
 }
 
-function switchToAdjacentPane(direction: 'left' | 'right'): boolean {
-  const activePane = getNavigatorPaneRef();
-  const activePaneIndex = workspacesStore.currentTabGroup?.findIndex(
-    tab => paneRefsMap.value.get(tab.id) === activePane,
-  ) ?? 0;
+function switchToAdjacentPane(side: PaneSide): boolean {
+  const workspace = workspacesStore.currentWorkspace;
+  const isPanelFocused = isNavigationPanelFocused();
   const target = getNavigatorPaneSwitchTarget({
-    direction,
-    paneCount: workspacesStore.currentTabGroup?.length ?? 1,
-    activePaneIndex: Math.max(activePaneIndex, 0),
+    side,
+    targetPaneId: workspace && !isPanelFocused
+      ? findPaneInDirection(workspace.layout, workspace.focusedPaneId, side)
+      : null,
+    firstPaneId: workspacesStore.panes[0]?.id ?? null,
     isNavigationPanelOpen: navigationPanelLayout.navigationPanelSlideVisible.value,
-    isNavigationPanelFocused: isNavigationPanelFocused(),
+    isNavigationPanelFocused: isPanelFocused,
   });
 
   if (!target) return false;
 
   return target.kind === 'navigation-panel'
     ? switchToNavigationPanel()
-    : switchToPane(target.paneIndex);
+    : switchToPane(target.paneId);
 }
 
 function callActivePaneMethod(method: keyof Pick<
@@ -1276,10 +1172,12 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('goUpDirectory', handleGoUpDirectoryShortcut);
   shortcutsStore.registerHandler('switchToLeftPane', () => switchToAdjacentPane('left'));
   shortcutsStore.registerHandler('switchToRightPane', () => switchToAdjacentPane('right'));
-  shortcutsStore.registerHandler('toggleSplitView', () => {
-    if (globalSearchStore.isOpen) return false;
-    handleToggleSplitView();
-  });
+  shortcutsStore.registerHandler('switchToUpperPane', () => switchToAdjacentPane('top'));
+  shortcutsStore.registerHandler('switchToLowerPane', () => switchToAdjacentPane('bottom'));
+  shortcutsStore.registerHandler('toggleSplitView', () => workspacesStore.toggleSplitView());
+  shortcutsStore.registerHandler('splitPaneRight', () => workspacesStore.splitPane('right'));
+  shortcutsStore.registerHandler('splitPaneDown', () => workspacesStore.splitPane('bottom'));
+  shortcutsStore.registerHandler('closePane', () => workspacesStore.closePane());
   shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
 }
@@ -1302,20 +1200,15 @@ onUnmounted(() => {
     :is-split-view="isSplitView"
     :show-info-panel="showInfoPanel"
     :is-global-search-open="globalSearchStore.isOpen"
-    @toggle-split-view="handleToggleSplitView"
+    @toggle-split-view="workspacesStore.toggleSplitView()"
     @toggle-info-panel="handleToggleInfoPanel"
   />
   <div class="navigator-page">
-    <TabBar v-if="!isSmallScreen" />
     <div class="navigator-page__main">
       <div
         v-if="isSmallScreen"
         class="navigator-page__compact-header"
       >
-        <TabBar
-          teleport-target=""
-          :compact="true"
-        />
         <InfoPanel
           v-if="showInfoPanel"
           :selected-entry="infoPanelEntry"
@@ -1355,78 +1248,23 @@ onUnmounted(() => {
                   @open-entry="handleGlobalSearchOpenEntry"
                   @update:selected-entries="handleSearchSelectionChange"
                 />
-                <ResizablePanelGroup
-                  direction="horizontal"
-                  class="navigator-page__panes"
-                >
-                  <template v-if="workspacesStore.currentTabGroup && isSplitView">
-                    <template
-                      v-for="(tab, index) in workspacesStore.currentTabGroup"
-                      :key="tab.id"
-                    >
-                      <ResizablePanel
-                        :default-size="50"
-                        :min-size="15"
-                        @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
-                        @mousedown="handlePaneFocus(tab.id)"
-                      >
-                        <FileBrowser
-                          :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
-                          :tab="tab"
-                          :pane-index="index"
-                          :layout="getLayoutForPath(tab.path)"
-                          :track-relative-time="trackNavigatorRelativeTime"
-                          :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
-                          :is-split-view="true"
-                          class="navigator-page__pane"
-                          @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
-                          @update:current-dir-entry="handleCurrentDirChange"
-                        />
-                      </ResizablePanel>
-                      <ResizableHandle
-                        v-if="index === 0"
-                        with-handle
-                      />
-                    </template>
-                  </template>
-                  <template v-else-if="workspacesStore.currentTabGroup">
-                    <ResizablePanel :default-size="100">
-                      <FileBrowser
-                        :key="workspacesStore.currentTabGroup[0].id"
-                        :ref="(el) => setPaneRef(el as FileBrowserInstance, workspacesStore.currentTabGroup![0].id)"
-                        :tab="workspacesStore.currentTabGroup[0]"
-                        :pane-index="0"
-                        :layout="getLayoutForPath(workspacesStore.currentTabGroup[0].path)"
-                        :track-relative-time="trackNavigatorRelativeTime"
-                        :is-active-pane="true"
-                        class="navigator-page__pane"
-                        @update:selected-entries="(entries) => handleSelectionChange(entries, workspacesStore.currentTabGroup![0].id)"
-                        @update:current-dir-entry="handleCurrentDirChange"
-                      />
-                    </ResizablePanel>
-                  </template>
-                  <ResizablePanel
-                    v-else
-                    :default-size="100"
-                  >
-                    <FileBrowser
-                      ref="singlePaneRef"
-                      :layout="getLayoutForPath(currentActivePath)"
-                      :track-relative-time="trackNavigatorRelativeTime"
-                      :is-active-pane="true"
-                      class="navigator-page__pane"
-                      @update:selected-entries="(entries) => handleSelectionChange(entries)"
-                      @update:current-dir-entry="handleCurrentDirChange"
-                    />
-                  </ResizablePanel>
-                </ResizablePanelGroup>
+                <NavigatorPanes
+                  v-if="visibleLayout"
+                  :layout="visibleLayout"
+                  :track-relative-time="trackNavigatorRelativeTime"
+                  @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
+                  @pane-focus="handlePaneFocus"
+                  @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
+                  @update:selected-entries="handleSelectionChange"
+                  @update:current-dir-entry="handleCurrentDirChange"
+                />
                 <ExternalClipboardWidget v-if="!globalSearchStore.isOpen" />
               </div>
               <ClipboardToolbar
                 :current-path="singlePanePastePath"
-                :is-split-view="isSplitView"
-                :pane1-path="workspacesStore.currentTabGroup?.[0]?.path"
-                :pane2-path="workspacesStore.currentTabGroup?.[1]?.path"
+                :is-split-view="panePasteTargets.length > 0"
+                :pane1-path="panePasteTargets[0]?.path"
+                :pane2-path="panePasteTargets[1]?.path"
                 @paste="handlePasteShortcut"
                 @paste-to-pane="handlePasteToPane"
               />
@@ -1507,78 +1345,23 @@ onUnmounted(() => {
             @open-entry="handleGlobalSearchOpenEntry"
             @update:selected-entries="handleSearchSelectionChange"
           />
-          <ResizablePanelGroup
-            direction="horizontal"
-            class="navigator-page__panes"
-          >
-            <template v-if="workspacesStore.currentTabGroup && isSplitView">
-              <template
-                v-for="(tab, index) in workspacesStore.currentTabGroup"
-                :key="tab.id"
-              >
-                <ResizablePanel
-                  :default-size="50"
-                  :min-size="15"
-                  @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
-                  @mousedown="handlePaneFocus(tab.id)"
-                >
-                  <FileBrowser
-                    :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
-                    :tab="tab"
-                    :pane-index="index"
-                    :layout="getLayoutForPath(tab.path)"
-                    :track-relative-time="trackNavigatorRelativeTime"
-                    :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
-                    :is-split-view="true"
-                    class="navigator-page__pane"
-                    @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
-                    @update:current-dir-entry="handleCurrentDirChange"
-                  />
-                </ResizablePanel>
-                <ResizableHandle
-                  v-if="index === 0"
-                  with-handle
-                />
-              </template>
-            </template>
-            <template v-else-if="workspacesStore.currentTabGroup">
-              <ResizablePanel :default-size="100">
-                <FileBrowser
-                  :key="workspacesStore.currentTabGroup[0].id"
-                  :ref="(el) => setPaneRef(el as FileBrowserInstance, workspacesStore.currentTabGroup![0].id)"
-                  :tab="workspacesStore.currentTabGroup[0]"
-                  :pane-index="0"
-                  :layout="getLayoutForPath(workspacesStore.currentTabGroup[0].path)"
-                  :track-relative-time="trackNavigatorRelativeTime"
-                  :is-active-pane="true"
-                  class="navigator-page__pane"
-                  @update:selected-entries="(entries) => handleSelectionChange(entries, workspacesStore.currentTabGroup![0].id)"
-                  @update:current-dir-entry="handleCurrentDirChange"
-                />
-              </ResizablePanel>
-            </template>
-            <ResizablePanel
-              v-else
-              :default-size="100"
-            >
-              <FileBrowser
-                ref="singlePaneRef"
-                :layout="getLayoutForPath(currentActivePath)"
-                :track-relative-time="trackNavigatorRelativeTime"
-                :is-active-pane="true"
-                class="navigator-page__pane"
-                @update:selected-entries="(entries) => handleSelectionChange(entries)"
-                @update:current-dir-entry="handleCurrentDirChange"
-              />
-            </ResizablePanel>
-          </ResizablePanelGroup>
+          <NavigatorPanes
+            v-if="visibleLayout"
+            :layout="visibleLayout"
+            :track-relative-time="trackNavigatorRelativeTime"
+            @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
+            @pane-focus="handlePaneFocus"
+            @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
+            @update:selected-entries="handleSelectionChange"
+            @update:current-dir-entry="handleCurrentDirChange"
+          />
           <ExternalClipboardWidget v-if="!globalSearchStore.isOpen" />
         </div>
         <ClipboardToolbar
           :current-path="singlePanePastePath"
-          :is-split-view="isSplitView"
-          :pane1-path="workspacesStore.currentTabGroup?.[0]?.path"
-          :pane2-path="workspacesStore.currentTabGroup?.[1]?.path"
+          :is-split-view="panePasteTargets.length > 0"
+          :pane1-path="panePasteTargets[0]?.path"
+          :pane2-path="panePasteTargets[1]?.path"
           @paste="handlePasteShortcut"
           @paste-to-pane="handlePasteToPane"
         />
@@ -1698,23 +1481,6 @@ onUnmounted(() => {
   transform: translateX(0);
 }
 
-.navigator-page__panes {
-  overflow: hidden;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  flex: 1;
-  gap: 6px;
-}
-
-.navigator-page__panes :deep([data-panel]) {
-  display: flex;
-  overflow: hidden;
-  min-width: 0;
-  min-height: 0;
-}
-
 .navigator-page__panes-wrapper {
   display: flex;
   overflow: hidden;
@@ -1740,12 +1506,6 @@ onUnmounted(() => {
 .navigator-page__search-panel {
   min-width: 280px;
   flex: 1;
-  border-radius: var(--radius-sm);
-}
-
-.navigator-page__pane {
-  width: 100%;
-  height: 100%;
   border-radius: var(--radius-sm);
 }
 
