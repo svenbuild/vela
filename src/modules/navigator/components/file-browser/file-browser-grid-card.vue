@@ -705,7 +705,7 @@ watch(imagePreviewPlaceholderSrc, () => {
   bottom: 0;
   padding: var(--vela-space-4) var(--vela-pad-pill);
   background: linear-gradient(to top, var(--vela-scrim) 0%, transparent 100%);
-  color: white;
+  color: var(--vela-fg);
   inset-inline: 0;
 }
 
