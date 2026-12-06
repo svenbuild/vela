@@ -48,8 +48,9 @@ npx tauri build --debug --no-bundle    # debug binary in src-tauri/target/debug/
 ```
 npm ci
 npm run tauri:dev      # run in dev mode
-npm run tauri:build    # installers in src-tauri/target/release/bundle
 ```
+
+See [Packaging Vela](docs/PACKAGING.md) for installers and Linux bundles.
 
 ### Checks
 

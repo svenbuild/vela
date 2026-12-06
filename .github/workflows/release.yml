@@ -29,6 +29,7 @@ jobs:
       sha: ${{ steps.context.outputs.sha }}
       version: ${{ steps.context.outputs.version }}
       is_prerelease: ${{ steps.context.outputs.is_prerelease }}
+      release_id: ${{ steps.draft.outputs.release_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,6 +76,7 @@ jobs:
           fi
 
       - name: Ensure draft release exists
+        id: draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
@@ -144,6 +146,13 @@ jobs:
             gh release edit "$TAG" --notes-file "$updated_notes_file"
           fi
 
+          release_id="$(gh release view "$TAG" --json databaseId,isDraft --jq 'select(.isDraft) | .databaseId')"
+          if [[ -z "$release_id" ]]; then
+            echo "::error::Release $TAG must still be a draft"
+            exit 1
+          fi
+          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build (${{ matrix.platform }})
     needs: prepare
@@ -156,7 +165,7 @@ jobs:
             bundles: nsis
           - platform: linux
             os: ubuntu-24.04
-            bundles: appimage,deb,rpm
+            bundles: deb,rpm
 
     runs-on: ${{ matrix.os }}
 
@@ -192,9 +201,11 @@ jobs:
         run: npm ci
 
       - name: Build bundles
-        env:
-          NO_STRIP: ${{ matrix.platform == 'linux' && 'true' || '' }}
         run: npm run tauri:build -- --bundles ${{ matrix.bundles }}
+
+      - name: Build AppImage
+        if: matrix.platform == 'linux'
+        run: npm run tauri:build:appimage
 
       - name: Stage bundles
         env:
@@ -237,6 +248,7 @@ jobs:
           path: staged/
           if-no-files-found: error
           compression-level: 0
+          overwrite: true
 
   upload:
     name: Attach bundles and checksums
@@ -258,6 +270,7 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
           SHA: ${{ needs.prepare.outputs.sha }}
           VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
         working-directory: staged
         shell: bash
         run: |
@@ -274,52 +287,82 @@ jobs:
             expected_digests["$asset"]="sha256:$digest"
           done < <(cat SHA256SUMS; sha256sum SHA256SUMS)
 
-          release_id="$(gh release view "$TAG" --json databaseId --jq .databaseId)"
-          assets="$(gh api --paginate "repos/$GH_REPO/releases/$release_id/assets" \
-            --jq '.[] | [.name, .state, .digest] | @tsv')"
-          while IFS=$'\t' read -r asset state digest; do
-            [[ -n "$asset" ]] || continue
-            if [[ -z "${expected_digests[$asset]:-}" ]]; then
-              echo "::error::Unexpected asset on release $TAG: $asset"
-              exit 1
-            fi
-            if [[ "$state" != uploaded || "$digest" != "${expected_digests[$asset]}" ]]; then
-              echo "::error::Existing asset $asset differs from the staged file"
-              exit 1
-            fi
-            uploaded["$asset"]=true
-          done <<< "$assets"
-
-          missing_bundles=()
-          for bundle in "${bundles[@]}"; do
-            if [[ ! ${uploaded[$bundle]:-} ]]; then
-              missing_bundles+=("$bundle")
-            fi
-          done
-
-          verify_release() {
-            local ref="refs/tags/$TAG" tag_sha
-            if ! tag_sha="$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GH_REPO" "$ref" "$ref^{}" |
-              awk -v ref="$ref" '$2 == ref { direct = $1 } $2 == ref "^{}" { peeled = $1 }
-                END { print (peeled ? peeled : direct) }')" || [[ "$tag_sha" != "$SHA" ]]; then
+          verify_tag() {
+            local object type tag_sha
+            object="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" \
+              --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .object | [.type, .sha] | @tsv")"
+            read -r type tag_sha <<< "$object"
+            while [[ "$type" == tag ]]; do
+              object="$(gh api "repos/$GH_REPO/git/tags/$tag_sha" \
+                --jq '.object | [.type, .sha] | @tsv')"
+              read -r type tag_sha <<< "$object"
+            done
+            if [[ "$type" != commit || "$tag_sha" != "$SHA" ]]; then
               echo "::error::Tag $TAG no longer resolves to $SHA"
-              exit 1
-            fi
-            if [[ "$(gh release view "$TAG" --json databaseId,isDraft --jq 'select(.isDraft) | .databaseId')" != "$release_id" ]]; then
-              echo "::error::Release $TAG must still be a draft"
               exit 1
             fi
           }
 
-          if (( ${#missing_bundles[@]} )); then
-            if [[ ${uploaded[SHA256SUMS]:-} ]]; then
-              echo "::error::Release $TAG has checksums but is missing bundles"
+          release_endpoint="repos/$GH_REPO/releases/$RELEASE_ID"
+
+          verify_draft() {
+            if ! upload_url="$(gh api "$release_endpoint" \
+              --jq "select(.draft and .tag_name == \"$TAG\") | .upload_url")" || [[ -z "$upload_url" ]]; then
+              echo "::error::Release $RELEASE_ID must still be a draft for $TAG"
               exit 1
             fi
-            verify_release
-            gh release upload "$TAG" "${missing_bundles[@]}"
-          fi
-          verify_release
+          }
+
+          read_assets() {
+            local assets asset state digest
+            assets="$(gh api --paginate "$release_endpoint/assets" \
+              --jq '.[] | [.name, .state, .digest] | @tsv')"
+            uploaded=()
+            while IFS=$'\t' read -r asset state digest; do
+              [[ -n "$asset" ]] || continue
+              if [[ -z "${expected_digests[$asset]:-}" ]]; then
+                echo "::error::Unexpected asset on release $TAG: $asset (state: $state)"
+                exit 1
+              fi
+              if [[ "$state" != uploaded || "$digest" != "${expected_digests[$asset]}" ]]; then
+                echo "::error::Existing asset $asset differs from the staged file (state: $state)"
+                exit 1
+              fi
+              uploaded["$asset"]=true
+            done <<< "$assets"
+          }
+
+          upload_asset() {
+            local asset="$1"
+            verify_draft
+            curl --fail --silent --show-error --output /dev/null --request POST \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header 'Content-Type: application/octet-stream' \
+              --upload-file "$asset" "${upload_url%%\{*}?name=$asset"
+          }
+
+          verify_tag
+          verify_draft
+          read_assets
+          for bundle in "${bundles[@]}"; do
+            if [[ ! ${uploaded[$bundle]:-} ]]; then
+              if [[ ${uploaded[SHA256SUMS]:-} ]]; then
+                echo "::error::Release $TAG has checksums but is missing bundles"
+                exit 1
+              fi
+              upload_asset "$bundle"
+            fi
+          done
+
+          verify_tag
+          read_assets
+          for bundle in "${bundles[@]}"; do
+            if [[ ! ${uploaded[$bundle]:-} ]]; then
+              echo "::error::Bundle $bundle is missing from release $TAG"
+              exit 1
+            fi
+          done
           if [[ ! ${uploaded[SHA256SUMS]:-} ]]; then
-            gh release upload "$TAG" SHA256SUMS
+            upload_asset SHA256SUMS
           fi
+          verify_draft
