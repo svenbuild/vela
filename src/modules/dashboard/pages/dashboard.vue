@@ -8,7 +8,6 @@ import { computed, ref, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import {
-  ChevronRightIcon,
   StarIcon,
   TagIcon,
   TrendingUpIcon,
@@ -89,16 +88,15 @@ const taggedItems = computed(() => userStatsStore.taggedItems);
 const historyItems = computed(() => userStatsStore.sortedHistory);
 const frequentItems = computed(() => userStatsStore.sortedFrequentItems);
 const dashboardTabs = computed(() => [
-  createDashboardTab('favorites', StarIcon, 'amber', favoriteItems.value.length),
-  createDashboardTab('tagged', TagIcon, 'purple', taggedItems.value.length),
-  createDashboardTab('frequent', TrendingUpIcon, 'blue', frequentItems.value.length, FREQUENT_ITEMS_MAX),
-  createDashboardTab('history', ClockIcon, 'green', historyItems.value.length, HISTORY_MAX_ITEMS),
+  createDashboardTab('favorites', StarIcon, favoriteItems.value.length),
+  createDashboardTab('tagged', TagIcon, taggedItems.value.length),
+  createDashboardTab('frequent', TrendingUpIcon, frequentItems.value.length, FREQUENT_ITEMS_MAX),
+  createDashboardTab('history', ClockIcon, historyItems.value.length, HISTORY_MAX_ITEMS),
 ]);
 
 function createDashboardTab(
   value: DashboardTab,
   icon: Component,
-  tone: string,
   count: number,
   limit?: number,
 ) {
@@ -107,7 +105,6 @@ function createDashboardTab(
   return {
     value,
     icon,
-    tone,
     count,
     label: t(`dashboard.tabs.${value}`),
     countScope: {
@@ -142,7 +139,6 @@ function formatRelativeTime(timestamp: number): string {
               :key="tab.value"
               :value="tab.value"
               class="dashboard-page__tab-card"
-              :class="`dashboard-page__tab-card--${tab.tone}`"
             >
               <span class="dashboard-page__tab-card-icon">
                 <component
@@ -160,10 +156,6 @@ function formatRelativeTime(timestamp: number): string {
                   </span>
                 </span>
               </span>
-              <ChevronRightIcon
-                :size="16"
-                class="dashboard-page__tab-card-chevron"
-              />
             </TabsTrigger>
           </TabsList>
         </DashboardHero>
@@ -356,37 +348,13 @@ function formatRelativeTime(timestamp: number): string {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.dashboard-page__tab-card--amber {
-  --dashboard-tab-tone: 42 90% 55%;
-}
-
-.dashboard-page__tab-card--purple {
-  --dashboard-tab-tone: 262 83% 66%;
-}
-
-.dashboard-page__tab-card--blue {
-  --dashboard-tab-tone: 217 91% 60%;
-}
-
-.dashboard-page__tab-card--green {
-  --dashboard-tab-tone: 152 60% 48%;
-}
-
 .dashboard-page__tab-card.vela-ui-tabs-trigger {
-  --dashboard-tab-glow-origin-x: 36px;
-  --dashboard-tab-glow-strength: 8%;
-
   min-width: 0;
   justify-content: flex-start;
   padding: 12px 16px;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
   background-color: hsl(var(--card));
-  background-image: radial-gradient(
-    circle at var(--dashboard-tab-glow-origin-x) 50%,
-    hsl(var(--dashboard-tab-tone) / var(--dashboard-tab-glow-strength)),
-    transparent 180px
-  );
   color: hsl(var(--foreground));
   container: dashboard-tab-card / inline-size;
   gap: 12px;
@@ -404,9 +372,7 @@ function formatRelativeTime(timestamp: number): string {
 }
 
 .dashboard-page__tab-card.vela-ui-tabs-trigger[data-state="active"] {
-  --dashboard-tab-glow-strength: 16%;
-
-  border-color: hsl(var(--dashboard-tab-tone) / 35%);
+  border-color: var(--vela-fg);
   box-shadow: none;
 }
 
@@ -417,10 +383,9 @@ function formatRelativeTime(timestamp: number): string {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border: 1px solid hsl(var(--dashboard-tab-tone) / 20%);
+  border: 1px solid hsl(var(--border));
   border-radius: var(--radius-sm);
-  background-color: hsl(var(--dashboard-tab-tone) / 12%);
-  color: hsl(var(--dashboard-tab-tone));
+  color: var(--vela-fg);
 }
 
 .dashboard-page__tab-card-text {
@@ -470,12 +435,6 @@ function formatRelativeTime(timestamp: number): string {
   }
 }
 
-.dashboard-page__tab-card-chevron {
-  flex-shrink: 0;
-  color: hsl(var(--muted-foreground));
-  opacity: 0.6;
-}
-
 .dashboard-page__tab-content {
   display: flex;
   flex-direction: column;
@@ -516,8 +475,6 @@ function formatRelativeTime(timestamp: number): string {
   }
 
   .dashboard-page__tab-card.vela-ui-tabs-trigger {
-    --dashboard-tab-glow-origin-x: 28px;
-
     padding: 10px 12px;
     gap: 10px;
   }
@@ -527,8 +484,5 @@ function formatRelativeTime(timestamp: number): string {
     height: 32px;
   }
 
-  .dashboard-page__tab-card-chevron {
-    display: none;
-  }
 }
 </style>

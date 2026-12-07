@@ -38,7 +38,7 @@ const settingsStore = useSettingsStore();
   display: grid;
   height: 100%;
   gap: 2rem;
-  grid-template-columns: fit-content(260px) 1fr;
+  grid-template-columns: fit-content(320px) 1fr;
 }
 
 @media (width <= 768px) {
