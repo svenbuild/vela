@@ -39,8 +39,3 @@ export function changeMode(mode: number, mask: number, checked: boolean): number
 export function formatOctalMode(mode: number): string {
   return mode.toString(8).padStart(4, '0');
 }
-
-export function canApplyExecutableOnly(before: number, after: number): boolean {
-  const changed = before ^ after;
-  return changed !== 0 && (changed & ~executeMask) === 0;
-}

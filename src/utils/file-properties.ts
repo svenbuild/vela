@@ -33,6 +33,7 @@ export interface PropertiesMetadata {
   isDir: boolean;
   isFile: boolean;
   linkTarget: string | null;
+  identity: FileIdentity;
   createdTime: number;
   modifiedTime: number;
   accessedTime: number;
@@ -65,10 +66,9 @@ export function setFilePermissions(path: string, mode: number, recursive?: Recur
   });
 }
 
-export function setFileExecutable(path: string, executable: boolean | number, edit?: PermissionEdit) {
+export function setFileExecutable(path: string, executable: boolean) {
   return invoke<void>('set_file_executable', {
     path,
     executable,
-    edit,
   });
 }

@@ -27,14 +27,6 @@ pub struct PermissionEdit {
     changed: u32,
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub enum ExecutableMode {
-    Toggle(bool),
-    Bits(u32),
-}
-
 #[cfg(target_os = "linux")]
 pub(super) fn strip_trailing_separators(path: &str) -> &str {
     let trimmed = path.trim_end_matches('/');
@@ -56,6 +48,7 @@ pub struct PropertiesMetadata {
     is_dir: bool,
     is_file: bool,
     link_target: Option<String>,
+    identity: FileIdentity,
     created_time: u64,
     modified_time: u64,
     accessed_time: u64,
@@ -77,8 +70,8 @@ pub struct PermissionFailure {
 #[cfg(target_os = "linux")]
 mod linux {
     use super::{
-        strip_trailing_separators, ExecutableMode, FileIdentity, FileProperties, PermissionEdit,
-        PermissionFailure, PropertiesMetadata, RecursivePermissions,
+        strip_trailing_separators, FileIdentity, FileProperties, PermissionEdit, PermissionFailure,
+        PropertiesMetadata, RecursivePermissions,
     };
     use crate::system_integration::linux_fs::{fd_path, mount_id, open_entry};
     use crate::utils::{allocated_file_bytes, metadata_times_unix_ms, path_extension_lowercase};
@@ -90,7 +83,6 @@ mod linux {
     };
 
     const CHMOD_BITS: u32 = 0o7777;
-    const EXECUTE_BITS: u32 = 0o111;
     const ITEM_CHANGED: &str = "file-properties-changed";
 
     pub(super) fn metadata(path: String) -> Result<PropertiesMetadata, String> {
@@ -118,6 +110,7 @@ mod linux {
             is_dir: metadata.is_dir(),
             is_file: metadata.is_file(),
             link_target,
+            identity: identity(&metadata),
             created_time,
             modified_time,
             accessed_time,
@@ -300,26 +293,19 @@ mod linux {
         Ok(Vec::new())
     }
 
-    pub(super) fn set_executable(
-        path: &Path,
-        executable: ExecutableMode,
-        edit: Option<PermissionEdit>,
-    ) -> Result<(), String> {
+    pub(super) fn set_executable(path: &Path, executable: bool) -> Result<(), String> {
         let describe = |error| format!("{}: {error}", path.display());
-        let changed = edit.as_ref().map_or(EXECUTE_BITS, |edit| edit.changed);
-        let wanted = match executable {
-            ExecutableMode::Toggle(true) => EXECUTE_BITS,
-            ExecutableMode::Toggle(false) => 0,
-            ExecutableMode::Bits(mode) => mode,
-        };
-        if (wanted | changed) & !EXECUTE_BITS != 0 {
-            return Err("Only execute bits can be changed by this command".into());
-        }
-        let (file, metadata) = open_for_edit(path, edit.as_ref())?;
+        let (file, metadata) = open_entry(path).map_err(describe)?;
         if !metadata.is_file() {
             return Err(format!("{} is not a regular file", path.display()));
         }
-        chmod(&file, merge_mode(&metadata, wanted, changed)).map_err(describe)
+        let mode = metadata.mode() & CHMOD_BITS;
+        let mode = if executable {
+            mode | 0o111
+        } else {
+            mode & !0o111
+        };
+        chmod(&file, mode).map_err(describe)
     }
 
     #[cfg(test)]
@@ -353,21 +339,6 @@ mod linux {
             };
             set(&path, 0o604, None, Some(edit)).unwrap();
             assert_eq!(get(&path).unwrap().mode, 0o606);
-
-            fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
-            let edit = PermissionEdit {
-                identity: get(&path).unwrap().identity,
-                changed: 0o744 ^ 0o644,
-            };
-            set_executable(&path, ExecutableMode::Toggle(false), Some(edit)).unwrap();
-            assert_eq!(get(&path).unwrap().mode, 0o655);
-
-            let edit = PermissionEdit {
-                identity: get(&path).unwrap().identity,
-                changed: 0o655 ^ 0o754,
-            };
-            set_executable(&path, ExecutableMode::Bits(0o110), Some(edit)).unwrap();
-            assert_eq!(get(&path).unwrap().mode, 0o754);
         }
 
         #[test]
@@ -376,7 +347,7 @@ mod linux {
             let path = temp.path().join("file");
             fs::write(&path, []).unwrap();
             let edit = PermissionEdit {
-                identity: get(&path).unwrap().identity,
+                identity: metadata(path.to_str().unwrap().into()).unwrap().identity,
                 changed: 0o200,
             };
             fs::rename(&path, temp.path().join("old")).unwrap();
@@ -417,9 +388,9 @@ mod linux {
             assert_eq!(get(&folder).unwrap().mode, 0o3750);
             assert_eq!(get(&nested).unwrap().mode, 0o750);
             assert_eq!(get(&child).unwrap().mode, 0o640);
-            set_executable(&child, ExecutableMode::Toggle(true), None).unwrap();
+            set_executable(&child, true).unwrap();
             assert_eq!(get(&outside).unwrap().mode, 0o600);
-            set_executable(&child, ExecutableMode::Toggle(false), None).unwrap();
+            set_executable(&child, false).unwrap();
             assert_eq!(get(&child).unwrap().mode, 0o640);
             assert!(set(&folder.join("link"), 0o777, None, None).is_err());
             assert!(set(&folder, 0o10000, None, None).is_err());
@@ -541,24 +512,16 @@ pub async fn set_file_permissions(
 }
 
 #[tauri::command]
-pub async fn set_file_executable(
-    path: String,
-    executable: ExecutableMode,
-    edit: Option<PermissionEdit>,
-) -> Result<(), String> {
+pub async fn set_file_executable(path: String, executable: bool) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     return tauri::async_runtime::spawn_blocking(move || {
-        linux::set_executable(
-            std::path::Path::new(strip_trailing_separators(&path)),
-            executable,
-            edit,
-        )
+        linux::set_executable(path.as_ref(), executable)
     })
     .await
     .map_err(|error| error.to_string())?;
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (path, executable, edit);
+        let _ = (path, executable);
         Err("Setting Unix executable permissions is unsupported on this platform".into())
     }
 }

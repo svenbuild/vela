@@ -14,6 +14,10 @@ function entry(path: string, fields: Partial<PropertiesMetadata> = {}): Properti
     isDir: false,
     isFile: true,
     linkTarget: null,
+    identity: {
+      device: '1',
+      inode: '2',
+    },
     createdTime: 0,
     modifiedTime: 0,
     accessedTime: 0,

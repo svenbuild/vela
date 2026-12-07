@@ -23,7 +23,6 @@ import {
   FILE_PROPERTIES_CHANGED,
   getFileProperties,
   getPropertiesMetadata,
-  setFileExecutable,
   setFilePermissions,
   type FileProperties,
   type PropertiesMetadata,
@@ -33,7 +32,7 @@ import { isValidFileName } from '@/utils/is-valid-file-name';
 import { formatAbsoluteDateDisplay, formatRelativeDateDisplay } from '@/utils/relative-date-display';
 import FileBrowserEntryIcon from '../file-browser/file-browser-entry-icon.vue';
 import {
-  canApplyExecutableOnly, changeMode, executeMask, formatOctalMode, permissionBits, permissionClasses,
+  changeMode, executeMask, formatOctalMode, permissionBits, permissionClasses,
 } from './permission-mode';
 import { formatPropertySize, summarizeProperties } from './properties-summary';
 import { usePropertiesFolderSizes } from './use-properties-folder-sizes';
@@ -154,11 +153,14 @@ watch([tab, entry, applying], async ([selectedTab, item, saving]) => {
 
   try {
     const details = await getFileProperties(item.path);
+    assertSameFile(item.identity, details.identity);
     properties.value = details;
     mode.value = details.mode;
   }
   catch (error) {
-    permissionsError.value = String(error);
+    permissionsError.value = error === FILE_PROPERTIES_CHANGED
+      ? t('fileBrowser.propertyDetails.changedReload')
+      : String(error);
   }
   finally {
     permissionsLoading.value = false;
@@ -224,8 +226,8 @@ function applyOnEnter(event: KeyboardEvent) {
   void apply();
 }
 
-function assertSameFile(previous: FileProperties, current: FileProperties) {
-  if (previous.identity.device !== current.identity.device || previous.identity.inode !== current.identity.inode) {
+function assertSameFile(expected: PropertiesMetadata['identity'], actual: FileProperties['identity']) {
+  if (expected.device !== actual.device || expected.inode !== actual.inode) {
     throw FILE_PROPERTIES_CHANGED;
   }
 }
@@ -245,10 +247,6 @@ async function apply() {
 
   try {
     if (renameChanged.value) {
-      if (before) {
-        assertSameFile(before, await getFileProperties(path));
-      }
-
       await folders.stop();
       const renamedPath = await renameItem(item, name.value);
 
@@ -259,31 +257,30 @@ async function apply() {
       path = renamedPath;
       folders.remap(item.path, path);
       const [result] = await getPropertiesMetadata([path]).catch(() => []);
-      entries.value = [result && 'Ok' in result
+      const renamed = result && 'Ok' in result
         ? result.Ok
         : {
             ...item,
             path,
             name: name.value.trim(),
-          }];
-      name.value = entries.value[0]!.name;
+          };
+      entries.value = [{
+        ...renamed,
+        identity: item.identity,
+      }];
+      name.value = renamed.name;
     }
 
     if (before) {
       const edit = {
-        identity: before.identity,
+        identity: item.identity,
         changed: before.mode ^ wanted,
       };
 
-      if (item.isFile && canApplyExecutableOnly(before.mode, wanted)) {
-        await setFileExecutable(path, wanted & executeMask, edit);
-      }
-      else {
-        await setFilePermissions(path, wanted, undefined, edit);
-      }
+      await setFilePermissions(path, wanted, undefined, edit);
 
       const updated = await getFileProperties(path);
-      assertSameFile(before, updated);
+      assertSameFile(item.identity, updated.identity);
       properties.value = updated;
       mode.value = updated.mode;
     }

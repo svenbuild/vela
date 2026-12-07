@@ -91,13 +91,7 @@ fn request(action: Action, uris: &[String]) -> Result<FileManagerRequest, fdo::E
             let path = strip_trailing_separators(path.to_str().expect("validated UTF-8 path"));
             std::fs::symlink_metadata(path)
                 .map_err(|error| fdo::Error::Failed(format!("{path}: {error}")))?;
-            if !request
-                .properties_paths
-                .iter()
-                .any(|existing| existing == path)
-            {
-                request.properties_paths.push(path.to_owned());
-            }
+            request.properties_paths.push(path.to_owned());
             continue;
         }
 
@@ -410,7 +404,7 @@ mod tests {
         std::os::unix::fs::symlink("missing", &link).unwrap();
         let uri = Url::from_file_path(&link).unwrap().to_string();
         let request = super::request(Action::Properties, &[format!("{uri}/"), uri]).unwrap();
-        assert_eq!(request.properties_paths, [link.to_str().unwrap()]);
+        assert_eq!(request.properties_paths, [link.to_str().unwrap(); 2]);
         assert!(request.targets.is_empty());
     }
 

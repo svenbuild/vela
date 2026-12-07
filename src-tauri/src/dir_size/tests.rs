@@ -78,8 +78,51 @@ fn cancellation_before_job_registration_stops_only_that_request() {
     .wait();
     assert_eq!(result.status, SizeStatus::Cancelled);
     assert!(!job_is_in_flight(&path));
-    assert!(!lock_mutex(&SIZE_REQUESTS)[&newer_id].load(Ordering::SeqCst));
+    assert!(!lock_mutex(&SIZE_REQUESTS)[&newer_id].is_cancelled());
     cancel_dir_size_request(newer_id);
+}
+
+#[test]
+fn cancelling_a_request_waiting_for_another_scan_leaves_that_scan_running() {
+    let _lock = test_lock();
+    let path = unique_test_path("cancel-waiter");
+    let release = Arc::new(AtomicBool::new(false));
+    let worker_release = Arc::clone(&release);
+    let running =
+        enqueue_dir_size_job(path.clone(), None, false, false, false, move |cancel, _| {
+            blocked_result(&cancel, &worker_release)
+        });
+    let id = "cancel-waiter".to_owned();
+    prepare_dir_size(id.clone());
+    let cancel = lock_mutex(&SIZE_REQUESTS).get(&id).cloned().unwrap();
+    let request = JobRequest {
+        timeout: None,
+        use_cache: false,
+        require_pin: false,
+        track_progress: true,
+        allow_pin_retry: false,
+        cancel: Some(Arc::clone(&cancel)),
+        emit: None,
+    };
+    let waiter = schedule_dir_size_job(path.clone(), request, |_, _| {
+        panic!("cancelled scan ran");
+    });
+    let (send, receive) = std::sync::mpsc::channel();
+    let waiter_thread = thread::spawn(move || send.send(waiter.wait()).unwrap());
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while lock_mutex(&cancel.waiting_on).is_none() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(1));
+    }
+    let was_waiting = lock_mutex(&cancel.waiting_on).is_some();
+    let cancelled = cancel_dir_size_request(id);
+    let result = receive.recv_timeout(Duration::from_secs(2));
+    let original_running = job_is_in_flight(&path);
+    release.store(true, Ordering::SeqCst);
+    waiter_thread.join().unwrap();
+
+    assert!(was_waiting && cancelled && original_running);
+    assert_eq!(result.unwrap().status, SizeStatus::Cancelled);
+    assert_eq!(running.wait().status, SizeStatus::Complete);
 }
 
 #[test]

@@ -246,7 +246,7 @@ describe('useDirSizesStore directory size watch', () => {
 
     const request = dirSizesStore.requestSizesBatch(['/drive/photos']);
     await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'get_dir_sizes_batch'));
-    dirSizesStore.invalidate(['/drive/photos']);
+    await dirSizesStore.invalidate(['/drive/photos']);
 
     expect(invokeMock).toHaveBeenCalledWith('cancel_dir_size', { path: '/drive/photos' });
     expect(invokeMock).toHaveBeenCalledWith('invalidate_dir_size_cache', { paths: ['/drive/photos'] });
@@ -357,6 +357,27 @@ describe('useDirSizesStore directory size watch', () => {
     expect(invokeMock).not.toHaveBeenCalledWith('get_dir_size', expect.anything());
   });
 
+  it('cancels by path as well as by request id before invalidating a folder', async () => {
+    const store = useDirSizesStore();
+    const path = '/drive/photos';
+    const prepared = deferred<void>();
+    invokeMock.mockImplementation((command: string) =>
+      command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(true));
+
+    const scan = store.requestSizeFull(path);
+    await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
+    const [, args] = invokeMock.mock.calls.find(call => call[0] === 'prepare_dir_size')!;
+    await store.invalidate([path]);
+
+    expect(invokeMock.mock.calls.slice(-3)).toEqual([
+      ['cancel_dir_size', { path }],
+      ['cancel_dir_size_request', args],
+      ['invalidate_dir_size_cache', { paths: [path] }],
+    ]);
+    prepared.resolve();
+    await scan;
+  });
+
   it('keeps zero-byte partial results out of the size column and returns them to Properties', async () => {
     const store = useDirSizesStore();
     const path = '/drive/photos';
@@ -380,6 +401,7 @@ describe('useDirSizesStore directory size watch', () => {
       dirCount: 3,
     });
     expect(store.getSize(path)).toBeUndefined();
+    expect(store.getSize(path, true)).toEqual(full);
   });
 
   it('pins again when the previous pin failed', async () => {

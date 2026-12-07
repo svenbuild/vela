@@ -33,7 +33,7 @@ export function usePropertiesFolderSizes() {
         if (!loading) {
           stopWaiting = undefined;
           unwatch();
-          resolve(store.getSize(path) ?? null);
+          resolve(store.getSize(path, true) ?? null);
         }
       });
 

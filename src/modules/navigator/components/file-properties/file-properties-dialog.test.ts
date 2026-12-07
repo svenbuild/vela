@@ -13,7 +13,6 @@ import {
   FILE_PROPERTIES_CHANGED,
   getFileProperties,
   getPropertiesMetadata,
-  setFileExecutable,
   setFilePermissions,
 } from '@/utils/file-properties';
 import FilePropertiesDialog from './file-properties-dialog.vue';
@@ -28,7 +27,6 @@ vi.mock('@/utils/file-properties', async load => ({
   ...await load<typeof import('@/utils/file-properties')>(),
   getFileProperties: vi.fn(),
   getPropertiesMetadata: vi.fn(),
-  setFileExecutable: vi.fn(),
   setFilePermissions: vi.fn(),
 }));
 
@@ -46,7 +44,7 @@ const details = {
   canChangePermissions: true,
 };
 
-async function openPermissions(linkTarget: string | null = null) {
+async function openGeneral(linkTarget: string | null = null) {
   vi.mocked(getPropertiesMetadata).mockImplementation(async paths => paths.map(path => ({
     Ok: {
       path,
@@ -57,6 +55,7 @@ async function openPermissions(linkTarget: string | null = null) {
       isDir: false,
       isFile: linkTarget === null,
       linkTarget,
+      identity: details.identity,
       createdTime: 0,
       modifiedTime: 0,
       accessedTime: 0,
@@ -81,6 +80,11 @@ async function openPermissions(linkTarget: string | null = null) {
   });
   const dialog = wrapper;
   await flushPromises();
+  return dialog;
+}
+
+async function openPermissions(linkTarget: string | null = null) {
+  const dialog = await openGeneral(linkTarget);
   dialog.getComponent(Tabs).vm.$emit('update:modelValue', 'permissions');
   await flushPromises();
   return dialog;
@@ -99,7 +103,7 @@ afterEach(() => {
   wrapper = undefined;
 });
 
-it('uses the executable command and sends only changed execute bits', async () => {
+it('applies the program toggle through the same permission edit as the matrix', async () => {
   vi.mocked(getFileProperties).mockResolvedValue({
     ...details,
     mode: 0o744,
@@ -109,11 +113,10 @@ it('uses the executable command and sends only changed execute bits', async () =
   await dialog.get('form').trigger('submit');
   await flushPromises();
 
-  expect(setFileExecutable).toHaveBeenCalledWith(originalPath, 0, {
+  expect(setFilePermissions).toHaveBeenCalledWith(originalPath, 0o644, undefined, {
     identity: details.identity,
     changed: 0o100,
   });
-  expect(setFilePermissions).not.toHaveBeenCalled();
 });
 
 it('applies a matrix change to the renamed path in the same Apply', async () => {
@@ -131,7 +134,7 @@ it('applies a matrix change to the renamed path in the same Apply', async () => 
     identity: details.identity,
     changed: 0o020,
   });
-  expect(setFileExecutable).not.toHaveBeenCalled();
+  expect(vi.mocked(getFileProperties).mock.calls).toEqual([[originalPath], [renamedPath]]);
 });
 
 it('asks to reload when the backend detects a replaced item', async () => {
@@ -144,8 +147,9 @@ it('asks to reload when the backend detects a replaced item', async () => {
   expect(dialog.get('[role="alert"]').text()).toBe(i18n.global.t('fileBrowser.propertyDetails.changedReload'));
 });
 
-it('does not rename a replacement when applying a permission edit at the same time', async () => {
-  const dialog = await openPermissions();
+it('refuses permissions for an item replaced while General was open', async () => {
+  const dialog = await openGeneral();
+  expect(getFileProperties).not.toHaveBeenCalled();
   vi.mocked(getFileProperties).mockResolvedValueOnce({
     ...details,
     identity: {
@@ -153,13 +157,11 @@ it('does not rename a replacement when applying a permission edit at the same ti
       inode: '9007199254740995',
     },
   });
-  await dialog.get('input.sigma-ui-input').setValue('final.txt');
-  dialog.getComponent(Checkbox).vm.$emit('update:modelValue', false);
-  await dialog.get('form').trigger('submit');
+  dialog.getComponent(Tabs).vm.$emit('update:modelValue', 'permissions');
   await flushPromises();
 
   expect(dialog.get('[role="alert"]').text()).toBe(i18n.global.t('fileBrowser.propertyDetails.changedReload'));
-  expect(renameItem).not.toHaveBeenCalled();
+  expect(dialog.findComponent(Checkbox).exists()).toBe(false);
   expect(setFilePermissions).not.toHaveBeenCalled();
 });
 

@@ -93,6 +93,12 @@ struct JobShared {
     finished: Condvar,
 }
 
+#[derive(Default)]
+struct ScanCancellation {
+    cancelled: Arc<AtomicBool>,
+    waiting_on: Mutex<Option<Arc<JobShared>>>,
+}
+
 struct OwnedJob {
     path: String,
     id: u64,
@@ -109,7 +115,7 @@ struct JobRequest {
     require_pin: bool,
     track_progress: bool,
     allow_pin_retry: bool,
-    cancel: Option<Arc<AtomicBool>>,
+    cancel: Option<Arc<ScanCancellation>>,
     emit: Option<ResultEmitter>,
 }
 
@@ -154,7 +160,7 @@ static DIR_SIZE_PINS: Lazy<Mutex<HashMap<String, usize>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));
 
 static JOBS: Lazy<Mutex<HashMap<String, InFlightJob>>> = Lazy::new(|| Mutex::new(HashMap::new()));
-static SIZE_REQUESTS: Lazy<Mutex<HashMap<String, Arc<AtomicBool>>>> =
+static SIZE_REQUESTS: Lazy<Mutex<HashMap<String, Arc<ScanCancellation>>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));
 
 static NEXT_JOB_ID: AtomicU64 = AtomicU64::new(1);
@@ -487,6 +493,35 @@ impl JobShared {
     }
 }
 
+impl ScanCancellation {
+    fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::SeqCst)
+    }
+
+    fn cancel(&self) {
+        self.cancelled.store(true, Ordering::SeqCst);
+        if let Some(shared) = lock_mutex(&self.waiting_on).as_ref() {
+            // Synchronize with the condvar predicate so cancellation cannot miss a waiter.
+            let _slot = lock_mutex(&shared.result);
+            shared.finished.notify_all();
+        }
+    }
+
+    fn wait_for(&self, shared: &Arc<JobShared>) -> bool {
+        *lock_mutex(&self.waiting_on) = Some(Arc::clone(shared));
+        drop(
+            shared
+                .finished
+                .wait_while(lock_mutex(&shared.result), |slot| {
+                    slot.is_none() && !self.is_cancelled()
+                })
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        );
+        lock_mutex(&self.waiting_on).take();
+        !self.is_cancelled()
+    }
+}
+
 impl<Work> JobWaiter<Work>
 where
     Work: FnOnce(Arc<AtomicBool>, Option<CalculationProgress>) -> DirSizeResult + Send + 'static,
@@ -544,7 +579,13 @@ where
             if detach_cancelled_job(&self.path) || !job_is_in_flight(&self.path) {
                 return self.enqueue_again(deferred);
             }
-            let _ = self.shared.wait();
+            if let Some(cancel) = &deferred.request.cancel {
+                if !cancel.wait_for(&self.shared) {
+                    return cancelled_result(&self.path);
+                }
+            } else {
+                self.shared.wait();
+            }
             return self.enqueue_again(deferred);
         }
 
@@ -684,7 +725,7 @@ fn claim_job(path: &str, request: &JobRequest) -> Claim {
     if request
         .cancel
         .as_ref()
-        .is_some_and(|cancel| cancel.load(Ordering::SeqCst))
+        .is_some_and(|cancel| cancel.is_cancelled())
         || (request.require_pin && pin_count(&pins, &normalized) == 0)
     {
         return Claim::Abandoned;
@@ -706,7 +747,11 @@ fn claim_job(path: &str, request: &JobRequest) -> Claim {
     }
 
     let job_id = NEXT_JOB_ID.fetch_add(1, Ordering::Relaxed);
-    let cancel = request.cancel.clone().unwrap_or_default();
+    let cancel = request
+        .cancel
+        .as_ref()
+        .map(|token| Arc::clone(&token.cancelled))
+        .unwrap_or_default();
     let shared = JobShared::pending();
     let progress = if request.track_progress {
         Some(new_progress())
@@ -947,9 +992,9 @@ pub fn prepare_dir_size(request_id: String) {
 
 #[tauri::command]
 pub fn cancel_dir_size_request(request_id: String) -> bool {
-    let mut requests = lock_mutex(&SIZE_REQUESTS);
-    if let Some(cancel) = requests.remove(&request_id) {
-        cancel.store(true, Ordering::SeqCst);
+    let cancel = lock_mutex(&SIZE_REQUESTS).remove(&request_id);
+    if let Some(cancel) = cancel {
+        cancel.cancel();
         true
     } else {
         false

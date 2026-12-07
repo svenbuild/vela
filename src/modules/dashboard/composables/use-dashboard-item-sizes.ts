@@ -43,7 +43,7 @@ export function useDashboardItemSizes(items: Ref<readonly DashboardSizedItem[]>)
         continue;
       }
 
-      labels.set(item.path, formatDashboardDirectorySize(dirSizesStore.sizes.get(item.path)));
+      labels.set(item.path, formatDashboardDirectorySize(dirSizesStore.getSize(item.path)));
     }
 
     return labels;

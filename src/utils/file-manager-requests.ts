@@ -53,22 +53,36 @@ interface PropertiesRequest {
 }
 
 export const propertiesRequest = shallowRef<PropertiesRequest | null>(null);
+const MAX_QUEUED_PROPERTIES_REQUESTS = 8;
 const pendingPropertiesRequests: PropertiesRequest[] = [];
 let nextPropertiesRequestId = 0;
 
 export function showFileManagerProperties(paths: string[]) {
-  if (paths.length) {
-    const request = {
-      id: ++nextPropertiesRequestId,
-      paths: [...new Set(paths.map(stripTrailingSlashesPreservingRoot))],
-    };
+  const selection = new Set(paths.map(stripTrailingSlashesPreservingRoot));
 
-    if (propertiesRequest.value) {
-      pendingPropertiesRequests.push(request);
-    }
-    else {
-      propertiesRequest.value = request;
-    }
+  function matches(request: PropertiesRequest | null | undefined) {
+    return request?.paths.length === selection.size && request.paths.every(path => selection.has(path));
+  }
+
+  if (!selection.size || matches(propertiesRequest.value) || matches(pendingPropertiesRequests.at(-1))) {
+    return;
+  }
+
+  if (pendingPropertiesRequests.length >= MAX_QUEUED_PROPERTIES_REQUESTS) {
+    console.warn('Properties request queue is full. Dropping the new request.');
+    return;
+  }
+
+  const request = {
+    id: ++nextPropertiesRequestId,
+    paths: [...selection],
+  };
+
+  if (propertiesRequest.value) {
+    pendingPropertiesRequests.push(request);
+  }
+  else {
+    propertiesRequest.value = request;
   }
 }
 

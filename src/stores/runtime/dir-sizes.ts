@@ -67,8 +67,9 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
 
   const pendingCount = computed(() => pendingPaths.value.size);
 
-  function getSize(path: string): DirSizeInfo | undefined {
-    return sizes.value.get(path);
+  function getSize(path: string, includeEmptyPartial = false): DirSizeInfo | undefined {
+    const info = sizes.value.get(path);
+    return !includeEmptyPartial && info?.status === 'Partial' && info.size === 0 ? undefined : info;
   }
 
   function getSizeValue(path: string): number | null {
@@ -167,10 +168,13 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   function setSize(
     path: string,
     result: DirSizeResult,
-    options?: { keepCompleteSize?: boolean },
+    options?: {
+      keepCompleteSize?: boolean;
+      includeEmptyPartial?: boolean;
+    },
   ) {
     pendingPaths.value.delete(path);
-    const info = toSizeInfo(result);
+    const info = toSizeInfo(result, options?.includeEmptyPartial);
     const existing = sizes.value.get(path);
 
     if (info?.status === 'Complete') {
@@ -350,7 +354,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       stopCompletionWatch(path);
       stopCompletionWatch(currentPath);
       pendingPaths.value.delete(path);
-      setSize(currentPath, result);
+      setSize(currentPath, result, { includeEmptyPartial: true });
 
       if (showInStatusCenter) {
         if (result.status === 'Cancelled') {
@@ -361,7 +365,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         }
       }
 
-      return getSize(currentPath) ?? (showInStatusCenter ? null : toSizeInfo(result, true));
+      return getSize(currentPath, !showInStatusCenter) ?? null;
     }
     catch (error) {
       if (!explicitRequestIsCurrent(path, requestId)) {
@@ -833,12 +837,13 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       stalePaths.delete(path);
     }
 
-    return Promise.all([
-      invoke('invalidate_dir_size_cache', { paths }),
-      ...requests.map(({ path, requestId }) => cancelScan(path, requestId)),
-    ]).then(() => undefined).catch((error: unknown) => {
-      console.error('Failed to invalidate cache:', error);
-    });
+    return Promise.allSettled(requests.flatMap(({ path, requestId }) => [
+      cancelScan(path),
+      ...(requestId ? [cancelScan(path, requestId)] : []),
+    ])).then(() => invoke<void>('invalidate_dir_size_cache', { paths }))
+      .catch((error: unknown) => {
+        console.error('Failed to invalidate cache:', error);
+      });
   }
 
   function invalidateAll() {
@@ -931,8 +936,6 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
 
         clearInterval(checkInterval);
         completionIntervals.value.delete(path);
-        pendingPaths.value.delete(path);
-
         const result = await invoke<DirSizeResult[]>('get_dir_sizes_batch', {
           paths: [path],
           timeoutMs: 100,
@@ -941,7 +944,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         }).then(results => results[0]);
 
         if (result) {
-          setSize(path, result);
+          setSize(path, result, { includeEmptyPartial: true });
 
           if (result.status === 'Cancelled') {
             statusCenterStore.completeOperation(operationId, 'cancelled');
@@ -949,6 +952,9 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
           else {
             statusCenterStore.completeOperation(operationId, 'completed');
           }
+        }
+        else {
+          pendingPaths.value.delete(path);
         }
       }
       catch {
