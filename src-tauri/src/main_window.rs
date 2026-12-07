@@ -12,7 +12,7 @@ pub const LABEL: &str = "main";
 
 static CREATION: Mutex<()> = Mutex::new(());
 
-/// Started only to answer a file dialog, SFM runs without its main window until the user opens it.
+/// Started only to answer a file dialog, Vela runs without its main window until the user opens it.
 pub fn defer_creation<R: Runtime>(context: &mut tauri::Context<R>) {
     for window in &mut context.config_mut().app.windows {
         if window.label == LABEL {

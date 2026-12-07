@@ -56,7 +56,7 @@ describe('applyVelaTheme', () => {
     expect(userCss?.textContent).toBe('body { color: red; }');
   });
 
-  it('derives Sigma colours from non-hex values', () => {
+  it('derives component colours from non-hex values', () => {
     const cases: Record<string, string> = {
       'white': '0 0% 100%',
       '#fff': '0 0% 100%',
@@ -90,7 +90,7 @@ describe('applyVelaTheme', () => {
     // Menus, tooltips and dialogs keep an opaque panel colour
     expect(rootValue('--vela-surface')).toBe('rgb(255 255 255)');
     expect(rootValue('--vela-fg')).toBe('#F2F2F2');
-    // Sigma's colours stay opaque and are taken from the opaque roles
+    // Component colours stay opaque and are taken from the opaque roles
     expect(rootValue('--background')).toBe('0 0% 100%');
 
     applyVelaTheme('dark', null, { '--vela-bg': '#102030' });

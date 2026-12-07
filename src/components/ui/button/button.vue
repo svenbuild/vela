@@ -33,7 +33,7 @@ withDefaults(defineProps<Props>(), {
   >
     <Loader2Icon
       v-if="isLoading"
-      class="sigma-ui-button__loader"
+      class="vela-ui-button__loader"
     />
     <template v-if="!isLoading || (isLoading && !loadingText)">
       <slot />
@@ -45,7 +45,7 @@ withDefaults(defineProps<Props>(), {
 </template>
 
 <style>
-.sigma-ui-button {
+.vela-ui-button {
   display: inline-flex;
   width: fit-content;
   align-items: center;
@@ -60,113 +60,113 @@ withDefaults(defineProps<Props>(), {
   white-space: nowrap;
 }
 
-.sigma-ui-button:hover {
+.vela-ui-button:hover {
   transition-duration: 0s;
 }
 
-.sigma-ui-button:focus-visible {
+.vela-ui-button:focus-visible {
   outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--vela-border);
 }
 
-.sigma-ui-button:disabled {
+.vela-ui-button:disabled {
   color: var(--vela-mute);
   pointer-events: none;
 }
 
-.sigma-ui-button--default {
+.vela-ui-button--default {
   background-color: var(--vela-fg);
   color: var(--vela-ink);
   font-weight: 700;
 }
 
-.sigma-ui-button--default:hover {
+.vela-ui-button--default:hover {
   background-color: color-mix(in srgb, var(--vela-fg) 88%, var(--vela-bg));
 }
 
-.sigma-ui-button--default:disabled {
+.vela-ui-button--default:disabled {
   background-color: var(--vela-s2);
 }
 
-.sigma-ui-button--destructive {
+.vela-ui-button--destructive {
   background-color: var(--vela-red);
   color: var(--vela-on-accent);
 }
 
-.sigma-ui-button--destructive:hover {
+.vela-ui-button--destructive:hover {
   background-color: color-mix(in srgb, var(--vela-red) 88%, var(--vela-bg));
 }
 
-.sigma-ui-button--outline {
+.vela-ui-button--outline {
   border: var(--vela-border) solid var(--vela-line);
   background-color: transparent;
   color: var(--vela-fg);
 }
 
-.sigma-ui-button--outline:hover,
-.sigma-ui-button--secondary:hover,
-.sigma-ui-button--tertiary:hover {
+.vela-ui-button--outline:hover,
+.vela-ui-button--secondary:hover,
+.vela-ui-button--tertiary:hover {
   background-color: var(--vela-s3);
 }
 
-.sigma-ui-button--secondary,
-.sigma-ui-button--tertiary {
+.vela-ui-button--secondary,
+.vela-ui-button--tertiary {
   background-color: var(--vela-s2);
   color: var(--vela-fg);
 }
 
-.sigma-ui-button--ghost {
+.vela-ui-button--ghost {
   color: var(--vela-fg);
 }
 
-.sigma-ui-button--ghost:hover {
+.vela-ui-button--ghost:hover {
   background-color: var(--vela-hover);
 }
 
-.sigma-ui-button--link {
+.vela-ui-button--link {
   color: var(--vela-fg);
   text-underline-offset: 4px;
 }
 
-.sigma-ui-button--link:hover {
+.vela-ui-button--link:hover {
   text-decoration: underline;
 }
 
-.sigma-ui-button--size-default {
+.vela-ui-button--size-default {
   height: var(--vela-control);
   padding: 0 var(--vela-pad-panel);
 }
 
-.sigma-ui-button--size-xs {
+.vela-ui-button--size-xs {
   height: var(--vela-control-sm);
   padding: 0 var(--vela-pad-pill);
   font-size: var(--vela-label);
 }
 
-.sigma-ui-button--size-sm {
+.vela-ui-button--size-sm {
   height: var(--vela-control);
   padding: 0 var(--vela-space-5);
 }
 
-.sigma-ui-button--size-lg {
+.vela-ui-button--size-lg {
   height: var(--vela-control-lg);
   padding: 0 var(--vela-space-6);
 }
 
-.sigma-ui-button--size-icon {
+.vela-ui-button--size-icon {
   width: var(--vela-control);
   height: var(--vela-control);
   border-radius: 50%;
 }
 
-.sigma-ui-button__loader {
+.vela-ui-button__loader {
   width: var(--vela-icon);
   height: var(--vela-icon);
   margin-right: var(--vela-space-4);
-  animation: sigma-ui-button-spin 1s linear infinite;
+  animation: vela-ui-button-spin 1s linear infinite;
 }
 
-@keyframes sigma-ui-button-spin {
+@keyframes vela-ui-button-spin {
   from {
     transform: rotate(0deg);
   }

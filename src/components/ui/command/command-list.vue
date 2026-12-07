@@ -16,12 +16,12 @@ const forwarded = useForwardProps(props);
 <template>
   <ListboxContent
     v-bind="forwarded"
-    class="sigma-ui-command-list"
+    class="vela-ui-command-list"
   >
-    <ScrollArea class="sigma-ui-command-list__scroll-area">
+    <ScrollArea class="vela-ui-command-list__scroll-area">
       <div
         role="presentation"
-        class="sigma-ui-command-list__content"
+        class="vela-ui-command-list__content"
       >
         <slot />
       </div>
@@ -30,17 +30,17 @@ const forwarded = useForwardProps(props);
 </template>
 
 <style>
-.sigma-ui-command-list {
+.vela-ui-command-list {
   overflow: hidden;
   max-height: 300px;
 }
 
-.sigma-ui-command-list__scroll-area {
+.vela-ui-command-list__scroll-area {
   height: 100%;
   max-height: 300px;
 }
 
-.sigma-ui-command-list__content {
+.vela-ui-command-list__content {
   position: relative;
 }
 </style>

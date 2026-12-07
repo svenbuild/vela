@@ -418,7 +418,7 @@ mod tests {
 
     #[test]
     fn resolve_shell_icon_path_rejects_virtual_paths() {
-        assert!(resolve_shell_icon_path("sfm://locations", true, &None).is_none());
+        assert!(resolve_shell_icon_path("vela://locations", true, &None).is_none());
     }
 
     #[test]

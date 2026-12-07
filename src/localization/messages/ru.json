@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "это бесплатный, продвинутый, современный файловый менеджер с открытым исходным кодом, лицензированный по GNU GPLv3 или более поздней версии.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Основан на {project} от Aleksey Hoffman."
+    "basedOn": "Основан на {project} от Aleksey Hoffman.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"
@@ -707,8 +708,8 @@
     "fonts": "шрифты, текст",
     "dateTime": "дата, время, формат",
     "uiElements": "пользовательский интерфейс, элементы, визуальный элемент, ввод, акцент, цвет, временная шкала, информационная панель, страница, недавние, карточки, главная страница, диск, пространство, индикатор, стиль",
-    "quickAccess": "quick, access, panel, hover, sidebar, dashboard",
-    "tooltips": "tooltip, tooltips, hover, delay, timing",
+    "quickAccess": "быстрый, доступ, панель, наведение, боковая панель, дашборд",
+    "tooltips": "подсказка, подсказки, наведение, задержка, время",
     "clipboard": "буфер обмена, вставить, копировать, вырезать, панель, изображение, скриншот, путь, файлы",
     "homePageMediaBanner": "главная, страница, медиа, баннер, фон, изображение, видео",
     "navigator": "дизайн, пользовательский интерфейс, навигатор, разделители, заголовки, сортировка, вид, макет, список, сетка, элемент, файл, папка, наведение, масштаб, выделение, OCD",
@@ -724,8 +725,8 @@
     "experimental": "расширенный, экспериментальный, файловый менеджер по умолчанию, проводник, реестр, терминал, оболочка",
     "whatsNew": "что нового, журнал изменений, примечания к выпуску, версия, обновление, новости",
     "autostart": "автозапуск, запуск, вход в систему, загрузка, система",
-    "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
-    "performance": "performance, memory, quick view, print, window, launch, preload",
+    "infoPanelPreview": "инфо, панель, предпросмотр, изображение, миниатюра, память, оригинал, полный размер, быстрый просмотр, видео, без звука, автовоспроизведение",
+    "performance": "производительность, память, быстрый просмотр, печать, окно, запуск, предзагрузка",
     "fileView": "вид файлов, рамка, выделение, перетаскивание, список, сетка, промежутки, отступы",
     "defaultTerminal": "терминал, консоль, оболочка, команда, по умолчанию, открыть в терминале",
     "colors": "цвет, палитра, акцент, фон",
@@ -1186,7 +1187,7 @@
     "selectedItems": "{count} элементов выбрано",
     "currentDirectory": "Текущая папка",
     "selectAll": "Выбрать все",
-    "activePane": "Active pane",
+    "activePane": "Активная панель",
     "deselectAll": "Снять выделение",
     "showingNOfItems": "{total} элементов ({hidden} скрытых)",
     "matchedNOfItems": "Сопоставлено {matched} из {total} элементов",
@@ -1336,7 +1337,7 @@
       "unsupported": "Не поддерживается"
     },
     "linkMetadataPerformanceWarning": "Может увеличить использование памяти и снизить производительность.",
-    "fillColumnWidth": "Fill available width",
+    "fillColumnWidth": "Заполнить доступную ширину",
     "setMinimumColumnWidths": "Установить минимальную ширину",
     "items": "Элементы",
     "propertyDetails": {

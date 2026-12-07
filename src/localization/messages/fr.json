@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "est une application gratuite, open source, avancée et moderne de gestion de fichiers, sous licence GNU GPLv3 ou ultérieure.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Basé sur {project} d'Aleksey Hoffman."
+    "basedOn": "Basé sur {project} d'Aleksey Hoffman.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"
@@ -324,7 +325,7 @@
         "normal": "Normal",
         "multiply": "Produit",
         "screen": "Superposition",
-        "overlay": "Overlay",
+        "overlay": "Incrustation",
         "darken": "Assombrir",
         "lighten": "Éclaircir",
         "color-dodge": "Éclaircir la couleur",
@@ -674,8 +675,8 @@
     "fonts": "polices, texte",
     "dateTime": "date, heure, format",
     "uiElements": "interface utilisateur, éléments, visuel, entrée, accent, couleur, chronologie, tableau de bord, page, récent, cartes, accueil, lecteur, espace, indicateur, style",
-    "quickAccess": "quick, access, panel, hover, sidebar, dashboard",
-    "tooltips": "tooltip, tooltips, hover, delay, timing",
+    "quickAccess": "rapide, accès, panneau, survol, barre latérale, tableau de bord",
+    "tooltips": "info-bulle, info-bulles, survol, délai, minutage",
     "clipboard": "presse-papiers, coller, copier, couper, barre d'outils, image, capture, chemin, fichiers",
     "homePageMediaBanner": "accueil, page, média, bannière, arrière-plan, image, vidéo",
     "navigator": "conception, interface utilisateur, navigateur, séparateurs, titres, tri, vue, mise en page, liste, grille, élément, fichier, répertoire, survol, échelle, surbrillance, OCD",
@@ -691,8 +692,8 @@
     "experimental": "avancé, expérimental, gestionnaire de fichiers par défaut, explorateur de fichiers, registre, terminal, shell",
     "whatsNew": "nouveautés, journal des modifications, notes de version, version, mise à jour, actualités",
     "autostart": "démarrage automatique, démarrage, connexion, système, boot",
-    "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
-    "performance": "performance, memory, quick view, print, window, launch, preload",
+    "infoPanelPreview": "info, panneau, aperçu, image, miniature, mémoire, original, taille réelle, aperçu rapide, vidéo, muet, lecture automatique",
+    "performance": "performances, mémoire, aperçu rapide, imprimer, fenêtre, lancement, préchargement",
     "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage",
     "defaultTerminal": "terminal, console, shell, commande, défaut, ouvrir dans un terminal",
     "colors": "couleur, couleurs, palette, accent, arrière-plan",
@@ -798,7 +799,7 @@
     "deleteSelectedItemsFromDrive": "Supprimer du lecteur",
     "moveCurrentDirectoryToTrash": "Déplacer le répertoire actuel vers la corbeille",
     "deleteCurrentDirectoryFromDrive": "Supprimer le répertoire actuel du lecteur",
-    "toggleCommandPalette": "Open / close command palette",
+    "toggleCommandPalette": "Ouvrir / fermer la palette de commandes",
     "navigateFirst": "Sélectionner le premier élément",
     "navigateLast": "Sélectionner le dernier élément",
     "undo": "Annuler la dernière opération sur les fichiers",
@@ -877,8 +878,8 @@
     "portableUpdateSavedNextToApp": "Enregistré dans le dossier de l'application. Fermez l'application et remplacez-la par la nouvelle version. Votre dossier de données est conservé.",
     "quickViewFileIsNotSupported": "Vue rapide: le fichier n'est pas pris en charge",
     "printViewFileIsNotSupported": "Impression : fichier non pris en charge",
-    "removedFromFavorites": "Removed 0 items from favorites | Removed 1 item from favorites | Removed {n} items from favorites | Removed {n} items from favorites",
-    "addedToFavorites": "Added 0 items to favorites | Added 1 item to favorites | Added {n} items to favorites | Added {n} items to favorites",
+    "removedFromFavorites": "0 élément retiré des favoris | 1 élément retiré des favoris | {n} éléments retirés des favoris | {n} éléments retirés des favoris",
+    "addedToFavorites": "0 élément ajouté aux favoris | 1 élément ajouté aux favoris | {n} éléments ajoutés aux favoris | {n} éléments ajoutés aux favoris",
     "createdNLinks": "0 liens créés | 1 lien créé | {n} liens créés | {n} liens créés",
     "createdNOfNLinks": "{created} liens créés sur {total}",
     "linkCreationPartialFailureDescription": "{count} liens ont échoué. Première erreur : {error}",
@@ -1444,7 +1445,7 @@
     "resume": "Reprendre",
     "timeLeft": "{time} restantes"
   },
-  "recalculate": "Recalculate",
+  "recalculate": "Recalculer",
   "lanShare": {
     "serverActive": "Partage en réseau local actif",
     "notWorkingHint": "Ça ne marche pas ?",

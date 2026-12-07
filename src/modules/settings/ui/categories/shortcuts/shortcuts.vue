@@ -1689,12 +1689,12 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   gap: 0.5rem;
 }
 
-.shortcut-editor-dialog__replace-button.sigma-ui-button {
+.shortcut-editor-dialog__replace-button.vela-ui-button {
   border-color: hsl(var(--destructive));
   color: hsl(var(--destructive));
 }
 
-.shortcut-editor-dialog__replace-button.sigma-ui-button:hover {
+.shortcut-editor-dialog__replace-button.vela-ui-button:hover {
   background-color: hsl(var(--destructive) / 12%);
   color: hsl(var(--destructive));
 }

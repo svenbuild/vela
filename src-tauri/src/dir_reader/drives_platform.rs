@@ -258,18 +258,39 @@ pub(super) fn append_linux_gvfs_network_mounts(
 }
 
 // ---------------------------------------------------------------------------
-// Windows: network drive enumeration (mapped DRIVE_REMOTE drives)
+// Windows: drive letters that are no volume (mapped DRIVE_REMOTE and subst drives)
 // ---------------------------------------------------------------------------
 
+/// The folder of a `subst` drive, from the QueryDosDevice target of its letter.
+#[cfg(any(windows, test))]
+pub(super) fn subst_target(dos_device_target: &str) -> Option<&str> {
+    dos_device_target
+        .strip_prefix(r"\??\")
+        // Other tools also link letters to `\??\` devices that are no folder.
+        .filter(|target| target.get(1..2) == Some(":"))
+}
+
+/// Explorer style name of a local drive, such as "Local Disk (C:)".
+#[cfg(any(windows, test))]
+pub(super) fn local_drive_name(volume_label: &str, letter: &str) -> String {
+    let label = if volume_label.is_empty() {
+        "Local Disk"
+    } else {
+        volume_label
+    };
+    format!("{label} ({letter})")
+}
+
+/// Lists network and subst drives. sysinfo finds volumes only, so it misses both.
 #[cfg(windows)]
-pub(super) fn append_windows_network_drives(
+pub(super) fn append_windows_letter_drives(
     drives: &mut Vec<DriveInfo>,
     seen_paths: &mut std::collections::HashSet<String>,
 ) {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::MAX_PATH;
     use windows::Win32::Storage::FileSystem::{
-        GetDiskFreeSpaceExW, GetDriveTypeW, GetVolumeInformationW,
+        GetDiskFreeSpaceExW, GetDriveTypeW, GetVolumeInformationW, QueryDosDeviceW,
     };
 
     const DRIVE_REMOTE: u32 = 4;
@@ -284,16 +305,29 @@ pub(super) fn append_windows_network_drives(
             .collect();
         let root_pcwstr = PCWSTR::from_raw(root_wide.as_ptr());
 
-        let drive_type = unsafe { GetDriveTypeW(root_pcwstr) };
-        if drive_type != DRIVE_REMOTE {
+        let device = format!("{}:", letter as char);
+        let device_wide: Vec<u16> = device.encode_utf16().chain(std::iter::once(0)).collect();
+        let mut target = [0u16; 1024];
+        let length =
+            unsafe { QueryDosDeviceW(PCWSTR::from_raw(device_wide.as_ptr()), Some(&mut target)) }
+                as usize;
+        // The first of the null terminated targets is the current one.
+        let target = target[..length]
+            .split(|&character| character == 0)
+            .next()
+            .map(String::from_utf16_lossy)
+            .unwrap_or_default();
+        // A subst of a folder on a network drive also reports DRIVE_REMOTE.
+        let subst = subst_target(&target).map(str::to_owned);
+        if subst.is_none() && unsafe { GetDriveTypeW(root_pcwstr) } != DRIVE_REMOTE {
             continue;
         }
 
-        let remote = super::network_shares::windows::drive_letter_remote_name(&format!(
-            "{}:",
-            letter as char
-        ));
-        let can_disconnect = remote.is_some();
+        let remote = if subst.is_none() {
+            super::network_shares::windows::drive_letter_remote_name(&device)
+        } else {
+            None
+        };
         let mount_point = root_path_str.clone();
         let path = normalize_path(&mount_point);
 
@@ -333,6 +367,8 @@ pub(super) fn append_windows_network_drives(
                 .position(|&character| character == 0)
                 .unwrap_or(fs_buf.len());
             String::from_utf16_lossy(&fs_buf[..length])
+        } else if subst.is_some() {
+            String::new()
         } else {
             "Network".to_string()
         };
@@ -357,37 +393,56 @@ pub(super) fn append_windows_network_drives(
             0.0
         };
 
-        let (display_name, network_uri) = remote
-            .as_deref()
-            .and_then(|remote| remote.strip_prefix(r"\\"))
-            .and_then(|remote| remote.trim_end_matches('\\').split_once('\\'))
-            .map(|(host, share)| {
-                let host = host.to_ascii_lowercase();
-                let share = share.replace('\\', "/");
-                let name = share.split('/').next().unwrap_or(&share);
-                let path = super::network_shares::encode_path(&share);
-                (
-                    format!("{name} ({host})"),
-                    Some(format!("smb://{host}/{path}")),
-                )
-            })
-            .unwrap_or_else(|| {
-                let label = if volume_name.is_empty() {
-                    "Network Drive"
-                } else {
-                    &volume_name
-                };
-                (format!("{} ({}:)", label, letter as char), None)
-            });
-
         let is_read_only = (flags & FILE_READ_ONLY_VOLUME) != 0;
 
+        let (name, drive_type, device_path, can_disconnect, network_uri) = match subst {
+            Some(folder) => (
+                local_drive_name(&volume_name, &device),
+                "Subst",
+                folder,
+                None,
+                None,
+            ),
+            None => {
+                let (name, network_uri) = remote
+                    .as_deref()
+                    .and_then(|remote| remote.strip_prefix(r"\\"))
+                    .and_then(|remote| remote.trim_end_matches('\\').split_once('\\'))
+                    .map(|(host, share)| {
+                        let host = host.to_ascii_lowercase();
+                        let share = share.replace('\\', "/");
+                        let name = share.split('/').next().unwrap_or(&share);
+                        let path = super::network_shares::encode_path(&share);
+                        (
+                            format!("{name} ({host})"),
+                            Some(format!("smb://{host}/{path}")),
+                        )
+                    })
+                    .unwrap_or_else(|| {
+                        let label = if volume_name.is_empty() {
+                            "Network Drive"
+                        } else {
+                            &volume_name
+                        };
+                        (format!("{label} ({device})"), None)
+                    });
+                let can_disconnect = Some(remote.is_some());
+                (
+                    name,
+                    "Network",
+                    remote.unwrap_or_default(),
+                    can_disconnect,
+                    network_uri,
+                )
+            }
+        };
+
         drives.push(DriveInfo {
-            name: display_name,
-            path: path.clone(),
-            mount_point: mount_point.clone(),
+            name,
+            path,
+            mount_point,
             file_system,
-            drive_type: "Network".to_string(),
+            drive_type: drive_type.to_string(),
             total_space: total_size,
             available_space: free_space,
             used_space,
@@ -395,8 +450,8 @@ pub(super) fn append_windows_network_drives(
             is_removable: false,
             is_read_only,
             is_mounted: true,
-            device_path: remote.unwrap_or_default(),
-            can_disconnect: Some(can_disconnect),
+            device_path,
+            can_disconnect,
             network_uri,
             mount_id: None,
         });
@@ -613,6 +668,31 @@ mod tests {
             gvfs_network_mount_display_name("mtp:host=Google_Pixel_7_ABC123"),
             None
         );
+    }
+
+    #[test]
+    fn subst_drives_are_found_by_their_dos_device_target() {
+        assert_eq!(
+            subst_target(r"\??\C:\Projects\vela"),
+            Some(r"C:\Projects\vela")
+        );
+        assert_eq!(subst_target(r"\Device\HarddiskVolume3"), None);
+        assert_eq!(
+            subst_target(r"\Device\LanmanRedirector\;Z:0\nas\share"),
+            None
+        );
+        assert_eq!(subst_target(r"\??\"), None);
+        assert_eq!(
+            subst_target(r"\??\Volume{2b3c4d5e-0000-0000-0000-100000000000}"),
+            None
+        );
+        assert_eq!(subst_target(""), None);
+    }
+
+    #[test]
+    fn local_drives_get_explorer_style_names() {
+        assert_eq!(local_drive_name("", "X:"), "Local Disk (X:)");
+        assert_eq!(local_drive_name("Data", "D:"), "Data (D:)");
     }
 
     #[test]

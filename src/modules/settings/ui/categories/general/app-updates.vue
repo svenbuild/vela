@@ -189,6 +189,13 @@ async function handleUpdateAcquireAction() {
         />
       </div>
     </div>
+
+    <details class="app-updates__legal">
+      <summary>{{ t('app.legalNotices') }}</summary>
+      <p>{{ t('app.copyright') }}</p>
+      <p>{{ t('app.basedOn', { project: 'Sigma File Manager' }) }}</p>
+      <p>{{ t('app.license') }}</p>
+    </details>
   </SettingsItem>
 </template>
 
@@ -226,6 +233,20 @@ async function handleUpdateAcquireAction() {
   color: hsl(var(--foreground));
   font-family: monospace;
   font-size: 0.875rem;
+}
+
+.app-updates__legal {
+  color: hsl(var(--muted-foreground));
+  font-size: var(--vela-label);
+}
+
+.app-updates__legal summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.app-updates__legal p {
+  margin: 0.25rem 0 0;
 }
 
 .app-updates__version-skeleton {

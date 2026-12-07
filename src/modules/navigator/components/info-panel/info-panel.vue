@@ -171,7 +171,7 @@ const isDrawerOpen = ref(false);
 </style>
 
 <style>
-.info-panel-compact-drawer.sigma-ui-drawer-content {
+.info-panel-compact-drawer.vela-ui-drawer-content {
   display: flex;
   overflow: hidden;
   width: 100%;
@@ -200,11 +200,11 @@ const isDrawerOpen = ref(false);
   flex: 1;
 }
 
-.info-panel-compact-drawer__body > .info-panel-drawer-layout.sigma-ui-scroll-area {
+.info-panel-compact-drawer__body > .info-panel-drawer-layout.vela-ui-scroll-area {
   height: 100%;
 }
 
-.info-panel-compact-drawer__body .sigma-ui-scroll-area__viewport {
+.info-panel-compact-drawer__body .vela-ui-scroll-area__viewport {
   max-height: 100%;
 }
 </style>

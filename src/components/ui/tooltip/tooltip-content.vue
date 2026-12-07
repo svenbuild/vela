@@ -26,7 +26,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   <TooltipPortal>
     <TooltipContent
       v-bind="{ ...forwarded, ...$attrs }"
-      class="sigma-ui-tooltip-content"
+      class="vela-ui-tooltip-content"
       :class="[$attrs.class]"
     >
       <slot />
@@ -35,39 +35,39 @@ const forwarded = useForwardPropsEmits(props, emits);
 </template>
 
 <style>
-.sigma-ui-tooltip-content {
+.vela-ui-tooltip-content {
   z-index: 50;
   overflow: hidden;
   padding: var(--vela-space-2) var(--vela-pad-pill);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-tile);
-  animation: sigma-ui-tooltip-in var(--vela-dur) var(--vela-ease);
+  animation: vela-ui-tooltip-in var(--vela-dur) var(--vela-ease);
   background-color: var(--vela-surface);
   color: var(--vela-fg);
   font-size: var(--vela-text-xs);
 }
 
-.sigma-ui-tooltip-content[data-side="bottom"] {
-  animation: sigma-ui-tooltip-in-bottom var(--vela-dur) var(--vela-ease);
+.vela-ui-tooltip-content[data-side="bottom"] {
+  animation: vela-ui-tooltip-in-bottom var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-tooltip-content[data-side="top"] {
-  animation: sigma-ui-tooltip-in-top var(--vela-dur) var(--vela-ease);
+.vela-ui-tooltip-content[data-side="top"] {
+  animation: vela-ui-tooltip-in-top var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-tooltip-content[data-side="left"] {
-  animation: sigma-ui-tooltip-in-left var(--vela-dur) var(--vela-ease);
+.vela-ui-tooltip-content[data-side="left"] {
+  animation: vela-ui-tooltip-in-left var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-tooltip-content[data-side="right"] {
-  animation: sigma-ui-tooltip-in-right var(--vela-dur) var(--vela-ease);
+.vela-ui-tooltip-content[data-side="right"] {
+  animation: vela-ui-tooltip-in-right var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-tooltip-content[data-state="closed"] {
-  animation: sigma-ui-tooltip-out var(--vela-dur) var(--vela-ease);
+.vela-ui-tooltip-content[data-state="closed"] {
+  animation: vela-ui-tooltip-out var(--vela-dur) var(--vela-ease);
 }
 
-@keyframes sigma-ui-tooltip-in {
+@keyframes vela-ui-tooltip-in {
   from {
     opacity: 0;
     transform: translateY(calc(-1 * var(--vela-shift)));
@@ -79,7 +79,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   }
 }
 
-@keyframes sigma-ui-tooltip-out {
+@keyframes vela-ui-tooltip-out {
   from {
     opacity: 1;
     transform: none;
@@ -91,7 +91,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   }
 }
 
-@keyframes sigma-ui-tooltip-in-bottom {
+@keyframes vela-ui-tooltip-in-bottom {
   from {
     opacity: 0;
     transform: translateY(-0.5rem);
@@ -103,7 +103,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   }
 }
 
-@keyframes sigma-ui-tooltip-in-top {
+@keyframes vela-ui-tooltip-in-top {
   from {
     opacity: 0;
     transform: translateY(0.5rem);
@@ -115,7 +115,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   }
 }
 
-@keyframes sigma-ui-tooltip-in-left {
+@keyframes vela-ui-tooltip-in-left {
   from {
     opacity: 0;
     transform: translateX(0.5rem);
@@ -127,7 +127,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   }
 }
 
-@keyframes sigma-ui-tooltip-in-right {
+@keyframes vela-ui-tooltip-in-right {
   from {
     opacity: 0;
     transform: translateX(-0.5rem);

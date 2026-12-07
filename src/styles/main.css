@@ -32,23 +32,23 @@
     overflow: hidden;
     background-color: var(--vela-bg);
     color: var(--vela-fg);
-    filter: brightness(calc(var(--sigma-visual-filter-brightness, 100) * 1%))
-      contrast(calc(var(--sigma-visual-filter-contrast, 100) * 1%));
+    filter: brightness(calc(var(--vela-visual-filter-brightness, 100) * 1%))
+      contrast(calc(var(--vela-visual-filter-contrast, 100) * 1%));
     font: 400 var(--vela-text-md)/1.25 var(--vela-font-ui);
   }
 
   img,
   video {
-    filter: contrast(calc(100% * 100 / var(--sigma-visual-filter-contrast, 100)))
-      brightness(calc(100% * 100 / var(--sigma-visual-filter-brightness, 100)));
+    filter: contrast(calc(100% * 100 / var(--vela-visual-filter-contrast, 100)))
+      brightness(calc(100% * 100 / var(--vela-visual-filter-brightness, 100)));
   }
 
   .infusion-image,
   .infusion-video {
     filter: blur(var(--infusion-blur)) contrast(var(--infusion-media-contrast))
       brightness(var(--infusion-media-brightness))
-      contrast(calc(100% * 100 / var(--sigma-visual-filter-contrast, 100)))
-      brightness(calc(100% * 100 / var(--sigma-visual-filter-brightness, 100)));
+      contrast(calc(100% * 100 / var(--vela-visual-filter-contrast, 100)))
+      brightness(calc(100% * 100 / var(--vela-visual-filter-brightness, 100)));
   }
 
   .sr-only {
@@ -84,7 +84,7 @@
   }
 
   /* Shared keyframes */
-  @keyframes sigma-ui-fade-in {
+  @keyframes vela-ui-fade-in {
     from {
       opacity: 0;
     }
@@ -94,7 +94,7 @@
     }
   }
 
-  @keyframes sigma-ui-fade-out {
+  @keyframes vela-ui-fade-out {
     from {
       opacity: 1;
     }
@@ -105,7 +105,7 @@
   }
 
   /* Menus and dialogs fade and move 4 px (Glyph glide) */
-  @keyframes sigma-ui-fade-in-scale {
+  @keyframes vela-ui-fade-in-scale {
     from {
       opacity: 0;
       transform: translateY(calc(-1 * var(--vela-shift)));
@@ -117,7 +117,7 @@
     }
   }
 
-  @keyframes sigma-ui-fade-out-scale {
+  @keyframes vela-ui-fade-out-scale {
     from {
       opacity: 1;
       transform: translateY(0);
@@ -129,7 +129,7 @@
     }
   }
 
-  @keyframes sigma-ui-spin {
+  @keyframes vela-ui-spin {
     from {
       transform: rotate(0deg);
     }
@@ -139,7 +139,7 @@
     }
   }
 
-  @keyframes sigma-ui-collapsible-down {
+  @keyframes vela-ui-collapsible-down {
     from {
       height: 0;
     }
@@ -149,7 +149,7 @@
     }
   }
 
-  @keyframes sigma-ui-collapsible-up {
+  @keyframes vela-ui-collapsible-up {
     from {
       height: var(--reka-collapsible-content-height);
     }
@@ -159,7 +159,7 @@
     }
   }
 
-  @keyframes sigma-ui-accordion-up {
+  @keyframes vela-ui-accordion-up {
     from {
       height: var(--reka-accordion-content-height);
     }
@@ -169,7 +169,7 @@
     }
   }
 
-  @keyframes sigma-ui-accordion-down {
+  @keyframes vela-ui-accordion-down {
     from {
       height: 0;
     }
@@ -183,23 +183,23 @@
   .animate-fade-in {
     --animate-fade-in-duration: var(--vela-dur-slow);
 
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
+    animation: vela-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
   }
 
   .animate-fade-in-fast {
     --animate-fade-in-duration: var(--vela-dur);
 
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
+    animation: vela-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
   }
 
   .animate-fade-in-x2 {
     --animate-fade-in-duration: var(--vela-dur-slow);
 
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
+    animation: vela-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
   }
 
-  .animate-sigma-ui-spin {
-    animation: sigma-ui-spin 1s linear infinite;
+  .animate-vela-ui-spin {
+    animation: vela-ui-spin 1s linear infinite;
   }
 
   /* Vue transitions */
@@ -238,10 +238,10 @@
 }
 
 /* Skeleton fade-in support (must be unlayered to override the component's base animation rule) */
-.sigma-ui-skeleton.animate-fade-in {
-  animation: sigma-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease forwards, sigma-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 0.5s) infinite;
+.vela-ui-skeleton.animate-fade-in {
+  animation: vela-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease forwards, vela-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 0.5s) infinite;
 }
 
-.sigma-ui-skeleton.animate-fade-in-x2 {
-  animation: sigma-ui-fade-in var(--animate-fade-in-duration, 1s) ease forwards, sigma-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 1s) infinite;
+.vela-ui-skeleton.animate-fade-in-x2 {
+  animation: vela-ui-fade-in var(--animate-fade-in-duration, 1s) ease forwards, vela-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 1s) infinite;
 }

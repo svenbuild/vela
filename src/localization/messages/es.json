@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "es una aplicación gratuita, de código abierto, avanzada y moderna de gestión de archivos, licenciada bajo GNU GPLv3 o posterior.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Basado en {project} de Aleksey Hoffman."
+    "basedOn": "Basado en {project} de Aleksey Hoffman.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"
@@ -674,8 +675,8 @@
     "fonts": "fuentes, texto",
     "dateTime": "fecha, hora, formato",
     "uiElements": "ui, elementos, visual, entrada, acento, color, línea de tiempo, tablero, página, reciente, tarjetas, inicio, unidad, espacio, indicador, estilo",
-    "quickAccess": "quick, access, panel, hover, sidebar, dashboard",
-    "tooltips": "tooltip, tooltips, hover, delay, timing",
+    "quickAccess": "rápido, acceso, panel, pasar el cursor, barra lateral, tablero",
+    "tooltips": "información emergente, sugerencias, pasar el cursor, retraso, tiempo",
     "clipboard": "portapapeles, pegar, copiar, cortar, barra de herramientas, imagen, captura, ruta, archivos",
     "homePageMediaBanner": "inicio, página, medios, banner, fondo, imagen, video",
     "navigator": "diseño, interfaz de usuario, navegador, divisores, títulos, clasificación, vista, diseño, lista, cuadrícula, elemento, archivo, directorio, desplazamiento, escala, resaltado, OCD",
@@ -691,8 +692,8 @@
     "experimental": "avanzado, experimental, gestor de archivos predeterminado, explorador de archivos, registro, terminal, shell",
     "whatsNew": "novedades, registro de cambios, notas de versión, versión, actualización, noticias",
     "autostart": "inicio automático, arranque, inicio de sesión, sistema, arranque del sistema",
-    "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
-    "performance": "performance, memory, quick view, print, window, launch, preload",
+    "infoPanelPreview": "info, panel, vista previa, imagen, miniatura, memoria, original, tamaño completo, vista rápida, video, silenciar, reproducción automática",
+    "performance": "rendimiento, memoria, vista rápida, imprimir, ventana, inicio, precarga",
     "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno",
     "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal",
     "colors": "color, colores, paleta, acento, fondo",
@@ -798,7 +799,7 @@
     "deleteSelectedItemsFromDrive": "Eliminar de la unidad",
     "moveCurrentDirectoryToTrash": "Mover el directorio actual a la papelera",
     "deleteCurrentDirectoryFromDrive": "Eliminar el directorio actual de la unidad",
-    "toggleCommandPalette": "Open / close command palette",
+    "toggleCommandPalette": "Abrir / cerrar paleta de comandos",
     "navigateFirst": "Seleccionar el primer elemento",
     "navigateLast": "Seleccionar el último elemento",
     "undo": "Deshacer la última operación de archivos",
@@ -877,8 +878,8 @@
     "portableUpdateSavedNextToApp": "Guardado en la carpeta de la aplicación. Cierra la aplicación y reemplázala por la nueva versión. Tu carpeta de datos se conserva.",
     "quickViewFileIsNotSupported": "Vista rápida: el archivo no es compatible",
     "printViewFileIsNotSupported": "Imprimir: el archivo no es compatible",
-    "removedFromFavorites": "Removed 0 items from favorites | Removed 1 item from favorites | Removed {n} items from favorites | Removed {n} items from favorites",
-    "addedToFavorites": "Added 0 items to favorites | Added 1 item to favorites | Added {n} items to favorites | Added {n} items to favorites",
+    "removedFromFavorites": "Se quitaron 0 elementos de favoritos | Se quitó 1 elemento de favoritos | Se quitaron {n} elementos de favoritos | Se quitaron {n} elementos de favoritos",
+    "addedToFavorites": "Se añadieron 0 elementos a favoritos | Se añadió 1 elemento a favoritos | Se añadieron {n} elementos a favoritos | Se añadieron {n} elementos a favoritos",
     "createdNLinks": "Creados 0 enlaces | Creado 1 enlace | Creados {n} enlaces | Creados {n} enlaces",
     "createdNOfNLinks": "Creados {created} de {total} enlaces",
     "linkCreationPartialFailureDescription": "Fallaron {count} enlaces. Primer error: {error}",
@@ -1214,7 +1215,7 @@
       "symlink": "Enlace simbólico",
       "shortcut": "Acceso directo",
       "hardlink": "Enlace físico",
-      "junction": "Junction",
+      "junction": "Unión",
       "shortcutWindows": "Acceso directo (.lnk)",
       "shortcutLinux": "Entrada de escritorio (.desktop)"
     },
@@ -1444,7 +1445,7 @@
     "resume": "Reanudar",
     "timeLeft": "quedan {time}"
   },
-  "recalculate": "Recalculate",
+  "recalculate": "Recalcular",
   "lanShare": {
     "serverActive": "Compartir en red local activo",
     "notWorkingHint": "¿No funciona?",

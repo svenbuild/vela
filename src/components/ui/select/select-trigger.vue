@@ -15,17 +15,17 @@ const forwardedProps = useForwardProps(props);
 <template>
   <SelectTrigger
     v-bind="forwardedProps"
-    class="sigma-ui-select-trigger"
+    class="vela-ui-select-trigger"
   >
     <slot />
     <SelectIcon as-child>
-      <ChevronDownIcon class="sigma-ui-select-trigger__icon" />
+      <ChevronDownIcon class="vela-ui-select-trigger__icon" />
     </SelectIcon>
   </SelectTrigger>
 </template>
 
 <style>
-.sigma-ui-select-trigger {
+.vela-ui-select-trigger {
   display: flex;
   width: 100%;
   height: var(--vela-control);
@@ -40,24 +40,24 @@ const forwardedProps = useForwardProps(props);
   gap: var(--vela-space-4);
 }
 
-.sigma-ui-select-trigger:focus {
+.vela-ui-select-trigger:focus {
   outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
-.sigma-ui-select-trigger:disabled {
+.vela-ui-select-trigger:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.sigma-ui-select-trigger > span {
+.vela-ui-select-trigger > span {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
 }
 
-.sigma-ui-select-trigger__icon {
+.vela-ui-select-trigger__icon {
   width: var(--vela-icon);
   height: var(--vela-icon);
   opacity: 0.5;

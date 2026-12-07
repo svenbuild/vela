@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "ücretsiz, açık kaynaklı, gelişmiş, modern bir dosya yöneticisi uygulamasıdır, GNU GPLv3 veya üstü altında lisanslanmıştır.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Aleksey Hoffman'ın {project} uygulamasını temel alır."
+    "basedOn": "Aleksey Hoffman'ın {project} uygulamasını temel alır.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"
@@ -117,12 +118,12 @@
       "itemName": "öğe adı",
       "directoryItemCount": "dizin öğe sayısı",
       "fileSize": "dosya boyutu",
-      "dateMetaModified": "date meta modified",
+      "dateMetaModified": "meta değiştirilme tarihi",
       "noteTitle": "not başlığı",
       "noteContent": "not içeriği",
       "noteGroup": "not grubu",
       "itemPath": "öğe yolu",
-      "settingTags": "setting tags"
+      "settingTags": "ayar etiketleri"
     }
   },
   "globalSearch": {
@@ -674,8 +675,8 @@
     "fonts": "yazı tipleri, metin",
     "dateTime": "tarih, saat, biçim",
     "uiElements": "ui, öğeler, görsel, giriş, vurgu, renk, zaman çizelgesi, pano, sayfa, son, kartlar, ev, sürücü, boşluk, gösterge, stil",
-    "quickAccess": "quick, access, panel, hover, sidebar, dashboard",
-    "tooltips": "tooltip, tooltips, hover, delay, timing",
+    "quickAccess": "hızlı, erişim, panel, üzerine gelme, kenar çubuğu, gösterge tablosu",
+    "tooltips": "ipucu, ipuçları, üzerine gelme, gecikme, zamanlama",
     "clipboard": "pano, yapıştır, kopyala, kes, araç çubuğu, görsel, ekran görüntüsü, yol, dosya",
     "homePageMediaBanner": "ana sayfa, sayfa, medya, afiş, arka plan, resim, video",
     "navigator": "tasarım, kullanıcı arabirimi, gezgin, bölücüler, başlıklar, sıralama, görünüm, düzen, liste, ızgara, öğe, dosya, dizin, vurgulu, ölçek, vurgulama, OKB",
@@ -688,8 +689,8 @@
     "experimental": "gelişmiş, deneysel, varsayılan dosya yöneticisi, dosya gezgini, kayıt defteri, terminal, shell",
     "whatsNew": "yenilikler, değişiklik günlüğü, sürüm notları, sürüm, güncelleme, haberler",
     "autostart": "otomatik başlatma, başlangıç, oturum açma, sistem, açılış",
-    "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
-    "performance": "performance, memory, quick view, print, window, launch, preload",
+    "infoPanelPreview": "bilgi, panel, önizleme, görüntü, küçük resim, bellek, orijinal, tam boyut, hızlı görünüm, video, sessiz, otomatik oynatma",
+    "performance": "performans, bellek, hızlı görünüm, yazdır, pencere, başlatma, ön yükleme",
     "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu",
     "defaultTerminal": "terminal, konsol, kabuk, komut, varsayılan, terminalde aç",
     "tabsWorkspaces": "sekmeler, çalışma alanları, kapat, son sekme, varsayılan sekme",
@@ -798,7 +799,7 @@
     "deleteSelectedItemsFromDrive": "Sürücüden sil",
     "moveCurrentDirectoryToTrash": "Geçerli dizini çöp kutusuna taşı",
     "deleteCurrentDirectoryFromDrive": "Geçerli dizini sürücüden sil",
-    "toggleCommandPalette": "Open / close command palette",
+    "toggleCommandPalette": "Komut paletini aç / kapat",
     "navigateFirst": "İlk öğeyi seç",
     "navigateLast": "Son öğeyi seç",
     "undo": "Son dosya işlemini geri al",
@@ -877,8 +878,8 @@
     "portableUpdateSavedNextToApp": "Uygulama klasörüne kaydedildi. Uygulamayı kapatın ve yeni sürümle değiştirin. Veri klasörünüz korunur.",
     "quickViewFileIsNotSupported": "Hızlı görünüm: dosya desteklenmiyor",
     "printViewFileIsNotSupported": "Yazdırma: dosya desteklenmiyor",
-    "removedFromFavorites": "Removed 0 items from favorites | Removed 1 item from favorites | Removed {n} items from favorites | Removed {n} items from favorites",
-    "addedToFavorites": "Added 0 items to favorites | Added 1 item to favorites | Added {n} items to favorites | Added {n} items to favorites",
+    "removedFromFavorites": "Favorilerden 0 öğe kaldırıldı | Favorilerden 1 öğe kaldırıldı | Favorilerden {n} öğe kaldırıldı | Favorilerden {n} öğe kaldırıldı",
+    "addedToFavorites": "Favorilere 0 öğe eklendi | Favorilere 1 öğe eklendi | Favorilere {n} öğe eklendi | Favorilere {n} öğe eklendi",
     "createdNLinks": "0 bağlantı oluşturuldu | 1 bağlantı oluşturuldu | {n} bağlantı oluşturuldu | {n} bağlantı oluşturuldu",
     "createdNOfNLinks": "{total} bağlantıdan {created} tanesi oluşturuldu",
     "linkCreationPartialFailureDescription": "{count} bağlantı başarısız oldu. İlk hata: {error}",
@@ -1152,7 +1153,7 @@
     "selectedItems": "{count} öğe seçildi",
     "currentDirectory": "Geçerli dizin",
     "selectAll": "Tümünü seç",
-    "activePane": "Active pane",
+    "activePane": "Etkin bölme",
     "deselectAll": "Seçimi kaldır",
     "showingNOfItems": "{total} öğe ({hidden} gizli)",
     "matchedNOfItems": "{total} öğeden {matched} ile eşleşti",
@@ -1212,7 +1213,7 @@
       "symlink": "Sembolik bağlantı",
       "shortcut": "Kısayol",
       "hardlink": "Sabit bağlantı",
-      "junction": "Junction",
+      "junction": "Bağlantı noktası",
       "shortcutWindows": "Kısayol (.lnk)",
       "shortcutLinux": "Masaüstü girdisi (.desktop)"
     },
@@ -1302,7 +1303,7 @@
       "unsupported": "Desteklenmiyor"
     },
     "linkMetadataPerformanceWarning": "Bellek kullanımını artırabilir ve performansı düşürebilir.",
-    "fillColumnWidth": "Fill available width",
+    "fillColumnWidth": "Kullanılabilir genişliği doldur",
     "setMinimumColumnWidths": "Minimum genişlikleri ayarla",
     "items": "Öğeler",
     "propertyDetails": {
@@ -1444,7 +1445,7 @@
     "resume": "Devam et",
     "timeLeft": "{time} kaldı"
   },
-  "recalculate": "Recalculate",
+  "recalculate": "Yeniden hesapla",
   "lanShare": {
     "serverActive": "Yerel ağ paylaşımı aktif",
     "notWorkingHint": "Çalışmıyor mu?",

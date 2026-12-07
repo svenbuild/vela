@@ -226,8 +226,8 @@ mod tests {
     #[cfg(windows)]
     fn normalize_optional_string_trims_and_rejects_empty_values() {
         assert_eq!(
-            normalize_optional_string("  Sigma  ".to_string()),
-            Some("Sigma".to_string())
+            normalize_optional_string("  Vela  ".to_string()),
+            Some("Vela".to_string())
         );
         assert_eq!(normalize_optional_string("   ".to_string()), None);
     }

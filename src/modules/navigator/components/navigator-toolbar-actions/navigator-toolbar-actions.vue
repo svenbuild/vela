@@ -124,7 +124,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                     class="navigator-settings-menu__choice-tabs"
                     @update:model-value="handleSplitViewModeChange"
                   >
-                    <TabsList class="sigma-ui-tabs-list--page">
+                    <TabsList class="vela-ui-tabs-list--page">
                       <Tooltip>
                         <TooltipTrigger as-child>
                           <TabsTrigger
@@ -263,7 +263,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   gap: var(--vela-space-2);
 }
 
-.navigator-toolbar-actions .sigma-ui-button {
+.navigator-toolbar-actions .vela-ui-button {
   width: var(--vela-control);
   height: var(--vela-control);
   border-radius: 50%;
@@ -317,7 +317,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   color: hsl(var(--muted-foreground));
 }
 
-.navigator-settings-menu__select.sigma-ui-select-trigger {
+.navigator-settings-menu__select.vela-ui-select-trigger {
   width: 7.5rem;
   height: var(--vela-control);
   flex-shrink: 0;
@@ -327,7 +327,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   font-size: var(--vela-text-sm);
 }
 
-.navigator-settings-menu__select.sigma-ui-select-trigger:hover {
+.navigator-settings-menu__select.vela-ui-select-trigger:hover {
   background-color: hsl(var(--secondary));
 }
 
@@ -335,7 +335,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   flex-shrink: 0;
 }
 
-.navigator-settings-menu.sigma-ui-dropdown-menu-content {
+.navigator-settings-menu.vela-ui-dropdown-menu-content {
   --navigator-settings-menu-scroll-max: min(
     80vh,
     var(--reka-dropdown-menu-content-available-height, calc(100vh - var(--window-toolbar-height) - 12px))
@@ -359,7 +359,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   padding: var(--vela-space-2);
 }
 
-.navigator-settings-menu__item.sigma-ui-dropdown-menu-item {
+.navigator-settings-menu__item.vela-ui-dropdown-menu-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -367,13 +367,13 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   gap: var(--vela-space-5);
 }
 
-.navigator-settings-menu__row.sigma-ui-dropdown-menu-item {
+.navigator-settings-menu__row.vela-ui-dropdown-menu-item {
   min-height: 36px;
   padding-block: var(--vela-space-2);
 }
 
-.navigator-settings-menu__item.sigma-ui-dropdown-menu-item:focus,
-.navigator-settings-menu__item.sigma-ui-dropdown-menu-item:hover {
+.navigator-settings-menu__item.vela-ui-dropdown-menu-item:focus,
+.navigator-settings-menu__item.vela-ui-dropdown-menu-item:hover {
   background-color: transparent;
   color: inherit;
 }
@@ -404,21 +404,21 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   outline-offset: var(--vela-focus-offset);
 }
 
-.navigator-settings-menu__info-tooltip.sigma-ui-tooltip-content {
+.navigator-settings-menu__info-tooltip.vela-ui-tooltip-content {
   max-width: 240px;
 }
 
-.navigator-settings-menu__switch.sigma-ui-switch {
+.navigator-settings-menu__switch.vela-ui-switch {
   width: var(--vela-control);
   height: var(--vela-icon);
 }
 
-.navigator-settings-menu__switch .sigma-ui-switch__thumb {
+.navigator-settings-menu__switch .vela-ui-switch__thumb {
   width: 0.75rem;
   height: 0.75rem;
 }
 
-.navigator-settings-menu__switch .sigma-ui-switch__thumb[data-state="checked"] {
+.navigator-settings-menu__switch .vela-ui-switch__thumb[data-state="checked"] {
   transform: translateX(0.75rem);
 }
 </style>

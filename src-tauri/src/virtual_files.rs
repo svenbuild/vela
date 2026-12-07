@@ -647,7 +647,7 @@ mod tests {
     #[test]
     fn discards_only_folders_inside_the_staging_root() {
         let outside_folder =
-            std::env::temp_dir().join(format!("sfm-virtual-files-outside-{}", std::process::id()));
+            std::env::temp_dir().join(format!("vela-virtual-files-outside-{}", std::process::id()));
         fs::create_dir_all(&outside_folder).unwrap();
 
         discard_staged_virtual_files(&[
