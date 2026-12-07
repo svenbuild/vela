@@ -46,6 +46,8 @@ pub(super) struct RunningServer {
     pub(super) http_task: tokio::task::JoinHandle<()>,
     pub(super) https_handle: Option<axum_server::Handle<SocketAddr>>,
     pub(super) https_task: Option<tokio::task::JoinHandle<()>>,
+    /// Kept to swap the certificate when the host name changes.
+    pub(super) tls_config: Option<axum_server::tls_rustls::RustlsConfig>,
     pub(super) mdns_daemon: Option<mdns_sd::ServiceDaemon>,
     /// mDNS name without `.local`, set in the settings.
     pub(super) host_name: String,

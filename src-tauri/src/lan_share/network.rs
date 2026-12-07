@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener};
 
 use super::types::{HTTPS_DEFAULT_PORT, HTTP_DEFAULT_PORT, PORT_RANGE_END, PORT_RANGE_START};
 
@@ -51,22 +51,22 @@ fn lan_ip_priority(ip: &Ipv4Addr) -> u8 {
     }
 }
 
-pub(super) fn find_available_port(preferred: u16, exclude: &[u16]) -> Result<u16, String> {
-    if !exclude.contains(&preferred)
-        && std::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], preferred))).is_ok()
-    {
-        return Ok(preferred);
-    }
-
-    for port in PORT_RANGE_START..=PORT_RANGE_END {
-        if exclude.contains(&port) {
-            continue;
-        }
-        if std::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).is_ok() {
-            return Ok(port);
-        }
-    }
-    Err("No available port found".into())
+/// Binds the preferred port, or the first free one of the range, and keeps the socket, so no
+/// other program can take the port between the check and the server start.
+pub(super) fn bind_available_port(
+    preferred: u16,
+    exclude: &[u16],
+) -> Result<(TcpListener, u16), String> {
+    let bind = |port: u16| {
+        TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port)))
+            .and_then(|listener| listener.set_nonblocking(true).map(|()| listener))
+            .ok()
+    };
+    std::iter::once(preferred)
+        .chain(PORT_RANGE_START..=PORT_RANGE_END)
+        .filter(|port| !exclude.contains(port))
+        .find_map(|port| bind(port).map(|listener| (listener, port)))
+        .ok_or_else(|| "No available port found".into())
 }
 
 pub(super) fn format_http_url(host: &str, port: u16) -> String {

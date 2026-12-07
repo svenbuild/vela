@@ -11,12 +11,12 @@ use tokio_util::sync::CancellationToken;
 
 use super::handlers::{build_ftp_router, build_stream_dir_router, build_stream_router};
 use super::mdns::{register_mdns, unregister_mdns};
-use super::network::{find_available_port, format_http_url, format_https_url, get_local_ipv4};
+use super::network::{bind_available_port, format_http_url, format_https_url, get_local_ipv4};
 use super::shares::{
     base_share_name, build_share_dispatch_router, remove_share, share_url_path, unique_share_name,
 };
 use super::streaming::canonicalize_hub_paths;
-use super::tls::generate_self_signed_tls;
+use super::tls::{generate_self_signed_tls, reload_self_signed_tls};
 use super::types::{
     LanShareResult, RunningServer, Share, ShareState, HTTPS_DEFAULT_PORT, HTTP_DEFAULT_PORT,
     LAN_SERVER, SHUTDOWN_GRACE,
@@ -89,17 +89,13 @@ fn build_share_router(
 /// Starts the HTTP server, the HTTPS server when TLS works, and the mDNS name.
 async fn start_server(host_name: &str) -> Result<RunningServer, String> {
     let local_ip = get_local_ipv4()?;
-    let http_port = find_available_port(HTTP_DEFAULT_PORT, &[])?;
+    let (http_listener, http_port) = bind_available_port(HTTP_DEFAULT_PORT, &[])?;
     let shares = Arc::new(RwLock::new(Vec::new()));
     let router = build_share_dispatch_router(Arc::clone(&shares));
     let https_router = router.clone();
 
     // axum-server closes open connections when the grace time is over; axum::serve would wait
     // for every running download, so stopping the share could hang.
-    let http_addr = SocketAddr::from(([0, 0, 0, 0], http_port));
-    let http_listener = std::net::TcpListener::bind(http_addr)
-        .and_then(|listener| listener.set_nonblocking(true).map(|()| listener))
-        .map_err(|err| format!("Failed to bind HTTP port {http_port}: {err}"))?;
     let http_server = axum_server::from_tcp(http_listener)
         .map_err(|err| format!("Failed to bind HTTP port {http_port}: {err}"))?;
     let http_handle = axum_server::Handle::new();
@@ -113,27 +109,33 @@ async fn start_server(host_name: &str) -> Result<RunningServer, String> {
             .ok();
     });
 
+    // HTTPS is optional: without a bound port or a certificate, only HTTP links are shown.
     let mut https_port = None;
     let mut https_handle = None;
     let mut https_task = None;
-    if let Ok(port) = find_available_port(HTTPS_DEFAULT_PORT, &[http_port]) {
-        match generate_self_signed_tls(local_ip, host_name).await {
-            Ok(tls_config) => {
-                let handle = axum_server::Handle::new();
-                let serve_handle = handle.clone();
-                let https_addr = SocketAddr::from(([0, 0, 0, 0], port));
-                https_task = Some(tokio::spawn(async move {
-                    axum_server::bind_rustls(https_addr, tls_config)
-                        .handle(serve_handle)
-                        .serve(https_router.into_make_service())
-                        .await
-                        .ok();
-                }));
-                https_handle = Some(handle);
-                https_port = Some(port);
-            }
+    let mut tls_config = None;
+    match bind_available_port(HTTPS_DEFAULT_PORT, &[http_port]) {
+        Ok((listener, port)) => match generate_self_signed_tls(local_ip, host_name).await {
+            Ok(config) => match axum_server::from_tcp_rustls(listener, config.clone()) {
+                Ok(server) => {
+                    let handle = axum_server::Handle::new();
+                    let serve_handle = handle.clone();
+                    https_task = Some(tokio::spawn(async move {
+                        server
+                            .handle(serve_handle)
+                            .serve(https_router.into_make_service())
+                            .await
+                            .ok();
+                    }));
+                    https_handle = Some(handle);
+                    https_port = Some(port);
+                    tls_config = Some(config);
+                }
+                Err(err) => log::warn!("HTTPS setup failed (HTTP still works): {err}"),
+            },
             Err(err) => log::warn!("TLS setup failed (HTTP still works): {err}"),
-        }
+        },
+        Err(err) => log::warn!("No HTTPS port (HTTP still works): {err}"),
     }
 
     Ok(RunningServer {
@@ -141,6 +143,7 @@ async fn start_server(host_name: &str) -> Result<RunningServer, String> {
         http_task,
         https_handle,
         https_task,
+        tls_config,
         mdns_daemon: start_mdns(host_name, http_port, local_ip),
         host_name: host_name.to_string(),
         local_ip,
@@ -185,9 +188,11 @@ fn share_result(server: &RunningServer, name: &str) -> LanShareResult {
     }
 }
 
+const STALE_SHARE: &str = "This share is no longer running";
+
 /// Adds a share. The servers start with the first share and keep their ports for the next ones.
-/// `replace_id` names a running share that the new one takes over (mode switch), so the link
-/// name stays when the item is the same.
+/// `replace_id` names a running share that the new one takes over (mode switch); its link name
+/// stays. A replace of a share that is no longer running fails.
 pub async fn start_lan_share(
     path: String,
     share_mode: String,
@@ -201,25 +206,40 @@ pub async fn start_lan_share(
     // Held until the share is stored, so a quick stop cannot close the server under it.
     let mut server_lock = LAN_SERVER.lock().await;
     if server_lock.is_none() {
+        if replace_id.is_some() {
+            return Err(STALE_SHARE.into());
+        }
         *server_lock = Some(start_server(&host_name).await?);
     }
     let server = server_lock
         .as_ref()
         .ok_or_else(|| "LAN share server is not running".to_string())?;
 
-    if let Some(replaced) = replace_id.and_then(|id| remove_share(&server.shares, &id)) {
-        cancel_after_grace(replaced);
-    }
     let mut shares = server
         .shares
         .write()
         .unwrap_or_else(PoisonError::into_inner);
-    let name = unique_share_name(&shares, &base_name);
-    shares.push(Share {
-        name: name.clone(),
+    let new_share = |name: String| Share {
+        name,
         router,
         cancel: CancellationToken::new(),
-    });
+    };
+    let name = match replace_id {
+        // Mode switch: the entry keeps its place and its link name.
+        Some(id) => {
+            let Some(index) = shares.iter().position(|share| share.name == id) else {
+                return Err(STALE_SHARE.into());
+            };
+            let replaced = std::mem::replace(&mut shares[index], new_share(id.clone()));
+            cancel_after_grace(replaced);
+            id
+        }
+        None => {
+            let name = unique_share_name(&shares, &base_name);
+            shares.push(new_share(name.clone()));
+            name
+        }
+    };
     drop(shares);
 
     Ok(share_result(server, &name))
@@ -274,6 +294,10 @@ pub async fn set_lan_share_host_name(host_name: String) -> Result<Vec<LanShareRe
     };
 
     if server.host_name != host_name {
+        // The certificate first, so no link with the new name is published with the old one.
+        if let Some(config) = &server.tls_config {
+            reload_self_signed_tls(config, server.local_ip, &host_name).await?;
+        }
         if let Some(daemon) = server.mdns_daemon.take() {
             unregister_mdns(&daemon, &server.host_name);
         }
@@ -396,19 +420,33 @@ mod tests {
         let again = start(&file_a).await.unwrap();
         assert_eq!(again.id, "a.txt-2");
         let switched = start_lan_share(
-            file_a.to_string_lossy().to_string(),
-            "stream".into(),
+            dir.path().to_string_lossy().to_string(),
+            "ftp".into(),
             None,
             "explorer".into(),
             Some(again.id.clone()),
         )
         .await
         .unwrap();
-        assert_eq!(switched.id, again.id);
+        assert_eq!(switched.id, again.id, "a mode switch keeps the link");
         assert_eq!(
-            status(port_and_path(&switched.address).1).await.unwrap(),
+            status(port_and_path(&switched.address).1 + "api/list")
+                .await
+                .unwrap(),
             ok
         );
+        let stale = start_lan_share(
+            file_a.to_string_lossy().to_string(),
+            "stream".into(),
+            None,
+            "explorer".into(),
+            Some("gone".into()),
+        )
+        .await;
+        assert!(stale.is_err(), "a replace of a stopped share fails");
+
+        let moved = set_lan_share_host_name("office-pc".into()).await.unwrap();
+        assert_eq!(moved.len(), 3);
         stop_lan_share(&switched.id).await.unwrap();
 
         stop_lan_share(&first.id).await.unwrap();

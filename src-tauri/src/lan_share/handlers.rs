@@ -16,7 +16,7 @@ use tokio::io::AsyncWriteExt;
 use crate::utils::unique_path_with_index;
 
 use super::streaming::{
-    resolve_sub_path, sanitize_upload_filename, share_root_label, stream_file_response,
+    resolve_sub_path, safe_upload_name, share_root_label, stream_file_response,
 };
 use super::types::{
     DirEntryInfo, ListQuery, ShareState, UploadQuery, FTP_HTML, FTP_MAX_UPLOAD_BYTES, STREAM_HTML,
@@ -246,15 +246,15 @@ async fn ftp_upload_handler(
             None => continue,
         };
 
-        let safe_name = match sanitize_upload_filename(&raw_name) {
-            Some(name) => name,
-            None => continue,
+        let Some(safe_name) = safe_upload_name(&raw_name) else {
+            continue;
         };
+        let target = target_dir.join(safe_name);
+        if target.parent() != Some(target_dir.as_path()) {
+            continue;
+        }
 
-        if save_upload_stream(&target_dir.join(&safe_name), field)
-            .await
-            .is_ok()
-        {
+        if save_upload_stream(&target, field).await.is_ok() {
             uploaded_count += 1;
         }
     }
@@ -270,28 +270,24 @@ fn get_unique_path(path: &Path) -> PathBuf {
     unique_path_with_index(path, 1, "file", None, None)
 }
 
-async fn create_unique_upload_file(target: &Path) -> std::io::Result<(PathBuf, tokio::fs::File)> {
-    let mut last_error = None;
-
+/// Gives the finished upload the first free name; never replaces an existing file.
+fn persist_unique(mut temp_path: tempfile::TempPath, target: &Path) -> std::io::Result<PathBuf> {
     for _ in 0..16 {
         let candidate = get_unique_path(target);
-        match tokio::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&candidate)
-            .await
-        {
-            Ok(file) => return Ok((candidate, file)),
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                last_error = Some(error);
+        match temp_path.persist_noclobber(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => {
+                temp_path = error.path;
             }
-            Err(error) => return Err(error),
+            Err(error) => return Err(error.error),
         }
     }
-
-    Err(last_error.unwrap_or_else(|| std::io::Error::other("No free upload file name")))
+    Err(std::io::Error::other("No free upload file name"))
 }
 
+/// Writes under a hidden temporary name in the same folder and renames it when complete.
+/// The temporary file is removed when the upload fails or is dropped (share stopped), so no
+/// cut-off file is left under the real name.
 async fn save_upload_stream<ChunkStream, ChunkError>(
     target: &Path,
     chunks: ChunkStream,
@@ -300,25 +296,25 @@ where
     ChunkStream: Stream<Item = Result<Bytes, ChunkError>>,
     ChunkError: std::fmt::Display,
 {
+    let folder = target
+        .parent()
+        .ok_or_else(|| std::io::Error::other("No upload folder"))?;
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(".upload-").suffix(".part");
+    #[cfg(unix)]
+    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+    let (file, temp_path) = builder.tempfile_in(folder)?.into_parts();
+    let mut file = tokio::fs::File::from_std(file);
+
     let mut chunks = std::pin::pin!(chunks);
-    let (path, mut file) = create_unique_upload_file(target).await?;
-
-    let written = async {
-        while let Some(chunk) = chunks.next().await {
-            let bytes = chunk.map_err(|error| std::io::Error::other(error.to_string()))?;
-            file.write_all(&bytes).await?;
-        }
-        file.flush().await
+    while let Some(chunk) = chunks.next().await {
+        let bytes = chunk.map_err(|error| std::io::Error::other(error.to_string()))?;
+        file.write_all(&bytes).await?;
     }
-    .await;
+    file.flush().await?;
+    drop(file);
 
-    if let Err(error) = written {
-        drop(file);
-        let _ = tokio::fs::remove_file(&path).await;
-        return Err(error);
-    }
-
-    Ok(path)
+    persist_unique(temp_path, target)
 }
 
 #[cfg(test)]
@@ -341,6 +337,7 @@ mod tests {
 
         assert_eq!(saved, target);
         assert_eq!(std::fs::read(&target).unwrap(), b"abcd");
+        assert_eq!(folder_names(temp.path()), ["photo.jpg"]);
     }
 
     #[tokio::test]
@@ -358,6 +355,35 @@ mod tests {
         assert_eq!(std::fs::read(&saved).unwrap(), b"new");
     }
 
+    fn folder_names(folder: &Path) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[tokio::test]
+    async fn a_dropped_upload_leaves_no_file() {
+        let temp = tempfile::tempdir().unwrap();
+        let target = temp.path().join("photo.jpg");
+        let chunks = stream::iter(vec![chunk("ab")]).chain(stream::pending());
+
+        let upload = save_upload_stream(&target, chunks);
+        // The share stopped: the upload future is dropped in the middle.
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(50), upload)
+                .await
+                .is_err()
+        );
+        assert!(
+            folder_names(temp.path()).is_empty(),
+            "{:?}",
+            folder_names(temp.path())
+        );
+    }
+
     #[tokio::test]
     async fn failed_upload_removes_the_partial_file() {
         let temp = tempfile::tempdir().unwrap();
@@ -365,7 +391,7 @@ mod tests {
         let chunks = stream::iter(vec![chunk("ab"), Err("connection lost".to_string())]);
 
         assert!(save_upload_stream(&target, chunks).await.is_err());
-        assert!(!target.exists());
+        assert!(folder_names(temp.path()).is_empty());
     }
 
     #[cfg(unix)]

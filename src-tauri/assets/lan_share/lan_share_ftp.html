@@ -685,6 +685,13 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       }
     }
 
+    contentEl.addEventListener("click", (event) => {
+      const dirEntry = event.target.closest(".entry[data-dir]");
+      if (dirEntry) {
+        fetchListing(dirEntry.dataset.dir);
+      }
+    });
+
     function renderEntries (entries) {
       if (!entries.length) {
         contentEl.innerHTML = '<div class="empty-state">This directory is empty</div>';
@@ -695,7 +702,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       for (const entry of entries) {
         const entryPath = currentPath ? currentPath + "/" + entry.name : entry.name;
         if (entry.is_dir) {
-          html += '<div class="entry" onclick="fetchListing(\'' + escapeAttr(entryPath) + '\')">'
+          html += '<div class="entry" data-dir="' + escapeHtml(entryPath) + '">'
             + '<div class="entry-icon entry-icon--dir">&#128193;</div>'
             + '<div class="entry-name">' + escapeHtml(entry.name) + '</div>'
             + '<div class="entry-size"></div>'
@@ -720,14 +727,14 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       return (bytes / Math.pow(1024, unitIndex)).toFixed(unitIndex > 0 ? 1 : 0) + " " + units[unitIndex];
     }
 
+    // Also escapes quotes: file names end up in attribute values.
     function escapeHtml (text) {
-      const div = document.createElement("div");
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    function escapeAttr (text) {
-      return text.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     filterInput.addEventListener("input", () => {

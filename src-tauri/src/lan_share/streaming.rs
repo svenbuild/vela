@@ -73,21 +73,54 @@ pub(super) fn resolve_sub_path(
     Ok(canonical_resolved)
 }
 
-fn build_content_disposition(file_name: &str) -> HeaderValue {
-    let encoded = urlencoding::encode(file_name);
-    let value = format!("inline; filename*=UTF-8''{encoded}");
-    HeaderValue::from_str(&value).unwrap_or_else(|_| HeaderValue::from_static("inline"))
+/// Types a browser only shows and never runs. Everything else (HTML, SVG, XML, scripts and
+/// unknown types) is sent as a download, because every share shares one origin.
+fn is_passive_type(mime: &str) -> bool {
+    (mime.starts_with("image/") && mime != "image/svg+xml")
+        || mime.starts_with("video/")
+        || mime.starts_with("audio/")
+        || mime == "application/pdf"
+        || mime == "text/plain"
 }
 
-pub(super) fn sanitize_upload_filename(raw_name: &str) -> Option<String> {
-    let name = Path::new(raw_name)
-        .file_name()?
-        .to_string_lossy()
-        .to_string();
-    if name.is_empty() {
+fn build_content_disposition(file_name: &str, mime: &str) -> HeaderValue {
+    let kind = if is_passive_type(mime) {
+        "inline"
+    } else {
+        "attachment"
+    };
+    let encoded = urlencoding::encode(file_name);
+    HeaderValue::from_str(&format!("{kind}; filename*=UTF-8''{encoded}"))
+        .unwrap_or_else(|_| HeaderValue::from_static("attachment"))
+}
+
+/// One plain file name, or None: no path separators, drive prefixes, `.` or `..`, control
+/// characters, Windows device names (CON, NUL, COM1, ... with any extension) or a trailing dot or
+/// space. Checked the same on every system, so a name never means a path on Windows.
+pub(super) fn safe_upload_name(name: &str) -> Option<&str> {
+    if name.is_empty()
+        || name.ends_with(['.', ' '])
+        || name
+            .chars()
+            .any(|char| matches!(char, '/' | '\\' | ':') || char.is_control())
+    {
         return None;
     }
-    Some(name)
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches(' ')
+        .to_ascii_uppercase();
+    let is_device = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && matches!(stem.as_bytes()[3], b'1'..=b'9'));
+    if is_device {
+        None
+    } else {
+        Some(name)
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -168,13 +201,18 @@ pub(crate) async fn stream_open_file(
         .unwrap_or_default()
         .to_string_lossy()
         .to_string();
-    let response = Response::builder()
+    let mut response = Response::builder()
         .header(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap())
         .header(header::ACCEPT_RANGES, "bytes")
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
         .header(
             header::CONTENT_DISPOSITION,
-            build_content_disposition(&file_name),
+            build_content_disposition(&file_name, &mime),
         );
+    // No script in a shown file can reach the other shares; PDF viewers do not run sandboxed.
+    if mime != "application/pdf" {
+        response = response.header(header::CONTENT_SECURITY_POLICY, "sandbox");
+    }
 
     let response = match parse_range_header(request_headers.get(header::RANGE), total_size) {
         RangeRequest::Full => response
@@ -210,6 +248,84 @@ pub(crate) async fn stream_open_file(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_plain_names_are_upload_names() {
+        for name in [
+            "photo.jpg",
+            "Bericht Q3.pdf",
+            ".hidden",
+            "com10.txt",
+            "console.log",
+            "a..b",
+        ] {
+            assert_eq!(safe_upload_name(name), Some(name), "{name}");
+        }
+        for name in [
+            "",
+            ".",
+            "..",
+            "a/b",
+            "a\\C:evil",
+            "C:evil",
+            "C:",
+            "..\\x",
+            "x\0",
+            "x\n",
+            "file.",
+            "file ",
+            "CON",
+            "con.txt",
+            "Nul",
+            "aux.tar.gz",
+            "COM1",
+            "lpt9.log",
+            "COM1 .txt",
+        ] {
+            assert_eq!(safe_upload_name(name), None, "{name:?}");
+        }
+    }
+
+    fn disposition(name: &str) -> String {
+        let mime = mime_guess::from_path(name)
+            .first_or_octet_stream()
+            .to_string();
+        let value = build_content_disposition(name, &mime);
+        value
+            .to_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_string()
+    }
+
+    #[test]
+    fn active_files_are_downloads() {
+        for name in [
+            "a.html", "a.htm", "a.xhtml", "a.svg", "a.xml", "a.js", "a.mjs", "a.bin", "noext",
+        ] {
+            assert_eq!(disposition(name), "attachment", "{name}");
+        }
+        for name in ["a.jpg", "a.png", "a.mp4", "a.mp3", "a.pdf", "a.txt"] {
+            assert_eq!(disposition(name), "inline", "{name}");
+        }
+    }
+
+    #[tokio::test]
+    async fn file_responses_forbid_sniffing_and_scripts() {
+        let temp = tempfile::tempdir().unwrap();
+        let page = temp.path().join("evil.html");
+        std::fs::write(&page, "<script>alert(1)</script>").unwrap();
+        let response = stream_file_response(&page, &HeaderMap::new()).await;
+        let headers = response.headers();
+        assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+        assert_eq!(headers[header::CONTENT_SECURITY_POLICY], "sandbox");
+        assert!(headers[header::CONTENT_DISPOSITION]
+            .to_str()
+            .unwrap()
+            .starts_with("attachment;"));
+    }
 
     fn parse(value: &str, total_size: u64) -> RangeRequest {
         parse_range_header(Some(&HeaderValue::from_str(value).unwrap()), total_size)

@@ -4,12 +4,10 @@
 
 use std::net::{IpAddr, Ipv4Addr};
 
-pub(super) async fn generate_self_signed_tls(
-    ip: Ipv4Addr,
-    host_name: &str,
-) -> Result<axum_server::tls_rustls::RustlsConfig, String> {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+use axum_server::tls_rustls::RustlsConfig;
 
+/// A new self-signed certificate for `<host_name>.local` and the LAN address.
+fn self_signed_der(ip: Ipv4Addr, host_name: &str) -> Result<(Vec<Vec<u8>>, Vec<u8>), String> {
     let mut params = rcgen::CertificateParams::new(vec![format!("{host_name}.local")])
         .map_err(|err| format!("Failed to create cert params: {err}"))?;
 
@@ -24,10 +22,42 @@ pub(super) async fn generate_self_signed_tls(
         .self_signed(&key_pair)
         .map_err(|err| format!("Failed to generate self-signed cert: {err}"))?;
 
-    let cert_der = cert.der().to_vec();
-    let key_der = key_pair.serialize_der();
+    Ok((vec![cert.der().to_vec()], key_pair.serialize_der()))
+}
 
-    axum_server::tls_rustls::RustlsConfig::from_der(vec![cert_der], key_der)
+pub(super) async fn generate_self_signed_tls(
+    ip: Ipv4Addr,
+    host_name: &str,
+) -> Result<RustlsConfig, String> {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let (cert, key) = self_signed_der(ip, host_name)?;
+    RustlsConfig::from_der(cert, key)
         .await
         .map_err(|err| format!("Failed to create TLS config: {err}"))
+}
+
+/// Swaps the certificate of the running HTTPS server, for a new host name.
+pub(super) async fn reload_self_signed_tls(
+    config: &RustlsConfig,
+    ip: Ipv4Addr,
+    host_name: &str,
+) -> Result<(), String> {
+    let (cert, key) = self_signed_der(ip, host_name)?;
+    config
+        .reload_from_der(cert, key)
+        .await
+        .map_err(|err| format!("Failed to reload TLS config: {err}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_certificate_names_the_host() {
+        let (cert, _) = self_signed_der(Ipv4Addr::new(192, 168, 1, 5), "office-pc").unwrap();
+        assert!(cert[0]
+            .windows("office-pc.local".len())
+            .any(|bytes| bytes == b"office-pc.local"));
+    }
 }
