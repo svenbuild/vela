@@ -63,7 +63,7 @@ const VELA_AUTOSTART_CLI_FLAG: &str = "--vela-autostart";
 const AUXILIARY_WINDOW_RELEASE_EVENT: &str = "auxiliary-window:release";
 const PRINT_VIEW_NATIVE_CLOSE_REQUESTED_EVENT: &str = "print-view:native-close-requested";
 #[cfg(windows)]
-const MAIN_WINDOW_CLOSE_REQUESTED_EVENT: &str = "main-window:close-requested";
+pub(crate) const MAIN_WINDOW_CLOSE_REQUESTED_EVENT: &str = "main-window:close-requested";
 
 fn handle_auxiliary_window_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     let label = window.label();

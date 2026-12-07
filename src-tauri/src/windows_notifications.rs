@@ -13,7 +13,7 @@ use std::{
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use windows::{
     core::{w, Error, PCWSTR},
     Win32::{
@@ -32,8 +32,9 @@ use windows::{
                 DispatchMessageW, MsgWaitForMultipleObjectsEx, PeekMessageW, RegisterClassW,
                 RegisterWindowMessageW, UnregisterClassW, DBT_DEVICEARRIVAL,
                 DBT_DEVICEREMOVECOMPLETE, MSG, MSGFLT_ALLOW, MWMO_INPUTAVAILABLE, PM_REMOVE,
-                QS_ALLINPUT, WINDOW_STYLE, WM_APP, WM_CLIPBOARDUPDATE, WM_CLOSE, WM_DEVICECHANGE,
-                WM_QUIT, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+                QS_ALLINPUT, WM_APP, WM_CLIPBOARDUPDATE, WM_CLOSE, WM_DEVICECHANGE, WM_QUIT,
+                WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+                WS_POPUP, WS_VISIBLE,
             },
         },
     },
@@ -42,7 +43,7 @@ use windows::{
 use crate::{
     clipboard_watcher::{ClipboardWatcher, POLL_INTERVAL},
     debounce::Debounce,
-    drive_watcher,
+    drive_watcher, main_window,
     system_integration::{
         DriveEvents, RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL,
     },
@@ -57,6 +58,7 @@ const DRIVES_CHANGED: u8 = 2;
 const REBUILD: u8 = 4;
 const SNAPSHOT_READY: u8 = 8;
 const STOP_TRASH: u8 = 16;
+const CLOSE_REQUESTED: u8 = 32;
 const CHANGE_DELAY: Duration = Duration::from_millis(300);
 const MAX_CHANGE_DELAY: Duration = Duration::from_secs(1);
 const SHUTDOWN_WAIT_MS: u32 = 500;
@@ -325,11 +327,13 @@ impl MessageWindow {
             if RegisterClassW(&class) == 0 {
                 return Err(Error::from_win32());
             }
+            // Visible but empty and see-through: taskkill only closes visible windows, and the
+            // main window hidden to the tray would otherwise never hear of it.
             let hwnd = match CreateWindowExW(
-                WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+                WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT,
                 WINDOW_CLASS,
                 PCWSTR::null(),
-                WINDOW_STYLE::default(),
+                WS_POPUP | WS_VISIBLE,
                 0,
                 0,
                 0,
@@ -414,8 +418,7 @@ unsafe extern "system" fn window_proc(
         {
             DRIVES_CHANGED | BIN_CHANGED
         }
-        // taskkill sends WM_CLOSE to every top-level window; the main window decides.
-        WM_CLOSE => return LRESULT(0),
+        WM_CLOSE => CLOSE_REQUESTED,
         message if message != 0 && message == TASKBAR_CREATED.get() => REBUILD,
         _ => return DefWindowProcW(hwnd, message, wparam, lparam),
     };
@@ -493,7 +496,11 @@ fn run_window(app: &AppHandle, shared: &Shared) {
             [poll_at, drives.deadline],
         ),
     ) {
-        let flags = FLAGS.replace(0);
+        let mut flags = FLAGS.replace(0);
+        if flags & CLOSE_REQUESTED != 0 {
+            flags &= !CLOSE_REQUESTED;
+            close_if_main_hidden(app);
+        }
         if flags != 0 {
             shared.request_trash(flags);
         }
@@ -545,6 +552,16 @@ fn run_window(app: &AppHandle, shared: &Shared) {
     shared.drives_ready.notify_all();
     if let Some(generation) = drive_generation {
         publish_drives(app, shared, generation, false);
+    }
+}
+
+/// A visible main window gets the same close request itself and decides there.
+fn close_if_main_hidden(app: &AppHandle) {
+    let hidden = app
+        .get_webview_window(main_window::LABEL)
+        .is_some_and(|window| !window.is_visible().unwrap_or(true));
+    if hidden {
+        crate::system_tray::request_close(app, crate::MAIN_WINDOW_CLOSE_REQUESTED_EVENT);
     }
 }
 
