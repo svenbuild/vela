@@ -11,8 +11,10 @@ import {
   ContextMenuSeparator,
 } from '@/components/ui/context-menu';
 import FileBrowserActionsMenu from './file-browser-actions-menu.vue';
+import FileBrowserViewSubmenu from './file-browser-view-submenu.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import type { LinkCreationKind } from '@/utils/link-operations';
+import { canonicalizePath } from '@/utils/normalize-path';
 
 const ctx = useFileBrowserContext();
 
@@ -55,6 +57,13 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
       @create-link="handleCreateLink"
       @open-custom-dialog="handleOpenCustomDialog"
     />
+    <template v-if="ctx.contextMenu.value.isBackground && canonicalizePath(ctx.currentPath.value)">
+      <ContextMenuSeparator />
+      <FileBrowserViewSubmenu
+        :path="ctx.currentPath.value"
+        @refresh="ctx.refresh"
+      />
+    </template>
   </ContextMenuContent>
 </template>
 

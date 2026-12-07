@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FileIcon, FolderIcon } from '@lucide/vue';
 import { DirEntryInteractive } from '@/components/dir-entry-interactive';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useItemOpener } from '@/composables/use-item-opener';
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -85,23 +86,27 @@ async function activate(item: HomeItem) {
         :is-file="item.isFile"
         :resolve-entry-on-menu-open="item.openedAt === undefined"
       >
-        <button
-          type="button"
-          class="home-activity__item"
-          :class="{ 'home-activity__item--recent': item.openedAt }"
-          :title="item.path"
-          @click="activate(item)"
-        >
-          <component
-            :is="item.isFile ? FileIcon : FolderIcon"
-            class="vela-icon"
-          />
-          <span class="home-activity__name">{{ getPathDisplayName(item.path) || item.path }}</span>
-          <template v-if="item.openedAt">
-            <span class="home-activity__meta">{{ getPathDisplayName(getParentPath(item.path) ?? '') }}</span>
-            <span class="home-activity__meta">{{ formatDate(item.openedAt) }}</span>
-          </template>
-        </button>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <button
+              type="button"
+              class="home-activity__item"
+              :class="{ 'home-activity__item--recent': item.openedAt }"
+              @click="activate(item)"
+            >
+              <component
+                :is="item.isFile ? FileIcon : FolderIcon"
+                class="vela-icon"
+              />
+              <span class="home-activity__name">{{ getPathDisplayName(item.path) || item.path }}</span>
+              <template v-if="item.openedAt">
+                <span class="home-activity__meta">{{ getPathDisplayName(getParentPath(item.path) ?? '') }}</span>
+                <span class="home-activity__meta">{{ formatDate(item.openedAt) }}</span>
+              </template>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{{ item.path }}</TooltipContent>
+        </Tooltip>
       </DirEntryInteractive>
     </section>
   </div>

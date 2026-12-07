@@ -10,6 +10,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import {
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+} from '@/components/ui/context-menu';
 import { useNavigatorFolderSettings } from '@/modules/navigator/composables/use-navigator-folder-settings';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 import {
@@ -21,10 +26,23 @@ import {
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
 
-/** The sort column and direction of a folder, shown in the Sort menu and the More menu. */
+/** The sort column and direction of a folder, shown in the Sort menu, the More menu and the folder context menu. */
 const props = defineProps<{
   path: string;
+  isContextMenu?: boolean;
 }>();
+
+const menu = computed(() => (props.isContextMenu
+  ? {
+      group: ContextMenuRadioGroup,
+      item: ContextMenuRadioItem,
+      separator: ContextMenuSeparator,
+    }
+  : {
+      group: DropdownMenuRadioGroup,
+      item: DropdownMenuRadioItem,
+      separator: DropdownMenuSeparator,
+    }));
 
 const SORT_COLUMNS: ListSortColumn[] = ['name', 'modified', 'kind', 'size', 'created'];
 
@@ -59,35 +77,42 @@ async function setSortDirection(value: unknown) {
 </script>
 
 <template>
-  <DropdownMenuRadioGroup
+  <component
+    :is="menu.group"
     :model-value="sortColumn"
     @update:model-value="setSortColumn"
   >
-    <DropdownMenuRadioItem
+    <component
+      :is="menu.item"
       v-for="column in SORT_COLUMNS"
       :key="column"
       :value="column"
       @select.prevent
     >
       {{ getFileBrowserListColumnLabel(t, column) }}
-    </DropdownMenuRadioItem>
-  </DropdownMenuRadioGroup>
-  <DropdownMenuSeparator />
-  <DropdownMenuRadioGroup
+    </component>
+  </component>
+  <component
+    :is="menu.separator"
+  />
+  <component
+    :is="menu.group"
     :model-value="sortDirection"
     @update:model-value="setSortDirection"
   >
-    <DropdownMenuRadioItem
+    <component
+      :is="menu.item"
       value="asc"
       @select.prevent
     >
       {{ t('settings.navigator.sortAscending') }}
-    </DropdownMenuRadioItem>
-    <DropdownMenuRadioItem
+    </component>
+    <component
+      :is="menu.item"
       value="desc"
       @select.prevent
     >
       {{ t('settings.navigator.sortDescending') }}
-    </DropdownMenuRadioItem>
-  </DropdownMenuRadioGroup>
+    </component>
+  </component>
 </template>

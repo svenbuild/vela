@@ -24,6 +24,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DirEntry } from '@/types/dir-entry';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { useTextDirection } from '@/composables/use-text-direction';
+import { useGalleryWatcher } from '../composables/use-gallery-watcher';
 import { groupGalleryItems, mergeGalleryListings, type GalleryMonth } from '../utils/gallery-items';
 import {
   cancelPendingGalleryListings,
@@ -74,6 +75,8 @@ const folders = computed(() => [...new Map(
 function isVideo(entry: DirEntry) {
   return entry.ext !== null && galleryVideoExtensions.has(entry.ext);
 }
+
+useGalleryWatcher(() => folders.value);
 
 watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCleanup) => {
   let active = true;

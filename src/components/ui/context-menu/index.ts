@@ -15,3 +15,5 @@ export { default as ContextMenuShortcut } from './context-menu-shortcut.vue';
 export { default as ContextMenuSub } from './context-menu-sub.vue';
 export { default as ContextMenuSubTrigger } from './context-menu-sub-trigger.vue';
 export { default as ContextMenuSubContent } from './context-menu-sub-content.vue';
+export { default as ContextMenuRadioGroup } from './context-menu-radio-group.vue';
+export { default as ContextMenuRadioItem } from './context-menu-radio-item.vue';
