@@ -253,6 +253,7 @@ pub(super) fn append_linux_gvfs_network_mounts(
             can_disconnect: Some(true),
             network_uri: gvfs_network_mount_uri(mount_name),
             mount_id: Some(mount.id(kernel_id)),
+            can_eject: false,
         });
     }
 }
@@ -454,6 +455,7 @@ pub(super) fn append_windows_letter_drives(
             can_disconnect,
             network_uri,
             mount_id: None,
+            can_eject: false,
         });
     }
 }
@@ -595,6 +597,7 @@ pub(super) fn create_windows_wsl_drive_info(distribution_name: &str) -> DriveInf
         can_disconnect: Some(false),
         network_uri: None,
         mount_id: None,
+        can_eject: false,
     }
 }
 

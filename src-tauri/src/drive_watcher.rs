@@ -119,7 +119,7 @@ mod platform {
     pub(super) struct Signals {
         wake: OwnedFd,
         stop: AtomicBool,
-        gvfs: Mutex<Option<Subscription>>,
+        subscriptions: Mutex<Vec<Subscription>>,
     }
 
     impl Signals {
@@ -131,7 +131,7 @@ mod platform {
             Ok(Self {
                 wake: unsafe { OwnedFd::from_raw_fd(fd) },
                 stop: AtomicBool::new(false),
-                gvfs: Mutex::new(None),
+                subscriptions: Mutex::new(Vec::new()),
             })
         }
 
@@ -141,12 +141,12 @@ mod platform {
         }
 
         pub(super) fn stop(&self) {
-            let subscription = {
-                let mut gvfs = self.gvfs.lock().unwrap();
+            let subscriptions = {
+                let mut subscriptions = self.subscriptions.lock().unwrap();
                 self.stop.store(true, Ordering::Release);
-                gvfs.take()
+                std::mem::take(&mut *subscriptions)
             };
-            if let Some((bus, id)) = subscription {
+            for (bus, id) in subscriptions {
                 bus.signal_unsubscribe(id);
             }
             self.wake();
@@ -179,7 +179,22 @@ mod platform {
                         fail(&app, &state);
                     }
                 })?;
-            watch_gvfs(&signals);
+            // GVfs network mounts live inside one FUSE mount, so the mount table does not show them.
+            watch_bus(
+                &signals,
+                gio::BusType::Session,
+                "org.gtk.vfs.Daemon",
+                "org.gtk.vfs.MountTracker",
+                "/org/gtk/vfs/mounttracker",
+            );
+            // Plugged in but unmounted drives do not change the mount table either.
+            watch_bus(
+                &signals,
+                gio::BusType::System,
+                "org.freedesktop.UDisks2",
+                "org.freedesktop.DBus.ObjectManager",
+                "/org/freedesktop/UDisks2",
+            );
             Ok(Self {
                 signals,
                 thread: Some(thread),
@@ -248,32 +263,38 @@ mod platform {
         }
     }
 
-    /// GVfs network mounts live inside one FUSE mount, so the mount table does not show them.
-    fn watch_gvfs(signals: &Arc<Signals>) {
+    /// Wakes the watcher on every signal of `interface` that `sender` sends from `path`.
+    fn watch_bus(
+        signals: &Arc<Signals>,
+        bus_type: gio::BusType,
+        sender: &'static str,
+        interface: &'static str,
+        path: &'static str,
+    ) {
         let signals = Arc::downgrade(signals);
         glib::MainContext::default().invoke(move || {
-            gio::bus_get(gio::BusType::Session, gio::Cancellable::NONE, move |bus| {
+            gio::bus_get(bus_type, gio::Cancellable::NONE, move |bus| {
                 let Some(state) = signals.upgrade() else {
                     return;
                 };
-                let mut gvfs = state.gvfs.lock().unwrap();
+                let mut subscriptions = state.subscriptions.lock().unwrap();
                 if state.stop.load(Ordering::Acquire) {
                     return;
                 }
                 let bus = match bus {
                     Ok(bus) => bus,
                     Err(error) => {
-                        // Without a session bus there are no GVfs mounts to miss.
-                        log::info!("GVfs mount events unavailable: {error}");
+                        // Without the bus there are no events from it to miss.
+                        log::info!("{sender} events unavailable: {error}");
                         return;
                     }
                 };
                 let wake = signals.clone();
                 let id = bus.signal_subscribe(
-                    Some("org.gtk.vfs.Daemon"),
-                    Some("org.gtk.vfs.MountTracker"),
+                    Some(sender),
+                    Some(interface),
                     None,
-                    Some("/org/gtk/vfs/mounttracker"),
+                    Some(path),
                     None,
                     gio::DBusSignalFlags::NONE,
                     move |_, _, _, _, _, _| {
@@ -282,8 +303,8 @@ mod platform {
                         }
                     },
                 );
-                *gvfs = Some((bus, id));
-                // Report shares that were mounted before the subscription existed.
+                subscriptions.push((bus, id));
+                // Report changes from before the subscription existed.
                 state.wake();
             });
         });

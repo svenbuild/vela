@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-mod drives;
+pub(crate) mod drives;
 mod properties;
 mod trash;
 

@@ -544,7 +544,7 @@ pub fn run() {
             system_integration::trash_item_count,
             system_integration::restore_trash_items,
             system_integration::purge_trash_items,
-            system_integration::get_drive_eject_capabilities,
+            system_integration::get_unmounted_drives,
             system_integration::eject_drive,
             system_integration::get_file_properties,
             system_integration::get_properties_metadata,

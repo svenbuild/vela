@@ -45,6 +45,16 @@ fn clean_dbus_error(error_text: &str) -> String {
         .unwrap_or_else(|| trimmed.to_string())
 }
 
+/// Reports a busy device with the shared error key, other errors unchanged.
+#[cfg(target_os = "linux")]
+fn busy_or(error_text: String) -> String {
+    if error_text.contains("UDisks2.Error.DeviceBusy") || error_text.contains("target is busy") {
+        crate::system_integration::drives::DRIVE_BUSY.into()
+    } else {
+        error_text
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn parse_udisks_mount_point(stdout: &str) -> Option<String> {
     stdout
@@ -474,7 +484,7 @@ fn unmount_drive(
             UNMOUNT_TIMEOUT,
         ) {
             Ok(output) if output.is_success() => return Ok(()),
-            Ok(output) => first_error = Some(clean_dbus_error(&output.error_text())),
+            Ok(output) => first_error = Some(clean_dbus_error(&busy_or(output.error_text()))),
             Err(run_error) => first_error = Some(run_error),
         }
     }
@@ -485,7 +495,7 @@ fn unmount_drive(
     verify()?;
     match run_tool("umount", &[mount_point], UNMOUNT_TIMEOUT) {
         Ok(output) if output.is_success() => Ok(()),
-        Ok(output) => Err(first_error.unwrap_or_else(|| output.error_text())),
+        Ok(output) => Err(first_error.unwrap_or_else(|| busy_or(output.error_text()))),
         Err(error) => Err(first_error.unwrap_or(error)),
     }
 }
@@ -516,6 +526,21 @@ mod tests {
             Some("/media/alex/USB".to_string())
         );
         assert_eq!(parse_udisks_mount_point(""), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn busy_devices_get_the_shared_error() {
+        use super::{busy_or, clean_dbus_error};
+        use crate::system_integration::drives::DRIVE_BUSY;
+
+        let udisks = "Error unmounting /dev/sdb1: GDBus.Error:org.freedesktop.UDisks2.Error.DeviceBusy: Error unmounting /dev/sdb1: device is busy\n";
+        assert_eq!(clean_dbus_error(&busy_or(udisks.into())), DRIVE_BUSY);
+        assert_eq!(
+            busy_or("umount: /media/stick: target is busy.".into()),
+            DRIVE_BUSY
+        );
+        assert_eq!(busy_or("Not authorized".into()), "Not authorized");
     }
 
     #[cfg(target_os = "linux")]

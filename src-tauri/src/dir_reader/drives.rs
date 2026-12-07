@@ -38,7 +38,11 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
                 &disk.name().to_string_lossy(),
                 mount_point.trim_end_matches('\\'),
             );
-            drives.push(drive_from_disk(disk, name, path, mount_point, None));
+            let can_eject = crate::system_integration::drives::is_ejectable(&mount_point);
+            let mut drive = drive_from_disk(disk, name, path, mount_point, None);
+            drive.can_eject = can_eject;
+            drive.is_removable |= can_eject;
+            drives.push(drive);
         }
         append_windows_wsl_drives(&mut drives, &mut seen_paths);
     }
@@ -79,6 +83,7 @@ fn drive_from_disk(
         can_disconnect: None,
         network_uri: None,
         mount_id,
+        can_eject: false,
     }
 }
 
@@ -102,6 +107,7 @@ fn append_linux_drives(
     let mounts = read_linux_mounts()?;
     let nfs = linux::nfs_locations();
     let mut disks = Disks::new_with_refreshed_list_specifics(DiskRefreshKind::nothing());
+    let volumes = crate::system_integration::drives::linux::volumes();
 
     for mount in mounts
         .iter()
@@ -140,6 +146,7 @@ fn append_linux_drives(
                 ),
                 network_uri,
                 mount_id: unique_id.map(|id| id.to_string()).or(mount_id),
+                can_eject: false,
             }
         } else {
             let Some(disk) = disks.iter_mut().find(|disk| {
@@ -155,6 +162,11 @@ fn append_linux_drives(
             }
             let mut drive = drive_from_disk(disk, name, path.clone(), mount_point, mount_id);
             drive.is_read_only = mount.read_only;
+            let device = std::fs::canonicalize(&mount.source).unwrap_or_default();
+            if let Some(volume) = volumes.iter().find(|volume| volume.device() == device) {
+                drive.is_removable = true;
+                drive.can_eject = volume.can_eject();
+            }
             drive
         };
         if seen_paths.insert(path) {

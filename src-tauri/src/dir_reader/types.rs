@@ -93,6 +93,8 @@ pub struct DriveInfo {
     pub can_disconnect: Option<bool>,
     pub network_uri: Option<String>,
     pub mount_id: Option<String>,
+    /// The drive can be prepared for removal (eject or power off).
+    pub can_eject: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
