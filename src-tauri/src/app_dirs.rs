@@ -135,11 +135,7 @@ pub fn apply_portable_mode<R: Runtime>(context: &mut tauri::Context<R>) {
     #[cfg(target_os = "linux")]
     let current_exe = tauri::utils::platform::current_exe().ok();
     #[cfg(target_os = "linux")]
-    let running_as_appimage = is_running_as_appimage(
-        env.appimage.as_deref(),
-        env.appdir.as_deref(),
-        current_exe.as_deref(),
-    );
+    let running_as_appimage = running_as_appimage();
     #[cfg(not(target_os = "linux"))]
     let running_as_appimage = false;
 
@@ -296,6 +292,18 @@ fn is_running_as_appimage(
         return false;
     };
     is_exe_within_appdir(exe_path, appdir_path)
+}
+
+/// True when this process runs from inside a mounted AppImage.
+#[cfg(target_os = "linux")]
+pub fn running_as_appimage() -> bool {
+    let env = tauri::Env::default();
+    let current_exe = tauri::utils::platform::current_exe().ok();
+    is_running_as_appimage(
+        env.appimage.as_deref(),
+        env.appdir.as_deref(),
+        current_exe.as_deref(),
+    )
 }
 
 #[cfg(target_os = "linux")]

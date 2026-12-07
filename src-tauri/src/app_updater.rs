@@ -499,27 +499,10 @@ fn pick_release_installer_asset(_assets: &[Value], _portable: bool) -> Option<(S
     None
 }
 
-/// A running AppImage sets `APPIMAGE` and `APPDIR` and runs the binary from inside `APPDIR`.
-/// Checking the binary path keeps deb, rpm and Nix installs that only inherited these
-/// variables from another AppImage out.
-#[cfg(any(target_os = "linux", test))]
-fn is_appimage_install(
-    appimage: Option<&std::ffi::OsStr>,
-    appdir: Option<&Path>,
-    exe: &Path,
-) -> bool {
-    appimage.is_some_and(|value| !value.is_empty())
-        && appdir.is_some_and(|dir| !dir.as_os_str().is_empty() && exe.starts_with(dir))
-}
-
 fn is_managed_by_external_package_manager() -> bool {
     #[cfg(target_os = "linux")]
     {
-        let appimage = std::env::var_os("APPIMAGE");
-        let appdir = std::env::var_os("APPDIR").map(PathBuf::from);
-        let is_appimage = std::env::current_exe()
-            .is_ok_and(|exe| is_appimage_install(appimage.as_deref(), appdir.as_deref(), &exe));
-        !is_appimage
+        !crate::app_dirs::running_as_appimage()
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -687,35 +670,6 @@ mod tests {
             "https://objects.githubusercontent.com/setup.exe",
             MAX_RELEASE_REDIRECTS
         ));
-    }
-
-    #[test]
-    fn only_a_running_appimage_counts_as_appimage_install() {
-        let appimage = Some(std::ffi::OsStr::new("/home/user/Vela.AppImage"));
-        let appdir = Some(Path::new("/tmp/.mount_VelaAb12"));
-        let appimage_exe = Path::new("/tmp/.mount_VelaAb12/usr/bin/vela");
-
-        assert!(is_appimage_install(appimage, appdir, appimage_exe));
-        // deb or rpm install
-        assert!(!is_appimage_install(None, None, Path::new("/usr/bin/vela")));
-        // Nix install
-        assert!(!is_appimage_install(
-            None,
-            None,
-            Path::new("/nix/store/abc-vela-1.0.0/bin/vela")
-        ));
-        // deb install started from another AppImage that leaked its variables
-        assert!(!is_appimage_install(
-            appimage,
-            appdir,
-            Path::new("/usr/bin/vela")
-        ));
-        assert!(!is_appimage_install(
-            Some(std::ffi::OsStr::new("")),
-            appdir,
-            appimage_exe
-        ));
-        assert!(!is_appimage_install(appimage, None, appimage_exe));
     }
 
     #[test]
