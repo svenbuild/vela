@@ -402,14 +402,13 @@ pub unsafe fn pwstr_to_string_and_free(pwstr: windows::core::PWSTR) -> Option<St
         len += 1;
     }
 
+    let os_string = OsString::from_wide(std::slice::from_raw_parts(pwstr.0, len));
+
+    windows::Win32::System::Com::CoTaskMemFree(Some(pwstr.0 as *const _));
+
     if len == 0 {
         return None;
     }
-
-    let slice = std::slice::from_raw_parts(pwstr.0, len);
-    let os_string = OsString::from_wide(slice);
-
-    windows::Win32::System::Com::CoTaskMemFree(Some(pwstr.0 as *const _));
 
     os_string.into_string().ok()
 }
