@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "je brezplačni, odprtokodni, napredni, moderen upravitelj datotek, licenciran pod GNU GPLv3 ali poznejšo licenco.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Temelji na {project} avtorja Aleksey Hoffman."
+    "basedOn": "Temelji na {project} avtorja Aleksey Hoffman.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"

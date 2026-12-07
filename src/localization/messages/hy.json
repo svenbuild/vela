@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "անվճար, բաց կոդով, առաջադեմ, ժամանակակից ֆայլային մենեջեր, լիցենզիա՝ GNU GPLv3 կամ ավելի ուշ լիցենզիայով։",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Հիմնված է Aleksey Hoffman-ի {project}-ի վրա։"
+    "basedOn": "Հիմնված է Aleksey Hoffman-ի {project}-ի վրա։",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"
