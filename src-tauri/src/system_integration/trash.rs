@@ -186,6 +186,8 @@ impl Drop for Watch {
 #[cfg(any(target_os = "linux", windows))]
 struct Subscriptions<W> {
     windows: BTreeMap<u64, String>,
+    documents: BTreeMap<String, u64>,
+    next_generation: u64,
     next_id: u64,
     watch: Option<W>,
 }
@@ -195,6 +197,8 @@ impl<W> Subscriptions<W> {
     const fn new() -> Self {
         Self {
             windows: BTreeMap::new(),
+            documents: BTreeMap::new(),
+            next_generation: 0,
             next_id: 0,
             watch: None,
         }
@@ -203,8 +207,12 @@ impl<W> Subscriptions<W> {
     fn subscribe(
         &mut self,
         window: &str,
+        generation: u64,
         start: impl FnOnce() -> io::Result<W>,
     ) -> io::Result<u64> {
+        if self.documents.get(window) != Some(&generation) {
+            return Err(io::Error::other("Trash window was reloaded or closed"));
+        }
         if self.watch.is_none() {
             self.watch = Some(start()?);
         }
@@ -216,6 +224,13 @@ impl<W> Subscriptions<W> {
     fn unsubscribe(&mut self, id: u64) {
         self.windows.remove(&id);
         self.stop_if_unused();
+    }
+
+    fn start_document(&mut self, window: &str) {
+        self.next_generation += 1;
+        self.documents
+            .insert(window.to_owned(), self.next_generation);
+        self.forget_window(window);
     }
 
     fn forget_window(&mut self, window: &str) {
@@ -235,14 +250,30 @@ static WATCH: Mutex<Subscriptions<Watch>> = Mutex::new(Subscriptions::new());
 
 #[cfg(any(target_os = "linux", windows))]
 #[tauri::command]
-pub async fn start_trash_watcher(app: AppHandle, window: Window) -> Result<u64, String> {
+pub fn trash_document_generation(window: Window) -> Result<u64, String> {
+    WATCH
+        .lock()
+        .unwrap()
+        .documents
+        .get(window.label())
+        .copied()
+        .ok_or_else(|| "Trash window is unavailable".into())
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[tauri::command]
+pub async fn start_trash_watcher(
+    app: AppHandle,
+    window: Window,
+    generation: u64,
+) -> Result<u64, String> {
     run(move || {
         let mut state = WATCH.lock().unwrap();
         if app.get_webview_window(window.label()).is_none() {
             return Err("Trash window closed".into());
         }
         state
-            .subscribe(window.label(), || Watch::start(app))
+            .subscribe(window.label(), generation, || Watch::start(app))
             .map_err(|error| error.to_string())
     })
     .await
@@ -259,14 +290,15 @@ pub async fn stop_trash_watcher(subscription_id: u64) -> Result<(), String> {
 }
 
 #[cfg(any(target_os = "linux", windows))]
-pub(crate) fn forget_trash_window(window: &str) {
-    WATCH.lock().unwrap().forget_window(window);
+pub(crate) fn start_trash_document(window: &str) {
+    WATCH.lock().unwrap().start_document(window);
 }
 
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) fn forget_closed_trash_window(app: &AppHandle, window: &str) {
     let mut state = WATCH.lock().unwrap();
     if app.get_webview_window(window).is_none() {
+        state.documents.remove(window);
         state.forget_window(window);
     }
 }
@@ -355,20 +387,42 @@ mod tests {
     #[test]
     fn stops_after_the_last_subscription_and_restarts_on_reopen() {
         let mut state = Subscriptions::new();
-        let first = state.subscribe("main", || Ok(1)).unwrap();
+        state.start_document("main");
+        state.start_document("aux");
+        let main = state.documents["main"];
+        let aux = state.documents["aux"];
+        let first = state.subscribe("main", main, || Ok(1)).unwrap();
         let second = state
-            .subscribe("aux", || panic!("watch already started"))
+            .subscribe("aux", aux, || panic!("watch already started"))
             .unwrap();
         state.unsubscribe(first);
         assert_eq!(state.watch, Some(1));
         state.forget_window("aux");
         assert_eq!(state.watch, None);
 
-        let reopened = state.subscribe("aux", || Ok(2)).unwrap();
+        let reopened = state.subscribe("aux", aux, || Ok(2)).unwrap();
         state.unsubscribe(second);
         assert_eq!(state.watch, Some(2));
         state.unsubscribe(reopened);
         assert_eq!(state.watch, None);
+    }
+
+    #[test]
+    fn reload_rejects_a_start_from_the_previous_document() {
+        let mut state = Subscriptions::new();
+        state.start_document("main");
+        let old = state.documents["main"];
+        state.subscribe("main", old, || Ok(1)).unwrap();
+
+        state.start_document("main");
+        assert!(state.watch.is_none());
+        assert!(state
+            .subscribe("main", old, || panic!("stale document"))
+            .is_err());
+        let current = state.documents["main"];
+        state.subscribe("main", current, || Ok(2)).unwrap();
+        assert_eq!(state.watch, Some(2));
+        assert_eq!(state.windows.len(), 1);
     }
 
     fn entry(id: &str, original: &str) -> (String, std::path::PathBuf) {

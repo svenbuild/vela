@@ -81,16 +81,11 @@ export function useTrashActions(
       failure?.message ?? errors[0]?.message,
       warnings > 0 && t('vela.trash.warningCount', { count: warnings }),
     ].filter(Boolean).join('\n');
-    const title = job === 'restore'
-      ? [
-          t('vela.trash.restoreSummary', { done: done.length }),
-          conflicts.length > 0 && t('vela.trash.restoreConflicts', { conflicts: conflicts.length }),
-          errorsCount > 0 && t('vela.trash.restoreErrors', { errors: errorsCount }),
-        ].filter(Boolean).join(' · ')
-      : t('vela.trash.deleteSummary', {
-          done: done.length,
-          errors: errorsCount,
-        });
+    const title = [
+      t(job === 'restore' ? 'vela.trash.restoreSummary' : 'vela.trash.deleteSummary', { done: done.length }),
+      conflicts.length > 0 && t('vela.trash.restoreConflicts', { conflicts: conflicts.length }),
+      errorsCount > 0 && t(job === 'restore' ? 'vela.trash.restoreErrors' : 'vela.trash.deleteErrors', { errors: errorsCount }),
+    ].filter(Boolean).join(' · ');
     const message = errorsCount && job === 'delete' ? t('vela.trash.deleteFailed') : title;
     const details = message === title ? description : [title, description].filter(Boolean).join('\n');
     const notify = errorsCount ? toast.error : conflicts.length || warnings ? toast.warning : toast.success;

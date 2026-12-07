@@ -534,6 +534,8 @@ pub fn run() {
             open_with::set_default_app_for_mime,
             system_integration::list_trash,
             #[cfg(any(target_os = "linux", windows))]
+            system_integration::trash_document_generation,
+            #[cfg(any(target_os = "linux", windows))]
             system_integration::start_trash_watcher,
             #[cfg(any(target_os = "linux", windows))]
             system_integration::stop_trash_watcher,
@@ -591,7 +593,7 @@ pub fn run() {
         .on_page_load(|webview, payload| {
             #[cfg(any(target_os = "linux", windows))]
             if payload.event() == tauri::webview::PageLoadEvent::Started {
-                system_integration::forget_trash_window(webview.window().label());
+                system_integration::start_trash_document(webview.window().label());
             }
         })
         .on_window_event(|window, event| {

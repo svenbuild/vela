@@ -9,25 +9,29 @@ use std::{
     io::{self, ErrorKind},
     os::windows::ffi::{OsStrExt, OsStringExt},
     path::{Path, PathBuf},
-    sync::{Mutex, PoisonError},
+    sync::{Arc, Mutex, PoisonError},
     time::Duration,
 };
 use tauri::{AppHandle, Emitter};
 use trash::{os_limited, TrashItem};
 use windows::{
-    core::{HSTRING, PCWSTR},
+    core::{implement, HRESULT, HSTRING, PCWSTR},
     Win32::{
-        Foundation::{ERROR_NOT_READY, FVE_E_LOCKED_VOLUME, HWND, STATUS_FVE_LOCKED_VOLUME},
+        Foundation::{ERROR_NOT_READY, FVE_E_LOCKED_VOLUME, HWND, STATUS_FVE_LOCKED_VOLUME, S_OK},
         Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
         System::{
-            Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED},
+            Com::{
+                CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
+                COINIT_APARTMENTTHREADED,
+            },
             WindowsProgramming::{DRIVE_FIXED, DRIVE_RAMDISK, DRIVE_REMOVABLE, DRIVE_UNKNOWN},
         },
         UI::Shell::{
-            Common::ITEMIDLIST, FOLDERID_RecycleBinFolder, ILCreateFromPathW, IShellItem,
-            SHCNRF_InterruptLevel, SHCNRF_NewDelivery, SHCNRF_RecursiveInterrupt,
+            Common::ITEMIDLIST, FOLDERID_RecycleBinFolder, FileOperation, IFileOperation,
+            IFileOperationProgressSink, IFileOperationProgressSink_Impl, ILCreateFromPathW,
+            IShellItem, SHCNRF_InterruptLevel, SHCNRF_NewDelivery, SHCNRF_RecursiveInterrupt,
             SHCNRF_ShellLevel, SHChangeNotifyDeregister, SHChangeNotifyEntry,
-            SHChangeNotifyRegister, SHCreateItemFromParsingName, SHGetKnownFolderIDList,
+            SHChangeNotifyRegister, SHCreateItemFromParsingName, SHGetKnownFolderIDList, FOF_NO_UI,
             SHCNE_CREATE, SHCNE_DELETE, SHCNE_DRIVEADD, SHCNE_DRIVEREMOVED, SHCNE_ID,
             SHCNE_MEDIAINSERTED, SHCNE_MEDIAREMOVED, SHCNE_MKDIR, SHCNE_RENAMEFOLDER,
             SHCNE_RENAMEITEM, SHCNE_RMDIR, SHCNE_UPDATEDIR, SHCNE_UPDATEITEM, SHCNRF_SOURCE,
@@ -108,16 +112,20 @@ fn recycle_payload_name(path: &Path) -> Option<&OsStr> {
     .then_some(name)
 }
 
+fn shell_item(item: &TrashItem) -> windows::core::Result<IShellItem> {
+    // list() has initialized COM on the calling thread.
+    let id: Vec<_> = item.id.encode_wide().chain(Some(0)).collect();
+    unsafe { SHCreateItemFromParsingName(PCWSTR(id.as_ptr()), None) }
+}
+
 fn payload_path(item: &TrashItem) -> windows::core::Result<PathBuf> {
     let parsing_path = Path::new(&item.id);
     if recycle_payload_name(parsing_path).is_some() {
         return Ok(parsing_path.to_owned());
     }
-    // list() has initialized COM on the calling thread.
-    let id: Vec<_> = item.id.encode_wide().chain(Some(0)).collect();
+    let item = shell_item(item)?;
     unsafe {
-        let shell_item: IShellItem = SHCreateItemFromParsingName(PCWSTR(id.as_ptr()), None)?;
-        let wide_path = shell_item.GetDisplayName(SIGDN_FILESYSPATH)?;
+        let wide_path = item.GetDisplayName(SIGDN_FILESYSPATH)?;
         let path = PathBuf::from(OsString::from_wide(wide_path.as_wide()));
         CoTaskMemFree(Some(wide_path.0.cast()));
         Ok(path)
@@ -194,43 +202,185 @@ pub(super) fn mutate(
             })
             .collect());
     }
-    let selected: Vec<_> = ids.iter().filter_map(|id| by_id.get(id)).collect();
-    let (remaining, failure) = purge(&selected)?;
-    Ok(ids
-        .into_iter()
-        .map(|id| {
-            if by_id.remove(&id).is_none() {
-                TrashMutationResult::Error {
-                    id,
-                    message: ITEM_MISSING.into(),
-                }
-            } else if remaining.contains(&id) {
-                TrashMutationResult::Error {
-                    id,
-                    message: failure.clone(),
-                }
-            } else {
-                TrashMutationResult::done(id, Vec::new())
-            }
-        })
-        .collect())
+    purge(ids, by_id)
 }
 
-fn purge(items: &[&TrashItem]) -> Result<(HashSet<String>, String), String> {
-    if items.is_empty() {
-        return Ok((HashSet::new(), String::new()));
+#[implement(IFileOperationProgressSink)]
+struct DeleteOutcome(Arc<Mutex<Option<HRESULT>>>);
+
+#[allow(non_snake_case)]
+impl IFileOperationProgressSink_Impl for DeleteOutcome_Impl {
+    fn PostDeleteItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        status: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        *self.0.lock().unwrap() = Some(status);
+        Ok(())
     }
-    let failure = os_limited::purge_all(items.iter().copied())
-        .err()
-        .map(format_trash_error)
-        .unwrap_or_else(|| "Some items could not be removed from the Recycle Bin".into());
-    let ids: HashSet<_> = items.iter().map(|item| id(item)).collect();
-    let remaining = list()?
-        .iter()
-        .map(id)
-        .filter(|id| ids.contains(id))
+
+    fn StartOperations(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn FinishOperations(&self, _: HRESULT) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreRenameItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PostRenameItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreMoveItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PostMoveItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreCopyItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PostCopyItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreDeleteItem(&self, _: u32, _: Option<&IShellItem>) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PreNewItem(&self, _: u32, _: Option<&IShellItem>, _: &PCWSTR) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PostNewItem(
+        &self,
+        _: u32,
+        _: Option<&IShellItem>,
+        _: &PCWSTR,
+        _: &PCWSTR,
+        _: u32,
+        _: HRESULT,
+        _: Option<&IShellItem>,
+    ) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn UpdateProgress(&self, _: u32, _: u32) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn ResetTimer(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn PauseTimer(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+    fn ResumeTimer(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+}
+
+fn queue_purge(
+    operation: &IFileOperation,
+    item: TrashItem,
+) -> Result<Arc<Mutex<Option<HRESULT>>>, String> {
+    let path = payload_path(&item).map_err(|error| error.to_string())?;
+    if recycle_payload_name(&path).is_none() {
+        return Err(ITEM_MISSING.into());
+    }
+    fs::symlink_metadata(path).map_err(|error| {
+        if error.kind() == ErrorKind::NotFound {
+            ITEM_MISSING.into()
+        } else {
+            error.to_string()
+        }
+    })?;
+    let item = shell_item(&item).map_err(|error| error.to_string())?;
+    let status = Arc::new(Mutex::new(None));
+    let sink: IFileOperationProgressSink = DeleteOutcome(Arc::clone(&status)).into();
+    unsafe { operation.DeleteItem(&item, &sink) }.map_err(|error| error.to_string())?;
+    Ok(status)
+}
+
+fn purge(
+    ids: Vec<String>,
+    mut by_id: HashMap<String, TrashItem>,
+) -> Result<Vec<TrashMutationResult>, String> {
+    let operation: IFileOperation = unsafe { CoCreateInstance(&FileOperation, None, CLSCTX_ALL) }
+        .map_err(|error| error.to_string())?;
+    unsafe { operation.SetOperationFlags(FOF_NO_UI) }.map_err(|error| error.to_string())?;
+    let queued: Vec<_> = ids
+        .into_iter()
+        .map(|id| {
+            let status = by_id
+                .remove(&id)
+                .ok_or_else(|| ITEM_MISSING.to_owned())
+                .and_then(|item| queue_purge(&operation, item));
+            (id, status)
+        })
         .collect();
-    Ok((remaining, failure))
+
+    let batch_error = if queued.iter().any(|(_, status)| status.is_ok()) {
+        unsafe { operation.PerformOperations() }.err()
+    } else {
+        None
+    };
+    Ok(queued
+        .into_iter()
+        .map(|(id, status)| {
+            let message = match status {
+                Ok(status) => match *status.lock().unwrap() {
+                    Some(S_OK) => return TrashMutationResult::done(id, Vec::new()),
+                    Some(code) if code.is_err() => {
+                        windows::core::Error::from_hresult(code).to_string()
+                    }
+                    _ => batch_error
+                        .as_ref()
+                        .map(ToString::to_string)
+                        .unwrap_or_else(|| "The Recycle Bin item was not deleted".into()),
+                },
+                Err(message) => message,
+            };
+            TrashMutationResult::Error { id, message }
+        })
+        .collect())
 }
 
 pub(super) fn count() -> Result<usize, String> {

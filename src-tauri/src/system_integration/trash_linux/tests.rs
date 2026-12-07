@@ -127,7 +127,7 @@ fn list_count_restore_and_purge_agree_on_valid_and_orphaned_items() {
         .all(|result| matches!(result, TrashMutationResult::Done { .. })));
     assert_eq!(fs::read_dir(root.join("files")).unwrap().count(), 0);
     assert!(!root.join("info/invalid.trashinfo").exists());
-    assert!(!orphan_info.exists());
+    assert!(orphan_info.is_file());
     assert_eq!(fs::read(&original).unwrap(), b"old");
 }
 
@@ -207,27 +207,6 @@ fn recovery_distinguishes_claims_from_orphans_with_similar_names() {
     assert!(!files.join(".vela-trash-h9K7a2").exists());
     let items = records(vec![open_fixture_trash(&root)], true);
     assert_eq!(items.len(), 3);
-}
-
-#[test]
-fn orphan_cleanup_keeps_recent_and_live_records() {
-    let temp = tempfile::tempdir().unwrap();
-    make_trash(temp.path());
-    let info = temp.path().join("info");
-    for name in ["recent", "orphan", "live"] {
-        let file = File::create(info.join(info_name(OsStr::new(name)))).unwrap();
-        if name != "recent" {
-            file.set_times(fs::FileTimes::new().set_modified(UNIX_EPOCH))
-                .unwrap();
-        }
-    }
-    symlink("dangling", temp.path().join("files/live")).unwrap();
-
-    remove_orphan_info(&open_fixture_trash(temp.path())).unwrap();
-
-    assert!(!info.join("orphan.trashinfo").exists());
-    assert!(info.join("recent.trashinfo").exists());
-    assert!(info.join("live.trashinfo").exists());
 }
 
 #[test]

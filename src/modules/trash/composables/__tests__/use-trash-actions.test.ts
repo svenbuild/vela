@@ -91,7 +91,7 @@ describe('Trash actions', () => {
 
     expect(purgeTrashItems).toHaveBeenCalledExactlyOnceWith([photo.id, folder.id]);
     expect(toast.error).toHaveBeenCalledExactlyOnceWith('vela.trash.deleteFailed', {
-      description: 'vela.trash.deleteSummary {"done":1,"errors":1}\nNo longer available',
+      description: 'vela.trash.deleteSummary {"done":1} · vela.trash.deleteErrors {"errors":1}\nNo longer available',
     });
     expect(actions.confirmation.value).toBeNull();
   });
@@ -182,5 +182,28 @@ describe('Trash actions', () => {
     await actions.runAction('restoreAll');
 
     expect(toast.success).toHaveBeenCalledExactlyOnceWith('vela.trash.restoreSummary {"done":3}', { description: '' });
+  });
+
+  it('shows the deleted count alone when every purge succeeds', async () => {
+    vi.mocked(purgeTrashItems).mockResolvedValue([
+      {
+        status: 'done',
+        id: folder.id,
+      },
+      {
+        status: 'done',
+        id: photo.id,
+      },
+      {
+        status: 'done',
+        id: later.id,
+      },
+    ]);
+    const actions = setup([photo, folder, later], []);
+
+    actions.runAction('empty');
+    await actions.confirmDeletion();
+
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('vela.trash.deleteSummary {"done":3}', { description: '' });
   });
 });

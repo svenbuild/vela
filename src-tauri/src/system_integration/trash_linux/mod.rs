@@ -20,7 +20,6 @@ use std::{
     },
     path::{Component, Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
-    time::Duration,
 };
 
 pub(super) use watcher::Watch;
@@ -30,8 +29,6 @@ const CLAIM_PREFIX: &str = ".vela-trash-";
 const STAGING_PREFIX: &str = ".vela-restore-";
 const CLAIM_RANDOM_BYTES: usize = 16;
 const LEGACY_CLAIM_RANDOM_BYTES: usize = 6;
-// Other file managers can publish .trashinfo before moving the payload.
-const ORPHAN_INFO_GRACE: Duration = Duration::from_secs(60);
 
 struct TrashDirectory {
     path: PathBuf,
@@ -378,48 +375,10 @@ fn recover_directory(directory: &TrashDirectory) -> bool {
     complete
 }
 
-fn remove_orphan_info(directory: &TrashDirectory) -> io::Result<()> {
-    let Some(info) = &directory.info else {
-        return Ok(());
-    };
-    let files = fd_path(&directory.files);
-    let mut result = Ok(());
-    visit_entries(&fd_path(info), |entry| {
-        let name = entry.file_name();
-        let Some(payload) = name
-            .as_bytes()
-            .strip_suffix(b".trashinfo")
-            .filter(|name| !name.is_empty() && *name != b"." && *name != b"..")
-        else {
-            return;
-        };
-        let payload = OsStr::from_bytes(payload);
-        if !entry
-            .metadata()
-            .and_then(|metadata| metadata.modified())
-            .is_ok_and(|time| time.elapsed().is_ok_and(|age| age >= ORPHAN_INFO_GRACE))
-        {
-            return;
-        }
-        if matches!(files.join(payload).symlink_metadata(), Err(error) if error.kind() == ErrorKind::NotFound)
-        {
-            if let Err(error) = fs::remove_file(entry.path()) {
-                if error.kind() != ErrorKind::NotFound {
-                    result = Err(error);
-                }
-            }
-        }
-    })?;
-    result
-}
-
-fn records(
-    directories: impl IntoIterator<Item = impl Into<Arc<TrashDirectory>>>,
-    include_info: bool,
-) -> Vec<Item> {
+fn records(directories: Vec<TrashDirectory>, include_info: bool) -> Vec<Item> {
     let mut items = Vec::new();
     for directory in directories {
-        let directory = directory.into();
+        let directory = Arc::new(directory);
         read_payloads(&directory, |entry| {
             let metadata = match fs::symlink_metadata(entry.path()) {
                 Ok(metadata) => metadata,
@@ -1182,19 +1141,12 @@ fn mutate_snapshot(
     directories: Vec<TrashDirectory>,
     restoring: bool,
 ) -> Vec<TrashMutationResult> {
-    let directories: Vec<_> = directories.into_iter().map(Arc::new).collect();
-    let mut cleanup = Vec::new();
-    for directory in &directories {
-        if recover_directory(directory) && !restoring {
-            cleanup.push(Arc::clone(directory));
-        }
-    }
+    recover_claims(&directories);
     let mut items: HashMap<_, _> = records(directories, restoring)
         .into_iter()
         .map(|item| (item.id.clone(), item))
         .collect();
-    let results = ids
-        .into_iter()
+    ids.into_iter()
         .map(|id| match items.remove(&id) {
             Some(item) if restoring => restore_result(id, item.restore()),
             Some(item) => match item.purge() {
@@ -1209,13 +1161,7 @@ fn mutate_snapshot(
                 message: "This item is no longer in the trash".into(),
             },
         })
-        .collect();
-    for directory in cleanup {
-        if let Err(error) = remove_orphan_info(&directory) {
-            log_open_failure(&directory.path, error);
-        }
-    }
-    results
+        .collect()
 }
 
 fn restore_result(id: String, result: Result<Restore, String>) -> TrashMutationResult {

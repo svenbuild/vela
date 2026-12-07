@@ -45,11 +45,19 @@ export function purgeTrashItems(ids: string[]) {
   return invoke<TrashMutationResult[]>('purge_trash_items', { ids });
 }
 
+let documentGeneration: Promise<number> | undefined;
+
+export function getTrashDocumentGeneration() {
+  documentGeneration ??= invoke<number>('trash_document_generation');
+  return documentGeneration;
+}
+
 export async function listenForTrashChanges(onChange: () => void) {
+  const generation = await getTrashDocumentGeneration();
   const unlisten = await listen('trash-changed', onChange);
 
   try {
-    const subscriptionId = await invoke<number>('start_trash_watcher');
+    const subscriptionId = await invoke<number>('start_trash_watcher', { generation });
 
     return () => {
       unlisten();
