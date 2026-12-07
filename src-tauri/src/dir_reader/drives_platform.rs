@@ -306,25 +306,22 @@ pub(super) fn append_windows_letter_drives(
         let root_pcwstr = PCWSTR::from_raw(root_wide.as_ptr());
 
         let device = format!("{}:", letter as char);
-        let subst = if unsafe { GetDriveTypeW(root_pcwstr) } == DRIVE_REMOTE {
-            None
-        } else {
-            let device_wide: Vec<u16> = device.encode_utf16().chain(std::iter::once(0)).collect();
-            let mut target = [0u16; 1024];
-            let length = unsafe {
-                QueryDosDeviceW(PCWSTR::from_raw(device_wide.as_ptr()), Some(&mut target))
-            } as usize;
-            // The first of the null terminated targets is the current one.
-            let target = target[..length]
-                .split(|&character| character == 0)
-                .next()
-                .map(String::from_utf16_lossy)
-                .unwrap_or_default();
-            match subst_target(&target) {
-                Some(folder) => Some(folder.to_owned()),
-                None => continue,
-            }
-        };
+        let device_wide: Vec<u16> = device.encode_utf16().chain(std::iter::once(0)).collect();
+        let mut target = [0u16; 1024];
+        let length =
+            unsafe { QueryDosDeviceW(PCWSTR::from_raw(device_wide.as_ptr()), Some(&mut target)) }
+                as usize;
+        // The first of the null terminated targets is the current one.
+        let target = target[..length]
+            .split(|&character| character == 0)
+            .next()
+            .map(String::from_utf16_lossy)
+            .unwrap_or_default();
+        // A subst of a folder on a network drive also reports DRIVE_REMOTE.
+        let subst = subst_target(&target).map(str::to_owned);
+        if subst.is_none() && unsafe { GetDriveTypeW(root_pcwstr) } != DRIVE_REMOTE {
+            continue;
+        }
 
         let remote = if subst.is_none() {
             super::network_shares::windows::drive_letter_remote_name(&device)
