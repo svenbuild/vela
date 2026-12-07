@@ -1404,7 +1404,17 @@
     "accessibleDialogTitle": "Komut paleti",
     "accessibleDialogDescription": "Filtrelemek için yazın ve listeden bir komut seçin.",
     "searchPlaceholder": "Bir komut yazın veya arayın...",
-    "noResults": "Komut bulunamadı."
+    "noResults": "Komut bulunamadı.",
+    "settingsPage": "Ayarlar: {page}",
+    "groups": {
+      "navigation": "Gezinme",
+      "files": "Dosyalar",
+      "view": "Görünüm",
+      "panes": "Bölmeler",
+      "tabs": "Sekmeler",
+      "search": "Arama",
+      "settings": "Ayarlar"
+    }
   },
   "statusCenter": {
     "title": "Durum merkezi",

@@ -1908,6 +1908,22 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     return registration.handler(event);
   }
 
+  // Whether a command can run here, ignoring focus and open dialogs (used by the command palette).
+  function isShortcutAvailable(shortcutId: ShortcutId): boolean {
+    const definition = getShortcutDefinition(shortcutId);
+    const registration = handlers.value.get(shortcutId);
+
+    if (!definition || !registration || !isShortcutScopeRouteActive(definition.scope)) {
+      return false;
+    }
+
+    const { dirItemIsSelected } = definition.conditions;
+
+    return dirItemIsSelected === undefined
+      || !registration.checkItemSelected
+      || registration.checkItemSelected() === dirItemIsSelected;
+  }
+
   async function executeShortcut(shortcutId: ShortcutId): Promise<boolean> {
     const result = callShortcutHandler(shortcutId);
     if (result === null) return false;
@@ -2120,6 +2136,7 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     registerHandler,
     unregisterHandler,
     setShortcutCaptureActive,
+    isShortcutAvailable,
     executeShortcut,
     findMatchingShortcut,
     findConflictingShortcut,

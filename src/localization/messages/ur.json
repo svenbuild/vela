@@ -1438,7 +1438,17 @@
     "accessibleDialogTitle": "کمانڈ پیلیٹ",
     "accessibleDialogDescription": "فلٹر کے لیے ٹائپ کریں، پھر فہرست سے ایک کمانڈ منتخب کریں۔",
     "searchPlaceholder": "کمانڈ ٹائپ یا تلاش کریں…",
-    "noResults": "کوئی کمانڈ نہیں۔"
+    "noResults": "کوئی کمانڈ نہیں۔",
+    "settingsPage": "ترتیبات: {page}",
+    "groups": {
+      "navigation": "نیویگیشن",
+      "files": "فائلیں",
+      "view": "منظر",
+      "panes": "پین",
+      "tabs": "ٹیبز",
+      "search": "تلاش",
+      "settings": "ترتیبات"
+    }
   },
   "lanShare": {
     "serverActive": "LAN شیئر فعال ہے",

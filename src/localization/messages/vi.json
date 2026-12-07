@@ -1404,7 +1404,17 @@
     "accessibleDialogTitle": "Bảng lệnh",
     "accessibleDialogDescription": "Gõ để lọc, rồi chọn một lệnh trong danh sách.",
     "searchPlaceholder": "Nhập lệnh hoặc tìm kiếm...",
-    "noResults": "Không tìm thấy lệnh."
+    "noResults": "Không tìm thấy lệnh.",
+    "settingsPage": "Cài đặt: {page}",
+    "groups": {
+      "navigation": "Điều hướng",
+      "files": "Tệp",
+      "view": "Xem",
+      "panes": "Ngăn",
+      "tabs": "Thẻ",
+      "search": "Tìm kiếm",
+      "settings": "Cài đặt"
+    }
   },
   "statusCenter": {
     "title": "Trung tâm trạng thái",

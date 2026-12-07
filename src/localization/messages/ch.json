@@ -1404,7 +1404,17 @@
     "accessibleDialogTitle": "命令面板",
     "accessibleDialogDescription": "输入文字筛选，然后从列表中选择命令。",
     "searchPlaceholder": "输入命令或搜索...",
-    "noResults": "未找到命令。"
+    "noResults": "未找到命令。",
+    "settingsPage": "设置：{page}",
+    "groups": {
+      "navigation": "导航",
+      "files": "文件",
+      "view": "视图",
+      "panes": "窗格",
+      "tabs": "标签页",
+      "search": "搜索",
+      "settings": "设置"
+    }
   },
   "statusCenter": {
     "title": "状态中心",

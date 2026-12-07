@@ -776,6 +776,27 @@ describe('shortcuts store', () => {
 
     await expect(handlePromise).resolves.toBe(false);
   });
+
+  it('reports commands for the palette by handler, page and selection, not by focus or dialogs', () => {
+    const shortcutsStore = useShortcutsStore();
+    let hasSelection = false;
+
+    expect(shortcutsStore.isShortcutAvailable('openNewTab')).toBe(false);
+
+    shortcutsStore.registerHandler('openNewTab', vi.fn());
+    shortcutsStore.registerHandler('rename', vi.fn(), { checkItemSelected: () => hasSelection });
+    document.body.innerHTML = '<div role="dialog"><input id="palette-input"></div>';
+    document.getElementById('palette-input')?.focus();
+
+    expect(shortcutsStore.isShortcutAvailable('openNewTab')).toBe(true);
+    expect(shortcutsStore.isShortcutAvailable('rename')).toBe(false);
+
+    hasSelection = true;
+    expect(shortcutsStore.isShortcutAvailable('rename')).toBe(true);
+
+    routerCurrentRouteMock.value = { name: 'home' };
+    expect(shortcutsStore.isShortcutAvailable('openNewTab')).toBe(false);
+  });
 });
 
 describe('matchesShortcut', () => {

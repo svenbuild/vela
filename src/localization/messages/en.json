@@ -1438,7 +1438,17 @@
     "accessibleDialogTitle": "Command palette",
     "accessibleDialogDescription": "Type to filter commands, then choose one from the list.",
     "searchPlaceholder": "Type a command or search...",
-    "noResults": "No commands found."
+    "noResults": "No commands found.",
+    "settingsPage": "Settings: {page}",
+    "groups": {
+      "navigation": "Navigation",
+      "files": "Files",
+      "view": "View",
+      "panes": "Panes",
+      "tabs": "Tabs",
+      "search": "Search",
+      "settings": "Settings"
+    }
   },
   "lanShare": {
     "serverActive": "LAN share is active",

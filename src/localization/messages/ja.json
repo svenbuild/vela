@@ -1404,7 +1404,17 @@
     "accessibleDialogTitle": "コマンドパレット",
     "accessibleDialogDescription": "入力して絞り込み、一覧からコマンドを選びます。",
     "searchPlaceholder": "コマンドを入力するか検索...",
-    "noResults": "コマンドが見つかりません。"
+    "noResults": "コマンドが見つかりません。",
+    "settingsPage": "設定: {page}",
+    "groups": {
+      "navigation": "ナビゲーション",
+      "files": "ファイル",
+      "view": "表示",
+      "panes": "ペイン",
+      "tabs": "タブ",
+      "search": "検索",
+      "settings": "設定"
+    }
   },
   "statusCenter": {
     "title": "ステータスセンター",

@@ -1403,7 +1403,17 @@
     "accessibleDialogTitle": "Paleta de comandos",
     "accessibleDialogDescription": "Digite para filtrar e escolha um comando na lista.",
     "searchPlaceholder": "Digite um comando ou pesquise...",
-    "noResults": "Nenhum comando encontrado."
+    "noResults": "Nenhum comando encontrado.",
+    "settingsPage": "Configurações: {page}",
+    "groups": {
+      "navigation": "Navegação",
+      "files": "Arquivos",
+      "view": "Exibir",
+      "panes": "Painéis",
+      "tabs": "Abas",
+      "search": "Pesquisa",
+      "settings": "Configurações"
+    }
   },
   "statusCenter": {
     "title": "Central de status",

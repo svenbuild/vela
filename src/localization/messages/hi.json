@@ -1438,7 +1438,17 @@
     "accessibleDialogTitle": "कमांड पैलेट",
     "accessibleDialogDescription": "फ़िल्टर करने के लिए टाइप करें, फिर सूची से एक कमांड चुनें।",
     "searchPlaceholder": "एक कमांड टाइप करें या खोजें...",
-    "noResults": "कोई आदेश नहीं मिला."
+    "noResults": "कोई आदेश नहीं मिला.",
+    "settingsPage": "सेटिंग्स: {page}",
+    "groups": {
+      "navigation": "नेविगेशन",
+      "files": "फ़ाइलें",
+      "view": "दृश्य",
+      "panes": "पैन",
+      "tabs": "टैब",
+      "search": "खोज",
+      "settings": "सेटिंग्स"
+    }
   },
   "lanShare": {
     "serverActive": "LAN शेयर सक्रिय है",

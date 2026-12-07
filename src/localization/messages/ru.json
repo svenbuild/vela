@@ -1438,7 +1438,17 @@
     "accessibleDialogTitle": "Палитра команд",
     "accessibleDialogDescription": "Введите текст для фильтрации и выберите команду из списка.",
     "searchPlaceholder": "Введите команду или выполните поиск...",
-    "noResults": "Команды не найдены."
+    "noResults": "Команды не найдены.",
+    "settingsPage": "Настройки: {page}",
+    "groups": {
+      "navigation": "Навигация",
+      "files": "Файлы",
+      "view": "Вид",
+      "panes": "Панели",
+      "tabs": "Вкладки",
+      "search": "Поиск",
+      "settings": "Настройки"
+    }
   },
   "lanShare": {
     "serverActive": "Общий доступ по сети активен",

@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<CommandDialogProps>(), {
   accessibleTitle: undefined,
   accessibleDescription: undefined,
 });
-const emits = defineEmits<DialogRootEmits>();
+const emits = defineEmits<DialogRootEmits & { closeAutoFocus: [event: Event] }>();
 
 const delegatedDialogProps = reactiveOmit(
   props,
@@ -37,7 +37,11 @@ const delegatedDialogProps = reactiveOmit(
   'accessibleDescription',
   'useCommandRoot',
 );
-const forwarded = useForwardPropsEmits(delegatedDialogProps, emits);
+const forwardedWithContentEvents = useForwardPropsEmits(delegatedDialogProps, emits);
+// closeAutoFocus belongs to the content, the rest goes to the dialog root.
+const forwarded = computed(() => Object.fromEntries(
+  Object.entries(forwardedWithContentEvents.value).filter(([key]) => key !== 'onCloseAutoFocus'),
+));
 
 const { t } = useI18n();
 
@@ -62,7 +66,10 @@ const commandComboboxBindings = computed(() => ({
 
 <template>
   <Dialog v-bind="forwarded">
-    <DialogContent class="sigma-ui-command-dialog">
+    <DialogContent
+      class="sigma-ui-command-dialog"
+      @close-auto-focus="emits('closeAutoFocus', $event)"
+    >
       <DialogTitle class="sigma-ui-command-dialog__visually-hidden">
         {{ resolvedAccessibleTitle }}
       </DialogTitle>

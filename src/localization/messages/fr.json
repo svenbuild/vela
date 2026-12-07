@@ -1404,7 +1404,17 @@
     "accessibleDialogTitle": "Palette de commandes",
     "accessibleDialogDescription": "Saisissez du texte pour filtrer, puis choisissez une commande dans la liste.",
     "searchPlaceholder": "Tapez une commande ou recherchez...",
-    "noResults": "Aucune commande trouvée."
+    "noResults": "Aucune commande trouvée.",
+    "settingsPage": "Paramètres : {page}",
+    "groups": {
+      "navigation": "Navigation",
+      "files": "Fichiers",
+      "view": "Affichage",
+      "panes": "Volets",
+      "tabs": "Onglets",
+      "search": "Recherche",
+      "settings": "Paramètres"
+    }
   },
   "statusCenter": {
     "title": "Centre d'état",

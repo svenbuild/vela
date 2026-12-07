@@ -1399,7 +1399,17 @@
     "accessibleDialogTitle": "پالت فرمان",
     "accessibleDialogDescription": "برای فیلتر کردن تایپ کنید، سپس یک فرمان را از لیست انتخاب کنید.",
     "searchPlaceholder": "یک فرمان تایپ کنید یا جستجو کنید...",
-    "noResults": "هیچ فرمانی پیدا نشد."
+    "noResults": "هیچ فرمانی پیدا نشد.",
+    "settingsPage": "تنظیمات: {page}",
+    "groups": {
+      "navigation": "پیمایش",
+      "files": "فایل‌ها",
+      "view": "نما",
+      "panes": "پنل‌ها",
+      "tabs": "زبانه‌ها",
+      "search": "جستجو",
+      "settings": "تنظیمات"
+    }
   },
   "splitView": "نمای تقسیم‌شده",
   "splitViewModeSplit": "تقسیم",

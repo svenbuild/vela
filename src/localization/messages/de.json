@@ -1404,7 +1404,17 @@
     "accessibleDialogTitle": "Befehlspalette",
     "accessibleDialogDescription": "Tippen zum Filtern, dann einen Befehl aus der Liste wählen.",
     "searchPlaceholder": "Befehl eingeben oder suchen...",
-    "noResults": "Keine Befehle gefunden."
+    "noResults": "Keine Befehle gefunden.",
+    "settingsPage": "Einstellungen: {page}",
+    "groups": {
+      "navigation": "Navigation",
+      "files": "Dateien",
+      "view": "Ansicht",
+      "panes": "Bereiche",
+      "tabs": "Tabs",
+      "search": "Suche",
+      "settings": "Einstellungen"
+    }
   },
   "statusCenter": {
     "title": "Statuscenter",
