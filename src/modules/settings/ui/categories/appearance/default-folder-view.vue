@@ -78,7 +78,7 @@ function setFolderOrder(value: unknown) {
     :icon="FolderCogIcon"
   >
     <template #nested>
-      <AppearanceRow :label="t('settings.navigator.navigatorViewLayout')">
+      <AppearanceRow :label="t('vela.commandBar.view')">
         <Select
           :model-value="defaults.viewMode"
           @update:model-value="setViewMode"
