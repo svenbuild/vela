@@ -47,6 +47,17 @@ export const useScrollRestorationStore = defineStore('scrollRestoration', () => 
     resetVersions.value[namespace] = getResetVersion(namespace) + 1;
   }
 
+  /** Drops a saved position together with its horizontal position. */
+  function deleteScrollState(stateKey: string) {
+    const inlineKeySuffix = `:${getScrollRestorationKey(stateKey)}`;
+
+    for (const key of Object.keys(scrollPositions.value)) {
+      if (key === stateKey || key === `${stateKey}:inline` || key.endsWith(inlineKeySuffix)) {
+        delete scrollPositions.value[key];
+      }
+    }
+  }
+
   function getActiveTab(stateKey: string | null | undefined): string | undefined {
     return stateKey ? activeTabs.value[stateKey] : undefined;
   }
@@ -67,6 +78,7 @@ export const useScrollRestorationStore = defineStore('scrollRestoration', () => 
     setScrollTop,
     getResetVersion,
     resetScrollNamespace,
+    deleteScrollState,
     getActiveTab,
     setActiveTab,
   };

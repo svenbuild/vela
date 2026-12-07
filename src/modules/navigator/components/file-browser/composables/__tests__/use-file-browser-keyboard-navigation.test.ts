@@ -52,6 +52,7 @@ function createKeyboardNavigationHarness(options: {
   cancelPendingScrollRestore?: () => void;
   columnsFlowDown?: boolean;
   isRtl?: boolean;
+  arrowsChangeFolder?: boolean;
 }) {
   const layout = options.layout ?? (() => 'grid');
   const entries = ref(options.entries);
@@ -97,6 +98,8 @@ function createKeyboardNavigationHarness(options: {
 
     return true;
   });
+  const goUp = vi.fn();
+  const openEntries = vi.fn();
   const navigation = useFileBrowserKeyboardNavigation({
     orderedEntries,
     orderedEntryIndexByPath,
@@ -114,7 +117,9 @@ function createKeyboardNavigationHarness(options: {
     getEntryElement: options.getEntryElement,
     getGridNavigationEntry: options.getGridNavigationEntry,
     goBack: vi.fn(),
-    openEntries: vi.fn(),
+    arrowsChangeFolder: () => options.arrowsChangeFolder ?? false,
+    goUp,
+    openEntries,
     entriesContainerRef: ref(null),
   });
 
@@ -126,6 +131,8 @@ function createKeyboardNavigationHarness(options: {
     selectEntry,
     selectRange,
     scrollToPath,
+    goUp,
+    openEntries,
   };
 }
 
@@ -439,5 +446,57 @@ describe('useFileBrowserKeyboardNavigation', () => {
     navigation.navigateUp(true);
     expect(selectedEntries.value.map(entry => entry.name)).toEqual(['dir-1']);
     expect(focusedEntry.value?.name).toBe('dir-1');
+  });
+
+  it('goes up with Left and opens the focused item with Right where arrows change folders', () => {
+    const docs = createEntry('docs', { is_dir: true });
+    const notes = createEntry('notes.txt');
+    const { navigation, goUp, openEntries, selectedEntries } = createKeyboardNavigationHarness({
+      entries: [docs, notes],
+      layout: () => 'list',
+      initialSelection: notes,
+      arrowsChangeFolder: true,
+    });
+
+    navigation.navigateRight();
+    expect(openEntries).toHaveBeenCalledWith([notes]);
+
+    navigation.navigateLeft();
+    expect(goUp).toHaveBeenCalledOnce();
+    expect(selectedEntries.value).toEqual([notes]);
+  });
+
+  it('swaps Left and Right in right-to-left and keeps Shift for extending the selection', () => {
+    const docs = createEntry('docs', { is_dir: true });
+    const notes = createEntry('notes.txt');
+    const { navigation, goUp, openEntries, selectedEntries } = createKeyboardNavigationHarness({
+      entries: [docs, notes],
+      layout: () => 'list',
+      initialSelection: docs,
+      arrowsChangeFolder: true,
+      isRtl: true,
+    });
+
+    navigation.navigateLeft();
+    expect(openEntries).toHaveBeenCalledWith([docs]);
+
+    navigation.navigateRight();
+    expect(goUp).toHaveBeenCalledOnce();
+
+    navigation.navigateRight(true);
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['docs', 'notes.txt']);
+  });
+
+  it('selects the first item when Right finds nothing selected', () => {
+    const docs = createEntry('docs', { is_dir: true });
+    const { navigation, openEntries, selectedEntries } = createKeyboardNavigationHarness({
+      entries: [docs],
+      layout: () => 'list',
+      arrowsChangeFolder: true,
+    });
+
+    navigation.navigateRight();
+    expect(openEntries).not.toHaveBeenCalled();
+    expect(selectedEntries.value).toEqual([docs]);
   });
 });

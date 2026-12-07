@@ -29,6 +29,9 @@ export function useFileBrowserKeyboardNavigation(options: {
   getEntryElement?: (path: string) => HTMLElement | null;
   getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
   goBack: () => void;
+  /** Details and List: Left goes up a folder and Right opens the item, instead of moving in the row. */
+  arrowsChangeFolder?: () => boolean;
+  goUp?: () => void;
   openEntries: (entries: DirEntry[]) => void;
   entriesContainerRef: Ref<HTMLElement | null>;
 }) {
@@ -247,7 +250,29 @@ export function useFileBrowserKeyboardNavigation(options: {
     }
   }
 
+  // Left goes up, Right opens the focused item; right-to-left swaps them. Shift still extends the selection.
+  function changeFolder(isForward: boolean) {
+    if (!isForward) {
+      options.goUp?.();
+      return;
+    }
+
+    const focusedEntry = getFocusedEntry();
+
+    if (focusedEntry) {
+      options.openEntries([focusedEntry]);
+    }
+    else {
+      navigateFlat('next', false);
+    }
+  }
+
   function navigateHorizontal(arrow: 'left' | 'right', extendSelection: boolean) {
+    if (!extendSelection && options.arrowsChangeFolder?.()) {
+      changeFolder((arrow === 'right') !== options.isRtl());
+      return;
+    }
+
     const isRtlGrid = options.layout() === 'grid' && options.isRtl();
     const isForward = (arrow === 'right') !== isRtlGrid;
 

@@ -11,7 +11,9 @@ import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import { NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE } from '@/stores/runtime/scroll-restoration';
+import { NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE, getScrollRestorationKey, useScrollRestorationStore } from '@/stores/runtime/scroll-restoration';
+import { usePlatformStore } from '@/stores/runtime/platform';
+import { getNavigableParentPath } from '@/utils/virtual-locations';
 import { useScrollRestoration } from '@/composables/use-scroll-restoration';
 import { useTextDirection } from '@/composables/use-text-direction';
 import type { DirEntry, DirContents } from '@/types/dir-entry';
@@ -25,6 +27,7 @@ import { useFileBrowserFocus } from './use-file-browser-focus';
 import { useFileBrowserDialogs } from './use-file-browser-dialogs';
 import { useFileBrowserActions } from './use-file-browser-actions';
 import { useFileBrowserKeyboardNavigation } from './use-file-browser-keyboard-navigation';
+import { useFileBrowserFolderMemory } from './use-file-browser-folder-memory';
 import { useFileBrowserLifecycle } from './use-file-browser-lifecycle';
 import { useFileBrowserLinkMetadata } from './use-file-browser-link-metadata';
 import { useFileBrowserItemCounts } from './use-file-browser-item-counts';
@@ -115,7 +118,7 @@ interface DataSource {
 
 function setupNavigationDataSource(
   options: UseFileBrowserOptions,
-  onNavigationCleanup: () => void,
+  onNavigationCleanup: (targetPath: string) => void,
 ): DataSource {
   const userSettingsStore = useUserSettingsStore();
   const dismissalLayerStore = useDismissalLayerStore();
@@ -294,9 +297,13 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   );
   const layout = getLayoutGetter(options);
 
+  const scrollFolderPath = ref('');
   const dataSource = isExternalMode
     ? setupExternalDataSource(options)
-    : setupNavigationDataSource(options, () => {
+    : setupNavigationDataSource(options, (targetPath) => {
+        folderMemory?.rememberSelection();
+        // The loading view replaces the list before the path changes, so the old folder keeps its scroll position.
+        scrollFolderPath.value = targetPath;
         selection.clearSelection();
         selection.resetMouseState();
         boxSelection.stopBoxSelection();
@@ -364,7 +371,19 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     grouping: () => grouping.value,
     isRtl: () => isRtl.value,
   });
-  const scrollStateKey = computed(() => options.scrollStateKey?.());
+
+  // Each folder of a tab keeps its own scroll position, so coming back restores it.
+  function getFolderScrollStateKey(folderPath: string): string | undefined {
+    const tabScrollStateKey = options.scrollStateKey?.();
+    return tabScrollStateKey && !isExternalMode
+      ? getScrollRestorationKey(tabScrollStateKey, folderPath)
+      : tabScrollStateKey;
+  }
+
+  watch(dataSource.currentPath, (path) => {
+    scrollFolderPath.value = path;
+  }, { immediate: true });
+  const scrollStateKey = computed(() => getFolderScrollStateKey(scrollFolderPath.value));
 
   const { cancelPendingRestore: cancelPendingScrollRestore } = useScrollRestoration({
     stateKey: scrollStateKey,
@@ -504,6 +523,11 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     void actions.openProperties(entries);
   };
 
+  // List view: the entries run down the columns.
+  function columnsFlowDown(): boolean {
+    return layout() === 'grid' && virtualLayout.gridMetrics.value.flow === 'down';
+  }
+
   const keyboardNav = useFileBrowserKeyboardNavigation({
     orderedEntries: selection.orderedEntries,
     orderedEntryIndexByPath: selection.orderedEntryIndexByPath,
@@ -511,7 +535,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     lastSelectedEntry: selection.lastSelectedEntry,
     focusedEntry: selection.focusedEntry,
     layout,
-    columnsFlowDown: () => layout() === 'grid' && virtualLayout.gridMetrics.value.flow === 'down',
+    columnsFlowDown,
     isRtl: () => virtualLayout.isRtl.value,
     selectEntry: entry => selection.setSelection([entry]),
     selectRange: selection.selectRange,
@@ -521,9 +545,34 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     getEntryElement: virtualLayout.getEntryElement,
     getGridNavigationEntry: virtualLayout.getGridNavigationEntry,
     goBack: dataSource.goBack,
+    arrowsChangeFolder: () => !isExternalMode && (layout() === 'list' || columnsFlowDown()),
+    goUp: () => void dataSource.navigateToParent(),
     openEntries,
     entriesContainerRef,
   });
+
+  const scrollRestorationStore = useScrollRestorationStore();
+  const platformStore = usePlatformStore();
+  const folderMemory = isExternalMode
+    ? null
+    : useFileBrowserFolderMemory({
+        tabId: () => options.tab()?.id,
+        currentPath: dataSource.currentPath,
+        selectedEntries: selection.selectedEntries,
+        focusedEntry: selection.focusedEntry,
+        pendingFocusRequest: selection.pendingFocusRequest,
+        selectEntryByPath: selection.selectEntryByPath,
+        requestFocusEntryAfterRefresh: selection.requestFocusEntryAfterRefresh,
+        cancelPendingScrollRestore,
+        getParentPath: path => getNavigableParentPath(path, platformStore.currentPlatform),
+        forgetFolder: (folderPath) => {
+          const folderScrollStateKey = getFolderScrollStateKey(folderPath);
+
+          if (folderScrollStateKey) {
+            scrollRestorationStore.deleteScrollState(folderScrollStateKey);
+          }
+        },
+      });
 
   function getFirstEntry(entries: DirEntry[]): DirEntry | undefined {
     return getFileBrowserEntryOrder(entries, grouping.value)[0];

@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+
+import { onBeforeUnmount, watch } from 'vue';
+import type { Ref } from 'vue';
+import type { DirEntry } from '@/types/dir-entry';
+import type { PendingFocusRequest } from './use-file-browser-focus';
+import {
+  getChildTowards,
+  recallFolderSelection,
+  rememberFolderSelection,
+} from '../utils/folder-selection-memory';
+
+const UP_FOCUS_TIMEOUT_MS = 3000;
+
+/**
+ * Going up selects the folder you came from. Coming back to a folder of this tab restores its selection
+ * (the scroll position is kept per folder by the scroll restoration).
+ */
+export function useFileBrowserFolderMemory(options: {
+  tabId: () => string | undefined;
+  currentPath: Ref<string>;
+  selectedEntries: Ref<DirEntry[]>;
+  focusedEntry: Ref<DirEntry | null>;
+  pendingFocusRequest: Ref<PendingFocusRequest | null>;
+  selectEntryByPath: (path: string, additionalPaths?: string[]) => boolean;
+  requestFocusEntryAfterRefresh: (parentPath: string, entryPath: string, expiresAt?: number) => void;
+  cancelPendingScrollRestore: () => void;
+  getParentPath: (path: string) => string | null;
+  forgetFolder: (folderPath: string) => void;
+}) {
+  // The folder the selection belongs to; currentPath can already point to the next folder.
+  let shownPath = options.currentPath.value;
+
+  function rememberSelection() {
+    const tabId = options.tabId();
+
+    if (!tabId || !shownPath) {
+      return;
+    }
+
+    const focusedPath = options.focusedEntry.value?.path;
+    const selectedPaths = options.selectedEntries.value.map(entry => entry.path);
+    const orderedPaths = focusedPath && selectedPaths.includes(focusedPath)
+      ? [...selectedPaths.filter(path => path !== focusedPath), focusedPath]
+      : selectedPaths;
+    const droppedFolder = rememberFolderSelection(tabId, shownPath, orderedPaths);
+
+    if (droppedFolder) {
+      options.forgetFolder(droppedFolder);
+    }
+  }
+
+  watch(options.currentPath, (path, previousPath) => {
+    shownPath = path;
+    const tabId = options.tabId();
+
+    // A reveal, paste or rename already asked for its own item.
+    if (!path || !tabId || options.pendingFocusRequest.value) {
+      return;
+    }
+
+    const cameFromPath = previousPath ? getChildTowards(path, previousPath, options.getParentPath) : null;
+
+    if (cameFromPath) {
+      options.cancelPendingScrollRestore();
+      options.requestFocusEntryAfterRefresh(path, cameFromPath, Date.now() + UP_FOCUS_TIMEOUT_MS);
+      return;
+    }
+
+    const rememberedPaths = recallFolderSelection(tabId, path);
+
+    if (rememberedPaths?.length) {
+      options.selectEntryByPath(rememberedPaths.at(-1)!, rememberedPaths.slice(0, -1));
+    }
+  });
+
+  onBeforeUnmount(rememberSelection);
+
+  return { rememberSelection };
+}

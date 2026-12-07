@@ -106,7 +106,7 @@ function buildDirContentsFromEntries(path: string, entries: DirEntry[]): DirCont
 export function useFileBrowserNavigation(
   tab: () => Tab | undefined,
   onNavigationComplete?: (dirEntry: DirEntry | null) => void,
-  onSelectionClear?: () => void,
+  onSelectionClear?: (targetPath: string) => void,
 ) {
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
@@ -692,7 +692,7 @@ export function useFileBrowserNavigation(
     error.value = null;
 
     if (!preserveSelection) {
-      onSelectionClear?.();
+      onSelectionClear?.(normalizedPath);
     }
 
     const stopWatcherPromise = (watchedPath && watchedPath !== normalizedPath)
