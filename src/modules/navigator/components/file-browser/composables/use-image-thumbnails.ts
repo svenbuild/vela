@@ -8,23 +8,12 @@ import type { DirEntry } from '@/types/dir-entry';
 import { FILE_EXTENSIONS } from '@/constants';
 
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
-const IMAGE_THUMBNAIL_PLACEHOLDER_SIZE = 20;
-const MAX_CONCURRENT_IMAGE_THUMBNAILS = 3;
+// One job per core, keeping one core for the interface; at least 3, at most 6.
+const MAX_CONCURRENT_IMAGE_THUMBNAILS = Math.min(6, Math.max(3, (globalThis.navigator?.hardwareConcurrency ?? 4) - 1));
 // Other files (videos, PDFs) wait for slower system thumbnailers; they may use only one of
 // the slots, and images go first.
 const MAX_CONCURRENT_OTHER_THUMBNAILS = 1;
-const MAX_CONCURRENT_IMAGE_PLACEHOLDERS = 1;
-const MAX_IMAGE_PLACEHOLDER_SOURCE_FILE_SIZE_BYTES = 16 * 1024 * 1024;
 const UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS = new Set(['svg']);
-const BROWSER_RENDERABLE_IMAGE_THUMBNAIL_EXTENSIONS = new Set([
-  'bmp',
-  'gif',
-  'ico',
-  'jpeg',
-  'jpg',
-  'png',
-  'webp',
-]);
 
 interface ImageThumbnailRequest {
   entry: DirEntry;
@@ -32,12 +21,6 @@ interface ImageThumbnailRequest {
   maxDimension: number;
   thumbnailKey: string;
   isImage: boolean;
-}
-
-interface ImageThumbnailPlaceholderRequest {
-  entry: DirEntry;
-  generation: number;
-  thumbnailKey: string;
 }
 
 export function normalizeImageThumbnailMaxDimension(maxDimension?: number): number {
@@ -68,55 +51,21 @@ function isImageEntry(entry: DirEntry): boolean {
   return FILE_EXTENSIONS.IMAGE.includes(entry.ext?.toLowerCase() ?? '');
 }
 
-function canGenerateImageThumbnailPlaceholder(entry: DirEntry): boolean {
-  const extension = entry.ext?.toLowerCase();
-
-  if (!extension || entry.size > MAX_IMAGE_PLACEHOLDER_SOURCE_FILE_SIZE_BYTES) {
-    return false;
-  }
-
-  if (extension === 'gif') {
-    return false;
-  }
-
-  return BROWSER_RENDERABLE_IMAGE_THUMBNAIL_EXTENSIONS.has(extension);
-}
-
-function supportsImageThumbnailPlaceholder(): boolean {
-  return typeof document !== 'undefined'
-    && typeof fetch === 'function'
-    && typeof createImageBitmap === 'function';
-}
-
 export function useImageThumbnails() {
   const imageThumbnails = ref<Record<string, string>>({});
-  const imageThumbnailPlaceholders = ref<Record<string, string>>({});
   const thumbnailQueue: ImageThumbnailRequest[] = [];
-  const placeholderQueue: ImageThumbnailPlaceholderRequest[] = [];
   const processingThumbnails = new Set<string>();
   const processingOtherThumbnails = new Set<string>();
-  const processingPlaceholders = new Set<string>();
   const cancelledThumbnails = new Set<string>();
-  const cancelledPlaceholders = new Set<string>();
   const failedThumbnails = reactive(new Set<string>());
-  const failedPlaceholders = reactive(new Set<string>());
-  const activePlaceholderAbortControllers = new Map<string, AbortController>();
   let thumbnailGeneration = 0;
 
   function getProcessingThumbnailKey(request: ImageThumbnailRequest): string {
     return `${request.generation}|${request.thumbnailKey}`;
   }
 
-  function getProcessingPlaceholderKey(request: ImageThumbnailPlaceholderRequest): string {
-    return `${request.generation}|${request.thumbnailKey}`;
-  }
-
   function markThumbnailFailed(thumbnailKey: string): void {
     failedThumbnails.add(thumbnailKey);
-  }
-
-  function markPlaceholderFailed(thumbnailKey: string): void {
-    failedPlaceholders.add(thumbnailKey);
   }
 
   function takeNextThumbnailRequest(): ImageThumbnailRequest | undefined {
@@ -156,31 +105,6 @@ export function useImageThumbnails() {
     processImageThumbnail(nextRequest);
   }
 
-  function processNextPlaceholder() {
-    if (processingPlaceholders.size >= MAX_CONCURRENT_IMAGE_PLACEHOLDERS) {
-      return;
-    }
-
-    const nextRequest = placeholderQueue.shift();
-
-    if (!nextRequest) {
-      return;
-    }
-
-    if (
-      imageThumbnails.value[nextRequest.thumbnailKey]
-      || imageThumbnailPlaceholders.value[nextRequest.thumbnailKey]
-      || processingPlaceholders.has(getProcessingPlaceholderKey(nextRequest))
-      || failedPlaceholders.has(nextRequest.thumbnailKey)
-    ) {
-      processNextPlaceholder();
-      return;
-    }
-
-    processingPlaceholders.add(getProcessingPlaceholderKey(nextRequest));
-    processImageThumbnailPlaceholder(nextRequest);
-  }
-
   async function processImageThumbnail(request: ImageThumbnailRequest): Promise<void> {
     const processingKey = getProcessingThumbnailKey(request);
 
@@ -212,88 +136,6 @@ export function useImageThumbnails() {
     }
   }
 
-  async function createImageThumbnailPlaceholderDataUrl(
-    entry: DirEntry,
-    abortSignal: AbortSignal | undefined,
-  ): Promise<string> {
-    const response = await fetch(convertFileSrc(entry.path), { signal: abortSignal });
-
-    if (!response.ok) {
-      return '';
-    }
-
-    const imageBlob = await response.blob();
-    const imageBitmap = await createImageBitmap(imageBlob, {
-      resizeWidth: IMAGE_THUMBNAIL_PLACEHOLDER_SIZE,
-      resizeHeight: IMAGE_THUMBNAIL_PLACEHOLDER_SIZE,
-      resizeQuality: 'low',
-    });
-
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = IMAGE_THUMBNAIL_PLACEHOLDER_SIZE;
-      canvas.height = IMAGE_THUMBNAIL_PLACEHOLDER_SIZE;
-      const canvasContext = canvas.getContext('2d');
-
-      if (!canvasContext) {
-        return '';
-      }
-
-      canvasContext.drawImage(imageBitmap, 0, 0, canvas.width, canvas.height);
-
-      return canvas.toDataURL('image/jpeg', 0.35);
-    }
-    finally {
-      imageBitmap.close();
-    }
-  }
-
-  async function processImageThumbnailPlaceholder(request: ImageThumbnailPlaceholderRequest): Promise<void> {
-    const processingKey = getProcessingPlaceholderKey(request);
-    const abortController = typeof AbortController === 'undefined' ? undefined : new AbortController();
-
-    if (abortController) {
-      activePlaceholderAbortControllers.set(processingKey, abortController);
-    }
-
-    try {
-      const placeholderDataUrl = await createImageThumbnailPlaceholderDataUrl(
-        request.entry,
-        abortController?.signal,
-      );
-
-      if (
-        placeholderDataUrl
-        && request.generation === thumbnailGeneration
-        && !cancelledPlaceholders.has(processingKey)
-        && !imageThumbnails.value[request.thumbnailKey]
-      ) {
-        imageThumbnailPlaceholders.value = {
-          ...imageThumbnailPlaceholders.value,
-          [request.thumbnailKey]: placeholderDataUrl,
-        };
-      }
-      else if (
-        !placeholderDataUrl
-        && request.generation === thumbnailGeneration
-        && !cancelledPlaceholders.has(processingKey)
-      ) {
-        markPlaceholderFailed(request.thumbnailKey);
-      }
-    }
-    catch {
-      if (request.generation === thumbnailGeneration && !cancelledPlaceholders.has(processingKey)) {
-        markPlaceholderFailed(request.thumbnailKey);
-      }
-    }
-    finally {
-      processingPlaceholders.delete(processingKey);
-      cancelledPlaceholders.delete(processingKey);
-      activePlaceholderAbortControllers.delete(processingKey);
-      processNextPlaceholder();
-    }
-  }
-
   function enqueueImageThumbnail(entry: DirEntry, maxDimension: number, thumbnailKey: string) {
     if (thumbnailQueue.some(request => request.thumbnailKey === thumbnailKey)) {
       return;
@@ -307,19 +149,6 @@ export function useImageThumbnails() {
       isImage: isImageEntry(entry),
     });
     processNextThumbnail();
-  }
-
-  function enqueueImageThumbnailPlaceholder(entry: DirEntry, thumbnailKey: string) {
-    if (placeholderQueue.some(request => request.thumbnailKey === thumbnailKey)) {
-      return;
-    }
-
-    placeholderQueue.push({
-      entry,
-      generation: thumbnailGeneration,
-      thumbnailKey,
-    });
-    processNextPlaceholder();
   }
 
   function getImageThumbnail(entry: DirEntry, maxDimension?: number): string | undefined {
@@ -346,34 +175,6 @@ export function useImageThumbnails() {
     return undefined;
   }
 
-  function getImageThumbnailPlaceholder(entry: DirEntry, maxDimension?: number): string | undefined {
-    if (!canGenerateImageThumbnailPlaceholder(entry) || !supportsImageThumbnailPlaceholder()) {
-      return undefined;
-    }
-
-    const normalizedMaxDimension = normalizeImageThumbnailMaxDimension(maxDimension);
-    const thumbnailKey = getImageThumbnailKey(entry, normalizedMaxDimension);
-    const cachedThumbnail = imageThumbnails.value[thumbnailKey];
-    const cachedPlaceholder = imageThumbnailPlaceholders.value[thumbnailKey];
-    const processingKey = `${thumbnailGeneration}|${thumbnailKey}`;
-
-    if (cachedThumbnail || cachedPlaceholder || failedPlaceholders.has(thumbnailKey)) {
-      return cachedPlaceholder;
-    }
-
-    if (processingPlaceholders.has(processingKey)) {
-      if (cancelledPlaceholders.has(processingKey)) {
-        enqueueImageThumbnailPlaceholder(entry, thumbnailKey);
-      }
-
-      return undefined;
-    }
-
-    enqueueImageThumbnailPlaceholder(entry, thumbnailKey);
-
-    return undefined;
-  }
-
   function shouldShowImageThumbnailFallback(entry: DirEntry, maxDimension?: number): boolean {
     if (!canGenerateImageThumbnail(entry)) {
       return true;
@@ -382,7 +183,7 @@ export function useImageThumbnails() {
     const normalizedMaxDimension = normalizeImageThumbnailMaxDimension(maxDimension);
     const thumbnailKey = getImageThumbnailKey(entry, normalizedMaxDimension);
 
-    return failedThumbnails.has(thumbnailKey) || failedPlaceholders.has(thumbnailKey);
+    return failedThumbnails.has(thumbnailKey);
   }
 
   function cancelImageThumbnail(entry: DirEntry, maxDimension?: number): void {
@@ -405,19 +206,6 @@ export function useImageThumbnails() {
     if (processingThumbnails.has(processingKey)) {
       cancelledThumbnails.add(processingKey);
     }
-
-    for (let requestIndex = placeholderQueue.length - 1; requestIndex >= 0; requestIndex -= 1) {
-      const request = placeholderQueue[requestIndex];
-
-      if (request.thumbnailKey === thumbnailKey && request.generation === thumbnailGeneration) {
-        placeholderQueue.splice(requestIndex, 1);
-      }
-    }
-
-    if (processingPlaceholders.has(processingKey)) {
-      cancelledPlaceholders.add(processingKey);
-      activePlaceholderAbortControllers.get(processingKey)?.abort();
-    }
   }
 
   function forgetImageThumbnail(entry: DirEntry): void {
@@ -429,26 +217,14 @@ export function useImageThumbnails() {
   function clearThumbnails() {
     thumbnailGeneration += 1;
     imageThumbnails.value = {};
-    imageThumbnailPlaceholders.value = {};
     thumbnailQueue.length = 0;
-    placeholderQueue.length = 0;
     cancelledThumbnails.clear();
-    cancelledPlaceholders.clear();
     failedThumbnails.clear();
-    failedPlaceholders.clear();
-
-    for (const abortController of activePlaceholderAbortControllers.values()) {
-      abortController.abort();
-    }
-
-    activePlaceholderAbortControllers.clear();
   }
 
   return {
     imageThumbnails,
-    imageThumbnailPlaceholders,
     getImageThumbnail,
-    getImageThumbnailPlaceholder,
     shouldShowImageThumbnailFallback,
     cancelImageThumbnail,
     forgetImageThumbnail,

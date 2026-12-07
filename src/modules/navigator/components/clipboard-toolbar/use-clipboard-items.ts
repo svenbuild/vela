@@ -63,7 +63,6 @@ export function useClipboardItems(isOpen: () => boolean) {
     }
 
     return imageThumbnails.getImageThumbnail(item.entry, CLIPBOARD_ITEM_PREVIEW_SIZE)
-      ?? imageThumbnails.getImageThumbnailPlaceholder(item.entry, CLIPBOARD_ITEM_PREVIEW_SIZE)
       ?? (item.entry.ext?.toLowerCase() === 'svg' ? getImageSrc(item.entry) : undefined);
   }
 

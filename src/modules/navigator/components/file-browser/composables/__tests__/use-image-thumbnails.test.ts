@@ -19,11 +19,6 @@ import type { DirEntry } from '@/types/dir-entry';
 
 const mockConvertFileSrc = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
 const mockInvoke = vi.hoisted(() => vi.fn());
-const mockFetch = vi.fn();
-const mockCreateImageBitmap = vi.fn();
-const mockDrawImage = vi.fn();
-const mockCloseImageBitmap = vi.fn();
-const PLACEHOLDER_DATA_URL = 'data:image/jpeg;base64,placeholder';
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => mockConvertFileSrc(path),
@@ -77,35 +72,9 @@ async function flushThumbnailWork(): Promise<void> {
   }
 }
 
-function createFetchResponse(blob: Blob): Response {
-  return {
-    ok: true,
-    blob: () => Promise.resolve(blob),
-  } as Response;
-}
-
-function setupImagePlaceholderMocks(): void {
-  mockFetch.mockResolvedValue(createFetchResponse(new Blob(['image'])));
-  mockCreateImageBitmap.mockResolvedValue({
-    close: mockCloseImageBitmap,
-  } as unknown as ImageBitmap);
-  vi.stubGlobal('fetch', mockFetch);
-  vi.stubGlobal('createImageBitmap', mockCreateImageBitmap);
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
-    return {
-      drawImage: mockDrawImage,
-    } as unknown as CanvasRenderingContext2D;
-  });
-  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(PLACEHOLDER_DATA_URL);
-}
-
 beforeEach(() => {
   mockConvertFileSrc.mockClear();
   mockInvoke.mockReset();
-  mockFetch.mockReset();
-  mockCreateImageBitmap.mockReset();
-  mockDrawImage.mockReset();
-  mockCloseImageBitmap.mockReset();
 });
 
 afterEach(() => {
@@ -165,38 +134,6 @@ describe('useImageThumbnails', () => {
     expect(mockConvertFileSrc).not.toHaveBeenCalled();
   });
 
-  it('skips placeholder generation when createImageBitmap is unavailable', async () => {
-    vi.stubGlobal('fetch', mockFetch);
-    vi.stubGlobal('createImageBitmap', undefined);
-
-    const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
-
-    expect(thumbnails.getImageThumbnailPlaceholder(entry)).toBeUndefined();
-    await flushThumbnailWork();
-
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(thumbnails.imageThumbnailPlaceholders.value).toEqual({});
-  });
-
-  it('does not show the image fallback while placeholder generation is pending', async () => {
-    setupImagePlaceholderMocks();
-    const pendingResponse = createDeferred<Response>();
-    mockFetch.mockReturnValue(pendingResponse.promise);
-
-    const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
-
-    thumbnails.getImageThumbnailPlaceholder(entry);
-
-    expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(false);
-
-    pendingResponse.resolve(createFetchResponse(new Blob(['image'])));
-    await flushThumbnailWork();
-
-    expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(false);
-  });
-
   it('shows the image fallback when thumbnail generation is unsupported', () => {
     const thumbnails = useImageThumbnails();
     const entry = {
@@ -220,134 +157,5 @@ describe('useImageThumbnails', () => {
     await flushThumbnailWork();
 
     expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(true);
-  });
-
-  it('shows the image fallback when placeholder generation fails', async () => {
-    setupImagePlaceholderMocks();
-    mockCreateImageBitmap.mockRejectedValue(new Error('placeholder failed'));
-
-    const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
-
-    thumbnails.getImageThumbnailPlaceholder(entry);
-
-    expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(false);
-
-    await flushThumbnailWork();
-
-    expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(true);
-  });
-
-  it('does not generate placeholders for large image files', async () => {
-    setupImagePlaceholderMocks();
-
-    const thumbnails = useImageThumbnails();
-    const entry = {
-      ...createImageEntry('large-image.jpg'),
-      size: 17 * 1024 * 1024,
-    };
-
-    expect(thumbnails.getImageThumbnailPlaceholder(entry)).toBeUndefined();
-    await flushThumbnailWork();
-
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(thumbnails.imageThumbnailPlaceholders.value).toEqual({});
-  });
-
-  it('does not generate placeholders for gif files', async () => {
-    setupImagePlaceholderMocks();
-
-    const thumbnails = useImageThumbnails();
-    const entry = {
-      ...createImageEntry('animation.gif'),
-      ext: 'gif',
-    };
-
-    expect(thumbnails.getImageThumbnailPlaceholder(entry)).toBeUndefined();
-    await flushThumbnailWork();
-
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(thumbnails.imageThumbnailPlaceholders.value).toEqual({});
-  });
-
-  it('removes queued placeholder requests when they are cancelled', async () => {
-    setupImagePlaceholderMocks();
-    const pendingResponse = createDeferred<Response>();
-    mockFetch.mockReturnValue(pendingResponse.promise);
-
-    const thumbnails = useImageThumbnails();
-    const firstEntry = createImageEntry('image-1.jpg');
-    const secondEntry = createImageEntry('image-2.jpg');
-
-    thumbnails.getImageThumbnailPlaceholder(firstEntry);
-    thumbnails.getImageThumbnailPlaceholder(secondEntry);
-    thumbnails.cancelImageThumbnail(secondEntry);
-    pendingResponse.resolve(createFetchResponse(new Blob(['image'])));
-    await flushThumbnailWork();
-
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(Object.keys(thumbnails.imageThumbnailPlaceholders.value)).toHaveLength(1);
-  });
-
-  it('aborts an active placeholder request when it is cancelled', async () => {
-    setupImagePlaceholderMocks();
-    const pendingResponse = createDeferred<Response>();
-    let placeholderAbortSignal: AbortSignal | undefined;
-    mockFetch.mockImplementation((_source: RequestInfo | URL, options?: RequestInit) => {
-      placeholderAbortSignal = options?.signal ?? undefined;
-
-      return pendingResponse.promise;
-    });
-
-    const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
-
-    thumbnails.getImageThumbnailPlaceholder(entry);
-
-    expect(placeholderAbortSignal).toBeDefined();
-    expect(placeholderAbortSignal?.aborted).toBe(false);
-
-    thumbnails.cancelImageThumbnail(entry);
-
-    expect(placeholderAbortSignal?.aborted).toBe(true);
-    pendingResponse.resolve(createFetchResponse(new Blob(['image'])));
-    await flushThumbnailWork();
-  });
-
-  it('retries a placeholder after cancellation and immediate re-request', async () => {
-    setupImagePlaceholderMocks();
-    const firstResponse = createDeferred<Response>();
-    const secondResponse = createDeferred<Response>();
-    const pendingResponses = [firstResponse, secondResponse];
-    mockFetch.mockImplementation((_source: RequestInfo | URL, options?: RequestInit) => {
-      const pendingResponse = pendingResponses.shift();
-
-      if (!pendingResponse) {
-        return Promise.reject(new Error('Unexpected placeholder fetch'));
-      }
-
-      options?.signal?.addEventListener('abort', () => {
-        pendingResponse.reject(new Error('Placeholder aborted'));
-      });
-
-      return pendingResponse.promise;
-    });
-
-    const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
-
-    thumbnails.getImageThumbnailPlaceholder(entry);
-    thumbnails.cancelImageThumbnail(entry);
-    thumbnails.getImageThumbnailPlaceholder(entry);
-    await flushThumbnailWork();
-
-    expect(mockFetch).toHaveBeenCalledTimes(2);
-    expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(false);
-
-    secondResponse.resolve(createFetchResponse(new Blob(['image'])));
-    await flushThumbnailWork();
-
-    expect(thumbnails.getImageThumbnailPlaceholder(entry)).toBe(PLACEHOLDER_DATA_URL);
-    expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(false);
   });
 });

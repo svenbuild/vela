@@ -15,6 +15,7 @@ use base64::Engine;
 use image::codecs::gif::GifDecoder;
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType as PngFilterType, PngEncoder};
+use image::metadata::Orientation;
 use image::{imageops::FilterType, DynamicImage, ImageDecoder, ImageReader, Limits};
 use once_cell::sync::Lazy;
 use sha2::{Digest, Sha256};
@@ -376,9 +377,53 @@ fn decode_gif_first_frame(source_path: &Path) -> Result<image::DynamicImage, Str
     Ok(image::DynamicImage::ImageRgba8(rgba_image))
 }
 
-fn decode_image_thumbnail_source(source_path: &Path) -> Result<image::DynamicImage, String> {
+/// Decodes a JPEG at the smallest of 1/8, 1/4, 1/2 or full size that still covers
+/// `max_dimension`, which skips most of the work for photos.
+fn decode_scaled_jpeg(source_path: &Path, max_dimension: u32) -> Result<DynamicImage, String> {
+    let file = File::open(source_path)
+        .map_err(|error| format!("Failed to open JPEG thumbnail source: {error}"))?;
+    let mut decoder = jpeg_decoder::Decoder::new(BufReader::new(file));
+    decoder.set_max_decoding_buffer_size(MAX_THUMBNAIL_DECODE_ALLOCATION_BYTES as usize);
+    let edge = max_dimension.min(u32::from(u16::MAX)) as u16;
+    let (width, height) = decoder
+        .scale(edge, edge)
+        .map_err(|error| format!("Failed to read JPEG thumbnail source: {error}"))?;
+    let pixels = decoder
+        .decode()
+        .map_err(|error| format!("Failed to decode JPEG thumbnail source: {error}"))?;
+    let (width, height) = (u32::from(width), u32::from(height));
+    let mut image = match decoder.info().map(|info| info.pixel_format) {
+        Some(jpeg_decoder::PixelFormat::RGB24) => {
+            image::RgbImage::from_raw(width, height, pixels).map(DynamicImage::ImageRgb8)
+        }
+        Some(jpeg_decoder::PixelFormat::L8) => {
+            image::GrayImage::from_raw(width, height, pixels).map(DynamicImage::ImageLuma8)
+        }
+        _ => None,
+    }
+    .ok_or("Unsupported JPEG pixel format")?;
+
+    if let Some(orientation) = decoder.exif_data().and_then(Orientation::from_exif_chunk) {
+        image.apply_orientation(orientation);
+    }
+
+    Ok(image)
+}
+
+fn decode_image_thumbnail_source(
+    source_path: &Path,
+    max_dimension: u32,
+) -> Result<image::DynamicImage, String> {
     if is_gif_path(source_path) {
         return decode_gif_first_frame(source_path);
+    }
+
+    // Other JPEGs (CMYK, 12 bit, arithmetic coding) fall through to the full decoder.
+    if image::ImageFormat::from_path(source_path).ok() == Some(image::ImageFormat::Jpeg) {
+        match decode_scaled_jpeg(source_path, max_dimension) {
+            Ok(image) => return Ok(image),
+            Err(error) => log::debug!("{error}, decoding at full size"),
+        }
     }
 
     let mut reader = ImageReader::open(source_path)
@@ -387,9 +432,15 @@ fn decode_image_thumbnail_source(source_path: &Path) -> Result<image::DynamicIma
         .map_err(|error| format!("Failed to detect image thumbnail format: {error}"))?;
     reader.limits(thumbnail_decode_limits());
 
-    reader
-        .decode()
-        .map_err(|error| format!("Failed to decode image thumbnail source: {error}"))
+    let mut decoder = reader
+        .into_decoder()
+        .map_err(|error| format!("Failed to read image thumbnail source: {error}"))?;
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut image = DynamicImage::from_decoder(decoder)
+        .map_err(|error| format!("Failed to decode image thumbnail source: {error}"))?;
+    image.apply_orientation(orientation);
+
+    Ok(image)
 }
 
 fn write_image_thumbnail(
@@ -751,7 +802,7 @@ fn generate_image_thumbnail_file(
         }
 
         fit_within(
-            decode_image_thumbnail_source(source_path)?,
+            decode_image_thumbnail_source(source_path, decode_dimension)?,
             decode_dimension,
         )
     };
@@ -918,6 +969,62 @@ mod tests {
             .unwrap();
         assert_eq!(reader.format(), Some(image::ImageFormat::Jpeg));
         assert_eq!(reader.into_dimensions().unwrap(), (600, 800));
+    }
+
+    /// A JPEG with an Exif orientation tag (6 = turned 90 degrees clockwise), or none.
+    fn write_test_jpeg(path: &Path, width: u32, height: u32, orientation: Option<u8>) {
+        use image::ImageEncoder;
+        let image = image::RgbImage::from_pixel(width, height, image::Rgb([200, 80, 40]));
+        let mut encoder =
+            image::codecs::jpeg::JpegEncoder::new_with_quality(File::create(path).unwrap(), 90);
+        if let Some(orientation) = orientation {
+            let mut exif = vec![0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0];
+            exif.extend_from_slice(&[0x12, 0x01, 3, 0, 1, 0, 0, 0, orientation, 0, 0, 0]);
+            exif.extend_from_slice(&[0, 0, 0, 0]);
+            encoder.set_exif_metadata(exif).unwrap();
+        }
+        encoder
+            .write_image(&image, width, height, image::ExtendedColorType::Rgb8)
+            .unwrap();
+    }
+
+    fn jpeg_thumbnail(temp_dir: &Path, orientation: Option<u8>) -> (u32, u32, image::Rgb<u8>) {
+        let source_path = temp_dir.join("photo.jpg");
+        write_test_jpeg(&source_path, 2400, 1200, orientation);
+
+        let result = generate_image_thumbnail_file(
+            temp_dir.join("cache"),
+            None,
+            source_path.to_string_lossy().to_string(),
+            100,
+            source_path.metadata().unwrap().len(),
+            256,
+        )
+        .unwrap();
+        let thumbnail = image::open(&result).unwrap().to_rgb8();
+
+        (
+            thumbnail.width(),
+            thumbnail.height(),
+            *thumbnail.get_pixel(thumbnail.width() / 2, thumbnail.height() / 2),
+        )
+    }
+
+    #[test]
+    fn large_jpeg_is_decoded_small_and_fits_the_size() {
+        let temp_dir = tempfile::tempdir().unwrap();
+
+        let (width, height, center) = jpeg_thumbnail(temp_dir.path(), None);
+
+        assert_eq!((width, height), (256, 128));
+        assert!(center.0[0].abs_diff(200) < 8 && center.0[1].abs_diff(80) < 8);
+    }
+
+    #[test]
+    fn jpeg_thumbnail_follows_the_exif_orientation() {
+        let temp_dir = tempfile::tempdir().unwrap();
+
+        assert_eq!(jpeg_thumbnail(temp_dir.path(), Some(6)).0, 128);
     }
 
     fn write_test_png(path: &Path, width: u32, height: u32) {

@@ -183,6 +183,7 @@ fn encode_png(image: &DynamicImage, source: &Source, path: &Path) -> Result<(), 
     let mut encoder = png::Encoder::new(BufWriter::new(file), rgba.width(), rgba.height());
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
     for (key, value) in [
         (URI_KEY, source.uri.clone()),
         (MTIME_KEY, mtime.to_string()),

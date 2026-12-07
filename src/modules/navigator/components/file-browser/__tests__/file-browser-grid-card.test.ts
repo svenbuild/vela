@@ -18,7 +18,6 @@ import FileBrowserGridCard from '../file-browser-grid-card.vue';
 const { ctx, previewSize } = await vi.hoisted(async () => ({
   ctx: {
     getImageThumbnail: vi.fn(() => undefined),
-    getImageThumbnailPlaceholder: vi.fn(() => undefined),
     shouldShowImageThumbnailFallback: vi.fn(() => false),
     getVideoThumbnail: vi.fn(() => undefined),
     cancelImageThumbnail: vi.fn(),

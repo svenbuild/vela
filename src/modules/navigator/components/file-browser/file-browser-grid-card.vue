@@ -47,10 +47,8 @@ const { t } = useI18n();
 const previewRef = ref<HTMLElement | null>(null);
 const isPreviewInLoadRange = ref(false);
 const loadedImagePreviewSrc = ref<string | undefined>();
-const loadedImagePreviewPlaceholderSrc = ref<string | undefined>();
 let previewIntersectionObserver: IntersectionObserver | null = null;
 let imagePreviewLoadFrame: number | null = null;
-let imagePreviewPlaceholderLoadFrame: number | null = null;
 
 const { previewSize } = useDevicePixelPreviewSize({
   previewRef,
@@ -85,13 +83,6 @@ const imagePreviewSrc = computed(() => {
     maxDimension: imageThumbnailMaxDimension.value,
     getThumbnail: (entry, maxDimension) => ctx.getImageThumbnail(entry, maxDimension),
   });
-});
-const imagePreviewPlaceholderSrc = computed(() => {
-  if (props.variant !== 'image' || !showsThumbnails.value || !isPreviewInLoadRange.value) {
-    return undefined;
-  }
-
-  return ctx.getImageThumbnailPlaceholder(props.entry, imageThumbnailMaxDimension.value);
 });
 const shouldShowImageFallback = computed(() => props.variant === 'image'
   && isPreviewInLoadRange.value
@@ -148,10 +139,8 @@ let requestedThumbnail: ThumbnailRequest | null = null;
 // The type icon stays until a thumbnail has loaded.
 const isThumbnailShown = computed(() => {
   if (props.variant === 'image') {
-    return !shouldShowImageFallback.value && (
-      (!!imagePreviewSrc.value && loadedImagePreviewSrc.value === imagePreviewSrc.value)
-      || (!!imagePreviewPlaceholderSrc.value && loadedImagePreviewPlaceholderSrc.value === imagePreviewPlaceholderSrc.value)
-    );
+    return !shouldShowImageFallback.value
+      && !!imagePreviewSrc.value && loadedImagePreviewSrc.value === imagePreviewSrc.value;
   }
 
   return !!videoThumbnail.value || !!otherThumbnail.value;
@@ -176,9 +165,7 @@ function markPreviewOutOfLoadRange(): void {
   isPreviewInLoadRange.value = false;
   cancelPreviewThumbnail();
   cancelImagePreviewLoadFrame();
-  cancelImagePreviewPlaceholderLoadFrame();
   loadedImagePreviewSrc.value = undefined;
-  loadedImagePreviewPlaceholderSrc.value = undefined;
 }
 
 function handlePreviewIntersection(entries: IntersectionObserverEntry[]): void {
@@ -223,18 +210,6 @@ function cancelImagePreviewLoadFrame(): void {
   imagePreviewLoadFrame = null;
 }
 
-function cancelImagePreviewPlaceholderLoadFrame(): void {
-  if (
-    imagePreviewPlaceholderLoadFrame !== null
-    && typeof window !== 'undefined'
-    && typeof window.cancelAnimationFrame === 'function'
-  ) {
-    window.cancelAnimationFrame(imagePreviewPlaceholderLoadFrame);
-  }
-
-  imagePreviewPlaceholderLoadFrame = null;
-}
-
 function handleImagePreviewLoad(): void {
   const loadedSource = imagePreviewSrc.value;
   cancelImagePreviewLoadFrame();
@@ -248,23 +223,6 @@ function handleImagePreviewLoad(): void {
     imagePreviewLoadFrame = window.requestAnimationFrame(() => {
       loadedImagePreviewSrc.value = loadedSource;
       imagePreviewLoadFrame = null;
-    });
-  });
-}
-
-function handleImagePreviewPlaceholderLoad(): void {
-  const loadedSource = imagePreviewPlaceholderSrc.value;
-  cancelImagePreviewPlaceholderLoadFrame();
-
-  if (!loadedSource || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
-    loadedImagePreviewPlaceholderSrc.value = loadedSource;
-    return;
-  }
-
-  imagePreviewPlaceholderLoadFrame = window.requestAnimationFrame(() => {
-    imagePreviewPlaceholderLoadFrame = window.requestAnimationFrame(() => {
-      loadedImagePreviewPlaceholderSrc.value = loadedSource;
-      imagePreviewPlaceholderLoadFrame = null;
     });
   });
 }
@@ -342,17 +300,11 @@ onBeforeUnmount(() => {
   cancelPreviewThumbnail();
   disconnectPreviewIntersectionObserver();
   cancelImagePreviewLoadFrame();
-  cancelImagePreviewPlaceholderLoadFrame();
 });
 
 watch(imagePreviewSrc, () => {
   cancelImagePreviewLoadFrame();
   loadedImagePreviewSrc.value = undefined;
-});
-
-watch(imagePreviewPlaceholderSrc, () => {
-  cancelImagePreviewPlaceholderLoadFrame();
-  loadedImagePreviewPlaceholderSrc.value = undefined;
 });
 </script>
 
@@ -384,17 +336,6 @@ watch(imagePreviewPlaceholderSrc, () => {
       class="file-browser-grid-card__preview"
     >
       <template v-if="props.variant === 'image'">
-        <img
-          v-if="imagePreviewPlaceholderSrc && !shouldShowImageFallback"
-          :src="imagePreviewPlaceholderSrc"
-          :alt="props.entry.name"
-          class="file-browser-grid-card__image file-browser-grid-card__image--placeholder"
-          :class="{
-            'file-browser-grid-card__image--placeholder-loaded':
-              loadedImagePreviewPlaceholderSrc === imagePreviewPlaceholderSrc,
-          }"
-          @load="handleImagePreviewPlaceholderLoad"
-        >
         <img
           v-if="imagePreviewSrc"
           :src="imagePreviewSrc"
@@ -537,19 +478,6 @@ watch(imagePreviewPlaceholderSrc, () => {
   inset: 0;
   object-fit: cover;
   pointer-events: none;
-}
-
-.file-browser-grid-card__image--placeholder {
-  z-index: 1;
-  filter: blur(12px);
-  opacity: 0;
-  transition:
-    opacity 3s ease,
-    filter 3s ease;
-}
-
-.file-browser-grid-card__image--placeholder-loaded {
-  opacity: 0.5;
 }
 
 .file-browser-grid-card__image--final {

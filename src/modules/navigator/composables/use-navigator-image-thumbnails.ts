@@ -8,7 +8,6 @@ import { useImageThumbnails } from '@/modules/navigator/components/file-browser/
 
 export type NavigatorImageThumbnailHelpers = {
   getImageThumbnail: (entry: DirEntry, maxDimension?: number) => string | undefined;
-  getImageThumbnailPlaceholder: (entry: DirEntry, maxDimension?: number) => string | undefined;
   shouldShowImageThumbnailFallback: (entry: DirEntry, maxDimension?: number) => boolean;
   cancelImageThumbnail: (entry: DirEntry, maxDimension?: number) => void;
   clearThumbnails: () => void;

@@ -451,7 +451,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     ? useNavigatorImageThumbnails()
     : {
         getImageThumbnail: () => undefined,
-        getImageThumbnailPlaceholder: () => undefined,
         shouldShowImageThumbnailFallback: () => true,
         cancelImageThumbnail: () => undefined,
         clearThumbnails: () => undefined,
@@ -769,7 +768,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     permanentDeleteConfirm: selection.permanentDeleteConfirm,
 
     getImageThumbnail: imageThumbnails.getImageThumbnail,
-    getImageThumbnailPlaceholder: imageThumbnails.getImageThumbnailPlaceholder,
     shouldShowImageThumbnailFallback: imageThumbnails.shouldShowImageThumbnailFallback,
     cancelImageThumbnail: imageThumbnails.cancelImageThumbnail,
     getVideoThumbnail: videoThumbnails.getVideoThumbnail,

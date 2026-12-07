@@ -222,7 +222,6 @@ provideFileBrowserContext({
   isEntrySelected: fb.isEntrySelected,
   contextMenu: fb.contextMenu,
   getImageThumbnail: fb.getImageThumbnail,
-  getImageThumbnailPlaceholder: fb.getImageThumbnailPlaceholder,
   shouldShowImageThumbnailFallback: fb.shouldShowImageThumbnailFallback,
   cancelImageThumbnail: fb.cancelImageThumbnail,
   getVideoThumbnail: fb.getVideoThumbnail,
