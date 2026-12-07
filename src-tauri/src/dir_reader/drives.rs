@@ -14,7 +14,7 @@ use super::drives_platform::{
 #[cfg(windows)]
 use super::drives_platform::{
     append_windows_letter_drives, append_windows_unc_connections, append_windows_wsl_drives,
-    local_drive_name,
+    letter_drive_name,
 };
 use super::types::{DriveInfo, DriveLists};
 
@@ -44,9 +44,10 @@ pub fn get_drive_lists() -> Result<DriveLists, String> {
                 continue;
             }
 
-            let name = local_drive_name(
-                &disk.name().to_string_lossy(),
+            let name = letter_drive_name(
                 mount_point.trim_end_matches('\\'),
+                &disk.name().to_string_lossy(),
+                "Local Disk",
             );
             let can_eject = crate::system_integration::drives::is_ejectable(&mount_point);
             let volume = crate::system_integration::drives::volume_id(&mount_point);

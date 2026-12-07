@@ -19,6 +19,7 @@ import { useGlobalShortcutsStore } from '@/stores/runtime/global-shortcuts';
 import { useTerminalsStore } from '@/stores/runtime/terminals';
 import { useBackgroundMediaStore } from '@/stores/runtime/background-media';
 import { disableWebViewFeatures } from '@/utils/disable-web-view-features';
+import { isEscapeTakenByOpenLayer } from '@/utils/dom-interaction-state';
 import { useChangelog } from '@/modules/changelog';
 import { useAppUpdater } from '@/modules/app-updater';
 import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
@@ -124,6 +125,14 @@ export function useInit() {
     shortcutsStore.registerHandler('navigatePageForward', () => {
       router.go(1);
     });
+    shortcutsStore.registerHandler('leaveSettings', () => {
+      if (isEscapeTakenByOpenLayer()) {
+        return false;
+      }
+
+      router.back();
+      return true;
+    });
     shortcutsStore.registerHandler('uiZoomIncrease', () => {
       void applyUiZoomStep(1);
     });
@@ -144,6 +153,7 @@ export function useInit() {
 
     shortcutsStore.unregisterHandler('navigatePageBack');
     shortcutsStore.unregisterHandler('navigatePageForward');
+    shortcutsStore.unregisterHandler('leaveSettings');
     shortcutsStore.unregisterHandler('uiZoomIncrease');
     shortcutsStore.unregisterHandler('uiZoomDecrease');
     shortcutsStore.unregisterHandler('toggleFullscreen');

@@ -810,7 +810,8 @@
     "navigateFirst": "Chọn mục đầu tiên",
     "navigateLast": "Chọn mục cuối cùng",
     "undo": "Hoàn tác thao tác tệp gần nhất",
-    "redo": "Làm lại thao tác tệp vừa hoàn tác"
+    "redo": "Làm lại thao tác tệp vừa hoàn tác",
+    "leaveSettings": "Thoát cài đặt"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

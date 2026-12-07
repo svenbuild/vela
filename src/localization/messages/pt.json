@@ -810,7 +810,8 @@
     "navigateFirst": "Selecionar o primeiro item",
     "navigateLast": "Selecionar o último item",
     "undo": "Desfazer a última operação de arquivos",
-    "redo": "Refazer a última operação desfeita"
+    "redo": "Refazer a última operação desfeita",
+    "leaveSettings": "Sair das configurações"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

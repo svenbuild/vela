@@ -810,7 +810,8 @@
     "navigateFirst": "Ersten Eintrag auswählen",
     "navigateLast": "Letzten Eintrag auswählen",
     "undo": "Letzten Dateivorgang rückgängig machen",
-    "redo": "Letzten rückgängig gemachten Dateivorgang wiederholen"
+    "redo": "Letzten rückgängig gemachten Dateivorgang wiederholen",
+    "leaveSettings": "Einstellungen verlassen"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

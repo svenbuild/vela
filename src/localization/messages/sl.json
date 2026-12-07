@@ -843,7 +843,8 @@
     "navigateFirst": "Izberi prvi element",
     "navigateLast": "Izberi zadnji element",
     "undo": "Razveljavi zadnjo operacijo z datotekami",
-    "redo": "Ponovi zadnjo razveljavljeno operacijo"
+    "redo": "Ponovi zadnjo razveljavljeno operacijo",
+    "leaveSettings": "Zapusti nastavitve"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

@@ -25,3 +25,8 @@ export function isDialogOpened(): boolean {
 
   return false;
 }
+
+// An open menu, select or popover closes itself on Escape, and a slider drag keeps going.
+export function isEscapeTakenByOpenLayer(): boolean {
+  return document.querySelector('[data-dismissable-layer], [data-slider-impl]:active') !== null;
+}

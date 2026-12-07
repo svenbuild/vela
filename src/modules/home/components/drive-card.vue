@@ -215,6 +215,7 @@ async function handleRemove(clickEvent: MouseEvent) {
       <div
         class="drive-card__name"
         dir="auto"
+        :title="drive.drive_type === 'Network' && drive.device_path ? drive.device_path : undefined"
       >
         {{ drive.name }}
       </div>

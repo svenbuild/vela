@@ -805,7 +805,8 @@
     "navigateFirst": "انتخاب اولین مورد",
     "navigateLast": "انتخاب آخرین مورد",
     "undo": "واگرد آخرین عملیات فایل",
-    "redo": "انجام دوباره آخرین عملیات واگردشده"
+    "redo": "انجام دوباره آخرین عملیات واگردشده",
+    "leaveSettings": "خروج از تنظیمات"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

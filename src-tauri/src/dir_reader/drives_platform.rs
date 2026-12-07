@@ -271,15 +271,11 @@ pub(super) fn subst_target(dos_device_target: &str) -> Option<&str> {
         .filter(|target| target.get(1..2) == Some(":"))
 }
 
-/// Explorer style name of a local drive, such as "Local Disk (C:)".
-#[cfg(windows)]
-pub(super) fn local_drive_name(volume_label: &str, letter: &str) -> String {
-    let label = if volume_label.is_empty() {
-        "Local Disk"
-    } else {
-        volume_label
-    };
-    format!("{label} ({letter})")
+/// Name of a drive letter, letter first: "C: Windows", "H: homes$". An empty label takes the fallback.
+#[cfg(any(windows, test))]
+pub(super) fn letter_drive_name(letter: &str, label: &str, fallback: &str) -> String {
+    let label = if label.is_empty() { fallback } else { label };
+    format!("{letter} {label}")
 }
 
 /// Lists network and subst drives. sysinfo finds volumes only, so it misses both.
@@ -326,7 +322,7 @@ pub(super) fn append_windows_letter_drives(
     }
 }
 
-/// Explorer style name of a share, such as "media (\\nas) (Z:)", and its smb URI.
+/// Name of a share, such as "Z: media" or "media (\\nas)" without a letter, and its smb URI.
 #[cfg(any(windows, test))]
 pub(super) fn network_share_name_and_uri(
     remote: &str,
@@ -339,12 +335,14 @@ pub(super) fn network_share_name_and_uri(
     let host = host.to_ascii_lowercase();
     let share = share.replace('\\', "/");
     let name = share.split('/').next().unwrap_or(&share);
-    let letter = letter
-        .map(|letter| format!(" ({letter})"))
-        .unwrap_or_default();
+    // The server stays in the tooltip (the URI); without a letter it tells shares apart.
+    let label = match letter {
+        Some(letter) => letter_drive_name(letter, name, ""),
+        None => format!(r"{name} (\\{host})"),
+    };
     let path = super::network_shares::encode_path(&share);
     Some((
-        format!(r"{name} (\\{host}){letter}"),
+        label,
         format!("smb://{host}/{path}"),
     ))
 }
@@ -534,7 +532,7 @@ fn read_letter_drive(letter: u8) -> Option<DriveInfo> {
 
     let (name, drive_type, device_path, can_disconnect, network_uri) = match subst {
         Some(folder) => (
-            local_drive_name(&volume_name, &device),
+            letter_drive_name(&device, &volume_name, "Local Disk"),
             "Subst",
             folder,
             None,
@@ -546,12 +544,10 @@ fn read_letter_drive(letter: u8) -> Option<DriveInfo> {
                 .and_then(|remote| network_share_name_and_uri(remote, Some(&device)))
                 .map(|(name, uri)| (name, Some(uri)))
                 .unwrap_or_else(|| {
-                    let label = if volume_name.is_empty() {
-                        "Network Drive"
-                    } else {
-                        &volume_name
-                    };
-                    (format!("{label} ({device})"), None)
+                    (
+                        letter_drive_name(&device, &volume_name, "Network Drive"),
+                        None,
+                    )
                 });
             let can_disconnect = Some(remote.is_some());
             (
@@ -818,11 +814,25 @@ mod tests {
     }
 
     #[test]
+    fn letter_drives_put_the_letter_first() {
+        assert_eq!(letter_drive_name("C:", "Windows", "Local Disk"), "C: Windows");
+        assert_eq!(letter_drive_name("D:", "", "Local Disk"), "D: Local Disk");
+        assert_eq!(letter_drive_name("Y:", "", "Network Drive"), "Y: Network Drive");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_drives_keep_their_mount_folder_name() {
+        assert_eq!(mount_point_last_component("/media/aleks/Backup"), "Backup");
+        assert_eq!(mount_point_last_component("/"), "/");
+    }
+
+    #[test]
     fn network_shares_get_explorer_style_names_and_uris() {
         assert_eq!(
             network_share_name_and_uri(r"\\NAS\Media", Some("Z:")),
             Some((
-                r"Media (\\nas) (Z:)".to_string(),
+                "Z: Media".to_string(),
                 "smb://nas/Media".to_string()
             ))
         );
@@ -832,6 +842,10 @@ mod tests {
                 r"My Files (\\nas)".to_string(),
                 "smb://nas/My%20Files/Photos".to_string()
             ))
+        );
+        assert_eq!(
+            network_share_name_and_uri(r"\\vefs001\homes$", Some("H:")),
+            Some(("H: homes$".to_string(), "smb://vefs001/homes%24".to_string()))
         );
         assert_eq!(network_share_name_and_uri(r"\\nas", None), None);
         assert_eq!(network_share_name_and_uri(r"C:\folder", None), None);

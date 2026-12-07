@@ -790,6 +790,7 @@
     "navigatePageBack": "Navigate to previous page",
     "navigatePageForward": "Navigate to next page",
     "closeOpenedDialogOverlay": "Dismiss dialog / overlay / menu / selection",
+    "leaveSettings": "Leave settings",
     "openCloseSelectedFileInQuickView": "Open / close selected file in Quick view window",
     "printSelectedFile": "Print selected file",
     "openNativeProperties": "Open properties for selected items",

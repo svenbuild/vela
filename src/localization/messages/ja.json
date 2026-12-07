@@ -810,7 +810,8 @@
     "navigateFirst": "最初の項目を選択",
     "navigateLast": "最後の項目を選択",
     "undo": "最後のファイル操作を元に戻す",
-    "redo": "元に戻したファイル操作をやり直す"
+    "redo": "元に戻したファイル操作をやり直す",
+    "leaveSettings": "設定を閉じる"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

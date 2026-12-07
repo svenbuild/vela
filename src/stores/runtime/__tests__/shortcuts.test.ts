@@ -76,6 +76,63 @@ describe('shortcuts store', () => {
     expect(backEvent.defaultPrevented).toBe(false);
   });
 
+  it('steps through the pages with the mouse buttons outside the folder view', async () => {
+    const shortcutsStore = useShortcutsStore();
+    const paneBack = vi.fn();
+    const pageBack = vi.fn();
+    const pageForward = vi.fn();
+    shortcutsStore.registerHandler('navigateHistoryBack', paneBack);
+    shortcutsStore.registerHandler('navigatePageBack', pageBack);
+    shortcutsStore.registerHandler('navigatePageForward', pageForward);
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+
+    for (const name of ['home', 'gallery', 'dashboard', 'trash', 'settings']) {
+      routerCurrentRouteMock.value = { name };
+      await shortcutsStore.handleMouseDown(new MouseEvent('mousedown', { button: 3, cancelable: true }));
+      await shortcutsStore.handleMouseDown(new MouseEvent('mousedown', { button: 4, cancelable: true }));
+    }
+
+    expect(pageBack).toHaveBeenCalledTimes(5);
+    expect(pageForward).toHaveBeenCalledTimes(5);
+
+    routerCurrentRouteMock.value = { name: 'navigator' };
+    const paneEvent = new MouseEvent('mousedown', { button: 3, cancelable: true });
+    await expect(shortcutsStore.handleMouseDown(paneEvent)).resolves.toBe(true);
+    expect(paneBack).toHaveBeenCalledTimes(1);
+    expect(pageBack).toHaveBeenCalledTimes(5);
+    expect(paneEvent.defaultPrevented).toBe(true);
+  });
+
+  it('leaves the settings with Escape unless a text field has focus', async () => {
+    const shortcutsStore = useShortcutsStore();
+    const leaveSettings = vi.fn(() => true);
+    const escape = vi.fn(() => true);
+    shortcutsStore.registerHandler('leaveSettings', leaveSettings);
+    shortcutsStore.registerHandler('escape', escape);
+    const pressEscape = () => shortcutsStore.handleKeydown(
+      new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true }),
+    );
+
+    routerCurrentRouteMock.value = { name: 'settings' };
+    await pressEscape();
+    expect(leaveSettings).toHaveBeenCalledTimes(1);
+    expect(escape).not.toHaveBeenCalled();
+
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+    await pressEscape();
+    expect(leaveSettings).toHaveBeenCalledTimes(1);
+
+    input.blur();
+    routerCurrentRouteMock.value = { name: 'navigator' };
+    await pressEscape();
+    expect(leaveSettings).toHaveBeenCalledTimes(1);
+    expect(escape).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps Ctrl+A from selecting the page text outside text fields', async () => {
     routerCurrentRouteMock.value = { name: 'home' };
     const shortcutsStore = useShortcutsStore();

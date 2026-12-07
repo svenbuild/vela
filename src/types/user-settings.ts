@@ -118,6 +118,7 @@ export type ShortcutId
     | 'switchToSettingsPage'
     | 'navigatePageBack'
     | 'navigatePageForward'
+    | 'leaveSettings'
     | 'toggleFilter'
     | 'toggleSettingsSearch'
     | 'toggleCommandPalette'

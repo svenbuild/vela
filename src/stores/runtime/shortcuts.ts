@@ -556,6 +556,20 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     },
     isReadOnly: false,
   },
+  // Before 'escape', whose handler stays registered once the folder view was open.
+  {
+    id: 'leaveSettings',
+    labelKey: 'shortcuts.leaveSettings',
+    defaultKeys: {
+      key: 'Escape',
+    },
+    scope: 'settings',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: true,
+  },
   {
     id: 'escape',
     labelKey: 'shortcuts.closeOpenedDialogOverlay',
@@ -1433,6 +1447,12 @@ function mouseButtonToShortcutKey(button: number): string | null {
   return null;
 }
 
+// Outside the folder view the mouse Back and Forward buttons step through the pages.
+const PAGE_HISTORY_SHORTCUT_IDS: Partial<Record<ShortcutId, ShortcutId>> = {
+  navigateHistoryBack: 'navigatePageBack',
+  navigateHistoryForward: 'navigatePageForward',
+};
+
 function modifiersMatch(event: KeyboardEvent | MouseEvent, keys: ShortcutKeys): boolean {
   const eventCtrl = event.ctrlKey || event.metaKey;
   const expectedCtrl = keys.ctrl || keys.meta || false;
@@ -1968,7 +1988,7 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
   function checkShortcutConditions(
     definition: ShortcutDefinition,
     registration?: HandlerRegistration,
-    options?: { ignoreRouteScope?: boolean },
+    options?: { ignoreRouteScope?: boolean; ignoreInputField?: boolean },
   ): boolean {
     if (!options?.ignoreRouteScope && !isShortcutScopeRouteActive(definition.scope)) {
       return false;
@@ -1976,7 +1996,7 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
 
     const { conditions } = definition;
 
-    if (conditions.inputFieldIsActive !== undefined) {
+    if (conditions.inputFieldIsActive !== undefined && !options?.ignoreInputField) {
       if (isInputFieldActive() !== conditions.inputFieldIsActive) {
         return false;
       }
@@ -1997,9 +2017,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     return true;
   }
 
-  function checkConditions(definition: ShortcutDefinition, registration?: HandlerRegistration): boolean {
-    return checkShortcutConditions(definition, registration);
-  }
 
   function canPreventDefaultForShortcut(shortcutId: ShortcutId): boolean {
     const definition = getShortcutDefinition(shortcutId);
@@ -2039,7 +2056,8 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     const registration = handlers.value.get(shortcutId);
     if (!registration) return null;
 
-    if (!checkConditions(definition, registration)) {
+    // A mouse button types nothing, so a focused text field does not block it.
+    if (!checkShortcutConditions(definition, registration, { ignoreInputField: event instanceof MouseEvent })) {
       return null;
     }
 
@@ -2205,7 +2223,10 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
       return false;
     }
 
-    const matchingShortcutIds = findAllMatchingMouseShortcuts(event);
+    const matchingShortcutIds = findAllMatchingMouseShortcuts(event).map((shortcutId) => {
+      const pageShortcutId = PAGE_HISTORY_SHORTCUT_IDS[shortcutId];
+      return pageShortcutId && !isShortcutScopeRouteActive('navigator') ? pageShortcutId : shortcutId;
+    });
     if (matchingShortcutIds.length === 0) return false;
 
     for (const shortcutId of matchingShortcutIds) {

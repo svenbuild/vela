@@ -810,7 +810,8 @@
     "navigateFirst": "İlk öğeyi seç",
     "navigateLast": "Son öğeyi seç",
     "undo": "Son dosya işlemini geri al",
-    "redo": "Geri alınan son dosya işlemini yinele"
+    "redo": "Geri alınan son dosya işlemini yinele",
+    "leaveSettings": "Ayarlardan çık"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

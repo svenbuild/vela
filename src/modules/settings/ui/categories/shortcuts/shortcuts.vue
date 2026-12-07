@@ -120,6 +120,7 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   switchToSettingsPage: SettingsIcon,
   navigatePageBack: ArrowLeftIcon,
   navigatePageForward: ArrowRightIcon,
+  leaveSettings: ArrowLeftIcon,
   toggleFilter: TextSearchIcon,
   reloadCurrentDirectory: RotateCcwIcon,
   toggleSettingsSearch: TextSearchIcon,
