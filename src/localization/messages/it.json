@@ -1059,8 +1059,8 @@
     "disconnectFailed": "Impossibile disconnettere {name}",
     "internalDrive": "Interno",
     "open": "Apri",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "Impossibile espellere {name}",
+    "unmountFailed": "Impossibile smontare {name}"
   },
   "terminal": {
     "openInTerminal": "Apri nel terminale",
@@ -1570,5 +1570,5 @@
     "moreRows": "{n} altro elemento non mostrato | altri {n} elementi non mostrati",
     "notRestored": "Impossibile ripristinare il nome precedente di:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "L’unità è in uso. Chiudi i file e i programmi che la usano, poi riprova"
 }

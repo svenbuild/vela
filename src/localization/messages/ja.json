@@ -1059,8 +1059,8 @@
     "disconnectFailed": "{name} を切断できませんでした",
     "internalDrive": "内蔵",
     "open": "開く",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "{name} を取り出せませんでした",
+    "unmountFailed": "{name} をアンマウントできませんでした"
   },
   "terminal": {
     "openInTerminal": "ターミナルで開く",
@@ -1570,5 +1570,5 @@
     "moreRows": "ほか {n} 個の項目は表示されていません | ほか {n} 個の項目は表示されていません",
     "notRestored": "次の項目の元の名前に戻せませんでした:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "ドライブは使用中です。使用しているファイルとプログラムを閉じてから、もう一度お試しください"
 }

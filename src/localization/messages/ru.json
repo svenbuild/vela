@@ -1093,8 +1093,8 @@
     "disconnectFailed": "Не удалось отключить {name}",
     "internalDrive": "Внутренний",
     "open": "Открыть",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "Не удалось извлечь {name}",
+    "unmountFailed": "Не удалось отмонтировать {name}"
   },
   "terminal": {
     "openInTerminal": "Открыть в терминале",
@@ -1570,5 +1570,5 @@
     "moreRows": "Ещё {n} элементов не показано | Ещё {n} элемент не показан | Ещё {n} элемента не показано | Ещё {n} элементов не показано",
     "notRestored": "Не удалось вернуть прежнее имя:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "Диск используется. Закройте файлы и программы, которые его используют, и повторите попытку"
 }

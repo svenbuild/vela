@@ -1093,8 +1093,8 @@
     "disconnectFailed": "Չհաջողվեց անջատել {name}-ը",
     "internalDrive": "Ներքին",
     "open": "Բացել",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "Չհաջողվեց արտահանել {name}-ը",
+    "unmountFailed": "Չհաջողվեց ապամոնտաժել {name}-ը"
   },
   "terminal": {
     "openInTerminal": "Բացել տերմինալում",
@@ -1570,5 +1570,5 @@
     "moreRows": "Եվս {n} տարր ցուցադրված չէ | Եվս {n} տարր ցուցադրված չէ",
     "notRestored": "Հնարավոր չեղավ վերադարձնել հին անունը՝\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "Սկավառակն օգտագործվում է։ Փակեք այն օգտագործող ֆայլերն ու ծրագրերը, ապա նորից փորձեք"
 }

@@ -1093,8 +1093,8 @@
     "disconnectFailed": "{name} डिस्कनेक्ट नहीं हो सका",
     "internalDrive": "आंतरिक",
     "open": "खोलें",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "{name} को इजेक्ट नहीं किया जा सका",
+    "unmountFailed": "{name} को अनमाउंट नहीं किया जा सका"
   },
   "terminal": {
     "openInTerminal": "टर्मिनल में खोलें",
@@ -1570,5 +1570,5 @@
     "moreRows": "{n} और आइटम नहीं दिखाया गया | {n} और आइटम नहीं दिखाए गए",
     "notRestored": "इनका पुराना नाम वापस नहीं लाया जा सका:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "ड्राइव उपयोग में है। इसका उपयोग करने वाली फ़ाइलें और प्रोग्राम बंद करें, फिर दोबारा प्रयास करें"
 }

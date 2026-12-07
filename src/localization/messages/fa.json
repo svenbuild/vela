@@ -1054,8 +1054,8 @@
     "disconnectFailed": "قطع اتصال {name} ممکن نشد",
     "internalDrive": "داخلی",
     "open": "باز کردن",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "بیرون آوردن {name} ممکن نشد",
+    "unmountFailed": "جدا کردن {name} ممکن نشد"
   },
   "terminal": {
     "openInTerminal": "باز کردن در ترمینال",
@@ -1570,5 +1570,5 @@
     "moreRows": "{n} مورد دیگر نشان داده نشده است | {n} مورد دیگر نشان داده نشده است",
     "notRestored": "نام قبلی این موارد بازگردانده نشد:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "درایو در حال استفاده است. فایل‌ها و برنامه‌هایی را که از آن استفاده می‌کنند ببندید و دوباره تلاش کنید"
 }

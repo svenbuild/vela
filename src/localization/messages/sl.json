@@ -1093,8 +1093,8 @@
     "disconnectFailed": "{name} ni bilo mogoče odklopiti",
     "internalDrive": "Notranji",
     "open": "Odpri",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "{name} ni bilo mogoče izvreči",
+    "unmountFailed": "{name} ni bilo mogoče odklopiti"
   },
   "terminal": {
     "openInTerminal": "Odpri v terminalu",
@@ -1570,5 +1570,5 @@
     "moreRows": "Še {n} elementov ni prikazanih | Še {n} element ni prikazan | Še {n} elementa nista prikazana | Še {n} elementov ni prikazanih",
     "notRestored": "Starega imena ni bilo mogoče vrniti za:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "Pogon je v uporabi. Zaprite datoteke in programe, ki ga uporabljajo, nato poskusite znova"
 }

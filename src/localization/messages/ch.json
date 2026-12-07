@@ -1059,8 +1059,8 @@
     "disconnectFailed": "无法断开 {name}",
     "internalDrive": "内置",
     "open": "打开",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "无法弹出 {name}",
+    "unmountFailed": "无法卸载 {name}"
   },
   "terminal": {
     "openInTerminal": "在终端中打开",
@@ -1570,5 +1570,5 @@
     "moreRows": "另有 {n} 个项目未显示 | 另有 {n} 个项目未显示",
     "notRestored": "无法恢复以下项目的原名称：\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "驱动器正在使用中。请关闭使用它的文件和程序，然后重试"
 }

@@ -1093,8 +1093,8 @@
     "disconnectFailed": "{name} منقطع نہیں ہو سکا",
     "internalDrive": "اندرونی",
     "open": "کھولیں",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "{name} کو نکالا نہیں جا سکا",
+    "unmountFailed": "{name} کو ان ماؤنٹ نہیں کیا جا سکا"
   },
   "terminal": {
     "openInTerminal": "ٹرمینل میں کھولیں",
@@ -1570,5 +1570,5 @@
     "moreRows": "{n} مزید آئٹم نہیں دکھایا گیا | {n} مزید آئٹمز نہیں دکھائے گئے",
     "notRestored": "ان کا پرانا نام واپس نہیں لایا جا سکا:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "ڈرائیو استعمال میں ہے۔ اسے استعمال کرنے والی فائلیں اور پروگرام بند کریں، پھر دوبارہ کوشش کریں"
 }

@@ -1059,8 +1059,8 @@
     "disconnectFailed": "{name} bağlantısı kesilemedi",
     "internalDrive": "Dahili",
     "open": "Aç",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "{name} çıkarılamadı",
+    "unmountFailed": "{name} bağlantısı kaldırılamadı"
   },
   "terminal": {
     "openInTerminal": "Terminalde aç",
@@ -1570,5 +1570,5 @@
     "moreRows": "{n} öğe daha gösterilmiyor | {n} öğe daha gösterilmiyor",
     "notRestored": "Şu öğelerin eski adı geri getirilemedi:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "Sürücü kullanımda. Onu kullanan dosyaları ve programları kapatıp yeniden deneyin"
 }

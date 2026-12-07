@@ -1059,8 +1059,8 @@
     "disconnectFailed": "No se pudo desconectar {name}",
     "internalDrive": "Interno",
     "open": "Abrir",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "No se pudo expulsar {name}",
+    "unmountFailed": "No se pudo desmontar {name}"
   },
   "terminal": {
     "openInTerminal": "Abrir en terminal",
@@ -1570,5 +1570,5 @@
     "moreRows": "{n} elemento más sin mostrar | {n} elementos más sin mostrar",
     "notRestored": "No se pudo recuperar el nombre anterior de:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "La unidad está en uso. Cierra los archivos y programas que la usan e inténtalo de nuevo"
 }

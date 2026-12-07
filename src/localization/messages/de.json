@@ -1059,8 +1059,8 @@
     "disconnectFailed": "{name} konnte nicht getrennt werden",
     "internalDrive": "Intern",
     "open": "Öffnen",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "{name} konnte nicht ausgeworfen werden",
+    "unmountFailed": "{name} konnte nicht ausgehängt werden"
   },
   "terminal": {
     "openInTerminal": "Im Terminal öffnen",
@@ -1570,5 +1570,5 @@
     "moreRows": "{n} weiteres Element nicht gezeigt | {n} weitere Elemente nicht gezeigt",
     "notRestored": "Der alte Name konnte nicht wiederhergestellt werden:\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "Das Laufwerk wird verwendet. Schließe die Dateien und Programme, die es verwenden, und versuche es erneut"
 }

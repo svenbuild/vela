@@ -1059,8 +1059,8 @@
     "disconnectFailed": "Impossible de déconnecter {name}",
     "internalDrive": "Interne",
     "open": "Ouvrir",
-    "ejectFailed": "Could not eject {name}",
-    "unmountFailed": "Could not unmount {name}"
+    "ejectFailed": "Impossible d’éjecter {name}",
+    "unmountFailed": "Impossible de démonter {name}"
   },
   "terminal": {
     "openInTerminal": "Ouvrir dans le terminal",
@@ -1570,5 +1570,5 @@
     "moreRows": "{n} autre élément non affiché | {n} autres éléments non affichés",
     "notRestored": "Impossible de rétablir l’ancien nom de :\n{paths}"
   },
-  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
+  "driveBusy": "Le lecteur est en cours d’utilisation. Fermez les fichiers et programmes qui l’utilisent, puis réessayez"
 }
