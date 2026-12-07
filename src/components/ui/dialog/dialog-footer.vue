@@ -8,7 +8,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <template>
   <div
-    class="sigma-ui-dialog-footer"
+    class="vela-ui-dialog-footer"
     :class="[$attrs.class]"
   >
     <slot />
@@ -16,13 +16,13 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 </template>
 
 <style>
-.sigma-ui-dialog-footer {
+.vela-ui-dialog-footer {
   display: flex;
   flex-direction: column-reverse;
 }
 
 @media (width >= 640px) {
-  .sigma-ui-dialog-footer {
+  .vela-ui-dialog-footer {
     flex-direction: row;
     justify-content: flex-end;
     gap: 0.5rem;

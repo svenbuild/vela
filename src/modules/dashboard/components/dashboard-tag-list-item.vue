@@ -212,7 +212,7 @@ const accentStyle = computed(() => {
       v-if="editingTagId === tag.id"
       :ref="setRenameInput"
       v-model="editDraft"
-      class="sigma-ui-input dashboard-tag-list-item__rename-input"
+      class="vela-ui-input dashboard-tag-list-item__rename-input"
       autofocus
       @keydown="stopSpaceKeyPropagation"
       @keydown.enter.prevent="commitEdit"
@@ -394,11 +394,11 @@ const accentStyle = computed(() => {
   gap: 8px;
 }
 
-.sigma-ui-dropdown-menu-item.dashboard-tag-list-item__menu-item--danger {
+.vela-ui-dropdown-menu-item.dashboard-tag-list-item__menu-item--danger {
   color: hsl(var(--destructive));
 }
 
-.sigma-ui-dropdown-menu-item.dashboard-tag-list-item__menu-item--danger:focus {
+.vela-ui-dropdown-menu-item.dashboard-tag-list-item__menu-item--danger:focus {
   background-color: hsl(var(--destructive) / 10%);
   color: hsl(var(--destructive));
 }

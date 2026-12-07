@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "ücretsiz, açık kaynaklı, gelişmiş, modern bir dosya yöneticisi uygulamasıdır, GNU GPLv3 veya üstü altında lisanslanmıştır.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Aleksey Hoffman'ın {project} uygulamasını temel alır."
+    "basedOn": "Aleksey Hoffman'ın {project} uygulamasını temel alır.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"

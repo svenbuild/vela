@@ -23,11 +23,11 @@ const forwarded = useForwardPropsEmits(props, emits);
   <!-- Shares the look of the dropdown radio item (styles in dropdown-menu-radio-item.vue) -->
   <ContextMenuRadioItem
     v-bind="forwarded"
-    class="sigma-ui-dropdown-menu-radio-item"
+    class="vela-ui-dropdown-menu-radio-item"
   >
-    <span class="sigma-ui-dropdown-menu-radio-item__indicator">
+    <span class="vela-ui-dropdown-menu-radio-item__indicator">
       <ContextMenuItemIndicator>
-        <CircleIcon class="sigma-ui-dropdown-menu-radio-item__icon" />
+        <CircleIcon class="vela-ui-dropdown-menu-radio-item__icon" />
       </ContextMenuItemIndicator>
     </span>
     <slot />

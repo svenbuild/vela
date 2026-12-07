@@ -64,7 +64,7 @@ fn expected_open_new_window_command() -> Result<String, String> {
 }
 
 #[cfg(windows)]
-fn command_key_is_owned_by_sfm(command_key: &str, expected_command: &str) -> Result<bool, String> {
+fn command_key_is_owned_by_vela(command_key: &str, expected_command: &str) -> Result<bool, String> {
     let command = read_string_value(command_key, "")?
         .map(|value| normalize_command(&value))
         .unwrap_or_default();
@@ -79,9 +79,12 @@ fn registry_is_owned_by_launcher() -> Result<bool, String> {
     let expected_open_new_window = expected_open_new_window_command()?;
 
     Ok(
-        command_key_is_owned_by_sfm(FOLDER_OPEN_COMMAND_KEY, &expected_folder)?
-            && command_key_is_owned_by_sfm(FOLDER_EXPLORE_COMMAND_KEY, &expected_folder)?
-            && command_key_is_owned_by_sfm(OPEN_NEW_WINDOW_COMMAND_KEY, &expected_open_new_window)?,
+        command_key_is_owned_by_vela(FOLDER_OPEN_COMMAND_KEY, &expected_folder)?
+            && command_key_is_owned_by_vela(FOLDER_EXPLORE_COMMAND_KEY, &expected_folder)?
+            && command_key_is_owned_by_vela(
+                OPEN_NEW_WINDOW_COMMAND_KEY,
+                &expected_open_new_window,
+            )?,
     )
 }
 

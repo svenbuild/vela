@@ -52,7 +52,7 @@ function handleCloseAutoFocus(event: Event) {
         ...$attrs,
         onCloseAutoFocus: handleCloseAutoFocus,
       }"
-      class="sigma-ui-dropdown-menu-content"
+      class="vela-ui-dropdown-menu-content"
       :class="$attrs.class"
     >
       <slot />
@@ -61,7 +61,7 @@ function handleCloseAutoFocus(event: Event) {
 </template>
 
 <style>
-.sigma-ui-dropdown-menu-content {
+.vela-ui-dropdown-menu-content {
   z-index: 50;
   overflow: hidden auto;
   min-width: 8rem;
@@ -74,15 +74,15 @@ function handleCloseAutoFocus(event: Event) {
   transform-origin: var(--reka-dropdown-menu-content-transform-origin);
 }
 
-.sigma-ui-dropdown-menu-content[data-state="open"] {
-  animation: sigma-ui-dropdown-menu-fade-in var(--vela-dur) var(--vela-ease);
+.vela-ui-dropdown-menu-content[data-state="open"] {
+  animation: vela-ui-dropdown-menu-fade-in var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-dropdown-menu-content[data-state="closed"] {
-  animation: sigma-ui-dropdown-menu-fade-out var(--vela-dur) var(--vela-ease) forwards;
+.vela-ui-dropdown-menu-content[data-state="closed"] {
+  animation: vela-ui-dropdown-menu-fade-out var(--vela-dur) var(--vela-ease) forwards;
 }
 
-@keyframes sigma-ui-dropdown-menu-fade-in {
+@keyframes vela-ui-dropdown-menu-fade-in {
   from {
     opacity: 0;
     transform: translateY(calc(-1 * var(--vela-shift)));
@@ -94,7 +94,7 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-@keyframes sigma-ui-dropdown-menu-fade-out {
+@keyframes vela-ui-dropdown-menu-fade-out {
   from {
     opacity: 1;
     transform: none;
