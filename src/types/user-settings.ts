@@ -268,6 +268,7 @@ export type UserSettings = {
   navigator: UserSettingsNavigator;
   globalSearch: UserSettingsGlobalSearch;
   UIZoomLevel?: number;
+  galleryFolders: string[];
   showHomeBanner: boolean;
   homeBannerIndex: number;
   homeBannerMediaId: string;

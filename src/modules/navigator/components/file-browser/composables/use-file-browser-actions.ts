@@ -12,7 +12,9 @@ import { isContextMenuActionVisible } from '@/modules/navigator/components/file-
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { showFileManagerProperties } from '@/utils/file-manager-requests';
+import { openNavigatorPathInNewPane } from '@/utils/open-navigator-directory';
 
 type ContextMenuState = {
   targetEntry: DirEntry | null;
@@ -30,6 +32,7 @@ export function useFileBrowserActions(options: {
   visibleEntries: ComputedRef<DirEntry[]>;
   quickViewStore: QuickViewStore;
   handleContextMenuAction: (action: ContextMenuAction) => void;
+  openEntries: (entries: DirEntry[]) => Promise<void>;
   openOpenWithDialog: (entries: DirEntry[]) => void;
   handleEntryMouseDown: (entry: DirEntry, event: MouseEvent) => void;
   handleEntryMouseUp: (entry: DirEntry, event: MouseEvent) => void;
@@ -38,6 +41,7 @@ export function useFileBrowserActions(options: {
 }) {
   const { t } = useI18n();
   const route = useRoute();
+  const router = useRouter();
   const platformStore = usePlatformStore();
 
   function canPerformAction(action: ContextMenuAction, entries: DirEntry[]): boolean {
@@ -52,7 +56,8 @@ export function useFileBrowserActions(options: {
       return;
     }
 
-    if (!platformStore.isWindows || entries.length === 0) {
+    if (platformStore.isLinux) {
+      await showFileManagerProperties(entries.map(entry => entry.path));
       return;
     }
 
@@ -96,6 +101,21 @@ export function useFileBrowserActions(options: {
   }
 
   function onContextMenuAction(action: ContextMenuAction) {
+    if (action === 'open' || action === 'open-in-new-pane') {
+      const entries = options.contextMenu.value.selectedEntries;
+
+      if (canPerformAction(action, entries)) {
+        if (action === 'open') {
+          void options.openEntries(entries);
+        }
+        else {
+          openNavigatorPathInNewPane(router, entries[0].path);
+        }
+      }
+
+      return;
+    }
+
     if (action === 'open-with') {
       const entries = options.contextMenu.value.selectedEntries;
 

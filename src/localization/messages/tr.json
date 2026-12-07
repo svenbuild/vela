@@ -22,7 +22,8 @@
     "navigator": "Navigatör",
     "dashboard": "Gösterge Tablosu",
     "notes": "Notlar",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "gallery": "Galeri"
   },
   "language": {
     "language": "Dil"
@@ -1199,7 +1200,10 @@
       "openInNewTab": "Yeni sekmede aç",
       "addToFavorites": "Favorilere ekle",
       "removeFromFavorites": "Favorilerden kaldır",
-      "createLink": "Bağlantı oluştur"
+      "createLink": "Bağlantı oluştur",
+      "open": "Aç",
+      "openInNewPane": "Yeni bölmede aç",
+      "copyAsPath": "Yol olarak kopyala"
     },
     "linkTypes": {
       "symlink": "Sembolik bağlantı",
@@ -1301,7 +1305,8 @@
     "propertyDetails": {
       "owner": "Sahip: {name}",
       "group": "Grup: {name}",
-      "permissions": "İzinler: {symbolicMode} ({mode})"
+      "permissions": "İzinler: {symbolicMode} ({mode})",
+      "moreItems": "{count} öğe daha"
     },
     "clipboardReadFailed": "Pano okunamadı. Yeniden yapıştırmayı deneyin.",
     "groups": {
@@ -1321,7 +1326,8 @@
       "huge": "Çok büyük (1 - 4 GB)",
       "gigantic": "Devasa (> 4 GB)",
       "otherNames": "Diğer"
-    }
+    },
+    "linkNeedsParent": "Bağlantı oluşturmak için bir üst klasör gerekir."
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",
@@ -1445,6 +1451,27 @@
       "notYet": "Henüz kullanılamıyor."
     },
     "searchFolder": "{name} içinde ara",
-    "details": "Ayrıntılar"
+    "details": "Ayrıntılar",
+    "home": {
+      "recentFiles": "Son kullanılan dosyalar",
+      "greeting": "Hoş geldiniz, {name}."
+    },
+    "gallery": {
+      "mediaType": "Medya türü",
+      "filters": {
+        "all": "Tümü",
+        "photos": "Fotoğraflar",
+        "videos": "Videolar"
+      },
+      "search": "Galeride ara",
+      "refresh": "Galeriyi yenile",
+      "folders": "Galeri klasörleri",
+      "addFolder": "Klasör ekle",
+      "removeFolder": "{path} yolunu galeriden kaldır",
+      "readFailed": "Bazı galeri klasörleri okunamadı.",
+      "empty": "Fotoğraf veya video bulunamadı.",
+      "itemCount": "{count} öğe",
+      "sourceLimit": "Galerideki tüm öğeler gösterilmiyor."
+    }
   }
 }

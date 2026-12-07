@@ -22,7 +22,8 @@
     "navigator": "Trình duyệt tệp",
     "dashboard": "Bảng điều khiển",
     "notes": "Ghi chú",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "gallery": "Thư viện ảnh"
   },
   "language": {
     "language": "Ngôn ngữ"
@@ -1199,7 +1200,10 @@
       "openInNewTab": "Mở trong thẻ mới",
       "addToFavorites": "Thêm vào yêu thích",
       "removeFromFavorites": "Bỏ khỏi yêu thích",
-      "createLink": "Tạo liên kết"
+      "createLink": "Tạo liên kết",
+      "open": "Mở",
+      "openInNewPane": "Mở trong khung mới",
+      "copyAsPath": "Sao chép dưới dạng đường dẫn"
     },
     "linkTypes": {
       "symlink": "Liên kết tượng trưng",
@@ -1301,7 +1305,8 @@
     "propertyDetails": {
       "owner": "Chủ sở hữu: {name}",
       "group": "Nhóm: {name}",
-      "permissions": "Quyền: {symbolicMode} ({mode})"
+      "permissions": "Quyền: {symbolicMode} ({mode})",
+      "moreItems": "Thêm {count} mục"
     },
     "clipboardReadFailed": "Không thể đọc bảng nhớ tạm. Hãy thử dán lại.",
     "groups": {
@@ -1321,7 +1326,8 @@
       "huge": "Rất lớn (1 - 4 GB)",
       "gigantic": "Khổng lồ (> 4 GB)",
       "otherNames": "Khác"
-    }
+    },
+    "linkNeedsParent": "Cần có thư mục cha để tạo liên kết."
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",
@@ -1445,6 +1451,27 @@
       "notYet": "Chưa khả dụng."
     },
     "searchFolder": "Tìm trong {name}",
-    "details": "Chi tiết"
+    "details": "Chi tiết",
+    "home": {
+      "recentFiles": "Tệp gần đây",
+      "greeting": "Chào mừng, {name}."
+    },
+    "gallery": {
+      "mediaType": "Loại phương tiện",
+      "filters": {
+        "all": "Tất cả",
+        "photos": "Ảnh",
+        "videos": "Video"
+      },
+      "search": "Tìm trong thư viện ảnh",
+      "refresh": "Làm mới thư viện ảnh",
+      "folders": "Thư mục thư viện ảnh",
+      "addFolder": "Thêm thư mục",
+      "removeFolder": "Xóa {path} khỏi thư viện ảnh",
+      "readFailed": "Không thể đọc một số thư mục trong thư viện ảnh.",
+      "empty": "Không tìm thấy ảnh hoặc video.",
+      "itemCount": "{count} mục",
+      "sourceLimit": "Một số mục trong thư viện ảnh chưa được hiển thị."
+    }
   }
 }

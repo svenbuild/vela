@@ -42,8 +42,8 @@ const forwardedProps = useForwardProps(props);
 }
 
 .sigma-ui-context-menu-item:focus {
-  background-color: hsl(var(--secondary) / 50%);
-  color: hsl(var(--popover-foreground) / 80%);
+  background-color: var(--vela-selected);
+  color: var(--vela-selected-ink);
 }
 
 .sigma-ui-context-menu-item[data-disabled] {

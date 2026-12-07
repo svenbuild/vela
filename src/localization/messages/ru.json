@@ -22,7 +22,8 @@
     "navigator": "Навигатор",
     "dashboard": "Дашборд",
     "notes": "Заметки",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "gallery": "Галерея"
   },
   "language": {
     "language": "Язык"
@@ -1229,7 +1230,10 @@
       "openInNewTab": "Открыть в новой вкладке",
       "addToFavorites": "Добавить в избранное",
       "removeFromFavorites": "Убрать из избранного",
-      "createLink": "Создать ссылку"
+      "createLink": "Создать ссылку",
+      "open": "Открыть",
+      "openInNewPane": "Открыть в новой панели",
+      "copyAsPath": "Копировать как путь"
     },
     "linkTypes": {
       "symlink": "Символическая ссылка",
@@ -1331,7 +1335,8 @@
     "propertyDetails": {
       "owner": "Владелец: {name}",
       "group": "Группа: {name}",
-      "permissions": "Права доступа: {symbolicMode} ({mode})"
+      "permissions": "Права доступа: {symbolicMode} ({mode})",
+      "moreItems": "Ещё {count} элементов | Ещё {count} элемент | Ещё {count} элемента | Ещё {count} элементов"
     },
     "clipboardReadFailed": "Не удалось прочитать буфер обмена. Попробуйте вставить ещё раз.",
     "groups": {
@@ -1351,7 +1356,8 @@
       "huge": "Огромные (1 - 4 GB)",
       "gigantic": "Гигантские (> 4 GB)",
       "otherNames": "Другие"
-    }
+    },
+    "linkNeedsParent": "Для создания ссылки нужна родительская папка."
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",
@@ -1445,6 +1451,27 @@
       "notYet": "Пока недоступно."
     },
     "searchFolder": "Поиск в {name}",
-    "details": "Сведения"
+    "details": "Сведения",
+    "home": {
+      "recentFiles": "Недавние файлы",
+      "greeting": "Добро пожаловать, {name}."
+    },
+    "gallery": {
+      "mediaType": "Тип медиа",
+      "filters": {
+        "all": "Все",
+        "photos": "Фото",
+        "videos": "Видео"
+      },
+      "search": "Поиск в галерее",
+      "refresh": "Обновить галерею",
+      "folders": "Папки галереи",
+      "addFolder": "Добавить папку",
+      "removeFolder": "Убрать {path} из галереи",
+      "readFailed": "Не удалось прочитать некоторые папки галереи.",
+      "empty": "Фото и видео не найдены.",
+      "itemCount": "{count} элементов | {count} элемент | {count} элемента | {count} элементов",
+      "sourceLimit": "Показаны не все элементы галереи."
+    }
   }
 }

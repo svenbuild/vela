@@ -3,6 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { getPathDisplayName } from '@/utils/normalize-path';
+import type { FavoriteItem } from '@/types/user-stats';
 
 export function guessPathIsFile(path: string): boolean {
   if (isVirtualLocationPath(path)) {
@@ -10,4 +12,8 @@ export function guessPathIsFile(path: string): boolean {
   }
 
   return !path.endsWith('/') && path.includes('.');
+}
+
+export function isFavoriteFile(favorite: FavoriteItem): boolean {
+  return favorite.isFile ?? (!isVirtualLocationPath(favorite.path) && guessPathIsFile(getPathDisplayName(favorite.path)));
 }

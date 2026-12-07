@@ -86,6 +86,16 @@ async function applyLaunchTarget(
   }
 }
 
+export function openNavigatorPathInNewPane(router: Router, path: string): void {
+  runNavigatorOpenTask(async () => {
+    const target = await resolveNavigableItemTarget(path, false);
+
+    if (!target.opensAsFile && await useWorkspacesStore().openPathInNewPane(target.targetPath)) {
+      ensureNavigatorRoute(router);
+    }
+  });
+}
+
 export function openNavigatorPathInNewTab(router: Router, path: string): void {
   ensureNavigatorRoute(router);
 

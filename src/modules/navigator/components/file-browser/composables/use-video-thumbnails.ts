@@ -346,6 +346,12 @@ export function useVideoThumbnails() {
     }
   }
 
+  function forgetVideoThumbnail(entry: DirEntry): void {
+    cancelVideoThumbnail(entry);
+    const key = getVideoThumbnailKey(entry, normalizeVideoThumbnailSize());
+    delete videoThumbnails.value[key];
+  }
+
   function clearThumbnails() {
     thumbnailGeneration += 1;
     videoThumbnails.value = {};
@@ -365,6 +371,7 @@ export function useVideoThumbnails() {
     videoThumbnails,
     getVideoThumbnail,
     cancelVideoThumbnail,
+    forgetVideoThumbnail,
     clearThumbnails,
   };
 }

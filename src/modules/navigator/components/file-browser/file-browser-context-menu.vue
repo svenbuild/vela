@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, nextTick } from 'vue';
+import { nextTick } from 'vue';
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -12,18 +12,9 @@ import {
 } from '@/components/ui/context-menu';
 import FileBrowserActionsMenu from './file-browser-actions-menu.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
-import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import type { LinkCreationKind } from '@/utils/link-operations';
 
 const ctx = useFileBrowserContext();
-
-const isCurrentDirectoryContext = computed(() => {
-  const entries = ctx.contextMenu.value.selectedEntries;
-  if (entries.length !== 1) return false;
-
-  const entry = entries[0];
-  return entry.is_dir && arePathsEquivalent(entry.path, ctx.currentPath.value);
-});
 
 function handleAction(action: Parameters<typeof ctx.onContextMenuAction>[0]) {
   if (action === 'create-file' || action === 'create-directory') {
@@ -58,7 +49,8 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
       :selected-entries="ctx.contextMenu.value.selectedEntries"
       :menu-item-component="ContextMenuItem"
       :menu-separator-component="ContextMenuSeparator"
-      :is-current-directory-context="isCurrentDirectoryContext"
+      :is-current-directory-context="ctx.contextMenu.value.isBackground"
+      :is-background-context="ctx.contextMenu.value.isBackground"
       @action="handleAction"
       @create-link="handleCreateLink"
       @open-custom-dialog="handleOpenCustomDialog"
@@ -68,8 +60,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 
 <style>
 .file-browser-context-menu.sigma-ui-context-menu-content {
-  min-width: 250px;
-  max-width: 300px;
-  padding: 8px;
+  min-width: var(--vela-context-menu-width);
+  max-width: var(--vela-context-menu-max-width);
 }
 </style>

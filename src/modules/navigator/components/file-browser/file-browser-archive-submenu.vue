@@ -22,8 +22,9 @@ import {
 import { FileArchiveIcon, PackageOpenIcon } from '@lucide/vue';
 import { FILE_BROWSER_CONTEXT_KEY } from './composables/use-file-browser-context';
 import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
-import normalizePath, { getParentPath } from '@/utils/normalize-path';
+import normalizePath, { getParentPath, getPathDisplayName, joinPath } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
 
 const props = defineProps<{
@@ -35,6 +36,7 @@ const { t } = useI18n();
 const fileBrowserContext = inject(FILE_BROWSER_CONTEXT_KEY, undefined);
 
 const archiveJobsStore = useArchiveJobsStore();
+const workspacesStore = useWorkspacesStore();
 
 const CREATABLE_ARCHIVE_EXTENSIONS = ['zip', '7z', 'tar.gz', 'tar.xz', 'tar.zst', 'tar.bz2', 'tar'];
 const ARCHIVE_EXTENSIONS = [...CREATABLE_ARCHIVE_EXTENSIONS, 'tgz', 'txz', 'tzst', 'tbz2', 'tbz', 'rar'];
@@ -166,7 +168,22 @@ async function startArchiveJob(
     await archiveJobsStore.startJob(request, {
       label: operationLabel,
       displayPath: displayName,
-      onComplete: afterArchiveComplete,
+      onComplete: (detail) => {
+        if (request.kind === 'compress') {
+          afterArchiveComplete(detail);
+          return;
+        }
+
+        if (detail?.resultPath) {
+          const paths = [detail.resultPath];
+          const archiveParent = request.kind === 'extractToNamedFolder' ? getParentPath(request.archivePath) : null;
+
+          if (archiveParent) paths.push(joinPath(archiveParent, getPathDisplayName(detail.resultPath)));
+          workspacesStore.handleDirectoryContentsChanged(paths, true);
+        }
+
+        afterArchiveComplete();
+      },
     });
   }
   catch (error) {

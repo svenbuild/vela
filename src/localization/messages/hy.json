@@ -22,7 +22,8 @@
     "navigator": "Նավիգատոր",
     "dashboard": "Վահանակ",
     "notes": "Նշումներ",
-    "settings": "Կարգավորումներ"
+    "settings": "Կարգավորումներ",
+    "gallery": "Պատկերասրահ"
   },
   "language": {
     "language": "Լեզու"
@@ -1231,7 +1232,10 @@
       "share": "Կիսվել LAN-ի միջոցով",
       "openInNewTab": "Բացել նոր թաբում",
       "addToFavorites": "Ավելացնել սիրվածներին",
-      "removeFromFavorites": "Հեռացնել սիրվածներից"
+      "removeFromFavorites": "Հեռացնել սիրվածներից",
+      "open": "Բացել",
+      "openInNewPane": "Բացել նոր վահանակում",
+      "copyAsPath": "Պատճենել որպես ուղի"
     },
     "linkTypes": {
       "symlink": "Սիմվոլիկ հղում",
@@ -1331,7 +1335,8 @@
     "propertyDetails": {
       "owner": "Սեփականատեր՝ {name}",
       "group": "Խումբ՝ {name}",
-      "permissions": "Թույլտվություններ՝ {symbolicMode} ({mode})"
+      "permissions": "Թույլտվություններ՝ {symbolicMode} ({mode})",
+      "moreItems": "Եվս {count} տարր"
     },
     "clipboardReadFailed": "Չհաջողվեց կարդալ սեղմատախտակը։ Կրկին փորձեք տեղադրել։",
     "groups": {
@@ -1351,7 +1356,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "linkNeedsParent": "Հղում ստեղծելու համար պետք է վերադաս պանակ։"
   },
   "openWith": {
     "loadingPrograms": "Ծրագրերը բեռնվում են...",
@@ -1445,6 +1451,27 @@
       "notYet": "Դեռ հասանելի չէ։"
     },
     "searchFolder": "Որոնել {name}-ում",
-    "details": "Մանրամասներ"
+    "details": "Մանրամասներ",
+    "home": {
+      "recentFiles": "Վերջին ֆայլերը",
+      "greeting": "Բարի գալուստ, {name}։"
+    },
+    "gallery": {
+      "mediaType": "Մեդիայի տեսակը",
+      "filters": {
+        "all": "Բոլորը",
+        "photos": "Լուսանկարներ",
+        "videos": "Տեսանյութեր"
+      },
+      "search": "Որոնել պատկերասրահում",
+      "refresh": "Թարմացնել պատկերասրահը",
+      "folders": "Պատկերասրահի պանակները",
+      "addFolder": "Ավելացնել պանակ",
+      "removeFolder": "Հեռացնել {path}-ը պատկերասրահից",
+      "readFailed": "Չհաջողվեց կարդալ պատկերասրահի որոշ պանակներ։",
+      "empty": "Լուսանկարներ կամ տեսանյութեր չեն գտնվել։",
+      "itemCount": "{count} տարր",
+      "sourceLimit": "Պատկերասրահի բոլոր տարրերը չեն ցուցադրվում։"
+    }
   }
 }

@@ -42,7 +42,7 @@ import { basenameFromPath } from '@/utils/source-display-name';
 import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
 import { planDeleteJobs } from '@/utils/recycle-bin-delete';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
+import { getContextMenuPasteTarget, isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import { applyBackgroundContextMenu } from '@/modules/navigator/components/file-browser/utils/file-browser-background-context-menu';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import type { NavigatorGrouping } from '@/types/user-settings';
@@ -888,10 +888,7 @@ export function useFileBrowserSelection(
         break;
 
       case 'paste': {
-        const targetDir = entries.length === 1 && !entries[0].is_file
-          ? entries[0].path
-          : undefined;
-        pasteItems(targetDir);
+        pasteItems(getContextMenuPasteTarget(entries));
         break;
       }
 
@@ -965,7 +962,7 @@ export function useFileBrowserSelection(
         await userStatsStore.removeFromFavorites(entry.path);
       }
       else if (!userStatsStore.isFavorite(entry.path)) {
-        await userStatsStore.addToFavorites(entry.path);
+        await userStatsStore.addToFavorites(entry.path, entry.is_file);
       }
     }
 

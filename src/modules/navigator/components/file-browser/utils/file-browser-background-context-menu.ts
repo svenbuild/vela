@@ -28,6 +28,7 @@ export function createBackgroundContextMenuState(currentPath: string): ContextMe
   const currentDirEntry = createCurrentDirectoryContextMenuEntry(currentPath);
 
   return {
+    isBackground: true,
     targetEntry: currentDirEntry,
     selectedEntries: [currentDirEntry],
   };
