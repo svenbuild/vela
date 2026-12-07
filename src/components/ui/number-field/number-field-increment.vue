@@ -17,16 +17,16 @@ const forwarded = useForwardProps(props);
   <NumberFieldIncrement
     data-slot="increment"
     v-bind="forwarded"
-    class="sigma-ui-number-field-increment"
+    class="vela-ui-number-field-increment"
   >
     <slot>
-      <PlusIcon class="sigma-ui-number-field-increment__icon" />
+      <PlusIcon class="vela-ui-number-field-increment__icon" />
     </slot>
   </NumberFieldIncrement>
 </template>
 
 <style>
-.sigma-ui-number-field-increment {
+.vela-ui-number-field-increment {
   position: absolute;
   top: 50%;
   right: 0;
@@ -34,12 +34,12 @@ const forwarded = useForwardProps(props);
   transform: translateY(-50%);
 }
 
-.sigma-ui-number-field-increment:disabled {
+.vela-ui-number-field-increment:disabled {
   cursor: not-allowed;
   opacity: 0.2;
 }
 
-.sigma-ui-number-field-increment__icon {
+.vela-ui-number-field-increment__icon {
   width: 1rem;
   height: 1rem;
 }

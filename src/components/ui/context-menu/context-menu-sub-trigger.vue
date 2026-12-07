@@ -19,16 +19,16 @@ const forwardedProps = useForwardProps(props);
 <template>
   <ContextMenuSubTrigger
     v-bind="forwardedProps"
-    class="sigma-ui-context-menu-sub-trigger"
-    :class="[{ 'sigma-ui-context-menu-sub-trigger--inset': inset }]"
+    class="vela-ui-context-menu-sub-trigger"
+    :class="[{ 'vela-ui-context-menu-sub-trigger--inset': inset }]"
   >
     <slot />
-    <ChevronRightIcon class="sigma-ui-context-menu-sub-trigger__icon" />
+    <ChevronRightIcon class="vela-ui-context-menu-sub-trigger__icon" />
   </ContextMenuSubTrigger>
 </template>
 
 <style>
-.sigma-ui-context-menu-sub-trigger {
+.vela-ui-context-menu-sub-trigger {
   display: flex;
   height: var(--vela-row);
   align-items: center;
@@ -42,21 +42,21 @@ const forwardedProps = useForwardProps(props);
   user-select: none;
 }
 
-.sigma-ui-context-menu-sub-trigger:focus {
+.vela-ui-context-menu-sub-trigger:focus {
   background-color: var(--vela-selected);
   color: var(--vela-selected-ink);
 }
 
-.sigma-ui-context-menu-sub-trigger[data-state="open"] {
+.vela-ui-context-menu-sub-trigger[data-state="open"] {
   background-color: var(--vela-selected);
   color: var(--vela-selected-ink);
 }
 
-.sigma-ui-context-menu-sub-trigger--inset {
+.vela-ui-context-menu-sub-trigger--inset {
   padding-left: var(--vela-select-indent);
 }
 
-.sigma-ui-context-menu-sub-trigger__icon {
+.vela-ui-context-menu-sub-trigger__icon {
   width: var(--vela-icon);
   height: var(--vela-icon);
   margin-left: auto;

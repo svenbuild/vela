@@ -310,8 +310,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     const brightness = clampVisualFilterValue(visualFilters.brightness);
     const contrast = clampVisualFilterValue(visualFilters.contrast);
 
-    document.documentElement.style.setProperty('--sigma-visual-filter-brightness', String(brightness));
-    document.documentElement.style.setProperty('--sigma-visual-filter-contrast', String(contrast));
+    document.documentElement.style.setProperty('--vela-visual-filter-brightness', String(brightness));
+    document.documentElement.style.setProperty('--vela-visual-filter-contrast', String(contrast));
   }
 
   const themeSettingRef = computed(() => userSettings.value.theme);

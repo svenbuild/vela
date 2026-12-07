@@ -14,14 +14,14 @@ const forwardedProps = useForwardProps(props);
 <template>
   <TabsTrigger
     v-bind="forwardedProps"
-    class="sigma-ui-tabs-trigger"
+    class="vela-ui-tabs-trigger"
   >
     <slot />
   </TabsTrigger>
 </template>
 
 <style>
-.sigma-ui-tabs-trigger {
+.vela-ui-tabs-trigger {
   display: inline-flex;
   height: 100%;
   flex: 1 0 auto;
@@ -37,17 +37,17 @@ const forwardedProps = useForwardProps(props);
   white-space: nowrap;
 }
 
-.sigma-ui-tabs-trigger:focus-visible {
+.vela-ui-tabs-trigger:focus-visible {
   outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
-.sigma-ui-tabs-trigger:disabled {
+.vela-ui-tabs-trigger:disabled {
   opacity: 0.5;
   pointer-events: none;
 }
 
-.sigma-ui-tabs-trigger[data-state="active"] {
+.vela-ui-tabs-trigger[data-state="active"] {
   background-color: var(--vela-fg);
   color: var(--vela-ink);
 }

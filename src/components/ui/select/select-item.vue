@@ -22,22 +22,22 @@ const forwardedProps = useForwardProps(props);
 <template>
   <SelectItem
     v-bind="forwardedProps"
-    class="sigma-ui-select-item"
+    class="vela-ui-select-item"
   >
     <SelectItemText>
       <slot />
     </SelectItemText>
 
-    <span class="sigma-ui-select-item__indicator-wrapper">
+    <span class="vela-ui-select-item__indicator-wrapper">
       <SelectItemIndicator>
-        <CheckIcon class="sigma-ui-select-item__check-icon" />
+        <CheckIcon class="vela-ui-select-item__check-icon" />
       </SelectItemIndicator>
     </span>
   </SelectItem>
 </template>
 
 <style>
-.sigma-ui-select-item {
+.vela-ui-select-item {
   position: relative;
   display: flex;
   width: 100%;
@@ -52,17 +52,17 @@ const forwardedProps = useForwardProps(props);
   user-select: none;
 }
 
-.sigma-ui-select-item:focus {
+.vela-ui-select-item:focus {
   background-color: var(--vela-selected);
   color: var(--vela-selected-ink);
 }
 
-.sigma-ui-select-item[data-disabled] {
+.vela-ui-select-item[data-disabled] {
   opacity: 0.5;
   pointer-events: none;
 }
 
-.sigma-ui-select-item__indicator-wrapper {
+.vela-ui-select-item__indicator-wrapper {
   position: absolute;
   right: var(--vela-space-4);
   display: flex;
@@ -72,7 +72,7 @@ const forwardedProps = useForwardProps(props);
   justify-content: center;
 }
 
-.sigma-ui-select-item__check-icon {
+.vela-ui-select-item__check-icon {
   width: var(--vela-icon);
   height: var(--vela-icon);
 }

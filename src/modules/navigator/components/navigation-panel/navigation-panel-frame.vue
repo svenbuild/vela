@@ -223,7 +223,7 @@ defineExpose({
       </div>
     </div>
     <div
-      class="sigma-ui-resizable-handle navigation-panel-frame__handle"
+      class="vela-ui-resizable-handle navigation-panel-frame__handle"
       :class="{ 'navigation-panel-frame__handle--collapsed': isNavigationPanelHandleCollapsed }"
       role="separator"
       aria-orientation="vertical"
@@ -238,9 +238,9 @@ defineExpose({
       @keyup="handleResizeKeyUp"
       @blur="persistKeyboardResize"
     >
-      <div class="sigma-ui-resizable-handle__grip">
+      <div class="vela-ui-resizable-handle__grip">
         <GripVerticalIcon
-          class="sigma-ui-resizable-handle__grip-icon"
+          class="vela-ui-resizable-handle__grip-icon"
           aria-hidden="true"
         />
       </div>
