@@ -22,7 +22,11 @@ pub async fn start_lan_share(
     share_mode: String,
     hub_paths: Option<Vec<String>>,
 ) -> Result<LanShareResult, String> {
-    stop_lan_share_inner().await?;
+    // Held until the new server is stored, so a second quick start cannot leave this one running.
+    let mut server_lock = ACTIVE_SERVER.lock().await;
+    if let Some(server) = server_lock.take() {
+        shut_down(server).await;
+    }
 
     let hub_paths = hub_paths.filter(|paths| paths.len() >= 2);
 
@@ -132,7 +136,6 @@ pub async fn start_lan_share(
         _ => None,
     };
 
-    let mut server_lock = ACTIVE_SERVER.lock().await;
     *server_lock = Some(ActiveServer {
         http_handle,
         http_task,
@@ -151,22 +154,60 @@ pub async fn start_lan_share(
 pub async fn stop_lan_share_inner() -> Result<(), String> {
     let mut server_lock = ACTIVE_SERVER.lock().await;
     if let Some(server) = server_lock.take() {
-        server.http_handle.graceful_shutdown(Some(SHUTDOWN_GRACE));
-        if let Some(handle) = server.https_handle {
-            handle.graceful_shutdown(Some(SHUTDOWN_GRACE));
-        }
-        if let Some(ref daemon) = server.mdns_daemon {
-            unregister_mdns(daemon);
-        }
-        let _ = server.http_task.await;
-        if let Some(task) = server.https_task {
-            let _ = task.await;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        shut_down(server).await;
     }
     Ok(())
 }
 
+async fn shut_down(server: ActiveServer) {
+    server.http_handle.graceful_shutdown(Some(SHUTDOWN_GRACE));
+    if let Some(handle) = server.https_handle {
+        handle.graceful_shutdown(Some(SHUTDOWN_GRACE));
+    }
+    if let Some(ref daemon) = server.mdns_daemon {
+        unregister_mdns(daemon);
+    }
+    let _ = server.http_task.await;
+    if let Some(task) = server.https_task {
+        let _ = task.await;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+}
+
 pub fn get_local_ip() -> Result<String, String> {
     get_local_ipv4().map(|ip| ip.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn is_listening(address: &str) -> bool {
+        let port = address.rsplit(':').next().unwrap().parse::<u16>().unwrap();
+        std::net::TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], port))).is_ok()
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn quick_starts_leave_no_server_running_after_stop() {
+        if get_local_ipv4().is_err() {
+            return;
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "a").unwrap();
+        let path = file.to_string_lossy().to_string();
+
+        let (first, second) = tokio::join!(
+            start_lan_share(path.clone(), "stream".into(), None),
+            start_lan_share(path, "stream".into(), None),
+        );
+        let addresses = [first.unwrap().address, second.unwrap().address];
+
+        stop_lan_share_inner().await.unwrap();
+
+        for address in &addresses {
+            assert!(!is_listening(address), "{address} still serves after stop");
+        }
+    }
 }
