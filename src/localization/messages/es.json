@@ -888,7 +888,9 @@
     "storageResetToDefaultsDescription": "Algunos datos guardados estaban dañados y no había copia de seguridad, así que se restablecieron a los valores predeterminados.",
     "undo": "Deshacer",
     "undoFailed": "No se pudo deshacer",
-    "redoFailed": "No se pudo rehacer"
+    "redoFailed": "No se pudo rehacer",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

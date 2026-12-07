@@ -893,6 +893,8 @@
     "trashingItems": "Moving to trash",
     "deletingItems": "Deleting items",
     "failedToRenameItem": "Failed to rename item",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}",
     "errorTrashItems": "Error: trash items",
     "errorDeleteItems": "Error: delete items",
     "copied": "Copied",

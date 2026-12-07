@@ -921,7 +921,9 @@
     "storageResetToDefaultsDescription": "کچھ محفوظ کردہ ڈیٹا خراب ہو گیا تھا اور کوئی بیک اپ دستیاب نہیں تھا، اس لیے اسے ڈیفالٹ پر ری سیٹ کر دیا گیا۔",
     "undo": "واپس کریں",
     "undoFailed": "واپس نہیں کیا جا سکا",
-    "redoFailed": "دوبارہ نہیں کیا جا سکا"
+    "redoFailed": "دوبارہ نہیں کیا جا سکا",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

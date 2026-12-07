@@ -888,7 +888,9 @@
     "storageResetToDefaultsDescription": "Một số dữ liệu đã lưu bị hỏng và không có bản sao lưu nào, nên dữ liệu đã được đặt lại về mặc định.",
     "undo": "Hoàn tác",
     "undoFailed": "Không thể hoàn tác",
-    "redoFailed": "Không thể làm lại"
+    "redoFailed": "Không thể làm lại",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

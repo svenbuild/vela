@@ -921,7 +921,9 @@
     "storageResetToDefaultsDescription": "Պահված տվյալների մի մասը վնասված էր, և պահուստային պատճեն չկար, ուստի դրանք վերակայվել են լռելյայն արժեքներին։",
     "undo": "Հետարկել",
     "undoFailed": "Չհաջողվեց հետարկել",
-    "redoFailed": "Չհաջողվեց կրկնել"
+    "redoFailed": "Չհաջողվեց կրկնել",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

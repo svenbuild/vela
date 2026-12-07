@@ -11,6 +11,7 @@ import { showRenamedToast } from '@/composables/file-operation-undo';
 import type { FileOperationResult } from '@/stores/runtime/clipboard';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import type { DirEntry } from '@/types/dir-entry';
+import { describeFileOperationError } from '@/utils/file-operation-error';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { getParentDirectory, joinPath } from '@/utils/normalize-path';
 import { getRenameConflictError } from '@/utils/rename-conflict';
@@ -57,7 +58,7 @@ export function useRenameItem() {
 
       if (!result.success) {
         await recordStrandedRename(result);
-        return reportError(result.error || '');
+        return reportError(describeFileOperationError(result.error || '', entry.path));
       }
 
       const newPath = joinPath(parent, newName);
@@ -66,7 +67,7 @@ export function useRenameItem() {
       return newPath;
     }
     catch (error) {
-      return reportError(String(error));
+      return reportError(describeFileOperationError(String(error), entry.path));
     }
   };
 }

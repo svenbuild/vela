@@ -888,7 +888,9 @@
     "storageResetToDefaultsDescription": "Kaydedilen verilerin bir kısmı bozulmuştu ve kullanılabilir bir yedek yoktu, bu yüzden varsayılan değerlere sıfırlandı.",
     "undo": "Geri al",
     "undoFailed": "Geri alınamadı",
-    "redoFailed": "Yinelenemedi"
+    "redoFailed": "Yinelenemedi",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

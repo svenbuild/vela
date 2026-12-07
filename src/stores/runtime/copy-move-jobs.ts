@@ -8,6 +8,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
+import { describeFileOperationError } from '@/utils/file-operation-error';
 import uniqueId from '@/utils/unique-id';
 import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
 import { getParentDirectory } from '@/utils/normalize-path';
@@ -123,7 +124,7 @@ function toastCopyMoveSuccess(
   const description = [
     skipped > 0 ? i18n.global.t('notifications.skippedCount', { n: skipped }, skipped) : '',
     // Done, but something stayed behind, such as a replaced item that could not be removed.
-    payload.error ?? '',
+    payload.error ? describeFileOperationError(payload.error) : '',
   ].filter(Boolean).join(' ');
 
   showOperationToast({
@@ -226,7 +227,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           const fallbackTitle = existingOp?.type === 'move'
             ? i18n.global.t('fileBrowser.moveFailed')
             : i18n.global.t('fileBrowser.copyFailed');
-          const errorText = payload.error ?? fallbackTitle;
+          const errorText = payload.error ? describeFileOperationError(payload.error) : fallbackTitle;
           statusCenterStore.completeOperation(
             payload.jobId,
             'error',
@@ -236,7 +237,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             componentProps: {
               data: {
                 title: fallbackTitle,
-                description: payload.error ?? '',
+                description: payload.error ? errorText : '',
               },
             },
             duration: 5000,

@@ -888,7 +888,9 @@
     "storageResetToDefaultsDescription": "Certaines données enregistrées étaient endommagées et aucune sauvegarde n'était disponible, elles ont donc été réinitialisées aux valeurs par défaut.",
     "undo": "Annuler l'opération",
     "undoFailed": "Impossible d'annuler l'opération",
-    "redoFailed": "Impossible de rétablir"
+    "redoFailed": "Impossible de rétablir",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

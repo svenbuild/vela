@@ -921,7 +921,9 @@
     "storageResetToDefaultsDescription": "Часть сохраненных данных была повреждена, а резервной копии не было, поэтому они сброшены к значениям по умолчанию.",
     "undo": "Отменить",
     "undoFailed": "Не удалось отменить",
-    "redoFailed": "Не удалось повторить"
+    "redoFailed": "Не удалось повторить",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

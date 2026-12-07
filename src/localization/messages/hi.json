@@ -921,7 +921,9 @@
     "storageResetToDefaultsDescription": "कुछ सहेजा गया डेटा खराब हो गया था और कोई बैकअप उपलब्ध नहीं था, इसलिए इसे डिफ़ॉल्ट पर रीसेट कर दिया गया।",
     "undo": "पूर्ववत करें",
     "undoFailed": "पूर्ववत नहीं किया जा सका",
-    "redoFailed": "फिर से नहीं किया जा सका"
+    "redoFailed": "फिर से नहीं किया जा सका",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

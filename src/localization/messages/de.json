@@ -888,7 +888,9 @@
     "storageResetToDefaultsDescription": "Einige gespeicherte Daten waren beschädigt und es war keine Sicherung vorhanden, daher wurden sie auf die Standardwerte zurückgesetzt.",
     "undo": "Rückgängig",
     "undoFailed": "Rückgängigmachen fehlgeschlagen",
-    "redoFailed": "Wiederholen nicht möglich"
+    "redoFailed": "Wiederholen nicht möglich",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

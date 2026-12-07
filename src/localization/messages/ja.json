@@ -888,7 +888,9 @@
     "storageResetToDefaultsDescription": "一部の保存データが破損しており、利用できるバックアップがなかったため、既定値にリセットしました。",
     "undo": "元に戻す",
     "undoFailed": "元に戻せませんでした",
-    "redoFailed": "やり直せませんでした"
+    "redoFailed": "やり直せませんでした",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

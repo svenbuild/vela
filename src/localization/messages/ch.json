@@ -888,7 +888,9 @@
     "storageResetToDefaultsDescription": "部分保存的数据已损坏且没有可用的备份，因此已重置为默认值。",
     "undo": "撤销",
     "undoFailed": "无法撤销",
-    "redoFailed": "无法重做"
+    "redoFailed": "无法重做",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

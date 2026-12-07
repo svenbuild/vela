@@ -883,7 +883,9 @@
     "storageResetToDefaultsDescription": "برخی از داده‌های ذخیره‌شده آسیب دیده بودند و نسخه پشتیبانی وجود نداشت، بنابراین به مقادیر پیش‌فرض بازنشانی شدند.",
     "undo": "واگرد",
     "undoFailed": "واگرد انجام نشد",
-    "redoFailed": "انجام دوباره ممکن نشد"
+    "redoFailed": "انجام دوباره ممکن نشد",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

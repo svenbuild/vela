@@ -921,7 +921,9 @@
     "storageResetToDefaultsDescription": "חלק מהנתונים השמורים נפגמו ולא היה גיבוי זמין, ולכן הם אופסו לברירות המחדל.",
     "undo": "ביטול פעולה",
     "undoFailed": "לא ניתן לבטל את הפעולה",
-    "redoFailed": "לא ניתן לבצע שוב"
+    "redoFailed": "לא ניתן לבצע שוב",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {

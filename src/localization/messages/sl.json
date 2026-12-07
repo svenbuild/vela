@@ -921,7 +921,9 @@
     "storageResetToDefaultsDescription": "Nekateri shranjeni podatki so bili poškodovani in varnostna kopija ni bila na voljo, zato so bili ponastavljeni na privzete vrednosti.",
     "undo": "Razveljavi",
     "undoFailed": "Razveljavitev ni uspela",
-    "redoFailed": "Uveljavitve ni bilo mogoče ponoviti"
+    "redoFailed": "Uveljavitve ni bilo mogoče ponoviti",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}"
   },
   "contextMenus": {
     "dirItem": {
