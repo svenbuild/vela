@@ -232,6 +232,7 @@ function clearSearch() {
           :placeholder="t('tags.searchTags')"
           @keydown="stopSpaceKeyPropagation"
           @keydown.esc="clearSearch"
+          @keydown.enter.prevent="canCreate && createTag()"
         />
         <CommandList class="tag-selector__command-list">
           <div
