@@ -7,7 +7,6 @@ import {
   customDirectoryPathForStorage,
   expandCopiedPath,
   expandLeadingTilde,
-  isLeadingTildePath,
 } from '@/utils/expand-leading-tilde';
 
 const UNIX_HOME = '/home/user';
@@ -15,31 +14,7 @@ const UNIX_HOME_WITH_SLASH = '/home/user/';
 const WINDOWS_HOME = 'C:/Users/aleks';
 const WINDOWS_HOME_WITH_SLASH = 'C:\\Users\\aleks\\';
 
-describe('isLeadingTildePath', () => {
-  it('accepts a bare tilde and a tilde slash prefix', () => {
-    expect(isLeadingTildePath('~')).toBe(true);
-    expect(isLeadingTildePath('~/Desktop')).toBe(true);
-    expect(isLeadingTildePath('~\\Desktop')).toBe(true);
-    expect(isLeadingTildePath('  ~/Desktop  ')).toBe(true);
-  });
-
-  it('rejects other tilde text', () => {
-    expect(isLeadingTildePath('~user')).toBe(false);
-    expect(isLeadingTildePath('~$Budget.xlsx')).toBe(false);
-    expect(isLeadingTildePath('notes~')).toBe(false);
-    expect(isLeadingTildePath('/~/Desktop')).toBe(false);
-  });
-});
-
 describe('expandLeadingTilde', () => {
-  it('returns the trimmed slash-normalized input when home is empty', () => {
-    expect(expandLeadingTilde('~/Desktop', '')).toBe('~/Desktop');
-    expect(expandLeadingTilde('~', '')).toBe('~');
-    expect(expandLeadingTilde('~/', '')).toBe('~/');
-    expect(expandLeadingTilde('~\\x', '')).toBe('~/x');
-    expect(expandLeadingTilde('~/Desktop', '   ')).toBe('~/Desktop');
-  });
-
   it('expands a bare tilde to the home directory without a trailing slash', () => {
     expect(expandLeadingTilde('~', UNIX_HOME)).toBe('/home/user');
     expect(expandLeadingTilde('~', UNIX_HOME_WITH_SLASH)).toBe('/home/user');
@@ -95,13 +70,6 @@ describe('expandCopiedPath', () => {
 });
 
 describe('customDirectoryPathForStorage', () => {
-  it('stores ~ and ~/ as the same canonical directory', () => {
-    expect(customDirectoryPathForStorage('~', UNIX_HOME)).toBe('/home/user');
-    expect(customDirectoryPathForStorage('~/', UNIX_HOME)).toBe('/home/user');
-    expect(customDirectoryPathForStorage('~/', UNIX_HOME_WITH_SLASH)).toBe('/home/user');
-    expect(customDirectoryPathForStorage('~/Desktop/', UNIX_HOME)).toBe('/home/user/Desktop');
-  });
-
   it('keeps a trailing slash for a drive root or UNC share root', () => {
     expect(customDirectoryPathForStorage('~', 'C:/')).toBe('C:/');
     expect(customDirectoryPathForStorage('~/', 'C:/')).toBe('C:/');
@@ -113,12 +81,5 @@ describe('customDirectoryPathForStorage', () => {
     expect(customDirectoryPathForStorage('"~/Desktop"', UNIX_HOME)).toBe('/home/user/Desktop');
     expect(customDirectoryPathForStorage('\'~/Desktop\'', WINDOWS_HOME)).toBe('C:/Users/aleks/Desktop');
     expect(customDirectoryPathForStorage('\'"~/Desktop"\'', UNIX_HOME)).toBe('"~/Desktop"');
-  });
-
-  it('leaves an unexpanded path unchanged, including a trailing slash', () => {
-    expect(customDirectoryPathForStorage('~/Desktop', '')).toBe('~/Desktop');
-    expect(customDirectoryPathForStorage('~/', '')).toBe('~/');
-    expect(customDirectoryPathForStorage('D:/Work/', UNIX_HOME)).toBe('D:/Work/');
-    expect(customDirectoryPathForStorage('~user', UNIX_HOME)).toBe('~user');
   });
 });

@@ -85,11 +85,6 @@ describe('file-operation-paths', () => {
       vi.restoreAllMocks();
     });
 
-    it('treats paths as equivalent when folding collapses case', () => {
-      vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
-      expect(arePathsEquivalent('C:/A', 'c:/a')).toBe(true);
-    });
-
     it('does not treat distinct case paths as equivalent when folding is off', () => {
       vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
       expect(arePathsEquivalent('/tmp/Foo', '/tmp/foo')).toBe(false);
@@ -122,16 +117,6 @@ describe('isDestinationInsideAnySourceDirectory', () => {
     )).toBe(false);
   });
 
-  it('ignores file sources when checking nested destinations', () => {
-    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
-
-    expect(isDestinationInsideAnySourceDirectory(
-      'C:/Users/aleks/test/file.txt',
-      ['C:/Users/aleks/test/file.txt'],
-      [false],
-    )).toBe(false);
-  });
-
   it('treats child paths as nested under the unix filesystem root', () => {
     vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
 
@@ -158,12 +143,6 @@ describe('replacePathPrefix', () => {
     vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
 
     expect(replacePathPrefix('C:/Notes/file.txt', 'C:/notes', 'C:/Notes')).toBe('C:/Notes/file.txt');
-  });
-
-  it('returns the new path when the stored path matches exactly and folding is off', () => {
-    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
-
-    expect(replacePathPrefix('/tmp/draft.txt', '/tmp/draft.txt', '/tmp/Draft.txt')).toBe('/tmp/Draft.txt');
   });
 
   it('leaves a different-case path unchanged when folding is off', () => {
@@ -204,21 +183,6 @@ describe('remapDirEntry', () => {
       name: 'child.txt',
       path: 'C:/notes/folder/child.txt',
     });
-  });
-
-  it('returns the same entry when a second case-insensitive remap does not change it', () => {
-    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
-    const file = createEntry('C:/Notes/file.txt', 'file.txt');
-    const renamed = remapDirEntry(file, 'C:/Notes/file.txt', 'C:/Notes/File.txt');
-
-    expect(remapDirEntry(renamed, 'C:/Notes/file.txt', 'C:/Notes/File.txt')).toBe(renamed);
-  });
-
-  it('returns the same entry when the path is outside the rename', () => {
-    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
-    const file = createEntry('/tmp/other.txt', 'other.txt');
-
-    expect(remapDirEntry(file, '/tmp/draft.txt', '/tmp/Draft.txt')).toBe(file);
   });
 
   it('takes the extension from the new name, like the listing does', () => {

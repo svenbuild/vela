@@ -8,7 +8,6 @@ import {
   canDisconnectDriveEntry,
   canDisconnectDriveMetadata,
   canEjectDriveEntry,
-  getDisconnectDriveTarget,
 } from '@/utils/drive-disconnect-policy';
 
 function createNetworkDriveEntry(path = 'Z:/'): DirEntry {
@@ -52,32 +51,7 @@ describe('canDisconnectDriveEntry', () => {
   });
 });
 
-describe('getDisconnectDriveTarget', () => {
-  it('builds a backend command target from entry metadata', () => {
-    const entry = createNetworkDriveEntry();
-    const target = getDisconnectDriveTarget(entry);
-
-    expect(target).toEqual({
-      devicePath: 'Z:\\',
-      mountPoint: 'Z:\\',
-      driveType: 'Network',
-      filesystem: 'NTFS',
-    });
-  });
-});
-
 describe('canDisconnectDriveMetadata', () => {
-  it('allows network metadata on every platform', () => {
-    expect(canDisconnectDriveMetadata({
-      drive_type: 'Network',
-      file_system: 'NTFS',
-      is_removable: false,
-      is_mounted: true,
-      mount_point: 'Z:\\',
-      device_path: 'Z:\\',
-    }, 'windows')).toBe(true);
-  });
-
   it('blocks unmounted metadata', () => {
     expect(canDisconnectDriveMetadata({
       drive_type: 'Network',

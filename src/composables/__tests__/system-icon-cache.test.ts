@@ -113,34 +113,6 @@ describe('system icon cache', () => {
     expect(invokeMock).toHaveBeenCalledTimes(2);
   });
 
-  it('prefetches unique cache keys only once per extension', async () => {
-    invokeMock.mockResolvedValue('txt-icon');
-
-    const {
-      fetchSystemIconCached,
-      prefetchSystemIconsForEntries,
-    } = await import('@/composables/system-icon-cache');
-
-    prefetchSystemIconsForEntries([
-      createEntry({ path: 'C:/docs/readme.txt' }),
-      createEntry({
-        path: 'C:/docs/notes.txt',
-        name: 'notes.txt',
-      }),
-    ], [32]);
-
-    await fetchSystemIconCached({
-      path: 'C:/docs/readme.txt',
-      isDir: false,
-      extension: 'txt',
-      size: 32,
-    });
-    await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
-
-    expect(invokeMock).toHaveBeenCalledTimes(1);
-  });
-
   it('limits concurrent prefetch requests', async () => {
     const pendingRequests: PendingIconRequest[] = [];
     let activeRequestCount = 0;

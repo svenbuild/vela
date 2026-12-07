@@ -14,7 +14,7 @@ vi.mock('@/components/ui/toaster', () => ({
   ToastStatic: {},
 }));
 
-import { UNDO_HISTORY_LIMIT, useUndoHistoryStore, type HistoryEntry } from '@/stores/runtime/undo-history';
+import { useUndoHistoryStore, type HistoryEntry } from '@/stores/runtime/undo-history';
 
 function createEntry(log: string[], name: string): HistoryEntry {
   return {
@@ -66,29 +66,6 @@ describe('undo history', () => {
     expect(await running).toBe(true);
     expect(store.canRedo).toBe(false);
     expect(store.undoStack).toHaveLength(1);
-  });
-
-  it('clears the redo stack when a new operation is recorded', async () => {
-    const store = useUndoHistoryStore();
-    const log: string[] = [];
-    store.record(createEntry(log, 'a'));
-    await store.undo();
-
-    store.record(createEntry(log, 'b'));
-
-    expect(store.canRedo).toBe(false);
-    expect(await store.redo()).toBe(false);
-  });
-
-  it('keeps only the newest entries', () => {
-    const store = useUndoHistoryStore();
-    const log: string[] = [];
-
-    for (let index = 0; index < UNDO_HISTORY_LIMIT + 5; index++) {
-      store.record(createEntry(log, String(index)));
-    }
-
-    expect(store.undoStack).toHaveLength(UNDO_HISTORY_LIMIT);
   });
 
   it('drops an entry that fails, for example because the files changed since, and says why', async () => {

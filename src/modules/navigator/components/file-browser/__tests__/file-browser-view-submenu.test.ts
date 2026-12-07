@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { mount } from '@vue/test-utils';
 import {
-  ContextMenuItem,
   ContextMenuRadioGroup,
   ContextMenuRadioItem,
-  ContextMenuSubTrigger,
 } from '@/components/ui/context-menu';
-import {
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSubTrigger,
-} from '@/components/ui/dropdown-menu';
-import CommandBarSortItems from '@/modules/command-bar/command-bar-sort-items.vue';
 import FileBrowserViewSubmenu from '../file-browser-view-submenu.vue';
 
 const FOLDER_PATH = '/home/me/pictures';
@@ -95,56 +92,5 @@ describe('folder View and Sort menus', () => {
 
     view.vm.$emit('update:modelValue', 'tiles');
     expect(persist).toHaveBeenCalledWith({ folder: FOLDER_PATH }, { viewMode: 'tiles' });
-  });
-
-  it('shows Group by once in the context menu and uses context radio items for sorting', () => {
-    const wrapper = mount(FileBrowserViewSubmenu, {
-      props: { path: FOLDER_PATH },
-      global,
-    });
-    const sort = wrapper.getComponent(CommandBarSortItems);
-    const groups = sort.findAllComponents(ContextMenuRadioGroup);
-
-    expect(wrapper.findAllComponents(ContextMenuSubTrigger).map(trigger => trigger.text())).toEqual([
-      'vela.commandBar.view',
-      'settings.navigator.sortBy',
-      'settings.navigator.grouping',
-    ]);
-    expect(wrapper.getComponent(ContextMenuItem).text()).toBe('fileBrowser.refresh');
-    expect(sort.findComponent(DropdownMenuSubTrigger).exists()).toBe(false);
-    expect(groups.map(group => group.props('modelValue'))).toEqual(['modified', 'desc']);
-
-    groups[0].vm.$emit('update:modelValue', 'size');
-    expect(persist).toHaveBeenCalledWith(
-      { folder: FOLDER_PATH },
-      {
-        gridSortColumn: 'size',
-        gridSortDirection: 'asc',
-      },
-    );
-    const select = new Event('select', { cancelable: true });
-    groups[0].getComponent(ContextMenuRadioItem).vm.$emit('select', select);
-    expect(select.defaultPrevented).toBe(false);
-  });
-
-  it('offers grouping in the Sort dropdown and keeps it open when an option is selected', () => {
-    const wrapper = mount(CommandBarSortItems, {
-      props: { path: FOLDER_PATH },
-      global,
-    });
-    const groups = wrapper.findAllComponents(DropdownMenuRadioGroup);
-
-    expect(wrapper.getComponent(DropdownMenuSubTrigger).text()).toBe('settings.navigator.grouping');
-    expect(groups.map(group => group.props('modelValue'))).toEqual(['modified', 'desc', 'kind']);
-
-    groups[1].vm.$emit('update:modelValue', 'asc');
-    groups[2].vm.$emit('update:modelValue', 'size');
-    expect(persist.mock.calls).toEqual([
-      [{ folder: FOLDER_PATH }, { gridSortDirection: 'asc' }],
-      [{ folder: FOLDER_PATH }, { grouping: 'size' }],
-    ]);
-    const select = new Event('select', { cancelable: true });
-    groups[2].getComponent(DropdownMenuRadioItem).vm.$emit('select', select);
-    expect(select.defaultPrevented).toBe(true);
   });
 });

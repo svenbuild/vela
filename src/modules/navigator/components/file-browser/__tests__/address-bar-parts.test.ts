@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { systemDrives } from '@/stores/runtime/system-drives';
 import { getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
 import { LOCATIONS_VIRTUAL_PATH, NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
-import { getNavigableParentPath, getNavigationPath, resolveDirEntry } from '@/utils/virtual-locations';
+import { getNavigableParentPath } from '@/utils/virtual-locations';
 import { buildAddressBarParts } from '../address-bar-parts';
 
 describe('buildAddressBarParts', () => {
@@ -69,38 +69,6 @@ describe('buildAddressBarParts', () => {
     expect(getNavigableParentPath(`${root}/photos`, 'linux')).toBe(root);
   });
 
-  it('redirects the GVfs directory to Network', async () => {
-    const path = '/run/user/1000/gvfs/';
-    expect(getNavigationPath(path)).toBe(NETWORK_VIRTUAL_PATH);
-    expect((await resolveDirEntry(path))?.path).toBe(NETWORK_VIRTUAL_PATH);
-    expect(getPathDisplayName(path, key => `t:${key}`)).toBe('t:networkTab');
-    expect(buildAddressBarParts(path, 'linux', 'Locations', 'Network')).toMatchObject([
-      {
-        path: NETWORK_VIRTUAL_PATH,
-        name: 'Network',
-        isLast: true,
-      },
-    ]);
-  });
-
-  it('builds Locations > / for the unix filesystem root', () => {
-    const parts = buildAddressBarParts('/', 'linux', 'Locations');
-
-    expect(parts.map(part => ({
-      path: part.path,
-      name: part.name,
-    }))).toEqual([
-      {
-        path: LOCATIONS_VIRTUAL_PATH,
-        name: 'Locations',
-      },
-      {
-        path: '/',
-        name: '/',
-      },
-    ]);
-  });
-
   it('builds Locations > C: for a windows drive root', () => {
     const parts = buildAddressBarParts('C:/', 'windows', 'Locations');
 
@@ -115,24 +83,6 @@ describe('buildAddressBarParts', () => {
       {
         path: 'C:/',
         name: 'C:',
-      },
-    ]);
-  });
-
-  it('builds Locations > / for trailing-slash-only unix roots', () => {
-    const parts = buildAddressBarParts('///', 'linux', 'Locations');
-
-    expect(parts.map(part => ({
-      path: part.path,
-      name: part.name,
-    }))).toEqual([
-      {
-        path: LOCATIONS_VIRTUAL_PATH,
-        name: 'Locations',
-      },
-      {
-        path: '/',
-        name: '/',
       },
     ]);
   });

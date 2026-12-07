@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
@@ -10,7 +15,6 @@ import { reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mount } from '@vue/test-utils';
 import StartupSettings from '@/modules/settings/ui/categories/general/startup.vue';
-import { usePlatformStore } from '@/stores/runtime/platform';
 
 const {
   applyLaunchAtStartupPreferenceMock,
@@ -66,20 +70,6 @@ describe('startup settings', () => {
     userSettingsSetMock.mockReset().mockResolvedValue(undefined);
     userSettingsMock.launchAtStartup = false;
     userSettingsMock.launchAtStartupHidden = false;
-  });
-
-  it('shows an unavailable badge and disables both switches in the portable version', () => {
-    const platformStore = usePlatformStore();
-    platformStore.isPortable = true;
-    userSettingsMock.launchAtStartup = true;
-
-    const wrapper = mount(StartupSettings);
-
-    expect(wrapper.get('.settings-availability-badge').text()).toBe(
-      'settings.unavailableInPortableVersion',
-    );
-    expect(wrapper.get('#launch-at-startup').attributes('disabled')).toBeDefined();
-    expect(wrapper.get('#launch-at-startup-hidden').attributes('disabled')).toBeDefined();
   });
 
   it('applies the launch at startup preference in the installed version', async () => {

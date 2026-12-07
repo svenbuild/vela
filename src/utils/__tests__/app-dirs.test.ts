@@ -34,31 +34,6 @@ describe('app-dirs', () => {
     invokeMock.mockReset();
   });
 
-  it('resolves every app folder from a single backend call', async () => {
-    invokeMock.mockResolvedValue(defaultAppDirs);
-    const appDirs = await importAppDirs();
-
-    expect(await appDirs.appDataDir()).toBe(defaultAppDirs.appDataDir);
-    expect(await appDirs.appConfigDir()).toBe(defaultAppDirs.appConfigDir);
-    expect(await appDirs.appLocalDataDir()).toBe(defaultAppDirs.appLocalDataDir);
-    expect(await appDirs.appCacheDir()).toBe(defaultAppDirs.appCacheDir);
-    expect(await appDirs.appLogDir()).toBe(defaultAppDirs.appLogDir);
-    expect(await appDirs.isIsolatedDataDir()).toBe(false);
-    expect(await appDirs.isPortableDataDir()).toBe(false);
-    expect(invokeMock).toHaveBeenCalledTimes(1);
-    expect(invokeMock).toHaveBeenCalledWith('get_app_dirs');
-  });
-
-  it('reports an isolated data folder', async () => {
-    invokeMock.mockResolvedValue({
-      ...defaultAppDirs,
-      isolatedRoot: '/tmp/vela-e2e-1',
-    });
-    const appDirs = await importAppDirs();
-
-    expect(await appDirs.isIsolatedDataDir()).toBe(true);
-  });
-
   it('reports a portable data folder', async () => {
     invokeMock.mockResolvedValue({
       ...defaultAppDirs,

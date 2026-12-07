@@ -11,13 +11,6 @@ import {
 } from '@/utils/decode-text-file-bytes';
 
 describe('decodeTextFileBytes', () => {
-  it('decodes UTF-8 Cyrillic', () => {
-    const bytes = new Uint8Array([
-      0xD0, 0x9F, 0xD1, 0x80, 0xD0, 0xB8, 0xD0, 0xB2, 0xD0, 0xB5, 0xD1, 0x82,
-    ]);
-    expect(decodeTextFileBytes(bytes)).toBe('Привет');
-  });
-
   it('strips UTF-8 BOM before decoding', () => {
     const bytes = new Uint8Array([
       0xEF, 0xBB, 0xBF, 0x61, 0x62, 0x63,

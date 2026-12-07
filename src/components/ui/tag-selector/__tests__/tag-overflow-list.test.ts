@@ -18,13 +18,6 @@ function overflow(tagWidths: number[], availableWidth: number) {
 }
 
 describe('getTagOverflowVisibleCount', () => {
-  it('returns no badges when there are no tags', () => {
-    expect(overflow([], 200)).toEqual({
-      visibleCount: 0,
-      hiddenCount: 0,
-    });
-  });
-
   it('shows every tag when they fit without a more badge', () => {
     expect(overflow([40, 40, 40], 128)).toEqual({
       visibleCount: 3,

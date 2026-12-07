@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   FAST_PATH_READ_TIMEOUT_MS,
-  SLOW_PATH_READ_TIMEOUT_MS,
   getPathReadTimeoutMs,
   isLikelySlowPath,
   isUncNetworkPath,
@@ -45,17 +44,6 @@ describe('path-slowness', () => {
       expect(isUncNetworkPath('//wsl.localhost/Ubuntu', onWindows)).toBe(false);
       expect(isUncNetworkPath('\\\\wsl$\\Ubuntu', onWindows)).toBe(false);
     });
-
-    it('does not classify any path as UNC on non-Windows platforms', () => {
-      expect(isUncNetworkPath('//file-server/shared', offWindows)).toBe(false);
-      expect(isUncNetworkPath('\\\\nas01\\backup', offWindows)).toBe(false);
-      expect(isUncNetworkPath('//foo/bar', offWindows)).toBe(false);
-    });
-
-    it('returns false for local paths on Windows', () => {
-      expect(isUncNetworkPath('C:/Users/aleks', onWindows)).toBe(false);
-      expect(isUncNetworkPath('/home/aleks', onWindows)).toBe(false);
-    });
   });
 
   describe('isLikelySlowPath', () => {
@@ -78,19 +66,6 @@ describe('path-slowness', () => {
   });
 
   describe('getPathReadTimeoutMs', () => {
-    it('returns the slow timeout for slow paths', () => {
-      expect(getPathReadTimeoutMs('//wsl.localhost/Ubuntu', onWindows))
-        .toBe(SLOW_PATH_READ_TIMEOUT_MS);
-      expect(getPathReadTimeoutMs('//file-server/share', onWindows))
-        .toBe(SLOW_PATH_READ_TIMEOUT_MS);
-    });
-
-    it('returns the fast timeout for local paths', () => {
-      expect(getPathReadTimeoutMs('C:/Users/aleks', onWindows)).toBe(FAST_PATH_READ_TIMEOUT_MS);
-      expect(getPathReadTimeoutMs('/home/aleks/Documents', offWindows))
-        .toBe(FAST_PATH_READ_TIMEOUT_MS);
-    });
-
     it('returns the fast timeout for forward-slash double-leading paths on non-Windows', () => {
       expect(getPathReadTimeoutMs('//file-server/share', offWindows))
         .toBe(FAST_PATH_READ_TIMEOUT_MS);

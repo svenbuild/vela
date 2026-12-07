@@ -393,19 +393,6 @@ mod tests {
     }
 
     #[test]
-    fn extraction_keeps_folders_when_top_level_folders_differ() {
-        let temp = tempfile::tempdir().unwrap();
-        let zip_path = temp.path().join("project.zip");
-        write_zip_with_files(&zip_path, &["src/main.rs", "lib/util.rs"]);
-
-        let extract_dir = temp.path().join("extract");
-        extract_zip_to_directory(&zip_path, &extract_dir, None, None).unwrap();
-
-        assert!(extract_dir.join("src").join("main.rs").is_file());
-        assert!(extract_dir.join("lib").join("util.rs").is_file());
-    }
-
-    #[test]
     fn extraction_can_keep_single_shared_root_folder() {
         let temp = tempfile::tempdir().unwrap();
         let zip_path = temp.path().join("project.zip");

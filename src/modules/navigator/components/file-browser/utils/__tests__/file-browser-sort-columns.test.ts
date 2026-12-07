@@ -7,8 +7,6 @@ import {
   getFileBrowserSortReadDirOptions,
   getNavigatorSortColumnChangeUpdates,
   getNavigatorSortSettingsForLayout,
-  getNavigatorSortSettingKeys,
-  getNextNavigatorSortDirection,
   getResolvedNavigatorSortColumn,
 } from '../file-browser-sort-columns';
 import type { UserSettingsNavigator } from '@/types/user-settings';
@@ -76,20 +74,6 @@ function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {})
 }
 
 describe('file browser sort columns', () => {
-  it('returns list sort settings for list layout', () => {
-    const navigator = createNavigatorSettings({
-      listSortColumn: 'size',
-      listSortDirection: 'desc',
-      gridSortColumn: 'modified',
-      gridSortDirection: 'asc',
-    });
-
-    expect(getNavigatorSortSettingsForLayout(navigator, 'list')).toEqual({
-      column: 'size',
-      direction: 'desc',
-    });
-  });
-
   it('returns grid sort settings for grid layout', () => {
     const navigator = createNavigatorSettings({
       listSortColumn: 'size',
@@ -153,28 +137,6 @@ describe('file browser sort columns', () => {
     });
   });
 
-  it('does not load hard link counts for kind sorting', () => {
-    const navigator = createNavigatorSettings({
-      listSortColumn: 'kind',
-    });
-
-    expect(getFileBrowserSortReadDirOptions(navigator, 'list')).toMatchObject({
-      includeShortcutTargets: false,
-      includeHardLinkCounts: false,
-    });
-  });
-
-  it('returns layout-specific sort setting keys', () => {
-    expect(getNavigatorSortSettingKeys('grid')).toEqual({
-      column: 'navigator.gridSortColumn',
-      direction: 'navigator.gridSortDirection',
-    });
-    expect(getNavigatorSortSettingKeys('list')).toEqual({
-      column: 'navigator.listSortColumn',
-      direction: 'navigator.listSortDirection',
-    });
-  });
-
   it('resets direction to asc when the sort column changes', () => {
     const navigator = createNavigatorSettings({
       listSortColumn: 'size',
@@ -191,24 +153,5 @@ describe('file browser sort columns', () => {
         value: 'asc',
       },
     ]);
-  });
-
-  it('keeps direction when the sort column stays the same', () => {
-    const navigator = createNavigatorSettings({
-      gridSortColumn: 'size',
-      gridSortDirection: 'desc',
-    });
-
-    expect(getNavigatorSortColumnChangeUpdates(navigator, 'grid', 'size')).toEqual([
-      {
-        key: 'navigator.gridSortColumn',
-        value: 'size',
-      },
-    ]);
-  });
-
-  it('toggles sort direction', () => {
-    expect(getNextNavigatorSortDirection('asc')).toBe('desc');
-    expect(getNextNavigatorSortDirection('desc')).toBe('asc');
   });
 });

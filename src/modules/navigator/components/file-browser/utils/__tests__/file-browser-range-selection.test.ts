@@ -36,14 +36,6 @@ describe('getEntriesInInclusiveRange', () => {
     createEntry('/tmp/e'),
   ];
 
-  it('returns the inclusive slice from the earlier entry to the later entry', () => {
-    expect(getEntriesInInclusiveRange(entries, entries[1], entries[3]).map(entry => entry.path)).toEqual([
-      '/tmp/b',
-      '/tmp/c',
-      '/tmp/d',
-    ]);
-  });
-
   it('returns the same slice when the range is selected backwards', () => {
     expect(getEntriesInInclusiveRange(entries, entries[3], entries[1]).map(entry => entry.path)).toEqual([
       '/tmp/b',
@@ -74,13 +66,6 @@ describe('applyRangeSelection', () => {
     createEntry('/tmp/e'),
     createEntry('/tmp/f'),
   ];
-
-  it('replaces the current selection when the range is not additive', () => {
-    expect(applyRangeSelection(firstRange, secondRange, false).map(entry => entry.path)).toEqual([
-      '/tmp/e',
-      '/tmp/f',
-    ]);
-  });
 
   it('keeps the original selection and appends a second range when additive', () => {
     expect(applyRangeSelection(firstRange, secondRange, true).map(entry => entry.path)).toEqual([

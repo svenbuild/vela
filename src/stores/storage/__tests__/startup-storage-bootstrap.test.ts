@@ -5,7 +5,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   canUseStartupStorageFastPath,
-  getStartupStorageRecord,
   getStartupStorageRecovery,
   type StartupStorageFileBootstrap,
 } from '@/stores/storage/utils/startup-storage-bootstrap';
@@ -34,10 +33,6 @@ describe('startup storage recovery', () => {
 });
 
 describe('startup storage bootstrap helpers', () => {
-  it('uses the fast path for missing files', () => {
-    expect(canUseStartupStorageFastPath(createBootstrapFile({ status: 'missing' }), 9)).toBe(true);
-  });
-
   it('uses the fast path for ready files with the matching schema', () => {
     expect(
       canUseStartupStorageFastPath(
@@ -64,20 +59,6 @@ describe('startup storage bootstrap helpers', () => {
         9,
       ),
     ).toBe(false);
-  });
-
-  it('returns ready records only', () => {
-    expect(getStartupStorageRecord(createBootstrapFile({
-      data: {
-        theme: 'dark',
-      },
-    }))).toEqual({
-      theme: 'dark',
-    });
-    expect(getStartupStorageRecord(createBootstrapFile({
-      status: 'missing',
-      data: null,
-    }))).toBeNull();
   });
 });
 

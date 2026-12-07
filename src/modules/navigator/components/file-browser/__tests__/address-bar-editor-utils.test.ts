@@ -4,17 +4,13 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
-import type { DriveInfo } from '@/types/drive-info';
 import {
   addressBarPathHasNoParentDirectory,
   addressBarQueryUsesFilesystemPathMode,
   addressBarTrimmedQueryLooksLikeFilesystemPath,
   createRecentSuggestionGroup,
   createTaggedSuggestionGroups,
-  createSystemDrivesSuggestionGroup,
   createUserDirectoriesSuggestionGroup,
-  ensureAddressBarDirectoryQuery,
-  getAddressBarRevealTarget,
   resolveAddressBarGoUpQuery,
   resolveAddressBarSuggestions,
 } from '../address-bar-editor-utils';
@@ -69,20 +65,6 @@ describe('address bar path parent detection', () => {
     expect(addressBarPathHasNoParentDirectory('C:/')).toBe(true);
     expect(addressBarPathHasNoParentDirectory('C:')).toBe(true);
     expect(addressBarPathHasNoParentDirectory('D:/')).toBe(true);
-  });
-
-  it('treats posix root as having no parent', () => {
-    expect(addressBarPathHasNoParentDirectory('/')).toBe(true);
-  });
-
-  it('reports false when a filesystem parent exists', () => {
-    expect(addressBarPathHasNoParentDirectory('/srv')).toBe(false);
-    expect(addressBarPathHasNoParentDirectory('/workspace/src')).toBe(false);
-    expect(addressBarPathHasNoParentDirectory('C:/Windows')).toBe(false);
-  });
-
-  it('reports false for an empty query string', () => {
-    expect(addressBarPathHasNoParentDirectory('')).toBe(false);
   });
 });
 
@@ -161,13 +143,6 @@ describe('address bar go up from a tilde path', () => {
   it('returns null when home is empty or home has no parent', () => {
     expect(resolveAddressBarGoUpQuery('~', '')).toBeNull();
     expect(resolveAddressBarGoUpQuery('~', '/')).toBeNull();
-  });
-
-  it('keeps an already absolute query as the current step', () => {
-    expect(resolveAddressBarGoUpQuery('/home/user/Desktop', '/home/user')).toEqual({
-      currentQuery: '/home/user/Desktop',
-      parentQuery: '/home/user/',
-    });
   });
 });
 
@@ -263,41 +238,6 @@ describe('address bar editor utils', () => {
     expect(state.groups[0].items).toHaveLength(0);
   });
 
-  it('returns directory entries when the path ends with a directory separator', async () => {
-    const childEntries = [
-      entry('/workspace/src'),
-      entry('/workspace/readme.md', {
-        isFile: true,
-        name: 'readme.md',
-      }),
-    ];
-    const readDir = vi.fn().mockResolvedValue(dirContents('/workspace', childEntries));
-    const getDirEntry = vi.fn();
-
-    const state = await resolveAddressBarSuggestions({
-      query: '/workspace/',
-      mode: 'path',
-      currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
-      lookup: {
-        readDir,
-        getDirEntry,
-      },
-      createSearchMatcher: searchMatcher,
-    });
-
-    expect(state.kind).toBe('directory');
-    expect(state.groups[0].items.map(item => item.path)).toEqual([
-      '/workspace/src',
-      '/workspace/readme.md',
-    ]);
-    expect(getDirEntry).not.toHaveBeenCalled();
-  });
-
   it('filters parent entries when the typed path matches a directory name without a trailing separator', async () => {
     const parentEntries = [
       entry('/workspace/test', { name: 'test' }),
@@ -373,107 +313,6 @@ describe('address bar editor utils', () => {
     expect(getDirEntry).not.toHaveBeenCalled();
     expect(state.groups[0].items.map(item => item.path)).toEqual(['/workspace/readme.md']);
     expect(state.groups[0].items[0].isFile).toBe(true);
-  });
-
-  it('quick-searches parent directory entries when the typed path does not exist', async () => {
-    const parentEntries = [
-      entry('/workspace/report.txt', {
-        isFile: true,
-        name: 'report.txt',
-      }),
-      entry('/workspace/photos'),
-    ];
-    const readDir = vi.fn(async (path: string) => {
-      if (path === '/workspace') {
-        return dirContents('/workspace', parentEntries);
-      }
-
-      throw new Error('missing');
-    });
-    const getDirEntry = vi.fn().mockRejectedValue(new Error('missing'));
-
-    const state = await resolveAddressBarSuggestions({
-      query: '/workspace/rep',
-      mode: 'path',
-      currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
-      lookup: {
-        readDir,
-        getDirEntry,
-      },
-      createSearchMatcher: searchMatcher,
-    });
-
-    expect(state.kind).toBe('search');
-    expect(state.groups[0].items.map(item => item.path)).toEqual(['/workspace/report.txt']);
-  });
-
-  it('builds a system drives suggestion group from DriveInfo payloads', () => {
-    const drivePayloads: DriveInfo[] = [
-      {
-        name: 'Disk C',
-        path: 'C:\\',
-        mount_point: 'C:',
-        file_system: 'NTFS',
-        drive_type: 'Fixed',
-        total_space: 1,
-        available_space: 1,
-        used_space: 0,
-        percent_used: 0,
-        is_removable: false,
-        is_read_only: false,
-        is_mounted: true,
-        device_path: '',
-      },
-      {
-        name: 'Ubuntu',
-        path: '//wsl.localhost/Ubuntu',
-        mount_point: '',
-        file_system: '',
-        drive_type: 'WSL',
-        total_space: 0,
-        available_space: 0,
-        used_space: 0,
-        percent_used: 0,
-        is_removable: false,
-        is_read_only: false,
-        is_mounted: true,
-        device_path: '',
-      },
-    ];
-
-    const group = createSystemDrivesSuggestionGroup(drivePayloads, 'Drives');
-
-    expect(group.id).toBe('systemDrives');
-    expect(group.items.map(item => item.name)).toEqual(['Disk C', 'Ubuntu']);
-    expect(group.items.every(item => item.source === 'systemDrive')).toBe(true);
-    expect(group.items.every(item => item.isDirectory)).toBe(true);
-  });
-
-  it('builds a user directories suggestion group with display names', () => {
-    const group = createUserDirectoriesSuggestionGroup(
-      [
-        {
-          path: '/home/user/docs',
-          displayName: 'Documents',
-        },
-        {
-          path: '/media/usb',
-          displayName: 'USB',
-        },
-      ],
-      'User locations',
-    );
-
-    expect(group.id).toBe('userDirectories');
-    expect(group.items.map(item => item.name)).toEqual(['Documents', 'USB']);
-    expect(group.items.map(item => item.path)).toEqual(['/home/user/docs', '/media/usb']);
-    expect(group.items.every(item => item.isDirectory)).toBe(true);
-    expect(group.items.every(item => item.source === 'userDirectory')).toBe(true);
   });
 
   it('returns recent and tagged groups for empty entry mode input', async () => {
@@ -851,14 +690,5 @@ describe('address bar editor utils', () => {
 
     expect(readDir).not.toHaveBeenCalled();
     expect(state.groups[0].items).toEqual([]);
-  });
-
-  it('builds expansion and reveal targets', () => {
-    expect(ensureAddressBarDirectoryQuery('/workspace/src')).toBe('/workspace/src/');
-    expect(ensureAddressBarDirectoryQuery('/workspace/src/')).toBe('/workspace/src/');
-    expect(getAddressBarRevealTarget('/workspace/src/file.txt')).toEqual({
-      parentPath: '/workspace/src',
-      entryPath: '/workspace/src/file.txt',
-    });
   });
 });

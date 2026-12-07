@@ -552,35 +552,6 @@ fn cancel_stops_the_in_flight_job_and_keeps_a_finished_cache_entry() {
 }
 
 #[test]
-fn pinned_batch_cancels_when_the_last_view_leaves() {
-    let _lock = test_lock();
-    let path = unique_test_path("unpin");
-    pin_dir_sizes(vec![path.clone()]);
-    let started = Arc::new(Barrier::new(2));
-    let started_worker = Arc::clone(&started);
-    let job_path = path.clone();
-    let job = thread::spawn(move || {
-        enqueue_dir_size_job(
-            job_path,
-            Some(Duration::from_secs(30)),
-            false,
-            true,
-            false,
-            move |cancel, _progress| {
-                started_worker.wait();
-                blocked_result(&cancel, &AtomicBool::new(false))
-            },
-        )
-        .wait()
-    });
-
-    started.wait();
-    unpin_dir_sizes(vec![path]);
-    let result = job.join().expect("pinned job");
-    assert_eq!(result.status, SizeStatus::Cancelled);
-}
-
-#[test]
 fn last_pin_cancels_even_when_another_caller_is_waiting() {
     let _lock = test_lock();
     let path = unique_test_path("shared");

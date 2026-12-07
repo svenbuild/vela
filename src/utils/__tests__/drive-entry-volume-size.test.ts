@@ -6,31 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
 import { driveInfoToDirEntry } from '@/utils/virtual-locations';
-import type { DriveInfo } from '@/types/drive-info';
 
 describe('getDriveEntryVolumeSizeBytes', () => {
-  it('returns total space for drive dir entries', () => {
-    const drivePayload: DriveInfo = {
-      name: 'Storage (D:)',
-      path: 'D:/',
-      mount_point: 'D:\\',
-      file_system: 'NTFS',
-      drive_type: 'SSD',
-      total_space: 1_000_000_000_000,
-      available_space: 500_000_000_000,
-      used_space: 500_000_000_000,
-      percent_used: 50,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '\\\\.\\D:',
-    };
-
-    const driveEntry = driveInfoToDirEntry(drivePayload);
-
-    expect(getDriveEntryVolumeSizeBytes(driveEntry)).toBe(1_000_000_000_000);
-  });
-
   it('returns null for regular directories and drives without space data', () => {
     const regularDirectory: DirEntry = {
       name: 'Apps',

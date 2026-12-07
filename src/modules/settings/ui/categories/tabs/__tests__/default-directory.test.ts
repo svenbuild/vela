@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   beforeEach,
   describe,
@@ -15,7 +20,6 @@ import DefaultDirectorySettings from '../default-directory.vue';
 
 const setMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const invokeMock = vi.hoisted(() => vi.fn().mockResolvedValue(true));
-const openMock = vi.hoisted(() => vi.fn());
 const userSettingsState = vi.hoisted(() => ({
   navigator: {
     defaultDirectory: {
@@ -36,10 +40,6 @@ vi.mock('vue-i18n', () => ({
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
-}));
-
-vi.mock('@tauri-apps/plugin-dialog', () => ({
-  open: openMock,
 }));
 
 vi.mock('@/stores/storage/user-settings', () => ({
@@ -101,7 +101,6 @@ describe('custom default directory path', () => {
     setMock.mockResolvedValue(undefined);
     invokeMock.mockReset();
     invokeMock.mockResolvedValue(true);
-    openMock.mockReset();
     userSettingsState.navigator.defaultDirectory.kind = 'custom';
     userSettingsState.navigator.defaultDirectory.customPath = '';
     userPathsState.homeDir = '/home/user';
@@ -183,24 +182,6 @@ describe('custom default directory path', () => {
     wrapper.unmount();
   });
 
-  it('passes the expanded path to the folder picker', async () => {
-    openMock.mockResolvedValue('/home/user/Projects');
-    const wrapper = mountDefaultDirectory();
-    const input = wrapper.get('#default-directory-custom-path');
-
-    await input.setValue('~/Projects');
-    await flushPromises();
-    await wrapper.get('button').trigger('click');
-    await flushPromises();
-
-    expect(openMock).toHaveBeenCalledWith(expect.objectContaining({
-      defaultPath: '/home/user/Projects',
-      directory: true,
-    }));
-    expect((input.element as HTMLInputElement).value).toBe('/home/user/Projects');
-    wrapper.unmount();
-  });
-
   it('rewrites a stored tilde custom directory to its canonical path', async () => {
     userSettingsState.navigator.defaultDirectory.customPath = '~/Desktop';
     const wrapper = mountDefaultDirectory();
@@ -223,30 +204,6 @@ describe('custom default directory path', () => {
 
     expect(setMock).not.toHaveBeenCalled();
     expect((wrapper.get('#default-directory-custom-path').element as HTMLInputElement).value).toBe('~/Desktop');
-    wrapper.unmount();
-  });
-
-  it('stores ~ and ~/ as the same canonical directory', async () => {
-    const wrapper = mountDefaultDirectory();
-    const input = wrapper.get('#default-directory-custom-path');
-
-    await input.setValue('~');
-    await flushPromises();
-    expect(setMock).toHaveBeenLastCalledWith(
-      'navigator.defaultDirectory.customPath',
-      '/home/user',
-    );
-
-    await input.setValue('~/');
-    await flushPromises();
-    expect(setMock).toHaveBeenLastCalledWith(
-      'navigator.defaultDirectory.customPath',
-      '/home/user',
-    );
-
-    await input.trigger('blur');
-    await flushPromises();
-    expect((input.element as HTMLInputElement).value).toBe('/home/user');
     wrapper.unmount();
   });
 

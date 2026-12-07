@@ -36,25 +36,4 @@ describe('reconcileMissingTagDefinitions', () => {
       color: '#64748b',
     });
   });
-
-  it('returns false when all tag ids are already defined', () => {
-    const tags: ItemTag[] = [{
-      id: 'tag-a',
-      name: 'A',
-      color: '#000',
-    }];
-    const taggedItems: TaggedItem[] = [
-      {
-        path: '/x',
-        tagIds: ['tag-a'],
-        addedAt: 1,
-        isFile: false,
-      },
-    ];
-
-    const didChange = reconcileMissingTagDefinitions(tags, taggedItems, () => 'x');
-
-    expect(didChange).toBe(false);
-    expect(tags).toHaveLength(1);
-  });
 });

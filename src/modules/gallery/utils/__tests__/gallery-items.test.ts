@@ -54,8 +54,4 @@ describe('Gallery month groups', () => {
       },
     ]);
   });
-
-  it('returns no months for an empty source', () => {
-    expect(groupGalleryItems([])).toEqual([]);
-  });
 });

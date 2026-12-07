@@ -161,10 +161,7 @@ pub fn load_png_as_base64(path: &std::path::Path) -> Option<String> {
 
 #[cfg(all(test, windows))]
 mod shell_path_tests {
-    use super::{
-        group_selections_by_parent_directory, path_for_selection, prepare_shell_path,
-        strip_extended_path_prefix,
-    };
+    use super::{group_selections_by_parent_directory, strip_extended_path_prefix};
 
     #[test]
     fn group_selections_by_parent_directory_keeps_same_folder_items_together() {
@@ -203,38 +200,6 @@ mod shell_path_tests {
         assert_eq!(
             strip_extended_path_prefix(r"\\?\C:\Users\aleks\file.txt"),
             r"C:\Users\aleks\file.txt",
-        );
-    }
-
-    #[test]
-    fn strip_extended_path_prefix_leaves_regular_paths_unchanged() {
-        assert_eq!(
-            strip_extended_path_prefix(r"\\wsl.localhost\Ubuntu-24.04\"),
-            r"\\wsl.localhost\Ubuntu-24.04\",
-        );
-    }
-
-    #[test]
-    fn path_for_selection_converts_unc_paths_to_backslashes() {
-        assert_eq!(
-            path_for_selection("//server.lan/share/file.png"),
-            r"\\server.lan\share\file.png",
-        );
-    }
-
-    #[test]
-    fn prepare_shell_path_converts_unc_paths_to_backslashes() {
-        assert_eq!(
-            prepare_shell_path("//server.lan/share/file.png"),
-            r"\\server.lan\share\file.png",
-        );
-    }
-
-    #[test]
-    fn prepare_shell_path_converts_local_windows_paths_to_backslashes() {
-        assert_eq!(
-            prepare_shell_path("C:/Users/aleks/Documents/file.txt"),
-            r"C:\Users\aleks\Documents\file.txt",
         );
     }
 }

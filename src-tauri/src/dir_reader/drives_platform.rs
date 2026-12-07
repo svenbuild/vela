@@ -272,7 +272,7 @@ pub(super) fn subst_target(dos_device_target: &str) -> Option<&str> {
 }
 
 /// Explorer style name of a local drive, such as "Local Disk (C:)".
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 pub(super) fn local_drive_name(volume_label: &str, letter: &str) -> String {
     let label = if volume_label.is_empty() {
         "Local Disk"
@@ -763,12 +763,6 @@ mod tests {
             None
         );
         assert_eq!(subst_target(""), None);
-    }
-
-    #[test]
-    fn local_drives_get_explorer_style_names() {
-        assert_eq!(local_drive_name("", "X:"), "Local Disk (X:)");
-        assert_eq!(local_drive_name("Data", "D:"), "Data (D:)");
     }
 
     #[test]

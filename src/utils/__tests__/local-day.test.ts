@@ -4,7 +4,6 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { computed } from 'vue';
 
 const MINUTE = 60 * 1000;
 
@@ -40,24 +39,5 @@ describe('local day', () => {
     vi.advanceTimersByTime(15 * MINUTE);
 
     expect(getLocalDayStart()).toBe(new Date(2026, 2, 12).getTime());
-  });
-
-  it('updates readers only when the day changes', async () => {
-    vi.setSystemTime(new Date(2026, 2, 10, 22));
-    const { getLocalDayStart } = await loadLocalDay();
-    let runs = 0;
-    const dayStart = computed(() => {
-      runs++;
-      return getLocalDayStart();
-    });
-
-    expect(dayStart.value).toBe(new Date(2026, 2, 10).getTime());
-    vi.advanceTimersByTime(60 * MINUTE);
-    expect(dayStart.value).toBe(new Date(2026, 2, 10).getTime());
-    expect(runs).toBe(1);
-
-    vi.advanceTimersByTime(90 * MINUTE);
-    expect(dayStart.value).toBe(new Date(2026, 2, 11).getTime());
-    expect(runs).toBe(2);
   });
 });

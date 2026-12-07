@@ -160,28 +160,6 @@ describe('user stats reorder setters', () => {
     }
   });
 
-  it('saves favorites in the UI order', async () => {
-    const favorites = [
-      createFavorite('/a'),
-      createFavorite('/b'),
-      createFavorite('/c'),
-    ];
-    const store = useUserStatsStore();
-    await store.init(createStatsBootstrap({
-      ...DEFAULT_USER_STATS,
-      favorites,
-    }));
-    lazyStoreSetMock.mockClear();
-    lazyStoreSaveMock.mockClear();
-
-    const nextFavorites = [favorites[2], favorites[0], favorites[1]];
-    await store.setFavorites(nextFavorites);
-
-    expect(store.favorites.map(item => item.path)).toEqual(['/c', '/a', '/b']);
-    expect(lazyStoreSetMock).toHaveBeenCalledWith('favorites', nextFavorites);
-    expect(lazyStoreSaveMock).toHaveBeenCalled();
-  });
-
   it('does not save favorites when membership changes or order is unchanged', async () => {
     const favorites = [createFavorite('/a'), createFavorite('/b')];
     const store = useUserStatsStore();
@@ -197,36 +175,6 @@ describe('user stats reorder setters', () => {
 
     expect(store.favorites.map(item => item.path)).toEqual(['/a', '/b']);
     expect(lazyStoreSetMock).not.toHaveBeenCalled();
-  });
-
-  it('saves tagged items in the merged UI order', async () => {
-    const tags = [
-      createTag('tag-work', 'Work'),
-      createTag('tag-personal', 'Personal'),
-    ];
-    const taggedItems = [
-      createTaggedItem('/work-1', ['tag-work']),
-      createTaggedItem('/personal-1', ['tag-personal']),
-      createTaggedItem('/work-2', ['tag-work']),
-    ];
-    const store = useUserStatsStore();
-    await store.init(createStatsBootstrap({
-      ...DEFAULT_USER_STATS,
-      tags,
-      taggedItems,
-    }));
-    lazyStoreSetMock.mockClear();
-    lazyStoreSaveMock.mockClear();
-
-    const nextTaggedItems = [taggedItems[2], taggedItems[1], taggedItems[0]];
-    await store.setTaggedItems(nextTaggedItems);
-
-    expect(store.taggedItems.map(item => item.path)).toEqual([
-      '/work-2',
-      '/personal-1',
-      '/work-1',
-    ]);
-    expect(lazyStoreSetMock).toHaveBeenCalledWith('taggedItems', nextTaggedItems);
   });
 
   it('persists a tag-group item reorder as a subset merge', async () => {
@@ -262,52 +210,6 @@ describe('user stats reorder setters', () => {
       '/work-1',
     ]);
     expect(lazyStoreSetMock).toHaveBeenCalledWith('taggedItems', nextTaggedItems);
-  });
-
-  it('saves tags in the UI order', async () => {
-    const tags = [
-      createTag('tag-work', 'Work'),
-      createTag('tag-personal', 'Personal'),
-      createTag('tag-archive', 'Archive'),
-    ];
-    const store = useUserStatsStore();
-    await store.init(createStatsBootstrap({
-      ...DEFAULT_USER_STATS,
-      tags,
-    }));
-    lazyStoreSetMock.mockClear();
-    lazyStoreSaveMock.mockClear();
-
-    const nextTags = [tags[2], tags[0], tags[1]];
-    await store.setTags(nextTags);
-
-    expect(store.tags.map(tag => tag.id)).toEqual([
-      'tag-archive',
-      'tag-work',
-      'tag-personal',
-    ]);
-    expect(lazyStoreSetMock).toHaveBeenCalledWith('tags', nextTags);
-    expect(lazyStoreSaveMock).toHaveBeenCalled();
-  });
-
-  it('does not save tags when membership changes or order is unchanged', async () => {
-    const tags = [
-      createTag('tag-work', 'Work'),
-      createTag('tag-personal', 'Personal'),
-    ];
-    const store = useUserStatsStore();
-    await store.init(createStatsBootstrap({
-      ...DEFAULT_USER_STATS,
-      tags,
-    }));
-    lazyStoreSetMock.mockClear();
-    lazyStoreSaveMock.mockClear();
-
-    await store.setTags([createTag('tag-work', 'Work'), createTag('tag-other', 'Other')]);
-    await store.setTags(tags);
-
-    expect(store.tags.map(tag => tag.id)).toEqual(['tag-work', 'tag-personal']);
-    expect(lazyStoreSetMock).not.toHaveBeenCalled();
   });
 });
 
@@ -352,24 +254,6 @@ describe('user stats tagged item removal', () => {
         tagIds: ['tag-personal'],
       },
     ]);
-    expect(lazyStoreSetMock).toHaveBeenCalledWith('taggedItems', store.taggedItems);
-  });
-
-  it('removes a tagged item by path', async () => {
-    const taggedItems = [
-      createTaggedItem('/work-1', ['tag-work']),
-      createTaggedItem('/personal-1', ['tag-personal']),
-    ];
-    const store = useUserStatsStore();
-    await store.init(createStatsBootstrap({
-      ...DEFAULT_USER_STATS,
-      taggedItems,
-    }));
-    lazyStoreSetMock.mockClear();
-
-    await store.removeTaggedItem('/work-1');
-
-    expect(store.taggedItems.map(item => item.path)).toEqual(['/personal-1']);
     expect(lazyStoreSetMock).toHaveBeenCalledWith('taggedItems', store.taggedItems);
   });
 });

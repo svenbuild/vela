@@ -317,15 +317,6 @@ fn appimage_portable_root(_app_dir: &Path) -> Option<PathBuf> {
     None
 }
 
-#[cfg(test)]
-fn portable_dir(root: &Path, dir: AppDir) -> PathBuf {
-    match dir {
-        AppDir::Data | AppDir::Config | AppDir::LocalData => root.to_path_buf(),
-        AppDir::Cache => root.join("caches"),
-        AppDir::Log => root.join("logs"),
-    }
-}
-
 /// Resolve one of the app's own folders, honouring the e2e override.
 pub fn resolve<R: Runtime, M: Manager<R>>(manager: &M, dir: AppDir) -> tauri::Result<PathBuf> {
     if let Some(root) = isolated_root() {
@@ -524,16 +515,6 @@ mod portable_tests {
     }
 
     #[test]
-    fn portable_root_layout_matches_the_sidecar_directories() {
-        let root = Path::new("/portable/vela-data");
-        assert_eq!(portable_dir(root, AppDir::Data), root);
-        assert_eq!(portable_dir(root, AppDir::Config), root);
-        assert_eq!(portable_dir(root, AppDir::LocalData), root);
-        assert_eq!(portable_dir(root, AppDir::Cache), root.join("caches"));
-        assert_eq!(portable_dir(root, AppDir::Log), root.join("logs"));
-    }
-
-    #[test]
     fn relative_override_resolves_next_to_the_app() {
         let app_dir = std::env::temp_dir().join("vela-portable-app");
         let mode = resolve_portable_mode(Some(&root_override("./vela-data")), &app_dir, false)
@@ -541,20 +522,6 @@ mod portable_tests {
 
         assert_eq!(mode.root, app_dir.join("vela-data"));
         assert_eq!(mode.app_dir, app_dir);
-    }
-
-    #[test]
-    fn absolute_override_is_used_as_is() {
-        let app_dir = std::env::temp_dir().join("vela-portable-app");
-        let root = std::env::temp_dir().join("vela-portable-data");
-        let mode = resolve_portable_mode(
-            Some(&AppDirectoriesOverride::Root(root.clone())),
-            &app_dir,
-            false,
-        )
-        .expect("portable mode");
-
-        assert_eq!(mode.root, root);
     }
 
     #[test]

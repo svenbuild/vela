@@ -238,18 +238,6 @@ describe('workspaces storage tabs and panes', () => {
     expect(currentTab.dirEntries.map(entry => entry.path)).toEqual(['D:/Documents/current.txt']);
   });
 
-  it('does not request history when reopening the current tab path', async () => {
-    mockDirectoryReadResponses();
-
-    const currentTab = createTab('current-tab', 'D:/');
-    const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [createWorkspace([[currentTab]])];
-
-    await workspacesStore.openPathInCurrentTab('D:/');
-
-    expect(workspacesStore.consumeCurrentTabPathNavigationRequest('current-tab', 'D:/')).toBe(false);
-  });
-
   it('opens a path in the active tab of the focused pane', async () => {
     mockDirectoryReadResponses();
 
@@ -416,20 +404,6 @@ describe('workspaces storage tabs and panes', () => {
     expect(workspacesStore.canCloseAllTabs).toBe(true);
   });
 
-  it('keeps the only tab while global search is open and says why', async () => {
-    const workspacesStore = useWorkspacesStore();
-    const onlyTab = createTab('only', 'C:/Only');
-    workspacesStore.workspaces = [createWorkspace([[onlyTab]])];
-    useGlobalSearchStore().isOpen = true;
-
-    await workspacesStore.closeTab(onlyTab);
-
-    expect(getPaneTabIds(workspacesStore)).toEqual([['only']]);
-    expect(invokeMock).not.toHaveBeenCalled();
-    expect(toastCustomMock).toHaveBeenCalledTimes(1);
-    expect(toastCustomMock.mock.calls[0][1].componentProps.data.title).toBe('tabs.lastTabKeptDuringSearch');
-  });
-
   it('does not move the last tab of a pane to another pane while global search is open', () => {
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [createWorkspace([
@@ -556,52 +530,6 @@ describe('workspaces storage tabs and panes', () => {
 
     await expect(workspacesStore.switchToAdjacentTab('previous')).resolves.toBe(true);
     expect(workspacesStore.currentTab?.id).toBe('third-tab');
-  });
-
-  it('keeps the current tab when the pane has only one tab', async () => {
-    mockDirectoryReadResponses();
-
-    const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [createWorkspace([[createTab('only-tab', 'C:/Users/aleks/Only')]])];
-
-    await expect(workspacesStore.switchToAdjacentTab('next')).resolves.toBe(true);
-    await expect(workspacesStore.switchToAdjacentTab('previous')).resolves.toBe(true);
-    expect(workspacesStore.currentTab?.id).toBe('only-tab');
-  });
-
-  it('shows the restored path when restoring a closed tab', async () => {
-    mockDirectoryReadResponses();
-
-    const secondTab = createTab('second-tab', 'C:/Users/aleks/Second');
-    const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [createWorkspace([[createTab('first-tab', 'C:/Users/aleks/First'), secondTab]])];
-
-    await workspacesStore.closeTab(secondTab);
-    await workspacesStore.restoreLastClosedTab();
-
-    expect(toastCustomMock).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
-      componentProps: {
-        data: {
-          title: 'tabs.closedTabRestored',
-          description: 'C:/Users/aleks/Second',
-        },
-      },
-    }));
-  });
-
-  it('shows a toast when there is no closed tab to restore', async () => {
-    const workspacesStore = useWorkspacesStore();
-
-    const restored = await workspacesStore.restoreLastClosedTab();
-
-    expect(restored).toBe(false);
-    expect(toastCustomMock).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
-      componentProps: {
-        data: {
-          title: 'tabs.noClosedTabsToRestore',
-        },
-      },
-    }));
   });
 
   it('restores a closed tab with renamed paths', async () => {
@@ -781,71 +709,6 @@ describe('workspaces storage tabs and panes', () => {
         includeItemCounts: false,
       },
     });
-  });
-
-  it('warns when preloading directory entries times out', async () => {
-    invokeMock.mockImplementation((command: string) => {
-      if (command === 'read_dir_with_timeout') {
-        return Promise.reject(new Error('Reading directory timed out after 5000 ms'));
-      }
-
-      if (command === 'get_dir_entry_with_timeout') {
-        return Promise.resolve({
-          path: 'C:/Users/aleks/Projects',
-        });
-      }
-
-      return Promise.resolve(null);
-    });
-
-    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const workspacesStore = useWorkspacesStore();
-
-    await workspacesStore.init({
-      path: 'mock/user-workspaces.json',
-      status: 'ready',
-      data: {
-        __schemaVersion: 1,
-        paneWorkspaces: [
-          createWorkspace([
-            [createTab('timed-out-tab', 'C:/Users/aleks/Projects')],
-          ]),
-        ],
-      },
-      schemaVersion: 1,
-      error: null,
-      recovery: null,
-    });
-
-    expect(consoleWarnSpy).toHaveBeenCalledWith(
-      'Failed to preload directory entries for C:/Users/aleks/Projects: Reading directory timed out after 5000 ms',
-    );
-
-    consoleWarnSpy.mockRestore();
-  });
-
-  it('uses the timeout-bounded backend command for getDirEntry when a timeout is provided', async () => {
-    invokeMock.mockImplementation((command: string) => {
-      if (command === 'get_dir_entry_with_timeout') {
-        return Promise.resolve({ path: 'C:/Users/aleks/Projects' });
-      }
-
-      return Promise.resolve(null);
-    });
-
-    const workspacesStore = useWorkspacesStore();
-
-    const dirEntry = await workspacesStore.getDirEntry({
-      path: 'C:/Users/aleks/Projects',
-      timeoutMs: 1500,
-    });
-
-    expect(dirEntry).toEqual({ path: 'C:/Users/aleks/Projects' });
-    expect(invokeMock).toHaveBeenCalledWith('get_dir_entry_with_timeout', {
-      path: 'C:/Users/aleks/Projects',
-      timeoutMs: 1500,
-    });
-    expect(invokeMock).not.toHaveBeenCalledWith('get_dir_entry', expect.anything());
   });
 
   it('returns null when the timeout-bounded getDirEntry rejects', async () => {

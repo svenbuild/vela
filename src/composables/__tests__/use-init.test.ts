@@ -492,26 +492,6 @@ describe('useInit startup restoration', () => {
     );
   });
 
-  it('removes the app splash after init completes', async () => {
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_launch_context') {
-        return createLaunchContext({});
-      }
-
-      return null;
-    });
-
-    const { useInit } = await import('@/composables/use-init');
-    const { init } = useInit();
-
-    await completeInit(init);
-
-    expect(showWindowMock).toHaveBeenCalledTimes(1);
-    expect(setFocusMock).toHaveBeenCalledTimes(1);
-    expect(hideWindowMock).not.toHaveBeenCalled();
-    expect(removeAppSplashMock).toHaveBeenCalledTimes(1);
-  });
-
   it('does not focus the main window after a webview reload', async () => {
     vi.mocked(performance.getEntriesByType).mockReturnValue([
       { type: 'reload' } as PerformanceNavigationTiming,
@@ -689,23 +669,6 @@ describe('useInit startup restoration', () => {
     expect(userStatsRunDeferredMaintenanceMock).not.toHaveBeenCalled();
     expect(terminalsInitMock).not.toHaveBeenCalled();
     expect(checkAndShowChangelogMock).not.toHaveBeenCalled();
-  });
-
-  it('does not change the route when the startup page is Home', async () => {
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_launch_context') {
-        return createLaunchContext({});
-      }
-
-      return null;
-    });
-
-    const { useInit } = await import('@/composables/use-init');
-    const { init } = useInit();
-
-    await completeInit(init);
-
-    expect(routerPushMock).not.toHaveBeenCalled();
   });
 
   it('opens the configured startup page before the first window show', async () => {

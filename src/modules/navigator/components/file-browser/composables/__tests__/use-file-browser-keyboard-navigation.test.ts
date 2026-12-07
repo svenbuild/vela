@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { computed, ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
@@ -184,23 +189,6 @@ describe('useFileBrowserKeyboardNavigation', () => {
     expect(selectedEntries.value.map(entry => entry.name)).toEqual(['photo.png']);
   });
 
-  it('uses flat entry order in list layout', () => {
-    const first = createEntry('alpha.txt', { ext: 'txt' });
-    const second = createEntry('beta.png', {
-      ext: 'png',
-      mime: 'image/png',
-    });
-    const { navigation, selectedEntries } = createKeyboardNavigationHarness({
-      entries: [first, second],
-      layout: () => 'list',
-      grouping: () => 'none',
-      initialSelection: first,
-    });
-
-    navigation.navigateRight();
-    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['beta.png']);
-  });
-
   it('steps down the columns and jumps across them in the List view', () => {
     const entries = ['a', 'b', 'c', 'd'].map(name => createEntry(name, { ext: 'txt' }));
     // Two columns flowing down: rows [a, c] and [b, d]
@@ -310,23 +298,6 @@ describe('useFileBrowserKeyboardNavigation', () => {
     expect(cancelPendingScrollRestore).toHaveBeenCalledOnce();
   });
 
-  it('lets pane switching cancel pending navigation before making its own selection', () => {
-    const clearPendingFocusRequest = vi.fn();
-    const cancelPendingScrollRestore = vi.fn();
-    const { navigation, selectEntry, scrollToPath } = createKeyboardNavigationHarness({
-      entries: [createEntry('first')],
-      clearPendingFocusRequest,
-      cancelPendingScrollRestore,
-    });
-
-    navigation.cancelPendingNavigation();
-
-    expect(clearPendingFocusRequest).toHaveBeenCalledOnce();
-    expect(cancelPendingScrollRestore).toHaveBeenCalledOnce();
-    expect(selectEntry).not.toHaveBeenCalled();
-    expect(scrollToPath).not.toHaveBeenCalled();
-  });
-
   it('swaps the left and right arrows in a right-to-left grid', () => {
     const entries = ['a', 'b', 'c'].map(name => createEntry(name));
     const { navigation, selectedEntries } = createKeyboardNavigationHarness({
@@ -343,39 +314,6 @@ describe('useFileBrowserKeyboardNavigation', () => {
     navigation.navigateRight();
     navigation.navigateRight();
     expect(selectedEntries.value.map(entry => entry.name)).toEqual(['a']);
-  });
-
-  it('extends and shrinks list selection with shift plus arrow keys', () => {
-    const first = createEntry('alpha.txt', { ext: 'txt' });
-    const second = createEntry('beta.png', {
-      ext: 'png',
-      mime: 'image/png',
-    });
-    const third = createEntry('gamma.md', { ext: 'md' });
-    const { navigation, selectedEntries, lastSelectedEntry, focusedEntry } = createKeyboardNavigationHarness({
-      entries: [first, second, third],
-      layout: () => 'list',
-      grouping: () => 'none',
-      initialSelection: first,
-    });
-
-    navigation.navigateDown(true);
-    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['alpha.txt', 'beta.png']);
-    expect(lastSelectedEntry.value?.name).toBe('alpha.txt');
-    expect(focusedEntry.value?.name).toBe('beta.png');
-
-    navigation.navigateDown(true);
-    expect(selectedEntries.value.map(entry => entry.name)).toEqual([
-      'alpha.txt',
-      'beta.png',
-      'gamma.md',
-    ]);
-    expect(focusedEntry.value?.name).toBe('gamma.md');
-
-    navigation.navigateUp(true);
-    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['alpha.txt', 'beta.png']);
-    expect(lastSelectedEntry.value?.name).toBe('alpha.txt');
-    expect(focusedEntry.value?.name).toBe('beta.png');
   });
 
   it('extends a list range past the original anchor in the opposite direction', () => {

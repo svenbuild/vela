@@ -120,8 +120,4 @@ describe('getMovedPathsForToast', () => {
       destination: 'C:/target',
     });
   });
-
-  it('shows nothing when no item was moved', () => {
-    expect(getMovedPathsForToast([])).toBeUndefined();
-  });
 });

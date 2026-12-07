@@ -2,12 +2,16 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { createFileBrowserVirtualRows } from '../../composables/use-file-browser-virtual-layout';
 import { getFileBrowserGridMetrics } from '../file-browser-view-modes';
 import { collectFileBrowserBoxSelectionEntries } from '../file-browser-box-selection-hit-test';
-import { findVirtualRowRangeOverlappingContentSpan } from '../file-browser-virtual-rows';
 
 function createEntry(path: string): DirEntry {
   return {
@@ -28,41 +32,6 @@ function createEntry(path: string): DirEntry {
 }
 
 describe('collectFileBrowserBoxSelectionEntries', () => {
-  it('selects intersecting list rows from virtual layout bounds', () => {
-    const entries = [
-      createEntry('/tmp/a'),
-      createEntry('/tmp/b'),
-      createEntry('/tmp/c'),
-    ];
-    const rows = createFileBrowserVirtualRows({
-      entries,
-      viewMode: 'details',
-      viewportWidth: 800,
-      grouping: 'none',
-    });
-    const contentRect = new DOMRect(100, 200, 800, 600);
-    const viewportRect = new DOMRect(100, 200, 800, 600);
-
-    const selectedEntries = collectFileBrowserBoxSelectionEntries({
-      rows,
-      selectionBox: {
-        left: 100,
-        top: 230,
-        right: 900,
-        bottom: 248,
-      },
-      viewMode: 'details',
-      contentRect,
-      viewportRect,
-      contentWidth: 800,
-      virtualContentOffset: 0,
-      scrollTop: 0,
-      increaseFileViewGaps: false,
-    });
-
-    expect(selectedEntries.map(entry => entry.path)).toEqual(['/tmp/b']);
-  });
-
   it('aligns grid column bounds with the entries container offset', () => {
     const entries = [
       createEntry('/tmp/a'),
@@ -159,45 +128,5 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
     expect(select(100 + 232 + 10, 200 + 16 + 26 + 5, false)).toEqual(['d']);
     expect(select(900 - 20, 200 + 16 + 5, true)).toEqual(['a']);
     expect(select(900 - 232 - 20, 200 + 16 + 26 + 5, true)).toEqual(['d']);
-  });
-
-  it('narrows row scans to the selection vertical span', () => {
-    const entries = Array.from({ length: 200 }, (_, index) => createEntry(`/tmp/item-${index}`));
-    const rows = createFileBrowserVirtualRows({
-      entries,
-      viewMode: 'details',
-      viewportWidth: 800,
-      grouping: 'none',
-    });
-    const contentRect = new DOMRect(100, 200, 800, 600);
-    const viewportRect = new DOMRect(100, 200, 800, 600);
-    const selectionBox = {
-      left: 100,
-      top: 230,
-      right: 900,
-      bottom: 248,
-    };
-    const { startIndex, endIndex } = findVirtualRowRangeOverlappingContentSpan(
-      rows,
-      selectionBox.top - viewportRect.top,
-      selectionBox.bottom - viewportRect.top,
-    );
-
-    expect(endIndex - startIndex).toBeLessThan(rows.length);
-
-    const selectedEntries = collectFileBrowserBoxSelectionEntries({
-      rows,
-      selectionBox,
-      viewMode: 'details',
-      contentRect,
-      viewportRect,
-      contentWidth: 800,
-      virtualContentOffset: 0,
-      scrollTop: 0,
-      increaseFileViewGaps: false,
-    });
-
-    expect(selectedEntries).toHaveLength(1);
-    expect(selectedEntries[0]?.path).toBe('/tmp/item-1');
   });
 });

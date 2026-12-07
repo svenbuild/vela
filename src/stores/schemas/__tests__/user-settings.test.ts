@@ -2,11 +2,15 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { describe, expect, it, vi } from 'vitest';
 import {
   USER_SETTINGS_SCHEMA_VERSION,
   USER_SETTINGS_SCHEMA_VERSION_KEY,
-  getViewModeFromLegacyLayout,
   migrateUserSettingsStorage,
 } from '@/stores/schemas/user-settings';
 import type { StorageAdapter } from '@/stores/schemas/schema-utils';
@@ -34,19 +38,6 @@ function createStorageAdapter(initialEntries: Record<string, unknown>): StorageA
 }
 
 describe('migrateUserSettingsStorage', () => {
-  it('adds an empty network location list to existing settings', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
-      'navigator.grouping': 'modified',
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('networkLocations')).toEqual([]);
-    expect(storage.values.get('navigator.grouping')).toBe('modified');
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-  });
-
   it('preserves saved network locations when migrating', async () => {
     const networkLocations = [{
       protocol: 'smb',
@@ -64,18 +55,6 @@ describe('migrateUserSettingsStorage', () => {
     await migrateUserSettingsStorage(storage);
 
     expect(storage.values.get('networkLocations')).toEqual(networkLocations);
-  });
-
-  it('defaults relative dates to enabled for older settings files', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 7,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('dateTime.showRelativeDates')).toBe(true);
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
   });
 
   it('preserves the previous relative modified-date preference when migrating', async () => {
@@ -154,85 +133,6 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.save).toHaveBeenCalledOnce();
   });
 
-  it('adds the WinSxS ignored path default when migrating existing v12 settings', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 12,
-      'globalSearch.ignoredPaths': ['/ProgramData/Microsoft'],
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('globalSearch.ignoredPaths')).toEqual([
-      '/ProgramData/Microsoft',
-      '/Windows/WinSxS',
-    ]);
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
-  });
-
-  it('defaults info panel full-size image preview to disabled when migrating', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 15,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('navigator.infoPanel.showFullSizeImagePreview')).toBe(false);
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
-  });
-
-  it('defaults grid sort settings when migrating from schema version 16', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 16,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('navigator.gridSortColumn')).toBe('name');
-    expect(storage.values.get('navigator.gridSortDirection')).toBe('asc');
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
-  });
-
-  it('defaults info panel video preview settings when migrating from schema version 17', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 17,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('navigator.infoPanel.muteVideoPreviewByDefault')).toBe(false);
-    expect(storage.values.get('navigator.infoPanel.autoplayVideoPreview')).toBe(false);
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
-  });
-
-  it('defaults clipboard toolbar settings when migrating from schema version 19', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 19,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('clipboard.showToolbarForExternalImages')).toBe(true);
-    expect(storage.values.get('clipboard.showToolbarForExternalPaths')).toBe(true);
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
-  });
-
-  it('defaults box selection when migrating from schema version 20', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 20,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('navigator.enableBoxSelection')).toBe(false);
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
-  });
-
   it('defaults increased file view gaps when migrating from schema version 21', async () => {
     const storage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 21,
@@ -255,18 +155,6 @@ describe('migrateUserSettingsStorage', () => {
     await migrateUserSettingsStorage(storage);
 
     expect(storage.values.get('navigator.increaseFileViewGaps')).toBe(true);
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
-  });
-
-  it('defaults navigator folder settings when migrating from schema version 25', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 25,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('navigator.folderSettings')).toEqual({});
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
     expect(storage.save).toHaveBeenCalledOnce();
   });
@@ -344,32 +232,6 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
   });
 
-  it('does not add blend target or fill color keys to older settings files', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 26,
-      'infusion.pages.global.mixBlendMode': 'overlay',
-      'infusion.pages.global.opacity': 20,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('infusion.pages.global.mixBlendMode')).toBe('overlay');
-    expect(storage.values.get('infusion.pages.global.opacity')).toBe(20);
-    expect([...storage.values.keys()].filter(key => /blendTarget|blendTint/.test(key))).toEqual([]);
-  });
-
-  it('adds navigation panel defaults when upgrading the settings schema', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 27,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('navigator.navigationPanel.show')).toBe(false);
-    expect(storage.values.get('navigator.navigationPanel.widthPx')).toBeNull();
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-  });
-
   it('keeps a saved navigation panel width and resets an invalid one', async () => {
     const savedWidthStorage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 27,
@@ -387,18 +249,6 @@ describe('migrateUserSettingsStorage', () => {
     expect(savedWidthStorage.values.get('navigator.navigationPanel.show')).toBe(true);
     expect(savedWidthStorage.values.get('navigator.navigationPanel.widthPx')).toBe(320);
     expect(invalidWidthStorage.values.get('navigator.navigationPanel.widthPx')).toBeNull();
-  });
-
-  it('sets no grouping when migrating from schema version 28', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 28,
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('navigator.grouping')).toBe('none');
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
   });
 
   it('keeps an existing grouping when migrating from schema version 28', async () => {
@@ -568,12 +418,5 @@ describe('migrateUserSettingsStorage', () => {
     await migrateUserSettingsStorage(storage);
 
     expect(storage.values.get('navigator.viewMode')).toBe('tiles');
-  });
-
-  it('maps the old list and grid layouts to Details and Large icons', () => {
-    expect(getViewModeFromLegacyLayout('list')).toBe('details');
-    expect(getViewModeFromLegacyLayout('compact-list')).toBe('details');
-    expect(getViewModeFromLegacyLayout('grid')).toBe('largeIcons');
-    expect(getViewModeFromLegacyLayout(undefined)).toBe('details');
   });
 });

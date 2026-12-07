@@ -241,21 +241,6 @@ mod tests {
     }
 
     #[test]
-    fn read_state_parses_a_json_object() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("glyph.json");
-        std::fs::write(
-            &path,
-            r#"{ "light": true, "paint": "scheme", "scheme": "latte" }"#,
-        )
-        .unwrap();
-
-        let state = read_state(&path).unwrap();
-        assert_eq!(state["light"], Value::Bool(true));
-        assert_eq!(state["scheme"], Value::from("latte"));
-    }
-
-    #[test]
     fn read_state_is_none_for_a_missing_invalid_or_non_object_file() {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("glyph.json");

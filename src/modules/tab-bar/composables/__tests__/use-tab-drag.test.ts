@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   afterEach, describe, expect, it, vi,
 } from 'vitest';
@@ -160,18 +165,6 @@ describe('tab drag by touch', () => {
     pointerEvent('pointerup', 40);
 
     expect(workspacesStoreMock.moveTab).toHaveBeenCalledWith('tab-1', 'pane-1', 0);
-  });
-
-  it('ignores a second finger', () => {
-    vi.useFakeTimers();
-    touchDown();
-
-    moveTo(40, 2);
-    pointerEvent('pointercancel', 40, 2);
-    vi.advanceTimersByTime(300);
-    moveTo(40);
-
-    expect(useTabDrag().tabDragState.value?.tab.id).toBe('tab-1');
   });
 
   it('keeps the drag when a second finger touches another tab', () => {

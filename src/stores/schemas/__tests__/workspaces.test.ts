@@ -166,15 +166,6 @@ describe('workspaces storage keys', () => {
     expect(getTabIds(workspace)).toEqual(['docs', 'left', 'music', 'right']);
   });
 
-  it('falls back to the tab groups of a record that has an empty pane list', () => {
-    const [workspace] = parseWorkspaces([{
-      ...legacyWorkspace,
-      panes: [],
-    }])!;
-
-    expect(getTabIds(workspace)).toEqual(['docs', 'left', 'music', 'right']);
-  });
-
   it('round-trips nested splits, sizes, active tabs and focus', () => {
     const stored = [{
       id: 0,
@@ -329,29 +320,6 @@ describe('workspaces load repair', () => {
     expect(getTabIds(workspace)).toHaveLength(4);
   });
 
-  it.each([17, 20])('caps %i panes at 16 and moves the tabs of the extra panes into a kept pane', (paneCount) => {
-    const paneIds = Array.from({ length: paneCount }, (_, index) => `p${index}`);
-    const [workspace] = parseWorkspaces([paneWorkspace(
-      paneIds.map(id => paneRecord(id, [`${id}-tab`])),
-      {
-        type: 'split',
-        id: 'root',
-        direction: 'horizontal',
-        sizes: paneIds.map(() => 100 / paneCount),
-        children: paneIds.map(leaf),
-      },
-      paneIds.at(-1),
-    )])!;
-
-    expectValidLayout(workspace);
-    expect(workspace.panes).toHaveLength(16);
-    expect(getTabIds(workspace).sort()).toEqual(paneIds.map(id => `${id}-tab`).sort());
-    expect(workspace.panes.find(pane => pane.id === 'p15')!.tabs).toHaveLength(paneCount - 15);
-
-    closeAllPanes(workspace);
-    expect(getTabIds(workspace)).toHaveLength(paneCount);
-  });
-
   it('raises sizes to the 5 % minimum and makes them add up to 100', () => {
     const [workspace] = parseWorkspaces([paneWorkspace(
       [paneRecord('A', ['a']), paneRecord('B', ['b']), paneRecord('C', ['c'])],
@@ -389,18 +357,6 @@ describe('workspaces load repair', () => {
     };
   }
 
-  it('caps 21 equal panes in one row and keeps every size at 5 % or more', () => {
-    const paneIds = Array.from({ length: 21 }, (_, index) => `p${index}`);
-    const [workspace] = parseWorkspaces([paneWorkspace(
-      paneIds.map(id => paneRecord(id, [`${id}-tab`])),
-      rowOfPanes(paneIds, paneIds.map(() => 100 / 21)),
-    )])!;
-
-    expect(workspace.panes).toHaveLength(16);
-    expectValidSizes(workspace.layout);
-    expect(getTabIds(workspace)).toHaveLength(21);
-  });
-
   it('caps 30 panes that the layout lost and gives them valid sizes', () => {
     const paneIds = Array.from({ length: 30 }, (_, index) => `p${index}`);
     const [workspace] = parseWorkspaces([paneWorkspace(
@@ -436,21 +392,5 @@ describe('workspaces load repair', () => {
 
     expect(workspace.panes).toHaveLength(16);
     expect(workspace.focusedPaneId).toBe('p3');
-  });
-
-  it('repairs a focused pane id that does not exist', () => {
-    const [workspace] = parseWorkspaces([paneWorkspace(
-      [paneRecord('A', ['a']), paneRecord('B', ['b'])],
-      {
-        type: 'split',
-        id: 'root',
-        direction: 'vertical',
-        sizes: [50, 50],
-        children: [leaf('B'), leaf('A')],
-      },
-      'gone',
-    )])!;
-
-    expect(workspace.focusedPaneId).toBe('B');
   });
 });

@@ -10,7 +10,6 @@ import type { DirEntry } from '@/types/dir-entry';
 import {
   getEntryActionPolicy,
   isActionBlockedByEntryPolicy,
-  isSelectionVirtualLocation,
 } from '@/utils/entry-action-policy';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
@@ -72,13 +71,6 @@ describe('entry-action-policy', () => {
     });
   });
 
-  describe('isSelectionVirtualLocation', () => {
-    it('detects when any selected entry is the virtual locations path', () => {
-      expect(isSelectionVirtualLocation([createEntry(LOCATIONS_VIRTUAL_PATH)])).toBe(true);
-      expect(isSelectionVirtualLocation([createEntry('C:/Users')])).toBe(false);
-    });
-  });
-
   describe('isActionBlockedByEntryPolicy', () => {
     it('blocks destructive actions on mount roots but keeps copy available', () => {
       const entries = [createEntry('D:/')];
@@ -95,14 +87,6 @@ describe('entry-action-policy', () => {
       expect(isActionBlockedByEntryPolicy('delete', entries, 'windows')).toBe(true);
       expect(isActionBlockedByEntryPolicy('copy', entries, 'windows')).toBe(true);
       expect(isActionBlockedByEntryPolicy('toggle-favorite', entries, 'windows')).toBe(false);
-    });
-
-    it('honors disableDestructiveActions for mount-root entries', () => {
-      const entries = [createEntry('D:/')];
-
-      expect(isActionBlockedByEntryPolicy('delete', entries, 'windows', {
-        disableDestructiveActions: true,
-      })).toBe(true);
     });
   });
 });

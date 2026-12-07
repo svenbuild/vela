@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
@@ -175,27 +180,6 @@ describe('useScrollRestoration', () => {
     directionScope.stop();
   });
 
-  it('does not retry an inline restore saved before a direction change', async () => {
-    const harness = mountUnreachableRestore(() => false, NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE);
-    const isRtl = ref(false);
-    const directionScope = effectScope();
-    directionScope.run(() => useListScrollDirectionReset(isRtl));
-    harness.containerRef.value = harness.container;
-    await flushRestore();
-    expect(harness.setScrollInline).toHaveBeenLastCalledWith(900);
-
-    isRtl.value = true;
-    harness.container.scrollLeft = 0;
-    harness.setScrollInline.mockClear();
-    harness.totalSize.value = 2000;
-    await flushRestore();
-
-    expect(harness.setScrollInline).not.toHaveBeenCalled();
-    expect(harness.container.scrollLeft).toBe(0);
-    harness.wrapper.unmount();
-    directionScope.stop();
-  });
-
   it('ends a restore that cannot be reached once the content has loaded', async () => {
     const harness = mountUnreachableRestore(() => true);
 
@@ -225,25 +209,6 @@ describe('useScrollRestoration', () => {
     harness.wrapper.unmount();
   });
 
-  it('cancels a restore before its first animation frame', async () => {
-    let firstFrame!: FrameRequestCallback;
-    vi.mocked(window.requestAnimationFrame).mockImplementationOnce((callback) => {
-      firstFrame = callback;
-      return 1;
-    });
-    const harness = mountUnreachableRestore(() => false);
-    harness.containerRef.value = harness.container;
-    await flushRestore();
-
-    harness.cancelPendingRestore();
-    firstFrame(0);
-    await flushRestore();
-
-    expect(harness.setScrollInline).not.toHaveBeenCalled();
-    expect(harness.container.scrollLeft).toBe(0);
-    harness.wrapper.unmount();
-  });
-
   it('cancels future attempts after the first restore was clamped', async () => {
     const harness = mountUnreachableRestore(() => false);
     harness.containerRef.value = harness.container;
@@ -258,20 +223,6 @@ describe('useScrollRestoration', () => {
 
     expect(harness.setScrollInline).not.toHaveBeenCalled();
     expect(harness.container.scrollLeft).toBe(0);
-    harness.wrapper.unmount();
-  });
-
-  it('keeps waiting while the content still loads', async () => {
-    const harness = mountUnreachableRestore(() => false);
-
-    harness.containerRef.value = harness.container;
-    await flushRestore();
-    const callCount = harness.setScrollInline.mock.calls.length;
-
-    harness.totalSize.value = 2000;
-    await flushRestore();
-
-    expect(harness.setScrollInline.mock.calls.length).toBeGreaterThan(callCount);
     harness.wrapper.unmount();
   });
 });

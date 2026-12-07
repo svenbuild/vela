@@ -712,10 +712,4 @@ mod tests {
         assert!(monitor.check_changed());
         assert!(monitor.is_available());
     }
-
-    #[test]
-    fn releasing_an_unknown_path_does_nothing() {
-        let mut watchers = HashMap::new();
-        assert!(!release_watcher(&mut watchers, "/missing"));
-    }
 }

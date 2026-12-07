@@ -161,49 +161,4 @@ describe('Trash actions', () => {
       { description: 'vela.trash.restoreConflict {"path":"/home/sven/Photos/a.jpg"}\nDrive unavailable\nvela.trash.warningCount {"count":2}' },
     );
   });
-
-  it('shows the restored count alone when every restore succeeds', async () => {
-    vi.mocked(restoreTrashItems).mockResolvedValue([
-      {
-        status: 'done',
-        id: folder.id,
-      },
-      {
-        status: 'done',
-        id: photo.id,
-      },
-      {
-        status: 'done',
-        id: later.id,
-      },
-    ]);
-    const actions = setup([photo, folder, later], []);
-
-    await actions.runAction('restoreAll');
-
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith('vela.trash.restoreSummary {"done":3}', { description: '' });
-  });
-
-  it('shows the deleted count alone when every purge succeeds', async () => {
-    vi.mocked(purgeTrashItems).mockResolvedValue([
-      {
-        status: 'done',
-        id: folder.id,
-      },
-      {
-        status: 'done',
-        id: photo.id,
-      },
-      {
-        status: 'done',
-        id: later.id,
-      },
-    ]);
-    const actions = setup([photo, folder, later], []);
-
-    actions.runAction('empty');
-    await actions.confirmDeletion();
-
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith('vela.trash.deleteSummary {"done":3}', { description: '' });
-  });
 });

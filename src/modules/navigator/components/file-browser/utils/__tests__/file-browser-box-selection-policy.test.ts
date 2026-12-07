@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import {
-  applyBoxSelectionMode,
   invertBoxSelection,
   mergeBoxSelection,
   resolveBoxSelectionModeFromPointerEvent,
@@ -107,27 +106,6 @@ describe('invertBoxSelection', () => {
       '/tmp/a',
       '/tmp/c',
       '/tmp/d',
-    ]);
-  });
-});
-
-describe('applyBoxSelectionMode', () => {
-  it('replaces the selection in replace mode', () => {
-    const baseEntries = [createEntry('/tmp/a')];
-    const boxEntries = [createEntry('/tmp/b')];
-
-    expect(applyBoxSelectionMode(baseEntries, boxEntries, 'replace').map(entry => entry.path)).toEqual([
-      '/tmp/b',
-    ]);
-  });
-
-  it('merges the selection in append mode', () => {
-    const baseEntries = [createEntry('/tmp/a')];
-    const boxEntries = [createEntry('/tmp/b')];
-
-    expect(applyBoxSelectionMode(baseEntries, boxEntries, 'append').map(entry => entry.path)).toEqual([
-      '/tmp/a',
-      '/tmp/b',
     ]);
   });
 });

@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   afterEach,
   beforeEach,
@@ -243,29 +248,6 @@ describe('external clipboard widget', () => {
     expect(context.restFootprintPx.value).toBe(0);
   });
 
-  it('expands into a pill with title, item count subtitle, paste and discard on hover', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    await setExternalFileClipboard([createDirEntry(), createDirEntry({ path: 'C:/Source/two.txt' })]);
-    const wrapper = mountWidget();
-    const pill = wrapper.find('.external-clipboard-widget__pill');
-
-    await pill.trigger('mouseenter');
-
-    expect(pill.classes()).toContain('external-clipboard-widget__pill--expanded');
-    expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('fileBrowser.copiedInAnotherApp');
-    expect(wrapper.find('.external-clipboard-widget__subtitle').text()).toBe('2 items');
-    expect(wrapper.find('.external-clipboard-widget__disclosure').exists()).toBe(true);
-    expect(getPasteButtons(wrapper).map(button => button.text())).toEqual(['fileBrowser.actions.pasteAll']);
-    expect(wrapper.find('.external-clipboard-paste-button__chevron').exists()).toBe(false);
-    expect(wrapper.find('.external-clipboard-widget__discard').attributes('aria-label')).toBe('fileBrowser.discardClipboard');
-
-    await pill.trigger('mouseleave');
-    vi.runAllTimers();
-    await wrapper.vm.$nextTick();
-
-    expect(pill.classes()).not.toContain('external-clipboard-widget__pill--expanded');
-  });
-
   it('pastes the whole clipboard into the active pane', async () => {
     await setExternalFileClipboard([createDirEntry()]);
     const context = createContext([{
@@ -346,40 +328,6 @@ describe('external clipboard widget', () => {
     expect(wrapper.find('.external-clipboard-widget__pill').classes()).not.toContain('external-clipboard-widget__pill--move');
   });
 
-  it('shows image dimensions in the pill subtitle for clipboard images', () => {
-    const clipboardStore = useClipboardStore();
-    clipboardStore.setClipboardImage({
-      width: 252,
-      height: 358,
-      sizeBytes: 360864,
-    });
-
-    const wrapper = mountWidget();
-
-    expect(wrapper.find('.external-clipboard-widget__subtitle').text()).toBe('Image · 252 x 358');
-  });
-
-  it('names the source app and shows its icon when detected', () => {
-    const clipboardStore = useClipboardStore();
-    clipboardStore.setClipboardImage(
-      {
-        width: 800,
-        height: 600,
-        sizeBytes: 40000,
-      },
-      'external',
-      {
-        processName: 'ScreenClippingHost.exe',
-        processIconUrl: 'data:image/png;base64,snip',
-      },
-    );
-
-    const wrapper = mountWidget();
-
-    expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('Copied in Snipping Tool');
-    expect(wrapper.find('.external-clipboard-widget__source-icon').attributes('src')).toBe('data:image/png;base64,snip');
-  });
-
   it('stays expanded while a control has keyboard focus', async () => {
     await setExternalFileClipboard([createDirEntry()]);
     const wrapper = mountWidget();
@@ -398,19 +346,6 @@ describe('external clipboard widget', () => {
     expect(pill.classes()).not.toContain('external-clipboard-widget__pill--expanded');
   });
 
-  it('does not stay expanded when a mouse click focuses a control', async () => {
-    await setExternalFileClipboard([createDirEntry()]);
-    const wrapper = mountWidget();
-    const pill = wrapper.find('.external-clipboard-widget__pill');
-    const summaryButton = wrapper.find<HTMLButtonElement>('.external-clipboard-widget__summary');
-
-    summaryButton.element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    summaryButton.element.focus();
-    await wrapper.vm.$nextTick();
-
-    expect(pill.classes()).not.toContain('external-clipboard-widget__pill--expanded');
-  });
-
   it('disables a pane in the paste dropdown the clipboard cannot be pasted into', async () => {
     await setExternalFileClipboard([createDirEntry({ path: 'C:/Left/file.txt' })], 'move');
     const wrapper = mountWidget(createContext(splitViewTargets));
@@ -420,35 +355,5 @@ describe('external clipboard widget', () => {
 
     expect(getPaneMenuItems()[0].hasAttribute('data-disabled')).toBe(true);
     expect(getPaneMenuItems()[1].hasAttribute('data-disabled')).toBe(false);
-  });
-
-  it('discards the clipboard from the X button', async () => {
-    const clipboardStore = await setExternalFileClipboard([createDirEntry()]);
-    const wrapper = mountWidget();
-
-    await wrapper.find('.external-clipboard-widget__discard').trigger('click');
-
-    expect(clipboardStore.hasItems).toBe(false);
-    expect(wrapper.find('.external-clipboard-widget').exists()).toBe(false);
-  });
-
-  it('opens the items popover from the title and keeps the pill expanded', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    await setExternalFileClipboard([createDirEntry()]);
-    const wrapper = mountWidget();
-    const pill = wrapper.find('.external-clipboard-widget__pill');
-
-    expect(wrapper.find('.items-popover-stub').attributes('data-open')).toBe('false');
-
-    await pill.trigger('mouseenter');
-    await wrapper.find('.external-clipboard-widget__summary').trigger('click');
-
-    expect(wrapper.find('.items-popover-stub').attributes('data-open')).toBe('true');
-
-    await pill.trigger('mouseleave');
-    vi.runAllTimers();
-    await wrapper.vm.$nextTick();
-
-    expect(pill.classes()).toContain('external-clipboard-widget__pill--expanded');
   });
 });

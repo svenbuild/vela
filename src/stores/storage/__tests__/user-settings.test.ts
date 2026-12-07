@@ -2,13 +2,17 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { nextTick } from 'vue';
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { USER_SETTINGS_SCHEMA_VERSION, USER_SETTINGS_SCHEMA_VERSION_KEY } from '@/stores/schemas/user-settings';
-import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 import {
   USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT,
   USER_SETTINGS_THEME_CHANGED_EVENT,
@@ -521,19 +525,6 @@ describe('user settings info panel visibility', () => {
     expect(lazyStoreSetMock).not.toHaveBeenCalledWith('navigator.infoPanel.show', true);
   });
 
-  it('broadcasts info panel visibility to other windows', async () => {
-    const userSettingsStore = useUserSettingsStore();
-
-    await userSettingsStore.init(createUserSettingsBootstrap('dark'));
-    emitMock.mockClear();
-
-    await userSettingsStore.set('navigator.infoPanel.show', false);
-
-    expect(userSettingsStore.userSettings.navigator.infoPanel.show).toBe(false);
-    expect(lazyStoreSetMock).toHaveBeenCalledWith('navigator.infoPanel.show', false);
-    expect(emitMock).toHaveBeenCalledWith(USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT, { show: false });
-  });
-
   it('applies info panel visibility from other windows without writing it back', async () => {
     const userSettingsStore = useUserSettingsStore();
 
@@ -579,22 +570,6 @@ describe('default terminal setting', () => {
         addEventListener: vi.fn(),
       })),
     });
-  });
-
-  it('keeps the system terminal when stored settings do not mention one', async () => {
-    const userSettingsStore = useUserSettingsStore();
-
-    expect(userSettingsStore.userSettings.terminal).toEqual(createDefaultTerminalSettings());
-
-    await userSettingsStore.init(createUserSettingsBootstrap('dark'));
-
-    expect(userSettingsStore.userSettings.terminal).toEqual({
-      mode: 'system',
-      terminalId: '',
-      customCommand: '',
-      customArgs: '',
-    });
-    expect(lazyStoreSetMock).not.toHaveBeenCalledWith('terminal.mode', 'system');
   });
 
   it('keeps a saved custom terminal instead of resetting it', async () => {

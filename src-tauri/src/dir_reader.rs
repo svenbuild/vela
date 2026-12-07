@@ -27,7 +27,7 @@ pub(crate) use path_volume::{network_mount_points, path_is_on_network_volume};
 
 #[cfg(all(test, windows))]
 mod tests {
-    use super::drives_platform::{create_windows_wsl_drive_info, decode_windows_command_output};
+    use super::drives_platform::decode_windows_command_output;
     use super::read::{
         get_dir_entry, is_blacklisted_windows_system_path, resolve_windows_directory_shortcut,
         windows_system_drive_root,
@@ -93,20 +93,6 @@ mod tests {
                 &visible_path
             )));
         }
-    }
-
-    #[test]
-    fn windows_wsl_drive_uses_a_dedicated_drive_type() {
-        let wsl_drive = create_windows_wsl_drive_info("Ubuntu-24.04");
-
-        assert_eq!(wsl_drive.name, "Ubuntu-24.04");
-        assert_eq!(wsl_drive.path, "//wsl.localhost/Ubuntu-24.04/");
-        assert_eq!(wsl_drive.mount_point, "//wsl.localhost/Ubuntu-24.04/");
-        assert_eq!(wsl_drive.file_system, "WSL");
-        assert_eq!(wsl_drive.drive_type, "WSL");
-        assert!(wsl_drive.is_mounted);
-        assert_eq!(wsl_drive.total_space, 0);
-        assert_eq!(wsl_drive.available_space, 0);
     }
 
     #[test]

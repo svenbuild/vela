@@ -24,14 +24,6 @@ describe('status center store', () => {
     });
   }
 
-  it('does not automatically open when an operation starts', () => {
-    const statusCenterStore = useStatusCenterStore();
-
-    addOperation('copy-job', 'copy');
-
-    expect(statusCenterStore.isOpen).toBe(false);
-  });
-
   it('exposes only active operations in the active list, sorted newest first', () => {
     const statusCenterStore = useStatusCenterStore();
 

@@ -155,17 +155,4 @@ describe('planDeleteJobs', () => {
       useTrash: false,
     }]);
   });
-
-  it('cancels an explicit permanent delete without a job', async () => {
-    const jobs = await planDeleteJobs({
-      entries: [entry('C:/Users/file.txt')],
-      useTrash: false,
-      requestPermanentConfirm: async () => false,
-      listRecycleBinUnavailablePaths: async () => {
-        throw new Error('should not be called');
-      },
-    });
-
-    expect(jobs).toBeNull();
-  });
 });

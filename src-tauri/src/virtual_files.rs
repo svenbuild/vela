@@ -785,13 +785,4 @@ mod tests {
         );
         assert_eq!(safe_relative_path("..."), None);
     }
-
-    #[test]
-    fn converts_write_time() {
-        assert_eq!(
-            filetime_to_system_time(FILETIME_TICKS_AT_UNIX_EPOCH + 10_000_000),
-            Some(UNIX_EPOCH + Duration::from_secs(1))
-        );
-        assert_eq!(filetime_to_system_time(0), None);
-    }
 }

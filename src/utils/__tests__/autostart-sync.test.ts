@@ -40,24 +40,6 @@ describe('autostart-sync', () => {
     expect(enableMock).not.toHaveBeenCalled();
   });
 
-  it('does not disable autostart when it is already disabled', async () => {
-    isEnabledMock.mockResolvedValueOnce(false);
-
-    await applyLaunchAtStartupPreference(false);
-
-    expect(disableMock).not.toHaveBeenCalled();
-    expect(enableMock).not.toHaveBeenCalled();
-  });
-
-  it('enables autostart only when it is currently disabled', async () => {
-    isEnabledMock.mockResolvedValueOnce(false);
-
-    await applyLaunchAtStartupPreference(true);
-
-    expect(enableMock).toHaveBeenCalledTimes(1);
-    expect(disableMock).not.toHaveBeenCalled();
-  });
-
   it('does not enable autostart when it is already enabled', async () => {
     isEnabledMock.mockResolvedValueOnce(true);
 

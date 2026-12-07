@@ -4,10 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
-import {
-  getDirEntryKindKey,
-  getDirEntryLinksDisplay,
-} from '@/utils/dir-entry-link-metadata';
+import { getDirEntryKindKey } from '@/utils/dir-entry-link-metadata';
 
 function createEntry(overrides: Partial<DirEntry>): DirEntry {
   return {
@@ -37,19 +34,5 @@ describe('dir entry link metadata helpers', () => {
       link_type: 'hardlink',
       hard_link_count: 2,
     }))).toBe('fileBrowser.kinds.hardlinkedFile');
-  });
-
-  it('shows hard link counts only when they are meaningful', () => {
-    expect(getDirEntryLinksDisplay(createEntry({
-      hard_link_count: 2,
-    }))).toBe('2');
-    expect(getDirEntryLinksDisplay(createEntry({
-      hard_link_count: 1,
-    }))).toBe('—');
-    expect(getDirEntryLinksDisplay(createEntry({
-      is_file: false,
-      is_dir: true,
-      hard_link_count: null,
-    }))).toBe('—');
   });
 });

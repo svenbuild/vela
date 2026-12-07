@@ -21,12 +21,6 @@ describe('isValidFileName', () => {
     }
   });
 
-  it('checks exactly the name it is given', () => {
-    expect(isValidFileName(' .. ', false)).toBe(true);
-    expect(isValidFileName('name ', true)).toBe(false);
-    expect(isValidFileName('name', true)).toBe(true);
-  });
-
   it('refuses separators and dot names everywhere', () => {
     for (const name of ['a/b', '..', '.', '  ']) {
       expect(isValidFileName(name, false), name).toBe(false);

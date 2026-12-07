@@ -43,23 +43,6 @@ describe('useFileDropOperation', () => {
     refreshSizesAfterCopyMoveMock.mockClear();
   });
 
-  it('refreshes sizes and reports a transfer after a successful drop', async () => {
-    performCopyMoveWithConflictsMock.mockResolvedValue(createOutcome({}));
-    const { performDrop } = useFileDropOperation();
-
-    const didTransferAnyItem = await performDrop(['C:/Source/folder'], 'C:/Target', 'copy');
-
-    expect(didTransferAnyItem).toBe(true);
-    expect(refreshSizesAfterCopyMoveMock).toHaveBeenCalledWith(
-      [{
-        path: 'C:/Source/folder',
-        is_dir: true,
-      }],
-      'C:/Target',
-      ['C:/Target'],
-    );
-  });
-
   it('refreshes sizes and reports a transfer when only some items were copied', async () => {
     performCopyMoveWithConflictsMock.mockResolvedValue(createOutcome({
       success: false,

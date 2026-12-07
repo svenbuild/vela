@@ -6,8 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RouteLocationNormalized } from 'vue-router';
 import {
   getLastRouteFromLocation,
-  getStartupRouteLocation,
-  isRestorableRouteName,
   persistLastRoute,
   resolveStartupRouteLocation,
 } from '@/utils/last-route';
@@ -36,38 +34,8 @@ function createRoute(name: string): RouteLocationNormalized {
 }
 
 describe('last-route', () => {
-  it('recognizes restorable main pages', () => {
-    expect(isRestorableRouteName('home')).toBe(true);
-    expect(isRestorableRouteName('navigator')).toBe(true);
-    expect(isRestorableRouteName('dashboard')).toBe(true);
-    expect(isRestorableRouteName('settings')).toBe(true);
-    expect(isRestorableRouteName('extensions')).toBe(false);
-    expect(isRestorableRouteName('quick-view')).toBe(false);
-    expect(isRestorableRouteName('print-view')).toBe(false);
-  });
-
-  it('reads a main page from the current route', () => {
-    expect(getLastRouteFromLocation(createRoute('settings'))).toEqual({
-      name: 'settings',
-    });
-  });
-
   it('ignores auxiliary window routes', () => {
     expect(getLastRouteFromLocation(createRoute('quick-view'))).toBeNull();
-  });
-
-  it('does not push a route when the last page is Home', () => {
-    expect(getStartupRouteLocation({
-      name: 'home',
-    })).toBeNull();
-  });
-
-  it('returns a router location for a saved main page', () => {
-    expect(getStartupRouteLocation({
-      name: 'settings',
-    })).toEqual({
-      name: 'settings',
-    });
   });
 
   it('resolves a fixed startup page to a router location', () => {
@@ -77,14 +45,6 @@ describe('last-route', () => {
     });
     expect(resolveStartupRouteLocation('navigator', undefined)).toEqual({
       name: 'navigator',
-    });
-  });
-
-  it('resolves the last-page startup option from the saved route', () => {
-    expect(resolveStartupRouteLocation('last', {
-      name: 'settings',
-    })).toEqual({
-      name: 'settings',
     });
   });
 

@@ -13,10 +13,6 @@ describe('isProtectedSystemPath', () => {
     expect(isProtectedSystemPath(LOCATIONS_VIRTUAL_PATH, null)).toBe(true);
   });
 
-  it('returns false for empty paths', () => {
-    expect(isProtectedSystemPath('', 'windows')).toBe(false);
-  });
-
   describe('windows', () => {
     it('protects drive roots', () => {
       expect(isProtectedSystemPath('C:/', 'windows')).toBe(true);

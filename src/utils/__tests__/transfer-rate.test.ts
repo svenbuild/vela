@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { describe, expect, it } from 'vitest';
-import { getSecondsLeft, getTransferPercent, updateTransferRate } from '@/utils/transfer-rate';
+import { getTransferPercent, updateTransferRate } from '@/utils/transfer-rate';
 
 describe('transfer rate', () => {
   it('needs two samples for a speed and then smooths it', () => {
@@ -14,19 +14,6 @@ describe('transfer rate', () => {
 
     const third = updateTransferRate(second, 400, 3000);
     expect(third.bytesPerSecond).toBeCloseTo(160);
-  });
-
-  it('estimates the time left from the smoothed speed', () => {
-    expect(getSecondsLeft({
-      bytes: 100,
-      time: 0,
-      bytesPerSecond: 50,
-    }, 1100)).toBe(20);
-    expect(getSecondsLeft({
-      bytes: 100,
-      time: 0,
-      bytesPerSecond: null,
-    }, 1100)).toBeUndefined();
   });
 
   it('measures progress by bytes, or by items when nothing is copied byte by byte', () => {

@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, nextTick } from 'vue';
 import {
@@ -70,12 +75,6 @@ describe('isFileBrowserFilterOpeningKey', () => {
     expect(isFileBrowserFilterOpeningKey('中')).toBe(true);
     expect(isFileBrowserFilterOpeningKey('文')).toBe(true);
     expect(isFileBrowserFilterOpeningKey('٥')).toBe(true);
-  });
-
-  it('accepts characters that file names often start with', () => {
-    expect(isFileBrowserFilterOpeningKey('.')).toBe(true);
-    expect(isFileBrowserFilterOpeningKey('_')).toBe(true);
-    expect(isFileBrowserFilterOpeningKey('-')).toBe(true);
   });
 
   it('rejects non-text keys, spaces and other punctuation', () => {

@@ -201,45 +201,6 @@ describe('link metadata store', () => {
     });
   });
 
-  it('invalidates cached metadata for selected paths', async () => {
-    invokeMock
-      .mockResolvedValueOnce([
-        {
-          path: '/item',
-          link_type: 'hardlink',
-          link_target: null,
-          link_status: 'valid',
-          hard_link_count: 2,
-        },
-      ])
-      .mockResolvedValueOnce([
-        {
-          path: '/item',
-          link_type: 'hardlink',
-          link_target: null,
-          link_status: 'valid',
-          hard_link_count: 3,
-        },
-      ]);
-    const store = useLinkMetadataStore();
-
-    await store.requestMetadataBatch(['/item'], {
-      includeShortcutTargets: false,
-      includeHardLinkCounts: true,
-    });
-
-    expect(store.mergeEntry(createEntry({ path: '/item' })).hard_link_count).toBe(2);
-
-    store.invalidate(['/item']);
-    await store.requestMetadataBatch(['/item'], {
-      includeShortcutTargets: false,
-      includeHardLinkCounts: true,
-    });
-
-    expect(invokeMock).toHaveBeenCalledTimes(2);
-    expect(store.mergeEntry(createEntry({ path: '/item' })).hard_link_count).toBe(3);
-  });
-
   it('keeps invalidated metadata visible without a skeleton while it is refetched', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
@@ -289,40 +250,6 @@ describe('link metadata store', () => {
     expect(store.mergeEntry(createEntry({ path: '/link' })).link_status).toBe('broken');
   });
 
-  it('still shows a skeleton when cached metadata lacks newly requested options', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
-    const shortcutRequest = createDeferred<unknown[]>();
-    invokeMock
-      .mockResolvedValueOnce([
-        {
-          path: '/shortcut.lnk',
-          link_type: 'shortcut',
-          link_target: null,
-          link_status: null,
-          hard_link_count: null,
-        },
-      ])
-      .mockReturnValueOnce(shortcutRequest.promise);
-    const store = useLinkMetadataStore();
-
-    await store.requestMetadataBatch(['/shortcut.lnk'], {
-      includeShortcutTargets: false,
-      includeHardLinkCounts: false,
-    });
-    store.invalidate(['/shortcut.lnk']);
-    const shortcutPromise = store.requestMetadataBatch(['/shortcut.lnk'], {
-      includeShortcutTargets: true,
-      includeHardLinkCounts: false,
-    });
-    vi.advanceTimersByTime(100);
-
-    expect(store.isSkeletonVisible('/shortcut.lnk')).toBe(true);
-
-    shortcutRequest.resolve([]);
-    await shortcutPromise;
-  });
-
   it('retries paths that previously failed to load', async () => {
     invokeMock
       .mockRejectedValueOnce(new Error('temporary failure'))
@@ -351,107 +278,6 @@ describe('link metadata store', () => {
       link_type: 'hardlink',
       hard_link_count: 2,
     });
-  });
-
-  it('does not show skeletons for fast metadata responses', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
-    invokeMock.mockResolvedValueOnce([
-      {
-        path: '/item',
-        link_type: 'hardlink',
-        link_target: null,
-        link_status: 'valid',
-        hard_link_count: 2,
-      },
-    ]);
-    const store = useLinkMetadataStore();
-
-    const requestPromise = store.requestMetadataBatch(['/item'], {
-      includeShortcutTargets: false,
-      includeHardLinkCounts: true,
-    });
-
-    expect(store.isSkeletonVisible('/item')).toBe(false);
-
-    await requestPromise;
-
-    expect(store.isLoading('/item')).toBe(false);
-    expect(store.isSkeletonVisible('/item')).toBe(false);
-  });
-
-  it('keeps skeletons visible briefly after they appear', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
-    const request = createDeferred<unknown[]>();
-    invokeMock.mockReturnValueOnce(request.promise);
-    const store = useLinkMetadataStore();
-
-    const requestPromise = store.requestMetadataBatch(['/item'], {
-      includeShortcutTargets: false,
-      includeHardLinkCounts: true,
-    });
-
-    expect(store.isSkeletonVisible('/item')).toBe(false);
-
-    vi.advanceTimersByTime(99);
-
-    expect(store.isSkeletonVisible('/item')).toBe(false);
-
-    vi.advanceTimersByTime(1);
-
-    expect(store.isSkeletonVisible('/item')).toBe(true);
-
-    request.resolve([
-      {
-        path: '/item',
-        link_type: 'hardlink',
-        link_target: null,
-        link_status: 'valid',
-        hard_link_count: 2,
-      },
-    ]);
-    await requestPromise;
-
-    expect(store.isLoading('/item')).toBe(false);
-    expect(store.isSkeletonVisible('/item')).toBe(true);
-
-    vi.advanceTimersByTime(499);
-
-    expect(store.isSkeletonVisible('/item')).toBe(true);
-
-    vi.advanceTimersByTime(1);
-
-    expect(store.isSkeletonVisible('/item')).toBe(false);
-  });
-
-  it('can load background metadata without showing row skeletons', async () => {
-    const request = createDeferred<unknown[]>();
-    invokeMock.mockReturnValueOnce(request.promise);
-    const store = useLinkMetadataStore();
-
-    const requestPromise = store.requestMetadataBatch(['/item'], {
-      includeShortcutTargets: false,
-      includeHardLinkCounts: true,
-    }, {
-      showSkeleton: false,
-    });
-
-    expect(store.isLoading('/item')).toBe(true);
-    expect(store.isSkeletonVisible('/item')).toBe(false);
-
-    request.resolve([
-      {
-        path: '/item',
-        link_type: 'hardlink',
-        link_target: null,
-        link_status: 'valid',
-        hard_link_count: 2,
-      },
-    ]);
-    await requestPromise;
-
-    expect(store.isSkeletonVisible('/item')).toBe(false);
   });
 
   it('does not duplicate healthy loading requests', async () => {

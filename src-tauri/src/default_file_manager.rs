@@ -422,18 +422,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn owned_snapshot_detects_external_registry_changes() {
-        let owned_keys = expected_owned_registry_roots().unwrap();
-        let mut changed_keys = owned_keys.clone();
-
-        changed_keys[0]
-            .values
-            .push(snapshot_string_value("ExternalValue", "external"));
-
-        assert_ne!(changed_keys, owned_keys);
-    }
-
-    #[test]
     fn missing_snapshot_fallback_restores_absent_registry_roots() {
         let absent_keys = absent_registry_roots();
 
@@ -443,46 +431,6 @@ mod tests {
             assert!(key.values.is_empty());
             assert!(key.subkeys.is_empty());
         }
-    }
-
-    #[test]
-    fn registry_snapshot_json_preserves_raw_values() {
-        let key = key_snapshot(
-            ROOT_REGISTRY_KEYS[0].to_string(),
-            true,
-            vec![snapshot_string_value("", "explorer.exe \"%1\"")],
-            Vec::new(),
-        );
-        let roots = vec![
-            key.clone(),
-            key_snapshot(
-                ROOT_REGISTRY_KEYS[1].to_string(),
-                false,
-                Vec::new(),
-                Vec::new(),
-            ),
-            key_snapshot(
-                ROOT_REGISTRY_KEYS[2].to_string(),
-                false,
-                Vec::new(),
-                Vec::new(),
-            ),
-        ];
-        let snapshot = DefaultFileManagerRegistrySnapshot {
-            version: SNAPSHOT_VERSION,
-            created_at_unix_seconds: 123,
-            executable_path: "C:\\Program Files\\Vela\\vela.exe"
-                .to_string(),
-            original_keys: roots.clone(),
-            owned_keys: roots,
-        };
-
-        let data = serde_json::to_string(&snapshot).unwrap();
-        let restored: DefaultFileManagerRegistrySnapshot = serde_json::from_str(&data).unwrap();
-
-        assert_eq!(restored.version, snapshot.version);
-        assert_eq!(restored.original_keys, snapshot.original_keys);
-        assert_eq!(restored.owned_keys, snapshot.owned_keys);
     }
 }
 

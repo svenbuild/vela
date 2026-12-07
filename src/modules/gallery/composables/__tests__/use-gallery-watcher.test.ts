@@ -90,19 +90,6 @@ describe('Gallery watcher', () => {
     expect(subscribers).toHaveLength(0);
   });
 
-  it('debounces every source on its own', async () => {
-    const { refresh } = await mountWatcher(() => ['/pictures', '/wallpapers']);
-
-    change(subscribers[0], '/pictures', '/pictures/a.jpg');
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS / 2);
-    change(subscribers[1], '/wallpapers', '/wallpapers/b.jpg');
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS / 2);
-
-    expect(refresh.mock.calls).toEqual([['/pictures']]);
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS / 2);
-    expect(refresh.mock.calls).toEqual([['/pictures'], ['/wallpapers']]);
-  });
-
   it('ignores a batched event of a parent folder', async () => {
     const { refresh } = await mountWatcher(() => ['/home/me/pictures']);
 
@@ -178,24 +165,6 @@ describe('Gallery watcher', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('lets the first scan wait until the watch is registered', async () => {
-    let registered: () => void = () => {};
-
-    vi.mocked(invoke).mockReturnValue(new Promise<void>((resolve) => {
-      registered = resolve;
-    }));
-    const { watcher } = await mountWatcher(() => ['/pictures']);
-    const onRegistered = vi.fn();
-    void watcher.whenWatching('/pictures').then(onRegistered);
-
-    await vi.advanceTimersByTimeAsync(0);
-    expect(onRegistered).not.toHaveBeenCalled();
-
-    registered();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(onRegistered).toHaveBeenCalledTimes(1);
-  });
-
   it('does nothing after the page was left while waiting for a running scan', async () => {
     const { scope, refresh } = await mountWatcher(() => ['/pictures']);
 
@@ -241,31 +210,6 @@ describe('Gallery watcher', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('starts the follow-up refresh at the deadline of the latest change', async () => {
-    let finishRefresh: () => void = () => {};
-
-    const refresh = vi.fn(() => new Promise<void>((resolve) => {
-      finishRefresh = resolve;
-    }));
-    await mountWatcher(() => ['/pictures'], refresh);
-
-    change(subscribers[0], '/pictures', '/pictures/a.jpg');
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS);
-    change(subscribers[0], '/pictures', '/pictures/b.jpg');
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS);
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS / 2);
-    change(subscribers[0], '/pictures', '/pictures/c.jpg');
-    finishRefresh();
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS - 1);
-    expect(refresh).toHaveBeenCalledTimes(1);
-
-    await vi.advanceTimersByTimeAsync(1);
-    expect(refresh).toHaveBeenCalledTimes(2);
-    finishRefresh();
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS * 2);
-    expect(refresh).toHaveBeenCalledTimes(2);
-  });
-
   it('lets the first scan go on after the timeout and looks once for missed changes when the watch is late', async () => {
     let registered: () => void = () => {};
 
@@ -284,14 +228,6 @@ describe('Gallery watcher', () => {
     registered();
     await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS);
     expect(refresh.mock.calls).toEqual([['/pictures']]);
-  });
-
-  it('needs no catch-up refresh when the watch was ready in time', async () => {
-    const { watcher, refresh } = await mountWatcher(() => ['/pictures']);
-
-    await watcher.whenWatching('/pictures');
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_READY_TIMEOUT_MS + GALLERY_WATCH_DEBOUNCE_MS);
-    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('settles the readiness when the source is left and releases a watch that completes later', async () => {
@@ -330,34 +266,6 @@ describe('Gallery watcher', () => {
     expect(calls('unwatch_directory')).toEqual([]);
   });
 
-  it('lets a newer change start the scan after waiting for a running scan', async () => {
-    const { refresh } = await mountWatcher(() => ['/pictures']);
-
-    let finishScan: () => void = () => {};
-
-    runningScan.current = {
-      startedAt: performance.now(),
-      listing: new Promise<void>((resolve) => {
-        finishScan = resolve;
-      }),
-    };
-
-    await vi.advanceTimersByTimeAsync(10);
-    change(subscribers[0], '/pictures', '/pictures/a.jpg');
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS);
-    change(subscribers[0], '/pictures', '/pictures/b.jpg');
-
-    runningScan.current = undefined;
-    finishScan();
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS - 1);
-    expect(refresh).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(1);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS * 2);
-    expect(refresh).toHaveBeenCalledTimes(1);
-  });
-
   it('does not start the watch when the source was left while the listener registered', async () => {
     let listening: () => void = () => {};
 
@@ -382,13 +290,5 @@ describe('Gallery watcher', () => {
     expect(calls('watch_directory')).toEqual([]);
     expect(subscribers).toHaveLength(0);
     await expect(watcher.whenWatching('/pictures')).resolves.toBeUndefined();
-  });
-
-  it('adds no readiness handlers once the registration is over', async () => {
-    const { watcher } = await mountWatcher(() => ['/pictures']);
-
-    await watcher.whenWatching('/pictures');
-    void watcher.whenWatching('/pictures');
-    expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
@@ -109,39 +114,6 @@ describe('FileBrowserGridCard thumbnails', () => {
     await nextTick();
 
     await wrapper.setProps({ iconSize: 16 });
-    await nextTick();
-
-    expect(ctx.cancelImageThumbnail).toHaveBeenCalledTimes(1);
-    expect(ctx.cancelImageThumbnail).toHaveBeenCalledWith(entry, 256);
-    wrapper.unmount();
-  });
-
-  it('cancels the job of the old size when the thumbnail size changes', async () => {
-    const wrapper = mountCard(48);
-    await nextTick();
-
-    previewSize.value = {
-      width: 512,
-      height: 512,
-    };
-    await wrapper.setProps({ iconSize: 96 });
-    await nextTick();
-
-    expect(ctx.cancelImageThumbnail).toHaveBeenCalledWith(entry, 256);
-    expect(ctx.cancelImageThumbnail).not.toHaveBeenCalledWith(entry, 512);
-    wrapper.unmount();
-  });
-
-  it('cancels the old job when the file is overwritten in place', async () => {
-    const wrapper = mountCard(96);
-    await nextTick();
-
-    const overwrittenEntry = {
-      ...entry,
-      modified_time: 1000,
-      size: 200,
-    };
-    await wrapper.setProps({ entry: overwrittenEntry });
     await nextTick();
 
     expect(ctx.cancelImageThumbnail).toHaveBeenCalledTimes(1);

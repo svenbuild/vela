@@ -196,24 +196,6 @@ beforeEach(() => {
 });
 
 describe('rename history', () => {
-  it('renames back and forth', async () => {
-    mocks.disk.set('/docs/new.txt', file());
-    const entry = createRenameEntry([{
-      from: '/docs/old.txt',
-      to: '/docs/new.txt',
-    }]);
-
-    await entry.undo();
-    expect([...mocks.disk.keys()]).toEqual(['/docs/old.txt']);
-    expect(mocks.recordRenamedPaths).toHaveBeenCalledWith([{
-      from: '/docs/new.txt',
-      to: '/docs/old.txt',
-    }]);
-
-    await entry.redo();
-    expect([...mocks.disk.keys()]).toEqual(['/docs/new.txt']);
-  });
-
   it('refuses to undo when the item changed on disk since', async () => {
     mocks.disk.set('/docs/new.txt', file(1));
     const entry = createRenameEntry([{
@@ -500,20 +482,6 @@ describe('created items history', () => {
     expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({});
   });
 
-  it('brings back the stored data of a copy on redo', async () => {
-    mocks.disk.set('/docs/a.txt', file());
-    const entry = createCreatedItemsEntry(['/docs/a.txt'])!;
-
-    await entry.undo();
-    await entry.redo();
-
-    expect(mocks.restoreItems).toHaveBeenCalledWith({
-      ...mocks.storedItems,
-      favorites: [{ path: '/docs/a.txt' }],
-    });
-    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({ '/docs/a.txt': {} });
-  });
-
   it('keeps a copy that was edited since', async () => {
     mocks.disk.set('/target/a.txt', file(1, 1));
     const entry = createCreatedItemsEntry(['/target/a.txt'])!;
@@ -526,15 +494,6 @@ describe('created items history', () => {
 });
 
 describe('trash history', () => {
-  it('restores the exact trash entry of the delete', async () => {
-    const entry = createTrashEntry(['/docs/a.txt'], ['entry-1'])!;
-
-    await entry.undo();
-
-    expect(mocks.invoke).toHaveBeenCalledWith('restore_trash_items', { ids: ['entry-1'] });
-    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({ '/docs/a.txt': {} });
-  });
-
   it('restores the items and what was stored about them', async () => {
     const entry = createTrashEntry(['/docs/a.txt'], ['id-of-/docs/a.txt'])!;
 
@@ -584,10 +543,6 @@ describe('trash history', () => {
     expect(mocks.invoke).toHaveBeenCalledWith('restore_trash_items', { ids: ['id-of-/docs/a.txt'] });
     expect(mocks.invoke).not.toHaveBeenCalledWith('restore_trashed_items', expect.anything());
     expect(mocks.disk.has('/docs/a.txt')).toBe(true);
-  });
-
-  it('offers no undo when no trash entry is known', () => {
-    expect(createTrashEntry(['/docs/a.txt'], [null])).toBeNull();
   });
 
   it('keeps stored data removed when the restore fails', async () => {

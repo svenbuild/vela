@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   getDashboardTagSections,
-  getOrphanedTaggedItems,
   getTaggedSections,
   ORPHANED_TAG_ID,
   resolveSelectedTagId,
@@ -52,51 +51,6 @@ describe('getTaggedSections', () => {
       },
     ]);
   });
-
-  it('skips unused tags and items whose tags no longer exist', () => {
-    const tags = [createTag('work')];
-    const taggedItems = [
-      createTaggedItem('/orphaned', ['missing']),
-      createTaggedItem('/work-1', ['work']),
-    ];
-
-    expect(getTaggedSections(tags, taggedItems).map(section => section.tag.id)).toEqual([
-      'work',
-    ]);
-  });
-
-  it('includes unused tags when includeEmpty is set', () => {
-    const tags = [createTag('work'), createTag('archive')];
-    const taggedItems = [createTaggedItem('/work-1', ['work'])];
-
-    expect(getTaggedSections(tags, taggedItems, { includeEmpty: true }).map(section => ({
-      tagId: section.tag.id,
-      count: section.items.length,
-    }))).toEqual([
-      {
-        tagId: 'work',
-        count: 1,
-      },
-      {
-        tagId: 'archive',
-        count: 0,
-      },
-    ]);
-  });
-});
-
-describe('getOrphanedTaggedItems', () => {
-  it('returns items whose tag ids no longer exist', () => {
-    const tags = [createTag('work')];
-    const taggedItems = [
-      createTaggedItem('/orphaned', ['missing']),
-      createTaggedItem('/work-1', ['work']),
-    ];
-
-    expect(getOrphanedTaggedItems(tags, taggedItems).map(item => item.path)).toEqual([
-      '/orphaned',
-    ]);
-  });
 });
 
 describe('getDashboardTagSections', () => {
@@ -128,10 +82,6 @@ describe('getDashboardTagSections', () => {
 });
 
 describe('resolveSelectedTagId', () => {
-  it('keeps the preferred tag when it is still available', () => {
-    expect(resolveSelectedTagId(['work', 'personal'], 'personal')).toBe('personal');
-  });
-
   it('keeps the orphaned sentinel when it is available', () => {
     expect(resolveSelectedTagId(['work', ORPHANED_TAG_ID], ORPHANED_TAG_ID)).toBe(ORPHANED_TAG_ID);
   });

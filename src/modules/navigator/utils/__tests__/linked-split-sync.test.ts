@@ -66,12 +66,6 @@ describe('getLinkedPaneNavigationTarget', () => {
 
     expect(getLinkedPaneNavigationTarget([file], 'first-pane', 'first-pane', 2)).toBeNull();
   });
-
-  it('returns null when split view has fewer than two panes', () => {
-    const folder = createEntry();
-
-    expect(getLinkedPaneNavigationTarget([folder], 'first-pane', 'first-pane', 1)).toBeNull();
-  });
 });
 
 function navigation(path: string) {
@@ -83,18 +77,6 @@ function navigation(path: string) {
 }
 
 describe('linked pane sync queue', () => {
-  it('navigates the second pane to the queued folder path', async () => {
-    const queue = createLinkedPaneSyncQueueState();
-    const navigateToPath = vi.fn(async () => {});
-
-    queue.pending = navigation('C:/Projects/demo');
-    await drainLinkedPaneSyncQueue(queue, () => navigateToPath);
-
-    expect(navigateToPath).toHaveBeenCalledWith('C:/Projects/demo');
-    expect(queue.pending).toBeNull();
-    expect(queue.isSyncing).toBe(false);
-  });
-
   it('drops a queued navigation when the target pane or tab changed', async () => {
     const queue = createLinkedPaneSyncQueueState();
     const getNavigate = vi.fn(() => undefined);

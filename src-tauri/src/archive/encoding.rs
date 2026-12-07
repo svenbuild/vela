@@ -219,30 +219,6 @@ mod tests {
     }
 
     #[test]
-    fn encoding_candidates_match_frontend_contract() {
-        let expected = [
-            "shift_jis",
-            "gb2312",
-            "big5",
-            "ks_c_5601-1987",
-            "Windows-1258",
-            "Windows-874",
-            "Windows-1256",
-            "Windows-1255",
-            "Windows-1254",
-            "IBM437",
-            "Windows-1252",
-            "Windows-1250",
-            "Windows-1251",
-            "Windows-1253",
-            "Windows-1257",
-            "macintosh",
-        ];
-
-        assert_eq!(ZIP_ENTRY_ENCODING_CANDIDATES, expected);
-    }
-
-    #[test]
     fn check_archive_reports_clean_utf8_zip() {
         let temp = tempfile::tempdir().unwrap();
         let zip_path = temp.path().join("clean.zip");

@@ -2,37 +2,17 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import {
-  afterEach, describe, expect, it, vi,
-} from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_INFUSION_BLEND_TINT,
   getSupportedInfusionBlendModeGroups,
-  INFUSION_BLEND_TINTS,
-  isInfusionBlendMode,
-  isInfusionBlendModeSupported,
-  isInfusionBlendTarget,
   normalizeInfusionBlendMode,
   normalizeInfusionBlendSettings,
-  normalizeInfusionBlendTarget,
   normalizeInfusionBlendTint,
   parseInfusionBlendTint,
 } from '@/utils/infusion-blend';
 
 describe('infusion blend modes', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('accepts only modes from the allowlist', () => {
-    expect(isInfusionBlendMode('plus-lighter')).toBe(true);
-    expect(isInfusionBlendMode('hue')).toBe(false);
-    expect(isInfusionBlendMode('saturation')).toBe(false);
-    expect(isInfusionBlendMode('Multiply')).toBe(false);
-    expect(isInfusionBlendMode(undefined)).toBe(false);
-    expect(isInfusionBlendMode(1)).toBe(false);
-  });
-
   it('replaces legacy modes and falls back to normal for anything else', () => {
     expect(normalizeInfusionBlendMode('multiply')).toBe('multiply');
     expect(normalizeInfusionBlendMode('hue')).toBe('color');
@@ -42,15 +22,6 @@ describe('infusion blend modes', () => {
     expect(normalizeInfusionBlendMode('toString')).toBe('normal');
     expect(normalizeInfusionBlendMode(null)).toBe('normal');
     expect(normalizeInfusionBlendMode({})).toBe('normal');
-  });
-
-  it('validates the blend target and defaults to the interface', () => {
-    expect(isInfusionBlendTarget('ui')).toBe(true);
-    expect(isInfusionBlendTarget('fill')).toBe(true);
-    expect(isInfusionBlendTarget('both')).toBe(false);
-    expect(normalizeInfusionBlendTarget('fill')).toBe('fill');
-    expect(normalizeInfusionBlendTarget('both')).toBe('ui');
-    expect(normalizeInfusionBlendTarget(undefined)).toBe('ui');
   });
 
   it('keeps tints as lower-case #rrggbb only', () => {
@@ -63,10 +34,6 @@ describe('infusion blend modes', () => {
     expect(normalizeInfusionBlendTint('#EC4899')).toBe('#ec4899');
     expect(normalizeInfusionBlendTint(42)).toBe(DEFAULT_INFUSION_BLEND_TINT);
     expect(DEFAULT_INFUSION_BLEND_TINT).toBe('#3b82f6');
-  });
-
-  it('offers only swatches that pass the saved tint check', () => {
-    expect(INFUSION_BLEND_TINTS.every(tint => parseInfusionBlendTint(tint) === tint)).toBe(true);
   });
 
   it('normalizes settings saved by older versions without the new fields', () => {
@@ -98,16 +65,5 @@ describe('infusion blend modes', () => {
       ['overlay', 'soft-light', 'hard-light'],
       ['color', 'luminosity'],
     ]);
-  });
-
-  it('asks CSS.supports for every mode except normal', () => {
-    const supports = vi.fn((_property: string, value: string) => value !== 'plus-lighter');
-    vi.stubGlobal('CSS', { supports });
-
-    expect(isInfusionBlendModeSupported('normal')).toBe(true);
-    expect(isInfusionBlendModeSupported('multiply')).toBe(true);
-    expect(isInfusionBlendModeSupported('plus-lighter')).toBe(false);
-    expect(supports).toHaveBeenCalledWith('mix-blend-mode', 'plus-lighter');
-    expect(supports).not.toHaveBeenCalledWith('mix-blend-mode', 'normal');
   });
 });

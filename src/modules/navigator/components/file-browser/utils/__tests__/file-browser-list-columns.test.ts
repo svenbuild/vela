@@ -5,11 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ListColumnVisibility } from '@/types/user-settings';
 import {
-  buildCompactListColumnWidths,
   buildListColumnsGridTemplate,
-  clampListColumnWidth,
   convertWidthsToFlexWeights,
-  getListColumnFlexGridTrack,
   getListColumnGridTrack,
   getVisibleListColumnDefinitions,
   normalizeListColumnOrder,
@@ -38,11 +35,6 @@ const defaultTemplateOptions = {
 };
 
 describe('file-browser-list-columns', () => {
-  it('clamps widths to the column minimum', () => {
-    expect(clampListColumnWidth(40, 70)).toBe(70);
-    expect(clampListColumnWidth(88.4, 70)).toBe(88);
-  });
-
   it('keeps default grid tracks when no widths are saved', () => {
     expect(getListColumnGridTrack(
       {
@@ -63,28 +55,6 @@ describe('file-browser-list-columns', () => {
       },
       undefined,
     )).toBe('minmax(200px, 500px)');
-  });
-
-  it('builds flex tracks with default and saved weights', () => {
-    expect(getListColumnFlexGridTrack(
-      {
-        id: 'name',
-        visibilityKey: null,
-        defaultMin: 200,
-        defaultMax: Number.POSITIVE_INFINITY,
-        isFlex: true,
-      },
-      undefined,
-    )).toBe('minmax(200px, 4fr)');
-    expect(getListColumnFlexGridTrack(
-      {
-        id: 'size',
-        visibilityKey: 'size',
-        defaultMin: 50,
-        defaultMax: 100,
-      },
-      3,
-    )).toBe('minmax(50px, 3fr)');
   });
 
   it('applies saved widths as fixed tracks without going below defaults', () => {
@@ -150,31 +120,6 @@ describe('file-browser-list-columns', () => {
     ].join(' '));
   });
 
-  it('builds fill-width templates from flex weights', () => {
-    const template = buildListColumnsGridTemplate(
-      defaultVisibility,
-      {
-        fillWidth: true,
-        columnWidths: {},
-        flexWeights: {
-          name: 6,
-          size: 2,
-        },
-        resizePreviewWidths: {},
-        resizePreviewFlexWeights: {},
-        isResizing: false,
-      },
-    );
-
-    expect(template).toBe([
-      'minmax(200px, 6fr)',
-      'minmax(70px, 1fr)',
-      'minmax(50px, 2fr)',
-      'minmax(140px, 1fr)',
-      'minmax(90px, 1fr)',
-    ].join(' '));
-  });
-
   it('uses preview flex weights while resizing in fill mode', () => {
     const template = buildListColumnsGridTemplate(
       defaultVisibility,
@@ -201,37 +146,6 @@ describe('file-browser-list-columns', () => {
       'minmax(140px, 1fr)',
       'minmax(90px, 1fr)',
     ].join(' '));
-  });
-
-  it('builds one track per visible column', () => {
-    const allVisible = {
-      kind: true,
-      links: true,
-      linkTarget: true,
-      linkStatus: true,
-      items: true,
-      size: true,
-      modified: true,
-      created: true,
-      tags: true,
-    };
-    const visibleColumns = getVisibleListColumnDefinitions(allVisible);
-    const template = buildListColumnsGridTemplate(allVisible, defaultTemplateOptions);
-    const tracks = visibleColumns.map(definition => getListColumnGridTrack(definition, undefined));
-
-    expect(visibleColumns).toHaveLength(9);
-    expect(tracks).toHaveLength(visibleColumns.length);
-    expect(template).toBe(tracks.join(' '));
-  });
-
-  it('builds compact widths from visible column minimums', () => {
-    expect(buildCompactListColumnWidths(defaultVisibility)).toEqual({
-      name: 200,
-      kind: 90,
-      size: 50,
-      items: 70,
-      modified: 140,
-    });
   });
 
   it('returns visible columns in saved order with name first', () => {

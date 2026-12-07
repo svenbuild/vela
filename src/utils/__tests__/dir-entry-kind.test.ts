@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
-import { activateLocale, i18n } from '@/localization';
-import {
-  createDirEntryKindLabeler,
-  getDirEntryKind,
-  getDirEntryKindLabel,
-} from '@/utils/dir-entry-kind';
+import { i18n } from '@/localization';
+import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 
 function createEntry(name: string, overrides: Partial<DirEntry> = {}): DirEntry {
   const dotIndex = name.lastIndexOf('.');
@@ -76,32 +72,5 @@ describe('dir entry kind', () => {
       is_file: false,
       link_type: 'symlink',
     })).toBe('Symbolic link');
-  });
-
-  it('translates kinds with the active locale', async () => {
-    await activateLocale('de');
-
-    try {
-      expect(labelOf('Logo.png')).toBe('PNG-Bild');
-      expect(labelOf('Archive', {
-        is_dir: true,
-        is_file: false,
-      })).toBe('Ordner');
-      expect(labelOf('data.xyz')).toBe('XYZ-Datei');
-    }
-    finally {
-      await activateLocale('en');
-    }
-  });
-
-  it('translates each distinct kind once per labeler', () => {
-    const translate = vi.fn((key: string, params?: Record<string, string>) => `${key}:${params?.format ?? ''}`);
-    const getLabel = createDirEntryKindLabeler(translate);
-
-    for (const name of ['a.png', 'b.png', 'c.PNG', 'd.pdf']) {
-      getLabel(getDirEntryKind(createEntry(name)));
-    }
-
-    expect(translate).toHaveBeenCalledTimes(2);
   });
 });

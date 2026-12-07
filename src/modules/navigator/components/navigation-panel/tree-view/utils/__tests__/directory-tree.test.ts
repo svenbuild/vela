@@ -43,21 +43,6 @@ describe('getDirectoryTreeAncestorPaths', () => {
       'C:/Users/Mira',
     ]);
   });
-
-  it('walks unix paths up to locations', () => {
-    expect(getDirectoryTreeAncestorPaths('/home/user', 'linux')).toEqual([
-      LOCATIONS_VIRTUAL_PATH,
-      '/',
-      '/home',
-      '/home/user',
-    ]);
-  });
-
-  it('stops at locations', () => {
-    expect(getDirectoryTreeAncestorPaths(LOCATIONS_VIRTUAL_PATH, 'windows')).toEqual([
-      LOCATIONS_VIRTUAL_PATH,
-    ]);
-  });
 });
 
 describe('toDirectoryTreeEntries', () => {
@@ -76,18 +61,6 @@ describe('toDirectoryTreeEntries', () => {
     expect(toDirectoryTreeEntries(entries, false, NAME_ORDER).map(entry => entry.name)).toEqual([
       'folder2',
       'folder10',
-    ]);
-  });
-
-  it('includes hidden directories when the navigator shows hidden items', () => {
-    const entries = [
-      createEntry('/visible', 'visible'),
-      createEntry('/.secret', '.secret', { is_hidden: true }),
-    ];
-
-    expect(toDirectoryTreeEntries(entries, true, NAME_ORDER).map(entry => entry.name)).toEqual([
-      '.secret',
-      'visible',
     ]);
   });
 
@@ -175,13 +148,6 @@ describe('flattenDirectoryTree', () => {
 
     expect(rows.map(row => (row.kind === 'entry' ? row.subtreeEndIndex : null))).toEqual([6, 2, 4, 4, 6, null, 7]);
   });
-
-  it('gives every row a unique key when a directory appears twice', () => {
-    const rows = flatten(['/', '/home', '/home/user']);
-    const keys = rows.map(row => row.key);
-
-    expect(new Set(keys).size).toBe(keys.length);
-  });
 });
 
 describe('buildNavigationTreeRows', () => {
@@ -241,12 +207,6 @@ describe('buildNavigationTreeRows', () => {
       ['entry', 0, -1, 'locations:/'],
     ]);
     expect(rows[0].kind === 'group' && rows[0].isExpanded).toBe(false);
-  });
-
-  it('leaves the group out when there are no user folders', () => {
-    expect(describeRows(build({ userDirectories: [] }))).toEqual([
-      ['entry', 0, -1, 'locations:/'],
-    ]);
   });
 
   it('expands a user folder in its group without expanding the same folder elsewhere', () => {

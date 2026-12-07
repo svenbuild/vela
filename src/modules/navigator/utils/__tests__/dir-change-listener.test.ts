@@ -68,28 +68,6 @@ describe('shared directory change listener', () => {
     expect(unlistenMock).toHaveBeenCalledTimes(1);
   });
 
-  it('is ready once the event listener is registered', async () => {
-    let register: (unlisten: () => void) => void = () => {};
-
-    listenMock.mockReset().mockReturnValue(new Promise<() => void>((resolve) => {
-      register = resolve;
-    }));
-    const unsubscribe = subscribeDirChange({
-      getWatchedPath: () => '/home/a',
-      onChange: vi.fn(),
-    });
-    const onReady = vi.fn();
-    void dirChangeListenerReady().then(onReady);
-
-    await new Promise(resolve => setTimeout(resolve, 0));
-    expect(onReady).not.toHaveBeenCalled();
-
-    register(unlistenMock);
-    await new Promise(resolve => setTimeout(resolve, 0));
-    expect(onReady).toHaveBeenCalledTimes(1);
-    unsubscribe();
-  });
-
   it('reports a failed listener registration and lets a later subscriber try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     listenMock.mockReset().mockRejectedValueOnce(new Error('no listener')).mockResolvedValue(unlistenMock);

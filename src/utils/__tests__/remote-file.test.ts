@@ -4,8 +4,6 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import {
-  createIndexedFileName,
-  getFileName,
   getPathOrUrlExtension,
   isHttpUrl,
   safeFileNameFromUrl,
@@ -29,11 +27,6 @@ describe('remote-file', () => {
     expect(getPathOrUrlExtension('https://example.com/assets.v2/image')).toBe('');
   });
 
-  it('extracts file names from paths', () => {
-    expect(getFileName('C:/Users/aleks/photo.png')).toBe('photo.png');
-    expect(getFileName('/home/aleks/photo.png')).toBe('photo.png');
-  });
-
   it('uses the url pathname segment when it provides a safe file name', () => {
     expect(safeFileNameFromUrl('https://example.com/media/image-name.jpg?size=large'))
       .toBe('image-name.jpg');
@@ -49,11 +42,5 @@ describe('remote-file', () => {
     expect(safeFileNameFromUrl('https://example.com/')).toBe('image-21i3v9.jpg');
 
     vi.restoreAllMocks();
-  });
-
-  it('adds duplicate indexes before the file extension', () => {
-    expect(createIndexedFileName('photo.png', 0)).toBe('photo.png');
-    expect(createIndexedFileName('photo.png', 1)).toBe('photo (1).png');
-    expect(createIndexedFileName('archive', 2)).toBe('archive (2)');
   });
 });

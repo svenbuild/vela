@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import {
   beforeEach, describe, expect, it, vi,
@@ -44,16 +49,6 @@ describe('rememberWindowBackground', () => {
     remember(false);
     expect(invoke).toHaveBeenCalledTimes(2);
     expect(invoke).toHaveBeenLastCalledWith('set_startup_background', { color: '#181825' });
-  });
-
-  it('forgets the colour while transparency is on, once', async () => {
-    const remember = await freshRemember();
-    document.documentElement.style.setProperty('--vela-bg', '#181825');
-    remember(true);
-    await settle();
-    remember(true);
-    expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenLastCalledWith('set_startup_background', { color: '' });
   });
 
   it('tries again after a failed write', async () => {

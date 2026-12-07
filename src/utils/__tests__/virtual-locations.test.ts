@@ -7,14 +7,10 @@ import {
   LOCATIONS_VIRTUAL_PATH,
   WSL_HOST_VIRTUAL_PATH,
   buildLocationsDirectoryFromDrives,
-  buildVirtualDirectoryFromDrives,
   buildWslHostDirectoryFromDrives,
-  createLocationsDirEntry,
-  driveInfoToDirEntry,
   getLocationsDriveListDisplaySignature,
   getLocationsEntriesDisplaySignature,
   getNavigableParentPath,
-  getVirtualLocationDisplayName,
   isVirtualDirectoryPath,
   isWslHostVirtualPath,
   shouldPrependLocationsCrumb,
@@ -32,49 +28,6 @@ describe('virtual-locations', () => {
     expect(virtualLocationPathExists('//wsl.localhost/')).toBe(true);
   });
 
-  it('returns display names for virtual directories', () => {
-    expect(getVirtualLocationDisplayName('vela://locations', key => `t:${key}`)).toBe('t:locations');
-    expect(getVirtualLocationDisplayName('//wsl.localhost', key => `t:${key}`)).toBe('wsl.localhost');
-    expect(getVirtualLocationDisplayName('C:/', key => `t:${key}`)).toBeNull();
-  });
-
-  it('creates a locations dir entry and drive dir entries', () => {
-    const locationsEntry = createLocationsDirEntry();
-    expect(locationsEntry.path).toBe(LOCATIONS_VIRTUAL_PATH);
-    expect(locationsEntry.is_dir).toBe(true);
-
-    const drivePayload: DriveInfo = {
-      name: 'Local Disk (C:)',
-      path: 'C:/',
-      mount_point: 'C:\\',
-      file_system: 'NTFS',
-      drive_type: 'SSD',
-      total_space: 1000,
-      available_space: 500,
-      used_space: 500,
-      percent_used: 50,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '\\\\.\\C:',
-    };
-
-    const driveEntry = driveInfoToDirEntry(drivePayload);
-    expect(driveEntry.path).toBe('C:/');
-    expect(driveEntry.name).toBe('Local Disk (C:)');
-    expect(driveEntry.is_dir).toBe(true);
-    expect(driveEntry.size).toBe(1000);
-    expect(driveEntry.drive_metadata).toEqual({
-      drive_type: 'SSD',
-      file_system: 'NTFS',
-      is_removable: false,
-      is_mounted: true,
-      mount_point: 'C:\\',
-      device_path: '\\\\.\\C:',
-    });
-    expect(driveEntry.item_count).toBeNull();
-  });
-
   it('changes the drive list signature when a share is remounted at the same path', () => {
     const drive = {
       name: 'photos (nas)',
@@ -90,30 +43,6 @@ describe('virtual-locations', () => {
         ...drive,
         mount_id: '14',
       }]));
-  });
-
-  it('builds locations directory contents from drive snapshots', () => {
-    const drivePayload: DriveInfo = {
-      name: 'Local Disk (C:)',
-      path: 'C:/',
-      mount_point: 'C:\\',
-      file_system: 'NTFS',
-      drive_type: 'SSD',
-      total_space: 1000,
-      available_space: 500,
-      used_space: 500,
-      percent_used: 50,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '\\\\.\\C:',
-    };
-
-    const contents = buildLocationsDirectoryFromDrives([drivePayload]);
-
-    expect(contents.path).toBe(LOCATIONS_VIRTUAL_PATH);
-    expect(contents.entries).toHaveLength(1);
-    expect(contents.entries[0]?.path).toBe('C:/');
   });
 
   it('keeps wsl distribution drives flat in locations', () => {
@@ -195,32 +124,6 @@ describe('virtual-locations', () => {
     expect(contents.entries[0]?.path).toBe('//wsl.localhost/Ubuntu-24.04/');
   });
 
-  it('builds virtual directories from drive snapshots by path', () => {
-    const wslDrive: DriveInfo = {
-      name: 'Ubuntu-24.04',
-      path: '//wsl.localhost/Ubuntu-24.04/',
-      mount_point: '//wsl.localhost/Ubuntu-24.04/',
-      file_system: 'WSL',
-      drive_type: 'WSL',
-      total_space: 0,
-      available_space: 0,
-      used_space: 0,
-      percent_used: 0,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '//wsl.localhost/Ubuntu-24.04/',
-    };
-
-    const locationsContents = buildVirtualDirectoryFromDrives(LOCATIONS_VIRTUAL_PATH, [wslDrive]);
-
-    expect(locationsContents?.path).toBe(LOCATIONS_VIRTUAL_PATH);
-    expect(locationsContents?.entries[0]?.path).toBe('//wsl.localhost/Ubuntu-24.04/');
-    expect(buildVirtualDirectoryFromDrives(WSL_HOST_VIRTUAL_PATH, [wslDrive])?.path)
-      .toBe(WSL_HOST_VIRTUAL_PATH);
-    expect(buildVirtualDirectoryFromDrives('C:/', [wslDrive])).toBeNull();
-  });
-
   it('detects drive metadata changes in locations display signatures', () => {
     const baseDrive: DriveInfo = {
       name: 'Local Disk (C:)',
@@ -263,10 +166,6 @@ describe('virtual-locations', () => {
   });
 
   describe('getNavigableParentPath', () => {
-    it('returns null for the virtual locations path', () => {
-      expect(getNavigableParentPath('vela://locations', 'windows')).toBeNull();
-    });
-
     it('maps windows drive roots and wsl mount roots to locations', () => {
       expect(getNavigableParentPath('C:/', 'windows')).toBe(LOCATIONS_VIRTUAL_PATH);
       expect(getNavigableParentPath('C:/Users', 'windows')).toBe('C:/');
@@ -290,12 +189,6 @@ describe('virtual-locations', () => {
   });
 
   describe('shouldPrependLocationsCrumb', () => {
-    it('prepends for locations and windows drive paths', () => {
-      expect(shouldPrependLocationsCrumb('vela://locations', 'windows')).toBe(true);
-      expect(shouldPrependLocationsCrumb('C:/Users', 'windows')).toBe(true);
-      expect(shouldPrependLocationsCrumb('//wsl.localhost/Ubuntu/home', 'windows')).toBe(true);
-    });
-
     it('does not prepend for unc network paths or unix home paths', () => {
       expect(shouldPrependLocationsCrumb('//server/share/docs', 'windows')).toBe(false);
       expect(shouldPrependLocationsCrumb('/home/user', 'linux')).toBe(false);

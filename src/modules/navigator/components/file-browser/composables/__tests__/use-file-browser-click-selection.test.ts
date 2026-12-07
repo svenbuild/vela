@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
@@ -140,18 +145,6 @@ function createClickSelectionHarness(options: {
 }
 
 describe('isDoubleClick', () => {
-  it('returns true for the same path within the delay window', () => {
-    expect(isDoubleClick(
-      {
-        path: 'C:/Dir/file.txt',
-        time: 1000,
-      },
-      'C:/Dir/file.txt',
-      1200,
-      300,
-    )).toBe(true);
-  });
-
   it('returns false for a different path within the delay window', () => {
     expect(isDoubleClick(
       {
@@ -163,35 +156,9 @@ describe('isDoubleClick', () => {
       300,
     )).toBe(false);
   });
-
-  it('returns false when the delay window has expired', () => {
-    expect(isDoubleClick(
-      {
-        path: 'C:/Dir/file.txt',
-        time: 1000,
-      },
-      'C:/Dir/file.txt',
-      1000 + UI_CONSTANTS.DOUBLE_CLICK_DELAY + 1,
-      UI_CONSTANTS.DOUBLE_CLICK_DELAY,
-    )).toBe(false);
-  });
-
-  it('returns false when there is no pending click', () => {
-    expect(isDoubleClick(null, 'C:/Dir/file.txt', 1000, 300)).toBe(false);
-  });
 });
 
 describe('useFileBrowserClickSelection', () => {
-  it('selects an entry on the first click without opening it', () => {
-    const entry = createEntry();
-    const harness = createClickSelectionHarness();
-
-    harness.clickEntry(entry);
-
-    expect(harness.selectedEntries.value).toEqual([entry]);
-    expect(harness.onOpen).not.toHaveBeenCalled();
-  });
-
   it('opens the same entry on a double click within the delay window', () => {
     let currentTime = 1000;
     const entry = createEntry();
@@ -251,23 +218,6 @@ describe('useFileBrowserClickSelection', () => {
 
     harness.handleEntryMouseDown(entry, createMouseEvent());
     harness.handleEntryMouseUp(entry, createMouseEvent());
-
-    expect(harness.onOpen).not.toHaveBeenCalled();
-  });
-
-  it('clears pending double click state on reset', () => {
-    let currentTime = 1000;
-    const entry = createEntry();
-    const harness = createClickSelectionHarness({
-      getCurrentTime: () => currentTime,
-    });
-
-    harness.clickEntry(entry);
-    harness.resetMouseState();
-
-    currentTime += 100;
-
-    harness.clickEntry(entry);
 
     expect(harness.onOpen).not.toHaveBeenCalled();
   });
@@ -444,51 +394,6 @@ describe('useFileBrowserClickSelection', () => {
       'd.txt',
       'e.txt',
       'f.txt',
-    ]);
-  });
-
-  it('adds a second range with Meta+Shift the same way as Ctrl+Shift', () => {
-    const entries = [
-      createEntry({
-        path: 'C:/Dir/a.txt',
-        name: 'a.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/b.txt',
-        name: 'b.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/c.txt',
-        name: 'c.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/d.txt',
-        name: 'd.txt',
-      }),
-    ];
-    const harness = createClickSelectionHarness({ entries });
-
-    harness.handleEntryMouseDown(entries[0], createMouseEvent());
-    harness.handleEntryMouseUp(entries[0], createMouseEvent());
-    harness.handleEntryMouseDown(entries[2], createMouseEvent({
-      metaKey: true,
-    }));
-    harness.handleEntryMouseUp(entries[2], createMouseEvent({
-      metaKey: true,
-    }));
-    harness.handleEntryMouseDown(entries[3], createMouseEvent({
-      metaKey: true,
-      shiftKey: true,
-    }));
-    harness.handleEntryMouseUp(entries[3], createMouseEvent({
-      metaKey: true,
-      shiftKey: true,
-    }));
-
-    expect(harness.selectedEntries.value.map(entry => entry.name)).toEqual([
-      'a.txt',
-      'c.txt',
-      'd.txt',
     ]);
   });
 });

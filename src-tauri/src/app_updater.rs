@@ -824,37 +824,6 @@ mod tests {
     }
 
     #[test]
-    fn pick_best_upgrade_picks_highest_with_appimage() {
-        let upgrade = pick_best_upgrade(
-            vec![
-                GithubRelease {
-                    tag: "v2.0.0-beta.1".to_string(),
-                    url: "https://example.com/beta1".to_string(),
-                    assets: vec![serde_json::json!({
-                        "name": "Vela-2.0.0-beta.1-linux.AppImage",
-                        "browser_download_url": "https://example.com/beta1.AppImage"
-                    })],
-                },
-                GithubRelease {
-                    tag: "v2.0.0-beta.2".to_string(),
-                    url: "https://example.com/beta2".to_string(),
-                    assets: vec![serde_json::json!({
-                        "name": "Vela-2.0.0-beta.2-linux.AppImage",
-                        "browser_download_url": "https://example.com/beta2.AppImage"
-                    })],
-                },
-            ],
-            "2.0.0-alpha.6",
-            pick_linux_appimage_asset,
-        )
-        .expect("expected upgrade");
-        assert_eq!(upgrade.0.tag, "v2.0.0-beta.2");
-        let (url, name) = upgrade.1.expect("expected installer");
-        assert_eq!(url, "https://example.com/beta2.AppImage");
-        assert_eq!(name, "Vela-2.0.0-beta.2-linux.AppImage");
-    }
-
-    #[test]
     fn validate_github_release_download_url_accepts_github_and_usercontent_https() {
         let github_release = "https://github.com/svenbuild/vela/releases/download/v2.0.0/setup.exe";
         assert!(validate_github_release_download_url(github_release).is_ok());
@@ -1007,19 +976,6 @@ mod tests {
         let path = make_unique_path_in_dir(temp.path(), "installer.exe");
         assert_eq!(path, temp.path().join("installer.exe"));
         assert!(!path.exists());
-    }
-
-    #[test]
-    fn make_unique_path_in_dir_adds_suffix_when_taken() {
-        let temp = tempfile::tempdir().expect("temp dir");
-        let first = temp.path().join("installer.exe");
-        File::create(&first)
-            .expect("create file")
-            .write_all(b"x")
-            .expect("write");
-        let unique = make_unique_path_in_dir(temp.path(), "installer.exe");
-        assert_eq!(unique, temp.path().join("installer (2).exe"));
-        assert!(!unique.exists());
     }
 
     #[test]

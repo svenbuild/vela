@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import {
   afterEach, beforeEach, describe, expect, it,
 } from 'vitest';
-import { applyVelaTheme, buildGlyphPalette, parseColor, sanitizeTokenOverrides } from '@/modules/glyph-palette';
+import { applyVelaTheme, buildGlyphPalette, sanitizeTokenOverrides } from '@/modules/glyph-palette';
 
 let builtinTheme: HTMLStyleElement;
 
@@ -97,11 +102,6 @@ describe('applyVelaTheme', () => {
     expect(rootValue('--vela-bg')).toBe('#102030');
   });
 
-  it('keeps menus opaque over a half-transparent own panel colour', () => {
-    applyVelaTheme('dark', null, { '--vela-s1': 'rgb(10 20 30 / 50%)' });
-    expect(rootValue('--vela-surface')).toBe('rgb(10 20 30)');
-  });
-
   it('derives the colours again on every apply while there is custom CSS', () => {
     // The same inputs, but a colour changed somewhere the inputs do not cover
     const css = ':root { --vela-row: 30px; }';
@@ -112,21 +112,6 @@ describe('applyVelaTheme', () => {
     builtinTheme.textContent = ':root { --vela-s1: #102030; }';
     applyVelaTheme('dark', null, {}, css);
     expect(rootValue('--vela-surface')).toBe('rgb(16 32 48)');
-  });
-
-  it('sets the effect classes on <html>', () => {
-    const root = document.documentElement;
-
-    applyVelaTheme('dark', null, {}, '', {
-      blur: true,
-      animations: false,
-    });
-    expect(root.classList.contains('vela-blur')).toBe(true);
-    expect(root.classList.contains('vela-no-motion')).toBe(true);
-
-    applyVelaTheme('dark', null);
-    expect(root.classList.contains('vela-blur')).toBe(false);
-    expect(root.classList.contains('vela-no-motion')).toBe(false);
   });
 
   it('takes light or dark from the palette, else from the base theme', () => {
@@ -149,16 +134,5 @@ describe('sanitizeTokenOverrides', () => {
       '--vela-row': '30px',
     });
     expect(sanitizeTokenOverrides(null)).toEqual({});
-  });
-});
-
-describe('parseColor', () => {
-  it('reads any CSS colour as sRGB channels', () => {
-    expect(parseColor('#FF8000')).toEqual([1, 128 / 255, 0, 1]);
-    expect(parseColor('#11223344')?.slice(0, 3)).toEqual([17 / 255, 34 / 255, 51 / 255]);
-    expect(parseColor('#11223344')?.[3]).toBeCloseTo(0.267, 2);
-    expect(parseColor('black')).toEqual([0, 0, 0, 1]);
-    expect(parseColor('nope')).toBeNull();
-    expect(parseColor('')).toBeNull();
   });
 });

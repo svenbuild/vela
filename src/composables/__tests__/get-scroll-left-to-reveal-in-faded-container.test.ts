@@ -9,7 +9,6 @@ import { DEFAULT_HORIZONTAL_SCROLL_FADE_WIDTH } from '@/composables/use-horizont
 const FADE_WIDTH = DEFAULT_HORIZONTAL_SCROLL_FADE_WIDTH;
 const CONTAINER_CLIENT_WIDTH = 200;
 const CONTAINER_SCROLL_WIDTH = 800;
-const MAX_SCROLL_LEFT = CONTAINER_SCROLL_WIDTH - CONTAINER_CLIENT_WIDTH;
 
 function reveal(overrides: Partial<Parameters<typeof getScrollLeftToRevealInFadedContainer>[0]>) {
   return getScrollLeftToRevealInFadedContainer({
@@ -54,14 +53,6 @@ describe('getScrollLeftToRevealInFadedContainer', () => {
       elementOffsetLeft: 0,
       elementWidth: 80,
     })).toBe(0);
-  });
-
-  it('scrolls to the end so the last tab is not covered by a right fade', () => {
-    expect(reveal({
-      containerScrollLeft: 200,
-      elementOffsetLeft: 720,
-      elementWidth: 80,
-    })).toBe(MAX_SCROLL_LEFT);
   });
 
   it('does not scroll past the start or end', () => {

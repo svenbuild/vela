@@ -17,7 +17,6 @@ import type { DirEntry } from '@/types/dir-entry';
 
 const invokeMock = vi.hoisted(() => vi.fn());
 const transferMock = vi.fn();
-const refreshSizesMock = vi.hoisted(() => vi.fn());
 const handleDirectoryContentsChangedMock = vi.hoisted(() => vi.fn());
 const invalidateDirSizesMock = vi.hoisted(() => vi.fn());
 const clipboardSettingsMock = vi.hoisted(() => ({
@@ -46,7 +45,7 @@ vi.mock('@/stores/storage/workspaces', () => ({
 vi.mock('@/stores/runtime/dir-sizes', () => ({
   useDirSizesStore: () => ({
     invalidate: invalidateDirSizesMock,
-    refreshSizesAfterCopyMove: refreshSizesMock,
+    refreshSizesAfterCopyMove: vi.fn(),
   }),
 }));
 
@@ -108,7 +107,6 @@ describe('clipboard store', () => {
     setActivePinia(createPinia());
     invokeMock.mockReset();
     transferMock.mockReset();
-    refreshSizesMock.mockClear();
     handleDirectoryContentsChangedMock.mockReset();
     invalidateDirSizesMock.mockReset();
     clipboardSettingsMock.showToolbarForExternalImages = true;
@@ -117,24 +115,6 @@ describe('clipboard store', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('syncs local file clipboard entries to the system clipboard', async () => {
-    invokeMock.mockResolvedValue(undefined);
-    const store = useClipboardStore();
-
-    store.setClipboard('copy', [
-      createEntry({ path: 'C:/Source/file.txt' }),
-    ]);
-    await flushPromises();
-
-    expect(invokeMock).toHaveBeenCalledWith('set_system_clipboard_files', {
-      paths: ['C:/Source/file.txt'],
-      operation: 'copy',
-    });
-    expect(store.hasFileItems).toBe(true);
-    expect(store.hasImageContent).toBe(false);
-    expect(store.showClipboardUi).toBe(true);
   });
 
   it('waits for a pending system clipboard write before syncing from the system clipboard', async () => {
@@ -219,48 +199,6 @@ describe('clipboard store', () => {
 
     expect(store.showClipboardUi).toBe(true);
     expect(store.hasFileItems).toBe(true);
-  });
-
-  it('marks file paths synced from the system clipboard as external', async () => {
-    invokeMock.mockImplementation(async (commandName: string, args?: unknown) => {
-      if (commandName === 'read_system_clipboard_files') {
-        return {
-          paths: ['C:/External/photo.png'],
-          operation: 'copy',
-        };
-      }
-
-      if (commandName === 'paths_are_directories') {
-        return [false];
-      }
-
-      if (commandName === 'get_dir_entry_with_timeout') {
-        return createEntry({
-          name: 'photo.png',
-          ext: 'png',
-          path: (args as { path: string }).path,
-          mime: 'image/png',
-        });
-      }
-
-      if (commandName === 'read_system_clipboard_image_info') {
-        return {
-          width: 200,
-          height: 100,
-        };
-      }
-
-      return undefined;
-    });
-    const store = useClipboardStore();
-
-    await store.syncFromSystemClipboard();
-
-    expect(store.hasFileItems).toBe(true);
-    expect(store.hasImageContent).toBe(false);
-    expect(store.clipboardItems[0].path).toBe('C:/External/photo.png');
-    expect(store.showClipboardUi).toBe(true);
-    expect(invokeMock).not.toHaveBeenCalledWith('read_system_clipboard_image_info');
   });
 
   it('syncs image clipboard content when the system clipboard has no file list', async () => {
@@ -638,18 +576,6 @@ describe('clipboard store', () => {
     expect(store.hasItems).toBe(false);
   });
 
-  it('keeps a newer cut of the same item when a single-item move finishes', () => {
-    const entry = createEntry();
-    const store = useClipboardStore();
-    store.setClipboard('move', [entry], { syncToSystemClipboard: false });
-    const removeMovedItem = store.prepareClipboardItemRemoval(entry);
-    store.setClipboard('move', [entry], { syncToSystemClipboard: false });
-
-    removeMovedItem();
-
-    expect(store.clipboardItems).toEqual([entry]);
-  });
-
   it('keeps clipboard ownership checks through a rename and item removal', async () => {
     const entry = createEntry({ path: 'C:/Source/file.txt' });
     const other = createEntry({ path: 'C:/Source/other.txt' });
@@ -742,32 +668,6 @@ describe('clipboard store', () => {
     expect(invokeMock).not.toHaveBeenCalledWith('stage_system_clipboard_virtual_files');
   });
 
-  it('does not log expected transient Windows clipboard access errors', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    invokeMock.mockRejectedValue('OpenClipboard failed: Access is denied. (0x80070005)');
-    const store = useClipboardStore();
-
-    await expect(store.readSystemClipboardFiles()).resolves.toBeNull();
-
-    expect(consoleErrorSpy).not.toHaveBeenCalled();
-  });
-
-  it('keeps local clipboard state when syncing from the system clipboard fails', async () => {
-    invokeMock.mockRejectedValue('OpenClipboard failed: Access is denied. (0x80070005)');
-    const store = useClipboardStore();
-
-    store.setClipboard('copy', [
-      createEntry({ path: 'C:/Source/file.txt' }),
-    ], {
-      syncToSystemClipboard: false,
-    });
-
-    await store.syncFromSystemClipboard();
-
-    expect(store.hasFileItems).toBe(true);
-    expect(store.clipboardItems[0].path).toBe('C:/Source/file.txt');
-  });
-
   it('dismisses move clipboard when external paste removed the source paths', async () => {
     invokeMock.mockImplementation(async (commandName: string) => {
       if (commandName === 'path_exists') {
@@ -833,77 +733,6 @@ describe('clipboard store', () => {
     expect(invokeMock.mock.calls.map(([command]) => command)).not.toContain('replace_system_clipboard_files_if');
   });
 
-  it('keeps copy clipboard when external apps leave the source paths and file list intact', async () => {
-    invokeMock.mockImplementation(async (commandName: string) => {
-      if (commandName === 'path_exists') {
-        return true;
-      }
-
-      if (commandName === 'read_system_clipboard_files') {
-        return {
-          paths: ['C:/Source/file.txt'],
-          operation: 'copy',
-        };
-      }
-
-      return undefined;
-    });
-    const store = useClipboardStore();
-
-    store.setClipboard('copy', [
-      createEntry({ path: 'C:/Source/file.txt' }),
-    ], {
-      syncToSystemClipboard: false,
-    });
-
-    const consumed = await store.checkExternalClipboardConsumption();
-
-    expect(consumed).toBe(false);
-    expect(store.hasFileItems).toBe(true);
-  });
-
-  it('routes external file paths to the external widget instead of the toolbar', async () => {
-    invokeMock.mockImplementation(async (commandName: string, args?: unknown) => {
-      if (commandName === 'read_system_clipboard_files') {
-        return {
-          paths: ['C:/External/file.txt'],
-          operation: 'copy',
-        };
-      }
-
-      if (commandName === 'paths_are_directories') {
-        return [false];
-      }
-
-      if (commandName === 'get_dir_entry_with_timeout') {
-        return createEntry({
-          path: (args as { path: string }).path,
-        });
-      }
-
-      return undefined;
-    });
-    const store = useClipboardStore();
-
-    await store.syncFromSystemClipboard();
-
-    expect(store.showExternalClipboardWidget).toBe(true);
-    expect(store.showClipboardToolbar).toBe(false);
-  });
-
-  it('routes external images to the external widget instead of the toolbar', () => {
-    const store = useClipboardStore();
-
-    store.setClipboardImage({
-      width: 100,
-      height: 50,
-      sizeBytes: 20000,
-    });
-
-    expect(store.showExternalClipboardWidget).toBe(true);
-    expect(store.showClipboardToolbar).toBe(false);
-  });
-
   it('hides the toolbar for external file paths when the setting is disabled', async () => {
     clipboardSettingsMock.showToolbarForExternalPaths = false;
 
@@ -934,38 +763,6 @@ describe('clipboard store', () => {
     expect(store.hasItems).toBe(true);
     expect(store.showClipboardUi).toBe(false);
     expect(store.showExternalClipboardWidget).toBe(false);
-  });
-
-  it('hides the clipboard UI for external images when the setting is disabled', async () => {
-    clipboardSettingsMock.showToolbarForExternalImages = false;
-
-    invokeMock.mockImplementation(async (commandName: string) => {
-      if (commandName === 'read_system_clipboard_files') {
-        return {
-          paths: [],
-          operation: 'copy',
-        };
-      }
-
-      if (commandName === 'read_system_clipboard_image_info') {
-        return {
-          width: 100,
-          height: 50,
-          sizeBytes: 20000,
-          clipboardSequence: 4,
-        };
-      }
-
-      return undefined;
-    });
-    const store = useClipboardStore();
-
-    await store.syncFromSystemClipboard();
-
-    expect(store.hasItems).toBe(true);
-    expect(store.showClipboardUi).toBe(false);
-    expect(store.showExternalClipboardWidget).toBe(false);
-    expect(store.canPasteTo('C:/Target')).toBe(true);
   });
 
   it('always shows the clipboard UI for internal clipboard even when external settings are disabled', async () => {

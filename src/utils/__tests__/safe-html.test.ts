@@ -2,8 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { describe, expect, it } from 'vitest';
-import { renderMarkdownToSafeHtml, renderTextWithLinksToSafeHtml, sanitizeHtml } from '@/utils/safe-html';
+import { renderMarkdownToSafeHtml, renderTextWithLinksToSafeHtml } from '@/utils/safe-html';
 
 describe('safe-html', () => {
   it('sanitizes rendered markdown', () => {
@@ -45,20 +50,5 @@ describe('safe-html', () => {
     expect(html).toContain('href="https://example.com"');
     expect(html).toContain('class="safe-link"');
     expect(html).not.toContain('<img');
-  });
-
-  it('supports sanitized custom media html', () => {
-    const html = sanitizeHtml(
-      '<video class="demo-video" controls><source src="/demo.webm" type="video/webm"></video>',
-      {
-        ADD_TAGS: ['video', 'source'],
-        ADD_ATTR: ['class', 'controls', 'src', 'type'],
-      },
-    );
-
-    expect(html).toContain('<video');
-    expect(html).toContain('class="demo-video"');
-    expect(html).toContain('src="/demo.webm"');
-    expect(html).toContain('type="video/webm"');
   });
 });

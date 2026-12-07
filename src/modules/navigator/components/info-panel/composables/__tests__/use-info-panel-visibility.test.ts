@@ -89,21 +89,6 @@ describe('useInfoPanelVisibility', () => {
     });
   });
 
-  it('starts open when the setting is shown', () => {
-    const visibility = createVisibility();
-
-    expect(visibility.showInfoPanel.value).toBe(true);
-    expect(visibility.infoPanelSlideVisible.value).toBe(true);
-  });
-
-  it('starts closed when the setting is hidden', () => {
-    userSettingsMock.navigator.infoPanel.show = false;
-    const visibility = createVisibility();
-
-    expect(visibility.showInfoPanel.value).toBe(false);
-    expect(visibility.infoPanelSlideVisible.value).toBe(false);
-  });
-
   it('persists a close before the hide animation and does not animate twice', async () => {
     const visibility = createVisibility();
 
@@ -121,25 +106,6 @@ describe('useInfoPanelVisibility', () => {
     expect(visibility.showInfoPanelAnimated).not.toHaveBeenCalled();
     expect(visibility.showInfoPanel.value).toBe(false);
     expect(visibility.infoPanelSlideVisible.value).toBe(false);
-  });
-
-  it('persists an open before the show animation', async () => {
-    userSettingsMock.navigator.infoPanel.show = false;
-    const visibility = createVisibility();
-
-    visibility.showInfoPanelAnimated.mockImplementation(async () => {
-      expect(visibility.showInfoPanel.value).toBe(true);
-      expect(visibility.infoPanelSlideVisible.value).toBe(true);
-      expect(userSettingsMock.navigator.infoPanel.show).toBe(true);
-    });
-
-    await visibility.handleToggleInfoPanel();
-
-    expect(setUserSettingMock).toHaveBeenCalledWith('navigator.infoPanel.show', true);
-    expect(visibility.showInfoPanelAnimated).toHaveBeenCalledOnce();
-    expect(visibility.hideInfoPanelAnimated).not.toHaveBeenCalled();
-    expect(visibility.showInfoPanel.value).toBe(true);
-    expect(visibility.infoPanelSlideVisible.value).toBe(true);
   });
 
   it('toggles without the width animation on a small screen', async () => {

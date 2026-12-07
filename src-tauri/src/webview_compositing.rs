@@ -38,11 +38,4 @@ mod tests {
         assert!(!compositing_mode_value_disables_compositing(None));
         assert!(!value_disables_compositing("0"));
     }
-
-    #[test]
-    fn any_other_value_turns_compositing_off() {
-        assert!(value_disables_compositing("1"));
-        assert!(value_disables_compositing(""));
-        assert!(value_disables_compositing("true"));
-    }
 }

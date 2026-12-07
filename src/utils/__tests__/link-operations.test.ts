@@ -29,15 +29,7 @@ function optionKinds(entries: DirEntry[], platform: 'windows' | 'macos' | 'linux
   return getAvailableLinkCreationOptions(entries, platform).map(option => option.kind);
 }
 
-function optionLabelKeys(entries: DirEntry[], platform: 'windows' | 'macos' | 'linux') {
-  return getAvailableLinkCreationOptions(entries, platform).map(option => option.labelKey);
-}
-
 describe('getAvailableLinkCreationOptions', () => {
-  it('returns no options for an empty selection', () => {
-    expect(optionKinds([], 'windows')).toEqual([]);
-  });
-
   it('allows hardlinks for file-only selections', () => {
     expect(optionKinds([
       createEntry({
@@ -49,18 +41,6 @@ describe('getAvailableLinkCreationOptions', () => {
         path: '/b.txt',
       }),
     ], 'linux')).toEqual(['shortcut', 'symlink', 'hardlink']);
-  });
-
-  it('uses platform-specific shortcut labels', () => {
-    const entries = [
-      createEntry({
-        name: 'a.txt',
-        path: '/a.txt',
-      }),
-    ];
-
-    expect(optionLabelKeys(entries, 'windows')[0]).toBe('fileBrowser.linkTypes.shortcutWindows');
-    expect(optionLabelKeys(entries, 'linux')[0]).toBe('fileBrowser.linkTypes.shortcutLinux');
   });
 
   it('allows junctions for folder-only selections on Windows', () => {

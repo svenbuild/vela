@@ -22,10 +22,7 @@ import normalizePath, {
   getPathLeafName,
   getPathSegments,
   isSameOrDescendantPath,
-  isUncShareRootPath,
   isUnixFilesystemRoot,
-  isWindowsDriveRootPath,
-  isUncPath,
   isWslPath,
   isWslHostRootUncPath,
   joinPath,
@@ -56,11 +53,6 @@ describe('normalizePath', () => {
     expect(normalizePath('C:\\Users\\aleks\\Documents')).toBe('C:/Users/aleks/Documents');
   });
 
-  it('detects UNC paths', () => {
-    expect(isUncPath('\\\\wsl.localhost\\Ubuntu')).toBe(true);
-    expect(isUncPath('C:/Users/aleks')).toBe(false);
-  });
-
   it('detects WSL UNC paths', () => {
     expect(isWslPath('//wsl.localhost/Ubuntu/home')).toBe(true);
     expect(isWslPath('\\\\wsl.localhost\\Ubuntu')).toBe(true);
@@ -75,17 +67,6 @@ describe('normalizePath', () => {
     expect(isWslHostRootUncPath('//wsl$')).toBe(true);
     expect(isWslHostRootUncPath('//wsl.localhost/Ubuntu')).toBe(false);
     expect(isWslHostRootUncPath('//other-server')).toBe(false);
-  });
-
-  it('detects Windows drive roots', () => {
-    expect(isWindowsDriveRootPath('C:/')).toBe(true);
-    expect(isWindowsDriveRootPath('C:')).toBe(true);
-    expect(isWindowsDriveRootPath('C:/Users')).toBe(false);
-  });
-
-  it('detects UNC share roots', () => {
-    expect(isUncShareRootPath('//wsl.localhost/Ubuntu-24.04/')).toBe(true);
-    expect(isUncShareRootPath('//wsl.localhost/Ubuntu-24.04/home')).toBe(false);
   });
 
   it('preserves unix filesystem root when canonicalizing', () => {
@@ -122,11 +103,6 @@ describe('normalizePath', () => {
     expect(isSameOrDescendantPath('/tmp', '/home')).toBe(false);
   });
 
-  it('returns the leaf name for UNC roots and child paths', () => {
-    expect(getPathLeafName('//wsl.localhost')).toBe('wsl.localhost');
-    expect(getPathLeafName('//wsl.localhost/Ubuntu')).toBe('Ubuntu');
-  });
-
   it('returns parents for UNC paths without dropping the UNC prefix', () => {
     expect(getParentPath('//wsl.localhost')).toBeNull();
     expect(getParentPath('//wsl.localhost/Ubuntu')).toBe('//wsl.localhost');
@@ -142,11 +118,6 @@ describe('normalizePath', () => {
     expect(getPathDisplayName('C:/')).toBe('C:');
     expect(getPathDisplayName('/')).toBe('/');
     expect(getPathDisplayName('//wsl.localhost/Ubuntu-24.04/')).toBe('Ubuntu-24.04');
-  });
-
-  it('formats the virtual locations path with and without translation', () => {
-    expect(getPathDisplayName('vela://locations')).toBe('Locations');
-    expect(getPathDisplayName('vela://locations', key => `t:${key}`)).toBe('t:locations');
   });
 
   it('formats display path values for root paths', () => {

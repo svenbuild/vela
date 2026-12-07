@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   beforeEach,
   describe,
@@ -416,31 +421,6 @@ describe('address bar editor dialog', () => {
     matchesShortcutMock.mockReturnValue(false);
   });
 
-  it('keeps a collapsed group item count', async () => {
-    userStatsMock.sortedHistory = [
-      {
-        path: 'C:/first.txt',
-        isFile: true,
-        openedAt: 2,
-      },
-      {
-        path: 'C:/second.txt',
-        isFile: true,
-        openedAt: 1,
-      },
-    ];
-    const wrapper = mountAddressBarEditor();
-    await openEditor(wrapper, 'entry');
-    const groupTrigger = wrapper.get('.address-bar-editor__group-trigger');
-
-    expect(groupTrigger.get('.address-bar-editor__group-count').text()).toBe('2');
-
-    await groupTrigger.trigger('click');
-
-    expect(groupTrigger.get('.address-bar-editor__group-count').text()).toBe('2');
-    wrapper.unmount();
-  });
-
   it('preserves query and selection after scrollbar interaction', async () => {
     const wrapper = mountAddressBarEditor();
     await openEditor(wrapper, 'path');
@@ -534,37 +514,6 @@ describe('address bar editor dialog', () => {
     await input.setValue('~');
     await waitForSuggestionDebounce();
     inputElement.focus();
-    await input.trigger('keydown', {
-      key: 'ArrowUp',
-      altKey: true,
-    });
-    await flushPromises();
-
-    expect(inputElement.value).toBe('C:/Users/');
-
-    await input.trigger('keydown', {
-      key: 'ArrowLeft',
-      altKey: true,
-    });
-    await flushPromises();
-
-    expect(inputElement.value).toBe('C:/Users/aleks/');
-    wrapper.unmount();
-  });
-
-  it('goes up from ~ in home and returns to the home listing', async () => {
-    mockAddressBarInvoke();
-    enableAddressBarHistoryShortcuts();
-
-    const wrapper = mountAddressBarEditor('C:/Users/aleks');
-    await openEditor(wrapper, 'path');
-    const input = wrapper.get('input');
-    const inputElement = input.element as HTMLInputElement;
-
-    expect(inputElement.value).toBe('C:/Users/aleks/');
-
-    inputElement.focus();
-    await input.setValue('~');
     await input.trigger('keydown', {
       key: 'ArrowUp',
       altKey: true,

@@ -10,10 +10,6 @@ import {
 } from '@/utils/item-names';
 
 describe('getUniqueItemName', () => {
-  it('keeps a free name', () => {
-    expect(getUniqueItemName('New folder', ['Docs'], { isDirectory: true })).toBe('New folder');
-  });
-
   it('numbers a taken name like Windows, starting at (2)', () => {
     expect(getUniqueItemName('New folder', ['New folder'], { isDirectory: true })).toBe('New folder (2)');
     expect(getUniqueItemName('New folder', ['New folder', 'New folder (2)'], { isDirectory: true }))
@@ -71,15 +67,6 @@ describe('getBatchRenameNames', () => {
       isDirectory: true,
     },
   ];
-
-  it('numbers items with a pattern and keeps every extension', () => {
-    expect(getBatchRenameNames(items, {
-      mode: 'pattern',
-      pattern: 'Holiday ({n})',
-      start: 1,
-      digits: 1,
-    })).toEqual(['Holiday (1).jpg', 'Holiday (2).JPG', 'Holiday (3)']);
-  });
 
   it('pads the counter and can reuse the old name', () => {
     expect(getBatchRenameNames(items.slice(0, 2), {

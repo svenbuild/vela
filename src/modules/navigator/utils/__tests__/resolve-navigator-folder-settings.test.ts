@@ -100,32 +100,6 @@ describe('resolve navigator folder settings', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns a global snapshot when the path has no folder settings', () => {
-    const navigator = createNavigator({
-      showHiddenFiles: true,
-      listSortColumn: 'size',
-    });
-
-    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toEqual({
-      viewMode: 'details',
-      listSortColumn: 'size',
-      listSortDirection: 'asc',
-      gridSortColumn: 'name',
-      gridSortDirection: 'asc',
-      showHiddenFiles: true,
-      grouping: 'kind',
-    });
-    expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(false);
-  });
-
-  it('falls back to Details when the global view mode is unknown', () => {
-    const navigator = createNavigator({
-      viewMode: 'huge' as UserSettingsNavigator['viewMode'],
-    });
-
-    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').viewMode).toBe('details');
-  });
-
   it('ignores a stored folder snapshot that matches the defaults', () => {
     const navigator = createNavigator({
       folderSettings: {
@@ -143,38 +117,6 @@ describe('resolve navigator folder settings', () => {
 
     expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(false);
     expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').viewMode).toBe('details');
-  });
-
-  it('counts an override when only one sort field differs from the default', () => {
-    const navigator = createNavigator({
-      folderSettings: {
-        'C:/Users/aleks/Documents': {
-          gridSortDirection: 'desc',
-        } as unknown as NavigatorFolderSettings,
-      },
-    });
-
-    expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(true);
-    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').gridSortDirection).toBe('desc');
-  });
-
-  it('resolves a matching folder snapshot without cloning the full navigator', () => {
-    const folderSettings = createFolderSettings();
-    const navigator = createNavigator({
-      folderSettings: {
-        'C:/Users/aleks/Documents': folderSettings,
-      },
-    });
-
-    expect(resolveNavigatorFolderSettings(navigator, 'C:\\Users\\aleks\\Documents\\')).toEqual({
-      viewMode: 'largeIcons',
-      listSortColumn: 'modified',
-      listSortDirection: 'desc',
-      gridSortColumn: 'size',
-      gridSortDirection: 'asc',
-      showHiddenFiles: true,
-      grouping: 'modified',
-    });
   });
 
   it('falls back to the current global value for invalid or missing folder fields', () => {

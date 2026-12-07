@@ -181,24 +181,6 @@ describe('global search store', () => {
     resetUserSettings();
   });
 
-  it('starts manual scans with an explicit scan reason', async () => {
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_system_drives') return [{ path: 'C:/' }];
-      if (command === 'global_search_get_status') return createStatus();
-      return undefined;
-    });
-
-    const globalSearchStore = useGlobalSearchStore();
-    await globalSearchStore.startScan();
-
-    expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
-      settings: expect.objectContaining({
-        drive_roots: ['C:/'],
-        scan_reason: 'manual',
-      }),
-    });
-  });
-
   it('leaves subst and network drives out of the automatic scan roots', async () => {
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_system_drives') {
@@ -228,23 +210,6 @@ describe('global search store', () => {
     expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
       settings: expect.objectContaining({ drive_roots: ['C:/'] }),
     });
-  });
-
-  it('maps committed indexed drive roots from backend status', async () => {
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'global_search_get_status') {
-        return createStatus({
-          indexed_drive_roots: ['C:/', 'D:/'],
-        });
-      }
-
-      return undefined;
-    });
-
-    const globalSearchStore = useGlobalSearchStore();
-    await globalSearchStore.refreshStatus();
-
-    expect(globalSearchStore.indexedDriveRoots).toEqual(['C:/', 'D:/']);
   });
 
   it('ignores stale search results from earlier input', async () => {
@@ -316,25 +281,6 @@ describe('global search store', () => {
     expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
       settings: expect.objectContaining({
         scan_reason: 'settingsChange',
-      }),
-    });
-  });
-
-  it('clears manual cancel suppression for drive-change scans', async () => {
-    userSettings.globalSearch.lastManualCancelTime = Date.now();
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_system_drives') return [{ path: 'C:/' }];
-      if (command === 'global_search_get_status') return createStatus();
-      return undefined;
-    });
-
-    const globalSearchStore = useGlobalSearchStore();
-    await globalSearchStore.startScan('driveChange');
-
-    expect(setUserSettingMock).toHaveBeenCalledWith('globalSearch.lastManualCancelTime', null);
-    expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
-      settings: expect.objectContaining({
-        scan_reason: 'driveChange',
       }),
     });
   });

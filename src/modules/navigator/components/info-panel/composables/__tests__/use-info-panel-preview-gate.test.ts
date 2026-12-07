@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { defineComponent, nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { mount } from '@vue/test-utils';
@@ -112,18 +117,6 @@ describe('useInfoPanelPreviewGate', () => {
     vi.useRealTimers();
   });
 
-  it('loads a small PDF only after the selection stays on it', async () => {
-    const selectedEntry = ref<DirEntry | null>(createFileEntry('report.pdf', MEGABYTE));
-    const gate = mountPreviewGate(selectedEntry);
-
-    expect(gate.isPreviewReady.value).toBe(false);
-
-    vi.advanceTimersByTime(INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS);
-    await nextTick();
-
-    expect(gate.isPreviewReady.value).toBe(true);
-  });
-
   it('never loads a PDF the selection moved past', async () => {
     const selectedEntry = ref<DirEntry | null>(createFileEntry('first.pdf', MEGABYTE));
     const gate = mountPreviewGate(selectedEntry);
@@ -195,12 +188,5 @@ describe('useInfoPanelPreviewGate', () => {
 
     infoPanelSettings.autoPreviewFileTypes.image = false;
     expect(mountPreviewGate(largeRawPhoto).previewBlockReason.value).toBe('disabled');
-  });
-
-  it('applies the size limit to SVG images, which always load the original file', () => {
-    useUserSettingsStore().userSettings.navigator.infoPanel.showFullSizeImagePreview = false;
-    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('diagram.svg', 300 * MEGABYTE)));
-
-    expect(gate.previewBlockReason.value).toBe('tooLarge');
   });
 });

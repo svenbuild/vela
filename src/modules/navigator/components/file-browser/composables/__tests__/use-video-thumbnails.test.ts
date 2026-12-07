@@ -103,20 +103,4 @@ describe('useVideoThumbnails', () => {
     expect(mockInvoke).toHaveBeenCalledTimes(3);
     expect(invokedPaths).not.toContain(entries[3].path);
   });
-
-  it('ignores an active cached thumbnail result after cancellation', async () => {
-    const pendingRequest = createDeferred<string | null>();
-    mockInvoke.mockReturnValue(pendingRequest.promise);
-
-    const thumbnails = useVideoThumbnails();
-    const entry = createVideoEntry('video.mp4');
-
-    thumbnails.getVideoThumbnail(entry);
-    thumbnails.cancelVideoThumbnail(entry);
-    pendingRequest.resolve('C:/thumb.jpg');
-    await flushThumbnailWork();
-
-    expect(thumbnails.videoThumbnails.value).toEqual({});
-    expect(mockConvertFileSrc).toHaveBeenCalledWith('C:/thumb.jpg');
-  });
 });

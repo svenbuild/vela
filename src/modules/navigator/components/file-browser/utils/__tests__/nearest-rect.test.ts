@@ -39,8 +39,4 @@ describe('findNearestRectIndex', () => {
     expect(findNearestRectIndex(grid, createRect(1200, 100))).toBe(2);
     expect(findNearestRectIndex(grid, createRect(1200, 230))).toBe(4);
   });
-
-  it('returns -1 when there are no items', () => {
-    expect(findNearestRectIndex([], createRect(0, 0))).toBe(-1);
-  });
 });

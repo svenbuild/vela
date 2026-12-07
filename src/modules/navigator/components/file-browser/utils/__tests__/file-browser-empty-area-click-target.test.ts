@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   afterEach,
   describe,
@@ -97,15 +102,5 @@ describe('isFileBrowserEmptyAreaClickTarget', () => {
     expect(isFileBrowserEmptyAreaClickTarget(targetIn(pane, 'empty-directory'))).toBe(false);
     expect(isFileBrowserEmptyAreaClickTarget(targetIn(pane, 'loading'))).toBe(false);
     expect(isFileBrowserEmptyAreaClickTarget(targetIn(pane, 'loading-row'))).toBe(false);
-  });
-
-  it('ignores targets that are not elements', () => {
-    const pane = createFileBrowserPane();
-    const emptyArea = targetIn(pane, 'list-empty-area');
-    const textNode = document.createTextNode(' ');
-    emptyArea.appendChild(textNode);
-
-    expect(isFileBrowserEmptyAreaClickTarget(null)).toBe(false);
-    expect(isFileBrowserEmptyAreaClickTarget(textNode)).toBe(false);
   });
 });

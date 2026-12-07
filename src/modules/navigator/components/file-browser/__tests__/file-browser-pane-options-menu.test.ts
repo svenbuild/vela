@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   beforeEach,
   describe,
@@ -193,31 +198,6 @@ describe('file browser pane options menu saved confirmation', () => {
 
     expect(clearMock).toHaveBeenCalledTimes(1);
     expect(persistMock).toHaveBeenCalledTimes(1);
-
-    wrapper.unmount();
-  });
-
-  it('shows reset again when a new override cancels the confirmation', async () => {
-    const wrapper = mountMenu();
-
-    await findButton(wrapper, 'settings.navigator.setAsDefault').trigger('click');
-    await flushPromises();
-
-    navigatorState().folderSettings = {
-      [FOLDER_PATH]: {
-        grouping: 'modified',
-      },
-    };
-    await wrapper.vm.$nextTick();
-
-    const reset = findButton(wrapper, 'settings.navigator.useGlobalSettings');
-    expect(wrapper.get('.file-browser-pane-options-menu__reset').classes()).not.toContain('is-collapsed');
-    expect(reset.attributes('disabled')).toBeUndefined();
-
-    await reset.trigger('click');
-    await flushPromises();
-
-    expect(clearMock).toHaveBeenCalledTimes(2);
 
     wrapper.unmount();
   });

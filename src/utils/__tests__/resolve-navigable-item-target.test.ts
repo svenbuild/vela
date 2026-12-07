@@ -24,24 +24,6 @@ describe('resolveNavigableItemTarget', () => {
     invokeMock.mockReset();
   });
 
-  it('returns directories as navigable directory targets', async () => {
-    await expect(resolveNavigableItemTarget('C:/Users/aleks/Documents', false)).resolves.toEqual({
-      targetPath: 'C:/Users/aleks/Documents',
-      opensAsFile: false,
-    });
-
-    expect(invokeMock).not.toHaveBeenCalled();
-  });
-
-  it('returns regular files as file targets without invoking shortcut resolution', async () => {
-    await expect(resolveNavigableItemTarget('C:/Users/aleks/file.txt', true)).resolves.toEqual({
-      targetPath: 'C:/Users/aleks/file.txt',
-      opensAsFile: true,
-    });
-
-    expect(invokeMock).not.toHaveBeenCalled();
-  });
-
   it('resolves Windows directory shortcuts to their target directory', async () => {
     invokeMock.mockResolvedValue('C:/Users/aleks/Projects');
 

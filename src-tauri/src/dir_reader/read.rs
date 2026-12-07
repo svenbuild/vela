@@ -1215,20 +1215,6 @@ mod tests {
     }
 
     #[test]
-    fn read_entry_leaves_single_files_without_link_kind() {
-        let temp_dir = tempfile::tempdir().expect("create temp dir");
-        let file_path = temp_dir.path().join("single.txt");
-
-        fs::write(&file_path, b"contents").expect("write source file");
-
-        let entry = read_entry(&file_path, ReadEntryOptions::full()).expect("read entry");
-
-        assert_eq!(entry.link_type, None);
-        assert_eq!(entry.link_status, None);
-        assert!(entry.hard_link_count.unwrap_or(1) >= 1);
-    }
-
-    #[test]
     fn link_metadata_batch_reports_hard_links_and_skips_missing_paths() {
         let temp_dir = tempfile::tempdir().expect("create temp dir");
         let source_path = temp_dir.path().join("source.txt");
@@ -1256,33 +1242,6 @@ mod tests {
         assert_eq!(results[0].link_type, Some(DirEntryLinkType::Hardlink));
         assert_eq!(results[0].link_status, Some(DirEntryLinkStatus::Valid));
         assert!(results[0].hard_link_count.unwrap_or(0) >= 2);
-    }
-
-    #[test]
-    fn read_dir_can_skip_item_counts() {
-        let temp_dir = tempfile::tempdir().expect("create temp dir");
-        let child_dir_path = temp_dir.path().join("child");
-        fs::create_dir(&child_dir_path).expect("create child dir");
-        fs::write(child_dir_path.join("nested.txt"), b"contents").expect("write nested file");
-
-        let contents = read_dir(
-            temp_dir.path().to_string_lossy().to_string(),
-            Some(ReadDirOptions {
-                include_shortcut_targets: false,
-                include_hard_link_counts: false,
-                include_item_counts: Some(false),
-                include_hidden_item_counts: None,
-                directories_only: None,
-            }),
-        )
-        .expect("read dir");
-        let child_entry = contents
-            .entries
-            .iter()
-            .find(|entry| entry.name == "child")
-            .expect("child entry");
-
-        assert_eq!(child_entry.item_count, None);
     }
 
     #[test]

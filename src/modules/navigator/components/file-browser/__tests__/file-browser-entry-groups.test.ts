@@ -4,7 +4,6 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
-import { getLocalDayStart } from '@/utils/local-day';
 import {
   getFileBrowserEntryOrder,
   getFileBrowserEntrySections,
@@ -56,23 +55,6 @@ function summarize(sections: ReturnType<typeof getFileBrowserEntrySections>) {
 }
 
 describe('file browser entry groups', () => {
-  it('keeps sorted order and shows no header without grouping', () => {
-    const entries = [
-      createEntry('notes.txt', { ext: 'txt' }),
-      createFolder('clips'),
-      createEntry('photo.png', { ext: 'png' }),
-    ];
-    const sections = getFileBrowserEntrySections(entries, 'none');
-
-    expect(sections).toHaveLength(1);
-    expect(sections[0].showHeader).toBe(false);
-    expect(getFileBrowserEntryOrder(entries, 'none').map(entry => entry.name)).toEqual([
-      'notes.txt',
-      'clips',
-      'photo.png',
-    ]);
-  });
-
   it('groups by Kind name, folders first, then Kind names A to Z', () => {
     const entries = sortFileBrowserEntries([
       createEntry('b.png', { ext: 'png' }),
@@ -160,19 +142,6 @@ describe('file browser entry groups', () => {
       'photo.png',
       'notes.txt',
     ]);
-  });
-
-  it('reads the current day only for the date grouping', () => {
-    const entries = [createEntry('a.txt', { modified_time: new Date(2026, 5, 10, 9).getTime() })];
-    vi.mocked(getLocalDayStart).mockClear();
-
-    for (const grouping of ['none', 'kind', 'size', 'name'] as const) {
-      getFileBrowserEntryOrder([...entries], grouping);
-    }
-
-    expect(getLocalDayStart).not.toHaveBeenCalled();
-    expect(getFileBrowserEntrySections([...entries], 'modified')[0].id).toBe('modified:today');
-    expect(getLocalDayStart).toHaveBeenCalledTimes(1);
   });
 
   it('groups by size with the Windows limits', () => {

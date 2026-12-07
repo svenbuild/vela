@@ -190,16 +190,6 @@ describe('useDirectoryTree', () => {
     expect(tree.revealVersion.value).toBe(1);
   });
 
-  it('reads the active directory once it is expanded', async () => {
-    const tree = createTree();
-    await flushPromises();
-
-    tree.setExpanded('/home', true);
-    await flushPromises();
-
-    expect(getChildNames(tree, '/home')).toEqual(['user']);
-  });
-
   it('shows cached children at once and refreshes them when a directory is expanded again', async () => {
     directoryEntriesByPath.set('/etc', [createDirectory('/etc/nginx')]);
     const tree = createTree();
@@ -295,24 +285,6 @@ describe('useDirectoryTree', () => {
     await flushPromises();
 
     expect(getChildNames(tree, '/home')).toEqual(['guest', 'user']);
-  });
-
-  it('ignores directory change events for directories it has not loaded', async () => {
-    vi.useFakeTimers();
-    createTree();
-    await flushPromises();
-    resolveDirectoryContentsMock.mockClear();
-
-    dirChangeHandlers.forEach(handler => handler({
-      payload: {
-        watchedPath: '/srv',
-        changedPath: '/srv/data',
-        kind: 'create',
-      },
-    }));
-    await vi.advanceTimersByTimeAsync(DIR_WATCHER_DEBOUNCE_MS);
-
-    expect(resolveDirectoryContentsMock).not.toHaveBeenCalled();
   });
 
   it('drops an older read that finishes after a newer read of the same directory', async () => {

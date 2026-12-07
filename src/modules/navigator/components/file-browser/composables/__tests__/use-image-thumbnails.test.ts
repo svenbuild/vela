@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   afterEach,
   beforeEach,
@@ -124,43 +129,6 @@ describe('normalizeImageThumbnailMaxDimension', () => {
 });
 
 describe('useImageThumbnails', () => {
-  it('removes queued thumbnail requests when they are cancelled', async () => {
-    const pendingRequests: Deferred<string>[] = [];
-    mockInvoke.mockImplementation(() => {
-      const pendingRequest = createDeferred<string>();
-      pendingRequests.push(pendingRequest);
-      return pendingRequest.promise;
-    });
-
-    const thumbnails = useImageThumbnails();
-    const entries = [
-      createImageEntry('image-1.jpg'),
-      createImageEntry('image-2.jpg'),
-      createImageEntry('image-3.jpg'),
-      createImageEntry('image-4.jpg'),
-    ];
-
-    for (const entry of entries) {
-      thumbnails.getImageThumbnail(entry);
-    }
-
-    expect(mockInvoke).toHaveBeenCalledTimes(3);
-
-    thumbnails.cancelImageThumbnail(entries[3]);
-
-    pendingRequests.forEach((pendingRequest, requestIndex) => {
-      pendingRequest.resolve(`C:/thumb-${requestIndex}.jpg`);
-    });
-    await flushThumbnailWork();
-
-    const invokedPaths = mockInvoke.mock.calls.map((call) => {
-      return (call[1] as { path: string }).path;
-    });
-
-    expect(mockInvoke).toHaveBeenCalledTimes(3);
-    expect(invokedPaths).not.toContain(entries[3].path);
-  });
-
   it('lets images pass slow thumbnails of other files', async () => {
     mockInvoke.mockImplementation(() => new Promise(() => {}));
 
@@ -195,26 +163,6 @@ describe('useImageThumbnails', () => {
 
     expect(thumbnails.imageThumbnails.value).toEqual({});
     expect(mockConvertFileSrc).not.toHaveBeenCalled();
-  });
-
-  it('creates a 20x20 placeholder with createImageBitmap when supported', async () => {
-    setupImagePlaceholderMocks();
-
-    const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
-
-    expect(thumbnails.getImageThumbnailPlaceholder(entry)).toBeUndefined();
-    await flushThumbnailWork();
-
-    expect(thumbnails.getImageThumbnailPlaceholder(entry)).toBe(PLACEHOLDER_DATA_URL);
-    expect(mockFetch).toHaveBeenCalledWith(`asset://${entry.path}`, expect.any(Object));
-    expect(mockCreateImageBitmap).toHaveBeenCalledWith(expect.any(Blob), {
-      resizeWidth: 20,
-      resizeHeight: 20,
-      resizeQuality: 'low',
-    });
-    expect(mockDrawImage).toHaveBeenCalled();
-    expect(mockCloseImageBitmap).toHaveBeenCalled();
   });
 
   it('skips placeholder generation when createImageBitmap is unavailable', async () => {

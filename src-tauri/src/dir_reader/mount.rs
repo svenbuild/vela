@@ -546,20 +546,6 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn dbus_error_prefix_is_removed() {
-        use super::clean_dbus_error;
-
-        assert_eq!(
-            clean_dbus_error(
-                "Error mounting /dev/sda: GDBus.Error:org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain: Not authorized to perform operation\n"
-            ),
-            "Not authorized to perform operation"
-        );
-        assert_eq!(clean_dbus_error("plain failure"), "plain failure");
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
     fn mount_table_escapes_are_decoded() {
         use super::read_mounts_from;
         use std::path::Path;

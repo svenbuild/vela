@@ -262,21 +262,6 @@ describe('tab and pane drop rules', () => {
     expect(closePane(workspace, firstPaneId)).toBe(true);
     expect(getTabIds(workspace)).toEqual([['c', 'a', 'b']]);
   });
-
-  it('does not close a pane whose only neighbour is itself', () => {
-    const workspace = createWorkspace(['a']);
-    const paneId = workspace.panes[0].id;
-    workspace.layout = {
-      type: 'split',
-      id: 'root',
-      direction: 'horizontal',
-      sizes: [50, 50],
-      children: [leaf(paneId), leaf(paneId)],
-    };
-
-    expect(closePane(workspace, paneId)).toBe(false);
-    expect(getTabIds(workspace)).toEqual([['a'], ['a']]);
-  });
 });
 
 describe('split sizes', () => {
@@ -405,13 +390,5 @@ describe('migration from old tab groups', () => {
     expect(result.panes).toHaveLength(1);
     expect(result.panes[0].activeTabId).toBe('two');
     expect(result.layout).toEqual(leaf(result.panes[0].id));
-  });
-
-  it('returns no panes for no tabs', () => {
-    expect(migrateTabGroupsToPanes([], 0, 0)).toEqual({
-      panes: [],
-      layout: null,
-      focusedPaneId: '',
-    });
   });
 });

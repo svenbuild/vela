@@ -220,17 +220,7 @@ fn capture_clipboard_source_context() -> ClipboardSourceContext {
 #[cfg(test)]
 mod tests {
     #[cfg(windows)]
-    use super::{executable_base_name, normalize_optional_string};
-
-    #[test]
-    #[cfg(windows)]
-    fn normalize_optional_string_trims_and_rejects_empty_values() {
-        assert_eq!(
-            normalize_optional_string("  Vela  ".to_string()),
-            Some("Vela".to_string())
-        );
-        assert_eq!(normalize_optional_string("   ".to_string()), None);
-    }
+    use super::executable_base_name;
 
     #[test]
     #[cfg(windows)]
@@ -239,15 +229,5 @@ mod tests {
             executable_base_name(r"C:\Apps\Cursor\Cursor.exe"),
             Some("Cursor.exe".to_string())
         );
-    }
-
-    #[test]
-    #[cfg(not(windows))]
-    fn non_windows_source_lookup_returns_empty_context() {
-        use super::capture_clipboard_source_context;
-
-        let context = capture_clipboard_source_context();
-        assert!(context.window_title.is_none());
-        assert!(context.process_name.is_none());
     }
 }

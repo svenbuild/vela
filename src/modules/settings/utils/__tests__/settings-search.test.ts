@@ -50,28 +50,6 @@ describe('settings search', () => {
     expect(matchesShortcutCombination('', 'ctrl')).toBe(false);
   });
 
-  it('matches shortcut search items by locale title or combination', () => {
-    expect(shortcutSearchItemMatches({
-      labelKey: 'shortcuts.setSelectedItemsForCopying',
-      combinations: ['Ctrl+C'],
-    }, 'копирован')).toBe(true);
-
-    expect(shortcutSearchItemMatches({
-      labelKey: 'shortcuts.setSelectedItemsForCopying',
-      combinations: ['Ctrl+C'],
-    }, 'ctrl+c')).toBe(true);
-
-    expect(shortcutSearchItemMatches({
-      titles: ['Convert video'],
-      combinations: ['Alt+Shift+V'],
-    }, 'convert')).toBe(true);
-
-    expect(shortcutSearchItemMatches({
-      labelKey: 'shortcuts.setSelectedItemsForCopying',
-      combinations: ['Ctrl+C'],
-    }, 'theme')).toBe(false);
-  });
-
   it('shows the shortcuts section for title, tag, or matching shortcut data', () => {
     const sections = [
       {

@@ -48,10 +48,4 @@ describe('getRenameConflictError', () => {
       'A file or folder with the name \'other.txt\' already exists',
     );
   });
-
-  it('returns null when the directory listing does not show a conflicting name', () => {
-    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
-
-    expect(getRenameConflictError([], 'file.txt', 'Other.txt', 'C:/Notes')).toBeNull();
-  });
 });

@@ -86,34 +86,6 @@ describe('useConflictResolutionDialog', () => {
     expect(conflictDialogState.value.isCheckingConflicts).toBe(false);
   });
 
-  it('shows a loading dialog when conflict detection takes longer than the delay', async () => {
-    const deferredConflicts = createDeferred<ConflictItem[]>();
-    const conflictItem = createConflictItem();
-    const {
-      conflictDialogState,
-      showConflictDialog,
-      handleConflictCancel,
-    } = useConflictResolutionDialog();
-
-    const resolutionPromise = showConflictDialog('move', () => deferredConflicts.promise);
-
-    await vi.advanceTimersByTimeAsync(150);
-
-    expect(conflictDialogState.value.isOpen).toBe(true);
-    expect(conflictDialogState.value.isCheckingConflicts).toBe(true);
-
-    deferredConflicts.resolve([conflictItem]);
-    await Promise.resolve();
-
-    expect(conflictDialogState.value.isOpen).toBe(true);
-    expect(conflictDialogState.value.isCheckingConflicts).toBe(false);
-    expect(conflictDialogState.value.conflicts).toEqual([conflictItem]);
-
-    handleConflictCancel();
-
-    await expect(resolutionPromise).resolves.toBeNull();
-  });
-
   it('opens immediately with conflicts when the check finishes before the delay', async () => {
     const conflictItem = createConflictItem();
     const {

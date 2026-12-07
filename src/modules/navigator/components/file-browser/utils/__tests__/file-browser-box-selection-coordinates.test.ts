@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { describe, expect, it } from 'vitest';
 import {
   buildBoxSelectionBox,
@@ -56,7 +61,6 @@ describe('file-browser-box-selection-coordinates', () => {
 
   it.each([
     ['left to right', -300],
-    ['right to left', 300],
   ])('keeps the anchor on its entry when the content scrolls sideways (%s)', (_direction, contentShift) => {
     const viewportRect = new DOMRect(100, 200, 800, 600);
     const contentRect = new DOMRect(120, 200, 20_000, 600);

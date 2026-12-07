@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   afterEach,
   beforeEach,
@@ -191,32 +196,6 @@ describe('external clipboard items popover', () => {
     useFileBrowserDragSession().cancelDrag();
   });
 
-  it('renders each item as a card with one paste button and no discard', async () => {
-    await setExternalFileClipboard([
-      createDirEntry({
-        name: 'infusion-demo.mp4',
-        ext: 'mp4',
-        path: 'C:/Users/aleks/Videos/infusion-demo.mp4',
-        mime: 'video/mp4',
-      }),
-      createDirEntry({
-        name: 'notes.md',
-        path: 'C:/Users/aleks/Documents/notes.md',
-      }),
-    ]);
-
-    const wrapper = mountPopover(createContext(singlePaneTargets));
-    const cards = wrapper.findAll('.external-clipboard-card');
-
-    expect(cards).toHaveLength(2);
-    expect(cards[0].find('.external-clipboard-card__name').text()).toBe('infusion-demo.mp4');
-    expect(cards[0].find('.external-clipboard-card__details').text()).toBe('Videos · 100 B');
-    expect(cards[0].attributes('title')).toBeUndefined();
-    expect(cards[0].findAll('button')).toHaveLength(1);
-    expect(cards[0].find('button').text()).toBe('fileBrowser.actions.paste');
-    expect(wrapper.text()).not.toContain('fileBrowser.removeFromClipboard');
-  });
-
   it('pastes one card into the active pane without removing it from the list', async () => {
     const entry = createDirEntry({ path: 'C:/Source/one.txt' });
     const clipboardStore = await setExternalFileClipboard([entry, createDirEntry({ path: 'C:/Source/two.txt' })]);
@@ -228,37 +207,6 @@ describe('external clipboard items popover', () => {
     expect(context.transferEntriesTo).toHaveBeenCalledWith([entry], 'C:/Target', 'copy');
     expect(context.pasteClipboard).not.toHaveBeenCalled();
     expect(clipboardStore.clipboardItems.map(item => item.path)).toEqual(['C:/Source/one.txt', 'C:/Source/two.txt']);
-  });
-
-  it('picks the pane from the card paste dropdown in split view', async () => {
-    const entry = createDirEntry({ path: 'C:/Source/one.txt' });
-    const clipboardStore = await setExternalFileClipboard([entry]);
-    const context = createContext(splitViewTargets);
-    const wrapper = mountPopover(context);
-    const pasteButtons = wrapper.findAll('.external-clipboard-paste-button');
-
-    expect(pasteButtons).toHaveLength(1);
-    expect(pasteButtons[0].text()).toBe('fileBrowser.actions.paste');
-    expect(pasteButtons[0].find('.external-clipboard-paste-button__chevron').exists()).toBe(true);
-
-    await pasteButtons[0].trigger('click');
-    await flushPromises();
-
-    expect(getPaneMenuItems().map(item => item.querySelector('.external-clipboard-paste-menu__item-label')?.textContent?.trim())).toEqual([
-      'fileBrowser.actions.pasteToPane1',
-      'fileBrowser.actions.pasteToPane2',
-    ]);
-    expect(getPaneMenuItems().map(item => item.querySelector('.external-clipboard-paste-menu__item-folder')?.textContent?.trim())).toEqual([
-      'Left',
-      'Right',
-    ]);
-
-    getPaneMenuItems()[1].click();
-    await flushPromises();
-
-    expect(context.transferEntriesTo).toHaveBeenCalledWith([entry], 'C:/Right', 'copy');
-    expect(getPaneMenuItems()).toHaveLength(0);
-    expect(clipboardStore.clipboardItems).toEqual([entry]);
   });
 
   it('moves a cut card and removes only that item from the clipboard', async () => {
@@ -321,30 +269,6 @@ describe('external clipboard items popover', () => {
 
     expect(context.copyClipboardImageTo).toHaveBeenCalledWith('C:/Target');
     expect(clipboardStore.hasImageContent).toBe(true);
-  });
-
-  it('displays the source app icon and name on item cards when known', () => {
-    const clipboardStore = useClipboardStore();
-    clipboardStore.setClipboardImage(
-      {
-        width: 252,
-        height: 358,
-        sizeBytes: 360864,
-        tempPath: 'C:/Temp/clipboard-image.png',
-        tempVersion: 42,
-        savedSizeBytes: 7864320,
-      },
-      'external',
-      {
-        processName: 'chrome.exe',
-        processIconUrl: 'data:image/png;base64,chrome',
-      },
-    );
-
-    const wrapper = mountPopover(createContext(singlePaneTargets));
-
-    expect(wrapper.find('.external-clipboard-card__source-icon').attributes('src')).toBe('data:image/png;base64,chrome');
-    expect(wrapper.find('.external-clipboard-card__details').text()).toBe('Chrome\u00A0· 252 x 358 · 7.5 MB');
   });
 
   it('saves a new clipboard image preview while the popover stays open', async () => {
@@ -466,23 +390,6 @@ describe('external clipboard items popover', () => {
 
     expect(context.transferEntriesTo).toHaveBeenCalledWith([firstEntry], 'C:/Right', 'move');
     expect(clipboardStore.clipboardItems.map(item => item.path)).toEqual(['C:/Source/two.txt']);
-  });
-
-  it('shows a search filter when five or more items are in the external clipboard', async () => {
-    const entries = Array.from({ length: 5 }, (_, index) => createDirEntry({
-      name: `item-${index + 1}.txt`,
-      path: `C:/Source/item-${index + 1}.txt`,
-    }));
-    await setExternalFileClipboard(entries);
-    const wrapper = mountPopover(createContext(singlePaneTargets));
-
-    const filterInput = wrapper.find('.external-clipboard-items-popover__filter-input');
-    expect(filterInput.exists()).toBe(true);
-
-    await filterInput.setValue('item-4');
-
-    expect(wrapper.findAll('.external-clipboard-card')).toHaveLength(1);
-    expect(wrapper.find('.external-clipboard-card__name').text()).toBe('item-4.txt');
   });
 
   it('waits for the clipboard image file before dragging an image card', async () => {

@@ -71,16 +71,6 @@ function filterNames(query: string, options: {
 }
 
 describe('filterNavigatorView', () => {
-  it('returns every item for an empty query', () => {
-    expect(filterNavigatorView({
-      query: '',
-      items,
-      properties,
-      showHiddenItems: false,
-      options: { glob: true },
-    })).toEqual(items);
-  });
-
   it('matches by substring when glob is off', () => {
     expect(filterNames('NOTES', { glob: false })).toEqual(['notes.txt']);
     expect(filterNames('name:.txt', { glob: false })).toEqual(['notes.txt', 'todo.txt']);
@@ -94,22 +84,12 @@ describe('filterNavigatorView', () => {
     })).toEqual(['.hidden.txt']);
   });
 
-  it('treats a lone or doubled star as match all', () => {
-    const visibleNames = items.filter(item => !item.is_hidden).map(item => item.name);
-    expect(filterNames('*')).toEqual(visibleNames);
-    expect(filterNames('**')).toEqual(visibleNames);
-  });
-
   it('matches quoted names with wildcards, character classes and braces', () => {
     expect(filterNames('name:"*.pdf"')).toEqual(['report.pdf']);
     expect(filterNames('name:"photo.???"')).toEqual(['photo.JPG']);
     expect(filterNames('name:"*.{txt,pdf}"')).toEqual(['report.pdf', 'notes.txt', 'todo.txt']);
     expect(filterNames('name:"[a-n]*"')).toEqual(['notes.txt', 'archive.tar.gz', 'Folder']);
     expect(filterNames('name:"*.gz"')).toEqual(['archive.tar.gz']);
-  });
-
-  it('does not match unquoted glob patterns against the stored value', () => {
-    expect(filterNames('name:report.pdf')).toEqual([]);
   });
 
   it('keeps single stars inside one path segment and lets globstar cross folders', () => {

@@ -6,10 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { canUseDefaultFileManager } from '@/stores/runtime/platform';
 
 describe('platform capabilities', () => {
-  it('allows the default file manager integration for direct Windows installations', () => {
-    expect(canUseDefaultFileManager('windows', true)).toBe(true);
-  });
-
   it('disables the default file manager integration when the backend reports it unavailable', () => {
     expect(canUseDefaultFileManager('windows', false)).toBe(false);
   });

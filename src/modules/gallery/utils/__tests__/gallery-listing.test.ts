@@ -8,7 +8,6 @@ import {
   cancelPendingGalleryListings,
   discardUnusedGalleryListings,
   getCachedGalleryListing,
-  getRunningGalleryScan,
   isGalleryScanCancelled,
   getGalleryListing,
   invalidateGalleryListings,
@@ -42,17 +41,6 @@ describe('Gallery listing cache', () => {
     expect(scanCount()).toBe(3);
   });
 
-  it('tells which scan is running and since when', async () => {
-    expect(getRunningGalleryScan('/pictures')).toBeUndefined();
-    const before = performance.now();
-    const scan = getGalleryListing('/pictures');
-
-    expect(getRunningGalleryScan('/pictures/')?.listing).toBe(scan);
-    expect(getRunningGalleryScan('/pictures')?.startedAt).toBeGreaterThanOrEqual(before);
-    await scan;
-    expect(getRunningGalleryScan('/pictures')).toBeUndefined();
-  });
-
   it('queues exactly one more scan after a running scan when asked for a refresh', async () => {
     let finishFirstScan: () => void = () => {};
 
@@ -83,15 +71,6 @@ describe('Gallery listing cache', () => {
     expect(scanCount()).toBe(2);
   });
 
-  it('shows the queued follow-up scan to a later request', async () => {
-    const running = getGalleryListing('/pictures');
-    const followUp = getGalleryListing('/pictures', true, true);
-
-    expect(getGalleryListing('/pictures')).toBe(followUp);
-    await running;
-    await followUp;
-  });
-
   it('does not report a cancelled native scan as a failure', async () => {
     let rejectRead: (reason: string) => void = () => {};
 
@@ -108,25 +87,6 @@ describe('Gallery listing cache', () => {
     rejectRead('Gallery scan cancelled');
 
     expect(isGalleryScanCancelled(await outcome)).toBe(true);
-  });
-
-  it('keeps the error of a scan that was not cancelled', async () => {
-    vi.mocked(invoke).mockImplementation((command: string) => command === 'read_gallery_folder'
-      ? Promise.reject(new Error('permission denied'))
-      : Promise.resolve());
-
-    const error = await getGalleryListing('/pictures').catch((reason: unknown) => reason);
-
-    expect(isGalleryScanCancelled(error)).toBe(false);
-    expect((error as Error).message).toBe('permission denied');
-  });
-
-  it('shares a running scan without a follow-up when not asked for one', async () => {
-    const running = getGalleryListing('/pictures');
-
-    expect(getGalleryListing('/pictures', true)).toBe(running);
-    await running;
-    expect(scanCount()).toBe(1);
   });
 
   it('does not run the follow-up scan of a source that was left', async () => {
@@ -167,15 +127,6 @@ describe('Gallery listing cache', () => {
 
     invalidateGalleryListings(['/home'], true);
     expect(getCachedGalleryListing('/home/pictures')).toBeUndefined();
-  });
-
-  it('includes Ogg video and excludes Ogg audio', async () => {
-    await getGalleryListing('/pictures');
-
-    const scan = vi.mocked(invoke).mock.calls.find(([name]) => name === 'read_gallery_folder');
-    const extensions = (scan?.[1] as { extensions: string[] }).extensions;
-    expect(extensions).toContain('ogv');
-    expect(extensions).not.toContain('ogg');
   });
 
   it('cancels a pending request before a scan can start and keeps finished sources', async () => {

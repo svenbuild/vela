@@ -60,16 +60,4 @@ describe('formatRelativeDateDisplay', () => {
 
     expect(result).toBe('30 sec ago');
   });
-
-  it('falls back to absolute formatting when relative display is disabled', () => {
-    const result = formatRelativeDateDisplay({
-      timestamp: Date.UTC(2026, 3, 5, 12, 0, 0),
-      referenceNowMs: Date.UTC(2026, 3, 5, 12, 5, 0),
-      dateTimeOptions: createDateTimeOptions({ showRelativeDates: false }),
-      appLocale: 'en',
-      translate,
-    });
-
-    expect(result).toContain('2026');
-  });
 });

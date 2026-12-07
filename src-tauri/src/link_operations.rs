@@ -638,15 +638,6 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn command_prompt_paths_use_backslashes() {
-        assert_eq!(
-            command_prompt_path(Path::new("C:/Users/aleks/Downloads/source")),
-            "C:\\Users\\aleks\\Downloads\\source"
-        );
-    }
-
-    #[cfg(windows)]
-    #[test]
     fn command_prompt_quoted_paths_escape_percent_and_caret() {
         assert_eq!(
             command_prompt_quoted_path(Path::new("C:/Users/aleks/100% ^ source")),

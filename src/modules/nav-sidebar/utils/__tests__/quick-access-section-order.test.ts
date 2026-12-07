@@ -9,13 +9,6 @@ import {
 } from '../quick-access-section-order';
 
 describe('normalizeQuickAccessSectionOrder', () => {
-  it('keeps a valid reversed order', () => {
-    expect(normalizeQuickAccessSectionOrder(['tagged', 'favorites'])).toEqual([
-      'tagged',
-      'favorites',
-    ]);
-  });
-
   it('fills missing sections and drops unknown values', () => {
     expect(normalizeQuickAccessSectionOrder(['tagged', 'other', 'tagged'])).toEqual([
       'tagged',

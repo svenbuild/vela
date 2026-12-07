@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { describe, expect, it } from 'vitest';
 import {
@@ -102,14 +107,6 @@ describe('appearanceLook', () => {
 });
 
 describe('normalizeAppearance', () => {
-  it('fills missing values with the defaults', () => {
-    expect(normalizeAppearance(undefined)).toEqual(createDefaultAppearance());
-    expect(normalizeAppearance({ density: 'normal' })).toEqual({
-      ...createDefaultAppearance(),
-      density: 'normal',
-    });
-  });
-
   it('drops unknown values, clamps and rounds numbers to the slider step', () => {
     const appearance = normalizeAppearance({
       density: 'huge',

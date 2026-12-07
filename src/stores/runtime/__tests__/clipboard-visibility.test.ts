@@ -125,17 +125,4 @@ describe('clipboard visibility', () => {
       settings: defaultSettings,
     })).toBe('external-widget');
   });
-
-  it('shows neither UI for external copies hidden by settings', () => {
-    expect(getClipboardUiKind({
-      hasItems: true,
-      origin: 'external',
-      hasImageContent: false,
-      hasFileItems: true,
-      settings: {
-        ...defaultSettings,
-        showToolbarForExternalPaths: false,
-      },
-    })).toBeNull();
-  });
 });

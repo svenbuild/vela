@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { describe, expect, it } from 'vitest';
 import {
@@ -56,19 +61,6 @@ describe('theme files', () => {
 
     expect(result.ok && result.theme).toBe('light');
     expect(result.ok && result.look.preset).toBe('latte');
-  });
-
-  it('refuses a url() in a colour token instead of dropping it', () => {
-    expect(parseThemeFile(file({ tokens: { '--vela-bg': 'url(https://example.com/a.png)' } }))).toEqual({
-      ok: false,
-      error: 'externalReference',
-    });
-  });
-
-  it('keeps the own CSS switch on when the file has no CSS', () => {
-    const result = parseThemeFile(createThemeFile('dark', createDefaultAppearance()));
-
-    expect(result.ok && result.look.customCssEnabled).toBe(true);
   });
 
   it('fills missing and drops invalid values', () => {

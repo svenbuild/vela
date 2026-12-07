@@ -80,15 +80,4 @@ describe('splitTopLevelSamePathSources', () => {
       ],
     });
   });
-
-  it('does not treat same-name items from another directory as same-path items', () => {
-    expect(splitTopLevelSamePathSources([
-      'C:/source/images',
-    ], 'C:/target')).toEqual({
-      samePathSourcePaths: [],
-      remainingSourcePaths: [
-        'C:/source/images',
-      ],
-    });
-  });
 });

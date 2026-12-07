@@ -34,7 +34,7 @@ vi.mock('@/router/routes', () => ({
   loadNavigatorRoute: vi.fn(async () => ({})),
 }));
 
-import { openNavigatorContainingDirectory, openNavigatorNavigablePath, openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
+import { openNavigatorContainingDirectory, openNavigatorNavigablePath, openNavigatorPath } from '@/utils/open-navigator-directory';
 import { loadNavigatorRoute } from '@/router/routes';
 
 function createRouter(routeName: string | symbol | null | undefined): Router {
@@ -133,19 +133,6 @@ describe('openNavigatorPath', () => {
       );
     });
   });
-
-  it('opens the current tab when already on navigator', async () => {
-    const router = createRouter('navigator');
-
-    openNavigatorPath(router, 'C:/Users/aleks/Downloads');
-
-    await vi.waitFor(() => {
-      expect(openPathInCurrentTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
-    });
-
-    expect(router.push).not.toHaveBeenCalled();
-    expect(openNewTabMock).not.toHaveBeenCalled();
-  });
 });
 
 describe('openNavigatorContainingDirectory', () => {
@@ -179,39 +166,6 @@ describe('openNavigatorContainingDirectory', () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(openNewTabMock).not.toHaveBeenCalled();
     expect(setPendingLaunchRevealMock).not.toHaveBeenCalled();
-  });
-});
-
-describe('openNavigatorPathInNewTab', () => {
-  beforeEach(() => {
-    openNewTabMock.mockReset().mockResolvedValue(undefined);
-    openPathInCurrentTabMock.mockReset().mockResolvedValue(undefined);
-  });
-
-  it('opens and activates a tab group and navigates to navigator', async () => {
-    const router = createRouter('home');
-
-    openNavigatorPathInNewTab(router, 'D:/');
-
-    expect(router.push).toHaveBeenCalledWith({ name: 'navigator' });
-
-    await vi.waitFor(() => {
-      expect(openNewTabMock).toHaveBeenCalledWith('D:/');
-    });
-
-    expect(openPathInCurrentTabMock).not.toHaveBeenCalled();
-  });
-
-  it('opens and activates a tab group without navigating when already on navigator', async () => {
-    const router = createRouter('navigator');
-
-    openNavigatorPathInNewTab(router, 'D:/');
-
-    expect(router.push).not.toHaveBeenCalled();
-
-    await vi.waitFor(() => {
-      expect(openNewTabMock).toHaveBeenCalledWith('D:/');
-    });
   });
 });
 

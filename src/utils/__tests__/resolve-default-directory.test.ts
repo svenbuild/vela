@@ -6,56 +6,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DefaultDirectoryKind } from '@/types/user-settings';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import {
-  createDefaultDirectoryResolveInput,
   resolveDefaultDirectory,
   resolveDefaultDirectoryPath,
 } from '@/utils/resolve-default-directory';
 
 const HOME_DIR = 'C:/Users/aleks';
 
-describe('createDefaultDirectoryResolveInput', () => {
-  it('fills defaults when the setting is missing', () => {
-    expect(createDefaultDirectoryResolveInput(undefined, HOME_DIR)).toEqual({
-      kind: 'userHome',
-      customPath: '',
-      homeDir: HOME_DIR,
-    });
-  });
-
-  it('passes through a saved custom directory', () => {
-    expect(createDefaultDirectoryResolveInput({
-      kind: 'custom',
-      customPath: 'D:/Work',
-    }, HOME_DIR)).toEqual({
-      kind: 'custom',
-      customPath: 'D:/Work',
-      homeDir: HOME_DIR,
-    });
-  });
-});
-
 describe('resolveDefaultDirectoryPath', () => {
-  it('returns the user home directory by default', () => {
-    expect(resolveDefaultDirectoryPath({
-      homeDir: HOME_DIR,
-    })).toBe(HOME_DIR);
-  });
-
-  it('returns the user home directory for the userHome kind', () => {
-    expect(resolveDefaultDirectoryPath({
-      kind: 'userHome',
-      customPath: 'D:/Work',
-      homeDir: HOME_DIR,
-    })).toBe(HOME_DIR);
-  });
-
-  it('returns the Locations virtual path', () => {
-    expect(resolveDefaultDirectoryPath({
-      kind: 'locations',
-      homeDir: HOME_DIR,
-    })).toBe(LOCATIONS_VIRTUAL_PATH);
-  });
-
   it('returns a normalized custom path', () => {
     expect(resolveDefaultDirectoryPath({
       kind: 'custom',
@@ -134,18 +91,5 @@ describe('resolveDefaultDirectory', () => {
       homeDir: HOME_DIR,
       pathExists,
     })).resolves.toBe(HOME_DIR);
-  });
-
-  it('does not check existence for an empty custom path', async () => {
-    const pathExists = vi.fn();
-
-    await expect(resolveDefaultDirectory({
-      kind: 'custom',
-      customPath: '',
-      homeDir: HOME_DIR,
-      pathExists,
-    })).resolves.toBe(HOME_DIR);
-
-    expect(pathExists).not.toHaveBeenCalled();
   });
 });

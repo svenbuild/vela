@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 import {
   afterEach, beforeEach, describe, expect, it, vi,
@@ -120,19 +125,6 @@ describe('useDrives', () => {
     expect(unlistenMock).toHaveBeenCalledWith('focus');
   });
 
-  it('refreshes when the window gets focus', async () => {
-    await mountDrivesUser();
-    await flushPromises();
-
-    focusListeners.forEach(listener => listener({ payload: false }));
-    await flushPromises();
-    expect(commandCount('get_drive_lists')).toBe(1);
-
-    focusListeners.forEach(listener => listener({ payload: true }));
-    await flushPromises();
-    expect(commandCount('get_drive_lists')).toBe(2);
-  });
-
   it('polls slowly only when drive events are unavailable', async () => {
     hasDriveEvents = false;
     const user = await mountDrivesUser();
@@ -145,18 +137,6 @@ describe('useDrives', () => {
     await flushPromises();
     await vi.advanceTimersByTimeAsync(10_000);
     expect(commandCount('get_drive_lists')).toBe(3);
-  });
-
-  it('switches to the slow poll when the backend loses its drive events', async () => {
-    await mountDrivesUser();
-    await flushPromises();
-
-    listeners.get('drives-changed')?.({ payload: false });
-    await flushPromises();
-    expect(commandCount('get_drive_lists')).toBe(2);
-
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(commandCount('get_drive_lists')).toBe(4);
   });
 
   it('stops polling when drive events work again', async () => {

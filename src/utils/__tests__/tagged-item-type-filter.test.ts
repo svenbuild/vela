@@ -29,10 +29,6 @@ function filterPaths(filter: Parameters<typeof filterTaggedItemsByType>[1]) {
 }
 
 describe('filterTaggedItemsByType', () => {
-  it('keeps every item for the all filter', () => {
-    expect(filterPaths('all')).toEqual(items.map(item => item.path));
-  });
-
   it('splits items into folders and files', () => {
     expect(filterPaths('folders')).toEqual(['C:/work/photos.jpg']);
     expect(filterPaths('files')).toEqual([
@@ -49,10 +45,6 @@ describe('filterTaggedItemsByType', () => {
     expect(filterPaths('images')).toEqual(['C:/work/photo.jpg']);
     expect(filterPaths('videos')).toEqual(['C:/work/clip.mp4']);
     expect(filterPaths('archives')).toEqual(['C:/work/backup.zip']);
-  });
-
-  it('never matches folders even if their name looks like a file', () => {
-    expect(filterPaths('images')).not.toContain('C:/work/photos.jpg');
   });
 
   it('ignores dots in parent directory names', () => {

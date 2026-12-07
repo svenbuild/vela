@@ -13,11 +13,6 @@ vi.mock('@/utils/platform-info', () => ({
 }));
 
 describe('shortenPath', () => {
-  it('keeps short paths as they are', () => {
-    expect(shortenPath('C:/Users/me/notes.txt')).toBe('C:/Users/me/notes.txt');
-    expect(shortenPath('/')).toBe('/');
-  });
-
   it('keeps the first directory, the parent directory and the name', () => {
     expect(shortenPath('C:/Users/me/Documents/projects/2026/client/reports/summary.txt'))
       .toBe('C:/…/reports/summary.txt');

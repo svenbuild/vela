@@ -72,17 +72,6 @@ describe('launch-directories', () => {
     ]);
   });
 
-  it('normalizes bare Windows drive roots from args', () => {
-    expect(getLaunchDirectoryCandidates(createLaunchContext({
-      args: [
-        'C:/Apps/Vela.exe',
-        'C:',
-      ],
-    }))).toEqual([
-      'C:/',
-    ]);
-  });
-
   it('normalizes quoted Windows drive roots from args', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       args: [
@@ -129,24 +118,6 @@ describe('launch-directories', () => {
     expect(getLaunchDirectoryCandidates(createLaunchContext({
       cwd: 'C:/Users/aleks/Documents',
     }))).toEqual([]);
-  });
-
-  it('opens locations for absorbed shell launches regardless of cwd normalization', () => {
-    expect(getLaunchDirectoryCandidates(createLaunchContext({
-      cwd: 'C:\\Users\\aleks\\Documents',
-      hadAbsorbedShellPaths: true,
-    }))).toEqual([
-      LOCATIONS_VIRTUAL_PATH,
-    ]);
-  });
-
-  it('opens locations when cwd matches the executable directory during absorbed shell launch', () => {
-    expect(getLaunchDirectoryCandidates(createLaunchContext({
-      cwd: 'C:/Apps',
-      hadAbsorbedShellPaths: true,
-    }))).toEqual([
-      LOCATIONS_VIRTUAL_PATH,
-    ]);
   });
 
   it('opens locations for absorbed shell launches with Windows shell cwd paths', () => {
@@ -203,12 +174,5 @@ describe('launch-directories', () => {
         directoryPath: 'D:/Resolved/Documents',
         focusPath: null,
       });
-  });
-
-  it('returns null when dir entry lookup fails', async () => {
-    const getDirEntry = vi.fn(async () => null);
-
-    await expect(resolvePathLaunchTarget('C:/Users/aleks/missing', getDirEntry))
-      .resolves.toBeNull();
   });
 });

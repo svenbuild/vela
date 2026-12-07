@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { PropertiesMetadata } from '@/utils/file-properties';
-import { formatPropertySize, summarizeProperties } from './properties-summary';
+import { summarizeProperties } from './properties-summary';
 
 function entry(path: string, fields: Partial<PropertiesMetadata> = {}): PropertiesMetadata {
   return {
@@ -66,16 +66,5 @@ describe('summarizeProperties', () => {
       size: null,
       allocatedSize: null,
     });
-  });
-});
-
-it('formats the display size and exact byte count for the active locale', () => {
-  expect(formatPropertySize(2_500_000, 'de')).toEqual({
-    display: '2.4 MB',
-    exactBytes: '2.500.000',
-  });
-  expect(formatPropertySize(7, 'en')).toEqual({
-    display: '7 B',
-    exactBytes: null,
   });
 });

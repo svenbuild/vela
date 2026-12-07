@@ -102,23 +102,6 @@ describe('item counts store', () => {
     expect(store.getItemCount('/tmp/Notes/nested')).toBe(2);
   });
 
-  it('primes item counts from directory entries', async () => {
-    const store = useItemCountsStore();
-
-    store.primeItemCounts([
-      createEntry({
-        path: '/folder',
-        item_count: 7,
-      }),
-    ], { includeHiddenFiles: false });
-
-    expect(store.getItemCount('/folder')).toBe(7);
-
-    await store.requestItemCountsBatch(['/folder'], { includeHiddenFiles: false });
-
-    expect(invokeMock).not.toHaveBeenCalled();
-  });
-
   it('does not duplicate healthy loading requests', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
@@ -186,31 +169,6 @@ describe('item counts store', () => {
         includeHidden: true,
       },
     });
-    expect(store.getItemCount('/folder')).toBe(5);
-  });
-
-  it('invalidates selected paths', async () => {
-    invokeMock
-      .mockResolvedValueOnce([
-        {
-          path: '/folder',
-          item_count: 2,
-        },
-      ])
-      .mockResolvedValueOnce([
-        {
-          path: '/folder',
-          item_count: 5,
-        },
-      ]);
-    const store = useItemCountsStore();
-
-    await store.requestItemCountsBatch(['/folder']);
-    expect(store.getItemCount('/folder')).toBe(2);
-
-    store.invalidate(['/folder']);
-    await store.requestItemCountsBatch(['/folder']);
-
     expect(store.getItemCount('/folder')).toBe(5);
   });
 

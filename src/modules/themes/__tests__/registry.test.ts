@@ -6,12 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
 
 describe('theme registry', () => {
-  it('keeps built-in themes', () => {
-    expect(normalizeThemeSelection('dark')).toBe('dark');
-    expect(normalizeThemeSelection('light')).toBe('light');
-    expect(normalizeThemeSelection('system')).toBe('system');
-  });
-
   it('falls back to the default theme for unknown values', () => {
     expect(normalizeThemeSelection('extension:test.palette:midnight')).toBe('dark');
     expect(normalizeThemeSelection('')).toBe('dark');

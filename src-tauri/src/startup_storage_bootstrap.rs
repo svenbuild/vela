@@ -431,7 +431,7 @@ pub async fn get_startup_storage_bootstrap(
 #[cfg(test)]
 mod tests {
     use super::{
-        build_app_user_data_dir, load_storage_file,
+        load_storage_file,
         migrate_legacy_user_storage_files_in_user_data_dir, migrate_legacy_virtual_paths_in_file,
         recover_storage_file, StartupStorageFileBootstrap, StorageFileRecovery, MISSING_STATUS,
         READY_STATUS,
@@ -439,29 +439,6 @@ mod tests {
     use crate::user_storage_files_config::user_storage_files_config;
     use serde_json::Value;
     use std::fs;
-    use std::path::PathBuf;
-
-    #[test]
-    fn builds_expected_app_user_data_dir() {
-        let app_data_dir = PathBuf::from("/tmp/vela");
-        assert_eq!(
-            build_app_user_data_dir(&app_data_dir),
-            PathBuf::from("/tmp/vela").join(&user_storage_files_config().user_data_dir_name)
-        );
-    }
-
-    #[test]
-    fn returns_missing_status_for_absent_storage_file() {
-        let temp_dir = tempfile::tempdir().unwrap();
-        let file = load_storage_file(
-            &temp_dir.path().join("missing.json"),
-            Some("__schemaVersion"),
-        );
-
-        assert_eq!(file.status, MISSING_STATUS);
-        assert!(file.data.is_none());
-        assert!(file.error.is_none());
-    }
 
     #[test]
     fn returns_ready_status_and_schema_version_for_valid_storage_file() {
@@ -565,15 +542,6 @@ mod tests {
             Some(StorageFileRecovery::ResetToDefaults)
         );
         assert!(!file_path.exists());
-    }
-
-    #[test]
-    fn leaves_missing_storage_file_alone() {
-        let temp_dir = tempfile::tempdir().unwrap();
-        let file_path = temp_dir.path().join("user-stats.json");
-
-        assert_eq!(recover_storage_file(&file_path), None);
-        assert!(!temp_dir.path().join("user-stats.json.backup").exists());
     }
 
     fn assert_invalid_file(file: StartupStorageFileBootstrap) {

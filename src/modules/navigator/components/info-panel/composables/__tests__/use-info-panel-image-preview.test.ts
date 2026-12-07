@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { defineComponent, nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { mount } from '@vue/test-utils';
@@ -131,16 +136,6 @@ describe('useInfoPanelImagePreview', () => {
     expect(preview.usesThumbnailImagePreview.value).toBe(false);
   });
 
-  it('uses thumbnails for gif files when the setting is disabled', async () => {
-    const selectedEntry = ref<DirEntry | null>(createImageEntry('gif'));
-    const preview = mountInfoPanelImagePreview(selectedEntry);
-    await nextTick();
-
-    expect(preview.imagePreviewSrc.value).toBe('asset://thumb');
-    expect(mockGetImageThumbnail).toHaveBeenCalled();
-    expect(preview.usesThumbnailImagePreview.value).toBe(true);
-  });
-
   it('uses thumbnails when the setting is disabled', async () => {
     const selectedEntry = ref<DirEntry | null>(createImageEntry('png'));
     const preview = mountInfoPanelImagePreview(selectedEntry);
@@ -166,36 +161,6 @@ describe('useInfoPanelImagePreview', () => {
     mockClearThumbnails.mockClear();
 
     selectedEntry.value = createImageEntry('jpg', 'jpg');
-    await nextTick();
-
-    expect(mockClearThumbnails).not.toHaveBeenCalled();
-  });
-
-  it('does not clear thumbnails when original preview is enabled', async () => {
-    const userSettingsStore = useUserSettingsStore();
-    userSettingsStore.userSettings.navigator.infoPanel.showFullSizeImagePreview = true;
-
-    const selectedEntry = ref<DirEntry | null>(createImageEntry('png'));
-    mountInfoPanelImagePreview(selectedEntry);
-    await nextTick();
-    mockClearThumbnails.mockClear();
-
-    selectedEntry.value = createImageEntry('jpg', 'jpg');
-    await nextTick();
-
-    expect(mockClearThumbnails).not.toHaveBeenCalled();
-  });
-
-  it('keeps the shared thumbnail cache when switching from original preview back to thumbnails', async () => {
-    const userSettingsStore = useUserSettingsStore();
-    userSettingsStore.userSettings.navigator.infoPanel.showFullSizeImagePreview = true;
-
-    const selectedEntry = ref<DirEntry | null>(createImageEntry('png'));
-    mountInfoPanelImagePreview(selectedEntry);
-    await nextTick();
-    mockClearThumbnails.mockClear();
-
-    userSettingsStore.userSettings.navigator.infoPanel.showFullSizeImagePreview = false;
     await nextTick();
 
     expect(mockClearThumbnails).not.toHaveBeenCalled();

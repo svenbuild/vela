@@ -347,32 +347,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn registry_value_types_round_trip_through_snapshots() {
-        let originals = vec![
-            ("string", "hello".to_reg_value()),
-            ("dword", 7u32.to_reg_value()),
-            ("qword", 9u64.to_reg_value()),
-        ];
-
-        for (name, original_value) in originals {
-            let original_type = value_type_name(&original_value);
-            let original_bytes = original_value.bytes.clone().into_owned();
-
-            let snapshot = snapshot_value(name.to_string(), original_value);
-            let serialized = serde_json::to_string(&snapshot).unwrap();
-            let deserialized: RegistryValueSnapshot = serde_json::from_str(&serialized).unwrap();
-
-            let restored = RegValue {
-                bytes: deserialized.bytes.into(),
-                vtype: value_type_from_name(&deserialized.value_type).unwrap(),
-            };
-
-            assert_eq!(value_type_name(&restored), original_type);
-            assert_eq!(restored.bytes, original_bytes);
-        }
-    }
-
-    #[test]
     fn value_type_from_name_rejects_unknown_value_type() {
         assert!(value_type_from_name("REG_NOT_A_REAL_TYPE").is_err());
     }

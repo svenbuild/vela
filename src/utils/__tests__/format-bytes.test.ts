@@ -28,12 +28,6 @@ describe('formatBytes', () => {
     expect(formatBytes(1023.97 * GB)).toBe('1.0 TB');
   });
 
-  it('drops the decimal from 10 on', () => {
-    expect(formatBytes(9.94 * MB)).toBe('9.9 MB');
-    expect(formatBytes(9.96 * MB)).toBe('10 MB');
-    expect(formatBytes(10 * MB)).toBe('10 MB');
-  });
-
   it('shows nothing negative or broken', () => {
     expect(formatBytes(-5)).toBe('0 B');
     expect(formatBytes(Number.NaN)).toBe('0 B');

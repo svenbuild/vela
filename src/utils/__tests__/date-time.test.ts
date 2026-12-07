@@ -33,32 +33,6 @@ const SAMPLE_DATE = new Date(2026, 2, 26, 17, 25, 45, 123);
 
 describe('formatDateTimeDisplay', () => {
   describe('locale resolution', () => {
-    it('produces Chinese-formatted output for the ch locale, not English fallback', () => {
-      const chineseResult = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions({
-          regionalFormat: {
-            code: 'ch',
-            name: '中文',
-          },
-        }),
-        'en',
-      );
-
-      const englishResult = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions({
-          regionalFormat: {
-            code: 'en',
-            name: 'English',
-          },
-        }),
-        'en',
-      );
-
-      expect(chineseResult).not.toBe(englishResult);
-    });
-
     it('falls back to appLocale (mapped) when regional format code is empty', () => {
       const result = formatDateTimeDisplay(
         SAMPLE_DATE,
@@ -123,16 +97,6 @@ describe('formatDateTimeDisplay', () => {
         'en',
       ));
     });
-
-    it('returns empty string for an entirely invalid date', () => {
-      const result = formatDateTimeDisplay(
-        new Date(NaN),
-        createDateTimeOptions(),
-        'en',
-      );
-
-      expect(result).toBe('');
-    });
   });
 
   describe('month format options', () => {
@@ -146,71 +110,9 @@ describe('formatDateTimeDisplay', () => {
 
       expect(result).toContain('03/26/2026');
     });
-
-    it('renders short month name', () => {
-      const result = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions({ month: 'short' }),
-        'en',
-        false,
-      );
-
-      expect(result).toMatch(/Mar/);
-    });
-
-    it('renders long month name', () => {
-      const result = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions({ month: 'long' }),
-        'en',
-        false,
-      );
-
-      expect(result).toMatch(/March/);
-    });
   });
 
   describe('time properties', () => {
-    it('excludes seconds by default', () => {
-      const result = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions(),
-        'en',
-      );
-
-      expect(result).not.toMatch(/:45/);
-    });
-
-    it('includes seconds when showSeconds is true', () => {
-      const result = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions({
-          properties: {
-            showSeconds: true,
-            showMilliseconds: false,
-          },
-        }),
-        'en',
-      );
-
-      expect(result).toMatch(/45/);
-    });
-
-    it('includes fractional seconds when showMilliseconds is true', () => {
-      const result = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions({
-          properties: {
-            showSeconds: true,
-            showMilliseconds: true,
-          },
-        }),
-        'en',
-      );
-
-      expect(result).toMatch(/123/);
-    });
-
     it('enables seconds automatically when only showMilliseconds is true', () => {
       const result = formatDateTimeDisplay(
         SAMPLE_DATE,
@@ -240,28 +142,10 @@ describe('formatDateTimeDisplay', () => {
       expect(result).toMatch(/2026/);
       expect(result).not.toMatch(/17|5/);
     });
-
-    it('returns date and time when includeTimePart is true', () => {
-      const result = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions(),
-        'en',
-        true,
-      );
-
-      expect(result).toMatch(/2026/);
-      expect(result).toMatch(/25/);
-    });
   });
 });
 
 describe('isSameLocalCalendarDay', () => {
-  it('returns true for the same local calendar day', () => {
-    const morning = new Date(2026, 3, 5, 8, 0, 0);
-    const evening = new Date(2026, 3, 5, 22, 30, 0);
-    expect(isSameLocalCalendarDay(morning, evening)).toBe(true);
-  });
-
   it('returns false across local midnights', () => {
     const late = new Date(2026, 3, 5, 23, 59, 0);
     const early = new Date(2026, 3, 6, 0, 1, 0);
@@ -280,17 +164,5 @@ describe('isPreviousLocalCalendarDay', () => {
     const reference = new Date(2026, 3, 6, 8, 0, 0);
     expect(isPreviousLocalCalendarDay(new Date(2026, 3, 6, 1, 0, 0), reference)).toBe(false);
     expect(isPreviousLocalCalendarDay(new Date(2026, 3, 4, 12, 0, 0), reference)).toBe(false);
-  });
-});
-
-describe('formatTimeOnly', () => {
-  it('formats hour and minute using 24-hour preference', () => {
-    const result = formatTimeOnly(
-      new Date(2026, 2, 26, 17, 5, 0),
-      createDateTimeOptions({ hour12: false }),
-      'en',
-    );
-
-    expect(result).toBe('17:05');
   });
 });

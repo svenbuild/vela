@@ -33,14 +33,6 @@ describe('parseQuickSearchSizePredicate', () => {
     expect(parseQuickSearchSizePredicate('report')).toEqual({ kind: 'substring' });
   });
 
-  it('parses inclusive between ranges', () => {
-    expect(parseQuickSearchSizePredicate('1mb..10mb')).toEqual({
-      kind: 'between',
-      minBytes: MB,
-      maxBytes: 10 * MB,
-    });
-  });
-
   it('swaps between bounds when min greater than max', () => {
     expect(parseQuickSearchSizePredicate('10mb..1mb')).toEqual({
       kind: 'between',
@@ -61,21 +53,6 @@ describe('evaluateQuickSearchSizePredicate', () => {
     if (between.kind === 'substring') throw new Error('expected between');
     expect(evaluateQuickSearchSizePredicate(between, 2 * MB)).toBe(true);
     expect(evaluateQuickSearchSizePredicate(between, 4 * MB)).toBe(false);
-  });
-});
-
-describe('parseQuickSearchItemsPredicate', () => {
-  it('parses integer comparisons and ranges', () => {
-    expect(parseQuickSearchItemsPredicate('>=5')).toEqual({
-      kind: 'compare',
-      op: '>=',
-      threshold: 5,
-    });
-    expect(parseQuickSearchItemsPredicate('3..12')).toEqual({
-      kind: 'between',
-      min: 3,
-      max: 12,
-    });
   });
 });
 

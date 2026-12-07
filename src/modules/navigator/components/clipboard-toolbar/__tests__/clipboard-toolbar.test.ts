@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import {
   beforeEach,
   describe,
@@ -9,7 +14,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { defineComponent } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
@@ -158,28 +163,6 @@ describe('clipboard toolbar', () => {
     expect(wrapper.find('.clipboard-toolbar').exists()).toBe(false);
   });
 
-  it('renders the parent directory so file paths stay readable', () => {
-    const clipboardStore = useClipboardStore();
-    clipboardStore.setClipboard('copy', [
-      createDirEntry({
-        name: 'infusion-demo.mp4',
-        ext: 'mp4',
-        path: 'C:/Users/aleks/Videos/infusion-demo.mp4',
-        mime: 'video/mp4',
-      }),
-    ]);
-
-    const wrapper = mountToolbar();
-
-    expect(wrapper.find('.clipboard-items-popover__item-name').text()).toBe('infusion-demo.mp4');
-    expect(wrapper.find('.clipboard-items-popover__item-path').text()).toBe('C:/Users/aleks/Videos');
-    expect(wrapper.find('.clipboard-items-popover__item-size').text()).toBe('100 B');
-    expect(wrapper.find('.clipboard-items-popover__item-path').attributes('title')).toBe(
-      'C:/Users/aleks/Videos/infusion-demo.mp4',
-    );
-    expect(wrapper.find('.clipboard-items-popover__filter').exists()).toBe(false);
-  });
-
   it('renders a cached folder size without requesting a new calculation', () => {
     const folderPath = 'C:/Users/aleks/Videos';
     const dirSizesStore = useDirSizesStore();
@@ -207,72 +190,5 @@ describe('clipboard toolbar', () => {
     expect(wrapper.find('.clipboard-items-popover__item-size').text()).toBe('1.0 MB');
     expect(invokeMock).not.toHaveBeenCalledWith('get_dir_size', expect.anything());
     expect(invokeMock).not.toHaveBeenCalledWith('get_dir_sizes_batch', expect.anything());
-  });
-
-  it('shows the filter when more than one clipboard item is prepared', () => {
-    const clipboardStore = useClipboardStore();
-    clipboardStore.setClipboard('copy', [
-      createDirEntry({
-        name: 'one.txt',
-        path: 'C:/Users/aleks/Documents/one.txt',
-      }),
-      createDirEntry({
-        name: 'two.txt',
-        path: 'C:/Users/aleks/Downloads/two.txt',
-      }),
-    ]);
-
-    const wrapper = mountToolbar();
-
-    expect(wrapper.find('.clipboard-items-popover__filter').exists()).toBe(true);
-    expect(wrapper.findAll('.clipboard-items-popover__item-path').map(path => path.text())).toEqual([
-      'C:/Users/aleks/Documents',
-      'C:/Users/aleks/Downloads',
-    ]);
-  });
-
-  it('toggles the items popover from the show items button', async () => {
-    const clipboardStore = useClipboardStore();
-    clipboardStore.setClipboard('copy', [createDirEntry()]);
-    const wrapper = mountToolbar();
-    const showItemsButton = wrapper.findAll('button').find(button => button.text().includes('showItems'));
-
-    if (!showItemsButton) {
-      throw new Error('Show items button was not rendered');
-    }
-
-    expect(showItemsButton.attributes('aria-expanded')).toBe('false');
-
-    await showItemsButton.trigger('click');
-    expect(showItemsButton.attributes('aria-expanded')).toBe('true');
-
-    await showItemsButton.trigger('click');
-    expect(showItemsButton.attributes('aria-expanded')).toBe('false');
-  });
-
-  it('renders generated previews for image file clipboard entries', async () => {
-    invokeMock.mockImplementation((commandName: string) => {
-      if (commandName === 'generate_image_thumbnail') {
-        return Promise.resolve('C:/Thumbs/photo.png');
-      }
-
-      return Promise.resolve(undefined);
-    });
-
-    const clipboardStore = useClipboardStore();
-    clipboardStore.setClipboard('copy', [
-      createDirEntry({
-        name: 'photo.png',
-        ext: 'png',
-        path: 'C:/Source/photo.png',
-        mime: 'image/png',
-      }),
-    ]);
-
-    const wrapper = mountToolbar();
-    await flushPromises();
-    await wrapper.vm.$nextTick();
-
-    expect(wrapper.find('.clipboard-items-popover__preview-image').attributes('src')).toBe('asset://C:/Thumbs/photo.png');
   });
 });

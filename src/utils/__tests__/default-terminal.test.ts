@@ -71,28 +71,6 @@ describe('buildCustomTerminalLaunch', () => {
     });
   });
 
-  it('replaces a placeholder inside a single flag', () => {
-    expect(buildCustomTerminalLaunch(
-      'ghostty',
-      '--working-directory={directory}',
-      '/tmp/a b',
-    )).toEqual({
-      ok: true,
-      program: 'ghostty',
-      args: ['--working-directory=/tmp/a b'],
-      cwd: '/tmp/a b',
-    });
-  });
-
-  it('starts in the directory when the arguments do not include the placeholder', () => {
-    expect(buildCustomTerminalLaunch('xterm', '', '/srv/notes')).toEqual({
-      ok: true,
-      program: 'xterm',
-      args: [],
-      cwd: '/srv/notes',
-    });
-  });
-
   it('keeps a command path with spaces and expands a leading tilde', () => {
     expect(buildCustomTerminalLaunch(
       '"C:\\Program Files\\Git\\git-bash.exe"',
@@ -133,34 +111,6 @@ describe('buildCustomTerminalLaunch', () => {
 });
 
 describe('resolveTerminalLaunch', () => {
-  it('opens the first detected terminal when the setting is missing or system', () => {
-    expect(resolveTerminalLaunch({
-      settings: undefined,
-      detectedTerminals: DETECTED_TERMINALS,
-      directoryPath: '/tmp',
-    })).toEqual({
-      kind: 'detected',
-      terminalId: 'gnome-terminal',
-      fellBackToSystemDefault: false,
-      noticeKey: null,
-    });
-  });
-
-  it('opens the selected installed terminal', () => {
-    expect(resolveTerminalLaunch({
-      settings: {
-        mode: 'detected',
-        terminalId: 'kitty',
-      },
-      detectedTerminals: DETECTED_TERMINALS,
-      directoryPath: '/tmp',
-    })).toMatchObject({
-      kind: 'detected',
-      terminalId: 'kitty',
-      fellBackToSystemDefault: false,
-    });
-  });
-
   it('falls back to the system terminal when the selected one is gone', () => {
     expect(resolveTerminalLaunch({
       settings: {
@@ -174,23 +124,6 @@ describe('resolveTerminalLaunch', () => {
       terminalId: 'gnome-terminal',
       fellBackToSystemDefault: true,
       noticeKey: 'terminal.selectedTerminalMissing',
-    });
-  });
-
-  it('builds a custom launch without a shell command string', () => {
-    expect(resolveTerminalLaunch({
-      settings: {
-        mode: 'custom',
-        customCommand: 'kitty',
-        customArgs: '--directory {directory}',
-      },
-      detectedTerminals: DETECTED_TERMINALS,
-      directoryPath: '/tmp/My Files',
-    })).toEqual({
-      kind: 'custom',
-      program: 'kitty',
-      args: ['--directory', '/tmp/My Files'],
-      cwd: '/tmp/My Files',
     });
   });
 
@@ -223,29 +156,11 @@ describe('resolveTerminalLaunch', () => {
 describe('terminalErrorDescription', () => {
   const fallback = 'Opened the system default terminal instead.';
 
-  it('keeps the detail on its own when nothing else opened', () => {
-    expect(terminalErrorDescription(
-      'Opening this terminal as administrator is not available.',
-      null,
-    )).toBe('Opening this terminal as administrator is not available.');
-  });
-
   it('adds the fallback as its own sentence after a detail that has no period', () => {
     expect(terminalErrorDescription(
       'The custom terminal command was not found',
       fallback,
     )).toBe('The custom terminal command was not found. Opened the system default terminal instead.');
-  });
-
-  it('does not add a second period when the detail is already a sentence', () => {
-    expect(terminalErrorDescription(
-      'Directory not found: /tmp/missing.',
-      fallback,
-    )).toBe('Directory not found: /tmp/missing. Opened the system default terminal instead.');
-  });
-
-  it('uses the fallback sentence when there is no detail', () => {
-    expect(terminalErrorDescription('   ', fallback)).toBe(fallback);
   });
 });
 

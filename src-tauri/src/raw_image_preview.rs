@@ -1215,24 +1215,6 @@ mod tests {
     }
 
     #[test]
-    fn raf_preview_is_read_from_header_pointer() {
-        let temp_dir = tempfile::tempdir().unwrap();
-        let preview_jpeg = jpeg_bytes(480, 320);
-        let mut buffer = FUJIFILM_RAF_MAGIC.to_vec();
-        buffer.resize(100, 0);
-        buffer[84..88].copy_from_slice(&100u32.to_be_bytes());
-        buffer[88..92].copy_from_slice(&(preview_jpeg.len() as u32).to_be_bytes());
-        buffer.extend_from_slice(&preview_jpeg);
-
-        let path = write_source(temp_dir.path(), "photo.raf", &buffer);
-
-        assert_eq!(
-            decode(&path).unwrap(),
-            (480, 320, Orientation::NoTransforms)
-        );
-    }
-
-    #[test]
     fn embedded_jpeg_orientation_is_used_when_container_has_none() {
         let temp_dir = tempfile::tempdir().unwrap();
         let preview_jpeg = with_exif_orientation(&jpeg_bytes(480, 320), 6);

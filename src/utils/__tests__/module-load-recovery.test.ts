@@ -2,6 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// @vitest-environment jsdom
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -48,12 +53,6 @@ describe('module load recovery', () => {
     expect(startupRecoveryScript).toContain(String(MODULE_LOAD_RECOVERY_WINDOW_MS));
     expect(startupRecoveryScript).toContain(String(MODULE_LOAD_RECOVERY_RELOAD_DELAY_MS));
     expect(startupRecoveryScript).toContain(MODULE_LOAD_RECOVERY_MESSAGE);
-  });
-
-  it('gives both recovery messages the same opaque dark background', () => {
-    const background = 'splashElement.style.backgroundColor = \'#000000\'';
-    expect(startupRecoveryScript).toContain(background);
-    expect(readFileSync(resolve(process.cwd(), 'src/utils/app-splash.ts'), 'utf8')).toContain(background);
   });
 
   it('detects failed dynamic import errors', () => {

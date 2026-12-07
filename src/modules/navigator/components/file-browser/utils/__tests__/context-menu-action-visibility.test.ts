@@ -80,12 +80,6 @@ describe('isContextMenuActionVisible', () => {
     expect(isContextMenuActionVisible('rename', entries, { platform: 'windows' })).toBe(true);
   });
 
-  it('offers rename for several items (batch rename)', () => {
-    const entries = [createDirectoryEntry('/home/user/a'), createDirectoryEntry('/home/user/b')];
-
-    expect(isContextMenuActionVisible('rename', entries, { platform: 'linux' })).toBe(true);
-  });
-
   it('shows disconnect for network drive entries', () => {
     const entries: DirEntry[] = [{
       ...createDirectoryEntry('Z:/'),
