@@ -79,7 +79,7 @@ export function createNavigatorFolderSettingsSnapshot(
   navigator: UserSettingsNavigator,
 ): NavigatorFolderSettings {
   return {
-    viewMode: navigator.viewMode,
+    viewMode: resolveViewMode(navigator.viewMode, 'details'),
     listSortColumn: navigator.listSortColumn,
     listSortDirection: navigator.listSortDirection,
     gridSortColumn: navigator.gridSortColumn,

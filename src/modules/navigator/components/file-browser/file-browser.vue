@@ -27,8 +27,7 @@ import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue'
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
 import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
-import { stepNavigatorViewMode } from './utils/file-browser-view-modes';
-import { getWheelDeltaPixels } from './composables/use-file-browser-virtual-layout';
+import { consumeViewModeWheel, createViewModeWheelState, stepNavigatorViewMode } from './utils/file-browser-view-modes';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 
 const props = withDefaults(defineProps<{
@@ -108,17 +107,13 @@ const footerStyle = computed(() => {
     : undefined;
 });
 
-// Ctrl + mouse wheel steps through the view modes of this folder. Touchpads send many small
-// deltas, so one step needs a notch worth of scrolling in the same direction; a pause starts a new gesture.
-const VIEW_MODE_WHEEL_STEP_DELTA = 50;
-const VIEW_MODE_WHEEL_GESTURE_GAP_MS = 300;
-let viewModeWheelDelta = 0;
-let viewModeWheelTime = 0;
+// Ctrl + mouse wheel steps through the view modes of this folder.
+const viewModeWheel = createViewModeWheelState();
 // The mode asked for last, so quick notches step on from it before the saved setting catches up.
 let requestedViewMode: NavigatorViewMode | null = null;
 
 function resetViewModeWheel() {
-  viewModeWheelDelta = 0;
+  viewModeWheel.delta = 0;
   requestedViewMode = null;
 }
 
@@ -141,29 +136,23 @@ function handleContentWheel(event: WheelEvent) {
 
   event.preventDefault();
 
-  const delta = getWheelDeltaPixels(event.deltaY, event.deltaMode, VIEW_MODE_WHEEL_STEP_DELTA);
+  const direction = consumeViewModeWheel(viewModeWheel, event);
 
-  if (
-    event.timeStamp - viewModeWheelTime > VIEW_MODE_WHEEL_GESTURE_GAP_MS
-    || Math.sign(delta) !== Math.sign(viewModeWheelDelta)
-  ) {
-    viewModeWheelDelta = 0;
-  }
-
-  viewModeWheelTime = event.timeStamp;
-  viewModeWheelDelta += delta;
-
-  if (Math.abs(viewModeWheelDelta) < VIEW_MODE_WHEEL_STEP_DELTA) {
+  if (!direction) {
     return;
   }
 
   const currentViewMode = requestedViewMode ?? props.viewMode;
-  const nextViewMode = stepNavigatorViewMode(currentViewMode, viewModeWheelDelta < 0 ? 'larger' : 'smaller');
-  viewModeWheelDelta = 0;
+  const nextViewMode = stepNavigatorViewMode(currentViewMode, direction);
 
   if (nextViewMode !== currentViewMode) {
     requestedViewMode = nextViewMode;
-    void persistNavigatorOptions({ folder: fb.currentPath.value }, { viewMode: nextViewMode });
+    persistNavigatorOptions({ folder: fb.currentPath.value }, { viewMode: nextViewMode }).catch(() => {
+      // A failed save leaves the old mode, so the next notch steps from that again.
+      if (requestedViewMode === nextViewMode) {
+        requestedViewMode = null;
+      }
+    });
   }
 }
 

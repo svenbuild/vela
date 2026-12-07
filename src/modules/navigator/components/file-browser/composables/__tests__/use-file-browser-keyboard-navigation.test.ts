@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { useFileBrowserKeyboardNavigation } from '../use-file-browser-keyboard-navigation';
@@ -52,22 +52,18 @@ function createKeyboardNavigationHarness(options: {
   const lastSelectedEntry = ref<DirEntry | null>(options.initialSelection ?? null);
   const focusedEntry = ref<DirEntry | null>(options.initialSelection ?? null);
 
-  const selectEntryByPath = vi.fn((path: string) => {
-    const entry = entries.value.find(item => item.path === path);
+  const orderedEntries = computed(() => getFileBrowserEntryOrder(entries.value, options.grouping?.() ?? 'kind'));
+  const orderedEntryIndexByPath = computed(() => new Map(orderedEntries.value.map((entry, index) => [entry.path, index])));
 
-    if (!entry) {
-      return false;
-    }
-
+  const selectEntry = vi.fn((entry: DirEntry) => {
     selectedEntries.value = [entry];
     lastSelectedEntry.value = entry;
     focusedEntry.value = entry;
-    return true;
   });
 
   const selectRange = vi.fn((fromEntry: DirEntry, toEntry: DirEntry, additive = false) => {
     const rangeEntries = getEntriesInInclusiveRange(
-      getFileBrowserEntryOrder(entries.value, options.grouping?.() ?? 'kind'),
+      orderedEntries.value,
       fromEntry,
       toEntry,
     );
@@ -86,15 +82,15 @@ function createKeyboardNavigationHarness(options: {
   });
 
   const navigation = useFileBrowserKeyboardNavigation({
-    entries,
+    orderedEntries,
+    orderedEntryIndexByPath,
     selectedEntries,
     lastSelectedEntry,
     focusedEntry,
     layout,
     columnsFlowDown: () => options.columnsFlowDown ?? false,
     isRtl: () => options.isRtl ?? false,
-    grouping: options.grouping ?? (() => 'kind'),
-    selectEntryByPath,
+    selectEntry,
     selectRange,
     scrollToPath: vi.fn(async () => true),
     getGridNavigationEntry: options.getGridNavigationEntry,
@@ -108,7 +104,7 @@ function createKeyboardNavigationHarness(options: {
     selectedEntries,
     lastSelectedEntry,
     focusedEntry,
-    selectEntryByPath,
+    selectEntry,
     selectRange,
   };
 }

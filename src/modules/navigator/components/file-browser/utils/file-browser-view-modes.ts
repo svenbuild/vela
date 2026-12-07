@@ -144,6 +144,53 @@ export function stepNavigatorViewMode(viewMode: NavigatorViewMode, direction: 'l
   return NAVIGATOR_VIEW_MODES[Math.min(Math.max(nextIndex, 0), NAVIGATOR_VIEW_MODES.length - 1)];
 }
 
+// Touchpads send many small pixel deltas, so one step needs a notch worth of scrolling in the same
+// direction, and a pause starts a new gesture. A line or page event (a mouse wheel notch) is one step.
+const VIEW_MODE_WHEEL_STEP_DELTA = 50;
+const VIEW_MODE_WHEEL_GESTURE_GAP_MS = 300;
+const WHEEL_DELTA_PIXEL = 0;
+
+export type ViewModeWheelState = {
+  delta: number;
+  time: number;
+};
+
+export function createViewModeWheelState(): ViewModeWheelState {
+  return {
+    delta: 0,
+    time: 0,
+  };
+}
+
+/** Ctrl + mouse wheel: the step this event completes ('larger' for up), or null while a touchpad gesture builds up. */
+export function consumeViewModeWheel(
+  state: ViewModeWheelState,
+  event: Pick<WheelEvent, 'deltaY' | 'deltaMode' | 'timeStamp'>,
+): 'larger' | 'smaller' | null {
+  if (event.deltaY === 0) {
+    return null;
+  }
+
+  if (event.deltaMode === WHEEL_DELTA_PIXEL) {
+    if (
+      event.timeStamp - state.time > VIEW_MODE_WHEEL_GESTURE_GAP_MS
+      || Math.sign(event.deltaY) !== Math.sign(state.delta)
+    ) {
+      state.delta = 0;
+    }
+
+    state.time = event.timeStamp;
+    state.delta += event.deltaY;
+
+    if (Math.abs(state.delta) < VIEW_MODE_WHEEL_STEP_DELTA) {
+      return null;
+    }
+  }
+
+  state.delta = 0;
+  return event.deltaY < 0 ? 'larger' : 'smaller';
+}
+
 export const NAVIGATOR_VIEW_MODE_OPTIONS: readonly {
   value: NavigatorViewMode;
   labelKey: string;

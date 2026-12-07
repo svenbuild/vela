@@ -43,7 +43,7 @@ import {
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
-import type { ListSortColumn, NavigatorViewMode } from '@/types/user-settings';
+import type { NavigatorViewMode } from '@/types/user-settings';
 
 function createNavigatorSortSettingsComputed(
   getSource: () => NavigatorSortSource,
@@ -80,7 +80,6 @@ export interface UseFileBrowserOptions {
 interface DataSource {
   entries: ComputedRef<DirEntry[]>;
   grouping: ComputedRef<NavigatorGrouping>;
-  sortColumn: ComputedRef<ListSortColumn | null>;
   currentPath: ComputedRef<string>;
   isDirectoryEmpty: ComputedRef<boolean>;
   dirContents: Ref<DirContents | null>;
@@ -178,7 +177,6 @@ function setupNavigationDataSource(
       return entryFilter ? filteredEntries.value.filter(entryFilter) : filteredEntries.value;
     }),
     grouping,
-    sortColumn,
     currentPath: computed(() => navigation.currentPath.value),
     isDirectoryEmpty: computed(() => filteredIsDirectoryEmpty.value),
     dirContents: navigation.dirContents,
@@ -247,7 +245,6 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
   return {
     entries: sortedEntries,
     grouping,
-    sortColumn,
     currentPath: computed(() => getBasePath()),
     isDirectoryEmpty,
     dirContents: ref(null),
@@ -369,6 +366,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     stateKey: scrollStateKey,
     scrollContainerRef: virtualLayout.scrollViewportRef,
     setScrollTop: virtualLayout.setScrollTop,
+    setScrollInline: virtualLayout.setScrollInline,
     restoreTriggers: [dataSource.isLoading, virtualLayout.totalSize],
   });
 
@@ -389,9 +387,8 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
   useFileBrowserDirSizes({
     enabled: !isExternalMode,
-    // Folder sizes are only walked where the view shows them or sorts by them.
-    active: () => dataSource.sortColumn.value === 'size'
-      || (layout() === 'list' && userSettingsStore.userSettings.navigator.listColumnVisibility.size),
+    // Folder sizes are only walked where Details shows the Size column. Sorting uses the listed sizes.
+    active: () => layout() === 'list' && userSettingsStore.userSettings.navigator.listColumnVisibility.size,
     currentPath: dataSource.currentPath,
     dirContents: dataSource.dirContents,
     displayEntries: visualEntries,
@@ -504,15 +501,15 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   };
 
   const keyboardNav = useFileBrowserKeyboardNavigation({
-    entries: visualEntries,
+    orderedEntries: selection.orderedEntries,
+    orderedEntryIndexByPath: selection.orderedEntryIndexByPath,
     selectedEntries: selection.selectedEntries,
     lastSelectedEntry: selection.lastSelectedEntry,
     focusedEntry: selection.focusedEntry,
     layout,
     columnsFlowDown: () => layout() === 'grid' && virtualLayout.gridMetrics.value.flow === 'down',
     isRtl: () => virtualLayout.isRtl.value,
-    grouping: () => grouping.value,
-    selectEntryByPath: selection.selectEntryByPath,
+    selectEntry: entry => selection.setSelection([entry]),
     selectRange: selection.selectRange,
     scrollToPath: virtualLayout.scrollToPath,
     getEntryElement: virtualLayout.getEntryElement,

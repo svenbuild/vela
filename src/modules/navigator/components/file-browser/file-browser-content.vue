@@ -16,6 +16,7 @@ import FileBrowserContentBody from './file-browser-content-body.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { provideFileBrowserListColumns } from './composables/use-file-browser-list-columns';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useTextDirection } from '@/composables/use-text-direction';
 import type { NavigatorViewMode } from '@/types/user-settings';
 import { getFileBrowserListSideGutter } from './utils/file-browser-layout-gaps';
 import { getViewModeLayout } from './utils/file-browser-view-modes';
@@ -32,6 +33,8 @@ const layout = computed(() => getViewModeLayout(props.viewMode));
 
 const ctx = useFileBrowserContext();
 const userSettingsStore = useUserSettingsStore();
+// Reka's scroll area sets its own dir (ltr by default), so it needs the locale direction.
+const { textDirection } = useTextDirection();
 const { listColumnsTemplate, setScrollViewportElement } = provideFileBrowserListColumns();
 const listColumnFillWidth = computed(() => {
   return layout.value === 'list' && userSettingsStore.userSettings.navigator.listColumnFillWidth;
@@ -83,6 +86,7 @@ function handleViewportScroll(event: Event) {
 
     <ScrollAreaRoot
       type="auto"
+      :dir="textDirection"
       class="file-browser__content-scroll"
     >
       <ScrollAreaViewport

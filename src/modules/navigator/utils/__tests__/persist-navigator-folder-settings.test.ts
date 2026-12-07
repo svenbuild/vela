@@ -239,6 +239,45 @@ describe('persist navigator folder settings', () => {
     });
   });
 
+  it('lets the last of two quick view mode choices win and skips a write that changes nothing', async () => {
+    const folder = 'C:/Users/aleks/Documents';
+    let writeQueue = Promise.resolve();
+
+    userSettings.navigator.folderSettings = {
+      [normalizePathForComparison(folder)]: {
+        viewMode: 'list',
+        layout: 'grid',
+      },
+    } as unknown as NavigatorFolderSettingsMap;
+    updateFolderSettingsMock.mockImplementation((mutator) => {
+      writeQueue = writeQueue.then(async () => {
+        await new Promise(resolve => setTimeout(resolve, 5));
+        const nextMap = mutator(getStoredNavigatorFolderSettingsMap(userSettings.navigator));
+
+        if (nextMap) {
+          userSettings.navigator.folderSettings = nextMap as NavigatorFolderSettingsMap;
+          setMock('navigator.folderSettings', nextMap);
+        }
+      });
+
+      return writeQueue;
+    });
+
+    await Promise.all([
+      persistNavigatorOptions({ folder }, { viewMode: 'smallIcons' }),
+      persistNavigatorOptions({ folder }, { viewMode: 'list' }),
+      persistNavigatorOptions({ folder }, { viewMode: 'list' }),
+    ]);
+
+    expect(userSettings.navigator.folderSettings).toEqual({
+      [normalizePathForComparison(folder)]: {
+        viewMode: 'list',
+        layout: 'grid',
+      },
+    });
+    expect(setMock).toHaveBeenCalledTimes(2);
+  });
+
   it('writes grouping onto the folder the menu is editing', async () => {
     await persistNavigatorOptions({ folder: 'C:\\Users\\aleks\\Documents\\' }, {
       grouping: 'none',

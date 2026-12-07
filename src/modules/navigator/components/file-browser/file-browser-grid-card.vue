@@ -113,6 +113,37 @@ const otherThumbnail = computed(() => {
   return ctx.getImageThumbnail(props.entry, imageThumbnailMaxDimension.value);
 });
 
+type ThumbnailRequest = {
+  kind: 'image' | 'video';
+  entry: DirEntry;
+  maxDimension: number;
+};
+
+// The thumbnail job this card asks for. The one actually asked for is remembered, so a switch to a
+// view without thumbnails or to another size cancels exactly that job.
+const thumbnailRequest = computed<ThumbnailRequest | null>(() => {
+  if (!showsThumbnails.value || !isPreviewInLoadRange.value) {
+    return null;
+  }
+
+  if (props.variant === 'image' || hasSystemThumbnail.value) {
+    return {
+      kind: 'image',
+      entry: props.entry,
+      maxDimension: imageThumbnailMaxDimension.value,
+    };
+  }
+
+  return props.variant === 'video'
+    ? {
+        kind: 'video',
+        entry: props.entry,
+        maxDimension: 0,
+      }
+    : null;
+});
+let requestedThumbnail: ThumbnailRequest | null = null;
+
 // The type icon stays until a thumbnail has loaded.
 const isThumbnailShown = computed(() => {
   if (props.variant === 'image') {
@@ -238,16 +269,22 @@ function handleImagePreviewPlaceholderLoad(): void {
 }
 
 function cancelPreviewThumbnail(): void {
-  if (!showsThumbnails.value) {
-    return;
-  }
+  const request = requestedThumbnail;
+  requestedThumbnail = null;
 
-  if (props.variant === 'image' || hasSystemThumbnail.value) {
-    ctx.cancelImageThumbnail(props.entry, imageThumbnailMaxDimension.value);
+  if (request?.kind === 'image') {
+    ctx.cancelImageThumbnail(request.entry, request.maxDimension);
   }
-  else if (props.variant === 'video') {
-    ctx.cancelVideoThumbnail(props.entry);
+  else if (request?.kind === 'video') {
+    ctx.cancelVideoThumbnail(request.entry);
   }
+}
+
+function isSameThumbnailRequest(first: ThumbnailRequest, second: ThumbnailRequest | null): boolean {
+  return !!second
+    && first.kind === second.kind
+    && first.entry.path === second.entry.path
+    && first.maxDimension === second.maxDimension;
 }
 
 // Tiles: folders show their item count (or a drive its volume size), files their size.
@@ -289,6 +326,14 @@ function syncPreviewIntersectionObserver(): void {
 onMounted(syncPreviewIntersectionObserver);
 
 watch(shouldLoadPreviewNearViewport, syncPreviewIntersectionObserver);
+
+watch(thumbnailRequest, (request) => {
+  if (requestedThumbnail && !isSameThumbnailRequest(requestedThumbnail, request)) {
+    cancelPreviewThumbnail();
+  }
+
+  requestedThumbnail = request;
+}, { immediate: true });
 
 onBeforeUnmount(() => {
   cancelPreviewThumbnail();

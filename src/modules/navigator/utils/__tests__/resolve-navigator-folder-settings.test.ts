@@ -118,6 +118,14 @@ describe('resolve navigator folder settings', () => {
     expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(false);
   });
 
+  it('falls back to Details when the global view mode is unknown', () => {
+    const navigator = createNavigator({
+      viewMode: 'huge' as UserSettingsNavigator['viewMode'],
+    });
+
+    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').viewMode).toBe('details');
+  });
+
   it('ignores a stored folder snapshot that matches the defaults', () => {
     const navigator = createNavigator({
       folderSettings: {

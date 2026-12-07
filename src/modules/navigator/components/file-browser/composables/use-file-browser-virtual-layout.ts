@@ -970,6 +970,7 @@ export function useFileBrowserVirtualLayout(options: {
     windowStyle,
     setScrollViewportRef,
     setScrollTop,
+    setScrollInline,
     scheduleViewportSizeUpdate,
     handleScroll,
     handleWheel,

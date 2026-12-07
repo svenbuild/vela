@@ -15,7 +15,7 @@ import {
 } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import type { FileBrowserVirtualRow } from '../../utils/file-browser-virtual-rows';
-import { useFileBrowserBoxSelection } from '../use-file-browser-box-selection';
+import { applyEdgeAutoScroll, useFileBrowserBoxSelection } from '../use-file-browser-box-selection';
 
 function createElementWithRect(className: string): HTMLElement {
   const element = document.createElement('div');
@@ -157,5 +157,41 @@ describe('useFileBrowserBoxSelection', () => {
       harness.wrapper.unmount();
       harness.paneElement.remove();
     }
+  });
+});
+
+describe('applyEdgeAutoScroll', () => {
+  function createScrollViewport(scrollLeft: number): HTMLElement {
+    const viewport = createElementWithRect('viewport');
+    Object.defineProperty(viewport, 'scrollWidth', { value: 1400 });
+    Object.defineProperty(viewport, 'clientWidth', { value: 400 });
+    viewport.scrollLeft = scrollLeft;
+    return viewport;
+  }
+
+  it('scrolls towards the negative end in right-to-left', () => {
+    const viewport = createScrollViewport(-100);
+
+    applyEdgeAutoScroll(viewport, {
+      clientX: 5,
+      clientY: 150,
+    }, true);
+    expect(viewport.scrollLeft).toBe(-112);
+
+    applyEdgeAutoScroll(viewport, {
+      clientX: 395,
+      clientY: 150,
+    }, true);
+    expect(viewport.scrollLeft).toBe(-100);
+  });
+
+  it('stops at the start in right-to-left', () => {
+    const viewport = createScrollViewport(-4);
+
+    applyEdgeAutoScroll(viewport, {
+      clientX: 395,
+      clientY: 150,
+    }, true);
+    expect(viewport.scrollLeft).toBe(0);
   });
 });

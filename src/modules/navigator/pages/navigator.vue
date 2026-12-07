@@ -25,7 +25,6 @@ import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useShortcutsStore, getSelectedTextForCopy, getViewModeShortcutId } from '@/stores/runtime/shortcuts';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
-import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { NAVIGATOR_VIEW_MODES, type NavigatorViewMode } from '@/types/user-settings';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import {
@@ -1203,10 +1202,11 @@ function setCurrentFolderViewMode(viewMode: NavigatorViewMode): boolean {
 
   const folderPath = getNavigatorPaneRef()?.currentPath;
 
-  if (!folderPath || resolveNavigatorFolderSettings(userSettingsStore.userSettings.navigator, folderPath).viewMode === viewMode) {
+  if (!folderPath) {
     return false;
   }
 
+  // Whether the mode already applies is checked in the settings write queue, so the last of quick presses wins.
   void persistNavigatorOptions({ folder: folderPath }, { viewMode });
   return true;
 }

@@ -120,9 +120,16 @@ async function persistNavigatorFolderSettingsPatch(
       return Object.keys(nextMap).length === Object.keys(currentMap).length ? null : nextMap;
     }
 
+    const nextOverrides = withLegacyLayout(overrides);
+
+    // Nothing changes (for example a view mode that is already set): no write.
+    if (JSON.stringify(currentMap[comparisonPath]) === JSON.stringify(nextOverrides)) {
+      return null;
+    }
+
     return {
       ...nextMap,
-      [comparisonPath]: withLegacyLayout(overrides),
+      [comparisonPath]: nextOverrides,
     };
   });
 }

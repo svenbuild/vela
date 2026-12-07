@@ -10,7 +10,7 @@ import {
   type WatchSource,
 } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
-import { useScrollRestorationStore } from '@/stores/runtime/scroll-restoration';
+import { getScrollRestorationKey, useScrollRestorationStore } from '@/stores/runtime/scroll-restoration';
 
 function waitForNextFrame(): Promise<void> {
   return new Promise((resolve) => {
@@ -24,6 +24,8 @@ export function useScrollRestoration(options: {
   stateKey: Readonly<Ref<string | undefined>>;
   scrollContainerRef: Ref<HTMLElement | null>;
   setScrollTop?: (scrollTop: number) => void;
+  /** Also keeps the horizontal position (distance from the inline start, also in right-to-left). */
+  setScrollInline?: (scrollInline: number) => void;
   restoreTriggers?: WatchSource<unknown>[];
 }) {
   const scrollStore = useScrollRestorationStore();
@@ -34,6 +36,7 @@ export function useScrollRestoration(options: {
     generation: number;
     stateKey: string;
     scrollTop: number;
+    scrollInline: number;
   } | null = null;
   const containerStateKeys = new WeakMap<HTMLElement, string | undefined>();
 
@@ -54,6 +57,14 @@ export function useScrollRestoration(options: {
     }
 
     scrollStore.setScrollTop(stateKey, container.scrollTop);
+
+    if (options.setScrollInline) {
+      scrollStore.setScrollTop(getInlineStateKey(stateKey), Math.abs(container.scrollLeft));
+    }
+  }
+
+  function getInlineStateKey(stateKey: string): string {
+    return `${stateKey}:${getScrollRestorationKey('inline')}`;
   }
 
   function saveCurrentScroll() {
@@ -64,7 +75,7 @@ export function useScrollRestoration(options: {
     return generation === restoreGeneration && stateKey === options.stateKey.value;
   }
 
-  function applyScrollTop(scrollTop: number): boolean {
+  function applyScroll(scrollTop: number, scrollInline: number): boolean {
     const container = options.scrollContainerRef.value;
 
     if (!container) {
@@ -78,7 +89,10 @@ export function useScrollRestoration(options: {
       container.scrollTop = scrollTop;
     }
 
-    return Math.abs(container.scrollTop - scrollTop) < 1;
+    options.setScrollInline?.(scrollInline);
+
+    return Math.abs(container.scrollTop - scrollTop) < 1
+      && Math.abs(Math.abs(container.scrollLeft) - scrollInline) < 1;
   }
 
   function retryPendingRestore() {
@@ -92,7 +106,7 @@ export function useScrollRestoration(options: {
       return;
     }
 
-    if (applyScrollTop(pendingRestore.scrollTop)) {
+    if (applyScroll(pendingRestore.scrollTop, pendingRestore.scrollInline)) {
       pendingRestore = null;
       disconnectResizeObserver();
     }
@@ -107,6 +121,7 @@ export function useScrollRestoration(options: {
 
     const generation = restoreGeneration;
     const scrollTop = scrollStore.getScrollTop(stateKey);
+    const scrollInline = options.setScrollInline ? scrollStore.getScrollTop(getInlineStateKey(stateKey)) : 0;
 
     await nextTick();
     await waitForNextFrame();
@@ -115,7 +130,7 @@ export function useScrollRestoration(options: {
       return;
     }
 
-    if (applyScrollTop(scrollTop) || scrollTop === 0) {
+    if (applyScroll(scrollTop, scrollInline) || (scrollTop === 0 && scrollInline === 0)) {
       return;
     }
 
@@ -129,6 +144,7 @@ export function useScrollRestoration(options: {
       generation,
       stateKey,
       scrollTop,
+      scrollInline,
     };
     resizeObserver = new ResizeObserver(retryPendingRestore);
 

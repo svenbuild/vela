@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  consumeViewModeWheel,
+  createViewModeWheelState,
   getFileBrowserGridMetrics,
   getGridColumnCount,
   getViewModeLayout,
@@ -58,5 +60,57 @@ describe('file browser view modes', () => {
     expect(extraLarge.iconSize).toBe(192);
     expect(increased.columnGap).toBe(20);
     expect(increased.rowGap).toBe(8);
+  });
+});
+
+describe('consumeViewModeWheel', () => {
+  it('steps once for every line or page event, however small', () => {
+    const state = createViewModeWheelState();
+
+    expect(consumeViewModeWheel(state, {
+      deltaY: -1,
+      deltaMode: 1,
+      timeStamp: 0,
+    })).toBe('larger');
+    expect(consumeViewModeWheel(state, {
+      deltaY: -1,
+      deltaMode: 1,
+      timeStamp: 10,
+    })).toBe('larger');
+    expect(consumeViewModeWheel(state, {
+      deltaY: 1,
+      deltaMode: 2,
+      timeStamp: 20,
+    })).toBe('smaller');
+    expect(consumeViewModeWheel(state, {
+      deltaY: 0,
+      deltaMode: 1,
+      timeStamp: 30,
+    })).toBeNull();
+  });
+
+  it('adds up touchpad pixels to one step and starts again after a pause', () => {
+    const state = createViewModeWheelState();
+
+    expect(consumeViewModeWheel(state, {
+      deltaY: 30,
+      deltaMode: 0,
+      timeStamp: 0,
+    })).toBeNull();
+    expect(consumeViewModeWheel(state, {
+      deltaY: 30,
+      deltaMode: 0,
+      timeStamp: 50,
+    })).toBe('smaller');
+    expect(consumeViewModeWheel(state, {
+      deltaY: 30,
+      deltaMode: 0,
+      timeStamp: 100,
+    })).toBeNull();
+    expect(consumeViewModeWheel(state, {
+      deltaY: 30,
+      deltaMode: 0,
+      timeStamp: 1000,
+    })).toBeNull();
   });
 });

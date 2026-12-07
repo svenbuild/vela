@@ -66,13 +66,17 @@ function buildHostRelativeOverlayStyle(
   };
 }
 
-function applyEdgeAutoScroll(
+export function applyEdgeAutoScroll(
   viewport: HTMLElement,
   pointer: BoxSelectionPointerPosition,
+  isRtl = false,
 ) {
   const viewportRect = viewport.getBoundingClientRect();
   const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
-  const maxScrollLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  const scrollWidthRange = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  // In right-to-left the start is at 0 and scrollLeft runs negative towards the end.
+  const minScrollLeft = isRtl ? -scrollWidthRange : 0;
+  const maxScrollLeft = isRtl ? 0 : scrollWidthRange;
 
   if (pointer.clientY < viewportRect.top + EDGE_SCROLL_THRESHOLD) {
     viewport.scrollTop = Math.max(0, viewport.scrollTop - EDGE_SCROLL_STEP);
@@ -82,7 +86,7 @@ function applyEdgeAutoScroll(
   }
 
   if (pointer.clientX < viewportRect.left + EDGE_SCROLL_THRESHOLD) {
-    viewport.scrollLeft = Math.max(0, viewport.scrollLeft - EDGE_SCROLL_STEP);
+    viewport.scrollLeft = Math.max(minScrollLeft, viewport.scrollLeft - EDGE_SCROLL_STEP);
   }
   else if (pointer.clientX > viewportRect.right - EDGE_SCROLL_THRESHOLD) {
     viewport.scrollLeft = Math.min(maxScrollLeft, viewport.scrollLeft + EDGE_SCROLL_STEP);
@@ -231,7 +235,7 @@ export function useFileBrowserBoxSelection(options: {
     }
 
     activationThresholdReached = true;
-    applyEdgeAutoScroll(viewport, latestPointer);
+    applyEdgeAutoScroll(viewport, latestPointer, options.isRtl.value);
     const scrollTop = viewport.scrollTop;
     const selectionBox = buildBoxSelectionBox(
       pointerOriginContent,
