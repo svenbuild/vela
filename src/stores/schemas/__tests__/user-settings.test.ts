@@ -10,6 +10,8 @@ import {
 } from '@/stores/schemas/user-settings';
 import type { StorageAdapter } from '@/stores/schemas/schema-utils';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
+import { presetPalette } from '@/modules/appearance/appearance';
+import { ROLE_VARIABLES, type PaletteRole } from '@/modules/glyph-palette';
 
 function createStorageAdapter(initialEntries: Record<string, unknown>): StorageAdapter & {
   values: Map<string, unknown>;
@@ -441,5 +443,22 @@ describe('migrateUserSettingsStorage', () => {
       mono: '',
     });
     expect(defaultStorage.values.has('appearance.fonts')).toBe(false);
+  });
+
+  it('moves own colours that equal a scheme preset into the preset setting at schema version 32', async () => {
+    const palette = presetPalette('nord')!;
+    const colors = Object.fromEntries(Object.entries(ROLE_VARIABLES).map(([role, token]) => [token, palette[role as PaletteRole]]));
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'appearance.tokens': {
+        ...colors,
+        '--vela-row': '30px',
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('appearance.preset')).toBe('nord');
+    expect(storage.values.get('appearance.tokens')).toEqual({ '--vela-row': '30px' });
   });
 });

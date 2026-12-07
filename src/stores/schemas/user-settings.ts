@@ -9,6 +9,7 @@ import { collectNestedRecordPaths, isRecord, migrateStorageSchema } from './sche
 import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import { invoke } from '@tauri-apps/api/core';
 import { appDataDir } from '@/utils/app-dirs';
+import { presetOfColors, withoutColors } from '@/modules/appearance/appearance';
 import {
   homeBannerStorageKeys,
   legacyBackgroundStorageKeys,
@@ -522,6 +523,18 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
         ui: font.trim(),
         mono: '',
       });
+    }
+
+    // A preset chosen before presets had their own setting was copied into the own colours
+    const tokens = await storage.get<unknown>('appearance.tokens');
+
+    if (isRecord(tokens) && await storage.get<unknown>('appearance.preset') === undefined) {
+      const preset = presetOfColors(tokens as Record<string, string>);
+
+      if (preset) {
+        await storage.set('appearance.preset', preset);
+        await storage.set('appearance.tokens', withoutColors(tokens as Record<string, string>));
+      }
     }
   }
 

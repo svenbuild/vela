@@ -282,7 +282,7 @@ export function normalizeAppearance(value: unknown): AppearanceSettings {
 
   // Before presets had their own setting they were written into the own colours
   if (source.preset === undefined) {
-    preset = SCHEME_PRESET_IDS.find(id => sameColors(tokens, presetColors(id))) ?? '';
+    preset = presetOfColors(tokens);
     tokens = preset ? withoutColors(tokens) : tokens;
   }
 
@@ -405,6 +405,11 @@ export const THEME_PRESETS: ThemePreset[] = [
     };
   }),
 ];
+
+/** The scheme preset whose colours the own colours are exactly, or ''. */
+export function presetOfColors(tokens: Record<string, string>): string {
+  return SCHEME_PRESET_IDS.find(id => sameColors(tokens, presetColors(id))) ?? '';
+}
 
 function sameColors(tokens: Record<string, string>, colors: Record<string, string>): boolean {
   const own = Object.entries(tokens).filter(([name]) => COLOR_ROLE_SET.has(name));
