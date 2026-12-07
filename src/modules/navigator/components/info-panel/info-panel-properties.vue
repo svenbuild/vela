@@ -504,6 +504,11 @@ watch(
     text-align: end;
   }
 
+  /* plaintext turns "44 B" into a left-to-right line, so "end" would flip per value */
+  [dir="rtl"] .info-panel-properties:not(.info-panel-properties--stacked) .info-panel-properties__value {
+    text-align: left;
+  }
+
   /* The short Size label leaves the value room for "Calculated 5 min ago" */
   .info-panel-properties:not(.info-panel-properties--stacked) .info-panel-properties__item--size {
     align-items: center;
