@@ -16,7 +16,9 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
 }));
 
+import { rememberArchiveFolder } from '@/utils/archive-browse';
 import { clearAssociatedProgramsCache, getAssociatedPrograms } from '@/utils/associated-programs';
+import type { DirContents } from '@/types/dir-entry';
 
 function file(path: string, ext: string | null) {
   return {
@@ -34,6 +36,7 @@ const keys: Record<string, string> = {
   '/a/one.md': 'text/markdown',
   '/a/text.dat': 'text/plain',
   '/a/image.dat': 'image/png',
+  '/tmp/unpacked/one.PNG': 'image/png',
 };
 let programsResult = { success: true };
 
@@ -43,6 +46,10 @@ describe('getAssociatedPrograms', () => {
     clearAssociatedProgramsCache();
     programsResult = { success: true };
     invokeMock.mockImplementation((command: string, args: { filePath: string }) => {
+      if (command === 'prepare_paths_for_opening') {
+        return Promise.resolve(['/tmp/unpacked/one.PNG']);
+      }
+
       if (command === 'get_association_key') {
         const key = keys[args.filePath];
         return key ? Promise.resolve(key) : Promise.reject(new Error('unknown type'));
@@ -87,5 +94,18 @@ describe('getAssociatedPrograms', () => {
     await getAssociatedPrograms(file('/a/Makefile', null));
 
     expect(programLookups()).toBe(2);
+  });
+
+  it('looks up archive entries through their unpacked file', async () => {
+    rememberArchiveFolder({
+      path: '/a/photos.zip',
+      archive: {
+        root: '/a/photos.zip',
+        read_only: null,
+      },
+    } as DirContents);
+    await getAssociatedPrograms(file('/a/photos.zip/one.PNG', 'PNG'));
+
+    expect(invokeMock).toHaveBeenCalledWith('get_associated_programs', { filePath: '/tmp/unpacked/one.PNG' });
   });
 });

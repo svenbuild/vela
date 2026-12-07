@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { preparePathsForOpening } from '@/utils/archive-browse';
+import { isArchiveEntryPath, preparePathsForOpening } from '@/utils/archive-browse';
 import { invoke } from '@tauri-apps/api/core';
 import { shallowRef } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
@@ -29,9 +29,14 @@ const cache = new Map<string, {
   result: Promise<AssociatedPrograms>;
 }>();
 
+/** The file on disk: archive entries are unpacked first, as their type comes from the content on Linux. */
+async function pathOnDisk(path: string) {
+  return isArchiveEntryPath(path) ? (await preparePathsForOpening([path]))[0] : path;
+}
+
 /** The type a default app is stored for: the MIME type on Linux (from the content), the extension on Windows. */
-export function getAssociationKey(path: string) {
-  return invoke<string>('get_association_key', { filePath: path });
+export async function getAssociationKey(path: string) {
+  return invoke<string>('get_association_key', { filePath: await pathOnDisk(path) });
 }
 
 /** True when all entries have one extension, so one default app can apply to all of them. */
@@ -41,14 +46,15 @@ export function haveOneExtension(entries: DirEntry[]) {
 
 /** Apps for the type of the entry, cached per association key, so the Open with menu stays quick. */
 export async function getAssociatedPrograms(entry: DirEntry): Promise<AssociatedPrograms> {
-  const key = await getAssociationKey(entry.path).catch(() => null);
+  const path = await pathOnDisk(entry.path);
+  const key = await getAssociationKey(path).catch(() => null);
   const cached = key === null ? undefined : cache.get(key);
 
   if (cached && Date.now() - cached.time < CACHE_LIFETIME_MS) {
     return cached.result;
   }
 
-  const result = invoke<AssociatedPrograms>('get_associated_programs', { filePath: entry.path });
+  const result = invoke<AssociatedPrograms>('get_associated_programs', { filePath: path });
 
   if (key === null) {
     return result;
