@@ -593,6 +593,8 @@ pub fn run() {
             background_sources::copy_files_to_backgrounds,
             lan_share::start_lan_share,
             lan_share::stop_lan_share,
+            lan_share::stop_all_lan_shares,
+            lan_share::set_lan_share_host_name,
             #[cfg(target_os = "linux")]
             media_preview_server::get_media_preview_url,
         ])
@@ -637,7 +639,7 @@ pub fn run() {
                     system_integration::forget_closed_trash_window(&app, &label);
                 });
                 if window.label() == "main" {
-                    tokio::spawn(async { lan_share::stop_lan_share().await.ok() });
+                    tokio::spawn(async { lan_share::stop_all_lan_shares().await.ok() });
                 }
             }
         })

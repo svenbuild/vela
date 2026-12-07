@@ -4,17 +4,22 @@
 
 use std::net::Ipv4Addr;
 
-use super::types::{MDNS_HOSTNAME, MDNS_INSTANCE_NAME, MDNS_SERVICE_TYPE};
+use super::types::MDNS_SERVICE_TYPE;
 
-pub(super) fn register_mdns(port: u16, ip: Ipv4Addr) -> Result<mdns_sd::ServiceDaemon, String> {
+/// Announces `<host_name>.local`; the service instance uses the same plain name.
+pub(super) fn register_mdns(
+    host_name: &str,
+    port: u16,
+    ip: Ipv4Addr,
+) -> Result<mdns_sd::ServiceDaemon, String> {
     let daemon = mdns_sd::ServiceDaemon::new()
         .map_err(|err| format!("Failed to create mDNS daemon: {err}"))?;
 
     let ip_str = ip.to_string();
     let service = mdns_sd::ServiceInfo::new(
         MDNS_SERVICE_TYPE,
-        MDNS_INSTANCE_NAME,
-        MDNS_HOSTNAME,
+        host_name,
+        &format!("{host_name}.local."),
         ip_str.as_str(),
         port,
         None,
@@ -28,8 +33,8 @@ pub(super) fn register_mdns(port: u16, ip: Ipv4Addr) -> Result<mdns_sd::ServiceD
     Ok(daemon)
 }
 
-pub(super) fn unregister_mdns(daemon: &mdns_sd::ServiceDaemon) {
-    let full_name = format!("{MDNS_INSTANCE_NAME}.{MDNS_SERVICE_TYPE}");
+pub(super) fn unregister_mdns(daemon: &mdns_sd::ServiceDaemon, host_name: &str) {
+    let full_name = format!("{host_name}.{MDNS_SERVICE_TYPE}");
     let _ = daemon.unregister(&full_name);
     let _ = daemon.shutdown();
 }

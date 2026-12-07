@@ -10,11 +10,23 @@ pub async fn start_lan_share(
     path: String,
     share_mode: String,
     hub_paths: Option<Vec<String>>,
+    host_name: String,
+    replace_id: Option<String>,
 ) -> Result<LanShareResult, String> {
-    server::start_lan_share(path, share_mode, hub_paths).await
+    server::start_lan_share(path, share_mode, hub_paths, host_name, replace_id).await
 }
 
 #[tauri::command]
-pub async fn stop_lan_share() -> Result<(), String> {
-    server::stop_lan_share_inner().await
+pub async fn stop_lan_share(id: String) -> Result<(), String> {
+    server::stop_lan_share(&id).await
+}
+
+#[tauri::command]
+pub async fn stop_all_lan_shares() -> Result<(), String> {
+    server::stop_all_lan_shares().await
+}
+
+#[tauri::command]
+pub async fn set_lan_share_host_name(host_name: String) -> Result<Vec<LanShareResult>, String> {
+    server::set_lan_share_host_name(host_name).await
 }

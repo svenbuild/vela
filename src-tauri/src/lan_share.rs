@@ -7,6 +7,7 @@ mod handlers;
 mod mdns;
 mod network;
 mod server;
+mod shares;
 mod streaming;
 mod tls;
 mod types;

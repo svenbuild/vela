@@ -4,14 +4,13 @@
 
 use std::net::{IpAddr, Ipv4Addr};
 
-use super::types::MDNS_DOMAIN;
-
 pub(super) async fn generate_self_signed_tls(
     ip: Ipv4Addr,
+    host_name: &str,
 ) -> Result<axum_server::tls_rustls::RustlsConfig, String> {
     let _ = rustls::crypto::ring::default_provider().install_default();
 
-    let mut params = rcgen::CertificateParams::new(vec![MDNS_DOMAIN.to_string()])
+    let mut params = rcgen::CertificateParams::new(vec![format!("{host_name}.local")])
         .map_err(|err| format!("Failed to create cert params: {err}"))?;
 
     params

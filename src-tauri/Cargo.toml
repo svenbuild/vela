@@ -74,6 +74,7 @@ axum = { version = "0.8", features = ["multipart"] }
 mime_guess = "2"
 mdns-sd = { version = "0.20", features = ["async"] }
 tokio-util = { version = "0.7", features = ["io"] }
+tower = { version = "0.5", features = ["util"] }
 urlencoding = "2"
 getrandom = "0.3"
 local-ip-address = "0.6"

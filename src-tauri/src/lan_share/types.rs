@@ -2,17 +2,16 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
+use axum::Router;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
+use tokio_util::sync::CancellationToken;
 
 pub(super) const MDNS_SERVICE_TYPE: &str = "_http._tcp.local.";
-pub(super) const MDNS_HOSTNAME: &str = "vela.local.";
-pub(super) const MDNS_DOMAIN: &str = "vela.local";
-pub(super) const MDNS_INSTANCE_NAME: &str = "Vela";
 pub(super) const HTTP_DEFAULT_PORT: u16 = 80;
 pub(super) const HTTPS_DEFAULT_PORT: u16 = 443;
 pub(super) const PORT_RANGE_START: u16 = 55000;
@@ -23,7 +22,6 @@ pub(super) const FTP_MAX_UPLOAD_BYTES: usize = 512 * 1024 * 1024;
 
 pub(super) static FTP_HTML: &str = include_str!("../../assets/lan_share/lan_share_ftp.html");
 pub(super) static STREAM_HTML: &str = include_str!("../../assets/lan_share/lan_share_stream.html");
-pub(super) static APP_ICON_PNG: &[u8] = include_bytes!("../../icons/128x128.png");
 
 #[derive(Clone)]
 pub(super) struct ShareState {
@@ -31,19 +29,39 @@ pub(super) struct ShareState {
     pub(super) file_hub: Option<Vec<PathBuf>>,
 }
 
-pub(super) struct ActiveServer {
+/// One running share: its own router, reached only under `/<name>/`.
+#[derive(Clone)]
+pub(super) struct Share {
+    pub(super) name: String,
+    pub(super) router: Router,
+    /// Ends the running transfers of this share after it was stopped.
+    pub(super) cancel: CancellationToken,
+}
+
+pub(super) type ShareList = Arc<RwLock<Vec<Share>>>;
+
+/// The HTTP and HTTPS servers that carry every share. They run only while a share runs.
+pub(super) struct RunningServer {
     pub(super) http_handle: axum_server::Handle<SocketAddr>,
     pub(super) http_task: tokio::task::JoinHandle<()>,
     pub(super) https_handle: Option<axum_server::Handle<SocketAddr>>,
     pub(super) https_task: Option<tokio::task::JoinHandle<()>>,
     pub(super) mdns_daemon: Option<mdns_sd::ServiceDaemon>,
+    /// mDNS name without `.local`, set in the settings.
+    pub(super) host_name: String,
+    pub(super) local_ip: Ipv4Addr,
+    pub(super) http_port: u16,
+    pub(super) https_port: Option<u16>,
+    pub(super) shares: ShareList,
 }
 
-pub(super) static ACTIVE_SERVER: once_cell::sync::Lazy<Arc<Mutex<Option<ActiveServer>>>> =
-    once_cell::sync::Lazy::new(|| Arc::new(Mutex::new(None)));
+pub(super) static LAN_SERVER: once_cell::sync::Lazy<Mutex<Option<RunningServer>>> =
+    once_cell::sync::Lazy::new(|| Mutex::new(None));
 
 #[derive(Serialize)]
 pub struct LanShareResult {
+    /// The link name of the share; also the id the app uses to stop it.
+    pub id: String,
     pub address: String,
     pub mdns_address: Option<String>,
     pub ios_address: Option<String>,

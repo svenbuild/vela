@@ -9,8 +9,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vela | Media Hub</title>
-  <link rel="icon" href="/app-icon.png" type="image/png">
+  <title>Shared files</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%272%27%3E%3Cpath d=%27M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z%27/%3E%3C/svg%3E">
   <style>
     *,
     *::before,
@@ -67,7 +67,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       width: 40px;
       height: 40px;
       flex-shrink: 0;
-      border-radius: 8px;
+      color: var(--text-muted);
     }
 
     .header-logo {
@@ -370,8 +370,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
   <div class="app" id="app">
     <div class="header">
       <div class="header-brand">
-        <img class="header-icon" src="/app-icon.png" width="40" height="40" alt="" decoding="async">
-        <div class="header-logo">Vela</div>
+        <svg class="header-icon" xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        <div class="header-logo">Shared files</div>
       </div>
       <div class="header-badge">Media Hub</div>
     </div>
@@ -416,7 +416,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
     const closeBtn = document.getElementById("closeBtn");
-    const apiOrigin = window.location.origin;
+    // Every share lives under /s/<key>/; requests stay below that folder.
+    const apiBase = new URL(".", window.location.href).href.slice(0, -1);
 
     function getExtension (name) {
       const dotIndex = name.lastIndexOf(".");
@@ -446,7 +447,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
     }
 
     function buildFileUrl (entryPath) {
-      return apiOrigin + "/files/" + encodeURIComponent(entryPath);
+      return apiBase + "/files/" + encodeURIComponent(entryPath);
     }
 
     function entryListPathSegment (entry) {
@@ -467,7 +468,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       closeViewer();
       const queryPath = path ? "?path=" + encodeURIComponent(path) : "";
       try {
-        const response = await fetch(apiOrigin + "/api/list" + queryPath);
+        const response = await fetch(apiBase + "/api/list" + queryPath);
         if (!response.ok) throw new Error("HTTP " + response.status);
         const data = await response.json();
         allEntries = data.entries;

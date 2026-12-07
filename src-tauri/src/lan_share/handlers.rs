@@ -4,9 +4,9 @@
 
 use std::path::{Path, PathBuf};
 
-use axum::body::{Body, Bytes};
+use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Multipart, Query, State};
-use axum::http::{header, HeaderMap, StatusCode};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::Router;
@@ -19,8 +19,7 @@ use super::streaming::{
     resolve_sub_path, sanitize_upload_filename, share_root_label, stream_file_response,
 };
 use super::types::{
-    DirEntryInfo, ListQuery, ShareState, UploadQuery, APP_ICON_PNG, FTP_HTML, FTP_MAX_UPLOAD_BYTES,
-    STREAM_HTML,
+    DirEntryInfo, ListQuery, ShareState, UploadQuery, FTP_HTML, FTP_MAX_UPLOAD_BYTES, STREAM_HTML,
 };
 
 pub(super) fn build_stream_router(state: ShareState) -> Router {
@@ -42,7 +41,6 @@ async fn stream_handler(State(state): State<ShareState>, headers: HeaderMap) -> 
 pub(super) fn build_stream_dir_router(state: ShareState) -> Router {
     Router::new()
         .route("/", get(stream_dir_page_handler))
-        .route("/app-icon.png", get(ftp_app_icon_handler))
         .route("/api/list", get(ftp_list_handler))
         .route("/files/{*path}", get(ftp_file_handler))
         .with_state(state)
@@ -55,7 +53,6 @@ async fn stream_dir_page_handler() -> Html<&'static str> {
 pub(super) fn build_ftp_router(state: ShareState) -> Router {
     Router::new()
         .route("/", get(ftp_page_handler))
-        .route("/app-icon.png", get(ftp_app_icon_handler))
         .route("/api/list", get(ftp_list_handler))
         .route("/api/upload", post(ftp_upload_handler))
         .route("/files/{*path}", get(ftp_file_handler))
@@ -65,21 +62,6 @@ pub(super) fn build_ftp_router(state: ShareState) -> Router {
 
 async fn ftp_page_handler() -> Html<&'static str> {
     Html(FTP_HTML)
-}
-
-async fn ftp_app_icon_handler() -> Response {
-    Response::builder()
-        .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, "image/png")
-        .header(header::CACHE_CONTROL, "public, max-age=86400")
-        .body(Body::from(APP_ICON_PNG))
-        .unwrap_or_else(|_| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Failed to build response",
-            )
-                .into_response()
-        })
 }
 
 fn hub_list_handler(state: &ShareState, query: &ListQuery) -> Response {
