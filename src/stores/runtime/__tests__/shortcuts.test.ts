@@ -781,6 +781,31 @@ describe('matchesShortcut', () => {
     expect(matchesShortcut(event, firstViewMode)).toBe(true);
   });
 
+  it('matches letters by the typed key on QWERTZ and by position on non-Latin layouts', () => {
+    const undo = {
+      ctrl: true,
+      key: 'z',
+    };
+    const redo = {
+      ctrl: true,
+      key: 'y',
+    };
+    const qwertzY = new KeyboardEvent('keydown', {
+      key: 'y',
+      code: 'KeyZ',
+      ctrlKey: true,
+    });
+    const cyrillicZ = new KeyboardEvent('keydown', {
+      key: 'я',
+      code: 'KeyZ',
+      ctrlKey: true,
+    });
+
+    expect(matchesShortcut(qwertzY, redo)).toBe(true);
+    expect(matchesShortcut(qwertzY, undo)).toBe(false);
+    expect(matchesShortcut(cyrillicZ, undo)).toBe(true);
+  });
+
   it('still zooms with Ctrl and a + key', () => {
     expect(matchesShortcut(new KeyboardEvent('keydown', {
       key: '+',
