@@ -69,7 +69,7 @@ const shortcutsStore = useShortcutsStore();
 const userSettingsStore = useUserSettingsStore();
 const dragSession = useFileBrowserDragSession();
 const activeFileBrowserDragState = dragSession.dragState;
-const { tabDragState } = useTabDrag();
+const { tabDragState, stopTabDrag } = useTabDrag();
 
 const showTabPreview = true;
 const LONG_PRESS_DELAY = 500;
@@ -86,7 +86,13 @@ const startPosition = ref({
   y: 0,
 });
 
+// A touch held still opens the menu; one that moved after the drag hold drags the tab instead.
 const { start: startLongPressTimer, stop: stopLongPressTimer } = useTimeoutFn(() => {
+  if (tabDragState.value) {
+    return;
+  }
+
+  stopTabDrag();
   isLongPressing.value = true;
   isDropdownOpen.value = true;
 }, LONG_PRESS_DELAY, { immediate: false });

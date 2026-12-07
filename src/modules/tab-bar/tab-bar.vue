@@ -217,11 +217,13 @@ onBeforeUnmount(() => {
   gap: var(--vela-space-2);
 }
 
+/* Swipes scroll the strip sideways; a held touch drags a tab (use-tab-drag) */
 .tab-bar__base-container {
   display: flex;
   overflow: auto;
   align-items: center;
   scrollbar-width: none;
+  touch-action: pan-x;
 }
 
 .tab-bar__base {

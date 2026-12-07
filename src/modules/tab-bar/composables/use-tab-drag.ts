@@ -37,7 +37,10 @@ let pendingDrag: {
   tab: Tab;
   startX: number;
   startY: number;
+  // Touch only: the finger held still long enough, so moving it drags the tab instead of scrolling the strip.
+  isArmed: boolean;
 } | null = null;
+let touchHoldTimeoutId: number | null = null;
 
 export function resolveTabDropTarget(element: Element | null, clientX: number, clientY: number): TabDropTarget | null {
   const paneElement = element?.closest('[data-pane-id]');
@@ -101,16 +104,24 @@ function handlePointerMove(event: PointerEvent) {
 
   const distance = Math.max(Math.abs(event.clientX - pendingDrag.startX), Math.abs(event.clientY - pendingDrag.startY));
 
-  if (distance > UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD) {
-    tabDragState.value = {
-      tab: pendingDrag.tab,
-      cursorX: event.clientX,
-      cursorY: event.clientY,
-      target: null,
-    };
-    document.body.style.cursor = 'grabbing';
-    updateTarget(event);
+  if (distance <= UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD) {
+    return;
   }
+
+  // A touch that moves before the hold is a swipe: leave it to the strip's scrolling.
+  if (!pendingDrag.isArmed) {
+    stopTabDrag();
+    return;
+  }
+
+  tabDragState.value = {
+    tab: pendingDrag.tab,
+    cursorX: event.clientX,
+    cursorY: event.clientY,
+    target: null,
+  };
+  document.body.style.cursor = 'grabbing';
+  updateTarget(event);
 }
 
 function applyDrop(tab: Tab, target: TabDropTarget) {
@@ -152,7 +163,19 @@ function handleKeyDown(event: KeyboardEvent) {
   }
 }
 
+// Keeps the browser from scrolling the strip while an armed touch drags a tab.
+function handleTouchMove(event: TouchEvent) {
+  if (pendingDrag?.isArmed || tabDragState.value) {
+    event.preventDefault();
+  }
+}
+
 function stopTabDrag() {
+  if (touchHoldTimeoutId !== null) {
+    clearTimeout(touchHoldTimeoutId);
+    touchHoldTimeoutId = null;
+  }
+
   pendingDrag = null;
   tabDragState.value = null;
   document.body.style.cursor = '';
@@ -160,20 +183,37 @@ function stopTabDrag() {
   window.removeEventListener('pointerup', handlePointerUp);
   window.removeEventListener('pointercancel', stopTabDrag);
   window.removeEventListener('keydown', handleKeyDown, true);
+  window.removeEventListener('touchmove', handleTouchMove);
   unblockTextSelection();
 }
 
+// Mouse and pen drag after a short move. Touch first has to hold still for
+// TAB_TOUCH_HOLD_MS, so a normal swipe still scrolls the strip.
 function startTabPointerDrag(tab: Tab, event: PointerEvent) {
-  if (event.button !== 0 || event.pointerType === 'touch') {
+  if (event.button !== 0) {
     return;
   }
 
   stopTabDrag();
+  const isTouch = event.pointerType === 'touch';
   pendingDrag = {
     tab,
     startX: event.clientX,
     startY: event.clientY,
+    isArmed: !isTouch,
   };
+
+  if (isTouch) {
+    touchHoldTimeoutId = window.setTimeout(() => {
+      touchHoldTimeoutId = null;
+
+      if (pendingDrag) {
+        pendingDrag.isArmed = true;
+      }
+    }, UI_CONSTANTS.TAB_TOUCH_HOLD_MS);
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+  }
+
   window.addEventListener('pointermove', handlePointerMove);
   window.addEventListener('pointerup', handlePointerUp);
   window.addEventListener('pointercancel', stopTabDrag);
@@ -185,5 +225,6 @@ export function useTabDrag() {
   return {
     tabDragState,
     startTabPointerDrag,
+    stopTabDrag,
   };
 }

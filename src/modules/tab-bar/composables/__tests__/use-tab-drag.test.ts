@@ -2,7 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it, vi } from 'vitest';
+import {
+  afterEach, describe, expect, it, vi,
+} from 'vitest';
 
 const workspacesStoreMock = vi.hoisted(() => ({
   isLayoutLocked: false,
@@ -92,5 +94,66 @@ describe('tab drop target', () => {
 
     expect(workspacesStoreMock.moveTab).toHaveBeenCalledTimes(1);
     expect(workspacesStoreMock.moveTab).toHaveBeenCalledWith('tab-1', 'pane-2', 0);
+  });
+});
+
+describe('tab drag by touch', () => {
+  function touchDown() {
+    useTabDrag().startTabPointerDrag({ id: 'tab-1' } as Tab, {
+      button: 0,
+      pointerType: 'touch',
+      clientX: 0,
+      clientY: 0,
+    } as PointerEvent);
+  }
+
+  function moveTo(clientX: number) {
+    const touchMove = new Event('touchmove', { cancelable: true });
+    window.dispatchEvent(touchMove);
+    window.dispatchEvent(new MouseEvent('pointermove', {
+      clientX,
+      clientY: 0,
+    }));
+    return touchMove;
+  }
+
+  afterEach(() => {
+    useTabDrag().stopTabDrag();
+    vi.useRealTimers();
+  });
+
+  it('leaves a quick swipe to the strip scrolling', () => {
+    vi.useFakeTimers();
+    touchDown();
+
+    const touchMove = moveTo(40);
+    vi.advanceTimersByTime(1000);
+    moveTo(80);
+
+    expect(touchMove.defaultPrevented).toBe(false);
+    expect(useTabDrag().tabDragState.value).toBeNull();
+  });
+
+  it('drags the tab after a hold and keeps the strip from scrolling', () => {
+    vi.useFakeTimers();
+    workspacesStoreMock.moveTab.mockClear();
+    const strip = document.createElement('div');
+    strip.className = 'tab-bar';
+    createPaneBody('pane-1').parentElement!.append(strip);
+    document.elementFromPoint = () => strip;
+
+    touchDown();
+    vi.advanceTimersByTime(300);
+    const touchMove = moveTo(40);
+
+    expect(touchMove.defaultPrevented).toBe(true);
+    expect(useTabDrag().tabDragState.value?.tab.id).toBe('tab-1');
+
+    window.dispatchEvent(new MouseEvent('pointerup', {
+      clientX: 40,
+      clientY: 0,
+    }));
+
+    expect(workspacesStoreMock.moveTab).toHaveBeenCalledWith('tab-1', 'pane-1', 0);
   });
 });
