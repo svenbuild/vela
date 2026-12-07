@@ -19,7 +19,7 @@ const { resolveDirectoryContentsMock, workspacesStoreMock } = vi.hoisted(() => (
     pathRenameEpoch: 0,
     lastRenamedPath: null,
     lastMovedPaths: null,
-    lastDeletedPaths: null,
+    lastDeletedPaths: null as string[] | null,
     lastModifiedDirectoryPaths: null,
   },
 }));
@@ -27,7 +27,11 @@ const { resolveDirectoryContentsMock, workspacesStoreMock } = vi.hoisted(() => (
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined) }));
 vi.mock('@tauri-apps/api/path', () => ({ homeDir: vi.fn(async () => '/home') }));
 vi.mock('@/utils/open-path-default', () => ({ openPathsDefault: vi.fn() }));
-vi.mock('@/stores/storage/workspaces', () => ({ useWorkspacesStore: () => workspacesStoreMock }));
+vi.mock('@/stores/storage/workspaces', async () => {
+  const { reactive: vueReactive } = await import('vue');
+  const store = vueReactive(workspacesStoreMock);
+  return { useWorkspacesStore: () => store };
+});
 vi.mock('@/stores/storage/user-stats', () => ({ useUserStatsStore: () => ({ recordItemOpen: vi.fn() }) }));
 vi.mock('@/stores/storage/user-settings', () => ({ useUserSettingsStore: () => ({ userSettings: { navigator: {} } }) }));
 vi.mock('@/stores/storage/user-paths', () => ({ useUserPathsStore: () => ({ userPaths: { homeDir: '/home' } }) }));
@@ -62,6 +66,7 @@ vi.mock('@/utils/virtual-locations', async importOriginal => ({
 }));
 
 import { useFileBrowserNavigation } from '../use-file-browser-navigation';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
 
 function createDirContents(path: string): DirContents {
   return {
@@ -142,5 +147,30 @@ describe('useFileBrowserNavigation history', () => {
     expect(tab.path).toBe('/a');
     expect(tabHistory.index).toBe(0);
     expect(secondBrowser.navigation.canGoForward.value).toBe(true);
+  });
+});
+
+describe('useFileBrowserNavigation deleted folder', () => {
+  it('opens the nearest existing parent when the current folder is deleted', async () => {
+    const tab = reactive<Tab>({
+      id: 'tab',
+      name: 'new',
+      path: '/data/new',
+      type: 'directory',
+      filterQuery: '',
+      dirEntries: [],
+      selectedDirEntries: [],
+    });
+    workspacesStoreMock.tabHistory = reactive<TabHistory>({
+      paths: ['/data/new'],
+      index: 0,
+    });
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+
+    const browser = mountFileBrowser(tab);
+    await browser.navigation.init();
+    useWorkspacesStore().lastDeletedPaths = ['/data/new'];
+    await vi.waitFor(() => expect(tab.path).toBe('/data'));
+    browser.wrapper.unmount();
   });
 });

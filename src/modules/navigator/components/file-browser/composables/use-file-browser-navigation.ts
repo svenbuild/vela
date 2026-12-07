@@ -927,7 +927,7 @@ export function useFileBrowserNavigation(
     );
 
     if (isAffected) {
-      await navigateToDefaultDirectory();
+      await navigateToNearestExistingAncestor();
     }
   });
 
