@@ -53,12 +53,12 @@ const forwardedProps = useForwardProps(props);
 }
 
 .vela-ui-context-menu-sub-trigger--inset {
-  padding-left: var(--vela-select-indent);
+  padding-inline-start: var(--vela-select-indent);
 }
 
 .vela-ui-context-menu-sub-trigger__icon {
   width: var(--vela-icon);
   height: var(--vela-icon);
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 </style>

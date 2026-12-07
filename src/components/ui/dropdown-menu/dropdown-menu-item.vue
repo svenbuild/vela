@@ -38,7 +38,7 @@ const forwardedProps = useForwardProps(props);
 }
 
 .vela-ui-dropdown-menu-item--inset {
-  padding-left: var(--vela-select-indent);
+  padding-inline-start: var(--vela-select-indent);
 }
 
 .vela-ui-dropdown-menu-item:focus {

@@ -261,7 +261,7 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
   opacity: 0.5;
 }
 
@@ -302,6 +302,6 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
 .combobox__check {
   width: 1rem;
   height: 1rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 </style>

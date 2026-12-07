@@ -294,7 +294,10 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
                   :is="item.icon"
                   class="vela-icon nav-pane__icon"
                 />
-                <span class="nav-pane__text">{{ item.label }}</span>
+                <span
+                  class="nav-pane__text"
+                  dir="auto"
+                >{{ item.label }}</span>
                 <span
                   v-if="item.tag"
                   class="nav-pane__tag"
@@ -331,7 +334,10 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
           :is="item.icon"
           class="vela-icon nav-pane__icon"
         />
-        <span class="nav-pane__text">{{ item.label }}</span>
+        <span
+          class="nav-pane__text"
+          dir="auto"
+        >{{ item.label }}</span>
       </button>
     </div>
   </nav>
@@ -411,6 +417,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
   overflow: hidden;
   min-width: 0;
   flex: 1;
+  text-align: match-parent;
   text-overflow: ellipsis;
 }
 

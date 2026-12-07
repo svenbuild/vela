@@ -81,7 +81,10 @@ const rootProps = computed<Record<string, unknown>>(() => {
       class="info-panel-header__icon"
       :class="{ 'info-panel-header__icon--folder': selectedEntry?.is_dir }"
     />
-    <span class="info-panel-header__name">
+    <span
+      class="info-panel-header__name"
+      dir="auto"
+    >
       {{ entryName || t('noData') }}
     </span>
     <div
@@ -136,6 +139,7 @@ const rootProps = computed<Record<string, unknown>>(() => {
   flex: 1;
   font-size: var(--vela-text-lg);
   font-weight: 400;
+  text-align: match-parent;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -139,9 +139,9 @@ const descriptionText = computed(() => {
 .vela-ui-toast-progress__percentage {
   display: inline-flex;
   flex-shrink: 0;
-  margin-left: auto;
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;
+  margin-inline-start: auto;
   white-space: nowrap;
 }
 

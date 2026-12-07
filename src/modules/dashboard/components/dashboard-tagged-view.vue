@@ -387,7 +387,7 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
 .dashboard-tagged-view__sort.vela-ui-select-trigger .vela-ui-select-trigger__icon {
   width: 0.75rem;
   height: 0.75rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .dashboard-tagged-view__layout-list.vela-ui-tabs-list {

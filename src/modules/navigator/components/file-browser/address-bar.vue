@@ -292,9 +292,7 @@ onUnmounted(() => {
                 :size="14"
                 class="address-bar__part-icon"
               />
-              <template v-else>
-                {{ part.name }}
-              </template>
+              <bdi v-else>{{ part.name }}</bdi>
             </button>
           </DirEntryInteractive>
           <DropdownMenu

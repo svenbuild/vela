@@ -9,6 +9,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 export const useAppWindowStore = defineStore('appWindow', () => {
   const isMainWindowMinimized = ref(false);
   const isMainWindowFullscreen = ref(false);
+  const isMainWindowMaximized = ref(false);
 
   let focusUnlisten: (() => void) | null = null;
   let resizedUnlisten: (() => void) | null = null;
@@ -26,7 +27,10 @@ export const useAppWindowStore = defineStore('appWindow', () => {
   async function syncFullscreenFromNative() {
     try {
       const appWindow = getCurrentWindow();
-      isMainWindowFullscreen.value = await appWindow.isFullscreen();
+      [isMainWindowFullscreen.value, isMainWindowMaximized.value] = await Promise.all([
+        appWindow.isFullscreen(),
+        appWindow.isMaximized(),
+      ]);
     }
     catch {
     }
@@ -87,6 +91,7 @@ export const useAppWindowStore = defineStore('appWindow', () => {
   return {
     isMainWindowMinimized,
     isMainWindowFullscreen,
+    isMainWindowMaximized,
     initMainWindowStateListeners,
     disposeMainWindowStateListeners,
   };

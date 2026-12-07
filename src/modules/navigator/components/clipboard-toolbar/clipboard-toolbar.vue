@@ -398,7 +398,7 @@ watch(() => clipboardStore.itemCount, (count) => {
   display: flex;
   overflow: hidden;
   min-width: 0;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 

@@ -663,8 +663,8 @@ watch(
   width: 20px;
   height: 20px;
   padding: 0;
-  margin-left: auto;
   color: hsl(var(--muted-foreground));
+  margin-inline-start: auto;
 }
 
 .info-panel-properties__cancel-btn:hover {
@@ -675,8 +675,8 @@ watch(
   width: 20px;
   height: 20px;
   padding: 0;
-  margin-left: auto;
   color: hsl(var(--muted-foreground));
+  margin-inline-start: auto;
   opacity: 0.5;
   transition: opacity 0.15s ease;
 }

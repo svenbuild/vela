@@ -1521,8 +1521,8 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
 
 .shortcuts-table__lock-icon {
   flex-shrink: 0;
-  margin-left: auto;
   color: hsl(var(--muted-foreground));
+  margin-inline-start: auto;
 }
 
 .shortcut-editor {

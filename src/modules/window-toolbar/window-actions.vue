@@ -5,17 +5,19 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { MinusIcon, SquareIcon, XIcon } from '@lucide/vue';
+import { CopyIcon, MinusIcon, SquareIcon, XIcon } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
+import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { toggleMainWindowMaximized } from '@/utils/window-fullscreen';
 
 const { t } = useI18n();
 const appWindow = getCurrentWindow();
+const appWindowStore = useAppWindowStore();
 
 function minimizeWindow() {
   appWindow.minimize();
@@ -57,7 +59,16 @@ function closeWindow() {
           :aria-label="t('window.toggleWindowSize')"
           @click="maximizeWindow"
         >
-          <SquareIcon :size="12" />
+          <!-- Like Windows: two squares mean "restore" while maximized -->
+          <CopyIcon
+            v-if="appWindowStore.isMainWindowMaximized"
+            :size="12"
+            class="window-actions__restore-icon"
+          />
+          <SquareIcon
+            v-else
+            :size="12"
+          />
         </button>
       </TooltipTrigger>
       <TooltipContent>
@@ -87,5 +98,10 @@ function closeWindow() {
   z-index: 2;
   display: flex;
   gap: var(--vela-space-4);
+}
+
+/* Front square bottom left, as in the Windows restore button */
+.window-actions__restore-icon {
+  transform: scaleX(-1);
 }
 </style>

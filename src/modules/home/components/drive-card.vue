@@ -212,7 +212,10 @@ async function handleRemove(clickEvent: MouseEvent) {
     </div>
 
     <div class="drive-card__content">
-      <div class="drive-card__name">
+      <div
+        class="drive-card__name"
+        dir="auto"
+      >
         {{ drive.name }}
       </div>
 
@@ -344,6 +347,7 @@ async function handleRemove(clickEvent: MouseEvent) {
   color: var(--vela-fg);
   font-size: var(--vela-text-md);
   font-weight: 400;
+  text-align: match-parent;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -602,8 +602,8 @@ function clearSearch() {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  margin-left: auto;
   gap: 2px;
+  margin-inline-start: auto;
 }
 
 .tag-selector__edit {

@@ -859,9 +859,9 @@ onUnmounted(() => {
 }
 
 .global-search-settings__scan-progress-count {
-  margin-left: auto;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
+  margin-inline-start: auto;
 }
 
 .global-search-settings__scan-debug-path {

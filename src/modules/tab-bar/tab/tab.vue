@@ -294,7 +294,10 @@ onBeforeUnmount(() => {
                 v-else
                 class="vela-icon tab__icon"
               />
-              <span class="tab__title">
+              <span
+                class="tab__title"
+                dir="auto"
+              >
                 {{ getTabDisplayName(props.tab) }}
               </span>
             </div>
