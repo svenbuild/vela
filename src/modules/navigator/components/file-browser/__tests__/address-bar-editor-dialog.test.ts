@@ -654,6 +654,44 @@ describe('address bar editor dialog', () => {
     wrapper.unmount();
   });
 
+  it('opens a typed share path on enter while its entries are listed', async () => {
+    invokeMock.mockImplementation(async (command: string, args?: { path?: string }) => {
+      if (command === 'read_dir' && args?.path?.startsWith('//localhost/velatest')) {
+        return {
+          ...emptyDirectory('//localhost/velatest'),
+          entries: [directoryEntryForPath('//localhost/velatest/sub')],
+          total_count: 1,
+          dir_count: 1,
+        };
+      }
+
+      if (command === 'read_dir') {
+        return emptyDirectory(args?.path ?? '');
+      }
+
+      if (command === 'get_dir_entry_with_timeout') {
+        return directoryEntryForPath(args?.path ?? '');
+      }
+
+      return true;
+    });
+
+    const wrapper = mountAddressBarEditor();
+    await openEditor(wrapper, 'path');
+    const input = wrapper.get('input');
+    await input.setValue('\\\\localhost\\velatest');
+    await waitForSuggestionDebounce();
+    expect(wrapper.text()).toContain('sub');
+
+    await input.trigger('keydown', {
+      key: 'Enter',
+    });
+    await flushPromises();
+
+    expect(wrapper.emitted('openDirectory')).toEqual([['//localhost/velatest']]);
+    wrapper.unmount();
+  });
+
   it('opens a suggestion picked with the arrow keys on enter', async () => {
     mockAddressBarInvoke([
       directoryEntryForPath('C:/Users/aleks/backup'),

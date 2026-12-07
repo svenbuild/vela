@@ -308,18 +308,21 @@ fn scan_drive(
     }
 
     let mut items_since_last_update: u64 = 0;
+    // Network mounts below the root can be slow or hang, so they are only scanned as a root.
+    let network_mounts = crate::dir_reader::network_mount_points();
 
     for entry_result in WalkDir::new(&root_path)
         .follow_links(false)
         .max_depth(scan_depth.max(1))
         .into_iter()
         .filter_entry(|entry| {
-            should_scan_walk_entry(
-                entry.path(),
-                &root_string,
-                ignored_matcher,
-                path_update_counter,
-            )
+            (entry.depth() == 0 || !network_mounts.iter().any(|mount| mount == entry.path()))
+                && should_scan_walk_entry(
+                    entry.path(),
+                    &root_string,
+                    ignored_matcher,
+                    path_update_counter,
+                )
         })
     {
         if cancel_flag.load(Ordering::SeqCst) {

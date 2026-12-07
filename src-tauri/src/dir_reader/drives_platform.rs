@@ -283,11 +283,91 @@ pub(super) fn local_drive_name(volume_label: &str, letter: &str) -> String {
 }
 
 /// Lists network and subst drives. sysinfo finds volumes only, so it misses both.
+///
+/// The Windows calls block for minutes on a drive of a hung server, so every letter is read on
+/// its own thread. The list waits at most `LETTER_TIMEOUT` and keeps the last result of a slower
+/// letter. A late result that changes the drive refreshes the list.
 #[cfg(windows)]
 pub(super) fn append_windows_letter_drives(
     drives: &mut Vec<DriveInfo>,
     seen_paths: &mut std::collections::HashSet<String>,
 ) {
+    use std::sync::PoisonError;
+    use windows::Win32::Storage::FileSystem::GetLogicalDrives;
+
+    let present = unsafe { GetLogicalDrives() };
+    let letters: Vec<u8> = (b'A'..=b'Z')
+        .filter(|letter| present & (1 << (letter - b'A')) != 0)
+        .collect();
+    let (probes, finished) = &LETTER_PROBES;
+    let mut probes = probes.lock().unwrap_or_else(PoisonError::into_inner);
+    probes.retain(|letter, _| letters.contains(letter));
+    let mut started = Vec::new();
+    for &letter in &letters {
+        let probe = probes.entry(letter).or_default();
+        if !probe.reading {
+            probe.reading = std::thread::Builder::new()
+                .spawn(move || read_letter_in_background(letter))
+                .is_ok();
+            started.push(letter);
+        }
+    }
+    let (probes, _) = finished
+        .wait_timeout_while(probes, LETTER_TIMEOUT, |probes| {
+            started
+                .iter()
+                .any(|letter| probes.get(letter).is_some_and(|probe| probe.reading))
+        })
+        .unwrap_or_else(PoisonError::into_inner);
+    for drive in probes.values().filter_map(|probe| probe.drive.as_ref()) {
+        if seen_paths.insert(drive.path.clone()) {
+            drives.push(drive.clone());
+        }
+    }
+}
+
+#[cfg(windows)]
+const LETTER_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
+
+#[cfg(windows)]
+#[derive(Default)]
+struct LetterProbe {
+    drive: Option<DriveInfo>,
+    reading: bool,
+}
+
+#[cfg(windows)]
+type LetterProbes = std::sync::Mutex<std::collections::BTreeMap<u8, LetterProbe>>;
+
+#[cfg(windows)]
+static LETTER_PROBES: (LetterProbes, std::sync::Condvar) = (
+    std::sync::Mutex::new(std::collections::BTreeMap::new()),
+    std::sync::Condvar::new(),
+);
+
+#[cfg(windows)]
+fn read_letter_in_background(letter: u8) {
+    let started = std::time::Instant::now();
+    let drive = read_letter_drive(letter);
+    let (probes, finished) = &LETTER_PROBES;
+    let mut changed = false;
+    if let Some(probe) = probes
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get_mut(&letter)
+    {
+        changed = probe.drive != drive;
+        probe.drive = drive;
+        probe.reading = false;
+    }
+    finished.notify_all();
+    if changed && started.elapsed() > LETTER_TIMEOUT {
+        crate::drive_watcher::notify();
+    }
+}
+
+#[cfg(windows)]
+fn read_letter_drive(letter: u8) -> Option<DriveInfo> {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::MAX_PATH;
     use windows::Win32::Storage::FileSystem::{
@@ -297,167 +377,160 @@ pub(super) fn append_windows_letter_drives(
     const DRIVE_REMOTE: u32 = 4;
     const FILE_READ_ONLY_VOLUME: u32 = 0x00080000;
 
-    for letter_offset in 0u8..26 {
-        let letter = b'A' + letter_offset;
-        let root_path_str = format!("{}:\\", letter as char);
-        let root_wide: Vec<u16> = root_path_str
-            .encode_utf16()
-            .chain(std::iter::once(0))
-            .collect();
-        let root_pcwstr = PCWSTR::from_raw(root_wide.as_ptr());
+    let root_path_str = format!("{}:\\", letter as char);
+    let root_wide: Vec<u16> = root_path_str
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let root_pcwstr = PCWSTR::from_raw(root_wide.as_ptr());
 
-        let device = format!("{}:", letter as char);
-        let device_wide: Vec<u16> = device.encode_utf16().chain(std::iter::once(0)).collect();
-        let mut target = [0u16; 1024];
-        let length =
-            unsafe { QueryDosDeviceW(PCWSTR::from_raw(device_wide.as_ptr()), Some(&mut target)) }
-                as usize;
-        // The first of the null terminated targets is the current one.
-        let target = target[..length]
-            .split(|&character| character == 0)
-            .next()
-            .map(String::from_utf16_lossy)
-            .unwrap_or_default();
-        // A subst of a folder on a network drive also reports DRIVE_REMOTE.
-        let subst = subst_target(&target).map(str::to_owned);
-        if subst.is_none() && unsafe { GetDriveTypeW(root_pcwstr) } != DRIVE_REMOTE {
-            continue;
-        }
-
-        let remote = if subst.is_none() {
-            super::network_shares::windows::drive_letter_remote_name(&device)
-        } else {
-            None
-        };
-        let mount_point = root_path_str.clone();
-        let path = normalize_path(&mount_point);
-
-        if !seen_paths.insert(path.clone()) {
-            continue;
-        }
-
-        let mut name_buf = [0u16; MAX_PATH as usize + 1];
-        let mut fs_buf = [0u16; 32];
-        let mut flags = 0u32;
-
-        let got_info = unsafe {
-            GetVolumeInformationW(
-                root_pcwstr,
-                Some(&mut name_buf),
-                None,
-                None,
-                Some(&mut flags),
-                Some(&mut fs_buf),
-            )
-            .is_ok()
-        };
-
-        let volume_name = if got_info {
-            let length = name_buf
-                .iter()
-                .position(|&character| character == 0)
-                .unwrap_or(name_buf.len());
-            String::from_utf16_lossy(&name_buf[..length])
-        } else {
-            String::new()
-        };
-
-        let file_system = if got_info {
-            let length = fs_buf
-                .iter()
-                .position(|&character| character == 0)
-                .unwrap_or(fs_buf.len());
-            String::from_utf16_lossy(&fs_buf[..length])
-        } else if subst.is_some() {
-            String::new()
-        } else {
-            "Network".to_string()
-        };
-
-        let mut total_size: u64 = 0;
-        let mut free_space: u64 = 0;
-
-        let got_size = unsafe {
-            GetDiskFreeSpaceExW(
-                root_pcwstr,
-                None,
-                Some(&mut total_size),
-                Some(&mut free_space),
-            )
-            .is_ok()
-        };
-
-        let used_space = total_size.saturating_sub(free_space);
-        let percent_used = if got_size && total_size != 0 {
-            ((used_space as f64 / total_size as f64) * 100.0).round()
-        } else {
-            0.0
-        };
-
-        let is_read_only = (flags & FILE_READ_ONLY_VOLUME) != 0;
-
-        let (name, drive_type, device_path, can_disconnect, network_uri) = match subst {
-            Some(folder) => (
-                local_drive_name(&volume_name, &device),
-                "Subst",
-                folder,
-                None,
-                None,
-            ),
-            None => {
-                let (name, network_uri) = remote
-                    .as_deref()
-                    .and_then(|remote| remote.strip_prefix(r"\\"))
-                    .and_then(|remote| remote.trim_end_matches('\\').split_once('\\'))
-                    .map(|(host, share)| {
-                        let host = host.to_ascii_lowercase();
-                        let share = share.replace('\\', "/");
-                        let name = share.split('/').next().unwrap_or(&share);
-                        let path = super::network_shares::encode_path(&share);
-                        (
-                            format!("{name} ({host})"),
-                            Some(format!("smb://{host}/{path}")),
-                        )
-                    })
-                    .unwrap_or_else(|| {
-                        let label = if volume_name.is_empty() {
-                            "Network Drive"
-                        } else {
-                            &volume_name
-                        };
-                        (format!("{label} ({device})"), None)
-                    });
-                let can_disconnect = Some(remote.is_some());
-                (
-                    name,
-                    "Network",
-                    remote.unwrap_or_default(),
-                    can_disconnect,
-                    network_uri,
-                )
-            }
-        };
-
-        drives.push(DriveInfo {
-            name,
-            path,
-            mount_point,
-            file_system,
-            drive_type: drive_type.to_string(),
-            total_space: total_size,
-            available_space: free_space,
-            used_space,
-            percent_used,
-            is_removable: false,
-            is_read_only,
-            is_mounted: true,
-            device_path,
-            can_disconnect,
-            network_uri,
-            mount_id: None,
-            can_eject: false,
-        });
+    let device = format!("{}:", letter as char);
+    let device_wide: Vec<u16> = device.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut target = [0u16; 1024];
+    let length =
+        unsafe { QueryDosDeviceW(PCWSTR::from_raw(device_wide.as_ptr()), Some(&mut target)) }
+            as usize;
+    // The first of the null terminated targets is the current one.
+    let target = target[..length]
+        .split(|&character| character == 0)
+        .next()
+        .map(String::from_utf16_lossy)
+        .unwrap_or_default();
+    // A subst of a folder on a network drive also reports DRIVE_REMOTE.
+    let subst = subst_target(&target).map(str::to_owned);
+    if subst.is_none() && unsafe { GetDriveTypeW(root_pcwstr) } != DRIVE_REMOTE {
+        return None;
     }
+
+    let remote = if subst.is_none() {
+        super::network_shares::windows::drive_letter_remote_name(&device)
+    } else {
+        None
+    };
+    let mount_point = root_path_str.clone();
+    let path = normalize_path(&mount_point);
+
+    let mut name_buf = [0u16; MAX_PATH as usize + 1];
+    let mut fs_buf = [0u16; 32];
+    let mut flags = 0u32;
+
+    let got_info = unsafe {
+        GetVolumeInformationW(
+            root_pcwstr,
+            Some(&mut name_buf),
+            None,
+            None,
+            Some(&mut flags),
+            Some(&mut fs_buf),
+        )
+        .is_ok()
+    };
+
+    let volume_name = if got_info {
+        let length = name_buf
+            .iter()
+            .position(|&character| character == 0)
+            .unwrap_or(name_buf.len());
+        String::from_utf16_lossy(&name_buf[..length])
+    } else {
+        String::new()
+    };
+
+    let file_system = if got_info {
+        let length = fs_buf
+            .iter()
+            .position(|&character| character == 0)
+            .unwrap_or(fs_buf.len());
+        String::from_utf16_lossy(&fs_buf[..length])
+    } else if subst.is_some() {
+        String::new()
+    } else {
+        "Network".to_string()
+    };
+
+    let mut total_size: u64 = 0;
+    let mut free_space: u64 = 0;
+
+    let got_size = unsafe {
+        GetDiskFreeSpaceExW(
+            root_pcwstr,
+            None,
+            Some(&mut total_size),
+            Some(&mut free_space),
+        )
+        .is_ok()
+    };
+
+    let used_space = total_size.saturating_sub(free_space);
+    let percent_used = if got_size && total_size != 0 {
+        ((used_space as f64 / total_size as f64) * 100.0).round()
+    } else {
+        0.0
+    };
+
+    let is_read_only = (flags & FILE_READ_ONLY_VOLUME) != 0;
+
+    let (name, drive_type, device_path, can_disconnect, network_uri) = match subst {
+        Some(folder) => (
+            local_drive_name(&volume_name, &device),
+            "Subst",
+            folder,
+            None,
+            None,
+        ),
+        None => {
+            let (name, network_uri) = remote
+                .as_deref()
+                .and_then(|remote| remote.strip_prefix(r"\\"))
+                .and_then(|remote| remote.trim_end_matches('\\').split_once('\\'))
+                .map(|(host, share)| {
+                    let host = host.to_ascii_lowercase();
+                    let share = share.replace('\\', "/");
+                    let name = share.split('/').next().unwrap_or(&share);
+                    let path = super::network_shares::encode_path(&share);
+                    (
+                        format!("{name} ({host})"),
+                        Some(format!("smb://{host}/{path}")),
+                    )
+                })
+                .unwrap_or_else(|| {
+                    let label = if volume_name.is_empty() {
+                        "Network Drive"
+                    } else {
+                        &volume_name
+                    };
+                    (format!("{label} ({device})"), None)
+                });
+            let can_disconnect = Some(remote.is_some());
+            (
+                name,
+                "Network",
+                remote.unwrap_or_default(),
+                can_disconnect,
+                network_uri,
+            )
+        }
+    };
+
+    Some(DriveInfo {
+        name,
+        path,
+        mount_point,
+        file_system,
+        drive_type: drive_type.to_string(),
+        total_space: total_size,
+        available_space: free_space,
+        used_space,
+        percent_used,
+        is_removable: false,
+        is_read_only,
+        is_mounted: true,
+        device_path,
+        can_disconnect,
+        network_uri,
+        mount_id: None,
+        can_eject: false,
+    })
 }
 
 #[cfg(windows)]

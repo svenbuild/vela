@@ -68,3 +68,19 @@ pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
 pub(crate) fn path_is_on_network_volume(_path: &str) -> bool {
     false
 }
+
+/// Mount points of network file systems. Windows network drives have their own letters.
+#[cfg(target_os = "linux")]
+pub(crate) fn network_mount_points() -> Vec<std::path::PathBuf> {
+    super::mount::read_linux_mounts()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|mount| super::drives_platform::is_network_filesystem(&mount.filesystem))
+        .map(|mount| mount.path)
+        .collect()
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn network_mount_points() -> Vec<std::path::PathBuf> {
+    Vec::new()
+}

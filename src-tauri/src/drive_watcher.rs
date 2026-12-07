@@ -90,6 +90,12 @@ pub(crate) fn notify() {
     }
 }
 
+/// Reports a drive change that Windows sends no event for, such as a slow drive letter read late.
+#[cfg(windows)]
+pub(crate) fn notify() {
+    crate::windows_notifications::notify_drives();
+}
+
 #[cfg(target_os = "linux")]
 mod platform {
     use super::{CHANGED, STATE};

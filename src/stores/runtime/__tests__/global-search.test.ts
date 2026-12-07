@@ -199,6 +199,37 @@ describe('global search store', () => {
     });
   });
 
+  it('leaves subst and network drives out of the automatic scan roots', async () => {
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'get_system_drives') {
+        return [
+          {
+            path: 'C:/',
+            drive_type: 'SSD',
+          },
+          {
+            path: 'S:/',
+            drive_type: 'Subst',
+          },
+          {
+            path: 'Z:/',
+            drive_type: 'Network',
+          },
+        ];
+      }
+
+      if (command === 'global_search_get_status') return createStatus();
+      return undefined;
+    });
+
+    const globalSearchStore = useGlobalSearchStore();
+    await globalSearchStore.startScan();
+
+    expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
+      settings: expect.objectContaining({ drive_roots: ['C:/'] }),
+    });
+  });
+
   it('maps committed indexed drive roots from backend status', async () => {
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'global_search_get_status') {

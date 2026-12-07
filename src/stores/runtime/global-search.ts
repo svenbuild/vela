@@ -163,7 +163,10 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     try {
       const systemDrives = await invoke<DriveInfo[]>('get_system_drives');
       // A subst drive shows a folder of another drive, so its files would come twice.
-      return systemDrives.filter(drive => drive.drive_type !== 'Subst').map(drive => drive.path);
+      // Network drives can be slow or hang; they are indexed only when selected in the settings.
+      return systemDrives
+        .filter(drive => drive.drive_type !== 'Subst' && drive.drive_type !== 'Network')
+        .map(drive => drive.path);
     }
     catch (error) {
       lastError.value = String(error);

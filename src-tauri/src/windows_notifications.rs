@@ -93,6 +93,8 @@ struct DriveWatch {
     ready: Option<bool>,
     /// The message loop ended, so no drive events can come any more.
     stopped: bool,
+    /// Vela itself found a change, such as a slow drive letter that was read late.
+    changed: bool,
 }
 
 struct Shared {
@@ -242,6 +244,16 @@ pub(crate) fn drives_available(generation: u64) -> bool {
         let drives = workers.shared.drives.lock().unwrap();
         drives.generation == generation && drives.watching && drives.ready == Some(true)
     })
+}
+
+/// Sends `drives-changed` like an OS drive event.
+pub(crate) fn notify_drives() {
+    if let Some(workers) = WORKERS.lock().unwrap().as_ref() {
+        workers.shared.drives.lock().unwrap().changed = true;
+        if let Err(error) = wake_drives(&workers.shared) {
+            log::warn!("Could not report a drive change: {error}");
+        }
+    }
 }
 
 fn wake_drives(shared: &Shared) -> io::Result<()> {
@@ -486,9 +498,10 @@ fn run_window(app: &AppHandle, shared: &Shared) {
             shared.request_trash(flags);
         }
         let now = Instant::now();
-        let (watch_drives, generation) = {
-            let state = shared.drives.lock().unwrap();
-            (state.watching, state.generation)
+        let (watch_drives, generation, changed) = {
+            let mut state = shared.drives.lock().unwrap();
+            let changed = std::mem::take(&mut state.changed);
+            (state.watching, state.generation, changed)
         };
         if watch_drives && (drive_generation != Some(generation) || flags & REBUILD != 0) {
             drop(drive_events.take());
@@ -512,7 +525,7 @@ fn run_window(app: &AppHandle, shared: &Shared) {
             drive_generation = Some(generation);
         }
         if watch_drives {
-            if flags & DRIVES_CHANGED != 0 {
+            if flags & DRIVES_CHANGED != 0 || changed {
                 drives.change(now);
             }
             if drives.ready(now) {

@@ -23,7 +23,7 @@ pub use types::{
 };
 
 pub use commands::*;
-pub(crate) use path_volume::path_is_on_network_volume;
+pub(crate) use path_volume::{network_mount_points, path_is_on_network_volume};
 
 #[cfg(all(test, windows))]
 mod tests {

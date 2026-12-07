@@ -75,7 +75,7 @@ pub struct DirContents {
     pub opened_directory_times: OpenedDirectoryTimes,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DriveInfo {
     pub name: String,
     pub path: String,
