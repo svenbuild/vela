@@ -760,6 +760,102 @@ describe('shortcuts store', () => {
     expect(toggleCommandPaletteHandler).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['navigateHistoryBack', {
+      key: 'Backspace',
+      code: 'Backspace',
+    }],
+    ['reloadCurrentDirectory', {
+      key: 'r',
+      code: 'KeyR',
+      ctrlKey: true,
+    }],
+    ['toggleAddressBar', {
+      key: 'd',
+      code: 'KeyD',
+      altKey: true,
+    }],
+    ['toggleAddressBar', {
+      key: 'F4',
+      code: 'F4',
+    }],
+    ['toggleFilter', {
+      key: 'e',
+      code: 'KeyE',
+      ctrlKey: true,
+    }],
+    ['toggleFilter', {
+      key: 'F3',
+      code: 'F3',
+    }],
+    ['toggleInfoPanel', {
+      key: 'p',
+      code: 'KeyP',
+      altKey: true,
+    }],
+    ['toggleInfoPanel', {
+      key: 'P',
+      code: 'KeyP',
+      altKey: true,
+      shiftKey: true,
+    }],
+  ] as const)('matches the Windows Explorer default %s on %o', async (shortcutId, eventInit) => {
+    const shortcutsStore = useShortcutsStore();
+    const handler = vi.fn();
+
+    shortcutsStore.registerHandler(shortcutId, handler);
+
+    const event = new KeyboardEvent('keydown', {
+      ...eventInit,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    await expect(shortcutsStore.handleKeydown(event)).resolves.toBe(true);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('keeps Backspace in text fields', async () => {
+    const shortcutsStore = useShortcutsStore();
+    const handler = vi.fn();
+    const input = document.createElement('input');
+
+    document.body.append(input);
+    input.focus();
+    shortcutsStore.registerHandler('navigateHistoryBack', handler);
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'Backspace',
+      code: 'Backspace',
+      bubbles: true,
+      cancelable: true,
+    });
+
+    await expect(shortcutsStore.handleKeydown(event)).resolves.toBe(false);
+    expect(handler).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('keeps a user alternate chord that a new built-in default slot takes over', () => {
+    userSettingsStoreMock.userSettings = reactive({
+      shortcuts: {
+        toggleFilter: [null, {
+          ctrl: true,
+          key: 'k',
+        }],
+      },
+      shortcutUserAlternateChordSlots: { toggleFilter: [1] },
+    });
+
+    const shortcutsStore = useShortcutsStore();
+    const filterRows = shortcutsStore.definitions.filter(definition => definition.id === 'toggleFilter');
+
+    expect(filterRows.map(definition => definition.bindingSlot)).toEqual([0, 1, 2]);
+    expect(shortcutsStore.getShortcutBindingLabel(filterRows[1])).toBe('Ctrl+K');
+    expect(shortcutsStore.getShortcutBindingLabel(filterRows[2])).toBe('F3');
+  });
+
   it('prevents default synchronously for the reload directory shortcut before async work', async () => {
     const shortcutsStore = useShortcutsStore();
 
