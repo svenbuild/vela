@@ -75,8 +75,11 @@ describe('useDrives', () => {
     focusListeners.length = 0;
     hasDriveEvents = true;
     invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_system_drives') {
-        return [{ path: '/' }];
+      if (command === 'get_drive_lists') {
+        return {
+          mounted: [{ path: '/' }],
+          unmounted: [],
+        };
       }
 
       if (command === 'watch_drives') {
@@ -97,14 +100,14 @@ describe('useDrives', () => {
     await flushPromises();
 
     expect(commandCount('watch_drives')).toBe(1);
-    expect(commandCount('get_system_drives')).toBe(1);
+    expect(commandCount('get_drive_lists')).toBe(1);
 
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(commandCount('get_system_drives')).toBe(1);
+    expect(commandCount('get_drive_lists')).toBe(1);
 
     listeners.get('drives-changed')?.({ payload: true });
     await flushPromises();
-    expect(commandCount('get_system_drives')).toBe(2);
+    expect(commandCount('get_drive_lists')).toBe(2);
 
     first.unmount();
     await flushPromises();
@@ -123,11 +126,11 @@ describe('useDrives', () => {
 
     focusListeners.forEach(listener => listener({ payload: false }));
     await flushPromises();
-    expect(commandCount('get_system_drives')).toBe(1);
+    expect(commandCount('get_drive_lists')).toBe(1);
 
     focusListeners.forEach(listener => listener({ payload: true }));
     await flushPromises();
-    expect(commandCount('get_system_drives')).toBe(2);
+    expect(commandCount('get_drive_lists')).toBe(2);
   });
 
   it('polls slowly only when drive events are unavailable', async () => {
@@ -136,12 +139,12 @@ describe('useDrives', () => {
     await flushPromises();
 
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(commandCount('get_system_drives')).toBe(3);
+    expect(commandCount('get_drive_lists')).toBe(3);
 
     user.unmount();
     await flushPromises();
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(commandCount('get_system_drives')).toBe(3);
+    expect(commandCount('get_drive_lists')).toBe(3);
   });
 
   it('switches to the slow poll when the backend loses its drive events', async () => {
@@ -150,10 +153,10 @@ describe('useDrives', () => {
 
     listeners.get('drives-changed')?.({ payload: false });
     await flushPromises();
-    expect(commandCount('get_system_drives')).toBe(2);
+    expect(commandCount('get_drive_lists')).toBe(2);
 
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(commandCount('get_system_drives')).toBe(4);
+    expect(commandCount('get_drive_lists')).toBe(4);
   });
 
   it('stops polling when drive events work again', async () => {
@@ -163,10 +166,10 @@ describe('useDrives', () => {
 
     listeners.get('drives-changed')?.({ payload: true });
     await flushPromises();
-    expect(commandCount('get_system_drives')).toBe(2);
+    expect(commandCount('get_drive_lists')).toBe(2);
 
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(commandCount('get_system_drives')).toBe(2);
+    expect(commandCount('get_drive_lists')).toBe(2);
   });
 
   it('starts the next fallback scan 5 s after the previous one finished', async () => {
@@ -177,34 +180,40 @@ describe('useDrives', () => {
     let finishScan: (() => void) | undefined;
 
     invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_system_drives') {
+      if (command === 'get_drive_lists') {
         await new Promise<void>((resolve) => {
           finishScan = resolve;
         });
-        return [{ path: '/' }];
+        return {
+          mounted: [{ path: '/' }],
+          unmounted: [],
+        };
       }
 
       return undefined;
     });
 
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(commandCount('get_system_drives')).toBe(2);
+    expect(commandCount('get_drive_lists')).toBe(2);
 
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(commandCount('get_system_drives')).toBe(2);
+    expect(commandCount('get_drive_lists')).toBe(2);
 
     finishScan?.();
     await vi.advanceTimersByTimeAsync(4_999);
-    expect(commandCount('get_system_drives')).toBe(2);
+    expect(commandCount('get_drive_lists')).toBe(2);
     await vi.advanceTimersByTimeAsync(1);
-    expect(commandCount('get_system_drives')).toBe(3);
+    expect(commandCount('get_drive_lists')).toBe(3);
   });
 
   it('ignores a startup reply that is older than a drive event', async () => {
     let finishWatch: ((available: boolean) => void) | undefined;
     invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'get_system_drives') {
-        return [{ path: '/' }];
+      if (command === 'get_drive_lists') {
+        return {
+          mounted: [{ path: '/' }],
+          unmounted: [],
+        };
       }
 
       if (command === 'watch_drives') {
@@ -221,10 +230,10 @@ describe('useDrives', () => {
     listeners.get('drives-changed')?.({ payload: true });
     finishWatch?.(false);
     await flushPromises();
-    const scans = commandCount('get_system_drives');
+    const scans = commandCount('get_drive_lists');
 
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(commandCount('get_system_drives')).toBe(scans);
+    expect(commandCount('get_drive_lists')).toBe(scans);
   });
 
   it('skips the first fetch when every user left before the watcher started', async () => {
@@ -232,7 +241,7 @@ describe('useDrives', () => {
     user.unmount();
     await flushPromises();
 
-    expect(commandCount('get_system_drives')).toBe(0);
+    expect(commandCount('get_drive_lists')).toBe(0);
   });
 
   it('keeps one watcher across a quick remount and stops before the next start', async () => {

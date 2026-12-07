@@ -256,7 +256,7 @@ fn parse_address(protocol: NetworkProtocol, input: &str) -> Result<Url, String> 
 pub(super) const CONNECTION_TIMEOUT: Duration = Duration::from_secs(30);
 pub(super) const CONNECTION_TIMED_OUT: &str = "networkLocations.errors.timedOut";
 pub(super) const CONNECTION_CANCELLED: &str = "networkLocations.errors.cancelled";
-pub(super) const MOUNT_CHANGED: &str = "networkLocations.errors.mountChanged";
+pub(crate) const MOUNT_CHANGED: &str = "networkLocations.errors.mountChanged";
 
 static NETWORK_WORK: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 

@@ -59,6 +59,8 @@ export function ejectDrive(target: DisconnectDriveTarget): Promise<DisconnectDri
   return runDriveCommand('eject_drive', {
     devicePath: target.devicePath,
     mountPoint: target.mountPoint,
+    fileSystem: target.filesystem,
+    mountId: target.mountId,
   }, 'mountDialog.ejectFailed', target);
 }
 

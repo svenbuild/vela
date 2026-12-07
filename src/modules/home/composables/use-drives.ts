@@ -8,10 +8,10 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { DriveInfo } from '@/types/drive-info';
 import { systemDrives as drives } from '@/stores/runtime/system-drives';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 /** Removable drives that are plugged in but not mounted (Linux). */
 const unmountedDrives = ref<DriveInfo[]>([]);
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const DRIVES_CHANGED_EVENT = 'drives-changed';
 const DRIVE_FALLBACK_POLL_INTERVAL_MS = 5000;
@@ -60,15 +60,15 @@ async function loadDrives() {
     hasPendingTrailingRefresh = false;
 
     try {
-      const [result, unmounted] = await Promise.all([
-        invoke<DriveInfo[]>('get_system_drives'),
-        invoke<DriveInfo[]>('get_unmounted_drives'),
-      ]);
-      drives.value = result;
+      const { mounted, unmounted } = await invoke<{
+        mounted: DriveInfo[];
+        unmounted: DriveInfo[];
+      }>('get_drive_lists');
+      drives.value = mounted;
       unmountedDrives.value = unmounted;
       error.value = null;
 
-      await focusWindowOnDriveConnected(result.length + unmounted.length);
+      await focusWindowOnDriveConnected(mounted.length + unmounted.length);
     }
     catch (fetchError: unknown) {
       const errorMessage = fetchError instanceof Error ? fetchError.message : String(fetchError);

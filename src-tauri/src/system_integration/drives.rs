@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #[cfg(windows)]
-pub(crate) use win::is_ejectable;
-
-/// Error key shown when an open file or program blocks unmounting or ejecting.
-#[cfg(any(target_os = "linux", windows))]
-pub(crate) const DRIVE_BUSY: &str = "driveBusy";
+pub(crate) use win::{is_ejectable, volume_id};
 
 #[cfg(target_os = "linux")]
 pub(crate) mod linux {
-    use super::DRIVE_BUSY;
     use crate::dir_reader::mount::{read_linux_mounts, LinuxMount};
     use crate::dir_reader::DriveInfo;
+    use crate::drive_removal::{Removal, DRIVE_BUSY};
     use std::{
         collections::{HashMap, HashSet},
-        os::unix::ffi::OsStrExt,
+        os::unix::{
+            ffi::OsStrExt,
+            fs::{FileTypeExt, MetadataExt},
+        },
         path::{Path, PathBuf},
         time::Duration,
     };
@@ -116,6 +115,7 @@ pub(crate) mod linux {
                 return Vec::new();
             }
         };
+        let system = system_disks();
         let mut volumes: Vec<_> = objects
             .iter()
             .filter_map(|(path, object)| {
@@ -130,6 +130,9 @@ pub(crate) mod linux {
                     return None;
                 }
                 let device = device_of(block)?;
+                if !disks_of(&device).is_disjoint(&system) {
+                    return None;
+                }
                 let drive = drive_of(&objects, path, block);
                 let drive_properties = drive
                     .as_ref()
@@ -170,8 +173,92 @@ pub(crate) mod linux {
             })
             .collect();
         // UDisks2 lists objects in no fixed order; keep the drive list stable.
-        volumes.sort_by(|first, second| first.device.cmp(&second.device));
+        volumes.sort_by(|first, second| {
+            device_order(&first.device).cmp(&device_order(&second.device))
+        });
         volumes
+    }
+
+    /// Sorts /dev/sdb2 before /dev/sdb10.
+    fn device_order(device: &Path) -> (&[u8], u64) {
+        let bytes = device.as_os_str().as_bytes();
+        let digits = bytes
+            .iter()
+            .rev()
+            .take_while(|byte| byte.is_ascii_digit())
+            .count();
+        let (stem, number) = bytes.split_at(bytes.len() - digits);
+        let number = std::str::from_utf8(number)
+            .ok()
+            .and_then(|number| number.parse().ok());
+        (stem, number.unwrap_or(0))
+    }
+
+    /// Adds the whole disks below `block`, a block device folder in sysfs, through partitions,
+    /// encryption, LVM and RAID layers.
+    fn collect_disks(block: &Path, disks: &mut HashSet<String>) {
+        let Ok(block) = block.canonicalize() else {
+            return;
+        };
+        let disk = if block.join("partition").exists() {
+            block.parent()
+        } else {
+            Some(block.as_path())
+        };
+        if let Some(name) = disk.and_then(Path::file_name) {
+            disks.insert(name.to_string_lossy().into_owned());
+        }
+        for slave in std::fs::read_dir(block.join("slaves"))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            collect_disks(&slave.path(), disks);
+        }
+    }
+
+    fn collect_disks_of_number(number: u64, disks: &mut HashSet<String>) {
+        let (major, minor) = (libc::major(number), libc::minor(number));
+        collect_disks(Path::new(&format!("/sys/dev/block/{major}:{minor}")), disks);
+    }
+
+    fn disks_of(device: &Path) -> HashSet<String> {
+        let mut disks = HashSet::new();
+        if let Ok(metadata) = std::fs::metadata(device) {
+            collect_disks_of_number(metadata.rdev(), &mut disks);
+        }
+        disks
+    }
+
+    /// The disks that hold `/`, `/boot` or swap. None of their partitions may be removed.
+    fn system_disks() -> HashSet<String> {
+        let number = |path: &Path| {
+            let metadata = std::fs::metadata(path).ok()?;
+            Some(if metadata.file_type().is_block_device() {
+                metadata.rdev()
+            } else {
+                metadata.dev()
+            })
+        };
+        let mut disks = HashSet::new();
+        for mount in read_linux_mounts().unwrap_or_default() {
+            if mount.path == Path::new("/") || mount.path.starts_with("/boot") {
+                if let Some(number) = number(&mount.source).or_else(|| number(&mount.path)) {
+                    collect_disks_of_number(number, &mut disks);
+                }
+            }
+        }
+        let swaps = std::fs::read_to_string("/proc/swaps").unwrap_or_default();
+        for name in swaps
+            .lines()
+            .skip(1)
+            .filter_map(|line| line.split_whitespace().next())
+        {
+            if let Some(number) = number(Path::new(&name.replace("\\040", " "))) {
+                collect_disks_of_number(number, &mut disks);
+            }
+        }
+        disks
     }
 
     /// The loop device behind `path` when the current user set it up.
@@ -526,11 +613,21 @@ pub(crate) mod linux {
 
     /// Unmounts every filesystem of the drive or loop device behind `device`, then powers
     /// the drive off (or ejects its media when it cannot power off) or detaches the loop device.
-    pub(super) fn eject(device: &str) -> Result<(), String> {
+    /// `mount_id` is the mount the drive list showed, so a drive that changed is left alone.
+    pub(super) fn eject(
+        device: &str,
+        mount_point: &str,
+        file_system: &str,
+        mount_id: Option<&str>,
+    ) -> Result<(), String> {
+        crate::dir_reader::mount::verify_mount(device, mount_point, file_system, false, mount_id)?;
         let resolved =
             std::fs::canonicalize(device).map_err(|error| format!("{device}: {error}"))?;
         if !resolved.starts_with("/dev") {
             return Err(format!("{device} is not a device"));
+        }
+        if !disks_of(&resolved).is_disjoint(&system_disks()) {
+            return Err("Cannot remove the drive that holds the system".into());
         }
         let (connection, objects) = connect(EJECT_TIMEOUT)?;
         let not_removable = || format!("No removable drive found for {device}");
@@ -573,8 +670,17 @@ pub(crate) mod linux {
                 return Err(not_removable());
             };
         check_volume_groups(&objects, &members)?;
+        let filesystems = mounted_filesystems(&objects, &members, user_loop)?;
+        let roots: Vec<String> = members
+            .iter()
+            .flat_map(|member| mount_points(&objects, member))
+            .map(|mount| {
+                String::from_utf8_lossy(mount.strip_suffix(&[0]).unwrap_or(&mount)).into_owned()
+            })
+            .collect();
+        let _removal = Removal::start(roots.iter().map(String::as_str))?;
         let options = HashMap::<&str, Value<'_>>::new();
-        for filesystem in mounted_filesystems(&objects, &members, user_loop)? {
+        for filesystem in filesystems {
             connection
                 .call_method(
                     Some(UDISKS),
@@ -601,6 +707,34 @@ pub(crate) mod linux {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn devices_sort_by_their_partition_number() {
+            let mut devices = ["/dev/sdb10", "/dev/sdc1", "/dev/sdb2", "/dev/sdb"].map(Path::new);
+            devices.sort_by(|first, second| device_order(first).cmp(&device_order(second)));
+            assert_eq!(
+                devices.map(|device| device.to_str().unwrap()),
+                ["/dev/sdb", "/dev/sdb2", "/dev/sdb10", "/dev/sdc1"]
+            );
+        }
+
+        #[test]
+        fn disks_are_found_through_partitions_and_stacked_devices() {
+            let sys = tempfile::tempdir().unwrap();
+            let partition = sys.path().join("sda/sda2");
+            let mapper = sys.path().join("dm-0");
+            std::fs::create_dir_all(&partition).unwrap();
+            std::fs::write(partition.join("partition"), "2").unwrap();
+            std::fs::create_dir_all(mapper.join("slaves")).unwrap();
+            std::os::unix::fs::symlink(&partition, mapper.join("slaves/sda2")).unwrap();
+
+            let mut disks = HashSet::new();
+            collect_disks(&mapper, &mut disks);
+            assert_eq!(
+                disks,
+                HashSet::from(["dm-0".to_string(), "sda".to_string()])
+            );
+        }
 
         #[test]
         fn eject_preflight_rejects_foreign_and_stacked_mounts() {
@@ -668,8 +802,12 @@ pub(crate) mod linux {
 
 #[cfg(windows)]
 mod win {
-    use super::DRIVE_BUSY;
-    use std::mem::size_of;
+    use crate::dir_reader::MOUNT_CHANGED;
+    use crate::drive_removal::{Removal, DRIVE_BUSY};
+    use std::{
+        mem::size_of,
+        sync::{LazyLock, Mutex, PoisonError},
+    };
     use windows::{
         core::PCWSTR,
         Win32::{
@@ -685,16 +823,15 @@ mod win {
             },
             Foundation::{CloseHandle, HANDLE},
             Storage::FileSystem::{
-                BusType1394, BusTypeMmc, BusTypeSd, BusTypeUsb, CreateFileW, GetDriveTypeW,
+                CreateFileW, GetDriveTypeW, GetVolumeNameForVolumeMountPointW,
                 FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
             },
             System::{
                 Ioctl::{
-                    PropertyStandardQuery, StorageDeviceProperty, GUID_DEVINTERFACE_DISK,
-                    IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_QUERY_PROPERTY,
-                    STORAGE_DEVICE_DESCRIPTOR, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_QUERY,
+                    GUID_DEVINTERFACE_DISK, IOCTL_STORAGE_GET_DEVICE_NUMBER, STORAGE_DEVICE_NUMBER,
                 },
-                WindowsProgramming::DRIVE_REMOVABLE,
+                SystemInformation::GetSystemWindowsDirectoryW,
+                WindowsProgramming::{DRIVE_FIXED, DRIVE_REMOVABLE},
                 IO::DeviceIoControl,
             },
         },
@@ -736,32 +873,24 @@ mod win {
         .map(Handle)
     }
 
-    fn ioctl<T: Default>(
-        device: &Handle,
-        code: u32,
-        input: Option<&STORAGE_PROPERTY_QUERY>,
-    ) -> Option<T> {
-        let mut output = T::default();
-        let (input, input_size) = input.map_or((None, 0), |query| {
-            (
-                Some(query as *const STORAGE_PROPERTY_QUERY as *const _),
-                size_of::<STORAGE_PROPERTY_QUERY>() as u32,
-            )
-        });
+    /// The disk number of a disk or volume handle.
+    fn device_number(device: &Handle) -> Option<u32> {
+        let mut output = STORAGE_DEVICE_NUMBER::default();
+        let mut returned = 0;
         unsafe {
             DeviceIoControl(
                 device.0,
-                code,
-                input,
-                input_size,
-                Some(&mut output as *mut T as *mut _),
-                size_of::<T>() as u32,
+                IOCTL_STORAGE_GET_DEVICE_NUMBER,
                 None,
+                0,
+                Some(&mut output as *mut STORAGE_DEVICE_NUMBER as *mut _),
+                size_of::<STORAGE_DEVICE_NUMBER>() as u32,
+                Some(&mut returned),
                 None,
             )
         }
         .ok()
-        .map(|_| output)
+        .map(|_| output.DeviceNumber)
     }
 
     fn drive_letter(mount_point: &str) -> Option<char> {
@@ -772,37 +901,40 @@ mod win {
             .then(|| letter.to_ascii_uppercase())
     }
 
-    fn open_volume(letter: char) -> windows::core::Result<Handle> {
-        open(PCWSTR(wide(&format!(r"\\.\{letter}:")).as_ptr()))
+    /// The disk number behind a local drive letter. Network and other drives have none.
+    fn disk_number(letter: char) -> Option<u32> {
+        let root = wide(&format!("{letter}:\\"));
+        let kind = unsafe { GetDriveTypeW(PCWSTR(root.as_ptr())) };
+        if kind != DRIVE_REMOVABLE && kind != DRIVE_FIXED {
+            return None;
+        }
+        let volume = open(PCWSTR(wide(&format!(r"\\.\{letter}:")).as_ptr())).ok()?;
+        device_number(&volume)
     }
 
-    /// Removable drives and disks on USB, SD, MMC or FireWire, like the Explorer's Eject.
-    pub(crate) fn is_ejectable(mount_point: &str) -> bool {
-        let Some(letter) = drive_letter(mount_point) else {
-            return false;
-        };
-        let root = wide(&format!("{letter}:\\"));
-        if unsafe { GetDriveTypeW(PCWSTR(root.as_ptr())) } == DRIVE_REMOVABLE {
-            return true;
-        }
-        let query = STORAGE_PROPERTY_QUERY {
-            PropertyId: StorageDeviceProperty,
-            QueryType: PropertyStandardQuery,
-            AdditionalParameters: [0],
-        };
-        open_volume(letter)
-            .ok()
-            .and_then(|volume| {
-                ioctl::<STORAGE_DEVICE_DESCRIPTOR>(
-                    &volume,
-                    IOCTL_STORAGE_QUERY_PROPERTY,
-                    Some(&query),
-                )
-            })
-            .is_some_and(|descriptor| {
-                [BusTypeUsb, BusTypeSd, BusTypeMmc, BusType1394].contains(&descriptor.BusType)
-            })
-    }
+    /// Disks that hold Windows or a page file. None of their volumes may be ejected.
+    static SYSTEM_DISKS: LazyLock<Vec<u32>> = LazyLock::new(|| {
+        let mut buffer = [0u16; 260];
+        let length = unsafe { GetSystemWindowsDirectoryW(Some(&mut buffer)) } as usize;
+        let mut letters: Vec<char> = String::from_utf16_lossy(&buffer[..length.min(buffer.len())])
+            .chars()
+            .take(1)
+            .collect();
+        // Entries look like \??\C:\pagefile.sys.
+        let page_files: Vec<String> = winreg::RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE)
+            .open_subkey(r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management")
+            .and_then(|key| key.get_value("ExistingPageFiles"))
+            .unwrap_or_default();
+        letters.extend(
+            page_files
+                .iter()
+                .filter_map(|file| file.trim_start_matches(r"\??\").chars().next()),
+        );
+        letters
+            .into_iter()
+            .filter_map(|letter| disk_number(letter.to_ascii_uppercase()))
+            .collect()
+    });
 
     /// The device node of the disk with this number.
     fn disk_node(number: u32) -> Result<u32, String> {
@@ -863,10 +995,8 @@ mod win {
                 continue;
             }
             let path = PCWSTR(unsafe { std::ptr::addr_of!((*detail).DevicePath) }.cast());
-            let matches = open(path).ok().and_then(|disk| {
-                ioctl::<STORAGE_DEVICE_NUMBER>(&disk, IOCTL_STORAGE_GET_DEVICE_NUMBER, None)
-            });
-            if matches.is_some_and(|disk| disk.DeviceNumber == number) {
+            let disk = open(path).ok().and_then(|disk| device_number(&disk));
+            if disk == Some(number) {
                 return Ok(info.DevInst);
             }
         }
@@ -889,30 +1019,59 @@ mod win {
         status == CR_SUCCESS && capabilities & CM_DEVCAP_REMOVABLE.0 != 0
     }
 
-    /// Asks Plug and Play to remove the device that holds the drive, like the Explorer's Eject.
-    pub(super) fn eject(mount_point: &str) -> Result<(), String> {
-        let letter = drive_letter(mount_point)
-            .filter(|_| is_ejectable(mount_point))
-            .ok_or_else(|| format!("{mount_point} cannot be ejected"))?;
-        let number = open_volume(letter)
-            .ok()
-            .and_then(|volume| {
-                ioctl::<STORAGE_DEVICE_NUMBER>(&volume, IOCTL_STORAGE_GET_DEVICE_NUMBER, None)
-            })
-            .ok_or_else(|| format!("Could not find the disk of {letter}:"))?
-            .DeviceNumber;
+    /// The device that Plug and Play removes for the drive: its disk or the first parent that
+    /// Windows reports as removable, such as the USB device. System disks have none.
+    fn removal_node(letter: char) -> Result<u32, String> {
+        let not_ejectable = || format!("{letter}: cannot be ejected");
+        let number = disk_number(letter)
+            .filter(|number| !SYSTEM_DISKS.contains(number))
+            .ok_or_else(not_ejectable)?;
         let mut node = disk_node(number)?;
         while !is_removable_node(node) {
             let mut parent = 0;
             if unsafe { CM_Get_Parent(&mut parent, node, 0) } != CR_SUCCESS {
-                return Err(format!("{letter}: cannot be ejected"));
+                return Err(not_ejectable());
             }
             node = parent;
         }
+        Ok(node)
+    }
+
+    /// Drives that Plug and Play can remove, like the Explorer's Eject.
+    pub(crate) fn is_ejectable(mount_point: &str) -> bool {
+        drive_letter(mount_point).is_some_and(|letter| removal_node(letter).is_ok())
+    }
+
+    /// The volume GUID path of the drive, such as `\\?\Volume{...}\`.
+    pub(crate) fn volume_id(mount_point: &str) -> Option<String> {
+        let letter = drive_letter(mount_point)?;
+        let mut buffer = [0u16; 64];
+        let root = wide(&format!("{letter}:\\"));
+        unsafe { GetVolumeNameForVolumeMountPointW(PCWSTR(root.as_ptr()), &mut buffer) }.ok()?;
+        let length = buffer.iter().position(|unit| *unit == 0)?;
+        Some(String::from_utf16_lossy(&buffer[..length]))
+    }
+
+    static EJECTING: Mutex<()> = Mutex::new(());
+
+    /// Asks Plug and Play to remove the device that holds the drive, like the Explorer's Eject.
+    /// `volume` is the volume the drive list showed, so a drive that changed is left alone.
+    pub(super) fn eject(mount_point: &str, volume: Option<&str>) -> Result<(), String> {
+        let _one_at_a_time = EJECTING.lock().unwrap_or_else(PoisonError::into_inner);
+        let letter =
+            drive_letter(mount_point).ok_or_else(|| format!("{mount_point} cannot be ejected"))?;
+        if volume.is_none() || volume_id(mount_point).as_deref() != volume {
+            return Err(MOUNT_CHANGED.into());
+        }
+        let node = removal_node(letter)?;
+        // Every volume of the device goes away with it, such as other partitions or card slots.
+        let roots: Vec<String> = ('A'..='Z')
+            .filter(|other| removal_node(*other) == Ok(node))
+            .map(|other| format!("{other}:/"))
+            .collect();
+        let _removal = Removal::start(roots.iter().map(String::as_str))?;
         let (result, veto) =
-            crate::dir_watcher::without_watchers_under(&format!("{letter}:/"), || {
-                request_eject(node)
-            });
+            crate::dir_watcher::without_watchers_under(&roots, || request_eject(node));
         match veto {
             PNP_VetoTypeUnknown if result == CR_SUCCESS => Ok(()),
             veto if BUSY_VETOES.contains(&veto) => Err(DRIVE_BUSY.into()),
@@ -940,7 +1099,7 @@ mod win {
             // A veto name buffer keeps Windows from showing its own message.
             let result =
                 unsafe { CM_Request_Device_EjectW(node, Some(&mut veto), Some(&mut veto_name), 0) };
-            // Folder watchers let go of the drive in the background, so busy gets a few tries.
+            // Other programs may let go of the drive a moment later, so busy gets a few tries.
             if result == CR_SUCCESS || !BUSY_VETOES.contains(&veto) || attempt == 4 {
                 return (result, veto);
             }
@@ -950,34 +1109,28 @@ mod win {
     }
 }
 
-/// Removable filesystems that are not mounted. Windows mounts them on its own.
-#[tauri::command]
-pub async fn get_unmounted_drives() -> Result<Vec<crate::dir_reader::DriveInfo>, String> {
-    #[cfg(target_os = "linux")]
-    return tauri::async_runtime::spawn_blocking(|| {
-        linux::volumes()
-            .iter()
-            .filter_map(linux::Volume::unmounted_drive)
-            .collect()
-    })
-    .await
-    .map_err(|error| error.to_string());
-    #[cfg(not(target_os = "linux"))]
-    Ok(Vec::new())
-}
-
 /// Prepares the drive behind `device_path` (Linux) or `mount_point` (Windows) for removal.
+/// `mount_id` is the one the drive list showed.
 #[tauri::command]
-pub async fn eject_drive(device_path: String, mount_point: String) -> Result<(), String> {
+pub async fn eject_drive(
+    device_path: String,
+    mount_point: String,
+    file_system: String,
+    mount_id: Option<String>,
+) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     let eject = move || {
-        let _ = mount_point;
-        linux::eject(&device_path)
+        linux::eject(
+            &device_path,
+            &mount_point,
+            &file_system,
+            mount_id.as_deref(),
+        )
     };
     #[cfg(windows)]
     let eject = move || {
-        let _ = device_path;
-        win::eject(&mount_point)
+        let _ = (device_path, file_system);
+        win::eject(&mount_point, mount_id.as_deref())
     };
     #[cfg(any(target_os = "linux", windows))]
     return tauri::async_runtime::spawn_blocking(eject)
@@ -985,7 +1138,7 @@ pub async fn eject_drive(device_path: String, mount_point: String) -> Result<(),
         .map_err(|error| error.to_string())?;
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = (device_path, mount_point);
+        let _ = (device_path, mount_point, file_system, mount_id);
         Err("Ejecting drives is unsupported on this platform".into())
     }
 }

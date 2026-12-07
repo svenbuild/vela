@@ -92,9 +92,18 @@ pub struct DriveInfo {
     pub device_path: String,
     pub can_disconnect: Option<bool>,
     pub network_uri: Option<String>,
+    /// Identifies the mount (Linux mount ID) or volume (Windows volume GUID path), so actions on
+    /// a drive that changed since it was listed fail.
     pub mount_id: Option<String>,
     /// The drive can be prepared for removal (eject or power off).
     pub can_eject: bool,
+}
+
+/// Mounted drives and removable filesystems that are not mounted, from one scan.
+#[derive(Debug, Serialize)]
+pub struct DriveLists {
+    pub mounted: Vec<DriveInfo>,
+    pub unmounted: Vec<DriveInfo>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

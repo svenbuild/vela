@@ -18,7 +18,7 @@ use super::network_shares;
 use super::path_helpers;
 use super::read::{self, DirItemCountOptions, ReadDirOptions};
 use super::types::{
-    DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, MountableDevice,
+    DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, DriveLists, MountableDevice,
 };
 
 #[tauri::command]
@@ -176,6 +176,13 @@ pub fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>
 #[tauri::command]
 pub async fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
     tauri::async_runtime::spawn_blocking(drives::get_system_drives)
+        .await
+        .map_err(|join_error| format!("Failed to enumerate system drives: {join_error}"))?
+}
+
+#[tauri::command]
+pub async fn get_drive_lists() -> Result<DriveLists, String> {
+    tauri::async_runtime::spawn_blocking(drives::get_drive_lists)
         .await
         .map_err(|join_error| format!("Failed to enumerate system drives: {join_error}"))?
 }
