@@ -29,7 +29,7 @@ const forwarded = useForwardPropsEmits(props, emits);
 <template>
   <DropdownMenuSubContent
     v-bind="{ ...forwarded, ...$attrs }"
-    class="sigma-ui-dropdown-menu-sub-content"
+    class="vela-ui-dropdown-menu-sub-content"
     :class="$attrs.class"
   >
     <slot />
@@ -37,7 +37,7 @@ const forwarded = useForwardPropsEmits(props, emits);
 </template>
 
 <style>
-.sigma-ui-dropdown-menu-sub-content {
+.vela-ui-dropdown-menu-sub-content {
   z-index: 50;
   overflow: hidden auto;
   min-width: 8rem;
@@ -50,15 +50,15 @@ const forwarded = useForwardPropsEmits(props, emits);
   transform-origin: var(--reka-dropdown-menu-content-transform-origin);
 }
 
-.sigma-ui-dropdown-menu-sub-content[data-state="open"] {
-  animation: sigma-ui-dropdown-menu-sub-fade-in var(--vela-dur) var(--vela-ease);
+.vela-ui-dropdown-menu-sub-content[data-state="open"] {
+  animation: vela-ui-dropdown-menu-sub-fade-in var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-dropdown-menu-sub-content[data-state="closed"] {
-  animation: sigma-ui-dropdown-menu-sub-fade-out var(--vela-dur) var(--vela-ease) forwards;
+.vela-ui-dropdown-menu-sub-content[data-state="closed"] {
+  animation: vela-ui-dropdown-menu-sub-fade-out var(--vela-dur) var(--vela-ease) forwards;
 }
 
-@keyframes sigma-ui-dropdown-menu-sub-fade-in {
+@keyframes vela-ui-dropdown-menu-sub-fade-in {
   from {
     opacity: 0;
     transform: translateY(calc(-1 * var(--vela-shift)));
@@ -70,7 +70,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   }
 }
 
-@keyframes sigma-ui-dropdown-menu-sub-fade-out {
+@keyframes vela-ui-dropdown-menu-sub-fade-out {
   from {
     opacity: 1;
     transform: none;

@@ -29,7 +29,7 @@ import {
   releaseAuxiliaryWindow,
 } from '@/utils/auxiliary-windows';
 
-const PRINT_ROOT_CLASS = 'sfm-print-view-active';
+const PRINT_ROOT_CLASS = 'vela-print-view-active';
 
 const { t } = useI18n();
 const currentWindow = getCurrentWindow();
@@ -592,8 +592,8 @@ onUnmounted(() => {
 </template>
 
 <style>
-html.sfm-print-view-active,
-html.sfm-print-view-active body {
+html.vela-print-view-active,
+html.vela-print-view-active body {
   overflow: hidden;
   width: 100%;
   height: 100%;
@@ -601,7 +601,7 @@ html.sfm-print-view-active body {
   margin: 0;
 }
 
-html.sfm-print-view-active #app {
+html.vela-print-view-active #app {
   height: 100%;
   padding: 0;
   margin: 0;

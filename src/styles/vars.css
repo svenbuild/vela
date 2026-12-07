@@ -1,9 +1,9 @@
 @import "./tokens.css";
 
 /*
- * Sigma's own variables, mapped onto the Vela tokens (tokens.css).
+ * The component variables, mapped onto the Vela tokens (tokens.css).
  * The colour variables (--background, --foreground, --primary, ...) are HSL triplets
- * that Sigma components use as `hsl(var(--x) / alpha)`. They are written at runtime
+ * that the components use as `hsl(var(--x) / alpha)`. They are written at runtime
  * from the palette roles by applyVelaTheme() (src/modules/glyph-palette/apply-theme.ts),
  * so a palette only ever sets the nine roles.
  */

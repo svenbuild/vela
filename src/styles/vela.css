@@ -222,19 +222,19 @@
 }
 
 /* Blur is opt-in (Appearance, blur above 0 sets .vela-blur on <html>) and only for the layers
-   below. Every other backdrop-filter stays off, also Sigma's older ones (for example the 12 px of
+   below. Every other backdrop-filter stays off, also older ones (for example the 12 px of
    the drag overlay), with or without blur. */
 
 *:not(:root.vela-blur :is(
-  .sigma-ui-dialog-overlay,
-  .sigma-ui-dropdown-menu-content,
-  .sigma-ui-dropdown-menu-sub-content,
-  .sigma-ui-context-menu-content,
-  .sigma-ui-context-menu-sub-content,
-  .sigma-ui-popover-content,
-  .sigma-ui-select-content,
-  .sigma-ui-combobox-list,
-  .sigma-ui-tooltip-content
+  .vela-ui-dialog-overlay,
+  .vela-ui-dropdown-menu-content,
+  .vela-ui-dropdown-menu-sub-content,
+  .vela-ui-context-menu-content,
+  .vela-ui-context-menu-sub-content,
+  .vela-ui-popover-content,
+  .vela-ui-select-content,
+  .vela-ui-combobox-list,
+  .vela-ui-tooltip-content
 )),
 *::before,
 *::after {
@@ -243,15 +243,15 @@
 }
 
 :root.vela-blur :is(
-  .sigma-ui-dialog-overlay,
-  .sigma-ui-dropdown-menu-content,
-  .sigma-ui-dropdown-menu-sub-content,
-  .sigma-ui-context-menu-content,
-  .sigma-ui-context-menu-sub-content,
-  .sigma-ui-popover-content,
-  .sigma-ui-select-content,
-  .sigma-ui-combobox-list,
-  .sigma-ui-tooltip-content
+  .vela-ui-dialog-overlay,
+  .vela-ui-dropdown-menu-content,
+  .vela-ui-dropdown-menu-sub-content,
+  .vela-ui-context-menu-content,
+  .vela-ui-context-menu-sub-content,
+  .vela-ui-popover-content,
+  .vela-ui-select-content,
+  .vela-ui-combobox-list,
+  .vela-ui-tooltip-content
 ) {
   -webkit-backdrop-filter: blur(var(--vela-blur));
   backdrop-filter: blur(var(--vela-blur));

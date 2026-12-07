@@ -46,10 +46,10 @@ const hiddenSourcePathCount = computed(() => (
 </script>
 
 <template>
-  <ToastCard class="sigma-ui-toast-static">
-    <div class="sigma-ui-toast-static__head">
+  <ToastCard class="vela-ui-toast-static">
+    <div class="vela-ui-toast-static__head">
       <ToastHeader
-        class="sigma-ui-toast-static__header"
+        class="vela-ui-toast-static__header"
         :title="props.data.title"
         :subtitle="props.data.subtitle"
         :item-count="props.data.itemCount"
@@ -58,7 +58,7 @@ const hiddenSourcePathCount = computed(() => (
         v-if="props.data.onDismiss"
         variant="ghost"
         size="xs"
-        class="sigma-ui-toast-static__close"
+        class="vela-ui-toast-static__close"
         type="button"
         :aria-label="t('notifications.hideNotification')"
         @click="props.data.onDismiss()"
@@ -68,12 +68,12 @@ const hiddenSourcePathCount = computed(() => (
     </div>
     <div
       v-if="props.data.paths"
-      class="sigma-ui-toast-static__paths"
+      class="vela-ui-toast-static__paths"
     >
       <div
         v-for="path in visibleSourcePaths"
         :key="path"
-        class="sigma-ui-toast-static__path"
+        class="vela-ui-toast-static__path"
         dir="ltr"
         :title="getPathDisplayValue(path)"
       >
@@ -85,10 +85,10 @@ const hiddenSourcePathCount = computed(() => (
       <template v-if="props.data.paths.destination">
         <ArrowDownIcon
           :size="14"
-          class="sigma-ui-toast-static__paths-arrow"
+          class="vela-ui-toast-static__paths-arrow"
         />
         <div
-          class="sigma-ui-toast-static__path sigma-ui-toast-static__path--destination"
+          class="vela-ui-toast-static__path vela-ui-toast-static__path--destination"
           dir="ltr"
           :title="getPathDisplayValue(props.data.paths.destination)"
         >
@@ -98,17 +98,17 @@ const hiddenSourcePathCount = computed(() => (
     </div>
     <ScrollArea
       v-if="props.data.description"
-      class="sigma-ui-toast-static__description-scroll"
+      class="vela-ui-toast-static__description-scroll"
     >
-      <div class="sigma-ui-toast-static__description">
+      <div class="vela-ui-toast-static__description">
         {{ props.data.description }}
       </div>
     </ScrollArea>
     <div
       v-if="props.data.actionText || props.data.secondaryActionText"
-      class="sigma-ui-toast-static__toolbar"
+      class="vela-ui-toast-static__toolbar"
     >
-      <div class="sigma-ui-toast-static__toolbar-buttons">
+      <div class="vela-ui-toast-static__toolbar-buttons">
         <Button
           v-if="props.data.secondaryActionText"
           size="xs"
@@ -130,7 +130,7 @@ const hiddenSourcePathCount = computed(() => (
 </template>
 
 <style>
-.sigma-ui-toast-static__head {
+.vela-ui-toast-static__head {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -138,21 +138,21 @@ const hiddenSourcePathCount = computed(() => (
   gap: var(--vela-space-2);
 }
 
-.sigma-ui-toast-static__header {
+.vela-ui-toast-static__header {
   min-width: 0;
   flex: 1;
 }
 
-.sigma-ui-toast-static__close {
+.vela-ui-toast-static__close {
   flex-shrink: 0;
 }
 
-.sigma-ui-toast-static__description-scroll {
+.vela-ui-toast-static__description-scroll {
   width: 100%;
   max-height: 200px;
 }
 
-.sigma-ui-toast-static__description {
+.vela-ui-toast-static__description {
   width: 100%;
   color: var(--vela-grey);
   font-size: var(--vela-text-sm);
@@ -161,7 +161,7 @@ const hiddenSourcePathCount = computed(() => (
   white-space: pre-wrap;
 }
 
-.sigma-ui-toast-static__paths {
+.vela-ui-toast-static__paths {
   display: flex;
   width: 100%;
   flex-direction: column;
@@ -171,28 +171,28 @@ const hiddenSourcePathCount = computed(() => (
   line-height: 1.35;
 }
 
-.sigma-ui-toast-static__path {
+.vela-ui-toast-static__path {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sigma-ui-toast-static__path--destination {
+.vela-ui-toast-static__path--destination {
   color: var(--vela-fg);
 }
 
-.sigma-ui-toast-static__paths-arrow {
+.vela-ui-toast-static__paths-arrow {
   flex-shrink: 0;
 }
 
-.sigma-ui-toast-static__toolbar {
+.vela-ui-toast-static__toolbar {
   display: flex;
   width: 100%;
   align-items: center;
   padding-top: var(--vela-space-2);
 }
 
-.sigma-ui-toast-static__toolbar-buttons {
+.vela-ui-toast-static__toolbar-buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

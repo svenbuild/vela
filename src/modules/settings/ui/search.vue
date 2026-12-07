@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
   align-self: stretch;
 }
 
-.settings-search-toolbar-button :deep(.sigma-ui-button) {
+.settings-search-toolbar-button :deep(.vela-ui-button) {
   width: 28px;
   height: 28px;
 }
@@ -125,13 +125,13 @@ onBeforeUnmount(() => {
   height: 36px;
 }
 
-:global(.settings-search-popover.sigma-ui-popover-content) {
+:global(.settings-search-popover.vela-ui-popover-content) {
   width: 300px;
   padding: 0;
 }
 
 @media (width <= 768px) {
-  :global(.settings-search-popover.sigma-ui-popover-content) {
+  :global(.settings-search-popover.vela-ui-popover-content) {
     width: 250px;
   }
 }

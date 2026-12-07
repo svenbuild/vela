@@ -15,12 +15,12 @@ const props = defineProps<ContextMenuSeparatorProps>();
 <template>
   <ContextMenuSeparator
     v-bind="props"
-    class="sigma-ui-context-menu-separator"
+    class="vela-ui-context-menu-separator"
   />
 </template>
 
 <style>
-.sigma-ui-context-menu-separator {
+.vela-ui-context-menu-separator {
   height: var(--vela-border);
   margin: var(--vela-space-2);
   background-color: var(--vela-line);

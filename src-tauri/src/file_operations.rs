@@ -2196,7 +2196,7 @@ struct RenameFailure {
 
 fn temporary_rename_candidate(parent: &Path, attempt: u32) -> PathBuf {
     parent.join(format!(
-        ".sfm-rename-{}-{}-{attempt}",
+        ".vela-rename-{}-{}-{attempt}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -3806,7 +3806,7 @@ mod tests {
                 entry
                     .file_name()
                     .to_string_lossy()
-                    .starts_with(".sfm-rename-")
+                    .starts_with(".vela-rename-")
             })
             .map(|entry| entry.file_name())
             .collect();
@@ -4433,8 +4433,8 @@ mod tests {
 
         write_file(&changed, b"two!");
         let modified = fs::metadata(&swapped).unwrap().modified().unwrap();
-        fs::remove_file(&swapped).unwrap();
-        write_file(&temp.path().join("placeholder"), b"x");
+        // Keep the old file alive, so the new one cannot reuse its inode.
+        fs::rename(&swapped, temp.path().join("old-swapped.txt")).unwrap();
         write_file(&swapped, b"one");
         File::options()
             .write(true)

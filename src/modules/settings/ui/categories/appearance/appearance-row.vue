@@ -59,7 +59,7 @@ defineProps<{
   gap: var(--vela-space-4);
 }
 
-.appearance-row__control :deep(.sigma-ui-slider) {
+.appearance-row__control :deep(.vela-ui-slider) {
   width: 200px;
 }
 </style>

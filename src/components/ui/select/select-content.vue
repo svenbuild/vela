@@ -52,13 +52,13 @@ function handleCloseAutoFocus(event: Event) {
         ...$attrs,
         ...(preventCloseFocusReturn ? { onCloseAutoFocus: handleCloseAutoFocus } : {}),
       }"
-      class="sigma-ui-select-content"
+      class="vela-ui-select-content"
       :class="[$attrs.class]"
     >
       <SelectScrollUpButton />
       <SelectViewport
-        class="sigma-ui-select-content__viewport"
-        :class="{ 'sigma-ui-select-content__viewport--popper': position === 'popper' }"
+        class="vela-ui-select-content__viewport"
+        :class="{ 'vela-ui-select-content__viewport--popper': position === 'popper' }"
       >
         <slot />
       </SelectViewport>
@@ -68,7 +68,7 @@ function handleCloseAutoFocus(event: Event) {
 </template>
 
 <style>
-.sigma-ui-select-content {
+.vela-ui-select-content {
   position: relative;
   z-index: 50;
   overflow: hidden;
@@ -81,23 +81,23 @@ function handleCloseAutoFocus(event: Event) {
   transform-origin: var(--reka-popover-content-transform-origin);
 }
 
-.sigma-ui-select-content[data-state="open"][data-side="bottom"] {
-  animation: sigma-ui-slide-from-top var(--vela-dur) var(--vela-ease);
+.vela-ui-select-content[data-state="open"][data-side="bottom"] {
+  animation: vela-ui-slide-from-top var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-select-content[data-state="open"][data-side="top"] {
-  animation: sigma-ui-slide-from-bottom var(--vela-dur) var(--vela-ease);
+.vela-ui-select-content[data-state="open"][data-side="top"] {
+  animation: vela-ui-slide-from-bottom var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-select-content[data-state="open"][data-side="left"] {
-  animation: sigma-ui-slide-from-right var(--vela-dur) var(--vela-ease);
+.vela-ui-select-content[data-state="open"][data-side="left"] {
+  animation: vela-ui-slide-from-right var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-select-content[data-state="open"][data-side="right"] {
-  animation: sigma-ui-slide-from-left var(--vela-dur) var(--vela-ease);
+.vela-ui-select-content[data-state="open"][data-side="right"] {
+  animation: vela-ui-slide-from-left var(--vela-dur) var(--vela-ease);
 }
 
-@keyframes sigma-ui-slide-from-top {
+@keyframes vela-ui-slide-from-top {
   from {
     filter: blur(4px);
     transform: translateY(-1rem) scaleY(0.98);
@@ -109,7 +109,7 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-@keyframes sigma-ui-slide-from-bottom {
+@keyframes vela-ui-slide-from-bottom {
   from {
     filter: blur(4px);
     transform: translateY(1rem) scaleY(0.98);
@@ -121,7 +121,7 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-@keyframes sigma-ui-slide-from-left {
+@keyframes vela-ui-slide-from-left {
   from {
     filter: blur(4px);
     transform: translateX(-1rem) scaleY(0.98);
@@ -133,7 +133,7 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-@keyframes sigma-ui-slide-from-right {
+@keyframes vela-ui-slide-from-right {
   from {
     filter: blur(4px);
     transform: translateX(1rem) scaleY(0.98);
@@ -145,11 +145,11 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-.sigma-ui-select-content__viewport {
+.vela-ui-select-content__viewport {
   padding: var(--vela-space-2);
 }
 
-.sigma-ui-select-content__viewport--popper {
+.vela-ui-select-content__viewport--popper {
   width: 100%;
   min-width: var(--reka-select-trigger-width);
   height: var(--reka-select-trigger-height);

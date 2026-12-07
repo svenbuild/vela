@@ -101,7 +101,7 @@ function handleLayout(sizes: number[]) {
   height: var(--vela-gap);
 }
 
-.navigator-pane-layout__gutter :deep(.sigma-ui-resizable-handle__grip) {
+.navigator-pane-layout__gutter :deep(.vela-ui-resizable-handle__grip) {
   width: calc(2 * var(--vela-border));
   height: var(--vela-control);
   background-color: var(--vela-fg);
@@ -109,7 +109,7 @@ function handleLayout(sizes: number[]) {
   transition: opacity var(--vela-dur-out) var(--vela-ease);
 }
 
-.navigator-pane-layout__gutter:is(:hover, [data-state="drag"]) :deep(.sigma-ui-resizable-handle__grip) {
+.navigator-pane-layout__gutter:is(:hover, [data-state="drag"]) :deep(.vela-ui-resizable-handle__grip) {
   opacity: 1;
   transition-duration: 0s;
 }

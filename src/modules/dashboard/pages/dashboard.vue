@@ -344,7 +344,7 @@ function formatRelativeTime(timestamp: number): string {
   flex-direction: column;
 }
 
-.dashboard-page__tabs-list.sigma-ui-tabs-list {
+.dashboard-page__tabs-list.vela-ui-tabs-list {
   display: grid;
   overflow: visible;
   width: 100%;
@@ -372,7 +372,7 @@ function formatRelativeTime(timestamp: number): string {
   --dashboard-tab-tone: 152 60% 48%;
 }
 
-.dashboard-page__tab-card.sigma-ui-tabs-trigger {
+.dashboard-page__tab-card.vela-ui-tabs-trigger {
   --dashboard-tab-glow-origin-x: 36px;
   --dashboard-tab-glow-strength: 8%;
 
@@ -396,14 +396,14 @@ function formatRelativeTime(timestamp: number): string {
     border-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
 }
 
-.dashboard-page__tab-card.sigma-ui-tabs-trigger:hover {
+.dashboard-page__tab-card.vela-ui-tabs-trigger:hover {
   background-color: hsl(var(--muted));
   transition:
     background-color var(--hover-transition-duration-in),
     border-color var(--hover-transition-duration-in);
 }
 
-.dashboard-page__tab-card.sigma-ui-tabs-trigger[data-state="active"] {
+.dashboard-page__tab-card.vela-ui-tabs-trigger[data-state="active"] {
   --dashboard-tab-glow-strength: 16%;
 
   border-color: hsl(var(--dashboard-tab-tone) / 35%);
@@ -488,7 +488,7 @@ function formatRelativeTime(timestamp: number): string {
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
-.dashboard-page__remove-action.sigma-ui-button {
+.dashboard-page__remove-action.vela-ui-button {
   width: 28px;
   height: 28px;
 }
@@ -510,12 +510,12 @@ function formatRelativeTime(timestamp: number): string {
 }
 
 @media (width <= 768px) {
-  .dashboard-page__tabs-list.sigma-ui-tabs-list {
+  .dashboard-page__tabs-list.vela-ui-tabs-list {
     gap: 8px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dashboard-page__tab-card.sigma-ui-tabs-trigger {
+  .dashboard-page__tab-card.vela-ui-tabs-trigger {
     --dashboard-tab-glow-origin-x: 28px;
 
     padding: 10px 12px;

@@ -527,7 +527,7 @@ mod portable_tests {
 
     #[test]
     fn relative_override_resolves_next_to_the_app() {
-        let app_dir = std::env::temp_dir().join("sfm-portable-app");
+        let app_dir = std::env::temp_dir().join("vela-portable-app");
         let mode = resolve_portable_mode(Some(&root_override("./vela-data")), &app_dir, false)
             .expect("portable mode");
 
@@ -537,8 +537,8 @@ mod portable_tests {
 
     #[test]
     fn absolute_override_is_used_as_is() {
-        let app_dir = std::env::temp_dir().join("sfm-portable-app");
-        let root = std::env::temp_dir().join("sfm-portable-data");
+        let app_dir = std::env::temp_dir().join("vela-portable-app");
+        let root = std::env::temp_dir().join("vela-portable-data");
         let mode = resolve_portable_mode(
             Some(&AppDirectoriesOverride::Root(root.clone())),
             &app_dir,
@@ -551,10 +551,10 @@ mod portable_tests {
 
     #[test]
     fn overrides_outside_the_app_folder_are_not_portable() {
-        let app_dir = std::env::temp_dir().join("sfm-portable-app");
+        let app_dir = std::env::temp_dir().join("vela-portable-app");
 
         assert_eq!(
-            resolve_portable_mode(Some(&root_override("$DOCUMENT/sfm")), &app_dir, false),
+            resolve_portable_mode(Some(&root_override("$DOCUMENT/vela")), &app_dir, false),
             None
         );
         assert_eq!(
@@ -603,10 +603,10 @@ mod portable_tests {
     #[test]
     fn portable_identifier_is_stable_and_unique_per_root() {
         let first_root = std::env::temp_dir()
-            .join("sfm-portable-copy-a")
+            .join("vela-portable-copy-a")
             .join("vela-data");
         let second_root = std::env::temp_dir()
-            .join("sfm-portable-copy-b")
+            .join("vela-portable-copy-b")
             .join("vela-data");
 
         let first_identifier = portable_identifier(&first_root);
@@ -631,7 +631,7 @@ mod portable_tests {
             Ok(None)
         );
         assert_eq!(
-            resolve_portable_mode_for_startup(Some(&root_override("$DOCUMENT/sfm")), None, false),
+            resolve_portable_mode_for_startup(Some(&root_override("$DOCUMENT/vela")), None, false),
             Ok(None)
         );
     }

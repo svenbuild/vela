@@ -48,21 +48,21 @@ const formattedTitle = computed(() => {
 </script>
 
 <template>
-  <div class="sigma-ui-toast-header">
-    <div class="sigma-ui-toast-header__row">
+  <div class="vela-ui-toast-header">
+    <div class="vela-ui-toast-header__row">
       <slot name="leading" />
-      <span class="sigma-ui-toast-header__title-prefix">
+      <span class="vela-ui-toast-header__title-prefix">
         {{ formattedTitle.prefix }}
       </span>
       <span
         v-if="formattedTitle.hasBadge"
-        class="sigma-ui-toast-header__title-badge"
+        class="vela-ui-toast-header__title-badge"
       >
         {{ formattedTitle.badge }}
       </span>
       <span
         v-if="props.itemCount"
-        class="sigma-ui-toast-header__count-tag"
+        class="vela-ui-toast-header__count-tag"
       >
         {{ t('item', props.itemCount) }}
       </span>
@@ -70,7 +70,7 @@ const formattedTitle = computed(() => {
     </div>
     <div
       v-if="props.subtitle"
-      class="sigma-ui-toast-header__subtitle"
+      class="vela-ui-toast-header__subtitle"
     >
       {{ props.subtitle }}
     </div>
@@ -78,7 +78,7 @@ const formattedTitle = computed(() => {
 </template>
 
 <style>
-.sigma-ui-toast-header {
+.vela-ui-toast-header {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -86,7 +86,7 @@ const formattedTitle = computed(() => {
   gap: var(--vela-space-2);
 }
 
-.sigma-ui-toast-header__row {
+.vela-ui-toast-header__row {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -94,7 +94,7 @@ const formattedTitle = computed(() => {
   gap: var(--vela-space-4);
 }
 
-.sigma-ui-toast-header__title-prefix {
+.vela-ui-toast-header__title-prefix {
   overflow: hidden;
   min-width: 0;
   flex-shrink: 1;
@@ -105,7 +105,7 @@ const formattedTitle = computed(() => {
   white-space: nowrap;
 }
 
-.sigma-ui-toast-header__title-badge {
+.vela-ui-toast-header__title-badge {
   display: inline-flex;
   overflow: hidden;
   min-width: 0;
@@ -122,12 +122,12 @@ const formattedTitle = computed(() => {
   white-space: nowrap;
 }
 
-.sigma-ui-toast-header__title-badge svg,
-.sigma-ui-toast-header__title-badge img {
+.vela-ui-toast-header__title-badge svg,
+.vela-ui-toast-header__title-badge img {
   flex-shrink: 0;
 }
 
-.sigma-ui-toast-header__count-tag {
+.vela-ui-toast-header__count-tag {
   flex-shrink: 0;
   padding: var(--vela-space-1) var(--vela-space-4);
   border-radius: var(--vela-r-pill);
@@ -138,7 +138,7 @@ const formattedTitle = computed(() => {
   text-transform: uppercase;
 }
 
-.sigma-ui-toast-header__subtitle {
+.vela-ui-toast-header__subtitle {
   width: 100%;
   min-width: 0;
   color: var(--vela-grey);

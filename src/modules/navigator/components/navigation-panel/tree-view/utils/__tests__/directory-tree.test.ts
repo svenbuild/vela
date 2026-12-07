@@ -36,11 +36,11 @@ function createEntry(path: string, name: string, overrides: Partial<DirEntry> = 
 
 describe('getDirectoryTreeAncestorPaths', () => {
   it('places windows drive roots under locations', () => {
-    expect(getDirectoryTreeAncestorPaths('C:/Users/Aleksey', 'windows')).toEqual([
+    expect(getDirectoryTreeAncestorPaths('C:/Users/Mira', 'windows')).toEqual([
       LOCATIONS_VIRTUAL_PATH,
       'C:/',
       'C:/Users',
-      'C:/Users/Aleksey',
+      'C:/Users/Mira',
     ]);
   });
 

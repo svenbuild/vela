@@ -189,7 +189,7 @@ describe('useAppUpdater external update management', () => {
     },
   ])('mentions the app folder after a download only for portable copies (portable: $isPortable)', async ({ isPortable, expectsPortableHint }) => {
     platformStoreState.isPortable = isPortable;
-    invokeMock.mockResolvedValue('/apps/sfm/Vela-2.1.0-windows-portable.zip');
+    invokeMock.mockResolvedValue('/apps/vela/Vela-2.1.0-windows-portable.zip');
 
     const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
     const { downloadReleaseInstaller } = useAppUpdater();

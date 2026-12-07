@@ -411,12 +411,12 @@ fn schedule_self_deletion(data_dir: &Path) {
     let Ok(launcher_path) = std::env::current_exe() else {
         return;
     };
-    let command_script = "ping 127.0.0.1 -n 3 >NUL & del /F /Q \"%SFM_LAUNCHER_FILE%\" & rmdir \"%SFM_LAUNCHER_DIR%\"";
+    let command_script = "ping 127.0.0.1 -n 3 >NUL & del /F /Q \"%VELA_LAUNCHER_FILE%\" & rmdir \"%VELA_LAUNCHER_DIR%\"";
 
     let _ = Command::new("cmd.exe")
         .args(["/D", "/C", command_script])
-        .env("SFM_LAUNCHER_FILE", launcher_path)
-        .env("SFM_LAUNCHER_DIR", data_dir)
+        .env("VELA_LAUNCHER_FILE", launcher_path)
+        .env("VELA_LAUNCHER_DIR", data_dir)
         .creation_flags(CREATE_NO_WINDOW)
         .spawn();
 }

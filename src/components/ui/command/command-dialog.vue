@@ -62,23 +62,23 @@ const commandComboboxBindings = computed(() => ({
 
 <template>
   <Dialog v-bind="forwarded">
-    <DialogContent class="sigma-ui-command-dialog">
-      <DialogTitle class="sigma-ui-command-dialog__visually-hidden">
+    <DialogContent class="vela-ui-command-dialog">
+      <DialogTitle class="vela-ui-command-dialog__visually-hidden">
         {{ resolvedAccessibleTitle }}
       </DialogTitle>
-      <DialogDescription class="sigma-ui-command-dialog__visually-hidden">
+      <DialogDescription class="vela-ui-command-dialog__visually-hidden">
         {{ resolvedAccessibleDescription }}
       </DialogDescription>
       <Command
         v-if="useCommandRoot"
-        class="sigma-ui-command-dialog__command"
+        class="vela-ui-command-dialog__command"
         v-bind="commandComboboxBindings"
       >
         <slot />
       </Command>
       <div
         v-else
-        class="sigma-ui-command-dialog__content"
+        class="vela-ui-command-dialog__content"
       >
         <slot />
       </div>
@@ -87,7 +87,7 @@ const commandComboboxBindings = computed(() => ({
 </template>
 
 <style>
-.sigma-ui-command-dialog__visually-hidden {
+.vela-ui-command-dialog__visually-hidden {
   position: absolute;
   overflow: hidden;
   width: 1px;
@@ -99,13 +99,13 @@ const commandComboboxBindings = computed(() => ({
   white-space: nowrap;
 }
 
-.sigma-ui-command-dialog {
+.vela-ui-command-dialog {
   overflow: hidden;
   padding: 0;
   box-shadow: var(--shadow-lg);
 }
 
-.sigma-ui-command-dialog__content {
+.vela-ui-command-dialog__content {
   display: flex;
   overflow: hidden;
   width: 100%;
@@ -114,44 +114,44 @@ const commandComboboxBindings = computed(() => ({
   flex-direction: column;
 }
 
-.sigma-ui-command-dialog:focus-visible {
+.vela-ui-command-dialog:focus-visible {
   outline: none;
 }
 
-.sigma-ui-command-dialog > .sigma-ui-dialog-close {
+.vela-ui-command-dialog > .vela-ui-dialog-close {
   display: none;
 }
 
-.sigma-ui-command-dialog__command [cmdk-group-heading] {
+.vela-ui-command-dialog__command [cmdk-group-heading] {
   padding-right: 0.5rem;
   padding-left: 0.5rem;
   color: hsl(var(--muted-foreground));
   font-weight: 500;
 }
 
-.sigma-ui-command-dialog__command [cmdk-group]:not([hidden]) ~ [cmdk-group] {
+.vela-ui-command-dialog__command [cmdk-group]:not([hidden]) ~ [cmdk-group] {
   padding-top: 0;
 }
 
-.sigma-ui-command-dialog__command [cmdk-group] {
+.vela-ui-command-dialog__command [cmdk-group] {
   padding-right: 0.5rem;
   padding-left: 0.5rem;
 }
 
-.sigma-ui-command-dialog__command [cmdk-input-wrapper] svg {
+.vela-ui-command-dialog__command [cmdk-input-wrapper] svg {
   width: 1.25rem;
   height: 1.25rem;
 }
 
-.sigma-ui-command-dialog__command [cmdk-input] {
+.vela-ui-command-dialog__command [cmdk-input] {
   height: 3rem;
 }
 
-.sigma-ui-command-dialog__command [cmdk-item] {
+.vela-ui-command-dialog__command [cmdk-item] {
   padding: 0.75rem 0.5rem;
 }
 
-.sigma-ui-command-dialog__command [cmdk-item] svg {
+.vela-ui-command-dialog__command [cmdk-item] svg {
   width: 1.25rem;
   height: 1.25rem;
 }

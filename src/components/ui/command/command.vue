@@ -20,14 +20,14 @@ const forwarded = useForwardPropsEmits(props, emits);
 <template>
   <ComboboxRoot
     v-bind="forwarded"
-    class="sigma-ui-command"
+    class="vela-ui-command"
   >
     <slot />
   </ComboboxRoot>
 </template>
 
 <style>
-.sigma-ui-command {
+.vela-ui-command {
   display: flex;
   overflow: hidden;
   width: 100%;

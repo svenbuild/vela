@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "là một ứng dụng quản lý tệp hiện đại, mã nguồn mở, miễn phí, được cấp phép theo GNU GPLv3 trở lên.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Dựa trên {project} của Aleksey Hoffman."
+    "basedOn": "Dựa trên {project} của Aleksey Hoffman.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"
@@ -674,8 +675,8 @@
     "fonts": "phông chữ, văn bản",
     "dateTime": "ngày, giờ, định dạng",
     "uiElements": "ui, thành phần, hình ảnh, đầu vào, dấu, màu sắc, dòng thời gian, bảng điều khiển, trang, gần đây, thẻ, nhà, ổ đĩa, không gian, chỉ báo, kiểu",
-    "quickAccess": "quick, access, panel, hover, sidebar, dashboard",
-    "tooltips": "tooltip, tooltips, hover, delay, timing",
+    "quickAccess": "nhanh, truy cập, bảng, di chuột, thanh bên, bảng điều khiển",
+    "tooltips": "chú thích, chú thích công cụ, di chuột, độ trễ, thời gian",
     "clipboard": "bảng nhớ tạm, dán, sao chép, cắt, thanh công cụ, hình ảnh, ảnh chụp màn hình, đường dẫn, tệp",
     "homePageMediaBanner": "trang chủ, trang, phương tiện, biểu ngữ, nền, hình ảnh, video",
     "navigator": "thiết kế, giao diện người dùng, bộ điều hướng, bộ chia, tiêu đề, sắp xếp, chế độ xem, bố cục, danh sách, lưới, mục, tệp, thư mục, di chuột, tỷ lệ, đánh dấu, OCD",
@@ -688,8 +689,8 @@
     "experimental": "nâng cao, thử nghiệm, trình quản lý tệp mặc định, trình khám phá tệp, sổ đăng ký, terminal, shell",
     "whatsNew": "tin mới, nhật ký thay đổi, ghi chú phát hành, phiên bản, cập nhật, tin tức",
     "autostart": "khởi động tự động, khởi động, đăng nhập, hệ thống, boot",
-    "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
-    "performance": "performance, memory, quick view, print, window, launch, preload",
+    "infoPanelPreview": "thông tin, bảng, xem trước, hình ảnh, hình thu nhỏ, bộ nhớ, bản gốc, kích thước đầy đủ, xem nhanh, video, tắt tiếng, tự động phát",
+    "performance": "hiệu năng, bộ nhớ, xem nhanh, in, cửa sổ, khởi chạy, tải trước",
     "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm",
     "defaultTerminal": "terminal, console, shell, lệnh, mặc định, mở trong terminal",
     "tabsWorkspaces": "tab, không gian làm việc, đóng, tab cuối, tab mặc định",
@@ -798,7 +799,7 @@
     "deleteSelectedItemsFromDrive": "Xóa các mục đã chọn khỏi ổ đĩa",
     "moveCurrentDirectoryToTrash": "Chuyển thư mục hiện tại vào thùng rác",
     "deleteCurrentDirectoryFromDrive": "Xóa thư mục hiện tại khỏi ổ đĩa",
-    "toggleCommandPalette": "Open / close command palette",
+    "toggleCommandPalette": "Mở / đóng bảng lệnh",
     "navigateFirst": "Chọn mục đầu tiên",
     "navigateLast": "Chọn mục cuối cùng",
     "undo": "Hoàn tác thao tác tệp gần nhất",
@@ -1152,7 +1153,7 @@
     "selectedItems": "{count} mục đã chọn",
     "currentDirectory": "Thư mục hiện tại",
     "selectAll": "Chọn tất cả",
-    "activePane": "Active pane",
+    "activePane": "Ngăn đang hoạt động",
     "deselectAll": "Bỏ chọn tất cả",
     "showingNOfItems": "{total} mục ({hidden} ẩn)",
     "matchedNOfItems": "Đã khớp {matched} của {total} mục",
@@ -1212,7 +1213,7 @@
       "symlink": "Liên kết tượng trưng",
       "shortcut": "Lối tắt",
       "hardlink": "Liên kết cứng",
-      "junction": "Junction",
+      "junction": "Điểm nối",
       "shortcutWindows": "Lối tắt (.lnk)",
       "shortcutLinux": "Mục desktop (.desktop)"
     },
@@ -1302,7 +1303,7 @@
       "unsupported": "Không được hỗ trợ"
     },
     "linkMetadataPerformanceWarning": "Có thể tăng mức sử dụng bộ nhớ và giảm hiệu năng.",
-    "fillColumnWidth": "Fill available width",
+    "fillColumnWidth": "Lấp đầy chiều rộng khả dụng",
     "setMinimumColumnWidths": "Đặt độ rộng tối thiểu",
     "items": "Mục",
     "propertyDetails": {

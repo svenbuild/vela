@@ -95,7 +95,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Nix flake package | done | flake build and headless launch |
 | Windows installer | done | release workflow |
 | README with screenshots | todo | |
-| All 17 languages complete | todo | |
+| All 17 languages complete | done | `npm run check-i18n` lists no untranslated keys |
 | Release 1.0 on GitHub | todo | |
 | Vela as default file manager on the owner's PC | todo | |
 

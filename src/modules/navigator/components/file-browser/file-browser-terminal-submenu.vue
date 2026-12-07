@@ -208,8 +208,8 @@ async function handleOpenTerminal(terminalId: string) {
   font-size: 13px;
 }
 
-.terminal-submenu__trigger .terminal-admin-hint__icon ~ .sigma-ui-context-menu-shortcut,
-.terminal-submenu__trigger .terminal-admin-hint__icon ~ .sigma-ui-context-menu-sub-trigger__icon {
+.terminal-submenu__trigger .terminal-admin-hint__icon ~ .vela-ui-context-menu-shortcut,
+.terminal-submenu__trigger .terminal-admin-hint__icon ~ .vela-ui-context-menu-sub-trigger__icon {
   margin-left: 0;
 }
 
