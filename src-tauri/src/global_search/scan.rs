@@ -4,8 +4,11 @@
 
 use crate::utils::{metadata_modified_time_unix_ms, normalize_path};
 use std::fs::Metadata;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
 use tantivy::{doc, Index, IndexReader, IndexWriter, Term};
 use walkdir::WalkDir;
 
@@ -13,8 +16,8 @@ use super::ignore::{builtin_ignored_paths, find_scan_root, normalize_case, Ignor
 use super::index::{
     calculate_dir_size, cleanup_orphan_index_dirs, clear_index, create_bulk_index_writer,
     create_fresh_index, index_dir, open_or_create_index, read_meta, remove_dir_force,
-    replace_index_dir, staging_index_dir, validate_index, validate_staged_index, write_meta,
-    GlobalSearchMeta, SCHEMA_VERSION,
+    replace_index_dir, staging_index_dir, trim_index_memory, try_lock_index_files, validate_index,
+    validate_staged_index, write_meta, GlobalSearchMeta, IndexFilesLock, SCHEMA_VERSION,
 };
 use super::state::{now_millis, GlobalSearchIndexFields, GlobalSearchState, GLOBAL_SEARCH_STATE};
 use super::types::{
@@ -23,6 +26,7 @@ use super::types::{
 };
 
 const STATUS_UPDATE_INTERVAL: u64 = 500;
+const INDEX_LOCK_RETRY_DELAY: Duration = Duration::from_millis(300);
 
 #[cfg(windows)]
 fn is_reparse_point(metadata: &Metadata) -> bool {
@@ -111,7 +115,6 @@ fn should_scan_walk_entry(
 
 fn apply_committed_index_status(
     state: &mut GlobalSearchState,
-    base_dir: &Path,
     update: CommittedIndexUpdate,
     advance_last_scan_time: bool,
 ) {
@@ -135,17 +138,33 @@ fn apply_committed_index_status(
     if advance_last_scan_time {
         state.status.last_scan_time = Some(now_millis());
     }
-    let _ = write_meta(base_dir, &meta_from_status(state));
 }
 
-pub fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchStatus, String> {
+pub fn global_search_init(app: tauri::AppHandle) -> Result<Option<GlobalSearchStatus>, String> {
     let base_dir =
         crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
+    init_search_index(&base_dir, cleanup_orphan_index_dirs)
+}
 
-    cleanup_orphan_index_dirs(&base_dir);
+fn init_search_index(
+    base_dir: &Path,
+    cleanup: impl FnOnce(&Path),
+) -> Result<Option<GlobalSearchStatus>, String> {
+    {
+        let state = GLOBAL_SEARCH_STATE.read().map_err(|error| error.to_string())?;
+        if state.status.is_scan_in_progress {
+            return Ok(state.reader.as_ref().map(|_| state.status.clone()));
+        }
+    }
 
-    let index_path = index_dir(&base_dir);
-    let is_valid = validate_index(&index_path, &base_dir);
+    let Some(_index_lock) = try_lock_index_files(base_dir)? else {
+        return Ok(None);
+    };
+
+    cleanup(base_dir);
+
+    let index_path = index_dir(base_dir);
+    let is_valid = validate_index(&index_path, base_dir);
 
     if !is_valid {
         let _ = clear_index(&index_path);
@@ -155,7 +174,7 @@ pub fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchStatus, S
 
     let indexed_item_count = reader.searcher().num_docs();
     let index_size = calculate_dir_size(&index_path);
-    let meta = read_meta(&base_dir);
+    let meta = read_meta(base_dir);
 
     let mut state = GLOBAL_SEARCH_STATE
         .write()
@@ -195,15 +214,17 @@ pub fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchStatus, S
         vec![]
     };
     state.status.is_index_valid = is_valid && indexed_item_count > 0;
-    state.status.scan_phase = GlobalSearchScanPhase::Idle;
-    state.status.scan_reason = None;
-    state.status.scan_indexed_item_count = 0;
-    state.status.current_scan_path = None;
+    if !state.status.is_scan_in_progress {
+        state.status.scan_phase = GlobalSearchScanPhase::Idle;
+        state.status.scan_reason = None;
+        state.status.scan_indexed_item_count = 0;
+        state.status.current_scan_path = None;
+    }
     state.index = Some(index);
     state.reader = Some(reader);
     state.fields = Some(fields);
 
-    Ok(state.status.clone())
+    Ok(Some(state.status.clone()))
 }
 
 fn add_path_doc(
@@ -261,6 +282,7 @@ pub fn global_search_cancel_scan() -> Result<(), String> {
     if state.status.is_scan_in_progress && !state.status.is_committing {
         state.cancel_flag.store(true, Ordering::SeqCst);
         state.status.scan_phase = GlobalSearchScanPhase::Canceling;
+        state.pending_scan = None;
     }
     Ok(())
 }
@@ -351,49 +373,104 @@ fn should_skip_commit_after_failed_scan(
     valid_drive_count > 0 && indexed_drive_roots.is_empty() && errors.len() == valid_drive_count
 }
 
-pub async fn global_search_start_scan(
-    app: tauri::AppHandle,
-    settings: GlobalSearchSettings,
-) -> Result<(), String> {
-    let scan_started_time = now_millis();
-    let scan_reason = settings.scan_reason.clone();
+fn prepare_full_scan(state: &mut GlobalSearchState, settings: &GlobalSearchSettings) {
+    state.status.is_scan_in_progress = true;
+    state.status.is_committing = false;
+    state.status.is_parallel_scan = settings.parallel_scan && settings.drive_roots.len() > 1;
+    state.status.scan_phase = GlobalSearchScanPhase::Scanning;
+    state.status.scan_reason = Some(settings.scan_reason.clone());
+    state.status.current_drive_root = None;
+    state.status.current_scan_path = None;
+    state.status.scan_indexed_item_count = 0;
+    state.status.drive_scan_errors = vec![];
+    state.status.scanned_drives_count = 0;
+    state.status.total_drives_count = settings.drive_roots.len() as u32;
+    state.status.last_scan_error = None;
+    state.cancel_flag.store(false, Ordering::SeqCst);
+}
 
-    {
-        let mut state = GLOBAL_SEARCH_STATE
-            .write()
-            .map_err(|error| error.to_string())?;
+struct FullScanSlot {
+    cancel_flag: Arc<AtomicBool>,
+    active: bool,
+}
+
+impl FullScanSlot {
+    fn request(settings: GlobalSearchSettings) -> Result<Option<(Self, GlobalSearchSettings)>, String> {
+        let mut state = GLOBAL_SEARCH_STATE.write().map_err(|error| error.to_string())?;
         if state.status.is_scan_in_progress {
-            return Ok(());
+            state.pending_scan = Some(settings);
+            return Ok(None);
         }
-        state.status.is_scan_in_progress = true;
-        state.status.is_parallel_scan = settings.parallel_scan && settings.drive_roots.len() > 1;
-        state.status.scan_phase = GlobalSearchScanPhase::Scanning;
-        state.status.scan_reason = Some(scan_reason.clone());
+
+        prepare_full_scan(&mut state, &settings);
+        Ok(Some((
+            Self {
+                cancel_flag: state.cancel_flag.clone(),
+                active: true,
+            },
+            settings,
+        )))
+    }
+
+    fn clear(&mut self, state: &mut GlobalSearchState) {
+        state.status.is_scan_in_progress = false;
+        state.status.is_committing = false;
+        state.status.is_parallel_scan = false;
+        state.status.scan_phase = GlobalSearchScanPhase::Idle;
+        state.status.scan_reason = None;
         state.status.current_drive_root = None;
         state.status.current_scan_path = None;
         state.status.scan_indexed_item_count = 0;
-        state.status.drive_scan_errors = vec![];
-        state.status.scanned_drives_count = 0;
-        state.status.total_drives_count = settings.drive_roots.len() as u32;
-        state.status.last_scan_error = None;
         state.cancel_flag.store(false, Ordering::SeqCst);
+        state.pending_scan = None;
+        self.active = false;
     }
 
-    let base_dir =
-        crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
-    let index_path = index_dir(&base_dir);
-    let staging_path = staging_index_dir(&base_dir);
+    fn completion_state() -> std::sync::RwLockWriteGuard<'static, GlobalSearchState> {
+        GLOBAL_SEARCH_STATE.write().unwrap_or_else(|error| {
+            GLOBAL_SEARCH_STATE.clear_poison();
+            error.into_inner()
+        })
+    }
 
-    let cancel_flag = {
-        let state = GLOBAL_SEARCH_STATE
-            .read()
-            .map_err(|error| error.to_string())?;
-        state.cancel_flag.clone()
-    };
+    fn next(&mut self, panicked: bool) -> Option<GlobalSearchSettings> {
+        let mut state = Self::completion_state();
+        if panicked {
+            state.status.last_scan_outcome = Some(GlobalSearchScanOutcome::Failed);
+            state.status.last_scan_reason = state.status.scan_reason.clone();
+            state.status.last_scan_finished_time = Some(now_millis());
+            state.status.last_scan_error = Some("Search scan worker panicked".to_string());
+        }
+        if let Some(settings) = state.pending_scan.take() {
+            prepare_full_scan(&mut state, &settings);
+            return Some(settings);
+        }
 
-    tauri::async_runtime::spawn_blocking(move || {
-        let cleanup_staging_path = staging_path.clone();
-        let result =
+        self.clear(&mut state);
+        None
+    }
+
+    fn wait_for_index_files(&self, base_dir: &Path) -> Result<IndexFilesLock, String> {
+        while !self.cancel_flag.load(Ordering::SeqCst) {
+            if let Some(index_lock) = try_lock_index_files(base_dir)? {
+                return Ok(index_lock);
+            }
+            std::thread::sleep(INDEX_LOCK_RETRY_DELAY);
+        }
+        Err("Scan cancelled".to_string())
+    }
+
+    fn run(&self, base_dir: &Path, settings: GlobalSearchSettings) {
+        let scan_started_time = now_millis();
+        let scan_reason = settings.scan_reason.clone();
+        let cancel_flag = &self.cancel_flag;
+        let index_path = index_dir(base_dir);
+        let staging_path = staging_index_dir(base_dir);
+        let index_lock = self.wait_for_index_files(base_dir);
+
+        let result = if let Err(error) = &index_lock {
+            Err(error.clone())
+        } else {
             (|| -> Result<(u64, Vec<String>, Index, IndexReader, GlobalSearchIndexFields, u64), String> {
                 let (index, fields) = create_fresh_index(&staging_path)?;
 
@@ -419,7 +496,6 @@ pub async fn global_search_start_scan(
 
                 if valid_drive_roots.is_empty() {
                     if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
-                        state.status.is_scan_in_progress = false;
                         state.status.total_drives_count = 0;
                         state.status.current_drive_root = None;
                     }
@@ -448,7 +524,7 @@ pub async fn global_search_start_scan(
                                 let writer_ref: &IndexWriter = &writer;
                                 let indexed_count_ref = &indexed_count;
                                 let path_update_counter_ref = &path_update_counter;
-                                let cancel_flag_ref = &cancel_flag;
+                                let cancel_flag_ref = cancel_flag;
                                 let scan_depth = settings.scan_depth;
 
                                 scope.spawn(move || {
@@ -511,7 +587,7 @@ pub async fn global_search_start_scan(
                             &fields,
                             &writer,
                             &indexed_count,
-                            &cancel_flag,
+                            cancel_flag,
                         );
 
                         scanned_count += 1;
@@ -560,17 +636,20 @@ pub async fn global_search_start_scan(
 
                 writer.commit().map_err(|error| error.to_string())?;
                 drop(writer);
+                trim_index_memory();
                 drop(index);
 
                 let final_count = indexed_count.load(Ordering::Relaxed);
                 validate_staged_index(&staging_path, final_count)?;
 
-                let mut state = GLOBAL_SEARCH_STATE
-                    .write()
-                    .map_err(|error| error.to_string())?;
-                state.index = None;
-                state.reader = None;
-                state.fields = None;
+                let previous_handles = {
+                    let mut state = GLOBAL_SEARCH_STATE
+                        .write()
+                        .map_err(|error| error.to_string())?;
+                    state.fields = None;
+                    (state.index.take(), state.reader.take())
+                };
+                drop(previous_handles);
 
                 replace_index_dir(&staging_path, &index_path)?;
                 let (live_index, live_reader, live_fields) = open_or_create_index(&index_path)?;
@@ -584,13 +663,25 @@ pub async fn global_search_start_scan(
                     live_fields,
                     index_size,
                 ))
-            })();
+            })()
+        };
 
-        if result.is_err() && cleanup_staging_path.exists() {
-            let _ = remove_dir_force(&cleanup_staging_path);
-        }
+        let (recovered_index, failed_index_size) = if index_lock.is_ok() && result.is_err() {
+            let _ = remove_dir_force(&staging_path);
+            let needs_reader = GLOBAL_SEARCH_STATE
+                .read()
+                .is_ok_and(|state| state.reader.is_none());
+            let recovered = if needs_reader {
+                open_or_create_index(&index_path).ok()
+            } else {
+                None
+            };
+            (recovered, Some(calculate_dir_size(&index_path)))
+        } else {
+            (None, None)
+        };
 
-        if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
+        let meta = if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
             let scan_finished_time = now_millis();
             let scan_duration_ms = scan_finished_time.saturating_sub(scan_started_time);
             let progress_doc_count = state.status.scan_indexed_item_count;
@@ -598,11 +689,7 @@ pub async fn global_search_start_scan(
             let scan_error = result.as_ref().err().cloned();
             let scan_outcome = scan_outcome_for_result(result.is_ok(), was_cancelled);
 
-            state.status.is_scan_in_progress = false;
-            state.status.is_committing = false;
-            state.status.is_parallel_scan = false;
-            state.status.scan_phase = GlobalSearchScanPhase::Idle;
-            state.status.scan_reason = None;
+            state.status.is_committing = true;
             state.status.current_drive_root = None;
             state.status.current_scan_path = None;
             state.status.last_scan_outcome = Some(scan_outcome.clone());
@@ -621,7 +708,6 @@ pub async fn global_search_start_scan(
                 state.status.last_scan_indexed_item_count = Some(count);
                 apply_committed_index_status(
                     &mut state,
-                    &base_dir,
                     CommittedIndexUpdate {
                         doc_count: count,
                         index_size_bytes: index_size,
@@ -632,24 +718,57 @@ pub async fn global_search_start_scan(
                     },
                     !was_cancelled,
                 );
-            } else {
-                if state.reader.is_none() {
-                    if let Ok((index, reader, fields)) = open_or_create_index(&index_path) {
-                        state.index = Some(index);
-                        state.reader = Some(reader);
-                        state.fields = Some(fields);
-                    }
+            } else if let Some(index_size) = failed_index_size {
+                if let Some((index, reader, fields)) = recovered_index {
+                    state.index = Some(index);
+                    state.reader = Some(reader);
+                    state.fields = Some(fields);
                 }
                 let committed_doc_count = state
                     .reader
                     .as_ref()
                     .map_or(0, |reader| reader.searcher().num_docs());
                 state.status.indexed_item_count = committed_doc_count;
-                state.status.index_size_bytes = calculate_dir_size(&index_path);
+                state.status.index_size_bytes = index_size;
                 state.status.is_index_valid = committed_doc_count > 0;
-                let _ = write_meta(&base_dir, &meta_from_status(&state));
             }
+
+            Some(meta_from_status(&state))
+        } else {
+            None
+        };
+
+        if let (Ok(_index_lock), Some(meta)) = (index_lock, meta) {
+            let _ = write_meta(base_dir, &meta);
         }
+    }
+}
+
+impl Drop for FullScanSlot {
+    fn drop(&mut self) {
+        if self.active {
+            let mut state = Self::completion_state();
+            self.clear(&mut state);
+        }
+    }
+}
+
+pub async fn global_search_start_scan(
+    app: tauri::AppHandle,
+    settings: GlobalSearchSettings,
+) -> Result<(), String> {
+    let base_dir =
+        crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
+    let Some((mut slot, mut settings)) = FullScanSlot::request(settings)? else {
+        return Ok(());
+    };
+
+    tauri::async_runtime::spawn_blocking(move || loop {
+        let result = catch_unwind(AssertUnwindSafe(|| slot.run(&base_dir, settings)));
+        let Some(next) = slot.next(result.is_err()) else {
+            break;
+        };
+        settings = next;
     });
 
     Ok(())
@@ -686,6 +805,9 @@ fn global_search_index_paths_blocking(
     base_dir: PathBuf,
     settings: IndexPathsSettings,
 ) -> Result<u64, String> {
+    let Some(index_lock) = try_lock_index_files(&base_dir)? else {
+        return Err("Search index files are busy".to_string());
+    };
     let index_path = index_dir(&base_dir);
 
     let (index, reader, fields) = open_or_create_index(&index_path)?;
@@ -777,10 +899,9 @@ fn global_search_index_paths_blocking(
         let new_total = reader.searcher().num_docs();
         let index_size = calculate_dir_size(&index_path);
 
-        if let Ok(mut state) = GLOBAL_SEARCH_STATE.write() {
+        let meta = GLOBAL_SEARCH_STATE.write().ok().map(|mut state| {
             apply_committed_index_status(
                 &mut state,
-                &base_dir,
                 CommittedIndexUpdate {
                     doc_count: new_total,
                     index_size_bytes: index_size,
@@ -791,7 +912,15 @@ fn global_search_index_paths_blocking(
                 },
                 true,
             );
+            meta_from_status(&state)
+        });
+        if let Some(meta) = meta {
+            let _ = write_meta(&base_dir, &meta);
         }
+
+        drop(writer);
+        drop(index_lock);
+        trim_index_memory();
     }
 
     Ok(indexed_count)
@@ -800,12 +929,146 @@ fn global_search_index_paths_blocking(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use once_cell::sync::Lazy;
+    use super::super::state::GLOBAL_SEARCH_TEST_LOCK;
     use std::sync::atomic::AtomicBool;
-    use std::sync::{Arc, Mutex as StdMutex};
+    use std::sync::Arc;
     use tempfile::TempDir;
 
-    static GLOBAL_SEARCH_TEST_LOCK: Lazy<StdMutex<()>> = Lazy::new(|| StdMutex::new(()));
+    fn scan_settings(scan_reason: super::super::types::GlobalSearchScanReason) -> GlobalSearchSettings {
+        GlobalSearchSettings {
+            scan_depth: 1,
+            ignored_paths: vec![],
+            drive_roots: vec![],
+            parallel_scan: false,
+            scan_reason,
+        }
+    }
+
+    #[test]
+    fn full_scan_keeps_the_latest_queued_request_until_the_slot_finishes() {
+        use super::super::types::GlobalSearchScanReason::*;
+        let _test_guard = GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
+        let previous_state = GLOBAL_SEARCH_STATE.read().unwrap().clone();
+        let (mut slot, _) = FullScanSlot::request(scan_settings(Manual)).unwrap().unwrap();
+        assert!(FullScanSlot::request(scan_settings(DriveChange)).unwrap().is_none());
+        global_search_cancel_scan().unwrap();
+        assert!(FullScanSlot::request(scan_settings(SettingsChange)).unwrap().is_none());
+
+        let next = slot.next(false).unwrap();
+        assert_eq!(next.scan_reason, SettingsChange);
+        assert!(global_search_get_status().unwrap().is_scan_in_progress);
+        assert!(!slot.cancel_flag.load(Ordering::SeqCst));
+        assert!(slot.next(false).is_none());
+        assert!(!global_search_get_status().unwrap().is_scan_in_progress);
+        *GLOBAL_SEARCH_STATE.write().unwrap() = previous_state;
+    }
+
+    #[test]
+    fn cancel_drops_a_queued_scan() {
+        use super::super::types::GlobalSearchScanReason::*;
+        let _test_guard = GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
+        let previous_state = GLOBAL_SEARCH_STATE.read().unwrap().clone();
+        let (mut slot, _) = FullScanSlot::request(scan_settings(Manual)).unwrap().unwrap();
+        assert!(FullScanSlot::request(scan_settings(DriveChange)).unwrap().is_none());
+        global_search_cancel_scan().unwrap();
+
+        assert!(slot.next(false).is_none());
+        assert!(!global_search_get_status().unwrap().is_scan_in_progress);
+        *GLOBAL_SEARCH_STATE.write().unwrap() = previous_state;
+    }
+
+    #[test]
+    fn unwinding_releases_the_full_scan_slot() {
+        use super::super::types::GlobalSearchScanReason::Manual;
+        let _test_guard = GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
+        let previous_state = GLOBAL_SEARCH_STATE.read().unwrap().clone();
+
+        let result = catch_unwind(|| {
+            let (_slot, _) = FullScanSlot::request(scan_settings(Manual)).unwrap().unwrap();
+            let mut state = GLOBAL_SEARCH_STATE.write().unwrap();
+            state.status.is_committing = true;
+            panic!("scan worker stopped");
+        });
+        assert!(result.is_err());
+        let status = global_search_get_status().unwrap();
+        assert!(!status.is_scan_in_progress);
+        assert!(!status.is_committing);
+        assert_eq!(status.scan_phase, GlobalSearchScanPhase::Idle);
+        assert!(FullScanSlot::request(scan_settings(Manual)).unwrap().is_some());
+        *GLOBAL_SEARCH_STATE.write().unwrap() = previous_state;
+    }
+
+    #[test]
+    fn init_returns_progress_when_the_active_scan_has_a_reader() {
+        use super::super::types::GlobalSearchScanReason::Manual;
+        let _test_guard = GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
+        let previous_state = GLOBAL_SEARCH_STATE.read().unwrap().clone();
+        let temp = TempDir::new().unwrap();
+        let (_index, reader, _) = open_or_create_index(&index_dir(temp.path())).unwrap();
+        let (slot, _) = FullScanSlot::request(scan_settings(Manual)).unwrap().unwrap();
+        GLOBAL_SEARCH_STATE.write().unwrap().reader = Some(reader);
+
+        let status = init_search_index(temp.path(), |_| panic!("cannot reinitialize an active scan"))
+            .unwrap()
+            .unwrap();
+        assert!(status.is_scan_in_progress);
+        drop(slot);
+        *GLOBAL_SEARCH_STATE.write().unwrap() = previous_state;
+    }
+
+    #[test]
+    fn status_does_not_wait_for_index_initialization_file_work() {
+        let _test_guard = GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
+        let previous_state = GLOBAL_SEARCH_STATE.read().unwrap().clone();
+        let temp = TempDir::new().unwrap();
+        let (cleanup_started, cleanup_entered) = std::sync::mpsc::channel();
+        let (resume_cleanup, resume) = std::sync::mpsc::channel();
+        let (send_status, receive_status) = std::sync::mpsc::channel();
+
+        let status_before_cleanup_finishes = std::thread::scope(|scope| {
+            let base_dir = temp.path();
+            let init = scope.spawn(move || {
+                init_search_index(base_dir, |_| {
+                    cleanup_started.send(()).unwrap();
+                    resume.recv().unwrap();
+                })
+            });
+            cleanup_entered.recv().unwrap();
+            scope.spawn(move || {
+                send_status.send(global_search_get_status()).unwrap();
+            });
+
+            let status = receive_status.recv_timeout(std::time::Duration::from_secs(2));
+            resume_cleanup.send(()).unwrap();
+            init.join().unwrap().unwrap();
+            status
+        });
+
+        *GLOBAL_SEARCH_STATE.write().unwrap() = previous_state;
+        assert!(status_before_cleanup_finishes.unwrap().is_ok());
+    }
+
+    #[test]
+    fn busy_index_files_defer_init_and_reject_incremental_writes() {
+        let _test_guard = GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
+        let temp = TempDir::new().unwrap();
+        let base_dir = temp.path();
+        let _index_lock = try_lock_index_files(base_dir).unwrap().unwrap();
+
+        assert!(init_search_index(base_dir, |_| panic!("cleanup ran with index files in use"))
+            .unwrap()
+            .is_none());
+        let result = global_search_index_paths_blocking(
+            base_dir.to_path_buf(),
+            IndexPathsSettings {
+                paths: vec![base_dir.to_string_lossy().into_owned()],
+                scan_depth: 1,
+                ignored_paths: vec![],
+            },
+        );
+        assert_eq!(result.unwrap_err(), "Search index files are busy");
+        assert!(!index_dir(base_dir).exists());
+    }
 
     #[test]
     fn committed_index_status_clears_valid_flag_and_persists_meta_for_empty_index() {
@@ -844,11 +1107,11 @@ mod tests {
             reader: None,
             fields: None,
             cancel_flag: Arc::new(AtomicBool::new(false)),
+            pending_scan: None,
         };
 
         apply_committed_index_status(
             &mut state,
-            base_dir,
             CommittedIndexUpdate {
                 doc_count: 0,
                 index_size_bytes: 0,
@@ -859,6 +1122,7 @@ mod tests {
             },
             true,
         );
+        write_meta(base_dir, &meta_from_status(&state)).unwrap();
 
         assert!(!state.status.is_index_valid);
         assert_eq!(state.status.indexed_item_count, 0);

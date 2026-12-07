@@ -4,7 +4,7 @@
 
 import { defineStore } from 'pinia';
 import { invoke } from '@tauri-apps/api/core';
-import { computed, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
@@ -53,8 +53,8 @@ type CancelScanOptions = {
 };
 
 const DEBOUNCE_DELAY_MS = 200;
+const INIT_RETRY_DELAY_MS = 500;
 const POLL_INTERVAL_ACTIVE_MS = 300;
-const POLL_INTERVAL_IDLE_MS = 5000;
 const MIN_AUTO_REINDEX_SUPPRESSION_MS = 60 * 1000;
 
 export const useGlobalSearchStore = defineStore('globalSearch', () => {
@@ -94,6 +94,8 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   const driveChangeDebounceTimerId = ref<ReturnType<typeof setTimeout> | null>(null);
   const lastKnownDriveCount = ref<number>(0);
   let searchRequestSequence = 0;
+  let isInitializing = false;
+  let initRetryTimer: ReturnType<typeof setTimeout> | undefined;
 
   const userSettingsStore = useUserSettingsStore();
   const userStatsStore = useUserStatsStore();
@@ -202,20 +204,36 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     catch (error) {
       lastError.value = String(error);
     }
+    finally {
+      startStatusPolling();
+    }
   }
 
   async function initOnLaunch() {
-    if (isInitialized.value) return;
+    if (isInitialized.value || isInitializing || initRetryTimer !== undefined) return;
+
+    isInitializing = true;
 
     try {
-      const status = await invoke<GlobalSearchStatus>('global_search_init');
+      const status = await invoke<GlobalSearchStatus | null>('global_search_init');
+
+      if (status === null) {
+        initRetryTimer = setTimeout(() => {
+          initRetryTimer = undefined;
+          void initOnLaunch();
+        }, INIT_RETRY_DELAY_MS);
+        return;
+      }
+
       updateStatusFromResponse(status);
+      startStatusPolling();
       isInitialized.value = true;
       lastError.value = null;
 
       lastKnownDriveCount.value = sharedDrives.value.length;
 
       wireUserIdleDetectionToReindex();
+      if (isOpen.value && query.value.trim()) search();
 
       const settings = userSettingsStore.userSettings.globalSearch;
       const shouldRescanOnLaunch = !getIsAutoReindexSuppressed()
@@ -230,23 +248,23 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       isInitialized.value = true;
       wireUserIdleDetectionToReindex();
     }
-  }
-
-  async function pollStatus() {
-    await refreshStatus();
-
-    if (statusPollTimerId.value !== null) {
-      clearTimeout(statusPollTimerId.value);
+    finally {
+      isInitializing = false;
     }
-
-    const isActive = isScanInProgress.value || isCommitting.value;
-    const interval = isActive ? POLL_INTERVAL_ACTIVE_MS : POLL_INTERVAL_IDLE_MS;
-    statusPollTimerId.value = setTimeout(() => pollStatus(), interval);
   }
 
   function startStatusPolling() {
+    if (!isScanInProgress.value && !isCommitting.value) {
+      stopStatusPolling();
+      return;
+    }
+
     if (statusPollTimerId.value !== null) return;
-    pollStatus();
+
+    statusPollTimerId.value = setTimeout(() => {
+      statusPollTimerId.value = null;
+      void refreshStatus();
+    }, POLL_INTERVAL_ACTIVE_MS);
   }
 
   function stopStatusPolling() {
@@ -267,7 +285,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   }
 
   async function startScan(scanReasonValue: GlobalSearchScanReason = 'manual') {
-    if (isScanInProgress.value) return;
+    if (isScanInProgress.value && scanReasonValue !== 'settingsChange') return;
 
     try {
       if (scanReasonValue === 'manual' || scanReasonValue === 'driveChange' || scanReasonValue === 'settingsChange') {
@@ -281,18 +299,17 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
         return;
       }
 
-      startStatusPolling();
-
       await invoke('global_search_start_scan', {
         settings: createScanSettings(driveRoots, scanReasonValue),
       });
+      isScanInProgress.value = true;
 
       await refreshStatus();
       lastError.value = null;
     }
     catch (error) {
-      lastError.value = String(error);
-      isScanInProgress.value = false;
+      await refreshStatus();
+      if (!isScanInProgress.value) lastError.value = String(error);
     }
   }
 
@@ -541,9 +558,8 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   }
 
   function wireUserIdleDetectionToReindex() {
-    useAppStateStore().startUserIdleDetection(() => {
-      checkIdleReindex();
-    });
+    const { autoReindexWhenIdle } = userSettingsStore.userSettings.globalSearch;
+    useAppStateStore().startUserIdleDetection(autoReindexWhenIdle ? checkIdleReindex : undefined);
   }
 
   function getAllPriorityPaths(): string[] {
@@ -611,7 +627,6 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
 
   async function startScanWithCurrentDrives(scanReasonValue: GlobalSearchScanReason) {
     if (!isInitialized.value) return;
-    if (isScanInProgress.value) return;
 
     const settings = userSettingsStore.userSettings.globalSearch;
     const selectedRoots = settings.selectedDriveRoots;
@@ -632,18 +647,17 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
 
     try {
       await clearAutoReindexSuppression();
-      startStatusPolling();
-
       await invoke('global_search_start_scan', {
         settings: createScanSettings(driveRoots, scanReasonValue),
       });
+      isScanInProgress.value = true;
 
       await refreshStatus();
       lastError.value = null;
     }
     catch (error) {
-      lastError.value = String(error);
-      isScanInProgress.value = false;
+      await refreshStatus();
+      if (!isScanInProgress.value) lastError.value = String(error);
     }
   }
 
@@ -654,6 +668,15 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   watch(sharedDrives, () => {
     handleDriveListChange();
   }, { deep: true });
+
+  watch(() => userSettingsStore.userSettings.globalSearch.autoReindexWhenIdle, () => {
+    if (isInitialized.value) wireUserIdleDetectionToReindex();
+  });
+
+  onScopeDispose(() => {
+    clearTimeout(initRetryTimer);
+    stopStatusPolling();
+  });
 
   watch(
     () => userSettingsStore.userSettings.globalSearch.ignoredPaths,

@@ -53,7 +53,7 @@ describe('globalShortcuts store', () => {
     setActivePinia(createPinia());
     getCurrentWebviewWindowMock.mockReset();
     registerMock.mockReset();
-    unregisterMock.mockReset();
+    unregisterMock.mockReset().mockResolvedValue(undefined);
     unregisterAllMock.mockReset();
     invokeMock.mockReset();
     invokeMock.mockResolvedValue(undefined);
@@ -87,7 +87,6 @@ describe('globalShortcuts store', () => {
   it('allows app global shortcuts to be unassigned', async () => {
     getCurrentWebviewWindowMock.mockReturnValue({ label: 'main' });
     registerMock.mockResolvedValue(undefined);
-    unregisterMock.mockResolvedValue(undefined);
 
     const globalShortcutsStore = useGlobalShortcutsStore();
     await globalShortcutsStore.init();
@@ -101,5 +100,24 @@ describe('globalShortcuts store', () => {
     expect(invokeMock).toHaveBeenLastCalledWith('update_tray_shortcut', {
       shortcut: '',
     });
+  });
+
+  it('initializes the native plugin only when an unassigned shortcut is configured', async () => {
+    getCurrentWebviewWindowMock.mockReturnValue({ label: 'main' });
+    userSettingsStoreMock.userSettings.globalShortcuts = { launchApp: '' };
+    const shortcuts = useGlobalShortcutsStore();
+
+    await shortcuts.init();
+    expect(invokeMock).not.toHaveBeenCalledWith('init_global_shortcuts');
+    expect(registerMock).not.toHaveBeenCalled();
+
+    await shortcuts.setShortcut('launchApp', {
+      ctrl: true,
+      shift: true,
+      key: 'E',
+    });
+    expect(invokeMock).toHaveBeenCalledWith('init_global_shortcuts');
+    expect(registerMock).toHaveBeenCalledWith('Control+Shift+E', expect.any(Function));
+    expect(invokeMock.mock.invocationCallOrder.at(-2)).toBeLessThan(registerMock.mock.invocationCallOrder[0]);
   });
 });

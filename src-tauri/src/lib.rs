@@ -321,6 +321,32 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
     }
 }
 
+#[tauri::command]
+async fn init_global_shortcuts(window: tauri::WebviewWindow) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Global shortcuts belong to the main window".to_string());
+    }
+
+    let app = window.app_handle().clone();
+    let (send, receive) = tokio::sync::oneshot::channel();
+    window
+        .run_on_main_thread(move || {
+            let result = if app
+                .try_state::<tauri_plugin_global_shortcut::GlobalShortcut<tauri::Wry>>()
+                .is_some()
+            {
+                Ok(())
+            } else {
+                app.plugin(tauri_plugin_global_shortcut::Builder::new().build())
+                    .map_err(|error| error.to_string())
+            };
+            let _ = send.send(result);
+        })
+        .map_err(|error| error.to_string())?;
+
+    receive.await.map_err(|error| error.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(target_os = "linux")]
@@ -372,7 +398,6 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_system_fonts::init())
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -398,6 +423,7 @@ pub fn run() {
             webview_compositing::webview_compositing_disabled,
             system_tray::reload_webview,
             system_tray::update_tray_shortcut,
+            init_global_shortcuts,
             dir_reader::read_dir,
             dir_reader::read_dir_with_timeout,
             dir_reader::get_dir_entry_with_timeout,

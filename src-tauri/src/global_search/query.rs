@@ -15,7 +15,6 @@ use tantivy::Term;
 use super::ignore::{
     builtin_ignored_paths, find_scan_root, get_drive_root, normalize_case, IgnoredPathMatcher,
 };
-use super::index::{index_dir, open_or_create_index};
 use super::scoring::{calculate_similarity_score, get_min_score_for_query_length};
 use super::state::{GlobalSearchIndexFields, GLOBAL_SEARCH_STATE};
 use super::types::{GlobalSearchQueryOptions, GlobalSearchResultEntry};
@@ -124,54 +123,18 @@ pub(super) fn matches_type(
 }
 
 pub async fn global_search_query(
-    app: tauri::AppHandle,
     query: String,
     options: GlobalSearchQueryOptions,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    let base_dir =
-        crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
-
-    tauri::async_runtime::spawn_blocking(move || {
-        global_search_query_blocking(base_dir, query, options)
-    })
-    .await
-    .map_err(|join_error| format!("Global search query task failed: {join_error}"))?
+    tauri::async_runtime::spawn_blocking(move || global_search_query_blocking(query, options))
+        .await
+        .map_err(|join_error| format!("Global search query task failed: {join_error}"))?
 }
 
 fn global_search_query_blocking(
-    base_dir: PathBuf,
     query: String,
     options: GlobalSearchQueryOptions,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    let index_path = index_dir(&base_dir);
-
-    let needs_open = {
-        let state = GLOBAL_SEARCH_STATE
-            .read()
-            .map_err(|error| error.to_string())?;
-        if state.status.is_committing {
-            return Ok(Vec::new());
-        }
-        state.index.is_none() || state.reader.is_none() || state.fields.is_none()
-    };
-
-    if needs_open {
-        let (index, reader, fields) = open_or_create_index(&index_path)?;
-        let mut state = GLOBAL_SEARCH_STATE
-            .write()
-            .map_err(|error| error.to_string())?;
-
-        if state.status.is_committing {
-            return Ok(Vec::new());
-        }
-
-        if state.index.is_none() || state.reader.is_none() || state.fields.is_none() {
-            state.index = Some(index);
-            state.reader = Some(reader);
-            state.fields = Some(fields);
-        }
-    }
-
     let state = GLOBAL_SEARCH_STATE
         .read()
         .map_err(|error| error.to_string())?;
@@ -180,14 +143,9 @@ fn global_search_query_blocking(
         return Ok(Vec::new());
     }
 
-    let reader = state
-        .reader
-        .as_ref()
-        .ok_or_else(|| "Search index reader is not initialized".to_string())?;
-    let fields = *state
-        .fields
-        .as_ref()
-        .ok_or_else(|| "Search index fields are not initialized".to_string())?;
+    let (Some(reader), Some(fields)) = (state.reader.as_ref(), state.fields) else {
+        return Ok(Vec::new());
+    };
 
     let searcher = reader.searcher();
     let normalized_query = normalize_case(&query);
