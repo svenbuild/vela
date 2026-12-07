@@ -1256,7 +1256,8 @@
         "tooLarge": "L'archivio si espanderebbe in più dati di quanti Vela ne consenta.",
         "encodingError": "Impossibile decodificare i nomi file con la codifica selezionata.",
         "encrypted": "Questo archivio è cifrato. Usa Estrai per decomprimerlo con la sua password.",
-        "readOnly": "Questo archivio non può essere modificato."
+        "readOnly": "Questo archivio non può essere modificato.",
+        "moveInexact": "La selezione contiene collegamenti o file speciali, che non si possono spostare fuori da un archivio. Gli elementi sono stati copiati e l'archivio resta invariato."
       },
       "optionsDialog": {
         "title": "Opzioni di estrazione archivio",

@@ -9,40 +9,50 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { getParentDirectory, getPathDisplayName } from '@/utils/normalize-path';
 import { isArchiveEntryPath, preparePathsForOpening } from '@/utils/archive-browse';
 
-/** Runs an archive job in the status center and refreshes `changedFolder` when it worked. */
+/**
+ * Runs an archive job in the status center and refreshes `changedFolder` when it worked.
+ * Returns the path the job reports, or null when it failed.
+ */
 async function runArchiveJob(
   request: StartArchiveJobRequest,
   changedFolder: string,
   label = i18n.global.t('fileBrowser.archive.updating'),
-): Promise<boolean> {
-  const success = await useArchiveJobsStore().runJob(request, {
+): Promise<string | null> {
+  const resultPath = await useArchiveJobsStore().runJob(request, {
     label,
     displayPath: getPathDisplayName(changedFolder) || changedFolder,
   });
 
-  if (success) {
+  if (resultPath !== null) {
     useWorkspacesStore().handleDirectoryContentsChanged([changedFolder]);
   }
 
-  return success;
+  return resultPath;
 }
 
-export function deleteArchiveEntries(entryPaths: string[]): Promise<boolean> {
-  return runArchiveJob({
+async function worked(job: Promise<string | null>): Promise<boolean> {
+  return await job !== null;
+}
+
+/** `movedOut`: the entries were just extracted by a move; links and special files then stay. */
+export function deleteArchiveEntries(entryPaths: string[], movedOut = false): Promise<boolean> {
+  return worked(runArchiveJob({
     kind: 'deleteFromArchive',
     entryPaths,
-  }, getParentDirectory(entryPaths[0]));
+    movedOut,
+  }, getParentDirectory(entryPaths[0])));
 }
 
 export function renameArchiveEntry(entryPath: string, newName: string): Promise<boolean> {
-  return runArchiveJob({
+  return worked(runArchiveJob({
     kind: 'renameInArchive',
     entryPath,
     newName,
-  }, getParentDirectory(entryPath));
+  }, getParentDirectory(entryPath)));
 }
 
-export function createArchiveItem(folder: string, name: string, isDirectory: boolean): Promise<boolean> {
+/** Returns the path of the new item ("name (2)" when the name was taken), or null. */
+export function createArchiveItem(folder: string, name: string, isDirectory: boolean): Promise<string | null> {
   return runArchiveJob({
     kind: 'newItemInArchive',
     folder,
@@ -56,11 +66,11 @@ export async function addToArchive(folder: string, sourcePaths: string[]): Promi
   const diskPaths = sourcePaths.some(isArchiveEntryPath)
     ? await preparePathsForOpening(sourcePaths)
     : sourcePaths;
-  return runArchiveJob({
+  return worked(runArchiveJob({
     kind: 'addToArchive',
     folder,
     sourcePaths: diskPaths,
-  }, folder);
+  }, folder));
 }
 
 export function extractArchiveEntries(
@@ -68,7 +78,7 @@ export function extractArchiveEntries(
   destinationDir: string,
   perPathResolutions?: PathResolutionEntry[],
 ): Promise<boolean> {
-  return runArchiveJob(
+  return worked(runArchiveJob(
     {
       kind: 'extractEntries',
       entryPaths,
@@ -77,5 +87,5 @@ export function extractArchiveEntries(
     },
     destinationDir,
     i18n.global.t('fileBrowser.archive.copyingOut'),
-  );
+  ));
 }

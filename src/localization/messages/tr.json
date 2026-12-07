@@ -1256,7 +1256,8 @@
         "tooLarge": "Arşiv, Vela'nın izin verdiğinden daha fazla veriye açılır.",
         "encodingError": "Seçilen kodlama ile dosya adları çözülemedi.",
         "encrypted": "Bu arşiv şifreli. Parolasıyla açmak için Ayıkla'yı kullanın.",
-        "readOnly": "Bu arşiv değiştirilemez."
+        "readOnly": "Bu arşiv değiştirilemez.",
+        "moveInexact": "Seçim, arşivden dışarı taşınamayan bağlantılar veya özel dosyalar içeriyor. Öğeler kopyalandı ve arşiv değişmedi."
       },
       "optionsDialog": {
         "title": "Arşiv çıkarma seçenekleri",

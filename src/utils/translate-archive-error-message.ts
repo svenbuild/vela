@@ -26,6 +26,8 @@ export const ARCHIVE_ERROR_CODE_ENCRYPTED
   = '__ARCHIVE_ENCRYPTED__';
 export const ARCHIVE_ERROR_CODE_READ_ONLY
   = '__ARCHIVE_READ_ONLY__';
+export const ARCHIVE_ERROR_CODE_MOVE_INEXACT
+  = '__ARCHIVE_MOVE_INEXACT__';
 
 const LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
   = 'Destination archive is inside a selected folder';
@@ -78,6 +80,10 @@ export function translateArchiveErrorMessage(raw: string): string {
 
   if (trimmed === ARCHIVE_ERROR_CODE_READ_ONLY) {
     return i18n.global.t('fileBrowser.archive.errors.readOnly');
+  }
+
+  if (trimmed === ARCHIVE_ERROR_CODE_MOVE_INEXACT) {
+    return i18n.global.t('fileBrowser.archive.errors.moveInexact');
   }
 
   if (/encoding/i.test(trimmed)) {

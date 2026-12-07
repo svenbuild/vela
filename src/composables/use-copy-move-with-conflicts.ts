@@ -133,7 +133,7 @@ export function useCopyMoveWithConflicts() {
     const removesSources = operation === 'move'
       && !perPathResolutions?.some(entry => entry.resolution === 'skip');
 
-    if (!removesSources || !await deleteArchiveEntries(sourcePaths)) {
+    if (!removesSources || !await deleteArchiveEntries(sourcePaths, true)) {
       return outcome(true);
     }
 

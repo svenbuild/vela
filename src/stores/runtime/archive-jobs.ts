@@ -48,6 +48,7 @@ export type StartArchiveJobRequest
   | {
     kind: 'deleteFromArchive';
     entryPaths: string[];
+    movedOut?: boolean;
   }
   | {
     kind: 'renameInArchive';
@@ -80,7 +81,7 @@ export interface StartArchiveJobOptions {
   displayPath: string;
   onComplete?: (detail?: { resultPath?: string | null }) => void;
   /** Called once the job ends, however it ends. */
-  onFinish?: (success: boolean) => void;
+  onFinish?: (success: boolean, resultPath: string | null) => void;
 }
 
 export const useArchiveJobsStore = defineStore('archive-jobs', () => {
@@ -149,7 +150,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
           });
         }
 
-        handlers?.onFinish?.(payload.success);
+        handlers?.onFinish?.(payload.success, payload.resultPath ?? null);
       },
     );
 
@@ -188,12 +189,15 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
     }
   }
 
-  /** Starts a job and waits for it; `true` when it worked. */
-  function runJob(request: StartArchiveJobRequest, options: StartArchiveJobOptions): Promise<boolean> {
+  /** Starts a job and waits for it; the path it reports when it worked, else null. */
+  function runJob(
+    request: StartArchiveJobRequest,
+    options: Omit<StartArchiveJobOptions, 'onFinish'>,
+  ): Promise<string | null> {
     return new Promise((resolve, reject) => {
       startJob(request, {
         ...options,
-        onFinish: resolve,
+        onFinish: (success, resultPath) => resolve(success ? resultPath ?? '' : null),
       }).catch(reject);
     });
   }

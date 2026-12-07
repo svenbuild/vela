@@ -3,7 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { assert, expect, it, vi } from 'vitest';
-import { createNativeDropTargetReporter } from '@/utils/file-drag';
+import type { DirContents } from '@/types/dir-entry';
+import { rememberArchiveFolder } from '@/utils/archive-browse';
+import { createDragVolumeCheck, createNativeDropTargetReporter } from '@/utils/file-drag';
 
 const invokeMock = vi.hoisted(() => vi.fn(async (command: string, args: { paths?: string[] }) => {
   if (command === 'get_file_drag_volumes') {
@@ -71,4 +73,18 @@ it('reports the original drop region again after another pane replaces it', asyn
       },
     }],
   ]);
+});
+
+it('never treats a drag into or out of an archive as a move', async () => {
+  rememberArchiveFolder({
+    path: '/d/a.zip',
+    archive: {
+      root: '/d/a.zip',
+      read_only: null,
+    },
+  } as DirContents);
+
+  await expect(createDragVolumeCheck(['/d/x.txt'])('/d/out')).resolves.toBe(true);
+  await expect(createDragVolumeCheck(['/d/a.zip/x.txt'])('/d/out')).resolves.toBe(false);
+  await expect(createDragVolumeCheck(['/d/x.txt'])('/d/a.zip/docs')).resolves.toBe(false);
 });

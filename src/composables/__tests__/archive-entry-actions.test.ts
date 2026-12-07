@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   requestConfirm: vi.fn(async () => true),
   deleteArchiveEntries: vi.fn(async () => true),
   renameArchiveEntry: vi.fn(async () => true),
-  createArchiveItem: vi.fn(async () => true),
+  createArchiveItem: vi.fn(async () => '/d/a.zip/docs'),
   startDeleteJob: vi.fn(),
 }));
 

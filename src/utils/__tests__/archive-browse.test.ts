@@ -74,9 +74,16 @@ describe('known archive folders', () => {
   });
 
   it('ignores listings outside archives', () => {
-    rememberArchiveFolder({} as DirContents);
+    rememberArchiveFolder({ path: '/somewhere' } as DirContents);
 
     expect(isArchiveFolderPath('/somewhere')).toBe(false);
+  });
+
+  it('forgets an archive when a real folder lists in its place', () => {
+    remember('/home/ann/gone.zip');
+    rememberArchiveFolder({ path: '/home/ann/gone.zip/docs' } as DirContents);
+
+    expect(isArchiveFolderPath('/home/ann/gone.zip')).toBe(false);
   });
 });
 

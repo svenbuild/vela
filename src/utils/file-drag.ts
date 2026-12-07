@@ -5,6 +5,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { UI_ZOOM_DEFAULT } from '@/utils/ui-zoom';
+import { isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
 
 export type DragOperationType = 'copy' | 'move' | 'link';
 export type DragModifiers = Pick<MouseEvent, 'ctrlKey' | 'shiftKey'>;
@@ -85,8 +86,14 @@ export function createDragVolumeCheck(sourcePaths: string[]) {
 
   const sourceVolumes = getVolumes(sourcePaths, false);
   const results = new Map<string, Promise<boolean>>();
+  // Into or out of an archive is never a plain move, so the default is copy.
+  const fromArchive = sourcePaths.some(isArchiveEntryPath);
 
   return (destination: string): Promise<boolean> => {
+    if (fromArchive || isArchiveFolderPath(destination)) {
+      return Promise.resolve(false);
+    }
+
     let result = results.get(destination);
 
     if (!result) {

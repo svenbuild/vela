@@ -1290,7 +1290,8 @@
         "tooLarge": "Arhiv bi se razširil v več podatkov, kot jih Vela dovoli.",
         "encodingError": "Imen datotek ni bilo mogoče dekodirati z izbranim kodiranjem.",
         "encrypted": "Ta arhiv je šifriran. Uporabite Razširi, da ga razpakirate z geslom.",
-        "readOnly": "Tega arhiva ni mogoče spremeniti."
+        "readOnly": "Tega arhiva ni mogoče spremeniti.",
+        "moveInexact": "Izbor vsebuje povezave ali posebne datoteke, ki jih ni mogoče premakniti iz arhiva. Elementi so bili kopirani, arhiv ostaja nespremenjen."
       },
       "optionsDialog": {
         "title": "Možnosti razširjanja arhiva",

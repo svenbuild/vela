@@ -35,6 +35,7 @@ pub const ARCHIVE_ERROR_NOT_ENOUGH_SPACE: &str = "__ARCHIVE_NOT_ENOUGH_SPACE__";
 /// Entries of an encrypted archive are only unpacked by Extract, which asks for the password.
 pub const ARCHIVE_ERROR_ENCRYPTED: &str = "__ARCHIVE_ENCRYPTED__";
 pub const ARCHIVE_ERROR_READ_ONLY: &str = "__ARCHIVE_READ_ONLY__";
+pub const ARCHIVE_ERROR_MOVE_INEXACT: &str = "__ARCHIVE_MOVE_INEXACT__";
 
 #[derive(Debug, Deserialize)]
 #[serde(
@@ -73,6 +74,9 @@ pub enum ArchiveJobRequest {
     },
     DeleteFromArchive {
         entry_paths: Vec<String>,
+        /// The entries were just extracted by a move, so links must stay.
+        #[serde(default)]
+        moved_out: bool,
     },
     RenameInArchive {
         entry_path: String,
@@ -122,7 +126,7 @@ impl ArchiveJobRequest {
                 destination_dir,
                 ..
             } => entry_paths.iter().chain([destination_dir]).cloned().collect(),
-            Self::DeleteFromArchive { entry_paths } => entry_paths.clone(),
+            Self::DeleteFromArchive { entry_paths, .. } => entry_paths.clone(),
             Self::RenameInArchive { entry_path, .. } => vec![entry_path.clone()],
             Self::NewItemInArchive { folder, .. } => vec![folder.clone()],
         }
@@ -401,8 +405,11 @@ fn run_archive_job_blocking(
             folder,
             source_paths,
         } => rewrite::add(&folder, &source_paths, sink).map(Some),
-        ArchiveJobRequest::DeleteFromArchive { entry_paths } => {
-            rewrite::delete(&entry_paths, sink).map(Some)
+        ArchiveJobRequest::DeleteFromArchive {
+            entry_paths,
+            moved_out,
+        } => {
+            rewrite::delete(&entry_paths, moved_out, sink).map(Some)
         }
         ArchiveJobRequest::RenameInArchive {
             entry_path,

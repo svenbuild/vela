@@ -34,7 +34,7 @@ import {
 describe('archive changes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.runJob.mockResolvedValue(true);
+    mocks.runJob.mockResolvedValue('/d/a.zip');
   });
 
   it('deletes entries and refreshes their folder', async () => {
@@ -44,6 +44,7 @@ describe('archive changes', () => {
       {
         kind: 'deleteFromArchive',
         entryPaths: ['/d/a.zip/x.txt', '/d/a.zip/y.txt'],
+        movedOut: false,
       },
       {
         label: 'fileBrowser.archive.updating',
@@ -64,8 +65,10 @@ describe('archive changes', () => {
     expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/d/a.zip/docs']);
   });
 
-  it('creates a new item', async () => {
-    await createArchiveItem('/d/a.zip/docs', 'new', true);
+  it('creates a new item and returns the path it got', async () => {
+    mocks.runJob.mockResolvedValue('/d/a.zip/docs/new (2)');
+
+    await expect(createArchiveItem('/d/a.zip/docs', 'new', true)).resolves.toBe('/d/a.zip/docs/new (2)');
 
     expect(mocks.runJob.mock.calls[0][0]).toEqual({
       kind: 'newItemInArchive',
@@ -117,7 +120,7 @@ describe('archive changes', () => {
   });
 
   it('does not refresh when the job fails', async () => {
-    mocks.runJob.mockResolvedValue(false);
+    mocks.runJob.mockResolvedValue(null);
 
     await expect(deleteArchiveEntries(['/d/a.zip/x.txt'])).resolves.toBe(false);
     expect(mocks.handleDirectoryContentsChanged).not.toHaveBeenCalled();

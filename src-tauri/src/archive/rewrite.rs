@@ -21,17 +21,48 @@ use super::compress::{
 use super::extract::{get_entry_path, open_archive};
 use super::extract_output::{path_key, safe_entry_path};
 use super::format::ArchiveFormat;
-use super::jobs::{ProgressSink, ARCHIVE_ERROR_ENCRYPTED, ARCHIVE_ERROR_READ_ONLY};
+use super::jobs::{
+    ProgressSink, ARCHIVE_ERROR_ENCRYPTED, ARCHIVE_ERROR_MOVE_INEXACT, ARCHIVE_ERROR_READ_ONLY,
+};
 use super::tar_archive::PlanKey;
 use super::{sevenz_archive, tar_archive};
 
 const ARCHIVE_CHANGED: &str = "The archive changed while Vela was writing it";
+const TEMP_RANDOM_LENGTH: usize = 6;
+
+/// Where an entry goes, see `Edit::new_path`.
+pub(super) type NewPath<'a> = dyn Fn(&Path, bool) -> Result<Option<PathBuf>, String> + 'a;
+
+/// Removes temporary files that a crash left from an earlier change of the same archive.
+fn remove_stale_temp_files(parent: &Path, prefix: &str) {
+    let Ok(items) = fs::read_dir(parent) else {
+        return;
+    };
+    for item in items.flatten() {
+        let name = item.file_name().to_string_lossy().to_string();
+        let is_stale = name
+            .strip_prefix(prefix)
+            .is_some_and(|rest| rest.len() == TEMP_RANDOM_LENGTH + 4 && rest.ends_with(".tmp"));
+        if is_stale && item.file_type().is_ok_and(|kind| kind.is_file()) {
+            let _ = fs::remove_file(item.path());
+        }
+    }
+}
 
 pub enum Edit {
     Delete(Vec<PathBuf>),
-    Rename { from: PathBuf, to: PathBuf },
+    /// Like `Delete`, for entries that were extracted: fails when one of them is a link or a
+    /// special file, which the extraction did not reproduce as it is.
+    MoveOut(Vec<PathBuf>),
+    Rename {
+        from: PathBuf,
+        to: PathBuf,
+    },
     /// Files and folders from disk, added to `folder` with "Keep both" names.
-    Add { folder: PathBuf, sources: Vec<PathBuf> },
+    Add {
+        folder: PathBuf,
+        sources: Vec<PathBuf>,
+    },
 }
 
 fn is_within(path: &Path, folder: &Path) -> bool {
@@ -39,19 +70,28 @@ fn is_within(path: &Path, folder: &Path) -> bool {
 }
 
 impl Edit {
-    /// Where an entry goes; `None` when it is removed.
-    fn new_path(&self, path: &Path) -> Option<PathBuf> {
-        match self {
-            Edit::Delete(removed) => {
-                (!removed.iter().any(|folder| is_within(path, folder))).then(|| path.to_path_buf())
+    /// Where an entry goes; `None` when it is removed. `exact` says whether an extraction
+    /// reproduces the entry as it is (files and folders, not links or special files).
+    fn new_path(&self, path: &Path, exact: bool) -> Result<Option<PathBuf>, String> {
+        Ok(match self {
+            Edit::Delete(removed) | Edit::MoveOut(removed) => {
+                let is_removed = removed.iter().any(|folder| is_within(path, folder));
+                if is_removed && !exact && matches!(self, Edit::MoveOut(_)) {
+                    return Err(ARCHIVE_ERROR_MOVE_INEXACT.to_string());
+                }
+                (!is_removed).then(|| path.to_path_buf())
             }
             Edit::Rename { from, to } if is_within(path, from) => {
                 let rest: PathBuf = path.components().skip(from.components().count()).collect();
                 // Joining an empty path would add a trailing `/` and turn a file into a folder.
-                Some(if rest.as_os_str().is_empty() { to.clone() } else { to.join(rest) })
+                Some(if rest.as_os_str().is_empty() {
+                    to.clone()
+                } else {
+                    to.join(rest)
+                })
             }
             _ => Some(path.to_path_buf()),
-        }
+        })
     }
 
     /// Fails when an entry to change is missing or a new name is taken.
@@ -63,7 +103,9 @@ impl Edit {
                 .then(|| format!("{} is not in the archive", path.display()))
         };
         match self {
-            Edit::Delete(paths) => paths.iter().find_map(missing).map_or(Ok(()), Err),
+            Edit::Delete(paths) | Edit::MoveOut(paths) => {
+                paths.iter().find_map(missing).map_or(Ok(()), Err)
+            }
             Edit::Rename { from, to } => {
                 if let Some(error) = missing(from) {
                     return Err(error);
@@ -74,11 +116,12 @@ impl Edit {
                 safe_entry_path(to).map(|_| ())
             }
             Edit::Add { folder, .. } => match index.get(folder) {
-                Some(entry) if !entry.is_dir => Err(format!("{} is not a folder", folder.display())),
-                None if !folder.as_os_str().is_empty() => Err(format!(
-                    "{} is not in the archive",
-                    folder.display()
-                )),
+                Some(entry) if !entry.is_dir => {
+                    Err(format!("{} is not a folder", folder.display()))
+                }
+                None if !folder.as_os_str().is_empty() => {
+                    Err(format!("{} is not in the archive", folder.display()))
+                }
                 _ => Ok(()),
             },
         }
@@ -89,7 +132,10 @@ impl Edit {
 pub fn renamed_path(inner: &Path, name: &str) -> Result<PathBuf, String> {
     let mut components = Path::new(name).components();
     if name.contains(['/', '\\'])
-        || !matches!((components.next(), components.next()), (Some(Component::Normal(_)), None))
+        || !matches!(
+            (components.next(), components.next()),
+            (Some(Component::Normal(_)), None)
+        )
     {
         return Err(format!("Invalid name: {}", name));
     }
@@ -107,10 +153,16 @@ fn named_sources(
         .map(|entry| path_key(&entry.path).into_owned())
         .collect();
     let mut named = Vec::with_capacity(sources.len());
-    for source in sources {
-        let source = dunce::canonicalize(source)
+    for given in sources {
+        let source = dunce::canonicalize(given)
             .map_err(|error| format!("Failed to resolve path: {}", error))?;
-        let name = source.file_name().ok_or("Invalid file name")?.to_string_lossy().to_string();
+        // A link keeps its own name, like in Compress.
+        let name = given
+            .file_name()
+            .or_else(|| source.file_name())
+            .ok_or("Invalid file name")?
+            .to_string_lossy()
+            .to_string();
         let path = unique_path_where(&folder.join(&name), 2, &name, None, None, |candidate| {
             taken.contains(&*path_key(candidate))
         });
@@ -124,7 +176,12 @@ fn named_sources(
 static CHANGES: Mutex<()> = Mutex::new(());
 
 /// Applies `edit` to the archive of `location`.
-pub fn rewrite(location: &Location, edit: &Edit, sink: &ProgressSink) -> Result<(), String> {
+/// Returns the entry paths of added items.
+pub fn rewrite(
+    location: &Location,
+    edit: &Edit,
+    sink: &ProgressSink,
+) -> Result<Vec<String>, String> {
     match location.read_only_reason() {
         Some("encrypted") => return Err(ARCHIVE_ERROR_ENCRYPTED.to_string()),
         Some(_) => return Err(ARCHIVE_ERROR_READ_ONLY.to_string()),
@@ -133,19 +190,30 @@ pub fn rewrite(location: &Location, edit: &Edit, sink: &ProgressSink) -> Result<
     let _guard = CHANGES.lock().unwrap_or_else(|error| error.into_inner());
     let archive = dunce::canonicalize(&location.file)
         .map_err(|error| format!("Failed to resolve archive: {}", error))?;
+    let metadata =
+        fs::metadata(&archive).map_err(|error| format!("Failed to read archive: {}", error))?;
+    // A file marked read-only stays as it is (on Windows it could not be replaced anyway).
+    if metadata.permissions().readonly() {
+        return Err(ARCHIVE_ERROR_READ_ONLY.to_string());
+    }
     let before = PlanKey::of(&archive);
     let index = index_of(&archive)?;
     edit.check(&index)?;
     // Listed before the temporary file exists, so adding the archive's own folder never
     // adds the new archive to itself.
-    let added = match edit {
-        Edit::Add { folder, sources } => build_named_entries(&named_sources(&index, folder, sources)?)?,
+    let named = match edit {
+        Edit::Add { folder, sources } => named_sources(&index, folder, sources)?,
         _ => Vec::new(),
     };
+    let added = build_named_entries(&named)?;
 
     let parent = archive.parent().ok_or("Invalid archive path")?;
+    let file_name = archive.file_name().ok_or("Invalid archive path")?;
+    let prefix = format!(".vela-{}-", file_name.to_string_lossy());
+    remove_stale_temp_files(parent, &prefix);
     let temp = tempfile::Builder::new()
-        .prefix(".vela-")
+        .prefix(&prefix)
+        .rand_bytes(TEMP_RANDOM_LENGTH)
         .suffix(".tmp")
         .tempfile_in(parent)
         .map_err(|error| format!("Failed to create temporary file: {}", error))?;
@@ -153,12 +221,18 @@ pub fn rewrite(location: &Location, edit: &Edit, sink: &ProgressSink) -> Result<
         .as_file()
         .try_clone()
         .map_err(|error| format!("Failed to create temporary file: {}", error))?;
-    let new_path = |path: &Path| edit.new_path(path);
+    let new_path = |path: &Path, exact: bool| edit.new_path(path, exact);
 
     let mut builder: Box<dyn ArchiveBuilder> = match index.format {
         ArchiveFormat::Zip => {
             let mut writer = zip::ZipWriter::new(file);
-            copy_zip(&archive, &mut writer, index.encoding.as_deref(), &new_path, sink)?;
+            copy_zip(
+                &archive,
+                &mut writer,
+                index.encoding.as_deref(),
+                &new_path,
+                sink,
+            )?;
             Box::new(writer)
         }
         ArchiveFormat::SevenZip => {
@@ -185,14 +259,12 @@ pub fn rewrite(location: &Location, edit: &Edit, sink: &ProgressSink) -> Result<
     if PlanKey::of(&archive) != before {
         return Err(ARCHIVE_CHANGED.to_string());
     }
-    let permissions = fs::metadata(&archive)
-        .map_err(|error| format!("Failed to read archive: {}", error))?
-        .permissions();
-    fs::set_permissions(temp.path(), permissions)
+    fs::set_permissions(temp.path(), metadata.permissions())
+        .and_then(|()| temp.as_file().sync_all())
         .map_err(|error| format!("Failed to write archive: {}", error))?;
     temp.persist(&archive)
         .map_err(|error| format!("Failed to replace archive: {}", error.error))?;
-    Ok(())
+    Ok(named.into_iter().map(|(_, name)| name).collect())
 }
 
 fn not_in_archive(path: &str) -> String {
@@ -201,19 +273,37 @@ fn not_in_archive(path: &str) -> String {
 
 /// Adds files and folders from disk to the archive folder `folder`. Returns the folder.
 pub fn add(folder: &str, sources: &[String], sink: &ProgressSink) -> Result<String, String> {
-    let location = locate(folder, true)?.ok_or_else(|| not_in_archive(folder))?;
-    let edit = Edit::Add {
-        folder: location.inner.clone(),
-        sources: sources.iter().map(|path| PathBuf::from(normalize_path(path))).collect(),
-    };
-    rewrite(&location, &edit, sink)?;
+    let (location, _) = add_sources(folder, sources, sink)?;
     Ok(location.path_of(&location.inner))
 }
 
-/// Removes entries of one archive folder. Returns the folder.
-pub fn delete(paths: &[String], sink: &ProgressSink) -> Result<String, String> {
+fn add_sources(
+    folder: &str,
+    sources: &[String],
+    sink: &ProgressSink,
+) -> Result<(Location, Vec<String>), String> {
+    let location = locate(folder, true)?.ok_or_else(|| not_in_archive(folder))?;
+    let edit = Edit::Add {
+        folder: location.inner.clone(),
+        sources: sources
+            .iter()
+            .map(|path| PathBuf::from(normalize_path(path)))
+            .collect(),
+    };
+    let added = rewrite(&location, &edit, sink)?;
+    Ok((location, added))
+}
+
+/// Removes entries of one archive folder; `moved_out` when they were just extracted.
+/// Returns the folder.
+pub fn delete(paths: &[String], moved_out: bool, sink: &ProgressSink) -> Result<String, String> {
     let (location, selection) = locate_selection(paths)?;
-    rewrite(&location, &Edit::Delete(selection.items), sink)?;
+    let edit = if moved_out {
+        Edit::MoveOut(selection.items)
+    } else {
+        Edit::Delete(selection.items)
+    };
+    rewrite(&location, &edit, sink)?;
     Ok(location.path_of(&selection.parent))
 }
 
@@ -229,7 +319,8 @@ pub fn rename(path: &str, new_name: &str, sink: &ProgressSink) -> Result<String,
     Ok(location.path_of(&to))
 }
 
-/// Adds an empty folder or file named `name` to the archive folder `folder`.
+/// Adds an empty folder or file named `name` to the archive folder `folder`. Returns its
+/// path, "name (2)" when the name is taken.
 pub fn new_item(
     folder: &str,
     name: &str,
@@ -246,7 +337,9 @@ pub fn new_item(
         fs::File::create(&item).map(|_| ())
     };
     created.map_err(|error| format!("Failed to create item: {}", error))?;
-    add(folder, &[item.to_string_lossy().to_string()], sink)
+    let (location, added) = add_sources(folder, &[item.to_string_lossy().to_string()], sink)?;
+    let name = added.first().ok_or("Failed to create item")?;
+    Ok(location.path_of(Path::new(name)))
 }
 
 /// Copies the zip entries that stay without unpacking them.
@@ -254,10 +347,17 @@ fn copy_zip(
     archive: &Path,
     writer: &mut zip::ZipWriter<fs::File>,
     encoding: Option<&str>,
-    new_path: &dyn Fn(&Path) -> Option<PathBuf>,
+    new_path: &NewPath,
     sink: &ProgressSink,
 ) -> Result<(), String> {
     let mut source = open_archive(archive)?;
+    // Self-extracting zips have a program in front, which a rewrite would drop.
+    if source.offset() > 0 {
+        return Err(ARCHIVE_ERROR_READ_ONLY.to_string());
+    }
+    writer
+        .set_raw_comment(source.comment().into())
+        .map_err(|error| format!("Failed to write zip comment: {}", error))?;
     let count = source.len().max(1);
     for archive_index in 0..source.len() {
         sink.check_cancelled()?;
@@ -265,7 +365,7 @@ fn copy_zip(
             .by_index_raw(archive_index)
             .map_err(|error| format!("Failed to read zip entry: {}", error))?;
         let path = get_entry_path(&entry, encoding)?;
-        let Some(target_path) = new_path(&path) else {
+        let Some(target_path) = new_path(&path, !entry.is_symlink())? else {
             continue;
         };
         sink.report(
@@ -321,13 +421,21 @@ mod tests {
             .into_iter()
             .flatten()
             .map(|item| {
-                let relative =
-                    normalize_path(&item.path().strip_prefix(unpacked.path()).unwrap().to_string_lossy());
+                let relative = normalize_path(
+                    &item
+                        .path()
+                        .strip_prefix(unpacked.path())
+                        .unwrap()
+                        .to_string_lossy(),
+                );
                 if item.file_type().is_dir() {
                     (format!("{}/", relative), String::new())
                 } else {
                     let mut text = String::new();
-                    fs::File::open(item.path()).unwrap().read_to_string(&mut text).unwrap();
+                    fs::File::open(item.path())
+                        .unwrap()
+                        .read_to_string(&mut text)
+                        .unwrap();
                     (relative, text)
                 }
             })
@@ -337,7 +445,10 @@ mod tests {
     }
 
     fn owned(files: &[(&str, &str)]) -> Vec<(String, String)> {
-        files.iter().map(|(name, text)| (name.to_string(), text.to_string())).collect()
+        files
+            .iter()
+            .map(|(name, text)| (name.to_string(), text.to_string()))
+            .collect()
     }
 
     /// An archive of each writable format with `a.txt`, `docs/b.txt` and `docs/c/d.txt`.
@@ -347,20 +458,22 @@ mod tests {
         fs::write(source.join("a.txt"), "a").unwrap();
         fs::write(source.join("docs/b.txt"), "b").unwrap();
         fs::write(source.join("docs/c/d.txt"), "d").unwrap();
-        [".zip", ".7z", ".tar", ".tar.gz", ".tar.xz", ".tar.zst", ".tar.bz2"]
-            .iter()
-            .map(|suffix| {
-                let path = folder.join(format!("test{}", suffix));
-                let format = ArchiveFormat::from_file_name(&path.to_string_lossy()).unwrap();
-                super::super::compress::create_archive_from_sources_with_sink(
-                    &[source.join("a.txt"), source.join("docs")],
-                    &path,
-                    format,
-                    None,
-                )
-                .unwrap()
-            })
-            .collect()
+        [
+            ".zip", ".7z", ".tar", ".tar.gz", ".tar.xz", ".tar.zst", ".tar.bz2",
+        ]
+        .iter()
+        .map(|suffix| {
+            let path = folder.join(format!("test{}", suffix));
+            let format = ArchiveFormat::from_file_name(&path.to_string_lossy()).unwrap();
+            super::super::compress::create_archive_from_sources_with_sink(
+                &[source.join("a.txt"), source.join("docs")],
+                &path,
+                format,
+                None,
+            )
+            .unwrap()
+        })
+        .collect()
     }
 
     #[test]
@@ -447,7 +560,12 @@ mod tests {
                 super::super::jobs::ARCHIVE_JOB_CANCELLED
             );
 
-            assert_eq!(fs::read(&archive).unwrap(), original, "{}", archive.display());
+            assert_eq!(
+                fs::read(&archive).unwrap(),
+                original,
+                "{}",
+                archive.display()
+            );
             let leftovers: Vec<_> = fs::read_dir(temp.path())
                 .unwrap()
                 .flatten()
@@ -474,12 +592,18 @@ mod tests {
         let edit = Edit::Delete(vec![PathBuf::from("gone.txt")]);
         rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
         for (from, to) in [("keep.txt", "kept.txt"), ("folder", "renamed")] {
-            let edit = Edit::Rename { from: from.into(), to: to.into() };
+            let edit = Edit::Rename {
+                from: from.into(),
+                to: to.into(),
+            };
             rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
         }
 
         let mut zip = open_archive(&archive).unwrap();
-        let names: Vec<String> = zip.file_names().map(|name| name.unwrap().to_string()).collect();
+        let names: Vec<String> = zip
+            .file_names()
+            .map(|name| name.unwrap().to_string())
+            .collect();
         assert_eq!(names, ["kept.txt", "renamed/"]);
         assert_eq!(
             zip.by_index_raw(0).unwrap().compression(),
@@ -510,9 +634,182 @@ mod tests {
     #[test]
     fn new_names_must_be_one_plain_name() {
         let inner = Path::new("docs/a.txt");
-        assert_eq!(renamed_path(inner, "b.txt").unwrap(), Path::new("docs/b.txt"));
+        assert_eq!(
+            renamed_path(inner, "b.txt").unwrap(),
+            Path::new("docs/b.txt")
+        );
         for name in ["", ".", "..", "x/y", "x\\y"] {
             assert!(renamed_path(inner, name).is_err(), "{name}");
         }
+    }
+
+    #[test]
+    fn utf8_names_stay_readable_in_legacy_encoded_zips() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("legacy.zip");
+        super::super::browse::tests::write_zip(&archive, &[("ab.txt", b"a")]);
+        // "ab" becomes the Shift-JIS bytes of "あ", without the UTF-8 flag.
+        let mut bytes = fs::read(&archive).unwrap();
+        let starts: Vec<usize> =
+            (0..bytes.len() - 5).filter(|&at| &bytes[at..at + 6] == b"ab.txt").collect();
+        for start in starts {
+            bytes[start..start + 2].copy_from_slice(&[0x82, 0xa0]);
+        }
+        fs::write(&archive, bytes).unwrap();
+        let source = temp.path().join("Übersicht.txt");
+        fs::write(&source, "u").unwrap();
+
+        let edit = Edit::Add { folder: PathBuf::new(), sources: vec![source] };
+        rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
+        let listed = read_folder(&archive.to_string_lossy()).unwrap().unwrap();
+        let mut names: Vec<String> = listed.entries.iter().map(|entry| entry.name.clone()).collect();
+        names.sort();
+        assert_eq!(names, ["Übersicht.txt", "あ.txt"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn added_links_keep_their_own_name() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("links.zip");
+        super::super::browse::tests::write_zip(&archive, &[("a.txt", b"a")]);
+        fs::write(temp.path().join("target.txt"), "t").unwrap();
+        std::os::unix::fs::symlink(temp.path().join("target.txt"), temp.path().join("link.txt")).unwrap();
+
+        let edit = Edit::Add { folder: PathBuf::new(), sources: vec![temp.path().join("link.txt")] };
+        rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
+        assert_eq!(contents(&archive), owned(&[("a.txt", "a"), ("link.txt", "t")]));
+    }
+
+    #[test]
+    fn zip_comments_stay_and_self_extracting_zips_are_refused() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        let mut writer = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
+        writer.set_comment("kept").unwrap();
+        writer.start_file("a.txt", zip::write::SimpleFileOptions::default()).unwrap();
+        writer.write_all(b"a").unwrap();
+        writer.start_file("b.txt", zip::write::SimpleFileOptions::default()).unwrap();
+        writer.write_all(b"b").unwrap();
+        writer.finish().unwrap();
+        let stale = temp.path().join(".vela-a.zip-abcdef.tmp");
+        let other = temp.path().join(".vela-b.zip-abcdef.tmp");
+        fs::write(&stale, "").unwrap();
+        fs::write(&other, "").unwrap();
+
+        let edit = Edit::Delete(vec![PathBuf::from("b.txt")]);
+        rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
+        assert_eq!(open_archive(&archive).unwrap().comment(), b"kept");
+        assert!(!stale.exists());
+        assert!(other.exists());
+
+        let program = temp.path().join("setup.zip");
+        let mut bytes = b"MZ program in front".to_vec();
+        bytes.extend(fs::read(&archive).unwrap());
+        fs::write(&program, &bytes).unwrap();
+        let edit = Edit::Delete(vec![PathBuf::from("a.txt")]);
+        let error = rewrite(&located(&program, ""), &edit, &sink()).unwrap_err();
+        assert_eq!(error, ARCHIVE_ERROR_READ_ONLY);
+        assert_eq!(fs::read(&program).unwrap(), bytes);
+    }
+
+    #[test]
+    fn moving_out_never_removes_links() {
+        let temp = tempfile::tempdir().unwrap();
+        let zip_path = temp.path().join("links.zip");
+        let mut writer = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        writer.start_file("docs/a.txt", options).unwrap();
+        writer.write_all(b"a").unwrap();
+        writer.add_symlink("docs/link", "a.txt", options).unwrap();
+        writer.finish().unwrap();
+        let tar_path = temp.path().join("links.tar");
+        let mut builder = tar::Builder::new(fs::File::create(&tar_path).unwrap());
+        let mut file = tar::Header::new_gnu();
+        file.set_mode(0o644);
+        file.set_size(1);
+        builder.append_data(&mut file, "docs/a.txt", &b"a"[..]).unwrap();
+        let mut fifo = tar::Header::new_gnu();
+        fifo.set_entry_type(tar::EntryType::Fifo);
+        fifo.set_mode(0o644);
+        fifo.set_size(0);
+        builder.append_data(&mut fifo, "docs/pipe", std::io::empty()).unwrap();
+        builder.into_inner().unwrap();
+
+        for archive in [zip_path, tar_path] {
+            let original = fs::read(&archive).unwrap();
+            let edit = Edit::MoveOut(vec![PathBuf::from("docs")]);
+            let error = rewrite(&located(&archive, ""), &edit, &sink()).unwrap_err();
+            assert_eq!(error, ARCHIVE_ERROR_MOVE_INEXACT);
+            assert_eq!(fs::read(&archive).unwrap(), original);
+
+            let edit = Edit::MoveOut(vec![PathBuf::from("docs/a.txt")]);
+            rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
+            assert!(index_of(&archive).unwrap().get(Path::new("docs/a.txt")).is_none());
+        }
+    }
+
+    #[test]
+    fn tar_sizes_from_pax_records_are_kept() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("pax.tar");
+        let mut builder = tar::Builder::new(fs::File::create(&archive).unwrap());
+        // The real size is only in the pax record, like for files over 8 GiB.
+        let record = b"10 size=5\n";
+        let mut pax = tar::Header::new_ustar();
+        pax.set_entry_type(tar::EntryType::XHeader);
+        pax.set_path("pax").unwrap();
+        pax.set_size(record.len() as u64);
+        pax.set_cksum();
+        builder.append(&pax, &record[..]).unwrap();
+        let mut big = tar::Header::new_ustar();
+        big.set_path("big.txt").unwrap();
+        big.set_mode(0o644);
+        big.set_size(0);
+        big.set_cksum();
+        builder.append(&big, &b"hello"[..]).unwrap();
+        let mut small = tar::Header::new_ustar();
+        small.set_path("gone.txt").unwrap();
+        small.set_mode(0o644);
+        small.set_size(1);
+        small.set_cksum();
+        builder.append(&small, &b"x"[..]).unwrap();
+        builder.into_inner().unwrap();
+
+        let edit = Edit::Delete(vec![PathBuf::from("gone.txt")]);
+        rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
+        assert_eq!(contents(&archive), owned(&[("big.txt", "hello")]));
+    }
+
+    #[test]
+    fn new_items_report_the_name_they_got() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("items.zip");
+        super::super::browse::tests::write_zip(&archive, &[("a.txt", b"a")]);
+        let root = normalize_path(&archive.to_string_lossy());
+
+        assert_eq!(
+            new_item(&root, "New folder", true, &sink()).unwrap(),
+            format!("{root}/New folder")
+        );
+        assert_eq!(
+            new_item(&root, "New folder", true, &sink()).unwrap(),
+            format!("{root}/New folder (2)")
+        );
+    }
+
+    #[test]
+    fn read_only_files_are_not_replaced() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("locked.zip");
+        super::super::browse::tests::write_zip(&archive, &[("a.txt", b"a")]);
+        let mut permissions = fs::metadata(&archive).unwrap().permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&archive, permissions).unwrap();
+
+        let edit = Edit::Delete(vec![PathBuf::from("a.txt")]);
+        let error = rewrite(&located(&archive, ""), &edit, &sink()).unwrap_err();
+        assert_eq!(error, ARCHIVE_ERROR_READ_ONLY);
+        assert_eq!(contents(&archive), owned(&[("a.txt", "a")]));
     }
 }

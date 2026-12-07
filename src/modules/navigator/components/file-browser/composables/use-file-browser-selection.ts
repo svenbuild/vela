@@ -557,6 +557,11 @@ export function useFileBrowserSelection(
     }
 
     if (operation === 'link') {
+      // A link to an entry inside an archive, or a link inside one, would not work.
+      if (isArchiveFolderPath(targetPath) || sourcePaths.some(isArchiveEntryPath)) {
+        return false;
+      }
+
       return await createLinksForPaths(sourcePaths, targetPath, platformStore.isWindows ? 'shortcut' : 'symlink');
     }
 
@@ -863,7 +868,7 @@ export function useFileBrowserSelection(
         isDirectory,
         foldCase,
       });
-      return await createArchiveItem(directoryPath, name, isDirectory) ? joinPath(directoryPath, name) : null;
+      return await createArchiveItem(directoryPath, name, isDirectory);
     }
 
     for (let attempt = 0; attempt < 20; attempt++) {

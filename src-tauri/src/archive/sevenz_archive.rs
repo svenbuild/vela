@@ -113,6 +113,16 @@ fn entry_unix_mode(entry: &ArchiveEntry) -> Option<u32> {
     (mode & UNIX_FILE_TYPE_MASK != UNIX_SYMLINK_TYPE).then_some(mode)
 }
 
+/// Whether an extraction reproduces the entry as it is: a file or folder, not a link or a
+/// special file.
+fn is_exact(entry: &ArchiveEntry) -> bool {
+    let attributes = entry.windows_attributes();
+    if !entry.has_windows_attributes || attributes & UNIX_EXTENSION_ATTRIBUTE == 0 {
+        return true;
+    }
+    matches!((attributes >> 16) & UNIX_FILE_TYPE_MASK, 0 | 0o040000 | 0o100000)
+}
+
 pub fn extract(path: &Path, dest_dir: &Path, options: ExtractOptions<'_>) -> Result<(), String> {
     let password = to_password(options.password);
     let (mut file, archive) = read_archive(path, &password)?;
@@ -183,7 +193,7 @@ pub fn extract(path: &Path, dest_dir: &Path, options: ExtractOptions<'_>) -> Res
 pub(super) fn copy_into(
     path: &Path,
     writer: &mut ArchiveWriter<fs::File>,
-    new_path: &dyn Fn(&Path) -> Option<std::path::PathBuf>,
+    new_path: &super::rewrite::NewPath,
     sink: &ProgressSink,
 ) -> Result<(), String> {
     let password = Password::empty();
@@ -193,7 +203,8 @@ pub(super) fn copy_into(
         if entry.is_anti_item() {
             return Ok(());
         }
-        let Some(target_path) = new_path(&safe_entry_path(Path::new(entry.name()))?) else {
+        let Some(target_path) = new_path(&safe_entry_path(Path::new(entry.name()))?, is_exact(entry))?
+        else {
             return Ok(());
         };
         let mut copied = entry.clone();

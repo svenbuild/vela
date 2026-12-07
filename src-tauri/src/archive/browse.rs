@@ -159,7 +159,11 @@ pub fn start_session(cache_dir: &Path) {
         .and_then(|()| crate::sandbox::private_folder(&base, "session-"))
         .map(tempfile::TempDir::keep);
     match folder {
-        Ok(folder) => *SESSION_FOLDER.lock().unwrap_or_else(|error| error.into_inner()) = Some(folder),
+        Ok(folder) => {
+            *SESSION_FOLDER
+                .lock()
+                .unwrap_or_else(|error| error.into_inner()) = Some(folder)
+        }
         Err(error) => log::warn!("Failed to create the archive session folder: {}", error),
     }
 }
@@ -180,8 +184,9 @@ fn session_folder() -> Result<PathBuf, String> {
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     if folder.as_ref().is_none_or(|path| !path.is_dir()) {
-        let created = crate::sandbox::private_folder(&std::env::temp_dir(), "vela-archive-entries-")
-            .map_err(|error| format!("Failed to create temporary folder: {}", error))?;
+        let created =
+            crate::sandbox::private_folder(&std::env::temp_dir(), "vela-archive-entries-")
+                .map_err(|error| format!("Failed to create temporary folder: {}", error))?;
         *folder = Some(created.keep());
     }
     Ok(folder.clone().unwrap_or_default())
@@ -303,8 +308,17 @@ fn archive_on_the_way(location: &Location, open_last: bool) -> Option<PathBuf> {
     None
 }
 
-/// Unpacked entries, reused while their archive is unchanged.
-static UNPACKED: Mutex<Vec<(PlanKey, PathBuf, PathBuf)>> = Mutex::new(Vec::new());
+/// An entry unpacked into the session folder.
+struct Unpacked {
+    archive: PlanKey,
+    inner: PathBuf,
+    output: PathBuf,
+    /// The copy as it was unpacked; an app may have changed it since.
+    copy: PlanKey,
+}
+
+/// Unpacked entries, reused while neither their archive nor the copy changed.
+static UNPACKED: Mutex<Vec<Unpacked>> = Mutex::new(Vec::new());
 
 /// The entry `inner` unpacked into the session folder.
 pub fn unpacked(location: &Location, inner: &Path) -> Result<PathBuf, String> {
@@ -316,13 +330,16 @@ pub fn unpacked(location: &Location, inner: &Path) -> Result<PathBuf, String> {
         return Err(ARCHIVE_ERROR_ENCRYPTED.to_string());
     }
     let key = PlanKey::of(&location.file);
-    if let Ok(unpacked) = UNPACKED.lock() {
-        let found = unpacked.iter().find(|(cached_key, cached_inner, output)| {
-            Some(cached_key) == key.as_ref() && cached_inner == inner && output.exists()
-        });
-        if let Some((_, _, output)) = found {
-            return Ok(output.clone());
+    if let Ok(mut unpacked) = UNPACKED.lock() {
+        let same_entry =
+            |entry: &Unpacked| Some(&entry.archive) == key.as_ref() && entry.inner == inner;
+        let found = unpacked
+            .iter()
+            .find(|entry| same_entry(entry) && PlanKey::of(&entry.output).as_ref() == Some(&entry.copy));
+        if let Some(entry) = found {
+            return Ok(entry.output.clone());
         }
+        unpacked.retain(|entry| !same_entry(entry));
     }
 
     let folder = crate::sandbox::private_folder(&session_folder()?, "entry-")
@@ -348,8 +365,10 @@ pub fn unpacked(location: &Location, inner: &Path) -> Result<PathBuf, String> {
         return Err(error);
     }
     let output = folder.join(name);
-    if let (Some(key), Ok(mut unpacked)) = (key, UNPACKED.lock()) {
-        unpacked.push((key, inner.to_path_buf(), output.clone()));
+    if let (Some(archive), Some(copy), Ok(mut unpacked)) =
+        (key, PlanKey::of(&output), UNPACKED.lock())
+    {
+        unpacked.push(Unpacked { archive, inner: inner.to_path_buf(), output: output.clone(), copy });
     }
     Ok(output)
 }
@@ -383,7 +402,11 @@ pub fn read_folder(path: &str) -> Result<Option<DirContents>, String> {
     let dir_count = entries.iter().filter(|entry| entry.is_dir).count();
     let modified_time = match folder {
         Some(folder) => unix_ms(folder.modified),
-        None => unix_ms(fs::metadata(&location.file).and_then(|metadata| metadata.modified()).ok()),
+        None => unix_ms(
+            fs::metadata(&location.file)
+                .and_then(|metadata| metadata.modified())
+                .ok(),
+        ),
     };
 
     Ok(Some(DirContents {
@@ -434,7 +457,11 @@ pub fn locate_selection(paths: &[String]) -> Result<(Location, EntrySelection), 
         first.get_or_insert(location);
     }
     let location = first.ok_or("No items selected")?;
-    let parent = location.inner.parent().unwrap_or(Path::new("")).to_path_buf();
+    let parent = location
+        .inner
+        .parent()
+        .unwrap_or(Path::new(""))
+        .to_path_buf();
     Ok((location, EntrySelection { parent, items }))
 }
 
@@ -516,7 +543,7 @@ pub async fn can_browse_archive(path: String) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::io::Write;
 
@@ -553,10 +580,20 @@ mod tests {
     fn lists_each_folder_level_with_implied_folders() {
         let temp = tempfile::tempdir().unwrap();
         let zip = temp.path().join("photos.zip");
-        write_zip(&zip, &[("readme.txt", b"hi"), ("2024/may/a.jpg", b"jpg"), ("empty/", b"")]);
+        write_zip(
+            &zip,
+            &[
+                ("readme.txt", b"hi"),
+                ("2024/may/a.jpg", b"jpg"),
+                ("empty/", b""),
+            ],
+        );
 
         let top = read_folder(&zip.to_string_lossy()).unwrap().unwrap();
-        assert_eq!(names(&top), [("2024", true), ("empty", true), ("readme.txt", false)]);
+        assert_eq!(
+            names(&top),
+            [("2024", true), ("empty", true), ("readme.txt", false)]
+        );
         assert_eq!(top.archive.as_ref().unwrap().read_only, None);
         assert_eq!(top.entries[0].item_count, Some(1));
         assert_eq!(top.entries[2].size, 2);
@@ -569,12 +606,18 @@ mod tests {
 
         assert!(read_folder(&path_in(&zip, "missing")).is_err());
         assert!(read_folder(&path_in(&zip, "readme.txt")).is_err());
-        assert!(read_folder(&temp.path().join("nothing/here").to_string_lossy())
+        assert!(
+            read_folder(&temp.path().join("nothing/here").to_string_lossy())
+                .unwrap()
+                .is_none()
+        );
+        assert!(read_folder(&temp.path().to_string_lossy())
             .unwrap()
             .is_none());
-        assert!(read_folder(&temp.path().to_string_lossy()).unwrap().is_none());
 
-        let entry = read_entry(&path_in(&zip, "2024/may/a.jpg")).unwrap().unwrap();
+        let entry = read_entry(&path_in(&zip, "2024/may/a.jpg"))
+            .unwrap()
+            .unwrap();
         assert!(entry.is_file);
         assert_eq!(entry.ext.as_deref(), Some("jpg"));
         assert!(read_entry(&zip.to_string_lossy()).unwrap().is_none());
@@ -588,21 +631,39 @@ mod tests {
         let outer = temp.path().join("outer.zip");
         write_zip(
             &outer,
-            &[("docs/inner.zip", &fs::read(&inner_zip).unwrap()), ("a.txt", b"alpha")],
+            &[
+                ("docs/inner.zip", &fs::read(&inner_zip).unwrap()),
+                ("a.txt", b"alpha"),
+            ],
         );
 
         let opened = block_on(prepare_paths_for_opening(vec![path_in(&outer, "a.txt")]));
         let opened = opened.unwrap();
         assert_eq!(fs::read(&opened[0]).unwrap(), b"alpha");
         assert!(!opened[0].contains("outer.zip"));
+        let again = block_on(prepare_paths_for_opening(vec![path_in(&outer, "a.txt")])).unwrap();
+        assert_eq!(again, opened);
+        // An app changed the copy: the entry is unpacked again.
+        fs::write(&opened[0], b"edited by an app").unwrap();
+        let fresh = block_on(prepare_paths_for_opening(vec![path_in(&outer, "a.txt")])).unwrap();
+        assert_eq!(fs::read(&fresh[0]).unwrap(), b"alpha");
 
-        let nested = read_folder(&path_in(&outer, "docs/inner.zip")).unwrap().unwrap();
+        let nested = read_folder(&path_in(&outer, "docs/inner.zip"))
+            .unwrap()
+            .unwrap();
         assert_eq!(names(&nested), [("deep", true)]);
         assert_eq!(nested.archive.unwrap().read_only.as_deref(), Some("nested"));
-        let deep = read_folder(&path_in(&outer, "docs/inner.zip/deep")).unwrap().unwrap();
-        assert_eq!(deep.entries[0].path, path_in(&outer, "docs/inner.zip/deep/note.txt"));
+        let deep = read_folder(&path_in(&outer, "docs/inner.zip/deep"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            deep.entries[0].path,
+            path_in(&outer, "docs/inner.zip/deep/note.txt")
+        );
 
-        let note = read_entry(&path_in(&outer, "docs/inner.zip")).unwrap().unwrap();
+        let note = read_entry(&path_in(&outer, "docs/inner.zip"))
+            .unwrap()
+            .unwrap();
         assert!(note.is_file);
     }
 
@@ -610,7 +671,14 @@ mod tests {
     fn copies_selected_entries_out_with_conflicts() {
         let temp = tempfile::tempdir().unwrap();
         let zip = temp.path().join("a.zip");
-        write_zip(&zip, &[("sub/x.txt", b"x"), ("sub/folder/y.txt", b"y"), ("sub/skip.txt", b"s")]);
+        write_zip(
+            &zip,
+            &[
+                ("sub/x.txt", b"x"),
+                ("sub/folder/y.txt", b"y"),
+                ("sub/skip.txt", b"s"),
+            ],
+        );
         let dest = temp.path().join("dest");
         fs::create_dir(&dest).unwrap();
         fs::write(dest.join("x.txt"), b"old").unwrap();
@@ -619,7 +687,10 @@ mod tests {
 
         let conflicts = list_entry_conflicts(&paths, &dest, &sink).unwrap();
         assert_eq!(conflicts.len(), 1);
-        assert_eq!(normalize_path(&conflicts[0].source_path), path_in(&zip, "sub/x.txt"));
+        assert_eq!(
+            normalize_path(&conflicts[0].source_path),
+            path_in(&zip, "sub/x.txt")
+        );
 
         let resolutions = crate::file_operations::path_resolution_from_entries(vec![
             crate::file_operations::PathResolution {
@@ -633,8 +704,41 @@ mod tests {
         assert_eq!(fs::read(dest.join("folder/y.txt")).unwrap(), b"y");
         assert!(!dest.join("skip.txt").exists());
 
-        let mixed = vec![path_in(&zip, "sub/x.txt"), path_in(&zip, "sub/folder/y.txt")];
+        let mixed = vec![
+            path_in(&zip, "sub/x.txt"),
+            path_in(&zip, "sub/folder/y.txt"),
+        ];
         assert!(locate_selection(&mixed).is_err());
+    }
+
+    #[test]
+    fn hard_links_are_copied_out_without_their_target() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("links.tar");
+        let mut builder = tar::Builder::new(fs::File::create(&archive).unwrap());
+        let mut file = tar::Header::new_gnu();
+        file.set_mode(0o644);
+        file.set_size(4);
+        builder
+            .append_data(&mut file, "a/file", &b"data"[..])
+            .unwrap();
+        let mut link = tar::Header::new_gnu();
+        link.set_entry_type(tar::EntryType::Link);
+        link.set_mode(0o644);
+        link.set_size(0);
+        builder.append_link(&mut link, "b/file", "a/file").unwrap();
+        builder.into_inner().unwrap();
+        let dest = temp.path().join("dest");
+        fs::create_dir(&dest).unwrap();
+
+        extract_entries(
+            &[path_in(&archive, "b/file")],
+            &dest,
+            None,
+            &ProgressSink::detached(),
+        )
+        .unwrap();
+        assert_eq!(fs::read(dest.join("file")).unwrap(), b"data");
     }
 
     #[test]
@@ -667,7 +771,8 @@ mod tests {
 
         write_zip(&zip, &[("one.txt", b"1"), ("two.txt", b"22")]);
         let file = fs::File::options().write(true).open(&zip).unwrap();
-        file.set_modified(SystemTime::now() + std::time::Duration::from_secs(5)).unwrap();
+        file.set_modified(SystemTime::now() + std::time::Duration::from_secs(5))
+            .unwrap();
         let second = index_of(&zip).unwrap();
         assert!(!Arc::ptr_eq(&first, &second));
         assert_eq!(second.children(Path::new("")).count(), 2);

@@ -138,7 +138,9 @@ pub fn get_entry_path<R: Read + ?Sized>(
     file: &zip::read::ZipFile<'_, R>,
     encoding: Option<&str>,
 ) -> Result<PathBuf, String> {
-    if let Some(enc_label) = encoding {
+    // A name flagged as UTF-8 (bit 11) stays UTF-8 even in a zip with a legacy encoding.
+    let legacy = encoding.filter(|_| file.flags().as_u16() & (1 << 11) == 0);
+    if let Some(enc_label) = legacy {
         let path = PathBuf::from(decode_zip_entry_path_str(file.name_raw(), enc_label)?);
 
         if !is_safe_archive_relative_path(&path) {

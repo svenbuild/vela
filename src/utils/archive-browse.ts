@@ -22,6 +22,16 @@ const knownArchives = new Map<string, string | null>();
 export function rememberArchiveFolder(contents: DirContents): void {
   if (contents.archive) {
     knownArchives.set(normalizePath(contents.archive.root), contents.archive.read_only);
+    return;
+  }
+
+  // A real folder here means the archive that was here (or around it) is gone.
+  const path = normalizePath(contents.path);
+
+  for (const root of knownArchives.keys()) {
+    if (path === root || path.startsWith(`${root}/`)) {
+      knownArchives.delete(root);
+    }
   }
 }
 

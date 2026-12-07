@@ -167,7 +167,7 @@ describe('copy and move with archives', () => {
   it('removes cut entries from the archive after extracting them', async () => {
     const outcome = await useCopyMoveWithConflicts().performCopyMoveWithConflicts(entries, '/out', 'move');
 
-    expect(mocks.deleteArchiveEntries).toHaveBeenCalledWith(entries);
+    expect(mocks.deleteArchiveEntries).toHaveBeenCalledWith(entries, true);
     expect(outcome?.movedPaths).toEqual([
       {
         from: '/d/a.zip/x.txt',

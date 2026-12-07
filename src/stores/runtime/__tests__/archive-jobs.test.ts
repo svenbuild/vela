@@ -37,6 +37,7 @@ async function runAndFinish(payload: {
   success: boolean;
   cancelled: boolean;
   error: string | null;
+  resultPath?: string;
 }) {
   const pending = useArchiveJobsStore().runJob({
     kind: 'deleteFromArchive',
@@ -60,28 +61,29 @@ describe('archive jobs runJob', () => {
     mocks.listeners.clear();
   });
 
-  it('resolves true when the job succeeds', async () => {
+  it('resolves the result path when the job succeeds', async () => {
     await expect(runAndFinish({
       success: true,
       cancelled: false,
       error: null,
-    })).resolves.toBe(true);
+      resultPath: '/a.zip',
+    })).resolves.toBe('/a.zip');
   });
 
-  it('resolves false when the job fails', async () => {
+  it('resolves null when the job fails', async () => {
     await expect(runAndFinish({
       success: false,
       cancelled: false,
       error: 'broken',
-    })).resolves.toBe(false);
+    })).resolves.toBeNull();
   });
 
-  it('resolves false when the job is cancelled', async () => {
+  it('resolves null when the job is cancelled', async () => {
     await expect(runAndFinish({
       success: false,
       cancelled: true,
       error: null,
-    })).resolves.toBe(false);
+    })).resolves.toBeNull();
   });
 
   it('rejects when the job cannot start', async () => {

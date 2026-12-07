@@ -1339,7 +1339,8 @@
         "tooLarge": "The archive would unpack to more data than Vela allows.",
         "encodingError": "Failed to decode file names with the selected encoding.",
         "encrypted": "This archive is encrypted. Use Extract to unpack it with its password.",
-        "readOnly": "This archive cannot be changed."
+        "readOnly": "This archive cannot be changed.",
+        "moveInexact": "The selection holds links or special files, which cannot be moved out of an archive. The items were copied and the archive stays unchanged."
       },
       "updating": "Updating archive",
       "copyingOut": "Copying from archive",

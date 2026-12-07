@@ -1258,7 +1258,8 @@
         "tooLarge": "L'archive se décompresserait en plus de données que Vela n'en autorise.",
         "encodingError": "Impossible de décoder les noms de fichiers avec l'encodage sélectionné.",
         "encrypted": "Cette archive est chiffrée. Utilisez Extraire pour la décompresser avec son mot de passe.",
-        "readOnly": "Cette archive ne peut pas être modifiée."
+        "readOnly": "Cette archive ne peut pas être modifiée.",
+        "moveInexact": "La sélection contient des liens ou des fichiers spéciaux, qui ne peuvent pas être déplacés hors d'une archive. Les éléments ont été copiés et l'archive reste inchangée."
       },
       "optionsDialog": {
         "title": "Options d'extraction de l'archive",

@@ -294,10 +294,15 @@ pub fn extract(
         if expected.next() != Some(&entry_plan) {
             return Err(ARCHIVE_CHANGED.to_string());
         }
-        if writer.planned(archive_index).is_none() {
+        let entry_type = entry.header().entry_type();
+        let is_planned = writer.planned(archive_index).is_some();
+        // A hard link that is extracted needs its target's data, even when the target is not.
+        let keeps_data = link_targets.contains(&archive_index)
+            && !entry_type.is_symlink()
+            && !entry_type.is_hard_link();
+        if !is_planned && !keeps_data {
             return Ok(());
         }
-        let entry_type = entry.header().entry_type();
         let mode = entry.header().mode().ok();
 
         if entry_type.is_symlink() {
@@ -319,8 +324,10 @@ pub fn extract(
                 (None, None) => Err("Tar link target is missing".to_string()),
             }
         } else {
-            writer.write(archive_index, entry, mode, false)?;
-            if link_targets.contains(&archive_index) && writer.output_of(archive_index).is_none() {
+            if is_planned {
+                writer.write(archive_index, entry, mode, false)?;
+            }
+            if keeps_data && writer.output_of(archive_index).is_none() {
                 let file = match &mut skipped_targets {
                     Some(file) => file,
                     None => skipped_targets.insert(
@@ -350,14 +357,16 @@ pub(super) fn copy_into(
     path: &Path,
     format: ArchiveFormat,
     builder: &mut tar::Builder<TarEncoder>,
-    new_path: &dyn Fn(&Path) -> Option<PathBuf>,
+    new_path: &super::rewrite::NewPath,
     sink: &ProgressSink,
 ) -> Result<(), String> {
     for_each_entry(path, format, Some(sink), |_, entry| {
-        let Some(target_path) = new_path(&entry_path(entry)?) else {
+        let entry_type = entry.header().entry_type();
+        // Hard links are extracted as copies with the same data.
+        let exact = entry_type.is_dir() || entry_type.is_hard_link() || is_regular_file(entry_type);
+        let Some(target_path) = new_path(&entry_path(entry)?, exact)? else {
             return Ok(());
         };
-        let entry_type = entry.header().entry_type();
         let mut header = entry.header().clone();
         let written = if entry_type.is_hard_link() || entry_type.is_symlink() {
             let mut link = entry
@@ -366,7 +375,7 @@ pub(super) fn copy_into(
                 .unwrap_or_default()
                 .into_owned();
             if entry_type.is_hard_link() {
-                link = new_path(&safe_entry_path(&link)?)
+                link = new_path(&safe_entry_path(&link)?, true)?
                     .ok_or("A hard link in the archive points to a removed entry")?;
             }
             builder.append_link(&mut header, &target_path, &link)
@@ -374,8 +383,9 @@ pub(super) fn copy_into(
             if entry_type.is_gnu_sparse() {
                 // The reader fills in the holes, so the copy is a plain file.
                 header.set_entry_type(tar::EntryType::Regular);
-                header.set_size(entry.size());
             }
+            // The real size may sit in a pax record, which is not copied.
+            header.set_size(entry.size());
             builder.append_data(&mut header, &target_path, entry)
         };
         written.map_err(|error| read_error(Some(sink), "tar entry", error))

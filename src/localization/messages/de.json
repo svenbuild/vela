@@ -1258,7 +1258,8 @@
         "tooLarge": "Das Archiv würde mehr Daten entpacken, als Vela erlaubt.",
         "encodingError": "Dateinamen konnten mit der gewählten Kodierung nicht dekodiert werden.",
         "encrypted": "Dieses Archiv ist verschlüsselt. Mit „Entpacken“ und dem Passwort lässt es sich entpacken.",
-        "readOnly": "Dieses Archiv kann nicht geändert werden."
+        "readOnly": "Dieses Archiv kann nicht geändert werden.",
+        "moveInexact": "Die Auswahl enthält Verknüpfungen oder Spezialdateien, die sich nicht aus einem Archiv verschieben lassen. Die Elemente wurden kopiert, das Archiv bleibt unverändert."
       },
       "optionsDialog": {
         "title": "Archiv-Entpackoptionen",

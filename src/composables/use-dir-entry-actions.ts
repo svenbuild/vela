@@ -174,7 +174,7 @@ export function useDirEntryActions() {
     }
 
     if (targetPaths.length === 1 && isArchiveFolderPath(targetPaths[0])) {
-      return createArchiveItem(targetPaths[0], trimmedName, itemType === 'directory');
+      return await createArchiveItem(targetPaths[0], trimmedName, itemType === 'directory') !== null;
     }
 
     const createdPaths: string[] = [];

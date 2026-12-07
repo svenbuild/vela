@@ -1255,7 +1255,8 @@
         "tooLarge": "O arquivo seria descompactado em mais dados do que o Vela permite.",
         "encodingError": "Falha ao decodificar nomes de arquivo com a codificação selecionada.",
         "encrypted": "Este arquivo compactado está criptografado. Use Extrair para descompactá-lo com a senha.",
-        "readOnly": "Este arquivo compactado não pode ser alterado."
+        "readOnly": "Este arquivo compactado não pode ser alterado.",
+        "moveInexact": "A seleção contém links ou arquivos especiais, que não podem ser movidos para fora de um arquivo compactado. Os itens foram copiados e o arquivo compactado permanece inalterado."
       },
       "optionsDialog": {
         "title": "Opções de extração do arquivo",
