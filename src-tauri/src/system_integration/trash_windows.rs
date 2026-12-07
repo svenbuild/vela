@@ -10,7 +10,6 @@ use std::{
     os::windows::ffi::{OsStrExt, OsStringExt},
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
-    thread,
     time::Duration,
 };
 use tauri::{AppHandle, Emitter};
@@ -18,13 +17,11 @@ use trash::{os_limited, TrashItem};
 use windows::{
     core::{HSTRING, PCWSTR},
     Win32::{
-        Foundation::HWND,
+        Foundation::{ERROR_NOT_READY, FVE_E_LOCKED_VOLUME, HWND, STATUS_FVE_LOCKED_VOLUME},
         Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
         System::{
             Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED},
-            WindowsProgramming::{
-                DRIVE_FIXED, DRIVE_NO_ROOT_DIR, DRIVE_RAMDISK, DRIVE_REMOVABLE, DRIVE_UNKNOWN,
-            },
+            WindowsProgramming::{DRIVE_FIXED, DRIVE_RAMDISK, DRIVE_REMOVABLE, DRIVE_UNKNOWN},
         },
         UI::Shell::{
             Common::ITEMIDLIST, FOLDERID_RecycleBinFolder, ILCreateFromPathW, IShellItem,
@@ -249,31 +246,20 @@ impl TrashWatcher {
         let _ = app.emit(CHANGED, ());
     }
 
-    fn observe(&mut self, current: HashSet<String>, from_notification: bool) -> bool {
-        let changed = self
-            .previous
-            .as_ref()
-            .map_or(from_notification, |previous| *previous != current);
+    fn observe(&mut self, current: HashSet<String>) -> bool {
+        let changed = self.previous.as_ref() != Some(&current);
         self.previous = Some(current);
         changed
     }
 
-    pub(crate) fn refresh(
-        &mut self,
-        app: &AppHandle,
-        from_notification: bool,
-    ) -> Result<(), String> {
-        // The Shell can keep enumerating a detached volume in a long-lived COM apartment.
-        let current = thread::Builder::new()
-            .name("windows-recycle-bin-snapshot".into())
-            .spawn(|| list().map(|items| items.iter().map(id).collect()))
-            .map_err(|error| error.to_string())?
-            .join()
-            .map_err(|_| "Recycle Bin snapshot worker stopped unexpectedly".to_owned())??;
-        if self.observe(current, from_notification) {
+    pub(crate) fn snapshot() -> Result<HashSet<String>, String> {
+        list().map(|items| items.iter().map(id).collect())
+    }
+
+    pub(crate) fn publish(&mut self, app: &AppHandle, current: HashSet<String>) {
+        if self.observe(current) {
             Self::invalidate(app);
         }
-        Ok(())
     }
 }
 
@@ -339,6 +325,7 @@ pub(crate) const DRIVE_EVENTS: SHCNE_ID = SHCNE_ID(
 
 struct VolumeRegistration {
     has_bin: bool,
+    stale: bool,
     _registration: ShellRegistration,
 }
 
@@ -352,7 +339,7 @@ pub(crate) struct RecycleBinRegistration {
     message: u32,
     drives_message: u32,
     _shell: ShellRegistration,
-    _drive_events: Option<ShellRegistration>,
+    drive_events: Option<ShellRegistration>,
     volumes: HashMap<PathBuf, VolumeRegistration>,
     _apartment: ShellApartment,
 }
@@ -366,28 +353,33 @@ impl RecycleBinRegistration {
             .map_err(|error| error.to_string())?;
         let shell =
             ShellRegistration::new(window, message, bin, true, SHCNRF_ShellLevel, BIN_EVENTS)?;
-        let drive_events = ShellRegistration::new(
-            window,
-            drives_message,
-            std::ptr::null_mut(),
-            true,
-            SHCNRF_ShellLevel,
-            DRIVE_EVENTS,
-        )
-        .inspect_err(|error| log::debug!("Could not register Shell drive events: {error}"))
-        .ok();
         Ok(Self {
             window,
             message,
             drives_message,
             _shell: shell,
-            _drive_events: drive_events,
+            drive_events: None,
             volumes: HashMap::new(),
             _apartment: apartment,
         })
     }
 
     pub(crate) fn refresh_volumes(&mut self) -> VolumeCoverage {
+        let missing_drive_events = self.drive_events.is_none();
+        if missing_drive_events {
+            self.drive_events = ShellRegistration::new(
+                self.window,
+                self.drives_message,
+                std::ptr::null_mut(),
+                true,
+                SHCNRF_ShellLevel,
+                DRIVE_EVENTS,
+            )
+            .inspect_err(|error| log::debug!("Could not register Shell drive events: {error}"))
+            .ok();
+        }
+        let mut complete = self.drive_events.is_some();
+        let mut changed = missing_drive_events && complete;
         let mask = unsafe { GetLogicalDrives() };
         if mask == 0 {
             log::debug!(
@@ -395,13 +387,11 @@ impl RecycleBinRegistration {
                 io::Error::last_os_error()
             );
             return VolumeCoverage {
-                changed: false,
+                changed,
                 complete: false,
             };
         }
         let mut roots = HashSet::new();
-        let mut changed = false;
-        let mut complete = true;
         for offset in 0..26 {
             if mask & (1 << offset) == 0 {
                 continue;
@@ -409,29 +399,41 @@ impl RecycleBinRegistration {
             let root = format!("{}:\\", char::from(b'A' + offset));
             let drive_type = unsafe { GetDriveTypeW(&HSTRING::from(&root)) };
             let root = PathBuf::from(root);
-            if matches!(drive_type, DRIVE_UNKNOWN | DRIVE_NO_ROOT_DIR) {
-                log::debug!("Recycle Bin drive is not ready: {}", root.display());
-                roots.insert(root);
-                complete = false;
+            if !matches!(
+                drive_type,
+                DRIVE_FIXED | DRIVE_REMOVABLE | DRIVE_RAMDISK | DRIVE_UNKNOWN
+            ) {
                 continue;
             }
-            if !matches!(drive_type, DRIVE_FIXED | DRIVE_REMOVABLE | DRIVE_RAMDISK) {
-                continue;
-            }
-            roots.insert(root.clone());
             let bin = root.join(RECYCLE_BIN_DIR);
             let has_bin = match bin.try_exists() {
                 Ok(has_bin) => has_bin,
                 Err(error) => {
                     log::debug!("Skipping Recycle Bin {}: {error}", bin.display());
+                    let unavailable = error.raw_os_error().is_some_and(|code| {
+                        code == ERROR_NOT_READY.0 as i32
+                            || code == FVE_E_LOCKED_VOLUME.0
+                            || code == STATUS_FVE_LOCKED_VOLUME.0
+                    }) || (error.kind() == ErrorKind::PermissionDenied
+                        && root
+                            .try_exists()
+                            .is_err_and(|error| error.kind() == ErrorKind::PermissionDenied));
+                    if unavailable {
+                        continue;
+                    }
+                    if let Some(volume) = self.volumes.get_mut(&root) {
+                        volume.stale = true;
+                    }
+                    roots.insert(root);
                     complete = false;
                     continue;
                 }
             };
+            roots.insert(root.clone());
             if !self
                 .volumes
                 .get(&root)
-                .is_some_and(|volume| volume.has_bin == has_bin)
+                .is_some_and(|volume| volume.has_bin == has_bin && !volume.stale)
             {
                 let registration = match self.watch_volume_path(&root, &bin, has_bin) {
                     Ok(registration) => registration,
@@ -445,6 +447,7 @@ impl RecycleBinRegistration {
                     root.clone(),
                     VolumeRegistration {
                         has_bin,
+                        stale: false,
                         _registration: registration,
                     },
                 );
@@ -498,10 +501,9 @@ mod watcher_tests {
     fn overlapping_notifications_emit_only_when_the_snapshot_changes() {
         let mut watcher = TrashWatcher::default();
         let entry = HashSet::from(["file".to_owned()]);
-        assert!(!watcher.observe(HashSet::new(), false));
-        assert!(watcher.observe(entry.clone(), true));
-        assert!(!watcher.observe(entry.clone(), true));
-        assert!(!watcher.observe(entry, false));
-        assert!(watcher.observe(HashSet::new(), true));
+        assert!(watcher.observe(HashSet::new()));
+        assert!(watcher.observe(entry.clone()));
+        assert!(!watcher.observe(entry));
+        assert!(watcher.observe(HashSet::new()));
     }
 }

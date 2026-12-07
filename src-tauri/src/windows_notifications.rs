@@ -2,10 +2,12 @@
 
 use std::{
     cell::Cell,
+    collections::HashSet,
     io,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     sync::{
         atomic::{AtomicU8, Ordering},
+        mpsc::{self, Sender},
         Arc, Mutex, OnceLock,
     },
     thread::{self, JoinHandle},
@@ -50,6 +52,7 @@ const WM_RECYCLE_DRIVES_CHANGED: u32 = WM_APP + 2;
 const BIN_CHANGED: u8 = 1;
 const DRIVES_CHANGED: u8 = 2;
 const REBUILD: u8 = 4;
+const SNAPSHOT_READY: u8 = 8;
 const CHANGE_DELAY: Duration = Duration::from_millis(300);
 const MAX_CHANGE_DELAY: Duration = Duration::from_secs(1);
 const SHUTDOWN_WAIT_MS: u32 = 500;
@@ -392,7 +395,30 @@ fn due(deadline: Option<Instant>, now: Instant) -> bool {
     deadline.is_some_and(|deadline| deadline <= now)
 }
 
-fn run_trash(app: &AppHandle, shared: &Shared) {
+type SnapshotResult = Result<HashSet<String>, String>;
+
+fn start_snapshot(sender: &Sender<SnapshotResult>, shared: &Arc<Shared>) {
+    let result_sender = sender.clone();
+    let state = Arc::downgrade(shared);
+    // Use a fresh COM apartment so the Shell cannot keep enumerating a detached volume.
+    if let Err(error) = thread::Builder::new()
+        .name("windows-recycle-bin-snapshot".into())
+        .spawn(move || {
+            let result = std::panic::catch_unwind(TrashWatcher::snapshot)
+                .unwrap_or_else(|_| Err("Recycle Bin snapshot worker stopped unexpectedly".into()));
+            if result_sender.send(result).is_ok() {
+                if let Some(shared) = state.upgrade() {
+                    shared.request_trash(SNAPSHOT_READY);
+                }
+            }
+        })
+    {
+        let _ = sender.send(Err(error.to_string()));
+        shared.request_trash(SNAPSHOT_READY);
+    }
+}
+
+fn run_trash(app: &AppHandle, shared: &Arc<Shared>) {
     let signals = shared.trash.get().unwrap();
     let handles = [handle(&shared.shutdown), handle(&signals.wake)];
     let mut registration = None;
@@ -401,8 +427,13 @@ fn run_trash(app: &AppHandle, shared: &Shared) {
     let mut drives = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
     let mut contents = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
     let mut poll_at = None;
+    let mut scan_at = None;
+    let mut rebuild_retry = TrashRetry::default();
     let mut retry = TrashRetry::default();
     let mut started = false;
+    let mut pending = false;
+    let (sender, receiver) = mpsc::channel();
+    let mut snapshot = None;
 
     while pump(
         &handles,
@@ -413,8 +444,10 @@ fn run_trash(app: &AppHandle, shared: &Shared) {
                 rebuild.deadline,
                 drives.deadline,
                 contents.deadline,
-                poll_at,
-                retry.deadline,
+                scan_at,
+                rebuild_retry.deadline,
+                poll_at.filter(|_| snapshot.is_none()),
+                retry.deadline.filter(|_| snapshot.is_none()),
             ],
         ),
     ) {
@@ -432,57 +465,86 @@ fn run_trash(app: &AppHandle, shared: &Shared) {
         }
 
         let initial = !started && rebuild_requested;
-        let rebuilding = initial | rebuild.ready(now);
+        let rebuilding = initial | rebuild.ready(now) | due(rebuild_retry.deadline, now);
         if rebuilding {
+            let was_polling = started && registration.is_none();
             drop(registration.take());
-            registration = shared.window.get().copied().flatten().and_then(|window| {
-                RecycleBinRegistration::new(
+            let window = shared.window.get().copied().flatten();
+            if let Some(window) = window {
+                match RecycleBinRegistration::new(
                     HWND(window as *mut _),
                     WM_RECYCLE_BIN_CHANGED,
                     WM_RECYCLE_DRIVES_CHANGED,
-                )
-                .inspect_err(|error| {
-                    log::warn!("Recycle Bin listener unavailable, using polling: {error}")
-                })
-                .ok()
-            });
-            started = true;
-        }
-
-        let polling = due(poll_at, now);
-        let mut volumes_changed = false;
-        if drives.ready(now) | rebuilding | polling {
-            let complete = registration.as_mut().is_some_and(|registration| {
-                let coverage = registration.refresh_volumes();
-                volumes_changed = coverage.changed || (coverage.complete && poll_at.is_some());
-                coverage.complete
-            });
-            if complete {
-                poll_at = None;
-            } else if polling || poll_at.is_none() {
-                poll_at = Some(Instant::now() + TRASH_POLL_INTERVAL);
-            }
-        }
-
-        let notification = contents.ready(now) || volumes_changed || (rebuilding && !initial);
-        let now = Instant::now();
-        let required =
-            initial || due(retry.deadline, now) || (notification && retry.deadline.is_none());
-        if required || polling {
-            let from_notification = !initial && (notification || retry.deadline.is_some());
-            if let Err(error) = watcher.refresh(app, from_notification) {
-                if required && retry.deadline.is_none() {
-                    log::warn!("Could not refresh Recycle Bin, will retry: {error}");
-                } else {
-                    log::debug!("Could not refresh Recycle Bin: {error}");
+                ) {
+                    Ok(watch) => {
+                        registration = Some(watch);
+                        rebuild_retry.succeeded();
+                    }
+                    Err(error) => {
+                        if rebuild_retry.deadline.is_none() {
+                            log::warn!("Recycle Bin listener unavailable, using polling: {error}");
+                        } else {
+                            log::debug!("Recycle Bin listener still unavailable: {error}");
+                        }
+                        rebuild_retry.failed(Instant::now(), true, TRASH_POLL_INTERVAL);
+                    }
                 }
-                retry.failed(Instant::now(), required, TRASH_POLL_INTERVAL);
-            } else {
-                retry.succeeded();
+            }
+            if registration.is_some() {
+                poll_at = None;
+                pending |= !initial;
+            } else if !was_polling {
+                poll_at = Some(Instant::now() + TRASH_POLL_INTERVAL);
             }
             if initial {
                 TrashWatcher::invalidate(app);
             }
+            started = true;
+        }
+
+        let scanning = due(scan_at, now);
+        if drives.ready(now) | rebuilding | scanning {
+            if let Some(registration) = registration.as_mut() {
+                let coverage = registration.refresh_volumes();
+                pending |= coverage.changed && !initial;
+                if coverage.complete {
+                    scan_at = None;
+                } else if scanning || scan_at.is_none() {
+                    scan_at = Some(Instant::now() + TRASH_POLL_INTERVAL);
+                }
+            } else {
+                scan_at = None;
+            }
+        }
+
+        if let Ok(result) = receiver.try_recv() {
+            let required = snapshot.take().unwrap_or(false);
+            match result {
+                Ok(current) => {
+                    watcher.publish(app, current);
+                    retry.succeeded();
+                }
+                Err(error) => {
+                    if required && retry.deadline.is_none() {
+                        log::warn!("Could not refresh Recycle Bin, will retry: {error}");
+                    } else {
+                        log::debug!("Could not refresh Recycle Bin: {error}");
+                    }
+                    retry.failed(Instant::now(), required, TRASH_POLL_INTERVAL);
+                }
+            }
+            if registration.is_none() {
+                poll_at = Some(Instant::now() + TRASH_POLL_INTERVAL);
+            }
+        }
+
+        let now = Instant::now();
+        pending |= contents.ready(now);
+        let required = due(retry.deadline, now) || (pending && retry.deadline.is_none());
+        if started && snapshot.is_none() && (required || due(poll_at, now)) {
+            pending = false;
+            snapshot = Some(required);
+            start_snapshot(&sender, shared);
         }
     }
 }

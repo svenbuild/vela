@@ -9,25 +9,6 @@ pub(crate) struct Debounce {
     maximum: Duration,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn continuous_notifications_cannot_postpone_a_scan() {
-        let start = Instant::now();
-        let maximum = Duration::from_secs(1);
-        let mut changes = Debounce::new(Duration::from_millis(300), maximum);
-        for step in 0..10 {
-            let now = start + Duration::from_millis(step * 100);
-            changes.change(now);
-            assert!(!changes.ready(now));
-        }
-        assert!(changes.ready(start + maximum));
-        assert!(!changes.ready(start + maximum));
-    }
-}
-
 impl Debounce {
     pub(crate) fn new(delay: Duration, maximum: Duration) -> Self {
         Self {
@@ -51,5 +32,24 @@ impl Debounce {
         } else {
             false
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn continuous_notifications_cannot_postpone_a_scan() {
+        let start = Instant::now();
+        let maximum = Duration::from_secs(1);
+        let mut changes = Debounce::new(Duration::from_millis(300), maximum);
+        for step in 0..10 {
+            let now = start + Duration::from_millis(step * 100);
+            changes.change(now);
+            assert!(!changes.ready(now));
+        }
+        assert!(changes.ready(start + maximum));
+        assert!(!changes.ready(start + maximum));
     }
 }

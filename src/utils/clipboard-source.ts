@@ -33,9 +33,9 @@ const KNOWN_PROCESS_DISPLAY_NAMES: Record<string, string> = {
   whatsapp: 'WhatsApp',
 };
 
-export async function readClipboardSourceContext(): Promise<ClipboardSourceContext> {
+export async function readClipboardSourceContext(token?: string | null): Promise<ClipboardSourceContext> {
   try {
-    return await invoke<ClipboardSourceContext>('get_clipboard_source_context');
+    return await invoke<ClipboardSourceContext>('get_clipboard_source_context', { token });
   }
   catch {
     return {};

@@ -31,7 +31,7 @@ impl ClipboardWatcher {
     pub(crate) fn refresh(&mut self, app: &AppHandle) {
         let next_token = clipboard_sequence_number();
         if self.last_token != next_token {
-            clipboard_source::snapshot_clipboard_source_context();
+            clipboard_source::snapshot_clipboard_source_context(next_token);
             let _ = app.emit("system-clipboard-changed", next_token.to_string());
             self.last_token = next_token;
         }
@@ -39,7 +39,7 @@ impl ClipboardWatcher {
 }
 
 #[cfg(windows)]
-fn clipboard_sequence_number() -> u32 {
+pub(crate) fn clipboard_sequence_number() -> u32 {
     use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
 
     unsafe { GetClipboardSequenceNumber() }

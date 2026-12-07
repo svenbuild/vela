@@ -64,7 +64,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Copy/move with progress and conflict dialog | todo | |
 | Undo | todo | |
 | Trash: browse, restore, empty | wip | |
-| Windows Recycle Bin change notifications | review | Start on subscription. Reconnect after Explorer restarts and poll while Shell or drive registrations are incomplete. |
+| Windows Recycle Bin change notifications | review | Start on subscription. Retry missing drive watches and poll for contents if the Shell registration is unavailable. |
 | Rename, new file/folder, batch rename | todo | |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
