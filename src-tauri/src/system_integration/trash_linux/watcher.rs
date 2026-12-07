@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::{discover, recover_if_idle};
-use crate::dir_reader::mount::{read_mounts_from, LinuxMount, MOUNT_INFO};
+use crate::{
+    debounce::Debounce,
+    dir_reader::mount::{read_mounts_from, LinuxMount, MOUNT_INFO},
+};
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::{
     collections::HashSet,
@@ -159,28 +162,6 @@ impl WatchSet {
     }
 }
 
-#[derive(Default)]
-struct Debounce {
-    deadline: Option<Instant>,
-    limit: Option<Instant>,
-}
-
-impl Debounce {
-    fn change(&mut self, now: Instant) {
-        let limit = *self.limit.get_or_insert(now + MAX_DEBOUNCE);
-        self.deadline = Some((now + DEBOUNCE).min(limit));
-    }
-
-    fn ready(&mut self, now: Instant) -> bool {
-        if self.deadline.is_some_and(|deadline| now >= deadline) {
-            *self = Self::default();
-            true
-        } else {
-            false
-        }
-    }
-}
-
 pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
     let (sender, receiver) = mpsc::channel();
     let events = sender.clone();
@@ -211,7 +192,7 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
 
     let mut mounts = Vec::new();
     let mut watches = WatchSet::default();
-    let mut debounce = Debounce::default();
+    let mut debounce = Debounce::new(DEBOUNCE, MAX_DEBOUNCE);
     let mut next_discovery = Instant::now() + DISCOVERY_INTERVAL;
     loop {
         let deadline = debounce
@@ -326,7 +307,7 @@ mod tests {
             topology: HashSet::from([parent.join("Trash")]),
             ..Targets::default()
         };
-        let mut debounce = Debounce::default();
+        let mut debounce = Debounce::new(DEBOUNCE, MAX_DEBOUNCE);
         let start = Instant::now();
         debounce.change(start);
         let noise = Event::new(EventKind::Any).add_path(parent.join("unrelated"));
@@ -340,7 +321,7 @@ mod tests {
     #[test]
     fn continuous_events_are_reported_within_one_second() {
         let start = Instant::now();
-        let mut debounce = Debounce::default();
+        let mut debounce = Debounce::new(DEBOUNCE, MAX_DEBOUNCE);
         for elapsed in (0..1000).step_by(50) {
             let now = start + Duration::from_millis(elapsed);
             debounce.change(now);
@@ -353,7 +334,7 @@ mod tests {
     fn a_burst_emits_once_after_the_last_change() {
         let first = Instant::now();
         let last = first + Duration::from_millis(150);
-        let mut debounce = Debounce::default();
+        let mut debounce = Debounce::new(DEBOUNCE, MAX_DEBOUNCE);
         debounce.change(first);
         debounce.change(last);
         assert!(!debounce.ready(first + DEBOUNCE));

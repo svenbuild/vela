@@ -6,8 +6,6 @@ mod files;
 mod image;
 #[cfg(target_os = "linux")]
 mod linux;
-#[cfg(not(target_os = "linux"))]
-mod text;
 mod types;
 #[cfg(target_os = "windows")]
 mod windows;
@@ -15,8 +13,6 @@ mod windows;
 #[cfg(target_os = "linux")]
 pub(crate) use linux::watch;
 
-#[cfg(not(target_os = "linux"))]
-pub use text::read_clipboard_change_token_sync;
 pub use types::{
     SystemClipboardFiles, SystemClipboardImageInfo, SystemClipboardImagePasteResult,
     SystemClipboardSavedImage,
