@@ -339,6 +339,49 @@ describe('useDirSizesStore directory size watch', () => {
     expect(store.isLoading(path)).toBe(false);
   });
 
+  it('cancels a prepared request by id without starting a worker', async () => {
+    const store = useDirSizesStore();
+    const path = '/drive/photos';
+    const prepared = deferred<void>();
+    invokeMock.mockImplementation((command: string) =>
+      command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(false));
+
+    const scan = store.requestSizeFull(path, { showInStatusCenter: false });
+    await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
+    const [, args] = invokeMock.mock.calls.find(call => call[0] === 'prepare_dir_size')!;
+    await store.cancelSize(path);
+    prepared.resolve();
+    await scan;
+
+    expect(invokeMock).toHaveBeenLastCalledWith('cancel_dir_size_request', args);
+    expect(invokeMock).not.toHaveBeenCalledWith('get_dir_size', expect.anything());
+  });
+
+  it('keeps zero-byte partial results out of the size column and returns them to Properties', async () => {
+    const store = useDirSizesStore();
+    const path = '/drive/photos';
+    const partial = folderResult(path, {
+      size: 0,
+      status: 'Timeout',
+      dir_count: 3,
+    });
+    const batch = store.requestSizesBatch([path]);
+    await waitFor(() => batches.length === 1);
+    batches[0]!.resolve([partial]);
+    await batch;
+
+    expect(store.getSize(path)).toBeUndefined();
+    invokeMock.mockImplementation((command: string) =>
+      Promise.resolve(command === 'get_dir_size' ? partial : null));
+    const full = await store.requestSizeFull(path, { showInStatusCenter: false });
+    expect(full).toMatchObject({
+      status: 'Partial',
+      size: 0,
+      dirCount: 3,
+    });
+    expect(store.getSize(path)).toBeUndefined();
+  });
+
   it('pins again when the previous pin failed', async () => {
     const dirSizesStore = useDirSizesStore();
     let pinAttempts = 0;

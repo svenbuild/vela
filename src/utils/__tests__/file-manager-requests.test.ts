@@ -7,18 +7,24 @@ import {
   showFileManagerProperties,
 } from '@/utils/file-manager-requests';
 
-it('opens one selection and keeps a newer request open when the old dialog closes', () => {
-  showFileManagerProperties(['/a', '/a', '/b']);
+it('normalizes the selection and queues further dialogs until the active one closes', () => {
+  showFileManagerProperties(['/a/', '/a', '/b//', '/', '///']);
   const first = propertiesRequest.value!;
-  expect(first.paths).toEqual(['/a', '/b']);
+  expect(first.paths).toEqual(['/a', '/b', '/']);
 
   showFileManagerProperties([]);
   expect(propertiesRequest.value).toBe(first);
 
   showFileManagerProperties(['/c']);
+  showFileManagerProperties(['/d']);
+  expect(propertiesRequest.value).toBe(first);
   dismissFileManagerProperties(first.id);
   expect(propertiesRequest.value?.paths).toEqual(['/c']);
 
+  dismissFileManagerProperties(first.id);
+  expect(propertiesRequest.value?.paths).toEqual(['/c']);
+  dismissFileManagerProperties(propertiesRequest.value!.id);
+  expect(propertiesRequest.value?.paths).toEqual(['/d']);
   dismissFileManagerProperties(propertiesRequest.value!.id);
   expect(propertiesRequest.value).toBeNull();
 });

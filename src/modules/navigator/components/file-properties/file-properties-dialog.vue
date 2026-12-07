@@ -20,6 +20,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 import { getEntryActionPolicy } from '@/utils/entry-action-policy';
 import {
+  FILE_PROPERTIES_CHANGED,
   getFileProperties,
   getPropertiesMetadata,
   setFileExecutable,
@@ -223,6 +224,12 @@ function applyOnEnter(event: KeyboardEvent) {
   void apply();
 }
 
+function assertSameFile(previous: FileProperties, current: FileProperties) {
+  if (previous.identity.device !== current.identity.device || previous.identity.inode !== current.identity.inode) {
+    throw FILE_PROPERTIES_CHANGED;
+  }
+}
+
 async function apply() {
   const item = entry.value;
 
@@ -233,58 +240,58 @@ async function apply() {
   applying.value = true;
   applyError.value = '';
   let path = item.path;
+  const before = modeChanged.value ? properties.value : undefined;
+  const wanted = mode.value;
 
   try {
     if (renameChanged.value) {
-      const wasScanning = scanning.value;
+      if (before) {
+        assertSameFile(before, await getFileProperties(path));
+      }
+
       await folders.stop();
       const renamedPath = await renameItem(item, name.value);
 
-      if (renamedPath) {
-        path = renamedPath;
-        folders.remap(item.path, path);
-        const [result] = await getPropertiesMetadata([path]).catch(() => []);
-        entries.value = [result && 'Ok' in result
-          ? result.Ok
-          : {
-              ...item,
-              path,
-              name: name.value.trim(),
-            }];
-        name.value = entries.value[0]!.name;
-      }
-
-      if (wasScanning && !disposed) {
-        void folders.start([path]);
-      }
-
       if (!renamedPath) {
-        applyError.value = t('notifications.failedToRenameItem');
         return;
       }
+
+      path = renamedPath;
+      folders.remap(item.path, path);
+      const [result] = await getPropertiesMetadata([path]).catch(() => []);
+      entries.value = [result && 'Ok' in result
+        ? result.Ok
+        : {
+            ...item,
+            path,
+            name: name.value.trim(),
+          }];
+      name.value = entries.value[0]!.name;
     }
 
-    const before = properties.value;
+    if (before) {
+      const edit = {
+        identity: before.identity,
+        changed: before.mode ^ wanted,
+      };
 
-    if (modeChanged.value && before) {
-      if (item.isFile && canApplyExecutableOnly(before.mode, mode.value)) {
-        await setFileExecutable(path, executable.value);
+      if (item.isFile && canApplyExecutableOnly(before.mode, wanted)) {
+        await setFileExecutable(path, wanted & executeMask, edit);
       }
       else {
-        await setFilePermissions(path, mode.value);
+        await setFilePermissions(path, wanted, undefined, edit);
       }
 
-      properties.value = {
-        ...before,
-        mode: mode.value,
-      };
       const updated = await getFileProperties(path);
+      assertSameFile(before, updated);
       properties.value = updated;
       mode.value = updated.mode;
     }
   }
   catch (error) {
-    applyError.value = t('fileBrowser.propertyDetails.permissionsFailed', { error: String(error) });
+    applyError.value = error === FILE_PROPERTIES_CHANGED
+      ? t('fileBrowser.propertyDetails.changedReload')
+      : t('fileBrowser.propertyDetails.permissionsFailed', { error: String(error) });
   }
   finally {
     applying.value = false;

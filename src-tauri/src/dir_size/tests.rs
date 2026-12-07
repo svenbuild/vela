@@ -52,6 +52,37 @@ fn assert_pool_thread() {
 }
 
 #[test]
+fn cancellation_before_job_registration_stops_only_that_request() {
+    let _lock = test_lock();
+    let path = unique_test_path("early-cancel");
+    let id = "early-cancel".to_owned();
+    let newer_id = "early-cancel-retry".to_owned();
+    prepare_dir_size(id.clone());
+    prepare_dir_size(newer_id.clone());
+    let cancel = lock_mutex(&SIZE_REQUESTS).get(&id).cloned().unwrap();
+
+    assert!(cancel_dir_size_request(id.clone()));
+    assert!(!lock_mutex(&SIZE_REQUESTS).contains_key(&id));
+    let request = JobRequest {
+        timeout: None,
+        use_cache: false,
+        require_pin: false,
+        track_progress: true,
+        allow_pin_retry: false,
+        cancel: Some(cancel),
+        emit: None,
+    };
+    let result = schedule_dir_size_job(path.clone(), request, |_, _| {
+        panic!("cancelled scan ran");
+    })
+    .wait();
+    assert_eq!(result.status, SizeStatus::Cancelled);
+    assert!(!job_is_in_flight(&path));
+    assert!(!lock_mutex(&SIZE_REQUESTS)[&newer_id].load(Ordering::SeqCst));
+    cancel_dir_size_request(newer_id);
+}
+
+#[test]
 fn duplicate_requests_share_one_job() {
     let _lock = test_lock();
     let path = unique_test_path("dedup");
@@ -873,6 +904,7 @@ fn finished_job_emits_its_result_before_the_waiter_returns() {
             require_pin: false,
             track_progress: false,
             allow_pin_retry: false,
+            cancel: None,
             emit: Some(emit),
         },
         |_cancel, _progress| dir_size_result("emit", 6, SizeStatus::Complete, 1, 0, None),

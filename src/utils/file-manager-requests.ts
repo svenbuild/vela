@@ -3,6 +3,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { shallowRef } from 'vue';
+import { stripTrailingSlashesPreservingRoot } from '@/utils/normalize-path';
 
 export interface FileManagerRequest {
   targets: Array<{
@@ -46,24 +47,33 @@ export async function listenForFileManagerRequests(handle: (request: FileManager
   };
 }
 
-export const propertiesRequest = shallowRef<{
+interface PropertiesRequest {
   id: number;
   paths: string[];
-} | null>(null);
+}
 
+export const propertiesRequest = shallowRef<PropertiesRequest | null>(null);
+const pendingPropertiesRequests: PropertiesRequest[] = [];
 let nextPropertiesRequestId = 0;
 
 export function showFileManagerProperties(paths: string[]) {
   if (paths.length) {
-    propertiesRequest.value = {
+    const request = {
       id: ++nextPropertiesRequestId,
-      paths: [...new Set(paths)],
+      paths: [...new Set(paths.map(stripTrailingSlashesPreservingRoot))],
     };
+
+    if (propertiesRequest.value) {
+      pendingPropertiesRequests.push(request);
+    }
+    else {
+      propertiesRequest.value = request;
+    }
   }
 }
 
 export function dismissFileManagerProperties(id: number) {
   if (propertiesRequest.value?.id === id) {
-    propertiesRequest.value = null;
+    propertiesRequest.value = pendingPropertiesRequests.shift() ?? null;
   }
 }

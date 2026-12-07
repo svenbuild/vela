@@ -2,6 +2,7 @@
 
 use super::{
     mime::{self, DIRECTORY_MIME},
+    properties::strip_trailing_separators,
     VELA_DESKTOP,
 };
 use gtk::prelude::{GtkWindowExt, WidgetExt};
@@ -86,6 +87,20 @@ fn request(action: Action, uris: &[String]) -> Result<FileManagerRequest, fdo::E
     let mut request = FileManagerRequest::default();
     for uri in uris {
         let path = local_path(uri)?;
+        if matches!(action, Action::Properties) {
+            let path = strip_trailing_separators(path.to_str().expect("validated UTF-8 path"));
+            std::fs::symlink_metadata(path)
+                .map_err(|error| fdo::Error::Failed(format!("{path}: {error}")))?;
+            if !request
+                .properties_paths
+                .iter()
+                .any(|existing| existing == path)
+            {
+                request.properties_paths.push(path.to_owned());
+            }
+            continue;
+        }
+
         let metadata = match action {
             Action::Open => std::fs::metadata(&path),
             _ => std::fs::symlink_metadata(&path),
@@ -123,9 +138,6 @@ fn request(action: Action, uris: &[String]) -> Result<FileManagerRequest, fdo::E
             && !target.selection.contains(&path_text)
         {
             target.selection.push(path_text.clone());
-        }
-        if matches!(action, Action::Properties) && !request.properties_paths.contains(&path_text) {
-            request.properties_paths.push(path_text);
         }
     }
     Ok(request)
@@ -389,6 +401,17 @@ mod tests {
             super::request(Action::Open, &uris[1..]).unwrap().targets[0].directory_path,
             folder.to_str().unwrap()
         );
+    }
+
+    #[test]
+    fn show_properties_keeps_links_and_skips_navigation_targets() {
+        let temp = tempfile::tempdir().unwrap();
+        let link = temp.path().join("link");
+        std::os::unix::fs::symlink("missing", &link).unwrap();
+        let uri = Url::from_file_path(&link).unwrap().to_string();
+        let request = super::request(Action::Properties, &[format!("{uri}/"), uri]).unwrap();
+        assert_eq!(request.properties_paths, [link.to_str().unwrap()]);
+        assert!(request.targets.is_empty());
     }
 
     #[test]

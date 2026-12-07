@@ -9,6 +9,7 @@ import { listen } from '@tauri-apps/api/event';
 import { replacePathPrefix } from '@/utils/file-operation-paths';
 import { rekeyPathMap } from '@/utils/rekey-path-map';
 import normalizePath, { canonicalizePath } from '@/utils/normalize-path';
+import uniqueId from '@/utils/unique-id';
 import { useStatusCenterStore } from './status-center';
 
 export type SizeStatus = 'Complete' | 'Partial' | 'Error' | 'Loading';
@@ -58,7 +59,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   const directoryPins = new Map<string, number>();
   const batchRequestIds = new Map<string, Set<number>>();
   const explicitPaths = new Set<string>();
-  const explicitRequestIds = new Map<string, number>();
+  const explicitRequestIds = new Map<string, string>();
   let quickScanGaveUpPaths = new Set<string>();
   let stalePaths = new Set<string>();
   let nextBatchRequestId = 1;
@@ -126,7 +127,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
   }
 
-  function toSizeInfo(result: DirSizeResult): DirSizeInfo | null {
+  function toSizeInfo(result: DirSizeResult, includeEmptyPartial = false): DirSizeInfo | null {
     const base = {
       size: result.size,
       allocatedSize: result.allocated_size,
@@ -144,7 +145,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
 
     if (result.status === 'Partial' || result.status === 'Timeout') {
-      return result.size > 0 || result.file_count > 0 || result.dir_count > 0 || (result.skipped_count ?? 0) > 0
+      return result.size > 0 || (includeEmptyPartial && !!(result.file_count || result.dir_count || result.skipped_count))
         ? {
             ...base,
             status: 'Partial',
@@ -206,15 +207,8 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
   }
 
-  function explicitRequestIsCurrent(path: string, requestId: number): boolean {
+  function explicitRequestIsCurrent(path: string, requestId: string): boolean {
     return explicitRequestIds.get(path) === requestId;
-  }
-
-  function trackExplicitRequest(path: string): number {
-    const requestId = nextBatchRequestId;
-    nextBatchRequestId += 1;
-    explicitRequestIds.set(path, requestId);
-    return requestId;
   }
 
   function requestIsActive(path: string): boolean {
@@ -242,7 +236,10 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     for (const progress of snapshot) {
       const path = normalizePath(progress.path);
 
-      if (!isFullScanRunning(path) || !(progress.size || progress.file_count || progress.dir_count)) {
+      const hasProgress = progress.size > 0
+        || (explicitRequestIds.has(path) && !!(progress.file_count || progress.dir_count));
+
+      if (!isFullScanRunning(path) || !hasProgress) {
         continue;
       }
 
@@ -298,7 +295,8 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       return null;
     }
 
-    const requestId = trackExplicitRequest(path);
+    const requestId = uniqueId();
+    explicitRequestIds.set(path, requestId);
     explicitPaths.add(path);
     quickScanGaveUpPaths.delete(path);
 
@@ -331,9 +329,17 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         return null;
       }
 
+      await invoke('prepare_dir_size', { requestId });
+
+      if (!explicitRequestIsCurrent(path, requestId)) {
+        await invoke('cancel_dir_size_request', { requestId });
+        return null;
+      }
+
       const result = await invoke<DirSizeResult>('get_dir_size', {
         path,
         timeoutMs: null,
+        requestId,
       });
 
       if (!explicitRequestIsCurrent(path, requestId)) {
@@ -355,7 +361,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         }
       }
 
-      return getSize(currentPath) ?? null;
+      return getSize(currentPath) ?? (showInStatusCenter ? null : toSizeInfo(result, true));
     }
     catch (error) {
       if (!explicitRequestIsCurrent(path, requestId)) {
@@ -721,11 +727,12 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     const statusCenterStore = useStatusCenterStore();
 
     invalidateBatchRequests(path);
-    const explicitlyRequested = explicitPaths.delete(path);
+    explicitPaths.delete(path);
+    const requestId = explicitRequestIds.get(path);
     explicitRequestIds.delete(path);
 
     try {
-      const cancelled = await invoke<boolean>('cancel_dir_size', { path }) || explicitlyRequested;
+      const cancelled = (await cancelScan(path, requestId)) || requestId !== undefined;
 
       if (cancelled && !requestIsActive(path)) {
         pendingPaths.value.delete(path);
@@ -741,6 +748,12 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       console.error('Failed to cancel size calculation:', error);
       return false;
     }
+  }
+
+  function cancelScan(path: string, requestId?: string) {
+    return requestId
+      ? invoke<boolean>('cancel_dir_size_request', { requestId })
+      : invoke<boolean>('cancel_dir_size', { path });
   }
 
   function remapPathSet(paths: Set<string>, oldPath: string, newPath: string): Set<string> {
@@ -805,6 +818,11 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   }
 
   function invalidate(paths: string[]) {
+    const requests = paths.map(path => ({
+      path,
+      requestId: explicitRequestIds.get(path),
+    }));
+
     for (const path of paths) {
       sizes.value.delete(path);
       pendingPaths.value.delete(path);
@@ -817,7 +835,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
 
     return Promise.all([
       invoke('invalidate_dir_size_cache', { paths }),
-      ...paths.map(path => invoke('cancel_dir_size', { path })),
+      ...requests.map(({ path, requestId }) => cancelScan(path, requestId)),
     ]).then(() => undefined).catch((error: unknown) => {
       console.error('Failed to invalidate cache:', error);
     });

@@ -42,7 +42,5 @@ export function formatOctalMode(mode: number): string {
 
 export function canApplyExecutableOnly(before: number, after: number): boolean {
   const changed = before ^ after;
-  const executeBits = after & executeMask;
-  return changed !== 0 && (changed & ~executeMask) === 0
-    && (executeBits === 0 || executeBits === executeMask);
+  return changed !== 0 && (changed & ~executeMask) === 0;
 }

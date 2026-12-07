@@ -109,6 +109,7 @@ struct JobRequest {
     require_pin: bool,
     track_progress: bool,
     allow_pin_retry: bool,
+    cancel: Option<Arc<AtomicBool>>,
     emit: Option<ResultEmitter>,
 }
 
@@ -153,6 +154,8 @@ static DIR_SIZE_PINS: Lazy<Mutex<HashMap<String, usize>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));
 
 static JOBS: Lazy<Mutex<HashMap<String, InFlightJob>>> = Lazy::new(|| Mutex::new(HashMap::new()));
+static SIZE_REQUESTS: Lazy<Mutex<HashMap<String, Arc<AtomicBool>>>> =
+    Lazy::new(|| Mutex::new(HashMap::new()));
 
 static NEXT_JOB_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -678,7 +681,12 @@ fn claim_job(path: &str, request: &JobRequest) -> Claim {
     let normalized = normalize_path(path);
     let pins = lock_mutex(&DIR_SIZE_PINS);
     let mut jobs = lock_mutex(&JOBS);
-    if request.require_pin && pin_count(&pins, &normalized) == 0 {
+    if request
+        .cancel
+        .as_ref()
+        .is_some_and(|cancel| cancel.load(Ordering::SeqCst))
+        || (request.require_pin && pin_count(&pins, &normalized) == 0)
+    {
         return Claim::Abandoned;
     }
 
@@ -698,7 +706,7 @@ fn claim_job(path: &str, request: &JobRequest) -> Claim {
     }
 
     let job_id = NEXT_JOB_ID.fetch_add(1, Ordering::Relaxed);
-    let cancel = Arc::new(AtomicBool::new(false));
+    let cancel = request.cancel.clone().unwrap_or_default();
     let shared = JobShared::pending();
     let progress = if request.track_progress {
         Some(new_progress())
@@ -758,7 +766,11 @@ where
             let job = finish.job.as_ref().expect("dir size job");
             (Arc::clone(&job.cancel), job.progress.clone())
         };
-        let result = work(cancel, progress);
+        let result = if cancel.load(Ordering::SeqCst) {
+            cancelled_result(&finish.job.as_ref().expect("dir size job").path)
+        } else {
+            work(cancel, progress)
+        };
         finish.complete(result);
     };
     pool.spawn(run);
@@ -852,6 +864,7 @@ where
             require_pin,
             track_progress,
             allow_pin_retry: true,
+            cancel: None,
             emit: None,
         },
         work,
@@ -878,6 +891,7 @@ fn run_dir_sizes(
                     require_pin,
                     track_progress,
                     allow_pin_retry: true,
+                    cancel: None,
                     emit: emit.clone(),
                 },
                 calculate_work(work_path, timeout, use_cache),
@@ -927,20 +941,51 @@ fn ensure_progress_ticker(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub async fn get_dir_size(app: AppHandle, path: String, timeout_ms: Option<u64>) -> DirSizeResult {
+pub fn prepare_dir_size(request_id: String) {
+    lock_mutex(&SIZE_REQUESTS).entry(request_id).or_default();
+}
+
+#[tauri::command]
+pub fn cancel_dir_size_request(request_id: String) -> bool {
+    let mut requests = lock_mutex(&SIZE_REQUESTS);
+    if let Some(cancel) = requests.remove(&request_id) {
+        cancel.store(true, Ordering::SeqCst);
+        true
+    } else {
+        false
+    }
+}
+
+#[tauri::command]
+pub async fn get_dir_size(
+    app: AppHandle,
+    path: String,
+    timeout_ms: Option<u64>,
+    request_id: String,
+) -> DirSizeResult {
+    let Some(cancel) = lock_mutex(&SIZE_REQUESTS).get(&request_id).cloned() else {
+        return cancelled_result(&path);
+    };
     ensure_progress_ticker(&app);
     let timeout = timeout_ms.map(Duration::from_millis);
     let fallback_path = path.clone();
-    let thread_fallback = fallback_path.clone();
-    let emit = result_emitter(app);
-    tokio::task::spawn_blocking(move || {
-        run_dir_sizes(vec![path], timeout, false, false, true, Some(emit))
-            .into_iter()
-            .next()
-            .unwrap_or_else(|| error_result(&thread_fallback, "Task failed"))
+    let request = JobRequest {
+        timeout,
+        use_cache: false,
+        require_pin: false,
+        track_progress: true,
+        allow_pin_retry: false,
+        cancel: Some(cancel),
+        emit: Some(result_emitter(app)),
+    };
+    let result = tokio::task::spawn_blocking(move || {
+        let work = calculate_work(path.clone(), timeout, false);
+        schedule_dir_size_job(path, request, work).wait()
     })
     .await
-    .unwrap_or_else(|_| error_result(&fallback_path, "Task failed"))
+    .unwrap_or_else(|_| error_result(&fallback_path, "Task failed"));
+    lock_mutex(&SIZE_REQUESTS).remove(&request_id);
+    result
 }
 
 #[tauri::command]

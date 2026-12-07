@@ -477,6 +477,8 @@ pub fn run() {
             dir_reader::get_nfs_locations,
             #[cfg(target_os = "linux")]
             dir_reader::mount_nfs_location,
+            dir_size::prepare_dir_size,
+            dir_size::cancel_dir_size_request,
             dir_size::get_dir_size,
             dir_size::get_dir_sizes_batch,
             dir_size::get_dir_size_progress,
