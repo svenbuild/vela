@@ -2,14 +2,22 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use crate::file_drop::path_volume;
 use crate::file_operations::{
-    copy_items_impl, move_items_impl, FileOperationResult, MovedPathPair, PathResolution,
+    copy_items_impl, move_items_impl, FileOperationResult, JobProgress, MovedPathPair,
+    PathResolution, ProgressScope,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter};
+
+/// One progress event per job and interval at most, never one per file.
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,16 +30,17 @@ pub struct CopyMoveJobRequest {
     pub job_id: String,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CopyMoveJobProgressPayload {
     pub job_id: String,
-    pub percent: u32,
-    pub detail: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub processed_count: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub total_count: Option<u64>,
+    pub preparing: bool,
+    pub paused: bool,
+    pub items_done: u64,
+    pub items_total: u64,
+    pub bytes_done: u64,
+    pub bytes_total: u64,
+    pub current_name: String,
 }
 
 #[derive(Clone, Serialize)]
@@ -47,8 +56,100 @@ pub struct CopyMoveJobFinishedPayload {
     pub moved_paths: Vec<MovedPathPair>,
 }
 
-static COPY_MOVE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
+struct RunningJob {
+    cancel: Arc<AtomicBool>,
+    progress: Arc<JobProgress>,
+}
+
+static COPY_MOVE_JOBS: LazyLock<Mutex<HashMap<String, RunningJob>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn progress_snapshot(job_id: &str, progress: &JobProgress) -> CopyMoveJobProgressPayload {
+    let items_total = progress.items_total.load(Ordering::Relaxed);
+    CopyMoveJobProgressPayload {
+        job_id: job_id.to_string(),
+        preparing: progress.scanning.load(Ordering::Relaxed),
+        paused: progress.paused.load(Ordering::Relaxed),
+        // A same-volume move counts as one item, but merging it into a folder moves its
+        // children one by one.
+        items_done: progress.items_done.load(Ordering::Relaxed).min(items_total),
+        items_total,
+        bytes_done: progress.bytes_done.load(Ordering::Relaxed),
+        bytes_total: progress.bytes_total.load(Ordering::Relaxed),
+        current_name: progress
+            .current_name
+            .lock()
+            .map(|name| name.clone())
+            .unwrap_or_default(),
+    }
+}
+
+/// Counts the files and bytes a job will transfer. A move inside one volume is
+/// a rename, so it counts as one item without walking the folder.
+fn scan_sources(
+    kind: &str,
+    source_paths: &[String],
+    destination_path: &str,
+    cancel: &AtomicBool,
+    progress: &JobProgress,
+) {
+    let destination_volume = path_volume(Path::new(destination_path), true);
+
+    for source_path in source_paths {
+        let source = Path::new(source_path);
+        let is_rename = kind == "move"
+            && destination_volume.is_some()
+            && path_volume(source, false) == destination_volume;
+
+        if is_rename {
+            progress.items_total.fetch_add(1, Ordering::Relaxed);
+        } else {
+            scan_tree(source, cancel, progress);
+        }
+    }
+}
+
+fn scan_tree(root: &Path, cancel: &AtomicBool, progress: &JobProgress) {
+    let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
+
+    while let Some(path) = pending.pop() {
+        while progress.paused.load(Ordering::Relaxed) && !cancel.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        if cancel.load(Ordering::Relaxed) {
+            return;
+        }
+
+        let Ok(metadata) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+
+        if metadata.is_dir() {
+            if let Ok(entries) = fs::read_dir(&path) {
+                pending.extend(entries.flatten().map(|entry| entry.path()));
+            }
+            continue;
+        }
+
+        progress.items_total.fetch_add(1, Ordering::Relaxed);
+        if metadata.is_file() {
+            progress
+                .bytes_total
+                .fetch_add(metadata.len(), Ordering::Relaxed);
+        }
+    }
+}
+
+fn failed_result(error: String) -> FileOperationResult {
+    FileOperationResult {
+        success: false,
+        error: Some(error),
+        copied_count: None,
+        failed_count: None,
+        skipped_count: None,
+        moved_paths: Vec::new(),
+    }
+}
 
 #[tauri::command]
 pub async fn start_copy_move_job(
@@ -60,47 +161,51 @@ pub async fn start_copy_move_job(
     }
 
     let cancel = Arc::new(AtomicBool::new(false));
+    let progress = Arc::new(JobProgress::default());
     {
         let mut guard = COPY_MOVE_JOBS
             .lock()
             .map_err(|_| "Copy/move job registry lock failed".to_string())?;
-        guard.insert(request.job_id.clone(), cancel.clone());
+        guard.insert(
+            request.job_id.clone(),
+            RunningJob {
+                cancel: cancel.clone(),
+                progress: progress.clone(),
+            },
+        );
     }
-
-    let (progress_tx, mut progress_rx) =
-        tokio::sync::mpsc::unbounded_channel::<(u32, String, Option<u64>, Option<u64>)>();
 
     let app_progress = app.clone();
     let job_id_progress = request.job_id.clone();
-    let emit_progress = tokio::spawn(async move {
-        while let Some((percent, detail, processed_count, total_count)) = progress_rx.recv().await {
-            let payload = CopyMoveJobProgressPayload {
-                job_id: job_id_progress.clone(),
-                percent,
-                detail,
-                processed_count,
-                total_count,
-            };
-            let _ = app_progress.emit("copy-move-job-progress", &payload);
+    let ticker_progress = progress.clone();
+    let ticker = tokio::spawn(async move {
+        let mut last_payload: Option<CopyMoveJobProgressPayload> = None;
+        loop {
+            tokio::time::sleep(PROGRESS_INTERVAL).await;
+            let payload = progress_snapshot(&job_id_progress, &ticker_progress);
+            if last_payload.as_ref() != Some(&payload) {
+                let _ = app_progress.emit("copy-move-job-progress", &payload);
+                last_payload = Some(payload);
+            }
         }
     });
 
-    let app_done = app.clone();
     let job_id_done = request.job_id.clone();
-    let kind = request.kind;
-    let source_paths = request.source_paths;
-    let destination_path = request.destination_path;
-    let conflict_resolution = request.conflict_resolution;
-    let per_path_resolutions = request.per_path_resolutions;
+    let CopyMoveJobRequest {
+        kind,
+        source_paths,
+        destination_path,
+        conflict_resolution,
+        per_path_resolutions,
+        ..
+    } = request;
 
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
-            let mut progress_box: Box<dyn FnMut(u32, String, Option<u64>, Option<u64>)> =
-                Box::new(move |percent, detail, processed_count, total_count| {
-                    let _ = progress_tx.send((percent, detail, processed_count, total_count));
-                });
-            let mut progress_option: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> =
-                Some(&mut *progress_box);
+            let _progress_scope = ProgressScope::enter(progress.clone());
+            progress.scanning.store(true, Ordering::Relaxed);
+            scan_sources(&kind, &source_paths, &destination_path, &cancel, &progress);
+            progress.scanning.store(false, Ordering::Relaxed);
 
             match kind.as_str() {
                 "copy" => copy_items_impl(
@@ -109,7 +214,6 @@ pub async fn start_copy_move_job(
                     conflict_resolution,
                     per_path_resolutions,
                     Some(&cancel),
-                    &mut progress_option,
                 ),
                 "move" => move_items_impl(
                     source_paths,
@@ -117,49 +221,32 @@ pub async fn start_copy_move_job(
                     conflict_resolution,
                     per_path_resolutions,
                     Some(&cancel),
-                    &mut progress_option,
                 ),
-                _ => (
-                    FileOperationResult {
-                        success: false,
-                        error: Some("Invalid operation kind".to_string()),
-                        copied_count: None,
-                        failed_count: None,
-                        skipped_count: None,
-                        moved_paths: Vec::new(),
-                    },
-                    false,
-                ),
+                _ => (failed_result("Invalid operation kind".to_string()), false),
             }
         })
         .await;
 
-        let _ = emit_progress.await;
+        ticker.abort();
 
-        let finished = match work_result {
-            Ok((result, cancelled)) => CopyMoveJobFinishedPayload {
-                job_id: job_id_done.clone(),
-                cancelled,
-                success: result.success,
-                error: result.error,
-                copied_count: result.copied_count,
-                failed_count: result.failed_count,
-                skipped_count: result.skipped_count,
-                moved_paths: result.moved_paths,
-            },
-            Err(join_error) => CopyMoveJobFinishedPayload {
-                job_id: job_id_done.clone(),
-                cancelled: false,
-                success: false,
-                error: Some(format!("Copy/move task failed: {}", join_error)),
-                copied_count: None,
-                failed_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
+        let (result, cancelled) = work_result.unwrap_or_else(|join_error| {
+            (
+                failed_result(format!("Copy/move task failed: {}", join_error)),
+                false,
+            )
+        });
+        let finished = CopyMoveJobFinishedPayload {
+            job_id: job_id_done.clone(),
+            cancelled,
+            success: result.success,
+            error: result.error,
+            copied_count: result.copied_count,
+            failed_count: result.failed_count,
+            skipped_count: result.skipped_count,
+            moved_paths: result.moved_paths,
         };
 
-        let _ = app_done.emit("copy-move-job-finished", &finished);
+        let _ = app.emit("copy-move-job-finished", &finished);
 
         if let Ok(mut guard) = COPY_MOVE_JOBS.lock() {
             guard.remove(&job_id_done);
@@ -174,10 +261,111 @@ pub fn cancel_copy_move_job(job_id: String) -> bool {
     let Ok(guard) = COPY_MOVE_JOBS.lock() else {
         return false;
     };
-    if let Some(flag) = guard.get(&job_id) {
-        flag.store(true, Ordering::Relaxed);
+    if let Some(job) = guard.get(&job_id) {
+        job.cancel.store(true, Ordering::Relaxed);
         true
     } else {
         false
+    }
+}
+
+#[tauri::command]
+pub fn pause_copy_move_job(job_id: String, paused: bool) -> bool {
+    let Ok(guard) = COPY_MOVE_JOBS.lock() else {
+        return false;
+    };
+    if let Some(job) = guard.get(&job_id) {
+        job.progress.paused.store(paused, Ordering::Relaxed);
+        true
+    } else {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    fn totals(progress: &JobProgress) -> (u64, u64) {
+        (
+            progress.items_total.load(Ordering::Relaxed),
+            progress.bytes_total.load(Ordering::Relaxed),
+        )
+    }
+
+    #[test]
+    fn copy_scan_counts_every_file_and_its_bytes() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source");
+        fs::create_dir_all(source.join("nested/deeper")).unwrap();
+        fs::write(source.join("a.txt"), b"12345").unwrap();
+        fs::write(source.join("nested/b.txt"), b"123").unwrap();
+        fs::write(source.join("nested/deeper/c.txt"), b"").unwrap();
+        let destination = temp.path().join("destination");
+        fs::create_dir(&destination).unwrap();
+
+        let progress = JobProgress::default();
+        scan_sources(
+            "copy",
+            &[source.to_string_lossy().to_string()],
+            &destination.to_string_lossy(),
+            &AtomicBool::new(false),
+            &progress,
+        );
+
+        assert_eq!(totals(&progress), (3, 8));
+    }
+
+    #[test]
+    fn move_scan_on_the_same_volume_counts_one_item_per_source() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source");
+        fs::create_dir_all(source.join("nested")).unwrap();
+        fs::write(source.join("nested/b.txt"), b"123").unwrap();
+        let destination = temp.path().join("destination");
+        fs::create_dir(&destination).unwrap();
+
+        let progress = JobProgress::default();
+        scan_sources(
+            "move",
+            &[source.to_string_lossy().to_string()],
+            &destination.to_string_lossy(),
+            &AtomicBool::new(false),
+            &progress,
+        );
+
+        assert_eq!(totals(&progress), (1, 0));
+    }
+
+    #[test]
+    fn copy_reports_bytes_and_items_through_the_progress_scope() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source");
+        fs::create_dir_all(source.join("nested")).unwrap();
+        fs::write(source.join("a.txt"), vec![7u8; 4096]).unwrap();
+        fs::write(source.join("nested/b.txt"), vec![1u8; 100]).unwrap();
+        let destination = temp.path().join("destination");
+        fs::create_dir(&destination).unwrap();
+
+        let progress = Arc::new(JobProgress::default());
+        let cancel = Arc::new(AtomicBool::new(false));
+        let _scope = ProgressScope::enter(progress.clone());
+        let (result, cancelled) = copy_items_impl(
+            vec![source.to_string_lossy().to_string()],
+            destination.to_string_lossy().to_string(),
+            None,
+            None,
+            Some(&cancel),
+        );
+
+        assert!(result.success && !cancelled);
+        assert_eq!(progress.items_done.load(Ordering::Relaxed), 2);
+        assert_eq!(progress.bytes_done.load(Ordering::Relaxed), 4196);
+        assert_eq!(result.moved_paths.len(), 1);
+        assert_eq!(
+            result.moved_paths[0].to,
+            crate::utils::normalize_path(&destination.join("source").to_string_lossy())
+        );
     }
 }

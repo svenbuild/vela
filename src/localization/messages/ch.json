@@ -798,7 +798,9 @@
     "deleteSelectedItemsFromDrive": "从驱动器中删除",
     "moveCurrentDirectoryToTrash": "将当前目录移至垃圾箱",
     "deleteCurrentDirectoryFromDrive": "从驱动器中删除当前目录",
-    "toggleCommandPalette": "打开/关闭命令面板"
+    "toggleCommandPalette": "打开/关闭命令面板",
+    "undo": "撤销上一次文件操作",
+    "redo": "重做上一次撤销的文件操作"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -883,7 +885,8 @@
     "storageResetToDefaults": "保存的数据已重置",
     "storageResetToDefaultsDescription": "部分保存的数据已损坏且没有可用的备份，因此已重置为默认值。",
     "undo": "撤销",
-    "undoFailed": "无法撤销"
+    "undoFailed": "无法撤销",
+    "redoFailed": "无法重做"
   },
   "contextMenus": {
     "dirItem": {
@@ -1089,12 +1092,13 @@
     "actionForItem": "此冲突的操作",
     "replaceOverview": "{total} 项中的 {replaced} 项将在目标位置被替换",
     "checkingConflicts": "正在检查冲突…",
-    "skipIdenticalFiles": "跳过 {n} 个大小和日期相同的文件 | 跳过 {n} 个大小和日期相同的文件"
+    "skipIdenticalFiles": "跳过 {n} 个大小和日期相同的文件 | 跳过 {n} 个大小和日期相同的文件",
+    "newer": "较新"
   },
   "topLevelConflictDialog": {
     "title": "项目已存在",
     "description": "此目录中已存在 0 个同名项目。 | 此目录中已存在 1 个同名项目。 | 此目录中已存在 {n} 个同名项目。 | 此目录中已存在 {n} 个同名项目。",
-    "hint": "选择重命名会创建带新名称的项目，选择合并会检查现有项目内部的冲突。",
+    "hint": "保留两者会以编号添加项目，例如“名称 (2)”。合并会合并文件夹，并对两边都有的每个文件进行询问。",
     "rename": "重命名",
     "merge": "合并",
     "moreItems": "+ 另外 {count} 个项目 | + 另外 {count} 个项目"
@@ -1333,7 +1337,8 @@
       "details": "详细信息",
       "tiles": "平铺"
     },
-    "linkNeedsParent": "创建链接需要上级文件夹。"
+    "linkNeedsParent": "创建链接需要上级文件夹。",
+    "invalidNameHint": "名称不能为空，也不能包含 \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",
@@ -1406,7 +1411,11 @@
       "pending": "等待中",
       "cancelling": "正在取消…"
     },
-    "toolbarActiveCount": "0 项操作 | 1 项操作 | {n} 项操作 | {n} 项操作"
+    "toolbarActiveCount": "0 项操作 | 1 项操作 | {n} 项操作 | {n} 项操作",
+    "paused": "已暂停",
+    "pause": "暂停",
+    "resume": "继续",
+    "timeLeft": "剩余 {time}"
   },
   "recalculate": "Recalculate",
   "lanShare": {
@@ -1479,5 +1488,38 @@
       "itemCount": "{count} 项",
       "sourceLimit": "图库未显示所有项目。"
     }
+  },
+  "undoHistory": {
+    "changedSince": "“{name}”此后已在磁盘上更改，因此保持原样。",
+    "notInTrash": "在垃圾桶中找不到“{name}”。"
+  },
+  "newItem": {
+    "folderName": "新建文件夹",
+    "fileName": "新建文本文档.txt"
+  },
+  "batchRename": {
+    "title": "重命名 {n} 个项目",
+    "description": "每个项目的扩展名保持不变。",
+    "pattern": "模式",
+    "findReplace": "查找和替换",
+    "newName": "新名称",
+    "patternHint": "{'{name}'} 是旧名称，{'{n}'} 是编号。",
+    "startAt": "起始编号",
+    "digits": "位数",
+    "find": "查找",
+    "replaceWith": "替换为",
+    "matchCase": "区分大小写",
+    "preview": "预览",
+    "changedCount": "更改：{n} / {total}",
+    "apply": "重命名",
+    "renamedItems": "已重命名 {n} 个项目 | 已重命名 {n} 个项目",
+    "problems": {
+      "invalid": "名称无效",
+      "duplicate": "重复使用",
+      "exists": "名称已被占用"
+    },
+    "problemCount": "{n} 个问题 | {n} 个问题",
+    "moreRows": "另有 {n} 个项目未显示 | 另有 {n} 个项目未显示",
+    "notRestored": "无法恢复以下项目的原名称：\n{paths}"
   }
 }

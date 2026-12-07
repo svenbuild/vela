@@ -10,7 +10,6 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   useClipboardStore,
   type FileOperationResult,
@@ -20,7 +19,9 @@ import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
-import { createTrashUndo, showRenamedToast } from '@/composables/file-operation-undo';
+import { createCreatedItemsEntry, createTrashEntry, showRenamedToast } from '@/composables/file-operation-undo';
+import { showOperationToast } from '@/utils/operation-toast';
+import { recordDeletedPaths } from '@/composables/record-deleted-paths';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import { getParentDirectory, joinPath } from '@/utils/normalize-path';
@@ -46,7 +47,6 @@ export function useDirEntryActions() {
   const router = useRouter();
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
-  const userSettingsStore = useUserSettingsStore();
   const clipboardStore = useClipboardStore();
   const dirSizesStore = useDirSizesStore();
   const deleteJobsStore = useDeleteJobsStore();
@@ -122,17 +122,11 @@ export function useDirEntryActions() {
         const result = await deleteJobsStore.startJob(job.paths, job.useTrash, {
           label: job.useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
           displayPath,
-          getUndo: createTrashUndo,
+          getHistoryEntry: createTrashEntry,
         });
 
         if (result.deletedPaths.length > 0) {
-          workspacesStore.handlePathsDeleted(result.deletedPaths);
-          userStatsStore.handlePathsDeleted(result.deletedPaths);
-          userSettingsStore.handlePathsDeleted(result.deletedPaths);
-          dirSizesStore.invalidate(result.deletedPaths);
-
-          const parentDirs = [...new Set(result.deletedPaths.map(path => getParentDirectory(path)))];
-          workspacesStore.handleDirectoryContentsChanged(parentDirs);
+          recordDeletedPaths(result.deletedPaths);
         }
 
         if (!result.success || result.cancelled) {
@@ -243,7 +237,7 @@ export function useDirEntryActions() {
       return false;
     }
 
-    let successCount = 0;
+    const createdPaths: string[] = [];
     let lastError: string | null = null;
 
     for (const directoryPath of targetPaths) {
@@ -255,7 +249,7 @@ export function useDirEntryActions() {
         });
 
         if (result.success) {
-          successCount++;
+          createdPaths.push(joinPath(directoryPath, trimmedName));
           dirSizesStore.invalidate([directoryPath]);
         }
         else {
@@ -267,16 +261,12 @@ export function useDirEntryActions() {
       }
     }
 
-    if (successCount > 0) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: itemType === 'directory'
-              ? t('dialogs.newDirItemDialog.newDirectoryCreated')
-              : t('dialogs.newDirItemDialog.newFileCreated'),
-            description: '',
-          },
-        },
+    if (createdPaths.length > 0) {
+      showOperationToast({
+        title: itemType === 'directory'
+          ? t('dialogs.newDirItemDialog.newDirectoryCreated')
+          : t('dialogs.newDirItemDialog.newFileCreated'),
+        history: createCreatedItemsEntry(createdPaths),
       });
       workspacesStore.handleDirectoryContentsChanged(targetPaths);
       return true;

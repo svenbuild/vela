@@ -23,7 +23,7 @@ vi.mock('@/components/ui/toaster', () => ({
   },
 }));
 
-import { useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
+import { isConflictResolutionAllowed, useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
 
 function createDeferred<T>() {
   let resolvePromise!: (value: T) => void;
@@ -189,5 +189,23 @@ describe('useConflictResolutionDialog', () => {
 
     await expect(resolutionPromise).resolves.toBeNull();
     expect(toastErrorMock).toHaveBeenCalledWith('described __ARCHIVE_RAR_TOOL_MISSING__');
+  });
+});
+
+describe('isConflictResolutionAllowed', () => {
+  function conflict(sourceIsDir: boolean, destinationIsDir: boolean, replaceRemovesSource = false) {
+    return {
+      source_is_dir: sourceIsDir,
+      destination_is_dir: destinationIsDir,
+      replace_removes_source: replaceRemovesSource,
+    } as ConflictItem;
+  }
+
+  it('never lets a file and a folder replace each other', () => {
+    expect(isConflictResolutionAllowed(conflict(false, true), 'replace')).toBe(false);
+    expect(isConflictResolutionAllowed(conflict(true, false), 'replace')).toBe(false);
+    expect(isConflictResolutionAllowed(conflict(false, true), 'auto-rename')).toBe(true);
+    expect(isConflictResolutionAllowed(conflict(false, false), 'replace')).toBe(true);
+    expect(isConflictResolutionAllowed(conflict(false, false, true), 'replace')).toBe(false);
   });
 });

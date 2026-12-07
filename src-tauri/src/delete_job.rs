@@ -10,7 +10,7 @@ use crate::utils::{
     remove_dir_or_file,
 };
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -38,6 +38,8 @@ pub struct DeleteJobFinishedPayload {
     pub use_trash: bool,
     pub error: Option<String>,
     pub deleted_paths: Vec<String>,
+    /// The trash entry of each deleted path, when it could be found, so undo restores exactly it.
+    pub trash_ids: Vec<Option<String>>,
 }
 
 struct DeleteJobOutcome {
@@ -139,8 +141,32 @@ pub fn recycle_bin_unavailable_paths(paths: Vec<String>) -> Vec<String> {
     crate::utils::recycle_bin_unavailable_paths(paths)
 }
 
+/// The trash ids of these paths before the delete, `None` when the trash could not be read;
+/// see `trash_ids_of`.
+fn trash_ids_before(use_trash: bool, paths: &[String]) -> Option<HashSet<String>> {
+    #[cfg(any(target_os = "linux", windows))]
+    if use_trash {
+        return crate::system_integration::trash_ids_before(paths);
+    }
+    let _ = paths;
+    None
+}
+
+fn trash_ids_of(
+    use_trash: bool,
+    deleted_paths: &[String],
+    before: Option<&HashSet<String>>,
+) -> Vec<Option<String>> {
+    #[cfg(any(target_os = "linux", windows))]
+    if use_trash {
+        return crate::system_integration::new_trash_ids(deleted_paths, before);
+    }
+    let _ = before;
+    vec![None; if use_trash { deleted_paths.len() } else { 0 }]
+}
+
 #[cfg(any(target_os = "linux", windows))]
-fn original_path_key(path: &Path) -> String {
+pub(crate) fn original_path_key(path: &Path) -> String {
     let normalized = normalize_path(&path.to_string_lossy());
 
     if cfg!(windows) {
@@ -257,49 +283,33 @@ pub async fn start_delete_job(
     let use_trash_done = use_trash;
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
-            run_delete_blocking(paths, use_trash, cancel, progress_tx)
+            let before = trash_ids_before(use_trash, &paths);
+            let outcome = run_delete_blocking(paths, use_trash, cancel, progress_tx);
+            let trash_ids = trash_ids_of(use_trash, &outcome.deleted_paths, before.as_ref());
+            (outcome, trash_ids)
         })
         .await;
 
         let _ = emit_progress.await;
 
         let finished = match work_result {
-            Ok(outcome) => {
-                if outcome.cancelled {
-                    DeleteJobFinishedPayload {
-                        job_id: job_id_done.clone(),
-                        success: false,
-                        cancelled: true,
-                        use_trash: use_trash_done,
-                        error: None,
-                        deleted_paths: outcome.deleted_paths,
+            Ok((outcome, trash_ids)) => {
+                let error = match (outcome.cancelled, outcome.failed_count, outcome.last_error) {
+                    (true, _, _) | (false, 0, _) => None,
+                    (false, count, Some(last)) if count > 1 => {
+                        Some(format!("{} paths failed. Last error: {}", count, last))
                     }
-                } else if outcome.failed_count > 0 {
-                    let error = match (outcome.failed_count, outcome.last_error) {
-                        (count, Some(last)) if count > 1 => {
-                            Some(format!("{} paths failed. Last error: {}", count, last))
-                        }
-                        (_, Some(last)) => Some(last),
-                        (count, None) if count > 0 => Some(format!("{} paths failed", count)),
-                        _ => None,
-                    };
-                    DeleteJobFinishedPayload {
-                        job_id: job_id_done.clone(),
-                        success: false,
-                        cancelled: false,
-                        use_trash: use_trash_done,
-                        error,
-                        deleted_paths: outcome.deleted_paths,
-                    }
-                } else {
-                    DeleteJobFinishedPayload {
-                        job_id: job_id_done.clone(),
-                        success: true,
-                        cancelled: false,
-                        use_trash: use_trash_done,
-                        error: None,
-                        deleted_paths: outcome.deleted_paths,
-                    }
+                    (false, _, Some(last)) => Some(last),
+                    (false, count, None) => Some(format!("{} paths failed", count)),
+                };
+                DeleteJobFinishedPayload {
+                    job_id: job_id_done.clone(),
+                    success: !outcome.cancelled && outcome.failed_count == 0,
+                    cancelled: outcome.cancelled,
+                    use_trash: use_trash_done,
+                    error,
+                    deleted_paths: outcome.deleted_paths,
+                    trash_ids,
                 }
             }
             Err(join_error) => DeleteJobFinishedPayload {
@@ -309,6 +319,7 @@ pub async fn start_delete_job(
                 use_trash: use_trash_done,
                 error: Some(format!("Delete task failed: {}", join_error)),
                 deleted_paths: Vec::new(),
+                trash_ids: Vec::new(),
             },
         };
 

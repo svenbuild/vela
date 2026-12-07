@@ -798,7 +798,9 @@
     "deleteSelectedItemsFromDrive": "Eliminar de la unidad",
     "moveCurrentDirectoryToTrash": "Mover el directorio actual a la papelera",
     "deleteCurrentDirectoryFromDrive": "Eliminar el directorio actual de la unidad",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "undo": "Deshacer la última operación de archivos",
+    "redo": "Rehacer la última operación deshecha"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -883,7 +885,8 @@
     "storageResetToDefaults": "Los datos guardados se restablecieron",
     "storageResetToDefaultsDescription": "Algunos datos guardados estaban dañados y no había copia de seguridad, así que se restablecieron a los valores predeterminados.",
     "undo": "Deshacer",
-    "undoFailed": "No se pudo deshacer"
+    "undoFailed": "No se pudo deshacer",
+    "redoFailed": "No se pudo rehacer"
   },
   "contextMenus": {
     "dirItem": {
@@ -1089,12 +1092,13 @@
     "actionForItem": "Acción para este conflicto",
     "replaceOverview": "{replaced} de {total} elementos se reemplazarán en el destino",
     "checkingConflicts": "Comprobando conflictos…",
-    "skipIdenticalFiles": "Omitir {n} archivo con el mismo tamaño y fecha | Omitir {n} archivos con el mismo tamaño y fecha"
+    "skipIdenticalFiles": "Omitir {n} archivo con el mismo tamaño y fecha | Omitir {n} archivos con el mismo tamaño y fecha",
+    "newer": "Más reciente"
   },
   "topLevelConflictDialog": {
     "title": "Los elementos ya existen",
     "description": "0 elementos con estos nombres ya existen en este directorio. | 1 elemento con este nombre ya existe en este directorio. | {n} elementos con estos nombres ya existen en este directorio. | {n} elementos con estos nombres ya existen en este directorio.",
-    "hint": "Elige Renombrar para crear elementos con nombres nuevos, o Fusionar para revisar conflictos dentro de los elementos existentes.",
+    "hint": "Conservar ambos añade los elementos con un número, como «nombre (2)». Combinar une las carpetas y pregunta por cada archivo que existe en ambas.",
     "rename": "Renombrar",
     "merge": "Fusionar",
     "moreItems": "+ {count} elemento más | + {count} elementos más"
@@ -1333,7 +1337,8 @@
       "details": "Detalles",
       "tiles": "Mosaicos"
     },
-    "linkNeedsParent": "Para crear un enlace se necesita una carpeta superior."
+    "linkNeedsParent": "Para crear un enlace se necesita una carpeta superior.",
+    "invalidNameHint": "Un nombre no puede estar vacío ni contener \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",
@@ -1406,7 +1411,11 @@
       "pending": "Pendiente",
       "cancelling": "Cancelando…"
     },
-    "toolbarActiveCount": "0 operaciones | 1 operación | {n} operaciones | {n} operaciones"
+    "toolbarActiveCount": "0 operaciones | 1 operación | {n} operaciones | {n} operaciones",
+    "paused": "En pausa",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "timeLeft": "quedan {time}"
   },
   "recalculate": "Recalculate",
   "lanShare": {
@@ -1479,5 +1488,38 @@
       "itemCount": "{count} elemento | {count} elementos",
       "sourceLimit": "No se muestran todos los elementos de la galería."
     }
+  },
+  "undoHistory": {
+    "changedSince": "«{name}» cambió en el disco desde entonces, así que se dejó como está.",
+    "notInTrash": "No se encontró «{name}» en la papelera."
+  },
+  "newItem": {
+    "folderName": "Nueva carpeta",
+    "fileName": "Nuevo documento de texto.txt"
+  },
+  "batchRename": {
+    "title": "Cambiar el nombre de {n} elementos",
+    "description": "La extensión de cada elemento se mantiene.",
+    "pattern": "Patrón",
+    "findReplace": "Buscar y reemplazar",
+    "newName": "Nuevo nombre",
+    "patternHint": "{'{name}'} es el nombre anterior, {'{n}'} el número.",
+    "startAt": "Empezar en",
+    "digits": "Dígitos",
+    "find": "Buscar",
+    "replaceWith": "Reemplazar por",
+    "matchCase": "Coincidir mayúsculas",
+    "preview": "Vista previa",
+    "changedCount": "Cambios: {n} de {total}",
+    "apply": "Cambiar nombre",
+    "renamedItems": "{n} elemento renombrado | {n} elementos renombrados",
+    "problems": {
+      "invalid": "Nombre no válido",
+      "duplicate": "Usado dos veces",
+      "exists": "Nombre ya en uso"
+    },
+    "problemCount": "{n} problema | {n} problemas",
+    "moreRows": "{n} elemento más sin mostrar | {n} elementos más sin mostrar",
+    "notRestored": "No se pudo recuperar el nombre anterior de:\n{paths}"
   }
 }

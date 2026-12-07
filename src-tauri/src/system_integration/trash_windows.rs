@@ -82,6 +82,20 @@ pub(super) fn list_entries() -> Result<Vec<TrashEntry>, String> {
     Ok(entries)
 }
 
+/// Id and original path of the entries with one of these original names. Unlike
+/// `list_entries`, it reads no sizes.
+pub(super) fn entries_named(names: &[&OsStr]) -> Result<Vec<(String, PathBuf)>, String> {
+    Ok(list()?
+        .into_iter()
+        .filter(|item| {
+            names
+                .iter()
+                .any(|name| item.name.eq_ignore_ascii_case(name))
+        })
+        .map(|item| (id(&item), item.original_path()))
+        .collect())
+}
+
 fn recycle_payload_name(path: &Path) -> Option<&OsStr> {
     let name = path.file_name()?;
     let bin = path.ancestors().nth(2)?.file_name()?;

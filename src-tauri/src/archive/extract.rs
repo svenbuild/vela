@@ -614,7 +614,7 @@ mod tests {
                 ("folder", "<folder>"),
                 ("folder/other.txt", "old"),
                 ("folder/x.txt", "folder/x.txt"),
-                ("keep (1).txt", "keep.txt"),
+                ("keep (2).txt", "keep.txt"),
                 ("keep.txt", "old"),
                 ("replace.txt", "replace.txt"),
                 ("skip.txt", "old"),

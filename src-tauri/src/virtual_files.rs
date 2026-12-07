@@ -585,7 +585,7 @@ mod tests {
 
         assert_eq!(
             names,
-            ["report.pdf", "image001.png", "image001 (1).png", "Drawings"]
+            ["report.pdf", "image001.png", "image001 (2).png", "Drawings"]
         );
         assert_eq!(
             fs::read(staging_folder.join("report.pdf")).unwrap(),
@@ -596,7 +596,7 @@ mod tests {
             first_image
         );
         assert_eq!(
-            fs::read(staging_folder.join("image001 (1).png")).unwrap(),
+            fs::read(staging_folder.join("image001 (2).png")).unwrap(),
             second_image
         );
         assert_eq!(
