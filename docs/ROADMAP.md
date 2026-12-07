@@ -57,7 +57,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |
 | Multi-select (click, Shift, Ctrl, box), box selection on by default | done | Linux (isolated X11) in Details, List, Icons and Tiles: click, Ctrl toggle, Shift range, Ctrl+A, box, Shift+arrows. [Screenshots](design/screens/) `select-*` |
 | Context menu in Windows order (empty space with View, Sort by, Group by, Refresh) | done | Linux (isolated X11), Windows VM |
-| Home page (quick access, recent, favourites, banner) | review | Linux (isolated X11) |
+| Home page (quick access, recent, favourites, banner) | done | Linux (isolated X11), visual check at 1280x800 and 760x600 |
 | Gallery page, live updates for changes in each source's top folder (subfolders need Refresh) | done | Linux (isolated X11), Windows VM |
 | Quick View, global search, tags | wip | Linux (isolated X11): Quick View for image, PDF and text with Left/Right, global search indexes and finds a new file (the horizontal scrollbar no longer covers the path of the last result), tags add and filter on the Dashboard. Video stays black only in the headless test: GStreamer decodes the file, but Xvfb has no GPU (DRI3) for WebKit's video drawing; check on a real desktop. [Screenshots](design/screens/) `quickview-*`, `global-search-found`, `tags-*` |
 | Command palette with the main commands and their keys | done | Linux (isolated X11): opens on every page, runs page switch and view mode commands, `command-palette` |
@@ -98,7 +98,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Package the Linux desktop entry and FileManager1 D-Bus activation | done | deb, rpm and Nix share the desktop ID and opt-in [service template](../packaging/linux/README.md) |
 | Nix flake package | done | flake build and headless launch |
 | Windows installer | done | release workflow |
-| README with screenshots | todo | |
+| README with screenshots | done | screenshots and demo from an isolated X11 session |
 | All 17 languages complete | done | `npm run check-i18n` lists no untranslated keys |
 | Release 1.0 on GitHub | todo | |
 | Vela as default file manager on the owner's PC | todo | |
