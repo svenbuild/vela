@@ -83,7 +83,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Windows clipboard change notifications | done | Clipboard format listener, with polling if registration fails. |
 | Drag and drop with other apps (Wayland, X11, Windows) | done | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane. Windows repairs the current launcher at startup. |
-| Windows shortcuts | todo | |
+| Windows shortcuts | done | Linux (isolated X11): Backspace, Alt+D, F4, Ctrl+E, F3, Alt+P. Other Explorer keys were already defaults. |
 | LAN sharing | todo | |
 
 ## M6 Release
