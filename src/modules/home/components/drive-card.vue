@@ -351,7 +351,6 @@ async function handleRemove(clickEvent: MouseEvent) {
   color: var(--vela-fg);
   font-size: var(--vela-text-md);
   font-weight: 400;
-  text-align: match-parent;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -360,7 +359,6 @@ async function handleRemove(clickEvent: MouseEvent) {
   color: var(--vela-grey);
   font: var(--vela-label) var(--vela-font-mono);
   letter-spacing: var(--vela-label-track);
-  text-align: match-parent;
   text-transform: uppercase;
 }
 
@@ -401,5 +399,11 @@ async function handleRemove(clickEvent: MouseEvent) {
 .drive-card__eject:hover {
   background-color: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
+}
+
+/* A name with its own text direction still lines up with the right-to-left layout */
+[dir="rtl"] .drive-card__name,
+[dir="rtl"] .drive-card__space-info {
+  text-align: right;
 }
 </style>

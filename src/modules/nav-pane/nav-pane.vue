@@ -417,7 +417,6 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
   overflow: hidden;
   min-width: 0;
   flex: 1;
-  text-align: match-parent;
   text-overflow: ellipsis;
 }
 
@@ -426,5 +425,10 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
   font: var(--vela-text-2xs) var(--vela-font-mono);
   letter-spacing: var(--vela-label-track);
   text-transform: uppercase;
+}
+
+/* A name with its own text direction still lines up with the right-to-left layout */
+[dir="rtl"] .nav-pane__text {
+  text-align: right;
 }
 </style>

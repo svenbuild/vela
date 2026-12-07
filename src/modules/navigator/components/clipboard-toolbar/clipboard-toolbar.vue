@@ -126,6 +126,7 @@ watch(() => clipboardStore.itemCount, (count) => {
             :class="{
               'clipboard-toolbar--copy': clipboardStore.isCopyOperation,
               'clipboard-toolbar--move': clipboardStore.isMoveOperation,
+              'clipboard-toolbar--split': isSplitView,
             }"
           >
             <div class="clipboard-toolbar__info">
@@ -473,6 +474,13 @@ watch(() => clipboardStore.itemCount, (count) => {
 @container (width >= 600px) {
   .clipboard-toolbar__button-text {
     display: inline;
+  }
+}
+
+/* Split view has two more buttons: icons only until the title still fits */
+@container (width < 900px) {
+  .clipboard-toolbar--split .clipboard-toolbar__button-text {
+    display: none;
   }
 }
 

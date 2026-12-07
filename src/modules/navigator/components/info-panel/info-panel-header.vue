@@ -139,7 +139,6 @@ const rootProps = computed<Record<string, unknown>>(() => {
   flex: 1;
   font-size: var(--vela-text-lg);
   font-weight: 400;
-  text-align: match-parent;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -162,5 +161,10 @@ const rootProps = computed<Record<string, unknown>>(() => {
   opacity: 1;
   pointer-events: auto;
   transition: opacity var(--hover-transition-duration-in);
+}
+
+/* A name with its own text direction still lines up with the right-to-left layout */
+[dir="rtl"] .info-panel-header__name {
+  text-align: right;
 }
 </style>
