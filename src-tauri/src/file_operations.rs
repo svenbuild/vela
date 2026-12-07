@@ -4433,8 +4433,8 @@ mod tests {
 
         write_file(&changed, b"two!");
         let modified = fs::metadata(&swapped).unwrap().modified().unwrap();
-        fs::remove_file(&swapped).unwrap();
-        write_file(&temp.path().join("placeholder"), b"x");
+        // Keep the old file alive, so the new one cannot reuse its inode.
+        fs::rename(&swapped, temp.path().join("old-swapped.txt")).unwrap();
         write_file(&swapped, b"one");
         File::options()
             .write(true)

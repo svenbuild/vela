@@ -12,7 +12,9 @@ use super::drives_platform::{
     should_skip_linux_mount,
 };
 #[cfg(windows)]
-use super::drives_platform::{append_windows_network_drives, append_windows_wsl_drives};
+use super::drives_platform::{
+    append_windows_letter_drives, append_windows_wsl_drives, local_drive_name,
+};
 use super::types::DriveInfo;
 
 pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
@@ -24,7 +26,7 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
 
     #[cfg(windows)]
     {
-        append_windows_network_drives(&mut drives, &mut seen_paths);
+        append_windows_letter_drives(&mut drives, &mut seen_paths);
         for disk in Disks::new_with_refreshed_list().iter() {
             let mount_point = disk.mount_point().to_string_lossy().into_owned();
             let path = normalize_path(&mount_point);
@@ -32,13 +34,10 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
                 continue;
             }
 
-            let volume_label = disk.name().to_string_lossy();
-            let letter = mount_point.trim_end_matches('\\');
-            let name = if volume_label.is_empty() {
-                format!("Local Disk ({letter})")
-            } else {
-                format!("{volume_label} ({letter})")
-            };
+            let name = local_drive_name(
+                &disk.name().to_string_lossy(),
+                mount_point.trim_end_matches('\\'),
+            );
             drives.push(drive_from_disk(disk, name, path, mount_point, None));
         }
         append_windows_wsl_drives(&mut drives, &mut seen_paths);
