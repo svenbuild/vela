@@ -16,6 +16,7 @@ import {
   XIcon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { DotLoader } from '@/components/ui/dot-loader';
 import { useStatusCenterStore, type Operation, type OperationStatus, type OperationType } from '@/stores/runtime/status-center';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
@@ -46,6 +47,25 @@ const isCancellable = computed(() =>
 );
 
 const isCancelling = computed(() => props.operation.status === 'cancelling');
+
+const isTransferOperation = computed(() =>
+  props.operation.type === 'copy'
+  || props.operation.type === 'move'
+  || props.operation.type === 'deleteTrash'
+  || props.operation.type === 'deletePermanent',
+);
+
+const dotLoaderVariant = computed(() => {
+  if (!isActive.value || props.operation.paused) {
+    return null;
+  }
+
+  if (props.operation.type === 'dir-size') {
+    return 'process';
+  }
+
+  return isTransferOperation.value && props.operation.progress == null ? 'transfer' : null;
+});
 
 function operationTypeShortKey(type: OperationType): string {
   if (type === 'deleteTrash') {
@@ -101,12 +121,7 @@ const statusIcon = computed(() => {
 });
 
 const operationLabel = computed(() => {
-  if (
-    props.operation.type === 'copy'
-    || props.operation.type === 'move'
-    || props.operation.type === 'deleteTrash'
-    || props.operation.type === 'deletePermanent'
-  ) {
+  if (isTransferOperation.value) {
     return primaryLabelForTransferOperation(props.operation);
   }
 
@@ -390,8 +405,14 @@ function handleDismiss() {
     :class="`status-center-operation-row--${operation.status}`"
   >
     <div class="status-center-operation-row__status-icon">
+      <DotLoader
+        v-if="dotLoaderVariant"
+        :variant="dotLoaderVariant"
+        :size="14"
+      />
       <component
         :is="statusIcon"
+        v-else
         :size="14"
         :class="{
           'status-center-operation-row__spinner': isActive && !operation.paused,

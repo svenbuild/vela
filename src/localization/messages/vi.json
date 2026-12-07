@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Dựa trên {project} của Aleksey Hoffman.",
+    "loadersBasedOn": "Hoạt ảnh tải dựa trên {project} của {author}, giấy phép MIT.",
     "legalNotices": "Thông báo pháp lý",
     "license": "Được cấp phép theo GNU GPLv3 trở lên, không có bất kỳ bảo đảm nào."
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "Còn {n} mục không được hiển thị | Còn {n} mục không được hiển thị",
     "notRestored": "Không thể khôi phục tên cũ của:\n{paths}"
   },
-  "driveBusy": "Ổ đĩa đang được sử dụng. Hãy đóng các tệp và chương trình đang dùng nó rồi thử lại"
+  "driveBusy": "Ổ đĩa đang được sử dụng. Hãy đóng các tệp và chương trình đang dùng nó rồi thử lại",
+  "dotLoader": {
+    "read": "Đang tải thư mục",
+    "process": "Đang xử lý",
+    "transfer": "Đang chuyển"
+  }
 }

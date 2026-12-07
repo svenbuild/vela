@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Aleksey Hoffman کے {project} پر مبنی۔",
+    "loadersBasedOn": "لوڈنگ اینیمیشنز {author} کے {project} پر مبنی ہیں، MIT لائسنس۔",
     "legalNotices": "قانونی اطلاعات",
     "license": "GNU GPLv3 یا بعد کے ورژن کے تحت لائسنس یافتہ، بغیر کسی ضمانت کے۔"
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "{n} مزید آئٹم نہیں دکھایا گیا | {n} مزید آئٹمز نہیں دکھائے گئے",
     "notRestored": "ان کا پرانا نام واپس نہیں لایا جا سکا:\n{paths}"
   },
-  "driveBusy": "ڈرائیو استعمال میں ہے۔ اسے استعمال کرنے والی فائلیں اور پروگرام بند کریں، پھر دوبارہ کوشش کریں"
+  "driveBusy": "ڈرائیو استعمال میں ہے۔ اسے استعمال کرنے والی فائلیں اور پروگرام بند کریں، پھر دوبارہ کوشش کریں",
+  "dotLoader": {
+    "read": "فولڈر لوڈ ہو رہا ہے",
+    "process": "پروسیس ہو رہا ہے",
+    "transfer": "منتقل ہو رہا ہے"
+  }
 }

@@ -13,6 +13,7 @@ import {
   TooltipContent,
 } from '@/components/ui/tooltip';
 import { ContextMenuShortcut } from '@/components/ui/context-menu';
+import { DotLoader } from '@/components/ui/dot-loader';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import {
   DropdownMenu,
@@ -144,9 +145,14 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           :disabled="isLoading"
           @click="emit('refresh')"
         >
+          <DotLoader
+            v-if="isLoading"
+            variant="read"
+            :size="14"
+          />
           <RefreshCwIcon
+            v-else
             class="file-browser-toolbar-nav-buttons__icon"
-            :class="{ 'file-browser-toolbar-nav-buttons__icon--spin': isLoading }"
           />
         </Button>
       </TooltipTrigger>
@@ -264,20 +270,6 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
   width: var(--vela-icon);
   height: var(--vela-icon);
   stroke-width: var(--vela-icon-stroke);
-}
-
-.file-browser-toolbar-nav-buttons__icon--spin {
-  animation: toolbar-nav-buttons-spin 1s linear infinite;
-}
-
-@keyframes toolbar-nav-buttons-spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .file-browser-toolbar-nav-buttons__dropdown {

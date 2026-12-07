@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Basé sur {project} d'Aleksey Hoffman.",
+    "loadersBasedOn": "Animations de chargement basées sur {project} de {author}, licence MIT.",
     "legalNotices": "Mentions légales",
     "license": "Sous licence GNU GPLv3 ou ultérieure, sans aucune garantie."
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "{n} autre élément non affiché | {n} autres éléments non affichés",
     "notRestored": "Impossible de rétablir l’ancien nom de :\n{paths}"
   },
-  "driveBusy": "Le lecteur est en cours d’utilisation. Fermez les fichiers et programmes qui l’utilisent, puis réessayez"
+  "driveBusy": "Le lecteur est en cours d’utilisation. Fermez les fichiers et programmes qui l’utilisent, puis réessayez",
+  "dotLoader": {
+    "read": "Chargement du dossier",
+    "process": "Traitement en cours",
+    "transfer": "Transfert en cours"
+  }
 }

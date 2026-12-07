@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "מבוסס על {project} מאת Aleksey Hoffman.",
+    "loadersBasedOn": "אנימציות הטעינה מבוססות על {project} מאת {author}, רישיון MIT.",
     "legalNotices": "הודעות משפטיות",
     "license": "מורשה תחת GNU GPLv3 ואילך, ללא כל אחריות."
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "עוד פריט {n} לא מוצג | עוד {n} פריטים לא מוצגים",
     "notRestored": "לא ניתן היה להחזיר את השם הקודם של:\n{paths}"
   },
-  "driveBusy": "הכונן נמצא בשימוש. סגרו את הקבצים והתוכניות שמשתמשים בו ונסו שוב"
+  "driveBusy": "הכונן נמצא בשימוש. סגרו את הקבצים והתוכניות שמשתמשים בו ונסו שוב",
+  "dotLoader": {
+    "read": "טוען תיקייה",
+    "process": "מעבד",
+    "transfer": "מעביר"
+  }
 }

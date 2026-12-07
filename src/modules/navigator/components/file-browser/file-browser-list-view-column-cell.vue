@@ -7,10 +7,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed } from 'vue';
 import type { ListReorderableColumnId } from '@/types/user-settings';
 import type { ItemTag } from '@/types/user-stats';
+import { DotLoader } from '@/components/ui/dot-loader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ItemTagsField } from '@/components/ui/tag-selector';
 import type { DirEntry } from '@/types/dir-entry';
-import FileBrowserListSizeSpinner from './file-browser-list-size-spinner.vue';
 import FileBrowserListSizeValue from './file-browser-list-size-value.vue';
 
 interface FileBrowserListDateDisplay {
@@ -85,16 +85,13 @@ const tagsColumnInteractionAttrs = computed(() => {
       {{ props.row.itemsDisplay }}
     </template>
     <template v-else-if="props.columnId === 'size'">
-      <FileBrowserListSizeSpinner
-        v-if="props.row.isDirLoadingWithProgress"
-        v-memo="[props.row.isDirLoadingWithProgress]"
-      />
-      <Skeleton
-        v-if="props.row.isSizeSkeletonVisible"
-        class="file-browser-list-view__size-skeleton"
+      <DotLoader
+        v-if="props.row.isDirLoadingWithProgress || props.row.isSizeSkeletonVisible"
+        variant="process"
+        :size="12"
       />
       <FileBrowserListSizeValue
-        v-else
+        v-if="!props.row.isSizeSkeletonVisible"
         :display="props.row.sizeDisplay"
         :title="props.row.sizeTitle"
       />

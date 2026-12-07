@@ -4,10 +4,11 @@
 import {
   computed, onMounted, onScopeDispose, ref, shallowRef, watch,
 } from 'vue';
-import { CopyIcon, FilesIcon, LoaderCircleIcon } from '@lucide/vue';
+import { CopyIcon, FilesIcon } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DotLoader } from '@/components/ui/dot-loader';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle,
 } from '@/components/ui/dialog';
@@ -456,12 +457,12 @@ async function apply() {
               v-if="loading || scanning"
               class="file-properties__scan"
             >
-              <LoaderCircleIcon
+              <DotLoader
+                variant="process"
                 :size="14"
-                class="file-properties__spinner"
-                aria-hidden="true"
+                :label="loading ? t('loading') : t('fileBrowser.sizeTooltip.loading')"
               />
-              <span role="status">{{ loading ? t('loading') : t('fileBrowser.sizeTooltip.loading') }}</span>
+              <span>{{ loading ? t('loading') : t('fileBrowser.sizeTooltip.loading') }}</span>
               <Button
                 v-if="scanning"
                 type="button"
@@ -718,10 +719,6 @@ async function apply() {
   margin-inline-start: auto;
 }
 
-.file-properties__spinner {
-  animation: properties-spin 1s linear infinite;
-}
-
 .file-properties__mode-row {
   flex-wrap: wrap;
   justify-content: space-between;
@@ -765,17 +762,5 @@ async function apply() {
 .file-properties__error {
   color: var(--vela-red);
   overflow-wrap: anywhere;
-}
-
-@keyframes properties-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .file-properties__spinner {
-    animation: none;
-  }
 }
 </style>

@@ -234,8 +234,7 @@ function handleViewportScroll(event: Event) {
 }
 
 /* Fill the width, but never squeeze columns below their minimum: the list scrolls sideways instead of clipping them */
-.file-browser__content--fill-column-width :deep(.file-browser-list-view__entry),
-.file-browser__content--fill-column-width :deep(.file-browser-loading__row) {
+.file-browser__content--fill-column-width :deep(.file-browser-list-view__entry) {
   width: 100%;
   min-width: min-content;
 }

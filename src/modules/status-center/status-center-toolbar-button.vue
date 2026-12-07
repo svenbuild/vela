@@ -12,8 +12,9 @@ import {
   watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ActivityIcon, ChevronDownIcon, ChevronRightIcon, LoaderCircleIcon } from '@lucide/vue';
+import { ActivityIcon, ChevronDownIcon, ChevronRightIcon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { DotLoader } from '@/components/ui/dot-loader';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -201,10 +202,10 @@ function handleClearCompleted() {
                     :class="{ 'status-center-toolbar-button__icon--active': hasActiveOperations }"
                   />
                 </span>
-                <LoaderCircleIcon
+                <DotLoader
                   v-if="hasActiveOperations"
+                  variant="process"
                   :size="12"
-                  class="status-center-toolbar-button__loader"
                 />
                 <span class="status-center-toolbar-button__label">
                   {{ activeOperationsToolbarLabel }}
@@ -250,9 +251,9 @@ function handleClearCompleted() {
                 >
                   <div class="status-center__section-header">
                     <div class="status-center__section-title-wrapper">
-                      <LoaderCircleIcon
+                      <ActivityIcon
                         :size="14"
-                        class="status-center__section-icon status-center__section-icon--spinning"
+                        class="status-center__section-icon status-center__section-icon--active"
                       />
                       <span class="status-center__section-title">
                         {{ t('statusCenter.activeOperations') }}
@@ -411,18 +412,6 @@ function handleClearCompleted() {
   stroke: hsl(var(--primary));
 }
 
-.status-center-toolbar-button__loader {
-  flex-shrink: 0;
-  animation: spin 1s linear infinite;
-  opacity: 0;
-  stroke: hsl(var(--primary));
-  transition: opacity 0.28s ease;
-}
-
-.status-center-toolbar-button__button--expanded .status-center-toolbar-button__loader {
-  opacity: 1;
-}
-
 .status-center-toolbar-button__label {
   flex-shrink: 0;
   padding-right: 10px;
@@ -533,8 +522,7 @@ function handleClearCompleted() {
   color: hsl(var(--muted-foreground));
 }
 
-.status-center__section-icon--spinning {
-  animation: spin 1s linear infinite;
+.status-center__section-icon--active {
   color: hsl(var(--primary));
 }
 
@@ -585,15 +573,5 @@ function handleClearCompleted() {
 
 .status-center__empty-icon {
   opacity: 0.5;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

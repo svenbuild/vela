@@ -14,8 +14,9 @@ import {
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
-  ChevronDownIcon, HardDriveIcon, LoaderCircleIcon, SearchIcon, SettingsIcon, SlidersHorizontalIcon, UsbIcon, XIcon,
+  ChevronDownIcon, HardDriveIcon, SearchIcon, SettingsIcon, SlidersHorizontalIcon, UsbIcon, XIcon,
 } from '@lucide/vue';
+import { DotLoader } from '@/components/ui/dot-loader';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -309,15 +310,16 @@ onMounted(() => {
   <div class="global-search-view">
     <div class="global-search-view__header">
       <div class="global-search-view__search-container">
-        <SearchIcon
-          v-if="!globalSearchStore.isSearching"
-          :size="18"
+        <DotLoader
+          v-if="globalSearchStore.isOpen && (globalSearchStore.isSearching || showScanProgress)"
+          variant="process"
+          :size="16"
           class="global-search-view__search-icon"
         />
-        <LoaderCircleIcon
+        <SearchIcon
           v-else
           :size="18"
-          class="global-search-view__search-icon global-search-view__search-icon--loading"
+          class="global-search-view__search-icon"
         />
         <Input
           ref="inputRef"
@@ -619,20 +621,6 @@ onMounted(() => {
   left: 12px;
   color: hsl(var(--muted-foreground));
   pointer-events: none;
-}
-
-.global-search-view__search-icon--loading {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .global-search-view__input {

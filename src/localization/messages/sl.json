@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Temelji na {project} avtorja Aleksey Hoffman.",
+    "loadersBasedOn": "Animacije nalaganja temeljijo na {project} avtorja {author}, licenca MIT.",
     "legalNotices": "Pravna obvestila",
     "license": "Licencirano pod GNU GPLv3 ali novejšo, brez kakršnega koli jamstva."
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "Še {n} elementov ni prikazanih | Še {n} element ni prikazan | Še {n} elementa nista prikazana | Še {n} elementov ni prikazanih",
     "notRestored": "Starega imena ni bilo mogoče vrniti za:\n{paths}"
   },
-  "driveBusy": "Pogon je v uporabi. Zaprite datoteke in programe, ki ga uporabljajo, nato poskusite znova"
+  "driveBusy": "Pogon je v uporabi. Zaprite datoteke in programe, ki ga uporabljajo, nato poskusite znova",
+  "dotLoader": {
+    "read": "Nalaganje mape",
+    "process": "Obdelava",
+    "transfer": "Prenašanje"
+  }
 }

@@ -5,7 +5,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { LoaderCircleIcon, XIcon, RefreshCwIcon, TriangleAlertIcon } from '@lucide/vue';
+import { XIcon, RefreshCwIcon, TriangleAlertIcon } from '@lucide/vue';
+import { DotLoader } from '@/components/ui/dot-loader';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -325,9 +326,9 @@ watch(
                 key="calculating"
                 class="info-panel-properties__size-state"
               >
-                <LoaderCircleIcon
+                <DotLoader
+                  variant="process"
                   :size="14"
-                  class="info-panel-properties__spinner"
                 />
                 <div class="info-panel-properties__size-content">
                   <span
@@ -400,10 +401,10 @@ watch(
                 key="pending"
                 class="info-panel-properties__size-state"
               >
-                <LoaderCircleIcon
+                <DotLoader
                   v-if="isDirSizeLoading"
+                  variant="process"
                   :size="14"
-                  class="info-panel-properties__spinner"
                 />
                 <div
                   v-if="dirSizeDisplay || dirSizeHint"
@@ -661,11 +662,6 @@ watch(
   white-space: nowrap;
 }
 
-.info-panel-properties__spinner {
-  animation: spin 1s linear infinite;
-  color: hsl(var(--muted-foreground));
-}
-
 .info-panel-properties__cancel-btn {
   width: 20px;
   height: 20px;
@@ -695,15 +691,5 @@ watch(
 .info-panel-properties__recalculate-btn:hover {
   color: hsl(var(--primary));
   opacity: 1;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

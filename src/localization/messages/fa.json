@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "بر پایه {project} از Aleksey Hoffman.",
+    "loadersBasedOn": "انیمیشن‌های بارگذاری بر پایه {project} از {author}، مجوز MIT.",
     "legalNotices": "اطلاعیه‌های حقوقی",
     "license": "تحت مجوز GNU GPLv3 یا بالاتر، بدون هیچ ضمانتی."
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "{n} مورد دیگر نشان داده نشده است | {n} مورد دیگر نشان داده نشده است",
     "notRestored": "نام قبلی این موارد بازگردانده نشد:\n{paths}"
   },
-  "driveBusy": "درایو در حال استفاده است. فایل‌ها و برنامه‌هایی را که از آن استفاده می‌کنند ببندید و دوباره تلاش کنید"
+  "driveBusy": "درایو در حال استفاده است. فایل‌ها و برنامه‌هایی را که از آن استفاده می‌کنند ببندید و دوباره تلاش کنید",
+  "dotLoader": {
+    "read": "در حال بارگذاری پوشه",
+    "process": "در حال پردازش",
+    "transfer": "در حال انتقال"
+  }
 }

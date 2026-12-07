@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Aleksey Hoffman による {project} をベースにしています。",
+    "loadersBasedOn": "読み込みアニメーションは {author} の {project} に基づいています（MIT ライセンス）。",
     "legalNotices": "法的通知",
     "license": "GNU GPLv3 以降でライセンスされています。保証は一切ありません。"
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "ほか {n} 個の項目は表示されていません | ほか {n} 個の項目は表示されていません",
     "notRestored": "次の項目の元の名前に戻せませんでした:\n{paths}"
   },
-  "driveBusy": "ドライブは使用中です。使用しているファイルとプログラムを閉じてから、もう一度お試しください"
+  "driveBusy": "ドライブは使用中です。使用しているファイルとプログラムを閉じてから、もう一度お試しください",
+  "dotLoader": {
+    "read": "フォルダーを読み込み中",
+    "process": "処理中",
+    "transfer": "転送中"
+  }
 }

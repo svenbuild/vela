@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Basado en {project} de Aleksey Hoffman.",
+    "loadersBasedOn": "Animaciones de carga basadas en {project} de {author}, licencia MIT.",
     "legalNotices": "Avisos legales",
     "license": "Con licencia GNU GPLv3 o posterior, sin ninguna garantía."
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "{n} elemento más sin mostrar | {n} elementos más sin mostrar",
     "notRestored": "No se pudo recuperar el nombre anterior de:\n{paths}"
   },
-  "driveBusy": "La unidad está en uso. Cierra los archivos y programas que la usan e inténtalo de nuevo"
+  "driveBusy": "La unidad está en uso. Cierra los archivos y programas que la usan e inténtalo de nuevo",
+  "dotLoader": {
+    "read": "Cargando carpeta",
+    "process": "Procesando",
+    "transfer": "Transfiriendo"
+  }
 }

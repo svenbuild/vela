@@ -29,6 +29,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Status bar | done | yes |
 | More room for the file panes: tighter top and bottom rows, LAN share and status center on demand, details drawer on small windows | done | Linux (isolated X11), [screenshots](design/screens/) `more-room-*` |
 | Animations (glide easing, 140 ms) | done | yes |
+| Dot loaders for folder loading, search, folder size and unknown transfers | done | Linux (isolated X11), dark and light, [screenshot](design/screens/dot-loaders.png) |
 | Appearance settings (themes, presets, own colours, theme files, fonts, density, shape, effects, layout, custom CSS) | done | yes, `docs/design/screens/appearance-*.png` |
 | Startup colour on Windows (window opens in the page colour of the last run) | done | Windows VM |
 

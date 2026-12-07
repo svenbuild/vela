@@ -3,11 +3,17 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Based on {project} by Aleksey Hoffman.",
+    "loadersBasedOn": "Loading animations based on {project} by {author}, MIT license.",
     "legalNotices": "Legal notices",
     "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"
+  },
+  "dotLoader": {
+    "read": "Loading folder",
+    "process": "Working",
+    "transfer": "Transferring"
   },
   "minutes": "minutes",
   "relativeTime": {

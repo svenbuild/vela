@@ -203,6 +203,7 @@ async function handleUpdateAcquireAction() {
       <summary>{{ t('app.legalNotices') }}</summary>
       <p>{{ t('app.copyright') }}</p>
       <p>{{ t('app.basedOn', { project: 'Sigma File Manager' }) }}</p>
+      <p>{{ t('app.loadersBasedOn', { project: 'oxyn', author: 'lokidotdev' }) }}</p>
       <p>{{ t('app.license') }}</p>
     </details>
   </SettingsItem>

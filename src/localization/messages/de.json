@@ -3,6 +3,7 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Basiert auf {project} von Aleksey Hoffman.",
+    "loadersBasedOn": "Ladeanimationen basieren auf {project} von {author}, MIT-Lizenz.",
     "legalNotices": "Rechtliche Hinweise",
     "license": "Lizenziert unter GNU GPLv3 oder neuer, ohne jede Gewährleistung."
   },
@@ -1607,5 +1608,10 @@
     "moreRows": "{n} weiteres Element nicht gezeigt | {n} weitere Elemente nicht gezeigt",
     "notRestored": "Der alte Name konnte nicht wiederhergestellt werden:\n{paths}"
   },
-  "driveBusy": "Das Laufwerk wird verwendet. Schließe die Dateien und Programme, die es verwenden, und versuche es erneut"
+  "driveBusy": "Das Laufwerk wird verwendet. Schließe die Dateien und Programme, die es verwenden, und versuche es erneut",
+  "dotLoader": {
+    "read": "Ordner wird geladen",
+    "process": "Wird bearbeitet",
+    "transfer": "Wird übertragen"
+  }
 }

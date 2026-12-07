@@ -834,11 +834,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   flex: 1;
 }
 
-.file-browser-list-view__size-skeleton {
-  width: 50px;
-  height: 12px;
-}
-
 :deep(.file-browser-list-view__date-hover) {
   display: inline-block;
   max-width: 100%;
