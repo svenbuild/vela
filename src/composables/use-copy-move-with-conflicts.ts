@@ -138,10 +138,19 @@ export function useCopyMoveWithConflicts() {
       return outcome(true);
     }
 
-    return outcome(true, false, sourcePaths.map(from => ({
-      from,
-      to: joinPath(destinationPath, getPathDisplayName(from)),
-    })));
+    // Tabs, panes and the clipboard inside cut folders follow them, like after a normal move.
+    // An item kept with a new name ("Keep both") is left out, as its new path is not known.
+    const renamedPaths = new Set(perPathResolutions
+      ?.filter(entry => entry.resolution === 'auto-rename')
+      .map(entry => entry.destination_path));
+    const movedPaths = sourcePaths
+      .map(from => ({
+        from,
+        to: joinPath(destinationPath, getPathDisplayName(from)),
+      }))
+      .filter(movedPath => !renamedPaths.has(movedPath.to));
+    await recordMovedPaths(movedPaths);
+    return outcome(true, false, movedPaths);
   }
 
   async function performCopyMoveWithConflicts(

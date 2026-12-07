@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   runJob: vi.fn(),
   handleDirectoryContentsChanged: vi.fn(),
   recordRenamedPath: vi.fn(),
+  recordDeletedPaths: vi.fn(),
   isArchiveEntryPath: vi.fn((path: string) => path.includes('.zip/')),
   preparePathsForOpening: vi.fn(async (paths: string[]) => paths.map(path => path.replace('/b.zip/', '/tmp/'))),
 }));
@@ -19,6 +20,7 @@ vi.mock('@/stores/runtime/archive-jobs', () => ({ useArchiveJobsStore: () => ({ 
 vi.mock('@/stores/storage/workspaces', () => ({
   useWorkspacesStore: () => ({ handleDirectoryContentsChanged: mocks.handleDirectoryContentsChanged }),
 }));
+vi.mock('@/composables/record-deleted-paths', () => ({ recordDeletedPaths: mocks.recordDeletedPaths }));
 vi.mock('@/composables/record-renamed-path', () => ({ recordRenamedPath: mocks.recordRenamedPath }));
 vi.mock('@/utils/archive-browse', () => ({
   isArchiveEntryPath: mocks.isArchiveEntryPath,
@@ -53,6 +55,7 @@ describe('archive changes', () => {
       },
     );
     expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/d/a.zip']);
+    expect(mocks.recordDeletedPaths).toHaveBeenCalledWith(['/d/a.zip/x.txt', '/d/a.zip/y.txt']);
   });
 
   it('renames an entry and moves what points into it', async () => {
@@ -137,6 +140,7 @@ describe('archive changes', () => {
 
     await expect(deleteArchiveEntries(['/d/a.zip/x.txt'])).resolves.toBe(false);
     expect(mocks.handleDirectoryContentsChanged).not.toHaveBeenCalled();
+    expect(mocks.recordDeletedPaths).not.toHaveBeenCalled();
     await expect(renameArchiveEntry('/d/a.zip/x.txt', 'y.txt')).resolves.toBe(false);
     expect(mocks.recordRenamedPath).not.toHaveBeenCalled();
   });

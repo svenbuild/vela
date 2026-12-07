@@ -8,6 +8,7 @@ import { useArchiveJobsStore, type StartArchiveJobRequest } from '@/stores/runti
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { getParentDirectory, getPathDisplayName } from '@/utils/normalize-path';
 import { isArchiveEntryPath, preparePathsForOpening } from '@/utils/archive-browse';
+import { recordDeletedPaths } from '@/composables/record-deleted-paths';
 import { recordRenamedPath } from '@/composables/record-renamed-path';
 
 /**
@@ -35,11 +36,18 @@ async function worked(job: Promise<string | null>): Promise<boolean> {
   return await job !== null;
 }
 
-export function deleteArchiveEntries(entryPaths: string[]): Promise<boolean> {
-  return worked(runArchiveJob({
+/** Deletes entries; tabs and panes inside them leave, like after a normal delete. */
+export async function deleteArchiveEntries(entryPaths: string[]): Promise<boolean> {
+  const deleted = await worked(runArchiveJob({
     kind: 'deleteFromArchive',
     entryPaths,
   }, getParentDirectory(entryPaths[0])));
+
+  if (deleted) {
+    recordDeletedPaths(entryPaths);
+  }
+
+  return deleted;
 }
 
 /** Renames an entry; tabs, panes and the clipboard inside it follow the new path. */

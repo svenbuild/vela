@@ -202,6 +202,17 @@ fn named_sources(
 /// One change at a time, so two changes never start from the same original.
 static CHANGES: Mutex<()> = Mutex::new(());
 
+/// The real path of the archive file, the same form for every check (on Windows also without
+/// short 8.3 names).
+fn resolve_archive(file: &Path) -> Result<PathBuf, String> {
+    dunce::canonicalize(file).map_err(|error| format!("Failed to resolve archive: {}", error))
+}
+
+/// The state of the archive file that `Edit::MoveOut` compares under the rewrite lock.
+fn version_of(file: &Path) -> Result<PlanKey, String> {
+    PlanKey::of(&resolve_archive(file)?).ok_or_else(|| "Failed to read archive".to_string())
+}
+
 /// Applies `edit` to the archive of `location`.
 /// Returns the entry paths of added items.
 pub(super) fn rewrite(
@@ -215,8 +226,7 @@ pub(super) fn rewrite(
         None => {}
     }
     let _guard = CHANGES.lock().unwrap_or_else(|error| error.into_inner());
-    let archive = dunce::canonicalize(&location.file)
-        .map_err(|error| format!("Failed to resolve archive: {}", error))?;
+    let archive = resolve_archive(&location.file)?;
     let metadata =
         fs::metadata(&archive).map_err(|error| format!("Failed to read archive: {}", error))?;
     // A file marked read-only stays as it is (on Windows it could not be replaced anyway).
@@ -346,7 +356,7 @@ pub fn move_out(
     sink: &ProgressSink,
 ) -> Result<String, String> {
     let (location, selection) = locate_selection(paths)?;
-    let version = PlanKey::of(&location.file).ok_or("Failed to read archive")?;
+    let version = version_of(&location.file)?;
     extract_entries(paths, destination, conflict_resolutions, sink)?;
     if remove {
         let edit = Edit::MoveOut { paths: selection.items, version };
@@ -805,7 +815,7 @@ mod tests {
 
         for archive in [zip_path, tar_path, fifo_zip] {
             let original = fs::read(&archive).unwrap();
-            let version = || PlanKey::of(&archive).unwrap();
+            let version = || version_of(&archive).unwrap();
             let edit = Edit::MoveOut { paths: vec![PathBuf::from("docs")], version: version() };
             let error = rewrite(&located(&archive, ""), &edit, &sink()).unwrap_err();
             assert_eq!(error, ARCHIVE_ERROR_MOVE_INEXACT, "{}", archive.display());
@@ -817,12 +827,31 @@ mod tests {
         }
     }
 
+    /// The version is taken from the resolved path, like the check under the lock (on Windows
+    /// a temp path can hold a short 8.3 name, here a link stands in for it).
+    #[cfg(unix)]
+    #[test]
+    fn moving_out_works_through_a_path_that_resolves_elsewhere() {
+        let temp = tempfile::tempdir().unwrap();
+        fs::create_dir(temp.path().join("real")).unwrap();
+        std::os::unix::fs::symlink(temp.path().join("real"), temp.path().join("link")).unwrap();
+        let archive = temp.path().join("link/a.zip");
+        super::super::browse::tests::write_zip(&archive, &[("a.txt", b"a"), ("b.txt", b"b")]);
+
+        let dest = temp.path().join("dest");
+        fs::create_dir(&dest).unwrap();
+        let path = format!("{}/a.txt", normalize_path(&archive.to_string_lossy()));
+        move_out(&[path], &dest, None, true, &sink()).unwrap();
+        assert_eq!(fs::read(dest.join("a.txt")).unwrap(), b"a");
+        assert!(index_of(&archive).unwrap().get(Path::new("a.txt")).is_none());
+    }
+
     #[test]
     fn moving_out_stops_when_the_archive_changed_after_the_extraction() {
         let temp = tempfile::tempdir().unwrap();
         let archive = temp.path().join("a.zip");
         super::super::browse::tests::write_zip(&archive, &[("a.txt", b"old")]);
-        let extracted_version = PlanKey::of(&archive).unwrap();
+        let extracted_version = version_of(&archive).unwrap();
         super::super::browse::tests::write_zip(&archive, &[("a.txt", b"newer and longer")]);
         let newer = fs::read(&archive).unwrap();
 
