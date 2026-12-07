@@ -397,6 +397,20 @@ pub(super) fn calculate_dir_size(
 ) -> DirSizeResult {
     assert_not_on_listing_pool();
     let path_str = normalize_path(&path.to_string_lossy());
+    match crate::archive::browse::folder_totals(&path_str) {
+        Ok(Some(totals)) => {
+            return super::dir_size_result(
+                &path_str,
+                totals.size,
+                SizeStatus::Complete,
+                totals.file_count,
+                totals.dir_count,
+                None,
+            )
+        }
+        Err(error) => return super::error_result(&path_str, &error),
+        Ok(None) => {}
+    }
     let root_metadata = match fs::metadata(path) {
         Ok(metadata) => metadata,
         Err(error) => return super::error_result(&path_str, &read_error_message(&error)),

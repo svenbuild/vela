@@ -459,6 +459,35 @@ pub fn read_entry(path: &str) -> Result<Option<DirEntry>, String> {
     Ok(Some(location.to_dir_entry(entry)))
 }
 
+/// Size and counts of everything below a folder inside an archive.
+#[derive(Debug, Default, PartialEq)]
+pub struct FolderTotals {
+    pub size: u64,
+    pub file_count: u64,
+    pub dir_count: u64,
+}
+
+/// The totals of the archive folder `path`; `None` when `path` is not inside an archive.
+pub fn folder_totals(path: &str) -> Result<Option<FolderTotals>, String> {
+    let Some(location) = locate(path, true)? else {
+        return Ok(None);
+    };
+    let mut totals = FolderTotals::default();
+    let mut folders = vec![location.inner.clone()];
+    while let Some(folder) = folders.pop() {
+        for entry in location.index.children(&folder) {
+            if entry.is_dir {
+                totals.dir_count += 1;
+                folders.push(entry.path.clone());
+            } else {
+                totals.size += entry.size;
+                totals.file_count += 1;
+            }
+        }
+    }
+    Ok(Some(totals))
+}
+
 /// The archive and selection of `paths`, which must all be in the same archive folder.
 pub fn locate_selection(paths: &[String]) -> Result<(Location, EntrySelection), String> {
     let mut first: Option<Location> = None;
@@ -641,6 +670,20 @@ pub(crate) mod tests {
         assert!(entry.is_file);
         assert_eq!(entry.ext.as_deref(), Some("jpg"));
         assert!(read_entry(&zip.to_string_lossy()).unwrap().is_none());
+
+        let totals = FolderTotals {
+            size: 5,
+            file_count: 2,
+            dir_count: 3,
+        };
+        assert_eq!(folder_totals(&zip.to_string_lossy()), Ok(Some(totals)));
+        let may_totals = FolderTotals {
+            size: 3,
+            file_count: 1,
+            dir_count: 0,
+        };
+        assert_eq!(folder_totals(&path_in(&zip, "2024/may")), Ok(Some(may_totals)));
+        assert_eq!(folder_totals(&temp.path().to_string_lossy()), Ok(None));
     }
 
     #[test]
