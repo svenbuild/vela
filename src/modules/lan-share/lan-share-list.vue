@@ -37,6 +37,8 @@ const modes: Array<{
   },
 ];
 
+const httpsLabel = 'HTTPS';
+
 function shareName(session: LanShareSession) {
   return session.hubPaths ? session.sharedPath : getPathLeafName(session.sharedPath);
 }
@@ -101,6 +103,20 @@ function shareName(session: LanShareSession) {
                 >
                   {{ t('lanShare.secondaryHint') }}: {{ session.iosAddress }}
                 </p>
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip v-if="session.iosAddress">
+              <TooltipTrigger as-child>
+                <button
+                  type="button"
+                  class="lan-share-list__https"
+                  @click="copyLanShareAddress(session.iosAddress)"
+                >
+                  {{ httpsLabel }}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">
+                {{ t('lanShare.copyLink') }}: {{ session.iosAddress }}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -228,6 +244,19 @@ function shareName(session: LanShareSession) {
 }
 
 .lan-share-list__link:hover {
+  text-decoration: underline;
+}
+
+.lan-share-list__https {
+  all: unset;
+  flex-shrink: 0;
+  color: var(--vela-grey);
+  cursor: pointer;
+  font: var(--vela-text-xs)/1.25 var(--vela-font-mono);
+}
+
+.lan-share-list__https:hover {
+  color: var(--vela-fg);
   text-decoration: underline;
 }
 
