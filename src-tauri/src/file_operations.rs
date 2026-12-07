@@ -2986,17 +2986,20 @@ fn entry_digest(relative: &Path, metadata: &fs::Metadata) -> u64 {
     hasher.finish()
 }
 
-/// A file: its identity, size and time. A folder: its identity and its whole tree (names, kinds,
-/// sizes and file times), because editing a file inside does not change the folder's own time.
-fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
+fn path_identity(path: &Path) -> Option<u64> {
     use std::hash::{Hash, Hasher};
 
-    let metadata = fs::symlink_metadata(path).ok()?;
-    let identity = source_stamp(path).map(|stamp| {
+    source_stamp(path).map(|stamp| {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         stamp.identity.hash(&mut hasher);
         hasher.finish() & ((1 << 53) - 1)
-    });
+    })
+}
+
+/// A file: its identity, size and time. A folder: its identity and its whole tree (names, kinds,
+/// sizes and file times), because editing a file inside does not change the folder's own time.
+fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
+    let metadata = fs::symlink_metadata(path).ok()?;
     let mut fingerprint = PathFingerprint {
         is_dir: metadata.is_dir(),
         entries: 0,
@@ -3007,7 +3010,7 @@ fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
             metadata.modified().ok().and_then(system_time_to_unix_ms)
         },
         digest: entry_digest(Path::new(""), &metadata),
-        identity,
+        identity: path_identity(path),
         complete: true,
     };
     let mut pending = if metadata.is_dir() {
@@ -3052,6 +3055,20 @@ pub async fn get_path_fingerprints(paths: Vec<String>) -> Vec<Option<PathFingerp
         paths
             .iter()
             .map(|path| path_fingerprint(Path::new(path)))
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// One entry per path: the identity of the item there, or `None` when nothing is there.
+/// Cheaper than a fingerprint, as it does not walk a folder.
+#[tauri::command]
+pub async fn get_path_identities(paths: Vec<String>) -> Vec<Option<u64>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .iter()
+            .map(|path| path_identity(Path::new(path)))
             .collect()
     })
     .await
@@ -4899,6 +4916,10 @@ mod tests {
         let copy = path_fingerprint(&copy).unwrap();
 
         assert!(original.identity.is_some());
+        assert_eq!(
+            original.identity,
+            path_identity(&temp.path().join("one").join("a.txt"))
+        );
         assert_ne!(original.identity, copy.identity);
         assert_eq!(
             PathFingerprint {

@@ -513,6 +513,7 @@ pub fn run() {
             copy_move_job::cancel_copy_move_job,
             copy_move_job::pause_copy_move_job,
             file_operations::get_path_fingerprints,
+            file_operations::get_path_identities,
             delete_job::recycle_bin_unavailable_paths,
             delete_job::restore_trashed_items,
             delete_job::start_delete_job,

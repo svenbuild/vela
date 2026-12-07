@@ -11,6 +11,7 @@ import {
   createMoveEntry,
   createRenameEntry,
   createTrashEntry,
+  readSourceIdentities,
 } from '@/composables/file-operation-undo';
 
 type Fingerprint = {
@@ -124,6 +125,10 @@ function fingerprintOf(path: string) {
 function handleInvoke(command: string, args: Record<string, unknown>) {
   if (command === 'get_path_fingerprints') {
     return (args.paths as string[]).map(fingerprintOf);
+  }
+
+  if (command === 'get_path_identities') {
+    return (args.paths as string[]).map(path => fingerprintOf(path)?.identity ?? null);
   }
 
   if (command === 'rename_item') {
@@ -404,30 +409,36 @@ describe('move history', () => {
     await expect(entry.undo()).rejects.toThrow('fileBrowser.moveFailed');
   });
 
-  it('lets an older step undo an item that came back from another drive', async () => {
-    mocks.disk.set('/docs/a.txt', file());
-    const created = createCreatedItemsEntry(['/docs/a.txt'])!;
-    await settle();
+  /** Moves `path` to `/usb` like a move between drives, which gives the item a new identity. */
+  async function moveToOtherDrive(path: string) {
     mocks.startMoveJob.mockImplementation(async (_kind: string, paths: string[], destination: string) => ({
       success: true,
-      moved_paths: paths.map((path) => {
-        const to = `${destination}/${leaf(path)}`;
+      moved_paths: paths.map((from) => {
+        const to = `${destination}/${leaf(from)}`;
         mocks.disk.set(to, {
-          ...mocks.disk.get(path)!,
-          identity: mocks.disk.get(path)!.identity + 1,
+          ...mocks.disk.get(from)!,
+          identity: mocks.disk.get(from)!.identity + 1,
         });
-        mocks.disk.delete(path);
+        mocks.disk.delete(from);
         return {
-          from: path,
+          from,
           to,
         };
       }),
     }));
-    await mocks.startMoveJob('move', ['/docs/a.txt'], '/usb');
-    const moved = createMoveEntry([{
-      from: '/docs/a.txt',
-      to: '/usb/a.txt',
-    }])!;
+    const identities = await readSourceIdentities([path]);
+    await mocks.startMoveJob('move', [path], '/usb');
+    return createMoveEntry([{
+      from: path,
+      to: `/usb/${leaf(path)}`,
+    }], identities)!;
+  }
+
+  it('lets an older step undo an item that came back from another drive', async () => {
+    mocks.disk.set('/docs/a.txt', file());
+    const created = createCreatedItemsEntry(['/docs/a.txt'])!;
+    await settle();
+    const moved = await moveToOtherDrive('/docs/a.txt');
 
     await moved.undo();
     await created.undo();
@@ -435,27 +446,34 @@ describe('move history', () => {
     expect(mocks.startDeleteJob).toHaveBeenCalledWith(['/docs/a.txt'], true, expect.anything());
   });
 
-  it('still notices an item replaced after it came back from another drive', async () => {
+  it('still notices an item replaced before it went to another drive and back', async () => {
     mocks.disk.set('/docs/b.txt', file());
     const created = createCreatedItemsEntry(['/docs/b.txt'])!;
     await settle();
-    mocks.disk.set('/usb/b.txt', {
+    mocks.disk.set('/docs/b.txt', {
       ...file(),
-      identity: 2,
+      identity: 5,
     });
-    mocks.disk.delete('/docs/b.txt');
-    const moved = createMoveEntry([{
-      from: '/docs/b.txt',
-      to: '/usb/b.txt',
-    }])!;
+    const moved = await moveToOtherDrive('/docs/b.txt');
 
     await moved.undo();
-    mocks.disk.set('/docs/b.txt', {
+
+    await expect(created.undo()).rejects.toThrow('changedSince:b.txt');
+  });
+
+  it('still notices an item replaced after it came back from another drive', async () => {
+    mocks.disk.set('/docs/c.txt', file());
+    const created = createCreatedItemsEntry(['/docs/c.txt'])!;
+    await settle();
+    const moved = await moveToOtherDrive('/docs/c.txt');
+
+    await moved.undo();
+    mocks.disk.set('/docs/c.txt', {
       ...file(),
       identity: 9,
     });
 
-    await expect(created.undo()).rejects.toThrow('changedSince:b.txt');
+    await expect(created.undo()).rejects.toThrow('changedSince:c.txt');
   });
 
   it('is not offered when a move had to rename an item', () => {

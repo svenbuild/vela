@@ -19,6 +19,7 @@ import {
   createCreatedItemsEntry,
   createMoveEntry,
   readPathStates,
+  readSourceIdentities,
   type PathState,
 } from '@/composables/file-operation-undo';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
@@ -52,9 +53,10 @@ function getHistoryEntry(
   isCopy: boolean,
   perPathResolutions: PathResolutionEntry[] | undefined,
   mergesFolders: boolean,
+  identitiesBefore: Map<string, number | null> | undefined,
 ) {
   if (!perPathResolutions) {
-    return isCopy ? copyHistoryEntry : createMoveEntry;
+    return isCopy ? copyHistoryEntry : (moves: MovedPathPair[]) => createMoveEntry(moves, identitiesBefore);
   }
 
   const onlyAddsFiles = isCopy && !mergesFolders
@@ -171,7 +173,8 @@ export function useCopyMoveWithConflicts() {
     }
 
     const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;
-    const normalHistory = getHistoryEntry(isCopy, perPathResolutions, mergesFolders);
+    const identitiesBefore = isCopy || perPathResolutions ? undefined : await readSourceIdentities(remainingSourcePaths);
+    const normalHistory = getHistoryEntry(isCopy, perPathResolutions, mergesFolders, identitiesBefore);
     // Copies into their own folder and the rest of the paste form one undo step when both can be
     // undone. Only a copy has such copies, as a move into the same folder is refused above.
     const combineHistory = samePathSourcePaths.length > 0

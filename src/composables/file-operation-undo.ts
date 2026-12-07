@@ -54,11 +54,49 @@ function missingPaths(paths: string[]): PathState[] {
   }));
 }
 
+/** Identities of the items at these paths, read before they are moved; empty when they cannot be read. */
+export async function readSourceIdentities(paths: string[]): Promise<Map<string, number | null>> {
+  try {
+    const identities = await invoke<(number | null)[]>('get_path_identities', { paths });
+    return new Map(paths.map((path, index) => [normalizePathForComparison(path), identities[index] ?? null]));
+  }
+  catch {
+    return new Map();
+  }
+}
+
 /**
- * What undo and redo moves left at each path. Older steps accept an item there with a new
- * identity (from a move between drives) as long as it is still exactly what the move left.
+ * A move between drives gives an item a new identity. Per path: the identity the item there
+ * had before its first such move, and what the last move left there.
  */
-const movedByHistory = new Map<string, PathFingerprint>();
+type IdentityChange = {
+  before: number;
+  after: PathFingerprint;
+};
+
+const identityChanges = new Map<string, IdentityChange>();
+
+function recordMovedIdentities(moves: MovedPathPair[], identitiesBefore: (number | null)[], statesAfter: PathState[]) {
+  moves.forEach((move, index) => {
+    const after = statesAfter[index].fingerprint;
+    const identity = identitiesBefore[index];
+    const earlier = identityChanges.get(normalizePathForComparison(move.from));
+    const before = earlier?.after.identity === identity ? earlier.before : identity;
+
+    if (after && before !== null && before !== after.identity) {
+      identityChanges.set(normalizePathForComparison(move.to), {
+        before,
+        after,
+      });
+    }
+  });
+}
+
+/** The item at the path came there by moves from an item with the expected identity, and did not change since. */
+function cameFromIdentity(path: string, expected: PathFingerprint | null, now: PathFingerprint | null) {
+  const change = identityChanges.get(normalizePathForComparison(path));
+  return change !== undefined && change.before === expected?.identity && isSameFingerprint(change.after, now);
+}
 
 function isSameFingerprint(left: PathFingerprint | null, right: PathFingerprint | null, ignoreIdentity = false) {
   if (!left || !right) {
@@ -79,8 +117,7 @@ async function expectUnchanged(expected: PathState[]) {
   const current = await readPathStates(expected.map(state => state.path));
   const changed = expected.find((state, index) => {
     const now = current[index].fingerprint;
-    const moved = movedByHistory.get(normalizePathForComparison(state.path));
-    return !isSameFingerprint(state.fingerprint, now, moved !== undefined && isSameFingerprint(moved, now));
+    return !isSameFingerprint(state.fingerprint, now, cameFromIdentity(state.path, state.fingerprint, now));
   });
 
   if (changed) {
@@ -309,20 +346,18 @@ async function movePairs(moves: MovedPathPair[]) {
   await refreshDirectories(moves.flatMap(move => [getParentDirectory(move.from), getParentDirectory(move.to)]));
 }
 
-async function readMovedStates(paths: string[]) {
-  const states = await readPathStates(paths);
-
-  for (const state of states) {
-    if (state.fingerprint) {
-      movedByHistory.set(normalizePathForComparison(state.path), state.fingerprint);
-    }
-  }
-
-  return states;
+function identitiesOf(states: PathState[]) {
+  return states.map(state => state.fingerprint?.identity ?? null);
 }
 
-/** Moving back needs the old names; a move that had to rename an item ("name (2)") has no undo. */
-export function createMoveEntry(moves: MovedPathPair[]): HistoryEntry | null {
+/**
+ * Moving back needs the old names; a move that had to rename an item ("name (2)") has no undo.
+ * `identitiesBefore` comes from `readSourceIdentities`.
+ */
+export function createMoveEntry(
+  moves: MovedPathPair[],
+  identitiesBefore = new Map<string, number | null>(),
+): HistoryEntry | null {
   const someItemWasRenamed = moves.some(move => getPathLeafName(move.from) !== getPathLeafName(move.to));
 
   if (moves.length === 0 || someItemWasRenamed) {
@@ -331,17 +366,31 @@ export function createMoveEntry(moves: MovedPathPair[]): HistoryEntry | null {
 
   let statesAfter = readPathStates(moves.map(move => move.to));
   let statesBefore: Promise<PathState[]> = Promise.resolve([]);
+  const recorded = statesAfter
+    .then(states => recordMovedIdentities(
+      moves,
+      moves.map(move => identitiesBefore.get(normalizePathForComparison(move.from)) ?? null),
+      states,
+    ))
+    .catch(() => undefined);
 
   return {
     async undo() {
-      await expectUnchanged([...await statesAfter, ...missingPaths(moves.map(move => move.from))]);
+      await recorded;
+      const verified = await statesAfter;
+      await expectUnchanged([...verified, ...missingPaths(moves.map(move => move.from))]);
       await movePairs(reverse(moves));
-      statesBefore = Promise.resolve(await readMovedStates(moves.map(move => move.from)));
+      const states = await readPathStates(moves.map(move => move.from));
+      recordMovedIdentities(reverse(moves), identitiesOf(verified), states);
+      statesBefore = Promise.resolve(states);
     },
     async redo() {
-      await expectUnchanged([...await statesBefore, ...missingPaths(moves.map(move => move.to))]);
+      const verified = await statesBefore;
+      await expectUnchanged([...verified, ...missingPaths(moves.map(move => move.to))]);
       await movePairs(moves);
-      statesAfter = Promise.resolve(await readMovedStates(moves.map(move => move.to)));
+      const states = await readPathStates(moves.map(move => move.to));
+      recordMovedIdentities(moves, identitiesOf(verified), states);
+      statesAfter = Promise.resolve(states);
     },
   };
 }

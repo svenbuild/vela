@@ -33,6 +33,7 @@ vi.mock('@/composables/file-operation-undo', () => ({
   createCreatedItemsEntry: mocks.createCreatedItemsEntry,
   createMoveEntry: vi.fn(),
   readPathStates: mocks.readPathStates,
+  readSourceIdentities: async () => new Map(),
 }));
 
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
