@@ -159,6 +159,13 @@ watch(isOpen, (open) => {
   }
 });
 
+/** Enter creates the typed tag, but not while an input method is still composing. */
+function createTagOnEnter(event: KeyboardEvent) {
+  if (event.isComposing) return;
+  event.preventDefault();
+  if (canCreate.value) createTag();
+}
+
 function createTag() {
   const name = trimmedSearchQuery.value;
   if (!name) return;
@@ -232,7 +239,7 @@ function clearSearch() {
           :placeholder="t('tags.searchTags')"
           @keydown="stopSpaceKeyPropagation"
           @keydown.esc="clearSearch"
-          @keydown.enter.prevent="canCreate && createTag()"
+          @keydown.enter="createTagOnEnter"
         />
         <CommandList class="tag-selector__command-list">
           <div
