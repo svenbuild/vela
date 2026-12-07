@@ -202,6 +202,28 @@ describe('useLanShare', () => {
     expect(store.sessions.map(session => session.mode)).toEqual(['stream']);
   });
 
+  it('two quick shares of the same item start one share', async () => {
+    fakeBackend();
+    const { startShare } = useLanShare();
+
+    await Promise.all([startShare([entry('/tmp/film.mp4')]), startShare([entry('/tmp/film.mp4')])]);
+
+    expect(useLanShareStore().sessions).toHaveLength(1);
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('a mode switch queued behind Stop all does not bring the share back', async () => {
+    const running = fakeBackend();
+    const { startShare, switchLanShareMode, stopAllShares } = useLanShare();
+    const store = useLanShareStore();
+
+    await startShare([entry('/tmp/Fotos', true)]);
+    await Promise.all([stopAllShares(), switchLanShareMode('fotos', 'stream')]);
+
+    expect(store.sessions).toEqual([]);
+    expect(running.size).toBe(0);
+  });
+
   it('runs the commands one at a time', async () => {
     const running = fakeBackend();
     const backend = mocks.invoke.getMockImplementation()!;
