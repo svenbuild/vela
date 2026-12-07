@@ -142,17 +142,20 @@ fn restore_payload(item: &TrashItem, original: &Path) -> io::Result<Vec<String>>
     }
     // The native rename uses MoveFileExW without MOVEFILE_REPLACE_EXISTING.
     rename_exclusive(&source, original)?;
+    Ok(remove_recycle_info(&source, name))
+}
 
+/// Removes the `$I` file that Windows keeps next to the `$R` payload `name`.
+fn remove_recycle_info(payload: &Path, name: &OsStr) -> Vec<String> {
     let mut info_name: Vec<_> = name.encode_wide().collect();
     info_name[1] = b'I' as u16;
-    let info = source.with_file_name(OsString::from_wide(&info_name));
-    let mut warnings = Vec::new();
-    if let Err(error) = fs::remove_file(info) {
-        if error.kind() != ErrorKind::NotFound {
-            warnings.push(format!("Could not remove Recycle Bin information: {error}"));
+    let info = payload.with_file_name(OsString::from_wide(&info_name));
+    match fs::remove_file(info) {
+        Err(error) if error.kind() != ErrorKind::NotFound => {
+            vec![format!("Could not remove Recycle Bin information: {error}")]
         }
+        _ => Vec::new(),
     }
-    Ok(warnings)
 }
 
 fn restore(id: String, item: TrashItem) -> TrashMutationResult {
@@ -339,6 +342,14 @@ fn queue_purge(
     Ok((status, path))
 }
 
+// Deleting the `$R` payload leaves its `$I` file behind, which the Shell then hides.
+fn purged(id: String, payload: &Path) -> TrashMutationResult {
+    let warnings = recycle_payload_name(payload)
+        .map(|name| remove_recycle_info(payload, name))
+        .unwrap_or_default();
+    TrashMutationResult::done(id, warnings)
+}
+
 fn purge(
     ids: Vec<String>,
     mut by_id: HashMap<String, TrashItem>,
@@ -368,11 +379,11 @@ fn purge(
             let message = match status {
                 Ok((status, path)) => match *status.lock().unwrap() {
                     // The Shell reports other success codes than S_OK for Recycle Bin items.
-                    Some(code) if code.is_ok() => return TrashMutationResult::done(id, Vec::new()),
+                    Some(code) if code.is_ok() => return purged(id, &path),
                     Some(code) => windows::core::Error::from_hresult(code).to_string(),
                     // Without a per-item report, a finished batch whose payload is gone deleted it.
                     None if batch_error.is_none() && fs::symlink_metadata(&path).is_err() => {
-                        return TrashMutationResult::done(id, Vec::new())
+                        return purged(id, &path)
                     }
                     None => batch_error
                         .as_ref()
