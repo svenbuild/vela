@@ -143,7 +143,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       splitViewMode: 'split',
       folderSettings: {},
       folderIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,
-      fileIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,
+      fileIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.default,
       listColumnVisibility: {
         kind: true,
         links: false,
