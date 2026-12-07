@@ -450,7 +450,10 @@ pub fn skip_unconfigured_activation() -> bool {
     match is_default() {
         Ok(true) => false,
         Ok(false) => {
-            clean_up_when_not_default();
+            // Isolated test runs never touch the user's real files.
+            if !crate::app_dirs::is_isolated() {
+                clean_up_when_not_default();
+            }
             true
         }
         Err(_) => true,
