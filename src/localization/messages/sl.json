@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Temelji na {project} avtorja Aleksey Hoffman.",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "Pravna obvestila",
+    "license": "Licencirano pod GNU GPLv3 ali novejšo, brez kakršnega koli jamstva."
   },
   "units": {
     "px": "px"
@@ -565,7 +565,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Nastavi Vela kot privzeti upravljalnik datotek",
-        "description": "Ta možnost spremeni sistemski register in lahko povzroči nepričakovane stranske učinke na vaši napravi. Nadaljujte na lastno odgovornost."
+        "description": "Ta možnost spremeni sistemski register in lahko povzroči nepričakovane stranske učinke na vaši napravi. Nadaljujte na lastno odgovornost.",
+        "descriptionLinux": "Mape in zahteve »Pokaži v mapi« iz drugih aplikacij odpre v Veli. Ko ga izklopite, se obnovi prejšnji upravitelj datotek.",
+        "mimeappsSymlink": "~/.config/mimeapps.list je povezava, ki jo upravlja drugo orodje. Privzeti upravitelj datotek spremenite tam.",
+        "serviceTaken": "Drug upravitelj datotek še vedno obravnava »Pokaži v mapi«."
       },
       "fileDialog": {
         "title": "Uporabi Vela za okna za odpiranje in shranjevanje",
@@ -922,7 +925,9 @@
     "storageResetToDefaultsDescription": "Nekateri shranjeni podatki so bili poškodovani in varnostna kopija ni bila na voljo, zato so bili ponastavljeni na privzete vrednosti.",
     "undo": "Razveljavi",
     "undoFailed": "Razveljavitev ni uspela",
-    "redoFailed": "Uveljavitve ni bilo mogoče ponoviti"
+    "redoFailed": "Uveljavitve ni bilo mogoče ponoviti",
+    "fileInUse": "Datoteka je v uporabi ali pa je dostop zavrnjen",
+    "fileInUseNamed": "Datoteka je v uporabi ali pa je dostop zavrnjen: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1395,7 +1400,13 @@
       "tiles": "Ploščice"
     },
     "linkNeedsParent": "Za ustvarjanje povezave je potrebna nadrejena mapa.",
-    "invalidNameHint": "Ime ne sme biti prazno in ne sme vsebovati \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Vnesite ime.",
+      "character": "Ime ne sme vsebovati {character}",
+      "reserved": "{name} je rezervirano ime.",
+      "trailingDotOrSpace": "Ime se ne sme končati s piko ali presledkom.",
+      "tooLong": "Ime je predolgo."
+    }
   },
   "openWith": {
     "loadingPrograms": "Nalagam programe...",
@@ -1447,7 +1458,17 @@
     "accessibleDialogTitle": "Ukazna paleta",
     "accessibleDialogDescription": "Tipkajte za filter in izberite ukaz s seznama.",
     "searchPlaceholder": "Vnesite ukaz ali iščite...",
-    "noResults": "Ni najdenih ukazov."
+    "noResults": "Ni najdenih ukazov.",
+    "settingsPage": "Nastavitve: {page}",
+    "groups": {
+      "navigation": "Navigacija",
+      "files": "Datoteke",
+      "view": "Pogled",
+      "panes": "Podokna",
+      "tabs": "Zavihki",
+      "search": "Iskanje",
+      "settings": "Nastavitve"
+    }
   },
   "lanShare": {
     "serverActive": "Deljenje prek omrežja je aktivno",

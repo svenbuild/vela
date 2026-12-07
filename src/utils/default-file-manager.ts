@@ -12,23 +12,9 @@ export async function setDefaultFileManager(enabled: boolean): Promise<boolean> 
   return await invoke<boolean>('set_default_file_manager', { enabled });
 }
 
-export interface FileManagerServiceStatus {
-  enabled: boolean;
-  ownsName: boolean;
-}
+// Error code from the Linux backend when ~/.config/mimeapps.list is a link.
+export const MIMEAPPS_SYMLINK_ERROR = 'mimeapps-list-is-symlink';
 
-export function getLinuxDefaultFileManager() {
-  return invoke<string | null>('get_linux_default_file_manager');
-}
-
-export function setLinuxDefaultFileManager() {
-  return invoke<void>('set_linux_default_file_manager');
-}
-
-export function getFileManagerServiceStatus() {
-  return invoke<FileManagerServiceStatus>('get_file_manager_service_status');
-}
-
-export function setFileManagerServiceEnabled(enabled: boolean) {
-  return invoke<void>('set_file_manager_service_enabled', { enabled });
+export async function isFileManagerServiceTaken(): Promise<boolean> {
+  return await invoke<boolean>('file_manager_service_taken');
 }

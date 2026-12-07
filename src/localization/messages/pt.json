@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Baseado no {project} de Aleksey Hoffman.",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "Avisos legais",
+    "license": "Licenciado sob a GNU GPLv3 ou posterior, sem qualquer garantia."
   },
   "units": {
     "px": "px"
@@ -532,7 +532,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Definir o Vela como gerenciador de arquivos padrão",
-        "description": "Esta opção modifica o registro do sistema e pode causar efeitos colaterais inesperados no seu dispositivo. Continue por sua conta e risco."
+        "description": "Esta opção modifica o registro do sistema e pode causar efeitos colaterais inesperados no seu dispositivo. Continue por sua conta e risco.",
+        "descriptionLinux": "Abre no Vela as pastas e os pedidos \"Mostrar na pasta\" de outros apps. Ao desativar, o gerenciador de arquivos anterior é restaurado.",
+        "mimeappsSymlink": "~/.config/mimeapps.list é um link gerenciado por outra ferramenta. Altere o gerenciador de arquivos padrão lá.",
+        "serviceTaken": "Outro gerenciador de arquivos ainda trata \"Mostrar na pasta\"."
       },
       "fileDialog": {
         "title": "Usar o Vela nas janelas de abrir e salvar",
@@ -889,7 +892,9 @@
     "storageResetToDefaultsDescription": "Alguns dados salvos estavam danificados e não havia backup disponível, então eles foram redefinidos para os valores padrão.",
     "undo": "Desfazer",
     "undoFailed": "Não foi possível desfazer",
-    "redoFailed": "Não foi possível refazer"
+    "redoFailed": "Não foi possível refazer",
+    "fileInUse": "O arquivo está em uso ou o acesso foi negado",
+    "fileInUseNamed": "O arquivo está em uso ou o acesso foi negado: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1360,7 +1365,13 @@
       "tiles": "Blocos"
     },
     "linkNeedsParent": "É preciso ter uma pasta pai para criar um link.",
-    "invalidNameHint": "Um nome não pode estar vazio nem conter \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Digite um nome.",
+      "character": "Um nome não pode conter {character}",
+      "reserved": "{name} é um nome reservado.",
+      "trailingDotOrSpace": "Um nome não pode terminar com ponto ou espaço.",
+      "tooLong": "O nome é longo demais."
+    }
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",
@@ -1412,7 +1423,17 @@
     "accessibleDialogTitle": "Paleta de comandos",
     "accessibleDialogDescription": "Digite para filtrar e escolha um comando na lista.",
     "searchPlaceholder": "Digite um comando ou pesquise...",
-    "noResults": "Nenhum comando encontrado."
+    "noResults": "Nenhum comando encontrado.",
+    "settingsPage": "Configurações: {page}",
+    "groups": {
+      "navigation": "Navegação",
+      "files": "Arquivos",
+      "view": "Exibir",
+      "panes": "Painéis",
+      "tabs": "Abas",
+      "search": "Pesquisa",
+      "settings": "Configurações"
+    }
   },
   "statusCenter": {
     "title": "Central de status",

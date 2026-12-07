@@ -532,7 +532,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela als Standard-Dateimanager festlegen",
-        "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort."
+        "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort.",
+        "descriptionLinux": "Öffnet Ordner und „Im Ordner anzeigen“-Anfragen anderer Apps in Vela. Beim Ausschalten wird der vorherige Dateimanager wiederhergestellt.",
+        "mimeappsSymlink": "~/.config/mimeapps.list ist ein Link, den ein anderes Werkzeug verwaltet. Ändere den Standard-Dateimanager dort.",
+        "serviceTaken": "Ein anderer Dateimanager bearbeitet weiterhin „Im Ordner anzeigen“."
       },
       "fileDialog": {
         "title": "Vela für Öffnen- und Speichern-Dialoge verwenden",
@@ -889,7 +892,9 @@
     "storageResetToDefaultsDescription": "Einige gespeicherte Daten waren beschädigt und es war keine Sicherung vorhanden, daher wurden sie auf die Standardwerte zurückgesetzt.",
     "undo": "Rückgängig",
     "undoFailed": "Rückgängigmachen fehlgeschlagen",
-    "redoFailed": "Wiederholen nicht möglich"
+    "redoFailed": "Wiederholen nicht möglich",
+    "fileInUse": "Die Datei wird verwendet oder der Zugriff wurde verweigert",
+    "fileInUseNamed": "Die Datei wird verwendet oder der Zugriff wurde verweigert: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1361,7 +1366,13 @@
       "tiles": "Kacheln"
     },
     "linkNeedsParent": "Ein Link benötigt einen übergeordneten Ordner.",
-    "invalidNameHint": "Ein Name darf nicht leer sein und keines dieser Zeichen enthalten: \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Gib einen Namen ein.",
+      "character": "Ein Name darf {character} nicht enthalten",
+      "reserved": "{name} ist ein reservierter Name.",
+      "trailingDotOrSpace": "Ein Name darf nicht mit einem Punkt oder Leerzeichen enden.",
+      "tooLong": "Der Name ist zu lang."
+    }
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",
@@ -1413,7 +1424,17 @@
     "accessibleDialogTitle": "Befehlspalette",
     "accessibleDialogDescription": "Tippen zum Filtern, dann einen Befehl aus der Liste wählen.",
     "searchPlaceholder": "Befehl eingeben oder suchen...",
-    "noResults": "Keine Befehle gefunden."
+    "noResults": "Keine Befehle gefunden.",
+    "settingsPage": "Einstellungen: {page}",
+    "groups": {
+      "navigation": "Navigation",
+      "files": "Dateien",
+      "view": "Ansicht",
+      "panes": "Bereiche",
+      "tabs": "Tabs",
+      "search": "Suche",
+      "settings": "Einstellungen"
+    }
   },
   "statusCenter": {
     "title": "Statuscenter",

@@ -20,6 +20,8 @@ import { useTextDirection } from '@/composables/use-text-direction';
 import type { NavigatorViewMode } from '@/types/user-settings';
 import { getFileBrowserListSideGutter } from './utils/file-browser-layout-gaps';
 import { getViewModeLayout } from './utils/file-browser-view-modes';
+import NetworkLocations from '../navigation-panel/network-locations.vue';
+import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
 const props = withDefaults(defineProps<{
   viewMode?: NavigatorViewMode;
@@ -47,6 +49,7 @@ const contentStyle = computed(() => {
     '--file-browser-list-side-gutter': `${listSideGutter}px`,
   };
 });
+const isNetworkView = computed(() => isNetworkVirtualPath(ctx.currentPath.value));
 const listHeaderRef = ref<InstanceType<typeof FileBrowserListHeader> | null>(null);
 
 function handleScrollViewportRef(element: Element | ComponentPublicInstance | null) {
@@ -77,6 +80,14 @@ function handleViewportScroll(event: Event) {
     }"
     :style="contentStyle"
   >
+    <NetworkLocations
+      v-if="isNetworkView"
+      class="file-browser__network-locations"
+      active
+      :show-connected="false"
+      @navigate="ctx.navigateToPath"
+    />
+
     <div
       v-if="layout === 'list'"
       class="file-browser__list-header-shell"
@@ -159,6 +170,12 @@ function handleViewportScroll(event: Event) {
 
 .file-browser__content--increased-gaps:not(.file-browser__content--grid) .file-browser__list-header-shell {
   padding-inline: var(--file-browser-list-side-gutter);
+}
+
+.file-browser__network-locations {
+  max-height: 40%;
+  flex-shrink: 0;
+  border-bottom: 1px solid hsl(var(--border));
 }
 
 .file-browser__list-header-shell {

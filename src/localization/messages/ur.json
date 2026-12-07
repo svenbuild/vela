@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Aleksey Hoffman کے {project} پر مبنی۔",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "قانونی اطلاعات",
+    "license": "GNU GPLv3 یا بعد کے ورژن کے تحت لائسنس یافتہ، بغیر کسی ضمانت کے۔"
   },
   "units": {
     "px": "px"
@@ -565,7 +565,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela کو ڈیفالٹ فائل مینیجر بنائیں",
-        "description": "یہ اختیار سسٹم رجسٹری بدلتا ہے اور غیر متوقع اثر کر سکتا ہے۔ اپنے خطرے پر آگے بڑھیں۔"
+        "description": "یہ اختیار سسٹم رجسٹری بدلتا ہے اور غیر متوقع اثر کر سکتا ہے۔ اپنے خطرے پر آگے بڑھیں۔",
+        "descriptionLinux": "فولڈرز اور دوسری ایپس کی \"فولڈر میں دکھائیں\" درخواستوں کو Vela میں کھولتا ہے۔ بند کرنے پر پچھلا فائل مینیجر بحال ہو جاتا ہے۔",
+        "mimeappsSymlink": "~/.config/mimeapps.list ایک لنک ہے جسے کوئی دوسرا ٹول سنبھالتا ہے۔ ڈیفالٹ فائل مینیجر وہیں تبدیل کریں۔",
+        "serviceTaken": "\"فولڈر میں دکھائیں\" کو ابھی بھی کوئی دوسرا فائل مینیجر سنبھال رہا ہے۔"
       },
       "fileDialog": {
         "title": "کھولنے اور محفوظ کرنے کے ڈائیلاگ کے لیے Vela استعمال کریں",
@@ -922,7 +925,9 @@
     "storageResetToDefaultsDescription": "کچھ محفوظ کردہ ڈیٹا خراب ہو گیا تھا اور کوئی بیک اپ دستیاب نہیں تھا، اس لیے اسے ڈیفالٹ پر ری سیٹ کر دیا گیا۔",
     "undo": "واپس کریں",
     "undoFailed": "واپس نہیں کیا جا سکا",
-    "redoFailed": "دوبارہ نہیں کیا جا سکا"
+    "redoFailed": "دوبارہ نہیں کیا جا سکا",
+    "fileInUse": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی",
+    "fileInUseNamed": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1395,7 +1400,13 @@
       "tiles": "ٹائلز"
     },
     "linkNeedsParent": "لنک بنانے کے لیے بالائی فولڈر درکار ہے۔",
-    "invalidNameHint": "نام خالی نہیں ہو سکتا اور اس میں \\ / : * ? \" < > {'|'} نہیں ہو سکتے"
+    "invalidName": {
+      "empty": "نام درج کریں۔",
+      "character": "نام میں {character} نہیں ہو سکتا",
+      "reserved": "{name} ایک محفوظ نام ہے۔",
+      "trailingDotOrSpace": "نام نقطے یا خالی جگہ پر ختم نہیں ہو سکتا۔",
+      "tooLong": "نام بہت لمبا ہے۔"
+    }
   },
   "openWith": {
     "loadingPrograms": "پروگرامز لوڈ ہو رہے ہیں…",
@@ -1447,7 +1458,17 @@
     "accessibleDialogTitle": "کمانڈ پیلیٹ",
     "accessibleDialogDescription": "فلٹر کے لیے ٹائپ کریں، پھر فہرست سے ایک کمانڈ منتخب کریں۔",
     "searchPlaceholder": "کمانڈ ٹائپ یا تلاش کریں…",
-    "noResults": "کوئی کمانڈ نہیں۔"
+    "noResults": "کوئی کمانڈ نہیں۔",
+    "settingsPage": "ترتیبات: {page}",
+    "groups": {
+      "navigation": "نیویگیشن",
+      "files": "فائلیں",
+      "view": "منظر",
+      "panes": "پین",
+      "tabs": "ٹیبز",
+      "search": "تلاش",
+      "settings": "ترتیبات"
+    }
   },
   "lanShare": {
     "serverActive": "LAN شیئر فعال ہے",

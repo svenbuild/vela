@@ -5,6 +5,7 @@ import { defineStore } from 'pinia';
 import { computed, markRaw, ref, shallowRef } from 'vue';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
+import { describeFileOperationError } from '@/utils/file-operation-error';
 
 /** One file operation that can be undone and redone in this session. */
 export interface HistoryEntry {
@@ -35,7 +36,7 @@ export const useUndoHistoryStore = defineStore('undo-history', () => {
       componentProps: {
         data: {
           title: i18n.global.t(direction === 'undo' ? 'notifications.undoFailed' : 'notifications.redoFailed'),
-          description: error instanceof Error ? error.message : String(error),
+          description: describeFileOperationError(error instanceof Error ? error.message : String(error)),
         },
       },
       duration: 6000,

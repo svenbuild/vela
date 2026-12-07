@@ -9,6 +9,7 @@ import {
   computePaneRects,
   createPane,
   findPaneInDirection,
+  getLayoutMinSize,
   getNeighbourPaneId,
   getPaneDropZone,
   getPaneOrder,
@@ -279,6 +280,41 @@ describe('tab and pane drop rules', () => {
 });
 
 describe('split sizes', () => {
+  it('needs 280 x 180 px per pane plus the gaps between them', () => {
+    function pane(paneId: string): PaneLayoutNode {
+      return {
+        type: 'pane',
+        paneId,
+      };
+    }
+
+    const layout: PaneLayoutNode = {
+      type: 'split',
+      id: 'root',
+      direction: 'horizontal',
+      sizes: [50, 50],
+      children: [
+        pane('a'),
+        {
+          type: 'split',
+          id: 'right',
+          direction: 'vertical',
+          sizes: [50, 50],
+          children: [pane('b'), pane('c')],
+        },
+      ],
+    };
+
+    expect(getLayoutMinSize(pane('a'), 6)).toEqual({
+      width: 280,
+      height: 180,
+    });
+    expect(getLayoutMinSize(layout, 6)).toEqual({
+      width: 280 + 6 + 280,
+      height: 180 + 6 + 180,
+    });
+  });
+
   it('raises sizes to 5 % and keeps the total at 100', () => {
     expect(normalizeSplitSizes([100, 0])).toEqual([95, 5]);
     expect(normalizeSplitSizes([0, 0])).toEqual([50, 50]);
@@ -287,6 +323,11 @@ describe('split sizes', () => {
     const sizes = normalizeSplitSizes([5.1, 94.9, 0]);
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(5);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100);
+  });
+
+  it('fits a saved ratio to px minimums without losing it', () => {
+    expect(normalizeSplitSizes([80, 20], [40, 40])).toEqual([60, 40]);
+    expect(normalizeSplitSizes([80, 20], [10, 10])).toEqual([80, 20]);
   });
 
   it('handles huge weights and more children than the minimum allows', () => {

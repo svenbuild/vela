@@ -525,12 +525,13 @@ export function mergeAllPanes(workspace: Workspace, keepPaneId: string): boolean
   return true;
 }
 
-// Every size gets at least the minimum, the rest is shared in proportion so the sizes add up to 100.
-// When the minimum does not fit, all sizes are equal.
-export function normalizeSplitSizes(sizes: number[]): number[] {
-  const minSize = UI_CONSTANTS.WORKSPACE_PANE_MIN_SIZE_PERCENT;
-
-  if (minSize * sizes.length >= 100) {
+// Every size gets at least its minimum, the rest is shared in proportion so the sizes add up to 100.
+// When the minimums do not fit, all sizes are equal.
+export function normalizeSplitSizes(
+  sizes: number[],
+  minSizes: number[] = sizes.map(() => UI_CONSTANTS.WORKSPACE_PANE_MIN_SIZE_PERCENT),
+): number[] {
+  if (minSizes.reduce((sum, minSize) => sum + minSize, 0) >= 100) {
     return sizes.map(() => 100 / sizes.length);
   }
 
@@ -541,15 +542,15 @@ export function normalizeSplitSizes(sizes: number[]): number[] {
   while (hasChanged) {
     hasChanged = false;
     result.forEach((size, index) => {
-      if (!isRaised[index] && size < minSize) {
+      if (!isRaised[index] && size < minSizes[index]) {
         isRaised[index] = true;
         hasChanged = true;
       }
     });
 
-    const freeSpace = 100 - isRaised.filter(Boolean).length * minSize;
+    const freeSpace = 100 - minSizes.reduce((sum, minSize, index) => (isRaised[index] ? sum + minSize : sum), 0);
     const freeTotal = result.reduce((sum, size, index) => (isRaised[index] ? sum : sum + size), 0);
-    result = result.map((size, index) => (isRaised[index] ? minSize : size * freeSpace / freeTotal));
+    result = result.map((size, index) => (isRaised[index] ? minSizes[index] : size * freeSpace / freeTotal));
   }
 
   return result;
@@ -560,6 +561,36 @@ export function normalizeLayoutSizes(layout: PaneLayoutNode | null) {
     layout.sizes = normalizeSplitSizes(layout.sizes);
     layout.children.forEach(normalizeLayoutSizes);
   }
+}
+
+// The smallest size in px a layout needs so that every pane keeps the pane minimum.
+export function getLayoutMinSize(node: PaneLayoutNode, gap: number): {
+  width: number;
+  height: number;
+} {
+  if (node.type === 'pane') {
+    return {
+      width: UI_CONSTANTS.WORKSPACE_PANE_MIN_WIDTH,
+      height: UI_CONSTANTS.WORKSPACE_PANE_MIN_HEIGHT,
+    };
+  }
+
+  const childSizes = node.children.map(child => getLayoutMinSize(child, gap));
+  const gaps = gap * (childSizes.length - 1);
+  const widths = childSizes.map(size => size.width);
+  const heights = childSizes.map(size => size.height);
+
+  if (node.direction === 'horizontal') {
+    return {
+      width: widths.reduce((total, width) => total + width, gaps),
+      height: Math.max(...heights),
+    };
+  }
+
+  return {
+    width: Math.max(...widths),
+    height: heights.reduce((total, height) => total + height, gaps),
+  };
 }
 
 // The prefix keeps a pane and a split with the same id apart.

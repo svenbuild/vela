@@ -28,7 +28,7 @@ import {
   type PropertiesMetadata,
 } from '@/utils/file-properties';
 import { isSameOrDescendantPath } from '@/utils/normalize-path';
-import { isValidFileName } from '@/utils/is-valid-file-name';
+import { describeFileNameProblem } from '@/utils/is-valid-file-name';
 import { formatAbsoluteDateDisplay, formatRelativeDateDisplay } from '@/utils/relative-date-display';
 import FileBrowserEntryIcon from '../file-browser/file-browser-entry-icon.vue';
 import {
@@ -87,7 +87,8 @@ const renameChanged = computed(() => {
   const original = entry.value?.name;
   return canRename.value && name.value !== original && name.value.trim() !== original;
 });
-const invalidName = computed(() => renameChanged.value && !isValidFileName(name.value.trim()));
+const nameProblem = computed(() => renameChanged.value ? describeFileNameProblem(name.value.trim()) : '');
+const invalidName = computed(() => !!nameProblem.value);
 const canChangeMode = computed(() => !!properties.value?.canChangePermissions && entry.value?.linkTarget === null);
 const modeChanged = computed(() => canChangeMode.value && mode.value !== properties.value?.mode);
 const executable = computed(() => !!(mode.value & executeMask));
@@ -349,7 +350,7 @@ async function apply() {
           id="properties-invalid-name"
           class="file-properties__error"
         >
-          {{ t('fileDialog.invalidFileName', { name }) }}
+          {{ nameProblem }}
         </p>
 
         <Tabs v-model="tab">

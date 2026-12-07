@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "基于 Aleksey Hoffman 的 {project}。",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "法律声明",
+    "license": "依据 GNU GPLv3 或更高版本授权，不提供任何担保。"
   },
   "units": {
     "px": "px"
@@ -532,7 +532,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "将 Vela 设为默认文件管理器",
-        "description": "此选项会修改系统注册表，并且可能会对您的设备产生意外的副作用。请自行承担风险后继续。"
+        "description": "此选项会修改系统注册表，并且可能会对您的设备产生意外的副作用。请自行承担风险后继续。",
+        "descriptionLinux": "在 Vela 中打开文件夹以及其他应用的“在文件夹中显示”请求。关闭后会恢复之前的文件管理器。",
+        "mimeappsSymlink": "~/.config/mimeapps.list 是由其他工具管理的链接。请在那里更改默认文件管理器。",
+        "serviceTaken": "另一个文件管理器仍在处理“在文件夹中显示”。"
       },
       "fileDialog": {
         "title": "使用 Vela 作为打开和保存对话框",
@@ -889,7 +892,9 @@
     "storageResetToDefaultsDescription": "部分保存的数据已损坏且没有可用的备份，因此已重置为默认值。",
     "undo": "撤销",
     "undoFailed": "无法撤销",
-    "redoFailed": "无法重做"
+    "redoFailed": "无法重做",
+    "fileInUse": "文件正在使用或访问被拒绝",
+    "fileInUseNamed": "文件正在使用或访问被拒绝：{name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1361,7 +1366,13 @@
       "tiles": "平铺"
     },
     "linkNeedsParent": "创建链接需要上级文件夹。",
-    "invalidNameHint": "名称不能为空，也不能包含 \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "请输入名称。",
+      "character": "名称不能包含 {character}",
+      "reserved": "{name} 是保留名称。",
+      "trailingDotOrSpace": "名称不能以点或空格结尾。",
+      "tooLong": "名称太长。"
+    }
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",
@@ -1413,7 +1424,17 @@
     "accessibleDialogTitle": "命令面板",
     "accessibleDialogDescription": "输入文字筛选，然后从列表中选择命令。",
     "searchPlaceholder": "输入命令或搜索...",
-    "noResults": "未找到命令。"
+    "noResults": "未找到命令。",
+    "settingsPage": "设置：{page}",
+    "groups": {
+      "navigation": "导航",
+      "files": "文件",
+      "view": "视图",
+      "panes": "窗格",
+      "tabs": "标签页",
+      "search": "搜索",
+      "settings": "设置"
+    }
   },
   "statusCenter": {
     "title": "状态中心",

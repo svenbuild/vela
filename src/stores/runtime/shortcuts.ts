@@ -495,6 +495,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     conditions: {
       inputFieldIsActive: false,
       dialogIsOpened: false,
+      dirItemIsSelected: true,
     },
     isReadOnly: false,
   },
@@ -509,6 +510,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     conditions: {
       inputFieldIsActive: false,
       dialogIsOpened: false,
+      dirItemIsSelected: true,
     },
     isReadOnly: false,
   },
@@ -1603,6 +1605,8 @@ type ShortcutHandlerResult = ReturnType<ShortcutHandler>;
 type HandlerRegistration = {
   handler: ShortcutHandler;
   checkItemSelected?: () => boolean;
+  // Hides the command from the palette while it would do nothing.
+  isAvailable?: () => boolean;
 };
 
 export const useShortcutsStore = defineStore('shortcuts', () => {
@@ -2009,11 +2013,11 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
   function registerHandler(
     shortcutId: ShortcutId,
     handler: ShortcutHandler,
-    options?: { checkItemSelected?: () => boolean },
+    options?: Omit<HandlerRegistration, 'handler'>,
   ): void {
     handlers.value.set(shortcutId, {
+      ...options,
       handler,
-      checkItemSelected: options?.checkItemSelected,
     });
   }
 
@@ -2040,6 +2044,27 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     }
 
     return registration.handler(event);
+  }
+
+  // Whether a command can run here, ignoring focus and open dialogs (used by the command palette).
+  function isShortcutAvailable(shortcutId: ShortcutId): boolean {
+    const definition = getShortcutDefinition(shortcutId);
+    const registration = handlers.value.get(shortcutId);
+
+    if (
+      !definition
+      || !registration
+      || !isShortcutScopeRouteActive(definition.scope)
+      || registration.isAvailable?.() === false
+    ) {
+      return false;
+    }
+
+    const { dirItemIsSelected } = definition.conditions;
+
+    return dirItemIsSelected === undefined
+      || !registration.checkItemSelected
+      || registration.checkItemSelected() === dirItemIsSelected;
   }
 
   async function executeShortcut(shortcutId: ShortcutId): Promise<boolean> {
@@ -2253,6 +2278,7 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     registerHandler,
     unregisterHandler,
     setShortcutCaptureActive,
+    isShortcutAvailable,
     executeShortcut,
     findMatchingShortcut,
     findConflictingShortcut,

@@ -14,6 +14,8 @@ import { useI18n } from 'vue-i18n';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import {
   isDefaultFileManager,
+  isFileManagerServiceTaken,
+  MIMEAPPS_SYMLINK_ERROR,
   setDefaultFileManager,
 } from '@/utils/default-file-manager';
 
@@ -23,6 +25,29 @@ const platformStore = usePlatformStore();
 const isEnabled = ref(false);
 const isLoading = ref(true);
 const isApplying = ref(false);
+const isServiceTaken = ref(false);
+const isMimeappsLinked = ref(false);
+
+const description = computed(() => {
+  if (!platformStore.isLinux) {
+    return t('settings.experimental.defaultFileManager.description');
+  }
+
+  const text = t('settings.experimental.defaultFileManager.descriptionLinux');
+
+  if (isMimeappsLinked.value) {
+    return `${text} ${t('settings.experimental.defaultFileManager.mimeappsSymlink')}`;
+  }
+
+  return isEnabled.value && isServiceTaken.value
+    ? `${text} ${t('settings.experimental.defaultFileManager.serviceTaken')}`
+    : text;
+});
+
+async function refreshServiceTaken() {
+  isServiceTaken.value = platformStore.isLinux && isEnabled.value
+    && await isFileManagerServiceTaken().catch(() => false);
+}
 
 const unavailableReason = computed(() => {
   if (platformStore.isPortable) {
@@ -37,6 +62,7 @@ async function refreshDefaultFileManagerState(showError = true) {
 
   try {
     isEnabled.value = await isDefaultFileManager();
+    await refreshServiceTaken();
   }
   catch (error) {
     console.error('Failed to read default file manager state:', error);
@@ -54,13 +80,21 @@ async function refreshDefaultFileManagerState(showError = true) {
 
 async function onDefaultFileManagerChange(enabled: boolean) {
   isApplying.value = true;
+  isMimeappsLinked.value = false;
 
   try {
     isEnabled.value = await setDefaultFileManager(enabled);
+    await refreshServiceTaken();
   }
   catch (error) {
     console.error('Failed to update default file manager state:', error);
-    toast.error(error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    isMimeappsLinked.value = message === MIMEAPPS_SYMLINK_ERROR;
+
+    if (!isMimeappsLinked.value) {
+      toast.error(message);
+    }
+
     await refreshDefaultFileManagerState(false);
   }
   finally {
@@ -80,9 +114,9 @@ onMounted(async () => {
 
 <template>
   <SettingsItem
-    v-if="platformStore.isWindows"
+    v-if="platformStore.isWindows || platformStore.isLinux"
     :title="t('settings.experimental.defaultFileManager.title')"
-    :description="t('settings.experimental.defaultFileManager.description')"
+    :description="description"
     :icon="FolderOpenIcon"
   >
     <template #title-suffix>

@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Basado en {project} de Aleksey Hoffman.",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "Avisos legales",
+    "license": "Con licencia GNU GPLv3 o posterior, sin ninguna garantía."
   },
   "units": {
     "px": "px"
@@ -532,7 +532,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Establecer Vela como gestor de archivos predeterminado",
-        "description": "Esta opción modifica el registro del sistema y puede tener efectos secundarios inesperados en su dispositivo. Continúe bajo su propia responsabilidad."
+        "description": "Esta opción modifica el registro del sistema y puede tener efectos secundarios inesperados en su dispositivo. Continúe bajo su propia responsabilidad.",
+        "descriptionLinux": "Abre en Vela las carpetas y las solicitudes de «Mostrar en la carpeta» de otras aplicaciones. Al desactivarlo se restaura el gestor de archivos anterior.",
+        "mimeappsSymlink": "~/.config/mimeapps.list es un enlace gestionado por otra herramienta. Cambia allí el gestor de archivos predeterminado.",
+        "serviceTaken": "Otro gestor de archivos sigue atendiendo «Mostrar en la carpeta»."
       },
       "fileDialog": {
         "title": "Usar Vela para los diálogos de abrir y guardar",
@@ -889,7 +892,9 @@
     "storageResetToDefaultsDescription": "Algunos datos guardados estaban dañados y no había copia de seguridad, así que se restablecieron a los valores predeterminados.",
     "undo": "Deshacer",
     "undoFailed": "No se pudo deshacer",
-    "redoFailed": "No se pudo rehacer"
+    "redoFailed": "No se pudo rehacer",
+    "fileInUse": "El archivo está en uso o se denegó el acceso",
+    "fileInUseNamed": "El archivo está en uso o se denegó el acceso: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1361,7 +1366,13 @@
       "tiles": "Mosaicos"
     },
     "linkNeedsParent": "Para crear un enlace se necesita una carpeta superior.",
-    "invalidNameHint": "Un nombre no puede estar vacío ni contener \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Escribe un nombre.",
+      "character": "Un nombre no puede contener {character}",
+      "reserved": "{name} es un nombre reservado.",
+      "trailingDotOrSpace": "Un nombre no puede terminar en punto o espacio.",
+      "tooLong": "El nombre es demasiado largo."
+    }
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",
@@ -1413,7 +1424,17 @@
     "accessibleDialogTitle": "Paleta de comandos",
     "accessibleDialogDescription": "Escriba para filtrar y elija un comando de la lista.",
     "searchPlaceholder": "Escribe un comando o busca...",
-    "noResults": "No se encontraron comandos."
+    "noResults": "No se encontraron comandos.",
+    "settingsPage": "Ajustes: {page}",
+    "groups": {
+      "navigation": "Navegación",
+      "files": "Archivos",
+      "view": "Vista",
+      "panes": "Paneles",
+      "tabs": "Pestañas",
+      "search": "Búsqueda",
+      "settings": "Ajustes"
+    }
   },
   "statusCenter": {
     "title": "Centro de estado",

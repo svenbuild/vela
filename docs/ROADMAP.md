@@ -40,7 +40,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | done | yes |
 | Focused pane drives command bar, info panel and the active tab mark | done | yes |
 | Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes, `docs/design/screens/split-*.png` |
-| Reorder tabs by touch | todo | follow-up: needs `touch-action` on the tab strip without breaking its swipe scroll |
+| Reorder tabs by touch | review | Unit tests with synthetic touch and pointer events only (hold then move drags, early move scrolls, second finger ignored). Still needs a check on a real touch screen: hold and drag, swipe scroll, long-press menu. |
+| Pane minimum 280 x 180 px, the split scrolls when the window is too small | done | yes, `docs/design/screens/split-pane-minimum.png` |
 
 ## M3 File views
 
@@ -56,7 +57,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Context menu in Windows order (empty space with View, Sort by, Group by, Refresh) | done | Linux (isolated X11), Windows VM |
 | Home page (quick access, recent, favourites, banner) | review | Linux (isolated X11) |
 | Gallery page, live updates for changes in each source's top folder (subfolders need Refresh) | done | Linux (isolated X11), Windows VM |
-| Quick View, global search, tags, command palette | wip | Linux (isolated X11): Quick View for image, PDF and text with Left/Right, global search indexes and finds a new file, tags add and filter on the Dashboard, palette opens and runs a command. Open: the video frame stays black in the headless test (the player gets the right size), check on a real desktop; the palette has only 3 commands. [Screenshots](design/screens/) `quickview-*`, `global-search-found`, `tags-*`, `command-palette` |
+| Quick View, global search, tags | wip | Linux (isolated X11): Quick View for image, PDF and text with Left/Right, global search indexes and finds a new file (the horizontal scrollbar no longer covers the path of the last result), tags add and filter on the Dashboard. Video stays black only in the headless test: GStreamer decodes the file, but Xvfb has no GPU (DRI3) for WebKit's video drawing; check on a real desktop. [Screenshots](design/screens/) `quickview-*`, `global-search-found`, `tags-*` |
+| Command palette with the main commands and their keys | done | Linux (isolated X11): opens on every page, runs page switch and view mode commands, `command-palette` |
 
 ## M4 File operations
 
@@ -78,13 +80,13 @@ app with a screenshot (Linux; Windows where it applies).
 | --- | --- | --- |
 | USB drives: mount, unmount, eject | wip | |
 | Windows subst drives in the drive list | done | Windows VM: `subst X:` appears and `subst X: /D` disappears without Refresh, X: opens. Subst onto a network folder counts as subst. Kept out of automatic search roots. |
-| Network: SMB, SFTP, NFS | done | Linux GVfs with a Network view, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Mount roots are protected from file actions. Disconnect and cancelled connections check the live mount identity. Network capacity is fetched separately from the mount list. Windows SMB via UNC paths and mapped drives with native credential prompts. |
+| Network: SMB, SFTP, NFS | done | Linux GVfs with a Network view that offers saved locations and Add network location in the main pane, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Mount roots are protected from file actions. Disconnect and cancelled connections check the live mount identity. Network capacity is fetched separately from the mount list. Windows SMB via UNC paths and mapped drives with native credential prompts. |
 | Clipboard with other apps (Wayland, X11, Windows) | done | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
 | Windows clipboard change notifications | done | Clipboard format listener, with polling if registration fails. |
 | Drag and drop with other apps (Wayland, X11, Windows) | done | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
-| Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane. Windows repairs the current launcher at startup. |
+| Default file manager (xdg-mime, FileManager1 DBus; Windows) | done | Linux: one setting sets and resets `inode/directory`, installs the user D-Bus activation file and claims FileManager1. Checked in a private session (own HOME, XDG dirs and `dbus-run-session`): ShowFolders, ShowItems and ShowItemProperties work in a running Vela and start it through D-Bus activation when it is closed, ShowItems selects the items, turning it off restores the previous handler and removes the activation file. Windows repairs the current launcher at startup; limits in [DECISIONS](DECISIONS.md). |
 | Windows shortcuts | done | Linux (isolated X11): Backspace, Alt+D, F4, Ctrl+E, F3, Alt+P. Other Explorer keys were already defaults. |
-| LAN sharing | todo | |
+| LAN sharing | done | Linux: shared a file, a folder (FTP and stream) and two files; curl fetched them; Stop closes both ports, also during a running download. Glyph look in the app and on the served page, `docs/design/screens/lan-share-*.png` |
 
 ## M6 Release
 

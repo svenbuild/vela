@@ -13,7 +13,7 @@ export function canUseDefaultFileManager(
   platform: Platform | null,
   defaultFileManagerAvailable: boolean,
 ): boolean {
-  return platform === 'windows' && defaultFileManagerAvailable;
+  return (platform === 'windows' || platform === 'linux') && defaultFileManagerAvailable;
 }
 
 export const usePlatformStore = defineStore('platform', () => {

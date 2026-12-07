@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Basato su {project} di Aleksey Hoffman.",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "Note legali",
+    "license": "Distribuito con licenza GNU GPLv3 o successiva, senza alcuna garanzia."
   },
   "units": {
     "px": "px"
@@ -532,7 +532,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Imposta Vela come file manager predefinito",
-        "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio."
+        "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio.",
+        "descriptionLinux": "Apre in Vela le cartelle e le richieste \"Mostra nella cartella\" delle altre app. Disattivandolo si ripristina il file manager precedente.",
+        "mimeappsSymlink": "~/.config/mimeapps.list è un collegamento gestito da un altro strumento. Cambia lì il file manager predefinito.",
+        "serviceTaken": "Un altro file manager gestisce ancora \"Mostra nella cartella\"."
       },
       "fileDialog": {
         "title": "Usa Vela per le finestre Apri e Salva",
@@ -889,7 +892,9 @@
     "storageResetToDefaultsDescription": "Alcuni dati salvati erano danneggiati e non era disponibile alcun backup, quindi sono stati reimpostati ai valori predefiniti.",
     "undo": "Annulla operazione",
     "undoFailed": "Impossibile annullare l'operazione",
-    "redoFailed": "Impossibile ripristinare"
+    "redoFailed": "Impossibile ripristinare",
+    "fileInUse": "Il file è in uso o l'accesso è negato",
+    "fileInUseNamed": "Il file è in uso o l'accesso è negato: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1361,7 +1366,13 @@
       "tiles": "Riquadri"
     },
     "linkNeedsParent": "Per creare un collegamento serve una cartella superiore.",
-    "invalidNameHint": "Un nome non può essere vuoto né contenere \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Inserisci un nome.",
+      "character": "Un nome non può contenere {character}",
+      "reserved": "{name} è un nome riservato.",
+      "trailingDotOrSpace": "Un nome non può terminare con un punto o uno spazio.",
+      "tooLong": "Il nome è troppo lungo."
+    }
   },
   "openWith": {
     "loadingPrograms": "Caricamento programmi...",
@@ -1413,7 +1424,17 @@
     "accessibleDialogTitle": "Tavolozza comandi",
     "accessibleDialogDescription": "Digita per filtrare, poi scegli un comando dall'elenco.",
     "searchPlaceholder": "Digita un comando o cerca...",
-    "noResults": "Nessun comando trovato."
+    "noResults": "Nessun comando trovato.",
+    "settingsPage": "Impostazioni: {page}",
+    "groups": {
+      "navigation": "Navigazione",
+      "files": "File",
+      "view": "Visualizza",
+      "panes": "Riquadri",
+      "tabs": "Schede",
+      "search": "Ricerca",
+      "settings": "Impostazioni"
+    }
   },
   "statusCenter": {
     "title": "Centro stato",

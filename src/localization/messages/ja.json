@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Aleksey Hoffman による {project} をベースにしています。",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "法的通知",
+    "license": "GNU GPLv3 以降でライセンスされています。保証は一切ありません。"
   },
   "units": {
     "px": "px"
@@ -532,7 +532,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela を既定のファイルマネージャーとして設定",
-        "description": "このオプションはシステム レジストリを変更するため、デバイスで予期しない副作用が発生する可能性があります。自己責任で続行してください。"
+        "description": "このオプションはシステム レジストリを変更するため、デバイスで予期しない副作用が発生する可能性があります。自己責任で続行してください。",
+        "descriptionLinux": "フォルダーや他のアプリからの「フォルダーに表示」要求を Vela で開きます。オフにすると以前のファイルマネージャーに戻ります。",
+        "mimeappsSymlink": "~/.config/mimeapps.list は別のツールが管理するリンクです。既定のファイルマネージャーはそちらで変更してください。",
+        "serviceTaken": "別のファイルマネージャーが引き続き「フォルダーに表示」を処理しています。"
       },
       "fileDialog": {
         "title": "開く・保存ダイアログに Vela を使う",
@@ -889,7 +892,9 @@
     "storageResetToDefaultsDescription": "一部の保存データが破損しており、利用できるバックアップがなかったため、既定値にリセットしました。",
     "undo": "元に戻す",
     "undoFailed": "元に戻せませんでした",
-    "redoFailed": "やり直せませんでした"
+    "redoFailed": "やり直せませんでした",
+    "fileInUse": "ファイルが使用中か、アクセスが拒否されました",
+    "fileInUseNamed": "ファイルが使用中か、アクセスが拒否されました: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1361,7 +1366,13 @@
       "tiles": "並べて表示"
     },
     "linkNeedsParent": "リンクを作成するには親フォルダーが必要です。",
-    "invalidNameHint": "名前は空にできず、\\ / : * ? \" < > {'|'} を含めることはできません"
+    "invalidName": {
+      "empty": "名前を入力してください。",
+      "character": "名前に {character} は使用できません",
+      "reserved": "{name} は予約された名前です。",
+      "trailingDotOrSpace": "名前の末尾にピリオドやスペースは使用できません。",
+      "tooLong": "名前が長すぎます。"
+    }
   },
   "openWith": {
     "loadingPrograms": "プログラムを読み込み中...",
@@ -1413,7 +1424,17 @@
     "accessibleDialogTitle": "コマンドパレット",
     "accessibleDialogDescription": "入力して絞り込み、一覧からコマンドを選びます。",
     "searchPlaceholder": "コマンドを入力するか検索...",
-    "noResults": "コマンドが見つかりません。"
+    "noResults": "コマンドが見つかりません。",
+    "settingsPage": "設定: {page}",
+    "groups": {
+      "navigation": "ナビゲーション",
+      "files": "ファイル",
+      "view": "表示",
+      "panes": "ペイン",
+      "tabs": "タブ",
+      "search": "検索",
+      "settings": "設定"
+    }
   },
   "statusCenter": {
     "title": "ステータスセンター",

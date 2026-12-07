@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Basé sur {project} d'Aleksey Hoffman.",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "Mentions légales",
+    "license": "Sous licence GNU GPLv3 ou ultérieure, sans aucune garantie."
   },
   "units": {
     "px": "px"
@@ -532,7 +532,10 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Définir Vela comme gestionnaire de fichiers par défaut",
-        "description": "Cette option modifie le registre système et peut avoir des effets secondaires inattendus sur votre appareil. Continuez à vos propres risques."
+        "description": "Cette option modifie le registre système et peut avoir des effets secondaires inattendus sur votre appareil. Continuez à vos propres risques.",
+        "descriptionLinux": "Ouvre dans Vela les dossiers et les demandes « Afficher dans le dossier » des autres applications. Le désactiver rétablit le gestionnaire de fichiers précédent.",
+        "mimeappsSymlink": "~/.config/mimeapps.list est un lien géré par un autre outil. Changez le gestionnaire de fichiers par défaut à cet endroit.",
+        "serviceTaken": "Un autre gestionnaire de fichiers gère toujours « Afficher dans le dossier »."
       },
       "fileDialog": {
         "title": "Utiliser Vela pour les boîtes de dialogue Ouvrir et Enregistrer",
@@ -889,7 +892,9 @@
     "storageResetToDefaultsDescription": "Certaines données enregistrées étaient endommagées et aucune sauvegarde n'était disponible, elles ont donc été réinitialisées aux valeurs par défaut.",
     "undo": "Annuler l'opération",
     "undoFailed": "Impossible d'annuler l'opération",
-    "redoFailed": "Impossible de rétablir"
+    "redoFailed": "Impossible de rétablir",
+    "fileInUse": "Le fichier est utilisé ou l'accès est refusé",
+    "fileInUseNamed": "Le fichier est utilisé ou l'accès est refusé : {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1361,7 +1366,13 @@
       "tiles": "Mosaïques"
     },
     "linkNeedsParent": "La création d’un lien nécessite un dossier parent.",
-    "invalidNameHint": "Un nom ne peut pas être vide ni contenir \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Saisissez un nom.",
+      "character": "Un nom ne peut pas contenir {character}",
+      "reserved": "{name} est un nom réservé.",
+      "trailingDotOrSpace": "Un nom ne peut pas se terminer par un point ou une espace.",
+      "tooLong": "Le nom est trop long."
+    }
   },
   "openWith": {
     "loadingPrograms": "Chargement des programmes...",
@@ -1413,7 +1424,17 @@
     "accessibleDialogTitle": "Palette de commandes",
     "accessibleDialogDescription": "Saisissez du texte pour filtrer, puis choisissez une commande dans la liste.",
     "searchPlaceholder": "Tapez une commande ou recherchez...",
-    "noResults": "Aucune commande trouvée."
+    "noResults": "Aucune commande trouvée.",
+    "settingsPage": "Paramètres : {page}",
+    "groups": {
+      "navigation": "Navigation",
+      "files": "Fichiers",
+      "view": "Affichage",
+      "panes": "Volets",
+      "tabs": "Onglets",
+      "search": "Recherche",
+      "settings": "Paramètres"
+    }
   },
   "statusCenter": {
     "title": "Centre d'état",

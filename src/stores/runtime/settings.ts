@@ -35,7 +35,7 @@ export interface SettingsTab {
   labelKey: string;
 }
 
-const WINDOWS_ONLY_SECTION_KEYS = new Set(['defaultFileManager', 'fileDialog']);
+const WINDOWS_ONLY_SECTION_KEYS = new Set(['fileDialog']);
 
 const settingsTabs: SettingsTab[] = [
   {

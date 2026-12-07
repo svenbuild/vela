@@ -601,6 +601,7 @@ function handleDismiss() {
   font-size: 10px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .status-center-operation-row__action {
