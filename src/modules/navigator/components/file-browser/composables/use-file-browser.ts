@@ -562,7 +562,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
         selectedEntries: selection.selectedEntries,
         focusedEntry: selection.focusedEntry,
         pendingFocusRequest: selection.pendingFocusRequest,
-        selectEntryByPath: selection.selectEntryByPath,
+        selectEntriesByPaths: selection.selectEntriesByPaths,
         requestFocusEntryAfterRefresh: selection.requestFocusEntryAfterRefresh,
         cancelPendingScrollRestore,
         getParentPath: path => getNavigableParentPath(path, platformStore.currentPlatform),

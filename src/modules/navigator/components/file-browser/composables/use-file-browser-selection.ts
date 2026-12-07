@@ -48,6 +48,7 @@ import {
   arePathsEquivalent,
   getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
+  normalizePathForComparison,
   remapDirEntry,
 } from '@/utils/file-operation-paths';
 import { getRenameConflictError } from '@/utils/rename-conflict';
@@ -308,10 +309,26 @@ export function useFileBrowserSelection(
       return false;
     }
 
+    const additional = new Set(additionalPaths.map(normalizePathForComparison));
     const additionalEntries = entriesRef.value.filter(
-      entry => additionalPaths.some(candidate => arePathsEquivalent(entry.path, candidate)),
+      entry => entry !== targetEntry && additional.has(normalizePathForComparison(entry.path)),
     );
     setSelection([...additionalEntries, targetEntry]);
+    return true;
+  }
+
+  /** Selects the listed paths that still exist; the one listed last takes the focus. */
+  function selectEntriesByPaths(paths: string[]): boolean {
+    const order = new Map(paths.map((path, index) => [normalizePathForComparison(path), index]));
+    const found = entriesRef.value.filter(entry => order.has(normalizePathForComparison(entry.path)));
+
+    if (found.length === 0) {
+      return false;
+    }
+
+    found.sort((first, second) => order.get(normalizePathForComparison(first.path))!
+      - order.get(normalizePathForComparison(second.path))!);
+    setSelection(found);
     return true;
   }
 
@@ -1189,6 +1206,7 @@ export function useFileBrowserSelection(
     selectAll,
     selectRange,
     selectEntryByPath,
+    selectEntriesByPaths,
     orderedEntries,
     orderedEntryIndexByPath,
     removeFromSelection,

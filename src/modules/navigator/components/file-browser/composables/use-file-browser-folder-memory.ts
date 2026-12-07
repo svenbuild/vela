@@ -26,7 +26,7 @@ export function useFileBrowserFolderMemory(options: {
   selectedEntries: Ref<DirEntry[]>;
   focusedEntry: Ref<DirEntry | null>;
   pendingFocusRequest: Ref<PendingFocusRequest | null>;
-  selectEntryByPath: (path: string, additionalPaths?: string[]) => boolean;
+  selectEntriesByPaths: (paths: string[]) => boolean;
   requestFocusEntryAfterRefresh: (parentPath: string, entryPath: string, expiresAt?: number) => void;
   cancelPendingScrollRestore: () => void;
   getParentPath: (path: string) => string | null;
@@ -81,15 +81,11 @@ export function useFileBrowserFolderMemory(options: {
       return;
     }
 
-    const rememberedPaths = recallFolderSelection(tabId, path) ?? [];
+    const rememberedPaths = recallFolderSelection(tabId, path);
 
     // The last path held the focus; if it is gone, the newest surviving one takes it.
-    for (let index = rememberedPaths.length - 1; index >= 0; index--) {
-      const others = rememberedPaths.filter((_, otherIndex) => otherIndex !== index);
-
-      if (options.selectEntryByPath(rememberedPaths[index], others)) {
-        break;
-      }
+    if (rememberedPaths?.length) {
+      options.selectEntriesByPaths(rememberedPaths);
     }
   });
 
