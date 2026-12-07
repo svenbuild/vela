@@ -650,7 +650,8 @@
       },
       "customCssEnabled": "Usa il CSS personalizzato",
       "safeModeHint": "Se il CSS rompe la finestra, avvia Vela con --safe-mode per aprirla senza CSS personalizzato.",
-      "safeModeOn": "Modalità sicura: Vela è stato avviato con --safe-mode, quindi il CSS personalizzato non viene usato."
+      "safeModeOn": "Modalità sicura: Vela è stato avviato con --safe-mode, quindi il CSS personalizzato non viene usato.",
+      "typeColors": "Icone dei tipi di file a colori"
     }
   },
   "projectGithubButtons": {

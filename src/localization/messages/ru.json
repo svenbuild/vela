@@ -683,7 +683,8 @@
       },
       "customCssEnabled": "Использовать свой CSS",
       "safeModeHint": "Если CSS ломает окно, запустите Vela с --safe-mode, чтобы открыть ее без своего CSS.",
-      "safeModeOn": "Безопасный режим: Vela запущена с --safe-mode, поэтому свой CSS не используется."
+      "safeModeOn": "Безопасный режим: Vela запущена с --safe-mode, поэтому свой CSS не используется.",
+      "typeColors": "Цветные значки типов файлов"
     }
   },
   "projectGithubButtons": {

@@ -643,6 +643,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card:not(.file-browser-grid-card--icon)[data-selected] {
   --file-browser-icon-folder-fill: none;
+  --vela-type-icon-color: currentcolor;
 }
 
 .file-browser-grid-card:not(.file-browser-grid-card--icon)[data-selected],

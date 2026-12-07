@@ -4,17 +4,35 @@
 
 import { convertFileSrc } from '@tauri-apps/api/core';
 import {
-  FolderIcon,
-  FileIcon,
-  FileTextIcon,
-  FileImageIcon,
-  FileVideoIcon,
-  FileAudioIcon,
-  FileCodeIcon,
+  ApertureIcon,
+  BookOpenIcon,
+  DatabaseIcon,
   FileArchiveIcon,
+  FileAxis3dIcon,
+  FileBracesIcon,
+  FileCodeIcon,
+  FileIcon,
+  FileImageIcon,
+  FileMusicIcon,
+  FileSpreadsheetIcon,
+  FileSymlinkIcon,
+  FileTextIcon,
+  FileTypeIcon,
+  FileVideoCameraIcon,
+  FolderIcon,
+  GlobeIcon,
+  KeyRoundIcon,
+  MagnetIcon,
+  NotepadTextIcon,
+  PackageIcon,
+  PenToolIcon,
+  PresentationIcon,
+  ScrollTextIcon,
+  SquareTerminalIcon,
+  TypeIcon,
 } from '@lucide/vue';
-import type { Component } from 'vue';
-import { FILE_EXTENSIONS } from '@/constants';
+import { h, mergeProps, type Component, type FunctionalComponent } from 'vue';
+import { FILE_TYPE_EXTENSIONS, type FileTypeGroup } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -39,23 +57,67 @@ export function getImageSrc(entry: DirEntry): string {
   return convertFileSrc(entry.path);
 }
 
+const GROUP_BY_EXTENSION = new Map<string, FileTypeGroup>(
+  Object.entries(FILE_TYPE_EXTENSIONS).flatMap(([group, extensions]) =>
+    extensions.map(extension => [extension, group as FileTypeGroup])),
+);
+
+export function getFileTypeGroup(options: {
+  isDirectory: boolean;
+  extension?: string | null;
+}): FileTypeGroup {
+  if (options.isDirectory) return 'folder';
+  return GROUP_BY_EXTENSION.get(options.extension?.toLowerCase() ?? '') ?? 'other';
+}
+
+/** The lucide icon with the group's colour token (vela.css, .vela-type-icon). */
+function typeIcon(icon: Component, group: string): Component {
+  const component: FunctionalComponent = (_props, { attrs }) => h(icon, mergeProps(attrs, {
+    class: 'vela-type-icon',
+    style: { '--vela-type': `var(--vela-type-${group})` },
+  }));
+  component.inheritAttrs = false;
+  return component;
+}
+
+const COLORED_TYPE_ICONS: Record<Exclude<FileTypeGroup, 'folder' | 'other'>, Component> = {
+  image: FileImageIcon,
+  raw: ApertureIcon,
+  vector: PenToolIcon,
+  video: FileVideoCameraIcon,
+  audio: FileMusicIcon,
+  pdf: FileTypeIcon,
+  document: FileTextIcon,
+  spreadsheet: FileSpreadsheetIcon,
+  presentation: PresentationIcon,
+  text: NotepadTextIcon,
+  code: FileCodeIcon,
+  web: GlobeIcon,
+  data: FileBracesIcon,
+  database: DatabaseIcon,
+  archive: FileArchiveIcon,
+  disk: PackageIcon,
+  executable: SquareTerminalIcon,
+  font: TypeIcon,
+  model: FileAxis3dIcon,
+  ebook: BookOpenIcon,
+  certificate: KeyRoundIcon,
+  torrent: MagnetIcon,
+  shortcut: FileSymlinkIcon,
+  log: ScrollTextIcon,
+};
+
+const FILE_TYPE_ICONS: Record<FileTypeGroup, Component> = {
+  folder: FolderIcon,
+  other: FileIcon,
+  ...Object.fromEntries(Object.entries(COLORED_TYPE_ICONS).map(([group, icon]) => [group, typeIcon(icon, group)])),
+} as Record<FileTypeGroup, Component>;
+
 export function getDefaultFileIconComponent(options: {
   isDirectory: boolean;
   extension?: string | null;
 }): Component {
-  if (options.isDirectory) return FolderIcon;
-
-  const extension = options.extension?.toLowerCase();
-  if (!extension) return FileIcon;
-
-  if (FILE_EXTENSIONS.IMAGE.includes(extension)) return FileImageIcon;
-  if (FILE_EXTENSIONS.VIDEO.includes(extension)) return FileVideoIcon;
-  if (FILE_EXTENSIONS.AUDIO.includes(extension)) return FileAudioIcon;
-  if (FILE_EXTENSIONS.CODE.includes(extension)) return FileCodeIcon;
-  if (FILE_EXTENSIONS.ARCHIVE.includes(extension)) return FileArchiveIcon;
-  if (FILE_EXTENSIONS.TEXT.includes(extension)) return FileTextIcon;
-
-  return FileIcon;
+  return FILE_TYPE_ICONS[getFileTypeGroup(options)];
 }
 
 export function getFileIcon(entry: DirEntry): Component {

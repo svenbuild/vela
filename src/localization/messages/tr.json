@@ -650,7 +650,8 @@
       },
       "customCssEnabled": "Özel CSS kullan",
       "safeModeHint": "CSS pencereyi bozarsa, Vela'yı --safe-mode ile başlatarak özel CSS olmadan açın.",
-      "safeModeOn": "Güvenli mod: Vela --safe-mode ile başlatıldı, bu yüzden özel CSS kullanılmıyor."
+      "safeModeOn": "Güvenli mod: Vela --safe-mode ile başlatıldı, bu yüzden özel CSS kullanılmıyor.",
+      "typeColors": "Renkli dosya türü simgeleri"
     }
   },
   "projectGithubButtons": {

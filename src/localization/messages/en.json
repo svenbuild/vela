@@ -660,6 +660,7 @@
       "statusBar": "Status bar",
       "detailsPane": "Details pane",
       "iconStroke": "Icon lines",
+      "typeColors": "Coloured file type icons",
       "iconStrokes": {
         "thin": "Thin",
         "normal": "Normal",

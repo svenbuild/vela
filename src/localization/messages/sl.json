@@ -683,7 +683,8 @@
       },
       "customCssEnabled": "Uporabi lasten CSS",
       "safeModeHint": "Če CSS pokvari okno, zaženite Vela z --safe-mode, da se odpre brez lastnega CSS.",
-      "safeModeOn": "Varni način: Vela je bila zagnana z --safe-mode, zato lasten CSS ni uporabljen."
+      "safeModeOn": "Varni način: Vela je bila zagnana z --safe-mode, zato lasten CSS ni uporabljen.",
+      "typeColors": "Barvne ikone vrst datotek"
     }
   },
   "projectGithubButtons": {

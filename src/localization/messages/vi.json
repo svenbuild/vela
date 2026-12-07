@@ -650,7 +650,8 @@
       },
       "customCssEnabled": "Dùng CSS tùy chỉnh",
       "safeModeHint": "Nếu CSS làm hỏng cửa sổ, hãy khởi động Vela với --safe-mode để mở mà không có CSS tùy chỉnh.",
-      "safeModeOn": "Chế độ an toàn: Vela được khởi động với --safe-mode nên CSS tùy chỉnh không được dùng."
+      "safeModeOn": "Chế độ an toàn: Vela được khởi động với --safe-mode nên CSS tùy chỉnh không được dùng.",
+      "typeColors": "Biểu tượng loại tệp có màu"
     }
   },
   "projectGithubButtons": {

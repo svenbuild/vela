@@ -683,7 +683,8 @@
       },
       "customCssEnabled": "שימוש ב-CSS מותאם אישית",
       "safeModeHint": "אם ה-CSS שובר את החלון, הפעילו את Vela עם --safe-mode כדי לפתוח אותה בלי CSS מותאם אישית.",
-      "safeModeOn": "מצב בטוח: Vela הופעלה עם --safe-mode, ולכן CSS מותאם אישית לא בשימוש."
+      "safeModeOn": "מצב בטוח: Vela הופעלה עם --safe-mode, ולכן CSS מותאם אישית לא בשימוש.",
+      "typeColors": "סמלי סוגי קבצים בצבע"
     }
   },
   "projectGithubButtons": {

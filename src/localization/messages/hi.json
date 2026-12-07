@@ -683,7 +683,8 @@
       },
       "customCssEnabled": "कस्टम CSS इस्तेमाल करें",
       "safeModeHint": "अगर CSS से विंडो बिगड़ जाए, तो Vela को --safe-mode के साथ शुरू करें, वह कस्टम CSS के बिना खुलेगा।",
-      "safeModeOn": "सेफ़ मोड: Vela --safe-mode के साथ शुरू हुआ, इसलिए कस्टम CSS इस्तेमाल नहीं होती।"
+      "safeModeOn": "सेफ़ मोड: Vela --safe-mode के साथ शुरू हुआ, इसलिए कस्टम CSS इस्तेमाल नहीं होती।",
+      "typeColors": "रंगीन फ़ाइल प्रकार आइकन"
     }
   },
   "projectGithubButtons": {

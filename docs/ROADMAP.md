@@ -53,6 +53,7 @@ app with a screenshot (Linux; Windows where it applies).
 | List view, including Home/End selection and horizontal scroll reset on direction changes | done | yes (Linux) |
 | Tiles view | done | yes (Linux) |
 | Icons: small, medium, large, extra large | done | yes (Linux) |
+| Distinct file type icons: about 25 groups with own icon and colour, setting "Coloured file type icons" | done | yes (Linux, dark and light) |
 | Sort: folders first, natural name order, Kind names, Kind column sortable | done | yes (Linux) |
 | Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |
 | Multi-select (click, Shift, Ctrl, box), box selection on by default | done | Linux (isolated X11) in Details, List, Icons and Tiles: click, Ctrl toggle, Shift range, Ctrl+A, box, Shift+arrows. [Screenshots](design/screens/) `select-*` |

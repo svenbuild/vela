@@ -35,6 +35,7 @@ async function reset() {
   await setAppearance({
     layout: defaults.layout,
     iconStroke: defaults.iconStroke,
+    typeColors: defaults.typeColors,
   });
   await resetDetailsPane();
 }
@@ -98,6 +99,13 @@ async function reset() {
             </TabsTrigger>
           </TabsList>
         </Tabs>
+      </AppearanceRow>
+
+      <AppearanceRow :label="t('settings.appearance.typeColors')">
+        <Switch
+          :model-value="appearance.typeColors"
+          @update:model-value="setAppearance({ typeColors: $event })"
+        />
       </AppearanceRow>
     </template>
   </SettingsItem>

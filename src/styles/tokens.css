@@ -39,6 +39,33 @@
   --vela-red: #D71921;         /* alarm only: errors, destructive confirm, a nearly full drive */
   --vela-scrim-alpha: 74%;     /* how much of bg covers the window behind a dialog */
 
+  /* File type icons of the built-in icon theme: calm colours, one per group (folders stay neutral).
+     Appearance > Coloured file type icons off sets --vela-type-icon-color to currentcolor. */
+  --vela-type-image: #52C8B4;
+  --vela-type-raw: #6DC799;
+  --vela-type-vector: #46C6CD;
+  --vela-type-video: #C19FE9;
+  --vela-type-audio: #E394C1;
+  --vela-type-pdf: #EF958E;
+  --vela-type-document: #88B2F7;
+  --vela-type-spreadsheet: #84C485;
+  --vela-type-presentation: #E79E6B;
+  --vela-type-text: #A4B3C2;
+  --vela-type-code: #C7B05A;
+  --vela-type-web: #64BCED;
+  --vela-type-data: #D5A772;
+  --vela-type-database: #A3A9F6;
+  --vela-type-archive: #CBAC79;
+  --vela-type-disk: #C1AD9D;
+  --vela-type-executable: #A1BD6E;
+  --vela-type-font: #D599D8;
+  --vela-type-model: #4DC3DD;
+  --vela-type-ebook: #ED997B;
+  --vela-type-certificate: #BAB568;
+  --vela-type-torrent: #AFB77F;
+  --vela-type-shortcut: #9AB8B9;
+  --vela-type-log: #B1B1B1;
+
   /* ---- fonts (bundled, OFL) ---- */
   --vela-font-dot: "Doto", "Space Mono", monospace;          /* numbers and short words, never below 26 px */
   --vela-font-ui: "Space Grotesk", system-ui, sans-serif;    /* all running UI text */
@@ -178,6 +205,30 @@
   --vela-on-accent: #FFFFFF;
   --vela-red: #D71921;
   --vela-scrim-alpha: 80%;
+  --vela-type-image: #007A66;
+  --vela-type-raw: #007948;
+  --vela-type-vector: #007780;
+  --vela-type-video: #754D9E;
+  --vela-type-audio: #954074;
+  --vela-type-pdf: #A03F3C;
+  --vela-type-document: #3461AC;
+  --vela-type-spreadsheet: #27762F;
+  --vela-type-presentation: #994A00;
+  --vela-type-text: #556575;
+  --vela-type-code: #7B6000;
+  --vela-type-web: #006CA2;
+  --vela-type-data: #88570C;
+  --vela-type-database: #5658AB;
+  --vela-type-archive: #7E5D1B;
+  --vela-type-disk: #745E4D;
+  --vela-type-executable: #526F00;
+  --vela-type-font: #87458B;
+  --vela-type-model: #007491;
+  --vela-type-ebook: #9E4421;
+  --vela-type-certificate: #6E6600;
+  --vela-type-torrent: #626926;
+  --vela-type-shortcut: #486A6C;
+  --vela-type-log: #636363;
 }
 
 /* Example of a scheme palette: Catppuccin Mocha as Glyph's schemes.js maps it.

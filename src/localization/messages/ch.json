@@ -650,7 +650,8 @@
       },
       "customCssEnabled": "使用自定义 CSS",
       "safeModeHint": "如果 CSS 破坏了窗口,请使用 --safe-mode 启动 Vela,即可在不使用自定义 CSS 的情况下打开。",
-      "safeModeOn": "安全模式:Vela 以 --safe-mode 启动,因此不使用自定义 CSS。"
+      "safeModeOn": "安全模式:Vela 以 --safe-mode 启动,因此不使用自定义 CSS。",
+      "typeColors": "彩色文件类型图标"
     }
   },
   "projectGithubButtons": {

@@ -137,6 +137,7 @@ export function createDefaultAppearance(): AppearanceSettings {
     animations: true,
     animationSpeed: 100,
     iconStroke: 'normal',
+    typeColors: true,
     layout: {
       navPane: 'left',
       commandBar: true,
@@ -167,6 +168,7 @@ const LOOK_KEY_SET = {
   animations: true,
   animationSpeed: true,
   iconStroke: true,
+  typeColors: true,
 } satisfies Record<keyof AppearanceLook, true>;
 
 const LOOK_KEYS = Object.keys(LOOK_KEY_SET) as (keyof AppearanceLook)[];
@@ -251,6 +253,10 @@ export function appearanceToTokens(appearance: AppearanceSettings): Record<strin
     tokens['--vela-icon-stroke'] = String(ICON_STROKE_WIDTH[appearance.iconStroke]);
   }
 
+  if (!appearance.typeColors) {
+    tokens['--vela-type-icon-color'] = 'currentcolor';
+  }
+
   return tokens;
 }
 
@@ -316,6 +322,7 @@ export function normalizeAppearance(value: unknown): AppearanceSettings {
     animations: typeof source.animations === 'boolean' ? source.animations : DEFAULTS.animations,
     animationSpeed: clampSetting('animationSpeed', source.animationSpeed),
     iconStroke: pick(source.iconStroke, ICON_STROKES, DEFAULTS.iconStroke),
+    typeColors: typeof source.typeColors === 'boolean' ? source.typeColors : DEFAULTS.typeColors,
     layout: {
       navPane: pick(layout.navPane, NAV_PANE_PLACEMENTS, DEFAULTS.layout.navPane),
       commandBar: typeof layout.commandBar === 'boolean' ? layout.commandBar : DEFAULTS.layout.commandBar,

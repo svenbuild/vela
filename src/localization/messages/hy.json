@@ -683,7 +683,8 @@
       },
       "customCssEnabled": "Օգտագործել սեփական CSS",
       "safeModeHint": "Եթե CSS-ը փչացնի պատուհանը, գործարկեք Vela-ն --safe-mode-ով՝ առանց սեփական CSS-ի բացելու համար։",
-      "safeModeOn": "Անվտանգ ռեժիմ. Vela-ն գործարկվել է --safe-mode-ով, ուստի սեփական CSS-ը չի օգտագործվում։"
+      "safeModeOn": "Անվտանգ ռեժիմ. Vela-ն գործարկվել է --safe-mode-ով, ուստի սեփական CSS-ը չի օգտագործվում։",
+      "typeColors": "Ֆայլերի տեսակների գունավոր պատկերակներ"
     }
   },
   "projectGithubButtons": {

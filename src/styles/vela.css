@@ -22,6 +22,15 @@
 
 .vela-details-row[data-selected] {
   --file-browser-icon-folder-fill: none;
+  --vela-type-icon-color: currentcolor;
+}
+
+/* File type icons of the built-in theme (getDefaultFileIconComponent): the group colour as stroke
+   (views set the icon color), monochrome on a selection pill or with Coloured file type icons off. */
+
+.vela-type-icon,
+.vela-type-icon > svg {
+  stroke: var(--vela-type-icon-color, var(--vela-type));
 }
 
 .vela-details-row[data-selected]::before {

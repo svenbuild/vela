@@ -683,7 +683,8 @@
       },
       "customCssEnabled": "اپنا CSS استعمال کریں",
       "safeModeHint": "اگر CSS ونڈو بگاڑ دے تو Vela کو --safe-mode کے ساتھ شروع کریں تاکہ وہ اپنے CSS کے بغیر کھلے۔",
-      "safeModeOn": "محفوظ موڈ: Vela کو --safe-mode کے ساتھ شروع کیا گیا، اس لیے اپنا CSS استعمال نہیں ہو رہا۔"
+      "safeModeOn": "محفوظ موڈ: Vela کو --safe-mode کے ساتھ شروع کیا گیا، اس لیے اپنا CSS استعمال نہیں ہو رہا۔",
+      "typeColors": "رنگین فائل قسم آئیکن"
     }
   },
   "projectGithubButtons": {

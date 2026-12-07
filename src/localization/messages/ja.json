@@ -650,7 +650,8 @@
       },
       "customCssEnabled": "カスタムCSSを使う",
       "safeModeHint": "CSSのせいでウィンドウが壊れた場合は、--safe-mode を付けてVelaを起動すると、カスタムCSSなしで開けます。",
-      "safeModeOn": "セーフモード: Velaは --safe-mode で起動されたため、カスタムCSSは使われません。"
+      "safeModeOn": "セーフモード: Velaは --safe-mode で起動されたため、カスタムCSSは使われません。",
+      "typeColors": "ファイル形式アイコンをカラー表示"
     }
   },
   "projectGithubButtons": {

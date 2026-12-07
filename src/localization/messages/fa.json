@@ -645,7 +645,8 @@
       },
       "customCssEnabled": "استفاده از CSS سفارشی",
       "safeModeHint": "اگر CSS پنجره را خراب کرد، Vela را با --safe-mode شروع کنید تا بدون CSS سفارشی باز شود.",
-      "safeModeOn": "حالت امن: Vela با --safe-mode شروع شد، بنابراین CSS سفارشی استفاده نمی‌شود."
+      "safeModeOn": "حالت امن: Vela با --safe-mode شروع شد، بنابراین CSS سفارشی استفاده نمی‌شود.",
+      "typeColors": "نمادهای رنگی نوع فایل"
     }
   },
   "projectGithubButtons": {

@@ -259,6 +259,8 @@ export type AppearanceSettings = {
   /** Animation duration in percent of the design, 50 = twice as fast. */
   animationSpeed: number;
   iconStroke: AppearanceIconStroke;
+  /** File type icons of the built-in theme in their --vela-type-* colours; off keeps them monochrome. */
+  typeColors: boolean;
   layout: {
     navPane: NavPanePlacement;
     commandBar: boolean;
