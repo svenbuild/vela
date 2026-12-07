@@ -30,6 +30,7 @@ mod image_thumbnails;
 mod lan_share;
 mod link_operations;
 mod main_window;
+mod media_preview_server;
 mod main_window_state;
 mod open_with;
 mod process_runner;
@@ -591,6 +592,7 @@ pub fn run() {
             background_sources::copy_files_to_backgrounds,
             lan_share::start_lan_share,
             lan_share::stop_lan_share,
+            media_preview_server::get_media_preview_url,
         ])
         .setup(setup_handler)
         .on_page_load(|webview, payload| {

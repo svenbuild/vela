@@ -12,6 +12,7 @@ mod tls;
 mod types;
 
 pub use commands::*;
+pub(crate) use streaming::stream_file_response;
 
 #[allow(unused_imports)]
 pub use types::LanShareResult;

@@ -53,6 +53,7 @@ import {
 import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
 import { useHorizontalFixedVirtualList } from '@/composables/use-horizontal-fixed-virtual-list';
 import { useRawImageView } from '@/modules/quick-view/composables/use-raw-image-view';
+import { useMediaPreviewSrc } from '@/composables/use-media-preview-src';
 
 const { t } = useI18n();
 
@@ -220,6 +221,11 @@ const fileName = computed((): string => {
 const fileAssetUrl = computed((): string => {
   if (!currentFilePath.value) return '';
   return getQuickViewDisplayUrl(currentFilePath.value);
+});
+
+const playableMediaSrc = useMediaPreviewSrc(() => {
+  const isPlayable = fileType.value === 'video' || fileType.value === 'audio';
+  return isPlayable ? currentFilePath.value : null;
 });
 
 const {
@@ -1145,7 +1151,7 @@ onUnmounted(() => {
         <video
           v-else-if="fileType === 'video'"
           :key="`${currentFilePath}-video`"
-          :src="fileAssetUrl"
+          :src="playableMediaSrc"
           class="quick-view__video"
           controls
           autoplay
@@ -1154,7 +1160,7 @@ onUnmounted(() => {
         <audio
           v-else-if="fileType === 'audio'"
           :key="`${currentFilePath}-audio`"
-          :src="fileAssetUrl"
+          :src="playableMediaSrc"
           class="quick-view__audio"
           controls
           autoplay
