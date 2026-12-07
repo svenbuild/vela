@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} será excluído permanentemente.",
       "description": "Esta operação excluirá permanentemente {count} itens do seu computador.",
       "confirm": "Confirme, se você entende isso não pode ser desfeito.",
-      "delete": "Excluir"
+      "delete": "Excluir",
+      "titleArchive": "Excluindo do arquivo compactado"
     }
   },
   "notifications": {

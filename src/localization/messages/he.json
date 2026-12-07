@@ -887,7 +887,8 @@
       "descriptionSingle": "{path} יוסר לצמיתות.",
       "description": "פעולה זו תמחק לצמיתות {count} פריטים מהמחשב שלך.",
       "confirm": "אשר, אם אתה מבין שלא ניתן לבטל פעולה זו.",
-      "delete": "מחק"
+      "delete": "מחק",
+      "titleArchive": "מחיקה מהארכיון"
     }
   },
   "notifications": {

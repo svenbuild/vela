@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} sẽ bị xóa vĩnh viễn.",
       "description": "Thao tác này sẽ xóa vĩnh viễn {count} mục khỏi máy tính của bạn.",
       "confirm": "Chỉ xác nhận nếu bạn hiểu rằng không thể hoàn tác.",
-      "delete": "Xóa"
+      "delete": "Xóa",
+      "titleArchive": "Xóa khỏi tệp nén"
     }
   },
   "notifications": {

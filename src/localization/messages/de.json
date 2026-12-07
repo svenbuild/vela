@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} wird dauerhaft gelöscht.",
       "description": "Diese Operation wird {count} Elemente dauerhaft von Ihrem Computer löschen.",
       "confirm": "Bestätigen Sie, wenn Sie verstehen, dass dies nicht rückgängig gemacht werden kann.",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "titleArchive": "Aus dem Archiv löschen"
     }
   },
   "notifications": {

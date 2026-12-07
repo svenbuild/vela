@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} sera définitivement supprimé.",
       "description": "Cette opération supprimera définitivement {count} éléments de votre ordinateur.",
       "confirm": "Confirmez uniquement si vous comprenez que cette action est irréversible.",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "titleArchive": "Suppression de l'archive"
     }
   },
   "notifications": {

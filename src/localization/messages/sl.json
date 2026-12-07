@@ -887,7 +887,8 @@
       "descriptionSingle": "{path} bo trajno izbrisan.",
       "description": "Ta operacija bo trajno izbrisala {count} predmetov z vašega računalnika.",
       "confirm": "Potrdite, če razumete, da tega ni mogoče razveljaviti.",
-      "delete": "Izbriši"
+      "delete": "Izbriši",
+      "titleArchive": "Izbris iz arhiva"
     }
   },
   "notifications": {

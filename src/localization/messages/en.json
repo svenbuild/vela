@@ -889,6 +889,7 @@
     },
     "deleteIrreversibly": {
       "title": "Deleting from drive",
+      "titleArchive": "Deleting from archive",
       "descriptionSingle": "{path} will be permanently removed.",
       "description": "This operation will permanently delete {count} items from your computer.",
       "confirm": "Confirm, if you understand this cannot be undone.",

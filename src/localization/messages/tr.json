@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} kalıcı olarak silinecek.",
       "description": "Bu işlem bilgisayarınızdan {count} öğeyi kalıcı olarak siler.",
       "confirm": "Yalnızca bunun geri alınamayacağını anlıyorsanız onaylayın.",
-      "delete": "Sil"
+      "delete": "Sil",
+      "titleArchive": "Arşivden silme"
     }
   },
   "notifications": {

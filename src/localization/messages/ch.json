@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} 将被永久删除。",
       "description": "此操作将永久性地从您的计算机中删除 {count} 个项目。",
       "confirm": "如果您了解此操作无法撤消，请确认。",
-      "delete": "删除"
+      "delete": "删除",
+      "titleArchive": "从压缩包中删除"
     }
   },
   "notifications": {

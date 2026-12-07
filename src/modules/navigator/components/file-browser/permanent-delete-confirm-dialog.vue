@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { getPathDisplayValue } from '@/utils/normalize-path';
+import { isArchiveEntryPath } from '@/utils/archive-browse';
 
 const props = defineProps<{
   open: boolean;
@@ -29,6 +30,11 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const title = computed(() => {
+  const insideArchive = props.entries.length > 0 && isArchiveEntryPath(props.entries[0].path);
+  return t(insideArchive ? 'dialogs.deleteIrreversibly.titleArchive' : 'dialogs.deleteIrreversibly.title');
+});
 
 const singlePathDisplay = computed(() => {
   if (props.entries.length !== 1) {
@@ -64,7 +70,7 @@ function onConfirm() {
   >
     <DialogContent class="permanent-delete-confirm-dialog">
       <DialogHeader>
-        <DialogTitle>{{ t('dialogs.deleteIrreversibly.title') }}</DialogTitle>
+        <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription class="permanent-delete-confirm-dialog__body">
           <span
             v-if="props.entries.length === 1"

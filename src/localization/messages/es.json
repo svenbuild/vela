@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} se eliminará permanentemente.",
       "description": "Esta operación eliminará permanentemente {count} elementos de tu equipo.",
       "confirm": "Confirma solo si entiendes que esta acción no se puede deshacer.",
-      "delete": "Eliminar"
+      "delete": "Eliminar",
+      "titleArchive": "Eliminación del archivo comprimido"
     }
   },
   "notifications": {

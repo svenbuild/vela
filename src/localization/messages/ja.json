@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} は完全に削除されます。",
       "description": "この操作はコンピューターから {count} 個のアイテムを完全に削除します。",
       "confirm": "この操作は取り消せません。本当に削除しますか？",
-      "delete": "削除"
+      "delete": "削除",
+      "titleArchive": "アーカイブから削除"
     }
   },
   "notifications": {

@@ -854,7 +854,8 @@
       "descriptionSingle": "{path} verrà eliminato definitivamente.",
       "description": "Questa operazione eliminerà definitivamente {count} elementi dal tuo computer.",
       "confirm": "Conferma, se capisci che questa operazione non può essere annullata.",
-      "delete": "Elimina"
+      "delete": "Elimina",
+      "titleArchive": "Eliminazione dall'archivio"
     }
   },
   "notifications": {
