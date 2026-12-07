@@ -510,7 +510,7 @@
       "scanDepth": "扫描深度",
       "higherDepthScansWillIncrease": "更高深度的扫描会增加扫描和搜索时间，但可以让您找到位于更深嵌套目录中的文件。",
       "ignoredPaths": "忽略的路径",
-      "enterPathToAddToIgnored": "输入要添加到忽略列表的路径并按",
+      "enterPathToAddToIgnored": "输入要添加到忽略列表的路径并按 Enter 键。",
       "ignoredPathsHelpNodeModules": "跳过任意位置名为 node_modules 的文件夹。",
       "ignoredPathsHelpThumbsDb": "跳过任意位置的文件或文件夹名称。",
       "ignoredPathsHelpDownloads": "跳过该路径前缀。",

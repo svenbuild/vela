@@ -543,7 +543,7 @@
       "scanDepth": "Սկանավորման խորություն",
       "higherDepthScansWillIncrease": "Սկանավորման խորության մեծացումը կերկարացնի որոնման և սկանավորման ժամանակը, բայց կօգնի գտնել ֆայլեր համակարգի ավելի խորը հատվածում։",
       "ignoredPaths": "Անտեսվող ուղիներ",
-      "enterPathToAddToIgnored": "Գրեք ուղին՝ անտեսվածների ցուցակում ավելացնելու համար և սեղմեք",
+      "enterPathToAddToIgnored": "Գրեք ուղին՝ անտեսվածների ցուցակում ավելացնելու համար և սեղմեք Enter։",
       "ignoredPathsHelpNodeModules": "Բաց է թողնում node_modules անունով պանակ ցանկացած տեղ։",
       "ignoredPathsHelpThumbsDb": "Բաց է թողնում ֆայլի կամ պանակի անունը ամեն տեղ։",
       "ignoredPathsHelpDownloads": "Բաց է թողնում այդ ուղու նախածանցը։",
