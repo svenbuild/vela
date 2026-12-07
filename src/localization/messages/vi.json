@@ -746,7 +746,7 @@
     "closeOpenedDialogOverlay": "Đóng hộp thoại / lớp phủ / menu / lựa chọn",
     "openCloseSelectedFileInQuickView": "Mở / đóng tệp đã chọn trong cửa sổ Xem nhanh",
     "printSelectedFile": "In tệp đã chọn",
-    "openNativeProperties": "Mở thuộc tính gốc của các mục đã chọn",
+    "openNativeProperties": "Mở thuộc tính của các mục đã chọn",
     "toggleFullScreen": "Bật chế độ toàn màn hình",
     "uiZoomIncrease": "Tăng thu phóng giao diện người dùng",
     "uiZoomDecrease": "Giảm thu phóng giao diện người dùng",
@@ -1306,10 +1306,30 @@
     "setMinimumColumnWidths": "Đặt độ rộng tối thiểu",
     "items": "Mục",
     "propertyDetails": {
-      "owner": "Chủ sở hữu: {name}",
-      "group": "Nhóm: {name}",
-      "permissions": "Quyền: {symbolicMode} ({mode})",
-      "moreItems": "Thêm {count} mục"
+      "permissions": "Quyền truy cập",
+      "owner": "Chủ sở hữu",
+      "group": "Nhóm",
+      "others": "Người khác",
+      "read": "Đọc",
+      "write": "Ghi",
+      "execute": "Thực thi",
+      "mode": "Chế độ",
+      "runAsProgram": "Cho phép chạy tệp như một chương trình",
+      "selectOne": "Chọn một mục để xem hoặc sửa quyền truy cập của mục đó.",
+      "linkPermissions": "Không thể thay đổi quyền của liên kết tượng trưng.",
+      "notOwner": "Chỉ chủ sở hữu hoặc quản trị viên mới có thể thay đổi các quyền này.",
+      "permissionsFailed": "Không thể cập nhật quyền. {error}",
+      "changedReload": "Mục này đã thay đổi. Hãy đóng rồi mở lại cửa sổ Thuộc tính trước khi sửa quyền truy cập.",
+      "onDisk": "Dung lượng trên đĩa",
+      "location": "Vị trí",
+      "variousLocations": "Nhiều vị trí",
+      "exactBytes": "{count} byte",
+      "contains": "Chứa",
+      "contents": "{files} và {folders}",
+      "drive": "Ổ đĩa",
+      "scanCancelled": "Đã hủy tính dung lượng.",
+      "partialSize": "Không thể tính một số mục vào tổng dung lượng.",
+      "apply": "Áp dụng"
     },
     "clipboardReadFailed": "Không thể đọc bảng nhớ tạm. Hãy thử dán lại.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Mạng",
       "trash": "Thùng rác"
     },
-    "placeholder": {
-      "notYet": "Chưa khả dụng."
-    },
     "searchFolder": "Tìm trong {name}",
     "details": "Chi tiết",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "Không tìm thấy ảnh hoặc video.",
       "itemCount": "{count} mục",
       "sourceLimit": "Một số mục trong thư viện ảnh chưa được hiển thị."
+    },
+    "trash": {
+      "originalLocation": "Vị trí ban đầu",
+      "dateDeleted": "Ngày xóa",
+      "itemType": "Loại mục",
+      "restoreSelected": "Khôi phục các mục đã chọn",
+      "restoreAll": "Khôi phục tất cả các mục",
+      "emptyAction": "Dọn sạch thùng rác",
+      "emptyConfirm": "Xóa vĩnh viễn các mục đang hiển thị? Không thể hoàn tác thao tác này.",
+      "empty": "Thùng rác trống.",
+      "readFailed": "Không thể đọc các mục đã xóa.",
+      "watchFailed": "Không thể theo dõi thay đổi đối với các mục đã xóa.",
+      "restoreConflict": "Đã có một mục tại {path}.",
+      "itemCount": "{count} mục",
+      "windowsName": "Thùng rác",
+      "windowsEmptyAction": "Dọn sạch thùng rác",
+      "windowsEmpty": "Thùng rác trống.",
+      "selectedCount": "Đã chọn {count} mục",
+      "deleteTitle": "Xóa vĩnh viễn",
+      "deleteFailed": "Không thể xóa tất cả các mục được yêu cầu",
+      "restoreSummary": "Đã khôi phục {done}",
+      "deleteSummary": "Đã xóa {done}",
+      "deleteErrors": "thất bại {errors}",
+      "restoring": "Đang khôi phục các mục…",
+      "warningCount": "Cảnh báo ({count})",
+      "restoreConflicts": "xung đột {conflicts}",
+      "restoreErrors": "thất bại {errors}"
     }
   },
   "undoHistory": {

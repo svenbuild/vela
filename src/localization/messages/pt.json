@@ -746,7 +746,7 @@
     "closeOpenedDialogOverlay": "Fechar diálogo / sobreposição / menu / seleção",
     "openCloseSelectedFileInQuickView": "Abrir / fechar arquivo selecionado na janela Quick View",
     "printSelectedFile": "Imprimir arquivo selecionado",
-    "openNativeProperties": "Abrir propriedades nativas dos itens selecionados",
+    "openNativeProperties": "Abrir propriedades dos itens selecionados",
     "toggleFullScreen": "Alternar tela inteira",
     "uiZoomIncrease": "Aumento de zoom da interface do usuário",
     "uiZoomDecrease": "Diminuir zoom da interface do usuário",
@@ -1305,10 +1305,30 @@
     "setMinimumColumnWidths": "Definir larguras mínimas",
     "items": "Itens",
     "propertyDetails": {
-      "owner": "Proprietário: {name}",
-      "group": "Grupo: {name}",
-      "permissions": "Permissões: {symbolicMode} ({mode})",
-      "moreItems": "Mais {count} item | Mais {count} itens"
+      "permissions": "Permissões",
+      "owner": "Proprietário",
+      "group": "Grupo",
+      "others": "Outros",
+      "read": "Leitura",
+      "write": "Escrita",
+      "execute": "Execução",
+      "mode": "Modo",
+      "runAsProgram": "Permitir executar o ficheiro como programa",
+      "selectOne": "Selecione um elemento para ver ou editar as suas permissões.",
+      "linkPermissions": "Não é possível alterar as permissões de ligações simbólicas.",
+      "notOwner": "Só o proprietário ou um administrador pode alterar estas permissões.",
+      "permissionsFailed": "Não foi possível atualizar as permissões. {error}",
+      "changedReload": "Este item foi alterado. Feche e volte a abrir as propriedades antes de editar as permissões.",
+      "onDisk": "Tamanho no disco",
+      "location": "Localização",
+      "variousLocations": "Várias localizações",
+      "exactBytes": "{count} bytes",
+      "contains": "Contém",
+      "contents": "{files} e {folders}",
+      "drive": "Unidade",
+      "scanCancelled": "Cálculo do tamanho cancelado.",
+      "partialSize": "Não foi possível incluir alguns elementos no total.",
+      "apply": "Aplicar"
     },
     "clipboardReadFailed": "Não foi possível ler a área de transferência. Tente colar novamente.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Rede",
       "trash": "Lixeira"
     },
-    "placeholder": {
-      "notYet": "Ainda não disponível."
-    },
     "searchFolder": "Pesquisar em {name}",
     "details": "Detalhes",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "Nenhuma foto ou vídeo encontrado.",
       "itemCount": "{count} item | {count} itens",
       "sourceLimit": "Alguns itens da galeria não estão visíveis."
+    },
+    "trash": {
+      "originalLocation": "Local original",
+      "dateDeleted": "Data de exclusão",
+      "itemType": "Tipo de item",
+      "restoreSelected": "Restaurar itens selecionados",
+      "restoreAll": "Restaurar todos os itens",
+      "emptyAction": "Esvaziar a lixeira",
+      "emptyConfirm": "Excluir permanentemente os itens exibidos agora? Esta ação não pode ser desfeita.",
+      "empty": "A lixeira está vazia.",
+      "readFailed": "Não foi possível ler os itens excluídos.",
+      "watchFailed": "Não foi possível monitorar alterações nos itens excluídos.",
+      "restoreConflict": "Já existe um item em {path}.",
+      "itemCount": "{count} item | {count} itens",
+      "windowsName": "Lixeira",
+      "windowsEmptyAction": "Esvaziar a lixeira",
+      "windowsEmpty": "A lixeira está vazia.",
+      "selectedCount": "{count} item selecionado | {count} itens selecionados",
+      "deleteTitle": "Excluir permanentemente",
+      "deleteFailed": "Não foi possível excluir todos os itens solicitados",
+      "restoreSummary": "{done} restaurados",
+      "deleteSummary": "{done} excluídos",
+      "deleteErrors": "{errors} com falha",
+      "restoring": "Restaurando itens…",
+      "warningCount": "Avisos ({count})",
+      "restoreConflicts": "{conflicts} com conflitos",
+      "restoreErrors": "{errors} com falha"
     }
   },
   "undoHistory": {

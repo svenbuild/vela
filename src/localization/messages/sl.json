@@ -779,7 +779,7 @@
     "closeOpenedDialogOverlay": "Zapri dialog / prekrivanje / meni / izbiro",
     "openCloseSelectedFileInQuickView": "Odpri / zapri izbrano datoteko v oknu Quick View",
     "printSelectedFile": "Natisni izbrano datoteko",
-    "openNativeProperties": "Odpri izvorne lastnosti izbranih elementov",
+    "openNativeProperties": "Odpri lastnosti izbranih elementov",
     "toggleFullScreen": "Preklopi celozaslonski način",
     "uiZoomIncrease": "Povečaj UI povečavo",
     "uiZoomDecrease": "Zmanjšaj UI povečavo",
@@ -1340,10 +1340,30 @@
     "setMinimumColumnWidths": "Nastavi minimalne širine",
     "items": "Predmeti",
     "propertyDetails": {
-      "owner": "Lastnik: {name}",
-      "group": "Skupina: {name}",
-      "permissions": "Dovoljenja: {symbolicMode} ({mode})",
-      "moreItems": "Preostalo število elementov: {count}"
+      "permissions": "Dovoljenja",
+      "owner": "Lastnik",
+      "group": "Skupina",
+      "others": "Drugi",
+      "read": "Branje",
+      "write": "Pisanje",
+      "execute": "Izvajanje",
+      "mode": "Način",
+      "runAsProgram": "Dovoli izvajanje datoteke kot programa",
+      "selectOne": "Izberite en element za ogled ali urejanje njegovih dovoljenj.",
+      "linkPermissions": "Dovoljenj simbolnih povezav ni mogoče spremeniti.",
+      "notOwner": "Ta dovoljenja lahko spremeni samo lastnik ali skrbnik.",
+      "permissionsFailed": "Dovoljenj ni bilo mogoče posodobiti. {error}",
+      "changedReload": "Ta element se je spremenil. Pred urejanjem dovoljenj zaprite in znova odprite lastnosti.",
+      "onDisk": "Velikost na disku",
+      "location": "Mesto",
+      "variousLocations": "Različna mesta",
+      "exactBytes": "{count} B",
+      "contains": "Vsebuje",
+      "contents": "{files} in {folders}",
+      "drive": "Pogon",
+      "scanCancelled": "Izračun velikosti je bil preklican.",
+      "partialSize": "Nekaterih elementov ni bilo mogoče vključiti v skupno velikost.",
+      "apply": "Uporabi"
     },
     "clipboardReadFailed": "Odložišča ni bilo mogoče prebrati. Poskusite znova prilepiti.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Omrežje",
       "trash": "Koš"
     },
-    "placeholder": {
-      "notYet": "Še ni na voljo."
-    },
     "searchFolder": "Išči v {name}",
     "details": "Podrobnosti",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "Ni fotografij ali videoposnetkov.",
       "itemCount": "Število elementov: {count}",
       "sourceLimit": "Prikazani niso vsi elementi galerije."
+    },
+    "trash": {
+      "originalLocation": "Prvotno mesto",
+      "dateDeleted": "Datum izbrisa",
+      "itemType": "Vrsta elementa",
+      "restoreSelected": "Obnovi izbrane elemente",
+      "restoreAll": "Obnovi vse elemente",
+      "emptyAction": "Izprazni koš",
+      "emptyConfirm": "Trajno izbrisati trenutno prikazane elemente? Tega dejanja ni mogoče razveljaviti.",
+      "empty": "Koš je prazen.",
+      "readFailed": "Izbrisanih elementov ni bilo mogoče prebrati.",
+      "watchFailed": "Sprememb izbrisanih elementov ni bilo mogoče spremljati.",
+      "restoreConflict": "Na mestu {path} že obstaja element.",
+      "itemCount": "Število elementov: {count}",
+      "windowsName": "Koš",
+      "windowsEmptyAction": "Izprazni koš",
+      "windowsEmpty": "Koš je prazen.",
+      "selectedCount": "Izbrano ({count})",
+      "deleteTitle": "Trajno izbriši",
+      "deleteFailed": "Vseh zahtevanih elementov ni bilo mogoče izbrisati",
+      "restoreSummary": "Obnovljeno {done}",
+      "deleteSummary": "Izbrisano {done}",
+      "deleteErrors": "napak {errors}",
+      "restoring": "Obnavljanje elementov…",
+      "warningCount": "Opozorila ({count})",
+      "restoreConflicts": "sporov {conflicts}",
+      "restoreErrors": "napak {errors}"
     }
   },
   "undoHistory": {

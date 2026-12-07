@@ -746,7 +746,7 @@
     "closeOpenedDialogOverlay": "Chiudi dialogo / sovrapposizione / menu / selezione",
     "openCloseSelectedFileInQuickView": "Apri / chiudi il file selezionato nella finestra Quick View",
     "printSelectedFile": "Stampa il file selezionato",
-    "openNativeProperties": "Apri le proprietà native degli elementi selezionati",
+    "openNativeProperties": "Apri le proprietà degli elementi selezionati",
     "toggleFullScreen": "Attiva lo schermo intero",
     "uiZoomIncrease": "Aumento zoom della UI",
     "uiZoomDecrease": "Diminuzione zoom della UI",
@@ -1306,10 +1306,30 @@
     "setMinimumColumnWidths": "Imposta larghezze minime",
     "items": "Elementi",
     "propertyDetails": {
-      "owner": "Proprietario: {name}",
-      "group": "Gruppo: {name}",
-      "permissions": "Permessi: {symbolicMode} ({mode})",
-      "moreItems": "{count} altro elemento | {count} altri elementi"
+      "permissions": "Permessi",
+      "owner": "Proprietario",
+      "group": "Gruppo",
+      "others": "Altri",
+      "read": "Lettura",
+      "write": "Scrittura",
+      "execute": "Esecuzione",
+      "mode": "Modalità",
+      "runAsProgram": "Consenti di eseguire il file come programma",
+      "selectOne": "Seleziona un elemento per visualizzarne o modificarne i permessi.",
+      "linkPermissions": "I permessi dei collegamenti simbolici non possono essere modificati.",
+      "notOwner": "Solo il proprietario o un amministratore può modificare questi permessi.",
+      "permissionsFailed": "Impossibile aggiornare i permessi. {error}",
+      "changedReload": "Questo elemento è cambiato. Chiudi e riapri le proprietà prima di modificare i permessi.",
+      "onDisk": "Dimensione su disco",
+      "location": "Posizione",
+      "variousLocations": "Posizioni diverse",
+      "exactBytes": "{count} byte",
+      "contains": "Contiene",
+      "contents": "{files} e {folders}",
+      "drive": "Unità",
+      "scanCancelled": "Calcolo delle dimensioni annullato.",
+      "partialSize": "Non è stato possibile includere alcuni elementi nel totale.",
+      "apply": "Applica"
     },
     "clipboardReadFailed": "Impossibile leggere gli appunti. Riprova a incollare.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Rete",
       "trash": "Cestino"
     },
-    "placeholder": {
-      "notYet": "Non ancora disponibile."
-    },
     "searchFolder": "Cerca in {name}",
     "details": "Dettagli",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "Nessuna foto o video trovato.",
       "itemCount": "{count} elemento | {count} elementi",
       "sourceLimit": "Alcuni elementi della galleria non sono visualizzati."
+    },
+    "trash": {
+      "originalLocation": "Posizione originale",
+      "dateDeleted": "Data di eliminazione",
+      "itemType": "Tipo di elemento",
+      "restoreSelected": "Ripristina gli elementi selezionati",
+      "restoreAll": "Ripristina tutti gli elementi",
+      "emptyAction": "Svuota il cestino",
+      "emptyConfirm": "Eliminare definitivamente gli elementi attualmente mostrati? Questa azione non può essere annullata.",
+      "empty": "Il cestino è vuoto.",
+      "readFailed": "Impossibile leggere gli elementi eliminati.",
+      "watchFailed": "Impossibile monitorare le modifiche agli elementi eliminati.",
+      "restoreConflict": "Esiste già un elemento in {path}.",
+      "itemCount": "{count} elemento | {count} elementi",
+      "windowsName": "Cestino",
+      "windowsEmptyAction": "Svuota il cestino",
+      "windowsEmpty": "Il cestino è vuoto.",
+      "selectedCount": "{count} elemento selezionato | {count} elementi selezionati",
+      "deleteTitle": "Elimina definitivamente",
+      "deleteFailed": "Impossibile eliminare tutti gli elementi richiesti",
+      "restoreSummary": "{done} ripristinati",
+      "deleteSummary": "{done} eliminati",
+      "deleteErrors": "{errors} non eliminati",
+      "restoring": "Ripristino degli elementi in corso…",
+      "warningCount": "Avvisi ({count})",
+      "restoreConflicts": "{conflicts} in conflitto",
+      "restoreErrors": "{errors} non ripristinati"
     }
   },
   "undoHistory": {

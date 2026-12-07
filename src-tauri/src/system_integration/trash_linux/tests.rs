@@ -51,11 +51,11 @@ fn trash_rejects_symlink_directories_and_requires_sticky_shared_trash() {
 }
 
 #[test]
-fn list_count_restore_and_empty_agree_on_valid_and_orphaned_items() {
+fn list_count_restore_and_purge_agree_on_valid_and_orphaned_items() {
     const CHILD: &str = "VELA_TRASH_TEST_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let output = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "system_integration::trash::platform::tests::list_count_restore_and_empty_agree_on_valid_and_orphaned_items"])
+            .args(["--exact", "system_integration::trash::platform::tests::list_count_restore_and_purge_agree_on_valid_and_orphaned_items"])
             .env(CHILD, "1")
             .env("TZ", "UTC")
             .output().unwrap();
@@ -82,13 +82,8 @@ fn list_count_restore_and_empty_agree_on_valid_and_orphaned_items() {
     fs::write(root.join("info/invalid.trashinfo"), "Path=invalid\n").unwrap();
     symlink(data, root.join("files/link")).unwrap();
 
-    let items = || {
-        let parent = open_directory(data).unwrap();
-        let directory = open_trash(&parent, OsStr::new("Trash"), root.clone(), data)
-            .unwrap()
-            .unwrap();
-        records(vec![directory], true)
-    };
+    let directories = || vec![open_fixture_trash(&root)];
+    let items = || records(directories(), true);
     let count = items().len();
     let listed: Vec<_> = items().into_iter().map(Item::entry).collect();
     assert_eq!(count, 4);
@@ -119,9 +114,20 @@ fn list_count_restore_and_empty_agree_on_valid_and_orphaned_items() {
     assert_eq!(fs::read(&original).unwrap(), b"old");
     assert!(!info.exists());
 
-    purge_items(items()).unwrap();
+    let orphan_info = root.join("info/old-orphan.trashinfo");
+    File::create(&orphan_info)
+        .unwrap()
+        .set_times(fs::FileTimes::new().set_modified(UNIX_EPOCH))
+        .unwrap();
+    let ids = items().into_iter().map(|item| item.id).collect();
+    let results = mutate_snapshot(ids, directories(), false);
+    assert_eq!(results.len(), 3);
+    assert!(results
+        .iter()
+        .all(|result| matches!(result, TrashMutationResult::Done { .. })));
     assert_eq!(fs::read_dir(root.join("files")).unwrap().count(), 0);
     assert!(!root.join("info/invalid.trashinfo").exists());
+    assert!(orphan_info.is_file());
     assert_eq!(fs::read(&original).unwrap(), b"old");
 }
 
@@ -201,27 +207,6 @@ fn recovery_distinguishes_claims_from_orphans_with_similar_names() {
     assert!(!files.join(".vela-trash-h9K7a2").exists());
     let items = records(vec![open_fixture_trash(&root)], true);
     assert_eq!(items.len(), 3);
-}
-
-#[test]
-fn orphan_cleanup_keeps_recent_and_live_records() {
-    let temp = tempfile::tempdir().unwrap();
-    make_trash(temp.path());
-    let info = temp.path().join("info");
-    for name in ["recent", "orphan", "live"] {
-        let file = File::create(info.join(info_name(OsStr::new(name)))).unwrap();
-        if name != "recent" {
-            file.set_times(fs::FileTimes::new().set_modified(UNIX_EPOCH))
-                .unwrap();
-        }
-    }
-    symlink("dangling", temp.path().join("files/live")).unwrap();
-
-    remove_orphan_info(&open_fixture_trash(temp.path())).unwrap();
-
-    assert!(!info.join("orphan.trashinfo").exists());
-    assert!(info.join("recent.trashinfo").exists());
-    assert!(info.join("live.trashinfo").exists());
 }
 
 #[test]
@@ -458,7 +443,8 @@ fn purge_refuses_bind_mounts_in_trash_dirs_and_payloads() {
     let child = files.join("folder/child");
     fs::create_dir_all(&child).unwrap();
     bind(&child);
-    assert!(purge_items(records(vec![open_fixture_trash(&root)], false)).is_err());
+    let mut items = records(vec![open_fixture_trash(&root)], false);
+    assert!(items.pop().unwrap().purge().is_err());
     assert_eq!(fs::read(live.join("keep")).unwrap(), b"live");
     unmount(&child);
 }
@@ -576,17 +562,20 @@ fn undo_preflights_all_destinations_and_reports_late_failures() {
 
 #[test]
 fn restore_stays_done_when_trash_information_cannot_be_removed() {
+    if nix::unistd::Uid::effective().is_root() {
+        return;
+    }
     let temp = tempfile::tempdir().unwrap();
     let trash = temp.path().join("Trash");
     make_trash(&trash);
-    let info = trash.join("info/item.trashinfo");
-    fs::write(&info, "[Trash Info]\nPath=restored\n").unwrap();
+    let info = trash.join("info");
+    fs::write(info.join("item.trashinfo"), "[Trash Info]\nPath=restored\n").unwrap();
     fs::write(trash.join("files/item"), "data").unwrap();
     let mut items = records(vec![open_fixture_trash(&trash)], true);
-    fs::remove_file(&info).unwrap();
-    fs::create_dir(&info).unwrap();
-    let result = items.pop().unwrap().restore().unwrap();
-    assert!(matches!(result, Restore::Done(warnings) if !warnings.is_empty()));
+    fs::set_permissions(&info, fs::Permissions::from_mode(0o555)).unwrap();
+    let result = items.pop().unwrap().restore();
+    fs::set_permissions(&info, fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(matches!(result.unwrap(), Restore::Done(warnings) if !warnings.is_empty()));
     assert_eq!(fs::read(temp.path().join("restored")).unwrap(), b"data");
 }
 
@@ -600,6 +589,70 @@ fn exclusive_rename_fails_closed_on_invalid_argument() {
     let error = rename_exclusive(&source, &source.join("child")).unwrap_err();
     assert_eq!(error.raw_os_error(), Some(libc::EINVAL));
     assert_eq!(fs::read(source.join("keep")).unwrap(), b"keep");
+}
+
+#[test]
+fn a_batch_can_purge_two_names_for_the_same_inode() {
+    let temp = tempfile::tempdir().unwrap();
+    let trash = temp.path().join("Trash");
+    make_trash(&trash);
+    let first = trash.join("files/first");
+    let second = trash.join("files/second");
+    fs::write(&first, "shared").unwrap();
+    fs::hard_link(first, second).unwrap();
+
+    let items = records(vec![open_fixture_trash(&trash)], false);
+    assert_eq!(items.len(), 2);
+    for item in items {
+        item.purge().unwrap();
+    }
+    assert_eq!(fs::read_dir(trash.join("files")).unwrap().count(), 0);
+}
+
+#[test]
+fn an_old_confirmation_cannot_purge_an_unchanged_file_trashed_again() {
+    let temp = tempfile::tempdir().unwrap();
+    let trash = temp.path().join("Trash");
+    make_trash(&trash);
+    let source = trash.join("files/item");
+    let info = trash.join("info/item.trashinfo");
+    let original = temp.path().join("item");
+    let contents = "[Trash Info]\nPath=item\n";
+    fs::write(&source, "payload").unwrap();
+    fs::write(&info, contents).unwrap();
+    let old_info = File::open(&info).unwrap();
+    let read_item = |include_info| {
+        records(vec![open_fixture_trash(&trash)], include_info)
+            .pop()
+            .unwrap()
+    };
+
+    let old = read_item(true);
+    assert!(matches!(old.restore().unwrap(), Restore::Done(_)));
+    assert!(!info.exists());
+    fs::write(&info, contents).unwrap();
+    File::options()
+        .write(true)
+        .open(&info)
+        .unwrap()
+        .set_times(
+            fs::FileTimes::new().set_modified(old_info.metadata().unwrap().modified().unwrap()),
+        )
+        .unwrap();
+    fs::rename(&original, &source).unwrap();
+
+    let new = read_item(true);
+    assert_eq!(file_identity(&old.metadata), file_identity(&new.metadata));
+    assert_ne!(old.id, new.id);
+    assert_eq!(new.id, read_item(false).id);
+    assert!(old.purge().is_err());
+    let results = mutate_snapshot(vec![old.id], vec![open_fixture_trash(&trash)], false);
+    assert!(matches!(
+        results.as_slice(),
+        [TrashMutationResult::Error { .. }]
+    ));
+    assert_eq!(fs::read(&source).unwrap(), b"payload");
+    assert_eq!(fs::read_to_string(&info).unwrap(), contents);
 }
 
 #[test]
@@ -669,6 +722,7 @@ fn purge_removes_read_only_directories() {
         fs::set_permissions(path, fs::Permissions::from_mode(0o555)).unwrap();
     }
 
-    purge_items(records(vec![open_fixture_trash(&trash)], false)).unwrap();
+    let mut items = records(vec![open_fixture_trash(&trash)], false);
+    items.pop().unwrap().purge().unwrap();
     assert!(!folder.exists());
 }

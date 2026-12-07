@@ -2,13 +2,45 @@
 
 import { invoke } from '@tauri-apps/api/core';
 
+interface FileIdentity {
+  device: string;
+  inode: string;
+}
+
+interface PermissionEdit {
+  identity: FileIdentity;
+  changed: number;
+}
+
+export const FILE_PROPERTIES_CHANGED = 'file-properties-changed';
+
 export interface FileProperties {
   owner: string | null;
   group: string | null;
   uid: number;
   gid: number;
   mode: number;
-  symbolicMode: string;
+  identity: FileIdentity;
+  canChangePermissions: boolean;
+}
+
+export interface PropertiesMetadata {
+  path: string;
+  name: string;
+  ext: string | null;
+  size: number;
+  allocatedSize: number;
+  isDir: boolean;
+  isFile: boolean;
+  linkTarget: string | null;
+  identity: FileIdentity;
+  createdTime: number;
+  modifiedTime: number;
+  accessedTime: number;
+}
+
+export function getPropertiesMetadata(paths: string[]) {
+  return invoke<Array<{ Ok: PropertiesMetadata } | { Err: string }>>('get_properties_metadata', { paths });
 }
 
 export function getFileProperties(path: string) {
@@ -25,11 +57,12 @@ export interface PermissionFailure {
   message: string;
 }
 
-export function setFilePermissions(path: string, mode: number, recursive?: RecursivePermissions) {
+export function setFilePermissions(path: string, mode: number, recursive?: RecursivePermissions, edit?: PermissionEdit) {
   return invoke<PermissionFailure[]>('set_file_permissions', {
     path,
     mode,
     recursive,
+    edit,
   });
 }
 

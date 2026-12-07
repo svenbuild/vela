@@ -741,7 +741,7 @@
     "closeOpenedDialogOverlay": "بستن گفتگو / همپوشانی / منو / انتخاب",
     "openCloseSelectedFileInQuickView": "باز کردن / بستن فایل انتخاب‌شده در پنجره نمایش سریع",
     "printSelectedFile": "چاپ فایل انتخاب‌شده",
-    "openNativeProperties": "باز کردن ویژگی‌های بومی موارد انتخاب‌شده",
+    "openNativeProperties": "باز کردن ویژگی‌های موارد انتخاب‌شده",
     "toggleFullScreen": "تغییر تمام صفحه",
     "uiZoomIncrease": "افزایش بزرگنمایی UI",
     "uiZoomDecrease": "کاهش زوم UI",
@@ -1301,10 +1301,30 @@
     "setMinimumColumnWidths": "تنظیم حداقل عرض‌ها",
     "items": "موارد",
     "propertyDetails": {
-      "owner": "مالک: {name}",
-      "group": "گروه: {name}",
-      "permissions": "مجوزها: {symbolicMode} ({mode})",
-      "moreItems": "{count} مورد دیگر"
+      "permissions": "مجوزها",
+      "owner": "مالک",
+      "group": "گروه",
+      "others": "دیگران",
+      "read": "خواندن",
+      "write": "نوشتن",
+      "execute": "اجرا",
+      "mode": "حالت",
+      "runAsProgram": "اجازهٔ اجرای فایل به‌عنوان برنامه",
+      "selectOne": "برای مشاهده یا ویرایش مجوزها، یک مورد را انتخاب کنید.",
+      "linkPermissions": "مجوزهای پیوندهای نمادین قابل تغییر نیستند.",
+      "notOwner": "فقط مالک یا مدیر سیستم می‌تواند این مجوزها را تغییر دهد.",
+      "permissionsFailed": "به‌روزرسانی مجوزها ممکن نبود. {error}",
+      "changedReload": "این مورد تغییر کرده است. پیش از ویرایش مجوزها، پنجرهٔ ویژگی‌ها را ببندید و دوباره باز کنید.",
+      "onDisk": "اندازه روی دیسک",
+      "location": "مکان",
+      "variousLocations": "مکان‌های مختلف",
+      "exactBytes": "{count} بایت",
+      "contains": "محتویات",
+      "contents": "{files} و {folders}",
+      "drive": "درایو",
+      "scanCancelled": "محاسبهٔ اندازه لغو شد.",
+      "partialSize": "برخی موارد در اندازهٔ کل محاسبه نشدند.",
+      "apply": "اعمال"
     },
     "clipboardReadFailed": "خواندن کلیپ‌بورد ممکن نبود. دوباره جای‌گذاری کنید.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "شبکه",
       "trash": "سطل زباله"
     },
-    "placeholder": {
-      "notYet": "هنوز در دسترس نیست."
-    },
     "searchFolder": "جستجو در {name}",
     "details": "جزئیات",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "هیچ عکس یا ویدیویی پیدا نشد.",
       "itemCount": "{count} مورد",
       "sourceLimit": "همهٔ موارد گالری نمایش داده نمی‌شوند."
+    },
+    "trash": {
+      "originalLocation": "مکان اصلی",
+      "dateDeleted": "تاریخ حذف",
+      "itemType": "نوع مورد",
+      "restoreSelected": "بازیابی موارد انتخاب‌شده",
+      "restoreAll": "بازیابی همهٔ موارد",
+      "emptyAction": "خالی کردن سطل زباله",
+      "emptyConfirm": "مواردی که اکنون نمایش داده می‌شوند برای همیشه حذف شوند؟ این کار قابل بازگشت نیست.",
+      "empty": "سطل زباله خالی است.",
+      "readFailed": "خواندن موارد حذف‌شده ممکن نبود.",
+      "watchFailed": "پایش تغییرات موارد حذف‌شده ممکن نبود.",
+      "restoreConflict": "موردی از قبل در {path} وجود دارد.",
+      "itemCount": "{count} مورد",
+      "windowsName": "سطل زباله",
+      "windowsEmptyAction": "خالی کردن سطل زباله",
+      "windowsEmpty": "سطل زباله خالی است.",
+      "selectedCount": "{count} مورد انتخاب شده",
+      "deleteTitle": "حذف دائمی",
+      "deleteFailed": "حذف همهٔ موارد درخواستی ممکن نبود",
+      "restoreSummary": "{done} بازیابی‌شده",
+      "deleteSummary": "{done} حذف‌شده",
+      "deleteErrors": "{errors} ناموفق",
+      "restoring": "در حال بازیابی موارد…",
+      "warningCount": "هشدارها ({count})",
+      "restoreConflicts": "{conflicts} دارای تداخل",
+      "restoreErrors": "{errors} ناموفق"
     }
   },
   "undoHistory": {

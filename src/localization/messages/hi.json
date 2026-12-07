@@ -779,7 +779,7 @@
     "closeOpenedDialogOverlay": "संवाद / ओवरले / मेनू / चयन बंद करें",
     "openCloseSelectedFileInQuickView": "त्वरित दृश्य विंडो में चयनित फ़ाइल खोलें / बंद करें",
     "printSelectedFile": "चयनित फ़ाइल प्रिंट करें",
-    "openNativeProperties": "चयनित आइटम की मूल गुण खोलें",
+    "openNativeProperties": "चयनित आइटम के गुण खोलें",
     "toggleFullScreen": "संपूर्ण स्क्रीन टॉगल करें",
     "uiZoomIncrease": "यूआई ज़ूम वृद्धि",
     "uiZoomDecrease": "यूआई ज़ूम में कमी",
@@ -1340,10 +1340,30 @@
     "setMinimumColumnWidths": "न्यूनतम चौड़ाई सेट करें",
     "items": "सामान",
     "propertyDetails": {
-      "owner": "स्वामी: {name}",
-      "group": "समूह: {name}",
-      "permissions": "अनुमतियाँ: {symbolicMode} ({mode})",
-      "moreItems": "{count} और आइटम"
+      "permissions": "अनुमतियाँ",
+      "owner": "स्वामी",
+      "group": "समूह",
+      "others": "अन्य",
+      "read": "पढ़ना",
+      "write": "लिखना",
+      "execute": "चलाना",
+      "mode": "मोड",
+      "runAsProgram": "फ़ाइल को प्रोग्राम के रूप में चलाने की अनुमति दें",
+      "selectOne": "अनुमतियाँ देखने या बदलने के लिए एक आइटम चुनें।",
+      "linkPermissions": "प्रतीकात्मक लिंक की अनुमतियाँ बदली नहीं जा सकतीं।",
+      "notOwner": "केवल स्वामी या प्रशासक ये अनुमतियाँ बदल सकता है।",
+      "permissionsFailed": "अनुमतियाँ अपडेट नहीं हो सकीं। {error}",
+      "changedReload": "यह आइटम बदल गया है। इसकी अनुमतियाँ बदलने से पहले गुण बंद करके फिर से खोलें।",
+      "onDisk": "डिस्क पर आकार",
+      "location": "स्थान",
+      "variousLocations": "अलग-अलग स्थान",
+      "exactBytes": "{count} बाइट",
+      "contains": "इसमें हैं",
+      "contents": "{files} और {folders}",
+      "drive": "ड्राइव",
+      "scanCancelled": "आकार की गणना रद्द कर दी गई।",
+      "partialSize": "कुछ आइटम कुल आकार में शामिल नहीं हो सके।",
+      "apply": "लागू करें"
     },
     "clipboardReadFailed": "क्लिपबोर्ड पढ़ा नहीं जा सका। फिर से पेस्ट करें।",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "नेटवर्क",
       "trash": "कचरा"
     },
-    "placeholder": {
-      "notYet": "अभी उपलब्ध नहीं है।"
-    },
     "searchFolder": "{name} में खोजें",
     "details": "विवरण",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "कोई फ़ोटो या वीडियो नहीं मिला।",
       "itemCount": "{count} आइटम",
       "sourceLimit": "गैलरी के सभी आइटम नहीं दिखाए गए हैं।"
+    },
+    "trash": {
+      "originalLocation": "मूल स्थान",
+      "dateDeleted": "हटाने की तारीख",
+      "itemType": "आइटम का प्रकार",
+      "restoreSelected": "चुने गए आइटम वापस लाएँ",
+      "restoreAll": "सभी आइटम वापस लाएँ",
+      "emptyAction": "कचरा खाली करें",
+      "emptyConfirm": "अभी दिख रहे आइटम हमेशा के लिए मिटाएँ? इस कार्रवाई को वापस नहीं लिया जा सकता।",
+      "empty": "कचरा खाली है।",
+      "readFailed": "हटाए गए आइटम पढ़े नहीं जा सके।",
+      "watchFailed": "हटाए गए आइटम में बदलावों पर नज़र नहीं रखी जा सकी।",
+      "restoreConflict": "{path} पर पहले से एक आइटम मौजूद है।",
+      "itemCount": "{count} आइटम",
+      "windowsName": "रीसायकल बिन",
+      "windowsEmptyAction": "रीसायकल बिन खाली करें",
+      "windowsEmpty": "रीसायकल बिन खाली है।",
+      "selectedCount": "{count} आइटम चुना गया | {count} आइटम चुने गए",
+      "deleteTitle": "हमेशा के लिए मिटाएँ",
+      "deleteFailed": "सभी अनुरोधित आइटम मिटाए नहीं जा सके",
+      "restoreSummary": "{done} वापस लाए गए",
+      "deleteSummary": "{done} मिटाए गए",
+      "deleteErrors": "{errors} विफल",
+      "restoring": "आइटम वापस लाए जा रहे हैं…",
+      "warningCount": "चेतावनियाँ ({count})",
+      "restoreConflicts": "{conflicts} में टकराव",
+      "restoreErrors": "{errors} विफल"
     }
   },
   "undoHistory": {

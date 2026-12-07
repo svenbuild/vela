@@ -30,6 +30,7 @@ static WALK_HELPERS_STARTED: OnceLock<()> = OnceLock::new();
 #[derive(Default)]
 struct Totals {
     bytes: AtomicU64,
+    allocated_bytes: AtomicU64,
     files: AtomicU64,
     dirs: AtomicU64,
     skipped: AtomicU64,
@@ -38,6 +39,8 @@ struct Totals {
 impl Totals {
     fn add(&self, read: &DirectoryRead) {
         self.bytes.fetch_add(read.bytes, Ordering::Relaxed);
+        self.allocated_bytes
+            .fetch_add(read.allocated_bytes, Ordering::Relaxed);
         self.files.fetch_add(read.files, Ordering::Relaxed);
         self.dirs.fetch_add(read.dirs, Ordering::Relaxed);
         self.skipped.fetch_add(read.skipped, Ordering::Relaxed);
@@ -67,11 +70,23 @@ struct WalkQueue {
 #[derive(Default)]
 struct DirectoryRead {
     bytes: u64,
+    allocated_bytes: u64,
     files: u64,
     dirs: u64,
     skipped: u64,
     subdirectories: Vec<PathBuf>,
     fully_read: bool,
+}
+
+impl DirectoryRead {
+    fn add_file(&mut self, metadata: &fs::Metadata) {
+        self.bytes += metadata.len();
+        #[cfg(target_os = "linux")]
+        {
+            self.allocated_bytes += crate::utils::allocated_file_bytes(metadata);
+        }
+        self.files += 1;
+    }
 }
 
 struct Walk {
@@ -81,6 +96,7 @@ struct Walk {
     deadline: Option<Instant>,
     #[cfg(unix)]
     root_device: Option<u64>,
+    cancel: Arc<AtomicBool>,
     stop: AtomicBool,
     timed_out: AtomicBool,
     totals: Totals,
@@ -147,6 +163,7 @@ impl Walk {
                     &child.totals,
                     child.mtime,
                     CachedStatus::Complete,
+                    &self.cancel,
                 );
             }
         }
@@ -200,10 +217,7 @@ impl Walk {
                 continue;
             }
             match entry.metadata() {
-                Ok(metadata) if metadata.is_file() => {
-                    read.bytes += metadata.len();
-                    read.files += 1;
-                }
+                Ok(metadata) if metadata.is_file() => read.add_file(&metadata),
                 Ok(_) => {}
                 Err(_) => read.skipped += 1,
             }
@@ -237,6 +251,10 @@ impl Walk {
         progress
             .size
             .store(self.totals.bytes.load(Ordering::Relaxed), Ordering::Relaxed);
+        progress.allocated_size.store(
+            self.totals.allocated_bytes.load(Ordering::Relaxed),
+            Ordering::Relaxed,
+        );
         progress
             .file_count
             .store(self.totals.files.load(Ordering::Relaxed), Ordering::Relaxed);
@@ -255,6 +273,7 @@ impl Walk {
             None,
         );
         result.skipped_count = self.totals.skipped.load(Ordering::SeqCst);
+        result.allocated_size = self.totals.allocated_bytes.load(Ordering::SeqCst);
         result
     }
 }
@@ -264,7 +283,13 @@ enum CachedStatus {
     Partial(Duration),
 }
 
-fn cache_totals(path: &str, totals: &Totals, mtime: u64, status: CachedStatus) {
+fn cache_totals(
+    path: &str,
+    totals: &Totals,
+    mtime: u64,
+    status: CachedStatus,
+    cancel: &AtomicBool,
+) -> bool {
     let (status, partial_timeout) = match status {
         CachedStatus::Complete => (SizeStatus::Complete, None),
         CachedStatus::Partial(timeout) => (SizeStatus::Partial, Some(timeout)),
@@ -273,6 +298,7 @@ fn cache_totals(path: &str, totals: &Totals, mtime: u64, status: CachedStatus) {
         path,
         CacheEntry {
             size: totals.bytes.load(Ordering::SeqCst),
+            allocated_size: totals.allocated_bytes.load(Ordering::SeqCst),
             file_count: totals.files.load(Ordering::SeqCst),
             dir_count: totals.dirs.load(Ordering::SeqCst),
             skipped_count: totals.skipped.load(Ordering::SeqCst),
@@ -281,7 +307,8 @@ fn cache_totals(path: &str, totals: &Totals, mtime: u64, status: CachedStatus) {
             calculated_at: get_current_timestamp(),
             dir_mtime: mtime,
         },
-    );
+        cancel,
+    )
 }
 
 fn helper_count() -> usize {
@@ -365,7 +392,7 @@ fn read_error_message(error: &io::Error) -> String {
 pub(super) fn calculate_dir_size(
     path: &Path,
     timeout: Option<Duration>,
-    cancel_token: &AtomicBool,
+    cancel_token: Arc<AtomicBool>,
     progress: Option<&CalculationProgress>,
 ) -> DirSizeResult {
     assert_not_on_listing_pool();
@@ -394,6 +421,7 @@ pub(super) fn calculate_dir_size(
             Some(root_metadata.dev())
         },
         stop: AtomicBool::new(cancel_token.load(Ordering::SeqCst)),
+        cancel: cancel_token,
         timed_out: AtomicBool::new(false),
         totals: Totals::default(),
         children: OnceLock::new(),
@@ -406,7 +434,7 @@ pub(super) fn calculate_dir_size(
     let mut children = Vec::new();
     for (index, entry) in root_entries.enumerate() {
         if index % STOP_CHECK_ENTRY_INTERVAL == 0
-            && (cancel_token.load(Ordering::SeqCst) || walk.should_stop())
+            && (walk.cancel.load(Ordering::SeqCst) || walk.should_stop())
         {
             walk.stop.store(true, Ordering::SeqCst);
             break;
@@ -437,10 +465,7 @@ pub(super) fn calculate_dir_size(
             continue;
         }
         match entry.metadata() {
-            Ok(metadata) if metadata.is_file() => {
-                root_read.bytes += metadata.len();
-                root_read.files += 1;
-            }
+            Ok(metadata) if metadata.is_file() => root_read.add_file(&metadata),
             Ok(_) => {}
             Err(_) => root_read.skipped += 1,
         }
@@ -465,7 +490,7 @@ pub(super) fn calculate_dir_size(
 
     let registration = walk.helped.then(|| RegisteredWalk::register(&walk));
     loop {
-        if cancel_token.load(Ordering::SeqCst) {
+        if walk.cancel.load(Ordering::SeqCst) {
             walk.stop.store(true, Ordering::SeqCst);
         }
         if walk.should_stop() {
@@ -497,17 +522,20 @@ pub(super) fn calculate_dir_size(
     }
     drop(registration);
 
-    if cancel_token.load(Ordering::SeqCst) {
+    if walk.cancel.load(Ordering::SeqCst) {
         return walk.result(&path_str, SizeStatus::Cancelled);
     }
     if walk.timed_out.load(Ordering::SeqCst) {
-        if let Some(limit) = timeout {
-            cache_totals(
+        if timeout.is_some_and(|limit| {
+            !cache_totals(
                 &path_str,
                 &walk.totals,
                 root_mtime,
                 CachedStatus::Partial(limit),
-            );
+                &walk.cancel,
+            )
+        }) {
+            return walk.result(&path_str, SizeStatus::Cancelled);
         }
         return walk.result(&path_str, SizeStatus::Partial);
     }
@@ -515,6 +543,17 @@ pub(super) fn calculate_dir_size(
         return walk.result(&path_str, SizeStatus::Cancelled);
     }
 
-    cache_totals(&path_str, &walk.totals, root_mtime, CachedStatus::Complete);
-    walk.result(&path_str, SizeStatus::Complete)
+    let cached = cache_totals(
+        &path_str,
+        &walk.totals,
+        root_mtime,
+        CachedStatus::Complete,
+        &walk.cancel,
+    );
+    let status = if cached {
+        SizeStatus::Complete
+    } else {
+        SizeStatus::Cancelled
+    };
+    walk.result(&path_str, status)
 }

@@ -9,6 +9,36 @@
   white-space: nowrap;
 }
 
+.vela-details-row::before,
+.vela-details-row::after {
+  position: absolute;
+  z-index: 0;
+  border-radius: var(--vela-r-pill);
+  content: "";
+  inset: 0 var(--vela-space-3);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vela-details-row[data-selected] {
+  --file-browser-icon-folder-fill: none;
+}
+
+.vela-details-row[data-selected]::before {
+  background-color: var(--file-browser-selected-bg, var(--vela-selected));
+  opacity: 1;
+}
+
+.vela-details-row::after {
+  background-color: var(--vela-hover);
+  transition: opacity var(--vela-dur-out) var(--vela-ease);
+}
+
+.vela-details-row:not([data-selected]):hover::after {
+  opacity: 1;
+  transition-duration: 0s;
+}
+
 /* The one accent dot: active tab of the focused pane, active settings section */
 .vela-dot {
   width: var(--vela-dot-size);

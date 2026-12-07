@@ -52,6 +52,80 @@ fn assert_pool_thread() {
 }
 
 #[test]
+fn cancellation_before_job_registration_stops_only_that_request() {
+    let _lock = test_lock();
+    let path = unique_test_path("early-cancel");
+    let id = "early-cancel".to_owned();
+    let newer_id = "early-cancel-retry".to_owned();
+    prepare_dir_size(id.clone());
+    prepare_dir_size(newer_id.clone());
+    let cancel = lock_mutex(&SIZE_REQUESTS).get(&id).cloned().unwrap();
+
+    assert!(cancel_dir_size_request(id.clone()));
+    assert!(!lock_mutex(&SIZE_REQUESTS).contains_key(&id));
+    let request = JobRequest {
+        timeout: None,
+        use_cache: false,
+        require_pin: false,
+        track_progress: true,
+        allow_pin_retry: false,
+        cancel: Some(cancel),
+        emit: None,
+    };
+    let result = schedule_dir_size_job(path.clone(), request, |_, _| {
+        panic!("cancelled scan ran");
+    })
+    .wait();
+    assert_eq!(result.status, SizeStatus::Cancelled);
+    assert!(!job_is_in_flight(&path));
+    assert!(!lock_mutex(&SIZE_REQUESTS)[&newer_id].is_cancelled());
+    cancel_dir_size_request(newer_id);
+}
+
+#[test]
+fn cancelling_a_request_waiting_for_another_scan_leaves_that_scan_running() {
+    let _lock = test_lock();
+    let path = unique_test_path("cancel-waiter");
+    let release = Arc::new(AtomicBool::new(false));
+    let worker_release = Arc::clone(&release);
+    let running =
+        enqueue_dir_size_job(path.clone(), None, false, false, false, move |cancel, _| {
+            blocked_result(&cancel, &worker_release)
+        });
+    let id = "cancel-waiter".to_owned();
+    prepare_dir_size(id.clone());
+    let cancel = lock_mutex(&SIZE_REQUESTS).get(&id).cloned().unwrap();
+    let request = JobRequest {
+        timeout: None,
+        use_cache: false,
+        require_pin: false,
+        track_progress: true,
+        allow_pin_retry: false,
+        cancel: Some(Arc::clone(&cancel)),
+        emit: None,
+    };
+    let waiter = schedule_dir_size_job(path.clone(), request, |_, _| {
+        panic!("cancelled scan ran");
+    });
+    let (send, receive) = std::sync::mpsc::channel();
+    let waiter_thread = thread::spawn(move || send.send(waiter.wait()).unwrap());
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while lock_mutex(&cancel.waiting_on).is_none() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(1));
+    }
+    let was_waiting = lock_mutex(&cancel.waiting_on).is_some();
+    let cancelled = cancel_dir_size_request(id);
+    let result = receive.recv_timeout(Duration::from_secs(2));
+    let original_running = job_is_in_flight(&path);
+    release.store(true, Ordering::SeqCst);
+    waiter_thread.join().unwrap();
+
+    assert!(was_waiting && cancelled && original_running);
+    assert_eq!(result.unwrap().status, SizeStatus::Cancelled);
+    assert_eq!(running.wait().status, SizeStatus::Complete);
+}
+
+#[test]
 fn duplicate_requests_share_one_job() {
     let _lock = test_lock();
     let path = unique_test_path("dedup");
@@ -430,15 +504,18 @@ fn cancel_stops_the_in_flight_job_and_keeps_a_finished_cache_entry() {
     fs::write(&file_path, b"hello").expect("write file");
     let directory = temp_dir.path().to_string_lossy().to_string();
 
-    let cancel = AtomicBool::new(false);
-    let first = calculate_dir_size(temp_dir.path(), Some(Duration::from_secs(5)), &cancel, None);
+    let first = calculate_dir_size(
+        temp_dir.path(),
+        Some(Duration::from_secs(5)),
+        Arc::default(),
+        None,
+    );
     assert_eq!(first.status, SizeStatus::Complete);
     assert_eq!(first.size, 5);
-    let already_cancelled = AtomicBool::new(true);
     let cancelled_walk = calculate_dir_size(
         temp_dir.path(),
         Some(Duration::from_secs(5)),
-        &already_cancelled,
+        Arc::new(AtomicBool::new(true)),
         None,
     );
     assert_eq!(cancelled_walk.status, SizeStatus::Cancelled);
@@ -873,6 +950,7 @@ fn finished_job_emits_its_result_before_the_waiter_returns() {
             require_pin: false,
             track_progress: false,
             allow_pin_retry: false,
+            cancel: None,
             emit: Some(emit),
         },
         |_cancel, _progress| dir_size_result("emit", 6, SizeStatus::Complete, 1, 0, None),
@@ -923,6 +1001,7 @@ fn dir_size_threads_run_at_a_lower_priority() {
 fn cache_entry() -> CacheEntry {
     CacheEntry {
         size: 42,
+        allocated_size: 512,
         file_count: 2,
         dir_count: 1,
         skipped_count: 0,
@@ -931,6 +1010,20 @@ fn cache_entry() -> CacheEntry {
         calculated_at: get_current_timestamp(),
         dir_mtime: 0,
     }
+}
+
+#[test]
+fn cancelled_totals_cannot_repopulate_an_invalidated_cache() {
+    let _lock = test_lock();
+    let path = unique_test_path("cancelled-publication");
+    let cancel = AtomicBool::new(false);
+    assert!(set_cached_size(&path, cache_entry(), &cancel));
+    let stale_totals = cache_entry();
+
+    cancel.store(true, Ordering::SeqCst);
+    invalidate_dir_size_cache(vec![path.clone()]);
+    assert!(!set_cached_size(&path, stale_totals, &cancel));
+    assert!(get_cached_size(&path).is_none());
 }
 
 #[test]
@@ -970,8 +1063,8 @@ fn remap_dir_size_cache_moves_the_path_and_its_children() {
     let old_child = format!("{old_path}/child");
     let new_child = format!("{new_path}/child");
 
-    set_cached_size(&old_path, cache_entry());
-    set_cached_size(&old_child, cache_entry());
+    set_cached_size(&old_path, cache_entry(), &AtomicBool::new(false));
+    set_cached_size(&old_child, cache_entry(), &AtomicBool::new(false));
     remap_dir_size_cache(old_path.clone(), new_path.clone());
 
     assert!(get_cached_size(&old_path).is_none());
@@ -1011,6 +1104,7 @@ fn remap_dir_size_cache_lets_the_worker_finish_on_its_original_path() {
                     size: 7,
                     ..cache_entry()
                 },
+                &cancel,
             );
             dir_size_result(&worker_path, 7, SizeStatus::Complete, 1, 0, None)
         },
@@ -1047,12 +1141,7 @@ fn parent_walk_caches_each_child_folder_size() {
     fs::write(root.join("alpha/inner/y.txt"), b"4444").expect("write y");
     fs::write(root.join("beta/z.txt"), b"55555").expect("write z");
 
-    let result = calculate_dir_size(
-        root,
-        Some(Duration::from_secs(5)),
-        &AtomicBool::new(false),
-        None,
-    );
+    let result = calculate_dir_size(root, Some(Duration::from_secs(5)), Arc::default(), None);
     assert_eq!(result.status, SizeStatus::Complete);
     assert_eq!(result.size, 13);
     assert_eq!(result.file_count, 4);
@@ -1067,6 +1156,18 @@ fn parent_walk_caches_each_child_folder_size() {
     assert_eq!(alpha_cached.size, 7);
     assert_eq!(alpha_cached.file_count, 2);
     assert_eq!(alpha_cached.dir_count, 1);
+    #[cfg(target_os = "linux")]
+    {
+        let allocated = |path: &str| {
+            crate::utils::allocated_file_bytes(&fs::metadata(root.join(path)).unwrap())
+        };
+        let alpha_bytes = allocated("alpha/x.txt") + allocated("alpha/inner/y.txt");
+        assert_eq!(alpha_cached.allocated_size, alpha_bytes);
+        assert_eq!(
+            result.allocated_size,
+            alpha_bytes + allocated("top.txt") + allocated("beta/z.txt")
+        );
+    }
     assert_eq!(
         cached_dir_size_result(&beta, None).map(|cached| cached.size),
         Some(5)
@@ -1084,12 +1185,7 @@ fn timed_out_walk_is_reused_only_by_quick_requests() {
     fs::write(temp_dir.path().join("child/file.txt"), b"12345").expect("write file");
     let path = normalize_path(&temp_dir.path().to_string_lossy());
 
-    let result = calculate_dir_size(
-        temp_dir.path(),
-        Some(Duration::ZERO),
-        &AtomicBool::new(false),
-        None,
-    );
+    let result = calculate_dir_size(temp_dir.path(), Some(Duration::ZERO), Arc::default(), None);
     assert_eq!(result.status, SizeStatus::Partial);
 
     let quick = cached_dir_size_result(&path, Some(Duration::ZERO)).expect("partial cached");
@@ -1097,7 +1193,7 @@ fn timed_out_walk_is_reused_only_by_quick_requests() {
     assert!(cached_dir_size_result(&path, Some(Duration::from_secs(1))).is_none());
     assert!(cached_dir_size_result(&path, None).is_none());
 
-    let full = calculate_dir_size(temp_dir.path(), None, &AtomicBool::new(false), None);
+    let full = calculate_dir_size(temp_dir.path(), None, Arc::default(), None);
     assert_eq!(full.status, SizeStatus::Complete);
     assert_eq!(full.size, 5);
     assert_eq!(
@@ -1116,11 +1212,11 @@ fn missing_or_file_root_is_an_error_and_not_cached() {
     fs::write(&file_path, b"x").expect("write file");
     let missing_path = temp_dir.path().join("missing");
 
-    let missing = calculate_dir_size(&missing_path, None, &AtomicBool::new(false), None);
+    let missing = calculate_dir_size(&missing_path, None, Arc::default(), None);
     assert_eq!(missing.status, SizeStatus::Error);
     assert_eq!(missing.error.as_deref(), Some("Path does not exist"));
 
-    let file = calculate_dir_size(&file_path, None, &AtomicBool::new(false), None);
+    let file = calculate_dir_size(&file_path, None, Arc::default(), None);
     assert_eq!(file.status, SizeStatus::Error);
     assert!(get_cached_size(&normalize_path(&file_path.to_string_lossy())).is_none());
 }
@@ -1141,8 +1237,8 @@ fn unreadable_folders_are_counted_as_skipped() {
     fs::write(temp_dir.path().join("open.txt"), b"ab").expect("write open");
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).expect("lock folder");
 
-    let result = calculate_dir_size(temp_dir.path(), None, &AtomicBool::new(false), None);
-    let locked_result = calculate_dir_size(&locked, None, &AtomicBool::new(false), None);
+    let result = calculate_dir_size(temp_dir.path(), None, Arc::default(), None);
+    let locked_result = calculate_dir_size(&locked, None, Arc::default(), None);
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("unlock folder");
 
     assert_eq!(result.status, SizeStatus::Complete);

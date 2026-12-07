@@ -779,7 +779,7 @@
     "closeOpenedDialogOverlay": "Закрыть диалог / оверлей / меню / выделение",
     "openCloseSelectedFileInQuickView": "Открыть / закрыть выбранный файл в окне быстрого просмотра",
     "printSelectedFile": "Печать выбранного файла",
-    "openNativeProperties": "Открыть системные свойства выбранных элементов",
+    "openNativeProperties": "Открыть свойства выбранных элементов",
     "toggleFullScreen": "Включить полноэкранный режим",
     "uiZoomIncrease": "Увеличение масштаба интерфейса",
     "uiZoomDecrease": "уменьшение масштаба интерфейса",
@@ -1340,10 +1340,30 @@
     "setMinimumColumnWidths": "Установить минимальную ширину",
     "items": "Элементы",
     "propertyDetails": {
-      "owner": "Владелец: {name}",
-      "group": "Группа: {name}",
-      "permissions": "Права доступа: {symbolicMode} ({mode})",
-      "moreItems": "Ещё {count} элементов | Ещё {count} элемент | Ещё {count} элемента | Ещё {count} элементов"
+      "permissions": "Права доступа",
+      "owner": "Владелец",
+      "group": "Группа",
+      "others": "Остальные",
+      "read": "Чтение",
+      "write": "Запись",
+      "execute": "Выполнение",
+      "mode": "Режим",
+      "runAsProgram": "Разрешить выполнение файла как программы",
+      "selectOne": "Выберите один объект, чтобы просмотреть или изменить его права доступа.",
+      "linkPermissions": "Нельзя изменить права доступа для символической ссылки.",
+      "notOwner": "Эти права может изменить только владелец или администратор.",
+      "permissionsFailed": "Не удалось изменить права доступа. {error}",
+      "changedReload": "Объект изменился. Закройте и снова откройте свойства, прежде чем менять права доступа.",
+      "onDisk": "Размер на диске",
+      "location": "Расположение",
+      "variousLocations": "Разные расположения",
+      "exactBytes": "{count} Б",
+      "contains": "Содержит",
+      "contents": "{files} и {folders}",
+      "drive": "Диск",
+      "scanCancelled": "Подсчёт размера отменён.",
+      "partialSize": "Некоторые объекты не удалось учесть в общем размере.",
+      "apply": "Применить"
     },
     "clipboardReadFailed": "Не удалось прочитать буфер обмена. Попробуйте вставить ещё раз.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Сеть",
       "trash": "Корзина"
     },
-    "placeholder": {
-      "notYet": "Пока недоступно."
-    },
     "searchFolder": "Поиск в {name}",
     "details": "Сведения",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "Фото и видео не найдены.",
       "itemCount": "{count} элементов | {count} элемент | {count} элемента | {count} элементов",
       "sourceLimit": "Показаны не все элементы галереи."
+    },
+    "trash": {
+      "originalLocation": "Исходное расположение",
+      "dateDeleted": "Дата удаления",
+      "itemType": "Тип элемента",
+      "restoreSelected": "Восстановить выбранные элементы",
+      "restoreAll": "Восстановить все элементы",
+      "emptyAction": "Очистить корзину",
+      "emptyConfirm": "Безвозвратно удалить показанные сейчас элементы? Это действие нельзя отменить.",
+      "empty": "Корзина пуста.",
+      "readFailed": "Не удалось прочитать удалённые элементы.",
+      "watchFailed": "Не удалось отслеживать изменения удалённых элементов.",
+      "restoreConflict": "По пути {path} уже есть элемент.",
+      "itemCount": "{count} элементов | {count} элемент | {count} элемента | {count} элементов",
+      "windowsName": "Корзина",
+      "windowsEmptyAction": "Очистить корзину",
+      "windowsEmpty": "Корзина пуста.",
+      "selectedCount": "Выбрано {count} элементов | Выбран {count} элемент | Выбрано {count} элемента | Выбрано {count} элементов",
+      "deleteTitle": "Удалить безвозвратно",
+      "deleteFailed": "Не удалось удалить все запрошенные элементы",
+      "restoreSummary": "Восстановлено {done}",
+      "deleteSummary": "Удалено {done}",
+      "deleteErrors": "ошибок {errors}",
+      "restoring": "Восстановление элементов…",
+      "warningCount": "Предупреждения ({count})",
+      "restoreConflicts": "конфликтов {conflicts}",
+      "restoreErrors": "ошибок {errors}"
     }
   },
   "undoHistory": {

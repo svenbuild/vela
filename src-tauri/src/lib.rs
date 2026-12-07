@@ -480,6 +480,8 @@ pub fn run() {
             dir_reader::get_nfs_locations,
             #[cfg(target_os = "linux")]
             dir_reader::mount_nfs_location,
+            dir_size::prepare_dir_size,
+            dir_size::cancel_dir_size_request,
             dir_size::get_dir_size,
             dir_size::get_dir_sizes_batch,
             dir_size::get_dir_size_progress,
@@ -533,14 +535,19 @@ pub fn run() {
             open_with::open_native_properties,
             open_with::set_default_app_for_mime,
             system_integration::list_trash,
+            #[cfg(any(target_os = "linux", windows))]
+            system_integration::trash_document_generation,
+            #[cfg(any(target_os = "linux", windows))]
             system_integration::start_trash_watcher,
+            #[cfg(any(target_os = "linux", windows))]
+            system_integration::stop_trash_watcher,
             system_integration::trash_item_count,
             system_integration::restore_trash_items,
             system_integration::purge_trash_items,
-            system_integration::empty_trash,
             system_integration::get_drive_eject_capabilities,
             system_integration::eject_drive,
             system_integration::get_file_properties,
+            system_integration::get_properties_metadata,
             system_integration::set_file_permissions,
             system_integration::set_file_executable,
             #[cfg(target_os = "linux")]
@@ -586,6 +593,12 @@ pub fn run() {
             lan_share::get_local_ip,
         ])
         .setup(setup_handler)
+        .on_page_load(|webview, payload| {
+            #[cfg(any(target_os = "linux", windows))]
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                system_integration::start_trash_document(webview.window().label());
+            }
+        })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
@@ -606,7 +619,9 @@ pub fn run() {
                 let app = window.app_handle().clone();
                 let label = window.label().to_owned();
                 tauri::async_runtime::spawn_blocking(move || {
-                    drive_watcher::forget_closed(&app, &label)
+                    drive_watcher::forget_closed(&app, &label);
+                    #[cfg(any(target_os = "linux", windows))]
+                    system_integration::forget_closed_trash_window(&app, &label);
                 });
                 if window.label() == "main" {
                     tokio::spawn(async { lan_share::stop_lan_share().await.ok() });

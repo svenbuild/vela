@@ -33,12 +33,11 @@ export const fileDialogRoute: RouteRecordRaw = {
   meta: { layout: 'file-dialog' },
 };
 
-// Pages Vela shows in the navigation pane but does not have yet (docs/ROADMAP.md).
-export const placeholderRoutes: RouteRecordRaw[] = ['trash'].map(name => ({
-  path: `/${name}`,
-  name,
-  component: () => import('@/modules/placeholder/pages/placeholder.vue'),
-}));
+export const trashRoute: RouteRecordRaw = {
+  path: '/trash',
+  name: 'trash',
+  component: () => import('@/modules/trash/pages/trash.vue'),
+};
 
 export const routes: Array<RouteRecordRaw & { icon: typeof XIcon }> = [
   {

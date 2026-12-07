@@ -18,15 +18,14 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { toast, ToastStatic } from '@/components/ui/toaster';
-import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
-import { createCreatedItemsEntry, createTrashEntry, showRenamedToast } from '@/composables/file-operation-undo';
+import { useRenameItem } from '@/composables/use-rename-item';
+import { createCreatedItemsEntry, createTrashEntry } from '@/composables/file-operation-undo';
 import { showOperationToast } from '@/utils/operation-toast';
 import { recordDeletedPaths } from '@/composables/record-deleted-paths';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
-import { getParentDirectory, joinPath } from '@/utils/normalize-path';
-import { arePathsEquivalent, getSharedSourceDirectory } from '@/utils/file-operation-paths';
-import { getRenameConflictError } from '@/utils/rename-conflict';
+import { joinPath } from '@/utils/normalize-path';
+import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { openNavigatorNavigablePath, openNavigatorPathInNewPane } from '@/utils/open-navigator-directory';
@@ -43,6 +42,8 @@ import { isValidFileName } from '@/utils/is-valid-file-name';
 export function useDirEntryActions() {
   const { t } = useI18n();
   const { openItem } = useItemOpener();
+  const renameOnDisk = useRenameItem();
+
   const platformStore = usePlatformStore();
   const router = useRouter();
   const workspacesStore = useWorkspacesStore();
@@ -149,81 +150,8 @@ export function useDirEntryActions() {
     return allSucceeded;
   }
 
-  function directoryEntryNames(parentPath: string): string[] {
-    const currentTab = workspacesStore.currentTab;
-
-    if (!currentTab || !arePathsEquivalent(currentTab.path, parentPath)) {
-      return [];
-    }
-
-    return currentTab.dirEntries.map(directoryEntry => directoryEntry.name);
-  }
-
-  async function renameItem(entry: DirEntry, newName: string): Promise<boolean> {
-    const trimmedName = newName.trim();
-
-    if (!trimmedName || trimmedName === entry.name) {
-      return false;
-    }
-
-    const parentDir = getParentDirectory(entry.path);
-    const conflictError = getRenameConflictError(
-      directoryEntryNames(parentDir),
-      entry.name,
-      trimmedName,
-      parentDir,
-    );
-
-    if (conflictError) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.failedToRenameItem'),
-            description: conflictError,
-          },
-        },
-      });
-      return false;
-    }
-
-    try {
-      const result = await invoke<FileOperationResult>('rename_item', {
-        sourcePath: entry.path,
-        newName: trimmedName,
-      });
-
-      if (result.success) {
-        const newPath = joinPath(parentDir, trimmedName);
-
-        showRenamedToast(entry.path, newPath);
-        await recordRenamedPath(entry.path, newPath);
-
-        return true;
-      }
-      else {
-        await recordStrandedRename(result);
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: t('notifications.failedToRenameItem'),
-              description: result.error || '',
-            },
-          },
-        });
-        return false;
-      }
-    }
-    catch (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.failedToRenameItem'),
-            description: String(error),
-          },
-        },
-      });
-      return false;
-    }
+  async function renameItem(entry: DirEntry, name: string) {
+    return !!(await renameOnDisk(entry, name));
   }
 
   async function createNewItem(
@@ -348,7 +276,7 @@ export function useDirEntryActions() {
 
   async function openProperties(entries: DirEntry[]) {
     if (platformStore.isLinux) {
-      await showFileManagerProperties(entries.map(entry => entry.path));
+      showFileManagerProperties(entries.map(entry => entry.path));
       return;
     }
 

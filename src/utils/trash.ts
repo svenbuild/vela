@@ -9,7 +9,6 @@ export interface TrashEntry {
   originalPath: string | null;
   deletionDate: number | null; // Unix seconds
   size: number | null; // Bytes for files
-  itemCount: number | null; // Immediate children for folders
   isDir: boolean;
 }
 
@@ -46,16 +45,24 @@ export function purgeTrashItems(ids: string[]) {
   return invoke<TrashMutationResult[]>('purge_trash_items', { ids });
 }
 
-export function emptyTrash() {
-  return invoke<void>('empty_trash');
+let documentGeneration: Promise<number> | undefined;
+
+export function getTrashDocumentGeneration() {
+  documentGeneration ??= invoke<number>('trash_document_generation');
+  return documentGeneration;
 }
 
 export async function listenForTrashChanges(onChange: () => void) {
+  const generation = await getTrashDocumentGeneration();
   const unlisten = await listen('trash-changed', onChange);
 
   try {
-    await invoke('start_trash_watcher');
-    return unlisten;
+    const subscriptionId = await invoke<number>('start_trash_watcher', { generation });
+
+    return () => {
+      unlisten();
+      void invoke('stop_trash_watcher', { subscriptionId }).catch(console.error);
+    };
   }
   catch (error) {
     unlisten();

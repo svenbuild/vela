@@ -779,7 +779,7 @@
     "closeOpenedDialogOverlay": "ڈائیلاگ / اوورلے / مینو / انتخاب برخاست کریں",
     "openCloseSelectedFileInQuickView": "فوری نظارے میں منتخب فائل کھولیں / بند کریں",
     "printSelectedFile": "منتخب فائل پرنٹ کریں",
-    "openNativeProperties": "منتخب اشیاء کی مقامی خصوصیات کھولیں",
+    "openNativeProperties": "منتخب آئٹمز کی خصوصیات کھولیں",
     "toggleFullScreen": "مکمل اسکرین ٹوگل کریں",
     "uiZoomIncrease": "UI زوم بڑھائیں",
     "uiZoomDecrease": "UI زوم کم کریں",
@@ -1340,10 +1340,30 @@
     "setMinimumColumnWidths": "کم از کم چوڑائیاں مقرر کریں",
     "items": "اشیاء",
     "propertyDetails": {
-      "owner": "مالک: {name}",
-      "group": "گروپ: {name}",
-      "permissions": "اجازتیں: {symbolicMode} ({mode})",
-      "moreItems": "مزید {count} آئٹمز"
+      "permissions": "اجازتیں",
+      "owner": "مالک",
+      "group": "گروپ",
+      "others": "دیگر",
+      "read": "پڑھنا",
+      "write": "لکھنا",
+      "execute": "چلانا",
+      "mode": "موڈ",
+      "runAsProgram": "فائل کو پروگرام کے طور پر چلانے کی اجازت دیں",
+      "selectOne": "اجازتیں دیکھنے یا تبدیل کرنے کے لیے ایک آئٹم منتخب کریں۔",
+      "linkPermissions": "علامتی لنک کی اجازتیں تبدیل نہیں کی جا سکتیں۔",
+      "notOwner": "صرف مالک یا منتظم یہ اجازتیں تبدیل کر سکتا ہے۔",
+      "permissionsFailed": "اجازتیں اپ ڈیٹ نہیں ہو سکیں۔ {error}",
+      "changedReload": "یہ آئٹم بدل گیا ہے۔ اس کی اجازتیں تبدیل کرنے سے پہلے خصوصیات بند کر کے دوبارہ کھولیں۔",
+      "onDisk": "ڈسک پر حجم",
+      "location": "مقام",
+      "variousLocations": "مختلف مقامات",
+      "exactBytes": "{count} بائٹس",
+      "contains": "شامل ہیں",
+      "contents": "{files} اور {folders}",
+      "drive": "ڈرائیو",
+      "scanCancelled": "حجم کی گنتی منسوخ ہو گئی۔",
+      "partialSize": "کچھ آئٹمز کل حجم میں شامل نہیں کیے جا سکے۔",
+      "apply": "لاگو کریں"
     },
     "clipboardReadFailed": "کلپ بورڈ نہیں پڑھا جا سکا۔ دوبارہ پیسٹ کرنے کی کوشش کریں۔",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "نیٹ ورک",
       "trash": "ردی کی ٹوکری"
     },
-    "placeholder": {
-      "notYet": "ابھی دستیاب نہیں۔"
-    },
     "searchFolder": "{name} میں تلاش کریں",
     "details": "تفصیلات",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "کوئی تصویر یا ویڈیو نہیں ملی۔",
       "itemCount": "{count} آئٹمز",
       "sourceLimit": "گیلری کے تمام آئٹمز نہیں دکھائے گئے۔"
+    },
+    "trash": {
+      "originalLocation": "اصل مقام",
+      "dateDeleted": "حذف کرنے کی تاریخ",
+      "itemType": "آئٹم کی قسم",
+      "restoreSelected": "منتخب آئٹمز بحال کریں",
+      "restoreAll": "تمام آئٹمز بحال کریں",
+      "emptyAction": "ردی کی ٹوکری خالی کریں",
+      "emptyConfirm": "فی الحال دکھائے گئے آئٹمز مستقل طور پر حذف کریں؟ یہ کارروائی واپس نہیں لی جا سکتی۔",
+      "empty": "ردی کی ٹوکری خالی ہے۔",
+      "readFailed": "حذف شدہ آئٹمز پڑھے نہیں جا سکے۔",
+      "watchFailed": "حذف شدہ آئٹمز میں تبدیلیوں کی نگرانی نہیں ہو سکی۔",
+      "restoreConflict": "{path} پر پہلے سے ایک آئٹم موجود ہے۔",
+      "itemCount": "{count} آئٹمز",
+      "windowsName": "ردی کی ٹوکری",
+      "windowsEmptyAction": "ردی کی ٹوکری خالی کریں",
+      "windowsEmpty": "ردی کی ٹوکری خالی ہے۔",
+      "selectedCount": "{count} آئٹم منتخب ہے | {count} آئٹمز منتخب ہیں",
+      "deleteTitle": "مستقل طور پر حذف کریں",
+      "deleteFailed": "تمام مطلوبہ آئٹمز حذف نہیں ہو سکے",
+      "restoreSummary": "{done} بحال ہوئے",
+      "deleteSummary": "{done} حذف ہوئے",
+      "deleteErrors": "{errors} ناکام",
+      "restoring": "آئٹمز بحال کیے جا رہے ہیں…",
+      "warningCount": "انتباہات ({count})",
+      "restoreConflicts": "{conflicts} میں تصادم",
+      "restoreErrors": "{errors} ناکام"
     }
   },
   "undoHistory": {

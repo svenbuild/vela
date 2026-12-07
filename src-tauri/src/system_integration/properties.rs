@@ -10,7 +10,48 @@ pub struct FileProperties {
     uid: u32,
     gid: u32,
     mode: u32,
-    symbolic_mode: String,
+    identity: FileIdentity,
+    can_change_permissions: bool,
+}
+
+#[derive(Deserialize, PartialEq, Serialize)]
+pub struct FileIdentity {
+    device: String,
+    inode: String,
+}
+
+#[derive(Deserialize)]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub struct PermissionEdit {
+    identity: FileIdentity,
+    changed: u32,
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn strip_trailing_separators(path: &str) -> &str {
+    let trimmed = path.trim_end_matches('/');
+    if trimmed.is_empty() && path.starts_with('/') {
+        "/"
+    } else {
+        trimmed
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PropertiesMetadata {
+    path: String,
+    name: String,
+    ext: Option<String>,
+    size: u64,
+    allocated_size: u64,
+    is_dir: bool,
+    is_file: bool,
+    link_target: Option<String>,
+    identity: FileIdentity,
+    created_time: u64,
+    modified_time: u64,
+    accessed_time: u64,
 }
 
 #[derive(Deserialize)]
@@ -28,8 +69,12 @@ pub struct PermissionFailure {
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use super::{FileProperties, PermissionFailure, RecursivePermissions};
+    use super::{
+        strip_trailing_separators, FileIdentity, FileProperties, PermissionEdit, PermissionFailure,
+        PropertiesMetadata, RecursivePermissions,
+    };
     use crate::system_integration::linux_fs::{fd_path, mount_id, open_entry};
+    use crate::utils::{allocated_file_bytes, metadata_times_unix_ms, path_extension_lowercase};
     use nix::unistd::{Gid, Group, Uid, User};
     use std::{
         fs::{self, File, Metadata, Permissions},
@@ -38,25 +83,45 @@ mod linux {
     };
 
     const CHMOD_BITS: u32 = 0o7777;
+    const ITEM_CHANGED: &str = "file-properties-changed";
 
-    fn symbolic_mode(mode: u32) -> String {
-        let mut text = String::with_capacity(9);
-        for (shift, special, set, unset) in [
-            (6, 0o4000, 's', 'S'),
-            (3, 0o2000, 's', 'S'),
-            (0, 0o1000, 't', 'T'),
-        ] {
-            text.push(if mode & (4 << shift) != 0 { 'r' } else { '-' });
-            text.push(if mode & (2 << shift) != 0 { 'w' } else { '-' });
-            let executable = mode & (1 << shift) != 0;
-            text.push(match (mode & special != 0, executable) {
-                (true, true) => set,
-                (true, false) => unset,
-                (false, true) => 'x',
-                (false, false) => '-',
-            });
+    pub(super) fn metadata(path: String) -> Result<PropertiesMetadata, String> {
+        let path = strip_trailing_separators(&path).to_owned();
+        let entry = Path::new(&path);
+        let describe = |error| format!("{}: {error}", entry.display());
+        let metadata = fs::symlink_metadata(entry).map_err(describe)?;
+        let name = entry
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or(&path)
+            .to_owned();
+        let link_target = metadata
+            .is_symlink()
+            .then(|| fs::read_link(entry).map(|target| target.to_string_lossy().into_owned()))
+            .transpose()
+            .map_err(describe)?;
+        let (modified_time, accessed_time, created_time) = metadata_times_unix_ms(&metadata);
+        Ok(PropertiesMetadata {
+            name,
+            ext: path_extension_lowercase(entry),
+            path,
+            size: metadata.len(),
+            allocated_size: allocated_file_bytes(&metadata),
+            is_dir: metadata.is_dir(),
+            is_file: metadata.is_file(),
+            link_target,
+            identity: identity(&metadata),
+            created_time,
+            modified_time,
+            accessed_time,
+        })
+    }
+
+    fn identity(metadata: &Metadata) -> FileIdentity {
+        FileIdentity {
+            device: metadata.dev().to_string(),
+            inode: metadata.ino().to_string(),
         }
-        text
     }
 
     pub(super) fn get(path: &Path) -> Result<FileProperties, String> {
@@ -81,8 +146,30 @@ mod linux {
             uid,
             gid,
             mode,
-            symbolic_mode: symbolic_mode(mode),
+            identity: identity(&metadata),
+            can_change_permissions: Uid::effective().is_root() || Uid::effective().as_raw() == uid,
         })
+    }
+
+    fn open_for_edit(
+        path: &Path,
+        edit: Option<&PermissionEdit>,
+    ) -> Result<(File, Metadata), String> {
+        let (file, metadata) = open_entry(path).map_err(|error| {
+            if edit.is_some() && error.kind() == std::io::ErrorKind::NotFound {
+                ITEM_CHANGED.to_owned()
+            } else {
+                format!("{}: {error}", path.display())
+            }
+        })?;
+        if edit.is_some_and(|edit| edit.identity != identity(&metadata)) {
+            return Err(ITEM_CHANGED.into());
+        }
+        Ok((file, metadata))
+    }
+
+    fn merge_mode(metadata: &Metadata, wanted: u32, changed: u32) -> u32 {
+        (metadata.mode() & CHMOD_BITS & !changed) | (wanted & changed)
     }
 
     fn chmod(file: &File, mode: u32) -> std::io::Result<()> {
@@ -162,6 +249,7 @@ mod linux {
         path: &Path,
         mode: u32,
         recursive: Option<RecursivePermissions>,
+        edit: Option<PermissionEdit>,
     ) -> Result<Vec<PermissionFailure>, String> {
         if mode & !CHMOD_BITS != 0
             || recursive
@@ -176,9 +264,15 @@ mod linux {
         {
             return Err("Recursive file permissions must be in the range 0000 to 0777".into());
         }
+        if edit
+            .as_ref()
+            .is_some_and(|edit| recursive.is_some() || edit.changed & !CHMOD_BITS != 0)
+        {
+            return Err("Permission edits require a single item and valid permission bits".into());
+        }
         let path = path.components().collect::<PathBuf>();
         let describe = |error| format!("{}: {error}", path.display());
-        let (root, metadata) = open_entry(&path).map_err(describe)?;
+        let (root, metadata) = open_for_edit(&path, edit.as_ref())?;
         if metadata.is_symlink() {
             return Err(format!(
                 "Cannot change permissions on a symbolic link: {}",
@@ -194,7 +288,8 @@ mod linux {
             walk.visit(&root, &metadata, &path);
             return Ok(walk.failures);
         }
-        chmod(&root, mode).map_err(describe)?;
+        let changed = edit.map_or(CHMOD_BITS, |edit| edit.changed);
+        chmod(&root, merge_mode(&metadata, mode, changed)).map_err(describe)?;
         Ok(Vec::new())
     }
 
@@ -218,10 +313,50 @@ mod linux {
         use super::*;
 
         #[test]
-        fn permissions_format_including_special_bits() {
-            assert_eq!(symbolic_mode(0o754), "rwxr-xr--");
-            assert_eq!(symbolic_mode(0o7644), "rwSr-Sr-T");
-            assert_eq!(symbolic_mode(0o7777), "rwsrwsrwt");
+        fn metadata_reads_the_link_itself_and_reports_its_target() {
+            use std::os::unix::fs::symlink;
+
+            let temp = tempfile::tempdir().unwrap();
+            let path = temp.path().join("link");
+            symlink("missing", &path).unwrap();
+
+            let entry = metadata(format!("{}/", path.display())).unwrap();
+            assert_eq!(entry.path, path.to_str().unwrap());
+            assert_eq!(entry.link_target.as_deref(), Some("missing"));
+            assert_eq!(entry.size, 7);
+            assert!(!entry.is_file && !entry.is_dir);
+        }
+
+        #[test]
+        fn permission_edits_preserve_bits_changed_since_loading() {
+            let temp = tempfile::tempdir().unwrap();
+            let path = temp.path().join("file");
+            fs::write(&path, []).unwrap();
+            fs::set_permissions(&path, Permissions::from_mode(0o646)).unwrap();
+            let edit = PermissionEdit {
+                identity: get(&path).unwrap().identity,
+                changed: 0o644 ^ 0o604,
+            };
+            set(&path, 0o604, None, Some(edit)).unwrap();
+            assert_eq!(get(&path).unwrap().mode, 0o606);
+        }
+
+        #[test]
+        fn permission_edits_refuse_a_replaced_file() {
+            let temp = tempfile::tempdir().unwrap();
+            let path = temp.path().join("file");
+            fs::write(&path, []).unwrap();
+            let edit = PermissionEdit {
+                identity: metadata(path.to_str().unwrap().into()).unwrap().identity,
+                changed: 0o200,
+            };
+            fs::rename(&path, temp.path().join("old")).unwrap();
+            fs::write(&path, []).unwrap();
+            fs::set_permissions(&path, Permissions::from_mode(0o644)).unwrap();
+            assert!(
+                matches!(set(&path, 0o444, None, Some(edit)), Err(error) if error == ITEM_CHANGED)
+            );
+            assert_eq!(get(&path).unwrap().mode, 0o644);
         }
 
         #[test]
@@ -246,6 +381,7 @@ mod linux {
                     files: 0o640,
                     folders: 0o3750,
                 }),
+                None,
             )
             .unwrap();
             assert!(failures.is_empty());
@@ -256,15 +392,16 @@ mod linux {
             assert_eq!(get(&outside).unwrap().mode, 0o600);
             set_executable(&child, false).unwrap();
             assert_eq!(get(&child).unwrap().mode, 0o640);
-            assert!(set(&folder.join("link"), 0o777, None).is_err());
-            assert!(set(&folder, 0o10000, None).is_err());
+            assert!(set(&folder.join("link"), 0o777, None, None).is_err());
+            assert!(set(&folder, 0o10000, None, None).is_err());
             assert!(set(
                 &folder,
                 0,
                 Some(RecursivePermissions {
                     files: 0o4640,
                     folders: 0o750
-                })
+                }),
+                None,
             )
             .is_err());
         }
@@ -303,6 +440,7 @@ mod linux {
                         files: 0o640,
                         folders: 0o750,
                     }),
+                    None,
                 )
                 .unwrap();
                 assert!(failures.is_empty());
@@ -317,11 +455,30 @@ mod linux {
 }
 
 #[tauri::command]
+pub async fn get_properties_metadata(
+    paths: Vec<String>,
+) -> Result<Vec<Result<PropertiesMetadata, String>>, String> {
+    #[cfg(target_os = "linux")]
+    return tauri::async_runtime::spawn_blocking(move || {
+        paths.into_iter().map(linux::metadata).collect()
+    })
+    .await
+    .map_err(|error| error.to_string());
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = paths;
+        Err("Use the native Properties dialog on this platform".into())
+    }
+}
+
+#[tauri::command]
 pub async fn get_file_properties(path: String) -> Result<FileProperties, String> {
     #[cfg(target_os = "linux")]
-    return tauri::async_runtime::spawn_blocking(move || linux::get(path.as_ref()))
-        .await
-        .map_err(|error| error.to_string())?;
+    return tauri::async_runtime::spawn_blocking(move || {
+        linux::get(std::path::Path::new(strip_trailing_separators(&path)))
+    })
+    .await
+    .map_err(|error| error.to_string())?;
     #[cfg(not(target_os = "linux"))]
     {
         let _ = path;
@@ -334,16 +491,22 @@ pub async fn set_file_permissions(
     path: String,
     mode: u32,
     recursive: Option<RecursivePermissions>,
+    edit: Option<PermissionEdit>,
 ) -> Result<Vec<PermissionFailure>, String> {
     #[cfg(target_os = "linux")]
     return tauri::async_runtime::spawn_blocking(move || {
-        linux::set(path.as_ref(), mode, recursive)
+        linux::set(
+            std::path::Path::new(strip_trailing_separators(&path)),
+            mode,
+            recursive,
+            edit,
+        )
     })
     .await
     .map_err(|error| error.to_string())?;
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (path, mode, recursive);
+        let _ = (path, mode, recursive, edit);
         Err("Changing Unix permissions is unsupported on this platform".into())
     }
 }

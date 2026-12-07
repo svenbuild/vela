@@ -746,7 +746,7 @@
     "closeOpenedDialogOverlay": "ダイアログ / オーバーレイ / メニュー / 選択を閉じる",
     "openCloseSelectedFileInQuickView": "クイック ビュー ウィンドウで選択したファイルを開く / 閉じる",
     "printSelectedFile": "選択したファイルを印刷",
-    "openNativeProperties": "選択した項目のネイティブプロパティを開く",
+    "openNativeProperties": "選択した項目のプロパティを開く",
     "toggleFullScreen": "フルスクリーン切り替え",
     "uiZoomIncrease": "UI ズーム増加",
     "uiZoomDecrease": "UIズーム減少",
@@ -1306,10 +1306,30 @@
     "setMinimumColumnWidths": "最小幅を設定",
     "items": "アイテム",
     "propertyDetails": {
-      "owner": "所有者: {name}",
-      "group": "グループ: {name}",
-      "permissions": "アクセス権: {symbolicMode} ({mode})",
-      "moreItems": "ほか {count} 件"
+      "permissions": "アクセス権",
+      "owner": "所有者",
+      "group": "グループ",
+      "others": "その他",
+      "read": "読み取り",
+      "write": "書き込み",
+      "execute": "実行",
+      "mode": "モード",
+      "runAsProgram": "ファイルをプログラムとして実行できるようにする",
+      "selectOne": "アクセス権を確認または変更するには、項目を1つ選択してください。",
+      "linkPermissions": "シンボリックリンクのアクセス権は変更できません。",
+      "notOwner": "このアクセス権を変更できるのは所有者または管理者だけです。",
+      "permissionsFailed": "アクセス権を更新できませんでした。{error}",
+      "changedReload": "この項目は変更されています。アクセス権を編集する前に、プロパティを閉じて開き直してください。",
+      "onDisk": "ディスク上のサイズ",
+      "location": "場所",
+      "variousLocations": "複数の場所",
+      "exactBytes": "{count} バイト",
+      "contains": "内容",
+      "contents": "{files}、{folders}",
+      "drive": "ドライブ",
+      "scanCancelled": "サイズの計算を中止しました。",
+      "partialSize": "一部の項目を合計に含められませんでした。",
+      "apply": "適用"
     },
     "clipboardReadFailed": "クリップボードを読み取れませんでした。もう一度貼り付けてください。",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "ネットワーク",
       "trash": "ごみ箱"
     },
-    "placeholder": {
-      "notYet": "まだ利用できません。"
-    },
     "searchFolder": "{name} を検索",
     "details": "詳細",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "写真や動画が見つかりませんでした。",
       "itemCount": "{count} 件",
       "sourceLimit": "ギャラリーのすべての項目は表示されていません。"
+    },
+    "trash": {
+      "originalLocation": "元の場所",
+      "dateDeleted": "削除日時",
+      "itemType": "項目の種類",
+      "restoreSelected": "選択した項目を復元",
+      "restoreAll": "すべての項目を復元",
+      "emptyAction": "ごみ箱を空にする",
+      "emptyConfirm": "現在表示されている項目を完全に削除しますか？この操作は元に戻せません。",
+      "empty": "ごみ箱は空です。",
+      "readFailed": "削除済みの項目を読み込めませんでした。",
+      "watchFailed": "削除済みの項目の変更を監視できませんでした。",
+      "restoreConflict": "{path} にはすでに項目があります。",
+      "itemCount": "{count} 件",
+      "windowsName": "ごみ箱",
+      "windowsEmptyAction": "ごみ箱を空にする",
+      "windowsEmpty": "ごみ箱は空です。",
+      "selectedCount": "{count} 件を選択中",
+      "deleteTitle": "完全に削除",
+      "deleteFailed": "指定された項目をすべて削除できませんでした",
+      "restoreSummary": "復元 {done} 件",
+      "deleteSummary": "削除 {done} 件",
+      "deleteErrors": "失敗 {errors} 件",
+      "restoring": "項目を復元しています…",
+      "warningCount": "警告（{count} 件）",
+      "restoreConflicts": "競合 {conflicts} 件",
+      "restoreErrors": "失敗 {errors} 件"
     }
   },
   "undoHistory": {

@@ -514,7 +514,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
             v-else
             role="button"
             tabindex="0"
-            class="file-browser-list-view__entry"
+            class="file-browser-list-view__entry vela-details-row"
             :class="{
               'file-browser-list-view__entry--dir': row.entry.is_dir,
               'file-browser-list-view__entry--file': row.entry.is_file,
@@ -874,30 +874,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   opacity: 1;
 }
 
-.file-browser-list-view__entry::before,
-.file-browser-list-view__entry::after {
-  position: absolute;
-  z-index: 0;
-  border-radius: var(--vela-r-pill);
-  content: "";
-  inset: 0 var(--vela-space-3);
-  pointer-events: none;
-}
-
-.file-browser-list-view__entry::before {
-  opacity: 0;
-}
-
-/* Selection: a white pill in the focused pane, s3 in the others; neighbours join into one shape */
-.file-browser-list-view__entry[data-selected]::before {
-  background-color: var(--file-browser-selected-bg, var(--vela-selected));
-  opacity: 1;
-}
-
-.file-browser-list-view__entry[data-selected] {
-  --file-browser-icon-folder-fill: none;
-}
-
 .file-browser-list-view__virtual-row:has(> [data-selected]) + .file-browser-list-view__virtual-row > [data-selected]::before {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
@@ -930,17 +906,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] {
   opacity: 0.55;
-}
-
-.file-browser-list-view__entry::after {
-  background-color: var(--vela-hover);
-  opacity: 0;
-  transition: opacity var(--vela-dur-out) var(--vela-ease);
-}
-
-.file-browser-list-view__entry:not([data-selected]):hover::after {
-  opacity: 1;
-  transition-duration: 0s;
 }
 
 .file-browser-list-view__entry[data-drag-over]::after {

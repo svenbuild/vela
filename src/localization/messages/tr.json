@@ -746,7 +746,7 @@
     "closeOpenedDialogOverlay": "İletişim kutusu / yer paylaşımı / menü / seçimi kapat",
     "openCloseSelectedFileInQuickView": "Hızlı Görünüm penceresinde seçilen dosyayı aç / kapat",
     "printSelectedFile": "Seçili dosyayı yazdır",
-    "openNativeProperties": "Seçili öğelerin yerel özelliklerini aç",
+    "openNativeProperties": "Seçili öğelerin özelliklerini aç",
     "toggleFullScreen": "Tam ekrana geç",
     "uiZoomIncrease": "UI yakınlaştırma artışı",
     "uiZoomDecrease": "UI yakınlaştırma azaltma",
@@ -1306,10 +1306,30 @@
     "setMinimumColumnWidths": "Minimum genişlikleri ayarla",
     "items": "Öğeler",
     "propertyDetails": {
-      "owner": "Sahip: {name}",
-      "group": "Grup: {name}",
-      "permissions": "İzinler: {symbolicMode} ({mode})",
-      "moreItems": "{count} öğe daha"
+      "permissions": "İzinler",
+      "owner": "Sahip",
+      "group": "Grup",
+      "others": "Diğerleri",
+      "read": "Okuma",
+      "write": "Yazma",
+      "execute": "Çalıştırma",
+      "mode": "Kip",
+      "runAsProgram": "Dosyanın program olarak çalıştırılmasına izin ver",
+      "selectOne": "İzinlerini görmek veya düzenlemek için bir öge seçin.",
+      "linkPermissions": "Sembolik bağlantıların izinleri değiştirilemez.",
+      "notOwner": "Bu izinleri yalnızca dosyanın sahibi veya bir yönetici değiştirebilir.",
+      "permissionsFailed": "İzinler güncellenemedi. {error}",
+      "changedReload": "Bu öge değişti. İzinlerini düzenlemeden önce Özellikler penceresini kapatıp yeniden açın.",
+      "onDisk": "Diskteki boyut",
+      "location": "Konum",
+      "variousLocations": "Farklı konumlar",
+      "exactBytes": "{count} bayt",
+      "contains": "İçerik",
+      "contents": "{files} ve {folders}",
+      "drive": "Sürücü",
+      "scanCancelled": "Boyut hesaplaması iptal edildi.",
+      "partialSize": "Bazı ögeler toplama dahil edilemedi.",
+      "apply": "Uygula"
     },
     "clipboardReadFailed": "Pano okunamadı. Yeniden yapıştırmayı deneyin.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Ağ",
       "trash": "Çöp kutusu"
     },
-    "placeholder": {
-      "notYet": "Henüz kullanılamıyor."
-    },
     "searchFolder": "{name} içinde ara",
     "details": "Ayrıntılar",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "Fotoğraf veya video bulunamadı.",
       "itemCount": "{count} öğe",
       "sourceLimit": "Galerideki tüm öğeler gösterilmiyor."
+    },
+    "trash": {
+      "originalLocation": "Özgün konum",
+      "dateDeleted": "Silinme tarihi",
+      "itemType": "Öğe türü",
+      "restoreSelected": "Seçili öğeleri geri yükle",
+      "restoreAll": "Tüm öğeleri geri yükle",
+      "emptyAction": "Çöp kutusunu boşalt",
+      "emptyConfirm": "Şu anda gösterilen öğeler kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+      "empty": "Çöp kutusu boş.",
+      "readFailed": "Silinen öğeler okunamadı.",
+      "watchFailed": "Silinen öğelerdeki değişiklikler izlenemedi.",
+      "restoreConflict": "{path} konumunda zaten bir öğe var.",
+      "itemCount": "{count} öğe",
+      "windowsName": "Geri Dönüşüm Kutusu",
+      "windowsEmptyAction": "Geri Dönüşüm Kutusunu boşalt",
+      "windowsEmpty": "Geri Dönüşüm Kutusu boş.",
+      "selectedCount": "{count} öğe seçildi",
+      "deleteTitle": "Kalıcı olarak sil",
+      "deleteFailed": "İstenen öğelerin tümü silinemedi",
+      "restoreSummary": "{done} geri yüklendi",
+      "deleteSummary": "{done} silindi",
+      "deleteErrors": "{errors} hata",
+      "restoring": "Öğeler geri yükleniyor…",
+      "warningCount": "Uyarılar ({count})",
+      "restoreConflicts": "{conflicts} çakışma",
+      "restoreErrors": "{errors} hata"
     }
   },
   "undoHistory": {

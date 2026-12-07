@@ -9,10 +9,12 @@ import router from './router';
 import { i18n } from '@/localization';
 import VWave from 'v-wave';
 import { installModuleLoadRecovery } from '@/utils/module-load-recovery';
+import { getTrashDocumentGeneration } from '@/utils/trash';
 
 import './styles/index.css';
 
 installModuleLoadRecovery({ router });
+void getTrashDocumentGeneration().catch(() => {});
 
 const app = createApp(App);
 

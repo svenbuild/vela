@@ -779,7 +779,7 @@
     "closeOpenedDialogOverlay": "בטל תיבת דו-שיח / שכבת-על / תפריט / בחירה",
     "openCloseSelectedFileInQuickView": "פתח / סגור את הקובץ הנבחר בחלון התצוגה המהירה",
     "printSelectedFile": "הדפס את הקובץ הנבחר",
-    "openNativeProperties": "פתח את המאפיינים המקוריים של הפריטים הנבחרים",
+    "openNativeProperties": "פתח את המאפיינים של הפריטים הנבחרים",
     "toggleFullScreen": "החלף מסך מלא",
     "uiZoomIncrease": "הגדל את זום הממשק",
     "uiZoomDecrease": "הקטן את זום הממשק",
@@ -1340,10 +1340,30 @@
     "linkMetadataPerformanceWarning": "עלול להגדיל את צריכת הזיכרון ולפגוע בביצועים.",
     "items": "פריטים",
     "propertyDetails": {
-      "owner": "בעלים: {name}",
-      "group": "קבוצה: {name}",
-      "permissions": "הרשאות: {symbolicMode} ({mode})",
-      "moreItems": "פריט אחד נוסף | {count} פריטים נוספים"
+      "permissions": "הרשאות",
+      "owner": "בעלים",
+      "group": "קבוצה",
+      "others": "אחרים",
+      "read": "קריאה",
+      "write": "כתיבה",
+      "execute": "הפעלה",
+      "mode": "מצב",
+      "runAsProgram": "אפשר להפעיל את הקובץ כתוכנית",
+      "selectOne": "יש לבחור פריט אחד כדי להציג או לערוך את ההרשאות שלו.",
+      "linkPermissions": "אי אפשר לשנות הרשאות של קישורים סמליים.",
+      "notOwner": "רק הבעלים או מנהל מערכת יכולים לשנות הרשאות אלה.",
+      "permissionsFailed": "לא ניתן לעדכן את ההרשאות. {error}",
+      "changedReload": "הפריט השתנה. יש לסגור ולפתוח מחדש את המאפיינים לפני עריכת ההרשאות.",
+      "onDisk": "גודל בדיסק",
+      "location": "מיקום",
+      "variousLocations": "מספר מיקומים",
+      "exactBytes": "{count} בתים",
+      "contains": "מכיל",
+      "contents": "{files} ו־{folders}",
+      "drive": "כונן",
+      "scanCancelled": "חישוב הגודל בוטל.",
+      "partialSize": "לא ניתן היה לכלול חלק מהפריטים בסכום הכולל.",
+      "apply": "החל"
     },
     "clipboardReadFailed": "לא ניתן לקרוא את הלוח. יש לנסות להדביק שוב.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "רשת",
       "trash": "אשפה"
     },
-    "placeholder": {
-      "notYet": "עדיין לא זמין."
-    },
     "searchFolder": "חיפוש ב-{name}",
     "details": "פרטים",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "לא נמצאו תמונות או סרטונים.",
       "itemCount": "פריט אחד | {count} פריטים",
       "sourceLimit": "חלק מהפריטים בגלריה אינם מוצגים."
+    },
+    "trash": {
+      "originalLocation": "מיקום מקורי",
+      "dateDeleted": "תאריך מחיקה",
+      "itemType": "סוג פריט",
+      "restoreSelected": "שחזור הפריטים שנבחרו",
+      "restoreAll": "שחזור כל הפריטים",
+      "emptyAction": "ריקון האשפה",
+      "emptyConfirm": "למחוק לצמיתות את הפריטים שמוצגים כעת? לא ניתן לבטל את הפעולה.",
+      "empty": "האשפה ריקה.",
+      "readFailed": "לא ניתן לקרוא את הפריטים שנמחקו.",
+      "watchFailed": "לא ניתן לעקוב אחר שינויים בפריטים שנמחקו.",
+      "restoreConflict": "כבר קיים פריט בנתיב {path}.",
+      "itemCount": "פריט אחד | {count} פריטים",
+      "windowsName": "אשפה",
+      "windowsEmptyAction": "ריקון האשפה",
+      "windowsEmpty": "האשפה ריקה.",
+      "selectedCount": "פריט אחד נבחר | {count} פריטים נבחרו",
+      "deleteTitle": "מחיקה לצמיתות",
+      "deleteFailed": "לא היה אפשר למחוק את כל הפריטים שהתבקשו",
+      "restoreSummary": "שוחזרו {done}",
+      "deleteSummary": "נמחקו {done}",
+      "deleteErrors": "כשלו {errors}",
+      "restoring": "שחזור הפריטים מתבצע…",
+      "warningCount": "אזהרות ({count})",
+      "restoreConflicts": "התנגשויות {conflicts}",
+      "restoreErrors": "כשלו {errors}"
     }
   },
   "undoHistory": {

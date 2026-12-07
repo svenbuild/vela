@@ -137,6 +137,14 @@ pub fn metadata_times_unix_ms(metadata: &Metadata) -> (u64, u64, u64) {
     )
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) fn allocated_file_bytes(metadata: &Metadata) -> u64 {
+    use std::os::linux::fs::MetadataExt;
+
+    // Linux st_blocks reports allocation in 512-byte units regardless of filesystem block size.
+    metadata.st_blocks() * 512
+}
+
 pub fn source_and_destination_same_directory(source: &Path, destination: &Path) -> bool {
     source
         .parent()

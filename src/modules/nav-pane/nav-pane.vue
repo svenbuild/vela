@@ -17,6 +17,7 @@ import {
   Trash2Icon,
 } from '@lucide/vue';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useDrives } from '@/modules/home/composables';
 import { getIconComponent, useUserDirectories } from '@/modules/home/composables/use-user-directories';
@@ -50,6 +51,7 @@ const METER_SEGMENTS = 10;
 const DRIVE_ALARM_PERCENT = 90;
 
 const { t } = useI18n();
+const platform = usePlatformStore();
 const route = useRoute();
 const router = useRouter();
 const workspacesStore = useWorkspacesStore();
@@ -146,7 +148,7 @@ const bottomItems = computed<NavPaneItem[]>(() => [
   },
   {
     key: 'trash',
-    label: t('vela.navPane.trash'),
+    label: t(platform.isWindows ? 'vela.trash.windowsName' : 'vela.navPane.trash'),
     icon: Trash2Icon,
     route: 'trash',
   },

@@ -4,11 +4,13 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, defineAsyncComponent } from 'vue';
 import { useRoute } from 'vue-router';
 import { useInit } from '@/composables/use-init';
 import { WindowAppLayout, WindowFileDialogLayout, WindowQuickViewLayout } from '@/layouts';
+import { dismissFileManagerProperties, propertiesRequest } from '@/utils/file-manager-requests';
 
+const FilePropertiesDialog = defineAsyncComponent(() => import('@/modules/navigator/components/file-properties/file-properties-dialog.vue'));
 const route = useRoute();
 const { init } = useInit();
 
@@ -29,6 +31,12 @@ init();
 
 <template>
   <component :is="layoutComponent" />
+  <FilePropertiesDialog
+    v-if="propertiesRequest"
+    :key="propertiesRequest.id"
+    v-bind="propertiesRequest"
+    @close="dismissFileManagerProperties"
+  />
 </template>
 
 <style>

@@ -746,7 +746,7 @@
     "closeOpenedDialogOverlay": "Cerrar diálogo / superposición / menú / selección",
     "openCloseSelectedFileInQuickView": "Abrir / cerrar archivo seleccionado en ventana Vista rápida",
     "printSelectedFile": "Imprimir archivo seleccionado",
-    "openNativeProperties": "Abrir propiedades nativas de los elementos seleccionados",
+    "openNativeProperties": "Abrir propiedades de los elementos seleccionados",
     "toggleFullScreen": "Alternar pantalla completa",
     "uiZoomIncrease": "Aumento del zoom de la interfaz de usuario",
     "uiZoomDecrease": "Disminución del zoom de la interfaz de usuario",
@@ -1306,10 +1306,30 @@
     "linkMetadataPerformanceWarning": "Puede aumentar el uso de memoria y reducir el rendimiento.",
     "items": "Elementos",
     "propertyDetails": {
-      "owner": "Propietario: {name}",
-      "group": "Grupo: {name}",
-      "permissions": "Permisos: {symbolicMode} ({mode})",
-      "moreItems": "{count} elemento más | {count} elementos más"
+      "permissions": "Permisos",
+      "owner": "Propietario",
+      "group": "Grupo",
+      "others": "Otros",
+      "read": "Lectura",
+      "write": "Escritura",
+      "execute": "Ejecución",
+      "mode": "Modo",
+      "runAsProgram": "Permitir ejecutar el archivo como programa",
+      "selectOne": "Selecciona un elemento para ver o editar sus permisos.",
+      "linkPermissions": "No se pueden cambiar los permisos de los enlaces simbólicos.",
+      "notOwner": "Solo el propietario o un administrador puede cambiar estos permisos.",
+      "permissionsFailed": "No se pudieron actualizar los permisos. {error}",
+      "changedReload": "Este elemento ha cambiado. Cierra y vuelve a abrir Propiedades antes de editar sus permisos.",
+      "onDisk": "Tamaño en disco",
+      "location": "Ubicación",
+      "variousLocations": "Varias ubicaciones",
+      "exactBytes": "{count} bytes",
+      "contains": "Contiene",
+      "contents": "{files} y {folders}",
+      "drive": "Unidad",
+      "scanCancelled": "Se canceló el cálculo del tamaño.",
+      "partialSize": "No se pudieron incluir algunos elementos en el total.",
+      "apply": "Aplicar"
     },
     "clipboardReadFailed": "No se pudo leer el portapapeles. Intenta pegar de nuevo.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Red",
       "trash": "Papelera"
     },
-    "placeholder": {
-      "notYet": "Aún no disponible."
-    },
     "searchFolder": "Buscar en {name}",
     "details": "Detalles",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "No se encontraron fotos ni vídeos.",
       "itemCount": "{count} elemento | {count} elementos",
       "sourceLimit": "No se muestran todos los elementos de la galería."
+    },
+    "trash": {
+      "originalLocation": "Ubicación original",
+      "dateDeleted": "Fecha de eliminación",
+      "itemType": "Tipo de elemento",
+      "restoreSelected": "Restaurar elementos seleccionados",
+      "restoreAll": "Restaurar todos los elementos",
+      "emptyAction": "Vaciar la papelera",
+      "emptyConfirm": "¿Eliminar permanentemente los elementos que se muestran ahora? Esta acción no se puede deshacer.",
+      "empty": "La papelera está vacía.",
+      "readFailed": "No se pudieron leer los elementos eliminados.",
+      "watchFailed": "No se pudieron vigilar los cambios en los elementos eliminados.",
+      "restoreConflict": "Ya existe un elemento en {path}.",
+      "itemCount": "{count} elemento | {count} elementos",
+      "windowsName": "Papelera de reciclaje",
+      "windowsEmptyAction": "Vaciar la papelera de reciclaje",
+      "windowsEmpty": "La papelera de reciclaje está vacía.",
+      "selectedCount": "{count} elemento seleccionado | {count} elementos seleccionados",
+      "deleteTitle": "Eliminar permanentemente",
+      "deleteFailed": "No se pudieron eliminar todos los elementos solicitados",
+      "restoreSummary": "{done} restaurados",
+      "deleteSummary": "{done} eliminados",
+      "deleteErrors": "{errors} fallidos",
+      "restoring": "Restaurando elementos…",
+      "warningCount": "Advertencias ({count})",
+      "restoreConflicts": "{conflicts} con conflictos",
+      "restoreErrors": "{errors} fallidos"
     }
   },
   "undoHistory": {

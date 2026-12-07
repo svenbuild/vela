@@ -1,26 +1,54 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { expect, it, vi } from 'vitest';
-import { message } from '@tauri-apps/plugin-dialog';
-import { getFileProperties } from '@/utils/file-properties';
-import { showFileManagerProperties } from '@/utils/file-manager-requests';
+import {
+  dismissFileManagerProperties,
+  propertiesRequest,
+  showFileManagerProperties,
+} from '@/utils/file-manager-requests';
 
-vi.mock('@tauri-apps/plugin-dialog', () => ({ message: vi.fn() }));
-vi.mock('@/utils/file-properties', () => ({ getFileProperties: vi.fn() }));
+it('normalizes the selection and queues further dialogs until the active one closes', () => {
+  showFileManagerProperties(['/a/', '/a', '/b//', '/', '///']);
+  const first = propertiesRequest.value!;
+  expect(first.paths).toEqual(['/a', '/b', '/']);
 
-it('bounds the properties requests and reports the remaining items', async () => {
-  vi.mocked(getFileProperties).mockResolvedValue({
-    owner: 'owner',
-    group: 'group',
-    uid: 1,
-    gid: 1,
-    mode: 0o644,
-    symbolicMode: 'rw-r--r--',
-  });
-  const selection = Array.from({ length: 13 }, (_, index) => `/file-${index}`);
+  showFileManagerProperties([]);
+  expect(propertiesRequest.value).toBe(first);
 
-  await showFileManagerProperties(selection);
+  showFileManagerProperties(['/c']);
+  showFileManagerProperties(['/c/']);
+  showFileManagerProperties(['/b', '/', '/a']);
+  showFileManagerProperties(['/d']);
+  showFileManagerProperties(['/c/']);
+  expect(propertiesRequest.value).toBe(first);
+  dismissFileManagerProperties(first.id);
+  expect(propertiesRequest.value?.paths).toEqual(['/c']);
 
-  expect(getFileProperties).toHaveBeenCalledTimes(10);
-  expect(message).toHaveBeenCalledWith(expect.stringContaining('3 more items'), expect.any(Object));
+  dismissFileManagerProperties(first.id);
+  expect(propertiesRequest.value?.paths).toEqual(['/c']);
+  dismissFileManagerProperties(propertiesRequest.value!.id);
+  expect(propertiesRequest.value?.paths).toEqual(['/d']);
+  dismissFileManagerProperties(propertiesRequest.value!.id);
+  expect(propertiesRequest.value).toBeNull();
+});
+
+it('warns and drops requests after eight are queued', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  showFileManagerProperties(['/active']);
+  const queued = Array.from({ length: 8 }, (_, index) => `/queued-${index}`);
+
+  for (const path of [...queued, '/overflow']) {
+    showFileManagerProperties([path]);
+  }
+
+  const seen = [];
+
+  while (propertiesRequest.value) {
+    seen.push(...propertiesRequest.value.paths);
+    dismissFileManagerProperties(propertiesRequest.value.id);
+  }
+
+  expect(seen).toEqual(['/active', ...queued]);
+  expect(warn).toHaveBeenCalledTimes(1);
+  warn.mockRestore();
 });

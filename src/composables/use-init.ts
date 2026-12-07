@@ -455,16 +455,16 @@ export function useInit() {
       if (isMainWindow && platformStore.isLinux) {
         const { listenForFileManagerRequests, showFileManagerProperties } = await import('@/utils/file-manager-requests');
         fileManagerRequestsUnlisten = await listenForFileManagerRequests(async (request) => {
+          if (request.propertiesPaths.length) {
+            showFileManagerProperties(request.propertiesPaths);
+            return;
+          }
+
           if (globalSearchStore.isOpen) {
             globalSearchStore.close();
           }
 
           await openLaunchTargets(request.targets);
-
-          if (request.propertiesPaths.length) {
-            void showFileManagerProperties(request.propertiesPaths)
-              .catch(error => console.error('Failed to show file properties:', error));
-          }
         });
       }
     }, 'Failed to restore startup tabs:');

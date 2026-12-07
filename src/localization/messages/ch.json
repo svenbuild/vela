@@ -746,7 +746,7 @@
     "closeOpenedDialogOverlay": "关闭对话框 / 浮层 / 菜单 / 选择",
     "openCloseSelectedFileInQuickView": "在快速查看窗口中打开 / 关闭所选文件",
     "printSelectedFile": "打印所选文件",
-    "openNativeProperties": "打开所选项目的原生属性",
+    "openNativeProperties": "打开所选项目的属性",
     "toggleFullScreen": "切换全屏",
     "uiZoomIncrease": "用户界面缩放增加",
     "uiZoomDecrease": "用户界面缩放减少",
@@ -1306,10 +1306,30 @@
     "setMinimumColumnWidths": "设置最小宽度",
     "items": "项目",
     "propertyDetails": {
-      "owner": "所有者：{name}",
-      "group": "群组：{name}",
-      "permissions": "权限：{symbolicMode}（{mode}）",
-      "moreItems": "另有 {count} 项"
+      "permissions": "权限",
+      "owner": "所有者",
+      "group": "组",
+      "others": "其他用户",
+      "read": "读取",
+      "write": "写入",
+      "execute": "执行",
+      "mode": "模式",
+      "runAsProgram": "允许将文件作为程序执行",
+      "selectOne": "请选择一个项目以查看或编辑其权限。",
+      "linkPermissions": "无法更改符号链接的权限。",
+      "notOwner": "只有所有者或管理员可以更改这些权限。",
+      "permissionsFailed": "无法更新权限。{error}",
+      "changedReload": "此项目已更改。请关闭并重新打开属性窗口，再编辑权限。",
+      "onDisk": "占用空间",
+      "location": "位置",
+      "variousLocations": "多个位置",
+      "exactBytes": "{count} 字节",
+      "contains": "包含",
+      "contents": "{files}和{folders}",
+      "drive": "驱动器",
+      "scanCancelled": "已取消大小计算。",
+      "partialSize": "部分项目未能计入总大小。",
+      "apply": "应用"
     },
     "clipboardReadFailed": "无法读取剪贴板。请重新粘贴。",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "网络",
       "trash": "回收站"
     },
-    "placeholder": {
-      "notYet": "暂不可用。"
-    },
     "searchFolder": "搜索 {name}",
     "details": "详细信息",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "未找到照片或视频。",
       "itemCount": "{count} 项",
       "sourceLimit": "图库未显示所有项目。"
+    },
+    "trash": {
+      "originalLocation": "原始位置",
+      "dateDeleted": "删除日期",
+      "itemType": "项目类型",
+      "restoreSelected": "还原选定项目",
+      "restoreAll": "还原所有项目",
+      "emptyAction": "清空回收站",
+      "emptyConfirm": "要永久删除当前显示的项目吗？此操作无法撤销。",
+      "empty": "回收站为空。",
+      "readFailed": "无法读取已删除的项目。",
+      "watchFailed": "无法监视已删除项目的变化。",
+      "restoreConflict": "{path} 已有同名项目。",
+      "itemCount": "{count} 项",
+      "windowsName": "回收站",
+      "windowsEmptyAction": "清空回收站",
+      "windowsEmpty": "回收站为空。",
+      "selectedCount": "已选择 {count} 项",
+      "deleteTitle": "永久删除",
+      "deleteFailed": "无法删除所有指定项目",
+      "restoreSummary": "已还原 {done} 项",
+      "deleteSummary": "已删除 {done} 项",
+      "deleteErrors": "失败 {errors} 项",
+      "restoring": "正在还原项目…",
+      "warningCount": "警告（{count} 条）",
+      "restoreConflicts": "冲突 {conflicts} 项",
+      "restoreErrors": "失败 {errors} 项"
     }
   },
   "undoHistory": {

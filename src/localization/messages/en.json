@@ -779,7 +779,7 @@
     "closeOpenedDialogOverlay": "Dismiss dialog / overlay / menu / selection",
     "openCloseSelectedFileInQuickView": "Open / close selected file in Quick View window",
     "printSelectedFile": "Print selected file",
-    "openNativeProperties": "Open native properties for selected items",
+    "openNativeProperties": "Open properties for selected items",
     "toggleFullScreen": "Toggle full screen",
     "uiZoomIncrease": "UI zoom increase",
     "uiZoomDecrease": "UI zoom decrease",
@@ -1223,10 +1223,30 @@
       "note": "Select a folder and click \"Get size\" in the info panel for full size calculation."
     },
     "propertyDetails": {
-      "owner": "Owner: {name}",
-      "group": "Group: {name}",
-      "permissions": "Permissions: {symbolicMode} ({mode})",
-      "moreItems": "{count} more item | {count} more items"
+      "permissions": "Permissions",
+      "owner": "Owner",
+      "group": "Group",
+      "others": "Others",
+      "read": "Read",
+      "write": "Write",
+      "execute": "Execute",
+      "mode": "Mode",
+      "runAsProgram": "Allow executing file as program",
+      "selectOne": "Select one item to view or edit its permissions.",
+      "linkPermissions": "Symbolic link permissions cannot be changed.",
+      "notOwner": "Only the owner or an administrator can change these permissions.",
+      "permissionsFailed": "Could not update permissions. {error}",
+      "changedReload": "This item has changed. Close and reopen Properties before editing its permissions.",
+      "onDisk": "Size on disk",
+      "location": "Location",
+      "variousLocations": "Various locations",
+      "exactBytes": "{count} bytes",
+      "contains": "Contains",
+      "contents": "{files} and {folders}",
+      "drive": "Drive",
+      "scanCancelled": "Size calculation canceled.",
+      "partialSize": "Some items could not be included in the total.",
+      "apply": "Apply"
     },
     "actions": {
       "rename": "Rename",
@@ -1464,9 +1484,6 @@
       "network": "Network",
       "trash": "Trash"
     },
-    "placeholder": {
-      "notYet": "Not available yet."
-    },
     "searchFolder": "Search {name}",
     "details": "Details",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "No photos or videos found.",
       "itemCount": "{count} item | {count} items",
       "sourceLimit": "Not all Gallery items are shown."
+    },
+    "trash": {
+      "originalLocation": "Original location",
+      "dateDeleted": "Date deleted",
+      "itemType": "Item type",
+      "restoreSelected": "Restore selected items",
+      "restoreAll": "Restore all items",
+      "emptyAction": "Empty Trash",
+      "emptyConfirm": "Permanently delete the items currently shown? This cannot be undone.",
+      "empty": "The trash is empty.",
+      "readFailed": "Could not read deleted items.",
+      "watchFailed": "Could not watch for changes to deleted items.",
+      "restoreConflict": "An item already exists at {path}.",
+      "itemCount": "{count} item | {count} items",
+      "windowsName": "Recycle Bin",
+      "windowsEmptyAction": "Empty Recycle Bin",
+      "windowsEmpty": "The Recycle Bin is empty.",
+      "selectedCount": "{count} item selected | {count} items selected",
+      "deleteTitle": "Delete permanently",
+      "deleteFailed": "Could not delete all requested items",
+      "restoreSummary": "{done} restored",
+      "deleteSummary": "{done} deleted",
+      "deleteErrors": "{errors} failed",
+      "restoring": "Restoring items…",
+      "warningCount": "Warnings ({count})",
+      "restoreConflicts": "{conflicts} with conflicts",
+      "restoreErrors": "{errors} failed"
     }
   },
   "undoHistory": {

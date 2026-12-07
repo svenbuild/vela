@@ -20,22 +20,20 @@ use std::{
     },
     path::{Component, Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
-    time::Duration,
 };
 
-pub(super) use watcher::{queue_mutation, watch};
+pub(super) use watcher::Watch;
 
 static MUTATION: Mutex<()> = Mutex::new(());
 const CLAIM_PREFIX: &str = ".vela-trash-";
 const STAGING_PREFIX: &str = ".vela-restore-";
 const CLAIM_RANDOM_BYTES: usize = 16;
 const LEGACY_CLAIM_RANDOM_BYTES: usize = 6;
-// Other file managers can publish .trashinfo before moving the payload.
-const ORPHAN_INFO_GRACE: Duration = Duration::from_secs(60);
 
 struct TrashDirectory {
     path: PathBuf,
     top: PathBuf,
+    root: File,
     files: File,
     info: Option<File>,
     mount: u64,
@@ -94,22 +92,32 @@ fn open_trash_root(root: File, path: PathBuf, top: &Path) -> io::Result<Option<T
     let Some(files) = user_directory(&fd_path(&root).join("files"), mount)? else {
         return Ok(None);
     };
-    let info_path = fd_path(&root).join("info");
-    let info = user_directory(&info_path, mount)?;
-    if info.is_none() {
-        match fs::symlink_metadata(info_path) {
-            Err(error) if error.kind() == ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
-            Ok(_) => return Ok(None),
-        }
-    }
+    let info = match open_info_directory(&root, mount) {
+        Ok(info) => info,
+        Err(error) if error.kind() == ErrorKind::PermissionDenied => return Ok(None),
+        Err(error) => return Err(error),
+    };
     Ok(Some(TrashDirectory {
         path,
         top: top.to_owned(),
+        root,
         files,
         info,
         mount,
     }))
+}
+
+fn open_info_directory(root: &File, mount: u64) -> io::Result<Option<File>> {
+    let path = fd_path(root).join("info");
+    let info = user_directory(&path, mount)?;
+    if info.is_none() {
+        match fs::symlink_metadata(path) {
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+            Ok(_) => return Err(ErrorKind::PermissionDenied.into()),
+        }
+    }
+    Ok(info)
 }
 
 fn shared_trash(top: &File) -> io::Result<Option<File>> {
@@ -367,41 +375,6 @@ fn recover_directory(directory: &TrashDirectory) -> bool {
     complete
 }
 
-fn remove_orphan_info(directory: &TrashDirectory) -> io::Result<()> {
-    let Some(info) = &directory.info else {
-        return Ok(());
-    };
-    let files = fd_path(&directory.files);
-    let mut result = Ok(());
-    visit_entries(&fd_path(info), |entry| {
-        let name = entry.file_name();
-        let Some(payload) = name
-            .as_bytes()
-            .strip_suffix(b".trashinfo")
-            .filter(|name| !name.is_empty() && *name != b"." && *name != b"..")
-        else {
-            return;
-        };
-        let payload = OsStr::from_bytes(payload);
-        if !entry
-            .metadata()
-            .and_then(|metadata| metadata.modified())
-            .is_ok_and(|time| time.elapsed().is_ok_and(|age| age >= ORPHAN_INFO_GRACE))
-        {
-            return;
-        }
-        if matches!(files.join(payload).symlink_metadata(), Err(error) if error.kind() == ErrorKind::NotFound)
-        {
-            if let Err(error) = fs::remove_file(entry.path()) {
-                if error.kind() != ErrorKind::NotFound {
-                    result = Err(error);
-                }
-            }
-        }
-    })?;
-    result
-}
-
 fn records(directories: Vec<TrashDirectory>, include_info: bool) -> Vec<Item> {
     let mut items = Vec::new();
     for directory in directories {
@@ -415,40 +388,75 @@ fn records(directories: Vec<TrashDirectory>, include_info: bool) -> Vec<Item> {
                 }
             };
             let name = entry.file_name();
-            let id = payload_id(&directory, &name, &metadata);
-            let info = if include_info {
-                payload_info(&directory, &name)
-            } else {
-                None
+            let info = include_info
+                .then(|| payload_info(&directory, &name))
+                .flatten();
+            let info_identity = match info.as_ref() {
+                Some(info) => Some(info.identity),
+                None => match info_identity(directory.info.as_ref(), &name) {
+                    Ok(identity) => identity,
+                    Err(error) => {
+                        log_open_failure(
+                            &directory.path.join("info").join(info_name(&name)),
+                            error,
+                        );
+                        return;
+                    }
+                },
             };
+            let id = payload_id(&directory, &name, &metadata, info_identity);
             items.push(Item {
                 directory: Arc::clone(&directory),
                 name,
                 id,
                 metadata,
                 info,
+                info_identity,
             });
         });
     }
     items
 }
 
-fn payload_id(directory: &TrashDirectory, name: &OsStr, metadata: &Metadata) -> String {
-    format!(
-        "{}.{}.{}.{}.{}",
-        URL_SAFE_NO_PAD.encode(
-            directory
-                .path
-                .join("info")
-                .join(info_name(name))
-                .as_os_str()
-                .as_bytes()
-        ),
+type FileIdentity = (u64, u64, i64, i64, u64);
+
+// Removing another hard link changes ctime but leaves this payload untouched.
+fn file_identity(metadata: &Metadata) -> FileIdentity {
+    (
         metadata.dev(),
         metadata.ino(),
-        metadata.ctime(),
-        metadata.ctime_nsec()
+        metadata.mtime(),
+        metadata.mtime_nsec(),
+        metadata.len(),
     )
+}
+
+fn info_identity(directory: Option<&File>, name: &OsStr) -> io::Result<Option<FileIdentity>> {
+    let Some(directory) = directory else {
+        return Ok(None);
+    };
+    match fs::symlink_metadata(fd_path(directory).join(info_name(name))) {
+        Ok(metadata) => Ok(Some(file_identity(&metadata))),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+fn payload_id(
+    directory: &TrashDirectory,
+    name: &OsStr,
+    metadata: &Metadata,
+    info: Option<FileIdentity>,
+) -> String {
+    let (device, inode, seconds, nanos, size) = file_identity(metadata);
+    let path = directory.path.join("info").join(info_name(name));
+    let path = URL_SAFE_NO_PAD.encode(path.as_os_str().as_bytes());
+    let mut id = format!("{path}.{device}.{inode}.{seconds}.{nanos}.{size}");
+    if let Some((device, inode, seconds, nanos, size)) = info {
+        use std::fmt::Write;
+        let _ = write!(id, ".{device}.{inode}.{seconds}.{nanos}.{size}");
+    }
+    id
 }
 
 /// Id and original path of the entries whose payload is named after one of `names`; a trashed
@@ -470,7 +478,10 @@ pub(super) fn entries_named(names: &[&OsStr]) -> Result<Vec<(String, PathBuf)>, 
             ) else {
                 return;
             };
-            found.push((payload_id(&directory, &name, &metadata), info.original_path));
+            found.push((
+                payload_id(&directory, &name, &metadata, Some(info.identity)),
+                info.original_path,
+            ));
         });
     }
     Ok(found)
@@ -486,6 +497,7 @@ struct TrashInfo {
     original_path: PathBuf,
     deletion_date: Option<i64>,
     modified: i64,
+    identity: FileIdentity,
 }
 
 fn read_info(path: &Path, top: &Path) -> Option<TrashInfo> {
@@ -539,6 +551,7 @@ fn read_info(path: &Path, top: &Path) -> Option<TrashInfo> {
     Some(TrashInfo {
         original_path: top.join(original_path),
         deletion_date,
+        identity: file_identity(&metadata),
         modified: metadata
             .mtime()
             .saturating_mul(1_000_000_000)
@@ -552,6 +565,7 @@ struct Item {
     id: String,
     metadata: Metadata,
     info: Option<TrashInfo>,
+    info_identity: Option<FileIdentity>,
 }
 
 impl Item {
@@ -560,17 +574,6 @@ impl Item {
     }
 
     fn entry(self) -> TrashEntry {
-        let item_count = self
-            .metadata
-            .is_dir()
-            .then(|| {
-                let directory = open_directory(&self.payload()).ok()?;
-                require_mount(&directory, self.directory.mount).ok()?;
-                fs::read_dir(fd_path(&directory))
-                    .ok()
-                    .map(|entries| entries.count())
-            })
-            .flatten();
         let original_path = self
             .info
             .as_ref()
@@ -586,14 +589,21 @@ impl Item {
             original_path,
             deletion_date: self.info.as_ref().and_then(|info| info.deletion_date),
             size: (!self.metadata.is_dir()).then(|| self.metadata.size()),
-            item_count,
             is_dir: self.metadata.is_dir(),
         }
     }
 
+    fn checked_info(&self) -> io::Result<Option<File>> {
+        let info = open_info_directory(&self.directory.root, self.directory.mount)?;
+        if info_identity(info.as_ref(), &self.name)? != self.info_identity {
+            return Err(io::Error::other("The trash information has changed"));
+        }
+        Ok(info)
+    }
+
     fn remove_info(&self) -> io::Result<()> {
-        if let Some(info) = &self.directory.info {
-            match fs::remove_file(fd_path(info).join(info_name(&self.name))) {
+        if let Some(info) = self.checked_info()? {
+            match fs::remove_file(fd_path(&info).join(info_name(&self.name))) {
                 Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
                 _ => {}
             }
@@ -608,20 +618,11 @@ impl Item {
         let source = self.payload();
         let (before, metadata) = open_entry(&source)?;
         require_mount(&before, self.directory.mount)?;
-        if (
-            metadata.dev(),
-            metadata.ino(),
-            metadata.ctime(),
-            metadata.ctime_nsec(),
-        ) != (
-            self.metadata.dev(),
-            self.metadata.ino(),
-            self.metadata.ctime(),
-            self.metadata.ctime_nsec(),
-        ) {
+        if file_identity(&metadata) != file_identity(&self.metadata) {
             return Err(io::Error::other("The trash payload has changed"));
         }
 
+        self.checked_info()?;
         let (private, directory) =
             private_directory(&fd_path(&self.directory.files), CLAIM_PREFIX)?;
         let claimed = fd_path(&directory).join(&self.name);
@@ -634,6 +635,7 @@ impl Item {
             if metadata.dev() != self.metadata.dev() || metadata.ino() != self.metadata.ino() {
                 return Err(io::Error::other("The trash payload has changed"));
             }
+            self.checked_info()?;
             use_payload(&claimed, private.file_name().unwrap())
         });
 
@@ -1131,14 +1133,20 @@ pub(super) fn mutate(
     restoring: bool,
 ) -> Result<Vec<TrashMutationResult>, String> {
     let _guard = MUTATION.lock().unwrap_or_else(PoisonError::into_inner);
-    let directories = trash_directories()?;
+    Ok(mutate_snapshot(ids, trash_directories()?, restoring))
+}
+
+fn mutate_snapshot(
+    ids: Vec<String>,
+    directories: Vec<TrashDirectory>,
+    restoring: bool,
+) -> Vec<TrashMutationResult> {
     recover_claims(&directories);
     let mut items: HashMap<_, _> = records(directories, restoring)
         .into_iter()
         .map(|item| (item.id.clone(), item))
         .collect();
-    Ok(ids
-        .into_iter()
+    ids.into_iter()
         .map(|id| match items.remove(&id) {
             Some(item) if restoring => restore_result(id, item.restore()),
             Some(item) => match item.purge() {
@@ -1153,37 +1161,7 @@ pub(super) fn mutate(
                 message: "This item is no longer in the trash".into(),
             },
         })
-        .collect())
-}
-
-pub(super) fn empty() -> Result<(), String> {
-    let _guard = MUTATION.lock().unwrap_or_else(PoisonError::into_inner);
-    let directories = trash_directories()?;
-    for directory in &directories {
-        if !recover_directory(directory) {
-            return Err(format!(
-                "Could not recover a working directory in {}. Trash was not emptied.",
-                directory.path.display()
-            ));
-        }
-        remove_orphan_info(directory)
-            .map_err(|error| format!("{}: {error}", directory.path.display()))?;
-    }
-    purge_items(records(directories, false))
-}
-
-fn purge_items(items: Vec<Item>) -> Result<(), String> {
-    let mut errors = Vec::new();
-    for item in items {
-        if let Err(error) = item.purge() {
-            errors.push(format!("{}: {error}", item.name.to_string_lossy()));
-        }
-    }
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(errors.join("\n"))
-    }
+        .collect()
 }
 
 fn restore_result(id: String, result: Result<Restore, String>) -> TrashMutationResult {

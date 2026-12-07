@@ -779,7 +779,7 @@
     "closeOpenedDialogOverlay": "Փակել երկխոսության պատուհանը / վերադրումը / մենյուն / ընտրությունը",
     "openCloseSelectedFileInQuickView": "Բացել/փակել ընտրված ֆայլը արագ դիտման պատուհանում",
     "printSelectedFile": "Տպել ընտրված ֆայլը",
-    "openNativeProperties": "Բացել ընտրված իրերի բնօրինակ հատկությունները",
+    "openNativeProperties": "Բացել ընտրված տարրերի հատկությունները",
     "toggleFullScreen": "Ամբողջական էկրան",
     "uiZoomIncrease": "Մասշտաբի մեծացում",
     "uiZoomDecrease": "Մասշտաբի իջեցում",
@@ -1340,10 +1340,30 @@
     "linkMetadataPerformanceWarning": "Կարող է մեծացնել հիշողության օգտագործումը և նվազեցնել կատարողականությունը։",
     "items": "Իրեր",
     "propertyDetails": {
-      "owner": "Սեփականատեր՝ {name}",
-      "group": "Խումբ՝ {name}",
-      "permissions": "Թույլտվություններ՝ {symbolicMode} ({mode})",
-      "moreItems": "Եվս {count} տարր"
+      "permissions": "Թույլտվություններ",
+      "owner": "Սեփականատեր",
+      "group": "Խումբ",
+      "others": "Մյուսները",
+      "read": "Ընթերցում",
+      "write": "Գրառում",
+      "execute": "Կատարում",
+      "mode": "Ռեժիմ",
+      "runAsProgram": "Թույլ տալ գործարկել նիշքը որպես ծրագիր",
+      "selectOne": "Ընտրեք մեկ տարր՝ դրա թույլտվությունները դիտելու կամ խմբագրելու համար։",
+      "linkPermissions": "Խորհրդանշական հղման թույլտվությունները հնարավոր չէ փոխել։",
+      "notOwner": "Այս թույլտվությունները կարող է փոխել միայն սեփականատերը կամ համակարգի կառավարիչը։",
+      "permissionsFailed": "Չհաջողվեց թարմացնել թույլտվությունները։ {error}",
+      "changedReload": "Այս տարրը փոխվել է։ Թույլտվությունները խմբագրելուց առաջ փակեք և կրկին բացեք հատկությունների պատուհանը։",
+      "onDisk": "Չափը սկավառակի վրա",
+      "location": "Տեղադրություն",
+      "variousLocations": "Տարբեր տեղադրություններ",
+      "exactBytes": "{count} բայթ",
+      "contains": "Պարունակում է",
+      "contents": "{files} և {folders}",
+      "drive": "Սկավառակ",
+      "scanCancelled": "Չափի հաշվարկը չեղարկվել է։",
+      "partialSize": "Որոշ տարրեր չհաջողվեց ներառել ընդհանուր չափի մեջ։",
+      "apply": "Կիրառել"
     },
     "clipboardReadFailed": "Չհաջողվեց կարդալ սեղմատախտակը։ Կրկին փորձեք տեղադրել։",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Ցանց",
       "trash": "Աղբարկղ"
     },
-    "placeholder": {
-      "notYet": "Դեռ հասանելի չէ։"
-    },
     "searchFolder": "Որոնել {name}-ում",
     "details": "Մանրամասներ",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "Լուսանկարներ կամ տեսանյութեր չեն գտնվել։",
       "itemCount": "{count} տարր",
       "sourceLimit": "Պատկերասրահի բոլոր տարրերը չեն ցուցադրվում։"
+    },
+    "trash": {
+      "originalLocation": "Սկզբնական գտնվելու վայր",
+      "dateDeleted": "Ջնջման ամսաթիվ",
+      "itemType": "Տարրի տեսակ",
+      "restoreSelected": "Վերականգնել ընտրված տարրերը",
+      "restoreAll": "Վերականգնել բոլոր տարրերը",
+      "emptyAction": "Դատարկել աղբարկղը",
+      "emptyConfirm": "Ընդմիշտ ջնջե՞լ ներկայում ցուցադրվող տարրերը։ Այս գործողությունը հնարավոր չէ հետարկել։",
+      "empty": "Աղբարկղը դատարկ է։",
+      "readFailed": "Չհաջողվեց կարդալ ջնջված տարրերը։",
+      "watchFailed": "Չհաջողվեց հետևել ջնջված տարրերի փոփոխություններին։",
+      "restoreConflict": "{path} ուղիով արդեն տարր կա։",
+      "itemCount": "{count} տարր",
+      "windowsName": "Աղբարկղ",
+      "windowsEmptyAction": "Դատարկել աղբարկղը",
+      "windowsEmpty": "Աղբարկղը դատարկ է։",
+      "selectedCount": "Ընտրված է {count} տարր",
+      "deleteTitle": "Ջնջել ընդմիշտ",
+      "deleteFailed": "Չհաջողվեց ջնջել բոլոր պահանջված տարրերը",
+      "restoreSummary": "Վերականգնվել է {done}",
+      "deleteSummary": "Ջնջվել է {done}",
+      "deleteErrors": "ձախողվել է {errors}",
+      "restoring": "Տարրերը վերականգնվում են…",
+      "warningCount": "Զգուշացումներ ({count})",
+      "restoreConflicts": "հակասություն՝ {conflicts}",
+      "restoreErrors": "ձախողվել է {errors}"
     }
   },
   "undoHistory": {

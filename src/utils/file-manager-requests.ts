@@ -2,9 +2,8 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { message } from '@tauri-apps/plugin-dialog';
-import { i18n } from '@/localization';
-import { getFileProperties } from '@/utils/file-properties';
+import { shallowRef } from 'vue';
+import { stripTrailingSlashesPreservingRoot } from '@/utils/normalize-path';
 
 export interface FileManagerRequest {
   targets: Array<{
@@ -48,31 +47,47 @@ export async function listenForFileManagerRequests(handle: (request: FileManager
   };
 }
 
-const PROPERTY_DETAILS_LIMIT = 10;
+interface PropertiesRequest {
+  id: number;
+  paths: string[];
+}
 
-export async function showFileManagerProperties(paths: string[]) {
-  const details = await Promise.all(paths.slice(0, PROPERTY_DETAILS_LIMIT).map(async (path) => {
-    try {
-      const { owner, group, uid, gid, mode, symbolicMode } = await getFileProperties(path);
-      return [
-        path,
-        i18n.global.t('fileBrowser.propertyDetails.owner', { name: owner ?? uid }),
-        i18n.global.t('fileBrowser.propertyDetails.group', { name: group ?? gid }),
-        i18n.global.t('fileBrowser.propertyDetails.permissions', {
-          mode: mode.toString(8).padStart(4, '0'),
-          symbolicMode,
-        }),
-      ].join('\n');
-    }
-    catch (error) {
-      return `${path}\n${String(error)}`;
-    }
-  }));
-  const remaining = paths.length - PROPERTY_DETAILS_LIMIT;
+export const propertiesRequest = shallowRef<PropertiesRequest | null>(null);
+const MAX_QUEUED_PROPERTIES_REQUESTS = 8;
+const pendingPropertiesRequests: PropertiesRequest[] = [];
+let nextPropertiesRequestId = 0;
 
-  if (remaining > 0) {
-    details.push(i18n.global.t('fileBrowser.propertyDetails.moreItems', { count: remaining }, remaining));
+export function showFileManagerProperties(paths: string[]) {
+  const selection = new Set(paths.map(stripTrailingSlashesPreservingRoot));
+
+  function matches(request: PropertiesRequest | null | undefined) {
+    return request?.paths.length === selection.size && request.paths.every(path => selection.has(path));
   }
 
-  await message(details.join('\n\n'), { title: i18n.global.t('fileBrowser.actions.properties') });
+  if (!selection.size || matches(propertiesRequest.value) || pendingPropertiesRequests.some(matches)) {
+    return;
+  }
+
+  if (pendingPropertiesRequests.length >= MAX_QUEUED_PROPERTIES_REQUESTS) {
+    console.warn('Properties request queue is full. Dropping the new request.');
+    return;
+  }
+
+  const request = {
+    id: ++nextPropertiesRequestId,
+    paths: [...selection],
+  };
+
+  if (propertiesRequest.value) {
+    pendingPropertiesRequests.push(request);
+  }
+  else {
+    propertiesRequest.value = request;
+  }
+}
+
+export function dismissFileManagerProperties(id: number) {
+  if (propertiesRequest.value?.id === id) {
+    propertiesRequest.value = pendingPropertiesRequests.shift() ?? null;
+  }
 }

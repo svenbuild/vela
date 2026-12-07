@@ -746,7 +746,7 @@
     "closeOpenedDialogOverlay": "Dialog / Overlay / Menü / Auswahl schließen",
     "openCloseSelectedFileInQuickView": "Ausgewählte Datei im Schnellansichtsfenster öffnen / schließen",
     "printSelectedFile": "Ausgewählte Datei drucken",
-    "openNativeProperties": "Native Eigenschaften für ausgewählte Elemente öffnen",
+    "openNativeProperties": "Eigenschaften für ausgewählte Elemente öffnen",
     "toggleFullScreen": "Vollbild umschalten",
     "uiZoomIncrease": "UI-Zoom erhöhen",
     "uiZoomDecrease": "UI-Zoom verringern",
@@ -1306,10 +1306,30 @@
     "linkMetadataPerformanceWarning": "Kann die Speichernutzung erhöhen und die Leistung verringern.",
     "items": "Elemente",
     "propertyDetails": {
-      "owner": "Eigentümer: {name}",
-      "group": "Gruppe: {name}",
-      "permissions": "Berechtigungen: {symbolicMode} ({mode})",
-      "moreItems": "{count} weiteres Element | {count} weitere Elemente"
+      "permissions": "Berechtigungen",
+      "owner": "Eigentümer",
+      "group": "Gruppe",
+      "others": "Andere",
+      "read": "Lesen",
+      "write": "Schreiben",
+      "execute": "Ausführen",
+      "mode": "Modus",
+      "runAsProgram": "Datei als Programm ausführen erlauben",
+      "selectOne": "Wähle ein Element aus, um seine Berechtigungen anzuzeigen oder zu bearbeiten.",
+      "linkPermissions": "Berechtigungen symbolischer Links lassen sich nicht ändern.",
+      "notOwner": "Nur der Eigentümer oder ein Administrator kann diese Berechtigungen ändern.",
+      "permissionsFailed": "Die Berechtigungen konnten nicht geändert werden. {error}",
+      "changedReload": "Dieses Element wurde geändert. Schliesse und öffne die Eigenschaften erneut, bevor du die Berechtigungen änderst.",
+      "onDisk": "Grösse auf Datenträger",
+      "location": "Speicherort",
+      "variousLocations": "Verschiedene Speicherorte",
+      "exactBytes": "{count} Bytes",
+      "contains": "Enthält",
+      "contents": "{files} und {folders}",
+      "drive": "Laufwerk",
+      "scanCancelled": "Grössenberechnung abgebrochen.",
+      "partialSize": "Einige Elemente konnten bei der Summe nicht berücksichtigt werden.",
+      "apply": "Übernehmen"
     },
     "clipboardReadFailed": "Die Zwischenablage konnte nicht gelesen werden. Versuche es erneut.",
     "groups": {
@@ -1464,9 +1484,6 @@
       "network": "Netzwerk",
       "trash": "Papierkorb"
     },
-    "placeholder": {
-      "notYet": "Noch nicht verfügbar."
-    },
     "searchFolder": "{name} durchsuchen",
     "details": "Details",
     "home": {
@@ -1489,6 +1506,33 @@
       "empty": "Keine Fotos oder Videos gefunden.",
       "itemCount": "{count} Element | {count} Elemente",
       "sourceLimit": "Die Galerie zeigt nur einen Teil der Elemente."
+    },
+    "trash": {
+      "originalLocation": "Ursprünglicher Speicherort",
+      "dateDeleted": "Gelöscht am",
+      "itemType": "Elementtyp",
+      "restoreSelected": "Ausgewählte Elemente wiederherstellen",
+      "restoreAll": "Alle Elemente wiederherstellen",
+      "emptyAction": "Papierkorb leeren",
+      "emptyConfirm": "Die aktuell angezeigten Elemente endgültig löschen? Das kann nicht rückgängig gemacht werden.",
+      "empty": "Der Papierkorb ist leer.",
+      "readFailed": "Gelöschte Elemente konnten nicht gelesen werden.",
+      "watchFailed": "Änderungen an gelöschten Elementen konnten nicht überwacht werden.",
+      "restoreConflict": "Unter {path} existiert bereits ein Element.",
+      "itemCount": "{count} Element | {count} Elemente",
+      "windowsName": "Papierkorb",
+      "windowsEmptyAction": "Papierkorb leeren",
+      "windowsEmpty": "Der Papierkorb ist leer.",
+      "selectedCount": "{count} Element ausgewählt | {count} Elemente ausgewählt",
+      "deleteTitle": "Endgültig löschen",
+      "deleteFailed": "Nicht alle gewählten Elemente konnten gelöscht werden",
+      "restoreSummary": "{done} wiederhergestellt",
+      "deleteSummary": "{done} gelöscht",
+      "deleteErrors": "{errors} fehlgeschlagen",
+      "restoring": "Elemente werden wiederhergestellt…",
+      "warningCount": "Warnungen ({count})",
+      "restoreConflicts": "{conflicts} mit Konflikten",
+      "restoreErrors": "{errors} fehlgeschlagen"
     }
   },
   "undoHistory": {
