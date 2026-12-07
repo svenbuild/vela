@@ -106,7 +106,13 @@ const changedCount = computed(() =>
 );
 const canApply = computed(() => changedCount.value > 0 && problems.value.every(problem => problem === null));
 
-const rows = computed(() => props.entries.map((entry, index) => ({
+// Long batches show only the first rows; the problem count covers all of them.
+const PREVIEW_ROWS = 200;
+
+const problemCount = computed(() => problems.value.filter(problem => problem !== null).length);
+const hiddenRowCount = computed(() => Math.max(0, props.entries.length - PREVIEW_ROWS));
+
+const rows = computed(() => props.entries.slice(0, PREVIEW_ROWS).map((entry, index) => ({
   key: entry.path,
   oldName: entry.name,
   newName: newNames.value[index],
@@ -209,7 +215,13 @@ function handleApply() {
 
       <div class="batch-rename-dialog__preview-head">
         <span class="vela-label">{{ t('batchRename.preview') }}</span>
-        <span class="vela-label">{{ t('batchRename.changedCount', { n: changedCount, total: entries.length }) }}</span>
+        <span class="vela-label">
+          {{ t('batchRename.changedCount', { n: changedCount, total: entries.length }) }}
+          <span
+            v-if="problemCount > 0"
+            class="batch-rename-dialog__problem-count"
+          >{{ t('batchRename.problemCount', { n: problemCount }, problemCount) }}</span>
+        </span>
       </div>
       <ScrollArea class="batch-rename-dialog__preview">
         <div
@@ -224,6 +236,12 @@ function handleApply() {
             v-if="row.problem"
             class="batch-rename-dialog__problem"
           >{{ problemText(row.problem) }}</span>
+        </div>
+        <div
+          v-if="hiddenRowCount > 0"
+          class="batch-rename-dialog__row batch-rename-dialog__more"
+        >
+          {{ t('batchRename.moreRows', { n: hiddenRowCount }, hiddenRowCount) }}
         </div>
       </ScrollArea>
 
@@ -320,8 +338,17 @@ function handleApply() {
 }
 
 .batch-rename-dialog__row--problem .batch-rename-dialog__new,
-.batch-rename-dialog__problem {
+.batch-rename-dialog__problem,
+.batch-rename-dialog__problem-count {
   color: var(--vela-red);
+}
+
+.batch-rename-dialog__problem-count {
+  margin-left: var(--vela-space-3);
+}
+
+.batch-rename-dialog__more {
+  color: var(--vela-grey);
 }
 
 .batch-rename-dialog__problem {

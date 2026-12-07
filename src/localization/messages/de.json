@@ -1408,6 +1408,9 @@
       "invalid": "Kein gültiger Name",
       "duplicate": "Doppelt vergeben",
       "exists": "Name bereits vergeben"
-    }
+    },
+    "problemCount": "{n} Problem | {n} Probleme",
+    "moreRows": "{n} weiteres Element nicht gezeigt | {n} weitere Elemente nicht gezeigt",
+    "notRestored": "Der alte Name konnte nicht wiederhergestellt werden:\n{paths}"
   }
 }

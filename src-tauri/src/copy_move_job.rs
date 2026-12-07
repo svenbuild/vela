@@ -65,12 +65,15 @@ static COPY_MOVE_JOBS: LazyLock<Mutex<HashMap<String, RunningJob>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn progress_snapshot(job_id: &str, progress: &JobProgress) -> CopyMoveJobProgressPayload {
+    let items_total = progress.items_total.load(Ordering::Relaxed);
     CopyMoveJobProgressPayload {
         job_id: job_id.to_string(),
         preparing: progress.scanning.load(Ordering::Relaxed),
         paused: progress.paused.load(Ordering::Relaxed),
-        items_done: progress.items_done.load(Ordering::Relaxed),
-        items_total: progress.items_total.load(Ordering::Relaxed),
+        // A same-volume move counts as one item, but merging it into a folder moves its
+        // children one by one.
+        items_done: progress.items_done.load(Ordering::Relaxed).min(items_total),
+        items_total,
         bytes_done: progress.bytes_done.load(Ordering::Relaxed),
         bytes_total: progress.bytes_total.load(Ordering::Relaxed),
         current_name: progress
@@ -110,6 +113,9 @@ fn scan_tree(root: &Path, cancel: &AtomicBool, progress: &JobProgress) {
     let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
 
     while let Some(path) = pending.pop() {
+        while progress.paused.load(Ordering::Relaxed) && !cancel.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
         if cancel.load(Ordering::Relaxed) {
             return;
         }

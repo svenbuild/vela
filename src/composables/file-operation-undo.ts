@@ -5,7 +5,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { recordDeletedPaths } from '@/composables/record-deleted-paths';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
-import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
+import { recordRenamedPaths, recordStrandedRename } from '@/composables/record-renamed-path';
 import { i18n } from '@/localization';
 import type { FileOperationResult, MovedPathPair } from '@/stores/runtime/clipboard';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
@@ -19,8 +19,10 @@ import { getParentDirectory, getPathLeafName, isSameOrDescendantPath, joinPath }
 import type { TrashMutationResult } from '@/utils/trash';
 import { showOperationToast } from '@/utils/operation-toast';
 
+/** For a folder, size, entries and modifiedMs cover the whole tree inside it. */
 type PathFingerprint = {
   isDir: boolean;
+  entries: number;
   size: number;
   modifiedMs: number | null;
 };
@@ -51,7 +53,10 @@ function isSameFingerprint(left: PathFingerprint | null, right: PathFingerprint 
     return left === right;
   }
 
-  return left.isDir === right.isDir && left.size === right.size && left.modifiedMs === right.modifiedMs;
+  return left.isDir === right.isDir
+    && left.entries === right.entries
+    && left.size === right.size
+    && left.modifiedMs === right.modifiedMs;
 }
 
 /** Stops an undo or redo when a path changed on disk since the operation. */
@@ -74,7 +79,7 @@ function isCaseOnlyRename(rename: MovedPathPair) {
   return rename.from !== rename.to && rename.from.toLowerCase() === rename.to.toLowerCase();
 }
 
-async function renameItem(sourcePath: string, newName: string) {
+async function renameOnDisk(sourcePath: string, newName: string) {
   const result = await invoke<FileOperationResult>('rename_item', {
     sourcePath,
     newName,
@@ -84,67 +89,112 @@ async function renameItem(sourcePath: string, newName: string) {
     await recordStrandedRename(result);
     throw new Error(result.error ?? i18n.global.t('notifications.failedToRenameItem'));
   }
+}
 
-  const newPath = joinPath(getParentDirectory(sourcePath), newName);
-  await recordRenamedPath(sourcePath, newPath);
-  return newPath;
+type PendingRename = MovedPathPair & {
+  current: string;
+  temporary: string | null;
+};
+
+/**
+ * Renames each item to its target and updates the stores once for all of them.
+ * Within one call no target is the old path of another item, so the order does not matter.
+ * Returns the first error; `keepGoing` tries the remaining items anyway.
+ */
+async function renameAll(
+  items: PendingRename[],
+  getTarget: (item: PendingRename) => string,
+  keepGoing: boolean,
+): Promise<unknown> {
+  const steps: MovedPathPair[] = [];
+  let failure: unknown = null;
+
+  for (const item of items) {
+    const target = getTarget(item);
+
+    if (item.current === target) {
+      continue;
+    }
+
+    try {
+      await renameOnDisk(item.current, getPathLeafName(target));
+      steps.push({
+        from: item.current,
+        to: target,
+      });
+      item.current = target;
+    }
+    catch (error) {
+      failure ??= error;
+
+      if (!keepGoing) {
+        break;
+      }
+    }
+  }
+
+  if (steps.length > 0) {
+    await recordRenamedPaths(steps);
+  }
+
+  return failure;
 }
 
 /**
  * Renames items inside their folders. When a new name is still taken by
  * another item of the same batch (a swap), all items go through a temporary
- * name first. Returns the renames that were done; the error stops the rest.
+ * name first. On an error every item goes back to its old name; the error
+ * names the items that could not.
  */
 export async function applyRenames(renames: MovedPathPair[]): Promise<{
   done: MovedPathPair[];
   error: string | null;
 }> {
-  const done: MovedPathPair[] = [];
   const sourceKeys = new Set(renames.map(rename => rename.from.toLowerCase()));
   const needsTemporaryNames = renames.some(rename =>
     !isCaseOnlyRename(rename) && sourceKeys.has(rename.to.toLowerCase()),
   );
-  const pending = renames.map(rename => ({
-    ...rename,
+  const stamp = Date.now().toString(36);
+  const pending: PendingRename[] = renames.map((rename, index) => ({
+    from: rename.from,
+    to: rename.to,
     current: rename.from,
+    temporary: needsTemporaryNames
+      ? joinPath(getParentDirectory(rename.from), `.vela-rename-${stamp}-${index}`)
+      : null,
   }));
 
-  try {
-    if (needsTemporaryNames) {
-      const stamp = Date.now().toString(36);
+  let failure = needsTemporaryNames
+    ? await renameAll(pending, item => item.temporary!, false)
+    : null;
+  failure ??= await renameAll(pending, item => item.to, false);
 
-      for (const [index, rename] of pending.entries()) {
-        rename.current = await renameItem(rename.current, `.vela-rename-${stamp}-${index}`);
-      }
-    }
-
-    for (const rename of pending) {
-      await renameItem(rename.current, getPathLeafName(rename.to));
-      rename.current = rename.to;
-      done.push({
-        from: rename.from,
-        to: rename.to,
-      });
-    }
-
+  if (!failure) {
     return {
-      done,
+      done: renames,
       error: null,
     };
   }
-  catch (error) {
-    // Items left on a temporary name go back to their old name.
-    for (const rename of pending) {
-      if (rename.current !== rename.from && rename.current !== rename.to) {
-        await renameItem(rename.current, getPathLeafName(rename.from)).catch(() => undefined);
-      }
-    }
 
-    return {
-      done,
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
+  // Finished renames go back first (newest first), then the temporary names.
+  const finished = pending.filter(item => item.current === item.to).reverse();
+  await renameAll(finished, item => item.temporary ?? item.from, true);
+  await renameAll(pending, item => item.from, true);
+
+  const stranded = pending.filter(item => item.current !== item.from);
+  const message = failure instanceof Error ? failure.message : String(failure);
+
+  return {
+    done: stranded
+      .filter(item => item.current === item.to)
+      .map(item => ({
+        from: item.from,
+        to: item.to,
+      })),
+    error: stranded.length > 0
+      ? `${message}\n${i18n.global.t('batchRename.notRestored', { paths: stranded.map(item => item.current).join('\n') })}`
+      : message,
+  };
 }
 
 async function applyRenamesOrThrow(renames: MovedPathPair[]) {
@@ -166,18 +216,23 @@ export function createRenameEntry(renames: MovedPathPair[]): HistoryEntry {
   let statesAfter = readPathStates(renames.map(rename => rename.to));
   let statesBefore: Promise<PathState[]> = Promise.resolve([]);
 
-  function freePaths(paths: (rename: MovedPathPair) => string) {
-    return missingPaths(renames.filter(rename => !isCaseOnlyRename(rename)).map(paths));
+  /** Paths that must be free; a name the batch itself frees up on the other side does not count. */
+  function freePaths(side: 'from' | 'to') {
+    const otherSide = new Set(renames.map(rename => (side === 'from' ? rename.to : rename.from)));
+    return missingPaths(renames
+      .filter(rename => !isCaseOnlyRename(rename))
+      .map(rename => rename[side])
+      .filter(path => !otherSide.has(path)));
   }
 
   return {
     async undo() {
-      await expectUnchanged([...await statesAfter, ...freePaths(rename => rename.from)]);
+      await expectUnchanged([...await statesAfter, ...freePaths('from')]);
       await applyRenamesOrThrow(reverse(renames));
       statesBefore = readPathStates(renames.map(rename => rename.from));
     },
     async redo() {
-      await expectUnchanged([...await statesBefore, ...freePaths(rename => rename.to)]);
+      await expectUnchanged([...await statesBefore, ...freePaths('to')]);
       await applyRenamesOrThrow(renames);
       statesAfter = readPathStates(renames.map(rename => rename.to));
     },
@@ -203,7 +258,14 @@ async function movePairs(moves: MovedPathPair[]) {
 
   for (const move of moves) {
     const directory = getParentDirectory(move.to);
-    sourcesByDirectory.set(directory, [...(sourcesByDirectory.get(directory) ?? []), move.from]);
+    const sourcePaths = sourcesByDirectory.get(directory);
+
+    if (sourcePaths) {
+      sourcePaths.push(move.from);
+    }
+    else {
+      sourcesByDirectory.set(directory, [move.from]);
+    }
   }
 
   for (const [directory, sourcePaths] of sourcesByDirectory) {
@@ -216,7 +278,8 @@ async function movePairs(moves: MovedPathPair[]) {
       await recordMovedPaths(result.moved_paths);
     }
 
-    if (!result.success) {
+    // A skipped item counts as a failure, so the step is not taken as done.
+    if (!result.success || (result.moved_paths?.length ?? 0) < sourcePaths.length) {
       throw new Error(result.error ?? i18n.global.t('fileBrowser.moveFailed'));
     }
   }
@@ -249,7 +312,13 @@ export function createMoveEntry(moves: MovedPathPair[]): HistoryEntry | null {
   };
 }
 
-async function trashPaths(paths: string[]) {
+/** Items in the trash; `ids` names the exact trash entry of each path when known. */
+type TrashedItems = {
+  paths: string[];
+  ids: (string | null)[];
+};
+
+async function trashPaths(paths: string[]): Promise<TrashedItems> {
   const sharedDirectory = getParentDirectory(paths[0]);
   const result = await useDeleteJobsStore().startJob(paths, true, {
     label: i18n.global.t('notifications.trashingItems'),
@@ -263,6 +332,11 @@ async function trashPaths(paths: string[]) {
   if (!result.success) {
     throw new Error(result.error ?? i18n.global.t('notifications.errorTrashItems'));
   }
+
+  return {
+    paths: result.deletedPaths,
+    ids: result.trashIds,
+  };
 }
 
 type StoredState = {
@@ -278,14 +352,20 @@ function readStoredState(paths: string[]): StoredState {
 }
 
 /** Restores items from the trash to where they were, with their favorites, tags and folder settings. */
-async function restorePaths(paths: string[], stored: StoredState | null) {
-  const results = await invoke<TrashMutationResult[]>('restore_trashed_items', { paths });
-  const restored = results.filter(result => result.status === 'done');
-  const warnings = restored.flatMap(result => result.warnings?.map(warning => `${result.id}: ${warning}`) ?? []);
+async function restorePaths({ paths, ids }: TrashedItems, stored: StoredState | null) {
+  const knownIds = ids.filter(id => id !== null);
+  // Without the exact entries, the newest trash entry of each path is restored.
+  const results = knownIds.length === paths.length
+    ? await invoke<TrashMutationResult[]>('restore_trash_items', { ids: knownIds })
+    : await invoke<TrashMutationResult[]>('restore_trashed_items', { paths });
+  const restoredPaths = paths.filter((_, index) => results[index]?.status === 'done');
+  const warnings = results.flatMap((result, index) =>
+    result.status === 'done' ? result.warnings?.map(warning => `${paths[index]}: ${warning}`) ?? [] : [],
+  );
 
-  if (restored.length > 0) {
+  if (restoredPaths.length > 0) {
     function wasRestored(path: string) {
-      return restored.some(result => isSameOrDescendantPath(path, result.id));
+      return restoredPaths.some(restoredPath => isSameOrDescendantPath(path, restoredPath));
     }
 
     function keepItem(item: { path: string }) {
@@ -304,7 +384,7 @@ async function restorePaths(paths: string[], stored: StoredState | null) {
       ));
     }
 
-    await refreshDirectories(restored.map(result => getParentDirectory(result.id)));
+    await refreshDirectories(restoredPaths.map(path => getParentDirectory(path)));
   }
 
   if (warnings.length > 0) {
@@ -314,9 +394,9 @@ async function restorePaths(paths: string[], stored: StoredState | null) {
     });
   }
 
-  const failures = results.flatMap((result) => {
+  const failures = results.flatMap((result, index) => {
     if (result.status === 'error') {
-      return [result.message];
+      return [`${paths[index]}: ${result.message}`];
     }
 
     if (result.status === 'conflict') {
@@ -338,37 +418,45 @@ export function createCreatedItemsEntry(createdPaths: string[]): HistoryEntry | 
   }
 
   let statesAfter = readPathStates(createdPaths);
+  let trashed: TrashedItems | null = null;
 
   return {
     async undo() {
       await expectUnchanged(await statesAfter);
-      await trashPaths(createdPaths);
+      trashed = await trashPaths(createdPaths);
     },
     async redo() {
-      await restorePaths(createdPaths, null);
+      await restorePaths(trashed ?? {
+        paths: createdPaths,
+        ids: [],
+      }, null);
       statesAfter = readPathStates(createdPaths);
     },
   };
 }
 
 /** For items moved to the trash: undo restores them, redo trashes them again. */
-export function createTrashEntry(trashedPaths: string[]): HistoryEntry | null {
+export function createTrashEntry(trashedPaths: string[], trashIds: (string | null)[] = []): HistoryEntry | null {
   if (trashedPaths.length === 0) {
     return null;
   }
 
   let stored = readStoredState(trashedPaths);
+  let trashed: TrashedItems = {
+    paths: trashedPaths,
+    ids: trashIds,
+  };
   let statesAfter: Promise<PathState[]> = Promise.resolve([]);
 
   return {
     async undo() {
-      await restorePaths(trashedPaths, stored);
-      statesAfter = readPathStates(trashedPaths);
+      await restorePaths(trashed, stored);
+      statesAfter = readPathStates(trashed.paths);
     },
     async redo() {
       await expectUnchanged(await statesAfter);
-      stored = readStoredState(trashedPaths);
-      await trashPaths(trashedPaths);
+      stored = readStoredState(trashed.paths);
+      trashed = await trashPaths(trashed.paths);
     },
   };
 }

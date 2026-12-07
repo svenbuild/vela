@@ -18,11 +18,14 @@ export const useUndoHistoryStore = defineStore('undo-history', () => {
   const undoStack = shallowRef<HistoryEntry[]>([]);
   const redoStack = shallowRef<HistoryEntry[]>([]);
   const isBusy = ref(false);
+  // Bumped by every new action, so a step that finishes after one does not bring back a stale redo.
+  let generation = 0;
 
   const canUndo = computed(() => undoStack.value.length > 0);
   const canRedo = computed(() => redoStack.value.length > 0);
 
   function record(entry: HistoryEntry) {
+    generation++;
     undoStack.value = [...undoStack.value, markRaw(entry)].slice(-UNDO_HISTORY_LIMIT);
     redoStack.value = [];
   }
@@ -57,10 +60,15 @@ export const useUndoHistoryStore = defineStore('undo-history', () => {
 
     isBusy.value = true;
     source.value = source.value.filter(item => item !== entry);
+    const startGeneration = generation;
 
     try {
       await entry[direction]();
-      target.value = [...target.value, entry].slice(-UNDO_HISTORY_LIMIT);
+
+      if (generation === startGeneration) {
+        target.value = [...target.value, entry].slice(-UNDO_HISTORY_LIMIT);
+      }
+
       return true;
     }
     catch (error) {

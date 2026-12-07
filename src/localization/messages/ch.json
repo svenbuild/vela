@@ -1408,6 +1408,9 @@
       "invalid": "名称无效",
       "duplicate": "重复使用",
       "exists": "名称已被占用"
-    }
+    },
+    "problemCount": "{n} problem | {n} problems",
+    "moreRows": "{n} more item not shown | {n} more items not shown",
+    "notRestored": "Could not get back the old name of:\n{paths}"
   }
 }

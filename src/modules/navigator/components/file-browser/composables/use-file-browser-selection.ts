@@ -838,6 +838,12 @@ export function useFileBrowserSelection(
       }
 
       lastError = result.error ?? '';
+
+      // Only a taken name moves on to the next number; any other error stops right away.
+      if (!lastError.startsWith('Path already exists: ')) {
+        break;
+      }
+
       takenNames.push(name);
     }
 

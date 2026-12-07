@@ -7,8 +7,15 @@ import { useI18n } from 'vue-i18n';
 import { toast } from '@/components/ui/toaster';
 import type {
   ConflictItem,
+  ConflictResolution,
   ConflictResolutionPayload,
 } from '@/stores/runtime/clipboard';
+
+/** Replace is refused when it would delete the source, or when a file and a folder meet. */
+export function isConflictResolutionAllowed(conflict: ConflictItem, resolution: ConflictResolution): boolean {
+  return resolution !== 'replace'
+    || (!conflict.replace_removes_source && conflict.source_is_dir === conflict.destination_is_dir);
+}
 
 type PendingConflictResolution
   = ((value: ConflictResolutionPayload | null | undefined) => void)

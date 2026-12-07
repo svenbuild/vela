@@ -118,9 +118,12 @@ export function useCopyMoveWithConflicts() {
     const topLevelConflicts = await getTopLevelNameConflicts(remainingSourcePaths, destinationPath);
 
     if (topLevelConflicts.length > 0) {
-      // Keep both or merge is only a question for folders; file conflicts go straight to the per-file choice.
-      mergesFolders = topLevelConflicts.some(conflict =>
-        sourcePathIsDir[sourcePaths.indexOf(conflict.sourcePath)] !== false,
+      // Keep both or merge is only a question when a folder takes part on either side;
+      // file conflicts go straight to the per-file choice.
+      const sourceIsDirByPath = new Map(sourcePaths.map((path, index) => [path, sourcePathIsDir[index]]));
+      const destinationIsDir = await resolveSourcePathIsDir(topLevelConflicts.map(conflict => conflict.destinationPath));
+      mergesFolders = topLevelConflicts.some((conflict, index) =>
+        sourceIsDirByPath.get(conflict.sourcePath) !== false || destinationIsDir[index],
       );
       const topLevelConflictDecision = mergesFolders
         ? await showTopLevelNameConflictDialog(topLevelConflicts)
@@ -162,6 +165,10 @@ export function useCopyMoveWithConflicts() {
     }
 
     const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;
+    const normalHistory = getHistoryEntry(isCopy, perPathResolutions, mergesFolders);
+    // Copies into their own folder and the rest of the paste form one undo step when both can be undone.
+    const combineHistory = remainingSourcePaths.length > 0 && normalHistory !== undefined;
+    let samePathCopies: MovedPathPair[] = [];
 
     try {
       const samePathCopyResult = samePathSourcePaths.length > 0
@@ -174,10 +181,11 @@ export function useCopyMoveWithConflicts() {
             {
               label: t('notifications.copyingItems'),
               displayPath,
-              getHistoryEntry: copyHistoryEntry,
+              getHistoryEntry: combineHistory ? undefined : copyHistoryEntry,
             },
           )
         : null;
+      samePathCopies = samePathCopyResult?.moved_paths ?? [];
       const normalResult = remainingSourcePaths.length > 0
         ? await copyMoveJobsStore.startJob(
             isCopy ? 'copy' : 'move',
@@ -188,7 +196,9 @@ export function useCopyMoveWithConflicts() {
             {
               label: isCopy ? t('notifications.copyingItems') : t('notifications.movingItems'),
               displayPath,
-              getHistoryEntry: getHistoryEntry(isCopy, perPathResolutions, mergesFolders),
+              getHistoryEntry: combineHistory && normalHistory
+                ? transferred => normalHistory([...samePathCopies, ...transferred])
+                : normalHistory,
             },
           )
         : null;

@@ -18,7 +18,7 @@ import {
   updateTransferRate,
   type TransferRate,
 } from '@/utils/transfer-rate';
-import type { HistoryEntry } from './undo-history';
+import { useUndoHistoryStore, type HistoryEntry } from './undo-history';
 import type {
   ConflictResolution,
   FileOperationResult,
@@ -83,6 +83,18 @@ export function getMovedPathsForToast(movedPaths: MovedPathPair[]): OperationToa
   };
 }
 
+/** A cancelled or failed job can still undo the items it finished. */
+function recordFinishedPart(
+  payload: CopyMoveJobFinishedPayload,
+  getHistoryEntry: StartCopyMoveJobOptions['getHistoryEntry'],
+) {
+  const entry = getHistoryEntry?.(payload.movedPaths ?? []);
+
+  if (entry) {
+    useUndoHistoryStore().record(entry);
+  }
+}
+
 function toastCopyMoveSuccess(
   payload: CopyMoveJobFinishedPayload,
   operationType: 'copy' | 'move' | undefined,
@@ -93,6 +105,7 @@ function toastCopyMoveSuccess(
   const isMove = operationType === 'move';
 
   if (copied === 0 && skipped > 0) {
+    recordFinishedPart(payload, getHistoryEntry);
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
@@ -196,6 +209,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
 
         if (payload.cancelled) {
           statusCenterStore.completeOperation(payload.jobId, 'cancelled');
+          recordFinishedPart(payload, handlers.getHistoryEntry);
           handlers.resolve(finishedPayloadToResult(payload));
         }
         else if (payload.success) {
@@ -226,6 +240,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             },
             duration: 5000,
           });
+          recordFinishedPart(payload, handlers.getHistoryEntry);
           handlers.resolve(finishedPayloadToResult(payload));
         }
       },

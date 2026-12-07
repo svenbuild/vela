@@ -17,6 +17,7 @@ import {
 } from '@lucide/vue';
 import type { ConflictItem, ConflictResolution, ConflictResolutionPayload } from '@/stores/runtime/clipboard';
 import toReadableBytes from '@/utils/to-readable-bytes';
+import { isConflictResolutionAllowed } from '@/composables/use-conflict-resolution-dialog';
 import { formatDate } from './utils';
 import {
   Dialog,
@@ -106,9 +107,7 @@ const defaultRowResolution = computed((): ConflictResolution => {
 
 const rowResolutions = ref<Record<string, ConflictResolution>>({});
 
-function isResolutionAllowed(conflict: ConflictItem, resolution: ConflictResolution): boolean {
-  return resolution !== 'replace' || !conflict.replace_removes_source;
-}
+const isResolutionAllowed = isConflictResolutionAllowed;
 
 function getRowResolution(conflict: ConflictItem): ConflictResolution {
   const resolution = rowResolutions.value[conflict.destination_path] ?? defaultRowResolution.value;

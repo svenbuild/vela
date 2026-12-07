@@ -46,6 +46,40 @@ mod platform;
 pub(crate) use platform::delete as delete_to_trash;
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) use platform::restore_paths;
+
+/// The newest trash entry of each original path. Read right after a delete, it is the entry
+/// that delete made, so a later undo restores exactly that one.
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) fn newest_trash_ids(paths: &[String]) -> Vec<Option<String>> {
+    let entries = platform::list_entries().unwrap_or_default();
+    newest_ids_by_original_path(entries, paths)
+}
+
+#[cfg(any(target_os = "linux", windows))]
+fn newest_ids_by_original_path(entries: Vec<TrashEntry>, paths: &[String]) -> Vec<Option<String>> {
+    use crate::delete_job::original_path_key;
+
+    let mut newest: std::collections::HashMap<String, (i64, String)> =
+        std::collections::HashMap::new();
+    for entry in entries {
+        let Some(original) = entry.original_path else {
+            continue;
+        };
+        let key = original_path_key(Path::new(&original));
+        let date = entry.deletion_date.unwrap_or(i64::MIN);
+        if newest.get(&key).is_none_or(|(current, _)| date > *current) {
+            newest.insert(key, (date, entry.id));
+        }
+    }
+    paths
+        .iter()
+        .map(|path| {
+            newest
+                .remove(&original_path_key(Path::new(path)))
+                .map(|(_, id)| id)
+        })
+        .collect()
+}
 #[cfg(windows)]
 pub(crate) use platform::{
     RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL,
@@ -192,5 +226,36 @@ pub async fn empty_trash(app: AppHandle) -> Result<(), String> {
     {
         let _ = app;
         Err("Emptying the trash is unsupported on this platform".into())
+    }
+}
+
+#[cfg(all(test, any(target_os = "linux", windows)))]
+mod tests {
+    use super::*;
+
+    fn entry(id: &str, original: &str, date: i64) -> TrashEntry {
+        TrashEntry {
+            id: id.into(),
+            name: "a.txt".into(),
+            original_path: Some(original.into()),
+            deletion_date: Some(date),
+            size: None,
+            item_count: None,
+            is_dir: false,
+        }
+    }
+
+    #[test]
+    fn picks_the_newest_entry_of_each_deleted_path() {
+        let ids = newest_ids_by_original_path(
+            vec![
+                entry("old", "/d/a.txt", 1),
+                entry("new", "/d/a.txt", 5),
+                entry("other", "/d/b.txt", 9),
+            ],
+            &["/d/a.txt".into(), "/d/c.txt".into()],
+        );
+
+        assert_eq!(ids, vec![Some("new".to_string()), None]);
     }
 }

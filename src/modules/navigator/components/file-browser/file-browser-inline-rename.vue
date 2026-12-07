@@ -107,8 +107,9 @@ function waitForEntryElement(entry: DirEntry, framesLeft: number) {
   }
 }
 
+// While the editor still waits for a new item, scrolling to that item must not end the edit.
 function handleViewportChange() {
-  if (props.entry && !updatePosition()) {
+  if (props.entry && position.value && !updatePosition()) {
     void submit();
   }
 }
@@ -187,6 +188,11 @@ function handleKeydown(event: KeyboardEvent) {
   }
 
   event.stopPropagation();
+
+  // Enter and Escape belong to the input method while it composes a word.
+  if (event.isComposing) {
+    return;
+  }
 
   if (event.key === 'Enter') {
     event.preventDefault();

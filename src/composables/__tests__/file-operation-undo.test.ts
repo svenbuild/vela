@@ -15,6 +15,7 @@ import {
 
 type Fingerprint = {
   isDir: boolean;
+  entries: number;
   size: number;
   modifiedMs: number;
 };
@@ -35,7 +36,7 @@ const mocks = vi.hoisted(() => ({
   startMoveJob: vi.fn(),
   startDeleteJob: vi.fn(),
   recordMovedPaths: vi.fn(),
-  recordRenamedPath: vi.fn(),
+  recordRenamedPaths: vi.fn(),
   recordStrandedRename: vi.fn(),
   recordDeletedPaths: vi.fn(),
   handleDirectoryContentsChanged: vi.fn(),
@@ -44,12 +45,21 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
-vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string, values?: { name?: string }) => `${key}${values?.name ? `:${values.name}` : ''}` } } }));
+vi.mock('@/localization', () => ({
+  i18n: {
+    global: {
+      t: (key: string, values?: {
+        name?: string;
+        paths?: string;
+      }) => `${key}${values?.name ? `:${values.name}` : ''}${values?.paths ? `:${values.paths}` : ''}`,
+    },
+  },
+}));
 vi.mock('@/utils/operation-toast', () => ({ showOperationToast: vi.fn() }));
 vi.mock('@/composables/record-moved-paths', () => ({ recordMovedPaths: mocks.recordMovedPaths }));
 vi.mock('@/composables/record-deleted-paths', () => ({ recordDeletedPaths: mocks.recordDeletedPaths }));
 vi.mock('@/composables/record-renamed-path', () => ({
-  recordRenamedPath: mocks.recordRenamedPath,
+  recordRenamedPaths: mocks.recordRenamedPaths,
   recordStrandedRename: mocks.recordStrandedRename,
 }));
 vi.mock('@/stores/runtime/copy-move-jobs', () => ({
@@ -82,6 +92,7 @@ vi.mock('@/stores/storage/user-settings', () => ({
 function file(size = 1, modifiedMs = 1): Fingerprint {
   return {
     isDir: false,
+    entries: 0,
     size,
     modifiedMs,
   };
@@ -117,6 +128,16 @@ function handleInvoke(command: string, args: Record<string, unknown>) {
     return { success: true };
   }
 
+  if (command === 'restore_trash_items') {
+    return (args.ids as string[]).map((id) => {
+      mocks.disk.set(`/restored/${id}`, file());
+      return {
+        status: 'done',
+        id,
+      };
+    });
+  }
+
   if (command === 'restore_trashed_items') {
     return (args.paths as string[]).map((path) => {
       mocks.disk.set(path, file());
@@ -145,6 +166,7 @@ beforeEach(() => {
       cancelled: false,
       error: null,
       deletedPaths: paths,
+      trashIds: paths.map(path => `id-of-${path}`),
     };
   });
   mocks.startMoveJob.mockImplementation(async (_kind: string, paths: string[], destination: string) => {
@@ -174,7 +196,10 @@ describe('rename history', () => {
 
     await entry.undo();
     expect([...mocks.disk.keys()]).toEqual(['/docs/old.txt']);
-    expect(mocks.recordRenamedPath).toHaveBeenCalledWith('/docs/new.txt', '/docs/old.txt');
+    expect(mocks.recordRenamedPaths).toHaveBeenCalledWith([{
+      from: '/docs/new.txt',
+      to: '/docs/old.txt',
+    }]);
 
     await entry.redo();
     expect([...mocks.disk.keys()]).toEqual(['/docs/new.txt']);
@@ -228,6 +253,95 @@ describe('rename history', () => {
   });
 });
 
+describe('batch rename', () => {
+  function seed(...paths: string[]) {
+    paths.forEach((path, index) => mocks.disk.set(path, file(index + 1)));
+  }
+
+  it('undoes and redoes a swap', async () => {
+    seed('/d/b.txt', '/d/a.txt');
+    const entry = createRenameEntry([
+      {
+        from: '/d/a.txt',
+        to: '/d/b.txt',
+      },
+      {
+        from: '/d/b.txt',
+        to: '/d/a.txt',
+      },
+    ]);
+
+    await entry.undo();
+    expect(mocks.disk.get('/d/a.txt')?.size).toBe(1);
+    await entry.redo();
+    expect(mocks.disk.get('/d/a.txt')?.size).toBe(2);
+  });
+
+  it('undoes a renumbering that reuses its own names', async () => {
+    seed('/d/x (2)', '/d/x (3)');
+    const entry = createRenameEntry([
+      {
+        from: '/d/x (1)',
+        to: '/d/x (2)',
+      },
+      {
+        from: '/d/x (2)',
+        to: '/d/x (3)',
+      },
+    ]);
+
+    await entry.undo();
+    expect([...mocks.disk.keys()].sort()).toEqual(['/d/x (1)', '/d/x (2)']);
+    expect(mocks.disk.get('/d/x (1)')?.size).toBe(1);
+  });
+
+  it('puts every item back when one rename fails', async () => {
+    seed('/d/a.txt', '/d/b.txt', '/d/taken.txt');
+
+    const { done, error } = await applyRenames([
+      {
+        from: '/d/a.txt',
+        to: '/d/c.txt',
+      },
+      {
+        from: '/d/b.txt',
+        to: '/d/taken.txt',
+      },
+    ]);
+
+    expect(error).toBe('taken');
+    expect(done).toEqual([]);
+    expect([...mocks.disk.keys()].sort()).toEqual(['/d/a.txt', '/d/b.txt', '/d/taken.txt']);
+  });
+
+  it('names an item it could not put back', async () => {
+    seed('/d/a.txt', '/d/b.txt');
+    mocks.invoke.mockImplementation(async (command: string, args: Record<string, unknown>) => (
+      command === 'rename_item' && args.newName === 'b.txt'
+        ? {
+            success: false,
+            error: 'blocked',
+          }
+        : handleInvoke(command, args)));
+
+    const { done, error } = await applyRenames([
+      {
+        from: '/d/a.txt',
+        to: '/d/b.txt',
+      },
+      {
+        from: '/d/b.txt',
+        to: '/d/a.txt',
+      },
+    ]);
+
+    const stranded = [...mocks.disk.keys()].find(path => path.includes('.vela-rename-'))!;
+    expect(done).toEqual([]);
+    expect(error).toBe(`blocked\nbatchRename.notRestored:${stranded}`);
+    expect(mocks.disk.has('/d/a.txt')).toBe(true);
+  });
+});
+
 describe('move history', () => {
   it('moves items back to their folders and moves them again on redo', async () => {
     mocks.disk.set('/target/a.txt', file());
@@ -254,6 +368,20 @@ describe('move history', () => {
     expect([...mocks.disk.keys()].sort()).toEqual(['/target/a.txt', '/target/c.txt']);
   });
 
+  it('fails when an item was skipped on the way back', async () => {
+    mocks.disk.set('/target/a.txt', file());
+    const entry = createMoveEntry([{
+      from: '/one/a.txt',
+      to: '/target/a.txt',
+    }])!;
+    mocks.startMoveJob.mockResolvedValue({
+      success: true,
+      moved_paths: [],
+    });
+
+    await expect(entry.undo()).rejects.toThrow('fileBrowser.moveFailed');
+  });
+
   it('is not offered when a move had to rename an item', () => {
     expect(createMoveEntry([{
       from: '/one/a.txt',
@@ -273,8 +401,7 @@ describe('created items history', () => {
     expect(mocks.recordDeletedPaths).toHaveBeenCalledWith(['/target/a.txt']);
 
     await entry.redo();
-    expect(mocks.invoke).toHaveBeenCalledWith('restore_trashed_items', { paths: ['/target/a.txt'] });
-    expect(mocks.disk.has('/target/a.txt')).toBe(true);
+    expect(mocks.invoke).toHaveBeenCalledWith('restore_trash_items', { ids: ['id-of-/target/a.txt'] });
   });
 
   it('keeps a copy that was edited since', async () => {
@@ -289,6 +416,15 @@ describe('created items history', () => {
 });
 
 describe('trash history', () => {
+  it('restores the exact trash entry of the delete', async () => {
+    const entry = createTrashEntry(['/docs/a.txt'], ['entry-1'])!;
+
+    await entry.undo();
+
+    expect(mocks.invoke).toHaveBeenCalledWith('restore_trash_items', { ids: ['entry-1'] });
+    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({ '/docs/a.txt': {} });
+  });
+
   it('restores the items and what was stored about them', async () => {
     const entry = createTrashEntry(['/docs/a.txt'])!;
 

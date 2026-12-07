@@ -48,6 +48,26 @@ describe('undo history', () => {
     expect(store.canRedo).toBe(true);
   });
 
+  it('drops the redo step when a new operation is recorded during an undo', async () => {
+    const store = useUndoHistoryStore();
+    let finishUndo!: () => void;
+    const slow: HistoryEntry = {
+      undo: () => new Promise<void>((resolve) => {
+        finishUndo = resolve;
+      }),
+      redo: vi.fn(async () => undefined),
+    };
+    store.record(slow);
+
+    const running = store.undo();
+    store.record(createEntry([], 'b'));
+    finishUndo();
+
+    expect(await running).toBe(true);
+    expect(store.canRedo).toBe(false);
+    expect(store.undoStack).toHaveLength(1);
+  });
+
   it('clears the redo stack when a new operation is recorded', async () => {
     const store = useUndoHistoryStore();
     const log: string[] = [];

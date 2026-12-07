@@ -1408,6 +1408,9 @@
       "invalid": "Недопустимое имя",
       "duplicate": "Используется дважды",
       "exists": "Имя уже занято"
-    }
+    },
+    "problemCount": "{n} problem | {n} problems",
+    "moreRows": "{n} more item not shown | {n} more items not shown",
+    "notRestored": "Could not get back the old name of:\n{paths}"
   }
 }
