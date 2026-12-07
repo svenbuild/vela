@@ -543,8 +543,10 @@ watch(
 .info-panel-properties__value {
   color: var(--vela-fg);
   font: var(--vela-text-num)/1.4 var(--vela-font-mono);
+
   /* Break at spaces first (dates), inside a word only when it is longer than the line (paths) */
   overflow-wrap: anywhere;
+
   /* Keep "44 B" and paths in their own order in right-to-left languages */
   unicode-bidi: plaintext;
 }
