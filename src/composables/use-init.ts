@@ -81,8 +81,6 @@ function writeSessionFlag(key: string) {
   }
 }
 
-const mainWindowRevealedByEarlierLoad = readSessionFlag(MAIN_WINDOW_REVEALED_KEY);
-
 let markAppInitialized: () => void = () => {};
 
 const appInitialized = new Promise<void>((resolve) => {
@@ -196,12 +194,6 @@ export function useInit() {
     return launchContext.hadDelegatedShellPaths && launchContext.args.length <= 1;
   }
 
-  function isCurrentNavigationReload(): boolean {
-    const [navigationEntry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-
-    return navigationEntry?.type === 'reload';
-  }
-
   async function revealMainWindow(
     launchContextOverride?: LaunchContext,
     openedLaunchTargets = false,
@@ -213,10 +205,11 @@ export function useInit() {
 
     const currentWindow = getCurrentWindow();
 
-    // A reload keeps the window as it is, also hidden in the tray after a web process crash
-    const reloaded = mainWindowRevealedByEarlierLoad || isCurrentNavigationReload();
+    // A reload after the first reveal keeps the window as it is, also hidden in the tray
+    // after a web process crash. A reload before it still makes the startup decision.
+    const revealedByEarlierLoad = readSessionFlag(MAIN_WINDOW_REVEALED_KEY);
 
-    if (currentWindow.label === 'main' && !reloaded) {
+    if (currentWindow.label === 'main' && !revealedByEarlierLoad) {
       const launchContext = launchContextOverride ?? await traceInitStep(
         'revealMainWindow:get_launch_context',
         () => invoke<LaunchContext>('get_launch_context'),
