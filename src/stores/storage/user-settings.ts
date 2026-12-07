@@ -163,7 +163,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       listSortDirection: 'asc',
       gridSortColumn: 'name',
       gridSortDirection: 'asc',
-      enableBoxSelection: false,
+      enableBoxSelection: true,
       increaseFileViewGaps: false,
       grouping: 'none',
       foldersFirst: true,
