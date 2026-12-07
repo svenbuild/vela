@@ -49,11 +49,22 @@ fn extract(archive: &Path, dest_dir: &Path) -> Result<(), String> {
     )
 }
 
+/// A summer time on an even second, so every format (zip: local time in 2 s steps) holds it.
+fn old_time() -> std::time::SystemTime {
+    std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_500_000_000)
+}
+
 fn make_source_tree(root: &Path) -> PathBuf {
     let source = root.join("project");
     fs::create_dir_all(source.join("sub")).unwrap();
     fs::create_dir_all(source.join("empty")).unwrap();
     fs::write(source.join("a.txt"), b"alpha").unwrap();
+    fs::File::options()
+        .write(true)
+        .open(source.join("a.txt"))
+        .unwrap()
+        .set_modified(old_time())
+        .unwrap();
     fs::write(source.join("zero.txt"), b"").unwrap();
     let binary: Vec<u8> = (0..100_000u32).map(|value| (value % 251) as u8).collect();
     fs::write(source.join("sub").join("b.bin"), binary).unwrap();
@@ -129,6 +140,11 @@ fn every_format_round_trips_and_is_detected_without_its_name() {
             "{:?}",
             format
         );
+        let modified = fs::metadata(dest.join("project").join("a.txt"))
+            .unwrap()
+            .modified()
+            .unwrap();
+        assert_eq!(modified, old_time(), "{:?}", format);
 
         #[cfg(unix)]
         {

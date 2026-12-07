@@ -12,12 +12,12 @@ use std::cell::Cell;
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use crate::process_runner::{run_command_captured_until, CapturedOutput, ProcessRunError};
 use crate::sandbox;
 
-use super::extract::ExtractOptions;
+use super::extract::{local_time_to_system_time, ExtractOptions};
 use super::extract_output::{
     finish_plan, path_key, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry,
 };
@@ -113,6 +113,7 @@ struct Listed {
     kind: EntryKind,
     size: u64,
     encrypted: bool,
+    modified: Option<SystemTime>,
 }
 
 impl Listed {
@@ -122,7 +123,41 @@ impl Listed {
             kind: EntryKind::File,
             size: 0,
             encrypted: false,
+            modified: None,
         }
+    }
+}
+
+/// The tools print local times; `None` when `text` does not match `format`.
+fn local_time(format: &str, text: &str) -> Option<SystemTime> {
+    local_time_to_system_time(jiff::civil::DateTime::strptime(format, text).ok()?)
+}
+
+/// unrar ("2024-05-01 12:34:56,123456789") and 7-Zip ("2024-05-01 12:34:56.1234567") print
+/// the same date and time in front of the fraction of a second.
+fn listed_time(value: &str) -> Option<SystemTime> {
+    local_time("%Y-%m-%d %H:%M:%S", value.get(..19)?)
+}
+
+/// bsdtar prints "Jun 26  2011" for old entries and "Jun 26 12:00" for ones from the last
+/// half year.
+fn bsdtar_time(month: &str, day: &str, year_or_time: &str) -> Option<SystemTime> {
+    if !year_or_time.contains(':') {
+        return local_time("%b %d %Y", &format!("{} {} {}", month, day, year_or_time));
+    }
+    let now = SystemTime::now();
+    let year = jiff::tz::TimeZone::system()
+        .to_datetime(jiff::Timestamp::try_from(now).ok()?)
+        .year();
+    let in_year = |year: i16| {
+        let text = format!("{} {} {} {}", month, day, year, year_or_time);
+        local_time("%b %d %Y %H:%M", &text)
+    };
+    let this_year = in_year(year)?;
+    if this_year > now + Duration::from_secs(183 * 24 * 60 * 60) {
+        in_year(year - 1)
+    } else {
+        Some(this_year)
     }
 }
 
@@ -193,6 +228,7 @@ impl ToolKind {
                     "Type" => entry.kind = unrar_kind(value),
                     "Size" => entry.size = value.parse().unwrap_or(0),
                     "Flags" => entry.encrypted |= value.contains("encrypted"),
+                    "mtime" => entry.modified = listed_time(value),
                     _ => {}
                 })
             }
@@ -207,6 +243,7 @@ impl ToolKind {
                     "Hard Link" if !value.is_empty() => entry.kind = EntryKind::HardLink,
                     "Size" => entry.size = value.parse().unwrap_or(0),
                     "Encrypted" => entry.encrypted = value == "+",
+                    "Modified" => entry.modified = listed_time(value),
                     _ => {}
                 })
             }
@@ -271,6 +308,7 @@ fn parse_bsdtar_line(line: &str) -> Result<Option<Listed>, String> {
     Ok(Some(Listed {
         kind,
         size: fields[4].parse().unwrap_or(0),
+        modified: bsdtar_time(fields[5], fields[6], fields[7]),
         ..Listed::new(name)
     }))
 }
@@ -459,7 +497,7 @@ fn plan_listed(
             size: entry.size,
             archive_index,
             link_target: None,
-            modified: None,
+            modified: entry.modified,
         };
         plan.push(planned, sink)?;
     }
@@ -669,6 +707,7 @@ Details: RAR 5
         Name: dir with space/a.txt
         Type: File
         Size: 20
+       mtime: 2018-09-27 06:07:39,514660600
        Flags: encrypted
         Name: dir with space
         Type: Directory
@@ -686,7 +725,8 @@ Details: RAR 5
                     name: "dir with space/a.txt".into(),
                     kind: EntryKind::File,
                     size: 20,
-                    encrypted: true
+                    encrypted: true,
+                    modified: local_time("%Y-%m-%d %H:%M:%S", "2018-09-27 06:07:39"),
                 },
                 Listed {
                     kind: EntryKind::Dir,
@@ -711,6 +751,7 @@ Type = Rar5
 Path = dir/a b.txt
 Folder = -
 Size = 20
+Modified = 2020-01-02 03:04:05.0000000
 Encrypted = -
 
 Path = dir
@@ -723,6 +764,7 @@ Encrypted = +
             vec![
                 Listed {
                     size: 20,
+                    modified: local_time("%Y-%m-%d %H:%M:%S", "2020-01-02 03:04:05"),
                     ..Listed::new("dir/a b.txt")
                 },
                 Listed {
@@ -740,31 +782,48 @@ lrwxrwxrwx  0 0      0           0 Jun 24  2011 testlink -> test.txt
 hrw-r--r--  0 user   group       0 Jun 24 12:00 hard link to test file.txt
 drwxr-xr-x  0 0      0           0 Jun 26  2011 testdir
 ";
+        let june_26 = local_time("%Y-%m-%d %H:%M:%S", "2011-06-26 00:00:00");
+        let june_24 = local_time("%Y-%m-%d %H:%M:%S", "2011-06-24 00:00:00");
         assert_eq!(
             ToolKind::Bsdtar.parse(bsdtar).unwrap(),
             vec![
                 Listed {
                     size: 20,
+                    modified: june_26,
                     ..Listed::new("test file.txt")
                 },
                 Listed {
                     size: 3,
+                    modified: june_26,
                     ..Listed::new("a link to b")
                 },
                 Listed {
                     kind: EntryKind::Link,
+                    modified: june_24,
                     ..Listed::new("testlink")
                 },
                 Listed {
                     kind: EntryKind::HardLink,
+                    modified: bsdtar_time("Jun", "24", "12:00"),
                     ..Listed::new("hard")
                 },
                 Listed {
                     kind: EntryKind::Dir,
+                    modified: june_26,
                     ..Listed::new("testdir")
                 },
             ]
         );
+
+        assert_eq!(
+            bsdtar_time("Jul", "2", "2020"),
+            local_time("%Y-%m-%d %H:%M:%S", "2020-07-02 00:00:00")
+        );
+        // A time without a year is from the last half year.
+        let recent = bsdtar_time("Jun", "24", "12:00").unwrap();
+        let half_year = Duration::from_secs(183 * 24 * 60 * 60);
+        assert!(recent < SystemTime::now() + half_year);
+        assert!(recent > SystemTime::now() - 2 * half_year);
 
         // A hard link whose name also holds " link to " cannot be split safely.
         let ambiguous = "hrw-r--r--  0 0      0           0 Jun 24 12:00 a link to b link to c";

@@ -77,6 +77,13 @@ fn zip_time_to_system_time(time: zip::DateTime) -> Option<std::time::SystemTime>
         0,
     )
     .ok()?;
+    local_time_to_system_time(local)
+}
+
+/// A local time without a zone, as ZIP and the RAR tools give it.
+pub(super) fn local_time_to_system_time(
+    local: jiff::civil::DateTime,
+) -> Option<std::time::SystemTime> {
     let timestamp = jiff::tz::TimeZone::system().to_timestamp(local).ok()?;
     let seconds = u64::try_from(timestamp.as_second()).ok()?;
     Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds))

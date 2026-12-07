@@ -982,6 +982,11 @@ impl<'a> EntryWriter<'a> {
         })?;
         self.count_written(copied)?;
         set_mode(&outfile, unix_mode)?;
+        // Like Explorer, the file keeps the time from the archive. Not every file system can
+        // store it, so a failure is ignored.
+        if let Some(modified) = self.entries[self.positions[&archive_index]].modified {
+            let _ = outfile.set_modified(modified);
+        }
 
         self.finish_file(archive_index, outpath, id);
         Ok(())
