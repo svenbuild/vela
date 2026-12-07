@@ -922,8 +922,8 @@
     "undo": "Отменить",
     "undoFailed": "Не удалось отменить",
     "redoFailed": "Не удалось повторить",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "Файл используется или доступ запрещён",
+    "fileInUseNamed": "Файл используется или доступ запрещён: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1397,11 +1397,11 @@
     },
     "linkNeedsParent": "Для создания ссылки нужна родительская папка.",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "Введите имя.",
+      "character": "Имя не может содержать {character}",
+      "reserved": "{name} — зарезервированное имя.",
+      "trailingDotOrSpace": "Имя не может заканчиваться точкой или пробелом.",
+      "tooLong": "Имя слишком длинное."
     }
   },
   "openWith": {

@@ -889,8 +889,8 @@
     "undo": "元に戻す",
     "undoFailed": "元に戻せませんでした",
     "redoFailed": "やり直せませんでした",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "ファイルが使用中か、アクセスが拒否されました",
+    "fileInUseNamed": "ファイルが使用中か、アクセスが拒否されました: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1363,11 +1363,11 @@
     },
     "linkNeedsParent": "リンクを作成するには親フォルダーが必要です。",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "名前を入力してください。",
+      "character": "名前に {character} は使用できません",
+      "reserved": "{name} は予約された名前です。",
+      "trailingDotOrSpace": "名前の末尾にピリオドやスペースは使用できません。",
+      "tooLong": "名前が長すぎます。"
     }
   },
   "openWith": {

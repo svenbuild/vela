@@ -884,8 +884,8 @@
     "undo": "واگرد",
     "undoFailed": "واگرد انجام نشد",
     "redoFailed": "انجام دوباره ممکن نشد",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "فایل در حال استفاده است یا دسترسی رد شد",
+    "fileInUseNamed": "فایل در حال استفاده است یا دسترسی رد شد: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1358,11 +1358,11 @@
     },
     "linkNeedsParent": "برای ساخت پیوند به پوشهٔ بالادست نیاز است.",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "یک نام وارد کنید.",
+      "character": "نام نمی‌تواند شامل {character} باشد",
+      "reserved": "{name} یک نام رزرو شده است.",
+      "trailingDotOrSpace": "نام نمی‌تواند با نقطه یا فاصله تمام شود.",
+      "tooLong": "نام بیش از حد طولانی است."
     }
   },
   "openWith": {

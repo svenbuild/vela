@@ -889,8 +889,8 @@
     "undo": "撤销",
     "undoFailed": "无法撤销",
     "redoFailed": "无法重做",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "文件正在使用或访问被拒绝",
+    "fileInUseNamed": "文件正在使用或访问被拒绝：{name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1363,11 +1363,11 @@
     },
     "linkNeedsParent": "创建链接需要上级文件夹。",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "请输入名称。",
+      "character": "名称不能包含 {character}",
+      "reserved": "{name} 是保留名称。",
+      "trailingDotOrSpace": "名称不能以点或空格结尾。",
+      "tooLong": "名称太长。"
     }
   },
   "openWith": {

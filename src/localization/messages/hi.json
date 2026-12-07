@@ -922,8 +922,8 @@
     "undo": "पूर्ववत करें",
     "undoFailed": "पूर्ववत नहीं किया जा सका",
     "redoFailed": "फिर से नहीं किया जा सका",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "फ़ाइल उपयोग में है या पहुँच अस्वीकृत है",
+    "fileInUseNamed": "फ़ाइल उपयोग में है या पहुँच अस्वीकृत है: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1397,11 +1397,11 @@
     },
     "linkNeedsParent": "लिंक बनाने के लिए मूल फ़ोल्डर चाहिए।",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "कोई नाम दर्ज करें।",
+      "character": "नाम में {character} नहीं हो सकता",
+      "reserved": "{name} एक आरक्षित नाम है।",
+      "trailingDotOrSpace": "नाम बिंदु या रिक्त स्थान पर समाप्त नहीं हो सकता।",
+      "tooLong": "नाम बहुत लंबा है।"
     }
   },
   "openWith": {

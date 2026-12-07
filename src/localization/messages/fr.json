@@ -889,8 +889,8 @@
     "undo": "Annuler l'opération",
     "undoFailed": "Impossible d'annuler l'opération",
     "redoFailed": "Impossible de rétablir",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "Le fichier est utilisé ou l'accès est refusé",
+    "fileInUseNamed": "Le fichier est utilisé ou l'accès est refusé : {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1363,11 +1363,11 @@
     },
     "linkNeedsParent": "La création d’un lien nécessite un dossier parent.",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "Saisissez un nom.",
+      "character": "Un nom ne peut pas contenir {character}",
+      "reserved": "{name} est un nom réservé.",
+      "trailingDotOrSpace": "Un nom ne peut pas se terminer par un point ou une espace.",
+      "tooLong": "Le nom est trop long."
     }
   },
   "openWith": {

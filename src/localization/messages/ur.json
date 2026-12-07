@@ -922,8 +922,8 @@
     "undo": "واپس کریں",
     "undoFailed": "واپس نہیں کیا جا سکا",
     "redoFailed": "دوبارہ نہیں کیا جا سکا",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی",
+    "fileInUseNamed": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1397,11 +1397,11 @@
     },
     "linkNeedsParent": "لنک بنانے کے لیے بالائی فولڈر درکار ہے۔",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "نام درج کریں۔",
+      "character": "نام میں {character} نہیں ہو سکتا",
+      "reserved": "{name} ایک محفوظ نام ہے۔",
+      "trailingDotOrSpace": "نام نقطے یا خالی جگہ پر ختم نہیں ہو سکتا۔",
+      "tooLong": "نام بہت لمبا ہے۔"
     }
   },
   "openWith": {

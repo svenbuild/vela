@@ -922,8 +922,8 @@
     "undo": "Հետարկել",
     "undoFailed": "Չհաջողվեց հետարկել",
     "redoFailed": "Չհաջողվեց կրկնել",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "Ֆայլն օգտագործվում է կամ մուտքը մերժված է",
+    "fileInUseNamed": "Ֆայլն օգտագործվում է կամ մուտքը մերժված է՝ {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1397,11 +1397,11 @@
     },
     "linkNeedsParent": "Հղում ստեղծելու համար պետք է վերադաս պանակ։",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "Մուտքագրեք անուն։",
+      "character": "Անունը չի կարող պարունակել {character}",
+      "reserved": "{name}-ը պահուստավորված անուն է։",
+      "trailingDotOrSpace": "Անունը չի կարող ավարտվել կետով կամ բացատով։",
+      "tooLong": "Անունը չափազանց երկար է։"
     }
   },
   "openWith": {

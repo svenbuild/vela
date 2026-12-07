@@ -889,8 +889,8 @@
     "undo": "Hoàn tác",
     "undoFailed": "Không thể hoàn tác",
     "redoFailed": "Không thể làm lại",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "Tệp đang được sử dụng hoặc bị từ chối truy cập",
+    "fileInUseNamed": "Tệp đang được sử dụng hoặc bị từ chối truy cập: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1363,11 +1363,11 @@
     },
     "linkNeedsParent": "Cần có thư mục cha để tạo liên kết.",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "Hãy nhập tên.",
+      "character": "Tên không được chứa {character}",
+      "reserved": "{name} là tên dành riêng.",
+      "trailingDotOrSpace": "Tên không được kết thúc bằng dấu chấm hoặc dấu cách.",
+      "tooLong": "Tên quá dài."
     }
   },
   "openWith": {

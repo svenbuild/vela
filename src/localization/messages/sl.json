@@ -922,8 +922,8 @@
     "undo": "Razveljavi",
     "undoFailed": "Razveljavitev ni uspela",
     "redoFailed": "Uveljavitve ni bilo mogoče ponoviti",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "Datoteka je v uporabi ali pa je dostop zavrnjen",
+    "fileInUseNamed": "Datoteka je v uporabi ali pa je dostop zavrnjen: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1397,11 +1397,11 @@
     },
     "linkNeedsParent": "Za ustvarjanje povezave je potrebna nadrejena mapa.",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "Vnesite ime.",
+      "character": "Ime ne sme vsebovati {character}",
+      "reserved": "{name} je rezervirano ime.",
+      "trailingDotOrSpace": "Ime se ne sme končati s piko ali presledkom.",
+      "tooLong": "Ime je predolgo."
     }
   },
   "openWith": {

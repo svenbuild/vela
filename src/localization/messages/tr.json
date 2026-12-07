@@ -889,8 +889,8 @@
     "undo": "Geri al",
     "undoFailed": "Geri alınamadı",
     "redoFailed": "Yinelenemedi",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "Dosya kullanımda veya erişim reddedildi",
+    "fileInUseNamed": "Dosya kullanımda veya erişim reddedildi: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1363,11 +1363,11 @@
     },
     "linkNeedsParent": "Bağlantı oluşturmak için bir üst klasör gerekir.",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "Bir ad girin.",
+      "character": "Ad {character} içeremez",
+      "reserved": "{name} ayrılmış bir addır.",
+      "trailingDotOrSpace": "Ad nokta veya boşlukla bitemez.",
+      "tooLong": "Ad çok uzun."
     }
   },
   "openWith": {

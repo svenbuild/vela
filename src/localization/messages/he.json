@@ -922,8 +922,8 @@
     "undo": "ביטול פעולה",
     "undoFailed": "לא ניתן לבטל את הפעולה",
     "redoFailed": "לא ניתן לבצע שוב",
-    "fileInUse": "The file is in use or access is denied",
-    "fileInUseNamed": "The file is in use or access is denied: {name}"
+    "fileInUse": "הקובץ בשימוש או שהגישה נדחתה",
+    "fileInUseNamed": "הקובץ בשימוש או שהגישה נדחתה: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1397,11 +1397,11 @@
     },
     "linkNeedsParent": "ליצירת קישור נדרשת תיקיית אב.",
     "invalidName": {
-      "empty": "Enter a name.",
-      "character": "A name can't contain {character}",
-      "reserved": "{name} is a reserved name.",
-      "trailingDotOrSpace": "A name can't end with a dot or a space.",
-      "tooLong": "The name is too long."
+      "empty": "הזן שם.",
+      "character": "שם לא יכול להכיל {character}",
+      "reserved": "{name} הוא שם שמור.",
+      "trailingDotOrSpace": "שם לא יכול להסתיים בנקודה או ברווח.",
+      "tooLong": "השם ארוך מדי."
     }
   },
   "openWith": {
