@@ -37,6 +37,7 @@ let pendingDrag: {
   tab: Tab;
   startX: number;
   startY: number;
+  pointerId: number;
   // Touch only: the finger held still long enough, so moving it drags the tab instead of scrolling the strip.
   isArmed: boolean;
 } | null = null;
@@ -92,7 +93,16 @@ function updateTarget(event: PointerEvent) {
   };
 }
 
+// Only the pointer that started the drag moves or ends it, a second finger is ignored.
+function isOtherPointer(event: PointerEvent) {
+  return pendingDrag !== null && event.pointerId !== pendingDrag.pointerId;
+}
+
 function handlePointerMove(event: PointerEvent) {
+  if (isOtherPointer(event)) {
+    return;
+  }
+
   if (tabDragState.value) {
     updateTarget(event);
     return;
@@ -147,6 +157,10 @@ function applyDrop(tab: Tab, target: TabDropTarget) {
 
 // The target is resolved again on release: the layout may have changed since the last move.
 function handlePointerUp(event: PointerEvent) {
+  if (isOtherPointer(event)) {
+    return;
+  }
+
   const state = tabDragState.value;
   const target = state ? resolveTabDropTargetAt(event) : null;
   stopTabDrag();
@@ -163,8 +177,15 @@ function handleKeyDown(event: KeyboardEvent) {
   }
 }
 
-// Keeps the browser from scrolling the strip while an armed touch drags a tab.
-function handleTouchMove(event: TouchEvent) {
+function handlePointerCancel(event: PointerEvent) {
+  if (!isOtherPointer(event)) {
+    stopTabDrag();
+  }
+}
+
+// Registered on the tab strip with passive: false. Keeps the browser from scrolling
+// the strip while an armed touch drags a tab.
+function handleTabStripTouchMove(event: TouchEvent) {
   if (pendingDrag?.isArmed || tabDragState.value) {
     event.preventDefault();
   }
@@ -181,9 +202,8 @@ function stopTabDrag() {
   document.body.style.cursor = '';
   window.removeEventListener('pointermove', handlePointerMove);
   window.removeEventListener('pointerup', handlePointerUp);
-  window.removeEventListener('pointercancel', stopTabDrag);
+  window.removeEventListener('pointercancel', handlePointerCancel);
   window.removeEventListener('keydown', handleKeyDown, true);
-  window.removeEventListener('touchmove', handleTouchMove);
   unblockTextSelection();
 }
 
@@ -200,6 +220,7 @@ function startTabPointerDrag(tab: Tab, event: PointerEvent) {
     tab,
     startX: event.clientX,
     startY: event.clientY,
+    pointerId: event.pointerId,
     isArmed: !isTouch,
   };
 
@@ -211,12 +232,11 @@ function startTabPointerDrag(tab: Tab, event: PointerEvent) {
         pendingDrag.isArmed = true;
       }
     }, UI_CONSTANTS.TAB_TOUCH_HOLD_MS);
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
   }
 
   window.addEventListener('pointermove', handlePointerMove);
   window.addEventListener('pointerup', handlePointerUp);
-  window.addEventListener('pointercancel', stopTabDrag);
+  window.addEventListener('pointercancel', handlePointerCancel);
   window.addEventListener('keydown', handleKeyDown, true);
   blockTextSelection();
 }
@@ -226,5 +246,6 @@ export function useTabDrag() {
     tabDragState,
     startTabPointerDrag,
     stopTabDrag,
+    handleTabStripTouchMove,
   };
 }

@@ -20,9 +20,11 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useUserDirectories } from '@/modules/home/composables/use-user-directories';
 import { useHorizontalScrollFade } from '@/composables/use-horizontal-scroll-fade';
+import { useTabDrag } from '@/modules/tab-bar/composables/use-tab-drag';
 import { getScrollLeftToRevealInFadedContainer } from '@/composables/get-scroll-left-to-reveal-in-faded-container';
 import type { Pane } from '@/types/workspaces';
 import { PlusIcon } from '@lucide/vue';
+import { useEventListener } from '@vueuse/core';
 
 const { t } = useI18n();
 
@@ -45,6 +47,9 @@ let scrollDisableTimeoutId: number | null = null;
 const { fadeWidth, scrollFadeClass, scrollFadeStyle, updateScrollFade } = useHorizontalScrollFade(scrollContainerRef, {
   scrollContentRef,
 });
+const { handleTabStripTouchMove } = useTabDrag();
+
+useEventListener(scrollContainerRef, 'touchmove', handleTabStripTouchMove, { passive: false });
 
 watch([tabCount, lastTabId], ([newCount, newLastTabId], [previousCount, previousLastTabId]) => {
   nextTick(() => {

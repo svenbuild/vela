@@ -102,18 +102,26 @@ describe('tab drag by touch', () => {
     useTabDrag().startTabPointerDrag({ id: 'tab-1' } as Tab, {
       button: 0,
       pointerType: 'touch',
+      pointerId: 1,
       clientX: 0,
       clientY: 0,
     } as PointerEvent);
   }
 
-  function moveTo(clientX: number) {
-    const touchMove = new Event('touchmove', { cancelable: true });
-    window.dispatchEvent(touchMove);
-    window.dispatchEvent(new MouseEvent('pointermove', {
+  function pointerEvent(type: string, clientX: number, pointerId = 1) {
+    const event = new MouseEvent(type, {
       clientX,
       clientY: 0,
-    }));
+    });
+    Object.defineProperty(event, 'pointerId', { value: pointerId });
+    window.dispatchEvent(event);
+  }
+
+  // The strip calls handleTabStripTouchMove from its own non-passive listener.
+  function moveTo(clientX: number, pointerId = 1) {
+    const touchMove = new Event('touchmove', { cancelable: true }) as TouchEvent;
+    useTabDrag().handleTabStripTouchMove(touchMove);
+    pointerEvent('pointermove', clientX, pointerId);
     return touchMove;
   }
 
@@ -149,11 +157,20 @@ describe('tab drag by touch', () => {
     expect(touchMove.defaultPrevented).toBe(true);
     expect(useTabDrag().tabDragState.value?.tab.id).toBe('tab-1');
 
-    window.dispatchEvent(new MouseEvent('pointerup', {
-      clientX: 40,
-      clientY: 0,
-    }));
+    pointerEvent('pointerup', 40);
 
     expect(workspacesStoreMock.moveTab).toHaveBeenCalledWith('tab-1', 'pane-1', 0);
+  });
+
+  it('ignores a second finger', () => {
+    vi.useFakeTimers();
+    touchDown();
+
+    moveTo(40, 2);
+    pointerEvent('pointercancel', 40, 2);
+    vi.advanceTimersByTime(300);
+    moveTo(40);
+
+    expect(useTabDrag().tabDragState.value?.tab.id).toBe('tab-1');
   });
 });
