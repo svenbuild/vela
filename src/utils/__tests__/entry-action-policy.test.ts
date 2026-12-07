@@ -121,5 +121,13 @@ describe('entry-action-policy', () => {
       expect(isActionBlockedByEntryPolicy('delete', entries, 'linux')).toBe(true);
       expect(isActionBlockedByEntryPolicy('copy', entries, 'linux')).toBe(false);
     });
+
+    it('lets an archive inside a writable archive be changed as one file', () => {
+      rememberArchive('/home/ann/outer.zip', null);
+      rememberArchive('/home/ann/outer.zip/inner.zip', 'nested');
+
+      expect(getEntryActionPolicy('/home/ann/outer.zip/inner.zip', 'linux')).toBe('archive-entry');
+      expect(getEntryActionPolicy('/home/ann/outer.zip/inner.zip/x.txt', 'linux')).toBe('read-only-archive-entry');
+    });
   });
 });

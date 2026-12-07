@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { systemDrives } from '@/stores/runtime/system-drives';
-import { canonicalizePath } from '@/utils/normalize-path';
+import { canonicalizePath, getParentDirectory } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { isProtectedSystemPath } from '@/utils/is-protected-system-path';
@@ -60,8 +60,9 @@ export function getEntryActionPolicy(path: string, platform: string | null, meta
     return 'virtual-location';
   }
 
+  // The archive that holds the entry decides; an archive inside it is changed as one file.
   if (isArchiveEntryPath(path)) {
-    return getArchiveReadOnlyReason(path) === null ? 'archive-entry' : 'read-only-archive-entry';
+    return getArchiveReadOnlyReason(getParentDirectory(path)) === null ? 'archive-entry' : 'read-only-archive-entry';
   }
 
   const canonicalPath = canonicalizePath(path);
