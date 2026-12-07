@@ -585,9 +585,12 @@ export function useFileBrowserNavigation(
     }
   }
 
-  /** Stops when another navigation starts meanwhile, and climbs on when a parent vanishes before its read. */
-  async function navigateToNearestExistingAncestor(): Promise<void> {
-    let generation = readGeneration;
+  /**
+   * Stops when another navigation started after `generation` (callers pass the one from before
+   * their own check), and climbs on when a parent vanishes before its read.
+   */
+  async function navigateToNearestExistingAncestor(startingGeneration = readGeneration): Promise<void> {
+    let generation = startingGeneration;
 
     function isStale(): boolean {
       return isDisposed || readGeneration !== generation;
@@ -617,17 +620,18 @@ export function useFileBrowserNavigation(
     }
 
     if (!isStale()) {
-      await navigateToDefaultDirectory();
+      await navigateToDefaultDirectory(isStale);
     }
   }
 
   async function validateCurrentPath(): Promise<void> {
     if (!currentPath.value) return;
 
+    const generation = readGeneration;
     const pathIsAccessible = await directoryPathExists(currentPath.value);
 
     if (!pathIsAccessible) {
-      await navigateToNearestExistingAncestor();
+      await navigateToNearestExistingAncestor(generation);
     }
   }
 
@@ -786,7 +790,7 @@ export function useFileBrowserNavigation(
     schedulePendingDirectoryRecordIfCurrent(targetPath);
   }
 
-  async function navigateToDefaultDirectory() {
+  async function navigateToDefaultDirectory(isStale = () => false) {
     const defaultPath = await resolveDefaultDirectory({
       ...createDefaultDirectoryResolveInput(
         userSettingsStore.userSettings.navigator?.defaultDirectory,
@@ -794,7 +798,10 @@ export function useFileBrowserNavigation(
       ),
       pathExists: candidatePath => invoke<boolean>('path_exists', { path: candidatePath }),
     });
-    await navigateToResolvedPath(defaultPath);
+
+    if (!isStale()) {
+      await navigateToResolvedPath(defaultPath);
+    }
   }
 
   async function navigateToHome() {
