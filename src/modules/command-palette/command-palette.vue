@@ -23,7 +23,7 @@ import {
 } from '@/stores/runtime/shortcuts';
 import { useSettingsStore } from '@/stores/runtime/settings';
 import { NAVIGATOR_VIEW_MODES } from '@/types/user-settings';
-import { isInputFieldActive } from '@/utils/dom-interaction-state';
+import { isDialogOpened, isInputFieldActive } from '@/utils/dom-interaction-state';
 
 type PaletteCommand = {
   id: string;
@@ -109,16 +109,25 @@ const router = useRouter();
 const shortcutsStore = useShortcutsStore();
 const settingsStore = useSettingsStore();
 const isOpen = ref(false);
+// The command chosen in this opening of the palette, run once after the dialog has closed.
 let pendingCommand: PaletteCommand | null = null;
+// Where focus was when the palette opened; it goes back there when the palette closes.
+let focusBeforeOpen: HTMLElement | null = null;
 
 function shortcutCommand(id: ShortcutId): PaletteCommand {
+  const definition = shortcutsStore.getShortcutDefinition(id);
+
   return {
     id,
-    title: t(shortcutsStore.getShortcutDefinition(id)?.labelKey ?? id),
-    shortcut: shortcutsStore.getShortcutLabel(id),
+    title: t(definition?.labelKey ?? id),
+    shortcut: shortcutsStore.definitions
+      .filter(slot => slot.id === id)
+      .map(shortcutsStore.getShortcutBindingLabel)
+      .filter(Boolean)
+      .join(', '),
     run: () => {
-      // Focus went back to where the palette was opened; most commands do not run while typing.
-      if (isInputFieldActive()) {
+      // Leave a field only for commands that do not run while typing (rename keeps its editor).
+      if (definition?.conditions.inputFieldIsActive === false && isInputFieldActive()) {
         (document.activeElement as HTMLElement).blur();
       }
 
@@ -178,22 +187,45 @@ async function runCommand(command: PaletteCommand) {
   }
 }
 
-// The event comes while the dialog is still in the page; the next task runs after it is removed
-// and focus is back, so the command acts on the file view.
-function handleCloseAutoFocus() {
+// The event comes while the dialog is still in the page; the next task runs after it is removed,
+// so focus can go back and the command acts on the file view.
+function handleCloseAutoFocus(event: Event) {
   const command = pendingCommand;
+  const focusTarget = focusBeforeOpen;
   pendingCommand = null;
+  focusBeforeOpen = null;
+  event.preventDefault();
 
-  if (command) {
-    setTimeout(() => void runCommand(command), 0);
+  setTimeout(() => {
+    if (focusTarget?.isConnected) {
+      focusTarget.focus();
+    }
+
+    if (command) {
+      void runCommand(command);
+    }
+  }, 0);
+}
+
+function togglePalette(): boolean {
+  if (isOpen.value) {
+    isOpen.value = false;
+    return true;
   }
+
+  // Commands do not run while another dialog is open.
+  if (isDialogOpened()) {
+    return false;
+  }
+
+  pendingCommand = null;
+  focusBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  isOpen.value = true;
+  return true;
 }
 
 onMounted(() => {
-  shortcutsStore.registerHandler('toggleCommandPalette', () => {
-    isOpen.value = !isOpen.value;
-    return true;
-  });
+  shortcutsStore.registerHandler('toggleCommandPalette', togglePalette);
 });
 
 onUnmounted(() => {
