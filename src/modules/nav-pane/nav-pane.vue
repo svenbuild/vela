@@ -351,6 +351,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
   flex: 1;
   flex-direction: column;
   overflow-y: auto;
+
   /* Visible when the window is too short for all items, so the hidden ones are not missed */
   scrollbar-color: hsl(var(--border)) transparent;
   scrollbar-width: thin;
