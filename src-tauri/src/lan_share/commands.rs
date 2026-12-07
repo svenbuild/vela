@@ -2,8 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use tauri::Emitter;
+
 use super::server;
-use super::types::{LanShareResult, LAN_SHARE_APP};
+use super::types::{LanShareResult, ON_LINKS_CHANGED};
+
+/// Event with the new links of all shares after mDNS renamed the host.
+const LINKS_CHANGED_EVENT: &str = "lan-share-links-changed";
 
 #[tauri::command]
 pub async fn start_lan_share(
@@ -14,7 +19,11 @@ pub async fn start_lan_share(
     host_name: String,
     replace_id: Option<String>,
 ) -> Result<LanShareResult, String> {
-    LAN_SHARE_APP.get_or_init(|| app);
+    ON_LINKS_CHANGED.get_or_init(|| {
+        Box::new(move |results| {
+            let _ = app.emit(LINKS_CHANGED_EVENT, &results);
+        })
+    });
     server::start_lan_share(path, share_mode, hub_paths, host_name, replace_id).await
 }
 

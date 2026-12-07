@@ -20,7 +20,7 @@ use super::streaming::canonicalize_hub_paths;
 use super::tls::{generate_self_signed_tls, reload_self_signed_tls};
 use super::types::{
     LanShareResult, RunningServer, Share, ShareState, HTTPS_DEFAULT_PORT, HTTP_DEFAULT_PORT,
-    LAN_SERVER, LAN_SHARE_APP, LINKS_CHANGED_EVENT, SHUTDOWN_GRACE,
+    LAN_SERVER, ON_LINKS_CHANGED, SHUTDOWN_GRACE,
 };
 
 /// Lowercase letters, digits and hyphens, 1 to 63 characters, no hyphen at either end.
@@ -218,9 +218,8 @@ async fn follow_mdns_rename(host_name: String, new_host: String) {
     log::info!("mDNS name {host_name}.local is taken, links use {new_host}.local");
     server.link_host = new_host;
 
-    if let Some(app) = LAN_SHARE_APP.get() {
-        use tauri::Emitter;
-        let _ = app.emit(LINKS_CHANGED_EVENT, current_results(server));
+    if let Some(on_links_changed) = ON_LINKS_CHANGED.get() {
+        on_links_changed(current_results(server));
     }
 }
 

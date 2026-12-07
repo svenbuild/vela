@@ -62,16 +62,17 @@ pub(super) struct RunningServer {
     pub(super) shares: ShareList,
 }
 
-/// Set by the commands; tells the app about links that changed by themselves.
-pub(super) static LAN_SHARE_APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
+pub(super) type LinksChanged = Box<dyn Fn(Vec<LanShareResult>) + Send + Sync>;
 
-/// Event with the new links of all shares after mDNS renamed the host.
-pub(super) const LINKS_CHANGED_EVENT: &str = "lan-share-links-changed";
+/// Set by the commands; tells the app about links that changed by themselves. A callback keeps
+/// the tauri event code out of the server, so the test binary does not link the webview runtime
+/// (on Windows it then fails to start with STATUS_ENTRYPOINT_NOT_FOUND).
+pub(super) static ON_LINKS_CHANGED: std::sync::OnceLock<LinksChanged> = std::sync::OnceLock::new();
 
 pub(super) static LAN_SERVER: once_cell::sync::Lazy<Mutex<Option<RunningServer>>> =
     once_cell::sync::Lazy::new(|| Mutex::new(None));
 
-#[derive(Clone, Serialize)]
+#[derive(Serialize)]
 pub struct LanShareResult {
     /// The app stops and switches the share by this id.
     pub id: String,
