@@ -893,6 +893,34 @@ describe('shortcuts store', () => {
     routerCurrentRouteMock.value = { name: 'home' };
     expect(shortcutsStore.isShortcutAvailable('openNewTab')).toBe(false);
   });
+
+  it('hides a command from the palette while its registration says it would do nothing', () => {
+    const shortcutsStore = useShortcutsStore();
+    let isSearchOpen = true;
+
+    shortcutsStore.registerHandler('viewModeTiles', vi.fn(), { isAvailable: () => !isSearchOpen });
+    expect(shortcutsStore.isShortcutAvailable('viewModeTiles')).toBe(false);
+
+    isSearchOpen = false;
+    expect(shortcutsStore.isShortcutAvailable('viewModeTiles')).toBe(true);
+  });
+
+  it('runs delete only with a selection', async () => {
+    const shortcutsStore = useShortcutsStore();
+    const deleteHandler = vi.fn();
+    let hasSelection = false;
+
+    shortcutsStore.registerHandler('delete', deleteHandler, { checkItemSelected: () => hasSelection });
+
+    expect(shortcutsStore.isShortcutAvailable('delete')).toBe(false);
+    expect(await shortcutsStore.executeShortcut('delete')).toBe(false);
+    expect(deleteHandler).not.toHaveBeenCalled();
+
+    hasSelection = true;
+    expect(shortcutsStore.isShortcutAvailable('delete')).toBe(true);
+    await shortcutsStore.executeShortcut('delete');
+    expect(deleteHandler).toHaveBeenCalledOnce();
+  });
 });
 
 describe('matchesShortcut', () => {

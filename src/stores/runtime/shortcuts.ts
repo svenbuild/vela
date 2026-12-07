@@ -495,6 +495,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     conditions: {
       inputFieldIsActive: false,
       dialogIsOpened: false,
+      dirItemIsSelected: true,
     },
     isReadOnly: false,
   },
@@ -509,6 +510,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     conditions: {
       inputFieldIsActive: false,
       dialogIsOpened: false,
+      dirItemIsSelected: true,
     },
     isReadOnly: false,
   },
@@ -1603,6 +1605,8 @@ type ShortcutHandlerResult = ReturnType<ShortcutHandler>;
 type HandlerRegistration = {
   handler: ShortcutHandler;
   checkItemSelected?: () => boolean;
+  // Hides the command from the palette while it would do nothing.
+  isAvailable?: () => boolean;
 };
 
 export const useShortcutsStore = defineStore('shortcuts', () => {
@@ -2009,11 +2013,11 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
   function registerHandler(
     shortcutId: ShortcutId,
     handler: ShortcutHandler,
-    options?: { checkItemSelected?: () => boolean },
+    options?: Omit<HandlerRegistration, 'handler'>,
   ): void {
     handlers.value.set(shortcutId, {
+      ...options,
       handler,
-      checkItemSelected: options?.checkItemSelected,
     });
   }
 
@@ -2047,7 +2051,12 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     const definition = getShortcutDefinition(shortcutId);
     const registration = handlers.value.get(shortcutId);
 
-    if (!definition || !registration || !isShortcutScopeRouteActive(definition.scope)) {
+    if (
+      !definition
+      || !registration
+      || !isShortcutScopeRouteActive(definition.scope)
+      || registration.isAvailable?.() === false
+    ) {
       return false;
     }
 
