@@ -6,7 +6,7 @@ import cloneDeep from 'lodash.clonedeep';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { APPEARANCE_RANGES, createDefaultAppearance } from '@/modules/appearance';
 import { glyphPalette } from '@/modules/glyph-palette';
-import type { AppearanceSettings, UserSettingsPath } from '@/types/user-settings';
+import type { AppearanceSettings, Theme, UserSettingsPath } from '@/types/user-settings';
 
 type AppearanceKey = keyof AppearanceSettings;
 
@@ -17,11 +17,23 @@ export function useAppearanceSettings() {
   /** Glyph colours are on and the rice provides a palette, so Glyph decides the colours. */
   const isGlyphLive = computed(() => appearance.value.glyphPalette && glyphPalette.value !== null);
 
-  function setAppearance(values: Partial<AppearanceSettings>) {
-    return userSettingsStore.setMany(Object.entries(values).map(([key, value]) => ({
-      key: `appearance.${key}` as UserSettingsPath,
-      value: cloneDeep(value),
-    })));
+  /**
+   * One write. With a theme it goes last, so everything applies before the first await (one
+   * transition) and other windows (an open file dialog) get the theme-changed event.
+   */
+  function setAppearance(values: Partial<AppearanceSettings>, theme?: Theme) {
+    return userSettingsStore.setMany([
+      ...Object.entries(values).map(([key, value]) => ({
+        key: `appearance.${key}` as UserSettingsPath,
+        value: cloneDeep(value),
+      })),
+      ...(theme === undefined
+        ? []
+        : [{
+            key: 'theme' as const,
+            value: theme,
+          }]),
+    ]);
   }
 
   function resetAppearance(keys: AppearanceKey[]) {

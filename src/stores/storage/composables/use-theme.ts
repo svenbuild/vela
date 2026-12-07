@@ -72,19 +72,34 @@ export function useTheme(
     void setWindowBackgroundClear(appearance.transparency > 0);
   }
 
-  // Look changes (a slider drag fires many) are applied at most once per frame
+  // Look changes (a slider drag fires many) are applied at most once per frame. A theme transition
+  // applies the whole look itself, so while one is waiting for its snapshot no frame apply runs:
+  // else the snapshot would already show the new look and the transition would snap.
   let applyPending = false;
+  let applyFrame = 0;
+  let transitionApplyPending = false;
 
   function scheduleApply() {
-    if (applyPending) {
+    if (applyPending || transitionApplyPending) {
       return;
     }
 
     applyPending = true;
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       applyPending = false;
       applyTheme(themeSettingRef.value);
     });
+
+    if (applyPending) {
+      applyFrame = frame;
+    }
+  }
+
+  function cancelScheduledApply() {
+    if (applyPending) {
+      cancelAnimationFrame(applyFrame);
+      applyPending = false;
+    }
   }
 
   function transitionsEnabled() {
@@ -164,23 +179,42 @@ export function useTheme(
     }
 
     cancelActiveViewTransition();
+    cancelScheduledApply();
 
     const viewTransitionDocument = document as ViewTransitionDocument;
     const transitionId = activeViewTransitionId + 1;
     activeViewTransitionId = transitionId;
+    transitionApplyPending = true;
 
     try {
-      activeViewTransition = viewTransitionDocument.startViewTransition?.(applyThemeChange) ?? null;
+      activeViewTransition = viewTransitionDocument.startViewTransition?.(() => {
+        transitionApplyPending = false;
+        applyThemeChange();
+      }) ?? null;
     }
     catch {
       activeViewTransition = null;
+      transitionApplyPending = false;
       applyThemeChange();
       return;
     }
 
-    activeViewTransition?.ready
+    if (!activeViewTransition) {
+      transitionApplyPending = false;
+      applyThemeChange();
+      return;
+    }
+
+    activeViewTransition.ready
       .then(() => animateViewTransition(transitionId))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        // A skipped transition may never run its callback; look changes must not stay blocked
+        if (transitionApplyPending) {
+          transitionApplyPending = false;
+          scheduleApply();
+        }
+      });
   }
 
   function applyTheme(theme: Theme) {

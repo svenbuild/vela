@@ -191,12 +191,23 @@
   background-color: var(--vela-line);
 }
 
-/* Blur is opt-in (Appearance, blur above 0 sets .vela-blur on <html>). Without it nothing uses
-   backdrop-filter, also not Sigma's older overlays. */
+/* Blur is opt-in (Appearance, blur above 0 sets .vela-blur on <html>) and only for the layers
+   below. Every other backdrop-filter stays off, also Sigma's older ones (for example the 12 px of
+   the drag overlay), with or without blur. */
 
-:root:not(.vela-blur) *,
-:root:not(.vela-blur) *::before,
-:root:not(.vela-blur) *::after {
+*:not(:root.vela-blur :is(
+  .sigma-ui-dialog-overlay,
+  .sigma-ui-dropdown-menu-content,
+  .sigma-ui-dropdown-menu-sub-content,
+  .sigma-ui-context-menu-content,
+  .sigma-ui-context-menu-sub-content,
+  .sigma-ui-popover-content,
+  .sigma-ui-select-content,
+  .sigma-ui-combobox-list,
+  .sigma-ui-tooltip-content
+)),
+*::before,
+*::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }

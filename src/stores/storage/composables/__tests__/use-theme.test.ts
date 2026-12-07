@@ -230,6 +230,64 @@ describe('useTheme', () => {
     expect(themeVersion.value - start).toBe(4);
   });
 
+  it('applies a preset that flips light or dark once, inside the view transition', async () => {
+    const frames: FrameRequestCallback[] = [];
+    let transitionCallback: (() => void) | null = null;
+
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      frames[id - 1] = () => undefined;
+    });
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      writable: true,
+      value: (callback: () => void) => {
+        transitionCallback = callback;
+        return {
+          ready: new Promise(() => undefined),
+          skipTransition: vi.fn(),
+        };
+      },
+    });
+    Object.defineProperty(document.documentElement, 'animate', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(),
+    });
+
+    const theme = ref<Theme>('dark');
+    const appearance = ref<AppearanceSettings>({
+      ...createDefaultAppearance(),
+      glyphPalette: false,
+    });
+    const { currentTheme } = useTheme(theme, undefined, ref(true), appearance);
+    const start = themeVersion.value;
+
+    // Both orders: the look first (frame already scheduled) and the theme first
+    appearance.value.preset = 'latte';
+    await nextTick();
+    theme.value = 'light';
+    await nextTick();
+    frames.forEach(frame => frame(0));
+
+    expect(themeVersion.value - start).toBe(0);
+    expect(currentTheme.value).toBe('dark');
+
+    transitionCallback!();
+    expect(themeVersion.value - start).toBe(1);
+    expect(currentTheme.value).toBe('light');
+
+    theme.value = 'dark';
+    await nextTick();
+    appearance.value.preset = '';
+    await nextTick();
+    frames.forEach(frame => frame(0));
+    transitionCallback!();
+
+    expect(themeVersion.value - start).toBe(2);
+    expect(currentTheme.value).toBe('dark');
+  });
+
   it('takes colours and light or dark from a scheme preset, own colours on top', async () => {
     const appearance = ref<AppearanceSettings>({
       ...createDefaultAppearance(),

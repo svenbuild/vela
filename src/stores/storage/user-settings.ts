@@ -65,8 +65,11 @@ import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
 export const USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT = 'user-settings:info-panel-show-changed';
 
+// The preset and the Glyph switch decide light or dark too, so they travel with the theme
 type ThemeChangedEventPayload = {
   theme: Theme;
+  preset: string;
+  glyphPalette: boolean;
 };
 
 type InfoPanelShowChangedEventPayload = {
@@ -470,7 +473,12 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   async function broadcastThemeChange(theme: Theme) {
     try {
-      await emit(USER_SETTINGS_THEME_CHANGED_EVENT, { theme } satisfies ThemeChangedEventPayload);
+      const { preset, glyphPalette } = userSettings.value.appearance;
+      await emit(USER_SETTINGS_THEME_CHANGED_EVENT, {
+        theme,
+        preset,
+        glyphPalette,
+      } satisfies ThemeChangedEventPayload);
     }
     catch (error) {
       console.error('Failed to broadcast theme change:', error);
@@ -495,11 +503,23 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       themeChangeEventUnlisten.value = await listen<ThemeChangedEventPayload>(
         USER_SETTINGS_THEME_CHANGED_EVENT,
         (event) => {
-          if (event.payload.theme === userSettings.value.theme) {
-            return;
+          const { theme, preset, glyphPalette } = event.payload;
+          const appearance = userSettings.value.appearance;
+
+          // Applied together (and not saved, the sender did), so one change is one apply
+          if (typeof preset === 'string' && typeof glyphPalette === 'boolean') {
+            if (appearance.preset !== preset) {
+              appearance.preset = preset;
+            }
+
+            if (appearance.glyphPalette !== glyphPalette) {
+              appearance.glyphPalette = glyphPalette;
+            }
           }
 
-          userSettings.value.theme = event.payload.theme;
+          if (theme !== userSettings.value.theme) {
+            userSettings.value.theme = theme;
+          }
         },
       );
     }

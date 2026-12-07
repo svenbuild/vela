@@ -10,17 +10,15 @@ import { platform } from '@tauri-apps/plugin-os';
 const OPAQUE_BACKGROUND: [number, number, number, number] = [0, 0, 0, 255];
 const CLEAR_BACKGROUND: [number, number, number, number] = [0, 0, 0, 0];
 let isClear = false;
+let wantClear = false;
+let isApplying = false;
 
-export async function setWindowBackgroundClear(clear: boolean) {
-  if (clear === isClear) {
-    return;
-  }
-
+async function applyBackground(clear: boolean): Promise<boolean> {
   try {
     const currentWindow = getCurrentWebviewWindow();
 
     if (currentWindow.label !== 'main') {
-      return;
+      return true;
     }
 
     const color = clear ? CLEAR_BACKGROUND : OPAQUE_BACKGROUND;
@@ -33,9 +31,36 @@ export async function setWindowBackgroundClear(clear: boolean) {
       await currentWindow.setBackgroundColor(color);
     }
 
-    isClear = clear;
+    return true;
   }
   catch (error) {
     console.error('Failed to set the window background:', error);
+    return false;
+  }
+}
+
+/** One native call at a time; when it ends, the latest wish is applied if it changed meanwhile. */
+export async function setWindowBackgroundClear(clear: boolean) {
+  wantClear = clear;
+
+  if (isApplying) {
+    return;
+  }
+
+  isApplying = true;
+
+  try {
+    while (wantClear !== isClear) {
+      const target = wantClear;
+
+      if (!await applyBackground(target)) {
+        break;
+      }
+
+      isClear = target;
+    }
+  }
+  finally {
+    isApplying = false;
   }
 }

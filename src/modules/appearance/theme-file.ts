@@ -6,7 +6,9 @@
 
 import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
-import { appearanceLook, normalizeAppearance, type AppearanceLook } from './appearance';
+import {
+  appearanceLook, isRecord, normalizeAppearance, presetPalette, type AppearanceLook,
+} from './appearance';
 
 export const THEME_FILE_FORMAT = 'vela-theme';
 export const THEME_FILE_VERSION = 1;
@@ -87,19 +89,23 @@ export function parseThemeFile(text: string): ThemeFileResult {
     };
   }
 
-  const look = appearanceLook(normalizeAppearance(file));
-  const values = [look.customCss, ...Object.values(look.tokens)];
+  // Checked before normalizing, which drops a colour token like url(...) without an error
+  const rawValues = [file.customCss, ...(isRecord(file.tokens) ? Object.values(file.tokens) : [])];
 
-  if (values.some(hasExternalReference)) {
+  if (rawValues.some(value => typeof value === 'string' && hasExternalReference(value))) {
     return {
       ok: false,
       error: 'externalReference',
     };
   }
 
+  const look = appearanceLook(normalizeAppearance(file));
+  const palette = presetPalette(look.preset);
+
   return {
     ok: true,
-    theme: normalizeThemeSelection(String(file.theme)),
+    // A scheme preset fixes its own light or dark
+    theme: palette ? (palette.light ? 'light' : 'dark') : normalizeThemeSelection(String(file.theme)),
     // Imported CSS could hide the whole window; the user turns it on after looking at it
     look: {
       ...look,

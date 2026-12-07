@@ -277,7 +277,7 @@ function clampSetting(name: NumericSetting, value: unknown): number {
   return Math.min(max, Math.max(min, Math.round(value / step) * step));
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 

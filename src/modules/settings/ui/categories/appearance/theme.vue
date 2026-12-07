@@ -58,36 +58,8 @@ function presetName(preset: ThemePreset) {
   return preset.name ?? t(themeNameKeys[preset.base]);
 }
 
-// Preset and theme in one write, theme last: both apply before the first await, so one transition.
-// The theme also reaches other windows (an open file dialog) through the theme-changed event.
-function setThemeSource(values: {
-  glyphPalette?: boolean;
-  preset: string;
-  theme: Theme;
-}) {
-  return userSettingsStore.setMany([
-    ...(values.glyphPalette === undefined
-      ? []
-      : [{
-          key: 'appearance.glyphPalette' as const,
-          value: values.glyphPalette,
-        }]),
-    {
-      key: 'appearance.preset',
-      value: values.preset,
-    },
-    {
-      key: 'theme',
-      value: values.theme,
-    },
-  ]);
-}
-
 function setTheme(theme: string | number) {
-  void setThemeSource({
-    preset: '',
-    theme: normalizeThemeSelection(String(theme)),
-  });
+  void setAppearance({ preset: '' }, normalizeThemeSelection(String(theme)));
 }
 
 function setGlyphPalette(enabled: boolean) {
@@ -95,19 +67,17 @@ function setGlyphPalette(enabled: boolean) {
 }
 
 function applyPreset(preset: ThemePreset) {
-  void setThemeSource({
+  void setAppearance({
     glyphPalette: false,
     preset: preset.scheme,
-    theme: preset.base,
-  });
+  }, preset.base);
 }
 
 function reset() {
-  void setThemeSource({
+  void setAppearance({
     glyphPalette: true,
     preset: '',
-    theme: 'dark',
-  });
+  }, 'dark');
 }
 </script>
 

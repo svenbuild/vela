@@ -15,9 +15,11 @@ export async function loadSafeMode() {
       safeMode.value = true;
     });
 
-    safeMode.value = await invoke<boolean>('is_safe_mode');
+    // The event may arrive before this reply; safe mode only ever turns on
+    const started = await invoke<boolean>('is_safe_mode');
+    safeMode.value = safeMode.value || started;
   }
   catch {
-    safeMode.value = false;
+    // Not in Tauri (tests): safe mode stays as it is
   }
 }

@@ -87,8 +87,7 @@ async function importTheme() {
       return;
     }
 
-    await setAppearance(result.look);
-    await userSettingsStore.set('theme', result.theme);
+    await setAppearance(result.look, result.theme);
     toast.success(t('settings.appearance.themeImported'));
   }
   catch (error) {
@@ -97,8 +96,7 @@ async function importTheme() {
 }
 
 async function resetAll() {
-  await setAppearance(createDefaultAppearance());
-  await userSettingsStore.set('theme', 'dark');
+  await setAppearance(createDefaultAppearance(), 'dark');
   await resetDetailsPane();
 }
 </script>

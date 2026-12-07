@@ -48,6 +48,23 @@ describe('theme files', () => {
     });
   });
 
+  it('takes light or dark from a scheme preset', () => {
+    const result = parseThemeFile(file({
+      theme: 'dark',
+      preset: 'latte',
+    }));
+
+    expect(result.ok && result.theme).toBe('light');
+    expect(result.ok && result.look.preset).toBe('latte');
+  });
+
+  it('refuses a url() in a colour token instead of dropping it', () => {
+    expect(parseThemeFile(file({ tokens: { '--vela-bg': 'url(https://example.com/a.png)' } }))).toEqual({
+      ok: false,
+      error: 'externalReference',
+    });
+  });
+
   it('keeps the own CSS switch on when the file has no CSS', () => {
     const result = parseThemeFile(createThemeFile('dark', createDefaultAppearance()));
 
