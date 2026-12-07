@@ -65,7 +65,7 @@ function handleCloseAutoFocus(event: Event) {
   padding: var(--vela-space-5);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-menu);
-  background-color: var(--vela-s1);
+  background-color: var(--vela-surface);
   color: var(--vela-fg);
   outline: none;
   transform-origin: var(--reka-popover-content-transform-origin);

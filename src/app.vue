@@ -35,6 +35,5 @@ init();
 #app {
   display: flex;
   height: 100vh;
-  background-color: var(--vela-bg);
 }
 </style>

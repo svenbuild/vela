@@ -247,7 +247,6 @@ onBeforeUnmount(() => {
   height: var(--vela-commandbar);
   flex: none;
   align-items: center;
-  background-color: var(--vela-bg);
 }
 
 .window-toolbar-action-layer > .window-toolbar-spacer {

@@ -21,7 +21,7 @@ import {
   DEFAULT_BACKGROUND_FILE_NAME,
 } from '@/data/background-media';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
-import { sanitizeTokenOverrides } from '@/modules/glyph-palette';
+import { createDefaultAppearance, loadSafeMode, normalizeAppearance } from '@/modules/appearance';
 import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
@@ -65,8 +65,11 @@ import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
 export const USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT = 'user-settings:info-panel-show-changed';
 
+// The preset and the Glyph switch decide light or dark too, so they travel with the theme
 type ThemeChangedEventPayload = {
   theme: Theme;
+  preset: string;
+  glyphPalette: boolean;
 };
 
 type InfoPanelShowChangedEventPayload = {
@@ -91,19 +94,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       isRtl: false,
     },
     theme: 'dark',
-    appearance: {
-      glyphPalette: true,
-      tokens: {},
-      customCss: '',
-      layout: {
-        navPane: 'left',
-        commandBar: true,
-        statusBar: true,
-      },
-    },
-    text: {
-      font: 'Space Grotesk',
-    },
+    appearance: createDefaultAppearance(),
     transparentToolbars: false,
     dateTime: {
       month: 'short',
@@ -320,26 +311,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     return {
       brightness: 100,
       contrast: 100,
-      dialogOverlayBlur: 0,
     };
   }
 
   function clampVisualFilterValue(value: number): number {
     return Math.min(200, Math.max(80, value));
-  }
-
-  function clampDialogOverlayBlur(value: number): number {
-    const candidate = Number.isFinite(value) ? Math.round(value) : 8;
-    return Math.min(32, Math.max(0, candidate));
-  }
-
-  function applyDialogOverlayBackdropBlur(blurPixels: number) {
-    if (typeof document === 'undefined' || !document.documentElement) {
-      return;
-    }
-
-    const blur = clampDialogOverlayBlur(blurPixels);
-    document.documentElement.style.setProperty('--sigma-dialog-overlay-backdrop-blur', `${blur}px`);
   }
 
   function applyBodyVisualFilters(visualFilters: Pick<VisualFiltersSettings, 'brightness' | 'contrast'>) {
@@ -354,9 +330,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     document.documentElement.style.setProperty('--sigma-visual-filter-contrast', String(contrast));
   }
 
-  const defaultFontFamily = computed(
-    () => userSettings.value.text?.font ?? 'Space Grotesk',
-  );
   const themeSettingRef = computed(() => userSettings.value.theme);
   const normalizedThemeSelection = computed(() => normalizeThemeSelection(userSettings.value.theme));
   const { setTheme } = useTheme(
@@ -370,14 +343,12 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     () => [
       userSettings.value.visualFilters.brightness,
       userSettings.value.visualFilters.contrast,
-      userSettings.value.visualFilters.dialogOverlayBlur,
     ] as const,
-    ([brightness, contrast, dialogOverlayBlur]) => {
+    ([brightness, contrast]) => {
       applyBodyVisualFilters({
         brightness,
         contrast,
       });
-      applyDialogOverlayBackdropBlur(dialogOverlayBlur);
     },
     { immediate: true },
   );
@@ -413,7 +384,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
 
     normalizeInfusionPagesBlendSettings();
-    userSettings.value.appearance.tokens = sanitizeTokenOverrides(userSettings.value.appearance.tokens);
+    userSettings.value.appearance = normalizeAppearance(userSettings.value.appearance);
   }
 
   function normalizeInfusionPagesBlendSettings() {
@@ -502,7 +473,12 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   async function broadcastThemeChange(theme: Theme) {
     try {
-      await emit(USER_SETTINGS_THEME_CHANGED_EVENT, { theme } satisfies ThemeChangedEventPayload);
+      const { preset, glyphPalette } = userSettings.value.appearance;
+      await emit(USER_SETTINGS_THEME_CHANGED_EVENT, {
+        theme,
+        preset,
+        glyphPalette,
+      } satisfies ThemeChangedEventPayload);
     }
     catch (error) {
       console.error('Failed to broadcast theme change:', error);
@@ -527,11 +503,23 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       themeChangeEventUnlisten.value = await listen<ThemeChangedEventPayload>(
         USER_SETTINGS_THEME_CHANGED_EVENT,
         (event) => {
-          if (event.payload.theme === userSettings.value.theme) {
-            return;
+          const { theme, preset, glyphPalette } = event.payload;
+          const appearance = userSettings.value.appearance;
+
+          // Applied together (and not saved, the sender did), so one change is one apply
+          if (typeof preset === 'string' && typeof glyphPalette === 'boolean') {
+            if (appearance.preset !== preset) {
+              appearance.preset = preset;
+            }
+
+            if (appearance.glyphPalette !== glyphPalette) {
+              appearance.glyphPalette = glyphPalette;
+            }
           }
 
-          userSettings.value.theme = event.payload.theme;
+          if (theme !== userSettings.value.theme) {
+            userSettings.value.theme = theme;
+          }
         },
       );
     }
@@ -738,8 +726,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   }
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
+    // Known before the stored custom CSS is applied
+    const safeModeLoaded = loadSafeMode();
     const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('userSettings');
     await initUserSettings();
+    await safeModeLoaded;
     const loadedFromBootstrap = hydrateUserSettingsFromBootstrap(resolvedBootstrapFile);
 
     if (!loadedFromBootstrap && userSettingsStorage.value) {
@@ -766,7 +757,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   return {
     userSettings,
     userSettingsDefault,
-    defaultFontFamily,
     init,
     set,
     setMany,

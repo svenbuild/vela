@@ -354,22 +354,17 @@
         "title": "Temática",
         "themeTypeRadio": {
           "dark": "Oscuro",
-          "light": "Luz (en desarrollo)"
+          "light": "Claro"
         }
       }
     },
     "visualFilters": {
       "title": "Ajustes de estilo",
       "contrast": "Contraste: {n}%",
-      "brightness": "Brillo: {n}%",
-      "dialogOverlayBlur": "Desenfoque del fondo del diálogo: {n}px"
+      "brightness": "Brillo: {n}%"
     },
     "fonts": {
-      "fonts": "Fuentes",
-      "selectedFont": "Fuente seleccionada",
-      "defaultFont": "fuente predeterminada",
-      "reFetchSystemFonts": "Recuperar fuentes del sistema",
-      "resetFontToDefault": "Restablecer fuente a la predeterminada"
+      "reFetchSystemFonts": "Recuperar fuentes del sistema"
     },
     "dateTime": {
       "dateTime": "Fecha y hora",
@@ -548,7 +543,109 @@
         "launchAtStartupAction": "Activar (recomendado)"
       }
     },
-    "unavailableInPortableVersion": "No disponible en la versión portable"
+    "unavailableInPortableVersion": "No disponible en la versión portable",
+    "appearance": {
+      "resetSection": "Restablecer",
+      "themeDescription": "Claro u oscuro, la paleta Glyph en vivo y esquemas de color listos para usar.",
+      "glyphPalette": "Paleta Glyph",
+      "glyphLive": "En vivo: los colores siguen a glyph.json.",
+      "glyphMissing": "Activada, pero no se encontró glyph.json. Se usa el tema de abajo.",
+      "glyphOff": "Desactivada: se usan el tema y los colores propios de abajo.",
+      "lightOrDark": "Claro u oscuro",
+      "glyphDecidesTheme": "La paleta Glyph lo decide mientras está en vivo.",
+      "turnGlyphOff": "Desactivar Glyph",
+      "presets": "Preajustes",
+      "colors": "Colores propios",
+      "colorsDescription": "Los campos vacíos conservan el color del tema.",
+      "colorsOverGlyph": "Los colores propios prevalecen sobre la paleta Glyph en vivo. Los campos vacíos conservan su color.",
+      "useThemeColor": "Usar el color del tema",
+      "colorRoles": {
+        "bg": "Fondo de la ventana",
+        "s1": "Paneles y menús",
+        "s2": "Campos y resaltado",
+        "s3": "Superficies elevadas",
+        "fg": "Texto",
+        "grey": "Texto secundario",
+        "mute": "Desactivado",
+        "line": "Líneas",
+        "selected": "Selección",
+        "selected-ink": "Texto seleccionado",
+        "ink": "Texto en etiquetas",
+        "accent": "Acento",
+        "on-accent": "Texto sobre acento",
+        "red": "Alarma",
+        "folder": "Carpetas"
+      },
+      "textAndDensity": "Fuentes y densidad",
+      "fontRoles": {
+        "display": "Fuente de títulos",
+        "ui": "Fuente de la interfaz",
+        "mono": "Fuente de etiquetas"
+      },
+      "fontRoleHints": {
+        "display": "Números grandes y palabras cortas",
+        "ui": "Todo el texto corrido",
+        "mono": "Etiquetas, tamaños y fechas"
+      },
+      "bundledFont": "{font} (integrada)",
+      "textSize": "Tamaño del texto: {n} px",
+      "density": "Densidad",
+      "densityHint": "Altura de filas, pestañas y barras",
+      "densities": {
+        "compact": "Compacta",
+        "normal": "Normal",
+        "comfortable": "Cómoda"
+      },
+      "shapeAndEffects": "Forma y efectos",
+      "effectsDescription": "La transparencia y el desenfoque reducen la velocidad y están desactivados por defecto.",
+      "corners": "Radio de esquinas",
+      "gap": "Espacio entre paneles",
+      "transparency": "Transparencia",
+      "blur": "Desenfoque detrás de menús y diálogos",
+      "borders": "Bordes",
+      "borderStyles": {
+        "none": "Ninguno",
+        "thin": "Fino",
+        "thick": "Grueso"
+      },
+      "animations": "Animaciones",
+      "animationSpeed": "Duración de la animación",
+      "layout": "Diseño",
+      "navPane": "Panel de navegación",
+      "navPanePlacements": {
+        "left": "Izquierda",
+        "right": "Derecha",
+        "hidden": "Oculto"
+      },
+      "commandBar": "Barra de comandos",
+      "statusBar": "Barra de estado",
+      "detailsPane": "Panel de detalles",
+      "iconStroke": "Líneas de iconos",
+      "iconStrokes": {
+        "thin": "Finas",
+        "normal": "Normales",
+        "bold": "Gruesas"
+      },
+      "customCss": "CSS personalizado",
+      "customCssDescription": "Se añade después de todos los demás estilos. No se carga nada de internet.",
+      "themeFile": "Archivo de tema",
+      "themeFileDescription": "Colores, fuentes, tamaños, efectos y CSS personalizado como archivo JSON. El diseño no forma parte de él.",
+      "importTheme": "Importar",
+      "exportTheme": "Exportar",
+      "resetAll": "Restablecer toda la apariencia",
+      "themeImported": "Tema importado",
+      "themeExported": "Tema exportado",
+      "themeFileErrors": {
+        "tooLarge": "El archivo es mayor de 256 KB.",
+        "invalidJson": "El archivo no es un JSON válido.",
+        "wrongFormat": "Este no es un archivo de tema de Vela.",
+        "newerVersion": "El archivo de tema necesita una versión más reciente de Vela.",
+        "externalReference": "El tema carga archivos o direcciones web ({'@'}import, url(), // o un escape \\)."
+      },
+      "customCssEnabled": "Usar CSS personalizado",
+      "safeModeHint": "Si el CSS rompe la ventana, inicia Vela con --safe-mode para abrirla sin CSS personalizado.",
+      "safeModeOn": "Modo seguro: Vela se inició con --safe-mode, por lo que no se usa CSS personalizado."
+    }
   },
   "projectGithubButtons": {
     "projectPage": "Página del proyecto",
@@ -557,11 +654,11 @@
   },
   "settingsTabs": {
     "general": "General",
-    "uiAppearance": "Apariencia de la interfaz de usuario",
+    "uiAppearance": "Apariencia",
     "shortcuts": "Accesos directos",
     "tabsWorkspaces": "Pestañas",
     "search": "Buscar",
-    "dataStorage": "Almacenamiento de datos",
+    "dataStorage": "Almacenamiento",
     "stats": "Estadísticas",
     "experimental": "Experimental"
   },
@@ -597,7 +694,12 @@
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno",
-    "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal"
+    "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal",
+    "colors": "color, colores, paleta, acento, fondo",
+    "shape": "forma, radio, esquinas, espacio, borde, transparencia, desenfoque, animación, movimiento, velocidad",
+    "layout": "diseño, panel de navegación, barra de comandos, barra de estado, panel de detalles, iconos",
+    "customCss": "css, estilo, personalizado",
+    "themeFile": "tema, importar, exportar, archivo, restablecer"
   },
   "drag": {
     "moveItems": "Mover {count} elemento(s)",
