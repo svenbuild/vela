@@ -44,6 +44,13 @@ const menu = computed(() => (props.isContextMenu
       separator: DropdownMenuSeparator,
     }));
 
+// The dropdown stays open while options are changed; the context menu closes like the Explorer's.
+function keepMenuOpen(event: Event) {
+  if (!props.isContextMenu) {
+    event.preventDefault();
+  }
+}
+
 const SORT_COLUMNS: ListSortColumn[] = ['name', 'modified', 'kind', 'size', 'created'];
 
 const { t } = useI18n();
@@ -87,7 +94,7 @@ async function setSortDirection(value: unknown) {
       v-for="column in SORT_COLUMNS"
       :key="column"
       :value="column"
-      @select.prevent
+      @select="keepMenuOpen"
     >
       {{ getFileBrowserListColumnLabel(t, column) }}
     </component>
@@ -103,14 +110,14 @@ async function setSortDirection(value: unknown) {
     <component
       :is="menu.item"
       value="asc"
-      @select.prevent
+      @select="keepMenuOpen"
     >
       {{ t('settings.navigator.sortAscending') }}
     </component>
     <component
       :is="menu.item"
       value="desc"
-      @select.prevent
+      @select="keepMenuOpen"
     >
       {{ t('settings.navigator.sortDescending') }}
     </component>

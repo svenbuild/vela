@@ -67,13 +67,11 @@ async function setGrouping(value: unknown) {
       >
         <ContextMenuRadioItem
           value="list"
-          @select.prevent
         >
           {{ t('list') }}
         </ContextMenuRadioItem>
         <ContextMenuRadioItem
           value="grid"
-          @select.prevent
         >
           {{ t('grid') }}
         </ContextMenuRadioItem>
@@ -106,7 +104,6 @@ async function setGrouping(value: unknown) {
           v-for="option in groupingOptions"
           :key="option.value"
           :value="option.value"
-          @select.prevent
         >
           {{ option.label }}
         </ContextMenuRadioItem>
