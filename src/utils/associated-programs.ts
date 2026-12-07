@@ -65,6 +65,10 @@ export function clearAssociatedProgramsCache() {
   cache.clear();
 }
 
+// A default can change outside Vela (the Windows Open with dialog, system settings),
+// so look again after the window was in the background.
+window.addEventListener('focus', clearAssociatedProgramsCache);
+
 export function getInstalledApps() {
   return invoke<AssociatedProgram[]>('get_installed_apps');
 }

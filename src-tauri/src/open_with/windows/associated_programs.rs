@@ -310,7 +310,13 @@ unsafe fn get_default_program(
             return None;
         }
 
-        if !Path::new(&exe_path).exists() {
+        // Types without an app report OpenWith.exe ("Pick an app"); that is no default.
+        let exe = Path::new(&exe_path);
+        if !exe.exists()
+            || exe
+                .file_name()
+                .is_some_and(|name| name.eq_ignore_ascii_case("OpenWith.exe"))
+        {
             return None;
         }
 
