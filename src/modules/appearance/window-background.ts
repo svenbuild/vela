@@ -73,8 +73,39 @@ export async function setWindowBackgroundClear(clear: boolean) {
   }
 }
 
-let rememberedKey: string | null = null;
-let pendingKey: string | null = null;
+let requestedKey: string | null = null;
+let wantedColor: string | null = null;
+let savedColor: string | null = null;
+let isWriting = false;
+
+/** One write at a time; when it ends, the latest wanted colour is written if it differs from the saved one. */
+async function writeStartupBackground() {
+  if (isWriting) {
+    return;
+  }
+
+  isWriting = true;
+
+  try {
+    while (wantedColor !== null && wantedColor !== savedColor) {
+      const color = wantedColor;
+
+      try {
+        await invoke('set_startup_background', { color });
+        savedColor = color;
+      }
+      catch (error) {
+        console.error('Failed to remember the window background:', error);
+        // The next apply tries again
+        requestedKey = null;
+        break;
+      }
+    }
+  }
+  finally {
+    isWriting = false;
+  }
+}
 
 /**
  * Tells Rust the page colour, so the next start opens in it instead of black (Windows, main window).
@@ -90,7 +121,7 @@ export function rememberWindowBackground(transparent: boolean) {
     const raw = getComputedStyle(document.documentElement).getPropertyValue('--vela-bg').trim();
     const key = transparent ? 'transparent' : raw;
 
-    if (!key || key === rememberedKey || key === pendingKey) {
+    if (!key || key === requestedKey) {
       return;
     }
 
@@ -100,20 +131,11 @@ export function rememberWindowBackground(transparent: boolean) {
       return;
     }
 
-    const color = channels
+    requestedKey = key;
+    wantedColor = channels
       ? `#${channels.slice(0, 3).map(channel => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`
       : '';
-
-    // Remembered only after the write worked, so a later apply tries again
-    pendingKey = key;
-    invoke('set_startup_background', { color })
-      .then(() => {
-        rememberedKey = key;
-      })
-      .catch(error => console.error('Failed to remember the window background:', error))
-      .finally(() => {
-        pendingKey = null;
-      });
+    void writeStartupBackground();
   }
   catch (error) {
     console.error('Failed to read the window background:', error);

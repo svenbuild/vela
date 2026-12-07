@@ -68,6 +68,35 @@ describe('rememberWindowBackground', () => {
     consoleError.mockRestore();
   });
 
+  it('writes one colour at a time and ends with the latest', async () => {
+    const remember = await freshRemember();
+    const finish: Array<() => void> = [];
+    invoke.mockImplementation(() => new Promise<undefined>(resolve => finish.push(() => resolve(undefined))));
+
+    document.documentElement.style.setProperty('--vela-bg', '#EFF1F5');
+    remember(false);
+    document.documentElement.style.setProperty('--vela-bg', '#000000');
+    remember(false);
+    document.documentElement.style.setProperty('--vela-bg', '#EFF1F5');
+    remember(false);
+    expect(invoke).toHaveBeenCalledTimes(1);
+
+    finish.shift()!();
+    await settle();
+    // The light colour was written first and is the latest wish: nothing more to write
+    expect(invoke).toHaveBeenCalledTimes(1);
+
+    document.documentElement.style.setProperty('--vela-bg', '#000000');
+    remember(false);
+    expect(invoke).toHaveBeenCalledTimes(2);
+    document.documentElement.style.setProperty('--vela-bg', '#EFF1F5');
+    remember(false);
+    finish.shift()!();
+    await settle();
+    expect(invoke).toHaveBeenCalledTimes(3);
+    expect(invoke).toHaveBeenLastCalledWith('set_startup_background', { color: '#eff1f5' });
+  });
+
   it('stays silent outside the main window and off Windows', async () => {
     const remember = await freshRemember();
     document.documentElement.style.setProperty('--vela-bg', '#112233');

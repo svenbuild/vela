@@ -244,9 +244,12 @@ export function useTheme(
     appliedTheme = theme;
   }
 
-  function startRemembering() {
+  /** The stored settings are loaded: apply them once, and from here on remember the page colour. */
+  function applyStoredTheme() {
     isRemembering = true;
-    rememberWindowBackground((appearanceRef?.value.transparency ?? 0) > 0);
+    applyTheme(themeSettingRef.value);
+    hasAppliedTheme = true;
+    appliedTheme = themeSettingRef.value;
   }
 
   function toggleTheme() {
@@ -289,6 +292,6 @@ export function useTheme(
     currentTheme,
     toggleTheme,
     setTheme,
-    startRemembering,
+    applyStoredTheme,
   };
 }
