@@ -30,19 +30,42 @@ pub(super) struct DesktopEntry {
     icon: Option<String>,
     is_application: bool,
     hidden: bool,
+    try_exec: Option<String>,
+    only_show_in: Vec<String>,
+    not_show_in: Vec<String>,
 }
 
 impl DesktopEntry {
-    /// Shown in "Choose another app": a visible app that takes files as arguments.
-    fn opens_files(&self) -> bool {
+    /// Shown in "Choose another app": a visible, installed app for this desktop
+    /// (`XDG_CURRENT_DESKTOP` names) that takes files as arguments.
+    fn opens_files(&self, desktops: &[String]) -> bool {
+        let shown_here = |names: &[String]| names.iter().any(|name| desktops.contains(name));
         self.is_application
             && !self.hidden
+            && (self.only_show_in.is_empty() || shown_here(&self.only_show_in))
+            && !shown_here(&self.not_show_in)
+            && self.try_exec.as_deref().is_none_or(program_exists)
             && self.exec.as_deref().is_some_and(|exec| {
                 ["%f", "%F", "%u", "%U"]
                     .iter()
                     .any(|code| exec.contains(code))
             })
     }
+}
+
+fn program_exists(program: &str) -> bool {
+    if program.contains('/') {
+        return Path::new(program).is_file();
+    }
+    env::var_os("PATH").is_some_and(|path| {
+        env::split_paths(&path).any(|directory| directory.join(program).is_file())
+    })
+}
+
+fn current_desktops() -> Vec<String> {
+    env::var("XDG_CURRENT_DESKTOP")
+        .map(|value| value.split(':').map(str::to_string).collect())
+        .unwrap_or_default()
 }
 
 pub(super) fn get_gio_mime_info(mime_type: &str) -> Option<GioMimeInfo> {
@@ -413,27 +436,53 @@ fn build_program(
 /// file with an ID wins, so a user entry with `Hidden` or `NoDisplay` hides a
 /// system one.
 pub(crate) fn installed_apps() -> Vec<AssociatedProgram> {
+    let desktops = current_desktops();
     let mut seen_ids: HashSet<String> = HashSet::new();
     let mut programs: Vec<AssociatedProgram> = Vec::new();
 
     for directory in application_dirs() {
-        let Ok(dir_entries) = fs::read_dir(&directory) else {
-            continue;
-        };
-        for dir_entry in dir_entries.flatten() {
-            let file_name = dir_entry.file_name().to_string_lossy().into_owned();
-            if !file_name.ends_with(".desktop") || !seen_ids.insert(file_name.clone()) {
+        let mut files = Vec::new();
+        collect_desktop_files(&directory, "", 0, &mut files);
+        for (desktop_id, path) in files {
+            if !seen_ids.insert(desktop_id.clone()) {
                 continue;
             }
-            let path = dir_entry.path();
-            if let Some(entry) = read_desktop_entry(&path).filter(DesktopEntry::opens_files) {
-                programs.push(build_program(&file_name, Some(&path), Some(&entry), false));
+            if let Some(entry) =
+                read_desktop_entry(&path).filter(|entry| entry.opens_files(&desktops))
+            {
+                programs.push(build_program(&desktop_id, Some(&path), Some(&entry), false));
             }
         }
     }
 
     programs.sort_by_cached_key(|program| program.name.to_lowercase());
     programs
+}
+
+const MAX_APPLICATION_DIR_DEPTH: usize = 4;
+
+/// Desktop files below an applications folder with their IDs: a file in a
+/// subfolder gets the folder names in front, `kde4/foo.desktop` is `kde4-foo.desktop`.
+fn collect_desktop_files(
+    directory: &Path,
+    prefix: &str,
+    depth: usize,
+    files: &mut Vec<(String, PathBuf)>,
+) {
+    let Ok(dir_entries) = fs::read_dir(directory) else {
+        return;
+    };
+    for dir_entry in dir_entries.flatten() {
+        let name = dir_entry.file_name().to_string_lossy().into_owned();
+        let path = dir_entry.path();
+        if path.is_dir() {
+            if depth < MAX_APPLICATION_DIR_DEPTH {
+                collect_desktop_files(&path, &format!("{prefix}{name}-"), depth + 1, files);
+            }
+        } else if name.ends_with(".desktop") {
+            files.push((format!("{prefix}{name}"), path));
+        }
+    }
 }
 
 fn read_desktop_entry(file_path: &Path) -> Option<DesktopEntry> {
@@ -444,6 +493,9 @@ fn read_desktop_entry(file_path: &Path) -> Option<DesktopEntry> {
     let mut icon: Option<String> = None;
     let mut is_application = false;
     let mut hidden = false;
+    let mut try_exec: Option<String> = None;
+    let mut only_show_in: Vec<String> = Vec::new();
+    let mut not_show_in: Vec<String> = Vec::new();
 
     for line in content.lines() {
         let trimmed = line.trim();
@@ -463,6 +515,9 @@ fn read_desktop_entry(file_path: &Path) -> Option<DesktopEntry> {
                 "Icon" => icon = Some(value.trim().to_string()),
                 "Type" => is_application = value.trim() == "Application",
                 "NoDisplay" | "Hidden" => hidden |= value.trim() == "true",
+                "TryExec" => try_exec = Some(value.trim().to_string()),
+                "OnlyShowIn" => only_show_in = parse_desktop_list(value),
+                "NotShowIn" => not_show_in = parse_desktop_list(value),
                 _ => {}
             }
         }
@@ -474,6 +529,9 @@ fn read_desktop_entry(file_path: &Path) -> Option<DesktopEntry> {
         icon,
         is_application,
         hidden,
+        try_exec,
+        only_show_in,
+        not_show_in,
     })
 }
 
@@ -584,11 +642,26 @@ pub(crate) fn find_desktop_file(desktop_id: &str) -> Option<PathBuf> {
     } else {
         format!("{}.desktop", desktop_id)
     };
+    let relative_paths = desktop_id_paths(&target_name);
 
-    application_dirs()
-        .into_iter()
-        .map(|base| base.join(&target_name))
-        .find(|candidate| candidate.exists())
+    application_dirs().into_iter().find_map(|base| {
+        relative_paths
+            .iter()
+            .map(|relative_path| base.join(relative_path))
+            .find(|candidate| candidate.is_file())
+    })
+}
+
+/// Where a desktop ID can live: `kde4-foo.desktop` is `kde4-foo.desktop` or
+/// `kde4/foo.desktop` (each leading dash can stand for a folder).
+fn desktop_id_paths(desktop_id: &str) -> Vec<String> {
+    let mut paths = vec![desktop_id.to_string()];
+    let mut path = desktop_id.to_string();
+    while let Some(dash) = path.find('-') {
+        path.replace_range(dash..=dash, "/");
+        paths.push(path.clone());
+    }
+    paths
 }
 
 #[cfg(test)]
@@ -633,16 +706,48 @@ mod tests {
                 false,
             ),
             ("[Desktop Entry]\nType=Link\nExec=viewer %u\n", false),
+            (
+                "[Desktop Entry]\nType=Application\nExec=viewer %u\nTryExec=/nonexistent/viewer\n",
+                false,
+            ),
+            (
+                "[Desktop Entry]\nType=Application\nExec=viewer %u\nOnlyShowIn=GNOME;\n",
+                false,
+            ),
+            (
+                "[Desktop Entry]\nType=Application\nExec=viewer %u\nOnlyShowIn=KDE;\n",
+                true,
+            ),
+            (
+                "[Desktop Entry]\nType=Application\nExec=viewer %u\nNotShowIn=KDE;\n",
+                false,
+            ),
         ];
+        let desktops = vec!["KDE".to_string()];
         for (content, expected) in cases {
             let file = temp.path().join("app.desktop");
             fs::write(&file, content).unwrap();
             assert_eq!(
-                read_desktop_entry(&file).unwrap().opens_files(),
+                read_desktop_entry(&file).unwrap().opens_files(&desktops),
                 expected,
                 "{content}"
             );
         }
+    }
+
+    #[test]
+    fn desktop_ids_of_files_in_subfolders_get_the_folder_names() {
+        let temp = tempfile::tempdir().unwrap();
+        fs::create_dir_all(temp.path().join("wine/Programs")).unwrap();
+        fs::write(temp.path().join("top.desktop"), "").unwrap();
+        fs::write(temp.path().join("wine/Programs/Notepad.desktop"), "").unwrap();
+        let mut files = Vec::new();
+        collect_desktop_files(temp.path(), "", 0, &mut files);
+        let mut ids: Vec<String> = files.into_iter().map(|(id, _)| id).collect();
+        ids.sort();
+        assert_eq!(ids, ["top.desktop", "wine-Programs-Notepad.desktop"]);
+        assert!(desktop_id_paths("wine-Programs-Notepad.desktop")
+            .contains(&"wine/Programs/Notepad.desktop".to_string()));
     }
 
     #[test]
