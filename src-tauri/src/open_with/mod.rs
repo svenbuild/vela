@@ -406,13 +406,12 @@ mod tests {
     #[test]
     fn shell_menus_load_off_the_calling_thread() {
         let caller = std::thread::current().id();
-        let result = tauri::async_runtime::block_on(load_shell_menu(move || {
-            GetShellContextMenuResult {
+        let result =
+            tauri::async_runtime::block_on(load_shell_menu(move || GetShellContextMenuResult {
                 success: std::thread::current().id() != caller,
                 items: vec![],
                 error: None,
-            }
-        }));
+            }));
 
         assert!(result.success);
     }
