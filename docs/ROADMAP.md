@@ -40,7 +40,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | done | yes |
 | Focused pane drives command bar, info panel and the active tab mark | done | yes |
 | Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes, `docs/design/screens/split-*.png` |
-| Reorder tabs by touch | todo | follow-up: needs `touch-action` on the tab strip without breaking its swipe scroll |
+| Reorder tabs by touch | done | unit tests with synthetic touch and pointer events (hold then move drags, early move scrolls); no touch screen in the headless session |
+| Pane minimum 280 x 180 px, the split scrolls when the window is too small | done | yes, `docs/design/screens/split-pane-minimum.png` |
 
 ## M3 File views
 
@@ -84,7 +85,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Drag and drop with other apps (Wayland, X11, Windows) | done | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane. Windows repairs the current launcher at startup. |
 | Windows shortcuts | todo | |
-| LAN sharing | todo | |
+| LAN sharing | done | Linux: shared a file, a folder (FTP and stream) and two files; curl fetched them; Stop closes both ports, also during a running download. Glyph look in the app and on the served page, `docs/design/screens/lan-share-*.png` |
 
 ## M6 Release
 
