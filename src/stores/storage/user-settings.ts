@@ -748,6 +748,10 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     if (!loadedFromBootstrap) {
       await loadUserSettings();
     }
+    else if (resolvedBootstrapFile?.status === 'missing') {
+      // A new profile starts at the latest schema, so the next start does not migrate it from 0.
+      await setUserSettingsStorage(USER_SETTINGS_SCHEMA_VERSION_KEY, USER_SETTINGS_SCHEMA_VERSION);
+    }
 
     initTheme();
     themeTransitionsEnabled.value = !usePlatformStore().webviewCompositingDisabled;
