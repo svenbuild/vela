@@ -555,6 +555,8 @@ pub fn run() {
             system_integration::set_file_permissions,
             system_integration::set_file_executable,
             #[cfg(target_os = "linux")]
+            system_integration::file_manager_service_taken,
+            #[cfg(target_os = "linux")]
             system_integration::take_file_manager_requests,
             system_clipboard::set_system_clipboard_files,
             system_clipboard::read_system_clipboard_files,
