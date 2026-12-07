@@ -173,4 +173,20 @@ describe('tab drag by touch', () => {
 
     expect(useTabDrag().tabDragState.value?.tab.id).toBe('tab-1');
   });
+
+  it('keeps the drag when a second finger touches another tab', () => {
+    vi.useFakeTimers();
+    touchDown();
+    useTabDrag().startTabPointerDrag({ id: 'tab-2' } as Tab, {
+      button: 0,
+      pointerType: 'touch',
+      pointerId: 2,
+      clientX: 0,
+      clientY: 0,
+    } as PointerEvent);
+    vi.advanceTimersByTime(300);
+    moveTo(40);
+
+    expect(useTabDrag().tabDragState.value?.tab.id).toBe('tab-1');
+  });
 });

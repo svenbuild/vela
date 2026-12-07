@@ -214,6 +214,11 @@ function startTabPointerDrag(tab: Tab, event: PointerEvent) {
     return;
   }
 
+  // A second finger must not cancel or take over the drag of the first one.
+  if (pendingDrag && pendingDrag.pointerId !== event.pointerId) {
+    return;
+  }
+
   stopTabDrag();
   const isTouch = event.pointerType === 'touch';
   pendingDrag = {
