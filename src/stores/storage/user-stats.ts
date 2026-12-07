@@ -33,19 +33,24 @@ import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
-import { resolveDirEntry } from '@/utils/virtual-locations';
 
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
 const PATH_EXISTS_BATCH_SIZE = 4;
 
 type StoredPathItems = Pick<UserStats, 'favorites' | 'taggedItems' | 'history' | 'frequentItems'>;
+type FavoritePathProbe = {
+  status: 'resolved';
+  isFile: boolean;
+}
+  | { status: 'missing' | 'timedOut' | 'unavailable' };
 
 export const useUserStatsStore = defineStore('userStats', () => {
   const userPathsStore = useUserPathsStore();
   const userStatsStorage = ref<LazyStore | null>(null);
   const userStats = ref<UserStats>(structuredClone(DEFAULT_USER_STATS));
   let deferredMaintenancePromise: Promise<void> | null = null;
+  const probedLegacyFavorites = new Set<string>();
 
   const favorites = computed(() => userStats.value.favorites);
   const tags = computed(() => userStats.value.tags);
@@ -616,23 +621,41 @@ export const useUserStatsStore = defineStore('userStats', () => {
       const batchResults = await Promise.all(batchPaths.map(async (path) => {
         const favorite = untypedFavorites.get(path);
 
-        if (favorite) {
-          const entry = await resolveDirEntry(path);
+        try {
+          if (favorite) {
+            if (probedLegacyFavorites.has(path)) {
+              return {
+                path,
+                exists: null,
+              };
+            }
 
-          if (entry) {
-            if (favorite.path === path && favorite.isFile === undefined) {
-              favorite.isFile = entry.is_file;
-              resolvedFavoriteTypes = true;
+            probedLegacyFavorites.add(path);
+            const probe: FavoritePathProbe = isDriveListVirtualPath(path)
+              ? {
+                  status: 'resolved',
+                  isFile: false,
+                }
+              : await invoke('probe_favorite_path', { path });
+
+            if (probe.status === 'resolved') {
+              if (favorite.path === path && favorite.isFile === undefined) {
+                favorite.isFile = probe.isFile;
+                resolvedFavoriteTypes = true;
+              }
+
+              return {
+                path,
+                exists: true,
+              };
             }
 
             return {
               path,
-              exists: true,
+              exists: probe.status === 'missing' ? false : null,
             };
           }
-        }
 
-        try {
           const exists = await invoke<boolean | null>('path_exists_with_timeout', {
             path,
           });

@@ -21,7 +21,6 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { quickViewSupportedPathsFromVisibleEntries, useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { useTextDirection } from '@/composables/use-text-direction';
@@ -30,9 +29,9 @@ import {
   cancelPendingGalleryListings,
   discardUnusedGalleryListings,
   galleryListingsRevision,
+  galleryVideoExtensions,
   getCachedGalleryListing,
   getGalleryListing,
-  type GalleryListing,
 } from '../utils/gallery-listing';
 
 type GalleryRow = {
@@ -53,8 +52,9 @@ const { isRtl } = useTextDirection();
 const images = useImageThumbnails();
 const videos = useVideoThumbnails();
 
-const sourceListings = shallowReactive(new Map<string, GalleryListing>());
-const truncated = computed(() => [...sourceListings.values()].some(source => source.truncated));
+const sourceEntries = shallowReactive(new Map<string, DirEntry[]>());
+const truncatedSources = shallowReactive(new Set<string>());
+const truncated = computed(() => truncatedSources.size > 0);
 const loading = ref(true);
 const failed = ref(false);
 const pickerOpen = ref(false);
@@ -63,7 +63,6 @@ const selectedPath = ref('');
 const search = ref('');
 const filter = ref<'all' | 'photos' | 'videos'>('all');
 const filters = ['all', 'photos', 'videos'] as const;
-const videoExtensions = new Set(QUICK_VIEW_VIDEO_EXTENSIONS);
 
 const picturesPath = computed(() => pathsStore.userPaths.pictureDir);
 const folders = computed(() => [...new Map(
@@ -73,7 +72,7 @@ const folders = computed(() => [...new Map(
 ).values()]);
 
 function isVideo(entry: DirEntry) {
-  return entry.ext !== null && videoExtensions.has(entry.ext);
+  return entry.ext !== null && galleryVideoExtensions.has(entry.ext);
 }
 
 watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCleanup) => {
@@ -87,18 +86,29 @@ watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCl
   failed.value = false;
   discardUnusedGalleryListings(paths);
 
-  for (const path of sourceListings.keys()) {
-    if (!paths.includes(path)) sourceListings.delete(path);
+  for (const path of sourceEntries.keys()) {
+    if (!paths.includes(path)) {
+      sourceEntries.delete(path);
+      truncatedSources.delete(path);
+    }
   }
 
   const refreshExisting = !previous?.[0]?.length || previous[1] !== refreshCount.value;
 
   for (const path of paths) {
     const cached = getCachedGalleryListing(path);
-    if (cached && !sourceListings.has(path)) sourceListings.set(path, cached);
 
-    void getGalleryListing(path, refreshExisting).then((listing) => {
-      if (active) sourceListings.set(path, listing);
+    if (cached && !sourceEntries.has(path)) {
+      sourceEntries.set(path, cached.listing.entries);
+      if (cached.truncated) truncatedSources.add(path);
+    }
+
+    void getGalleryListing(path, refreshExisting).then(({ listing, truncated }) => {
+      if (!active) return;
+
+      sourceEntries.set(path, listing.entries);
+      if (truncated) truncatedSources.add(path);
+      else truncatedSources.delete(path);
     }).catch((error) => {
       if (!active) return;
 
@@ -137,7 +147,7 @@ async function removeFolder(path: string) {
 }
 
 const allMonths = computed(() => groupGalleryItems(mergeGalleryListings(
-  [...sourceListings.values()].map(listing => listing.entries),
+  [...sourceEntries.values()],
 )));
 const months = computed(() => {
   const needle = search.value.trim().toLocaleLowerCase(locale.value);

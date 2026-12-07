@@ -429,6 +429,7 @@ pub fn run() {
             dir_reader::get_parent_dir,
             dir_reader::path_exists,
             dir_reader::path_exists_with_timeout,
+            dir_reader::probe_favorite_path,
             file_drop::get_file_drag_volumes,
             file_drop::set_native_file_drop_target,
             dir_reader::paths_are_directories,

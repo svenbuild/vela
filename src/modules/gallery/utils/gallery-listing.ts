@@ -2,21 +2,28 @@
 
 import { readonly, ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
-import { QUICK_VIEW_IMAGE_EXTENSIONS, QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
+import { FILE_EXTENSIONS, QUICK_VIEW_IMAGE_EXTENSIONS, QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { isSameOrDescendantPath } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
 
-export interface GalleryListing {
+interface GalleryListing {
   entries: DirEntry[];
   truncated: boolean;
 }
 
-const extensions = [...QUICK_VIEW_IMAGE_EXTENSIONS, ...QUICK_VIEW_VIDEO_EXTENSIONS];
-const cachedListings = new Map<string, GalleryListing>();
+interface GallerySnapshot {
+  listing: GalleryListing;
+  truncated: boolean;
+}
+
+export const galleryVideoExtensions = new Set(QUICK_VIEW_VIDEO_EXTENSIONS
+  .filter(extension => !FILE_EXTENSIONS.AUDIO.includes(extension)));
+const extensions = [...QUICK_VIEW_IMAGE_EXTENSIONS, ...galleryVideoExtensions];
+const cachedListings = new Map<string, GallerySnapshot>();
 const scans = new Map<string, {
-  listing: Promise<GalleryListing>;
+  listing: Promise<GallerySnapshot>;
   cancel: () => void;
 }>();
 const revision = ref(0);
@@ -63,11 +70,11 @@ export function invalidateGalleryListings(changedPaths: readonly string[], inclu
   if (invalidated) revision.value++;
 }
 
-export function getCachedGalleryListing(path: string): GalleryListing | undefined {
+export function getCachedGalleryListing(path: string): GallerySnapshot | undefined {
   return cachedListings.get(normalizePathForComparison(path));
 }
 
-export function getGalleryListing(path: string, refresh = false): Promise<GalleryListing> {
+export function getGalleryListing(path: string, refresh = false): Promise<GallerySnapshot> {
   const key = normalizePathForComparison(path);
   const scan = scans.get(key);
 
@@ -94,8 +101,12 @@ export function getGalleryListing(path: string, refresh = false): Promise<Galler
       requestId,
     });
   }).then((result) => {
-    if (scans.get(key)?.listing === listing) cachedListings.set(key, result);
-    return result;
+    const snapshot = {
+      listing: result.truncated && cached && !cached.listing.truncated ? cached.listing : result,
+      truncated: result.truncated,
+    };
+    if (scans.get(key)?.listing === listing) cachedListings.set(key, snapshot);
+    return snapshot;
   }).finally(() => {
     if (scans.get(key)?.listing === listing) scans.delete(key);
   });

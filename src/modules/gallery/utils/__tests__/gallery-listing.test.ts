@@ -40,7 +40,7 @@ describe('Gallery listing cache', () => {
     expect(scanCount()).toBe(3);
   });
 
-  it('keeps a cached list while refreshing and reuses the pending refresh', async () => {
+  it('keeps the complete listing when a shared refresh returns partial results', async () => {
     const cached = await getGalleryListing('/pictures');
     const fresh = {
       entries: [],
@@ -51,11 +51,14 @@ describe('Gallery listing cache', () => {
     const refresh = getGalleryListing('/pictures', true);
     expect(getCachedGalleryListing('/pictures')).toBe(cached);
     expect(getGalleryListing('/pictures', true)).toBe(refresh);
-    await expect(refresh).resolves.toBe(fresh);
-    expect(getCachedGalleryListing('/pictures')).toBe(fresh);
+    const snapshot = await refresh;
+    expect(snapshot.listing).toBe(cached.listing);
+    expect(snapshot.truncated).toBe(true);
+    expect(getCachedGalleryListing('/pictures')).toBe(snapshot);
+    expect(await getGalleryListing('/pictures')).toBe(snapshot);
   });
 
-  it('matches an ancestor only for changes that can move or remove a source', async () => {
+  it('matches an ancestor only for recursive changes', async () => {
     const cached = await getGalleryListing('/home/pictures');
 
     invalidateGalleryListings(['/home']);
@@ -63,6 +66,15 @@ describe('Gallery listing cache', () => {
 
     invalidateGalleryListings(['/home'], true);
     expect(getCachedGalleryListing('/home/pictures')).toBeUndefined();
+  });
+
+  it('includes Ogg video and excludes Ogg audio', async () => {
+    await getGalleryListing('/pictures');
+
+    const scan = vi.mocked(invoke).mock.calls.find(([name]) => name === 'read_gallery_folder');
+    const extensions = (scan?.[1] as { extensions: string[] }).extensions;
+    expect(extensions).toContain('ogv');
+    expect(extensions).not.toContain('ogg');
   });
 
   it('cancels a pending request before a scan can start and keeps finished sources', async () => {

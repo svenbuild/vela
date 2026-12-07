@@ -86,6 +86,19 @@ pub async fn read_gallery_folder(
         .cloned()
         .ok_or("Gallery scan cancelled")?;
     let worker = scans.worker_for(&path);
+    let result = run_gallery_scan(worker, token, path, extensions).await;
+    cancel_gallery_scan(scans, request_id);
+    result
+}
+
+async fn run_gallery_scan(
+    worker: Arc<AsyncMutex<()>>,
+    token: CancellationToken,
+    path: String,
+    extensions: Vec<String>,
+) -> Result<read::GalleryListing, String> {
+    let entries = Arc::new(Mutex::new(Vec::new()));
+    let worker_entries = Arc::clone(&entries);
     let worker_token = token.clone();
     let run = async move {
         let guard = worker.lock_owned().await;
@@ -97,20 +110,25 @@ pub async fn read_gallery_folder(
             // The blocking worker owns the lock even if its caller is cancelled during I/O.
             let _guard = guard;
             let deadline = Instant::now() + GALLERY_SCAN_TIMEOUT;
-            read::read_gallery_folder(path, extensions, &worker_token, deadline)
+            read::read_gallery_folder(path, extensions, &worker_token, deadline, &worker_entries)
         })
         .await
         .map_err(|error| error.to_string())?
     };
 
-    let result = tokio::select! {
+    tokio::select! {
         biased;
         _ = token.cancelled() => Err("Gallery scan cancelled".into()),
-        result = run => result,
-    };
-
-    cancel_gallery_scan(scans, request_id);
-    result
+        result = tokio::time::timeout(GALLERY_SCAN_TIMEOUT + Duration::from_secs(5), run) => {
+            match result {
+                Ok(listing) => listing,
+                Err(_) => {
+                    token.cancel();
+                    read::GalleryListing::take_partial(&entries).ok_or("Gallery source timed out".into())
+                }
+            }
+        }
+    }
 }
 
 #[tauri::command]
@@ -265,6 +283,11 @@ pub async fn path_exists_with_timeout(path: String, timeout_ms: Option<u64>) -> 
 }
 
 #[tauri::command]
+pub async fn probe_favorite_path(path: String) -> path_helpers::FavoritePathProbe {
+    path_helpers::probe_favorite_path(path).await
+}
+
+#[tauri::command]
 pub fn paths_are_directories(paths: Vec<String>) -> Vec<bool> {
     paths
         .into_iter()
@@ -281,7 +304,6 @@ pub fn path_volume_is_case_sensitive(path: String) -> Result<bool, String> {
     super::path_volume::resolve_path_volume_case_sensitive(&path)
 }
 
-
 #[cfg(test)]
 mod gallery_worker_tests {
     use super::*;
@@ -295,5 +317,23 @@ mod gallery_worker_tests {
 
         drop(guard);
         assert!(scans.worker_for("pictures").try_lock_owned().is_ok());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_stalled_source_times_out_without_releasing_the_previous_workers_lock() {
+        let worker = Arc::new(AsyncMutex::new(()));
+        let _guard = worker.lock().await;
+        let token = CancellationToken::new();
+        let result = run_gallery_scan(
+            Arc::clone(&worker),
+            token.clone(),
+            "pictures".into(),
+            Vec::new(),
+        )
+        .await;
+
+        assert_eq!(result.err().as_deref(), Some("Gallery source timed out"));
+        assert!(token.is_cancelled());
+        assert!(worker.try_lock().is_err());
     }
 }

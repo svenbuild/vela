@@ -781,8 +781,8 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   const lastDeletedPaths = ref<string[] | null>(null);
   const lastModifiedDirectoryPaths = ref<string[] | null>(null);
 
-  function handleDirectoryContentsChanged(directoryPaths: string[]) {
-    invalidateGalleryListings(directoryPaths);
+  function handleDirectoryContentsChanged(directoryPaths: string[], includeDescendantSources = false) {
+    invalidateGalleryListings(directoryPaths, includeDescendantSources);
     lastModifiedDirectoryPaths.value = directoryPaths;
   }
 

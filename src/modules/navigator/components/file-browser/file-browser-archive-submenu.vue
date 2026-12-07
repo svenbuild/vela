@@ -179,7 +179,7 @@ async function startArchiveJob(
           const archiveParent = request.kind === 'extractToNamedFolder' ? getParentPath(request.archivePath) : null;
 
           if (archiveParent) paths.push(joinPath(archiveParent, getPathDisplayName(detail.resultPath)));
-          workspacesStore.handleDirectoryContentsChanged(paths);
+          workspacesStore.handleDirectoryContentsChanged(paths, true);
         }
 
         afterArchiveComplete();

@@ -106,7 +106,12 @@ describe('user stats reorder setters', () => {
 
   it('resolves and persists an older favourite with a dot in the folder name', async () => {
     const invokeMock = vi.mocked(invoke);
-    invokeMock.mockImplementation(async command => command === 'get_dir_entry_with_timeout' ? { is_file: false } : true);
+    invokeMock.mockImplementation(async command => command === 'probe_favorite_path'
+      ? {
+          status: 'resolved',
+          isFile: false,
+        }
+      : true);
     const store = useUserStatsStore();
     const folder = createFavorite('/home/Projekt.v2');
 
@@ -126,7 +131,29 @@ describe('user stats reorder setters', () => {
 
       invokeMock.mockClear();
       await store.runDeferredMaintenance();
-      expect(invokeMock).not.toHaveBeenCalledWith('get_dir_entry_with_timeout', expect.anything());
+      expect(invokeMock).not.toHaveBeenCalledWith('probe_favorite_path', expect.anything());
+    }
+    finally {
+      invokeMock.mockReset();
+    }
+  });
+
+  it('keeps a timed-out legacy favourite without probing its path again in the session', async () => {
+    const invokeMock = vi.mocked(invoke);
+    invokeMock.mockReset().mockResolvedValue({ status: 'timedOut' });
+    const store = useUserStatsStore();
+    const folder = createFavorite('/offline/Projekt.v2');
+
+    try {
+      await store.init(createStatsBootstrap({
+        ...DEFAULT_USER_STATS,
+        favorites: [folder],
+      }));
+      await store.runDeferredMaintenance();
+      await store.runDeferredMaintenance();
+
+      expect(store.favorites).toEqual([folder]);
+      expect(invokeMock.mock.calls).toEqual([['probe_favorite_path', { path: folder.path }]]);
     }
     finally {
       invokeMock.mockReset();

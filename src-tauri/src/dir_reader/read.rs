@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Instant;
 use tokio_util::sync::CancellationToken;
 
@@ -767,6 +768,23 @@ pub struct GalleryListing {
     truncated: bool,
 }
 
+impl GalleryListing {
+    fn take(entries: &Mutex<Vec<DirEntry>>, truncated: bool) -> Self {
+        let mut entries = std::mem::take(&mut *entries.lock().unwrap());
+        entries.sort_unstable_by(|a, b| {
+            b.modified_time
+                .cmp(&a.modified_time)
+                .then_with(|| a.path.cmp(&b.path))
+        });
+        Self { entries, truncated }
+    }
+
+    pub(super) fn take_partial(entries: &Mutex<Vec<DirEntry>>) -> Option<Self> {
+        let listing = Self::take(entries, true);
+        (!listing.entries.is_empty()).then_some(listing)
+    }
+}
+
 fn gallery_hidden_or_system(path: &Path, metadata: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {
@@ -805,22 +823,22 @@ pub fn read_gallery_folder(
     extensions: Vec<String>,
     token: &CancellationToken,
     deadline: Instant,
+    entries: &Mutex<Vec<DirEntry>>,
 ) -> Result<GalleryListing, String> {
     let path = Path::new(&path);
     if !path.is_absolute() {
         return Err("Gallery folder must be an absolute path".into());
     }
 
-    let mut listing = GalleryListing {
-        entries: Vec::new(),
-        truncated: false,
-    };
+    let mut truncated = false;
     let finished = || token.is_cancelled() || Instant::now() >= deadline;
     if !finished() {
         match fs::metadata(path) {
             Ok(metadata) if metadata.is_dir() => {}
             Ok(_) => return Err("Gallery folder is not a directory".into()),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(listing),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(GalleryListing::take(entries, false));
+            }
             Err(error) => return Err(error.to_string()),
         }
     }
@@ -865,13 +883,17 @@ pub fn read_gallery_folder(
         if gallery_hidden_or_system(entry.path(), &metadata) {
             continue;
         }
-        if listing.entries.len() == MAX_GALLERY_ITEMS_PER_SOURCE {
-            listing.truncated = true;
+        let mut entries = entries.lock().unwrap();
+        if finished() {
+            break;
+        }
+        if entries.len() == MAX_GALLERY_ITEMS_PER_SOURCE {
+            truncated = true;
             break;
         }
 
         let (modified_time, accessed_time, created_time) = metadata_times_unix_ms(&metadata);
-        listing.entries.push(DirEntry {
+        entries.push(DirEntry {
             name: name.into(),
             path: normalize_path(path),
             mime: get_mime_type(&ext),
@@ -896,11 +918,10 @@ pub fn read_gallery_folder(
         return Err("Gallery scan cancelled".into());
     }
 
-    listing.truncated |= Instant::now() >= deadline;
-    listing.entries.sort_unstable_by(|a, b| {
-        b.modified_time.cmp(&a.modified_time).then_with(|| a.path.cmp(&b.path))
-    });
-    Ok(listing)
+    Ok(GalleryListing::take(
+        entries,
+        truncated || Instant::now() >= deadline,
+    ))
 }
 
 pub fn get_dir_entry(path: String) -> Result<DirEntry, String> {
@@ -1026,13 +1047,15 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
         .map(|entry| entry.path())
         .collect();
     let read_listed_entry = |entry_path: &PathBuf| {
-        read_entry(entry_path, read_entry_options)
-            .filter(|entry| !directories_only || entry.is_dir)
+        read_entry(entry_path, read_entry_options).filter(|entry| !directories_only || entry.is_dir)
     };
 
     const PARALLEL_READ_THRESHOLD: usize = 64;
     let mut entries: Vec<DirEntry> = if entry_paths.len() >= PARALLEL_READ_THRESHOLD {
-        entry_paths.par_iter().filter_map(read_listed_entry).collect()
+        entry_paths
+            .par_iter()
+            .filter_map(read_listed_entry)
+            .collect()
     } else {
         entry_paths.iter().filter_map(read_listed_entry).collect()
     };
@@ -1100,6 +1123,7 @@ mod tests {
             vec!["jpg".into(), "webm".into()],
             &CancellationToken::new(),
             Instant::now() + std::time::Duration::from_secs(30),
+            &Mutex::default(),
         )
         .unwrap()
         .entries;
@@ -1128,11 +1152,15 @@ mod tests {
             vec!["jpg".into()],
             &CancellationToken::new(),
             Instant::now() + std::time::Duration::from_secs(30),
+            &Mutex::default(),
         )
         .unwrap();
 
         assert_eq!(listing.entries.len(), 1);
-        assert_eq!(listing.entries[0].path, root_link.join("visible.jpg").to_str().unwrap());
+        assert_eq!(
+            listing.entries[0].path,
+            root_link.join("visible.jpg").to_str().unwrap()
+        );
     }
 
     #[test]
@@ -1143,6 +1171,7 @@ mod tests {
             vec!["jpg".into()],
             &CancellationToken::new(),
             Instant::now(),
+            &Mutex::default(),
         )
         .unwrap();
 
@@ -1160,6 +1189,7 @@ mod tests {
             vec!["jpg".into()],
             &token,
             Instant::now() + std::time::Duration::from_secs(30),
+            &Mutex::default(),
         );
         assert!(result.is_err());
     }
