@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "此文件夹覆盖默认设置",
       "useGlobalSettings": "重置为默认设置",
       "grouping": "分组",
-      "foldersFirst": "文件夹优先"
+      "folderOrder": "文件夹和文件",
+      "folderOrders": {
+        "foldersFirst": "文件夹优先",
+        "filesFirst": "文件优先",
+        "mixed": "混合"
+      },
+      "defaultFolderView": "默认文件夹视图",
+      "defaultFolderViewDescription": "用于所有没有单独视图的文件夹。",
+      "resetAllFolders": "将所有文件夹重置为默认视图",
+      "resetAllFoldersDescription": "所有文件夹将忘记各自的视图、排序和分组，并重新使用默认文件夹视图。",
+      "foldersWithOwnView": "拥有单独视图的文件夹：{count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

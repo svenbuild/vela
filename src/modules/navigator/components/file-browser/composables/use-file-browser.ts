@@ -153,6 +153,7 @@ function setupNavigationDataSource(
   );
   const sortColumn = computed(() => sortSettings.value.column);
   const sortDirection = computed(() => sortSettings.value.direction);
+  const folderOrder = computed(() => appliedFolderSettings.value.folderOrder);
   const applySort = computed(() => shouldApplyNavigatorSort(layout()));
   const {
     entries: filteredEntries,
@@ -163,6 +164,7 @@ function setupNavigationDataSource(
     showHiddenFiles,
     sortColumn,
     sortDirection,
+    folderOrder,
     applySort,
   );
 
@@ -234,6 +236,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
   );
   const sortColumn = computed(() => sortSettings.value.column);
   const sortDirection = computed(() => sortSettings.value.direction);
+  const folderOrder = computed(() => userSettingsStore.userSettings.navigator.folderOrder);
   const applySort = computed(() => shouldApplyNavigatorSort(layout()));
   const {
     entries: sortedEntries,
@@ -244,6 +247,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
     showAllEntries,
     sortColumn,
     sortDirection,
+    folderOrder,
     applySort,
   );
 

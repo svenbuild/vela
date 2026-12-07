@@ -21,7 +21,7 @@ import { isNavigatorViewMode, type NavigatorViewMode } from '@/types/user-settin
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
 export const DEFAULT_TOOLTIP_DELAY_MS = 700;
-export const USER_SETTINGS_SCHEMA_VERSION = 34;
+export const USER_SETTINGS_SCHEMA_VERSION = 35;
 
 export const DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS = [
   '/node_modules',
@@ -545,6 +545,11 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
   if (fromVersion === 33 && toVersion === 34 && await storage.get<unknown>('tooltipDelayMs') === 0) {
     // Tooltips showed at once; the old default moves to the new one.
     await storage.set('tooltipDelayMs', DEFAULT_TOOLTIP_DELAY_MS);
+  }
+
+  if (fromVersion === 34 && toVersion === 35 && await storage.get<unknown>('navigator.foldersFirst') === false) {
+    // The folders first switch became a choice of three; off keeps folders and files mixed.
+    await storage.set('navigator.folderOrder', 'mixed');
   }
 
   if (fromVersion === 6 && toVersion === 7) {

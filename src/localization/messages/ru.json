@@ -510,7 +510,17 @@
       "thisFolderDefaultActions": "Эта папка переопределяет настройки по умолчанию",
       "useGlobalSettings": "Сбросить до настроек по умолчанию",
       "grouping": "Группировать",
-      "foldersFirst": "Папки сначала"
+      "folderOrder": "Папки и файлы",
+      "folderOrders": {
+        "foldersFirst": "Папки сначала",
+        "filesFirst": "Файлы сначала",
+        "mixed": "Вперемешку"
+      },
+      "defaultFolderView": "Вид папок по умолчанию",
+      "defaultFolderViewDescription": "Используется для всех папок без собственного вида.",
+      "resetAllFolders": "Сбросить все папки к виду по умолчанию",
+      "resetAllFoldersDescription": "Все папки забудут свой вид, сортировку и группировку и снова будут использовать вид по умолчанию.",
+      "foldersWithOwnView": "Папок с собственным видом: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

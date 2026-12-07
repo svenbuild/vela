@@ -64,7 +64,7 @@ describe('file browser entry groups', () => {
       createEntry('build.sh', { ext: 'sh' }),
       createEntry('photo.JPG', { ext: 'jpg' }),
       createFolder('Assets'),
-    ], 'name', 'asc', { foldersFirst: true });
+    ], 'name', 'asc', { folderOrder: 'foldersFirst' });
 
     const sections = getFileBrowserEntrySections(entries, 'kind');
 
@@ -119,8 +119,8 @@ describe('file browser entry groups', () => {
       createFolder('b-folder', { modified_time: now - 2000 }),
       createEntry('c.txt', { modified_time: now - 3000 }),
     ];
-    const mixed = sortFileBrowserEntries(entries, 'name', 'asc', { foldersFirst: false });
-    const foldersFirst = sortFileBrowserEntries(entries, 'name', 'asc', { foldersFirst: true });
+    const mixed = sortFileBrowserEntries(entries, 'name', 'asc', { folderOrder: 'mixed' });
+    const foldersFirst = sortFileBrowserEntries(entries, 'name', 'asc', { folderOrder: 'foldersFirst' });
     const [mixedSection] = getFileBrowserEntrySections(mixed, 'modified', now);
     const [foldersFirstSection] = getFileBrowserEntrySections(foldersFirst, 'modified', now);
 

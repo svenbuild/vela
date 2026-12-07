@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Dieser Ordner überschreibt die Standardeinstellungen",
       "useGlobalSettings": "Auf Standardeinstellungen zurücksetzen",
       "grouping": "Gruppieren",
-      "foldersFirst": "Ordner zuerst"
+      "folderOrder": "Ordner und Dateien",
+      "folderOrders": {
+        "foldersFirst": "Ordner zuerst",
+        "filesFirst": "Dateien zuerst",
+        "mixed": "Gemischt"
+      },
+      "defaultFolderView": "Standardansicht für Ordner",
+      "defaultFolderViewDescription": "Gilt für jeden Ordner ohne eigene Ansicht.",
+      "resetAllFolders": "Alle Ordner auf den Standard zurücksetzen",
+      "resetAllFoldersDescription": "Alle Ordner vergessen ihre eigene Ansicht, Sortierung und Gruppierung und nutzen wieder die Standardansicht.",
+      "foldersWithOwnView": "Ordner mit eigener Ansicht: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

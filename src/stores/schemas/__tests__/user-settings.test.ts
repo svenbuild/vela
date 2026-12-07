@@ -340,6 +340,23 @@ describe('migrateUserSettingsStorage', () => {
     });
   });
 
+  it('turns the folders first switch into a folder order at schema version 35', async () => {
+    const off = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 34,
+      'navigator.foldersFirst': false,
+    });
+    const on = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 34,
+      'navigator.foldersFirst': true,
+    });
+
+    await migrateUserSettingsStorage(off);
+    await migrateUserSettingsStorage(on);
+
+    expect(off.values.get('navigator.folderOrder')).toBe('mixed');
+    expect(on.values.has('navigator.folderOrder')).toBe(false);
+  });
+
   it('moves the old instant tooltip default to the new delay at schema version 34', async () => {
     const instant = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 33,

@@ -457,6 +457,15 @@ export function isNavigatorGrouping(value: unknown): value is NavigatorGrouping 
   return NAVIGATOR_GROUPINGS.includes(value as NavigatorGrouping);
 }
 
+/** Where folders go in a sorted listing: above the files, below them, or mixed by the sort column. */
+export const NAVIGATOR_FOLDER_ORDERS = ['foldersFirst', 'filesFirst', 'mixed'] as const;
+
+export type NavigatorFolderOrder = typeof NAVIGATOR_FOLDER_ORDERS[number];
+
+export function isNavigatorFolderOrder(value: unknown): value is NavigatorFolderOrder {
+  return NAVIGATOR_FOLDER_ORDERS.includes(value as NavigatorFolderOrder);
+}
+
 export type NavigatorFolderSettings = {
   viewMode: NavigatorViewMode;
   listSortColumn: ListSortColumn | null;
@@ -465,6 +474,7 @@ export type NavigatorFolderSettings = {
   gridSortDirection: ListSortDirection;
   showHiddenFiles: boolean;
   grouping: NavigatorGrouping;
+  folderOrder: NavigatorFolderOrder;
 };
 
 export type NavigatorFolderSettingsMap = Record<string, NavigatorFolderSettings>;
@@ -493,7 +503,7 @@ export type UserSettingsNavigator = {
   enableBoxSelection: boolean;
   increaseFileViewGaps: boolean;
   grouping: NavigatorGrouping;
-  foldersFirst: boolean;
+  folderOrder: NavigatorFolderOrder;
 };
 
 export type UserSettingsNavigatorNavigationPanel = {

@@ -510,7 +510,17 @@
       "thisFolderDefaultActions": "Ta mapa preglasi privzete nastavitve",
       "useGlobalSettings": "Ponastavi na privzete nastavitve",
       "grouping": "Združi",
-      "foldersFirst": "Najprej mape"
+      "folderOrder": "Mape in datoteke",
+      "folderOrders": {
+        "foldersFirst": "Najprej mape",
+        "filesFirst": "Najprej datoteke",
+        "mixed": "Pomešano"
+      },
+      "defaultFolderView": "Privzeti pogled map",
+      "defaultFolderViewDescription": "Velja za vsako mapo brez lastnega pogleda.",
+      "resetAllFolders": "Ponastavi vse mape na privzeto",
+      "resetAllFoldersDescription": "Vse mape pozabijo svoj pogled, razvrščanje in združevanje ter znova uporabijo privzeti pogled.",
+      "foldersWithOwnView": "Mape z lastnim pogledom: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

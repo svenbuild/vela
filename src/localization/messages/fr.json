@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Ce dossier remplace les paramètres par défaut",
       "useGlobalSettings": "Rétablir les paramètres par défaut",
       "grouping": "Grouper",
-      "foldersFirst": "Dossiers en premier"
+      "folderOrder": "Dossiers et fichiers",
+      "folderOrders": {
+        "foldersFirst": "Dossiers en premier",
+        "filesFirst": "Fichiers en premier",
+        "mixed": "Mélangés"
+      },
+      "defaultFolderView": "Affichage par défaut des dossiers",
+      "defaultFolderViewDescription": "Utilisé par chaque dossier sans affichage propre.",
+      "resetAllFolders": "Réinitialiser tous les dossiers",
+      "resetAllFoldersDescription": "Tous les dossiers oublient leur propre affichage, tri et regroupement et reprennent l'affichage par défaut.",
+      "foldersWithOwnView": "Dossiers avec un affichage propre : {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

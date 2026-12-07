@@ -10,7 +10,10 @@ import type {
   NavigatorOptionsTarget,
   StoredNavigatorFolderSettingsMap,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
-import { createNavigatorFolderSettingsOverrideSnapshot } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import {
+  createNavigatorFolderSettingsOverrideSnapshot,
+  NAVIGATOR_FOLDER_SETTING_KEYS,
+} from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 function getGlobalNavigatorOptionEntries(
   patch: NavigatorFolderSettingsPatch,
@@ -18,61 +21,12 @@ function getGlobalNavigatorOptionEntries(
   key: UserSettingsPath;
   value: unknown;
 }> {
-  const entries: Array<{
-    key: UserSettingsPath;
-    value: unknown;
-  }> = [];
-
-  if (patch.viewMode !== undefined) {
-    entries.push({
-      key: 'navigator.viewMode',
-      value: patch.viewMode,
-    });
-  }
-
-  if (patch.listSortColumn !== undefined) {
-    entries.push({
-      key: 'navigator.listSortColumn',
-      value: patch.listSortColumn,
-    });
-  }
-
-  if (patch.listSortDirection !== undefined) {
-    entries.push({
-      key: 'navigator.listSortDirection',
-      value: patch.listSortDirection,
-    });
-  }
-
-  if (patch.gridSortColumn !== undefined) {
-    entries.push({
-      key: 'navigator.gridSortColumn',
-      value: patch.gridSortColumn,
-    });
-  }
-
-  if (patch.gridSortDirection !== undefined) {
-    entries.push({
-      key: 'navigator.gridSortDirection',
-      value: patch.gridSortDirection,
-    });
-  }
-
-  if (patch.showHiddenFiles !== undefined) {
-    entries.push({
-      key: 'navigator.showHiddenFiles',
-      value: patch.showHiddenFiles,
-    });
-  }
-
-  if (patch.grouping !== undefined) {
-    entries.push({
-      key: 'navigator.grouping',
-      value: patch.grouping,
-    });
-  }
-
-  return entries;
+  return NAVIGATOR_FOLDER_SETTING_KEYS
+    .filter(key => patch[key] !== undefined)
+    .map(key => ({
+      key: `navigator.${key}` as UserSettingsPath,
+      value: patch[key],
+    }));
 }
 
 function withoutFolderPath(
@@ -174,4 +128,11 @@ export async function clearNavigatorFolderSettings(path: string) {
     const nextMap = withoutFolderPath(currentMap, comparisonPath);
     return Object.keys(nextMap).length === Object.keys(currentMap).length ? null : nextMap;
   });
+}
+
+/** Every folder goes back to the default view. */
+export async function clearAllNavigatorFolderSettings() {
+  await useUserSettingsStore().updateFolderSettings(currentMap => (
+    Object.keys(currentMap).length > 0 ? {} : null
+  ));
 }

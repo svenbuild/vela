@@ -515,7 +515,17 @@
       "thisFolderDefaultActions": "This folder overrides default settings",
       "useGlobalSettings": "Reset to default settings",
       "grouping": "Group by",
-      "foldersFirst": "Folders first"
+      "folderOrder": "Folders and files",
+      "folderOrders": {
+        "foldersFirst": "Folders first",
+        "filesFirst": "Files first",
+        "mixed": "Mixed"
+      },
+      "defaultFolderView": "Default folder view",
+      "defaultFolderViewDescription": "Used by every folder that has no view of its own.",
+      "resetAllFolders": "Reset all folders to the default",
+      "resetAllFoldersDescription": "All folders forget their own view, sorting and grouping and use the default folder view again.",
+      "foldersWithOwnView": "Folders with their own view: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

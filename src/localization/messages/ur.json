@@ -510,7 +510,17 @@
       "thisFolderDefaultActions": "یہ فولڈر ڈیفالٹ سیٹنگز کو اوور رائیڈ کرتا ہے",
       "useGlobalSettings": "ڈیفالٹ سیٹنگز پر ری سیٹ کریں",
       "grouping": "گروپ",
-      "foldersFirst": "پہلے فولڈرز"
+      "folderOrder": "فولڈرز اور فائلیں",
+      "folderOrders": {
+        "foldersFirst": "پہلے فولڈرز",
+        "filesFirst": "پہلے فائلیں",
+        "mixed": "ملے جلے"
+      },
+      "defaultFolderView": "فولڈر کا طے شدہ منظر",
+      "defaultFolderViewDescription": "ہر اس فولڈر کے لیے جس کا اپنا منظر نہیں ہے۔",
+      "resetAllFolders": "تمام فولڈرز کو طے شدہ پر ری سیٹ کریں",
+      "resetAllFoldersDescription": "تمام فولڈرز اپنا منظر، ترتیب اور گروپ بندی بھول جائیں گے اور دوبارہ طے شدہ منظر استعمال کریں گے۔",
+      "foldersWithOwnView": "اپنے منظر والے فولڈرز: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

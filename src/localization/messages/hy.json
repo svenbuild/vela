@@ -510,7 +510,17 @@
       "thisFolderDefaultActions": "Այս թղթապանակը փոխարինում է լռելյայն կարգավորումները",
       "useGlobalSettings": "Վերականգնել լռելյայն կարգավորումները",
       "grouping": "Խմբավորել",
-      "foldersFirst": "Սկզբում պանակները"
+      "folderOrder": "Պանակներ և ֆայլեր",
+      "folderOrders": {
+        "foldersFirst": "Սկզբում պանակները",
+        "filesFirst": "Սկզբում ֆայլերը",
+        "mixed": "Խառը"
+      },
+      "defaultFolderView": "Պանակների լռելյայն տեսք",
+      "defaultFolderViewDescription": "Օգտագործվում է առանց սեփական տեսքի բոլոր պանակների համար։",
+      "resetAllFolders": "Վերականգնել բոլոր պանակները լռելյայնի",
+      "resetAllFoldersDescription": "Բոլոր պանակները կմոռանան իրենց տեսքը, դասավորությունը և խմբավորումը և նորից կօգտագործեն լռելյայն տեսքը։",
+      "foldersWithOwnView": "Սեփական տեսքով պանակներ՝ {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

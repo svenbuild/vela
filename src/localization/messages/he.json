@@ -510,7 +510,17 @@
       "thisFolderDefaultActions": "תיקייה זו דורסת את הגדרות ברירת המחדל",
       "useGlobalSettings": "איפוס להגדרות ברירת המחדל",
       "grouping": "קיבוץ",
-      "foldersFirst": "תיקיות תחילה"
+      "folderOrder": "תיקיות וקבצים",
+      "folderOrders": {
+        "foldersFirst": "תיקיות תחילה",
+        "filesFirst": "קבצים תחילה",
+        "mixed": "מעורב"
+      },
+      "defaultFolderView": "תצוגת ברירת מחדל לתיקיות",
+      "defaultFolderViewDescription": "משמשת לכל תיקייה ללא תצוגה משלה.",
+      "resetAllFolders": "אפס את כל התיקיות לברירת המחדל",
+      "resetAllFoldersDescription": "כל התיקיות ישכחו את התצוגה, המיון והקיבוץ שלהן וישתמשו שוב בתצוגת ברירת המחדל.",
+      "foldersWithOwnView": "תיקיות עם תצוגה משלהן: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

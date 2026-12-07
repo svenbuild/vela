@@ -205,7 +205,7 @@ describe('sortFileBrowserEntries', () => {
     ]);
   });
 
-  it('keeps folders first for every column and direction when asked', () => {
+  it('puts folders first, files first or mixes them for every column and direction', () => {
     const entries = [
       createEntry({
         name: 'big.iso',
@@ -241,17 +241,31 @@ describe('sortFileBrowserEntries', () => {
 
     for (const column of columns) {
       for (const direction of directions) {
-        const sorted = sortFileBrowserEntries(entries, column, direction, { foldersFirst: true });
+        const sorted = sortFileBrowserEntries(entries, column, direction, { folderOrder: 'foldersFirst' });
         expect(sorted.slice(0, 2).every(entry => entry.is_dir), `${column} ${direction}`).toBe(true);
       }
     }
 
-    expect(sortFileBrowserEntries(entries, 'name', 'desc', { foldersFirst: true }).map(entry => entry.name))
+    expect(sortFileBrowserEntries(entries, 'name', 'desc', { folderOrder: 'foldersFirst' }).map(entry => entry.name))
       .toEqual(['zeta', 'alpha', 'big.iso', 'a.txt']);
-    expect(sortFileBrowserEntries(entries, 'modified', 'desc', { foldersFirst: true }).map(entry => entry.name))
+    expect(sortFileBrowserEntries(entries, 'modified', 'desc', { folderOrder: 'foldersFirst' }).map(entry => entry.name))
       .toEqual(['alpha', 'zeta', 'big.iso', 'a.txt']);
-    expect(sortFileBrowserEntries(entries, 'size', 'asc', { foldersFirst: false }).map(entry => entry.name))
+    expect(sortFileBrowserEntries(entries, 'size', 'asc', { folderOrder: 'mixed' }).map(entry => entry.name))
       .toEqual(['alpha', 'zeta', 'a.txt', 'big.iso']);
+
+    for (const column of columns) {
+      for (const direction of directions) {
+        const sorted = sortFileBrowserEntries(entries, column, direction, { folderOrder: 'filesFirst' });
+        expect(sorted.slice(0, 2).every(entry => !entry.is_dir), `${column} ${direction}`).toBe(true);
+      }
+    }
+
+    expect(sortFileBrowserEntries(entries, 'name', 'asc', { folderOrder: 'filesFirst' }).map(entry => entry.name))
+      .toEqual(['a.txt', 'big.iso', 'alpha', 'zeta']);
+    expect(sortFileBrowserEntries(entries, 'name', 'asc', { folderOrder: 'mixed' }).map(entry => entry.name))
+      .toEqual(['a.txt', 'alpha', 'big.iso', 'zeta']);
+    expect(sortFileBrowserEntries(entries, 'modified', 'desc', { folderOrder: 'mixed' }).map(entry => entry.name))
+      .toEqual(['alpha', 'big.iso', 'a.txt', 'zeta']);
   });
 
   it('treats names that differ only in case or leading zeros as equal and keeps their order', () => {

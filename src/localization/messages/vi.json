@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Thư mục này ghi đè cài đặt mặc định",
       "useGlobalSettings": "Đặt lại cài đặt mặc định",
       "grouping": "Nhóm",
-      "foldersFirst": "Thư mục trước"
+      "folderOrder": "Thư mục và tệp",
+      "folderOrders": {
+        "foldersFirst": "Thư mục trước",
+        "filesFirst": "Tệp trước",
+        "mixed": "Trộn lẫn"
+      },
+      "defaultFolderView": "Chế độ xem thư mục mặc định",
+      "defaultFolderViewDescription": "Dùng cho mọi thư mục chưa có chế độ xem riêng.",
+      "resetAllFolders": "Đặt lại tất cả thư mục về mặc định",
+      "resetAllFoldersDescription": "Mọi thư mục sẽ quên chế độ xem, cách sắp xếp và nhóm riêng và dùng lại chế độ xem mặc định.",
+      "foldersWithOwnView": "Thư mục có chế độ xem riêng: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

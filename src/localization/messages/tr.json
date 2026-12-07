@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Bu klasör varsayılan ayarları geçersiz kılar",
       "useGlobalSettings": "Varsayılan ayarlara sıfırla",
       "grouping": "Grupla",
-      "foldersFirst": "Önce klasörler"
+      "folderOrder": "Klasörler ve dosyalar",
+      "folderOrders": {
+        "foldersFirst": "Önce klasörler",
+        "filesFirst": "Önce dosyalar",
+        "mixed": "Karışık"
+      },
+      "defaultFolderView": "Varsayılan klasör görünümü",
+      "defaultFolderViewDescription": "Kendi görünümü olmayan her klasörde kullanılır.",
+      "resetAllFolders": "Tüm klasörleri varsayılana sıfırla",
+      "resetAllFoldersDescription": "Tüm klasörler kendi görünümünü, sıralamasını ve gruplamasını unutur ve yeniden varsayılan görünümü kullanır.",
+      "foldersWithOwnView": "Kendi görünümü olan klasörler: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

@@ -19,6 +19,7 @@ defineProps<{
   open: boolean;
   title: string;
   description: string;
+  confirmLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -59,7 +60,7 @@ function confirmDialog() {
           variant="destructive"
           @click="confirmDialog"
         >
-          {{ t('dashboard.actions.confirmRemove') }}
+          {{ confirmLabel ?? t('dashboard.actions.confirmRemove') }}
         </Button>
       </DialogFooter>
     </DialogContent>

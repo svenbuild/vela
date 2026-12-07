@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "このフォルダーは既定の設定を上書きします",
       "useGlobalSettings": "既定の設定に戻す",
       "grouping": "グループ",
-      "foldersFirst": "フォルダーを先頭に表示"
+      "folderOrder": "フォルダーとファイル",
+      "folderOrders": {
+        "foldersFirst": "フォルダーを先頭に表示",
+        "filesFirst": "ファイルを先頭に表示",
+        "mixed": "混在"
+      },
+      "defaultFolderView": "既定のフォルダー表示",
+      "defaultFolderViewDescription": "独自の表示がないすべてのフォルダーに使用されます。",
+      "resetAllFolders": "すべてのフォルダーを既定に戻す",
+      "resetAllFoldersDescription": "すべてのフォルダーが独自の表示、並べ替え、グループ化を忘れ、既定のフォルダー表示に戻ります。",
+      "foldersWithOwnView": "独自の表示があるフォルダー: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

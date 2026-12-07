@@ -472,7 +472,17 @@
       "thisFolderDefaultActions": "این پوشه تنظیمات پیش‌فرض را لغو می‌کند",
       "useGlobalSettings": "بازنشانی به تنظیمات پیش‌فرض",
       "grouping": "گروه‌بندی",
-      "foldersFirst": "ابتدا پوشه‌ها"
+      "folderOrder": "پوشه‌ها و فایل‌ها",
+      "folderOrders": {
+        "foldersFirst": "ابتدا پوشه‌ها",
+        "filesFirst": "ابتدا فایل‌ها",
+        "mixed": "مخلوط"
+      },
+      "defaultFolderView": "نمای پیش‌فرض پوشه",
+      "defaultFolderViewDescription": "برای هر پوشه‌ای که نمای خودش را ندارد استفاده می‌شود.",
+      "resetAllFolders": "بازنشانی همه پوشه‌ها به پیش‌فرض",
+      "resetAllFoldersDescription": "همه پوشه‌ها نما، مرتب‌سازی و گروه‌بندی خود را فراموش می‌کنند و دوباره از نمای پیش‌فرض استفاده می‌کنند.",
+      "foldersWithOwnView": "پوشه‌های دارای نمای خود: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {

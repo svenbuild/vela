@@ -55,7 +55,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Tiles view | done | yes (Linux) |
 | Icons: small, medium, large, extra large | done | yes (Linux) |
 | Distinct file type icons: about 25 groups with own icon and colour, setting "Coloured file type icons" | done | yes (Linux, dark and light) |
-| Sort: folders first, natural name order, Kind names, Kind column sortable | done | yes (Linux) |
+| Sort: folders first, files first or mixed (per folder), natural name order, Kind names, Kind column sortable | done | Linux (isolated X11): Sort menu folder order, mixed sorting |
+| Default folder view in Settings (view, sort, folder order, grouping, hidden items, reset all folders) | done | Linux (isolated X11) |
 | Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |
 | Multi-select (click, Shift, Ctrl, box), box selection on by default | done | Linux (isolated X11) in Details, List, Icons and Tiles: click, Ctrl toggle, Shift range, Ctrl+A, box, Shift+arrows. [Screenshots](design/screens/) `select-*` |
 | Keyboard folder navigation: type to filter, Left/Right change folders in Details and List, going up selects the folder you came from, each folder of a tab keeps its selection and scroll | done | Linux (isolated X11) in Details, List and Icons: Right opens, Left and Alt+Up go up with the old folder selected, breadcrumb jumps select the child on the way, Back/Forward restore selection and scroll, typing filters and Enter opens the match, Icons keep Left/Right in the row. [Screenshots](design/screens/) `keyboard-*` |

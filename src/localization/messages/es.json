@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Esta carpeta sustituye los ajustes predeterminados",
       "useGlobalSettings": "Restablecer ajustes predeterminados",
       "grouping": "Agrupar",
-      "foldersFirst": "Carpetas primero"
+      "folderOrder": "Carpetas y archivos",
+      "folderOrders": {
+        "foldersFirst": "Carpetas primero",
+        "filesFirst": "Archivos primero",
+        "mixed": "Mezclados"
+      },
+      "defaultFolderView": "Vista predeterminada de carpetas",
+      "defaultFolderViewDescription": "Se usa en cada carpeta que no tiene vista propia.",
+      "resetAllFolders": "Restablecer todas las carpetas a la vista predeterminada",
+      "resetAllFoldersDescription": "Todas las carpetas olvidan su propia vista, orden y agrupación y vuelven a usar la vista predeterminada.",
+      "foldersWithOwnView": "Carpetas con vista propia: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
