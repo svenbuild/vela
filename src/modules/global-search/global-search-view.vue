@@ -565,7 +565,7 @@ onMounted(() => {
                   :ref="(element: any) => setSearchFileBrowserRef(element as FileBrowserInstance, group.driveRoot)"
                   :external-entries="group.entries"
                   :base-path="group.driveRoot"
-                  layout="list"
+                  view-mode="details"
                   :hide-toolbar="true"
                   :hide-status-bar="true"
                   :track-relative-time="false"

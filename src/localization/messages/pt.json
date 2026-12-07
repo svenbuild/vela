@@ -945,8 +945,6 @@
   "results": "Resultados",
   "tab": "Aba",
   "run": "Executar",
-  "list": "Lista",
-  "grid": "Grade",
   "listLayout": "Layout da lista",
   "gridLayout": "Layout da Grade",
   "highlight": "Destacar",
@@ -1137,7 +1135,6 @@
     "columns": "Colunas",
     "tags": "Tags",
     "folders": "Pastas",
-    "video": "Vídeo",
     "pdfPreviewFrameTitle": "Pré-visualização de PDF",
     "infoPanelLoadPreview": "Carregar pré-visualização",
     "infoPanelPreviewDisabled": "A pré-visualização automática está desativada para este tipo de arquivo",
@@ -1329,6 +1326,15 @@
       "huge": "Enorme (1 - 4 GB)",
       "gigantic": "Gigantesco (> 4 GB)",
       "otherNames": "Outros"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Ícones extra grandes",
+      "largeIcons": "Ícones grandes",
+      "mediumIcons": "Ícones médios",
+      "smallIcons": "Ícones pequenos",
+      "list": "Lista",
+      "details": "Detalhes",
+      "tiles": "Blocos"
     },
     "linkNeedsParent": "É preciso ter uma pasta pai para criar um link.",
     "invalidNameHint": "Um nome não pode estar vazio nem conter \\ / : * ? \" < > {'|'}"

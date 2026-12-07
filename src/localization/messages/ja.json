@@ -945,8 +945,6 @@
   "results": "結果",
   "tab": "タブ",
   "run": "実行",
-  "list": "リスト",
-  "grid": "グリッド",
   "listLayout": "リストのレイアウト",
   "gridLayout": "グリッドレイアウト",
   "highlight": "ハイライト",
@@ -1138,7 +1136,6 @@
     "columns": "列",
     "tags": "タグ",
     "folders": "フォルダー",
-    "video": "動画",
     "pdfPreviewFrameTitle": "PDFプレビュー",
     "infoPanelLoadPreview": "プレビューを読み込む",
     "infoPanelPreviewDisabled": "このファイル形式の自動プレビューはオフです",
@@ -1330,6 +1327,15 @@
       "huge": "特大 (1 - 4 GB)",
       "gigantic": "巨大 (> 4 GB)",
       "otherNames": "その他"
+    },
+    "viewModes": {
+      "extraLargeIcons": "特大アイコン",
+      "largeIcons": "大アイコン",
+      "mediumIcons": "中アイコン",
+      "smallIcons": "小アイコン",
+      "list": "一覧",
+      "details": "詳細",
+      "tiles": "並べて表示"
     },
     "linkNeedsParent": "リンクを作成するには親フォルダーが必要です。",
     "invalidNameHint": "名前は空にできず、\\ / : * ? \" < > {'|'} を含めることはできません"

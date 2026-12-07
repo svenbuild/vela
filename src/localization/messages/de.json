@@ -945,8 +945,6 @@
   "results": "Ergebnisse",
   "tab": "Tab",
   "run": "Ausführen",
-  "list": "Liste",
-  "grid": "Raster",
   "listLayout": "Listenlayout",
   "gridLayout": "Gitterstruktur",
   "highlight": "Markieren",
@@ -1140,7 +1138,6 @@
     "setMinimumColumnWidths": "Minimale Breiten festlegen",
     "tags": "Tags",
     "folders": "Ordner",
-    "video": "Video",
     "pdfPreviewFrameTitle": "PDF-Vorschau",
     "infoPanelLoadPreview": "Vorschau laden",
     "infoPanelPreviewDisabled": "Automatische Vorschau ist für diesen Dateityp deaktiviert",
@@ -1330,6 +1327,15 @@
       "huge": "Riesig (1 - 4 GB)",
       "gigantic": "Gigantisch (> 4 GB)",
       "otherNames": "Andere"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Extra große Symbole",
+      "largeIcons": "Große Symbole",
+      "mediumIcons": "Mittelgroße Symbole",
+      "smallIcons": "Kleine Symbole",
+      "list": "Liste",
+      "details": "Details",
+      "tiles": "Kacheln"
     },
     "linkNeedsParent": "Ein Link benötigt einen übergeordneten Ordner.",
     "invalidNameHint": "Ein Name darf nicht leer sein und keines dieser Zeichen enthalten: \\ / : * ? \" < > {'|'}"

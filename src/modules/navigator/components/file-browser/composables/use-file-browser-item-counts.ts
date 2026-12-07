@@ -17,6 +17,8 @@ interface UseFileBrowserItemCountsOptions {
   directoryEntries: ComputedRef<DirEntry[]>;
   visibleRows: ComputedRef<FileBrowserVirtualRow[]>;
   layout: () => 'list' | 'grid' | undefined;
+  /** The view shows folder item counts itself (Tiles). */
+  viewShowsItemCounts: () => boolean;
 }
 
 const VISIBLE_ITEM_COUNT_REQUEST_DELAY_MS = 50;
@@ -33,17 +35,7 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
     userSettingsStore.userSettings.navigator,
     options.currentPath.value,
   ));
-  const shouldHydrateItemCounts = computed(() => {
-    const navigatorSettings = userSettingsStore.userSettings.navigator;
-    const activeSortColumn = getNavigatorSortSettingsForLayout(
-      appliedFolderSettings.value,
-      options.layout(),
-    ).column;
-
-    return options.layout() === 'grid'
-      || navigatorSettings.listColumnVisibility.items
-      || activeSortColumn === 'items';
-  });
+  // Sorting by count needs the count of every folder; showing counts only needs the visible ones.
   const shouldHydrateDirectoryItemCountsForSort = computed(() => {
     const activeSortColumn = getNavigatorSortSettingsForLayout(
       appliedFolderSettings.value,
@@ -52,6 +44,11 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
 
     return (options.layout() === 'list' || options.layout() === 'grid')
       && activeSortColumn === 'items';
+  });
+  const shouldHydrateItemCounts = computed(() => {
+    return options.viewShowsItemCounts()
+      || (options.layout() === 'list' && userSettingsStore.userSettings.navigator.listColumnVisibility.items)
+      || shouldHydrateDirectoryItemCountsForSort.value;
   });
   const showHiddenFiles = computed(() => appliedFolderSettings.value.showHiddenFiles);
   const itemCountRequestOptions = computed(() => ({
@@ -96,15 +93,14 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
   watch(
     [
       options.directoryEntries,
-      shouldHydrateItemCounts,
       shouldHydrateDirectoryItemCountsForSort,
       options.currentPath,
       showHiddenFiles,
     ],
-    ([entries, shouldHydrate, shouldHydrateForSort], _previousValue, onCleanup) => {
+    ([entries, shouldHydrateForSort], _previousValue, onCleanup) => {
       const generation = ++hydrationGeneration;
 
-      if (!shouldHydrate || !options.currentPath.value || entries.length === 0) {
+      if (!shouldHydrateForSort || !options.currentPath.value || entries.length === 0) {
         return;
       }
 
@@ -112,7 +108,7 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
       let sortRevisionTimer: ReturnType<typeof setTimeout> | null = null;
 
       function scheduleSortRevision() {
-        if (!shouldHydrateForSort || sortRevisionTimer) {
+        if (sortRevisionTimer) {
           return;
         }
 
@@ -126,10 +122,6 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
       }
 
       function flushSortRevision() {
-        if (!shouldHydrateForSort) {
-          return;
-        }
-
         if (sortRevisionTimer) {
           clearTimeout(sortRevisionTimer);
           sortRevisionTimer = null;

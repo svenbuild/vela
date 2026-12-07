@@ -978,8 +978,6 @@
   "results": "Արդյունքներ",
   "tab": "Թաբ",
   "run": "կատարել",
-  "list": "Ցուցակ",
-  "grid": "Ցանց",
   "listLayout": "Ցուցադրել ցուցակով",
   "gridLayout": "Ցուցադրել ցանցով",
   "highlight": "Ընդծել",
@@ -1174,7 +1172,6 @@
     "setMinimumColumnWidths": "Դնել նվազագույն լայնությունները",
     "tags": "Թեգեր",
     "folders": "Պանակներ",
-    "video": "Վիդեո",
     "pdfPreviewFrameTitle": "PDF-ի նախադիտում",
     "infoPanelLoadPreview": "Բեռնել նախադիտումը",
     "infoPanelPreviewDisabled": "Այս ֆայլի տեսակի համար ավտոմատ նախադիտումն անջատված է",
@@ -1364,6 +1361,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Շատ մեծ պատկերակներ",
+      "largeIcons": "Մեծ պատկերակներ",
+      "mediumIcons": "Միջին պատկերակներ",
+      "smallIcons": "Փոքր պատկերակներ",
+      "list": "Ցուցակ",
+      "details": "Մանրամասներ",
+      "tiles": "Սալիկներ"
     },
     "linkNeedsParent": "Հղում ստեղծելու համար պետք է վերադաս պանակ։",
     "invalidNameHint": "Անունը չի կարող դատարկ լինել կամ պարունակել \\ / : * ? \" < > {'|'}"

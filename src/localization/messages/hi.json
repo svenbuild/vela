@@ -978,8 +978,6 @@
   "results": "परिणाम",
   "tab": "टैब",
   "run": "चलाएँ",
-  "list": "सूची",
-  "grid": "ग्रिड",
   "listLayout": "सूची लेआउट",
   "gridLayout": "ग्रिड लेआउट",
   "highlight": "प्रमुखता से दिखाना",
@@ -1172,7 +1170,6 @@
     "columns": "कॉलम",
     "tags": "टैग",
     "folders": "फ़ोल्डर",
-    "video": "वीडियो",
     "pdfPreviewFrameTitle": "PDF पूर्वावलोकन",
     "infoPanelLoadPreview": "पूर्वावलोकन लोड करें",
     "infoPanelPreviewDisabled": "इस फ़ाइल प्रकार के लिए स्वचालित पूर्वावलोकन बंद है",
@@ -1364,6 +1361,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "अतिरिक्त बड़े आइकन",
+      "largeIcons": "बड़े आइकन",
+      "mediumIcons": "मध्यम आइकन",
+      "smallIcons": "छोटे आइकन",
+      "list": "सूची",
+      "details": "विवरण",
+      "tiles": "टाइलें"
     },
     "linkNeedsParent": "लिंक बनाने के लिए मूल फ़ोल्डर चाहिए।",
     "invalidNameHint": "नाम खाली नहीं हो सकता और उसमें \\ / : * ? \" < > {'|'} नहीं हो सकते"

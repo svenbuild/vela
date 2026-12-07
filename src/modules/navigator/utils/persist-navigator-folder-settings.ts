@@ -4,15 +4,13 @@
 
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
-import type { UserSettingsPath } from '@/types/user-settings';
+import { isNavigatorViewMode, type UserSettingsPath } from '@/types/user-settings';
 import type {
   NavigatorFolderSettingsPatch,
   NavigatorOptionsTarget,
+  StoredNavigatorFolderSettingsMap,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
-import {
-  createNavigatorFolderSettingsOverrideSnapshot,
-  toNavigatorFolderLayoutType,
-} from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { createNavigatorFolderSettingsOverrideSnapshot } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 function getGlobalNavigatorOptionEntries(
   patch: NavigatorFolderSettingsPatch,
@@ -25,10 +23,10 @@ function getGlobalNavigatorOptionEntries(
     value: unknown;
   }> = [];
 
-  if (patch.layout !== undefined) {
+  if (patch.viewMode !== undefined) {
     entries.push({
-      key: 'navigator.layout.type',
-      value: toNavigatorFolderLayoutType(patch.layout),
+      key: 'navigator.viewMode',
+      value: patch.viewMode,
     });
   }
 
@@ -77,6 +75,27 @@ function getGlobalNavigatorOptionEntries(
   return entries;
 }
 
+function withoutFolderPath(
+  map: StoredNavigatorFolderSettingsMap,
+  comparisonPath: string,
+): StoredNavigatorFolderSettingsMap {
+  return Object.fromEntries(
+    Object.entries(map).filter(([storedPath]) => normalizePathForComparison(storedPath) !== comparisonPath),
+  );
+}
+
+/** Older builds only know `layout` (list or grid), so it is written next to the view mode. */
+function withLegacyLayout(overrides: Record<string, unknown>): Record<string, unknown> {
+  if (!isNavigatorViewMode(overrides.viewMode)) {
+    return overrides;
+  }
+
+  return {
+    ...overrides,
+    layout: overrides.viewMode === 'details' ? 'list' : 'grid',
+  };
+}
+
 async function persistNavigatorFolderSettingsPatch(
   path: string,
   patch: NavigatorFolderSettingsPatch,
@@ -88,21 +107,31 @@ async function persistNavigatorFolderSettingsPatch(
     return;
   }
 
-  const overrides = createNavigatorFolderSettingsOverrideSnapshot(
-    userSettingsStore.userSettings.navigator,
-    comparisonPath,
-    patch,
-  );
+  // The overrides are computed inside the write queue, so a patch never undoes an earlier one still waiting to be saved.
+  await userSettingsStore.updateFolderSettings((currentMap) => {
+    const overrides = createNavigatorFolderSettingsOverrideSnapshot(
+      userSettingsStore.userSettings.navigator,
+      comparisonPath,
+      patch,
+    );
+    const nextMap = withoutFolderPath(currentMap, comparisonPath);
 
-  if (!overrides) {
-    await clearNavigatorFolderSettings(path);
-    return;
-  }
+    if (!overrides) {
+      return Object.keys(nextMap).length === Object.keys(currentMap).length ? null : nextMap;
+    }
 
-  await userSettingsStore.updateFolderSettings(currentMap => ({
-    ...currentMap,
-    [comparisonPath]: overrides,
-  }));
+    const nextOverrides = withLegacyLayout(overrides);
+
+    // Nothing changes (for example a view mode that is already set): no write.
+    if (JSON.stringify(currentMap[comparisonPath]) === JSON.stringify(nextOverrides)) {
+      return null;
+    }
+
+    return {
+      ...nextMap,
+      [comparisonPath]: nextOverrides,
+    };
+  });
 }
 
 async function persistNavigatorOptionsGlobalPatch(patch: NavigatorFolderSettingsPatch) {
@@ -142,16 +171,7 @@ export async function clearNavigatorFolderSettings(path: string) {
   const userSettingsStore = useUserSettingsStore();
 
   await userSettingsStore.updateFolderSettings((currentMap) => {
-    const nextMap = { ...currentMap };
-    let didChange = false;
-
-    for (const storedPath of Object.keys(nextMap)) {
-      if (normalizePathForComparison(storedPath) === comparisonPath) {
-        delete nextMap[storedPath];
-        didChange = true;
-      }
-    }
-
-    return didChange ? nextMap : null;
+    const nextMap = withoutFolderPath(currentMap, comparisonPath);
+    return Object.keys(nextMap).length === Object.keys(currentMap).length ? null : nextMap;
   });
 }

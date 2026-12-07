@@ -12,17 +12,13 @@ import {
 import { defineComponent, reactive } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { NavigatorFolderSettingsPatch, NavigatorOptionsTarget } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import type { NavigatorViewMode } from '@/types/user-settings';
 import FileBrowserPaneOptionsMenu from '../file-browser-pane-options-menu.vue';
 
 const FOLDER_PATH = 'C:/Users/aleks';
 
 interface MenuNavigatorState {
-  layout: {
-    type: {
-      title: string;
-      name: 'list' | 'grid';
-    };
-  };
+  viewMode: NavigatorViewMode;
   listSortColumn: string;
   listSortDirection: string;
   gridSortColumn: string;
@@ -46,12 +42,7 @@ const { holder, persistMock, clearMock } = vi.hoisted(() => ({
 vi.mock('@/stores/storage/user-settings', () => {
   const state = reactive({
     navigator: {
-      layout: {
-        type: {
-          title: 'listLayout',
-          name: 'list' as const,
-        },
-      },
+      viewMode: 'details' as NavigatorViewMode,
       listSortColumn: 'modified',
       listSortDirection: 'desc',
       gridSortColumn: 'name',
@@ -137,9 +128,6 @@ function mountMenu() {
         SelectTrigger: SlotStub,
         SelectValue: SlotStub,
         ScrollArea: SlotStub,
-        Tabs: SlotStub,
-        TabsList: SlotStub,
-        TabsTrigger: SlotStub,
         Collapsible: SlotStub,
         CollapsibleContent: SlotStub,
         NavigatorLayoutSortControls: SlotStub,
@@ -152,7 +140,7 @@ describe('file browser pane options menu saved confirmation', () => {
   beforeEach(() => {
     const navigator = navigatorState();
     navigator.grouping = 'none';
-    navigator.layout.type.name = 'list';
+    navigator.viewMode = 'details';
     navigator.showHiddenFiles = true;
     navigator.listSortColumn = 'modified';
     navigator.listSortDirection = 'desc';
@@ -171,8 +159,8 @@ describe('file browser pane options menu saved confirmation', () => {
         navigator.grouping = patch.grouping;
       }
 
-      if (patch.layout) {
-        navigator.layout.type.name = patch.layout;
+      if (patch.viewMode) {
+        navigator.viewMode = patch.viewMode;
       }
     });
     clearMock.mockReset();

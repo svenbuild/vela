@@ -5,11 +5,14 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import type {
-  ShortcutId,
-  ShortcutKeys,
-  ShortcutUserAlternateChordSlots,
-  UserShortcuts,
+import {
+  NAVIGATOR_VIEW_MODES,
+  type NavigatorViewMode,
+  type NavigatorViewModeShortcutId,
+  type ShortcutId,
+  type ShortcutKeys,
+  type ShortcutUserAlternateChordSlots,
+  type UserShortcuts,
 } from '@/types/user-settings';
 import {
   KEYBOARD_MAIN_KEY_UNUSABLE,
@@ -885,7 +888,27 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     conditions: {},
     isReadOnly: false,
   },
+  // Ctrl+Shift+1 to 7 pick the view mode in the Windows order (extra large icons to tiles)
+  ...NAVIGATOR_VIEW_MODES.map((viewMode, index): ShortcutDefinition => ({
+    id: getViewModeShortcutId(viewMode),
+    labelKey: `fileBrowser.viewModes.${viewMode}`,
+    defaultKeys: {
+      ctrl: true,
+      shift: true,
+      key: String(index + 1),
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  })),
 ];
+
+export function getViewModeShortcutId(viewMode: NavigatorViewMode): NavigatorViewModeShortcutId {
+  return `viewMode${viewMode.charAt(0).toUpperCase()}${viewMode.slice(1)}` as NavigatorViewModeShortcutId;
+}
 
 function mergeShortcutDefinitionsWithUserAlternateRows(
   baseDefinitions: ShortcutDefinition[],
@@ -1280,7 +1303,8 @@ export function matchesShortcut(
     && !keys.alt
     && !keys.shift
   ) {
-    if (eventKey === '=' || eventKey === '+' || event.code === 'NumpadAdd') {
+    // A digit key that types '+' (Shift+1 on Swiss German) belongs to the digit shortcuts
+    if (eventKey === '=' || (eventKey === '+' && !event.code.startsWith('Digit')) || event.code === 'NumpadAdd') {
       return true;
     }
   }

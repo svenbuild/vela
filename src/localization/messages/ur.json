@@ -978,8 +978,6 @@
   "results": "نتائج",
   "tab": "ٹیب",
   "run": "چلائیں",
-  "list": "فہرست",
-  "grid": "گرڈ",
   "listLayout": "فہرست لے آؤٹ",
   "gridLayout": "گرڈ لے آؤٹ",
   "highlight": "نمایاں",
@@ -1172,7 +1170,6 @@
     "columns": "کالم",
     "tags": "ٹیگز",
     "folders": "فولڈرز",
-    "video": "ویڈیو",
     "pdfPreviewFrameTitle": "PDF پیش نظارہ",
     "infoPanelLoadPreview": "پیش نظارہ لوڈ کریں",
     "infoPanelPreviewDisabled": "اس فائل کی قسم کے لیے خودکار پیش نظارہ بند ہے",
@@ -1364,6 +1361,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "بہت بڑے آئیکن",
+      "largeIcons": "بڑے آئیکن",
+      "mediumIcons": "درمیانے آئیکن",
+      "smallIcons": "چھوٹے آئیکن",
+      "list": "فہرست",
+      "details": "تفصیلات",
+      "tiles": "ٹائلز"
     },
     "linkNeedsParent": "لنک بنانے کے لیے بالائی فولڈر درکار ہے۔",
     "invalidNameHint": "نام خالی نہیں ہو سکتا اور اس میں \\ / : * ? \" < > {'|'} نہیں ہو سکتے"

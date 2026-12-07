@@ -16,33 +16,35 @@ import FileBrowserContentBody from './file-browser-content-body.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { provideFileBrowserListColumns } from './composables/use-file-browser-list-columns';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import {
-  getFileBrowserGridGap,
-  getFileBrowserListSideGutter,
-} from './utils/file-browser-layout-gaps';
+import { useTextDirection } from '@/composables/use-text-direction';
+import type { NavigatorViewMode } from '@/types/user-settings';
+import { getFileBrowserListSideGutter } from './utils/file-browser-layout-gaps';
+import { getViewModeLayout } from './utils/file-browser-view-modes';
 
 const props = withDefaults(defineProps<{
-  layout?: 'list' | 'grid';
+  viewMode?: NavigatorViewMode;
   trackRelativeTime?: boolean;
 }>(), {
-  layout: undefined,
+  viewMode: undefined,
   trackRelativeTime: true,
 });
 
+const layout = computed(() => getViewModeLayout(props.viewMode));
+
 const ctx = useFileBrowserContext();
 const userSettingsStore = useUserSettingsStore();
+// Reka's scroll area sets its own dir (ltr by default), so it needs the locale direction.
+const { textDirection } = useTextDirection();
 const { listColumnsTemplate, setScrollViewportElement } = provideFileBrowserListColumns();
 const listColumnFillWidth = computed(() => {
-  return props.layout === 'list' && userSettingsStore.userSettings.navigator.listColumnFillWidth;
+  return layout.value === 'list' && userSettingsStore.userSettings.navigator.listColumnFillWidth;
 });
 const contentStyle = computed(() => {
   const listSideGutter = getFileBrowserListSideGutter(ctx.increaseFileViewGaps.value);
-  const gridGap = getFileBrowserGridGap(ctx.increaseFileViewGaps.value);
 
   return {
     '--file-browser-list-columns': listColumnsTemplate.value,
     '--file-browser-list-side-gutter': `${listSideGutter}px`,
-    '--file-browser-grid-gap': `${gridGap}px`,
   };
 });
 const listHeaderRef = ref<InstanceType<typeof FileBrowserListHeader> | null>(null);
@@ -70,13 +72,13 @@ function handleViewportScroll(event: Event) {
     class="file-browser__content"
     :class="{
       'file-browser__content--fill-column-width': listColumnFillWidth,
-      'file-browser__content--grid': props.layout === 'grid',
+      'file-browser__content--grid': layout === 'grid',
       'file-browser__content--increased-gaps': ctx.increaseFileViewGaps,
     }"
     :style="contentStyle"
   >
     <div
-      v-if="props.layout === 'list'"
+      v-if="layout === 'list'"
       class="file-browser__list-header-shell"
     >
       <FileBrowserListHeader ref="listHeaderRef" />
@@ -84,6 +86,7 @@ function handleViewportScroll(event: Event) {
 
     <ScrollAreaRoot
       type="auto"
+      :dir="textDirection"
       class="file-browser__content-scroll"
     >
       <ScrollAreaViewport
@@ -100,7 +103,7 @@ function handleViewportScroll(event: Event) {
           @pointerdown="ctx.handleEntriesContainerPointerDown"
         >
           <FileBrowserContentBody
-            :layout="props.layout"
+            :layout="layout"
             :track-relative-time="props.trackRelativeTime"
           />
         </div>
@@ -129,7 +132,6 @@ function handleViewportScroll(event: Event) {
   --file-browser-grid-section-header-height: calc(8px + 2px + 1rem + 16px);
   --file-browser-grid-section-header-bleed: 1px;
   --file-browser-list-column-gap: 16px;
-  --file-browser-grid-gap: 12px;
   --file-browser-list-side-gutter: 0;
   --file-browser-list-columns-button-width: 36px;
   --file-browser-list-fill-width-inset: var(--file-browser-list-row-padding-x);

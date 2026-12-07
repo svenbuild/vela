@@ -978,8 +978,6 @@
   "results": "תוצאות",
   "tab": "לשונית",
   "run": "הרץ",
-  "list": "רשימה",
-  "grid": "רשת",
   "listLayout": "פריסת רשימה",
   "gridLayout": "פריסת רשת",
   "highlight": "הדגשה",
@@ -1174,7 +1172,6 @@
     "setMinimumColumnWidths": "הגדר רוחב מינימלי",
     "tags": "תגיות",
     "folders": "תיקיות",
-    "video": "סרטון",
     "pdfPreviewFrameTitle": "תצוגה מקדימה של PDF",
     "infoPanelLoadPreview": "טען תצוגה מקדימה",
     "infoPanelPreviewDisabled": "תצוגה מקדימה אוטומטית כבויה עבור סוג קובץ זה",
@@ -1364,6 +1361,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "סמלים גדולים במיוחד",
+      "largeIcons": "סמלים גדולים",
+      "mediumIcons": "סמלים בינוניים",
+      "smallIcons": "סמלים קטנים",
+      "list": "רשימה",
+      "details": "פרטים",
+      "tiles": "אריחים"
     },
     "linkNeedsParent": "ליצירת קישור נדרשת תיקיית אב.",
     "invalidNameHint": "שם לא יכול להיות ריק או להכיל \\ / : * ? \" < > {'|'}"

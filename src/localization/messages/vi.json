@@ -945,8 +945,6 @@
   "results": "Kết quả",
   "tab": "Chuyển hướng",
   "run": "chạy",
-  "list": "Danh sách",
-  "grid": "Lưới",
   "listLayout": "Bố cục danh sách",
   "gridLayout": "Bố cục lưới",
   "highlight": "Điểm nổi bật",
@@ -1138,7 +1136,6 @@
     "columns": "Cột",
     "tags": "Thẻ",
     "folders": "Thư mục",
-    "video": "Video",
     "pdfPreviewFrameTitle": "Xem trước PDF",
     "infoPanelLoadPreview": "Tải bản xem trước",
     "infoPanelPreviewDisabled": "Xem trước tự động đã tắt cho loại tệp này",
@@ -1330,6 +1327,15 @@
       "huge": "Rất lớn (1 - 4 GB)",
       "gigantic": "Khổng lồ (> 4 GB)",
       "otherNames": "Khác"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Biểu tượng cực lớn",
+      "largeIcons": "Biểu tượng lớn",
+      "mediumIcons": "Biểu tượng vừa",
+      "smallIcons": "Biểu tượng nhỏ",
+      "list": "Danh sách",
+      "details": "Chi tiết",
+      "tiles": "Ô xếp"
     },
     "linkNeedsParent": "Cần có thư mục cha để tạo liên kết.",
     "invalidNameHint": "Tên không được để trống hoặc chứa \\ / : * ? \" < > {'|'}"

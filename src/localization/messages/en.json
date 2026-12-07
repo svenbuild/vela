@@ -978,8 +978,6 @@
   "results": "Results",
   "tab": "Tab",
   "run": "run",
-  "list": "List",
-  "grid": "Grid",
   "listLayout": "List layout",
   "gridLayout": "Grid layout",
   "highlight": "Highlight",
@@ -1174,7 +1172,6 @@
     "setMinimumColumnWidths": "Set minimum widths",
     "tags": "Tags",
     "folders": "Folders",
-    "video": "Video",
     "pdfPreviewFrameTitle": "PDF preview",
     "infoPanelLoadPreview": "Load preview",
     "infoPanelPreviewDisabled": "Automatic preview is off for this file type",
@@ -1364,6 +1361,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Extra large icons",
+      "largeIcons": "Large icons",
+      "mediumIcons": "Medium icons",
+      "smallIcons": "Small icons",
+      "list": "List",
+      "details": "Details",
+      "tiles": "Tiles"
     },
     "linkNeedsParent": "A link needs a parent folder.",
     "invalidNameHint": "A name can't be empty or contain \\ / : * ? \" < > {'|'}"

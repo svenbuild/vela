@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount } from 'vue';
+import { computed } from 'vue';
 import { getFileBrowserGridEntryVariant } from './file-browser-entry-groups';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import type {
@@ -29,76 +29,40 @@ function handleGridContextMenu(event: MouseEvent) {
   ctx.handleBackgroundContextMenu();
 }
 
-let pendingFolderMeterPointer: {
-  card: HTMLElement;
-  clientX: number;
-  clientY: number;
-} | null = null;
-let folderMeterPointerFrame: number | null = null;
-
-function applyFolderMeterPointer(): void {
-  folderMeterPointerFrame = null;
-  const pointer = pendingFolderMeterPointer;
-  pendingFolderMeterPointer = null;
-
-  if (!pointer) {
-    return;
-  }
-
-  const rect = pointer.card.getBoundingClientRect();
-  pointer.card.style.setProperty('--folder-meter-pointer-x', `${pointer.clientX - rect.left}px`);
-  pointer.card.style.setProperty('--folder-meter-pointer-y', `${pointer.clientY - rect.top}px`);
-}
-
-function handleGridPointerMove(event: PointerEvent): void {
-  if (!(event.target instanceof Element)) {
-    return;
-  }
-
-  const card = event.target.closest<HTMLElement>('.file-browser-grid-card--folder-meter');
-
-  if (!card) {
-    return;
-  }
-
-  pendingFolderMeterPointer = {
-    card,
-    clientX: event.clientX,
-    clientY: event.clientY,
-  };
-
-  if (folderMeterPointerFrame === null) {
-    folderMeterPointerFrame = window.requestAnimationFrame(applyFolderMeterPointer);
-  }
-}
-
-onBeforeUnmount(() => {
-  if (folderMeterPointerFrame !== null) {
-    window.cancelAnimationFrame(folderMeterPointerFrame);
-    folderMeterPointerFrame = null;
-  }
-
-  pendingFolderMeterPointer = null;
-});
-
 function getSectionLabel(section: {
   label: string;
 }): string {
   return section.label;
 }
 
+const isListColumns = computed(() => ctx.virtualScrollAxis.value === 'x');
+
+const gridStyle = computed(() => {
+  const metrics = ctx.virtualGridMetrics.value;
+
+  return {
+    '--file-browser-grid-columns': `repeat(${metrics.columnCount}, minmax(0, 1fr))`,
+    '--file-browser-grid-column-gap': `${metrics.columnGap}px`,
+    '--file-browser-grid-column-width': `${metrics.minColumnWidth}px`,
+    '--file-browser-grid-entry-height': `${metrics.entryHeight}px`,
+    '--file-browser-grid-icon-size': `${metrics.iconSize}px`,
+  };
+});
+
+function getListColumnStyle(row: FileBrowserGridItemsVirtualRow): Record<string, string> {
+  return {
+    insetInlineStart: `${row.start}px`,
+    paddingTop: `${row.contentPaddingTop}px`,
+  };
+}
+
 function getGridRowStyle(row: FileBrowserGridItemsVirtualRow): Record<string, string> {
   const style: Record<string, string> = {
     height: `${row.size}px`,
-    gridTemplateColumns: `repeat(${ctx.virtualGridColumnCount.value}, minmax(0, 1fr))`,
   };
 
   if (row.contentPaddingTop > 0) {
     style.paddingTop = `${row.contentPaddingTop}px`;
-  }
-
-  if (row.cardHeight === 'file') {
-    style['--navigator-grid-view-dir-entry-height'] = 'var(--navigator-grid-view-entry-height)';
   }
 
   return style;
@@ -120,16 +84,47 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
   <div
     :key="ctx.currentPath.value"
     class="file-browser-grid-view file-browser-grid-view--animate"
+    :class="{ 'file-browser-grid-view--columns': isListColumns }"
+    :style="gridStyle"
     @contextmenu="handleGridContextMenu"
-    @pointermove="handleGridPointerMove"
   >
+    <!-- List without groups: columns as tall as the view, placed side by side and scrolled sideways -->
     <div
+      v-if="isListColumns"
+      class="file-browser-grid-view__spacer"
+      :style="ctx.virtualSpacerStyle.value"
+      :data-virtual-total-rows="ctx.virtualRows.value.length"
+      :data-virtual-visible-rows="visibleRows.length"
+    >
+      <template
+        v-for="row in visibleRows"
+        :key="row.key"
+      >
+        <div
+          v-if="row.type === 'grid-items'"
+          class="file-browser-grid-view__list-column"
+          :style="getListColumnStyle(row)"
+        >
+          <FileBrowserGridCard
+            v-for="entry in row.entries"
+            :key="entry.path"
+            :entry="entry"
+            :variant="getFileBrowserGridEntryVariant(entry)"
+            :shape="ctx.virtualGridMetrics.value.shape"
+            :icon-size="ctx.virtualGridMetrics.value.iconSize"
+          />
+        </div>
+      </template>
+    </div>
+
+    <div
+      v-else
       class="file-browser-grid-view__spacer"
       :style="ctx.virtualSpacerStyle.value"
       :data-virtual-total-rows="ctx.virtualRows.value.length"
       :data-virtual-visible-rows="visibleRows.length"
       :data-virtual-total-size="ctx.virtualTotalSize.value"
-      :data-virtual-grid-columns="ctx.virtualGridColumnCount.value"
+      :data-virtual-grid-columns="ctx.virtualGridMetrics.value.columnCount"
     >
       <div
         v-if="ctx.activeGridSectionRow.value"
@@ -178,7 +173,8 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
               :key="entry.path"
               :entry="entry"
               :variant="getFileBrowserGridEntryVariant(entry)"
-              :dir-card-size="row.cardHeight === 'file' ? 'large' : 'compact'"
+              :shape="ctx.virtualGridMetrics.value.shape"
+              :icon-size="ctx.virtualGridMetrics.value.iconSize"
             />
           </div>
         </template>
@@ -247,8 +243,18 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
   text-transform: uppercase;
 }
 
+.file-browser-grid-view__list-column {
+  position: absolute;
+  top: 0;
+  display: flex;
+  width: var(--file-browser-grid-column-width);
+  flex-direction: column;
+}
+
 .file-browser-grid-view__grid-row {
   display: grid;
-  gap: var(--file-browser-grid-gap, 12px);
+  align-items: start;
+  column-gap: var(--file-browser-grid-column-gap);
+  grid-template-columns: var(--file-browser-grid-columns);
 }
 </style>

@@ -945,8 +945,6 @@
   "results": "结果",
   "tab": "标签",
   "run": "运行",
-  "list": "列表",
-  "grid": "网格",
   "listLayout": "列表布局",
   "gridLayout": "网格布局",
   "highlight": "高亮",
@@ -1138,7 +1136,6 @@
     "columns": "列",
     "tags": "标签",
     "folders": "文件夹",
-    "video": "视频",
     "pdfPreviewFrameTitle": "PDF 预览",
     "infoPanelLoadPreview": "加载预览",
     "infoPanelPreviewDisabled": "此文件类型的自动预览已关闭",
@@ -1330,6 +1327,15 @@
       "huge": "特大 (1 - 4 GB)",
       "gigantic": "巨大 (> 4 GB)",
       "otherNames": "其他"
+    },
+    "viewModes": {
+      "extraLargeIcons": "超大图标",
+      "largeIcons": "大图标",
+      "mediumIcons": "中等图标",
+      "smallIcons": "小图标",
+      "list": "列表",
+      "details": "详细信息",
+      "tiles": "平铺"
     },
     "linkNeedsParent": "创建链接需要上级文件夹。",
     "invalidNameHint": "名称不能为空，也不能包含 \\ / : * ? \" < > {'|'}"

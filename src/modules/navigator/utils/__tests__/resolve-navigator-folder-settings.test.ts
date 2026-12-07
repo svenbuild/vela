@@ -27,17 +27,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     },
     boldActiveTabTitle: false,
     splitViewMode: 'split',
-    layout: {
-      type: {
-        title: 'listLayout',
-        name: 'list',
-      },
-      dirItemOptions: {
-        title: { height: 32 },
-        directory: { height: 48 },
-        file: { height: 48 },
-      },
-    },
+    viewMode: 'details',
     infoPanel: {
       show: false,
       dynamicSize: false,
@@ -94,7 +84,7 @@ function createFolderSettings(
   overrides: Partial<NavigatorFolderSettings> = {},
 ): NavigatorFolderSettings {
   return {
-    layout: 'grid',
+    viewMode: 'largeIcons',
     listSortColumn: 'modified',
     listSortDirection: 'desc',
     gridSortColumn: 'size',
@@ -117,7 +107,7 @@ describe('resolve navigator folder settings', () => {
     });
 
     expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toEqual({
-      layout: 'list',
+      viewMode: 'details',
       listSortColumn: 'size',
       listSortDirection: 'asc',
       gridSortColumn: 'name',
@@ -128,11 +118,19 @@ describe('resolve navigator folder settings', () => {
     expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(false);
   });
 
+  it('falls back to Details when the global view mode is unknown', () => {
+    const navigator = createNavigator({
+      viewMode: 'huge' as UserSettingsNavigator['viewMode'],
+    });
+
+    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').viewMode).toBe('details');
+  });
+
   it('ignores a stored folder snapshot that matches the defaults', () => {
     const navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Documents': {
-          layout: 'list',
+          viewMode: 'details',
           listSortColumn: null,
           listSortDirection: 'asc',
           gridSortColumn: 'name',
@@ -144,7 +142,7 @@ describe('resolve navigator folder settings', () => {
     });
 
     expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(false);
-    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').layout).toBe('list');
+    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').viewMode).toBe('details');
   });
 
   it('counts an override when only one sort field differs from the default', () => {
@@ -169,7 +167,7 @@ describe('resolve navigator folder settings', () => {
     });
 
     expect(resolveNavigatorFolderSettings(navigator, 'C:\\Users\\aleks\\Documents\\')).toEqual({
-      layout: 'grid',
+      viewMode: 'largeIcons',
       listSortColumn: 'modified',
       listSortDirection: 'desc',
       gridSortColumn: 'size',
@@ -186,7 +184,7 @@ describe('resolve navigator folder settings', () => {
       listSortColumn: 'size',
       folderSettings: {
         'C:/Users/aleks/Documents': {
-          layout: 'not-a-layout',
+          viewMode: 'not-a-view-mode',
           showHiddenFiles: 'yes',
           listSortColumn: 'modified',
           grouping: 'not-a-grouping',
@@ -196,21 +194,21 @@ describe('resolve navigator folder settings', () => {
 
     const resolved = resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents');
 
-    expect(resolved.layout).toBe('list');
+    expect(resolved.viewMode).toBe('details');
     expect(resolved.showHiddenFiles).toBe(true);
     expect(resolved.listSortColumn).toBe('modified');
     expect(resolved.grouping).toBe('kind');
   });
 
   it('canonicalizes slashes and trailing slashes when looking up a path', () => {
-    const folderSettings = createFolderSettings({ layout: 'grid' });
+    const folderSettings = createFolderSettings({ viewMode: 'largeIcons' });
     const navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Documents': folderSettings,
       },
     });
 
-    expect(resolveNavigatorFolderSettings(navigator, 'C:\\Users\\aleks\\Documents\\').layout).toBe('grid');
+    expect(resolveNavigatorFolderSettings(navigator, 'C:\\Users\\aleks\\Documents\\').viewMode).toBe('largeIcons');
     expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents/')).toBe(true);
   });
 
@@ -232,27 +230,27 @@ describe('resolve navigator folder settings', () => {
       showHiddenFiles: true,
       folderSettings: {
         'C:/Users/aleks/Documents': {
-          layout: 'grid',
+          viewMode: 'largeIcons',
         } as unknown as NavigatorFolderSettings,
       },
     });
 
     expect(getStoredNavigatorFolderSettingsMap(navigator)).toEqual({
       [normalizePathForComparison('C:/Users/aleks/Documents')]: {
-        layout: 'grid',
+        viewMode: 'largeIcons',
       },
     });
   });
 
   it('matches folder settings when only the Windows path case differs', () => {
-    const folderSettings = createFolderSettings({ layout: 'grid' });
+    const folderSettings = createFolderSettings({ viewMode: 'largeIcons' });
     const navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Documents': folderSettings,
       },
     });
 
-    expect(resolveNavigatorFolderSettings(navigator, 'c:/users/aleks/documents').layout).toBe('grid');
+    expect(resolveNavigatorFolderSettings(navigator, 'c:/users/aleks/documents').viewMode).toBe('largeIcons');
     expect(hasNavigatorFolderSettings(navigator, 'c:\\USERS\\aleks\\Documents')).toBe(true);
   });
 
@@ -260,21 +258,11 @@ describe('resolve navigator folder settings', () => {
     const navigator = createNavigator({
       showHiddenFiles: true,
       listSortColumn: 'size',
-      layout: {
-        type: {
-          title: 'gridLayout',
-          name: 'grid',
-        },
-        dirItemOptions: {
-          title: { height: 32 },
-          directory: { height: 48 },
-          file: { height: 48 },
-        },
-      },
+      viewMode: 'largeIcons',
     });
 
     expect(createNavigatorFolderSettingsSnapshot(navigator)).toEqual({
-      layout: 'grid',
+      viewMode: 'largeIcons',
       listSortColumn: 'size',
       listSortDirection: 'asc',
       gridSortColumn: 'name',
@@ -284,19 +272,9 @@ describe('resolve navigator folder settings', () => {
     });
   });
 
-  it('keeps compact-list inheriting by writing only the patched fields', () => {
+  it('keeps a folder inheriting by writing only the patched fields', () => {
     const navigator = createNavigator({
-      layout: {
-        type: {
-          title: 'compactListLayout',
-          name: 'compact-list',
-        },
-        dirItemOptions: {
-          title: { height: 32 },
-          directory: { height: 48 },
-          file: { height: 48 },
-        },
-      },
+      viewMode: 'details',
     });
 
     expect(createNavigatorFolderSettingsWriteSnapshot(
@@ -313,7 +291,7 @@ describe('resolve navigator folder settings', () => {
       showHiddenFiles: false,
       folderSettings: {
         'C:/Users/aleks/Documents': {
-          layout: 'grid',
+          viewMode: 'largeIcons',
           showHiddenFiles: true,
         } as unknown as NavigatorFolderSettings,
       },
@@ -324,16 +302,16 @@ describe('resolve navigator folder settings', () => {
       'C:/Users/aleks/Documents',
       { listSortColumn: 'size' },
     )).toEqual({
-      layout: 'grid',
+      viewMode: 'largeIcons',
       showHiddenFiles: true,
       listSortColumn: 'size',
     });
   });
 
   it('remaps folder settings when a path is renamed', () => {
-    const documentsSettings = createFolderSettings({ layout: 'grid' });
-    const nestedSettings = createFolderSettings({ layout: 'list' });
-    const otherSettings = { layout: 'grid' };
+    const documentsSettings = createFolderSettings({ viewMode: 'largeIcons' });
+    const nestedSettings = createFolderSettings({ viewMode: 'details' });
+    const otherSettings = { viewMode: 'largeIcons' };
     const remapped = remapNavigatorFolderSettingsPaths(
       {
         'C:/Users/aleks/Old': documentsSettings,
@@ -353,7 +331,7 @@ describe('resolve navigator folder settings', () => {
 
   it('updates the stored key when only letter case changes', () => {
     vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
-    const notesSettings = createFolderSettings({ layout: 'grid' });
+    const notesSettings = createFolderSettings({ viewMode: 'largeIcons' });
     const remapped = remapNavigatorFolderSettingsPaths(
       {
         'c:/users/aleks/notes': notesSettings,
@@ -368,8 +346,8 @@ describe('resolve navigator folder settings', () => {
   });
 
   it('skips remapping onto a path that already has folder settings', () => {
-    const sourceSettings = createFolderSettings({ layout: 'list' });
-    const destinationSettings = createFolderSettings({ layout: 'grid' });
+    const sourceSettings = createFolderSettings({ viewMode: 'details' });
+    const destinationSettings = createFolderSettings({ viewMode: 'largeIcons' });
     const remapped = remapNavigatorFolderSettingsPaths(
       {
         'C:/Users/aleks/Old': sourceSettings,
@@ -385,7 +363,7 @@ describe('resolve navigator folder settings', () => {
   });
 
   it('removes folder settings for deleted paths and their children', () => {
-    const remainingSettings = createFolderSettings({ layout: 'list' });
+    const remainingSettings = createFolderSettings({ viewMode: 'details' });
     const remaining = removeNavigatorFolderSettingsPaths(
       {
         'C:/Users/aleks/Deleted': createFolderSettings(),

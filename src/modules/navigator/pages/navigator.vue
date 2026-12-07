@@ -23,7 +23,9 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
-import { useShortcutsStore, getSelectedTextForCopy } from '@/stores/runtime/shortcuts';
+import { useShortcutsStore, getSelectedTextForCopy, getViewModeShortcutId } from '@/stores/runtime/shortcuts';
+import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
+import { NAVIGATOR_VIEW_MODES, type NavigatorViewMode } from '@/types/user-settings';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import {
   getVirtualLocationActionContext,
@@ -1190,6 +1192,31 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('closePane', () => workspacesStore.closePane());
   shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
+
+  for (const viewMode of NAVIGATOR_VIEW_MODES) {
+    shortcutsStore.registerHandler(getViewModeShortcutId(viewMode), () => setCurrentFolderViewMode(viewMode));
+  }
+}
+
+// Same guards as the other pane shortcuts: not while search results, a menu or a dialog has the keys.
+function setCurrentFolderViewMode(viewMode: NavigatorViewMode): boolean {
+  if (
+    globalSearchStore.isOpen
+    || hasBlockingDismissalLayersForNavigatorShortcuts()
+    || hasBlockingRekaDismissableLayersForNavigatorShortcuts()
+  ) {
+    return false;
+  }
+
+  const folderPath = getNavigatorPaneRef()?.currentPath;
+
+  if (!folderPath) {
+    return false;
+  }
+
+  // Whether the mode already applies is checked in the settings write queue, so the last of quick presses wins.
+  void persistNavigatorOptions({ folder: folderPath }, { viewMode });
+  return true;
 }
 
 onMounted(() => {

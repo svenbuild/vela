@@ -978,8 +978,6 @@
   "results": "Rezultati",
   "tab": "Zavihek",
   "run": "zaženi",
-  "list": "Seznam",
-  "grid": "Mreža",
   "listLayout": "Seznamski izgled",
   "gridLayout": "Mrežni izgled",
   "highlight": "Poudarek",
@@ -1172,7 +1170,6 @@
     "columns": "Stolpci",
     "tags": "Oznake",
     "folders": "Mape",
-    "video": "Video",
     "pdfPreviewFrameTitle": "Predogled PDF",
     "infoPanelLoadPreview": "Naloži predogled",
     "infoPanelPreviewDisabled": "Samodejni predogled je za to vrsto datoteke izklopljen",
@@ -1364,6 +1361,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Zelo velike ikone",
+      "largeIcons": "Velike ikone",
+      "mediumIcons": "Srednje velike ikone",
+      "smallIcons": "Majhne ikone",
+      "list": "Seznam",
+      "details": "Podrobnosti",
+      "tiles": "Ploščice"
     },
     "linkNeedsParent": "Za ustvarjanje povezave je potrebna nadrejena mapa.",
     "invalidNameHint": "Ime ne sme biti prazno in ne sme vsebovati \\ / : * ? \" < > {'|'}"

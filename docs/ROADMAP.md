@@ -45,12 +45,12 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Details view with columns | todo | |
-| List view | todo | |
-| Tiles view | todo | |
-| Icons: small, medium, large, extra large | todo | |
-| Sort: folders first, natural name order, Kind names, Kind column sortable | review | yes (Linux) |
-| Group by none, Kind, Date modified, Size, Name (per folder) | review | yes (Linux); no Group by entry in the command bar Sort menu yet (settings and pane options menu only) |
+| Details view with columns | done | yes (Linux) |
+| List view | done | yes (Linux) |
+| Tiles view | done | yes (Linux) |
+| Icons: small, medium, large, extra large | done | yes (Linux) |
+| Sort: folders first, natural name order, Kind names, Kind column sortable | done | yes (Linux) |
+| Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |
 | Multi-select (click, Shift, Ctrl, box) | todo | |
 | Context menu in Windows order | review | Linux (isolated X11) |
 | Home page (quick access, recent, favourites, banner) | review | Linux (isolated X11) |

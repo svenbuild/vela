@@ -945,8 +945,6 @@
   "results": "Resultados",
   "tab": "Pestaña",
   "run": "Ejecutar",
-  "list": "Lista",
-  "grid": "Cuadrícula",
   "listLayout": "Diseño de lista",
   "gridLayout": "Diseño de cuadrícula",
   "highlight": "Destacar",
@@ -1140,7 +1138,6 @@
     "setMinimumColumnWidths": "Establecer anchos mínimos",
     "tags": "Etiquetas",
     "folders": "Carpetas",
-    "video": "Video",
     "pdfPreviewFrameTitle": "Vista previa del PDF",
     "infoPanelLoadPreview": "Cargar vista previa",
     "infoPanelPreviewDisabled": "La vista previa automática está desactivada para este tipo de archivo",
@@ -1330,6 +1327,15 @@
       "huge": "Enorme (1 - 4 GB)",
       "gigantic": "Gigantesco (> 4 GB)",
       "otherNames": "Otros"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Iconos muy grandes",
+      "largeIcons": "Iconos grandes",
+      "mediumIcons": "Iconos medianos",
+      "smallIcons": "Iconos pequeños",
+      "list": "Lista",
+      "details": "Detalles",
+      "tiles": "Mosaicos"
     },
     "linkNeedsParent": "Para crear un enlace se necesita una carpeta superior.",
     "invalidNameHint": "Un nombre no puede estar vacío ni contener \\ / : * ? \" < > {'|'}"

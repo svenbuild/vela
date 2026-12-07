@@ -33,6 +33,11 @@ import {
 } from '@/components/ui/context-menu';
 import {
   KeyboardIcon,
+  ImageIcon,
+  LayoutDashboardIcon,
+  LayoutGridIcon,
+  LayoutListIcon,
+  ListIcon,
   RotateCcwIcon,
   AlertTriangleIcon,
   SearchIcon,
@@ -165,6 +170,13 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   uiZoomIncrease: PlusIcon,
   uiZoomDecrease: MinusIcon,
   toggleFullscreen: FullscreenIcon,
+  viewModeExtraLargeIcons: ImageIcon,
+  viewModeLargeIcons: ImageIcon,
+  viewModeMediumIcons: LayoutGridIcon,
+  viewModeSmallIcons: LayoutGridIcon,
+  viewModeList: ListIcon,
+  viewModeDetails: LayoutListIcon,
+  viewModeTiles: LayoutDashboardIcon,
 };
 
 const globalShortcutIcons: Record<GlobalShortcutId, Component> = {

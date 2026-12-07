@@ -4,9 +4,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
+import type { NavigatorViewMode } from '@/types/user-settings';
 import { getScrollRestorationKey } from '@/stores/runtime/scroll-restoration';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { canonicalizePath } from '@/utils/normalize-path';
@@ -28,10 +29,17 @@ import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue'
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
 import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
+import {
+  consumeViewModeWheel,
+  createPendingViewModeRequest,
+  createViewModeWheelState,
+  stepNavigatorViewMode,
+} from './utils/file-browser-view-modes';
+import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 
 const props = withDefaults(defineProps<{
   tab?: Tab;
-  layout?: 'list' | 'grid';
+  viewMode?: NavigatorViewMode;
   externalEntries?: DirEntry[];
   basePath?: string;
   hideToolbar?: boolean;
@@ -46,7 +54,7 @@ const props = withDefaults(defineProps<{
   showFolderActions?: boolean;
 }>(), {
   tab: undefined,
-  layout: undefined,
+  viewMode: undefined,
   externalEntries: undefined,
   basePath: undefined,
   entryDescription: undefined,
@@ -74,7 +82,7 @@ function getScrollStateKey(): string | undefined {
 
 const fb = useFileBrowser({
   tab: () => props.tab,
-  layout: () => props.layout,
+  viewMode: () => props.viewMode,
   externalEntries: props.externalEntries ? () => props.externalEntries! : undefined,
   basePath: props.basePath !== undefined ? () => props.basePath! : undefined,
   onSelectedEntriesChange: entries => emit('update:selectedEntries', entries),
@@ -110,6 +118,44 @@ const footerStyle = computed(() => {
     ? { '--external-clipboard-footprint': `${footprintPx}px` }
     : undefined;
 });
+
+// Ctrl + mouse wheel steps through the view modes of this folder.
+const viewModeWheel = createViewModeWheelState();
+const pendingViewMode = createPendingViewModeRequest();
+
+watch(() => fb.currentPath.value, () => {
+  viewModeWheel.delta = 0;
+  pendingViewMode.reset();
+});
+
+function handleContentWheel(event: WheelEvent) {
+  if (!event.ctrlKey) {
+    fb.handleVirtualWheel(event);
+    return;
+  }
+
+  if (!props.viewMode || fb.isExternalMode || !fb.currentPath.value) {
+    return;
+  }
+
+  event.preventDefault();
+
+  const direction = consumeViewModeWheel(viewModeWheel, event);
+
+  if (!direction) {
+    return;
+  }
+
+  const currentViewMode = pendingViewMode.viewMode ?? props.viewMode;
+  const nextViewMode = stepNavigatorViewMode(currentViewMode, direction);
+
+  if (nextViewMode !== currentViewMode) {
+    pendingViewMode.track(
+      nextViewMode,
+      persistNavigatorOptions({ folder: fb.currentPath.value }, { viewMode: nextViewMode }),
+    );
+  }
+}
 
 const permanentDeleteIsOpen = fb.permanentDeleteConfirm.isOpen;
 const permanentDeletePendingEntries = fb.permanentDeleteConfirm.pendingEntries;
@@ -191,7 +237,9 @@ provideFileBrowserContext({
   virtualOffsetY: fb.virtualOffsetY,
   virtualSpacerStyle: fb.virtualSpacerStyle,
   virtualWindowStyle: fb.virtualWindowStyle,
-  virtualGridColumnCount: fb.virtualGridColumnCount,
+  virtualGridMetrics: fb.virtualGridMetrics,
+  virtualScrollAxis: fb.virtualScrollAxis,
+  handleVirtualWheel: fb.handleVirtualWheel,
   onEntryMouseDown: fb.onEntryMouseDown,
   onEntryMouseUp: fb.onEntryMouseUp,
   handleEntriesContainerPointerDown: fb.handleEntriesContainerPointerDown,
@@ -298,8 +346,9 @@ defineExpose({
     />
 
     <FileBrowserContent
-      :layout="props.layout"
+      :view-mode="props.viewMode"
       :track-relative-time="props.trackRelativeTime"
+      @wheel="handleContentWheel"
     />
 
     <div
