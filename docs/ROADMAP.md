@@ -52,11 +52,11 @@ app with a screenshot (Linux; Windows where it applies).
 | Icons: small, medium, large, extra large | done | yes (Linux) |
 | Sort: folders first, natural name order, Kind names, Kind column sortable | done | yes (Linux) |
 | Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |
-| Multi-select (click, Shift, Ctrl, box) | todo | |
+| Multi-select (click, Shift, Ctrl, box), box selection on by default | done | Linux (isolated X11) in Details, List, Icons and Tiles: click, Ctrl toggle, Shift range, Ctrl+A, box, Shift+arrows. [Screenshots](design/screens/) `select-*` |
 | Context menu in Windows order (empty space with View, Sort by, Group by, Refresh) | done | Linux (isolated X11), Windows VM |
 | Home page (quick access, recent, favourites, banner) | review | Linux (isolated X11) |
 | Gallery page, live updates for changes in each source's top folder (subfolders need Refresh) | done | Linux (isolated X11), Windows VM |
-| Quick View, global search, tags, command palette | todo | |
+| Quick View, global search, tags, command palette | wip | Linux (isolated X11): Quick View for image, PDF and text with Left/Right, global search indexes and finds a new file, tags add and filter on the Dashboard, palette opens and runs a command. Open: the video frame stays black in the headless test (the player gets the right size), check on a real desktop; the palette has only 3 commands. [Screenshots](design/screens/) `quickview-*`, `global-search-found`, `tags-*`, `command-palette` |
 
 ## M4 File operations
 
