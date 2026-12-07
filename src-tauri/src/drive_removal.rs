@@ -26,8 +26,11 @@ fn state() -> MutexGuard<'static, State> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+/// Resolves symlinks so an alias of a folder matches the drive it is on.
 fn key(path: &str) -> String {
-    let path = normalize_path(path);
+    let path = dunce::canonicalize(path)
+        .map(|path| normalize_path(&path.to_string_lossy()))
+        .unwrap_or_else(|_| normalize_path(path));
     if cfg!(windows) {
         path.to_ascii_uppercase()
     } else {
@@ -132,5 +135,21 @@ mod tests {
         drop(removal);
         assert!(Removal::start(["/media/removal-test-a"]).is_ok());
         assert!(JobPaths::register(["/media/removal-test-b/file"]).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_job_through_a_symlink_blocks_the_drive_it_points_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let drive = dir.path().join("drive");
+        let alias = dir.path().join("alias");
+        std::fs::create_dir(&drive).unwrap();
+        std::os::unix::fs::symlink(&drive, &alias).unwrap();
+
+        let _job = JobPaths::register([alias.to_str().unwrap()]).unwrap();
+        assert_eq!(
+            Removal::start([drive.to_str().unwrap()]).err().as_deref(),
+            Some(DRIVE_BUSY)
+        );
     }
 }
