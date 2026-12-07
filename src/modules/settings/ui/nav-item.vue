@@ -55,6 +55,11 @@ function handleClick() {
   transition: color var(--vela-dur-out) var(--vela-ease);
 }
 
+/* Room for the dot, so the nav keeps its width when the longest label becomes active */
+.settings-nav-item:not(.settings-nav-item--active) {
+  padding-inline-end: calc(var(--vela-dot-box) + var(--vela-space-5));
+}
+
 .settings-nav-item:hover {
   color: var(--vela-fg);
   transition-duration: 0s;
