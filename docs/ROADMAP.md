@@ -43,7 +43,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | done | yes |
 | Focused pane drives command bar, info panel and the active tab mark | done | yes |
 | Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes, `docs/design/screens/split-*.png` |
-| Reorder tabs by touch | done | Unit tests only, with synthetic touch and pointer events (hold then move drags, early move scrolls, second finger ignored). Not checked on a real touch screen: no touch hardware available. |
+| Reorder tabs by touch | done | Unit tests only, with synthetic touch and pointer events (hold then move drags, early move scrolls, second finger ignored). Not checked on a real touch screen: no touch hardware ([decision](DECISIONS.md)). |
 | Pane minimum 280 x 180 px, the split scrolls when the window is too small | done | yes, `docs/design/screens/split-pane-minimum.png` |
 
 ## M3 File views
