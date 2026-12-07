@@ -491,6 +491,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     visibleEntries: visualEntries,
     quickViewStore,
     handleContextMenuAction: selection.handleContextMenuAction,
+    openEntries,
     openOpenWithDialog: dialogs.openOpenWithDialog,
     handleEntryMouseDown: selection.handleEntryMouseDown,
     handleEntryMouseUp: selection.handleEntryMouseUp,

@@ -22,7 +22,8 @@
     "navigator": "Navigatore",
     "dashboard": "Dashboard",
     "notes": "Note",
-    "settings": "Impostazioni"
+    "settings": "Impostazioni",
+    "gallery": "Galleria"
   },
   "language": {
     "language": "Lingua"
@@ -1094,7 +1095,10 @@
       "openInNewTab": "Apri in nuova scheda",
       "addToFavorites": "Aggiungi ai preferiti",
       "removeFromFavorites": "Rimuovi dai preferiti",
-      "createLink": "Crea collegamento"
+      "createLink": "Crea collegamento",
+      "open": "Apri",
+      "openInNewPane": "Apri in un nuovo riquadro",
+      "copyAsPath": "Copia come percorso"
     },
     "linkTypes": {
       "symlink": "Collegamento simbolico",
@@ -1196,7 +1200,8 @@
     "propertyDetails": {
       "owner": "Proprietario: {name}",
       "group": "Gruppo: {name}",
-      "permissions": "Permessi: {symbolicMode} ({mode})"
+      "permissions": "Permessi: {symbolicMode} ({mode})",
+      "moreItems": "{count} altro elemento | {count} altri elementi"
     },
     "clipboardReadFailed": "Impossibile leggere gli appunti. Riprova a incollare.",
     "groups": {
@@ -1225,7 +1230,8 @@
       "list": "Elenco",
       "details": "Dettagli",
       "tiles": "Riquadri"
-    }
+    },
+    "linkNeedsParent": "Per creare un collegamento serve una cartella superiore."
   },
   "openWith": {
     "loadingPrograms": "Caricamento programmi...",
@@ -1349,6 +1355,27 @@
       "notYet": "Non ancora disponibile."
     },
     "searchFolder": "Cerca in {name}",
-    "details": "Dettagli"
+    "details": "Dettagli",
+    "home": {
+      "recentFiles": "File recenti",
+      "greeting": "Ti diamo il benvenuto, {name}."
+    },
+    "gallery": {
+      "mediaType": "Tipo di contenuto",
+      "filters": {
+        "all": "Tutti",
+        "photos": "Foto",
+        "videos": "Video"
+      },
+      "search": "Cerca nella galleria",
+      "refresh": "Aggiorna la galleria",
+      "folders": "Cartelle della galleria",
+      "addFolder": "Aggiungi cartella",
+      "removeFolder": "Rimuovi {path} dalla galleria",
+      "readFailed": "Impossibile leggere alcune cartelle della galleria.",
+      "empty": "Nessuna foto o video trovato.",
+      "itemCount": "{count} elemento | {count} elementi",
+      "sourceLimit": "Alcuni elementi della galleria non sono visualizzati."
+    }
   }
 }

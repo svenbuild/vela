@@ -22,7 +22,8 @@
     "navigator": "फ़ाइल एक्सप्लोरर",
     "dashboard": "डैशबोर्ड",
     "notes": "टिप्पणियाँ",
-    "settings": "सेटिंग्स"
+    "settings": "सेटिंग्स",
+    "gallery": "गैलरी"
   },
   "language": {
     "language": "भाषा"
@@ -1124,7 +1125,10 @@
       "openInNewTab": "नए टैब में खोलें",
       "addToFavorites": "पसंदीदा में जोड़े",
       "removeFromFavorites": "पसंदीदा से हटाएँ",
-      "createLink": "लिंक बनाएं"
+      "createLink": "लिंक बनाएं",
+      "open": "खोलें",
+      "openInNewPane": "नए फलक में खोलें",
+      "copyAsPath": "पथ के रूप में कॉपी करें"
     },
     "linkTypes": {
       "symlink": "प्रतीकात्मक लिंक",
@@ -1226,7 +1230,8 @@
     "propertyDetails": {
       "owner": "स्वामी: {name}",
       "group": "समूह: {name}",
-      "permissions": "अनुमतियाँ: {symbolicMode} ({mode})"
+      "permissions": "अनुमतियाँ: {symbolicMode} ({mode})",
+      "moreItems": "{count} और आइटम"
     },
     "clipboardReadFailed": "क्लिपबोर्ड पढ़ा नहीं जा सका। फिर से पेस्ट करें।",
     "groups": {
@@ -1255,7 +1260,8 @@
       "list": "सूची",
       "details": "विवरण",
       "tiles": "टाइलें"
-    }
+    },
+    "linkNeedsParent": "लिंक बनाने के लिए मूल फ़ोल्डर चाहिए।"
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",
@@ -1349,6 +1355,27 @@
       "notYet": "अभी उपलब्ध नहीं है।"
     },
     "searchFolder": "{name} में खोजें",
-    "details": "विवरण"
+    "details": "विवरण",
+    "home": {
+      "recentFiles": "हाल की फ़ाइलें",
+      "greeting": "स्वागत है, {name}।"
+    },
+    "gallery": {
+      "mediaType": "मीडिया का प्रकार",
+      "filters": {
+        "all": "सभी",
+        "photos": "फ़ोटो",
+        "videos": "वीडियो"
+      },
+      "search": "गैलरी में खोजें",
+      "refresh": "गैलरी रीफ़्रेश करें",
+      "folders": "गैलरी के फ़ोल्डर",
+      "addFolder": "फ़ोल्डर जोड़ें",
+      "removeFolder": "गैलरी से {path} हटाएँ",
+      "readFailed": "गैलरी के कुछ फ़ोल्डर पढ़े नहीं जा सके।",
+      "empty": "कोई फ़ोटो या वीडियो नहीं मिला।",
+      "itemCount": "{count} आइटम",
+      "sourceLimit": "गैलरी के सभी आइटम नहीं दिखाए गए हैं।"
+    }
   }
 }

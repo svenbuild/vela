@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { invalidateGalleryListings } from '@/modules/gallery/utils/gallery-listing';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LazyStore } from '@tauri-apps/plugin-store';
@@ -711,6 +712,20 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return addPaneSplit(workspace, sourcePane.id, side, createPane([createTabCopy(sourceTab)]));
   }
 
+  async function openPathInNewPane(path: string): Promise<boolean> {
+    const workspace = currentWorkspace.value;
+    const pane = focusedPane.value;
+
+    if (!workspace || !pane || !canSplitPane.value) {
+      return false;
+    }
+
+    const tab = await createNewTab(path);
+    return currentWorkspace.value === workspace
+      && !isLayoutLocked.value
+      && addPaneSplit(workspace, pane.id, 'right', createPane([tab]));
+  }
+
   function closePane(paneId?: string): boolean {
     const workspace = currentWorkspace.value;
 
@@ -766,7 +781,8 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   const lastDeletedPaths = ref<string[] | null>(null);
   const lastModifiedDirectoryPaths = ref<string[] | null>(null);
 
-  function handleDirectoryContentsChanged(directoryPaths: string[]) {
+  function handleDirectoryContentsChanged(directoryPaths: string[], includeDescendantSources = false) {
+    invalidateGalleryListings(directoryPaths, includeDescendantSources);
     lastModifiedDirectoryPaths.value = directoryPaths;
   }
 
@@ -778,6 +794,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathRenamed(oldPath: string, newPath: string) {
+    invalidateGalleryListings([oldPath, newPath], true);
     forEachKnownTab(tab => updateTabPathAfterRename(tab, oldPath, newPath));
     updateTabHistoryPaths(path => replacePathPrefix(path, oldPath, newPath));
     pathRenameEpoch.value += 1;
@@ -788,6 +805,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathsMoved(movedPaths: MovedPathPair[]) {
+    invalidateGalleryListings(movedPaths.flatMap(({ from, to }) => [from, to]), true);
     const resolveMovedPath = createMovedPathResolver(movedPaths);
     forEachKnownTab(tab => updateTabPathAfterMove(tab, resolveMovedPath));
     updateTabHistoryPaths(resolveMovedPath);
@@ -796,6 +814,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathsDeleted(paths: string[]) {
+    invalidateGalleryListings(paths, true);
     const defaultDirectoryPath = resolveDefaultDirectoryPath(
       createDefaultDirectoryResolveInput(
         userSettingsStore.userSettings.navigator?.defaultDirectory,
@@ -970,6 +989,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     focusPane,
     focusPaneInDirection,
     splitPane,
+    openPathInNewPane,
     closePane,
     toggleSplitView,
     moveTab,

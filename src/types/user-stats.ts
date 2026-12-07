@@ -18,6 +18,7 @@ export interface TaggedItem {
 export interface FavoriteItem {
   path: string;
   addedAt: number;
+  isFile?: boolean;
 }
 
 export interface HistoryItem {

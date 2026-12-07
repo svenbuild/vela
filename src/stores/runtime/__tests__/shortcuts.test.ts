@@ -101,7 +101,7 @@ describe('shortcuts store', () => {
 
     expect(shortcutsStore.getShortcutLabel('toggleAddressBar')).toBe('Ctrl+L');
     expect(shortcutsStore.getShortcutLabel('openEntry')).toBe('Ctrl+P');
-    expect(shortcutsStore.getShortcutLabel('print')).toBe('Ctrl+O');
+    expect(shortcutsStore.getShortcutLabel('print')).toBe('');
 
     const editAddressEvent = new KeyboardEvent('keydown', {
       key: 'l',
@@ -127,13 +127,13 @@ describe('shortcuts store', () => {
 
     await expect(shortcutsStore.handleKeydown(editAddressEvent)).resolves.toBe(true);
     await expect(shortcutsStore.handleKeydown(openEntryEvent)).resolves.toBe(true);
-    await expect(shortcutsStore.handleKeydown(printEvent)).resolves.toBe(true);
+    await expect(shortcutsStore.handleKeydown(printEvent)).resolves.toBe(false);
     expect(toggleAddressBarHandler).toHaveBeenCalledTimes(1);
     expect(openEntryHandler).toHaveBeenCalledTimes(1);
-    expect(printHandler).toHaveBeenCalledTimes(1);
+    expect(printHandler).not.toHaveBeenCalled();
     expect(editAddressEvent.defaultPrevented).toBe(true);
     expect(openEntryEvent.defaultPrevented).toBe(true);
-    expect(printEvent.defaultPrevented).toBe(true);
+    expect(printEvent.defaultPrevented).toBe(false);
   });
 
   it('matches mouse shortcuts for page history navigation when assigned', async () => {

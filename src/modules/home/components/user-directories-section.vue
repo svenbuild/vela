@@ -71,12 +71,11 @@ async function handleDeleteDirectory(directoryId: string) {
   <section class="user-directories-section">
     <div class="user-directories-section__header">
       <h2 class="user-directories-section__title">
-        {{ t('userDirectories') }}
+        {{ t('quickAccess.title') }}
       </h2>
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
-            class="user-directories-section__add-button"
             variant="outline"
             size="xs"
             @click="handleAddDirectory"
@@ -161,10 +160,6 @@ async function handleDeleteDirectory(directoryId: string) {
 </template>
 
 <style>
-.user-directories-section {
-  margin-bottom: var(--vela-space-6);
-}
-
 .user-directories-section__header {
   display: flex;
   align-items: center;
@@ -179,28 +174,11 @@ async function handleDeleteDirectory(directoryId: string) {
   text-transform: uppercase;
 }
 
-.user-directories-section__add-button {
-  opacity: 0;
-  transition:
-    opacity var(--hover-transition-duration-out) var(--hover-transition-easing-out),
-    background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out),
-    color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
-}
-
-.user-directories-section:hover .user-directories-section__add-button,
-.user-directories-section:focus-within .user-directories-section__add-button {
-  opacity: 1;
-  transition:
-    opacity var(--hover-transition-duration-in),
-    background-color var(--hover-transition-duration-in),
-    color var(--hover-transition-duration-in);
-}
-
 .user-directories-section__grid {
   display: grid;
   gap: var(--vela-space-3);
-  grid-auto-rows: var(--vela-control-lg);
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-auto-rows: var(--vela-row);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--vela-home-quick-access-width)), 1fr));
 }
 
 .user-directories-section__loading {

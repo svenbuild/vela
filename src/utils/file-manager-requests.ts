@@ -48,8 +48,10 @@ export async function listenForFileManagerRequests(handle: (request: FileManager
   };
 }
 
+const PROPERTY_DETAILS_LIMIT = 10;
+
 export async function showFileManagerProperties(paths: string[]) {
-  const details = await Promise.all(paths.map(async (path) => {
+  const details = await Promise.all(paths.slice(0, PROPERTY_DETAILS_LIMIT).map(async (path) => {
     try {
       const { owner, group, uid, gid, mode, symbolicMode } = await getFileProperties(path);
       return [
@@ -66,5 +68,11 @@ export async function showFileManagerProperties(paths: string[]) {
       return `${path}\n${String(error)}`;
     }
   }));
+  const remaining = paths.length - PROPERTY_DETAILS_LIMIT;
+
+  if (remaining > 0) {
+    details.push(i18n.global.t('fileBrowser.propertyDetails.moreItems', { count: remaining }, remaining));
+  }
+
   await message(details.join('\n\n'), { title: i18n.global.t('fileBrowser.actions.properties') });
 }

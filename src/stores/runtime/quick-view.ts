@@ -11,7 +11,7 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import type { DirContents } from '@/types/dir-entry';
 import { getParentDirectory } from '@/utils/normalize-path';
-import { RAW_IMAGE_EXTENSIONS } from '@/constants';
+import { QUICK_VIEW_IMAGE_EXTENSIONS, QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import { isRawImageExtension } from '@/modules/navigator/utils/resolve-image-display-src';
 import {
   emitAuxiliaryWindowEvent,
@@ -22,8 +22,6 @@ import {
 
 export type QuickViewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'unsupported';
 
-const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'tiff', 'tif', 'avif', ...RAW_IMAGE_EXTENSIONS];
-const VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'ogv', 'mov', 'avi', 'mkv', 'm4v', 'wmv', 'flv'];
 const AUDIO_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'wma', 'opus'];
 const PDF_EXTENSIONS = ['pdf'];
 const TEXT_EXTENSIONS = ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'vue', 'jsx', 'tsx', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'log', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'py', 'rb', 'rs', 'go', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'swift', 'kt', 'php', 'sql', 'graphql', 'env', 'gitignore', 'dockerignore', 'editorconfig', 'prettierrc', 'eslintrc'];
@@ -70,8 +68,8 @@ export function getFileName(path: string): string {
 export function determineFileType(path: string): QuickViewFileType {
   const extension = getFileExtension(path);
 
-  if (IMAGE_EXTENSIONS.includes(extension)) return 'image';
-  if (VIDEO_EXTENSIONS.includes(extension)) return 'video';
+  if (QUICK_VIEW_IMAGE_EXTENSIONS.includes(extension)) return 'image';
+  if (QUICK_VIEW_VIDEO_EXTENSIONS.includes(extension)) return 'video';
   if (AUDIO_EXTENSIONS.includes(extension)) return 'audio';
   if (PDF_EXTENSIONS.includes(extension)) return 'pdf';
   if (TEXT_EXTENSIONS.includes(extension)) return 'text';

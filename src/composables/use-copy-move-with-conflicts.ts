@@ -6,6 +6,7 @@ import { markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
+import { invalidateGalleryListings } from '@/modules/gallery/utils/gallery-listing';
 import type {
   ConflictItem,
   ConflictResolution,
@@ -176,6 +177,10 @@ export function useCopyMoveWithConflicts() {
       const movedPaths = operation === 'move'
         ? (normalResult?.moved_paths ?? [])
         : [];
+
+      if (copiedCount > 0 || movedPaths.length > 0) {
+        invalidateGalleryListings([destinationPath], sourcePathIsDir.some(Boolean));
+      }
 
       if (movedPaths.length > 0) {
         await recordMovedPaths(movedPaths);

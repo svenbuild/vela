@@ -16,7 +16,7 @@ import { usePageDropZone } from '@/composables/use-page-drop-zone';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
-import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
+import HomeActivity from '../components/home-activity.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const dropContainerRef = ref<HTMLElement | null>(null);
@@ -59,8 +59,9 @@ usePageDropZone({
         </h1>
       </header>
 
-      <UserDirectoriesSection v-bind="getStaggerSlideUpBinding(0, {initialDelayMs: 0, stepMs: 300})" />
-      <DrivesSection v-bind="getStaggerSlideUpBinding(1, {initialDelayMs: 0, stepMs: 300})" />
+      <DrivesSection />
+      <UserDirectoriesSection />
+      <HomeActivity />
     </div>
 
     <FileBrowserConflictDialog
@@ -87,7 +88,7 @@ usePageDropZone({
   display: flex;
   flex-direction: column;
   padding: var(--vela-space-6) var(--vela-space-5) var(--vela-space-7);
-  gap: var(--vela-space-6);
+  gap: var(--vela-space-5);
 }
 
 .home-page__header {
