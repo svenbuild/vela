@@ -448,4 +448,53 @@ describe('resolveViewportContentWidth', () => {
     expect(viewportWidth.value).toBe(860);
     wrapper.unmount();
   });
+
+  it('keeps the grid width while the List columns make the content wide', async () => {
+    const viewport = document.createElement('div');
+    const entriesContainer = document.createElement('div');
+    let entriesWidth = 900;
+    let viewMode!: Ref<'smallIcons' | 'list'>;
+    let viewportWidth!: Ref<number>;
+
+    entriesContainer.className = 'file-browser__entries-container';
+    viewport.appendChild(entriesContainer);
+    Object.defineProperty(viewport, 'clientHeight', {
+      value: 600,
+      configurable: true,
+    });
+    Object.defineProperty(entriesContainer, 'clientWidth', {
+      get: () => entriesWidth,
+      configurable: true,
+    });
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
+
+    const wrapper = mount(defineComponent({
+      setup() {
+        viewMode = ref('smallIcons');
+        const virtualLayout = useFileBrowserVirtualLayout({
+          entries: computed(() => []),
+          viewMode: () => viewMode.value,
+          grouping: () => 'none',
+        });
+
+        viewportWidth = virtualLayout.viewportWidth;
+        virtualLayout.setScrollViewportRef(viewport);
+
+        return () => h('div');
+      },
+    }));
+
+    expect(viewportWidth.value).toBe(900);
+
+    viewMode.value = 'list';
+    entriesWidth = 400_000;
+    await nextTick();
+    await nextTick();
+
+    expect(viewportWidth.value).toBe(900);
+    wrapper.unmount();
+  });
 });

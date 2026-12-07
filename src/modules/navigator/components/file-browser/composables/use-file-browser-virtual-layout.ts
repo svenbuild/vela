@@ -630,7 +630,13 @@ export function useFileBrowserVirtualLayout(options: {
 
     isRtl.value = isRtlElement(viewport);
     viewportHeight.value = viewport.clientHeight;
-    viewportWidth.value = resolveViewportContentWidth(viewport);
+
+    // List columns make the content as wide as all columns. Measuring it there would give the next
+    // grid view thousands of columns per row for one frame, so the width is kept from the last grid.
+    if (scrollAxis.value === 'y') {
+      viewportWidth.value = resolveViewportContentWidth(viewport);
+    }
+
     viewportClientWidth.value = viewport.clientWidth;
     virtualContentOffset.value = contentOffset.top;
     virtualContentOffsetInline.value = contentOffset.inlineStart;
