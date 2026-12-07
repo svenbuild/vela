@@ -45,13 +45,11 @@ impl Edit {
             Edit::Delete(removed) => {
                 (!removed.iter().any(|folder| is_within(path, folder))).then(|| path.to_path_buf())
             }
-            Edit::Rename { from, to } if is_within(path, from) => Some(
-                to.join(
-                    path.components()
-                        .skip(from.components().count())
-                        .collect::<PathBuf>(),
-                ),
-            ),
+            Edit::Rename { from, to } if is_within(path, from) => {
+                let rest: PathBuf = path.components().skip(from.components().count()).collect();
+                // Joining an empty path would add a trailing `/` and turn a file into a folder.
+                Some(if rest.as_os_str().is_empty() { to.clone() } else { to.join(rest) })
+            }
             _ => Some(path.to_path_buf()),
         }
     }
@@ -470,13 +468,19 @@ mod tests {
         writer.write_all(b"stored data").unwrap();
         writer.start_file("gone.txt", stored).unwrap();
         writer.write_all(b"x").unwrap();
+        writer.add_directory("folder/", stored).unwrap();
         writer.finish().unwrap();
 
         let edit = Edit::Delete(vec![PathBuf::from("gone.txt")]);
         rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
+        for (from, to) in [("keep.txt", "kept.txt"), ("folder", "renamed")] {
+            let edit = Edit::Rename { from: from.into(), to: to.into() };
+            rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
+        }
 
         let mut zip = open_archive(&archive).unwrap();
-        assert_eq!(zip.len(), 1);
+        let names: Vec<String> = zip.file_names().map(|name| name.unwrap().to_string()).collect();
+        assert_eq!(names, ["kept.txt", "renamed/"]);
         assert_eq!(
             zip.by_index_raw(0).unwrap().compression(),
             zip::CompressionMethod::Stored

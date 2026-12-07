@@ -10,6 +10,10 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
 }));
 
+vi.mock('@/utils/archive-browse', () => ({
+  preparePathsForOpening: async (paths: string[]) => paths.map(path => path.replace('/Videos.zip/', '/Temp/')),
+}));
+
 import { openPathDefault, openPathsDefault } from '@/utils/open-path-default';
 
 describe('openPathDefault', () => {
@@ -21,6 +25,16 @@ describe('openPathDefault', () => {
     expect(invokeMock).toHaveBeenCalledTimes(1);
     expect(invokeMock).toHaveBeenCalledWith('open_with_default', {
       filePaths: ['C:/Videos/episode-1.mp4', 'C:/Videos/episode-2.mp4'],
+    });
+  });
+
+  it('opens the prepared copies of archive entries', async () => {
+    invokeMock.mockClear().mockResolvedValue({ success: true });
+
+    await openPathsDefault(['C:/Videos.zip/episode-1.mp4']);
+
+    expect(invokeMock).toHaveBeenCalledWith('open_with_default', {
+      filePaths: ['C:/Temp/episode-1.mp4'],
     });
   });
 

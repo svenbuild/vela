@@ -72,6 +72,8 @@ import {
 } from '../utils/file-browser-range-selection';
 import { removeDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
+import { getArchiveReadOnlyReason, isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
+import { createArchiveItem, deleteArchiveEntries, renameArchiveEntry } from '@/utils/archive-changes';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -600,7 +602,7 @@ export function useFileBrowserSelection(
   }
 
   async function handleExternalUrlDrop(urls: string[], targetPath: string): Promise<boolean> {
-    if (urls.length === 0) {
+    if (urls.length === 0 || isArchiveFolderPath(targetPath)) {
       return false;
     }
 
@@ -777,6 +779,16 @@ export function useFileBrowserSelection(
       return false;
     }
 
+    if (isArchiveEntryPath(entry.path)) {
+      const renamed = await renameArchiveEntry(entry.path, trimmedName);
+
+      if (renamed) {
+        cancelRename();
+      }
+
+      return renamed;
+    }
+
     try {
       const result = await invoke<FileOperationResult>('rename_item', {
         sourcePath: entry.path,
@@ -836,7 +848,7 @@ export function useFileBrowserSelection(
   });
 
   /** Creates a file or folder in place with a free default name, like Explorer. */
-  async function createUniqueItem(directoryPath: string, itemType: 'directory' | 'file'): Promise<string> {
+  async function createUniqueItem(directoryPath: string, itemType: 'directory' | 'file'): Promise<string | null> {
     const isDirectory = itemType === 'directory';
     const takenNames = directoryPath === currentPathRef.value
       ? entriesRef.value.map(entry => entry.name)
@@ -846,6 +858,14 @@ export function useFileBrowserSelection(
     let lastError = '';
 
     // Hidden or just created items are not in the listing, so a taken name moves on to the next number.
+    if (isArchiveFolderPath(directoryPath)) {
+      const name = getUniqueItemName(defaultName, takenNames, {
+        isDirectory,
+        foldCase,
+      });
+      return await createArchiveItem(directoryPath, name, isDirectory) ? joinPath(directoryPath, name) : null;
+    }
+
     for (let attempt = 0; attempt < 20; attempt++) {
       const name = getUniqueItemName(defaultName, takenNames, {
         isDirectory,
@@ -879,7 +899,7 @@ export function useFileBrowserSelection(
       ? targetPaths
       : [currentPathRef.value];
 
-    if (directoryPaths.some(directoryPath => isDriveListVirtualPath(directoryPath))) {
+    if (directoryPaths.some(directoryPath => isDriveListVirtualPath(directoryPath) || getArchiveReadOnlyReason(directoryPath) !== null)) {
       return false;
     }
 
@@ -888,6 +908,11 @@ export function useFileBrowserSelection(
     try {
       for (const directoryPath of directoryPaths) {
         const createdPath = await createUniqueItem(directoryPath, itemType);
+
+        if (!createdPath) {
+          continue;
+        }
+
         createdPaths.push(createdPath);
         dirSizesStore.invalidate([directoryPath]);
 
@@ -914,10 +939,13 @@ export function useFileBrowserSelection(
       });
     }
 
-    const historyEntry = createCreatedItemsEntry(createdPaths);
+    const historyEntry = createCreatedItemsEntry(createdPaths.filter(path => !isArchiveEntryPath(path)));
 
     if (historyEntry) {
       undoHistoryStore.record(historyEntry);
+    }
+
+    if (createdPaths.length > 0) {
       onRefresh();
     }
 
@@ -954,6 +982,16 @@ export function useFileBrowserSelection(
     closeBatchRename();
 
     if (renames.length === 0) {
+      return;
+    }
+
+    if (isArchiveEntryPath(renames[0].from)) {
+      for (const rename of renames) {
+        if (!await renameArchiveEntry(rename.from, basenameFromPath(rename.to))) {
+          break;
+        }
+      }
+
       return;
     }
 
@@ -1113,6 +1151,18 @@ export function useFileBrowserSelection(
 
     if (!canPerformAction(deleteAction, entries)) {
       return false;
+    }
+
+    // Archives have no trash; their entries are removed for good after asking.
+    if (entries.some(entry => isArchiveEntryPath(entry.path))) {
+      const deleted = await permanentDeleteConfirm.requestConfirm(entries)
+        && await deleteArchiveEntries(entries.map(entry => entry.path));
+
+      if (deleted) {
+        clearSelection();
+      }
+
+      return deleted;
     }
 
     const jobs = await planDeleteJobs({

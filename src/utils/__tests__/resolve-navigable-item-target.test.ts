@@ -37,6 +37,16 @@ describe('resolveNavigableItemTarget', () => {
     });
   });
 
+  it('opens browsable archives as folders', async () => {
+    invokeMock.mockResolvedValue(true as never);
+
+    await expect(resolveNavigableItemTarget('/home/ann/photos.zip', true)).resolves.toEqual({
+      targetPath: '/home/ann/photos.zip',
+      opensAsFile: false,
+    });
+    expect(invokeMock).toHaveBeenCalledWith('can_browse_archive', { path: '/home/ann/photos.zip' });
+  });
+
   it('keeps shortcut files as file targets when they do not resolve to directories', async () => {
     invokeMock.mockResolvedValue(null);
 

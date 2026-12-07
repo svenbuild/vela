@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { systemDrives } from '@/stores/runtime/system-drives';
 import type { DriveInfo } from '@/types/drive-info';
 import { driveInfoToDirEntry } from '@/utils/virtual-locations';
-import type { DirEntry } from '@/types/dir-entry';
+import type { DirContents, DirEntry } from '@/types/dir-entry';
+import { rememberArchiveFolder } from '@/utils/archive-browse';
 import {
   getEntryActionPolicy,
   isActionBlockedByEntryPolicy,
@@ -87,6 +88,38 @@ describe('entry-action-policy', () => {
       expect(isActionBlockedByEntryPolicy('delete', entries, 'windows')).toBe(true);
       expect(isActionBlockedByEntryPolicy('copy', entries, 'windows')).toBe(true);
       expect(isActionBlockedByEntryPolicy('toggle-favorite', entries, 'windows')).toBe(false);
+    });
+  });
+
+  describe('archive entries', () => {
+    function rememberArchive(root: string, readOnly: string | null) {
+      rememberArchiveFolder({
+        archive: {
+          root,
+          read_only: readOnly,
+        },
+      } as DirContents);
+    }
+
+    it('blocks disk-only actions in writable archives', () => {
+      rememberArchive('/home/ann/a.zip', null);
+      const entries = [createEntry('/home/ann/a.zip/x.txt')];
+
+      expect(getEntryActionPolicy('/home/ann/a.zip/x.txt', 'linux')).toBe('archive-entry');
+      expect(isActionBlockedByEntryPolicy('properties', entries, 'linux')).toBe(true);
+      expect(isActionBlockedByEntryPolicy('toggle-favorite', entries, 'linux')).toBe(true);
+      expect(isActionBlockedByEntryPolicy('rename', entries, 'linux')).toBe(false);
+      expect(isActionBlockedByEntryPolicy('delete', entries, 'linux')).toBe(false);
+    });
+
+    it('also blocks changes in read-only archives', () => {
+      rememberArchive('/home/ann/b.rar', 'rar');
+      const entries = [createEntry('/home/ann/b.rar/x.txt')];
+
+      expect(getEntryActionPolicy('/home/ann/b.rar/x.txt', 'linux')).toBe('read-only-archive-entry');
+      expect(isActionBlockedByEntryPolicy('rename', entries, 'linux')).toBe(true);
+      expect(isActionBlockedByEntryPolicy('delete', entries, 'linux')).toBe(true);
+      expect(isActionBlockedByEntryPolicy('copy', entries, 'linux')).toBe(false);
     });
   });
 });

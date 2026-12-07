@@ -69,7 +69,7 @@ const hasSelection = computed(() => isNavigator.value && selectedEntries.value.l
 const isReadOnlyArchive = computed(() => getArchiveReadOnlyReason(activePath.value) !== null);
 const canChangeSelection = computed(() => hasSelection.value && !isReadOnlyArchive.value);
 const canPaste = computed(() => isNavigator.value && clipboardStore.hasItems && !isReadOnlyArchive.value);
-const canEditFolder = computed(() => isNavigator.value && Boolean(activePath.value) && !isReadOnlyArchive.value);
+const canEditFolder = computed(() => isNavigator.value && Boolean(activePath.value));
 
 const clipboardCommands = computed(() => [
   {
@@ -171,7 +171,7 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
     <DropdownMenu>
       <DropdownMenuTrigger
         as-child
-        :disabled="!isNavigator"
+        :disabled="!isNavigator || isReadOnlyArchive"
       >
         <button
           type="button"

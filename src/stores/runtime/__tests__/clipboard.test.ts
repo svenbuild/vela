@@ -13,7 +13,8 @@ import {
 import { createPinia, setActivePinia } from 'pinia';
 import { toast } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
-import type { DirEntry } from '@/types/dir-entry';
+import type { DirContents, DirEntry } from '@/types/dir-entry';
+import { rememberArchiveFolder } from '@/utils/archive-browse';
 
 const invokeMock = vi.hoisted(() => vi.fn());
 const transferMock = vi.fn();
@@ -115,6 +116,27 @@ describe('clipboard store', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('pastes into writable archive folders but not into read-only ones', () => {
+    rememberArchiveFolder({
+      archive: {
+        root: 'C:/Data/a.zip',
+        read_only: null,
+      },
+    } as DirContents);
+    rememberArchiveFolder({
+      archive: {
+        root: 'C:/Data/b.rar',
+        read_only: 'rar',
+      },
+    } as DirContents);
+    const store = useClipboardStore();
+    store.setClipboard('copy', [createEntry()], { syncToSystemClipboard: false });
+
+    expect(store.canPasteTo('C:/Data/a.zip/docs')).toBe(true);
+    expect(store.canPasteTo('C:/Data/b.rar')).toBe(false);
+    expect(store.canPasteTo('C:/Data/b.rar/docs')).toBe(false);
   });
 
   it('waits for a pending system clipboard write before syncing from the system clipboard', async () => {

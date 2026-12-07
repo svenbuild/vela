@@ -76,6 +76,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Open with, set default app | done | Linux (isolated X11) and Windows VM: menu, Choose another app, Always use, new default shown at once. [Screenshots](design/screens/) `open-with-*`. |
 | Properties with permissions and owner | done | Linux (isolated X11), [screenshots](design/screens/) |
 | Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | ZIP modified-time regression test |
+| Browse archives like folders, open and copy out entries; change zip, tar and 7z | review | Linux (isolated X11): browse zip, 7z and RAR with breadcrumbs, Back and Up; open a file from a zip; F2 rename, new folder and delete inside a zip; copy out of a 7z; RAR shows its read-only reason and New is off. Windows VM pending. |
 | Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers) | done | yes (Linux) |
 
 ## M5 System integration
