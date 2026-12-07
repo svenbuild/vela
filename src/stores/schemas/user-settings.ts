@@ -20,7 +20,8 @@ import { isInfusionBlendMode, normalizeInfusionBlendMode } from '@/utils/infusio
 import { isNavigatorViewMode, type NavigatorViewMode } from '@/types/user-settings';
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
-export const USER_SETTINGS_SCHEMA_VERSION = 33;
+export const DEFAULT_TOOLTIP_DELAY_MS = 700;
+export const USER_SETTINGS_SCHEMA_VERSION = 34;
 
 export const DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS = [
   '/node_modules',
@@ -539,6 +540,11 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
 
   if (fromVersion === 32 && toVersion === 33) {
     await migrateLayoutToViewMode(storage);
+  }
+
+  if (fromVersion === 33 && toVersion === 34 && await storage.get<unknown>('tooltipDelayMs') === 0) {
+    // Tooltips showed at once; the old default moves to the new one.
+    await storage.set('tooltipDelayMs', DEFAULT_TOOLTIP_DELAY_MS);
   }
 
   if (fromVersion === 6 && toVersion === 7) {

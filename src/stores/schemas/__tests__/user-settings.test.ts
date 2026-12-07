@@ -10,6 +10,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   USER_SETTINGS_SCHEMA_VERSION,
+  DEFAULT_TOOLTIP_DELAY_MS,
   USER_SETTINGS_SCHEMA_VERSION_KEY,
   migrateUserSettingsStorage,
 } from '@/stores/schemas/user-settings';
@@ -337,6 +338,23 @@ describe('migrateUserSettingsStorage', () => {
       ui: 'system-ui',
       mono: '',
     });
+  });
+
+  it('moves the old instant tooltip default to the new delay at schema version 34', async () => {
+    const instant = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 33,
+      tooltipDelayMs: 0,
+    });
+    const chosen = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 33,
+      tooltipDelayMs: 300,
+    });
+
+    await migrateUserSettingsStorage(instant);
+    await migrateUserSettingsStorage(chosen);
+
+    expect(instant.values.get('tooltipDelayMs')).toBe(DEFAULT_TOOLTIP_DELAY_MS);
+    expect(chosen.values.get('tooltipDelayMs')).toBe(300);
   });
 
   it('turns the list and grid layouts into view modes at schema version 33', async () => {

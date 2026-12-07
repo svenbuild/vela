@@ -34,6 +34,7 @@ import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import {
   buildAllowedUserSettingsStorageKeys,
   DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS,
+  DEFAULT_TOOLTIP_DELAY_MS,
   migrateUserSettingsStorage,
   USER_SETTINGS_SCHEMA_VERSION_KEY,
   USER_SETTINGS_SCHEMA_VERSION,
@@ -222,7 +223,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     quickAccessOnHover: true,
     quickAccessSectionOrder: ['favorites', 'tagged'],
     networkLocations: [],
-    tooltipDelayMs: 0,
+    tooltipDelayMs: DEFAULT_TOOLTIP_DELAY_MS,
     launchAtStartup: false,
     launchAtStartupHidden: false,
     startupPage: 'home',
