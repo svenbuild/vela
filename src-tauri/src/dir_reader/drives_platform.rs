@@ -258,18 +258,38 @@ pub(super) fn append_linux_gvfs_network_mounts(
 }
 
 // ---------------------------------------------------------------------------
-// Windows: network drive enumeration (mapped DRIVE_REMOTE drives)
+// Windows: drive letters that are no volume (mapped DRIVE_REMOTE and subst drives)
 // ---------------------------------------------------------------------------
 
+/// The folder of a `subst` drive, from the QueryDosDevice target of its letter.
+#[cfg(any(windows, test))]
+pub(super) fn subst_target(dos_device_target: &str) -> Option<&str> {
+    dos_device_target
+        .strip_prefix(r"\??\")
+        .filter(|target| !target.is_empty())
+}
+
+/// Explorer style name of a local drive, such as "Local Disk (C:)".
+#[cfg(any(windows, test))]
+pub(super) fn local_drive_name(volume_label: &str, letter: &str) -> String {
+    let label = if volume_label.is_empty() {
+        "Local Disk"
+    } else {
+        volume_label
+    };
+    format!("{label} ({letter})")
+}
+
+/// Lists network and subst drives. sysinfo finds volumes only, so it misses both.
 #[cfg(windows)]
-pub(super) fn append_windows_network_drives(
+pub(super) fn append_windows_letter_drives(
     drives: &mut Vec<DriveInfo>,
     seen_paths: &mut std::collections::HashSet<String>,
 ) {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::MAX_PATH;
     use windows::Win32::Storage::FileSystem::{
-        GetDiskFreeSpaceExW, GetDriveTypeW, GetVolumeInformationW,
+        GetDiskFreeSpaceExW, GetDriveTypeW, GetVolumeInformationW, QueryDosDeviceW,
     };
 
     const DRIVE_REMOTE: u32 = 4;
@@ -284,15 +304,31 @@ pub(super) fn append_windows_network_drives(
             .collect();
         let root_pcwstr = PCWSTR::from_raw(root_wide.as_ptr());
 
-        let drive_type = unsafe { GetDriveTypeW(root_pcwstr) };
-        if drive_type != DRIVE_REMOTE {
-            continue;
-        }
+        let device = format!("{}:", letter as char);
+        let subst = if unsafe { GetDriveTypeW(root_pcwstr) } == DRIVE_REMOTE {
+            None
+        } else {
+            let device_wide: Vec<u16> = device.encode_utf16().chain(std::iter::once(0)).collect();
+            let mut target = [0u16; 1024];
+            let length = unsafe {
+                QueryDosDeviceW(PCWSTR::from_raw(device_wide.as_ptr()), Some(&mut target))
+            } as usize;
+            // The first of the null terminated targets is the current one.
+            let target = target[..length]
+                .split(|&character| character == 0)
+                .next()
+                .map(String::from_utf16_lossy)
+                .unwrap_or_default();
+            match subst_target(&target) {
+                Some(folder) => Some(folder.to_owned()),
+                None => continue,
+            }
+        };
 
-        let remote = super::network_shares::windows::drive_letter_remote_name(&format!(
-            "{}:",
-            letter as char
-        ));
+        let remote = subst
+            .is_none()
+            .then(|| super::network_shares::windows::drive_letter_remote_name(&device))
+            .flatten();
         let can_disconnect = remote.is_some();
         let mount_point = root_path_str.clone();
         let path = normalize_path(&mount_point);
@@ -333,6 +369,8 @@ pub(super) fn append_windows_network_drives(
                 .position(|&character| character == 0)
                 .unwrap_or(fs_buf.len());
             String::from_utf16_lossy(&fs_buf[..length])
+        } else if subst.is_some() {
+            String::new()
         } else {
             "Network".to_string()
         };
@@ -381,6 +419,28 @@ pub(super) fn append_windows_network_drives(
             });
 
         let is_read_only = (flags & FILE_READ_ONLY_VOLUME) != 0;
+
+        if let Some(folder) = subst {
+            drives.push(DriveInfo {
+                name: local_drive_name(&volume_name, &device),
+                path,
+                mount_point,
+                file_system,
+                drive_type: "Unknown".to_string(),
+                total_space: total_size,
+                available_space: free_space,
+                used_space,
+                percent_used,
+                is_removable: false,
+                is_read_only,
+                is_mounted: true,
+                device_path: folder,
+                can_disconnect: Some(false),
+                network_uri: None,
+                mount_id: None,
+            });
+            continue;
+        }
 
         drives.push(DriveInfo {
             name: display_name,
@@ -613,6 +673,27 @@ mod tests {
             gvfs_network_mount_display_name("mtp:host=Google_Pixel_7_ABC123"),
             None
         );
+    }
+
+    #[test]
+    fn subst_drives_are_found_by_their_dos_device_target() {
+        assert_eq!(
+            subst_target(r"\??\C:\Projects\vela"),
+            Some(r"C:\Projects\vela")
+        );
+        assert_eq!(subst_target(r"\Device\HarddiskVolume3"), None);
+        assert_eq!(
+            subst_target(r"\Device\LanmanRedirector\;Z:0\nas\share"),
+            None
+        );
+        assert_eq!(subst_target(r"\??\"), None);
+        assert_eq!(subst_target(""), None);
+    }
+
+    #[test]
+    fn local_drives_get_explorer_style_names() {
+        assert_eq!(local_drive_name("", "X:"), "Local Disk (X:)");
+        assert_eq!(local_drive_name("Data", "D:"), "Data (D:)");
     }
 
     #[test]
