@@ -123,7 +123,7 @@ it('applies a matrix change to the renamed path in the same Apply', async () => 
   const dialog = await openPermissions();
   const renamedPath = '/tmp/final.txt';
   renameItem.mockResolvedValue(renamedPath);
-  await dialog.get('input.sigma-ui-input').setValue('final.txt');
+  await dialog.get('input.vela-ui-input').setValue('final.txt');
   const groupWrite = dialog.findAllComponents(Checkbox)[4]!;
   groupWrite.vm.$emit('update:modelValue', true);
   await dialog.get('form').trigger('submit');

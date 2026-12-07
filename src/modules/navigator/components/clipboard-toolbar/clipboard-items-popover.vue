@@ -270,7 +270,7 @@ watch(() => props.open, (isOpen) => {
   max-height: var(--clipboard-items-scroll-max);
 }
 
-.clipboard-items-popover__scroll-area :deep(.sigma-ui-scroll-area__viewport) {
+.clipboard-items-popover__scroll-area :deep(.vela-ui-scroll-area__viewport) {
   max-height: var(--clipboard-items-scroll-max);
 }
 
@@ -372,14 +372,14 @@ watch(() => props.open, (isOpen) => {
 </style>
 
 <style>
-.clipboard-items-popover.sigma-ui-popover-content {
+.clipboard-items-popover.vela-ui-popover-content {
   overflow: hidden;
   width: min(52rem, calc(100vw - 48px));
   padding: 0;
   border-radius: var(--radius-md);
 }
 
-.clipboard-items-popover__filter-input.sigma-ui-input {
+.clipboard-items-popover__filter-input.vela-ui-input {
   padding-inline: 34px 32px;
 }
 </style>

@@ -249,7 +249,7 @@ async function handleBrowse() {
   gap: 0.5rem;
 }
 
-.default-directory-path__row :deep(.sigma-ui-input) {
+.default-directory-path__row :deep(.vela-ui-input) {
   flex: 1;
 }
 

@@ -92,7 +92,7 @@ function paneWorkspace(panes: unknown[], layout: unknown, focusedPaneId = '') {
 }
 
 describe('workspaces storage keys', () => {
-  it('reads Sigma tab groups into panes and keeps all tabs', async () => {
+  it('reads old tab groups into panes and keeps all tabs', async () => {
     const storage = createStorageAdapter({
       [WORKSPACES_SCHEMA_VERSION_KEY]: 1,
       workspaces: [legacyWorkspace],

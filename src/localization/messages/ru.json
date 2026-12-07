@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "это бесплатный, продвинутый, современный файловый менеджер с открытым исходным кодом, лицензированный по GNU GPLv3 или более поздней версии.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Основан на {project} от Aleksey Hoffman."
+    "basedOn": "Основан на {project} от Aleksey Hoffman.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"

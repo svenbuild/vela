@@ -9,7 +9,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <template>
   <span
-    class="sigma-ui-command-shortcut"
+    class="vela-ui-command-shortcut"
     :class="$attrs.class"
   >
     <slot />
@@ -17,7 +17,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 </template>
 
 <style>
-.sigma-ui-command-shortcut {
+.vela-ui-command-shortcut {
   margin-left: auto;
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;

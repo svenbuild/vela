@@ -15,14 +15,14 @@ const forwarded = useForwardProps(props);
 <template>
   <ComboboxAnchor
     v-bind="{ ...forwarded, ...$attrs }"
-    :class="['sigma-ui-combobox-anchor', $attrs.class]"
+    :class="['vela-ui-combobox-anchor', $attrs.class]"
   >
     <slot />
   </ComboboxAnchor>
 </template>
 
 <style>
-.sigma-ui-combobox-anchor {
+.vela-ui-combobox-anchor {
   width: 200px;
 }
 </style>

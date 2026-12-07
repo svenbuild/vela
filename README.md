@@ -21,13 +21,6 @@ Download Vela from [GitHub Releases](https://github.com/svenbuild/vela/releases)
 Release downloads include `SHA256SUMS` for verification. See
 [Packaging Vela](docs/PACKAGING.md) for local package builds.
 
-## Coming from Sigma File Manager
-
-- Vela keeps its own profile. Settings, tags and workspaces from Sigma File
-  Manager are not imported.
-- Windows: if you turned on Sigma's replacement for the Open/Save dialogs, turn
-  it off in Sigma first, then turn on Vela's.
-
 ## Build
 
 ### NixOS
@@ -60,11 +53,6 @@ npm run ts
 npm run test:unit:run
 cd src-tauri && cargo test
 ```
-
-## Credit
-
-Vela is based on [Sigma File Manager](https://github.com/aleksey-hoffman/sigma-file-manager)
-by Aleksey Hoffman. Many thanks for the work it builds on.
 
 ## License
 

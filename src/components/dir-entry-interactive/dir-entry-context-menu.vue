@@ -94,7 +94,7 @@ function handleAction(action: ContextMenuAction) {
 </template>
 
 <style>
-.dir-entry-context-menu.sigma-ui-context-menu-content {
+.dir-entry-context-menu.vela-ui-context-menu-content {
   min-width: var(--vela-context-menu-width);
   max-width: var(--vela-context-menu-max-width);
 }

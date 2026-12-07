@@ -15,11 +15,11 @@ const props = defineProps<ComboboxGroupProps & {
 <template>
   <ComboboxGroup
     v-bind="{ ...props, ...$attrs }"
-    :class="['sigma-ui-combobox-group', $attrs.class]"
+    :class="['vela-ui-combobox-group', $attrs.class]"
   >
     <ComboboxLabel
       v-if="heading"
-      class="sigma-ui-combobox-group__heading"
+      class="vela-ui-combobox-group__heading"
     >
       {{ heading }}
     </ComboboxLabel>
@@ -28,13 +28,13 @@ const props = defineProps<ComboboxGroupProps & {
 </template>
 
 <style>
-.sigma-ui-combobox-group {
+.vela-ui-combobox-group {
   overflow: hidden;
   padding: 0.25rem;
   color: hsl(var(--foreground));
 }
 
-.sigma-ui-combobox-group [cmdk-group-heading] {
+.vela-ui-combobox-group [cmdk-group-heading] {
   padding: 0.375rem 0.5rem;
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;
@@ -42,7 +42,7 @@ const props = defineProps<ComboboxGroupProps & {
   line-height: 1rem;
 }
 
-.sigma-ui-combobox-group__heading {
+.vela-ui-combobox-group__heading {
   padding: 0.375rem 0.5rem;
   color: hsl(var(--muted-foreground) / 60%);
   font-size: 0.75rem;

@@ -11,9 +11,6 @@
       Vela is a desktop file manager with global search, tags, a command palette,
       and quick previews. Share files with other devices on your local network.
     </p>
-    <p>
-      Vela is based on Sigma File Manager by Aleksey Hoffman.
-    </p>
   </description>
   <launchable type="desktop-id">io.github.svenbuild.Vela.desktop</launchable>
   <categories>

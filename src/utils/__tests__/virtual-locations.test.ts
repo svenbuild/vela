@@ -33,7 +33,7 @@ describe('virtual-locations', () => {
   });
 
   it('returns display names for virtual directories', () => {
-    expect(getVirtualLocationDisplayName('sfm://locations', key => `t:${key}`)).toBe('t:locations');
+    expect(getVirtualLocationDisplayName('vela://locations', key => `t:${key}`)).toBe('t:locations');
     expect(getVirtualLocationDisplayName('//wsl.localhost', key => `t:${key}`)).toBe('wsl.localhost');
     expect(getVirtualLocationDisplayName('C:/', key => `t:${key}`)).toBeNull();
   });
@@ -264,7 +264,7 @@ describe('virtual-locations', () => {
 
   describe('getNavigableParentPath', () => {
     it('returns null for the virtual locations path', () => {
-      expect(getNavigableParentPath('sfm://locations', 'windows')).toBeNull();
+      expect(getNavigableParentPath('vela://locations', 'windows')).toBeNull();
     });
 
     it('maps windows drive roots and wsl mount roots to locations', () => {
@@ -291,7 +291,7 @@ describe('virtual-locations', () => {
 
   describe('shouldPrependLocationsCrumb', () => {
     it('prepends for locations and windows drive paths', () => {
-      expect(shouldPrependLocationsCrumb('sfm://locations', 'windows')).toBe(true);
+      expect(shouldPrependLocationsCrumb('vela://locations', 'windows')).toBe(true);
       expect(shouldPrependLocationsCrumb('C:/Users', 'windows')).toBe(true);
       expect(shouldPrependLocationsCrumb('//wsl.localhost/Ubuntu/home', 'windows')).toBe(true);
     });

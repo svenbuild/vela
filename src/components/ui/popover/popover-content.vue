@@ -50,7 +50,7 @@ function handleCloseAutoFocus(event: Event) {
         ...$attrs,
         ...(preventCloseFocusReturn ? { onCloseAutoFocus: handleCloseAutoFocus } : {}),
       }"
-      class="sigma-ui-popover-content"
+      class="vela-ui-popover-content"
       :class="$attrs.class"
     >
       <slot />
@@ -59,7 +59,7 @@ function handleCloseAutoFocus(event: Event) {
 </template>
 
 <style>
-.sigma-ui-popover-content {
+.vela-ui-popover-content {
   z-index: 50;
   width: 18rem;
   padding: var(--vela-space-5);
@@ -71,27 +71,27 @@ function handleCloseAutoFocus(event: Event) {
   transform-origin: var(--reka-popover-content-transform-origin);
 }
 
-.sigma-ui-popover-content[data-state="open"][data-side="bottom"] {
-  animation: sigma-ui-slide-from-top var(--vela-dur) var(--vela-ease);
+.vela-ui-popover-content[data-state="open"][data-side="bottom"] {
+  animation: vela-ui-slide-from-top var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-popover-content[data-state="open"][data-side="top"] {
-  animation: sigma-ui-slide-from-bottom var(--vela-dur) var(--vela-ease);
+.vela-ui-popover-content[data-state="open"][data-side="top"] {
+  animation: vela-ui-slide-from-bottom var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-popover-content[data-state="open"][data-side="left"] {
-  animation: sigma-ui-slide-from-right var(--vela-dur) var(--vela-ease);
+.vela-ui-popover-content[data-state="open"][data-side="left"] {
+  animation: vela-ui-slide-from-right var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-popover-content[data-state="open"][data-side="right"] {
-  animation: sigma-ui-slide-from-left var(--vela-dur) var(--vela-ease);
+.vela-ui-popover-content[data-state="open"][data-side="right"] {
+  animation: vela-ui-slide-from-left var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-popover-content[data-state="closed"] {
-  animation: sigma-ui-popover-out var(--vela-dur) var(--vela-ease);
+.vela-ui-popover-content[data-state="closed"] {
+  animation: vela-ui-popover-out var(--vela-dur) var(--vela-ease);
 }
 
-@keyframes sigma-ui-popover-out {
+@keyframes vela-ui-popover-out {
   from {
     opacity: 1;
     transform: scaleY(1);
@@ -103,7 +103,7 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-@keyframes sigma-ui-slide-from-top {
+@keyframes vela-ui-slide-from-top {
   from {
     transform: translateY(-1rem) scaleY(0.98);
   }
@@ -113,7 +113,7 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-@keyframes sigma-ui-slide-from-bottom {
+@keyframes vela-ui-slide-from-bottom {
   from {
     transform: translateY(1rem) scaleY(0.98);
   }
@@ -123,7 +123,7 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-@keyframes sigma-ui-slide-from-left {
+@keyframes vela-ui-slide-from-left {
   from {
     transform: translateX(-1rem) scaleY(0.98);
   }
@@ -133,7 +133,7 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-@keyframes sigma-ui-slide-from-right {
+@keyframes vela-ui-slide-from-right {
   from {
     transform: translateX(1rem) scaleY(0.98);
   }

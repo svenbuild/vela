@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "はフリー、オープンソース、高機能、モダンなファイルマネージャーアプリで、GNU GPLv3またはそれ以降でライセンスされています。",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Aleksey Hoffman による {project} をベースにしています。"
+    "basedOn": "Aleksey Hoffman による {project} をベースにしています。",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"

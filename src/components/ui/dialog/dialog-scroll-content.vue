@@ -26,10 +26,10 @@ const { t } = useI18n();
 <template>
   <DialogPortal>
     <DialogOverlay
-      class="sigma-ui-dialog-scroll-overlay"
+      class="vela-ui-dialog-scroll-overlay"
     >
       <DialogContent
-        class="sigma-ui-dialog-scroll-content"
+        class="vela-ui-dialog-scroll-content"
         :class="[$attrs.class]"
         v-bind="forwarded"
         @pointer-down-outside="(event) => {
@@ -42,9 +42,9 @@ const { t } = useI18n();
       >
         <slot />
 
-        <DialogClose class="sigma-ui-dialog-scroll-close">
-          <XIcon class="sigma-ui-dialog-scroll-close__icon" />
-          <span class="sigma-ui-dialog-scroll-close__label">{{ t('close') }}</span>
+        <DialogClose class="vela-ui-dialog-scroll-close">
+          <XIcon class="vela-ui-dialog-scroll-close__icon" />
+          <span class="vela-ui-dialog-scroll-close__label">{{ t('close') }}</span>
         </DialogClose>
       </DialogContent>
     </DialogOverlay>
@@ -52,26 +52,26 @@ const { t } = useI18n();
 </template>
 
 <style>
-.sigma-ui-dialog-scroll-overlay {
+.vela-ui-dialog-scroll-overlay {
   position: fixed;
   z-index: 50;
   display: grid;
-  animation: sigma-ui-fade-in var(--vela-dur) var(--vela-ease);
+  animation: vela-ui-fade-in var(--vela-dur) var(--vela-ease);
   background-color: var(--vela-scrim);
   inset: 0;
   overflow-y: auto;
   place-items: center;
 }
 
-.sigma-ui-dialog-scroll-overlay[data-state="open"] {
-  animation: sigma-ui-fade-in var(--vela-dur) var(--vela-ease);
+.vela-ui-dialog-scroll-overlay[data-state="open"] {
+  animation: vela-ui-fade-in var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-dialog-scroll-overlay[data-state="closed"] {
-  animation: sigma-ui-fade-out var(--vela-dur) var(--vela-ease);
+.vela-ui-dialog-scroll-overlay[data-state="closed"] {
+  animation: vela-ui-fade-out var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-dialog-scroll-content {
+.vela-ui-dialog-scroll-content {
   position: relative;
   z-index: 50;
   display: grid;
@@ -86,7 +86,7 @@ const { t } = useI18n();
   transition-duration: var(--vela-dur);
 }
 
-.sigma-ui-dialog-scroll-close {
+.vela-ui-dialog-scroll-close {
   position: absolute;
   top: var(--vela-space-5);
   right: var(--vela-space-5);
@@ -97,16 +97,16 @@ const { t } = useI18n();
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.sigma-ui-dialog-scroll-close:hover {
+.vela-ui-dialog-scroll-close:hover {
   background-color: hsl(var(--secondary));
 }
 
-.sigma-ui-dialog-scroll-close__icon {
+.vela-ui-dialog-scroll-close__icon {
   width: var(--vela-icon);
   height: var(--vela-icon);
 }
 
-.sigma-ui-dialog-scroll-close__label {
+.vela-ui-dialog-scroll-close__label {
   position: absolute;
   overflow: hidden;
   width: var(--vela-border);
@@ -119,13 +119,13 @@ const { t } = useI18n();
 }
 
 @media (width >= 640px) {
-  .sigma-ui-dialog-scroll-content {
+  .vela-ui-dialog-scroll-content {
     border-radius: var(--radius-lg);
   }
 }
 
 @media (width >= 768px) {
-  .sigma-ui-dialog-scroll-content {
+  .vela-ui-dialog-scroll-content {
     width: 100%;
   }
 }

@@ -633,7 +633,7 @@ async function apply() {
 </template>
 
 <style scoped>
-:global(.file-properties.sigma-ui-dialog-content) {
+:global(.file-properties.vela-ui-dialog-content) {
   width: min(29rem, calc(100vw - var(--vela-space-7)));
   max-height: calc(100vh - var(--vela-space-7));
   padding: var(--vela-space-6);
@@ -747,13 +747,13 @@ async function apply() {
   text-align: center;
 }
 
-.file-properties__permissions td :deep(.sigma-ui-checkbox) {
+.file-properties__permissions td :deep(.vela-ui-checkbox) {
   border-color: var(--vela-line);
   border-radius: var(--vela-r-pill);
   margin-inline: auto;
 }
 
-.file-properties__permissions td :deep(.sigma-ui-checkbox[data-state='checked']) {
+.file-properties__permissions td :deep(.vela-ui-checkbox[data-state='checked']) {
   border-color: var(--vela-fg);
 }
 

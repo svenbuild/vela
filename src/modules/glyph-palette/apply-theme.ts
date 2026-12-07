@@ -22,8 +22,8 @@ export const ROLE_VARIABLES: Record<PaletteRole, string> = {
   red: '--vela-red',
 };
 
-// Sigma's colour variables (HSL triplets used as `hsl(var(--x) / a)`) and the role each one shows.
-export const SIGMA_COLOR_ROLES: Record<string, PaletteRole> = {
+// The component colour variables (HSL triplets used as `hsl(var(--x) / a)`) and the role each one shows.
+export const COMPONENT_COLOR_ROLES: Record<string, PaletteRole> = {
   '--background': 's1',
   '--background-2': 's1',
   '--background-3': 's1',
@@ -56,7 +56,7 @@ export const SIGMA_COLOR_ROLES: Record<string, PaletteRole> = {
   '--dark': 'bg',
 };
 
-/** sRGB channels as the HSL triplet Sigma's variables use (`hsl(var(--x) / a)`). */
+/** sRGB channels as the HSL triplet the component variables use (`hsl(var(--x) / a)`). */
 export function rgbToHslTriplet([red, green, blue]: readonly number[]): string {
   const max = Math.max(red, green, blue);
   const min = Math.min(red, green, blue);
@@ -162,7 +162,7 @@ function setDeclarations(rule: CSSRule | undefined, values: Record<string, strin
  * 2. the Glyph palette (if any): roles and corners, a `:root` rule in the theme element,
  * 3. user token overrides: a second `:root` rule in the theme element,
  * 4. the user's custom CSS, in its own element after the theme element.
- * Sigma's colour variables are then derived from the resulting roles (a third rule), and with
+ * The component colour variables are then derived from the resulting roles (a third rule), and with
  * transparency a fourth rule makes the resolved bg and s1 translucent; menus and dialogs get s1
  * without alpha as --vela-surface. Both are computed again only when a colour input changed, or
  * always while there is custom CSS.
@@ -182,10 +182,10 @@ export function applyVelaTheme(
   root.classList.toggle('vela-blur', effects.blur === true);
   root.classList.toggle('vela-no-motion', effects.animations === false);
 
-  // One rule per layer: Glyph palette, user tokens, Sigma's derived colours, transparency
+  // One rule per layer: Glyph palette, user tokens, derived component colours, transparency
   const themeElement = getStyleElement(THEME_ELEMENT_ID, ':root {}\n:root {}\n:root {}\n:root {}');
   const userCssElement = getStyleElement(USER_CSS_ELEMENT_ID);
-  const [glyphRule, userRule, sigmaRule, alphaRule] = Array.from(themeElement.sheet?.cssRules ?? []);
+  const [glyphRule, userRule, componentRule, alphaRule] = Array.from(themeElement.sheet?.cssRules ?? []);
 
   if (userCssElement.textContent !== customCss) {
     userCssElement.textContent = customCss;
@@ -220,13 +220,13 @@ export function applyVelaTheme(
   setDeclarations(alphaRule, {});
 
   const computed = getComputedStyle(root);
-  const sigmaColors: Record<string, string> = {};
+  const componentColors: Record<string, string> = {};
 
-  for (const [variable, role] of Object.entries(SIGMA_COLOR_ROLES)) {
+  for (const [variable, role] of Object.entries(COMPONENT_COLOR_ROLES)) {
     const channels = parseColor(computed.getPropertyValue(ROLE_VARIABLES[role]));
 
     if (channels) {
-      sigmaColors[variable] = rgbToHslTriplet(channels);
+      componentColors[variable] = rgbToHslTriplet(channels);
     }
   }
 
@@ -247,7 +247,7 @@ export function applyVelaTheme(
     }
   }
 
-  setDeclarations(sigmaRule, sigmaColors);
+  setDeclarations(componentRule, componentColors);
   setDeclarations(alphaRule, translucent);
   themeVersion.value += 1;
   return theme;

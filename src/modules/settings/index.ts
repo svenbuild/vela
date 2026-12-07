@@ -3,7 +3,6 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 export { default as SettingsPage } from './pages/settings.vue';
-export { default as SettingsHeader } from './ui/header.vue';
 export { default as SettingsContent } from './ui/content.vue';
 export { default as SettingsNav } from './ui/nav.vue';
 export { default as SettingsNavItem } from './ui/nav-item.vue';
