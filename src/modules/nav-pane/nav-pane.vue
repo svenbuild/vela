@@ -22,7 +22,8 @@ import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useDrives } from '@/modules/home/composables';
 import { getIconComponent, useUserDirectories } from '@/modules/home/composables/use-user-directories';
 import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
-import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
+import { openNavigatorNavigablePath, openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
+import { mountDriveOrShowError } from '@/modules/home/utils/mount';
 import { isFavoriteFile } from '@/utils/dashboard-item-is-file';
 import { resolveDirEntry } from '@/utils/virtual-locations';
 import { NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
@@ -40,6 +41,7 @@ type NavPaneItem = {
   path?: string;
   isFile?: boolean;
   driveMetadata?: DriveEntryMetadata;
+  unmountedDrive?: DriveInfo;
   tag?: string;
   meter?: {
     lit: number;
@@ -56,7 +58,7 @@ const route = useRoute();
 const router = useRouter();
 const workspacesStore = useWorkspacesStore();
 const userStatsStore = useUserStatsStore();
-const { drives } = useDrives();
+const { drives, unmountedDrives } = useDrives();
 const { userDirectories } = useUserDirectories();
 
 const currentPath = computed(() => (route.name === 'navigator' ? workspacesStore.currentTab?.path ?? '' : ''));
@@ -123,9 +125,18 @@ function getDriveItem(drive: DriveInfo): NavPaneItem {
   };
 }
 
-const driveItems = computed(() => drives.value
-  .filter(drive => drive.drive_type !== 'Network')
-  .map(getDriveItem));
+const driveItems = computed<NavPaneItem[]>(() => [
+  ...drives.value
+    .filter(drive => drive.drive_type !== 'Network')
+    .map(getDriveItem),
+  ...unmountedDrives.value.map(drive => ({
+    key: `unmounted:${drive.device_path}`,
+    label: drive.name,
+    icon: getDriveIconComponent(createDriveEntryMetadata(drive)),
+    path: drive.device_path,
+    unmountedDrive: drive,
+  })),
+]);
 
 const networkItems = computed<NavPaneItem[]>(() => [
   {
@@ -197,6 +208,17 @@ let openRequest = 0;
 
 async function openPath(item: NavPaneItem & { path: string }, newTab = false) {
   const request = ++openRequest;
+
+  if (item.unmountedDrive) {
+    const mountPoint = await mountDriveOrShowError(item.unmountedDrive);
+
+    if (mountPoint && request === openRequest) {
+      (newTab ? openNavigatorPathInNewTab : openNavigatorPath)(router, mountPoint);
+    }
+
+    return;
+  }
+
   const isFile = item.isFile === undefined
     ? false
     : (await resolveDirEntry(item.path))?.is_file ?? item.isFile;
@@ -259,7 +281,10 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
               <button
                 type="button"
                 class="nav-pane__item"
-                :class="{ 'nav-pane__item--active': isActive(item) }"
+                :class="{
+                  'nav-pane__item--active': isActive(item),
+                  'nav-pane__item--unmounted': item.unmountedDrive,
+                }"
                 :value="item.key"
                 @click="openItem(item)"
                 @mousedown.middle.stop="handleMouseDown($event, item)"
@@ -364,6 +389,10 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
 }
 
 .nav-pane__icon {
+  color: var(--vela-grey);
+}
+
+.nav-pane__item--unmounted {
   color: var(--vela-grey);
 }
 

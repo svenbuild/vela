@@ -18,7 +18,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
 
 const { t } = useI18n();
-const { drives, isLoading, error, refresh } = useDrives();
+const { drives, unmountedDrives, isLoading, error, refresh } = useDrives();
 const platformStore = usePlatformStore();
 
 const showMountDialog = ref(false);
@@ -78,7 +78,7 @@ const mountButtonLabel = computed(() => (
     </div>
 
     <div
-      v-else-if="drives.length === 0"
+      v-else-if="drives.length === 0 && unmountedDrives.length === 0"
       class="drives-section__empty"
     >
       {{ t('placeholders.noDrivesFound') }}
@@ -99,6 +99,12 @@ const mountButtonLabel = computed(() => (
           :drive="drive"
         />
       </DirEntryInteractive>
+      <DriveCard
+        v-for="(drive, itemIndex) in unmountedDrives"
+        :key="drive.path"
+        v-bind="getStaggerSlideUpBinding(drives.length + itemIndex, {initialDelayMs: 300})"
+        :drive="drive"
+      />
     </div>
 
     <MountDialog

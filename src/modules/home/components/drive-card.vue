@@ -8,7 +8,7 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
-  HardDriveIcon, Loader2Icon, NetworkIcon, UsbIcon, UnplugIcon,
+  ArrowUpFromLineIcon, HardDriveIcon, Loader2Icon, NetworkIcon, UsbIcon, UnplugIcon,
 } from '@lucide/vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
@@ -16,10 +16,10 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import toReadableBytes from '@/utils/to-readable-bytes';
 import { getPathDisplayValue } from '@/utils/normalize-path';
 import type { DriveInfo } from '@/types/drive-info';
-import { canDisconnectDriveMetadata } from '@/utils/drive-disconnect-policy';
-import { disconnectDrive } from '@/utils/disconnect-drive';
+import { canDisconnectDriveMetadata, canEjectDriveMetadata } from '@/utils/drive-disconnect-policy';
+import { disconnectDrive, ejectDrive } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
-import { mountDevice } from '@/modules/home/utils/mount';
+import { mountDriveOrShowError } from '@/modules/home/utils/mount';
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
 import { CircularProgress, LinearBar, EdgeIndicator } from './indicators';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
@@ -64,11 +64,17 @@ const isLinearHorizontal = computed(() => indicatorStyle.value === 'linearHorizo
 const isLinearHorizontalCentered = computed(() => indicatorStyle.value === 'linearHorizontalCentered');
 
 const isWslDrive = computed(() => props.drive.drive_type === 'WSL');
-const unmountLabel = computed(() => (
-  props.drive.drive_type === 'Network' ? t('disconnect') : t('unmount')
-));
+const canEject = computed(() => canEjectDriveMetadata(createDriveEntryMetadata(props.drive)));
 
-const canUnmount = computed(() => canDisconnectDriveMetadata(
+const removeLabel = computed(() => {
+  if (canEject.value) {
+    return t('networkLocations.eject');
+  }
+
+  return props.drive.drive_type === 'Network' ? t('disconnect') : t('unmount');
+});
+
+const canRemove = computed(() => canEject.value || canDisconnectDriveMetadata(
   createDriveEntryMetadata(props.drive),
   platformStore.currentPlatform,
 ));
@@ -104,14 +110,11 @@ async function mountAndNavigate(options?: { newTab?: boolean }) {
   isMounting.value = true;
 
   try {
-    const mountPoint = await mountDevice(props.drive.device_path);
+    const mountPoint = await mountDriveOrShowError(props.drive);
 
     if (mountPoint) {
       navigateToDrive(mountPoint, options);
     }
-  }
-  catch (mountError) {
-    console.error('Failed to mount drive:', mountError);
   }
   finally {
     isMounting.value = false;
@@ -127,7 +130,7 @@ function navigateToDrive(drivePath: string, options?: { newTab?: boolean }) {
   openNavigatorPath(router, drivePath);
 }
 
-async function handleUnmount(clickEvent: MouseEvent) {
+async function handleRemove(clickEvent: MouseEvent) {
   clickEvent.stopPropagation();
 
   if (isUnmounting.value) {
@@ -137,7 +140,7 @@ async function handleUnmount(clickEvent: MouseEvent) {
   isUnmounting.value = true;
 
   try {
-    await disconnectDrive({
+    await (canEject.value ? ejectDrive : disconnectDrive)({
       devicePath: props.drive.device_path,
       mountPoint: props.drive.mount_point,
       driveType: props.drive.drive_type,
@@ -230,19 +233,23 @@ async function handleUnmount(clickEvent: MouseEvent) {
     </div>
 
     <button
-      v-if="canUnmount"
+      v-if="canRemove"
       type="button"
       class="drive-card__eject"
-      :title="unmountLabel"
-      :aria-label="unmountLabel"
+      :title="removeLabel"
+      :aria-label="removeLabel"
       :disabled="isUnmounting"
-      @click="handleUnmount"
+      @click="handleRemove"
       @mousedown.stop
     >
       <Loader2Icon
         v-if="isUnmounting"
         :size="14"
         class="drive-card__eject-spinner"
+      />
+      <ArrowUpFromLineIcon
+        v-else-if="canEject"
+        :size="14"
       />
       <UnplugIcon
         v-else

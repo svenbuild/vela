@@ -1058,7 +1058,8 @@
     "connectFailed": "Verbindung mit {name} fehlgeschlagen",
     "disconnectFailed": "{name} konnte nicht getrennt werden",
     "internalDrive": "Intern",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "ejectFailed": "Could not eject {name}"
   },
   "terminal": {
     "openInTerminal": "Im Terminal öffnen",
@@ -1567,5 +1568,6 @@
     "problemCount": "{n} Problem | {n} Probleme",
     "moreRows": "{n} weiteres Element nicht gezeigt | {n} weitere Elemente nicht gezeigt",
     "notRestored": "Der alte Name konnte nicht wiederhergestellt werden:\n{paths}"
-  }
+  },
+  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
 }

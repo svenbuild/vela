@@ -1053,7 +1053,8 @@
     "connectFailed": "اتصال به {name} ممکن نشد",
     "disconnectFailed": "قطع اتصال {name} ممکن نشد",
     "internalDrive": "داخلی",
-    "open": "باز کردن"
+    "open": "باز کردن",
+    "ejectFailed": "Could not eject {name}"
   },
   "terminal": {
     "openInTerminal": "باز کردن در ترمینال",
@@ -1567,5 +1568,6 @@
     "problemCount": "{n} مشکل | {n} مشکل",
     "moreRows": "{n} مورد دیگر نشان داده نشده است | {n} مورد دیگر نشان داده نشده است",
     "notRestored": "نام قبلی این موارد بازگردانده نشد:\n{paths}"
-  }
+  },
+  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
 }

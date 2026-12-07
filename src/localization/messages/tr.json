@@ -1058,7 +1058,8 @@
     "connectFailed": "{name} konumuna bağlanılamadı",
     "disconnectFailed": "{name} bağlantısı kesilemedi",
     "internalDrive": "Dahili",
-    "open": "Aç"
+    "open": "Aç",
+    "ejectFailed": "Could not eject {name}"
   },
   "terminal": {
     "openInTerminal": "Terminalde aç",
@@ -1567,5 +1568,6 @@
     "problemCount": "{n} sorun | {n} sorun",
     "moreRows": "{n} öğe daha gösterilmiyor | {n} öğe daha gösterilmiyor",
     "notRestored": "Şu öğelerin eski adı geri getirilemedi:\n{paths}"
-  }
+  },
+  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
 }

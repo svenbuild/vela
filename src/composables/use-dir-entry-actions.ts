@@ -35,7 +35,7 @@ import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-co
 import { planDeleteJobs } from '@/utils/recycle-bin-delete';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { openNativeProperties } from '@/utils/open-native-properties';
-import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
+import { removeDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { isValidFileName } from '@/utils/is-valid-file-name';
 
@@ -294,11 +294,11 @@ export function useDirEntryActions() {
     }
   }
 
-  async function disconnectDriveEntry(entry: DirEntry) {
-    const result = await disconnectDriveForEntry(entry);
+  async function removeDriveEntry(entry: DirEntry, eject: boolean) {
+    const result = await removeDriveForEntry(entry, eject);
 
     if (!result.success) {
-      console.error('Failed to disconnect drive:', result.error);
+      console.error('Failed to remove drive:', result.error);
     }
 
     try {
@@ -366,8 +366,9 @@ export function useDirEntryActions() {
         void openProperties(entries);
         break;
       case 'disconnect':
+      case 'eject':
         if (entries.length === 1) {
-          void disconnectDriveEntry(entries[0]);
+          void removeDriveEntry(entries[0], action === 'eject');
         }
 
         break;

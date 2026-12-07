@@ -5,7 +5,7 @@
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction, ContextMenuItemConfig, EntryType, SelectionType } from '@/modules/navigator/components/file-browser/types';
 import { isActionBlockedByEntryPolicy } from '@/utils/entry-action-policy';
-import { canDisconnectDriveEntry } from '@/utils/drive-disconnect-policy';
+import { canDisconnectDriveEntry, canEjectDriveEntry } from '@/utils/drive-disconnect-policy';
 import { getParentPath } from '@/utils/normalize-path';
 import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
 
@@ -141,6 +141,10 @@ export function isContextMenuActionVisible(
     }
 
     return canDisconnectDriveEntry(entries[0], options?.platform ?? null);
+  }
+
+  if (action === 'eject') {
+    return entries.length === 1 && canEjectDriveEntry(entries[0]);
   }
 
   const config = CONTEXT_MENU_ITEMS.find(item => item.action === action);

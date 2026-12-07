@@ -7,6 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { Platform } from '@tauri-apps/plugin-os';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
+import type { DriveInfo } from '@/types/drive-info';
 import type { NetworkLocation, NetworkProtocol } from '@/types/network-location';
 import uniqueId from '@/utils/unique-id';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
@@ -78,6 +79,29 @@ export async function mountDevice(devicePath: string): Promise<string> {
   const mountPoint = await invoke<string>('mount_drive', { devicePath });
   await refreshDrivesQuietly();
   return mountPoint;
+}
+
+/** Mounts an unmounted drive and returns its folder, or null after showing why it failed. */
+export async function mountDriveOrShowError(drive: DriveInfo): Promise<string | null> {
+  try {
+    return await mountDevice(drive.device_path);
+  }
+  catch (mountError) {
+    const { t } = i18n.global;
+
+    toast.custom(markRaw(ToastStatic), {
+      componentProps: {
+        data: {
+          title: t('mountDialog.mountFailed', {
+            name: drive.name,
+            error: mountError instanceof Error ? mountError.message : String(mountError),
+          }),
+        },
+      },
+    });
+
+    return null;
+  }
 }
 
 export function networkLocationFromForm(form: NetworkShareForm): NetworkLocation {

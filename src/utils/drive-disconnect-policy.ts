@@ -41,6 +41,14 @@ export function canDisconnectDriveMetadata(
   return metadata.is_removable;
 }
 
+export function canEjectDriveMetadata(metadata: DriveEntryMetadata): boolean {
+  return metadata.is_mounted && Boolean(metadata.can_eject);
+}
+
+export function canEjectDriveEntry(entry: DirEntry): boolean {
+  return entry.is_dir && Boolean(entry.drive_metadata && canEjectDriveMetadata(entry.drive_metadata));
+}
+
 export function canDisconnectDriveEntry(
   entry: DirEntry,
   platform: string | null,

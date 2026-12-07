@@ -14,25 +14,33 @@ import {
   type DisconnectDriveTarget,
 } from '@/utils/drive-disconnect-policy';
 
-export async function disconnectDrive(target: DisconnectDriveTarget): Promise<DisconnectDriveResult> {
+function showDriveError(titleKey: string, target: DisconnectDriveTarget, error: string) {
+  const { t, te } = i18n.global;
+
+  toast.custom(markRaw(ToastStatic), {
+    componentProps: {
+      data: {
+        title: t(titleKey, { name: getPathDisplayValue(target.mountPoint) }),
+        description: te(error) ? t(error) : error,
+      },
+    },
+  });
+}
+
+async function runDriveCommand(
+  command: string,
+  args: Record<string, unknown>,
+  titleKey: string,
+  target: DisconnectDriveTarget,
+): Promise<DisconnectDriveResult> {
   try {
-    await invoke('disconnect_drive', target);
+    await invoke(command, args);
 
     return { success: true };
   }
-  catch (disconnectError) {
-    const error = disconnectError instanceof Error ? disconnectError.message : String(disconnectError);
-
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: i18n.global.t('mountDialog.disconnectFailed', {
-            name: getPathDisplayValue(target.mountPoint),
-          }),
-          description: i18n.global.te(error) ? i18n.global.t(error) : error,
-        },
-      },
-    });
+  catch (commandError) {
+    const error = commandError instanceof Error ? commandError.message : String(commandError);
+    showDriveError(titleKey, target, error);
 
     return {
       success: false,
@@ -41,7 +49,19 @@ export async function disconnectDrive(target: DisconnectDriveTarget): Promise<Di
   }
 }
 
-export async function disconnectDriveForEntry(entry: DirEntry): Promise<DisconnectDriveResult> {
+export function disconnectDrive(target: DisconnectDriveTarget): Promise<DisconnectDriveResult> {
+  return runDriveCommand('disconnect_drive', target, 'mountDialog.disconnectFailed', target);
+}
+
+/** Unmounts the drive and powers it off or ejects it, so it can be unplugged. */
+export function ejectDrive(target: DisconnectDriveTarget): Promise<DisconnectDriveResult> {
+  return runDriveCommand('eject_drive', {
+    devicePath: target.devicePath,
+    mountPoint: target.mountPoint,
+  }, 'mountDialog.ejectFailed', target);
+}
+
+export async function removeDriveForEntry(entry: DirEntry, eject = false): Promise<DisconnectDriveResult> {
   const target = getDisconnectDriveTarget(entry);
 
   if (!target) {
@@ -51,5 +71,5 @@ export async function disconnectDriveForEntry(entry: DirEntry): Promise<Disconne
     };
   }
 
-  return disconnectDrive(target);
+  return eject ? ejectDrive(target) : disconnectDrive(target);
 }

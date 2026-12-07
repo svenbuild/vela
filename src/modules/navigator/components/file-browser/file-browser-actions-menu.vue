@@ -24,6 +24,7 @@ import {
   SquarePlusIcon,
   StarIcon,
   UnplugIcon,
+  ArrowUpFromLineIcon,
   InfoIcon,
 } from '@lucide/vue';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
@@ -343,7 +344,15 @@ function handleQuickAction(action: ContextMenuAction) {
     @select="emitAction('disconnect')"
   >
     <UnplugIcon :size="16" />
-    <span>{{ t('disconnect') }}</span>
+    <span>{{ selectedEntries[0]?.drive_metadata?.drive_type === 'Network' ? t('disconnect') : t('unmount') }}</span>
+  </component>
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('eject')"
+    @select="emitAction('eject')"
+  >
+    <ArrowUpFromLineIcon :size="16" />
+    <span>{{ t('networkLocations.eject') }}</span>
   </component>
   <component
     :is="menuItemComponent"

@@ -1058,7 +1058,8 @@
     "connectFailed": "Impossibile connettersi a {name}",
     "disconnectFailed": "Impossibile disconnettere {name}",
     "internalDrive": "Interno",
-    "open": "Apri"
+    "open": "Apri",
+    "ejectFailed": "Could not eject {name}"
   },
   "terminal": {
     "openInTerminal": "Apri nel terminale",
@@ -1567,5 +1568,6 @@
     "problemCount": "{n} problema | {n} problemi",
     "moreRows": "{n} altro elemento non mostrato | altri {n} elementi non mostrati",
     "notRestored": "Impossibile ripristinare il nome precedente di:\n{paths}"
-  }
+  },
+  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
 }

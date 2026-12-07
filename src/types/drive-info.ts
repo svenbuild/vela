@@ -19,6 +19,7 @@ export type DriveInfo = {
   mount_id?: string | null;
   can_disconnect?: boolean | null;
   network_uri?: string | null;
+  can_eject?: boolean;
 };
 
 export type DriveEntryMetadata = {
@@ -30,6 +31,7 @@ export type DriveEntryMetadata = {
   device_path: string;
   mount_id?: string | null;
   can_disconnect?: boolean | null;
+  can_eject?: boolean;
 };
 
 export type MountableDevice = {

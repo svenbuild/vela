@@ -1092,7 +1092,8 @@
     "connectFailed": "לא ניתן להתחבר אל {name}",
     "disconnectFailed": "לא ניתן לנתק את {name}",
     "internalDrive": "פנימי",
-    "open": "פתיחה"
+    "open": "פתיחה",
+    "ejectFailed": "Could not eject {name}"
   },
   "terminal": {
     "openInTerminal": "פתח במסוף",
@@ -1567,5 +1568,6 @@
     "problemCount": "{n} בעיה | {n} בעיות",
     "moreRows": "עוד פריט {n} לא מוצג | עוד {n} פריטים לא מוצגים",
     "notRestored": "לא ניתן היה להחזיר את השם הקודם של:\n{paths}"
-  }
+  },
+  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
 }

@@ -1058,7 +1058,8 @@
     "connectFailed": "Không thể kết nối tới {name}",
     "disconnectFailed": "Không thể ngắt kết nối {name}",
     "internalDrive": "Bên trong",
-    "open": "Mở"
+    "open": "Mở",
+    "ejectFailed": "Could not eject {name}"
   },
   "terminal": {
     "openInTerminal": "Mở trong terminal",
@@ -1567,5 +1568,6 @@
     "problemCount": "{n} vấn đề | {n} vấn đề",
     "moreRows": "Còn {n} mục không được hiển thị | Còn {n} mục không được hiển thị",
     "notRestored": "Không thể khôi phục tên cũ của:\n{paths}"
-  }
+  },
+  "driveBusy": "The drive is in use. Close the files and programs that use it, then try again"
 }

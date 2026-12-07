@@ -7,6 +7,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import {
   canDisconnectDriveEntry,
   canDisconnectDriveMetadata,
+  canEjectDriveEntry,
   getDisconnectDriveTarget,
 } from '@/utils/drive-disconnect-policy';
 
@@ -108,5 +109,29 @@ describe('canDisconnectDriveMetadata', () => {
       mount_point: '/media/user/Backup',
       device_path: '/dev/sdb1',
     }, 'linux')).toBe(true);
+  });
+});
+
+describe('canEjectDriveEntry', () => {
+  it('shows eject only for mounted drives that can be ejected', () => {
+    const entry = createNetworkDriveEntry('E:/');
+    const metadata = entry.drive_metadata!;
+
+    expect(canEjectDriveEntry(entry)).toBe(false);
+    expect(canEjectDriveEntry({
+      ...entry,
+      drive_metadata: {
+        ...metadata,
+        can_eject: true,
+      },
+    })).toBe(true);
+    expect(canEjectDriveEntry({
+      ...entry,
+      drive_metadata: {
+        ...metadata,
+        can_eject: true,
+        is_mounted: false,
+      },
+    })).toBe(false);
   });
 });

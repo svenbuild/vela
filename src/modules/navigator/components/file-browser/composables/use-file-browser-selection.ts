@@ -63,7 +63,7 @@ import {
   applyRangeSelection,
   getEntriesInInclusiveRange,
 } from '../utils/file-browser-range-selection';
-import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
+import { removeDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
@@ -399,11 +399,11 @@ export function useFileBrowserSelection(
     });
   }
 
-  async function disconnectDriveEntry(entry: DirEntry) {
-    const result = await disconnectDriveForEntry(entry);
+  async function removeDriveEntry(entry: DirEntry, eject: boolean) {
+    const result = await removeDriveForEntry(entry, eject);
 
     if (!result.success) {
-      console.error('Failed to disconnect drive:', result.error);
+      console.error('Failed to remove drive:', result.error);
     }
 
     try {
@@ -1032,8 +1032,9 @@ export function useFileBrowserSelection(
 
         break;
       case 'disconnect':
-        if (entries.length === 1 && canPerformAction('disconnect', entries)) {
-          void disconnectDriveEntry(entries[0]);
+      case 'eject':
+        if (entries.length === 1 && canPerformAction(action, entries)) {
+          void removeDriveEntry(entries[0], action === 'eject');
         }
 
         break;
