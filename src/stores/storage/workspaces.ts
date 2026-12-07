@@ -954,6 +954,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   return {
+    saveWorkspaces,
     workspaces,
     primaryWorkspace,
     currentWorkspace,

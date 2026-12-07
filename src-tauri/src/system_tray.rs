@@ -152,3 +152,8 @@ pub fn update_tray_shortcut(app: tauri::AppHandle, shortcut: String) {
 pub fn quit_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     app.exit(0);
 }
+
+#[tauri::command]
+pub fn quit(app: tauri::AppHandle) {
+    quit_app(&app);
+}
