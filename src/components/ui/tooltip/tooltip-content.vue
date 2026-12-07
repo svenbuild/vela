@@ -42,7 +42,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-tile);
   animation: sigma-ui-tooltip-in var(--vela-dur) var(--vela-ease);
-  background-color: var(--vela-s1);
+  background-color: var(--vela-surface);
   color: var(--vela-fg);
   font-size: var(--vela-text-xs);
 }

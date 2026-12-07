@@ -354,22 +354,17 @@
         "title": "Tema",
         "themeTypeRadio": {
           "dark": "Scuro",
-          "light": "Chiaro (in sviluppo)"
+          "light": "Chiaro"
         }
       }
     },
     "visualFilters": {
       "title": "Impostazioni di stile",
       "contrast": "Contrasto: {n}%",
-      "brightness": "Luminosità: {n}%",
-      "dialogOverlayBlur": "Sfocatura sfondo finestra: {n}px"
+      "brightness": "Luminosità: {n}%"
     },
     "fonts": {
-      "fonts": "Font",
-      "selectedFont": "Font selezionato",
-      "defaultFont": "font predefinito",
-      "reFetchSystemFonts": "Recupera i font di sistema",
-      "resetFontToDefault": "Ripristina il font predefinito"
+      "reFetchSystemFonts": "Recupera i font di sistema"
     },
     "dateTime": {
       "dateTime": "Data / ora",
@@ -548,7 +543,109 @@
         "launchAtStartupAction": "Attiva (consigliato)"
       }
     },
-    "unavailableInPortableVersion": "Non disponibile nella versione portatile"
+    "unavailableInPortableVersion": "Non disponibile nella versione portatile",
+    "appearance": {
+      "resetSection": "Ripristina predefiniti",
+      "themeDescription": "Chiaro o scuro, la palette Glyph dal vivo e set di colori pronti.",
+      "glyphPalette": "Palette Glyph",
+      "glyphLive": "Attiva: i colori seguono glyph.json.",
+      "glyphMissing": "Attiva, ma glyph.json non è stato trovato. Viene usato il tema qui sotto.",
+      "glyphOff": "Disattivata: vengono usati il tema e i colori personali qui sotto.",
+      "lightOrDark": "Chiaro o scuro",
+      "glyphDecidesTheme": "La palette Glyph decide finché è attiva.",
+      "turnGlyphOff": "Disattiva Glyph",
+      "presets": "Preset",
+      "colors": "Colori personali",
+      "colorsDescription": "I campi vuoti mantengono il colore del tema.",
+      "colorsOverGlyph": "I colori personali hanno la precedenza sulla palette Glyph dal vivo. I campi vuoti mantengono il suo colore.",
+      "useThemeColor": "Usa il colore del tema",
+      "colorRoles": {
+        "bg": "Sfondo della finestra",
+        "s1": "Pannelli e menu",
+        "s2": "Campi e passaggio del mouse",
+        "s3": "Superfici rialzate",
+        "fg": "Testo",
+        "grey": "Testo secondario",
+        "mute": "Disabilitato",
+        "line": "Linee",
+        "selected": "Selezione",
+        "selected-ink": "Testo selezionato",
+        "ink": "Testo sulle pillole",
+        "accent": "Colore d'accento",
+        "on-accent": "Testo sul colore d'accento",
+        "red": "Allarme",
+        "folder": "Cartelle"
+      },
+      "textAndDensity": "Caratteri e densità",
+      "fontRoles": {
+        "display": "Carattere dei titoli",
+        "ui": "Carattere dell'interfaccia",
+        "mono": "Carattere delle etichette"
+      },
+      "fontRoleHints": {
+        "display": "Numeri grandi e parole brevi",
+        "ui": "Tutto il testo corrente",
+        "mono": "Etichette, dimensioni e date"
+      },
+      "bundledFont": "{font} (integrato)",
+      "textSize": "Dimensione del testo: {n} px",
+      "density": "Densità",
+      "densityHint": "Altezza di righe, schede e barre",
+      "densities": {
+        "compact": "Compatta",
+        "normal": "Normale",
+        "comfortable": "Comoda"
+      },
+      "shapeAndEffects": "Forma ed effetti",
+      "effectsDescription": "Trasparenza e sfocatura rallentano il programma e sono disattivate di default.",
+      "corners": "Raggio degli angoli",
+      "gap": "Spazio tra i pannelli",
+      "transparency": "Trasparenza",
+      "blur": "Sfocatura dietro menu e finestre di dialogo",
+      "borders": "Bordi",
+      "borderStyles": {
+        "none": "Nessuno",
+        "thin": "Sottile",
+        "thick": "Spesso"
+      },
+      "animations": "Animazioni",
+      "animationSpeed": "Durata delle animazioni",
+      "layout": "Layout",
+      "navPane": "Pannello di navigazione",
+      "navPanePlacements": {
+        "left": "Sinistra",
+        "right": "Destra",
+        "hidden": "Nascosto"
+      },
+      "commandBar": "Barra dei comandi",
+      "statusBar": "Barra di stato",
+      "detailsPane": "Pannello dei dettagli",
+      "iconStroke": "Linee delle icone",
+      "iconStrokes": {
+        "thin": "Sottile",
+        "normal": "Normale",
+        "bold": "Spessa"
+      },
+      "customCss": "CSS personalizzato",
+      "customCssDescription": "Aggiunto dopo tutti gli altri stili. Non viene caricato nulla da internet.",
+      "themeFile": "File del tema",
+      "themeFileDescription": "Colori, caratteri, dimensioni, effetti e CSS personalizzato come file JSON. Il layout non ne fa parte.",
+      "importTheme": "Importa",
+      "exportTheme": "Esporta",
+      "resetAll": "Ripristina tutto l'aspetto",
+      "themeImported": "Tema importato",
+      "themeExported": "Tema esportato",
+      "themeFileErrors": {
+        "tooLarge": "Il file supera i 256 KB.",
+        "invalidJson": "Il file non è un JSON valido.",
+        "wrongFormat": "Questo non è un file di tema Vela.",
+        "newerVersion": "Il file del tema richiede una versione più recente di Vela.",
+        "externalReference": "Il tema carica file o indirizzi web ({'@'}import, url(), // o un carattere \\ di escape)."
+      },
+      "customCssEnabled": "Usa il CSS personalizzato",
+      "safeModeHint": "Se il CSS rompe la finestra, avvia Vela con --safe-mode per aprirla senza CSS personalizzato.",
+      "safeModeOn": "Modalità sicura: Vela è stato avviato con --safe-mode, quindi il CSS personalizzato non viene usato."
+    }
   },
   "projectGithubButtons": {
     "projectPage": "Pagina del progetto",
@@ -556,8 +653,8 @@
     "discussions": "Discussioni"
   },
   "settingsTabs": {
-    "general": "Generalw",
-    "uiAppearance": "Aspetto UI",
+    "general": "Generale",
+    "uiAppearance": "Aspetto",
     "shortcuts": "Scorciatoie",
     "tabsWorkspaces": "Schede",
     "search": "Ricerca",
@@ -597,7 +694,12 @@
     "defaultTerminal": "terminale, console, shell, comando, predefinito, apri nel terminale",
     "tabsWorkspaces": "schede, spazi di lavoro, chiudi, ultima scheda, scheda predefinita",
     "defaultDirectory": "home, locations, questo PC, computer, unità, cartella predefinita, nuova scheda, percorso personalizzato",
-    "startupPage": "pagina di avvio, avvio, apri all'avvio, home, dashboard, navigator, ultima pagina, ripristina, pagina"
+    "startupPage": "pagina di avvio, avvio, apri all'avvio, home, dashboard, navigator, ultima pagina, ripristina, pagina",
+    "colors": "colore, colori, palette, accento, sfondo",
+    "shape": "raggio, angoli, spazio, bordo, trasparenza, sfocatura, animazione, movimento, velocità",
+    "layout": "layout, pannello di navigazione, barra dei comandi, barra di stato, pannello dei dettagli, icone",
+    "customCss": "css, stile, personalizzato",
+    "themeFile": "tema, importa, esporta, file, ripristina"
   },
   "drag": {
     "moveItems": "Sposta {count} elemento/i",

@@ -48,7 +48,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   padding: var(--vela-space-3);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-menu);
-  background-color: var(--vela-s1);
+  background-color: var(--vela-surface);
   color: var(--vela-fg);
   transform-origin: var(--reka-context-menu-content-transform-origin);
 }
