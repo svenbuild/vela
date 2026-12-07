@@ -414,6 +414,34 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'undo',
+    labelKey: 'shortcuts.undo',
+    defaultKeys: {
+      ctrl: true,
+      key: 'z',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'redo',
+    labelKey: 'shortcuts.redo',
+    defaultKeys: {
+      ctrl: true,
+      key: 'y',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'escape',
     labelKey: 'shortcuts.closeOpenedDialogOverlay',
     defaultKeys: {

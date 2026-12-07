@@ -695,7 +695,9 @@
     "deleteSelectedItemsFromDrive": "Excluir da unidade",
     "moveCurrentDirectoryToTrash": "Mover diretório atual para a lixeira",
     "deleteCurrentDirectoryFromDrive": "Excluir diretório atual da unidade",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "undo": "Desfazer a última operação de arquivos",
+    "redo": "Refazer a última operação desfeita"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -780,7 +782,8 @@
     "storageResetToDefaults": "Os dados salvos foram redefinidos",
     "storageResetToDefaultsDescription": "Alguns dados salvos estavam danificados e não havia backup disponível, então eles foram redefinidos para os valores padrão.",
     "undo": "Desfazer",
-    "undoFailed": "Não foi possível desfazer"
+    "undoFailed": "Não foi possível desfazer",
+    "redoFailed": "Não foi possível refazer"
   },
   "contextMenus": {
     "dirItem": {
@@ -987,12 +990,13 @@
     "actionForItem": "Ação para este conflito",
     "replaceOverview": "{replaced} de {total} itens serão substituídos no destino",
     "checkingConflicts": "A verificar conflitos…",
-    "skipIdenticalFiles": "Ignorar {n} ficheiro com o mesmo tamanho e data | Ignorar {n} ficheiros com o mesmo tamanho e data"
+    "skipIdenticalFiles": "Ignorar {n} ficheiro com o mesmo tamanho e data | Ignorar {n} ficheiros com o mesmo tamanho e data",
+    "newer": "Mais recente"
   },
   "topLevelConflictDialog": {
     "title": "Itens já existem",
     "description": "0 itens com estes nomes já existem neste diretório. | 1 item com este nome já existe neste diretório. | {n} itens com estes nomes já existem neste diretório. | {n} itens com estes nomes já existem neste diretório.",
-    "hint": "Escolha Renomear para criar itens renomeados, ou Mesclar para revisar conflitos dentro dos itens existentes.",
+    "hint": "Manter ambos adiciona os itens com um número, como “nome (2)”. Mesclar junta as pastas e pergunta sobre cada arquivo que existe nas duas.",
     "rename": "Renomear",
     "merge": "Mesclar",
     "moreItems": "+ {count} item a mais | + {count} itens a mais"
@@ -1218,7 +1222,8 @@
       "huge": "Enorme (1 - 4 GB)",
       "gigantic": "Gigantesco (> 4 GB)",
       "otherNames": "Outros"
-    }
+    },
+    "invalidNameHint": "Um nome não pode estar vazio nem conter \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",
@@ -1291,7 +1296,11 @@
       "pending": "Pendente",
       "cancelling": "A cancelar…"
     },
-    "toolbarActiveCount": "0 operações | 1 operação | {n} operações | {n} operações"
+    "toolbarActiveCount": "0 operações | 1 operação | {n} operações | {n} operações",
+    "paused": "Em pausa",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "timeLeft": "faltam {time}"
   },
   "items": "itens",
   "recalculate": "Recalculate",
@@ -1344,5 +1353,34 @@
     },
     "searchFolder": "Pesquisar em {name}",
     "details": "Detalhes"
+  },
+  "undoHistory": {
+    "changedSince": "“{name}” foi alterado no disco desde então, por isso ficou como está."
+  },
+  "newItem": {
+    "folderName": "Nova pasta",
+    "fileName": "Novo documento de texto.txt"
+  },
+  "batchRename": {
+    "title": "Renomear {n} itens",
+    "description": "A extensão de cada item é mantida.",
+    "pattern": "Padrão",
+    "findReplace": "Localizar e substituir",
+    "newName": "Novo nome",
+    "patternHint": "{'{name}'} é o nome antigo, {'{n}'} o número.",
+    "startAt": "Começar em",
+    "digits": "Dígitos",
+    "find": "Localizar",
+    "replaceWith": "Substituir por",
+    "matchCase": "Diferenciar maiúsculas",
+    "preview": "Pré-visualização",
+    "changedCount": "Alterações: {n} de {total}",
+    "apply": "Renomear",
+    "renamedItems": "{n} item renomeado | {n} itens renomeados",
+    "problems": {
+      "invalid": "Nome inválido",
+      "duplicate": "Usado duas vezes",
+      "exists": "Nome já em uso"
+    }
   }
 }

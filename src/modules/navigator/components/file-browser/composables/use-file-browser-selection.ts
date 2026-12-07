@@ -13,7 +13,6 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   useClipboardStore,
   type FileOperationResult,
@@ -23,10 +22,21 @@ import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { toast, ToastProgress, ToastStatic } from '@/components/ui/toaster';
 import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
-import { createTrashUndo, showRenamedToast } from '@/composables/file-operation-undo';
+import {
+  applyRenames,
+  createCreatedItemsEntry,
+  createRenameEntry,
+  createTrashEntry,
+  showRenamedToast,
+} from '@/composables/file-operation-undo';
+import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
+import { showOperationToast } from '@/utils/operation-toast';
+import { getUniqueItemName } from '@/utils/item-names';
+import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
+import { recordDeletedPaths } from '@/composables/record-deleted-paths';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
-import normalizePath, { getParentDirectory, joinPath } from '@/utils/normalize-path';
+import normalizePath, { canonicalizePath, getParentDirectory, joinPath } from '@/utils/normalize-path';
 import { isDriveListVirtualPath } from '@/utils/virtual-locations';
 import {
   arePathsEquivalent,
@@ -55,7 +65,6 @@ import {
 } from '../utils/file-browser-range-selection';
 import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
-import { isValidFileName } from '@/utils/is-valid-file-name';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -73,11 +82,11 @@ export function useFileBrowserSelection(
   const platformStore = usePlatformStore();
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
-  const userSettingsStore = useUserSettingsStore();
   const clipboardStore = useClipboardStore();
   const dirSizesStore = useDirSizesStore();
   const linkMetadataStore = useLinkMetadataStore();
   const deleteJobsStore = useDeleteJobsStore();
+  const undoHistoryStore = useUndoHistoryStore();
   const { startShare } = useLanShare();
   const permanentDeleteConfirm = usePermanentDeleteConfirm();
   const {
@@ -785,17 +794,57 @@ export function useFileBrowserSelection(
     }
   }
 
-  async function createNewItem(
-    name: string,
-    itemType: 'directory' | 'file',
-    targetPaths?: string[],
-  ): Promise<boolean> {
-    const trimmedName = name.trim();
+  const pendingRenamePath = ref<string | null>(null);
 
-    if (!isValidFileName(trimmedName)) {
-      return false;
+  // A new item appears in the listing after the refresh; its inline rename starts then.
+  watch(entriesRef, (entries) => {
+    const path = pendingRenamePath.value;
+    const entry = path ? entries.find(directoryEntry => arePathsEquivalent(directoryEntry.path, path)) : undefined;
+
+    if (entry) {
+      pendingRenamePath.value = null;
+      startRename(entry);
+    }
+  });
+
+  watch(currentPathRef, () => {
+    pendingRenamePath.value = null;
+  });
+
+  /** Creates a file or folder in place with a free default name, like Explorer. */
+  async function createUniqueItem(directoryPath: string, itemType: 'directory' | 'file'): Promise<string> {
+    const isDirectory = itemType === 'directory';
+    const takenNames = directoryPath === currentPathRef.value
+      ? entriesRef.value.map(entry => entry.name)
+      : [];
+    const foldCase = shouldFoldPathCaseForComparison(canonicalizePath(directoryPath));
+    const defaultName = isDirectory ? t('newItem.folderName') : t('newItem.fileName');
+    let lastError = '';
+
+    // Hidden or just created items are not in the listing, so a taken name moves on to the next number.
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const name = getUniqueItemName(defaultName, takenNames, {
+        isDirectory,
+        foldCase,
+      });
+      const result = await invoke<FileOperationResult>('create_item', {
+        directoryPath,
+        name,
+        isDirectory,
+      });
+
+      if (result.success) {
+        return joinPath(directoryPath, name);
+      }
+
+      lastError = result.error ?? '';
+      takenNames.push(name);
     }
 
+    throw new Error(lastError);
+  }
+
+  async function createNewItem(itemType: 'directory' | 'file', targetPaths?: string[]): Promise<boolean> {
     const directoryPaths = targetPaths && targetPaths.length > 0
       ? targetPaths
       : [currentPathRef.value];
@@ -804,64 +853,101 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    let successCount = 0;
-    let lastError: string | null = null;
+    const createdPaths: string[] = [];
 
-    for (const directoryPath of directoryPaths) {
-      try {
-        const result = await invoke<FileOperationResult>('create_item', {
-          directoryPath,
-          name: trimmedName,
-          isDirectory: itemType === 'directory',
-        });
+    try {
+      for (const directoryPath of directoryPaths) {
+        const createdPath = await createUniqueItem(directoryPath, itemType);
+        createdPaths.push(createdPath);
+        dirSizesStore.invalidate([directoryPath]);
 
-        if (result.success) {
-          successCount++;
-          dirSizesStore.invalidate([directoryPath]);
-
-          if (directoryPath === currentPathRef.value) {
-            pendingFocusRequest.value = {
-              type: 'path',
-              targetPath: currentPathRef.value,
-              path: `${currentPathRef.value}/${trimmedName}`,
-            };
-          }
+        if (directoryPath === currentPathRef.value) {
+          pendingRenamePath.value = createdPath;
+          pendingFocusRequest.value = {
+            type: 'path',
+            targetPath: currentPathRef.value,
+            path: createdPath,
+          };
         }
-        else {
-          lastError = result.error || '';
-        }
-      }
-      catch (error) {
-        lastError = String(error);
       }
     }
-
-    if (successCount > 0) {
+    catch (error) {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
             title: itemType === 'directory'
-              ? t('dialogs.newDirItemDialog.newDirectoryCreated')
-              : t('dialogs.newDirItemDialog.newFileCreated'),
-            description: '',
+              ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
+              : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
+            description: error instanceof Error ? error.message : String(error),
           },
         },
       });
-      onRefresh();
-      return true;
     }
 
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: itemType === 'directory'
-            ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
-            : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
-          description: lastError || '',
+    const historyEntry = createCreatedItemsEntry(createdPaths);
+
+    if (historyEntry) {
+      undoHistoryStore.record(historyEntry);
+      onRefresh();
+    }
+
+    return createdPaths.length > 0;
+  }
+
+  const batchRenameEntries = ref<DirEntry[]>([]);
+
+  function startBatchRename(entries: DirEntry[]) {
+    if (entries.length < 2) {
+      if (entries[0]) {
+        startRename(entries[0]);
+      }
+
+      return;
+    }
+
+    if (canPerformAction('rename', entries)) {
+      batchRenameEntries.value = [...entries];
+    }
+  }
+
+  function closeBatchRename() {
+    batchRenameEntries.value = [];
+  }
+
+  async function applyBatchRename(newNames: string[]) {
+    const renames = batchRenameEntries.value
+      .map((entry, index) => ({
+        from: entry.path,
+        to: joinPath(getParentDirectory(entry.path), newNames[index]),
+      }))
+      .filter(rename => rename.from !== rename.to);
+    closeBatchRename();
+
+    if (renames.length === 0) {
+      return;
+    }
+
+    const { done, error } = await applyRenames(renames);
+
+    if (done.length > 0) {
+      showOperationToast({
+        title: t('batchRename.renamedItems', { n: done.length }, done.length),
+        history: createRenameEntry(done),
+      });
+    }
+
+    if (error) {
+      toast.custom(markRaw(ToastStatic), {
+        componentProps: {
+          data: {
+            title: t('notifications.failedToRenameItem'),
+            description: error,
+          },
         },
-      },
-    });
-    return false;
+      });
+    }
+
+    onRefresh();
   }
 
   function handleContextMenuAction(action: ContextMenuAction, entriesOverride?: DirEntry[]) {
@@ -869,10 +955,7 @@ export function useFileBrowserSelection(
 
     switch (action) {
       case 'rename':
-        if (entries.length === 1) {
-          startRename(entries[0]);
-        }
-
+        startBatchRename(entries);
         break;
       case 'copy':
         if (entries.length > 0) {
@@ -1026,15 +1109,12 @@ export function useFileBrowserSelection(
         const result = await deleteJobsStore.startJob(job.paths, job.useTrash, {
           label: job.useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
           displayPath,
-          getUndo: createTrashUndo,
+          getHistoryEntry: createTrashEntry,
         });
 
         if (result.deletedPaths.length > 0) {
-          workspacesStore.handlePathsDeleted(result.deletedPaths);
-          userStatsStore.handlePathsDeleted(result.deletedPaths);
-          userSettingsStore.handlePathsDeleted(result.deletedPaths);
-
-          dirSizesStore.invalidate([currentPathRef.value, ...result.deletedPaths]);
+          recordDeletedPaths(result.deletedPaths);
+          dirSizesStore.invalidate([currentPathRef.value]);
 
           clearSelection();
           onRefresh();
@@ -1110,6 +1190,10 @@ export function useFileBrowserSelection(
     cancelRename,
     confirmRename,
     createNewItem,
+    batchRenameEntries,
+    startBatchRename,
+    closeBatchRename,
+    applyBatchRename,
     pendingFocusRequest,
     clearPendingFocusRequest,
     requestFocusEntryAfterRefresh,

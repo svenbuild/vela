@@ -61,10 +61,10 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Copy/move with progress and conflict dialog | todo | |
-| Undo | todo | |
+| Copy/move with progress and conflict dialog | done | yes (Linux) |
+| Undo | done | yes (Linux) |
 | Trash: browse, restore, empty | wip | |
-| Rename, new file/folder, batch rename | todo | |
+| Rename, new file/folder, batch rename | done | yes (Linux) |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
 | Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | ZIP modified-time regression test |

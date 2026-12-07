@@ -11,10 +11,13 @@ import {
   BanIcon,
   CheckIcon,
   LoaderCircleIcon,
+  PauseIcon,
+  PlayIcon,
   XIcon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { useStatusCenterStore, type Operation, type OperationStatus, type OperationType } from '@/stores/runtime/status-center';
+import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 import { useCancelOperation } from './use-cancel-operation';
@@ -25,7 +28,8 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const copyMoveJobsStore = useCopyMoveJobsStore();
 const statusCenterStore = useStatusCenterStore();
 const dirSizesStore = useDirSizesStore();
 const { cancelOperation } = useCancelOperation();
@@ -75,6 +79,10 @@ const showProgressBar = computed(() =>
 );
 
 const statusIcon = computed(() => {
+  if (props.operation.paused && isActive.value) {
+    return PauseIcon;
+  }
+
   switch (props.operation.status) {
     case 'in-progress':
     case 'pending':
@@ -157,19 +165,65 @@ function formatItemCountLine(processed: number | undefined, total: number | unde
   return null;
 }
 
-function parseCopyMoveInnerMessage(message: string | undefined): string {
-  if (!message) {
-    return '';
+function formatDuration(seconds: number): string {
+  const [value, unit] = seconds < 60
+    ? [seconds, 'second']
+    : seconds < 3600
+      ? [Math.ceil(seconds / 60), 'minute']
+      : [Math.round(seconds / 360) / 10, 'hour'];
+
+  return new Intl.NumberFormat(locale.value, {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+  }).format(value);
+}
+
+/** Percent, items, bytes, speed and time left of a running copy or move. */
+function transferProgressSegments(operation: Operation): string[] {
+  const segments: string[] = [];
+
+  if (operation.progress != null) {
+    segments.push(`${operation.progress}%`);
   }
 
-  const separator = ' · ';
-  const separatorIndex = message.indexOf(separator);
+  const itemCountLine = formatItemCountLine(operation.processedCount, operation.totalCount);
 
-  if (separatorIndex === -1) {
-    return message;
+  if (itemCountLine) {
+    segments.push(itemCountLine);
   }
 
-  return message.slice(separatorIndex + separator.length).trim();
+  if (operation.bytesTotal) {
+    segments.push(`${formatBytes(operation.bytesDone ?? 0)} / ${formatBytes(operation.bytesTotal)}`);
+  }
+
+  if (operation.paused) {
+    segments.push(t('statusCenter.paused'));
+    return segments;
+  }
+
+  if (operation.bytesPerSecond) {
+    segments.push(`${formatBytes(operation.bytesPerSecond)}/s`);
+  }
+
+  if (operation.secondsLeft != null) {
+    segments.push(t('statusCenter.timeLeft', { time: formatDuration(operation.secondsLeft) }));
+  }
+
+  return segments;
+}
+
+const currentItemName = computed(() => {
+  const isTransfer = props.operation.type === 'copy' || props.operation.type === 'move';
+  return isTransfer && isActive.value ? props.operation.message ?? '' : '';
+});
+
+const isPausable = computed(() =>
+  (props.operation.type === 'copy' || props.operation.type === 'move') && isCancellable.value,
+);
+
+async function handlePauseToggle() {
+  await copyMoveJobsStore.setJobPaused(props.operation.id, !props.operation.paused);
 }
 
 function isRedundantDeleteProgressMessage(
@@ -218,36 +272,8 @@ function buildOperationDetails(operation: Operation): string {
       return '';
     }
 
-    if (
-      operation.status === 'in-progress'
-      || operation.status === 'pending'
-      || operation.status === 'cancelling'
-    ) {
-      const segments: string[] = [];
-
-      if (operation.progress != null) {
-        segments.push(`${operation.progress}%`);
-      }
-
-      const itemCountLine = formatItemCountLine(operation.processedCount, operation.totalCount);
-
-      if (itemCountLine) {
-        segments.push(itemCountLine);
-      }
-
-      let inner = parseCopyMoveInnerMessage(operation.message);
-
-      if (inner === 'Preparing') {
-        inner = t('statusCenter.preparing');
-      }
-
-      if (inner) {
-        segments.push(inner);
-      }
-
-      if (segments.length > 0) {
-        return segments.join(' · ');
-      }
+    if (isActive.value) {
+      return transferProgressSegments(operation).join(' · ');
     }
 
     return transferOperationLocationSubtitle(operation);
@@ -363,7 +389,7 @@ function handleDismiss() {
         :is="statusIcon"
         :size="14"
         :class="{
-          'status-center-operation-row__spinner': isActive,
+          'status-center-operation-row__spinner': isActive && !operation.paused,
           'status-center-operation-row__check': operation.status === 'completed',
           'status-center-operation-row__error':
             operation.status === 'cancelled' || operation.status === 'error',
@@ -397,6 +423,13 @@ function handleDismiss() {
       </span>
 
       <span
+        v-if="currentItemName"
+        class="status-center-operation-row__details"
+      >
+        {{ currentItemName }}
+      </span>
+
+      <span
         v-if="operation.status === 'error' && operation.message"
         class="status-center-operation-row__error-message"
       >
@@ -404,6 +437,20 @@ function handleDismiss() {
       </span>
     </div>
 
+    <Button
+      v-if="isPausable"
+      variant="ghost"
+      size="sm"
+      class="status-center-operation-row__action"
+      :aria-label="operation.paused ? t('statusCenter.resume') : t('statusCenter.pause')"
+      :title="operation.paused ? t('statusCenter.resume') : t('statusCenter.pause')"
+      @click="handlePauseToggle"
+    >
+      <component
+        :is="operation.paused ? PlayIcon : PauseIcon"
+        :size="12"
+      />
+    </Button>
     <Button
       v-if="isCancellable"
       variant="ghost"

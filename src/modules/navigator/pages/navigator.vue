@@ -33,6 +33,7 @@ import { blurFocusedDirEntry } from '@/modules/navigator/utils/blur-focused-dir-
 import { useTerminalsStore } from '@/stores/runtime/terminals';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection';
+import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
 import { FileBrowser } from '@/modules/navigator/components/file-browser';
 import { isFileBrowserEmptyAreaClickTarget } from '@/modules/navigator/components/file-browser/utils/file-browser-empty-area-click-target';
 import type { AddressBarEditorMode } from '@/modules/navigator/components/file-browser/address-bar-editor-utils';
@@ -98,6 +99,7 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   refresh?: () => void | Promise<void>;
   requestFocusEntryAfterRefresh?: (parentDirectoryPath: string, entryPath: string | string[], expiresAt?: number) => void;
   startRename?: (entry: DirEntry) => void;
+  startBatchRename?: (entries: DirEntry[]) => void;
   getFocusedEntryRect?: () => DOMRect | null;
   selectEntryNearestTo?: (sourceRect: DOMRect | null) => Promise<void>;
   navigateUp?: (extendSelection?: boolean) => void;
@@ -125,6 +127,7 @@ const clipboardStore = useClipboardStore();
 const dismissalLayerStore = useDismissalLayerStore();
 const globalSearchStore = useGlobalSearchStore();
 const shortcutsStore = useShortcutsStore();
+const undoHistoryStore = useUndoHistoryStore();
 const terminalsStore = useTerminalsStore();
 const dirSizesStore = useDirSizesStore();
 provideNavigatorImageThumbnails();
@@ -1148,10 +1151,15 @@ function registerShortcutHandlers() {
     const pane = getActivePaneRef();
     const activePaneSelection = getActivePaneSelectedEntries();
 
-    if (pane && activePaneSelection.length > 0) {
-      pane.startRename(activePaneSelection[0]);
+    if (pane && activePaneSelection.length > 1) {
+      pane.startBatchRename?.(activePaneSelection);
+    }
+    else if (pane && activePaneSelection.length > 0) {
+      pane.startRename?.(activePaneSelection[0]);
     }
   }, { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('undo', () => void undoHistoryStore.undo());
+  shortcutsStore.registerHandler('redo', () => void undoHistoryStore.redo());
   shortcutsStore.registerHandler('escape', handleEscapeKey);
   shortcutsStore.registerHandler('quickView', handleQuickViewShortcut, { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('print', handlePrintShortcut, { checkItemSelected: hasSelectedItems });

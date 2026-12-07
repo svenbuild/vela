@@ -151,7 +151,11 @@
       "pending": "Pending",
       "cancelling": "Canceling…"
     },
-    "toolbarActiveCount": "0 operations | 1 operation | {n} operations | {n} operations"
+    "toolbarActiveCount": "0 operations | 1 operation | {n} operations | {n} operations",
+    "paused": "Paused",
+    "pause": "Pause",
+    "resume": "Resume",
+    "timeLeft": "{time} left"
   },
   "globalSearch": {
     "globalSearch": "Global search",
@@ -724,7 +728,9 @@
     "moveSelectedItemsToTrash": "Move to trash",
     "deleteSelectedItemsFromDrive": "Delete from drive",
     "moveCurrentDirectoryToTrash": "Move current directory to trash",
-    "deleteCurrentDirectoryFromDrive": "Delete current directory from drive"
+    "deleteCurrentDirectoryFromDrive": "Delete current directory from drive",
+    "undo": "Undo the last file operation",
+    "redo": "Redo the last undone file operation"
   },
   "dialogs": {
     "homeBannerPickerDialog": {
@@ -809,7 +815,8 @@
     "storageResetToDefaults": "Saved data was reset",
     "storageResetToDefaultsDescription": "Some saved data was damaged and no backup was available, so it was reset to defaults.",
     "undo": "Undo",
-    "undoFailed": "Could not undo"
+    "undoFailed": "Could not undo",
+    "redoFailed": "Could not redo"
   },
   "contextMenus": {
     "dirItem": {
@@ -1018,12 +1025,13 @@
     "actionForItem": "Action for this conflict",
     "replaceOverview": "{replaced} of {total} items will be replaced at the destination",
     "checkingConflicts": "Checking for conflicts…",
-    "skipIdenticalFiles": "Skip {n} file with the same size and date | Skip {n} files with the same size and date"
+    "skipIdenticalFiles": "Skip {n} file with the same size and date | Skip {n} files with the same size and date",
+    "newer": "Newer"
   },
   "topLevelConflictDialog": {
     "title": "Items already exist",
     "description": "0 items with these names already exist in this directory. | 1 item with this name already exists in this directory. | {n} items with these names already exist in this directory. | {n} items with these names already exist in this directory.",
-    "hint": "Choose Rename to create renamed items, or Merge to review conflicts inside the existing items.",
+    "hint": "Keep both adds the items with a number, like “name (2)”. Merge combines the folders and asks about each file that exists in both.",
     "rename": "Rename",
     "merge": "Merge",
     "moreItems": "+ {count} more item | + {count} more items"
@@ -1249,7 +1257,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "invalidNameHint": "A name can't be empty or contain \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "Loading programs...",
@@ -1344,5 +1353,34 @@
     },
     "searchFolder": "Search {name}",
     "details": "Details"
+  },
+  "undoHistory": {
+    "changedSince": "“{name}” changed on disk since then, so it was left as it is."
+  },
+  "newItem": {
+    "folderName": "New folder",
+    "fileName": "New text document.txt"
+  },
+  "batchRename": {
+    "title": "Rename {n} items",
+    "description": "The extension of every item stays as it is.",
+    "pattern": "Pattern",
+    "findReplace": "Find and replace",
+    "newName": "New name",
+    "patternHint": "{'{name}'} is the old name, {'{n}'} the number.",
+    "startAt": "Start at",
+    "digits": "Digits",
+    "find": "Find",
+    "replaceWith": "Replace with",
+    "matchCase": "Match case",
+    "preview": "Preview",
+    "changedCount": "Changes: {n} of {total}",
+    "apply": "Rename",
+    "renamedItems": "Renamed {n} item | Renamed {n} items",
+    "problems": {
+      "invalid": "Not a valid name",
+      "duplicate": "Used twice",
+      "exists": "Name already taken"
+    }
   }
 }

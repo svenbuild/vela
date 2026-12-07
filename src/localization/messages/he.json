@@ -151,7 +151,11 @@
       "pending": "ממתין",
       "cancelling": "מבטל…"
     },
-    "toolbarActiveCount": "0 פעולות | פעולה אחת | {n} פעולות | {n} פעולות"
+    "toolbarActiveCount": "0 פעולות | פעולה אחת | {n} פעולות | {n} פעולות",
+    "paused": "מושהה",
+    "pause": "השהה",
+    "resume": "המשך",
+    "timeLeft": "נותרו {time}"
   },
   "globalSearch": {
     "globalSearch": "חיפוש גלובלי",
@@ -724,7 +728,9 @@
     "moveSelectedItemsToTrash": "העבר לאשפה",
     "deleteSelectedItemsFromDrive": "מחק מהכונן",
     "moveCurrentDirectoryToTrash": "העבר את התיקייה הנוכחית לאשפה",
-    "deleteCurrentDirectoryFromDrive": "מחק את התיקייה הנוכחית מהכונן"
+    "deleteCurrentDirectoryFromDrive": "מחק את התיקייה הנוכחית מהכונן",
+    "undo": "בטל את פעולת הקבצים האחרונה",
+    "redo": "בצע שוב את הפעולה האחרונה שבוטלה"
   },
   "dialogs": {
     "homeBannerPickerDialog": {
@@ -809,7 +815,8 @@
     "storageResetToDefaults": "הנתונים השמורים אופסו",
     "storageResetToDefaultsDescription": "חלק מהנתונים השמורים נפגמו ולא היה גיבוי זמין, ולכן הם אופסו לברירות המחדל.",
     "undo": "ביטול פעולה",
-    "undoFailed": "לא ניתן לבטל את הפעולה"
+    "undoFailed": "לא ניתן לבטל את הפעולה",
+    "redoFailed": "לא ניתן לבצע שוב"
   },
   "contextMenus": {
     "dirItem": {
@@ -1018,12 +1025,13 @@
     "actionForItem": "פעולה עבור התנגשות זו",
     "replaceOverview": "{replaced} מתוך {total} פריטים יוחלפו ביעד",
     "checkingConflicts": "בודק התנגשויות…",
-    "skipIdenticalFiles": "דלג על {n} קובץ בעל אותו גודל ותאריך | דלג על {n} קבצים בעלי אותו גודל ותאריך"
+    "skipIdenticalFiles": "דלג על {n} קובץ בעל אותו גודל ותאריך | דלג על {n} קבצים בעלי אותו גודל ותאריך",
+    "newer": "חדש יותר"
   },
   "topLevelConflictDialog": {
     "title": "פריטים כבר קיימים",
     "description": "0 פריטים עם השמות האלה כבר קיימים בתיקייה הזו. | פריט אחד עם השם הזה כבר קיים בתיקייה הזו. | {n} פריטים עם השמות האלה כבר קיימים בתיקייה הזו. | {n} פריטים עם השמות האלה כבר קיימים בתיקייה הזו.",
-    "hint": "בחר שינוי שם כדי ליצור פריטים עם שמות חדשים, או מיזוג כדי לבדוק התנגשויות בתוך הפריטים הקיימים.",
+    "hint": "„שמור את שניהם” מוסיף את הפריטים עם מספר, למשל „שם (2)”. „מזג” מאחד את התיקיות ושואל על כל קובץ שקיים בשתיהן.",
     "rename": "שינוי שם",
     "merge": "מיזוג",
     "moreItems": "+ פריט נוסף אחד | + {count} פריטים נוספים"
@@ -1249,7 +1257,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "invalidNameHint": "שם לא יכול להיות ריק או להכיל \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",
@@ -1344,5 +1353,34 @@
     },
     "searchFolder": "חיפוש ב-{name}",
     "details": "פרטים"
+  },
+  "undoHistory": {
+    "changedSince": "„{name}” השתנה בדיסק מאז, ולכן הושאר כפי שהוא."
+  },
+  "newItem": {
+    "folderName": "תיקיה חדשה",
+    "fileName": "מסמך טקסט חדש.txt"
+  },
+  "batchRename": {
+    "title": "שינוי שם של {n} פריטים",
+    "description": "הסיומת של כל פריט נשארת כפי שהיא.",
+    "pattern": "תבנית",
+    "findReplace": "חיפוש והחלפה",
+    "newName": "שם חדש",
+    "patternHint": "{'{name}'} הוא השם הישן, {'{n}'} הוא המספר.",
+    "startAt": "התחל מ",
+    "digits": "ספרות",
+    "find": "חיפוש",
+    "replaceWith": "החלף ב",
+    "matchCase": "התאמת רישיות",
+    "preview": "תצוגה מקדימה",
+    "changedCount": "שינויים: {n} מתוך {total}",
+    "apply": "שנה שם",
+    "renamedItems": "שונה שם של פריט {n} | שונה שם של {n} פריטים",
+    "problems": {
+      "invalid": "שם לא חוקי",
+      "duplicate": "בשימוש פעמיים",
+      "exists": "השם כבר תפוס"
+    }
   }
 }

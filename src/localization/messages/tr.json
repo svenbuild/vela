@@ -695,7 +695,9 @@
     "deleteSelectedItemsFromDrive": "Sürücüden sil",
     "moveCurrentDirectoryToTrash": "Geçerli dizini çöp kutusuna taşı",
     "deleteCurrentDirectoryFromDrive": "Geçerli dizini sürücüden sil",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "undo": "Son dosya işlemini geri al",
+    "redo": "Geri alınan son dosya işlemini yinele"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -780,7 +782,8 @@
     "storageResetToDefaults": "Kaydedilen veriler sıfırlandı",
     "storageResetToDefaultsDescription": "Kaydedilen verilerin bir kısmı bozulmuştu ve kullanılabilir bir yedek yoktu, bu yüzden varsayılan değerlere sıfırlandı.",
     "undo": "Geri al",
-    "undoFailed": "Geri alınamadı"
+    "undoFailed": "Geri alınamadı",
+    "redoFailed": "Yinelenemedi"
   },
   "contextMenus": {
     "dirItem": {
@@ -988,12 +991,13 @@
     "actionForItem": "Bu çakışma için eylem",
     "replaceOverview": "{total} öğeden {replaced} tanesi hedefte değiştirilecek",
     "checkingConflicts": "Çakışmalar denetleniyor…",
-    "skipIdenticalFiles": "Aynı boyut ve tarihe sahip {n} dosyayı atla | Aynı boyut ve tarihe sahip {n} dosyayı atla"
+    "skipIdenticalFiles": "Aynı boyut ve tarihe sahip {n} dosyayı atla | Aynı boyut ve tarihe sahip {n} dosyayı atla",
+    "newer": "Daha yeni"
   },
   "topLevelConflictDialog": {
     "title": "Öğeler zaten var",
     "description": "Bu dizinde bu adlara sahip 0 öğe zaten var. | Bu dizinde bu ada sahip 1 öğe zaten var. | Bu dizinde bu adlara sahip {n} öğe zaten var. | Bu dizinde bu adlara sahip {n} öğe zaten var.",
-    "hint": "Yeniden adlandır, yeni adlarla öğeler oluşturur. Birleştir, mevcut öğelerin içindeki çakışmaları gözden geçirir.",
+    "hint": "İkisini de koru, öğeleri “ad (2)” gibi bir numarayla ekler. Birleştir, klasörleri birleştirir ve her ikisinde de bulunan her dosya için sorar.",
     "rename": "Yeniden adlandır",
     "merge": "Birleştir",
     "moreItems": "+ {count} öğe daha | + {count} öğe daha"
@@ -1219,7 +1223,8 @@
       "huge": "Çok büyük (1 - 4 GB)",
       "gigantic": "Devasa (> 4 GB)",
       "otherNames": "Diğer"
-    }
+    },
+    "invalidNameHint": "Ad boş olamaz ve şu karakterleri içeremez: \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",
@@ -1292,7 +1297,11 @@
       "pending": "Beklemede",
       "cancelling": "İptal ediliyor…"
     },
-    "toolbarActiveCount": "0 işlem | 1 işlem | {n} işlem | {n} işlem"
+    "toolbarActiveCount": "0 işlem | 1 işlem | {n} işlem | {n} işlem",
+    "paused": "Duraklatıldı",
+    "pause": "Duraklat",
+    "resume": "Devam et",
+    "timeLeft": "{time} kaldı"
   },
   "recalculate": "Recalculate",
   "lanShare": {
@@ -1344,5 +1353,34 @@
     },
     "searchFolder": "{name} içinde ara",
     "details": "Ayrıntılar"
+  },
+  "undoHistory": {
+    "changedSince": "“{name}” o zamandan beri diskte değişti, bu yüzden olduğu gibi bırakıldı."
+  },
+  "newItem": {
+    "folderName": "Yeni klasör",
+    "fileName": "Yeni Metin Belgesi.txt"
+  },
+  "batchRename": {
+    "title": "{n} öğeyi yeniden adlandır",
+    "description": "Her öğenin uzantısı aynı kalır.",
+    "pattern": "Desen",
+    "findReplace": "Bul ve değiştir",
+    "newName": "Yeni ad",
+    "patternHint": "{'{name}'} eski ad, {'{n}'} numaradır.",
+    "startAt": "Başlangıç",
+    "digits": "Basamak",
+    "find": "Bul",
+    "replaceWith": "Şununla değiştir",
+    "matchCase": "Büyük/küçük harf duyarlı",
+    "preview": "Önizleme",
+    "changedCount": "Değişiklik: {n} / {total}",
+    "apply": "Yeniden adlandır",
+    "renamedItems": "{n} öğe yeniden adlandırıldı | {n} öğe yeniden adlandırıldı",
+    "problems": {
+      "invalid": "Geçerli bir ad değil",
+      "duplicate": "İki kez kullanıldı",
+      "exists": "Ad zaten kullanılıyor"
+    }
   }
 }

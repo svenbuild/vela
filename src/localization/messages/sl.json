@@ -151,7 +151,11 @@
       "pending": "V čakanju",
       "cancelling": "Preklic…"
     },
-    "toolbarActiveCount": "0 opravil | 1 opravilo | {n} opravil | {n} opravil"
+    "toolbarActiveCount": "0 opravil | 1 opravilo | {n} opravil | {n} opravil",
+    "paused": "Začasno ustavljeno",
+    "pause": "Začasno ustavi",
+    "resume": "Nadaljuj",
+    "timeLeft": "še {time}"
   },
   "globalSearch": {
     "globalSearch": "Globalno iskanje",
@@ -724,7 +728,9 @@
     "deleteSelectedItemsFromDrive": "Izbriši s pogona",
     "moveCurrentDirectoryToTrash": "Premakni trenutni imenik v koš",
     "deleteCurrentDirectoryFromDrive": "Izbriši trenutni imenik s pogona",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "undo": "Razveljavi zadnjo operacijo z datotekami",
+    "redo": "Ponovi zadnjo razveljavljeno operacijo"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -809,7 +815,8 @@
     "storageResetToDefaults": "Shranjeni podatki so bili ponastavljeni",
     "storageResetToDefaultsDescription": "Nekateri shranjeni podatki so bili poškodovani in varnostna kopija ni bila na voljo, zato so bili ponastavljeni na privzete vrednosti.",
     "undo": "Razveljavi",
-    "undoFailed": "Razveljavitev ni uspela"
+    "undoFailed": "Razveljavitev ni uspela",
+    "redoFailed": "Uveljavitve ni bilo mogoče ponoviti"
   },
   "contextMenus": {
     "dirItem": {
@@ -1018,12 +1025,13 @@
     "actionForItem": "Dejanje za ta spor",
     "replaceOverview": "{replaced} od {total} predmetov bo zamenjanih na cilju",
     "checkingConflicts": "Preverjanje sporov …",
-    "skipIdenticalFiles": "Preskoči {n} datoteko z enako velikostjo in datumom | Preskoči {n} datoteki z enako velikostjo in datumom | Preskoči {n} datoteke z enako velikostjo in datumom | Preskoči {n} datotek z enako velikostjo in datumom"
+    "skipIdenticalFiles": "Preskoči {n} datoteko z enako velikostjo in datumom | Preskoči {n} datoteki z enako velikostjo in datumom | Preskoči {n} datoteke z enako velikostjo in datumom | Preskoči {n} datotek z enako velikostjo in datumom",
+    "newer": "Novejše"
   },
   "topLevelConflictDialog": {
     "title": "Predmeti že obstajajo",
     "description": "0 predmetov s temi imeni že obstaja v tej mapi. | 1 predmet s tem imenom že obstaja v tej mapi. | {n} predmeta s temi imeni že obstajata v tej mapi. | {n} predmetov s temi imeni že obstaja v tej mapi.",
-    "hint": "Izberite Preimenuj, da ustvarite preimenovane predmete, ali Združi, da pregledate spore znotraj obstoječih predmetov.",
+    "hint": "Obdrži oboje doda elemente s številko, na primer „ime (2)“. Združi združi mapi in vpraša za vsako datoteko, ki obstaja v obeh.",
     "rename": "Preimenuj",
     "merge": "Združi",
     "moreItems": "+ še {count} predmet | + še {count} predmeta | + še {count} predmeti | + še {count} predmetov"
@@ -1249,7 +1257,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "invalidNameHint": "Ime ne sme biti prazno in ne sme vsebovati \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "Nalagam programe...",
@@ -1344,5 +1353,34 @@
     },
     "searchFolder": "Išči v {name}",
     "details": "Podrobnosti"
+  },
+  "undoHistory": {
+    "changedSince": "„{name}“ se je medtem spremenil na disku, zato je ostal nespremenjen."
+  },
+  "newItem": {
+    "folderName": "Nova mapa",
+    "fileName": "Nov besedilni dokument.txt"
+  },
+  "batchRename": {
+    "title": "Preimenovanje: {n}",
+    "description": "Pripona vsakega elementa ostane enaka.",
+    "pattern": "Vzorec",
+    "findReplace": "Najdi in zamenjaj",
+    "newName": "Novo ime",
+    "patternHint": "{'{name}'} je staro ime, {'{n}'} številka.",
+    "startAt": "Začni pri",
+    "digits": "Števke",
+    "find": "Najdi",
+    "replaceWith": "Zamenjaj z",
+    "matchCase": "Razlikuj velike in male črke",
+    "preview": "Predogled",
+    "changedCount": "Spremembe: {n} od {total}",
+    "apply": "Preimenuj",
+    "renamedItems": "Preimenovanih {n} elementov | Preimenovan {n} element | Preimenovana {n} elementa | Preimenovanih {n} elementov",
+    "problems": {
+      "invalid": "Neveljavno ime",
+      "duplicate": "Uporabljeno dvakrat",
+      "exists": "Ime je že zasedeno"
+    }
   }
 }

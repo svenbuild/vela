@@ -11,7 +11,14 @@ import { i18n } from '@/localization';
 import uniqueId from '@/utils/unique-id';
 import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
 import { getParentDirectory } from '@/utils/normalize-path';
-import { showOperationToast, type OperationToastPaths, type UndoAction } from '@/utils/operation-toast';
+import { showOperationToast, type OperationToastPaths } from '@/utils/operation-toast';
+import {
+  getSecondsLeft,
+  getTransferPercent,
+  updateTransferRate,
+  type TransferRate,
+} from '@/utils/transfer-rate';
+import type { HistoryEntry } from './undo-history';
 import type {
   ConflictResolution,
   FileOperationResult,
@@ -22,10 +29,13 @@ import { useStatusCenterStore } from './status-center';
 
 interface CopyMoveJobProgressPayload {
   jobId: string;
-  percent: number;
-  detail: string;
-  processedCount?: number | null;
-  totalCount?: number | null;
+  preparing: boolean;
+  paused: boolean;
+  itemsDone: number;
+  itemsTotal: number;
+  bytesDone: number;
+  bytesTotal: number;
+  currentName: string;
 }
 
 interface CopyMoveJobFinishedPayload {
@@ -39,21 +49,10 @@ interface CopyMoveJobFinishedPayload {
   movedPaths?: FileOperationResult['moved_paths'];
 }
 
-function localizeCopyMoveProgressDetail(detail: string): string {
-  const preparingSuffix = ' · Preparing';
-
-  if (detail.endsWith(preparingSuffix)) {
-    const prefix = detail.slice(0, -preparingSuffix.length);
-    return `${prefix} · ${i18n.global.t('statusCenter.preparing')}`;
-  }
-
-  return detail;
-}
-
 export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
-  getUndo?: (movedPaths: MovedPathPair[]) => UndoAction | null;
+  getHistoryEntry?: (transferredPaths: MovedPathPair[]) => HistoryEntry | null;
 }
 
 function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOperationResult {
@@ -87,7 +86,7 @@ export function getMovedPathsForToast(movedPaths: MovedPathPair[]): OperationToa
 function toastCopyMoveSuccess(
   payload: CopyMoveJobFinishedPayload,
   operationType: 'copy' | 'move' | undefined,
-  getUndo: StartCopyMoveJobOptions['getUndo'],
+  getHistoryEntry: StartCopyMoveJobOptions['getHistoryEntry'],
 ) {
   const copied = payload.copiedCount ?? 0;
   const skipped = payload.skippedCount ?? 0;
@@ -118,17 +117,18 @@ function toastCopyMoveSuccess(
     description,
     paths: isMove ? getMovedPathsForToast(payload.movedPaths ?? []) : undefined,
     duration: 2500,
-    undo: isMove ? getUndo?.(payload.movedPaths ?? []) : null,
+    history: getHistoryEntry?.(payload.movedPaths ?? []),
   });
 }
 
 export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
+  const transferRates = new Map<string, TransferRate | undefined>();
   const completionHandlers = new Map<
     string,
     {
       resolve: (result: FileOperationResult) => void;
-      getUndo: StartCopyMoveJobOptions['getUndo'];
+      getHistoryEntry: StartCopyMoveJobOptions['getHistoryEntry'];
     }
   >();
 
@@ -145,16 +145,27 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         const payload = event.payload;
         const existing = statusCenterStore.getOperation(payload.jobId);
 
-        if (existing?.status === 'cancelling') {
+        if (!existing || existing.status === 'cancelling') {
           return;
         }
 
+        const now = Date.now();
+        const rate = payload.paused || payload.preparing
+          ? undefined
+          : updateTransferRate(transferRates.get(payload.jobId), payload.bytesDone, now);
+        transferRates.set(payload.jobId, rate);
+
         statusCenterStore.updateOperation(payload.jobId, {
           status: 'in-progress',
-          progress: payload.percent,
-          message: localizeCopyMoveProgressDetail(payload.detail),
-          processedCount: payload.processedCount ?? undefined,
-          totalCount: payload.totalCount ?? undefined,
+          progress: getTransferPercent(payload),
+          message: payload.preparing ? i18n.global.t('statusCenter.preparing') : payload.currentName,
+          processedCount: payload.preparing ? undefined : payload.itemsDone,
+          totalCount: payload.itemsTotal,
+          bytesDone: payload.bytesDone,
+          bytesTotal: payload.bytesTotal,
+          bytesPerSecond: rate?.bytesPerSecond ?? undefined,
+          secondsLeft: rate ? getSecondsLeft(rate, payload.bytesTotal) : undefined,
+          paused: payload.paused,
         });
       },
     );
@@ -165,6 +176,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         const payload = event.payload;
         const handlers = completionHandlers.get(payload.jobId);
         completionHandlers.delete(payload.jobId);
+        transferRates.delete(payload.jobId);
         const existingOp = statusCenterStore.getOperation(payload.jobId);
 
         if (!handlers) {
@@ -192,7 +204,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             = existingOp?.type === 'copy' || existingOp?.type === 'move'
               ? existingOp.type
               : undefined;
-          toastCopyMoveSuccess(payload, copyMoveKind, handlers.getUndo);
+          toastCopyMoveSuccess(payload, copyMoveKind, handlers.getHistoryEntry);
           handlers.resolve(finishedPayloadToResult(payload));
         }
         else {
@@ -237,7 +249,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     return new Promise((resolve, reject) => {
       completionHandlers.set(jobId, {
         resolve,
-        getUndo: options.getUndo,
+        getHistoryEntry: options.getHistoryEntry,
       });
       statusCenterStore.addOperation({
         id: jobId,
@@ -275,9 +287,18 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     await invoke<boolean>('cancel_copy_move_job', { jobId });
   }
 
+  async function setJobPaused(jobId: string, paused: boolean) {
+    useStatusCenterStore().updateOperation(jobId, { paused });
+    await invoke<boolean>('pause_copy_move_job', {
+      jobId,
+      paused,
+    });
+  }
+
   return {
     ensureEventListeners,
     startJob,
     cancelJob,
+    setJobPaused,
   };
 });

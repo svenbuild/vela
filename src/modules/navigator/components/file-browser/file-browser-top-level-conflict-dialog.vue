@@ -109,7 +109,7 @@ function handleMerge() {
           @click="handleRename"
         >
           <CopyPlusIcon class="top-level-conflict-dialog__action-icon" />
-          {{ t('topLevelConflictDialog.rename') }}
+          {{ t('conflictDialog.keepBoth') }}
         </Button>
       </DialogFooter>
     </DialogContent>

@@ -31,6 +31,11 @@ export interface Operation {
   processedCount?: number;
   totalCount?: number;
   sourceDisplayName?: string;
+  bytesDone?: number;
+  bytesTotal?: number;
+  bytesPerSecond?: number;
+  secondsLeft?: number;
+  paused?: boolean;
   startedAt: number;
   completedAt?: number;
 }

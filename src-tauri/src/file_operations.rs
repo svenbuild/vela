@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -52,42 +52,6 @@ pub struct ConflictItem {
 pub struct PathResolution {
     pub destination_path: String,
     pub resolution: String,
-}
-
-fn report_progress_for_item(
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    index: usize,
-    total: u32,
-    detail: &str,
-    is_before: bool,
-) {
-    if let Some(progress_fn) = progress.as_mut() {
-        let total = total.max(1);
-        let pct = if is_before {
-            ((index as u32) * 100 / total).min(99)
-        } else {
-            (((index + 1) as u32) * 100 / total).min(100)
-        };
-        progress_fn(pct, detail.to_string(), None, None);
-    }
-}
-
-fn maybe_emit_scan_progress(
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    top_label: &str,
-    scanned: u64,
-    last_emit_at: &mut u64,
-) {
-    if scanned == 0 {
-        return;
-    }
-    if scanned.saturating_sub(*last_emit_at) < 256 && scanned != 1 {
-        return;
-    }
-    *last_emit_at = scanned;
-    if let Some(progress_fn) = progress.as_mut() {
-        progress_fn(0, format!("{} · Preparing", top_label), Some(scanned), None);
-    }
 }
 
 pub(crate) fn copy_symlink(source: &Path, dest: &Path) -> std::io::Result<()> {
@@ -168,6 +132,80 @@ impl Drop for CancelScope {
     }
 }
 
+/// Live counters of a running copy or move job. The job's ticker reads them,
+/// so the copy loop never sends events itself.
+#[derive(Default)]
+pub(crate) struct JobProgress {
+    pub(crate) paused: AtomicBool,
+    pub(crate) scanning: AtomicBool,
+    pub(crate) items_total: AtomicU64,
+    pub(crate) bytes_total: AtomicU64,
+    pub(crate) items_done: AtomicU64,
+    pub(crate) bytes_done: AtomicU64,
+    pub(crate) current_name: Mutex<String>,
+}
+
+thread_local! {
+    static ACTIVE_PROGRESS: std::cell::RefCell<Option<Arc<JobProgress>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) struct ProgressScope;
+
+impl ProgressScope {
+    pub(crate) fn enter(progress: Arc<JobProgress>) -> Self {
+        ACTIVE_PROGRESS.with(|active| *active.borrow_mut() = Some(progress));
+        ProgressScope
+    }
+}
+
+impl Drop for ProgressScope {
+    fn drop(&mut self) {
+        ACTIVE_PROGRESS.with(|active| *active.borrow_mut() = None);
+    }
+}
+
+fn with_progress(action: impl FnOnce(&JobProgress)) {
+    ACTIVE_PROGRESS.with(|active| {
+        if let Some(progress) = active.borrow().as_ref() {
+            action(progress);
+        }
+    });
+}
+
+fn wait_while_paused(progress: &JobProgress) {
+    while progress.paused.load(Ordering::Relaxed) && !is_cancel_requested() {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+fn start_progress_item(path: &Path) {
+    with_progress(|progress| {
+        wait_while_paused(progress);
+        if let (Some(name), Ok(mut current)) = (path.file_name(), progress.current_name.lock()) {
+            *current = name.to_string_lossy().into_owned();
+        }
+    });
+}
+
+fn finish_progress_item() {
+    with_progress(|progress| {
+        progress.items_done.fetch_add(1, Ordering::Relaxed);
+    });
+}
+
+fn add_progress_bytes(bytes: u64) {
+    with_progress(|progress| {
+        progress.bytes_done.fetch_add(bytes, Ordering::Relaxed);
+    });
+}
+
+fn remove_progress_bytes(bytes: u64) {
+    with_progress(|progress| {
+        progress.bytes_done.fetch_sub(bytes, Ordering::Relaxed);
+    });
+}
+
 fn active_cancel_flag() -> Option<Arc<AtomicBool>> {
     ACTIVE_CANCEL_FLAG.with(|flag| flag.borrow().clone())
 }
@@ -202,9 +240,14 @@ fn copy_file_cancellable(
     const PROGRESS_CANCEL: u32 = 1;
     const ERROR_REQUEST_ABORTED: i32 = 1235;
 
+    struct CopyCallbackState {
+        cancel: Arc<AtomicBool>,
+        reported_bytes: u64,
+    }
+
     unsafe extern "system" fn progress_routine(
         _total_file_size: i64,
-        _total_bytes_transferred: i64,
+        total_bytes_transferred: i64,
         _stream_size: i64,
         _stream_bytes_transferred: i64,
         _stream_number: u32,
@@ -213,8 +256,12 @@ fn copy_file_cancellable(
         _destination_file: *mut std::ffi::c_void,
         data: *const std::ffi::c_void,
     ) -> u32 {
-        let cancel = unsafe { &*(data as *const AtomicBool) };
-        if cancel.load(Ordering::Relaxed) {
+        let state = unsafe { &mut *(data as *mut CopyCallbackState) };
+        let transferred = total_bytes_transferred.max(0) as u64;
+        add_progress_bytes(transferred.saturating_sub(state.reported_bytes));
+        state.reported_bytes = state.reported_bytes.max(transferred);
+        with_progress(wait_while_paused);
+        if state.cancel.load(Ordering::Relaxed) {
             PROGRESS_CANCEL
         } else {
             PROGRESS_CONTINUE
@@ -223,13 +270,17 @@ fn copy_file_cancellable(
 
     let source_wide = wide_path(source);
     let dest_wide = wide_path(dest);
-    let cancel_pointer: *const AtomicBool = Arc::as_ptr(cancel);
+    let mut state = CopyCallbackState {
+        cancel: cancel.clone(),
+        reported_bytes: 0,
+    };
+    let state_pointer: *mut CopyCallbackState = &mut state;
     let copied = unsafe {
         CopyFileExW(
             source_wide.as_ptr(),
             dest_wide.as_ptr(),
             Some(progress_routine),
-            cancel_pointer.cast(),
+            state_pointer.cast::<std::ffi::c_void>(),
             std::ptr::null_mut(),
             0,
         )
@@ -240,6 +291,7 @@ fn copy_file_cancellable(
     }
 
     let error = std::io::Error::last_os_error();
+    remove_progress_bytes(state.reported_bytes);
     if error.raw_os_error() == Some(ERROR_REQUEST_ABORTED) {
         let _ = fs::remove_file(dest);
         return Err(cancelled_io_error());
@@ -255,28 +307,43 @@ fn copy_file_cancellable(
 ) -> std::io::Result<u64> {
     use std::io::Read;
 
-    const CHUNK_BYTES: u64 = 64 * 1024 * 1024;
+    // Small enough that pause, cancel and the byte counter react within a moment on slow disks.
+    const CHUNK_BYTES: u64 = 16 * 1024 * 1024;
 
     let mut source_file = fs::File::open(source)?;
-    let permissions = source_file.metadata()?.permissions();
+    let metadata = source_file.metadata()?;
     let mut dest_file = fs::File::create(dest)?;
     let mut copied_bytes = 0u64;
 
-    loop {
+    let result = loop {
+        with_progress(wait_while_paused);
         if cancel.load(Ordering::Relaxed) {
+            break Err(cancelled_io_error());
+        }
+
+        match std::io::copy(&mut (&mut source_file).take(CHUNK_BYTES), &mut dest_file) {
+            Ok(0) => break Ok(()),
+            Ok(chunk_bytes) => {
+                copied_bytes += chunk_bytes;
+                add_progress_bytes(chunk_bytes);
+            }
+            Err(error) => break Err(error),
+        }
+    };
+
+    if let Err(error) = result {
+        remove_progress_bytes(copied_bytes);
+        if is_cancelled_io_error(&error) {
             drop(dest_file);
             let _ = fs::remove_file(dest);
-            return Err(cancelled_io_error());
         }
-
-        let chunk_bytes = std::io::copy(&mut (&mut source_file).take(CHUNK_BYTES), &mut dest_file)?;
-        if chunk_bytes == 0 {
-            break;
-        }
-        copied_bytes += chunk_bytes;
+        return Err(error);
     }
 
-    dest_file.set_permissions(permissions)?;
+    dest_file.set_permissions(metadata.permissions())?;
+    if let Ok(modified) = metadata.modified() {
+        let _ = dest_file.set_modified(modified);
+    }
     Ok(copied_bytes)
 }
 
@@ -293,10 +360,15 @@ fn copy_file_cancellable(
 }
 
 fn copy_file_once(source: &Path, dest: &Path) -> std::io::Result<u64> {
-    match active_cancel_flag() {
+    start_progress_item(source);
+    let result = match active_cancel_flag() {
         Some(cancel) => copy_file_cancellable(source, dest, &cancel),
         None => fs::copy(source, dest),
+    };
+    if result.is_ok() {
+        finish_progress_item();
     }
+    result
 }
 
 fn copy_file_resilient(source: &Path, dest: &Path) -> std::io::Result<u64> {
@@ -322,99 +394,6 @@ fn copy_file_resilient(source: &Path, dest: &Path) -> std::io::Result<u64> {
     {
         copy_file_once(source, dest)
     }
-}
-
-fn count_copy_units_with_progress(
-    path: &Path,
-    cancel: Option<&Arc<AtomicBool>>,
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    top_label: &str,
-    scanned: &mut u64,
-    last_emit_at: &mut u64,
-) -> Result<u64, String> {
-    if let Some(cancel_flag) = cancel {
-        if cancel_flag.load(Ordering::Relaxed) {
-            return Err(CANCELLED_MESSAGE.to_string());
-        }
-    }
-    let meta =
-        fs::symlink_metadata(path).map_err(|error| format!("{}: {}", path.display(), error))?;
-    if meta.file_type().is_symlink() && !meta.is_dir() {
-        *scanned += 1;
-        maybe_emit_scan_progress(progress, top_label, *scanned, last_emit_at);
-        return Ok(1);
-    }
-    if meta.is_file() {
-        *scanned += 1;
-        maybe_emit_scan_progress(progress, top_label, *scanned, last_emit_at);
-        return Ok(1);
-    }
-    if !meta.is_dir() {
-        return Ok(0);
-    }
-    let entries: Vec<_> = fs::read_dir(path)
-        .map_err(|error| format!("{}: {}", path.display(), error))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("{}: {}", path.display(), error))?;
-    if entries.is_empty() {
-        *scanned += 1;
-        maybe_emit_scan_progress(progress, top_label, *scanned, last_emit_at);
-        return Ok(1);
-    }
-    let mut sum = 0u64;
-    for entry in entries {
-        sum += count_copy_units_with_progress(
-            &entry.path(),
-            cancel,
-            progress,
-            top_label,
-            scanned,
-            last_emit_at,
-        )?;
-    }
-    Ok(sum)
-}
-
-fn emit_item_progress(
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    source_index: usize,
-    source_count: u32,
-    local_done: u64,
-    local_total: u64,
-    top_label: &str,
-    rel_suffix: &str,
-    last_emitted_pct: &mut u32,
-    force: bool,
-) {
-    let Some(progress_fn) = progress.as_mut() else {
-        return;
-    };
-    let source_count = source_count.max(1);
-    let range_start = (source_index as u32) * 100 / source_count;
-    let range_end = ((source_index + 1) as u32) * 100 / source_count;
-    let span = (range_end.saturating_sub(range_start)) as u64;
-    let local_total = local_total.max(1);
-    let slice_u64 = (((local_done * span) + local_total - 1) / local_total).min(span);
-    let mut pct = range_start + slice_u64 as u32;
-    if local_done >= local_total {
-        pct = range_end;
-    }
-    pct = pct.min(100);
-    if !force {
-        if pct <= *last_emitted_pct && local_done % 48 != 0 && local_done < local_total {
-            return;
-        }
-        if pct <= *last_emitted_pct && local_done < local_total {
-            return;
-        }
-    }
-    *last_emitted_pct = pct;
-    let detail = if rel_suffix.is_empty() {
-        top_label.to_string()
-    } else {
-        format!("{} · {}", top_label, rel_suffix.replace('\\', "/"))
-    };
-    progress_fn(pct, detail, Some(local_done), Some(local_total));
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -449,7 +428,10 @@ fn copy_leaf(source: &Path, dest: &Path) -> Result<(), String> {
     }
 
     match copy_symlink(source, dest) {
-        Ok(()) => Ok(()),
+        Ok(()) => {
+            finish_progress_item();
+            Ok(())
+        }
         Err(error) if symlink_create_failed_use_file_copy_instead(&error) => {
             if source.is_dir() {
                 copy_dir_recursive(source, dest)
@@ -503,25 +485,15 @@ fn copy_dir_recursive(source: &Path, destination: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn copy_dir_recursive_with_progress(
+/// Copies a folder tree and keeps going after a failed entry; the failures are counted.
+fn copy_dir_recursive_keep_going(
     source: &Path,
     destination: &Path,
-    cancel: Option<&Arc<AtomicBool>>,
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    source_index: usize,
-    source_count: u32,
-    local_done: &mut u64,
-    local_total: u64,
-    top_label: &str,
-    last_emitted_pct: &mut u32,
-    relative_prefix: &str,
     inner_failed: &mut u32,
     last_inner_error: &mut Option<String>,
 ) -> Result<(), String> {
-    if let Some(cancel_flag) = cancel {
-        if cancel_flag.load(Ordering::Relaxed) {
-            return Err(CANCELLED_MESSAGE.to_string());
-        }
+    if is_cancel_requested() {
+        return Err(CANCELLED_MESSAGE.to_string());
     }
 
     if !destination.exists() {
@@ -534,146 +506,28 @@ fn copy_dir_recursive_with_progress(
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| format!("{}: {}", source.display(), error))?;
 
-    if entries.is_empty() {
-        *local_done += 1;
-        let rel = if relative_prefix.is_empty() {
-            ".".to_string()
-        } else {
-            relative_prefix.replace('\\', "/")
-        };
-        emit_item_progress(
-            progress,
-            source_index,
-            source_count,
-            *local_done,
-            local_total,
-            top_label,
-            &rel,
-            last_emitted_pct,
-            true,
-        );
-        return Ok(());
-    }
-
     for entry in entries {
-        if let Some(cancel_flag) = cancel {
-            if cancel_flag.load(Ordering::Relaxed) {
-                return Err(CANCELLED_MESSAGE.to_string());
-            }
+        if is_cancel_requested() {
+            return Err(CANCELLED_MESSAGE.to_string());
         }
 
         let source_path = entry.path();
-        let meta = match fs::symlink_metadata(&source_path) {
-            Ok(meta) => meta,
-            Err(error) => {
-                *inner_failed += 1;
-                *last_inner_error = Some(format!("{}: {}", source_path.display(), error));
-                continue;
-            }
-        };
         let file_name = source_path.file_name().ok_or("Invalid file name")?;
         let dest_path = destination.join(file_name);
-        let rel = join_relative(relative_prefix, &file_name.to_string_lossy());
 
-        if meta.file_type().is_symlink() {
-            match copy_symlink(&source_path, &dest_path) {
-                Ok(()) => {
-                    *local_done += 1;
-                    emit_item_progress(
-                        progress,
-                        source_index,
-                        source_count,
-                        *local_done,
-                        local_total,
-                        top_label,
-                        &rel,
-                        last_emitted_pct,
-                        false,
-                    );
-                }
-                Err(error) if symlink_create_failed_use_file_copy_instead(&error) => {
-                    if source_path.is_dir() {
-                        copy_dir_recursive_with_progress(
-                            &source_path,
-                            &dest_path,
-                            cancel,
-                            progress,
-                            source_index,
-                            source_count,
-                            local_done,
-                            local_total,
-                            top_label,
-                            last_emitted_pct,
-                            &rel,
-                            inner_failed,
-                            last_inner_error,
-                        )?;
-                    } else {
-                        match copy_file_resilient(&source_path, &dest_path) {
-                            Ok(_) => {
-                                *local_done += 1;
-                                emit_item_progress(
-                                    progress,
-                                    source_index,
-                                    source_count,
-                                    *local_done,
-                                    local_total,
-                                    top_label,
-                                    &rel,
-                                    last_emitted_pct,
-                                    false,
-                                );
-                            }
-                            Err(copy_error) => {
-                                *inner_failed += 1;
-                                *last_inner_error =
-                                    Some(format!("{}: {}", dest_path.display(), copy_error));
-                            }
-                        }
-                    }
-                }
-                Err(error) => {
-                    *inner_failed += 1;
-                    *last_inner_error = Some(format!("{}: {}", dest_path.display(), error));
-                }
-            }
-        } else if meta.is_dir() {
-            copy_dir_recursive_with_progress(
-                &source_path,
-                &dest_path,
-                cancel,
-                progress,
-                source_index,
-                source_count,
-                local_done,
-                local_total,
-                top_label,
-                last_emitted_pct,
-                &rel,
-                inner_failed,
-                last_inner_error,
-            )?;
+        let result = if entry_kind(&source_path) == EntryKind::Dir {
+            copy_dir_recursive_keep_going(&source_path, &dest_path, inner_failed, last_inner_error)
         } else {
-            match copy_file_resilient(&source_path, &dest_path) {
-                Ok(_) => {
-                    *local_done += 1;
-                    emit_item_progress(
-                        progress,
-                        source_index,
-                        source_count,
-                        *local_done,
-                        local_total,
-                        top_label,
-                        &rel,
-                        last_emitted_pct,
-                        false,
-                    );
-                }
-                Err(error) => {
-                    *inner_failed += 1;
-                    *last_inner_error = Some(format!("{}: {}", dest_path.display(), error));
-                }
+            copy_leaf(&source_path, &dest_path)
+        };
+
+        match result {
+            Err(error) if error == CANCELLED_MESSAGE => return Err(error),
+            Err(error) => {
+                *inner_failed += 1;
+                *last_inner_error = Some(error);
             }
+            Ok(()) => {}
         }
     }
 
@@ -712,8 +566,9 @@ impl ConflictResolution {
     }
 }
 
+/// "Keep both" names like Windows: "name (2).ext", then "(3)" and so on.
 fn get_unique_destination_path(destination: &Path, name: &str) -> std::path::PathBuf {
-    unique_path_with_index(&destination.join(name), 1, name, None, None)
+    unique_path_with_index(&destination.join(name), 2, name, None, None)
 }
 
 fn path_resolution_key(path: &Path) -> String {
@@ -1042,6 +897,7 @@ fn should_fallback_to_copy_delete(error: &std::io::Error, source: &Path, dest: &
 }
 
 fn try_rename_or_copy_delete(source: &Path, dest: &Path) -> Result<(), String> {
+    start_progress_item(source);
     if let Err(rename_error) = fs::rename(source, dest) {
         if should_fallback_to_copy_delete(&rename_error, source, dest) {
             if entry_kind(source) == EntryKind::Dir {
@@ -1054,6 +910,7 @@ fn try_rename_or_copy_delete(source: &Path, dest: &Path) -> Result<(), String> {
             Err(rename_error.to_string())
         }
     } else {
+        finish_progress_item();
         Ok(())
     }
 }
@@ -1114,6 +971,24 @@ pub(crate) fn unique_sibling_path(dest: &Path) -> Result<PathBuf, String> {
         parent,
         name.to_string_lossy().as_ref(),
     ))
+}
+
+/// The new path of a merge copy that adds an item (no conflict, or a file kept as both).
+/// Such a copy is a plain copy that is reported and can be undone.
+fn new_copy_target(
+    source: &Path,
+    dest: &Path,
+    resolutions: &HashMap<String, ConflictResolution>,
+) -> Option<PathBuf> {
+    match entry_kind(dest) {
+        EntryKind::Missing => Some(dest.to_path_buf()),
+        _ if entry_kind(source) == EntryKind::Leaf
+            && get_path_resolution(resolutions, dest) == ConflictResolution::AutoRename =>
+        {
+            unique_sibling_path(dest).ok()
+        }
+        _ => None,
+    }
 }
 
 fn copy_merge(
@@ -1305,7 +1180,6 @@ pub(crate) fn copy_items_impl(
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
     cancel: Option<&Arc<AtomicBool>>,
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
 ) -> (FileOperationResult, bool) {
     let destination = Path::new(&destination_path);
     let legacy_resolution = conflict_resolution
@@ -1353,31 +1227,21 @@ pub(crate) fn copy_items_impl(
     let mut copied_count: u32 = 0;
     let mut failed_count: u32 = 0;
     let mut skipped_count: u32 = 0;
+    let mut copied_paths: Vec<MovedPathPair> = Vec::new();
     let mut last_error: Option<String> = None;
     let mut cancelled = false;
-    let total = source_paths.len().max(1) as u32;
 
-    for (index, source_path_str) in source_paths.iter().enumerate() {
-        if let Some(cancel_flag) = cancel {
-            if cancel_flag.load(Ordering::Relaxed) {
-                cancelled = true;
-                break;
-            }
+    for source_path_str in &source_paths {
+        if is_cancel_requested() {
+            cancelled = true;
+            break;
         }
 
         let source = Path::new(source_path_str);
-        let detail = source
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_else(|| source_path_str.clone());
-        if merge_map.is_some() || progress.is_none() {
-            report_progress_for_item(progress, index, total, &detail, true);
-        }
 
         if !path_entry_exists(source) {
             failed_count += 1;
             last_error = Some(format!("Source path does not exist: {}", source_path_str));
-            report_progress_for_item(progress, index, total, &detail, false);
             continue;
         }
 
@@ -1388,12 +1252,15 @@ pub(crate) fn copy_items_impl(
             None => {
                 failed_count += 1;
                 last_error = Some(format!("Invalid source path: {}", source_path_str));
-                report_progress_for_item(progress, index, total, &detail, false);
                 continue;
             }
         };
 
-        if let Some(ref map) = merge_map {
+        let new_copy_target = merge_map
+            .as_ref()
+            .and_then(|map| new_copy_target(source, &destination.join(&file_name), map));
+
+        if let (Some(map), None) = (&merge_map, &new_copy_target) {
             let dest_path = destination.join(&file_name);
             let mut merge_skipped: u32 = 0;
             match copy_merge(source, &dest_path, map, &mut merge_skipped) {
@@ -1409,11 +1276,12 @@ pub(crate) fn copy_items_impl(
                     last_error = Some(error);
                 }
             }
-            report_progress_for_item(progress, index, total, &detail, false);
             continue;
         }
 
-        let dest_path = if is_same_directory {
+        let dest_path = if let Some(target) = new_copy_target {
+            target
+        } else if is_same_directory {
             get_unique_destination_path(destination, &file_name)
         } else {
             let initial_dest = destination.join(&file_name);
@@ -1422,7 +1290,6 @@ pub(crate) fn copy_items_impl(
                 match resolution {
                     ConflictResolution::Skip => {
                         skipped_count += 1;
-                        report_progress_for_item(progress, index, total, &detail, false);
                         continue;
                     }
                     ConflictResolution::Replace => {
@@ -1431,7 +1298,6 @@ pub(crate) fn copy_items_impl(
                         {
                             failed_count += 1;
                             last_error = Some(error);
-                            report_progress_for_item(progress, index, total, &detail, false);
                             continue;
                         }
                         initial_dest
@@ -1445,126 +1311,13 @@ pub(crate) fn copy_items_impl(
             }
         };
 
-        let use_weighted_progress = progress.is_some();
-
-        let mut weighted_local_total = 1u64;
-        if use_weighted_progress && source.is_dir() {
-            if let Some(pfn) = progress.as_mut() {
-                pfn(0, format!("{} · Preparing", detail), Some(0), None);
-            }
-            let mut scanned = 0u64;
-            let mut last_emit_at = 0u64;
-            match count_copy_units_with_progress(
-                source,
-                cancel,
-                progress,
-                &detail,
-                &mut scanned,
-                &mut last_emit_at,
-            ) {
-                Ok(total) => weighted_local_total = total,
-                Err(error) => {
-                    if error == CANCELLED_MESSAGE {
-                        cancelled = true;
-                    } else {
-                        failed_count += 1;
-                        last_error = Some(error);
-                    }
-                    report_progress_for_item(progress, index, total, &detail, false);
-                    continue;
-                }
-            }
-        }
-
         let mut inner_failed: u32 = 0;
         let mut inner_last_error: Option<String> = None;
 
-        let copy_result = if use_weighted_progress {
-            let local_total = weighted_local_total;
-            let mut local_done = 0u64;
-            let mut last_emitted_pct = 0u32;
-            emit_item_progress(
-                progress,
-                index,
-                total,
-                0,
-                local_total,
-                &detail,
-                "",
-                &mut last_emitted_pct,
-                true,
-            );
-            let result = if source.is_dir() {
-                copy_dir_recursive_with_progress(
-                    source,
-                    &dest_path,
-                    cancel,
-                    progress,
-                    index,
-                    total,
-                    &mut local_done,
-                    local_total,
-                    &detail,
-                    &mut last_emitted_pct,
-                    "",
-                    &mut inner_failed,
-                    &mut inner_last_error,
-                )
-            } else {
-                let file_label = source
-                    .file_name()
-                    .map(|name| name.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                match copy_top_level_leaf(source, &dest_path) {
-                    Ok(()) => {
-                        local_done += 1;
-                        emit_item_progress(
-                            progress,
-                            index,
-                            total,
-                            local_done,
-                            local_total,
-                            &detail,
-                            &file_label,
-                            &mut last_emitted_pct,
-                            true,
-                        );
-                        Ok(())
-                    }
-                    Err(error) => Err(error),
-                }
-            };
-            if result.is_ok() {
-                emit_item_progress(
-                    progress,
-                    index,
-                    total,
-                    local_total,
-                    local_total,
-                    &detail,
-                    "",
-                    &mut last_emitted_pct,
-                    true,
-                );
-            }
-            result
-        } else if source.is_dir() {
-            let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> =
-                None;
-            let mut local_done = 0u64;
-            let mut last_emitted_pct = 0u32;
-            copy_dir_recursive_with_progress(
+        let copy_result = if source.is_dir() {
+            copy_dir_recursive_keep_going(
                 source,
                 &dest_path,
-                cancel,
-                &mut progress_none,
-                0,
-                1,
-                &mut local_done,
-                1,
-                &detail,
-                &mut last_emitted_pct,
-                "",
                 &mut inner_failed,
                 &mut inner_last_error,
             )
@@ -1572,11 +1325,10 @@ pub(crate) fn copy_items_impl(
             copy_top_level_leaf(source, &dest_path)
         };
 
-        let copy_failed = copy_result.is_err();
-
         match copy_result {
             Ok(()) => {
                 copied_count += 1;
+                copied_paths.push(moved_path_pair(source, &dest_path));
                 failed_count += inner_failed;
                 if inner_last_error.is_some() {
                     last_error = inner_last_error;
@@ -1590,9 +1342,6 @@ pub(crate) fn copy_items_impl(
                     last_error = Some(error);
                 }
             }
-        }
-        if merge_map.is_some() || progress.is_none() || copy_failed {
-            report_progress_for_item(progress, index, total, &detail, false);
         }
     }
 
@@ -1609,7 +1358,7 @@ pub(crate) fn copy_items_impl(
             copied_count: Some(copied_count),
             failed_count: Some(failed_count),
             skipped_count: Some(skipped_count),
-            moved_paths: Vec::new(),
+            moved_paths: copied_paths,
         },
         cancelled,
     )
@@ -1622,14 +1371,12 @@ pub fn copy_items(
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
 ) -> FileOperationResult {
-    let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> = None;
     copy_items_impl(
         source_paths,
         destination_path,
         conflict_resolution,
         per_path_resolutions,
         None,
-        &mut progress_none,
     )
     .0
 }
@@ -1640,7 +1387,6 @@ pub(crate) fn move_items_impl(
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
     cancel: Option<&Arc<AtomicBool>>,
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
 ) -> (FileOperationResult, bool) {
     let destination = Path::new(&destination_path);
     let legacy_resolution = conflict_resolution
@@ -1691,36 +1437,22 @@ pub(crate) fn move_items_impl(
     let mut moved_paths: Vec<MovedPathPair> = Vec::new();
     let mut last_error: Option<String> = None;
     let mut cancelled = false;
-    let total = source_paths.len().max(1) as u32;
 
-    for (index, source_path_str) in source_paths.iter().enumerate() {
-        if let Some(cancel_flag) = cancel {
-            if cancel_flag.load(Ordering::Relaxed) {
-                cancelled = true;
-                break;
-            }
+    for source_path_str in &source_paths {
+        if is_cancel_requested() {
+            cancelled = true;
+            break;
         }
 
         let source = Path::new(source_path_str);
-        let detail = source
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_else(|| source_path_str.clone());
-        if merge_map.is_some() || progress.is_none() {
-            report_progress_for_item(progress, index, total, &detail, true);
-        }
 
         if !path_entry_exists(source) {
             failed_count += 1;
             last_error = Some(format!("Source path does not exist: {}", source_path_str));
-            report_progress_for_item(progress, index, total, &detail, false);
             continue;
         }
 
-        let is_same_directory = source_and_destination_same_directory(source, destination);
-
-        if is_same_directory {
-            report_progress_for_item(progress, index, total, &detail, false);
+        if source_and_destination_same_directory(source, destination) {
             continue;
         }
 
@@ -1729,7 +1461,6 @@ pub(crate) fn move_items_impl(
             None => {
                 failed_count += 1;
                 last_error = Some(format!("Invalid source path: {}", source_path_str));
-                report_progress_for_item(progress, index, total, &detail, false);
                 continue;
             }
         };
@@ -1766,7 +1497,6 @@ pub(crate) fn move_items_impl(
                     last_error = Some(error);
                 }
             }
-            report_progress_for_item(progress, index, total, &detail, false);
             continue;
         }
 
@@ -1777,7 +1507,6 @@ pub(crate) fn move_items_impl(
             match resolution {
                 ConflictResolution::Skip => {
                     skipped_count += 1;
-                    report_progress_for_item(progress, index, total, &detail, false);
                     continue;
                 }
                 ConflictResolution::Replace => {
@@ -1786,7 +1515,6 @@ pub(crate) fn move_items_impl(
                     {
                         failed_count += 1;
                         last_error = Some(error);
-                        report_progress_for_item(progress, index, total, &detail, false);
                         continue;
                     }
                     dest_path
@@ -1799,182 +1527,56 @@ pub(crate) fn move_items_impl(
             dest_path
         };
 
-        let result = fs::rename(source, &final_dest_path);
-
-        let mut skip_end_progress_report = false;
-
-        match result {
+        start_progress_item(source);
+        match fs::rename(source, &final_dest_path) {
             Ok(()) => {
+                finish_progress_item();
                 moved_count += 1;
                 moved_paths.push(moved_path_pair(source, &final_dest_path));
             }
-            Err(error) => {
-                if should_fallback_to_copy_delete(&error, source, &final_dest_path) {
-                    let source_is_dir = entry_kind(source) == EntryKind::Dir;
-                    let mut weighted_local_total = 1u64;
-                    let mut count_failed = false;
-                    if progress.is_some() && source_is_dir {
-                        if let Some(pfn) = progress.as_mut() {
-                            pfn(0, format!("{} · Preparing", detail), Some(0), None);
-                        }
-                        let mut scanned = 0u64;
-                        let mut last_emit_at = 0u64;
-                        match count_copy_units_with_progress(
-                            source,
-                            cancel,
-                            progress,
-                            &detail,
-                            &mut scanned,
-                            &mut last_emit_at,
-                        ) {
-                            Ok(total) => weighted_local_total = total,
-                            Err(copy_error) => {
-                                if copy_error == CANCELLED_MESSAGE {
-                                    cancelled = true;
-                                } else {
-                                    failed_count += 1;
-                                    last_error = Some(copy_error);
-                                }
-                                report_progress_for_item(progress, index, total, &detail, false);
-                                count_failed = true;
-                            }
-                        }
-                    }
-                    if count_failed {
-                        continue;
-                    }
-                    let mut inner_failed: u32 = 0;
-                    let mut inner_last_error: Option<String> = None;
-                    let copy_result = if progress.is_some() {
-                        let local_total = weighted_local_total;
-                        let mut local_done = 0u64;
-                        let mut last_emitted_pct = 0u32;
-                        emit_item_progress(
-                            progress,
-                            index,
-                            total,
-                            0,
-                            local_total,
-                            &detail,
-                            "",
-                            &mut last_emitted_pct,
-                            true,
-                        );
-                        let inner = if source_is_dir {
-                            copy_dir_recursive_with_progress(
-                                source,
-                                &final_dest_path,
-                                cancel,
-                                progress,
-                                index,
-                                total,
-                                &mut local_done,
-                                local_total,
-                                &detail,
-                                &mut last_emitted_pct,
-                                "",
-                                &mut inner_failed,
-                                &mut inner_last_error,
-                            )
-                        } else {
-                            let file_label = source
-                                .file_name()
-                                .map(|name| name.to_string_lossy().to_string())
-                                .unwrap_or_default();
-                            match copy_leaf(source, &final_dest_path) {
-                                Ok(()) => {
-                                    local_done += 1;
-                                    emit_item_progress(
-                                        progress,
-                                        index,
-                                        total,
-                                        local_done,
-                                        local_total,
-                                        &detail,
-                                        &file_label,
-                                        &mut last_emitted_pct,
-                                        true,
-                                    );
-                                    Ok(())
-                                }
-                                Err(copy_error) => Err(copy_error),
-                            }
-                        };
-                        if inner.is_ok() {
-                            emit_item_progress(
-                                progress,
-                                index,
-                                total,
-                                local_total,
-                                local_total,
-                                &detail,
-                                "",
-                                &mut last_emitted_pct,
-                                true,
-                            );
-                            skip_end_progress_report = true;
-                        }
-                        inner
-                    } else if source_is_dir {
-                        let mut progress_none: Option<
-                            &mut dyn FnMut(u32, String, Option<u64>, Option<u64>),
-                        > = None;
-                        let mut local_done = 0u64;
-                        let mut last_emitted_pct = 0u32;
-                        copy_dir_recursive_with_progress(
-                            source,
-                            &final_dest_path,
-                            cancel,
-                            &mut progress_none,
-                            0,
-                            1,
-                            &mut local_done,
-                            1,
-                            &detail,
-                            &mut last_emitted_pct,
-                            "",
-                            &mut inner_failed,
-                            &mut inner_last_error,
-                        )
-                    } else {
-                        copy_leaf(source, &final_dest_path)
-                    };
-
-                    match copy_result {
-                        Ok(()) => {
-                            if inner_failed == 0 {
-                                if record_completed_move_after_copy_delete(
-                                    source,
-                                    &mut moved_count,
-                                    &mut failed_count,
-                                    &mut last_error,
-                                ) {
-                                    moved_paths.push(moved_path_pair(source, &final_dest_path));
-                                }
-                            } else {
-                                failed_count += inner_failed;
-                                if inner_last_error.is_some() {
-                                    last_error = inner_last_error;
-                                }
-                            }
-                        }
-                        Err(copy_error) => {
-                            if copy_error == CANCELLED_MESSAGE {
-                                cancelled = true;
-                            } else {
-                                failed_count += 1 + inner_failed;
-                                last_error = Some(copy_error);
-                            }
-                        }
-                    }
+            Err(error) if should_fallback_to_copy_delete(&error, source, &final_dest_path) => {
+                // Another volume: copy, then delete the source.
+                let mut inner_failed: u32 = 0;
+                let mut inner_last_error: Option<String> = None;
+                let copy_result = if entry_kind(source) == EntryKind::Dir {
+                    copy_dir_recursive_keep_going(
+                        source,
+                        &final_dest_path,
+                        &mut inner_failed,
+                        &mut inner_last_error,
+                    )
                 } else {
-                    failed_count += 1;
-                    last_error = Some(error.to_string());
+                    copy_leaf(source, &final_dest_path)
+                };
+
+                match copy_result {
+                    Ok(()) if inner_failed == 0 => {
+                        if record_completed_move_after_copy_delete(
+                            source,
+                            &mut moved_count,
+                            &mut failed_count,
+                            &mut last_error,
+                        ) {
+                            moved_paths.push(moved_path_pair(source, &final_dest_path));
+                        }
+                    }
+                    Ok(()) => {
+                        failed_count += inner_failed;
+                        last_error = inner_last_error;
+                    }
+                    Err(copy_error) if copy_error == CANCELLED_MESSAGE => {
+                        cancelled = true;
+                    }
+                    Err(copy_error) => {
+                        failed_count += 1 + inner_failed;
+                        last_error = Some(copy_error);
+                    }
                 }
             }
-        }
-        if merge_map.is_some() || progress.is_none() || !skip_end_progress_report {
-            report_progress_for_item(progress, index, total, &detail, false);
+            Err(error) => {
+                failed_count += 1;
+                last_error = Some(error.to_string());
+            }
         }
     }
 
@@ -2004,14 +1606,12 @@ pub fn move_items(
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
 ) -> FileOperationResult {
-    let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> = None;
     move_items_impl(
         source_paths,
         destination_path,
         conflict_resolution,
         per_path_resolutions,
         None,
-        &mut progress_none,
     )
     .0
 }
@@ -2901,6 +2501,37 @@ pub fn create_item(
     }
 }
 
+/// What an undo step remembers about a path, to notice later changes on disk.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PathFingerprint {
+    pub is_dir: bool,
+    pub size: u64,
+    pub modified_ms: Option<u64>,
+}
+
+fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
+    let metadata = fs::symlink_metadata(path).ok()?;
+    Some(PathFingerprint {
+        is_dir: metadata.is_dir(),
+        size: if metadata.is_dir() { 0 } else { metadata.len() },
+        modified_ms: metadata.modified().ok().and_then(system_time_to_unix_ms),
+    })
+}
+
+/// One entry per path: its fingerprint, or `None` when nothing is there.
+#[tauri::command]
+pub async fn get_path_fingerprints(paths: Vec<String>) -> Vec<Option<PathFingerprint>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .iter()
+            .map(|path| path_fingerprint(Path::new(path)))
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3084,7 +2715,7 @@ mod tests {
             b"destination"
         );
         assert_eq!(
-            read_file(&destination_folder.join("common (1).txt")),
+            read_file(&destination_folder.join("common (2).txt")),
             b"source"
         );
         assert!(source_folder.exists());
@@ -3223,7 +2854,7 @@ mod tests {
             vec![
                 (
                     path_text(source.join("keep").join("a.txt")),
-                    path_text(target.join("keep").join("a (1).txt"))
+                    path_text(target.join("keep").join("a (2).txt"))
                 ),
                 (
                     path_text(source.join("keep")),
@@ -3487,7 +3118,6 @@ mod tests {
         }
         write_file(&dest_root.join("project").join("existing.txt"), b"existing");
         let cancel = Arc::new(AtomicBool::new(true));
-        let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> = None;
 
         let (result, cancelled) = copy_items_impl(
             vec![source_folder.to_string_lossy().to_string()],
@@ -3495,7 +3125,6 @@ mod tests {
             None,
             empty_merge(),
             Some(&cancel),
-            &mut progress_none,
         );
 
         assert!(cancelled);
@@ -4065,5 +3694,156 @@ mod tests {
         assert_eq!(read_file(&source), b"lower");
         assert_eq!(read_file(&dest), b"upper");
         assert_no_temporary_rename_files(temp.path());
+    }
+
+    #[test]
+    fn keep_both_names_the_copy_like_windows() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source");
+        let destination = temp.path().join("destination");
+        write_file(&source.join("report.txt"), b"new");
+        write_file(&destination.join("report.txt"), b"old");
+        write_file(&destination.join("report (2).txt"), b"older");
+
+        let result = copy_items(
+            vec![source.join("report.txt").to_string_lossy().to_string()],
+            destination.to_string_lossy().to_string(),
+            Some("auto-rename".to_string()),
+            None,
+        );
+
+        assert!(result.success);
+        assert_eq!(read_file(&destination.join("report (3).txt")), b"new");
+        assert_eq!(
+            result.moved_paths[0].to,
+            normalize_path(&destination.join("report (3).txt").to_string_lossy())
+        );
+    }
+
+    #[test]
+    fn merge_copy_reports_new_and_kept_both_files_only() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source");
+        let target = temp.path().join("target");
+        for name in ["keep.txt", "replace.txt", "new.txt"] {
+            write_file(&source.join(name), b"new");
+        }
+        for name in ["keep.txt", "replace.txt"] {
+            write_file(&target.join(name), b"old");
+        }
+        let resolution = |name: &str, value: &str| PathResolution {
+            destination_path: target.join(name).to_string_lossy().to_string(),
+            resolution: value.to_string(),
+        };
+
+        let result = copy_items(
+            ["keep.txt", "replace.txt", "new.txt"]
+                .iter()
+                .map(|name| source.join(name).to_string_lossy().to_string())
+                .collect(),
+            target.to_string_lossy().to_string(),
+            None,
+            Some(vec![
+                resolution("keep.txt", "auto-rename"),
+                resolution("replace.txt", "replace"),
+            ]),
+        );
+
+        assert!(result.success);
+        assert_eq!(result.copied_count, Some(3));
+        assert_eq!(read_file(&target.join("keep (2).txt")), b"new");
+        assert_eq!(read_file(&target.join("replace.txt")), b"new");
+        let reported: Vec<String> = result.moved_paths.into_iter().map(|pair| pair.to).collect();
+        let path_text = |path: PathBuf| normalize_path(&path.to_string_lossy());
+        assert_eq!(
+            reported,
+            vec![
+                path_text(target.join("keep (2).txt")),
+                path_text(target.join("new.txt"))
+            ]
+        );
+    }
+
+    #[test]
+    fn copy_keeps_the_modified_time() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("old.txt");
+        write_file(&source, b"content");
+        let modified = SystemTime::UNIX_EPOCH + Duration::from_secs(1_600_000_000);
+        File::options()
+            .write(true)
+            .open(&source)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+        let destination = temp.path().join("destination");
+        fs::create_dir(&destination).unwrap();
+        let cancel = Arc::new(AtomicBool::new(false));
+
+        let (result, _) = copy_items_impl(
+            vec![source.to_string_lossy().to_string()],
+            destination.to_string_lossy().to_string(),
+            None,
+            None,
+            Some(&cancel),
+        );
+
+        assert!(result.success);
+        assert_eq!(
+            fs::metadata(destination.join("old.txt"))
+                .unwrap()
+                .modified()
+                .unwrap(),
+            modified
+        );
+    }
+
+    #[test]
+    fn paused_copy_waits_until_resumed() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        write_file(&source, b"content");
+        let destination = temp.path().join("destination");
+        fs::create_dir(&destination).unwrap();
+        let progress = Arc::new(JobProgress::default());
+        progress.paused.store(true, Ordering::Relaxed);
+        let cancel = Arc::new(AtomicBool::new(false));
+
+        let worker_progress = progress.clone();
+        let worker_source = source.to_string_lossy().to_string();
+        let worker_destination = destination.to_string_lossy().to_string();
+        let worker = std::thread::spawn(move || {
+            let _scope = ProgressScope::enter(worker_progress);
+            copy_items_impl(
+                vec![worker_source],
+                worker_destination,
+                None,
+                None,
+                Some(&cancel),
+            )
+        });
+
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(!destination.join("a.txt").exists());
+        progress.paused.store(false, Ordering::Relaxed);
+
+        let (result, cancelled) = worker.join().unwrap();
+        assert!(result.success && !cancelled);
+        assert_eq!(read_file(&destination.join("a.txt")), b"content");
+    }
+
+    #[test]
+    fn fingerprints_report_missing_paths_and_changes() {
+        let temp = tempdir().unwrap();
+        let file = temp.path().join("a.txt");
+        write_file(&file, b"one");
+        let before = path_fingerprint(&file).unwrap();
+
+        assert!(!before.is_dir);
+        assert_eq!(before.size, 3);
+        assert_eq!(path_fingerprint(&temp.path().join("missing")), None);
+
+        write_file(&file, b"three");
+        assert_ne!(path_fingerprint(&file), Some(before));
     }
 }

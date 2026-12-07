@@ -8,7 +8,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
-import { showOperationToast, type UndoAction } from '@/utils/operation-toast';
+import { showOperationToast } from '@/utils/operation-toast';
+import type { HistoryEntry } from './undo-history';
 import uniqueId from '@/utils/unique-id';
 import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
 import { useStatusCenterStore } from './status-center';
@@ -40,12 +41,12 @@ export interface DeleteJobResult {
 export interface StartDeleteJobOptions {
   label: string;
   displayPath: string;
-  getUndo?: (trashedPaths: string[]) => UndoAction | null;
+  getHistoryEntry?: (trashedPaths: string[]) => HistoryEntry | null;
 }
 
 function toastDeleteSuccess(
   payload: DeleteJobFinishedPayload,
-  getUndo: StartDeleteJobOptions['getUndo'],
+  getHistoryEntry: StartDeleteJobOptions['getHistoryEntry'],
 ) {
   const deletedCount = payload.deletedPaths.length;
   const titleKey = payload.useTrash
@@ -56,7 +57,7 @@ function toastDeleteSuccess(
     title: i18n.global.t(titleKey, { totalAmount: deletedCount }),
     paths: { sources: payload.deletedPaths },
     duration: 2500,
-    undo: payload.useTrash ? getUndo?.(payload.deletedPaths) : null,
+    history: payload.useTrash ? getHistoryEntry?.(payload.deletedPaths) : null,
   });
 }
 
@@ -66,7 +67,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     string,
     {
       resolve: (result: DeleteJobResult) => void;
-      getUndo: StartDeleteJobOptions['getUndo'];
+      getHistoryEntry: StartDeleteJobOptions['getHistoryEntry'];
     }
   >();
 
@@ -131,7 +132,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
         }
         else if (payload.success) {
           statusCenterStore.completeOperation(payload.jobId, 'completed');
-          toastDeleteSuccess(payload, handlers.getUndo);
+          toastDeleteSuccess(payload, handlers.getHistoryEntry);
           handlers.resolve({
             success: true,
             cancelled: false,
@@ -183,7 +184,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     return new Promise((resolve, reject) => {
       completionHandlers.set(jobId, {
         resolve,
-        getUndo: options.getUndo,
+        getHistoryEntry: options.getHistoryEntry,
       });
       statusCenterStore.addOperation({
         id: jobId,

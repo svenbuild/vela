@@ -138,6 +138,8 @@ export type ShortcutId
     | 'delete'
     | 'deletePermanently'
     | 'rename'
+    | 'undo'
+    | 'redo'
     | 'escape'
     | 'quickView'
     | 'print'

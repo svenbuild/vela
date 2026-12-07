@@ -9,10 +9,11 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import type {
   ConflictItem,
   ConflictResolution,
+  MovedPathPair,
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
-import { createMoveUndo } from '@/composables/file-operation-undo';
+import { createCreatedItemsEntry, createMoveEntry } from '@/composables/file-operation-undo';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
 import { useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
 import { useTopLevelNameConflictDialog } from '@/composables/use-top-level-name-conflict-dialog';
@@ -30,6 +31,29 @@ import {
   type CopyMoveJobOutcome,
   type CopyMoveOperationType,
 } from '@/utils/copy-move-operation';
+
+function copyHistoryEntry(copiedPaths: MovedPathPair[]) {
+  return createCreatedItemsEntry(copiedPaths.map(copiedPath => copiedPath.to));
+}
+
+/**
+ * Undo trashes the new copies or moves the items back. A replaced file cannot come back, and
+ * a merge into existing folders is not reported item by item, so those have no undo. Copies
+ * that only add files (new or kept both) report exactly those files.
+ */
+function getHistoryEntry(
+  isCopy: boolean,
+  perPathResolutions: PathResolutionEntry[] | undefined,
+  mergesFolders: boolean,
+) {
+  if (!perPathResolutions) {
+    return isCopy ? copyHistoryEntry : createMoveEntry;
+  }
+
+  const onlyAddsFiles = isCopy && !mergesFolders
+    && perPathResolutions.every(entry => entry.resolution !== 'replace');
+  return onlyAddsFiles ? copyHistoryEntry : undefined;
+}
 
 export function useCopyMoveWithConflicts() {
   const { t } = useI18n();
@@ -89,10 +113,17 @@ export function useCopyMoveWithConflicts() {
 
     let conflictResolution: ConflictResolution | null = null;
     let perPathResolutions: PathResolutionEntry[] | undefined;
+    let mergesFolders = false;
     const topLevelConflicts = await getTopLevelNameConflicts(remainingSourcePaths, destinationPath);
 
     if (topLevelConflicts.length > 0) {
-      const topLevelConflictDecision = await showTopLevelNameConflictDialog(topLevelConflicts);
+      // Keep both or merge is only a question for folders; file conflicts go straight to the per-file choice.
+      mergesFolders = topLevelConflicts.some(conflict =>
+        sourcePathIsDir[sourcePaths.indexOf(conflict.sourcePath)] !== false,
+      );
+      const topLevelConflictDecision = mergesFolders
+        ? await showTopLevelNameConflictDialog(topLevelConflicts)
+        : 'merge';
 
       if (topLevelConflictDecision === null) {
         return {
@@ -142,6 +173,7 @@ export function useCopyMoveWithConflicts() {
             {
               label: t('notifications.copyingItems'),
               displayPath,
+              getHistoryEntry: copyHistoryEntry,
             },
           )
         : null;
@@ -155,7 +187,7 @@ export function useCopyMoveWithConflicts() {
             {
               label: isCopy ? t('notifications.copyingItems') : t('notifications.movingItems'),
               displayPath,
-              getUndo: perPathResolutions ? undefined : createMoveUndo,
+              getHistoryEntry: getHistoryEntry(isCopy, perPathResolutions, mergesFolders),
             },
           )
         : null;
