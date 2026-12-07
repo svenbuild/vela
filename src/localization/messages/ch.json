@@ -1369,7 +1369,7 @@
       "readFailed": "无法读取某些图库文件夹。",
       "empty": "未找到照片或视频。",
       "itemCount": "{count} 项",
-      "sourceLimit": "部分文件夹已达到图库的项目数量上限。"
+      "sourceLimit": "图库未显示所有项目。"
     }
   }
 }

@@ -1369,7 +1369,7 @@
       "readFailed": "Nekaterih map galerije ni bilo mogoče prebrati.",
       "empty": "Ni fotografij ali videoposnetkov.",
       "itemCount": "Število elementov: {count}",
-      "sourceLimit": "Nekatere mape so dosegle omejitev števila elementov v galeriji."
+      "sourceLimit": "Prikazani niso vsi elementi galerije."
     }
   }
 }

@@ -1369,7 +1369,7 @@
       "readFailed": "Einige Galerieordner konnten nicht gelesen werden.",
       "empty": "Keine Fotos oder Videos gefunden.",
       "itemCount": "{count} Element | {count} Elemente",
-      "sourceLimit": "Einige Ordner haben das Limit der Galerie erreicht."
+      "sourceLimit": "Die Galerie zeigt nur einen Teil der Elemente."
     }
   }
 }

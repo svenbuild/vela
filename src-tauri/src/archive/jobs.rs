@@ -235,7 +235,7 @@ fn run_archive_job_blocking(
                     sink: Some(sink),
                 },
             )?;
-            Ok(None)
+            Ok(Some(normalize_path(&destination.to_string_lossy())))
         }
         ArchiveJobRequest::ExtractToNamedFolder {
             archive_path,
@@ -265,7 +265,7 @@ fn run_archive_job_blocking(
                     sink: Some(sink),
                 },
             )?;
-            Ok(None)
+            Ok(Some(normalize_path(&destination.to_string_lossy())))
         }
         ArchiveJobRequest::Compress {
             source_paths,

@@ -1369,7 +1369,7 @@
       "readFailed": "Không thể đọc một số thư mục trong thư viện ảnh.",
       "empty": "Không tìm thấy ảnh hoặc video.",
       "itemCount": "{count} mục",
-      "sourceLimit": "Một số thư mục đã đạt giới hạn số mục của thư viện ảnh."
+      "sourceLimit": "Một số mục trong thư viện ảnh chưa được hiển thị."
     }
   }
 }

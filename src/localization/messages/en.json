@@ -1369,7 +1369,7 @@
       "readFailed": "Some Gallery folders could not be read.",
       "empty": "No photos or videos found.",
       "itemCount": "{count} item | {count} items",
-      "sourceLimit": "Some folders reached the Gallery item limit."
+      "sourceLimit": "Not all Gallery items are shown."
     }
   }
 }

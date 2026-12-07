@@ -46,6 +46,7 @@ const props = withDefaults(defineProps<{
 });
 
 const {
+  handleContextMenuAction,
   openEntriesInNewTabs,
   renameItem,
   createNewItem,
@@ -269,6 +270,7 @@ function handleNewItemCancel() {
       :path="path"
       :disable-destructive-actions="props.disableDestructiveActions"
       :is-current-directory-context="props.isCurrentDirectoryContext"
+      @action="handleContextMenuAction"
       @rename="handleRename"
       @paste="handlePaste"
       @create-new-item="handleCreateNewItem"

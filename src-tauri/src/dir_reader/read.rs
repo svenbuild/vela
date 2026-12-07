@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 use super::types::{
@@ -780,10 +781,6 @@ fn gallery_hidden_or_system(path: &Path, metadata: &fs::Metadata) -> bool {
 }
 
 fn gallery_walk_entry(entry: &walkdir::DirEntry) -> bool {
-    if entry.depth() == 0 {
-        return true;
-    }
-
     let name = entry.file_name().to_string_lossy();
     if name.starts_with('.')
         || name.eq_ignore_ascii_case("$RECYCLE.BIN")
@@ -807,6 +804,7 @@ pub fn read_gallery_folder(
     path: String,
     extensions: Vec<String>,
     token: &CancellationToken,
+    deadline: Instant,
 ) -> Result<GalleryListing, String> {
     let path = Path::new(&path);
     if !path.is_absolute() {
@@ -817,35 +815,36 @@ pub fn read_gallery_folder(
         entries: Vec::new(),
         truncated: false,
     };
+    let finished = || token.is_cancelled() || Instant::now() >= deadline;
+    if !finished() {
+        match fs::metadata(path) {
+            Ok(metadata) if metadata.is_dir() => {}
+            Ok(_) => return Err("Gallery folder is not a directory".into()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(listing),
+            Err(error) => return Err(error.to_string()),
+        }
+    }
+
     let extensions: HashSet<_> = extensions.into_iter().collect();
     let mut walker = walkdir::WalkDir::new(path)
+        .follow_root_links(true)
+        .min_depth(1)
         .into_iter()
-        .filter_entry(gallery_walk_entry);
+        // Yield control even if the remaining entries would all be filtered out.
+        .filter_entry(|entry| finished() || gallery_walk_entry(entry));
 
-    while !token.is_cancelled() {
+    while !finished() {
         let Some(result) = walker.next() else {
             break;
         };
+        if finished() {
+            break;
+        }
         let entry = match result {
             Ok(entry) => entry,
-            Err(error) if error.depth() == 0 => {
-                if error
-                    .io_error()
-                    .is_some_and(|error| error.kind() == std::io::ErrorKind::NotFound)
-                {
-                    return Ok(listing);
-                }
-                return Err(error.to_string());
-            }
+            Err(error) if error.depth() == 0 => return Err(error.to_string()),
             Err(_) => continue,
         };
-
-        if entry.depth() == 0 {
-            if !entry.file_type().is_dir() {
-                return Err("Gallery folder is not a directory".into());
-            }
-            continue;
-        }
 
         if !entry.file_type().is_file() {
             continue;
@@ -897,6 +896,7 @@ pub fn read_gallery_folder(
         return Err("Gallery scan cancelled".into());
     }
 
+    listing.truncated |= Instant::now() >= deadline;
     listing.entries.sort_unstable_by(|a, b| {
         b.modified_time.cmp(&a.modified_time).then_with(|| a.path.cmp(&b.path))
     });
@@ -1099,6 +1099,7 @@ mod tests {
             root.to_str().unwrap().to_string(),
             vec!["jpg".into(), "webm".into()],
             &CancellationToken::new(),
+            Instant::now() + std::time::Duration::from_secs(30),
         )
         .unwrap()
         .entries;
@@ -1106,6 +1107,46 @@ mod tests {
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0].name, "movie.webm");
         assert_eq!(entries[1].name, "photo.JPG");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn gallery_follows_only_the_selected_root_link() {
+        let source = tempfile::tempdir().unwrap();
+        let pictures = source.path().join("Pictures");
+        let outside = source.path().join("outside");
+        let root_link = source.path().join("gallery");
+        fs::create_dir(&pictures).unwrap();
+        fs::create_dir(&outside).unwrap();
+        fs::write(pictures.join("visible.jpg"), b"photo").unwrap();
+        fs::write(outside.join("hidden.jpg"), b"photo").unwrap();
+        std::os::unix::fs::symlink(&pictures, &root_link).unwrap();
+        std::os::unix::fs::symlink(&outside, pictures.join("outside")).unwrap();
+
+        let listing = read_gallery_folder(
+            root_link.to_str().unwrap().into(),
+            vec!["jpg".into()],
+            &CancellationToken::new(),
+            Instant::now() + std::time::Duration::from_secs(30),
+        )
+        .unwrap();
+
+        assert_eq!(listing.entries.len(), 1);
+        assert_eq!(listing.entries[0].path, root_link.join("visible.jpg").to_str().unwrap());
+    }
+
+    #[test]
+    fn gallery_deadline_returns_a_truncated_listing() {
+        let source = tempfile::tempdir().unwrap();
+        let listing = read_gallery_folder(
+            source.path().to_str().unwrap().into(),
+            vec!["jpg".into()],
+            &CancellationToken::new(),
+            Instant::now(),
+        )
+        .unwrap();
+
+        assert!(listing.truncated);
     }
 
     #[test]
@@ -1118,6 +1159,7 @@ mod tests {
             source.path().to_str().unwrap().into(),
             vec!["jpg".into()],
             &token,
+            Instant::now() + std::time::Duration::from_secs(30),
         );
         assert!(result.is_err());
     }

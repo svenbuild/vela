@@ -14,7 +14,6 @@ import {
 import FileBrowserActionsMenu from '@/modules/navigator/components/file-browser/file-browser-actions-menu.vue';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import type { DirEntry } from '@/types/dir-entry';
-import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
 import { getContextMenuPasteTarget } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import type { LinkCreationKind } from '@/utils/link-operations';
 
@@ -30,14 +29,13 @@ const props = withDefaults(defineProps<{
 });
 
 const emit = defineEmits<{
+  action: [action: ContextMenuAction, entries: DirEntry[]];
   rename: [entry: DirEntry];
   createNewItem: [type: 'file' | 'directory', targetPaths: string[]];
   paste: [targetDir: string];
   openWith: [];
   createLink: [kind: LinkCreationKind];
 }>();
-
-const { handleContextMenuAction } = useDirEntryActions();
 
 const { t } = useI18n();
 
@@ -65,7 +63,7 @@ function handleAction(action: ContextMenuAction) {
     return;
   }
 
-  handleContextMenuAction(action, props.entries);
+  emit('action', action, props.entries);
 }
 </script>
 

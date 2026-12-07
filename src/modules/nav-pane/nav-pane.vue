@@ -22,7 +22,7 @@ import { useDrives } from '@/modules/home/composables';
 import { getIconComponent, useUserDirectories } from '@/modules/home/composables/use-user-directories';
 import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
 import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
-import { guessPathIsFile } from '@/utils/dashboard-item-is-file';
+import { isFavoriteFile } from '@/utils/dashboard-item-is-file';
 import { resolveDirEntry } from '@/utils/virtual-locations';
 import { NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
@@ -85,7 +85,7 @@ const quickAccessItems = computed<NavPaneItem[]>(() => {
   const favorites = userStatsStore.favorites
     .filter(favorite => !directories.some(directory => arePathsEquivalent(directory.path, favorite.path)))
     .map((favorite) => {
-      const isFile = guessPathIsFile(getPathDisplayName(favorite.path));
+      const isFile = isFavoriteFile(favorite);
 
       return {
         key: `fav:${favorite.path}`,

@@ -33,6 +33,7 @@ import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
+import { resolveDirEntry } from '@/utils/virtual-locations';
 
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
@@ -177,12 +178,13 @@ export const useUserStatsStore = defineStore('userStats', () => {
     return userStats.value.favorites.some(item => item.path === path);
   }
 
-  async function addToFavorites(path: string) {
+  async function addToFavorites(path: string, isFile?: boolean) {
     if (isFavorite(path)) return;
 
     const newFavorite: FavoriteItem = {
       path,
       addedAt: Date.now(),
+      isFile,
     };
 
     userStats.value.favorites.push(newFavorite);
@@ -198,13 +200,13 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
   }
 
-  async function toggleFavorite(path: string): Promise<boolean> {
+  async function toggleFavorite(path: string, isFile?: boolean): Promise<boolean> {
     if (isFavorite(path)) {
       await removeFromFavorites(path);
       return false;
     }
     else {
-      await addToFavorites(path);
+      await addToFavorites(path, isFile);
       return true;
     }
   }
@@ -601,13 +603,35 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
     const nonExistentPaths = new Set<string>();
     let resolvedCheckCount = 0;
-    const pathsToCheck = Array.from(allPaths).filter(path => !isDriveListVirtualPath(path));
+    const untypedFavorites = new Map(userStats.value.favorites
+      .filter(item => item.isFile === undefined)
+      .map(item => [item.path, item]));
+    const pathsToCheck = Array.from(allPaths).filter(path => untypedFavorites.has(path) || !isDriveListVirtualPath(path));
+    let resolvedFavoriteTypes = false;
 
     if (pathsToCheck.length === 0) return;
 
     for (let startIndex = 0; startIndex < pathsToCheck.length; startIndex += PATH_EXISTS_BATCH_SIZE) {
       const batchPaths = pathsToCheck.slice(startIndex, startIndex + PATH_EXISTS_BATCH_SIZE);
       const batchResults = await Promise.all(batchPaths.map(async (path) => {
+        const favorite = untypedFavorites.get(path);
+
+        if (favorite) {
+          const entry = await resolveDirEntry(path);
+
+          if (entry) {
+            if (favorite.path === path && favorite.isFile === undefined) {
+              favorite.isFile = entry.is_file;
+              resolvedFavoriteTypes = true;
+            }
+
+            return {
+              path,
+              exists: true,
+            };
+          }
+        }
+
         try {
           const exists = await invoke<boolean | null>('path_exists_with_timeout', {
             path,
@@ -636,29 +660,18 @@ export const useUserStatsStore = defineStore('userStats', () => {
       }
     }
 
-    if (nonExistentPaths.size === 0) return;
+    const canPrune = nonExistentPaths.size > 0
+      && resolvedCheckCount > 0
+      && nonExistentPaths.size < allPaths.size;
 
-    if (resolvedCheckCount === 0 || nonExistentPaths.size === allPaths.size) {
-      return;
+    if (canPrune) {
+      userStats.value.favorites = userStats.value.favorites.filter(item => !nonExistentPaths.has(item.path));
+      userStats.value.taggedItems = userStats.value.taggedItems.filter(item => !nonExistentPaths.has(item.path));
+      userStats.value.history = userStats.value.history.filter(item => !nonExistentPaths.has(item.path));
+      userStats.value.frequentItems = userStats.value.frequentItems.filter(item => !nonExistentPaths.has(item.path));
     }
 
-    userStats.value.favorites = userStats.value.favorites.filter(
-      item => !nonExistentPaths.has(item.path),
-    );
-
-    userStats.value.taggedItems = userStats.value.taggedItems.filter(
-      item => !nonExistentPaths.has(item.path),
-    );
-
-    userStats.value.history = userStats.value.history.filter(
-      item => !nonExistentPaths.has(item.path),
-    );
-
-    userStats.value.frequentItems = userStats.value.frequentItems.filter(
-      item => !nonExistentPaths.has(item.path),
-    );
-
-    await saveStats();
+    if (canPrune || resolvedFavoriteTypes) await saveStats();
   }
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {

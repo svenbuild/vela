@@ -9,7 +9,7 @@ import { useItemOpener } from '@/composables/use-item-opener';
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import { guessPathIsFile } from '@/utils/dashboard-item-is-file';
+import { isFavoriteFile } from '@/utils/dashboard-item-is-file';
 import { getParentPath, getPathDisplayName } from '@/utils/normalize-path';
 import { formatRelativeDateDisplay } from '@/utils/relative-date-display';
 import { resolveDirEntry } from '@/utils/virtual-locations';
@@ -28,13 +28,10 @@ const { openItem } = useItemOpener();
 const recent = computed(() => stats.sortedHistory.filter(item => item.isFile).slice(0, RECENT_FILE_COUNT));
 const { clockRef } = useRelativeDateDisplayClock(() => recent.value.length > 0);
 
-const favorites = computed<HomeItem[]>(() => {
-  const knownTypes = new Map(stats.history.map(item => [item.path, item.isFile]));
-  return stats.favorites.map(item => ({
-    path: item.path,
-    isFile: knownTypes.get(item.path) ?? guessPathIsFile(getPathDisplayName(item.path)),
-  }));
-});
+const favorites = computed<HomeItem[]>(() => stats.favorites.map(item => ({
+  path: item.path,
+  isFile: isFavoriteFile(item),
+})));
 
 const sections = computed(() => [
   {

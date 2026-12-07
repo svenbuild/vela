@@ -1369,7 +1369,7 @@
       "readFailed": "No se pudieron leer algunas carpetas de la galería.",
       "empty": "No se encontraron fotos ni vídeos.",
       "itemCount": "{count} elemento | {count} elementos",
-      "sourceLimit": "Algunas carpetas alcanzaron el límite de elementos de la galería."
+      "sourceLimit": "No se muestran todos los elementos de la galería."
     }
   }
 }

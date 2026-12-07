@@ -1369,7 +1369,7 @@
       "readFailed": "Bazı galeri klasörleri okunamadı.",
       "empty": "Fotoğraf veya video bulunamadı.",
       "itemCount": "{count} öğe",
-      "sourceLimit": "Bazı klasörler galerideki öğe sınırına ulaştı."
+      "sourceLimit": "Galerideki tüm öğeler gösterilmiyor."
     }
   }
 }

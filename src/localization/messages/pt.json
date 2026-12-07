@@ -1369,7 +1369,7 @@
       "readFailed": "Não foi possível ler algumas pastas da galeria.",
       "empty": "Nenhuma foto ou vídeo encontrado.",
       "itemCount": "{count} item | {count} itens",
-      "sourceLimit": "Algumas pastas atingiram o limite de itens da galeria."
+      "sourceLimit": "Alguns itens da galeria não estão visíveis."
     }
   }
 }

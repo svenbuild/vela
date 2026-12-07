@@ -2,7 +2,7 @@
 
 import { readonly, ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
-import { FILE_EXTENSIONS } from '@/constants';
+import { QUICK_VIEW_IMAGE_EXTENSIONS, QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { isSameOrDescendantPath } from '@/utils/normalize-path';
@@ -13,45 +13,48 @@ export interface GalleryListing {
   truncated: boolean;
 }
 
-const extensions = [...FILE_EXTENSIONS.IMAGE, ...FILE_EXTENSIONS.VIDEO];
-const listings = new Map<string, {
+const extensions = [...QUICK_VIEW_IMAGE_EXTENSIONS, ...QUICK_VIEW_VIDEO_EXTENSIONS];
+const cachedListings = new Map<string, GalleryListing>();
+const scans = new Map<string, {
   listing: Promise<GalleryListing>;
-  cancel: (() => void) | null;
+  cancel: () => void;
 }>();
 const revision = ref(0);
 export const galleryListingsRevision = readonly(revision);
 
+function discardScan(key: string) {
+  scans.get(key)?.cancel();
+  scans.delete(key);
+}
+
 function discardListing(key: string) {
-  listings.get(key)?.cancel?.();
-  listings.delete(key);
+  discardScan(key);
+  cachedListings.delete(key);
 }
 
 export function discardUnusedGalleryListings(folders: readonly string[]) {
   const current = new Set(folders.map(normalizePathForComparison));
 
-  for (const key of listings.keys()) {
-    if (!current.has(key)) {
-      discardListing(key);
-    }
+  for (const key of [...cachedListings.keys(), ...scans.keys()]) {
+    if (!current.has(key)) discardListing(key);
   }
 }
 
 export function cancelPendingGalleryListings() {
-  for (const [key, source] of listings) {
-    if (source.cancel) {
-      discardListing(key);
-    }
+  for (const key of scans.keys()) {
+    discardScan(key);
   }
 }
 
-export function invalidateGalleryListings(changedPaths: readonly string[]) {
-  if (!listings.size) return;
+export function invalidateGalleryListings(changedPaths: readonly string[], includeDescendantSources = false) {
+  if (!scans.size && !cachedListings.size) return;
 
   const paths = changedPaths.map(normalizePathForComparison);
   let invalidated = false;
 
-  for (const source of listings.keys()) {
-    if (paths.some(path => isSameOrDescendantPath(path, source) || isSameOrDescendantPath(source, path))) {
+  for (const source of new Set([...scans.keys(), ...cachedListings.keys()])) {
+    if (paths.some(path => isSameOrDescendantPath(path, source)
+      || (includeDescendantSources && isSameOrDescendantPath(source, path)))) {
       discardListing(source);
       invalidated = true;
     }
@@ -60,11 +63,18 @@ export function invalidateGalleryListings(changedPaths: readonly string[]) {
   if (invalidated) revision.value++;
 }
 
-export function getGalleryListing(path: string): Promise<GalleryListing> {
-  const key = normalizePathForComparison(path);
-  const cached = listings.get(key);
+export function getCachedGalleryListing(path: string): GalleryListing | undefined {
+  return cachedListings.get(normalizePathForComparison(path));
+}
 
-  if (cached) return cached.listing;
+export function getGalleryListing(path: string, refresh = false): Promise<GalleryListing> {
+  const key = normalizePathForComparison(path);
+  const scan = scans.get(key);
+
+  if (scan) return scan.listing;
+
+  const cached = cachedListings.get(key);
+  if (cached && !refresh) return Promise.resolve(cached);
 
   const requestId = uniqueId();
   const prepared = invoke<void>('prepare_gallery_scan', { requestId });
@@ -84,18 +94,12 @@ export function getGalleryListing(path: string): Promise<GalleryListing> {
       requestId,
     });
   }).then((result) => {
-    const source = listings.get(key);
-
-    if (source?.listing === listing) source.cancel = null;
+    if (scans.get(key)?.listing === listing) cachedListings.set(key, result);
     return result;
-  }).catch((error) => {
-    if (listings.get(key)?.listing === listing) {
-      listings.delete(key);
-    }
-
-    throw error;
+  }).finally(() => {
+    if (scans.get(key)?.listing === listing) scans.delete(key);
   });
-  listings.set(key, {
+  scans.set(key, {
     listing,
     cancel,
   });

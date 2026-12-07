@@ -21,7 +21,7 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { quickViewSupportedPathsFromVisibleEntries, useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { FILE_EXTENSIONS } from '@/constants';
+import { QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { useTextDirection } from '@/composables/use-text-direction';
@@ -30,8 +30,8 @@ import {
   cancelPendingGalleryListings,
   discardUnusedGalleryListings,
   galleryListingsRevision,
+  getCachedGalleryListing,
   getGalleryListing,
-  invalidateGalleryListings,
   type GalleryListing,
 } from '../utils/gallery-listing';
 
@@ -63,7 +63,7 @@ const selectedPath = ref('');
 const search = ref('');
 const filter = ref<'all' | 'photos' | 'videos'>('all');
 const filters = ['all', 'photos', 'videos'] as const;
-const videoExtensions = new Set(FILE_EXTENSIONS.VIDEO);
+const videoExtensions = new Set(QUICK_VIEW_VIDEO_EXTENSIONS);
 
 const picturesPath = computed(() => pathsStore.userPaths.pictureDir);
 const folders = computed(() => [...new Map(
@@ -76,7 +76,7 @@ function isVideo(entry: DirEntry) {
   return entry.ext !== null && videoExtensions.has(entry.ext);
 }
 
-watch([folders, refreshCount, galleryListingsRevision], ([paths], _previous, onCleanup) => {
+watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCleanup) => {
   let active = true;
   onCleanup(() => {
     active = false;
@@ -91,13 +91,17 @@ watch([folders, refreshCount, galleryListingsRevision], ([paths], _previous, onC
     if (!paths.includes(path)) sourceListings.delete(path);
   }
 
+  const refreshExisting = !previous?.[0]?.length || previous[1] !== refreshCount.value;
+
   for (const path of paths) {
-    void getGalleryListing(path).then((listing) => {
+    const cached = getCachedGalleryListing(path);
+    if (cached && !sourceListings.has(path)) sourceListings.set(path, cached);
+
+    void getGalleryListing(path, refreshExisting).then((listing) => {
       if (active) sourceListings.set(path, listing);
     }).catch((error) => {
       if (!active) return;
 
-      sourceListings.delete(path);
       failed.value = true;
       console.error('Failed to read Gallery folder:', error);
     }).finally(() => {
@@ -108,7 +112,6 @@ watch([folders, refreshCount, galleryListingsRevision], ([paths], _previous, onC
 }, { immediate: true });
 
 function refresh() {
-  invalidateGalleryListings(folders.value);
   refreshCount.value++;
 }
 
@@ -250,6 +253,7 @@ function handleGalleryKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     event.stopPropagation();
+    scrollItemIntoView(rowIndex);
     const entry = row.entries[column];
 
     if (event.key === 'Enter') void openItem(entry.path, true);

@@ -794,7 +794,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathRenamed(oldPath: string, newPath: string) {
-    invalidateGalleryListings([oldPath, newPath]);
+    invalidateGalleryListings([oldPath, newPath], true);
     forEachKnownTab(tab => updateTabPathAfterRename(tab, oldPath, newPath));
     updateTabHistoryPaths(path => replacePathPrefix(path, oldPath, newPath));
     pathRenameEpoch.value += 1;
@@ -805,7 +805,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathsMoved(movedPaths: MovedPathPair[]) {
-    invalidateGalleryListings(movedPaths.flatMap(({ from, to }) => [from, to]));
+    invalidateGalleryListings(movedPaths.flatMap(({ from, to }) => [from, to]), true);
     const resolveMovedPath = createMovedPathResolver(movedPaths);
     forEachKnownTab(tab => updateTabPathAfterMove(tab, resolveMovedPath));
     updateTabHistoryPaths(resolveMovedPath);
@@ -814,7 +814,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function handlePathsDeleted(paths: string[]) {
-    invalidateGalleryListings(paths);
+    invalidateGalleryListings(paths, true);
     const defaultDirectoryPath = resolveDefaultDirectoryPath(
       createDefaultDirectoryResolveInput(
         userSettingsStore.userSettings.navigator?.defaultDirectory,
