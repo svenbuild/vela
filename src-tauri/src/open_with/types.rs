@@ -24,6 +24,8 @@ pub struct GetAssociatedProgramsResult {
     pub recommended_programs: Vec<AssociatedProgram>,
     pub other_programs: Vec<AssociatedProgram>,
     pub default_program: Option<AssociatedProgram>,
+    /// The type the default app is stored for: a MIME type on Linux, an extension on Windows.
+    pub file_type: Option<String>,
     pub error: Option<String>,
 }
 

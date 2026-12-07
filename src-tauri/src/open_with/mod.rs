@@ -39,30 +39,43 @@ use utils::canonicalize_path;
 #[cfg(windows)]
 use utils::{path_for_selection, prepare_shell_path};
 
+/// Runs off the main thread: it starts helper processes on Linux and loads icons.
 #[tauri::command]
-pub fn get_associated_programs(file_path: String) -> GetAssociatedProgramsResult {
-    #[cfg(target_os = "windows")]
-    {
-        windows::get_associated_programs_impl(&file_path)
-    }
-    #[cfg(target_os = "linux")]
-    {
-        linux::get_associated_programs_impl(&file_path)
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-    {
-        let _ = file_path;
-        GetAssociatedProgramsResult {
+pub async fn get_associated_programs(file_path: String) -> GetAssociatedProgramsResult {
+    tauri::async_runtime::spawn_blocking(move || associated_programs(&file_path))
+        .await
+        .unwrap_or_else(|error| GetAssociatedProgramsResult {
             success: false,
             recommended_programs: vec![],
             other_programs: vec![],
             default_program: None,
-            error: Some(
-                "Open With functionality is only supported on Windows and Linux currently"
-                    .to_string(),
-            ),
-        }
+            file_type: None,
+            error: Some(error.to_string()),
+        })
+}
+
+fn associated_programs(file_path: &str) -> GetAssociatedProgramsResult {
+    #[cfg(target_os = "windows")]
+    {
+        windows::get_associated_programs_impl(file_path)
     }
+    #[cfg(target_os = "linux")]
+    {
+        linux::get_associated_programs_impl(file_path)
+    }
+}
+
+/// Every installed app that can open files, for "Choose another app" (Linux only;
+/// Windows uses the system dialog).
+#[tauri::command]
+pub async fn get_installed_apps() -> Result<Vec<types::AssociatedProgram>, String> {
+    #[cfg(target_os = "linux")]
+    return tauri::async_runtime::spawn_blocking(linux::installed_apps)
+        .await
+        .map_err(|error| error.to_string());
+
+    #[cfg(not(target_os = "linux"))]
+    Err("Listing installed apps is only supported on Linux".into())
 }
 
 fn failed_result(error_message: String) -> OpenWithResult {

@@ -26,6 +26,21 @@ pub(super) struct DesktopEntry {
     name: Option<String>,
     exec: Option<String>,
     icon: Option<String>,
+    is_application: bool,
+    hidden: bool,
+}
+
+impl DesktopEntry {
+    /// Shown in "Choose another app": a visible app that takes files as arguments.
+    fn opens_files(&self) -> bool {
+        self.is_application
+            && !self.hidden
+            && self.exec.as_deref().is_some_and(|exec| {
+                ["%f", "%F", "%u", "%U"]
+                    .iter()
+                    .any(|code| exec.contains(code))
+            })
+    }
 }
 
 pub(super) fn get_gio_mime_info(mime_type: &str) -> Option<GioMimeInfo> {
@@ -206,7 +221,9 @@ pub(super) fn get_mimeapps_entries(mime_type: &str) -> MimeappsEntries {
 
 pub(super) fn get_xdg_default_app(mime_type: &str) -> Option<String> {
     crate::system_integration::mime::query_default(mime_type)
-        .map_err(|error| log::warn!("Open With Linux: could not query default for {mime_type}: {error}"))
+        .map_err(|error| {
+            log::warn!("Open With Linux: could not query default for {mime_type}: {error}")
+        })
         .ok()
         .flatten()
 }
@@ -352,37 +369,74 @@ pub(super) fn desktop_id_to_program(
     is_default: bool,
 ) -> Option<AssociatedProgram> {
     let desktop_file_path = find_desktop_file(desktop_id);
-    let entry = desktop_file_path
-        .as_ref()
-        .and_then(|path| read_desktop_entry(path));
-
-    let name = entry
-        .as_ref()
-        .and_then(|value| value.name.clone())
-        .unwrap_or_else(|| desktop_id.trim_end_matches(".desktop").to_string());
-
-    let exec_path = entry
-        .as_ref()
-        .and_then(|value| value.exec.as_ref())
-        .and_then(|value| parse_exec_command(value))
-        .and_then(|value| resolve_executable_path(&value));
-
-    let icon = entry
-        .as_ref()
-        .and_then(|value| value.icon.as_ref())
-        .and_then(|value| resolve_icon_path(value, desktop_file_path.as_ref()))
-        .or_else(|| exec_path.as_ref().and_then(|value| get_program_icon(value)));
-
     if desktop_file_path.is_none() {
         log::warn!("Open With Linux: desktop file not found {}", desktop_id);
     }
+    let entry = desktop_file_path
+        .as_ref()
+        .and_then(|path| read_desktop_entry(path));
+    Some(build_program(
+        desktop_id,
+        desktop_file_path.as_ref(),
+        entry.as_ref(),
+        is_default,
+    ))
+}
 
-    Some(AssociatedProgram {
+fn build_program(
+    desktop_id: &str,
+    desktop_file_path: Option<&PathBuf>,
+    entry: Option<&DesktopEntry>,
+    is_default: bool,
+) -> AssociatedProgram {
+    let name = entry
+        .and_then(|value| value.name.clone())
+        .unwrap_or_else(|| desktop_id.trim_end_matches(".desktop").to_string());
+
+    let icon = entry
+        .and_then(|value| value.icon.as_ref())
+        .and_then(|value| resolve_icon_path(value, desktop_file_path))
+        .or_else(|| {
+            entry
+                .and_then(|value| value.exec.as_ref())
+                .and_then(|value| parse_exec_command(value))
+                .and_then(|value| resolve_executable_path(&value))
+                .and_then(|value| get_program_icon(&value))
+        });
+
+    AssociatedProgram {
         name,
         path: desktop_id.to_string(),
         icon,
         is_default,
-    })
+    }
+}
+
+/// All installed apps that can open files, sorted by name. The first desktop
+/// file with an ID wins, so a user entry with `Hidden` or `NoDisplay` hides a
+/// system one.
+pub(crate) fn installed_apps() -> Vec<AssociatedProgram> {
+    let mut seen_ids: HashSet<String> = HashSet::new();
+    let mut programs: Vec<AssociatedProgram> = Vec::new();
+
+    for directory in application_dirs() {
+        let Ok(dir_entries) = fs::read_dir(&directory) else {
+            continue;
+        };
+        for dir_entry in dir_entries.flatten() {
+            let file_name = dir_entry.file_name().to_string_lossy().into_owned();
+            if !file_name.ends_with(".desktop") || !seen_ids.insert(file_name.clone()) {
+                continue;
+            }
+            let path = dir_entry.path();
+            if let Some(entry) = read_desktop_entry(&path).filter(DesktopEntry::opens_files) {
+                programs.push(build_program(&file_name, Some(&path), Some(&entry), false));
+            }
+        }
+    }
+
+    programs.sort_by_cached_key(|program| program.name.to_lowercase());
+    programs
 }
 
 fn read_desktop_entry(file_path: &Path) -> Option<DesktopEntry> {
@@ -391,6 +445,8 @@ fn read_desktop_entry(file_path: &Path) -> Option<DesktopEntry> {
     let mut name: Option<String> = None;
     let mut exec: Option<String> = None;
     let mut icon: Option<String> = None;
+    let mut is_application = false;
+    let mut hidden = false;
 
     for line in content.lines() {
         let trimmed = line.trim();
@@ -408,12 +464,20 @@ fn read_desktop_entry(file_path: &Path) -> Option<DesktopEntry> {
                 "Name" => name = Some(value.trim().to_string()),
                 "Exec" => exec = Some(value.trim().to_string()),
                 "Icon" => icon = Some(value.trim().to_string()),
+                "Type" => is_application = value.trim() == "Application",
+                "NoDisplay" | "Hidden" => hidden |= value.trim() == "true",
                 _ => {}
             }
         }
     }
 
-    Some(DesktopEntry { name, exec, icon })
+    Some(DesktopEntry {
+        name,
+        exec,
+        icon,
+        is_application,
+        hidden,
+    })
 }
 
 fn parse_exec_command(value: &str) -> Option<String> {
@@ -536,7 +600,7 @@ fn get_icon_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-pub(crate) fn find_desktop_file(desktop_id: &str) -> Option<PathBuf> {
+fn application_dirs() -> Vec<PathBuf> {
     let mut search_dirs: Vec<PathBuf> = Vec::new();
 
     if let Ok(data_home) = env::var("XDG_DATA_HOME") {
@@ -560,20 +624,20 @@ pub(crate) fn find_desktop_file(desktop_id: &str) -> Option<PathBuf> {
     }
     search_dirs.push(PathBuf::from("/var/lib/flatpak/exports/share/applications"));
 
+    search_dirs
+}
+
+pub(crate) fn find_desktop_file(desktop_id: &str) -> Option<PathBuf> {
     let target_name = if desktop_id.ends_with(".desktop") {
         desktop_id.to_string()
     } else {
         format!("{}.desktop", desktop_id)
     };
 
-    for base in search_dirs {
-        let candidate = base.join(&target_name);
-        if candidate.exists() {
-            return Some(candidate);
-        }
-    }
-
-    None
+    application_dirs()
+        .into_iter()
+        .map(|base| base.join(&target_name))
+        .find(|candidate| candidate.exists())
 }
 
 #[cfg(test)]
@@ -588,7 +652,37 @@ mod tests {
         let entry = read_desktop_entry(&desktop_file).unwrap();
         assert_eq!(entry.name.as_deref(), Some("Viewer"));
         assert_eq!(entry.icon.as_deref(), Some("viewer"));
-        assert_eq!(parse_exec_command(entry.exec.as_deref().unwrap()).as_deref(), Some("/opt/file viewer"));
+        assert_eq!(
+            parse_exec_command(entry.exec.as_deref().unwrap()).as_deref(),
+            Some("/opt/file viewer")
+        );
+    }
+
+    #[test]
+    fn only_visible_apps_that_take_files_are_listed() {
+        let temp = tempfile::tempdir().unwrap();
+        let cases = [
+            ("[Desktop Entry]\nType=Application\nExec=viewer %U\n", true),
+            ("[Desktop Entry]\nType=Application\nExec=viewer\n", false),
+            (
+                "[Desktop Entry]\nType=Application\nExec=viewer %f\nNoDisplay=true\n",
+                false,
+            ),
+            (
+                "[Desktop Entry]\nType=Application\nExec=viewer %F\nHidden=true\n",
+                false,
+            ),
+            ("[Desktop Entry]\nType=Link\nExec=viewer %u\n", false),
+        ];
+        for (content, expected) in cases {
+            let file = temp.path().join("app.desktop");
+            fs::write(&file, content).unwrap();
+            assert_eq!(
+                read_desktop_entry(&file).unwrap().opens_files(),
+                expected,
+                "{content}"
+            );
+        }
     }
 
     #[test]
@@ -596,7 +690,11 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let file = temp.path().join("mimeapps.list");
         fs::write(&file, "[Default Applications]\nimage/png=other.desktop;\ntext/plain=first.desktop;second.desktop;\ntext/plain=ignored.desktop;\n[Added Associations]\ntext/plain=extra.desktop;extra.desktop;\n[Removed Associations]\ntext/plain=removed.desktop;\n").unwrap();
-        let mut entries = MimeappsEntries { default_app: None, recommended_apps: Vec::new(), other_apps: Vec::new() };
+        let mut entries = MimeappsEntries {
+            default_app: None,
+            recommended_apps: Vec::new(),
+            other_apps: Vec::new(),
+        };
         read_mimeapps_file(&file, "text/plain", &mut entries);
         assert_eq!(entries.default_app.as_deref(), Some("first.desktop"));
         assert_eq!(entries.other_apps, vec!["extra.desktop"]);

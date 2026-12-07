@@ -20,6 +20,7 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
             recommended_programs: vec![],
             other_programs: vec![],
             default_program: None,
+            file_type: None,
             error: Some(format!("Path not found: {}", file_path)),
         };
     }
@@ -39,6 +40,7 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
                 recommended_programs: vec![],
                 other_programs: vec![],
                 default_program: None,
+                file_type: None,
                 error: Some(message),
             };
         }
@@ -134,6 +136,7 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
         recommended_programs,
         other_programs,
         default_program,
+        file_type: Some(mime_type),
         error: None,
     }
 }

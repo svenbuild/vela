@@ -534,6 +534,7 @@ pub fn run() {
             open_with::invoke_modern_context_menu_item,
             open_with::open_native_properties,
             open_with::set_default_app_for_mime,
+            open_with::get_installed_apps,
             system_integration::list_trash,
             #[cfg(any(target_os = "linux", windows))]
             system_integration::trash_document_generation,

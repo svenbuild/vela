@@ -35,6 +35,7 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
                     recommended_programs: vec![],
                     other_programs: vec![],
                     default_program: None,
+                    file_type: None,
                     error: Some("File has no extension".to_string()),
                 };
             }
@@ -42,7 +43,6 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
     };
 
     let mut recommended_programs: Vec<AssociatedProgram> = Vec::new();
-    let mut other_programs: Vec<AssociatedProgram> = Vec::new();
     let mut seen_paths: HashSet<String> = HashSet::new();
     let mut default_program: Option<AssociatedProgram> = None;
 
@@ -89,33 +89,6 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
                     fetched = 0;
                 }
             }
-
-            let enum_result: Result<IEnumAssocHandlers, _> =
-                SHAssocEnumHandlers(&assoc_hstring, ASSOC_FILTER(0));
-
-            if let Ok(enum_handlers) = enum_result {
-                let mut handlers: [Option<IAssocHandler>; 30] = Default::default();
-                let mut fetched: u32 = 0;
-
-                while enum_handlers
-                    .Next(&mut handlers, Some(&mut fetched))
-                    .is_ok()
-                    && fetched > 0
-                {
-                    for handler in handlers.iter().take(fetched as usize).flatten() {
-                        if let Some(program) = extract_handler_info(handler, &seen_paths) {
-                            seen_paths.insert(program.name.to_lowercase());
-                            seen_paths.insert(program.path.to_lowercase());
-                            other_programs.push(program);
-                        }
-                    }
-
-                    for handler in handlers.iter_mut() {
-                        *handler = None;
-                    }
-                    fetched = 0;
-                }
-            }
         }
 
         if needs_uninit {
@@ -136,8 +109,9 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
     GetAssociatedProgramsResult {
         success: true,
         recommended_programs,
-        other_programs,
+        other_programs: vec![],
         default_program,
+        file_type: (!is_directory).then(|| association_types[0].clone()),
         error: None,
     }
 }
