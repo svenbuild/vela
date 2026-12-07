@@ -23,6 +23,8 @@ export function useFileBrowserKeyboardNavigation(options: {
   isRtl: () => boolean;
   selectEntry: (entry: DirEntry) => void;
   selectRange: (fromEntry: DirEntry, toEntry: DirEntry, additive?: boolean) => void;
+  clearPendingFocusRequest: () => void;
+  cancelPendingScrollRestore: () => void;
   scrollToPath: ScrollToFileBrowserPath;
   getEntryElement?: (path: string) => HTMLElement | null;
   getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
@@ -71,6 +73,9 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function applyNavigationTarget(entry: DirEntry, extendSelection: boolean) {
+    options.clearPendingFocusRequest();
+    options.cancelPendingScrollRestore();
+
     if (extendSelection) {
       const anchor = options.lastSelectedEntry.value
         ?? options.focusedEntry.value

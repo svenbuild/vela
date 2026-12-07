@@ -43,6 +43,8 @@ function createKeyboardNavigationHarness(options: {
   initialSelection?: DirEntry;
   getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
   getEntryElement?: (path: string) => HTMLElement | null;
+  clearPendingFocusRequest?: () => void;
+  cancelPendingScrollRestore?: () => void;
   columnsFlowDown?: boolean;
   isRtl?: boolean;
 }) {
@@ -101,6 +103,8 @@ function createKeyboardNavigationHarness(options: {
     isRtl: () => options.isRtl ?? false,
     selectEntry,
     selectRange,
+    clearPendingFocusRequest: options.clearPendingFocusRequest ?? vi.fn(),
+    cancelPendingScrollRestore: options.cancelPendingScrollRestore ?? vi.fn(),
     scrollToPath,
     getEntryElement: options.getEntryElement,
     getGridNavigationEntry: options.getGridNavigationEntry,
@@ -276,6 +280,34 @@ describe('useFileBrowserKeyboardNavigation', () => {
     navigation.navigateBoundary('start', true);
     expect(selectedEntries.value).toEqual(entries.slice(0, 2));
     expect(focusedEntry.value).toEqual(entries[0]);
+  });
+
+  it('clears the pending focus request and cancels scroll restoration before revealing a keyboard target', () => {
+    const first = createEntry('first');
+    const pasted = createEntry('pasted');
+    const pendingFocusPath = ref<string | null>(pasted.path);
+    const clearPendingFocusRequest = vi.fn(() => {
+      pendingFocusPath.value = null;
+    });
+    const cancelPendingScrollRestore = vi.fn();
+    const { navigation, scrollToPath, selectedEntries } = createKeyboardNavigationHarness({
+      entries: [first, pasted],
+      columnsFlowDown: true,
+      grouping: () => 'none',
+      initialSelection: pasted,
+      clearPendingFocusRequest,
+      cancelPendingScrollRestore,
+    });
+
+    navigation.navigateBoundary('start');
+    expect(selectedEntries.value).toEqual([first]);
+    expect(pendingFocusPath.value).toBeNull();
+    expect(clearPendingFocusRequest).toHaveBeenCalledBefore(scrollToPath);
+    expect(cancelPendingScrollRestore).toHaveBeenCalledBefore(scrollToPath);
+
+    navigation.navigateUp();
+    expect(clearPendingFocusRequest).toHaveBeenCalledOnce();
+    expect(cancelPendingScrollRestore).toHaveBeenCalledOnce();
   });
 
   it('swaps the left and right arrows in a right-to-left grid', () => {

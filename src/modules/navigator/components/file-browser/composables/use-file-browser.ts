@@ -366,7 +366,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
   const scrollStateKey = computed(() => options.scrollStateKey?.());
 
-  useScrollRestoration({
+  const { cancelPendingRestore: cancelPendingScrollRestore } = useScrollRestoration({
     stateKey: scrollStateKey,
     scrollContainerRef: virtualLayout.scrollViewportRef,
     setScrollTop: virtualLayout.setScrollTop,
@@ -518,6 +518,8 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     isRtl: () => virtualLayout.isRtl.value,
     selectEntry: entry => selection.setSelection([entry]),
     selectRange: selection.selectRange,
+    clearPendingFocusRequest: selection.clearPendingFocusRequest,
+    cancelPendingScrollRestore,
     scrollToPath: virtualLayout.scrollToPath,
     getEntryElement: virtualLayout.getEntryElement,
     getGridNavigationEntry: virtualLayout.getGridNavigationEntry,

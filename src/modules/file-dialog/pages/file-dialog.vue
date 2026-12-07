@@ -173,7 +173,7 @@ function callPaneWithSelection(action: (pane: FileBrowserInstance, entries: DirE
 }
 
 function navigatePane(
-  method: 'navigateUp' | 'navigateDown' | 'navigateLeft' | 'navigateRight',
+  method: 'navigateUp' | 'navigateDown' | 'navigateLeft' | 'navigateRight' | 'navigateFirst' | 'navigateLast',
   event?: KeyboardEvent | MouseEvent,
 ): boolean {
   return callPane(pane => pane[method](isExtendSelectionShortcutEvent(event)));
@@ -198,6 +198,8 @@ const SHORTCUT_IDS = [
   'navigateDown',
   'navigateLeft',
   'navigateRight',
+  'navigateFirst',
+  'navigateLast',
   'openSelected',
   'navigateHistoryBack',
   'navigateHistoryForward',
@@ -222,6 +224,8 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('navigateDown', event => navigatePane('navigateDown', event));
   shortcutsStore.registerHandler('navigateLeft', event => navigatePane('navigateLeft', event));
   shortcutsStore.registerHandler('navigateRight', event => navigatePane('navigateRight', event));
+  shortcutsStore.registerHandler('navigateFirst', event => navigatePane('navigateFirst', event));
+  shortcutsStore.registerHandler('navigateLast', event => navigatePane('navigateLast', event));
   shortcutsStore.registerHandler('openSelected', () => callPane(pane => pane.openSelected()));
   shortcutsStore.registerHandler('navigateHistoryBack', () => callPane(pane => pane.goBack()));
   shortcutsStore.registerHandler('navigateHistoryForward', () => callPane(pane => pane.goForward()));
