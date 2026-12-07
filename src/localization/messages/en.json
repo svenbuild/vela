@@ -567,7 +567,7 @@
         "title": "Set Vela as the default file manager",
         "description": "This option modifies the system registry and can have unexpected side effects on your device. Continue at your own risk.",
         "descriptionLinux": "Opens folders and \"Show in folder\" requests from other apps in Vela. Turning it off restores the previous file manager.",
-        "mimeappsSymlink": "~/.config/mimeapps.list is a link managed by another tool (for example home-manager). Set the default file manager there.",
+        "mimeappsSymlink": "~/.config/mimeapps.list is a link managed by another tool. Change the default file manager there.",
         "serviceTaken": "Another file manager still handles \"Show in folder\"."
       },
       "fileDialog": {

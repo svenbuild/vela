@@ -534,7 +534,7 @@
         "title": "Definir o Vela como gerenciador de arquivos padrão",
         "description": "Esta opção modifica o registro do sistema e pode causar efeitos colaterais inesperados no seu dispositivo. Continue por sua conta e risco.",
         "descriptionLinux": "Abre no Vela as pastas e os pedidos \"Mostrar na pasta\" de outros apps. Ao desativar, o gerenciador de arquivos anterior é restaurado.",
-        "mimeappsSymlink": "~/.config/mimeapps.list é um link gerenciado por outra ferramenta (por exemplo home-manager). Defina o gerenciador de arquivos padrão lá.",
+        "mimeappsSymlink": "~/.config/mimeapps.list é um link gerenciado por outra ferramenta. Altere o gerenciador de arquivos padrão lá.",
         "serviceTaken": "Outro gerenciador de arquivos ainda trata \"Mostrar na pasta\"."
       },
       "fileDialog": {

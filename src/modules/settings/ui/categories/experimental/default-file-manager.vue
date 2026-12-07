@@ -26,6 +26,7 @@ const isEnabled = ref(false);
 const isLoading = ref(true);
 const isApplying = ref(false);
 const isServiceTaken = ref(false);
+const isMimeappsLinked = ref(false);
 
 const description = computed(() => {
   if (!platformStore.isLinux) {
@@ -33,17 +34,15 @@ const description = computed(() => {
   }
 
   const text = t('settings.experimental.defaultFileManager.descriptionLinux');
+
+  if (isMimeappsLinked.value) {
+    return `${text} ${t('settings.experimental.defaultFileManager.mimeappsSymlink')}`;
+  }
+
   return isEnabled.value && isServiceTaken.value
     ? `${text} ${t('settings.experimental.defaultFileManager.serviceTaken')}`
     : text;
 });
-
-function errorMessage(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  return message === MIMEAPPS_SYMLINK_ERROR
-    ? t('settings.experimental.defaultFileManager.mimeappsSymlink')
-    : message;
-}
 
 async function refreshServiceTaken() {
   isServiceTaken.value = platformStore.isLinux && isEnabled.value
@@ -81,6 +80,7 @@ async function refreshDefaultFileManagerState(showError = true) {
 
 async function onDefaultFileManagerChange(enabled: boolean) {
   isApplying.value = true;
+  isMimeappsLinked.value = false;
 
   try {
     isEnabled.value = await setDefaultFileManager(enabled);
@@ -88,7 +88,13 @@ async function onDefaultFileManagerChange(enabled: boolean) {
   }
   catch (error) {
     console.error('Failed to update default file manager state:', error);
-    toast.error(errorMessage(error));
+    const message = error instanceof Error ? error.message : String(error);
+    isMimeappsLinked.value = message === MIMEAPPS_SYMLINK_ERROR;
+
+    if (!isMimeappsLinked.value) {
+      toast.error(message);
+    }
+
     await refreshDefaultFileManagerState(false);
   }
   finally {

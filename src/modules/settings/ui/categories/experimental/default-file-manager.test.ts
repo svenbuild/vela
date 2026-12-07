@@ -137,9 +137,9 @@ describe('default file manager setting', () => {
     await wrapper.get('[role="switch"]').trigger('click');
     await flushPromises();
 
-    expect(toastErrorMock).toHaveBeenCalledWith('settings.experimental.defaultFileManager.mimeappsSymlink');
+    expect(toastErrorMock).not.toHaveBeenCalled();
     expect(wrapper.get('.settings-view-item').attributes('data-description')).toBe(
-      'settings.experimental.defaultFileManager.descriptionLinux',
+      'settings.experimental.defaultFileManager.descriptionLinux settings.experimental.defaultFileManager.mimeappsSymlink',
     );
   });
 

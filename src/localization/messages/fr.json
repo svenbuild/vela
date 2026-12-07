@@ -534,7 +534,7 @@
         "title": "Définir Vela comme gestionnaire de fichiers par défaut",
         "description": "Cette option modifie le registre système et peut avoir des effets secondaires inattendus sur votre appareil. Continuez à vos propres risques.",
         "descriptionLinux": "Ouvre dans Vela les dossiers et les demandes « Afficher dans le dossier » des autres applications. Le désactiver rétablit le gestionnaire de fichiers précédent.",
-        "mimeappsSymlink": "~/.config/mimeapps.list est un lien géré par un autre outil (par exemple home-manager). Définissez le gestionnaire de fichiers par défaut à cet endroit.",
+        "mimeappsSymlink": "~/.config/mimeapps.list est un lien géré par un autre outil. Changez le gestionnaire de fichiers par défaut à cet endroit.",
         "serviceTaken": "Un autre gestionnaire de fichiers gère toujours « Afficher dans le dossier »."
       },
       "fileDialog": {
