@@ -254,14 +254,16 @@ fn network_capacity(
         let path = mount.path.clone();
         let id = mount.id;
         let started = Instant::now();
-        let announce = probe.id != id || probe.result.is_none();
+        // A new mount ID or capacity is announced; the drive watcher debounces both.
+        let same_mount = probe.id == id;
+        let id_known = same_mount && probe.unique_id.is_some();
+        let cached = probe.result.filter(|_| same_mount);
         if std::thread::Builder::new()
             .spawn(move || {
-                let result = read_network_capacity(&path, id, &send);
+                let result = read_network_capacity(&path, id, &send, id_known);
                 let measured = (started.elapsed() <= TIMEOUT).then_some(result).flatten();
                 let _ = send.send(CapacityUpdate::Measured(measured));
-                if announce && measured.is_some() {
-                    // The refresh that started this probe showed no capacity and no mount ID yet.
+                if measured.is_some() && measured != cached {
                     crate::drive_watcher::notify();
                 }
             })
@@ -301,6 +303,7 @@ fn read_network_capacity(
     path: &std::path::Path,
     expected_id: u64,
     updates: &std::sync::mpsc::Sender<CapacityUpdate>,
+    id_known: bool,
 ) -> Option<Capacity> {
     use std::{mem::MaybeUninit, os::fd::AsRawFd};
 
@@ -310,7 +313,12 @@ fn read_network_capacity(
     if mount_id(&file).ok() != Some(expected_id) {
         return None;
     }
-    let _ = updates.send(CapacityUpdate::MountId(unique_mount_id(&file)));
+    let unique_id = unique_mount_id(&file);
+    let _ = updates.send(CapacityUpdate::MountId(unique_id));
+    if !id_known && unique_id.is_some() {
+        // Disconnect needs this ID; the refresh that started the probe could not show it.
+        crate::drive_watcher::notify();
+    }
     let mut stats = MaybeUninit::uninit();
     if unsafe { libc::fstatvfs(file.as_raw_fd(), stats.as_mut_ptr()) } != 0 {
         return None;

@@ -22,14 +22,14 @@ impl<W> Subscriptions<W> {
         }
     }
 
-    fn subscribe(&mut self, window: &str, start: impl FnOnce() -> io::Result<W>) -> bool {
+    fn subscribe(&mut self, window: &str, start: impl FnOnce() -> io::Result<W>) -> Option<&W> {
         self.windows.insert(window.to_owned());
         if self.watch.is_none() {
             self.watch = start()
                 .inspect_err(|error| log::warn!("Drive events unavailable, using polling: {error}"))
                 .ok();
         }
-        self.watch.is_some()
+        self.watch.as_ref()
     }
 
     fn unsubscribe(&mut self, window: &str) -> Option<W> {
@@ -53,7 +53,9 @@ pub async fn watch_drives(app: AppHandle, window: Window) -> Result<bool, String
         if app.get_webview_window(window.label()).is_none() {
             return false;
         }
-        state.subscribe(window.label(), || platform::Watch::start(app))
+        state
+            .subscribe(window.label(), || platform::Watch::start(app))
+            .is_some_and(platform::Watch::available)
     })
     .await
 }
@@ -65,6 +67,18 @@ pub async fn unwatch_drives(window: Window) -> Result<(), String> {
 
 pub(crate) fn forget(window: &str) {
     let watch = STATE.lock().unwrap().unsubscribe(window);
+    drop(watch);
+}
+
+/// Releases the watch of a destroyed window, unless a new window took its label meanwhile.
+pub(crate) fn forget_closed(app: &AppHandle, window: &str) {
+    let watch = {
+        let mut state = STATE.lock().unwrap();
+        if app.get_webview_window(window).is_some() {
+            return;
+        }
+        state.unsubscribe(window)
+    };
     drop(watch);
 }
 
@@ -175,6 +189,11 @@ mod platform {
         pub(super) fn notify(&self) {
             self.signals.wake();
         }
+
+        /// A failed watcher removes itself, so a running one always works.
+        pub(super) fn available(&self) -> bool {
+            true
+        }
     }
 
     impl Drop for Watch {
@@ -283,6 +302,10 @@ mod platform {
         pub(super) fn start(app: AppHandle) -> io::Result<Self> {
             crate::windows_notifications::start_drives(app).map(Self)
         }
+
+        pub(super) fn available(&self) -> bool {
+            crate::windows_notifications::drives_available(self.0)
+        }
     }
 
     impl Drop for Watch {
@@ -303,6 +326,10 @@ mod platform {
         pub(super) fn start(_app: AppHandle) -> io::Result<Self> {
             Err(io::ErrorKind::Unsupported.into())
         }
+
+        pub(super) fn available(&self) -> bool {
+            false
+        }
     }
 }
 
@@ -318,21 +345,23 @@ mod tests {
             starts.set(starts.get() + 1);
             Ok(starts.get())
         };
-        assert!(subscriptions.subscribe("main", start));
-        assert!(subscriptions.subscribe("main", start));
-        assert!(subscriptions.subscribe("settings", start));
+        assert!(subscriptions.subscribe("main", start).is_some());
+        assert!(subscriptions.subscribe("main", start).is_some());
+        assert!(subscriptions.subscribe("settings", start).is_some());
         assert_eq!(starts.get(), 1);
         assert_eq!(subscriptions.unsubscribe("main"), None);
         assert_eq!(subscriptions.unsubscribe("settings"), Some(1));
-        assert!(subscriptions.subscribe("main", start));
+        assert!(subscriptions.subscribe("main", start).is_some());
         assert_eq!(starts.get(), 2);
     }
 
     #[test]
     fn a_failed_start_reports_polling_and_is_retried() {
         let mut subscriptions = Subscriptions::<()>::new();
-        assert!(!subscriptions.subscribe("main", || Err(io::ErrorKind::Other.into())));
-        assert!(subscriptions.subscribe("main", || Ok(())));
+        assert!(subscriptions
+            .subscribe("main", || Err(io::ErrorKind::Other.into()))
+            .is_none());
+        assert!(subscriptions.subscribe("main", || Ok(())).is_some());
         assert_eq!(subscriptions.unsubscribe("other"), None);
         assert_eq!(subscriptions.unsubscribe("main"), Some(()));
     }

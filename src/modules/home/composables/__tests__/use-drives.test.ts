@@ -200,6 +200,33 @@ describe('useDrives', () => {
     expect(commandCount('get_system_drives')).toBe(3);
   });
 
+  it('ignores a startup reply that is older than a drive event', async () => {
+    let finishWatch: ((available: boolean) => void) | undefined;
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'get_system_drives') {
+        return [{ path: '/' }];
+      }
+
+      if (command === 'watch_drives') {
+        return new Promise<boolean>((resolve) => {
+          finishWatch = resolve;
+        });
+      }
+
+      return undefined;
+    });
+    await mountDrivesUser();
+    await flushPromises();
+
+    listeners.get('drives-changed')?.({ payload: true });
+    finishWatch?.(false);
+    await flushPromises();
+    const scans = commandCount('get_system_drives');
+
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(commandCount('get_system_drives')).toBe(scans);
+  });
+
   it('skips the first fetch when every user left before the watcher started', async () => {
     const user = await mountDrivesUser();
     user.unmount();

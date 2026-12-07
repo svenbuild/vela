@@ -80,6 +80,8 @@ struct DriveWatch {
     generation: u64,
     watching: bool,
     ready: Option<bool>,
+    /// The message loop ended, so no drive events can come any more.
+    stopped: bool,
 }
 
 struct Shared {
@@ -172,6 +174,9 @@ pub(crate) fn start_drives(app: AppHandle) -> io::Result<u64> {
         .clone();
     let generation = {
         let mut drives = shared.drives.lock().unwrap();
+        if drives.stopped {
+            return Err(io::Error::other("Windows notifications stopped"));
+        }
         drives.generation += 1;
         drives.watching = true;
         drives.ready = None;
@@ -184,7 +189,7 @@ pub(crate) fn start_drives(app: AppHandle) -> io::Result<u64> {
     let (drives, _) = shared
         .drives_ready
         .wait_timeout_while(shared.drives.lock().unwrap(), READY_WAIT, |drives| {
-            drives.generation == generation && drives.ready.is_none()
+            drives.generation == generation && drives.ready.is_none() && !drives.stopped
         })
         .unwrap();
     let ready = drives.generation == generation && drives.ready == Some(true);
@@ -208,6 +213,14 @@ pub(crate) fn stop_drives(generation: u64) {
             log::warn!("Could not stop drive events: {error}");
         }
     }
+}
+
+/// Whether the watch of `generation` currently receives Shell drive events.
+pub(crate) fn drives_available(generation: u64) -> bool {
+    WORKERS.lock().unwrap().as_ref().is_some_and(|workers| {
+        let drives = workers.shared.drives.lock().unwrap();
+        drives.generation == generation && drives.watching && drives.ready == Some(true)
+    })
 }
 
 fn wake_drives(shared: &Shared) -> io::Result<()> {
@@ -485,7 +498,7 @@ fn run_window(app: &AppHandle, shared: &Shared) {
                 drives.change(now);
             }
             if drives.ready(now) {
-                publish_drives(app, shared, generation, true);
+                publish_drives(app, shared, generation, drive_events.is_some());
             }
         } else if drive_generation.is_some() {
             drive_events = None;
@@ -497,15 +510,19 @@ fn run_window(app: &AppHandle, shared: &Shared) {
             poll_at = polling.then(|| now + POLL_INTERVAL);
         }
     }
+    shared.drives.lock().unwrap().stopped = true;
+    shared.drives_ready.notify_all();
     if let Some(generation) = drive_generation {
         publish_drives(app, shared, generation, false);
     }
 }
 
 /// Sends `drives-changed` only for the active watch, so a newer start always reports last.
+/// Also records the state for listeners that subscribe later.
 fn publish_drives(app: &AppHandle, shared: &Shared, generation: u64, available: bool) {
-    let state = shared.drives.lock().unwrap();
+    let mut state = shared.drives.lock().unwrap();
     if state.watching && state.generation == generation {
+        state.ready = Some(available);
         let _ = app.emit(drive_watcher::CHANGED, available);
     }
 }

@@ -53,7 +53,7 @@ async function focusWindowOnDriveConnected(newDriveCount: number) {
 }
 
 async function loadDrives() {
-  do {
+  for (;;) {
     hasPendingTrailingRefresh = false;
 
     try {
@@ -68,13 +68,17 @@ async function loadDrives() {
       error.value = errorMessage;
       console.error('Failed to fetch drives:', fetchError);
     }
-  } while (hasPendingTrailingRefresh);
+
+    // Decide and clear in one step, so a refresh right after starts a new scan.
+    if (!hasPendingTrailingRefresh) {
+      fetchInFlight = null;
+      return;
+    }
+  }
 }
 
 function fetchDrives() {
-  fetchInFlight ??= loadDrives().finally(() => {
-    fetchInFlight = null;
-  });
+  fetchInFlight ??= loadDrives();
   return fetchInFlight;
 }
 
@@ -102,6 +106,8 @@ async function startWatching() {
   const unlisteners: UnlistenFn[] = [];
   let fallbackPoll: { timeoutId: ReturnType<typeof setTimeout> | null } | null = null;
   let hasDriveEvents = false;
+  let eventCount = 0;
+  let eventCountAtStart = 0;
 
   function startFallbackPoll() {
     if (fallbackPoll) {
@@ -136,6 +142,8 @@ async function startWatching() {
   try {
     // The payload is false when the backend lost its drive events and true while they work.
     unlisteners.push(await listen<boolean>(DRIVES_CHANGED_EVENT, ({ payload: eventsWork }) => {
+      eventCount += 1;
+
       if (eventsWork) {
         stopFallbackPoll();
       }
@@ -150,13 +158,15 @@ async function startWatching() {
         void refresh();
       }
     }));
+    eventCountAtStart = eventCount;
     hasDriveEvents = await invoke<boolean>('watch_drives');
   }
   catch (watchError) {
     console.error('Failed to watch drives:', watchError);
   }
 
-  if (!hasDriveEvents) {
+  // An event that came while `watch_drives` ran is newer than its reply.
+  if (!hasDriveEvents && eventCount === eventCountAtStart) {
     startFallbackPoll();
   }
 
