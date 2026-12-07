@@ -1016,11 +1016,10 @@ fn copy_for_move_below(
     if entry_kind(&source) != EntryKind::Dir {
         let stamp = source_stamp(&source)
             .ok_or_else(|| format!("{}: the item cannot be read", source.display()))?;
-        let existed = path_entry_exists(&dest);
-        let result = copy_leaf(&source, &dest);
-        // Also a failed copy can leave a file behind, which the cleanup then removes.
-        copied.created |= !existed && path_entry_exists(&dest);
-        result?;
+        // A failed copy removes its own partial file; what is at `dest` then may belong to
+        // someone else, so only a finished copy counts as created here.
+        copy_leaf(&source, &dest)?;
+        copied.created = true;
         if source_stamp(&source).as_ref() != Some(&stamp) {
             return Err(format!(
                 "{} changed while it was moved, so it was not moved",
@@ -2976,12 +2975,16 @@ fn entry_digest(relative: &Path, metadata: &fs::Metadata) -> u64 {
     relative.hash(&mut hasher);
     (metadata.is_dir(), metadata.file_type().is_symlink()).hash(&mut hasher);
     metadata.len().hash(&mut hasher);
-    metadata.modified().ok().hash(&mut hasher);
+    // A folder's own time changes with every item made and removed in it, also by undone
+    // steps; its contents are covered by the entries below it.
+    if !metadata.is_dir() {
+        metadata.modified().ok().hash(&mut hasher);
+    }
     hasher.finish()
 }
 
-/// A file: its identity, size and time. A folder: the same plus its whole tree, because editing
-/// a file inside does not change the folder's own time. The identity tells a file apart from
+/// A file: its identity, size and time. A folder: its identity and its whole tree (names, kinds,
+/// sizes and file times), because editing a file inside does not change the folder's own time. The identity tells a file apart from
 /// another one put in its place with the same size and time.
 fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
     use std::hash::{Hash, Hasher};
@@ -2996,7 +2999,11 @@ fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
         is_dir: metadata.is_dir(),
         entries: 0,
         size: if metadata.is_dir() { 0 } else { metadata.len() },
-        modified_ms: metadata.modified().ok().and_then(system_time_to_unix_ms),
+        modified_ms: if metadata.is_dir() {
+            None
+        } else {
+            metadata.modified().ok().and_then(system_time_to_unix_ms)
+        },
         digest: root_hasher.finish(),
         complete: true,
     };
@@ -4819,6 +4826,34 @@ mod tests {
 
         write_file(&file, b"three");
         assert_ne!(path_fingerprint(&file), Some(before));
+    }
+
+    #[test]
+    fn a_folder_fingerprint_follows_its_contents_not_its_own_time() {
+        let temp = tempdir().unwrap();
+        let folder = temp.path().join("folder");
+        write_file(&folder.join("kept.txt"), b"kept");
+        let before = path_fingerprint(&folder).unwrap();
+
+        let child = folder.join("new.txt");
+        write_file(&child, b"new");
+        assert_ne!(path_fingerprint(&folder).as_ref(), Some(&before));
+        fs::remove_file(&child).unwrap();
+        assert_eq!(path_fingerprint(&folder), Some(before));
+    }
+
+    #[test]
+    fn a_failed_move_copy_keeps_a_file_it_did_not_create() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        let dest = temp.path().join("b.txt");
+        write_file(&source, b"mine");
+        write_file(&dest, b"theirs");
+
+        let mut copied = CopiedForMove::default();
+        assert!(copy_for_move(&source, &dest, &mut copied).is_err());
+        assert!(!copied.created);
+        assert_eq!(read_file(&dest), b"theirs");
     }
 
     #[test]
