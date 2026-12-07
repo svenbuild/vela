@@ -335,19 +335,21 @@ struct Unpacked {
     copy: PlanKey,
 }
 
-/// Unpacked entries, reused while neither their archive nor the copy changed.
+/// Unpacked files, reused while neither their archive nor the copy changed. Folders are
+/// always unpacked again: an edit to a file inside one leaves the folder itself unchanged.
 static UNPACKED: Mutex<Vec<Unpacked>> = Mutex::new(Vec::new());
 
 /// The entry `inner` unpacked into the session folder.
 pub fn unpacked(location: &Location, inner: &Path) -> Result<PathBuf, String> {
     let name = inner.file_name().ok_or("Invalid archive entry")?;
-    if location.index.get(inner).is_none() {
+    let Some(entry) = location.index.get(inner) else {
         return Err(format!("Path does not exist: {}", location.path_of(inner)));
-    }
+    };
+    let is_dir = entry.is_dir;
     if location.index.encrypted {
         return Err(ARCHIVE_ERROR_ENCRYPTED.to_string());
     }
-    let key = PlanKey::of(&location.file);
+    let key = PlanKey::of(&location.file).filter(|_| !is_dir);
     if let Ok(mut unpacked) = UNPACKED.lock() {
         let same_entry =
             |entry: &Unpacked| Some(&entry.archive) == key.as_ref() && entry.inner == inner;
@@ -665,6 +667,14 @@ pub(crate) mod tests {
         fs::write(&opened[0], b"edited by an app").unwrap();
         let fresh = block_on(prepare_paths_for_opening(vec![path_in(&outer, "a.txt")])).unwrap();
         assert_eq!(fs::read(&fresh[0]).unwrap(), b"alpha");
+        // A file inside an unpacked folder changed: the folder is unpacked again.
+        let folder = block_on(prepare_paths_for_opening(vec![path_in(&outer, "docs")])).unwrap();
+        fs::write(Path::new(&folder[0]).join("inner.zip"), b"edited by an app").unwrap();
+        let folder = block_on(prepare_paths_for_opening(vec![path_in(&outer, "docs")])).unwrap();
+        assert_eq!(
+            fs::read(Path::new(&folder[0]).join("inner.zip")).unwrap(),
+            fs::read(&inner_zip).unwrap()
+        );
 
         let nested = read_folder(&path_in(&outer, "docs/inner.zip"))
             .unwrap()
