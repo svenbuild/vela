@@ -389,8 +389,7 @@
     "visualFilters": {
       "title": "Style settings",
       "contrast": "Contrast: {n}%",
-      "brightness": "Brightness: {n}%",
-      "dialogOverlayBlur": "Dialog backdrop blur: {n}px"
+      "brightness": "Brightness: {n}%"
     },
     "fonts": {
       "reFetchSystemFonts": "Re-fetch system fonts"
@@ -657,6 +656,9 @@
       },
       "customCss": "Custom CSS",
       "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
+      "customCssEnabled": "Use custom CSS",
+      "safeModeHint": "If the CSS breaks the window, start Vela with --safe-mode to open it without custom CSS.",
+      "safeModeOn": "Safe mode: Vela was started with --safe-mode, so custom CSS is not used.",
       "themeFile": "Theme file",
       "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
       "importTheme": "Import",
@@ -669,7 +671,7 @@
         "invalidJson": "The file is not valid JSON.",
         "wrongFormat": "This is not a Vela theme file.",
         "newerVersion": "The theme file needs a newer Vela.",
-        "externalReference": "The theme loads files or web addresses (@import, url() or //). Only data: URLs are allowed."
+        "externalReference": "The theme loads files or web addresses ({'@'}import, url(), // or a \\ escape). Only data: URLs are allowed."
       }
     }
   },

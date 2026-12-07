@@ -3,15 +3,17 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  appearanceLook,
   appearanceToTokens,
-  applyPresetColors,
   createDefaultAppearance,
-  matchesPreset,
   normalizeAppearance,
+  presetPalette,
+  resolveUserTokens,
   sanitizeFontName,
   THEME_PRESETS,
-  withoutColors,
 } from '@/modules/appearance';
+import { ROLE_VARIABLES } from '@/modules/glyph-palette';
+import type { PaletteRole } from '@/modules/glyph-palette';
 
 describe('appearanceToTokens', () => {
   it('writes no token for the defaults, so the theme and Glyph still apply', () => {
@@ -48,19 +50,43 @@ describe('appearanceToTokens', () => {
     });
   });
 
-  it('squares the pills at 0 % corners, hides lines without borders and stops motion', () => {
+  it('squares the pills at 0 % corners and stops motion', () => {
     expect(appearanceToTokens({
       ...createDefaultAppearance(),
       corners: 0,
-      borders: 'none',
       animations: false,
       animationSpeed: 150,
     })).toEqual({
       '--vela-corner-scale': '0',
       '--vela-r-pill': '0px',
-      '--vela-line': 'transparent',
       '--vela-motion': '0',
     });
+  });
+});
+
+describe('resolveUserTokens', () => {
+  it('puts own tokens over the settings and hides lines without borders, even an own line colour', () => {
+    expect(resolveUserTokens({
+      ...createDefaultAppearance(),
+      gap: 10,
+      borders: 'none',
+      tokens: {
+        '--vela-gap': '12px',
+        '--vela-line': '#FF0000',
+      },
+    })).toEqual({
+      '--vela-gap': '12px',
+      '--vela-line': 'transparent',
+    });
+  });
+});
+
+describe('appearanceLook', () => {
+  it('leaves out the layout', () => {
+    const look = appearanceLook(createDefaultAppearance());
+
+    expect(look).not.toHaveProperty('layout');
+    expect(look).toHaveProperty('preset', '');
   });
 });
 
@@ -122,26 +148,49 @@ describe('sanitizeFontName', () => {
 });
 
 describe('presets', () => {
-  const mocha = THEME_PRESETS.find(preset => preset.id === 'mocha')!;
-  const dark = THEME_PRESETS.find(preset => preset.id === 'dark')!;
+  const mocha = THEME_PRESETS.find(preset => preset.scheme === 'mocha')!;
 
-  it('replaces the user colours and keeps other tokens', () => {
-    const tokens = applyPresetColors({
-      '--vela-line': '#FF0000',
-      '--vela-row': '30px',
-    }, mocha);
+  function colorsOf(scheme: string): Record<string, string> {
+    const palette = presetPalette(scheme)!;
+    return Object.fromEntries(Object.entries(ROLE_VARIABLES).map(([role, token]) => [token, palette[role as PaletteRole]]));
+  }
 
-    expect(tokens['--vela-line']).toBeUndefined();
-    expect(tokens['--vela-row']).toBe('30px');
-    expect(tokens['--vela-bg']).toBe('#181825');
-    expect(matchesPreset(tokens, mocha)).toBe(true);
-    expect(matchesPreset(tokens, dark)).toBe(false);
-    expect(matchesPreset(withoutColors(tokens), dark)).toBe(true);
-  });
-
-  it('takes light or dark from the scheme', () => {
-    expect(THEME_PRESETS.find(preset => preset.id === 'latte')?.base).toBe('light');
+  it('starts with the built-in dark and light, then the schemes with their own light or dark', () => {
+    expect(THEME_PRESETS.slice(0, 2).map(preset => [preset.scheme, preset.base])).toEqual([['', 'dark'], ['', 'light']]);
+    expect(THEME_PRESETS.find(preset => preset.scheme === 'latte')?.base).toBe('light');
     expect(mocha.base).toBe('dark');
     expect(mocha.swatch).toHaveLength(4);
+    expect(presetPalette('')).toBeNull();
+    expect(presetPalette('mocha')?.bg).toBe('#181825');
+  });
+
+  it('moves own colours that equal a preset into the preset id and keeps other tokens', () => {
+    const appearance = normalizeAppearance({
+      tokens: {
+        ...colorsOf('nord'),
+        '--vela-row': '30px',
+      },
+    });
+
+    expect(appearance.preset).toBe('nord');
+    expect(appearance.tokens).toEqual({ '--vela-row': '30px' });
+  });
+
+  it('keeps own colours that differ from every preset, and a stored preset as it is', () => {
+    const own = normalizeAppearance({
+      tokens: {
+        ...colorsOf('nord'),
+        '--vela-accent': '#FF0000',
+      },
+    });
+    const stored = normalizeAppearance({
+      preset: '',
+      tokens: colorsOf('nord'),
+    });
+
+    expect(own.preset).toBe('');
+    expect(own.tokens['--vela-accent']).toBe('#FF0000');
+    expect(stored.preset).toBe('');
+    expect(normalizeAppearance({ preset: 'unknown' }).preset).toBe('');
   });
 });

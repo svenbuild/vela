@@ -71,7 +71,7 @@ const { t } = useI18n();
   padding: var(--vela-space-7);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-panel);
-  background-color: var(--vela-s1);
+  background-color: var(--vela-surface);
   gap: var(--vela-space-6);
   transform: translate(-50%, -50%);
   transition-duration: var(--vela-dur);

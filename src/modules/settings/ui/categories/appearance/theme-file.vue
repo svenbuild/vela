@@ -19,18 +19,23 @@ type ReadTextPreviewResult = {
 };
 
 const userSettingsStore = useUserSettingsStore();
-const { appearance, setAppearance } = useAppearanceSettings();
+const { appearance, setAppearance, resetDetailsPane } = useAppearanceSettings();
 const { t } = useI18n();
 const filters = [{
   name: t('settings.appearance.themeFile'),
   extensions: ['json'],
 }];
 
-function currentBaseTheme() {
-  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-}
-
 async function exportTheme() {
+  const text = createThemeFile(userSettingsStore.userSettings.theme, appearance.value);
+  // A file this Vela could not import again is not saved
+  const check = parseThemeFile(text);
+
+  if (!check.ok) {
+    toast.error(t(`settings.appearance.themeFileErrors.${check.error}`));
+    return;
+  }
+
   const path = await saveDialog({
     defaultPath: 'vela-theme.json',
     filters,
@@ -41,7 +46,7 @@ async function exportTheme() {
   }
 
   try {
-    const data = Array.from(new TextEncoder().encode(createThemeFile(currentBaseTheme(), appearance.value)));
+    const data = Array.from(new TextEncoder().encode(text));
     await invoke('write_file_binary', {
       path,
       data,
@@ -94,7 +99,7 @@ async function importTheme() {
 async function resetAll() {
   await setAppearance(createDefaultAppearance());
   await userSettingsStore.set('theme', 'dark');
-  await userSettingsStore.set('navigator.infoPanel.show', userSettingsStore.userSettingsDefault?.navigator.infoPanel.show ?? true);
+  await resetDetailsPane();
 }
 </script>
 

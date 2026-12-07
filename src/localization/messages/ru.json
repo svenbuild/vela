@@ -382,15 +382,14 @@
         "title": "Тема",
         "themeTypeRadio": {
           "dark": "Темная",
-          "light": "Светлая (в разработке)"
+          "light": "Светлая"
         }
       }
     },
     "visualFilters": {
       "title": "Параметры стилей",
       "contrast": "Контрастность: {n}%",
-      "brightness": "Яркость: {n}%",
-      "dialogOverlayBlur": "Размытие фона диалога: {n}px"
+      "brightness": "Яркость: {n}%"
     },
     "fonts": {
       "reFetchSystemFonts": "Повторно загрузить системные шрифты"
@@ -574,103 +573,106 @@
     },
     "unavailableInPortableVersion": "Недоступно в портативной версии",
     "appearance": {
-      "resetSection": "Reset to default",
-      "themeDescription": "Light or dark, the live Glyph palette and ready-made colour sets.",
-      "glyphPalette": "Glyph palette",
-      "glyphLive": "Live: colours follow glyph.json.",
-      "glyphMissing": "On, but glyph.json was not found. The theme below is used.",
-      "glyphOff": "Off: the theme and own colours below are used.",
-      "lightOrDark": "Light or dark",
-      "glyphDecidesTheme": "The Glyph palette decides this while it is live.",
-      "turnGlyphOff": "Turn Glyph off",
-      "presets": "Presets",
-      "colors": "Own colours",
-      "colorsDescription": "Empty fields keep the colour of the theme.",
-      "colorsOverGlyph": "Own colours win over the live Glyph palette. Empty fields keep its colour.",
-      "useThemeColor": "Use the theme colour",
+      "resetSection": "Сбросить по умолчанию",
+      "themeDescription": "Светлая или темная тема, живая палитра Glyph и готовые наборы цветов.",
+      "glyphPalette": "Палитра Glyph",
+      "glyphLive": "Живая: цвета следуют glyph.json.",
+      "glyphMissing": "Включено, но glyph.json не найден. Используется тема ниже.",
+      "glyphOff": "Выключено: используются тема и собственные цвета ниже.",
+      "lightOrDark": "Светлая или темная",
+      "glyphDecidesTheme": "Пока палитра Glyph активна, это определяет она.",
+      "turnGlyphOff": "Выключить Glyph",
+      "presets": "Пресеты",
+      "colors": "Собственные цвета",
+      "colorsDescription": "Пустые поля сохраняют цвет темы.",
+      "colorsOverGlyph": "Собственные цвета важнее живой палитры Glyph. Пустые поля сохраняют ее цвет.",
+      "useThemeColor": "Использовать цвет темы",
       "colorRoles": {
-        "bg": "Window background",
-        "s1": "Panels and menus",
-        "s2": "Fields and hover",
-        "s3": "Raised surfaces",
-        "fg": "Text",
-        "grey": "Secondary text",
-        "mute": "Disabled",
-        "line": "Lines",
-        "selected": "Selection",
-        "selected-ink": "Selected text",
-        "ink": "Text on pills",
-        "accent": "Accent",
-        "on-accent": "Text on accent",
-        "red": "Alarm",
-        "folder": "Folders"
+        "bg": "Фон окна",
+        "s1": "Панели и меню",
+        "s2": "Поля и наведение",
+        "s3": "Приподнятые поверхности",
+        "fg": "Текст",
+        "grey": "Вторичный текст",
+        "mute": "Отключено",
+        "line": "Линии",
+        "selected": "Выделение",
+        "selected-ink": "Выделенный текст",
+        "ink": "Текст на плашках",
+        "accent": "Акцент",
+        "on-accent": "Текст на акценте",
+        "red": "Тревога",
+        "folder": "Папки"
       },
-      "textAndDensity": "Fonts and density",
+      "textAndDensity": "Шрифты и плотность",
       "fontRoles": {
-        "display": "Display font",
-        "ui": "Interface font",
-        "mono": "Label font"
+        "display": "Шрифт заголовков",
+        "ui": "Шрифт интерфейса",
+        "mono": "Шрифт подписей"
       },
       "fontRoleHints": {
-        "display": "Large numbers and short words",
-        "ui": "All running text",
-        "mono": "Labels, sizes and dates"
+        "display": "Крупные числа и короткие слова",
+        "ui": "Весь основной текст",
+        "mono": "Подписи, размеры и даты"
       },
-      "bundledFont": "{font} (built in)",
-      "textSize": "Text size: {n} px",
-      "density": "Density",
-      "densityHint": "Height of rows, tabs and bars",
+      "bundledFont": "{font} (встроенный)",
+      "textSize": "Размер текста: {n} px",
+      "density": "Плотность",
+      "densityHint": "Высота строк, вкладок и панелей",
       "densities": {
-        "compact": "Compact",
-        "normal": "Normal",
-        "comfortable": "Comfortable"
+        "compact": "Компактная",
+        "normal": "Обычная",
+        "comfortable": "Свободная"
       },
-      "shapeAndEffects": "Shape and effects",
-      "effectsDescription": "Transparency and blur cost speed and are off by default.",
-      "corners": "Corner radius",
-      "gap": "Gap between panels",
-      "transparency": "Transparency",
-      "blur": "Blur behind menus and dialogs",
-      "borders": "Borders",
+      "shapeAndEffects": "Форма и эффекты",
+      "effectsDescription": "Прозрачность и размытие снижают скорость и по умолчанию выключены.",
+      "corners": "Радиус углов",
+      "gap": "Промежуток между панелями",
+      "transparency": "Прозрачность",
+      "blur": "Размытие за меню и диалогами",
+      "borders": "Границы",
       "borderStyles": {
-        "none": "None",
-        "thin": "Thin",
-        "thick": "Thick"
+        "none": "Нет",
+        "thin": "Тонкие",
+        "thick": "Толстые"
       },
-      "animations": "Animations",
-      "animationSpeed": "Animation duration",
-      "layout": "Layout",
-      "navPane": "Navigation pane",
+      "animations": "Анимации",
+      "animationSpeed": "Длительность анимации",
+      "layout": "Расположение",
+      "navPane": "Панель навигации",
       "navPanePlacements": {
-        "left": "Left",
-        "right": "Right",
-        "hidden": "Hidden"
+        "left": "Слева",
+        "right": "Справа",
+        "hidden": "Скрыта"
       },
-      "commandBar": "Command bar",
-      "statusBar": "Status bar",
-      "detailsPane": "Details pane",
-      "iconStroke": "Icon lines",
+      "commandBar": "Панель команд",
+      "statusBar": "Строка состояния",
+      "detailsPane": "Панель сведений",
+      "iconStroke": "Линии значков",
       "iconStrokes": {
-        "thin": "Thin",
-        "normal": "Normal",
-        "bold": "Bold"
+        "thin": "Тонкие",
+        "normal": "Обычные",
+        "bold": "Жирные"
       },
-      "customCss": "Custom CSS",
-      "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
-      "themeFile": "Theme file",
-      "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
-      "importTheme": "Import",
-      "exportTheme": "Export",
-      "resetAll": "Reset all appearance",
-      "themeImported": "Theme imported",
-      "themeExported": "Theme exported",
+      "customCss": "Свой CSS",
+      "customCssDescription": "Добавляется после всех остальных стилей. Ничего не загружается из интернета.",
+      "themeFile": "Файл темы",
+      "themeFileDescription": "Цвета, шрифты, размеры, эффекты и свой CSS в виде файла JSON. Расположение в него не входит.",
+      "importTheme": "Импорт",
+      "exportTheme": "Экспорт",
+      "resetAll": "Сбросить все оформление",
+      "themeImported": "Тема импортирована",
+      "themeExported": "Тема экспортирована",
       "themeFileErrors": {
-        "tooLarge": "The file is larger than 256 KB.",
-        "invalidJson": "The file is not valid JSON.",
-        "wrongFormat": "This is not a Vela theme file.",
-        "newerVersion": "The theme file needs a newer Vela.",
-        "externalReference": "The theme loads files or web addresses (@import, url() or //). Only data: URLs are allowed."
-      }
+        "tooLarge": "Файл больше 256 KB.",
+        "invalidJson": "Файл не является корректным JSON.",
+        "wrongFormat": "Это не файл темы Vela.",
+        "newerVersion": "Файлу темы нужна более новая версия Vela.",
+        "externalReference": "Тема загружает файлы или веб-адреса ({'@'}import, url(), // или экранирование \\). Разрешены только URL data:."
+      },
+      "customCssEnabled": "Использовать свой CSS",
+      "safeModeHint": "Если CSS ломает окно, запустите Vela с --safe-mode, чтобы открыть ее без своего CSS.",
+      "safeModeOn": "Безопасный режим: Vela запущена с --safe-mode, поэтому свой CSS не используется."
     }
   },
   "projectGithubButtons": {
@@ -721,11 +723,11 @@
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "вид файлов, рамка, выделение, перетаскивание, список, сетка, промежутки, отступы",
     "defaultTerminal": "терминал, консоль, оболочка, команда, по умолчанию, открыть в терминале",
-    "colors": "colour, color, palette, accent, background",
-    "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
-    "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
-    "customCss": "css, style, custom",
-    "themeFile": "theme, import, export, file, reset"
+    "colors": "цвет, палитра, акцент, фон",
+    "shape": "радиус, углы, промежуток, граница, прозрачность, размытие, анимация, скорость",
+    "layout": "расположение, панель навигации, панель команд, строка состояния, панель сведений, значки",
+    "customCss": "css, стиль, свой",
+    "themeFile": "тема, импорт, экспорт, файл, сброс"
   },
   "drag": {
     "moveItems": "Переместить {count} элемент(ов)",

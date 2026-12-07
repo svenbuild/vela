@@ -87,6 +87,8 @@ describe('applyVelaTheme', () => {
     }, '', { transparency: 25 });
     expect(rootValue('--vela-bg')).toBe('rgb(16 32 48 / 75%)');
     expect(rootValue('--vela-s1')).toBe('rgb(255 255 255 / 75%)');
+    // Menus, tooltips and dialogs keep an opaque panel colour
+    expect(rootValue('--vela-surface')).toBe('rgb(255 255 255 / 100%)');
     expect(rootValue('--vela-fg')).toBe('#F2F2F2');
     // Sigma's colours stay opaque and are taken from the opaque roles
     expect(rootValue('--background')).toBe('0 0% 100%');

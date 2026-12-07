@@ -8,11 +8,16 @@ import {
 } from 'vitest';
 import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { themeVersion } from '@/modules/glyph-palette';
-import { createDefaultAppearance } from '@/modules/appearance';
+import { createDefaultAppearance, presetPalette } from '@/modules/appearance';
 import { useTheme } from '@/stores/storage/composables/use-theme';
 
 describe('useTheme', () => {
   beforeEach(() => {
+    // Look changes are applied in the next frame; run it at once
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
     document.documentElement.className = '';
     document.documentElement.style.cssText = '';
     Object.defineProperty(window, 'matchMedia', {
@@ -216,9 +221,54 @@ describe('useTheme', () => {
     expect(themeVersion.value - start).toBe(4);
 
     // The layout is not part of the theme
-    appearance.value.layout.navPane = 'right';
+    appearance.value.layout = {
+      navPane: 'right',
+      commandBar: false,
+      statusBar: false,
+    };
     await nextTick();
     expect(themeVersion.value - start).toBe(4);
+  });
+
+  it('takes colours and light or dark from a scheme preset, own colours on top', async () => {
+    const appearance = ref<AppearanceSettings>({
+      ...createDefaultAppearance(),
+      glyphPalette: false,
+      preset: 'latte',
+      tokens: { '--vela-accent': '#FF0000' },
+    });
+    const { currentTheme } = useTheme(ref<Theme>('dark'), undefined, ref(false), appearance);
+    await nextTick();
+    const style = getComputedStyle(document.documentElement);
+
+    expect(currentTheme.value).toBe('light');
+    expect(style.getPropertyValue('--vela-bg').trim().toLowerCase()).toBe(presetPalette('latte')!.bg.toLowerCase());
+    expect(style.getPropertyValue('--vela-accent').trim()).toBe('#FF0000');
+
+    appearance.value.preset = '';
+    await nextTick();
+    expect(currentTheme.value).toBe('dark');
+  });
+
+  it('adds custom CSS only while it is turned on', async () => {
+    const appearance = ref<AppearanceSettings>({
+      ...createDefaultAppearance(),
+      customCss: ':root { --vela-row: 41px; }',
+      customCssEnabled: false,
+    });
+
+    function style() {
+      return getComputedStyle(document.documentElement).getPropertyValue('--vela-row').trim();
+    }
+
+    useTheme(ref<Theme>('dark'), undefined, ref(false), appearance);
+    await nextTick();
+
+    expect(style()).not.toBe('41px');
+
+    appearance.value.customCssEnabled = true;
+    await nextTick();
+    expect(style()).toBe('41px');
   });
 
   it('turns the look settings into tokens and root classes', async () => {

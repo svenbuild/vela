@@ -33,15 +33,25 @@ describe('theme files', () => {
         statusBar: false,
       },
     };
-    const text = createThemeFile('light', appearance);
+    const text = createThemeFile('system', appearance);
     const result = parseThemeFile(text);
 
     expect(JSON.parse(text).layout).toBeUndefined();
+    // Imported CSS stays off until the user turns it on
     expect(result).toEqual({
       ok: true,
-      theme: 'light',
-      look: appearanceLook(appearance),
+      theme: 'system',
+      look: {
+        ...appearanceLook(appearance),
+        customCssEnabled: false,
+      },
     });
+  });
+
+  it('keeps the own CSS switch on when the file has no CSS', () => {
+    const result = parseThemeFile(createThemeFile('dark', createDefaultAppearance()));
+
+    expect(result.ok && result.look.customCssEnabled).toBe(true);
   });
 
   it('fills missing and drops invalid values', () => {
@@ -93,6 +103,8 @@ describe('theme files', () => {
       'body { background: url(/etc/passwd) }',
       'body { background: image-set("a.png" 1x) }',
       '@font-face { font-family: X; src: url(font.woff2) }',
+      'body { background: \\75rl(https:\\2f\\2f example.com/a.png) }',
+      '@\\69mport "local.css";',
     ];
 
     for (const css of remote) {

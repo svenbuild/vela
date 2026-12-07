@@ -353,15 +353,14 @@
         "title": "Thème",
         "themeTypeRadio": {
           "dark": "Sombre",
-          "light": "Lumière (en développement)"
+          "light": "Clair"
         }
       }
     },
     "visualFilters": {
       "title": "Paramètres de style",
       "contrast": "Contraste : {n} %",
-      "brightness": "Luminosité : {n} %",
-      "dialogOverlayBlur": "Flou d’arrière-plan du dialogue : {n} px"
+      "brightness": "Luminosité : {n} %"
     },
     "fonts": {
       "reFetchSystemFonts": "Récupérer les polices système"
@@ -545,103 +544,106 @@
     },
     "unavailableInPortableVersion": "Indisponible dans la version portable",
     "appearance": {
-      "resetSection": "Reset to default",
-      "themeDescription": "Light or dark, the live Glyph palette and ready-made colour sets.",
-      "glyphPalette": "Glyph palette",
-      "glyphLive": "Live: colours follow glyph.json.",
-      "glyphMissing": "On, but glyph.json was not found. The theme below is used.",
-      "glyphOff": "Off: the theme and own colours below are used.",
-      "lightOrDark": "Light or dark",
-      "glyphDecidesTheme": "The Glyph palette decides this while it is live.",
-      "turnGlyphOff": "Turn Glyph off",
-      "presets": "Presets",
-      "colors": "Own colours",
-      "colorsDescription": "Empty fields keep the colour of the theme.",
-      "colorsOverGlyph": "Own colours win over the live Glyph palette. Empty fields keep its colour.",
-      "useThemeColor": "Use the theme colour",
+      "resetSection": "Réinitialiser",
+      "themeDescription": "Clair ou sombre, la palette Glyph en direct et des jeux de couleurs prêts à l'emploi.",
+      "glyphPalette": "Palette Glyph",
+      "glyphLive": "En direct : les couleurs suivent glyph.json.",
+      "glyphMissing": "Activée, mais glyph.json est introuvable. Le thème ci-dessous est utilisé.",
+      "glyphOff": "Désactivée : le thème et les couleurs personnelles ci-dessous sont utilisés.",
+      "lightOrDark": "Clair ou sombre",
+      "glyphDecidesTheme": "La palette Glyph en décide tant qu'elle est en direct.",
+      "turnGlyphOff": "Désactiver Glyph",
+      "presets": "Préréglages",
+      "colors": "Couleurs personnelles",
+      "colorsDescription": "Les champs vides gardent la couleur du thème.",
+      "colorsOverGlyph": "Les couleurs personnelles l'emportent sur la palette Glyph en direct. Les champs vides gardent sa couleur.",
+      "useThemeColor": "Utiliser la couleur du thème",
       "colorRoles": {
-        "bg": "Window background",
-        "s1": "Panels and menus",
-        "s2": "Fields and hover",
-        "s3": "Raised surfaces",
-        "fg": "Text",
-        "grey": "Secondary text",
-        "mute": "Disabled",
-        "line": "Lines",
-        "selected": "Selection",
-        "selected-ink": "Selected text",
-        "ink": "Text on pills",
+        "bg": "Arrière-plan de la fenêtre",
+        "s1": "Panneaux et menus",
+        "s2": "Champs et survol",
+        "s3": "Surfaces surélevées",
+        "fg": "Texte",
+        "grey": "Texte secondaire",
+        "mute": "Désactivé",
+        "line": "Lignes",
+        "selected": "Sélection",
+        "selected-ink": "Texte sélectionné",
+        "ink": "Texte sur les pastilles",
         "accent": "Accent",
-        "on-accent": "Text on accent",
-        "red": "Alarm",
-        "folder": "Folders"
+        "on-accent": "Texte sur l'accent",
+        "red": "Alarme",
+        "folder": "Dossiers"
       },
-      "textAndDensity": "Fonts and density",
+      "textAndDensity": "Polices et densité",
       "fontRoles": {
-        "display": "Display font",
-        "ui": "Interface font",
-        "mono": "Label font"
+        "display": "Police d'affichage",
+        "ui": "Police de l'interface",
+        "mono": "Police des libellés"
       },
       "fontRoleHints": {
-        "display": "Large numbers and short words",
-        "ui": "All running text",
-        "mono": "Labels, sizes and dates"
+        "display": "Grands nombres et mots courts",
+        "ui": "Tout le texte courant",
+        "mono": "Libellés, tailles et dates"
       },
-      "bundledFont": "{font} (built in)",
-      "textSize": "Text size: {n} px",
-      "density": "Density",
-      "densityHint": "Height of rows, tabs and bars",
+      "bundledFont": "{font} (intégrée)",
+      "textSize": "Taille du texte : {n} px",
+      "density": "Densité",
+      "densityHint": "Hauteur des lignes, onglets et barres",
       "densities": {
-        "compact": "Compact",
-        "normal": "Normal",
-        "comfortable": "Comfortable"
+        "compact": "Compacte",
+        "normal": "Normale",
+        "comfortable": "Confortable"
       },
-      "shapeAndEffects": "Shape and effects",
-      "effectsDescription": "Transparency and blur cost speed and are off by default.",
-      "corners": "Corner radius",
-      "gap": "Gap between panels",
-      "transparency": "Transparency",
-      "blur": "Blur behind menus and dialogs",
-      "borders": "Borders",
+      "shapeAndEffects": "Forme et effets",
+      "effectsDescription": "La transparence et le flou ralentissent l'application et sont désactivés par défaut.",
+      "corners": "Rayon des coins",
+      "gap": "Espace entre les panneaux",
+      "transparency": "Transparence",
+      "blur": "Flou derrière les menus et les boîtes de dialogue",
+      "borders": "Bordures",
       "borderStyles": {
-        "none": "None",
-        "thin": "Thin",
-        "thick": "Thick"
+        "none": "Aucune",
+        "thin": "Fines",
+        "thick": "Épaisses"
       },
       "animations": "Animations",
-      "animationSpeed": "Animation duration",
-      "layout": "Layout",
-      "navPane": "Navigation pane",
+      "animationSpeed": "Durée des animations",
+      "layout": "Disposition",
+      "navPane": "Volet de navigation",
       "navPanePlacements": {
-        "left": "Left",
-        "right": "Right",
-        "hidden": "Hidden"
+        "left": "Gauche",
+        "right": "Droite",
+        "hidden": "Masqué"
       },
-      "commandBar": "Command bar",
-      "statusBar": "Status bar",
-      "detailsPane": "Details pane",
-      "iconStroke": "Icon lines",
+      "commandBar": "Barre de commandes",
+      "statusBar": "Barre d'état",
+      "detailsPane": "Volet de détails",
+      "iconStroke": "Traits des icônes",
       "iconStrokes": {
-        "thin": "Thin",
-        "normal": "Normal",
-        "bold": "Bold"
+        "thin": "Fins",
+        "normal": "Normaux",
+        "bold": "Gras"
       },
-      "customCss": "Custom CSS",
-      "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
-      "themeFile": "Theme file",
-      "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
-      "importTheme": "Import",
-      "exportTheme": "Export",
-      "resetAll": "Reset all appearance",
-      "themeImported": "Theme imported",
-      "themeExported": "Theme exported",
+      "customCss": "CSS personnalisé",
+      "customCssDescription": "Ajouté après tous les autres styles. Rien n'est chargé depuis Internet.",
+      "themeFile": "Fichier de thème",
+      "themeFileDescription": "Couleurs, polices, tailles, effets et CSS personnalisé dans un fichier JSON. La disposition n'en fait pas partie.",
+      "importTheme": "Importer",
+      "exportTheme": "Exporter",
+      "resetAll": "Réinitialiser toute l'apparence",
+      "themeImported": "Thème importé",
+      "themeExported": "Thème exporté",
       "themeFileErrors": {
-        "tooLarge": "The file is larger than 256 KB.",
-        "invalidJson": "The file is not valid JSON.",
-        "wrongFormat": "This is not a Vela theme file.",
-        "newerVersion": "The theme file needs a newer Vela.",
-        "externalReference": "The theme loads files or web addresses (@import, url() or //). Only data: URLs are allowed."
-      }
+        "tooLarge": "Le fichier dépasse 256 KB.",
+        "invalidJson": "Le fichier n'est pas un JSON valide.",
+        "wrongFormat": "Ce n'est pas un fichier de thème Vela.",
+        "newerVersion": "Le fichier de thème nécessite une version plus récente de Vela.",
+        "externalReference": "Le thème charge des fichiers ou des adresses web ({'@'}import, url(), // ou un échappement \\). Seules les URL data: sont autorisées."
+      },
+      "customCssEnabled": "Utiliser le CSS personnalisé",
+      "safeModeHint": "Si le CSS casse la fenêtre, lancez Vela avec --safe-mode pour l'ouvrir sans CSS personnalisé.",
+      "safeModeOn": "Mode sans échec : Vela a été lancé avec --safe-mode, le CSS personnalisé n'est donc pas utilisé."
     }
   },
   "projectGithubButtons": {
@@ -692,11 +694,11 @@
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage",
     "defaultTerminal": "terminal, console, shell, commande, défaut, ouvrir dans un terminal",
-    "colors": "colour, color, palette, accent, background",
-    "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
-    "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
-    "customCss": "css, style, custom",
-    "themeFile": "theme, import, export, file, reset"
+    "colors": "couleur, couleurs, palette, accent, arrière-plan",
+    "shape": "forme, rayon, coins, espace, bordure, transparence, flou, animation, mouvement, vitesse",
+    "layout": "disposition, volet de navigation, barre de commandes, barre d'état, volet de détails, icônes",
+    "customCss": "css, style, personnalisé",
+    "themeFile": "thème, importer, exporter, fichier, réinitialiser"
   },
   "drag": {
     "moveItems": "Déplacer {count} élément(s)",

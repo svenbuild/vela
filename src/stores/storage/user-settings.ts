@@ -21,7 +21,7 @@ import {
   DEFAULT_BACKGROUND_FILE_NAME,
 } from '@/data/background-media';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
-import { createDefaultAppearance, normalizeAppearance } from '@/modules/appearance';
+import { createDefaultAppearance, loadSafeMode, normalizeAppearance } from '@/modules/appearance';
 import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
@@ -307,26 +307,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     return {
       brightness: 100,
       contrast: 100,
-      dialogOverlayBlur: 0,
     };
   }
 
   function clampVisualFilterValue(value: number): number {
     return Math.min(200, Math.max(80, value));
-  }
-
-  function clampDialogOverlayBlur(value: number): number {
-    const candidate = Number.isFinite(value) ? Math.round(value) : 8;
-    return Math.min(32, Math.max(0, candidate));
-  }
-
-  function applyDialogOverlayBackdropBlur(blurPixels: number) {
-    if (typeof document === 'undefined' || !document.documentElement) {
-      return;
-    }
-
-    const blur = clampDialogOverlayBlur(blurPixels);
-    document.documentElement.style.setProperty('--sigma-dialog-overlay-backdrop-blur', `${blur}px`);
   }
 
   function applyBodyVisualFilters(visualFilters: Pick<VisualFiltersSettings, 'brightness' | 'contrast'>) {
@@ -354,14 +339,12 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     () => [
       userSettings.value.visualFilters.brightness,
       userSettings.value.visualFilters.contrast,
-      userSettings.value.visualFilters.dialogOverlayBlur,
     ] as const,
-    ([brightness, contrast, dialogOverlayBlur]) => {
+    ([brightness, contrast]) => {
       applyBodyVisualFilters({
         brightness,
         contrast,
       });
-      applyDialogOverlayBackdropBlur(dialogOverlayBlur);
     },
     { immediate: true },
   );
@@ -724,8 +707,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   }
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
+    // Known before the stored custom CSS is applied
+    const safeModeLoaded = loadSafeMode();
     const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('userSettings');
     await initUserSettings();
+    await safeModeLoaded;
     const loadedFromBootstrap = hydrateUserSettingsFromBootstrap(resolvedBootstrapFile);
 
     if (!loadedFromBootstrap && userSettingsStorage.value) {

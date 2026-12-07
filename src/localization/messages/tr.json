@@ -353,15 +353,14 @@
         "title": "Tema",
         "themeTypeRadio": {
           "dark": "Karanlık",
-          "light": "Hafif (geliştirme aşamasında)"
+          "light": "Açık"
         }
       }
     },
     "visualFilters": {
       "title": "Stil ayarları",
       "contrast": "Kontrast: %{n}",
-      "brightness": "Parlaklık: %{n}",
-      "dialogOverlayBlur": "İletişim kutusu arka plan bulanıklığı: {n}px"
+      "brightness": "Parlaklık: %{n}"
     },
     "fonts": {
       "reFetchSystemFonts": "Sistem yazı tiplerini yeniden getir"
@@ -545,103 +544,106 @@
     },
     "unavailableInPortableVersion": "Taşınabilir sürümde kullanılamaz",
     "appearance": {
-      "resetSection": "Reset to default",
-      "themeDescription": "Light or dark, the live Glyph palette and ready-made colour sets.",
-      "glyphPalette": "Glyph palette",
-      "glyphLive": "Live: colours follow glyph.json.",
-      "glyphMissing": "On, but glyph.json was not found. The theme below is used.",
-      "glyphOff": "Off: the theme and own colours below are used.",
-      "lightOrDark": "Light or dark",
-      "glyphDecidesTheme": "The Glyph palette decides this while it is live.",
-      "turnGlyphOff": "Turn Glyph off",
-      "presets": "Presets",
-      "colors": "Own colours",
-      "colorsDescription": "Empty fields keep the colour of the theme.",
-      "colorsOverGlyph": "Own colours win over the live Glyph palette. Empty fields keep its colour.",
-      "useThemeColor": "Use the theme colour",
+      "resetSection": "Varsayılana sıfırla",
+      "themeDescription": "Açık veya koyu, canlı Glyph paleti ve hazır renk takımları.",
+      "glyphPalette": "Glyph paleti",
+      "glyphLive": "Canlı: renkler glyph.json dosyasını izler.",
+      "glyphMissing": "Açık, ancak glyph.json bulunamadı. Aşağıdaki tema kullanılıyor.",
+      "glyphOff": "Kapalı: aşağıdaki tema ve kendi renkleriniz kullanılır.",
+      "lightOrDark": "Açık veya koyu",
+      "glyphDecidesTheme": "Glyph paleti canlıyken buna o karar verir.",
+      "turnGlyphOff": "Glyph'i kapat",
+      "presets": "Hazır ayarlar",
+      "colors": "Kendi renkleriniz",
+      "colorsDescription": "Boş alanlar temanın rengini korur.",
+      "colorsOverGlyph": "Kendi renkleriniz canlı Glyph paletinden önce gelir. Boş alanlar onun rengini korur.",
+      "useThemeColor": "Tema rengini kullan",
       "colorRoles": {
-        "bg": "Window background",
-        "s1": "Panels and menus",
-        "s2": "Fields and hover",
-        "s3": "Raised surfaces",
-        "fg": "Text",
-        "grey": "Secondary text",
-        "mute": "Disabled",
-        "line": "Lines",
-        "selected": "Selection",
-        "selected-ink": "Selected text",
-        "ink": "Text on pills",
-        "accent": "Accent",
-        "on-accent": "Text on accent",
+        "bg": "Pencere arka planı",
+        "s1": "Paneller ve menüler",
+        "s2": "Alanlar ve üzerine gelme",
+        "s3": "Yükseltilmiş yüzeyler",
+        "fg": "Metin",
+        "grey": "İkincil metin",
+        "mute": "Devre dışı",
+        "line": "Çizgiler",
+        "selected": "Seçim",
+        "selected-ink": "Seçili metin",
+        "ink": "Rozetlerdeki metin",
+        "accent": "Vurgu",
+        "on-accent": "Vurgu üzerindeki metin",
         "red": "Alarm",
-        "folder": "Folders"
+        "folder": "Klasörler"
       },
-      "textAndDensity": "Fonts and density",
+      "textAndDensity": "Yazı tipleri ve yoğunluk",
       "fontRoles": {
-        "display": "Display font",
-        "ui": "Interface font",
-        "mono": "Label font"
+        "display": "Başlık yazı tipi",
+        "ui": "Arayüz yazı tipi",
+        "mono": "Etiket yazı tipi"
       },
       "fontRoleHints": {
-        "display": "Large numbers and short words",
-        "ui": "All running text",
-        "mono": "Labels, sizes and dates"
+        "display": "Büyük sayılar ve kısa sözcükler",
+        "ui": "Tüm akan metin",
+        "mono": "Etiketler, boyutlar ve tarihler"
       },
-      "bundledFont": "{font} (built in)",
-      "textSize": "Text size: {n} px",
-      "density": "Density",
-      "densityHint": "Height of rows, tabs and bars",
+      "bundledFont": "{font} (yerleşik)",
+      "textSize": "Metin boyutu: {n} px",
+      "density": "Yoğunluk",
+      "densityHint": "Satır, sekme ve çubuk yüksekliği",
       "densities": {
-        "compact": "Compact",
+        "compact": "Sıkı",
         "normal": "Normal",
-        "comfortable": "Comfortable"
+        "comfortable": "Rahat"
       },
-      "shapeAndEffects": "Shape and effects",
-      "effectsDescription": "Transparency and blur cost speed and are off by default.",
-      "corners": "Corner radius",
-      "gap": "Gap between panels",
-      "transparency": "Transparency",
-      "blur": "Blur behind menus and dialogs",
-      "borders": "Borders",
+      "shapeAndEffects": "Şekil ve efektler",
+      "effectsDescription": "Saydamlık ve bulanıklık hızı düşürür ve varsayılan olarak kapalıdır.",
+      "corners": "Köşe yarıçapı",
+      "gap": "Paneller arası boşluk",
+      "transparency": "Saydamlık",
+      "blur": "Menülerin ve iletişim kutularının arkasında bulanıklık",
+      "borders": "Kenarlıklar",
       "borderStyles": {
-        "none": "None",
-        "thin": "Thin",
-        "thick": "Thick"
+        "none": "Yok",
+        "thin": "İnce",
+        "thick": "Kalın"
       },
-      "animations": "Animations",
-      "animationSpeed": "Animation duration",
-      "layout": "Layout",
-      "navPane": "Navigation pane",
+      "animations": "Animasyonlar",
+      "animationSpeed": "Animasyon süresi",
+      "layout": "Düzen",
+      "navPane": "Gezinti bölmesi",
       "navPanePlacements": {
-        "left": "Left",
-        "right": "Right",
-        "hidden": "Hidden"
+        "left": "Sol",
+        "right": "Sağ",
+        "hidden": "Gizli"
       },
-      "commandBar": "Command bar",
-      "statusBar": "Status bar",
-      "detailsPane": "Details pane",
-      "iconStroke": "Icon lines",
+      "commandBar": "Komut çubuğu",
+      "statusBar": "Durum çubuğu",
+      "detailsPane": "Ayrıntı bölmesi",
+      "iconStroke": "Simge çizgileri",
       "iconStrokes": {
-        "thin": "Thin",
+        "thin": "İnce",
         "normal": "Normal",
-        "bold": "Bold"
+        "bold": "Kalın"
       },
-      "customCss": "Custom CSS",
-      "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
-      "themeFile": "Theme file",
-      "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
-      "importTheme": "Import",
-      "exportTheme": "Export",
-      "resetAll": "Reset all appearance",
-      "themeImported": "Theme imported",
-      "themeExported": "Theme exported",
+      "customCss": "Özel CSS",
+      "customCssDescription": "Diğer tüm stillerden sonra eklenir. İnternetten hiçbir şey yüklenmez.",
+      "themeFile": "Tema dosyası",
+      "themeFileDescription": "Renkler, yazı tipleri, boyutlar, efektler ve özel CSS bir JSON dosyası olarak. Düzen buna dahil değildir.",
+      "importTheme": "İçe aktar",
+      "exportTheme": "Dışa aktar",
+      "resetAll": "Tüm görünümü sıfırla",
+      "themeImported": "Tema içe aktarıldı",
+      "themeExported": "Tema dışa aktarıldı",
       "themeFileErrors": {
-        "tooLarge": "The file is larger than 256 KB.",
-        "invalidJson": "The file is not valid JSON.",
-        "wrongFormat": "This is not a Vela theme file.",
-        "newerVersion": "The theme file needs a newer Vela.",
-        "externalReference": "The theme loads files or web addresses (@import, url() or //). Only data: URLs are allowed."
-      }
+        "tooLarge": "Dosya 256 KB'tan büyük.",
+        "invalidJson": "Dosya geçerli bir JSON değil.",
+        "wrongFormat": "Bu bir Vela tema dosyası değil.",
+        "newerVersion": "Tema dosyası daha yeni bir Vela gerektiriyor.",
+        "externalReference": "Tema dosya veya web adresi yüklüyor ({'@'}import, url(), // ya da \\ kaçış dizisi). Yalnızca data: URL'lerine izin verilir."
+      },
+      "customCssEnabled": "Özel CSS kullan",
+      "safeModeHint": "CSS pencereyi bozarsa, Vela'yı --safe-mode ile başlatarak özel CSS olmadan açın.",
+      "safeModeOn": "Güvenli mod: Vela --safe-mode ile başlatıldı, bu yüzden özel CSS kullanılmıyor."
     }
   },
   "projectGithubButtons": {
@@ -692,11 +694,11 @@
     "tabsWorkspaces": "sekmeler, çalışma alanları, kapat, son sekme, varsayılan sekme",
     "defaultDirectory": "ana sayfa, locations, bu bilgisayar, sürücüler, varsayılan klasör, varsayılan dizin, yeni sekme, özel yol",
     "startupPage": "başlangıç sayfası, başlangıç, başlangıçta aç, ana sayfa, pano, gezgin, son sayfa, geri yükle, sayfa",
-    "colors": "colour, color, palette, accent, background",
-    "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
-    "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
-    "customCss": "css, style, custom",
-    "themeFile": "theme, import, export, file, reset"
+    "colors": "renk, palet, vurgu, arka plan",
+    "shape": "yarıçap, köşeler, boşluk, kenarlık, saydamlık, bulanıklık, animasyon, hareket, hız",
+    "layout": "düzen, gezinti bölmesi, komut çubuğu, durum çubuğu, ayrıntı bölmesi, simgeler",
+    "customCss": "css, stil, özel",
+    "themeFile": "tema, içe aktar, dışa aktar, dosya, sıfırla"
   },
   "drag": {
     "moveItems": "{count} öğeyi taşı",

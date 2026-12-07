@@ -348,15 +348,14 @@
         "title": "موضوع",
         "themeTypeRadio": {
           "dark": "تاریک",
-          "light": "نور (در حال توسعه)"
+          "light": "روشن"
         }
       }
     },
     "visualFilters": {
       "title": "تنظیمات سبک",
       "contrast": "کنتراست: {n}%",
-      "brightness": "روشنایی: {n}%",
-      "dialogOverlayBlur": "تار کردن پس‌زمینهٔ گفتگو: {n}px"
+      "brightness": "روشنایی: {n}%"
     },
     "fonts": {
       "reFetchSystemFonts": "بازیابی فونت های سیستم"
@@ -540,103 +539,106 @@
     },
     "unavailableInPortableVersion": "در نسخه قابل حمل در دسترس نیست",
     "appearance": {
-      "resetSection": "Reset to default",
-      "themeDescription": "Light or dark, the live Glyph palette and ready-made colour sets.",
-      "glyphPalette": "Glyph palette",
-      "glyphLive": "Live: colours follow glyph.json.",
-      "glyphMissing": "On, but glyph.json was not found. The theme below is used.",
-      "glyphOff": "Off: the theme and own colours below are used.",
-      "lightOrDark": "Light or dark",
-      "glyphDecidesTheme": "The Glyph palette decides this while it is live.",
-      "turnGlyphOff": "Turn Glyph off",
-      "presets": "Presets",
-      "colors": "Own colours",
-      "colorsDescription": "Empty fields keep the colour of the theme.",
-      "colorsOverGlyph": "Own colours win over the live Glyph palette. Empty fields keep its colour.",
-      "useThemeColor": "Use the theme colour",
+      "resetSection": "بازنشانی به پیش‌فرض",
+      "themeDescription": "روشن یا تیره، پالت زنده Glyph و طرح‌های رنگی آماده.",
+      "glyphPalette": "پالت Glyph",
+      "glyphLive": "زنده: رنگ‌ها از glyph.json پیروی می‌کنند.",
+      "glyphMissing": "روشن است، اما glyph.json پیدا نشد. از تم زیر استفاده می‌شود.",
+      "glyphOff": "خاموش: از تم و رنگ‌های شخصی زیر استفاده می‌شود.",
+      "lightOrDark": "روشن یا تیره",
+      "glyphDecidesTheme": "تا زمانی که پالت Glyph زنده است، آن تصمیم می‌گیرد.",
+      "turnGlyphOff": "خاموش کردن Glyph",
+      "presets": "پیش‌تنظیم‌ها",
+      "colors": "رنگ‌های شخصی",
+      "colorsDescription": "فیلدهای خالی رنگ تم را نگه می‌دارند.",
+      "colorsOverGlyph": "رنگ‌های شخصی بر پالت زنده Glyph غلبه دارند. فیلدهای خالی رنگ آن را نگه می‌دارند.",
+      "useThemeColor": "استفاده از رنگ تم",
       "colorRoles": {
-        "bg": "Window background",
-        "s1": "Panels and menus",
-        "s2": "Fields and hover",
-        "s3": "Raised surfaces",
-        "fg": "Text",
-        "grey": "Secondary text",
-        "mute": "Disabled",
-        "line": "Lines",
-        "selected": "Selection",
-        "selected-ink": "Selected text",
-        "ink": "Text on pills",
-        "accent": "Accent",
-        "on-accent": "Text on accent",
-        "red": "Alarm",
-        "folder": "Folders"
+        "bg": "پس‌زمینه پنجره",
+        "s1": "پنل‌ها و منوها",
+        "s2": "فیلدها و شناور",
+        "s3": "سطوح برجسته",
+        "fg": "متن",
+        "grey": "متن ثانویه",
+        "mute": "غیرفعال",
+        "line": "خطوط",
+        "selected": "انتخاب",
+        "selected-ink": "متن انتخاب‌شده",
+        "ink": "متن روی برچسب‌ها",
+        "accent": "رنگ تأکید",
+        "on-accent": "متن روی رنگ تأکید",
+        "red": "هشدار",
+        "folder": "پوشه‌ها"
       },
-      "textAndDensity": "Fonts and density",
+      "textAndDensity": "فونت‌ها و تراکم",
       "fontRoles": {
-        "display": "Display font",
-        "ui": "Interface font",
-        "mono": "Label font"
+        "display": "فونت نمایشی",
+        "ui": "فونت رابط",
+        "mono": "فونت برچسب"
       },
       "fontRoleHints": {
-        "display": "Large numbers and short words",
-        "ui": "All running text",
-        "mono": "Labels, sizes and dates"
+        "display": "اعداد بزرگ و کلمات کوتاه",
+        "ui": "تمام متن‌های معمولی",
+        "mono": "برچسب‌ها، اندازه‌ها و تاریخ‌ها"
       },
-      "bundledFont": "{font} (built in)",
-      "textSize": "Text size: {n} px",
-      "density": "Density",
-      "densityHint": "Height of rows, tabs and bars",
+      "bundledFont": "{font} (داخلی)",
+      "textSize": "اندازه متن: {n} px",
+      "density": "تراکم",
+      "densityHint": "ارتفاع ردیف‌ها، زبانه‌ها و نوارها",
       "densities": {
-        "compact": "Compact",
-        "normal": "Normal",
-        "comfortable": "Comfortable"
+        "compact": "فشرده",
+        "normal": "عادی",
+        "comfortable": "راحت"
       },
-      "shapeAndEffects": "Shape and effects",
-      "effectsDescription": "Transparency and blur cost speed and are off by default.",
-      "corners": "Corner radius",
-      "gap": "Gap between panels",
-      "transparency": "Transparency",
-      "blur": "Blur behind menus and dialogs",
-      "borders": "Borders",
+      "shapeAndEffects": "شکل و جلوه‌ها",
+      "effectsDescription": "شفافیت و محو کردن سرعت را کم می‌کنند و به‌طور پیش‌فرض خاموش هستند.",
+      "corners": "شعاع گوشه‌ها",
+      "gap": "فاصله بین پنل‌ها",
+      "transparency": "شفافیت",
+      "blur": "محو کردن پشت منوها و پنجره‌ها",
+      "borders": "حاشیه‌ها",
       "borderStyles": {
-        "none": "None",
-        "thin": "Thin",
-        "thick": "Thick"
+        "none": "هیچ",
+        "thin": "نازک",
+        "thick": "ضخیم"
       },
-      "animations": "Animations",
-      "animationSpeed": "Animation duration",
-      "layout": "Layout",
-      "navPane": "Navigation pane",
+      "animations": "انیمیشن‌ها",
+      "animationSpeed": "مدت انیمیشن",
+      "layout": "چیدمان",
+      "navPane": "پنل ناوبری",
       "navPanePlacements": {
-        "left": "Left",
-        "right": "Right",
-        "hidden": "Hidden"
+        "left": "چپ",
+        "right": "راست",
+        "hidden": "پنهان"
       },
-      "commandBar": "Command bar",
-      "statusBar": "Status bar",
-      "detailsPane": "Details pane",
-      "iconStroke": "Icon lines",
+      "commandBar": "نوار فرمان",
+      "statusBar": "نوار وضعیت",
+      "detailsPane": "پنل جزئیات",
+      "iconStroke": "خطوط آیکون",
       "iconStrokes": {
-        "thin": "Thin",
-        "normal": "Normal",
-        "bold": "Bold"
+        "thin": "نازک",
+        "normal": "عادی",
+        "bold": "ضخیم"
       },
-      "customCss": "Custom CSS",
-      "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
-      "themeFile": "Theme file",
-      "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
-      "importTheme": "Import",
-      "exportTheme": "Export",
-      "resetAll": "Reset all appearance",
-      "themeImported": "Theme imported",
-      "themeExported": "Theme exported",
+      "customCss": "CSS سفارشی",
+      "customCssDescription": "بعد از همه سبک‌های دیگر اضافه می‌شود. چیزی از اینترنت بارگیری نمی‌شود.",
+      "themeFile": "فایل تم",
+      "themeFileDescription": "رنگ‌ها، فونت‌ها، اندازه‌ها، جلوه‌ها و CSS سفارشی به‌صورت فایل JSON. چیدمان بخشی از آن نیست.",
+      "importTheme": "درون‌ریزی",
+      "exportTheme": "برون‌بری",
+      "resetAll": "بازنشانی همه ظاهر",
+      "themeImported": "تم درون‌ریزی شد",
+      "themeExported": "تم برون‌بری شد",
       "themeFileErrors": {
-        "tooLarge": "The file is larger than 256 KB.",
-        "invalidJson": "The file is not valid JSON.",
-        "wrongFormat": "This is not a Vela theme file.",
-        "newerVersion": "The theme file needs a newer Vela.",
-        "externalReference": "The theme loads files or web addresses (@import, url() or //). Only data: URLs are allowed."
-      }
+        "tooLarge": "فایل بزرگ‌تر از 256 KB است.",
+        "invalidJson": "فایل یک JSON معتبر نیست.",
+        "wrongFormat": "این یک فایل تم Vela نیست.",
+        "newerVersion": "فایل تم به نسخه جدیدتری از Vela نیاز دارد.",
+        "externalReference": "این پوسته فایل‌ها یا نشانی‌های وب را بارگیری می‌کند ({'@'}import، url()، // یا گریز \\). فقط URLهای data: مجاز هستند."
+      },
+      "customCssEnabled": "استفاده از CSS سفارشی",
+      "safeModeHint": "اگر CSS پنجره را خراب کرد، Vela را با --safe-mode شروع کنید تا بدون CSS سفارشی باز شود.",
+      "safeModeOn": "حالت امن: Vela با --safe-mode شروع شد، بنابراین CSS سفارشی استفاده نمی‌شود."
     }
   },
   "projectGithubButtons": {
@@ -687,11 +689,11 @@
     "tabsWorkspaces": "برگه، فضای کاری، بستن، آخرین برگه، برگه پیش‌فرض",
     "defaultDirectory": "خانه، locations، این رایانه، درایو، پوشه پیش‌فرض، برگه جدید، مسیر سفارشی",
     "startupPage": "صفحه راه‌اندازی، راه‌اندازی، باز کردن هنگام راه‌اندازی، خانه، داشبورد، ناوبری، آخرین صفحه، بازیابی، صفحه",
-    "colors": "colour, color, palette, accent, background",
-    "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
-    "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
-    "customCss": "css, style, custom",
-    "themeFile": "theme, import, export, file, reset"
+    "colors": "رنگ، پالت، تأکید، پس‌زمینه، colour، color",
+    "shape": "شکل، شعاع، گوشه‌ها، فاصله، حاشیه، شفافیت، محو، انیمیشن، حرکت، سرعت",
+    "layout": "چیدمان، پنل ناوبری، نوار فرمان، نوار وضعیت، پنل جزئیات، آیکون‌ها",
+    "customCss": "css، سبک، سفارشی",
+    "themeFile": "تم، درون‌ریزی، برون‌بری، فایل، بازنشانی"
   },
   "drag": {
     "moveItems": "انتقال {count} مورد",

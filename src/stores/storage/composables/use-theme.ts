@@ -8,7 +8,13 @@ import {
 import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { applyVelaTheme, glyphPalette, startGlyphPaletteSync } from '@/modules/glyph-palette';
-import { appearanceLook, appearanceToTokens } from '@/modules/appearance';
+import {
+  appearanceLook,
+  presetPalette,
+  resolveUserTokens,
+  safeMode,
+  setWindowBackgroundClear,
+} from '@/modules/appearance';
 
 export type ThemeTransitionOrigin = {
   x: number;
@@ -50,21 +56,35 @@ export function useTheme(
       return;
     }
 
-    // Explicit token overrides win over the tokens of the knobs
+    // Theme source: the live Glyph palette, else a scheme preset, else the built-in theme. Own colours go on top.
+    const glyph = appearance.glyphPalette ? glyphPalette.value : null;
     currentTheme.value = applyVelaTheme(
       theme,
-      appearance.glyphPalette ? glyphPalette.value : null,
-      {
-        ...appearanceToTokens(appearance),
-        ...appearance.tokens,
-      },
-      appearance.customCss,
+      glyph ?? presetPalette(appearance.preset),
+      resolveUserTokens(appearance),
+      appearance.customCssEnabled && !safeMode.value ? appearance.customCss : '',
       {
         transparency: appearance.transparency,
         blur: appearance.blur > 0,
         animations: appearance.animations,
       },
     );
+    void setWindowBackgroundClear(appearance.transparency > 0);
+  }
+
+  // Look changes (a slider drag fires many) are applied at most once per frame
+  let applyPending = false;
+
+  function scheduleApply() {
+    if (applyPending) {
+      return;
+    }
+
+    applyPending = true;
+    requestAnimationFrame(() => {
+      applyPending = false;
+      applyTheme(themeSettingRef.value);
+    });
   }
 
   function transitionsEnabled() {
@@ -101,7 +121,7 @@ export function useTheme(
         ],
       },
       {
-        duration: THEME_TRANSITION_DURATION_MS,
+        duration: THEME_TRANSITION_DURATION_MS * (appearanceRef?.value.animationSpeed ?? 100) / 100,
         easing: 'ease-in-out',
         pseudoElement: '::view-transition-new(root)',
       },
@@ -205,9 +225,10 @@ export function useTheme(
     watch(
       [
         glyphPalette,
+        safeMode,
         () => (appearanceRef ? appearanceLook(appearanceRef.value) : null),
       ],
-      () => applyTheme(themeSettingRef.value),
+      scheduleApply,
       { deep: true },
     );
     void startGlyphPaletteSync();

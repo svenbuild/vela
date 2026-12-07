@@ -16,7 +16,7 @@ import AppearanceRow from './appearance-row.vue';
 import ResetButton from './reset-button.vue';
 
 const userSettingsStore = useUserSettingsStore();
-const { appearance, setAppearance } = useAppearanceSettings();
+const { appearance, setAppearance, resetDetailsPane } = useAppearanceSettings();
 const { t } = useI18n();
 
 const bars = ['commandBar', 'statusBar'] as const;
@@ -36,7 +36,7 @@ async function reset() {
     layout: defaults.layout,
     iconStroke: defaults.iconStroke,
   });
-  await userSettingsStore.set('navigator.infoPanel.show', userSettingsStore.userSettingsDefault?.navigator.infoPanel.show ?? true);
+  await resetDetailsPane();
 }
 </script>
 

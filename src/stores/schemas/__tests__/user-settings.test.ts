@@ -421,4 +421,25 @@ describe('migrateUserSettingsStorage', () => {
     expect(kindStorage.values.get('navigator.grouping')).toBe('none');
     expect(modifiedStorage.values.get('navigator.grouping')).toBe('modified');
   });
+
+  it('moves the old Sigma font into the Appearance interface font at schema version 32', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'text.font': 'Inter',
+    });
+    const defaultStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'text.font': 'Space Grotesk',
+    });
+
+    await migrateUserSettingsStorage(storage);
+    await migrateUserSettingsStorage(defaultStorage);
+
+    expect(storage.values.get('appearance.fonts')).toEqual({
+      display: '',
+      ui: 'Inter',
+      mono: '',
+    });
+    expect(defaultStorage.values.has('appearance.fonts')).toBe(false);
+  });
 });

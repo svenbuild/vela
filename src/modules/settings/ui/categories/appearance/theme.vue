@@ -12,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SettingsItem } from '@/modules/settings';
 import { BUILTIN_THEME_IDS, normalizeThemeSelection } from '@/modules/themes/registry';
 import { glyphPalette } from '@/modules/glyph-palette';
-import { applyPresetColors, matchesPreset, THEME_PRESETS, type ThemePreset } from '@/modules/appearance';
+import { THEME_PRESETS, type ThemePreset } from '@/modules/appearance';
 import { useAppearanceSettings } from '@/modules/settings/composables/use-appearance-settings';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { Theme } from '@/types/user-settings';
@@ -20,7 +20,7 @@ import AppearanceRow from './appearance-row.vue';
 import ResetButton from './reset-button.vue';
 
 const userSettingsStore = useUserSettingsStore();
-const { appearance, setAppearance } = useAppearanceSettings();
+const { appearance, isGlyphLive, setAppearance } = useAppearanceSettings();
 const { t } = useI18n();
 
 const themeNameKeys: Record<Theme, string> = {
@@ -29,8 +29,6 @@ const themeNameKeys: Record<Theme, string> = {
   system: 'system',
 };
 
-// While the Glyph palette is live it decides light or dark, so the theme choice has no effect
-const isGlyphLive = computed(() => appearance.value.glyphPalette && glyphPalette.value !== null);
 const selectedTheme = computed(() => normalizeThemeSelection(userSettingsStore.userSettings.theme));
 
 const glyphHint = computed(() => {
@@ -41,21 +39,28 @@ const glyphHint = computed(() => {
   return glyphPalette.value ? t('settings.appearance.glyphLive') : t('settings.appearance.glyphMissing');
 });
 
-const activePresetId = computed(() => {
+// A scheme preset fixes its own light or dark, so the Light / Dark / System tabs show none then
+const themeTab = computed(() => (appearance.value.preset ? '' : selectedTheme.value));
+
+function isActive(preset: ThemePreset) {
   if (isGlyphLive.value) {
-    return null;
+    return false;
   }
 
-  const base = selectedTheme.value === 'light' ? 'light' : 'dark';
-  return THEME_PRESETS.find(preset => preset.base === base && matchesPreset(appearance.value.tokens, preset))?.id ?? null;
-});
+  if (appearance.value.preset) {
+    return preset.scheme === appearance.value.preset;
+  }
+
+  return preset.scheme === '' && preset.base === selectedTheme.value;
+}
 
 function presetName(preset: ThemePreset) {
   return preset.name ?? t(themeNameKeys[preset.base]);
 }
 
-function setTheme(theme: string | number) {
-  void userSettingsStore.set('theme', normalizeThemeSelection(String(theme)));
+async function setTheme(theme: string | number) {
+  await setAppearance({ preset: '' });
+  await userSettingsStore.set('theme', normalizeThemeSelection(String(theme)));
 }
 
 function setGlyphPalette(enabled: boolean) {
@@ -65,13 +70,19 @@ function setGlyphPalette(enabled: boolean) {
 async function applyPreset(preset: ThemePreset) {
   await setAppearance({
     glyphPalette: false,
-    tokens: applyPresetColors(appearance.value.tokens, preset),
+    preset: preset.scheme,
   });
-  await userSettingsStore.set('theme', preset.base);
+
+  if (!preset.scheme) {
+    await userSettingsStore.set('theme', preset.base);
+  }
 }
 
 async function reset() {
-  await setAppearance({ glyphPalette: true });
+  await setAppearance({
+    glyphPalette: true,
+    preset: '',
+  });
   await userSettingsStore.set('theme', 'dark');
 }
 </script>
@@ -108,7 +119,7 @@ async function reset() {
           {{ t('settings.appearance.turnGlyphOff') }}
         </button>
         <Tabs
-          :model-value="selectedTheme"
+          :model-value="themeTab"
           @update:model-value="setTheme"
         >
           <TabsList>
@@ -128,11 +139,11 @@ async function reset() {
         <div class="theme-settings__presets">
           <button
             v-for="preset in THEME_PRESETS"
-            :key="preset.id"
+            :key="preset.scheme || preset.base"
             type="button"
             class="theme-settings__preset"
-            :class="{ 'theme-settings__preset--on': activePresetId === preset.id }"
-            :data-preset="preset.id"
+            :class="{ 'theme-settings__preset--on': isActive(preset) }"
+            :data-preset="preset.scheme || preset.base"
             @click="applyPreset(preset)"
           >
             <span class="theme-settings__swatch">

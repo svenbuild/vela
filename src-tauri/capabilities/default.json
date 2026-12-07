@@ -26,6 +26,8 @@
     "core:window:allow-set-title",
     "core:window:allow-get-all-windows",
     "core:window:allow-is-visible",
+    "core:window:allow-set-background-color",
+    "core:webview:allow-set-webview-background-color",
     "core:webview:allow-create-webview-window",
     "core:event:default",
     "core:webview:allow-set-webview-zoom",

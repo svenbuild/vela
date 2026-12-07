@@ -200,6 +200,7 @@
 :root,
 .vela-light,
 .vela-mocha {
+  --vela-surface: var(--vela-s1);                                 /* menus, dialogs, tooltips, toasts: s1, opaque also with transparency */
   --vela-hover: var(--vela-s2);                                   /* row and button hover */
   --vela-selected: var(--vela-fg);                                /* selected rows in the focused pane */
   --vela-selected-ink: var(--vela-ink);

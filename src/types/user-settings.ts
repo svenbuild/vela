@@ -98,7 +98,6 @@ export type InfusionSettings = {
 export type VisualFiltersSettings = {
   brightness: number;
   contrast: number;
-  dialogOverlayBlur: number;
 };
 
 export type ShortcutKeys = {
@@ -228,10 +227,14 @@ export type AppearanceFonts = {
 export type AppearanceSettings = {
   /** Follow the live Glyph palette when glyph.json exists. */
   glyphPalette: boolean;
+  /** Colour preset when Glyph is not live: '' follows the light/dark theme, else a Glyph scheme id. */
+  preset: string;
   /** User overrides of design tokens, e.g. { '--vela-accent': '#2EC4B6', '--vela-row': '30px' }. Win over everything. */
   tokens: Record<string, string>;
   /** Extra CSS appended after all app styles. */
   customCss: string;
+  /** Imported custom CSS stays off until the user turns it on. */
+  customCssEnabled: boolean;
   fonts: AppearanceFonts;
   /** Default UI text size in px; every text size scales with it. */
   fontSize: number;

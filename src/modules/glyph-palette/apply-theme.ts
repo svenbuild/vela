@@ -106,7 +106,7 @@ export const COLOR_TOKENS = new Set([
 
 /** Effects that need more than a token: classes on <html> and translucent window and panel colours. */
 export type ThemeEffects = {
-  /** Percent, 0 = opaque. Applies to bg (the window) and s1 (panels, menus, dialogs). */
+  /** Percent, 0 = opaque. Applies to bg (the window) and s1 (panels); menus and dialogs use the opaque --vela-surface. */
   transparency?: number;
   /** Allows backdrop-filter (vela.css removes it everywhere without this). */
   blur?: boolean;
@@ -163,7 +163,8 @@ function setDeclarations(rule: CSSRule | undefined, values: Record<string, strin
  * 3. user token overrides: a second `:root` rule in the theme element,
  * 4. the user's custom CSS, in its own element after the theme element.
  * Sigma's colour variables are then derived from the resulting roles (a third rule), and with
- * transparency a fourth rule makes the resolved bg and s1 translucent.
+ * transparency a fourth rule makes the resolved bg and s1 translucent; menus and dialogs keep the
+ * opaque s1 as --vela-surface. Both are computed again only when a colour input changed.
  */
 export function applyVelaTheme(
   baseTheme: BaseTheme,
@@ -189,14 +190,31 @@ export function applyVelaTheme(
     userCssElement.textContent = customCss;
   }
 
+  const userTokens = sanitizeTokenOverrides(tokenOverrides);
+  const opacity = 1 - Math.min(100, Math.max(0, effects.transparency ?? 0)) / 100;
+  const colorInputs = JSON.stringify([
+    theme,
+    palette,
+    Object.entries(userTokens).filter(([name]) => COLOR_TOKENS.has(name)),
+    customCss,
+    opacity,
+  ]);
+
+  setDeclarations(userRule, userTokens);
+
+  // A slider for sizes, fonts or motion does not change any colour
+  if (themeElement.dataset.colorInputs === colorInputs) {
+    themeVersion.value += 1;
+    return theme;
+  }
+
+  themeElement.dataset.colorInputs = colorInputs;
   setDeclarations(glyphRule, palette
     ? {
         ...Object.fromEntries(Object.entries(ROLE_VARIABLES).map(([role, variable]) => [variable, palette[role as PaletteRole]])),
         '--vela-corners': String(palette.corners),
       }
     : {});
-
-  setDeclarations(userRule, sanitizeTokenOverrides(tokenOverrides));
   setDeclarations(alphaRule, {});
 
   const computed = getComputedStyle(root);
@@ -210,7 +228,6 @@ export function applyVelaTheme(
     }
   }
 
-  const opacity = 1 - Math.min(100, Math.max(0, effects.transparency ?? 0)) / 100;
   const translucent: Record<string, string> = {};
 
   for (const role of opacity < 1 ? ALPHA_ROLES : []) {
@@ -219,6 +236,10 @@ export function applyVelaTheme(
     if (channels) {
       const [red, green, blue] = channels.slice(0, 3).map(channel => Math.round(channel * 255));
       translucent[ROLE_VARIABLES[role]] = `rgb(${red} ${green} ${blue} / ${roundTenth(channels[3] * opacity * 100)}%)`;
+
+      if (role === 's1') {
+        translucent['--vela-surface'] = `rgb(${red} ${green} ${blue} / ${roundTenth(channels[3] * 100)}%)`;
+      }
     }
   }
 

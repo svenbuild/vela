@@ -239,6 +239,14 @@ fn configure_webview_hide_pdf_more_settings(window: tauri::WebviewWindow) {
 static MAIN_WINDOW_LAUNCH_CONTEXT: std::sync::Mutex<Option<LaunchContext>> =
     std::sync::Mutex::new(None);
 
+const SAFE_MODE_FLAG: &str = "--safe-mode";
+
+/// Started with `--safe-mode`: the window opens without the custom CSS of the Appearance settings.
+#[tauri::command]
+fn is_safe_mode() -> bool {
+    std::env::args().any(|arg| arg == SAFE_MODE_FLAG)
+}
+
 #[tauri::command]
 fn get_launch_context() -> LaunchContext {
     #[cfg(windows)]
@@ -373,6 +381,7 @@ pub fn run() {
             app_dirs::get_app_dirs,
             configure_webview_hide_pdf_more_settings,
             get_launch_context,
+            is_safe_mode,
             startup_storage_bootstrap::get_startup_storage_bootstrap,
             default_file_manager::default_file_manager_available,
             file_dialog::file_dialog_integration_status,

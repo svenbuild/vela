@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import cloneDeep from 'lodash.clonedeep';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { APPEARANCE_RANGES, createDefaultAppearance } from '@/modules/appearance';
+import { glyphPalette } from '@/modules/glyph-palette';
 import type { AppearanceSettings, UserSettingsPath } from '@/types/user-settings';
 
 type AppearanceKey = keyof AppearanceSettings;
@@ -13,6 +14,8 @@ type AppearanceKey = keyof AppearanceSettings;
 export function useAppearanceSettings() {
   const userSettingsStore = useUserSettingsStore();
   const appearance = computed(() => userSettingsStore.userSettings.appearance);
+  /** Glyph colours are on and the rice provides a palette, so Glyph decides the colours. */
+  const isGlyphLive = computed(() => appearance.value.glyphPalette && glyphPalette.value !== null);
 
   function setAppearance(values: Partial<AppearanceSettings>) {
     return userSettingsStore.setMany(Object.entries(values).map(([key, value]) => ({
@@ -24,6 +27,10 @@ export function useAppearanceSettings() {
   function resetAppearance(keys: AppearanceKey[]) {
     const defaults = createDefaultAppearance();
     return setAppearance(Object.fromEntries(keys.map(key => [key, defaults[key]])));
+  }
+
+  function resetDetailsPane() {
+    return userSettingsStore.set('navigator.infoPanel.show', userSettingsStore.userSettingsDefault?.navigator.infoPanel.show ?? true);
   }
 
   /**
@@ -51,8 +58,10 @@ export function useAppearanceSettings() {
 
   return {
     appearance,
+    isGlyphLive,
     setAppearance,
     resetAppearance,
+    resetDetailsPane,
     useSlider,
   };
 }

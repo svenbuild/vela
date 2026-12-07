@@ -62,6 +62,10 @@ function handleClick() {
   color: var(--vela-fg);
 }
 
+.settings-nav-item__label {
+  white-space: nowrap;
+}
+
 .settings-nav-item__dot {
   width: var(--vela-dot-box);
   height: var(--vela-dot-box);

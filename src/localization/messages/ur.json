@@ -382,15 +382,14 @@
         "title": "تھیم",
         "themeTypeRadio": {
           "dark": "ڈارک",
-          "light": "لائٹ (ترقی میں)"
+          "light": "لائٹ"
         }
       }
     },
     "visualFilters": {
       "title": "اسٹائل کی ترتیبات",
       "contrast": "کنٹراسٹ: {n}%",
-      "brightness": "چمک: {n}%",
-      "dialogOverlayBlur": "ڈائیلاگ پس‌منظر دھندلاپن: {n}px"
+      "brightness": "چمک: {n}%"
     },
     "fonts": {
       "reFetchSystemFonts": "سسٹم فونٹ دوبارہ لائیں"
@@ -574,103 +573,106 @@
     },
     "unavailableInPortableVersion": "پورٹیبل ورژن میں دستیاب نہیں",
     "appearance": {
-      "resetSection": "Reset to default",
-      "themeDescription": "Light or dark, the live Glyph palette and ready-made colour sets.",
-      "glyphPalette": "Glyph palette",
-      "glyphLive": "Live: colours follow glyph.json.",
-      "glyphMissing": "On, but glyph.json was not found. The theme below is used.",
-      "glyphOff": "Off: the theme and own colours below are used.",
-      "lightOrDark": "Light or dark",
-      "glyphDecidesTheme": "The Glyph palette decides this while it is live.",
-      "turnGlyphOff": "Turn Glyph off",
-      "presets": "Presets",
-      "colors": "Own colours",
-      "colorsDescription": "Empty fields keep the colour of the theme.",
-      "colorsOverGlyph": "Own colours win over the live Glyph palette. Empty fields keep its colour.",
-      "useThemeColor": "Use the theme colour",
+      "resetSection": "ڈیفالٹ پر ری سیٹ کریں",
+      "themeDescription": "لائٹ یا ڈارک، لائیو Glyph پیلیٹ اور تیار رنگوں کے سیٹ۔",
+      "glyphPalette": "Glyph پیلیٹ",
+      "glyphLive": "لائیو: رنگ glyph.json کی پیروی کرتے ہیں۔",
+      "glyphMissing": "آن ہے، لیکن glyph.json نہیں ملی۔ نیچے والی تھیم استعمال ہو رہی ہے۔",
+      "glyphOff": "آف: نیچے والی تھیم اور اپنے رنگ استعمال ہوتے ہیں۔",
+      "lightOrDark": "لائٹ یا ڈارک",
+      "glyphDecidesTheme": "جب تک Glyph پیلیٹ لائیو ہے، یہ وہی طے کرتا ہے۔",
+      "turnGlyphOff": "Glyph بند کریں",
+      "presets": "پری سیٹس",
+      "colors": "اپنے رنگ",
+      "colorsDescription": "خالی خانے تھیم کا رنگ برقرار رکھتے ہیں۔",
+      "colorsOverGlyph": "اپنے رنگ لائیو Glyph پیلیٹ پر غالب رہتے ہیں۔ خالی خانے اس کا رنگ برقرار رکھتے ہیں۔",
+      "useThemeColor": "تھیم کا رنگ استعمال کریں",
       "colorRoles": {
-        "bg": "Window background",
-        "s1": "Panels and menus",
-        "s2": "Fields and hover",
-        "s3": "Raised surfaces",
-        "fg": "Text",
-        "grey": "Secondary text",
-        "mute": "Disabled",
-        "line": "Lines",
-        "selected": "Selection",
-        "selected-ink": "Selected text",
-        "ink": "Text on pills",
-        "accent": "Accent",
-        "on-accent": "Text on accent",
-        "red": "Alarm",
-        "folder": "Folders"
+        "bg": "ونڈو کا پس منظر",
+        "s1": "پینل اور مینو",
+        "s2": "خانے اور ہوور",
+        "s3": "ابھری ہوئی سطحیں",
+        "fg": "متن",
+        "grey": "ثانوی متن",
+        "mute": "غیر فعال",
+        "line": "لکیریں",
+        "selected": "انتخاب",
+        "selected-ink": "منتخب متن",
+        "ink": "پلز پر متن",
+        "accent": "نمایاں رنگ",
+        "on-accent": "نمایاں رنگ پر متن",
+        "red": "الارم",
+        "folder": "فولڈرز"
       },
-      "textAndDensity": "Fonts and density",
+      "textAndDensity": "فونٹس اور کثافت",
       "fontRoles": {
-        "display": "Display font",
-        "ui": "Interface font",
-        "mono": "Label font"
+        "display": "ڈسپلے فونٹ",
+        "ui": "انٹرفیس فونٹ",
+        "mono": "لیبل فونٹ"
       },
       "fontRoleHints": {
-        "display": "Large numbers and short words",
-        "ui": "All running text",
-        "mono": "Labels, sizes and dates"
+        "display": "بڑے اعداد اور چھوٹے الفاظ",
+        "ui": "تمام عام متن",
+        "mono": "لیبل، سائز اور تاریخیں"
       },
-      "bundledFont": "{font} (built in)",
-      "textSize": "Text size: {n} px",
-      "density": "Density",
-      "densityHint": "Height of rows, tabs and bars",
+      "bundledFont": "{font} (بلٹ ان)",
+      "textSize": "متن کا سائز: {n} px",
+      "density": "کثافت",
+      "densityHint": "قطاروں، ٹیبز اور بارز کی اونچائی",
       "densities": {
-        "compact": "Compact",
-        "normal": "Normal",
-        "comfortable": "Comfortable"
+        "compact": "کمپیکٹ",
+        "normal": "عام",
+        "comfortable": "آرام دہ"
       },
-      "shapeAndEffects": "Shape and effects",
-      "effectsDescription": "Transparency and blur cost speed and are off by default.",
-      "corners": "Corner radius",
-      "gap": "Gap between panels",
-      "transparency": "Transparency",
-      "blur": "Blur behind menus and dialogs",
-      "borders": "Borders",
+      "shapeAndEffects": "شکل اور اثرات",
+      "effectsDescription": "شفافیت اور دھندلاہٹ رفتار کم کرتی ہیں اور بطور ڈیفالٹ بند ہیں۔",
+      "corners": "کونوں کا رداس",
+      "gap": "پینلز کے درمیان فاصلہ",
+      "transparency": "شفافیت",
+      "blur": "مینو اور ڈائیلاگ کے پیچھے دھندلاہٹ",
+      "borders": "کنارے",
       "borderStyles": {
-        "none": "None",
-        "thin": "Thin",
-        "thick": "Thick"
+        "none": "کوئی نہیں",
+        "thin": "باریک",
+        "thick": "موٹے"
       },
-      "animations": "Animations",
-      "animationSpeed": "Animation duration",
-      "layout": "Layout",
-      "navPane": "Navigation pane",
+      "animations": "اینیمیشنز",
+      "animationSpeed": "اینیمیشن کا دورانیہ",
+      "layout": "ترتیب",
+      "navPane": "نیویگیشن پین",
       "navPanePlacements": {
-        "left": "Left",
-        "right": "Right",
-        "hidden": "Hidden"
+        "left": "بائیں",
+        "right": "دائیں",
+        "hidden": "چھپا ہوا"
       },
-      "commandBar": "Command bar",
-      "statusBar": "Status bar",
-      "detailsPane": "Details pane",
-      "iconStroke": "Icon lines",
+      "commandBar": "کمانڈ بار",
+      "statusBar": "اسٹیٹس بار",
+      "detailsPane": "تفصیلات پین",
+      "iconStroke": "آئیکن کی لکیریں",
       "iconStrokes": {
-        "thin": "Thin",
-        "normal": "Normal",
-        "bold": "Bold"
+        "thin": "باریک",
+        "normal": "عام",
+        "bold": "موٹی"
       },
-      "customCss": "Custom CSS",
-      "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
-      "themeFile": "Theme file",
-      "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
-      "importTheme": "Import",
-      "exportTheme": "Export",
-      "resetAll": "Reset all appearance",
-      "themeImported": "Theme imported",
-      "themeExported": "Theme exported",
+      "customCss": "اپنا CSS",
+      "customCssDescription": "باقی تمام اسٹائلز کے بعد شامل ہوتا ہے۔ انٹرنیٹ سے کچھ لوڈ نہیں ہوتا۔",
+      "themeFile": "تھیم فائل",
+      "themeFileDescription": "رنگ، فونٹس، سائز، اثرات اور اپنا CSS بطور JSON فائل۔ ترتیب اس میں شامل نہیں۔",
+      "importTheme": "امپورٹ",
+      "exportTheme": "ایکسپورٹ",
+      "resetAll": "تمام ظاہری شکل ری سیٹ کریں",
+      "themeImported": "تھیم امپورٹ ہو گئی",
+      "themeExported": "تھیم ایکسپورٹ ہو گئی",
       "themeFileErrors": {
-        "tooLarge": "The file is larger than 256 KB.",
-        "invalidJson": "The file is not valid JSON.",
-        "wrongFormat": "This is not a Vela theme file.",
-        "newerVersion": "The theme file needs a newer Vela.",
-        "externalReference": "The theme loads files or web addresses (@import, url() or //). Only data: URLs are allowed."
-      }
+        "tooLarge": "فائل 256 KB سے بڑی ہے۔",
+        "invalidJson": "فائل درست JSON نہیں ہے۔",
+        "wrongFormat": "یہ Vela کی تھیم فائل نہیں ہے۔",
+        "newerVersion": "تھیم فائل کو Vela کا نیا ورژن چاہیے۔",
+        "externalReference": "تھیم فائلیں یا ویب پتے لوڈ کرتی ہے ({'@'}import، url()، // یا \\ ایسکیپ)۔ صرف data: URLs کی اجازت ہے۔"
+      },
+      "customCssEnabled": "اپنا CSS استعمال کریں",
+      "safeModeHint": "اگر CSS ونڈو بگاڑ دے تو Vela کو --safe-mode کے ساتھ شروع کریں تاکہ وہ اپنے CSS کے بغیر کھلے۔",
+      "safeModeOn": "محفوظ موڈ: Vela کو --safe-mode کے ساتھ شروع کیا گیا، اس لیے اپنا CSS استعمال نہیں ہو رہا۔"
     }
   },
   "projectGithubButtons": {
@@ -721,11 +723,11 @@
     "tabsWorkspaces": "ٹیب, ورک اسپیس, بند, آخری ٹیب, ڈیفالٹ ٹیب",
     "defaultDirectory": "ہوم, locations, یہ پی سی, کمپیوٹر, ڈرائیو, ڈیفالٹ فولڈر, نیا ٹیب, حسب ضرورت راستہ",
     "startupPage": "اسٹارٹ اپ صفحہ, اسٹارٹ اپ, لانچ پر کھولیں, ہوم, ڈیش بورڈ, نیویگیٹر, آخری صفحہ, بحال, صفحہ",
-    "colors": "colour, color, palette, accent, background",
-    "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
-    "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
-    "customCss": "css, style, custom",
-    "themeFile": "theme, import, export, file, reset"
+    "colors": "رنگ، پیلیٹ، نمایاں رنگ، پس منظر",
+    "shape": "رداس، کونے، فاصلہ، کنارہ، شفافیت، دھندلاہٹ، اینیمیشن، حرکت، رفتار",
+    "layout": "ترتیب، نیویگیشن پین، کمانڈ بار، اسٹیٹس بار، تفصیلات پین، آئیکن",
+    "customCss": "css، اسٹائل، اپنا",
+    "themeFile": "تھیم، امپورٹ، ایکسپورٹ، فائل، ری سیٹ"
   },
   "drag": {
     "moveItems": "{count} شے(ئیں) منتقل کریں",

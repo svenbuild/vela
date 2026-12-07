@@ -6,8 +6,11 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CodeIcon } from '@lucide/vue';
+import { Switch } from '@/components/ui/switch';
 import { SettingsItem } from '@/modules/settings';
+import { safeMode } from '@/modules/appearance';
 import { useAppearanceSettings } from '@/modules/settings/composables/use-appearance-settings';
+import AppearanceRow from './appearance-row.vue';
 import ResetButton from './reset-button.vue';
 
 const APPLY_DELAY_MS = 400;
@@ -42,7 +45,10 @@ function onInput() {
 function reset() {
   clearTimeout(applyTimer);
   applyTimer = undefined;
-  void setAppearance({ customCss: '' });
+  void setAppearance({
+    customCss: '',
+    customCssEnabled: true,
+  });
 }
 
 onBeforeUnmount(apply);
@@ -57,6 +63,15 @@ onBeforeUnmount(apply);
     <ResetButton @click="reset" />
 
     <template #nested>
+      <AppearanceRow
+        :label="t('settings.appearance.customCssEnabled')"
+        :hint="safeMode ? t('settings.appearance.safeModeOn') : t('settings.appearance.safeModeHint')"
+      >
+        <Switch
+          :model-value="appearance.customCssEnabled"
+          @update:model-value="setAppearance({ customCssEnabled: $event })"
+        />
+      </AppearanceRow>
       <textarea
         v-model="draft"
         class="custom-css-settings__editor"

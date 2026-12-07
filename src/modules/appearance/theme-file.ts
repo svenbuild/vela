@@ -4,8 +4,8 @@
 // Theme files: the look part of the Appearance settings as JSON. The layout (which bars show) stays
 // with the user. A file must be self-contained: anything that could load from elsewhere is refused.
 
-import type { AppearanceSettings } from '@/types/user-settings';
-import type { BaseTheme } from '@/modules/glyph-palette';
+import type { AppearanceSettings, Theme } from '@/types/user-settings';
+import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { appearanceLook, normalizeAppearance, type AppearanceLook } from './appearance';
 
 export const THEME_FILE_FORMAT = 'vela-theme';
@@ -17,7 +17,7 @@ export type ThemeFileError = 'tooLarge' | 'invalidJson' | 'wrongFormat' | 'newer
 export type ThemeFileResult
   = | {
     ok: true;
-    theme: BaseTheme;
+    theme: Theme;
     look: AppearanceLook;
   }
   | {
@@ -26,15 +26,16 @@ export type ThemeFileResult
   };
 
 const DATA_URL = /url\(\s*(["']?)\s*data:[^)]*\)/gi;
-// After data: URLs are removed, none of these may remain: they load files or URLs
-const EXTERNAL_REFERENCE = /@import|url\(|image-set\(|src\(|\/\//i;
+// After data: URLs are removed, none of these may remain: they load files or URLs. A backslash
+// could hide them as a CSS escape (\75rl( is url().
+const EXTERNAL_REFERENCE = /@import|url\(|image-set\(|src\(|\/\/|\\/i;
 
-/** True when CSS (or a token value) could load something: @import, url() other than data:, any //. */
+/** True when CSS (or a token value) could load something: @import, url() other than data:, any //, any escape. */
 export function hasExternalReference(css: string): boolean {
   return EXTERNAL_REFERENCE.test(css.replace(DATA_URL, ''));
 }
 
-export function createThemeFile(theme: BaseTheme, appearance: AppearanceSettings): string {
+export function createThemeFile(theme: Theme, appearance: AppearanceSettings): string {
   return `${JSON.stringify({
     format: THEME_FILE_FORMAT,
     version: THEME_FILE_VERSION,
@@ -98,7 +99,11 @@ export function parseThemeFile(text: string): ThemeFileResult {
 
   return {
     ok: true,
-    theme: file.theme === 'light' ? 'light' : 'dark',
-    look,
+    theme: normalizeThemeSelection(String(file.theme)),
+    // Imported CSS could hide the whole window; the user turns it on after looking at it
+    look: {
+      ...look,
+      customCssEnabled: look.customCss === '',
+    },
   };
 }

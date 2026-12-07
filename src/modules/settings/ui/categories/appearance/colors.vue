@@ -7,16 +7,15 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { PaletteIcon, XIcon } from '@lucide/vue';
 import { SettingsItem } from '@/modules/settings';
-import { glyphPalette, parseColor, themeVersion } from '@/modules/glyph-palette';
+import { parseColor, themeVersion } from '@/modules/glyph-palette';
 import { COLOR_ROLE_TOKENS, withoutColors } from '@/modules/appearance';
 import { useAppearanceSettings } from '@/modules/settings/composables/use-appearance-settings';
 import ResetButton from './reset-button.vue';
 
-const { appearance, setAppearance } = useAppearanceSettings();
+const { appearance, isGlyphLive, setAppearance } = useAppearanceSettings();
 const { t } = useI18n();
 
 const tokens = computed(() => appearance.value.tokens);
-const isGlyphLive = computed(() => appearance.value.glyphPalette && glyphPalette.value !== null);
 
 // The colour each role shows now (theme, Glyph or own colour), for the swatch and the placeholder
 const resolvedColors = computed(() => {

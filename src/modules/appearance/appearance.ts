@@ -18,6 +18,7 @@ import {
   sanitizeTokenOverrides,
   type BaseTheme,
   type PaletteRole,
+  type VelaPalette,
 } from '@/modules/glyph-palette';
 
 export const DENSITIES: AppearanceDensity[] = ['compact', 'normal', 'comfortable'];
@@ -112,14 +113,15 @@ export const COLOR_ROLE_TOKENS = [
   '--vela-folder',
 ] as const;
 
-/** Tokens a preset sets, so applying a preset also clears colours of an earlier one. */
 const COLOR_ROLE_SET = new Set<string>(COLOR_ROLE_TOKENS);
 
 export function createDefaultAppearance(): AppearanceSettings {
   return {
     glyphPalette: true,
+    preset: '',
     tokens: {},
     customCss: '',
+    customCssEnabled: true,
     fonts: {
       display: '',
       ui: '',
@@ -148,10 +150,28 @@ const DEFAULTS = createDefaultAppearance();
 /** The look: everything except the layout (which bars and panels show). */
 export type AppearanceLook = Omit<AppearanceSettings, 'layout'>;
 
+const LOOK_KEYS: (keyof AppearanceLook)[] = [
+  'glyphPalette',
+  'preset',
+  'tokens',
+  'customCss',
+  'customCssEnabled',
+  'fonts',
+  'fontSize',
+  'density',
+  'corners',
+  'gap',
+  'borders',
+  'transparency',
+  'blur',
+  'animations',
+  'animationSpeed',
+  'iconStroke',
+];
+
+/** Reads only the look keys, so a watcher on it does not see layout changes. */
 export function appearanceLook(appearance: AppearanceSettings): AppearanceLook {
-  const look: Partial<AppearanceSettings> = { ...appearance };
-  delete look.layout;
-  return look as AppearanceLook;
+  return Object.fromEntries(LOOK_KEYS.map(key => [key, appearance[key]])) as AppearanceLook;
 }
 
 /** A font family name that is safe inside double quotes in a CSS value, or '' (bundled font). */
@@ -203,10 +223,7 @@ export function appearanceToTokens(appearance: AppearanceSettings): Record<strin
     tokens['--vela-gap'] = `${appearance.gap}px`;
   }
 
-  if (appearance.borders === 'none') {
-    tokens['--vela-line'] = 'transparent';
-  }
-  else if (appearance.borders === 'thick') {
+  if (appearance.borders === 'thick') {
     tokens['--vela-border'] = '2px';
   }
 
@@ -226,6 +243,15 @@ export function appearanceToTokens(appearance: AppearanceSettings): Record<strin
   }
 
   return tokens;
+}
+
+/** Layer 3 of the cascade: tokens of the settings, then own tokens, then borders "none" (it hides own line colours too). */
+export function resolveUserTokens(appearance: AppearanceSettings): Record<string, string> {
+  return {
+    ...appearanceToTokens(appearance),
+    ...appearance.tokens,
+    ...(appearance.borders === 'none' ? { '--vela-line': 'transparent' } : {}),
+  };
 }
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -251,11 +277,21 @@ export function normalizeAppearance(value: unknown): AppearanceSettings {
   const source = isRecord(value) ? value : {};
   const fonts = isRecord(source.fonts) ? source.fonts : {};
   const layout = isRecord(source.layout) ? source.layout : {};
+  let tokens = sanitizeTokenOverrides(source.tokens);
+  let preset = SCHEME_PRESET_IDS.includes(source.preset as string) ? source.preset as string : '';
+
+  // Before presets had their own setting they were written into the own colours
+  if (source.preset === undefined) {
+    preset = SCHEME_PRESET_IDS.find(id => sameColors(tokens, presetColors(id))) ?? '';
+    tokens = preset ? withoutColors(tokens) : tokens;
+  }
 
   return {
     glyphPalette: typeof source.glyphPalette === 'boolean' ? source.glyphPalette : DEFAULTS.glyphPalette,
-    tokens: sanitizeTokenOverrides(source.tokens),
+    preset,
+    tokens,
     customCss: typeof source.customCss === 'string' ? source.customCss : DEFAULTS.customCss,
+    customCssEnabled: typeof source.customCssEnabled === 'boolean' ? source.customCssEnabled : DEFAULTS.customCssEnabled,
     fonts: {
       display: sanitizeFontName(fonts.display),
       ui: sanitizeFontName(fonts.ui),
@@ -280,26 +316,15 @@ export function normalizeAppearance(value: unknown): AppearanceSettings {
 }
 
 export type ThemePreset = {
-  id: string;
+  /** '' for the built-in themes, else the Glyph scheme id stored in `appearance.preset`. */
+  scheme: string;
+  /** Built-in theme a click selects; scheme presets fix their own light or dark. */
+  base: BaseTheme;
   /** Proper name of a Glyph scheme; built-in presets are named by the theme labels. */
   name?: string;
-  base: BaseTheme;
-  /** Colour tokens the preset writes; empty for the built-in themes. */
-  colors: Record<string, string>;
   /** Background, field, text and accent colour for the preview. */
   swatch: string[];
 };
-
-function paletteColors(state: Parameters<typeof buildGlyphPalette>[0]): Record<string, string> {
-  const palette = buildGlyphPalette(state);
-  return Object.fromEntries(
-    Object.entries(ROLE_VARIABLES).map(([role, token]) => [token, palette[role as PaletteRole]]),
-  );
-}
-
-function swatchOf(colors: Record<string, string>): string[] {
-  return ['--vela-bg', '--vela-s2', '--vela-fg', '--vela-accent'].map(token => colors[token]);
-}
 
 const SCHEME_PRESETS: {
   id: string;
@@ -331,53 +356,61 @@ const SCHEME_PRESETS: {
   },
 ];
 
-/** Built-in dark and light (no colour tokens), then Glyph's schemes as fixed colours. */
+export const SCHEME_PRESET_IDS = SCHEME_PRESETS.map(({ id }) => id);
+
+/** The palette of a scheme preset (layer 2 of the cascade, like a live Glyph palette), or null. */
+export function presetPalette(scheme: string): VelaPalette | null {
+  return SCHEME_PRESET_IDS.includes(scheme)
+    ? buildGlyphPalette({
+        paint: 'scheme',
+        scheme,
+      })
+    : null;
+}
+
+function paletteColors(palette: VelaPalette): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(ROLE_VARIABLES).map(([role, token]) => [token, palette[role as PaletteRole]]),
+  );
+}
+
+function presetColors(scheme: string): Record<string, string> {
+  const palette = presetPalette(scheme);
+  return palette ? paletteColors(palette) : {};
+}
+
+function swatchOf(palette: VelaPalette): string[] {
+  return [palette.bg, palette.s2, palette.fg, palette.accent];
+}
+
+/** Built-in dark and light, then Glyph's schemes. */
 export const THEME_PRESETS: ThemePreset[] = [
   {
-    id: 'dark',
+    scheme: '',
     base: 'dark',
-    colors: {},
-    swatch: swatchOf(paletteColors({ light: false })),
+    swatch: swatchOf(buildGlyphPalette({ light: false })),
   },
   {
-    id: 'light',
+    scheme: '',
     base: 'light',
-    colors: {},
-    swatch: swatchOf(paletteColors({ light: true })),
+    swatch: swatchOf(buildGlyphPalette({ light: true })),
   },
   ...SCHEME_PRESETS.map(({ id, name }): ThemePreset => {
-    const colors = paletteColors({
-      paint: 'scheme',
-      scheme: id,
-    });
-    const light = buildGlyphPalette({
-      paint: 'scheme',
-      scheme: id,
-    }).light;
+    const palette = presetPalette(id)!;
     return {
-      id,
+      scheme: id,
+      base: palette.light ? 'light' : 'dark',
       name,
-      base: light ? 'light' : 'dark',
-      colors,
-      swatch: swatchOf(colors),
+      swatch: swatchOf(palette),
     };
   }),
 ];
 
-/** The tokens with every user colour replaced by the preset's colours. */
-export function applyPresetColors(tokens: Record<string, string>, preset: ThemePreset): Record<string, string> {
-  const kept = Object.entries(tokens).filter(([name]) => !COLOR_ROLE_SET.has(name));
-  return {
-    ...Object.fromEntries(kept),
-    ...preset.colors,
-  };
-}
-
-/** True when the user colours are exactly the preset's colours. */
-export function matchesPreset(tokens: Record<string, string>, preset: ThemePreset): boolean {
-  const colors = Object.entries(tokens).filter(([name]) => COLOR_ROLE_SET.has(name));
-  return colors.length === Object.keys(preset.colors).length
-    && colors.every(([name, value]) => preset.colors[name]?.toLowerCase() === value.toLowerCase());
+function sameColors(tokens: Record<string, string>, colors: Record<string, string>): boolean {
+  const own = Object.entries(tokens).filter(([name]) => COLOR_ROLE_SET.has(name));
+  return own.length > 0
+    && own.length === Object.keys(colors).length
+    && own.every(([name, value]) => colors[name]?.toLowerCase() === value.toLowerCase());
 }
 
 /** The tokens without user colours (reset of the colours section). */

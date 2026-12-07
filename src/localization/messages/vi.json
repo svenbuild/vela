@@ -353,15 +353,14 @@
         "title": "Chủ đề",
         "themeTypeRadio": {
           "dark": "Tối",
-          "light": "Ánh sáng (đang phát triển)"
+          "light": "Sáng"
         }
       }
     },
     "visualFilters": {
       "title": "Cài đặt phong cách",
       "contrast": "Độ tương phản: {n}%",
-      "brightness": "Độ sáng: {n}%",
-      "dialogOverlayBlur": "Độ mờ nền hộp thoại: {n}px"
+      "brightness": "Độ sáng: {n}%"
     },
     "fonts": {
       "reFetchSystemFonts": "Tìm nạp lại phông chữ hệ thống"
@@ -545,103 +544,106 @@
     },
     "unavailableInPortableVersion": "Không khả dụng trong phiên bản portable",
     "appearance": {
-      "resetSection": "Reset to default",
-      "themeDescription": "Light or dark, the live Glyph palette and ready-made colour sets.",
-      "glyphPalette": "Glyph palette",
-      "glyphLive": "Live: colours follow glyph.json.",
-      "glyphMissing": "On, but glyph.json was not found. The theme below is used.",
-      "glyphOff": "Off: the theme and own colours below are used.",
-      "lightOrDark": "Light or dark",
-      "glyphDecidesTheme": "The Glyph palette decides this while it is live.",
-      "turnGlyphOff": "Turn Glyph off",
-      "presets": "Presets",
-      "colors": "Own colours",
-      "colorsDescription": "Empty fields keep the colour of the theme.",
-      "colorsOverGlyph": "Own colours win over the live Glyph palette. Empty fields keep its colour.",
-      "useThemeColor": "Use the theme colour",
+      "resetSection": "Đặt lại về mặc định",
+      "themeDescription": "Sáng hoặc tối, bảng màu Glyph trực tiếp và các bộ màu dựng sẵn.",
+      "glyphPalette": "Bảng màu Glyph",
+      "glyphLive": "Trực tiếp: màu sắc theo glyph.json.",
+      "glyphMissing": "Đang bật, nhưng không tìm thấy glyph.json. Đang dùng giao diện bên dưới.",
+      "glyphOff": "Tắt: dùng giao diện và màu riêng bên dưới.",
+      "lightOrDark": "Sáng hoặc tối",
+      "glyphDecidesTheme": "Khi bảng màu Glyph đang hoạt động, nó quyết định mục này.",
+      "turnGlyphOff": "Tắt Glyph",
+      "presets": "Cấu hình sẵn",
+      "colors": "Màu riêng",
+      "colorsDescription": "Ô trống giữ nguyên màu của giao diện.",
+      "colorsOverGlyph": "Màu riêng được ưu tiên hơn bảng màu Glyph trực tiếp. Ô trống giữ màu của bảng đó.",
+      "useThemeColor": "Dùng màu của giao diện",
       "colorRoles": {
-        "bg": "Window background",
-        "s1": "Panels and menus",
-        "s2": "Fields and hover",
-        "s3": "Raised surfaces",
-        "fg": "Text",
-        "grey": "Secondary text",
-        "mute": "Disabled",
-        "line": "Lines",
-        "selected": "Selection",
-        "selected-ink": "Selected text",
-        "ink": "Text on pills",
-        "accent": "Accent",
-        "on-accent": "Text on accent",
-        "red": "Alarm",
-        "folder": "Folders"
+        "bg": "Nền cửa sổ",
+        "s1": "Bảng và menu",
+        "s2": "Ô nhập và khi di chuột",
+        "s3": "Bề mặt nổi",
+        "fg": "Văn bản",
+        "grey": "Văn bản phụ",
+        "mute": "Bị vô hiệu hóa",
+        "line": "Đường kẻ",
+        "selected": "Lựa chọn",
+        "selected-ink": "Văn bản được chọn",
+        "ink": "Văn bản trên nhãn",
+        "accent": "Màu nhấn",
+        "on-accent": "Văn bản trên màu nhấn",
+        "red": "Báo động",
+        "folder": "Thư mục"
       },
-      "textAndDensity": "Fonts and density",
+      "textAndDensity": "Phông chữ và mật độ",
       "fontRoles": {
-        "display": "Display font",
-        "ui": "Interface font",
-        "mono": "Label font"
+        "display": "Phông chữ tiêu đề",
+        "ui": "Phông chữ giao diện",
+        "mono": "Phông chữ nhãn"
       },
       "fontRoleHints": {
-        "display": "Large numbers and short words",
-        "ui": "All running text",
-        "mono": "Labels, sizes and dates"
+        "display": "Số lớn và từ ngắn",
+        "ui": "Toàn bộ văn bản thường",
+        "mono": "Nhãn, kích thước và ngày"
       },
-      "bundledFont": "{font} (built in)",
-      "textSize": "Text size: {n} px",
-      "density": "Density",
-      "densityHint": "Height of rows, tabs and bars",
+      "bundledFont": "{font} (tích hợp)",
+      "textSize": "Cỡ chữ: {n} px",
+      "density": "Mật độ",
+      "densityHint": "Chiều cao của hàng, tab và thanh",
       "densities": {
-        "compact": "Compact",
-        "normal": "Normal",
-        "comfortable": "Comfortable"
+        "compact": "Gọn",
+        "normal": "Bình thường",
+        "comfortable": "Thoải mái"
       },
-      "shapeAndEffects": "Shape and effects",
-      "effectsDescription": "Transparency and blur cost speed and are off by default.",
-      "corners": "Corner radius",
-      "gap": "Gap between panels",
-      "transparency": "Transparency",
-      "blur": "Blur behind menus and dialogs",
-      "borders": "Borders",
+      "shapeAndEffects": "Hình dạng và hiệu ứng",
+      "effectsDescription": "Độ trong suốt và làm mờ làm chậm máy và mặc định đang tắt.",
+      "corners": "Bán kính góc",
+      "gap": "Khoảng cách giữa các bảng",
+      "transparency": "Độ trong suốt",
+      "blur": "Làm mờ phía sau menu và hộp thoại",
+      "borders": "Viền",
       "borderStyles": {
-        "none": "None",
-        "thin": "Thin",
-        "thick": "Thick"
+        "none": "Không",
+        "thin": "Mỏng",
+        "thick": "Dày"
       },
-      "animations": "Animations",
-      "animationSpeed": "Animation duration",
-      "layout": "Layout",
-      "navPane": "Navigation pane",
+      "animations": "Hoạt ảnh",
+      "animationSpeed": "Thời lượng hoạt ảnh",
+      "layout": "Bố cục",
+      "navPane": "Ngăn điều hướng",
       "navPanePlacements": {
-        "left": "Left",
-        "right": "Right",
-        "hidden": "Hidden"
+        "left": "Trái",
+        "right": "Phải",
+        "hidden": "Ẩn"
       },
-      "commandBar": "Command bar",
-      "statusBar": "Status bar",
-      "detailsPane": "Details pane",
-      "iconStroke": "Icon lines",
+      "commandBar": "Thanh lệnh",
+      "statusBar": "Thanh trạng thái",
+      "detailsPane": "Ngăn chi tiết",
+      "iconStroke": "Nét biểu tượng",
       "iconStrokes": {
-        "thin": "Thin",
-        "normal": "Normal",
-        "bold": "Bold"
+        "thin": "Mỏng",
+        "normal": "Bình thường",
+        "bold": "Đậm"
       },
-      "customCss": "Custom CSS",
-      "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
-      "themeFile": "Theme file",
-      "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
-      "importTheme": "Import",
-      "exportTheme": "Export",
-      "resetAll": "Reset all appearance",
-      "themeImported": "Theme imported",
-      "themeExported": "Theme exported",
+      "customCss": "CSS tùy chỉnh",
+      "customCssDescription": "Được thêm sau tất cả kiểu khác. Không có gì được tải từ internet.",
+      "themeFile": "Tệp giao diện",
+      "themeFileDescription": "Màu sắc, phông chữ, kích thước, hiệu ứng và CSS tùy chỉnh dưới dạng tệp JSON. Bố cục không nằm trong đó.",
+      "importTheme": "Nhập",
+      "exportTheme": "Xuất",
+      "resetAll": "Đặt lại toàn bộ giao diện",
+      "themeImported": "Đã nhập giao diện",
+      "themeExported": "Đã xuất giao diện",
       "themeFileErrors": {
-        "tooLarge": "The file is larger than 256 KB.",
-        "invalidJson": "The file is not valid JSON.",
-        "wrongFormat": "This is not a Vela theme file.",
-        "newerVersion": "The theme file needs a newer Vela.",
-        "externalReference": "The theme loads files or web addresses (@import, url() or //). Only data: URLs are allowed."
-      }
+        "tooLarge": "Tệp lớn hơn 256 KB.",
+        "invalidJson": "Tệp không phải JSON hợp lệ.",
+        "wrongFormat": "Đây không phải tệp giao diện Vela.",
+        "newerVersion": "Tệp giao diện cần phiên bản Vela mới hơn.",
+        "externalReference": "Chủ đề tải tệp hoặc địa chỉ web ({'@'}import, url(), // hoặc ký tự thoát \\). Chỉ cho phép URL data:."
+      },
+      "customCssEnabled": "Dùng CSS tùy chỉnh",
+      "safeModeHint": "Nếu CSS làm hỏng cửa sổ, hãy khởi động Vela với --safe-mode để mở mà không có CSS tùy chỉnh.",
+      "safeModeOn": "Chế độ an toàn: Vela được khởi động với --safe-mode nên CSS tùy chỉnh không được dùng."
     }
   },
   "projectGithubButtons": {
@@ -692,11 +694,11 @@
     "tabsWorkspaces": "tab, không gian làm việc, đóng, tab cuối, tab mặc định",
     "defaultDirectory": "home, locations, máy tính, ổ đĩa, thư mục mặc định, tab mới, đường dẫn tùy chỉnh",
     "startupPage": "trang khởi động, khởi động, mở khi khởi động, trang chủ, bảng điều khiển, navigator, trang gần nhất, khôi phục, trang",
-    "colors": "colour, color, palette, accent, background",
-    "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
-    "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
-    "customCss": "css, style, custom",
-    "themeFile": "theme, import, export, file, reset"
+    "colors": "màu, bảng màu, màu nhấn, nền",
+    "shape": "bán kính, góc, khoảng cách, viền, độ trong suốt, làm mờ, hoạt ảnh, chuyển động, tốc độ",
+    "layout": "bố cục, ngăn điều hướng, thanh lệnh, thanh trạng thái, ngăn chi tiết, biểu tượng",
+    "customCss": "css, kiểu, tùy chỉnh",
+    "themeFile": "giao diện, nhập, xuất, tệp, đặt lại"
   },
   "drag": {
     "moveItems": "Di chuyển {count} mục",
