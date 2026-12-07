@@ -81,10 +81,15 @@ export function useFileBrowserFolderMemory(options: {
       return;
     }
 
-    const rememberedPaths = recallFolderSelection(tabId, path);
+    const rememberedPaths = recallFolderSelection(tabId, path) ?? [];
 
-    if (rememberedPaths?.length) {
-      options.selectEntryByPath(rememberedPaths.at(-1)!, rememberedPaths.slice(0, -1));
+    // The last path held the focus; if it is gone, the newest surviving one takes it.
+    for (let index = rememberedPaths.length - 1; index >= 0; index--) {
+      const others = rememberedPaths.filter((_, otherIndex) => otherIndex !== index);
+
+      if (options.selectEntryByPath(rememberedPaths[index], others)) {
+        break;
+      }
     }
   });
 

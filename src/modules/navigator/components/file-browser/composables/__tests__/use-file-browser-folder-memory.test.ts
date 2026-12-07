@@ -28,7 +28,7 @@ function createHarness(tabId: string) {
   const selectedEntries = ref<DirEntry[]>([]);
   const focusedEntry = ref<DirEntry | null>(null);
   const pendingFocusRequest = ref<PendingFocusRequest | null>(null);
-  const selectEntryByPath = vi.fn(() => true);
+  const selectEntryByPath = vi.fn<(path: string, additionalPaths?: string[]) => boolean>(() => true);
   const requestFocusEntryAfterRefresh = vi.fn();
   const cancelPendingScrollRestore = vi.fn();
   const forgetFolder = vi.fn();
@@ -100,6 +100,18 @@ describe('useFileBrowserFolderMemory', () => {
 
     expect(harness.selectEntryByPath).toHaveBeenCalledWith('/home/b', ['/home/a']);
     expect(harness.requestFocusEntryAfterRefresh).not.toHaveBeenCalled();
+  });
+
+  it('keeps the rest of the selection when the focused item is gone', async () => {
+    const harness = createHarness('tab-gone');
+    harness.selectedEntries.value = [entry('/home/a'), entry('/home/b')];
+    harness.focusedEntry.value = entry('/home/b');
+    harness.selectEntryByPath.mockImplementation((path: string) => path !== '/home/b');
+
+    await harness.goTo('/pics');
+    await harness.goTo('/home');
+
+    expect(harness.selectEntryByPath).toHaveBeenLastCalledWith('/home/a', ['/home/b']);
   });
 
   it('leaves a folder alone when another action already asked for an item', async () => {
