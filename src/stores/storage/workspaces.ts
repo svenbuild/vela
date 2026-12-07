@@ -383,7 +383,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     const behavior = userSettingsStore.userSettings.navigator?.lastTabCloseBehavior ?? 'createDefaultTab';
 
     if (behavior === 'closeWindow') {
-      getCurrentWindow().close();
+      getCurrentWindow().hide();
       return;
     }
 

@@ -602,7 +602,13 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
-                    let _ = window.hide();
+                    // The title bar button hides Vela to the tray without this event. On Windows
+                    // it only comes from outside (taskbar, Alt+F4, taskkill), which means quit.
+                    if cfg!(windows) {
+                        system_tray::quit_app(window.app_handle());
+                    } else {
+                        let _ = window.hide();
+                    }
                     api.prevent_close();
                 } else if is_file_dialog_window(window.label()) {
                     #[cfg(windows)]
