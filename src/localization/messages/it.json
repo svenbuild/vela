@@ -1494,13 +1494,22 @@
       "restoreSelected": "Ripristina gli elementi selezionati",
       "restoreAll": "Ripristina tutti gli elementi",
       "emptyAction": "Svuota il cestino",
-      "emptyConfirm": "Eliminare definitivamente tutti gli elementi del cestino? Questa azione non può essere annullata.",
+      "emptyConfirm": "Eliminare definitivamente gli elementi attualmente mostrati? Questa azione non può essere annullata.",
       "empty": "Il cestino è vuoto.",
       "readFailed": "Impossibile leggere il cestino.",
       "watchFailed": "Impossibile monitorare le modifiche al cestino.",
-      "restoreFailed": "Impossibile ripristinare gli elementi.",
       "restoreConflict": "Esiste già un elemento in {path}. L’elemento eliminato è ancora nel cestino.",
-      "itemCount": "{count} elemento | {count} elementi"
+      "itemCount": "{count} elemento | {count} elementi",
+      "windowsName": "Cestino",
+      "windowsEmptyAction": "Svuota il cestino",
+      "windowsEmpty": "Il cestino è vuoto.",
+      "selectedCount": "{count} elemento selezionato | {count} elementi selezionati",
+      "deleteTitle": "Elimina definitivamente",
+      "deleteFailed": "Impossibile eliminare tutti gli elementi richiesti",
+      "restoreSummary": "{done} ripristinati · {conflicts} in conflitto · {errors} non ripristinati",
+      "deleteSummary": "{done} eliminati · {errors} non eliminati",
+      "restoring": "Ripristino degli elementi in corso…",
+      "warningCount": "Avvisi ({count})"
     }
   },
   "undoHistory": {

@@ -23,7 +23,7 @@ use std::{
     time::Duration,
 };
 
-pub(super) use watcher::{queue_mutation, watch};
+pub(super) use watcher::Watch;
 
 static MUTATION: Mutex<()> = Mutex::new(());
 const CLAIM_PREFIX: &str = ".vela-trash-";
@@ -433,22 +433,22 @@ fn records(directories: Vec<TrashDirectory>, include_info: bool) -> Vec<Item> {
     items
 }
 
-fn payload_id(directory: &TrashDirectory, name: &OsStr, metadata: &Metadata) -> String {
-    format!(
-        "{}.{}.{}.{}.{}",
-        URL_SAFE_NO_PAD.encode(
-            directory
-                .path
-                .join("info")
-                .join(info_name(name))
-                .as_os_str()
-                .as_bytes()
-        ),
+// Removing another hard link changes ctime but leaves this payload untouched.
+fn payload_identity(metadata: &Metadata) -> (u64, u64, i64, i64, u64) {
+    (
         metadata.dev(),
         metadata.ino(),
-        metadata.ctime(),
-        metadata.ctime_nsec()
+        metadata.mtime(),
+        metadata.mtime_nsec(),
+        metadata.len(),
     )
+}
+
+fn payload_id(directory: &TrashDirectory, name: &OsStr, metadata: &Metadata) -> String {
+    let (device, inode, seconds, nanos, size) = payload_identity(metadata);
+    let path = directory.path.join("info").join(info_name(name));
+    let path = URL_SAFE_NO_PAD.encode(path.as_os_str().as_bytes());
+    format!("{path}.{device}.{inode}.{seconds}.{nanos}.{size}")
 }
 
 /// Id and original path of the entries whose payload is named after one of `names`; a trashed
@@ -560,17 +560,6 @@ impl Item {
     }
 
     fn entry(self) -> TrashEntry {
-        let item_count = self
-            .metadata
-            .is_dir()
-            .then(|| {
-                let directory = open_directory(&self.payload()).ok()?;
-                require_mount(&directory, self.directory.mount).ok()?;
-                fs::read_dir(fd_path(&directory))
-                    .ok()
-                    .map(|entries| entries.count())
-            })
-            .flatten();
         let original_path = self
             .info
             .as_ref()
@@ -586,7 +575,6 @@ impl Item {
             original_path,
             deletion_date: self.info.as_ref().and_then(|info| info.deletion_date),
             size: (!self.metadata.is_dir()).then(|| self.metadata.size()),
-            item_count,
             is_dir: self.metadata.is_dir(),
         }
     }
@@ -608,17 +596,7 @@ impl Item {
         let source = self.payload();
         let (before, metadata) = open_entry(&source)?;
         require_mount(&before, self.directory.mount)?;
-        if (
-            metadata.dev(),
-            metadata.ino(),
-            metadata.ctime(),
-            metadata.ctime_nsec(),
-        ) != (
-            self.metadata.dev(),
-            self.metadata.ino(),
-            self.metadata.ctime(),
-            self.metadata.ctime_nsec(),
-        ) {
+        if payload_identity(&metadata) != payload_identity(&self.metadata) {
             return Err(io::Error::other("The trash payload has changed"));
         }
 

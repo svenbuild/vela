@@ -1494,13 +1494,22 @@
       "restoreSelected": "שחזור הפריטים שנבחרו",
       "restoreAll": "שחזור כל הפריטים",
       "emptyAction": "ריקון האשפה",
-      "emptyConfirm": "למחוק לצמיתות את כל הפריטים שבאשפה? לא ניתן לבטל את הפעולה.",
+      "emptyConfirm": "למחוק לצמיתות את הפריטים שמוצגים כעת? לא ניתן לבטל את הפעולה.",
       "empty": "האשפה ריקה.",
       "readFailed": "לא ניתן לקרוא את תוכן האשפה.",
       "watchFailed": "לא ניתן לעקוב אחר שינויים באשפה.",
-      "restoreFailed": "לא ניתן לשחזר את הפריטים.",
       "restoreConflict": "כבר קיים פריט בנתיב {path}. הפריט שנמחק נשאר באשפה.",
-      "itemCount": "פריט אחד | {count} פריטים"
+      "itemCount": "פריט אחד | {count} פריטים",
+      "windowsName": "אשפה",
+      "windowsEmptyAction": "ריקון האשפה",
+      "windowsEmpty": "האשפה ריקה.",
+      "selectedCount": "פריט אחד נבחר | {count} פריטים נבחרו",
+      "deleteTitle": "מחיקה לצמיתות",
+      "deleteFailed": "לא היה אפשר למחוק את כל הפריטים שהתבקשו",
+      "restoreSummary": "שוחזרו {done} · התנגשויות {conflicts} · כשלו {errors}",
+      "deleteSummary": "נמחקו {done} · כשלו {errors}",
+      "restoring": "שחזור הפריטים מתבצע…",
+      "warningCount": "אזהרות ({count})"
     }
   },
   "undoHistory": {

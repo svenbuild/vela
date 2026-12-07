@@ -18,7 +18,6 @@ const entry: TrashEntry = {
   originalPath: '/files/First',
   deletionDate: 100,
   size: 20,
-  itemCount: null,
   isDir: false,
 };
 

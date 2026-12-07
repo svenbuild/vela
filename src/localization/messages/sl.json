@@ -1494,13 +1494,22 @@
       "restoreSelected": "Obnovi izbrane elemente",
       "restoreAll": "Obnovi vse elemente",
       "emptyAction": "Izprazni koš",
-      "emptyConfirm": "Ali želite trajno izbrisati vse elemente v košu? Tega dejanja ni mogoče razveljaviti.",
+      "emptyConfirm": "Trajno izbrisati trenutno prikazane elemente? Tega dejanja ni mogoče razveljaviti.",
       "empty": "Koš je prazen.",
       "readFailed": "Vsebine koša ni bilo mogoče prebrati.",
       "watchFailed": "Sprememb v košu ni bilo mogoče spremljati.",
-      "restoreFailed": "Elementov ni bilo mogoče obnoviti.",
       "restoreConflict": "Na mestu {path} že obstaja element. Izbrisani element ostaja v košu.",
-      "itemCount": "Število elementov: {count}"
+      "itemCount": "Število elementov: {count}",
+      "windowsName": "Koš",
+      "windowsEmptyAction": "Izprazni koš",
+      "windowsEmpty": "Koš je prazen.",
+      "selectedCount": "Izbrano ({count})",
+      "deleteTitle": "Trajno izbriši",
+      "deleteFailed": "Vseh zahtevanih elementov ni bilo mogoče izbrisati",
+      "restoreSummary": "Obnovljeno {done} · sporov {conflicts} · napak {errors}",
+      "deleteSummary": "Izbrisano {done} · napak {errors}",
+      "restoring": "Obnavljanje elementov…",
+      "warningCount": "Opozorila ({count})"
     }
   },
   "undoHistory": {

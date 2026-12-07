@@ -10,14 +10,15 @@ use std::{
     collections::HashSet,
     fs::{self, File},
     io::{self, Seek},
+    os::{fd::AsFd, unix::net::UnixStream},
     path::{Path, PathBuf},
     sync::{
-        mpsc::{self, Sender},
+        mpsc::{self, Receiver, Sender},
         Arc, RwLock,
     },
     time::{Duration, Instant},
 };
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 const DEBOUNCE: Duration = Duration::from_millis(200);
 const MAX_DEBOUNCE: Duration = Duration::from_secs(1);
@@ -27,16 +28,66 @@ enum Signal {
     Mounts(Vec<LinuxMount>),
     Files(Event),
     Mutation,
+    Stop,
 }
 
-struct ChangeSender(Sender<Signal>);
-
-pub(in crate::system_integration::trash) fn queue_mutation(app: &AppHandle) -> bool {
-    app.try_state::<ChangeSender>()
-        .is_some_and(|sender| sender.0.send(Signal::Mutation).is_ok())
+pub(in crate::system_integration::trash) struct Watch {
+    sender: Sender<Signal>,
+    _mount_wake: UnixStream,
 }
 
-fn monitor_mounts(sender: Sender<Signal>) -> io::Result<()> {
+impl Watch {
+    pub(in crate::system_integration::trash) fn start(app: AppHandle) -> io::Result<Self> {
+        let (sender, receiver) = mpsc::channel();
+        let (mount_stop, mount_wake) = UnixStream::pair()?;
+        let events = sender.clone();
+        let targets = Arc::new(RwLock::new(Targets::default()));
+        let event_targets = Arc::clone(&targets);
+        let watcher = RecommendedWatcher::new(
+            move |result: notify::Result<Event>| match result {
+                Ok(event) if event_targets.read().unwrap().accepts(&event) => {
+                    let _ = events.send(Signal::Files(event));
+                }
+                Err(error) => log::warn!("Trash watcher: {error}"),
+                _ => {}
+            },
+            notify::Config::default(),
+        )
+        .map_err(io::Error::other)?;
+        let mounts = sender.clone();
+        std::thread::Builder::new()
+            .name("trash-watcher".into())
+            .spawn(move || {
+                if let Err(error) = std::thread::Builder::new()
+                    .name("trash-mounts".into())
+                    .spawn(move || {
+                        if let Err(error) = monitor_mounts(mounts, mount_stop) {
+                            log::warn!("Could not watch mount changes: {error}");
+                        }
+                    })
+                {
+                    log::warn!("Could not start trash mount watcher: {error}");
+                }
+                watch(app, receiver, targets, watcher);
+            })?;
+        Ok(Self {
+            sender,
+            _mount_wake: mount_wake,
+        })
+    }
+
+    pub(in crate::system_integration::trash) fn notify(&self) -> bool {
+        self.sender.send(Signal::Mutation).is_ok()
+    }
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        let _ = self.sender.send(Signal::Stop);
+    }
+}
+
+fn monitor_mounts(sender: Sender<Signal>, stop: UnixStream) -> io::Result<()> {
     let mut file = File::open(MOUNT_INFO)?;
     loop {
         file.rewind()?;
@@ -46,7 +97,9 @@ fn monitor_mounts(sender: Sender<Signal>) -> io::Result<()> {
         {
             return Ok(());
         }
-        wait_for_mount_change(&file, None, None)?;
+        if wait_for_mount_change(&file, Some(stop.as_fd()), None)?.woken {
+            return Ok(());
+        }
     }
 }
 
@@ -148,34 +201,12 @@ impl WatchSet {
     }
 }
 
-pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
-    let (sender, receiver) = mpsc::channel();
-    let events = sender.clone();
-    let targets = Arc::new(RwLock::new(Targets::default()));
-    let event_targets = Arc::clone(&targets);
-    let mut watcher = match RecommendedWatcher::new(
-        move |result: notify::Result<Event>| match result {
-            Ok(event) if event_targets.read().unwrap().accepts(&event) => {
-                let _ = events.send(Signal::Files(event));
-            }
-            Err(error) => log::warn!("Trash watcher: {error}"),
-            _ => {}
-        },
-        notify::Config::default(),
-    ) {
-        Ok(watcher) => watcher,
-        Err(error) => {
-            log::warn!("Could not watch the trash: {error}");
-            return;
-        }
-    };
-    app.manage(ChangeSender(sender.clone()));
-    std::thread::spawn(move || {
-        if let Err(error) = monitor_mounts(sender) {
-            log::warn!("Could not watch mount changes: {error}");
-        }
-    });
-
+fn watch(
+    app: AppHandle,
+    receiver: Receiver<Signal>,
+    targets: Arc<RwLock<Targets>>,
+    mut watcher: RecommendedWatcher,
+) {
     let mut mounts = Vec::new();
     let mut watches = WatchSet::default();
     let mut debounce = Debounce::new(DEBOUNCE, MAX_DEBOUNCE);
@@ -185,6 +216,12 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
             .deadline
             .map_or(next_discovery, |deadline| deadline.min(next_discovery));
         let signal = receiver.recv_timeout(deadline.saturating_duration_since(Instant::now()));
+        if matches!(
+            signal,
+            Ok(Signal::Stop) | Err(mpsc::RecvTimeoutError::Disconnected)
+        ) {
+            return;
+        }
         let now = Instant::now();
         if debounce.ready(now) {
             let _ = app.emit(super::super::CHANGED, ());
@@ -226,7 +263,7 @@ pub(in crate::system_integration::trash) fn watch(app: AppHandle) {
                 refresh
             }
             Err(mpsc::RecvTimeoutError::Timeout) => false,
-            Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            Ok(Signal::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => return,
         };
         if refresh || now >= next_discovery {
             let discovered = Targets::discover(&mounts);

@@ -603,6 +603,24 @@ fn exclusive_rename_fails_closed_on_invalid_argument() {
 }
 
 #[test]
+fn a_batch_can_purge_two_names_for_the_same_inode() {
+    let temp = tempfile::tempdir().unwrap();
+    let trash = temp.path().join("Trash");
+    make_trash(&trash);
+    let first = trash.join("files/first");
+    let second = trash.join("files/second");
+    fs::write(&first, "shared").unwrap();
+    fs::hard_link(first, second).unwrap();
+
+    let items = records(vec![open_fixture_trash(&trash)], false);
+    assert_eq!(items.len(), 2);
+    for item in items {
+        item.purge().unwrap();
+    }
+    assert_eq!(fs::read_dir(trash.join("files")).unwrap().count(), 0);
+}
+
+#[test]
 fn stale_item_cannot_purge_a_replacement_payload() {
     let temp = tempfile::tempdir().unwrap();
     let trash = temp.path().join("Trash");

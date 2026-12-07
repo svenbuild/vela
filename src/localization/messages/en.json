@@ -1493,14 +1493,23 @@
       "itemType": "Item type",
       "restoreSelected": "Restore selected items",
       "restoreAll": "Restore all items",
-      "emptyAction": "Empty Recycle Bin",
-      "emptyConfirm": "Permanently delete all items in the trash? This cannot be undone.",
+      "emptyAction": "Empty Trash",
+      "emptyConfirm": "Permanently delete the items currently shown? This cannot be undone.",
       "empty": "The trash is empty.",
       "readFailed": "Could not read the trash.",
       "watchFailed": "Could not watch for changes in the trash.",
-      "restoreFailed": "Could not restore items.",
       "restoreConflict": "An item already exists at {path}. The deleted item is still in the trash.",
-      "itemCount": "{count} item | {count} items"
+      "itemCount": "{count} item | {count} items",
+      "windowsName": "Recycle Bin",
+      "windowsEmptyAction": "Empty Recycle Bin",
+      "windowsEmpty": "The Recycle Bin is empty.",
+      "selectedCount": "{count} item selected | {count} items selected",
+      "deleteTitle": "Delete permanently",
+      "deleteFailed": "Could not delete all requested items",
+      "restoreSummary": "{done} restored · {conflicts} with conflicts · {errors} failed",
+      "deleteSummary": "{done} deleted · {errors} failed",
+      "restoring": "Restoring items…",
+      "warningCount": "Warnings ({count})"
     }
   },
   "undoHistory": {

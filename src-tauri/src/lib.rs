@@ -533,7 +533,10 @@ pub fn run() {
             open_with::open_native_properties,
             open_with::set_default_app_for_mime,
             system_integration::list_trash,
+            #[cfg(any(target_os = "linux", windows))]
             system_integration::start_trash_watcher,
+            #[cfg(any(target_os = "linux", windows))]
+            system_integration::stop_trash_watcher,
             system_integration::trash_item_count,
             system_integration::restore_trash_items,
             system_integration::purge_trash_items,
@@ -606,7 +609,9 @@ pub fn run() {
                 let app = window.app_handle().clone();
                 let label = window.label().to_owned();
                 tauri::async_runtime::spawn_blocking(move || {
-                    drive_watcher::forget_closed(&app, &label)
+                    drive_watcher::forget_closed(&app, &label);
+                    #[cfg(any(target_os = "linux", windows))]
+                    system_integration::forget_closed_trash_window(&app, &label);
                 });
                 if window.label() == "main" {
                     tokio::spawn(async { lan_share::stop_lan_share().await.ok() });

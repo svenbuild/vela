@@ -1494,13 +1494,22 @@
       "restoreSelected": "Restaurar itens selecionados",
       "restoreAll": "Restaurar todos os itens",
       "emptyAction": "Esvaziar a lixeira",
-      "emptyConfirm": "Excluir permanentemente todos os itens da lixeira? Esta ação não pode ser desfeita.",
+      "emptyConfirm": "Excluir permanentemente os itens exibidos agora? Esta ação não pode ser desfeita.",
       "empty": "A lixeira está vazia.",
       "readFailed": "Não foi possível ler a lixeira.",
       "watchFailed": "Não foi possível monitorar as alterações na lixeira.",
-      "restoreFailed": "Não foi possível restaurar os itens.",
       "restoreConflict": "Já existe um item em {path}. O item excluído continua na lixeira.",
-      "itemCount": "{count} item | {count} itens"
+      "itemCount": "{count} item | {count} itens",
+      "windowsName": "Lixeira",
+      "windowsEmptyAction": "Esvaziar a lixeira",
+      "windowsEmpty": "A lixeira está vazia.",
+      "selectedCount": "{count} item selecionado | {count} itens selecionados",
+      "deleteTitle": "Excluir permanentemente",
+      "deleteFailed": "Não foi possível excluir todos os itens solicitados",
+      "restoreSummary": "{done} restaurados · {conflicts} com conflitos · {errors} com falha",
+      "deleteSummary": "{done} excluídos · {errors} com falha",
+      "restoring": "Restaurando itens…",
+      "warningCount": "Avisos ({count})"
     }
   },
   "undoHistory": {

@@ -56,6 +56,7 @@ const BIN_CHANGED: u8 = 1;
 const DRIVES_CHANGED: u8 = 2;
 const REBUILD: u8 = 4;
 const SNAPSHOT_READY: u8 = 8;
+const STOP_TRASH: u8 = 16;
 const CHANGE_DELAY: Duration = Duration::from_millis(300);
 const MAX_CHANGE_DELAY: Duration = Duration::from_secs(1);
 const SHUTDOWN_WAIT_MS: u32 = 500;
@@ -74,6 +75,16 @@ struct TrashSignals {
     pending: AtomicU8,
 }
 
+impl TrashSignals {
+    fn request(&self, flags: u8) {
+        if self.pending.fetch_or(flags, Ordering::Release) == 0 {
+            if let Err(error) = unsafe { SetEvent(handle(&self.wake)) } {
+                log::warn!("Could not wake Recycle Bin watcher: {error}");
+            }
+        }
+    }
+}
+
 /// Each start gets a new generation, so a late stop of an older watch changes nothing.
 #[derive(Default)]
 struct DriveWatch {
@@ -87,20 +98,19 @@ struct DriveWatch {
 struct Shared {
     shutdown: OwnedHandle,
     window: OnceLock<Option<usize>>,
-    trash: OnceLock<TrashSignals>,
+    trash: Mutex<Option<Arc<TrashSignals>>>,
     drives: Mutex<DriveWatch>,
     drives_ready: Condvar,
     drives_wake: OwnedHandle,
 }
 
 impl Shared {
-    fn request_trash(&self, flags: u8) {
-        if let Some(trash) = self.trash.get() {
-            if trash.pending.fetch_or(flags, Ordering::Release) == 0 {
-                if let Err(error) = unsafe { SetEvent(handle(&trash.wake)) } {
-                    log::warn!("Could not wake Recycle Bin watcher: {error}");
-                }
-            }
+    fn request_trash(&self, flags: u8) -> bool {
+        if let Some(trash) = self.trash.lock().unwrap().as_ref() {
+            trash.request(flags);
+            true
+        } else {
+            false
         }
     }
 }
@@ -116,7 +126,7 @@ fn ensure_started(workers: &mut Option<Workers>, app: AppHandle) -> io::Result<&
         let shared = Arc::new(Shared {
             shutdown: create_event(true)?,
             window: OnceLock::new(),
-            trash: OnceLock::new(),
+            trash: Mutex::default(),
             drives: Mutex::default(),
             drives_ready: Condvar::new(),
             drives_wake: create_event(false)?,
@@ -143,27 +153,38 @@ pub(crate) fn start(app: AppHandle) {
 pub(crate) fn start_trash(app: AppHandle) -> io::Result<()> {
     let mut workers = WORKERS.lock().unwrap();
     let workers = ensure_started(&mut workers, app.clone())?;
-    if workers
-        .trash
-        .as_ref()
-        .is_some_and(|thread| !thread.is_finished())
-    {
-        return Ok(());
-    }
     let shared = workers.shared.clone();
-    if shared.trash.get().is_none() {
-        let _ = shared.trash.set(TrashSignals {
-            wake: create_event(false)?,
-            pending: AtomicU8::new(0),
-        });
+    let signals = Arc::new(TrashSignals {
+        wake: create_event(false)?,
+        pending: AtomicU8::new(0),
+    });
+    {
+        let mut active = shared.trash.lock().unwrap();
+        *active = Some(signals.clone());
+        signals.request(REBUILD);
     }
-    shared.request_trash(REBUILD);
-    workers.trash = Some(
-        thread::Builder::new()
-            .name("windows-recycle-bin".into())
-            .spawn(move || run_trash(&app, &shared))?,
-    );
-    Ok(())
+    let state = shared.clone();
+    match thread::Builder::new()
+        .name("windows-recycle-bin".into())
+        .spawn(move || run_trash(&app, &state, &signals))
+    {
+        Ok(worker) => {
+            workers.trash = Some(worker);
+            Ok(())
+        }
+        Err(error) => {
+            *shared.trash.lock().unwrap() = None;
+            Err(error)
+        }
+    }
+}
+
+pub(crate) fn stop_trash() {
+    if let Some(workers) = WORKERS.lock().unwrap().as_ref() {
+        if let Some(signals) = workers.shared.trash.lock().unwrap().take() {
+            signals.request(STOP_TRASH);
+        }
+    }
 }
 
 /// Emits `drives-changed` for device, media, drive letter and Shell drive events.
@@ -228,18 +249,13 @@ fn wake_drives(shared: &Shared) -> io::Result<()> {
 }
 
 pub(crate) fn queue_trash_refresh() -> bool {
-    let workers = WORKERS.lock().unwrap();
-    if let Some(workers) = workers.as_ref() {
-        if workers
+    WORKERS.lock().unwrap().as_ref().is_some_and(|workers| {
+        workers
             .trash
             .as_ref()
             .is_some_and(|thread| !thread.is_finished())
-        {
-            workers.shared.request_trash(BIN_CHANGED);
-            return true;
-        }
-    }
-    false
+            && workers.shared.request_trash(BIN_CHANGED)
+    })
 }
 
 pub(crate) fn stop() {
@@ -533,9 +549,9 @@ fn due(deadline: Option<Instant>, now: Instant) -> bool {
 
 type SnapshotResult = Result<HashSet<String>, String>;
 
-fn start_snapshot(sender: &Sender<SnapshotResult>, shared: &Arc<Shared>) {
+fn start_snapshot(sender: &Sender<SnapshotResult>, signals: &Arc<TrashSignals>) {
     let result_sender = sender.clone();
-    let state = Arc::downgrade(shared);
+    let state = Arc::downgrade(signals);
     // Use a fresh COM apartment so the Shell cannot keep enumerating a detached volume.
     if let Err(error) = thread::Builder::new()
         .name("windows-recycle-bin-snapshot".into())
@@ -543,19 +559,18 @@ fn start_snapshot(sender: &Sender<SnapshotResult>, shared: &Arc<Shared>) {
             let result = std::panic::catch_unwind(TrashWatcher::snapshot)
                 .unwrap_or_else(|_| Err("Recycle Bin snapshot worker stopped unexpectedly".into()));
             if result_sender.send(result).is_ok() {
-                if let Some(shared) = state.upgrade() {
-                    shared.request_trash(SNAPSHOT_READY);
+                if let Some(signals) = state.upgrade() {
+                    signals.request(SNAPSHOT_READY);
                 }
             }
         })
     {
         let _ = sender.send(Err(error.to_string()));
-        shared.request_trash(SNAPSHOT_READY);
+        signals.request(SNAPSHOT_READY);
     }
 }
 
-fn run_trash(app: &AppHandle, shared: &Arc<Shared>) {
-    let signals = shared.trash.get().unwrap();
+fn run_trash(app: &AppHandle, shared: &Shared, signals: &Arc<TrashSignals>) {
     let handles = [handle(&shared.shutdown), handle(&signals.wake)];
     let mut registration = None;
     let mut watcher = TrashWatcher::default();
@@ -588,6 +603,9 @@ fn run_trash(app: &AppHandle, shared: &Arc<Shared>) {
         ),
     ) {
         let flags = signals.pending.swap(0, Ordering::AcqRel);
+        if flags & STOP_TRASH != 0 {
+            return;
+        }
         let now = Instant::now();
         let rebuild_requested = flags & REBUILD != 0 && shared.window.get().is_some();
         if started && rebuild_requested {
@@ -680,7 +698,7 @@ fn run_trash(app: &AppHandle, shared: &Arc<Shared>) {
         if started && snapshot.is_none() && (required || due(poll_at, now)) {
             pending = false;
             snapshot = Some(required);
-            start_snapshot(&sender, shared);
+            start_snapshot(&sender, signals);
         }
     }
 }

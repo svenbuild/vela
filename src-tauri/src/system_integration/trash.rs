@@ -2,8 +2,10 @@
 
 use serde::Serialize;
 #[cfg(any(target_os = "linux", windows))]
-use std::{fs, io, path::Path};
+use std::{collections::BTreeMap, fs, io, path::Path, sync::Mutex};
 use tauri::{AppHandle, Emitter};
+#[cfg(any(target_os = "linux", windows))]
+use tauri::{Manager, Window};
 
 const CHANGED: &str = "trash-changed";
 
@@ -15,7 +17,6 @@ pub struct TrashEntry {
     original_path: Option<String>,
     deletion_date: Option<i64>,
     size: Option<u64>,
-    item_count: Option<usize>,
     is_dir: bool,
 }
 
@@ -161,36 +162,120 @@ fn restore_batch<T>(
         .collect())
 }
 
-#[tauri::command]
-pub fn start_trash_watcher(app: AppHandle) -> Result<(), String> {
-    #[cfg(windows)]
-    return crate::windows_notifications::start_trash(app).map_err(|error| error.to_string());
+#[cfg(target_os = "linux")]
+use platform::Watch;
 
-    #[cfg(target_os = "linux")]
-    {
-        static WATCHER_STARTED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
-        let mut started = WATCHER_STARTED.lock().unwrap();
-        if !*started {
-            std::thread::Builder::new()
-                .name("trash-watcher".into())
-                .spawn(move || platform::watch(app))
-                .map_err(|error| error.to_string())?;
-            *started = true;
+#[cfg(windows)]
+struct Watch;
+
+#[cfg(windows)]
+impl Watch {
+    fn start(app: AppHandle) -> io::Result<Self> {
+        crate::windows_notifications::start_trash(app)?;
+        Ok(Self)
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Watch {
+    fn drop(&mut self) {
+        crate::windows_notifications::stop_trash();
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+struct Subscriptions<W> {
+    windows: BTreeMap<u64, String>,
+    next_id: u64,
+    watch: Option<W>,
+}
+
+#[cfg(any(target_os = "linux", windows))]
+impl<W> Subscriptions<W> {
+    const fn new() -> Self {
+        Self {
+            windows: BTreeMap::new(),
+            next_id: 0,
+            watch: None,
         }
-        Ok(())
     }
 
-    #[cfg(not(any(target_os = "linux", windows)))]
-    {
-        let _ = app;
-        Err("Watching the trash is unsupported on this platform".into())
+    fn subscribe(
+        &mut self,
+        window: &str,
+        start: impl FnOnce() -> io::Result<W>,
+    ) -> io::Result<u64> {
+        if self.watch.is_none() {
+            self.watch = Some(start()?);
+        }
+        self.next_id += 1;
+        self.windows.insert(self.next_id, window.to_owned());
+        Ok(self.next_id)
+    }
+
+    fn unsubscribe(&mut self, id: u64) {
+        self.windows.remove(&id);
+        self.stop_if_unused();
+    }
+
+    fn forget_window(&mut self, window: &str) {
+        self.windows.retain(|_, label| label != window);
+        self.stop_if_unused();
+    }
+
+    fn stop_if_unused(&mut self) {
+        if self.windows.is_empty() {
+            self.watch = None;
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", windows))]
+static WATCH: Mutex<Subscriptions<Watch>> = Mutex::new(Subscriptions::new());
+
+#[cfg(any(target_os = "linux", windows))]
+#[tauri::command]
+pub async fn start_trash_watcher(app: AppHandle, window: Window) -> Result<u64, String> {
+    run(move || {
+        let mut state = WATCH.lock().unwrap();
+        if app.get_webview_window(window.label()).is_none() {
+            return Err("Trash window closed".into());
+        }
+        state
+            .subscribe(window.label(), || Watch::start(app))
+            .map_err(|error| error.to_string())
+    })
+    .await
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[tauri::command]
+pub async fn stop_trash_watcher(subscription_id: u64) -> Result<(), String> {
+    run(move || {
+        WATCH.lock().unwrap().unsubscribe(subscription_id);
+        Ok(())
+    })
+    .await
+}
+
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) fn forget_closed_trash_window(app: &AppHandle, window: &str) {
+    let mut state = WATCH.lock().unwrap();
+    if app.get_webview_window(window).is_none() {
+        state.forget_window(window);
     }
 }
 
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) fn notify_mutation(app: &AppHandle) {
     #[cfg(target_os = "linux")]
-    if platform::queue_mutation(app) {
+    if WATCH
+        .lock()
+        .unwrap()
+        .watch
+        .as_ref()
+        .is_some_and(Watch::notify)
+    {
         return;
     }
     #[cfg(windows)]
@@ -276,6 +361,25 @@ pub async fn empty_trash(app: AppHandle) -> Result<(), String> {
 #[cfg(all(test, any(target_os = "linux", windows)))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stops_after_the_last_subscription_and_restarts_on_reopen() {
+        let mut state = Subscriptions::new();
+        let first = state.subscribe("main", || Ok(1)).unwrap();
+        let second = state
+            .subscribe("aux", || panic!("watch already started"))
+            .unwrap();
+        state.unsubscribe(first);
+        assert_eq!(state.watch, Some(1));
+        state.forget_window("aux");
+        assert_eq!(state.watch, None);
+
+        let reopened = state.subscribe("aux", || Ok(2)).unwrap();
+        state.unsubscribe(second);
+        assert_eq!(state.watch, Some(2));
+        state.unsubscribe(reopened);
+        assert_eq!(state.watch, None);
+    }
 
     fn entry(id: &str, original: &str) -> (String, std::path::PathBuf) {
         (id.into(), original.into())

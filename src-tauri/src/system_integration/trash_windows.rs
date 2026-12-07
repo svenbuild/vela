@@ -58,20 +58,19 @@ fn id(item: &TrashItem) -> String {
 pub(super) fn list_entries() -> Result<Vec<TrashEntry>, String> {
     let mut entries = Vec::new();
     for item in list()? {
-        let metadata = os_limited::metadata(&item)
+        let metadata = payload_path(&item)
+            .map_err(io::Error::other)
+            .and_then(fs::symlink_metadata)
             .inspect_err(|error| log::warn!("Could not read trash item metadata: {error}"))
             .ok();
-        let item_count = metadata
-            .as_ref()
-            .and_then(|metadata| metadata.size.entries());
+        let is_dir = metadata.as_ref().is_some_and(fs::Metadata::is_dir);
         entries.push(TrashEntry {
             id: id(&item),
             name: item.name.to_string_lossy().into_owned(),
             original_path: Some(item.original_path().to_string_lossy().into_owned()),
             deletion_date: (item.time_deleted != -1).then_some(item.time_deleted),
-            size: metadata.and_then(|metadata| metadata.size.size()),
-            item_count,
-            is_dir: item_count.is_some(),
+            size: metadata.filter(|_| !is_dir).map(|metadata| metadata.len()),
+            is_dir,
         });
     }
     entries.sort_unstable_by(|a, b| {

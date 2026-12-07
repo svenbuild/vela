@@ -1494,13 +1494,22 @@
       "restoreSelected": "Restaurar elementos seleccionados",
       "restoreAll": "Restaurar todos los elementos",
       "emptyAction": "Vaciar la papelera",
-      "emptyConfirm": "¿Eliminar permanentemente todos los elementos de la papelera? Esta acción no se puede deshacer.",
+      "emptyConfirm": "¿Eliminar permanentemente los elementos que se muestran ahora? Esta acción no se puede deshacer.",
       "empty": "La papelera está vacía.",
       "readFailed": "No se pudo leer la papelera.",
       "watchFailed": "No se pudieron vigilar los cambios en la papelera.",
-      "restoreFailed": "No se pudieron restaurar los elementos.",
       "restoreConflict": "Ya existe un elemento en {path}. El elemento eliminado sigue en la papelera.",
-      "itemCount": "{count} elemento | {count} elementos"
+      "itemCount": "{count} elemento | {count} elementos",
+      "windowsName": "Papelera de reciclaje",
+      "windowsEmptyAction": "Vaciar la papelera de reciclaje",
+      "windowsEmpty": "La papelera de reciclaje está vacía.",
+      "selectedCount": "{count} elemento seleccionado | {count} elementos seleccionados",
+      "deleteTitle": "Eliminar permanentemente",
+      "deleteFailed": "No se pudieron eliminar todos los elementos solicitados",
+      "restoreSummary": "{done} restaurados · {conflicts} con conflictos · {errors} fallidos",
+      "deleteSummary": "{done} eliminados · {errors} fallidos",
+      "restoring": "Restaurando elementos…",
+      "warningCount": "Advertencias ({count})"
     }
   },
   "undoHistory": {

@@ -20,26 +20,24 @@ import { useVerticalVirtualList } from '@/composables/use-vertical-virtual-list'
 import { readTokenPx } from '@/modules/glyph-palette';
 import FileBrowserEntryIcon from '@/modules/navigator/components/file-browser/file-browser-entry-icon.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import type { ListSortDirection } from '@/types/user-settings';
 import { createDirEntryKindLabeler, getDirEntryKindFromFields } from '@/utils/dir-entry-kind';
 import { formatBytes } from '@/utils/format-bytes';
 import { splitExtension } from '@/utils/item-names';
 import { getParentPath, getPathDisplayValue } from '@/utils/normalize-path';
 import { formatAbsoluteDateDisplay } from '@/utils/relative-date-display';
-import {
-  emptyTrash, purgeTrashItems, restoreTrashItems, type TrashEntry, type TrashMutationResult,
-} from '@/utils/trash';
+import type { TrashEntry } from '@/utils/trash';
 import { useTrashListing } from '../composables/use-trash-listing';
+import { useTrashActions } from '../composables/use-trash-actions';
 import { selectTrashRange, sortTrashRows, type TrashColumn, type TrashRow } from '../trash-rows';
-
-type Action = 'restoreSelected' | 'restoreAll' | 'delete' | 'empty';
-type Confirmation = {
-  action: 'delete';
-  entries: TrashEntry[];
-} | { action: 'empty' };
 
 const { t, locale } = useI18n();
 const settings = useUserSettingsStore();
+const platform = usePlatformStore();
+const titleKey = computed(() => platform.isWindows ? 'vela.trash.windowsName' : 'vela.navPane.trash');
+const emptyActionKey = computed(() => platform.isWindows ? 'vela.trash.windowsEmptyAction' : 'vela.trash.emptyAction');
+const emptyStateKey = computed(() => platform.isWindows ? 'vela.trash.windowsEmpty' : 'vela.trash.empty');
 const layout = computed(() => settings.userSettings.appearance.layout);
 const { entries, loading, readError, refresh } = useTrashListing((error) => {
   toast.error(t('vela.trash.watchFailed'), { description: String(error) });
@@ -53,8 +51,7 @@ const rowHeight = computed(() => readTokenPx('--vela-row', 26));
 const selected = shallowRef(new Set<string>());
 const anchor = ref<string | null>(null);
 const focused = ref<string | null>(null);
-const pending = ref(false);
-const confirmation = shallowRef<Confirmation | null>(null);
+const { busy, confirmation, canRun, runAction, confirmDeletion } = useTrashActions(entries, selected, refresh);
 const collator = computed(() => new Intl.Collator(locale.value === 'ch' ? 'zh-CN' : locale.value, {
   numeric: true,
   sensitivity: 'base',
@@ -83,7 +80,7 @@ const columns = [
   },
 ] as const;
 
-const actions = [
+const actions = computed(() => [
   {
     id: 'restoreSelected',
     label: 'vela.trash.restoreSelected',
@@ -101,20 +98,19 @@ const actions = [
   },
   {
     id: 'empty',
-    label: 'vela.trash.emptyAction',
+    label: emptyActionKey.value,
     icon: Trash2Icon,
   },
-] as const;
+] as const);
 
 const rows = computed<TrashRow[]>(() => {
   const kindLabel = createDirEntryKindLabeler(t);
   return entries.value.map((entry) => {
     const extension = splitExtension(entry.name, entry.isDir).extension.slice(1).toLowerCase();
-    const location = entry.originalPath ? getParentPath(entry.originalPath) : null;
     return {
       ...entry,
       extension,
-      location: location && getPathDisplayValue(location),
+      location: originalLocation(entry),
       itemType: kindLabel(getDirEntryKindFromFields(entry.name, extension, entry.isDir, null)),
     };
   });
@@ -122,8 +118,6 @@ const rows = computed<TrashRow[]>(() => {
 const sortedRows = computed(() => sortTrashRows(rows.value, column.value, direction.value, collator.value));
 const entriesById = computed(() => new Map(entries.value.map(entry => [entry.id, entry])));
 const rowIndices = computed(() => new Map(sortedRows.value.map((row, index) => [row.id, index])));
-const canRestoreAll = computed(() => entries.value.some(entry => entry.originalPath !== null));
-const canRestoreSelection = computed(() => [...selected.value].some(key => entriesById.value.get(key)?.originalPath));
 
 const {
   visibleItems, spacerStyle, windowStyle, viewportHeight,
@@ -133,12 +127,21 @@ const {
   getItemSize: () => rowHeight.value,
 });
 
+function originalLocation(entry: TrashEntry) {
+  const path = entry.originalPath && getParentPath(entry.originalPath);
+  return path && getPathDisplayValue(path);
+}
+
+function deletionDate(entry: TrashEntry) {
+  return entry.deletionDate === null
+    ? ''
+    : formatAbsoluteDateDisplay(entry.deletionDate * 1000, settings.userSettings.dateTime, locale.value);
+}
+
 const visibleRows = computed(() => visibleItems.value.map(({ item, index }) => ({
   item,
   index,
-  date: item.deletionDate === null
-    ? ''
-    : formatAbsoluteDateDisplay(item.deletionDate * 1000, settings.userSettings.dateTime, locale.value),
+  date: deletionDate(item),
   size: item.size === null ? '' : formatBytes(item.size),
 })));
 const activeRowId = computed(() => {
@@ -283,83 +286,6 @@ function handleKeydown(event: KeyboardEvent) {
   scrollItemIntoView(next);
 }
 
-function canRun(action: Action) {
-  if (pending.value || confirmation.value) return false;
-  if (action === 'restoreAll') return canRestoreAll.value;
-  if (action === 'restoreSelected') return canRestoreSelection.value;
-  return action === 'delete' ? selected.value.size > 0 : entries.value.length > 0;
-}
-
-function runAction(action: Action) {
-  if (!canRun(action)) return;
-
-  if (action === 'empty') {
-    confirmation.value = { action };
-    return;
-  }
-
-  const targets = action === 'restoreAll'
-    ? entries.value
-    : [...selected.value].flatMap((key) => {
-        const entry = entriesById.value.get(key);
-        return entry ? [entry] : [];
-      });
-
-  if (action === 'delete') confirmation.value = {
-    action,
-    entries: targets,
-  };
-  else void mutate('restore', targets.map(entry => entry.id));
-}
-
-function confirmDeletion() {
-  const request = confirmation.value;
-  confirmation.value = null;
-  if (!request) return;
-
-  if (request.action === 'empty') {
-    void mutate('empty', []);
-    return;
-  }
-
-  const ids = request.entries.map(entry => entry.id).filter(key => entriesById.value.has(key));
-  if (ids.length) void mutate('delete', ids);
-}
-
-function reportResults(results: TrashMutationResult[], errorTitle: string) {
-  const conflicts = results.filter(result => result.status === 'conflict');
-  const [conflict] = conflicts;
-  const error = results.find(result => result.status === 'error');
-  const warning = results.find(result => result.status === 'done' && result.warnings?.length);
-
-  if (conflict) {
-    const additional = conflicts.length - 1;
-    const description = t('vela.trash.restoreConflict', { path: getPathDisplayValue(conflict.path) });
-    const more = additional ? `\n${t('topLevelConflictDialog.moreItems', additional)}` : '';
-    toast.error(errorTitle, { description: description + more });
-  }
-
-  if (error) toast.error(errorTitle, { description: error.message });
-  if (warning?.status === 'done') toast.warning(t('warning'), { description: warning.warnings?.[0] });
-}
-
-async function mutate(action: 'restore' | 'delete' | 'empty', ids: string[]) {
-  pending.value = true;
-  const errorTitle = t(action === 'restore' ? 'vela.trash.restoreFailed' : 'notifications.errorDeleteItems');
-
-  try {
-    if (action === 'empty') await emptyTrash();
-    else reportResults(await (action === 'restore' ? restoreTrashItems(ids) : purgeTrashItems(ids)), errorTitle);
-  }
-  catch (error) {
-    toast.error(errorTitle, { description: String(error) });
-  }
-  finally {
-    await refresh();
-    pending.value = false;
-  }
-}
-
 const confirmOpen = computed({
   get: () => confirmation.value !== null,
   set: (open) => { if (!open) confirmation.value = null; },
@@ -397,14 +323,14 @@ const confirmOpen = computed({
 
     <header class="trash__heading">
       <h1 :id="`${id}-title`">
-        {{ t('vela.navPane.trash') }}
+        {{ t(titleKey) }}
       </h1>
       <button
         type="button"
         class="vela-icon-button vela-icon-button--lg"
         :aria-label="t('fileBrowser.refresh')"
         :title="t('fileBrowser.refresh')"
-        :disabled="loading || pending"
+        :disabled="loading || !!busy"
         @click="refresh"
       >
         <RefreshCwIcon class="vela-icon" />
@@ -429,7 +355,7 @@ const confirmOpen = computed({
         :aria-labelledby="`${id}-title`"
         :aria-rowcount="sortedRows.length + 1"
         :aria-colcount="columns.length"
-        :aria-busy="loading || pending"
+        :aria-busy="loading || !!busy"
         :aria-activedescendant="activeRowId"
         aria-multiselectable="true"
         @keydown="handleKeydown"
@@ -559,17 +485,18 @@ const confirmOpen = computed({
       class="trash__empty"
       role="status"
     >
-      {{ t(loading ? 'loading' : 'vela.trash.empty') }}
+      {{ t(loading ? 'loading' : emptyStateKey) }}
     </p>
 
     <footer
-      v-if="layout.statusBar"
+      v-if="layout.statusBar || busy"
       class="trash__status vela-label"
       role="status"
     >
-      <template v-if="!loading && (!readError || entries.length)">
+      <span v-if="busy">{{ t(busy === 'restore' ? 'vela.trash.restoring' : 'notifications.deletingItems') }}</span>
+      <template v-else-if="!loading && (!readError || entries.length)">
         <span>{{ t('vela.trash.itemCount', entries.length) }}</span>
-        <span v-if="selected.size">{{ t('fileBrowser.selectedItems', { count: selected.size }) }}</span>
+        <span v-if="selected.size">{{ t('vela.trash.selectedCount', selected.size) }}</span>
       </template>
     </footer>
 
@@ -577,7 +504,7 @@ const confirmOpen = computed({
       <DialogContent @close-auto-focus.prevent="focusTable">
         <DialogHeader>
           <DialogTitle>
-            {{ t(confirmation?.action === 'empty' ? 'vela.trash.emptyAction' : 'dialogs.deleteIrreversibly.title') }}
+            {{ t(confirmation?.action === 'empty' ? emptyActionKey : 'vela.trash.deleteTitle') }}
           </DialogTitle>
           <DialogDescription>
             <template v-if="confirmation?.action === 'empty'">
@@ -595,6 +522,17 @@ const confirmOpen = computed({
               {{ t('dialogs.deleteIrreversibly.description', { count: confirmation?.entries.length ?? 0 }) }}
             </template>
           </DialogDescription>
+          <dl
+            v-if="confirmation?.action === 'delete' && confirmation.entries.length === 1"
+            class="trash__confirmation-details"
+          >
+            <dt>{{ t('vela.trash.originalLocation') }}</dt>
+            <dd dir="auto">
+              {{ originalLocation(confirmation.entries[0]) || '-' }}
+            </dd>
+            <dt>{{ t('vela.trash.dateDeleted') }}</dt>
+            <dd>{{ deletionDate(confirmation.entries[0]) || '-' }}</dd>
+          </dl>
         </DialogHeader>
         <DialogFooter>
           <Button
@@ -607,7 +545,7 @@ const confirmOpen = computed({
             variant="destructive"
             @click="confirmDeletion"
           >
-            {{ t(confirmation?.action === 'empty' ? 'vela.trash.emptyAction' : 'dialogs.deleteIrreversibly.delete') }}
+            {{ t(confirmation?.action === 'empty' ? emptyActionKey : 'dialogs.deleteIrreversibly.delete') }}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -796,6 +734,14 @@ const confirmOpen = computed({
   color: var(--vela-grey);
   pointer-events: none;
   text-align: center;
+}
+
+.trash__confirmation-details {
+  display: grid;
+  color: var(--vela-grey);
+  gap: var(--vela-space-1) var(--vela-space-5);
+  grid-template-columns: auto minmax(0, 1fr);
+  overflow-wrap: anywhere;
 }
 
 .trash__status {

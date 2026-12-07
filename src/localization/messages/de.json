@@ -1494,13 +1494,22 @@
       "restoreSelected": "Ausgewählte Elemente wiederherstellen",
       "restoreAll": "Alle Elemente wiederherstellen",
       "emptyAction": "Papierkorb leeren",
-      "emptyConfirm": "Alle Elemente im Papierkorb endgültig löschen? Das kann nicht rückgängig gemacht werden.",
+      "emptyConfirm": "Die aktuell angezeigten Elemente endgültig löschen? Das kann nicht rückgängig gemacht werden.",
       "empty": "Der Papierkorb ist leer.",
       "readFailed": "Der Papierkorb konnte nicht gelesen werden.",
       "watchFailed": "Änderungen im Papierkorb konnten nicht überwacht werden.",
-      "restoreFailed": "Elemente konnten nicht wiederhergestellt werden.",
       "restoreConflict": "Unter {path} existiert bereits ein Element. Das gelöschte Element bleibt im Papierkorb.",
-      "itemCount": "{count} Element | {count} Elemente"
+      "itemCount": "{count} Element | {count} Elemente",
+      "windowsName": "Papierkorb",
+      "windowsEmptyAction": "Papierkorb leeren",
+      "windowsEmpty": "Der Papierkorb ist leer.",
+      "selectedCount": "{count} Element ausgewählt | {count} Elemente ausgewählt",
+      "deleteTitle": "Endgültig löschen",
+      "deleteFailed": "Nicht alle gewählten Elemente konnten gelöscht werden",
+      "restoreSummary": "{done} wiederhergestellt · {conflicts} mit Konflikten · {errors} fehlgeschlagen",
+      "deleteSummary": "{done} gelöscht · {errors} fehlgeschlagen",
+      "restoring": "Elemente werden wiederhergestellt…",
+      "warningCount": "Warnungen ({count})"
     }
   },
   "undoHistory": {
