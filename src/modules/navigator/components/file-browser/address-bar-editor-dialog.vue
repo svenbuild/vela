@@ -49,7 +49,12 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { matchesShortcut, useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { expandLeadingTilde } from '@/utils/expand-leading-tilde';
-import normalizePath, { canonicalizePath, getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, {
+  canonicalizePath,
+  getNetworkPathUrl,
+  getPathDisplayName,
+  toNativePathSeparators,
+} from '@/utils/normalize-path';
 import {
   resolveDirEntry,
   resolveDirectoryContents,
@@ -156,6 +161,13 @@ const mode = ref<AddressBarEditorMode>('path');
 const networkConnection = shallowRef<AbortController | null>(null);
 onUnmounted(() => networkConnection.value?.abort());
 const query = ref('');
+// The input shows native separators; typed backslashes are accepted as before.
+const inputQuery = computed({
+  get: () => toNativePathSeparators(query.value),
+  set: (value: string) => {
+    query.value = value;
+  },
+});
 const selectedIndex = ref(-1);
 const suggestionState = shallowRef<AddressBarSuggestionState>({
   kind: 'empty',
@@ -1280,7 +1292,7 @@ async function moveAddressBarInputCaretToEndAfterPaint(expectedQuery: string): P
   requestAnimationFrame(() => {
     const inputElement = getAddressBarInputElement();
 
-    if (!inputElement || inputElement.value !== expectedQuery) {
+    if (!inputElement || inputElement.value !== toNativePathSeparators(expectedQuery)) {
       return;
     }
 
@@ -1332,7 +1344,7 @@ defineExpose({
     <div ref="addressBarCommandInputMountReference">
       <CommandInput
         v-bind="pathEditorYieldMarkerBindings"
-        v-model="query"
+        v-model="inputQuery"
         :placeholder="inputPlaceholder"
         :readonly="networkConnection !== null"
         @keydown="handleInputKeydown"

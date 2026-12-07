@@ -30,6 +30,7 @@ import normalizePath, {
   isWslHostRootUncPath,
   joinPath,
   stripTrailingSlashesPreservingRoot,
+  toNativePathSeparators,
 } from '@/utils/normalize-path';
 
 describe('normalizePath on Linux and macOS', () => {
@@ -150,8 +151,16 @@ describe('normalizePath', () => {
 
   it('formats display path values for root paths', () => {
     expect(getPathDisplayValue('C:/')).toBe('C:');
+    expect(getPathDisplayValue('//wsl.localhost/Ubuntu-24.04/')).toBe('\\\\wsl.localhost\\Ubuntu-24.04');
+    expect(getPathDisplayValue('C:/Users/aleks')).toBe('C:\\Users\\aleks');
+  });
+
+  it('shows native separators only on Windows and keeps URLs', () => {
+    expect(toNativePathSeparators('C:/Users/aleks')).toBe('C:\\Users\\aleks');
+    expect(toNativePathSeparators('sfm://locations')).toBe('sfm://locations');
+    platformState.isWindows = false;
+    expect(toNativePathSeparators('/home/user')).toBe('/home/user');
     expect(getPathDisplayValue('/')).toBe('/');
-    expect(getPathDisplayValue('//wsl.localhost/Ubuntu-24.04/')).toBe('//wsl.localhost/Ubuntu-24.04');
-    expect(getPathDisplayValue('C:/Users/aleks')).toBe('C:/Users/aleks');
+    platformState.isWindows = true;
   });
 });

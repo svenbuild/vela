@@ -43,7 +43,7 @@ import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
+import { getPathDisplayName, getPathDisplayValue, toNativePathSeparators } from '@/utils/normalize-path';
 import {
   buildLocationsDirectoryFromDrives,
   resolveDirectoryContents,
@@ -159,12 +159,13 @@ function openEditor() {
 
 async function copyPathToClipboard() {
   try {
-    await navigator.clipboard.writeText(props.currentPath);
+    const pathText = toNativePathSeparators(props.currentPath);
+    await navigator.clipboard.writeText(pathText);
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
           title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
-          description: props.currentPath,
+          description: pathText,
         },
       },
       duration: 2000,
@@ -266,7 +267,7 @@ onUnmounted(() => {
             <button
               class="address-bar__part"
               :class="{ 'address-bar__part--last': part.isLast }"
-              :title="part.displayRootIcon ? part.name : (getNetworkPathUrl(part.path) ?? part.path)"
+              :title="part.displayRootIcon ? part.name : getPathDisplayValue(part.path)"
               :aria-label="part.name"
               @click.stop="!part.isLast && navigateToPart(part.path)"
             >
