@@ -54,7 +54,7 @@ const hasChanges = computed(() => {
   return fullNewName.value !== props.entry.name;
 });
 
-const isValid = computed(() => isValidFileName(newName.value));
+const isValid = computed(() => isValidFileName(fullNewName.value));
 
 watch(newName, () => {
   if (isSubmitting.value) {

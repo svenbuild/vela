@@ -141,20 +141,21 @@ pub fn recycle_bin_unavailable_paths(paths: Vec<String>) -> Vec<String> {
     crate::utils::recycle_bin_unavailable_paths(paths)
 }
 
-/// The trash ids of these paths before the delete; see `trash_ids_of`.
-fn trash_ids_before(use_trash: bool, paths: &[String]) -> HashSet<String> {
+/// The trash ids of these paths before the delete, `None` when the trash could not be read;
+/// see `trash_ids_of`.
+fn trash_ids_before(use_trash: bool, paths: &[String]) -> Option<HashSet<String>> {
     #[cfg(any(target_os = "linux", windows))]
     if use_trash {
         return crate::system_integration::trash_ids_before(paths);
     }
     let _ = paths;
-    HashSet::new()
+    None
 }
 
 fn trash_ids_of(
     use_trash: bool,
     deleted_paths: &[String],
-    before: &HashSet<String>,
+    before: Option<&HashSet<String>>,
 ) -> Vec<Option<String>> {
     #[cfg(any(target_os = "linux", windows))]
     if use_trash {
@@ -284,7 +285,7 @@ pub async fn start_delete_job(
         let work_result = tokio::task::spawn_blocking(move || {
             let before = trash_ids_before(use_trash, &paths);
             let outcome = run_delete_blocking(paths, use_trash, cancel, progress_tx);
-            let trash_ids = trash_ids_of(use_trash, &outcome.deleted_paths, &before);
+            let trash_ids = trash_ids_of(use_trash, &outcome.deleted_paths, before.as_ref());
             (outcome, trash_ids)
         })
         .await;

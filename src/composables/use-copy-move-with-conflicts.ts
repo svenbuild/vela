@@ -15,7 +15,12 @@ import type {
 } from '@/stores/runtime/clipboard';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
-import { createCreatedItemsEntry, createMoveEntry } from '@/composables/file-operation-undo';
+import {
+  createCreatedItemsEntry,
+  createMoveEntry,
+  readPathStates,
+  type PathState,
+} from '@/composables/file-operation-undo';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
 import { useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
 import { useTopLevelNameConflictDialog } from '@/composables/use-top-level-name-conflict-dialog';
@@ -34,8 +39,8 @@ import {
   type CopyMoveOperationType,
 } from '@/utils/copy-move-operation';
 
-function copyHistoryEntry(copiedPaths: MovedPathPair[]) {
-  return createCreatedItemsEntry(copiedPaths.map(copiedPath => copiedPath.to));
+function copyHistoryEntry(copiedPaths: MovedPathPair[], statesAfter?: Promise<PathState[]>) {
+  return createCreatedItemsEntry(copiedPaths.map(copiedPath => copiedPath.to), statesAfter);
 }
 
 /**
@@ -167,13 +172,18 @@ export function useCopyMoveWithConflicts() {
 
     const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;
     const normalHistory = getHistoryEntry(isCopy, perPathResolutions, mergesFolders);
-    // Copies into their own folder and the rest of the paste form one undo step when both can be undone.
-    const combineHistory = remainingSourcePaths.length > 0 && normalHistory !== undefined;
+    // Copies into their own folder and the rest of the paste form one undo step when both can be
+    // undone. Only a copy has such copies, as a move into the same folder is refused above.
+    const combineHistory = samePathSourcePaths.length > 0
+      && remainingSourcePaths.length > 0
+      && normalHistory !== undefined;
     let samePathCopies: MovedPathPair[] = [];
+    // Read when the first job is done, so changes during the second job are noticed on undo.
+    let samePathStates: Promise<PathState[]> = Promise.resolve([]);
 
     // When the second job does not run, the copies of the first keep their own undo step.
     function recordSamePathCopies() {
-      const entry = combineHistory ? copyHistoryEntry(samePathCopies) : null;
+      const entry = combineHistory ? copyHistoryEntry(samePathCopies, samePathStates) : null;
 
       if (entry) {
         useUndoHistoryStore().record(entry);
@@ -197,6 +207,10 @@ export function useCopyMoveWithConflicts() {
         : null;
       samePathCopies = samePathCopyResult?.moved_paths ?? [];
 
+      if (combineHistory) {
+        samePathStates = readPathStates(samePathCopies.map(copy => copy.to));
+      }
+
       if (samePathCopyResult?.cancelled) {
         recordSamePathCopies();
         return {
@@ -218,8 +232,12 @@ export function useCopyMoveWithConflicts() {
             {
               label: isCopy ? t('notifications.copyingItems') : t('notifications.movingItems'),
               displayPath,
-              getHistoryEntry: combineHistory && normalHistory
-                ? transferred => normalHistory([...samePathCopies, ...transferred])
+              getHistoryEntry: combineHistory
+                ? transferred => copyHistoryEntry(
+                  [...samePathCopies, ...transferred],
+                  Promise.all([samePathStates, readPathStates(transferred.map(copy => copy.to))])
+                    .then(states => states.flat()),
+                )
                 : normalHistory,
             },
           ).catch((error: unknown) => {

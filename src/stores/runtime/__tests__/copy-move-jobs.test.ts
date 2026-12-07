@@ -25,6 +25,7 @@ vi.mock('@/components/ui/toaster', () => ({
 vi.mock('@/utils/operation-toast', () => ({ showOperationToast: vi.fn() }));
 
 import { getMovedPathsForToast, useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
+import { showOperationToast } from '@/utils/operation-toast';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
 
 describe('cancelled job', () => {
@@ -62,6 +63,34 @@ describe('cancelled job', () => {
       to: '/target/a',
     }]);
     expect(useUndoHistoryStore().undoStack).toEqual([entry]);
+  });
+});
+
+describe('finished job', () => {
+  it('shows what a successful job left behind', async () => {
+    setActivePinia(createPinia());
+    mocks.invoke.mockClear();
+    const job = useCopyMoveJobsStore().startJob('copy', ['/a'], '/target', 'replace', undefined, {
+      label: 'copy',
+      displayPath: 'target',
+    });
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
+    const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
+
+    mocks.listeners.get('copy-move-job-finished')!({
+      payload: {
+        jobId,
+        cancelled: false,
+        success: true,
+        error: 'the replaced item is at /target/old',
+        copiedCount: 1,
+      },
+    });
+
+    expect((await job).success).toBe(true);
+    expect(showOperationToast).toHaveBeenCalledWith(expect.objectContaining({
+      description: 'the replaced item is at /target/old',
+    }));
   });
 });
 

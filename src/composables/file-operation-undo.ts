@@ -32,12 +32,12 @@ type PathFingerprint = {
 };
 
 /** What a path looked like right after an operation; `null` means nothing was there. */
-type PathState = {
+export type PathState = {
   path: string;
   fingerprint: PathFingerprint | null;
 };
 
-async function readPathStates(paths: string[]): Promise<PathState[]> {
+export async function readPathStates(paths: string[]): Promise<PathState[]> {
   const fingerprints = await invoke<(PathFingerprint | null)[]>('get_path_fingerprints', { paths });
   return paths.map((path, index) => ({
     path,
@@ -432,12 +432,15 @@ async function restorePaths(trashed: TrashedItems, stored: StoredState | null) {
 }
 
 /** For copies and new items: undo moves them to the trash, redo restores them. */
-export function createCreatedItemsEntry(createdPaths: string[]): HistoryEntry | null {
+/** `statesAfter` is read when the items were made, unless that was earlier than this call. */
+export function createCreatedItemsEntry(
+  createdPaths: string[],
+  statesAfter = readPathStates(createdPaths),
+): HistoryEntry | null {
   if (createdPaths.length === 0) {
     return null;
   }
 
-  let statesAfter = readPathStates(createdPaths);
   let trashed: TrashedItems | null = null;
   // Trashing forgets favorites, tags and folder settings; redo brings them back.
   let stored: StoredState | null = null;

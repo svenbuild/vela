@@ -9,6 +9,11 @@ import { createPinia, setActivePinia } from 'pinia';
 const mocks = vi.hoisted(() => ({
   startJob: vi.fn(),
   invoke: vi.fn(),
+  readPathStates: vi.fn(async (paths: string[]) => paths.map(path => ({
+    path,
+    fingerprint: null,
+  }))),
+  createCreatedItemsEntry: vi.fn((...args: [string[], Promise<unknown>?]) => ({ paths: args[0] })),
 }));
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
@@ -25,8 +30,9 @@ vi.mock('@/modules/gallery/utils/gallery-listing', () => ({ invalidateGalleryLis
 vi.mock('@/stores/runtime/copy-move-jobs', () => ({ useCopyMoveJobsStore: () => ({ startJob: mocks.startJob }) }));
 vi.mock('@/composables/record-moved-paths', () => ({ recordMovedPaths: vi.fn() }));
 vi.mock('@/composables/file-operation-undo', () => ({
-  createCreatedItemsEntry: (paths: string[]) => ({ paths }),
+  createCreatedItemsEntry: mocks.createCreatedItemsEntry,
   createMoveEntry: vi.fn(),
+  readPathStates: mocks.readPathStates,
 }));
 
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
@@ -73,5 +79,34 @@ describe('paste into the same folder', () => {
 
     expect(mocks.startJob).toHaveBeenCalledTimes(2);
     expect(useUndoHistoryStore().undoStack).toEqual([{ paths: ['/d/a (2).txt'] }]);
+  });
+
+  it('reads the first copies for undo before the second job runs', async () => {
+    const other = {
+      from: '/other/b.txt',
+      to: '/d/b.txt',
+    };
+    mocks.startJob
+      .mockResolvedValueOnce({
+        success: true,
+        copied_count: 1,
+        moved_paths: [copied],
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        copied_count: 1,
+        moved_paths: [other],
+      });
+
+    await useCopyMoveWithConflicts().performCopyMoveWithConflicts(['/d/a.txt', '/other/b.txt'], '/d', 'copy');
+
+    expect(mocks.readPathStates).toHaveBeenCalledWith(['/d/a (2).txt']);
+    expect(mocks.readPathStates.mock.invocationCallOrder[0])
+      .toBeLessThan(mocks.startJob.mock.invocationCallOrder[1]);
+    mocks.startJob.mock.calls[1][5].getHistoryEntry([other]);
+    const [paths, statesAfter] = mocks.createCreatedItemsEntry.mock.calls[0];
+    expect(paths).toEqual(['/d/a (2).txt', '/d/b.txt']);
+    expect((await statesAfter as { path: string }[]).map(state => state.path))
+      .toEqual(['/d/a (2).txt', '/d/b.txt']);
   });
 });

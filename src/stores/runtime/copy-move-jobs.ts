@@ -120,16 +120,17 @@ function toastCopyMoveSuccess(
 
   const titleKey = isMove ? 'notifications.movedNItems' : 'notifications.copiedNItems';
   const title = i18n.global.t(titleKey, { n: copied }, copied);
-  const description
-    = skipped > 0
-      ? i18n.global.t('notifications.skippedCount', { n: skipped }, skipped)
-      : '';
+  const description = [
+    skipped > 0 ? i18n.global.t('notifications.skippedCount', { n: skipped }, skipped) : '',
+    // Done, but something stayed behind, such as a replaced item that could not be removed.
+    payload.error ?? '',
+  ].filter(Boolean).join(' ');
 
   showOperationToast({
     title,
     description,
     paths: isMove ? getMovedPathsForToast(payload.movedPaths ?? []) : undefined,
-    duration: 2500,
+    duration: payload.error ? 8000 : 2500,
     history: getHistoryEntry?.(payload.movedPaths ?? []),
   });
 }

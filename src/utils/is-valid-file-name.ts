@@ -12,15 +12,14 @@ function isAllowedOnWindows(name: string) {
   return !WINDOWS_DEVICE_NAME.test(name.split('.')[0].trimEnd()) && !/[. ]$/.test(name);
 }
 
+/** Checks exactly the name that is sent; callers that trim it pass the trimmed name. */
 export function isValidFileName(
   name: string,
   isWindows = isPlatformInfoInitialized() && getPlatformInfo().isWindows,
 ): boolean {
-  const trimmedName = name.trim();
-  return !!trimmedName
-    && !INVALID_FILE_NAME_CHARACTERS.test(trimmedName)
-    && trimmedName !== '.'
-    && trimmedName !== '..'
-    // The exact name, as it is sent to the rename: Windows refuses a trailing space as well.
+  return !!name.trim()
+    && !INVALID_FILE_NAME_CHARACTERS.test(name)
+    && name !== '.'
+    && name !== '..'
     && (!isWindows || isAllowedOnWindows(name));
 }

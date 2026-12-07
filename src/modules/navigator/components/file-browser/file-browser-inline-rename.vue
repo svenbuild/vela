@@ -44,7 +44,8 @@ const isSubmitting = ref(false);
 let isCancelled = false;
 let findFrame = 0;
 
-const isValid = computed(() => isValidFileName(name.value));
+// The rename trims the name, so the trimmed name is the one to check.
+const isValid = computed(() => isValidFileName(name.value.trim()));
 const width = computed(() => {
   const maxWidth = position.value?.maxWidth ?? MIN_WIDTH_PX;
   return Math.min(maxWidth, Math.max(MIN_WIDTH_PX, (name.value.length + 3) * 7.5));
