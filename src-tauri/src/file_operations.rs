@@ -2736,6 +2736,10 @@ pub fn rename_item(source_path: String, new_name: String) -> FileOperationResult
 
     let dest_path = parent.join(&new_name);
     let new_name_os = OsStr::new(&new_name);
+    // Windows renames an item onto its own name without an error.
+    if source_name == new_name_os {
+        return rename_name_already_exists(&new_name);
+    }
     // Only a change of letter case needs the folder listing; any other rename is one atomic
     // step, so a batch of many items does not read the folder for every item.
     let case_only = source_name != new_name_os
