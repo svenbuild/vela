@@ -100,7 +100,7 @@ fn is_shell_namespace_path(path: &str) -> bool {
 }
 
 #[cfg(windows)]
-fn is_sfm_absorbed_shell_path(path: &str) -> bool {
+fn is_vela_absorbed_shell_path(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     matches!(
         lower.as_str(),
@@ -142,7 +142,7 @@ fn filter_shell_namespace_args(args: Vec<String>) -> ShellFilterResult {
         }
 
         if is_shell_namespace_path(&arg) {
-            if is_sfm_absorbed_shell_path(&arg) {
+            if is_vela_absorbed_shell_path(&arg) {
                 had_absorbed_paths = true;
             } else {
                 delegated_paths.push(arg);
@@ -240,7 +240,7 @@ fn configure_webview_hide_pdf_more_settings(window: tauri::WebviewWindow) {
     }
 }
 
-/// Paths a later launch asked to open while SFM was running without its main window (started
+/// Paths a later launch asked to open while Vela was running without its main window (started
 /// for a file dialog). The main window opens them once it has loaded.
 #[cfg(windows)]
 static MAIN_WINDOW_LAUNCH_CONTEXT: std::sync::Mutex<Option<LaunchContext>> =
@@ -404,7 +404,7 @@ pub fn run() {
     let mut builder = tauri::Builder::default()
         .manage(startup_storage_bootstrap::StartupStorageBootstrapState::default());
     // An isolated e2e instance must not hand its launch over to (or focus) an
-    // installed SFM that is already running with the real data.
+    // installed Vela that is already running with the real data.
     if !app_dirs::is_isolated() {
         builder = builder.plugin(tauri_plugin_single_instance::init(handle_second_instance));
     }

@@ -21,6 +21,9 @@ const INVALID_STATUS: &str = "invalid";
 const ERROR_STATUS: &str = "error";
 const BACKUP_FILE_SUFFIX: &str = ".backup";
 const DAMAGED_FILE_SUFFIX: &str = ".corrupt";
+// Older builds stored the virtual locations (for example in saved tabs) under this scheme.
+const LEGACY_VIRTUAL_PATH_PREFIX: &str = "\"sfm://";
+const VIRTUAL_PATH_PREFIX: &str = "\"vela://";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -132,6 +135,30 @@ fn migrate_legacy_user_storage_files_in_user_data_dir(app_user_data_dir: &Path) 
                 );
             }
         }
+    }
+
+    for path in user_storage_file_paths(app_user_data_dir) {
+        migrate_legacy_virtual_paths(&path);
+    }
+}
+
+fn migrate_legacy_virtual_paths(path: &Path) {
+    let Ok(content) = fs::read_to_string(path) else {
+        return;
+    };
+
+    if !content.contains(LEGACY_VIRTUAL_PATH_PREFIX) {
+        return;
+    }
+
+    let migrated = content.replace(LEGACY_VIRTUAL_PATH_PREFIX, VIRTUAL_PATH_PREFIX);
+
+    if let Err(error) = write_file_atomically(path, migrated.as_bytes()) {
+        log::error!(
+            "Failed to migrate virtual paths in '{}': {}",
+            path.display(),
+            error
+        );
     }
 }
 
@@ -591,5 +618,24 @@ mod tests {
             .path()
             .join(&config.legacy_file_names.workspaces)
             .exists());
+    }
+
+    #[test]
+    fn migrates_legacy_virtual_paths_in_storage_files() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let config = user_storage_files_config();
+        let workspaces_path = temp_dir.path().join(&config.file_names.workspaces);
+        fs::write(
+            &workspaces_path,
+            r#"{"tabs":[{"path":"sfm://locations"},{"path":"/home/sfm://x"}],"sfm://network":1}"#,
+        )
+        .unwrap();
+
+        migrate_legacy_user_storage_files_in_user_data_dir(temp_dir.path());
+
+        assert_eq!(
+            fs::read_to_string(&workspaces_path).unwrap(),
+            r#"{"tabs":[{"path":"vela://locations"},{"path":"/home/sfm://x"}],"vela://network":1}"#
+        );
     }
 }
