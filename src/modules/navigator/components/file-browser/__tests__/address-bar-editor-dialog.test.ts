@@ -634,6 +634,49 @@ describe('address bar editor dialog', () => {
     wrapper.unmount();
   });
 
+  it('opens the typed path on enter instead of the first suggestion', async () => {
+    mockAddressBarInvoke([
+      directoryEntryForPath('C:/Users/aleks/backup'),
+      directoryEntryForPath('C:/Users/aleks/u'),
+    ]);
+
+    const wrapper = mountAddressBarEditor();
+    await openEditor(wrapper, 'path');
+    const input = wrapper.get('input');
+    await input.setValue('C:/Users/aleks/u');
+    await waitForSuggestionDebounce();
+    await input.trigger('keydown', {
+      key: 'Enter',
+    });
+    await flushPromises();
+
+    expect(wrapper.emitted('openDirectory')).toEqual([['C:/Users/aleks/u']]);
+    wrapper.unmount();
+  });
+
+  it('opens a suggestion picked with the arrow keys on enter', async () => {
+    mockAddressBarInvoke([
+      directoryEntryForPath('C:/Users/aleks/backup'),
+      directoryEntryForPath('C:/Users/aleks/u'),
+    ]);
+
+    const wrapper = mountAddressBarEditor();
+    await openEditor(wrapper, 'path');
+    const input = wrapper.get('input');
+    await input.setValue('C:/Users/aleks/');
+    await waitForSuggestionDebounce();
+    await input.trigger('keydown', {
+      key: 'ArrowDown',
+    });
+    await input.trigger('keydown', {
+      key: 'Enter',
+    });
+    await flushPromises();
+
+    expect(wrapper.emitted('openDirectory')).toEqual([['C:/Users/aleks/u']]);
+    wrapper.unmount();
+  });
+
   it('rewrites ~/de to an absolute directory on tab', async () => {
     mockAddressBarInvoke([directoryEntryForPath('C:/Users/aleks/Desktop')]);
     enableAddressBarHistoryShortcuts();

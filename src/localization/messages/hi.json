@@ -925,7 +925,9 @@
     "storageResetToDefaultsDescription": "कुछ सहेजा गया डेटा खराब हो गया था और कोई बैकअप उपलब्ध नहीं था, इसलिए इसे डिफ़ॉल्ट पर रीसेट कर दिया गया।",
     "undo": "पूर्ववत करें",
     "undoFailed": "पूर्ववत नहीं किया जा सका",
-    "redoFailed": "फिर से नहीं किया जा सका"
+    "redoFailed": "फिर से नहीं किया जा सका",
+    "fileInUse": "फ़ाइल उपयोग में है या पहुँच अस्वीकृत है",
+    "fileInUseNamed": "फ़ाइल उपयोग में है या पहुँच अस्वीकृत है: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1398,7 +1400,13 @@
       "tiles": "टाइलें"
     },
     "linkNeedsParent": "लिंक बनाने के लिए मूल फ़ोल्डर चाहिए।",
-    "invalidNameHint": "नाम खाली नहीं हो सकता और उसमें \\ / : * ? \" < > {'|'} नहीं हो सकते"
+    "invalidName": {
+      "empty": "कोई नाम दर्ज करें।",
+      "character": "नाम में {character} नहीं हो सकता",
+      "reserved": "{name} एक आरक्षित नाम है।",
+      "trailingDotOrSpace": "नाम बिंदु या रिक्त स्थान पर समाप्त नहीं हो सकता।",
+      "tooLong": "नाम बहुत लंबा है।"
+    }
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",
@@ -1442,7 +1450,17 @@
     "accessibleDialogTitle": "कमांड पैलेट",
     "accessibleDialogDescription": "फ़िल्टर करने के लिए टाइप करें, फिर सूची से एक कमांड चुनें।",
     "searchPlaceholder": "एक कमांड टाइप करें या खोजें...",
-    "noResults": "कोई आदेश नहीं मिला."
+    "noResults": "कोई आदेश नहीं मिला.",
+    "settingsPage": "सेटिंग्स: {page}",
+    "groups": {
+      "navigation": "नेविगेशन",
+      "files": "फ़ाइलें",
+      "view": "दृश्य",
+      "panes": "पैन",
+      "tabs": "टैब",
+      "search": "खोज",
+      "settings": "सेटिंग्स"
+    }
   },
   "lanShare": {
     "serverActive": "LAN शेयर सक्रिय है",

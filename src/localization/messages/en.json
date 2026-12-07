@@ -897,6 +897,8 @@
     "trashingItems": "Moving to trash",
     "deletingItems": "Deleting items",
     "failedToRenameItem": "Failed to rename item",
+    "fileInUse": "The file is in use or access is denied",
+    "fileInUseNamed": "The file is in use or access is denied: {name}",
     "errorTrashItems": "Error: trash items",
     "errorDeleteItems": "Error: delete items",
     "copied": "Copied",
@@ -1398,7 +1400,13 @@
       "tiles": "Tiles"
     },
     "linkNeedsParent": "A link needs a parent folder.",
-    "invalidNameHint": "A name can't be empty or contain \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "Loading programs...",
@@ -1442,7 +1450,17 @@
     "accessibleDialogTitle": "Command palette",
     "accessibleDialogDescription": "Type to filter commands, then choose one from the list.",
     "searchPlaceholder": "Type a command or search...",
-    "noResults": "No commands found."
+    "noResults": "No commands found.",
+    "settingsPage": "Settings: {page}",
+    "groups": {
+      "navigation": "Navigation",
+      "files": "Files",
+      "view": "View",
+      "panes": "Panes",
+      "tabs": "Tabs",
+      "search": "Search",
+      "settings": "Settings"
+    }
   },
   "lanShare": {
     "serverActive": "LAN share is active",

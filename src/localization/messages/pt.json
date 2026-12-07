@@ -892,7 +892,9 @@
     "storageResetToDefaultsDescription": "Alguns dados salvos estavam danificados e não havia backup disponível, então eles foram redefinidos para os valores padrão.",
     "undo": "Desfazer",
     "undoFailed": "Não foi possível desfazer",
-    "redoFailed": "Não foi possível refazer"
+    "redoFailed": "Não foi possível refazer",
+    "fileInUse": "O arquivo está em uso ou o acesso foi negado",
+    "fileInUseNamed": "O arquivo está em uso ou o acesso foi negado: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1363,7 +1365,13 @@
       "tiles": "Blocos"
     },
     "linkNeedsParent": "É preciso ter uma pasta pai para criar um link.",
-    "invalidNameHint": "Um nome não pode estar vazio nem conter \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Digite um nome.",
+      "character": "Um nome não pode conter {character}",
+      "reserved": "{name} é um nome reservado.",
+      "trailingDotOrSpace": "Um nome não pode terminar com ponto ou espaço.",
+      "tooLong": "O nome é longo demais."
+    }
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",
@@ -1407,7 +1415,17 @@
     "accessibleDialogTitle": "Paleta de comandos",
     "accessibleDialogDescription": "Digite para filtrar e escolha um comando na lista.",
     "searchPlaceholder": "Digite um comando ou pesquise...",
-    "noResults": "Nenhum comando encontrado."
+    "noResults": "Nenhum comando encontrado.",
+    "settingsPage": "Configurações: {page}",
+    "groups": {
+      "navigation": "Navegação",
+      "files": "Arquivos",
+      "view": "Exibir",
+      "panes": "Painéis",
+      "tabs": "Abas",
+      "search": "Pesquisa",
+      "settings": "Configurações"
+    }
   },
   "statusCenter": {
     "title": "Central de status",

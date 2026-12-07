@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { UI_CONSTANTS } from '@/constants';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTimeoutFn, useEventListener } from '@vueuse/core';
@@ -69,11 +70,10 @@ const shortcutsStore = useShortcutsStore();
 const userSettingsStore = useUserSettingsStore();
 const dragSession = useFileBrowserDragSession();
 const activeFileBrowserDragState = dragSession.dragState;
-const { tabDragState } = useTabDrag();
+const { tabDragState, stopTabDrag } = useTabDrag();
 
 const showTabPreview = true;
 const LONG_PRESS_DELAY = 500;
-const LONG_PRESS_MOVE_THRESHOLD = 10;
 const TAB_DRAG_HOVER_OPEN_DELAY = 500;
 
 const tabRef = ref<HTMLElement | null>(null);
@@ -86,7 +86,13 @@ const startPosition = ref({
   y: 0,
 });
 
+// A touch held still opens the menu; one that moved after the drag hold drags the tab instead.
 const { start: startLongPressTimer, stop: stopLongPressTimer } = useTimeoutFn(() => {
+  if (tabDragState.value) {
+    return;
+  }
+
+  stopTabDrag();
   isLongPressing.value = true;
   isDropdownOpen.value = true;
 }, LONG_PRESS_DELAY, { immediate: false });
@@ -94,11 +100,10 @@ const { start: startLongPressTimer, stop: stopLongPressTimer } = useTimeoutFn(()
 useEventListener(document, 'pointermove', (event: PointerEvent) => {
   if (!isPressing.value) return;
 
-  const deltaX = Math.abs(event.clientX - startPosition.value.x);
-  const deltaY = Math.abs(event.clientY - startPosition.value.y);
-  const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+  // Same measure as the tab drag: a move that starts a swipe or a drag also cancels the menu.
+  const distance = Math.max(Math.abs(event.clientX - startPosition.value.x), Math.abs(event.clientY - startPosition.value.y));
 
-  if (distance > LONG_PRESS_MOVE_THRESHOLD) {
+  if (distance > UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD) {
     stopLongPressTimer();
   }
 });

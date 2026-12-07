@@ -30,6 +30,7 @@ import {
   showRenamedToast,
 } from '@/composables/file-operation-undo';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
+import { describeFileOperationError } from '@/utils/file-operation-error';
 import { showOperationToast } from '@/utils/operation-toast';
 import { getUniqueItemName } from '@/utils/item-names';
 import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
@@ -780,7 +781,7 @@ export function useFileBrowserSelection(
           componentProps: {
             data: {
               title: t('notifications.failedToRenameItem'),
-              description: result.error || '',
+              description: describeFileOperationError(result.error || '', entry.path),
             },
           },
         });
@@ -792,7 +793,7 @@ export function useFileBrowserSelection(
         componentProps: {
           data: {
             title: t('notifications.failedToRenameItem'),
-            description: String(error),
+            description: describeFileOperationError(String(error), entry.path),
           },
         },
       });
@@ -953,7 +954,7 @@ export function useFileBrowserSelection(
         componentProps: {
           data: {
             title: t('notifications.failedToRenameItem'),
-            description: error,
+            description: describeFileOperationError(error),
           },
         },
       });

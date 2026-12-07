@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
@@ -14,47 +14,171 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from '@/components/ui/command';
-import { useShortcutsStore } from '@/stores/runtime/shortcuts';
-import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import {
+  getViewModeShortcutId,
+  useShortcutsStore,
+  type ShortcutId,
+} from '@/stores/runtime/shortcuts';
+import { useSettingsStore } from '@/stores/runtime/settings';
+import { NAVIGATOR_VIEW_MODES } from '@/types/user-settings';
+import { isDialogOpened, isInputFieldActive } from '@/utils/dom-interaction-state';
 
 type PaletteCommand = {
   id: string;
-  titleKey: string;
-  run: () => Promise<void> | void;
+  title: string;
+  shortcut: string;
+  run: () => Promise<unknown> | unknown;
 };
+
+type ShortcutGroup = {
+  titleKey: string;
+  ids: ShortcutId[];
+};
+
+// The palette lists commands of the shortcut registry, so every command runs the same handler as its key.
+const SHORTCUT_GROUPS: ShortcutGroup[] = [
+  {
+    titleKey: 'commandPalette.groups.navigation',
+    ids: [
+      'navigateHistoryBack',
+      'navigateHistoryForward',
+      'goUpDirectory',
+      'reloadCurrentDirectory',
+      'toggleAddressBar',
+      'switchToHomePage',
+      'switchToNavigatorPage',
+      'switchToDashboardPage',
+    ],
+  },
+  {
+    titleKey: 'commandPalette.groups.files',
+    ids: [
+      'createNewDirectory',
+      'createNewFile',
+      'copy',
+      'cut',
+      'paste',
+      'rename',
+      'delete',
+      'deletePermanently',
+      'properties',
+      'quickView',
+      'selectAll',
+      'copyCurrentDirectoryPath',
+      'openTerminal',
+      'undo',
+      'redo',
+    ],
+  },
+  {
+    titleKey: 'commandPalette.groups.view',
+    ids: [
+      ...NAVIGATOR_VIEW_MODES.map(getViewModeShortcutId),
+      'toggleInfoPanel',
+      'toggleNavigationPanel',
+      'uiZoomIncrease',
+      'uiZoomDecrease',
+      'toggleFullscreen',
+    ],
+  },
+  {
+    titleKey: 'commandPalette.groups.panes',
+    ids: ['toggleSplitView', 'splitPaneRight', 'splitPaneDown', 'closePane'],
+  },
+  {
+    titleKey: 'commandPalette.groups.tabs',
+    ids: [
+      'openNewTab',
+      'duplicateCurrentTab',
+      'closeCurrentTab',
+      'switchToNextTab',
+      'switchToPreviousTab',
+      'restoreLastClosedTab',
+    ],
+  },
+  {
+    titleKey: 'commandPalette.groups.search',
+    ids: ['toggleGlobalSearch', 'toggleFilter'],
+  },
+];
 
 const { t } = useI18n();
 const router = useRouter();
 const shortcutsStore = useShortcutsStore();
-const workspacesStore = useWorkspacesStore();
+const settingsStore = useSettingsStore();
 const isOpen = ref(false);
+// The command chosen in this opening of the palette, run once after the dialog has closed.
+let pendingCommand: PaletteCommand | null = null;
+// Where focus was when the palette opened; it goes back there when the palette closes.
+let focusBeforeOpen: HTMLElement | null = null;
 
-const commands: PaletteCommand[] = [
-  {
-    id: 'app.openSettings',
-    titleKey: 'openSettings',
+function shortcutCommand(id: ShortcutId): PaletteCommand {
+  const definition = shortcutsStore.getShortcutDefinition(id);
+
+  return {
+    id,
+    title: t(definition?.labelKey ?? id),
+    shortcut: shortcutsStore.definitions
+      .filter(slot => slot.id === id)
+      .map(shortcutsStore.getShortcutBindingLabel)
+      .filter(Boolean)
+      .join(', '),
+    run: () => {
+      // Leave a field only for commands that do not run while typing (rename keeps its editor).
+      if (definition?.conditions.inputFieldIsActive === false && isInputFieldActive()) {
+        (document.activeElement as HTMLElement).blur();
+      }
+
+      return shortcutsStore.executeShortcut(id);
+    },
+  };
+}
+
+function settingsCommands(): PaletteCommand[] {
+  const settingsPages = settingsStore.tabs.map(tab => ({
+    id: `settings.${tab.name}`,
+    title: t('commandPalette.settingsPage', { page: tab.label }),
+    shortcut: '',
     run: async () => {
+      settingsStore.clearSearch();
+      settingsStore.setCurrentTab(tab.name);
       await router.push({ name: 'settings' });
     },
-  },
-  {
-    id: 'navigator.toggleSplitView',
-    titleKey: 'shortcuts.toggleSplitView',
-    run: () => {
-      workspacesStore.toggleSplitView();
+  }));
+
+  return [
+    ...settingsPages,
+    {
+      id: 'app.reloadWindow',
+      title: t('trayMenu.reloadWindow'),
+      shortcut: '',
+      run: () => window.location.reload(),
     },
-  },
+  ];
+}
+
+// Only computed while the palette is open: the list is not rendered when it is closed.
+const groups = computed(() => [
+  ...SHORTCUT_GROUPS.map(group => ({
+    title: t(group.titleKey),
+    commands: group.ids
+      .filter(id => shortcutsStore.isShortcutAvailable(id))
+      .map(shortcutCommand),
+  })),
   {
-    id: 'app.reloadWindow',
-    titleKey: 'trayMenu.reloadWindow',
-    run: () => window.location.reload(),
+    title: t('commandPalette.groups.settings'),
+    commands: settingsCommands(),
   },
-];
+].filter(group => group.commands.length > 0));
 
-async function handleSelect(command: PaletteCommand) {
+function handleSelect(command: PaletteCommand) {
+  pendingCommand = command;
   isOpen.value = false;
+}
 
+async function runCommand(command: PaletteCommand) {
   try {
     await command.run();
   }
@@ -63,11 +187,45 @@ async function handleSelect(command: PaletteCommand) {
   }
 }
 
-onMounted(() => {
-  shortcutsStore.registerHandler('toggleCommandPalette', () => {
-    isOpen.value = !isOpen.value;
+// The event comes while the dialog is still in the page; the next task runs after it is removed,
+// so focus can go back and the command acts on the file view.
+function handleCloseAutoFocus(event: Event) {
+  const command = pendingCommand;
+  const focusTarget = focusBeforeOpen;
+  pendingCommand = null;
+  focusBeforeOpen = null;
+  event.preventDefault();
+
+  setTimeout(() => {
+    if (focusTarget?.isConnected) {
+      focusTarget.focus();
+    }
+
+    if (command) {
+      void runCommand(command);
+    }
+  }, 0);
+}
+
+function togglePalette(): boolean {
+  if (isOpen.value) {
+    isOpen.value = false;
     return true;
-  });
+  }
+
+  // Commands do not run while another dialog is open.
+  if (isDialogOpened()) {
+    return false;
+  }
+
+  pendingCommand = null;
+  focusBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  isOpen.value = true;
+  return true;
+}
+
+onMounted(() => {
+  shortcutsStore.registerHandler('toggleCommandPalette', togglePalette);
 });
 
 onUnmounted(() => {
@@ -76,18 +234,28 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <CommandDialog v-model:open="isOpen">
+  <CommandDialog
+    v-model:open="isOpen"
+    @close-auto-focus="handleCloseAutoFocus"
+  >
     <CommandInput :placeholder="t('commandPalette.searchPlaceholder')" />
     <CommandList>
       <CommandEmpty>{{ t('commandPalette.noResults') }}</CommandEmpty>
-      <CommandGroup>
+      <CommandGroup
+        v-for="group in groups"
+        :key="group.title"
+        :heading="group.title"
+      >
         <CommandItem
-          v-for="command in commands"
+          v-for="command in group.commands"
           :key="command.id"
-          :value="t(command.titleKey)"
+          :value="`${command.title} ${command.shortcut}`"
           @select="handleSelect(command)"
         >
-          {{ t(command.titleKey) }}
+          {{ command.title }}
+          <CommandShortcut v-if="command.shortcut">
+            {{ command.shortcut }}
+          </CommandShortcut>
         </CommandItem>
       </CommandGroup>
     </CommandList>

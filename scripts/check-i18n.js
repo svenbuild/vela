@@ -38,6 +38,7 @@ const sameInLocale = {
     'tags.editTags', 'tab', 'videos', 'name', 'networkHost', 'networkPort', 'mountDialog.optional',
     'fileBrowser.name', 'fileBrowser.tags', 'fileBrowser.links', 'fileBrowser.kinds.text',
     'fileBrowser.viewModes.details', 'lanShare.modeStream', 'vela.details', 'vela.gallery.filters.videos',
+    'commandPalette.groups.navigation', 'commandPalette.groups.tabs',
   ],
   es: [
     'statusCenter.operationStatusShort.error', 'globalSearch.indexStatus.error', 'error',
@@ -48,7 +49,7 @@ const sameInLocale = {
     'video', 'networkHost', 'fileBrowser.propertyDetails.exactBytes',
   ],
   fr: [
-    'minutes', 'pages.notes', 'userDirs.documents', 'statusCenter.operationTypeShort.archive',
+    'commandPalette.groups.navigation', 'minutes', 'pages.notes', 'userDirs.documents', 'statusCenter.operationTypeShort.archive',
     'statusCenter.pause', 'home.backgroundZoom', 'dashboard.typeFilter.documents',
     'dashboard.typeFilter.archives', 'settingsCategories.navigation',
     'settings.general.defaultTerminal.arguments', 'settings.visualEffects.mixBlendMode.normal',

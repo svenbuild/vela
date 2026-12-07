@@ -8,6 +8,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
+import { describeFileOperationError } from '@/utils/file-operation-error';
 import { showOperationToast } from '@/utils/operation-toast';
 import { useUndoHistoryStore, type HistoryEntry } from './undo-history';
 import uniqueId from '@/utils/unique-id';
@@ -171,7 +172,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
           const fallbackError = payload.useTrash
             ? i18n.global.t('notifications.errorTrashItems')
             : i18n.global.t('notifications.errorDeleteItems');
-          const errorText = payload.error ?? fallbackError;
+          const errorText = payload.error ? describeFileOperationError(payload.error) : fallbackError;
           statusCenterStore.completeOperation(
             payload.jobId,
             'error',
@@ -181,7 +182,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
             componentProps: {
               data: {
                 title: fallbackError,
-                description: payload.error ?? '',
+                description: payload.error ? errorText : '',
               },
             },
             duration: 5000,

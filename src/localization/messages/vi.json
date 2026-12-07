@@ -892,7 +892,9 @@
     "storageResetToDefaultsDescription": "Một số dữ liệu đã lưu bị hỏng và không có bản sao lưu nào, nên dữ liệu đã được đặt lại về mặc định.",
     "undo": "Hoàn tác",
     "undoFailed": "Không thể hoàn tác",
-    "redoFailed": "Không thể làm lại"
+    "redoFailed": "Không thể làm lại",
+    "fileInUse": "Tệp đang được sử dụng hoặc bị từ chối truy cập",
+    "fileInUseNamed": "Tệp đang được sử dụng hoặc bị từ chối truy cập: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1364,7 +1366,13 @@
       "tiles": "Ô xếp"
     },
     "linkNeedsParent": "Cần có thư mục cha để tạo liên kết.",
-    "invalidNameHint": "Tên không được để trống hoặc chứa \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Hãy nhập tên.",
+      "character": "Tên không được chứa {character}",
+      "reserved": "{name} là tên dành riêng.",
+      "trailingDotOrSpace": "Tên không được kết thúc bằng dấu chấm hoặc dấu cách.",
+      "tooLong": "Tên quá dài."
+    }
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",
@@ -1408,7 +1416,17 @@
     "accessibleDialogTitle": "Bảng lệnh",
     "accessibleDialogDescription": "Gõ để lọc, rồi chọn một lệnh trong danh sách.",
     "searchPlaceholder": "Nhập lệnh hoặc tìm kiếm...",
-    "noResults": "Không tìm thấy lệnh."
+    "noResults": "Không tìm thấy lệnh.",
+    "settingsPage": "Cài đặt: {page}",
+    "groups": {
+      "navigation": "Điều hướng",
+      "files": "Tệp",
+      "view": "Xem",
+      "panes": "Ngăn",
+      "tabs": "Thẻ",
+      "search": "Tìm kiếm",
+      "settings": "Cài đặt"
+    }
   },
   "statusCenter": {
     "title": "Trung tâm trạng thái",

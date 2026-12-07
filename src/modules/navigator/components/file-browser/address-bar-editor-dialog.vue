@@ -162,6 +162,7 @@ const networkConnection = shallowRef<AbortController | null>(null);
 onUnmounted(() => networkConnection.value?.abort());
 const query = ref('');
 const selectedIndex = ref(-1);
+const selectionPickedByUser = ref(false);
 const suggestionState = shallowRef<AddressBarSuggestionState>({
   kind: 'empty',
   groups: [],
@@ -714,6 +715,8 @@ async function refreshSuggestions(
 }
 
 function syncSelectionToNavigableRows(): void {
+  selectionPickedByUser.value = false;
+
   if (flatNavigableRowCount.value === 0) {
     selectedIndex.value = -1;
     return;
@@ -782,6 +785,7 @@ watch(query, (value) => {
   }
 
   selectedIndex.value = -1;
+  selectionPickedByUser.value = false;
   debouncedRefreshSuggestions(value);
 });
 
@@ -892,7 +896,7 @@ async function resolveTypedQueryEntry(typedQuery: string): Promise<DirEntry | nu
 }
 
 async function resolveEnterTargetEntry(): Promise<DirEntry | null> {
-  if (selectedIndex.value >= 0) {
+  if (selectedIndex.value >= 0 && selectionPickedByUser.value) {
     return getActiveEntry();
   }
 
@@ -901,6 +905,10 @@ async function resolveEnterTargetEntry(): Promise<DirEntry | null> {
 
   if (typedEntry) {
     return typedEntry;
+  }
+
+  if (selectedIndex.value >= 0) {
+    return getActiveEntry();
   }
 
   await refreshSuggestions(typedQuery);
@@ -918,6 +926,7 @@ function moveSelection(offset: number): void {
   if (selectedIndex.value < 0) {
     if (offset > 0) {
       selectedIndex.value = 0;
+      selectionPickedByUser.value = true;
       scrollSelectedIntoView();
     }
 
@@ -931,6 +940,7 @@ function moveSelection(offset: number): void {
   }
 
   selectedIndex.value = nextIndex;
+  selectionPickedByUser.value = true;
   scrollSelectedIntoView();
 }
 
@@ -950,6 +960,7 @@ function selectCollapsibleGroupHeader(group: RenderedSuggestionGroup): void {
   }
 
   selectedIndex.value = group.headerIndex;
+  selectionPickedByUser.value = true;
   scrollSelectedIntoView();
 }
 

@@ -1153,8 +1153,8 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('cut', handleCutShortcut);
   shortcutsStore.registerHandler('paste', handlePasteShortcut);
   shortcutsStore.registerHandler('selectAll', handleSelectAllShortcut);
-  shortcutsStore.registerHandler('delete', handleDeleteShortcut);
-  shortcutsStore.registerHandler('deletePermanently', handleDeletePermanentlyShortcut);
+  shortcutsStore.registerHandler('delete', handleDeleteShortcut, { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('deletePermanently', handleDeletePermanentlyShortcut, { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('rename', () => {
     const pane = getActivePaneRef();
     const activePaneSelection = getActivePaneSelectedEntries();
@@ -1202,14 +1202,21 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
 
   for (const viewMode of NAVIGATOR_VIEW_MODES) {
-    shortcutsStore.registerHandler(getViewModeShortcutId(viewMode), () => setCurrentFolderViewMode(viewMode));
+    shortcutsStore.registerHandler(getViewModeShortcutId(viewMode), () => setCurrentFolderViewMode(viewMode), {
+      isAvailable: canSetViewMode,
+    });
   }
+}
+
+// Search results have no folder view mode.
+function canSetViewMode(): boolean {
+  return !globalSearchStore.isOpen;
 }
 
 // Same guards as the other pane shortcuts: not while search results, a menu or a dialog has the keys.
 function setCurrentFolderViewMode(viewMode: NavigatorViewMode): boolean {
   if (
-    globalSearchStore.isOpen
+    !canSetViewMode()
     || hasBlockingDismissalLayersForNavigatorShortcuts()
     || hasBlockingRekaDismissableLayersForNavigatorShortcuts()
   ) {

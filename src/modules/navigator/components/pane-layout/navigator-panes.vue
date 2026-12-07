@@ -68,51 +68,53 @@ function getPaneDropZone(paneId: string) {
 </script>
 
 <template>
-  <NavigatorPaneLayout
-    :key="getLayoutNodeKey(layout)"
-    :node="layout"
-  >
-    <template #pane="{ paneId }">
-      <div
-        v-if="getPane(paneId)"
-        class="navigator-panes__pane"
-        :data-pane-id="paneId"
-        :data-focused-pane="paneId === workspacesStore.focusedPane?.id || undefined"
-        @mousedown="emit('paneFocus', paneId)"
-        @focusin="emit('paneFocus', paneId)"
-        @pointerdown="emit('paneEmptyAreaPointerdown', paneId, $event)"
-      >
-        <TabBar
-          :pane="getPane(paneId)!"
-          :is-focused-pane="paneId === workspacesStore.focusedPane?.id"
-        />
+  <div class="navigator-panes">
+    <NavigatorPaneLayout
+      :key="getLayoutNodeKey(layout)"
+      :node="layout"
+    >
+      <template #pane="{ paneId }">
         <div
-          class="navigator-panes__pane-body"
-          data-pane-body
+          v-if="getPane(paneId)"
+          class="navigator-panes__pane"
+          :data-pane-id="paneId"
+          :data-focused-pane="paneId === workspacesStore.focusedPane?.id || undefined"
+          @mousedown="emit('paneFocus', paneId)"
+          @focusin="emit('paneFocus', paneId)"
+          @pointerdown="emit('paneEmptyAreaPointerdown', paneId, $event)"
         >
-          <FileBrowser
-            v-if="getActiveTab(getPane(paneId))"
-            :key="getActiveTab(getPane(paneId))!.id"
-            :ref="(element) => emit('paneRef', element, paneId)"
-            :tab="getActiveTab(getPane(paneId))!"
-            :is-bottom-left-pane="paneId === bottomLeftPaneId"
-            :view-mode="getViewModeForPath(getActiveTab(getPane(paneId))!.path)"
-            :track-relative-time="trackRelativeTime"
-            :is-active-pane="paneId === workspacesStore.focusedPane?.id"
-            :is-split-view="isSplitView"
-            class="navigator-panes__file-browser"
-            @update:selected-entries="(entries) => emit('update:selectedEntries', entries, paneId)"
-            @update:current-dir-entry="(entry) => emit('update:currentDirEntry', entry, paneId)"
+          <TabBar
+            :pane="getPane(paneId)!"
+            :is-focused-pane="paneId === workspacesStore.focusedPane?.id"
           />
           <div
-            v-if="getPaneDropZone(paneId)"
-            class="navigator-panes__drop-zone"
-            :data-zone="getPaneDropZone(paneId)"
-          />
+            class="navigator-panes__pane-body"
+            data-pane-body
+          >
+            <FileBrowser
+              v-if="getActiveTab(getPane(paneId))"
+              :key="getActiveTab(getPane(paneId))!.id"
+              :ref="(element) => emit('paneRef', element, paneId)"
+              :tab="getActiveTab(getPane(paneId))!"
+              :is-bottom-left-pane="paneId === bottomLeftPaneId"
+              :view-mode="getViewModeForPath(getActiveTab(getPane(paneId))!.path)"
+              :track-relative-time="trackRelativeTime"
+              :is-active-pane="paneId === workspacesStore.focusedPane?.id"
+              :is-split-view="isSplitView"
+              class="navigator-panes__file-browser"
+              @update:selected-entries="(entries) => emit('update:selectedEntries', entries, paneId)"
+              @update:current-dir-entry="(entry) => emit('update:currentDirEntry', entry, paneId)"
+            />
+            <div
+              v-if="getPaneDropZone(paneId)"
+              class="navigator-panes__drop-zone"
+              :data-zone="getPaneDropZone(paneId)"
+            />
+          </div>
         </div>
-      </div>
-    </template>
-  </NavigatorPaneLayout>
+      </template>
+    </NavigatorPaneLayout>
+  </div>
   <div
     v-if="tabDragState"
     class="navigator-panes__tab-drag-ghost tab"
@@ -127,6 +129,17 @@ function getPaneDropZone(paneId: string) {
 </template>
 
 <style scoped>
+/* Scrolls the split sideways or down when the panes do not fit at their minimum size,
+   while the widgets on the panes container stay in place */
+
+.navigator-panes {
+  display: flex;
+  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
 /* Every pane is a floating panel; the focused one gets the 1 px line */
 .navigator-panes__pane {
   display: flex;

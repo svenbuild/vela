@@ -882,4 +882,9 @@ onMounted(() => {
   flex-direction: column;
 }
 
+/* Room for the horizontal scrollbar, so it does not cover the path line of the last result */
+.global-search-view__list :deep(.file-browser__content-inner) {
+  padding-bottom: 1.25rem;
+}
+
 </style>

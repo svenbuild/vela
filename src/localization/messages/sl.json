@@ -925,7 +925,9 @@
     "storageResetToDefaultsDescription": "Nekateri shranjeni podatki so bili poškodovani in varnostna kopija ni bila na voljo, zato so bili ponastavljeni na privzete vrednosti.",
     "undo": "Razveljavi",
     "undoFailed": "Razveljavitev ni uspela",
-    "redoFailed": "Uveljavitve ni bilo mogoče ponoviti"
+    "redoFailed": "Uveljavitve ni bilo mogoče ponoviti",
+    "fileInUse": "Datoteka je v uporabi ali pa je dostop zavrnjen",
+    "fileInUseNamed": "Datoteka je v uporabi ali pa je dostop zavrnjen: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1398,7 +1400,13 @@
       "tiles": "Ploščice"
     },
     "linkNeedsParent": "Za ustvarjanje povezave je potrebna nadrejena mapa.",
-    "invalidNameHint": "Ime ne sme biti prazno in ne sme vsebovati \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Vnesite ime.",
+      "character": "Ime ne sme vsebovati {character}",
+      "reserved": "{name} je rezervirano ime.",
+      "trailingDotOrSpace": "Ime se ne sme končati s piko ali presledkom.",
+      "tooLong": "Ime je predolgo."
+    }
   },
   "openWith": {
     "loadingPrograms": "Nalagam programe...",
@@ -1442,7 +1450,17 @@
     "accessibleDialogTitle": "Ukazna paleta",
     "accessibleDialogDescription": "Tipkajte za filter in izberite ukaz s seznama.",
     "searchPlaceholder": "Vnesite ukaz ali iščite...",
-    "noResults": "Ni najdenih ukazov."
+    "noResults": "Ni najdenih ukazov.",
+    "settingsPage": "Nastavitve: {page}",
+    "groups": {
+      "navigation": "Navigacija",
+      "files": "Datoteke",
+      "view": "Pogled",
+      "panes": "Podokna",
+      "tabs": "Zavihki",
+      "search": "Iskanje",
+      "settings": "Nastavitve"
+    }
   },
   "lanShare": {
     "serverActive": "Deljenje prek omrežja je aktivno",

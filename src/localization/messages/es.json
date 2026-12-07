@@ -892,7 +892,9 @@
     "storageResetToDefaultsDescription": "Algunos datos guardados estaban dañados y no había copia de seguridad, así que se restablecieron a los valores predeterminados.",
     "undo": "Deshacer",
     "undoFailed": "No se pudo deshacer",
-    "redoFailed": "No se pudo rehacer"
+    "redoFailed": "No se pudo rehacer",
+    "fileInUse": "El archivo está en uso o se denegó el acceso",
+    "fileInUseNamed": "El archivo está en uso o se denegó el acceso: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1364,7 +1366,13 @@
       "tiles": "Mosaicos"
     },
     "linkNeedsParent": "Para crear un enlace se necesita una carpeta superior.",
-    "invalidNameHint": "Un nombre no puede estar vacío ni contener \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Escribe un nombre.",
+      "character": "Un nombre no puede contener {character}",
+      "reserved": "{name} es un nombre reservado.",
+      "trailingDotOrSpace": "Un nombre no puede terminar en punto o espacio.",
+      "tooLong": "El nombre es demasiado largo."
+    }
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",
@@ -1408,7 +1416,17 @@
     "accessibleDialogTitle": "Paleta de comandos",
     "accessibleDialogDescription": "Escriba para filtrar y elija un comando de la lista.",
     "searchPlaceholder": "Escribe un comando o busca...",
-    "noResults": "No se encontraron comandos."
+    "noResults": "No se encontraron comandos.",
+    "settingsPage": "Ajustes: {page}",
+    "groups": {
+      "navigation": "Navegación",
+      "files": "Archivos",
+      "view": "Vista",
+      "panes": "Paneles",
+      "tabs": "Pestañas",
+      "search": "Búsqueda",
+      "settings": "Ajustes"
+    }
   },
   "statusCenter": {
     "title": "Centro de estado",
