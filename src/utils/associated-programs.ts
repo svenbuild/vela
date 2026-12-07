@@ -28,31 +28,38 @@ const cache = new Map<string, {
   result: Promise<AssociatedPrograms>;
 }>();
 
-function cacheKey(entry: DirEntry) {
-  if (entry.is_dir) {
-    return 'directory';
-  }
-
-  return entry.ext ? `ext:${entry.ext.toLowerCase()}` : `path:${entry.path}`;
+/** The type a default app is stored for: the MIME type on Linux (from the content), the extension on Windows. */
+export function getAssociationKey(path: string) {
+  return invoke<string>('get_association_key', { filePath: path });
 }
 
-/** Apps for the type of the entry, cached per extension, so the Open with menu stays quick. */
-export function getAssociatedPrograms(entry: DirEntry): Promise<AssociatedPrograms> {
-  const key = cacheKey(entry);
-  const cached = cache.get(key);
+/** True when all entries have one extension, so one default app can apply to all of them. */
+export function haveOneExtension(entries: DirEntry[]) {
+  return new Set(entries.map(entry => entry.is_dir ? '/' : (entry.ext ?? '').toLowerCase())).size === 1;
+}
+
+/** Apps for the type of the entry, cached per association key, so the Open with menu stays quick. */
+export async function getAssociatedPrograms(entry: DirEntry): Promise<AssociatedPrograms> {
+  const key = await getAssociationKey(entry.path).catch(() => null);
+  const cached = key === null ? undefined : cache.get(key);
 
   if (cached && Date.now() - cached.time < CACHE_LIFETIME_MS) {
     return cached.result;
   }
 
   const result = invoke<AssociatedPrograms>('get_associated_programs', { filePath: entry.path });
+
+  if (key === null) {
+    return result;
+  }
+
   cache.set(key, {
     time: Date.now(),
     result,
   });
 
   function forget() {
-    if (cache.get(key)?.result === result) {
+    if (key !== null && cache.get(key)?.result === result) {
       cache.delete(key);
     }
   }

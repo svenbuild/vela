@@ -6,18 +6,19 @@ use crate::utils::path_extension_lowercase;
 use std::path::Path;
 use std::process::Command;
 
-pub(super) fn get_mime_type(path: &Path) -> Result<String, String> {
+pub(crate) fn get_mime_type(path: &Path) -> Result<String, String> {
     if path.is_dir() {
         return Ok("inode/directory".to_string());
     }
 
     let file_path = path.to_string_lossy();
 
-    if let Some(mime_type) = get_mime_type_via_xdg_mime(&file_path) {
+    // gio answers in a few milliseconds, the xdg-mime script takes about 100.
+    if let Some(mime_type) = get_mime_type_via_gio(&file_path) {
         return Ok(mime_type);
     }
 
-    if let Some(mime_type) = get_mime_type_via_gio(&file_path) {
+    if let Some(mime_type) = get_mime_type_via_xdg_mime(&file_path) {
         return Ok(mime_type);
     }
 

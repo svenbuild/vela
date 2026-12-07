@@ -65,6 +65,31 @@ fn associated_programs(file_path: &str) -> GetAssociatedProgramsResult {
     }
 }
 
+/// The type a default app is stored for: the MIME type on Linux (it can depend on
+/// the content), the extension on Windows. Used as the cache key of the app lists.
+#[tauri::command]
+pub async fn get_association_key(file_path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || association_key(Path::new(&file_path)))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+fn association_key(path: &Path) -> Result<String, String> {
+    #[cfg(target_os = "linux")]
+    {
+        linux::get_mime_type(path)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if path.is_dir() {
+            return Ok("Folder".into());
+        }
+        crate::utils::path_extension_lowercase(path)
+            .map(|extension| format!(".{extension}"))
+            .ok_or_else(|| "File has no extension".into())
+    }
+}
+
 /// Every installed app that can open files, for "Choose another app" (Linux only;
 /// Windows uses the system dialog).
 #[tauri::command]
@@ -158,8 +183,21 @@ fn spawn_program(
     }
 }
 
+/// Runs off the main thread: launching waits for the app to start (Linux) or for COM (Windows).
 #[tauri::command]
-pub fn open_with_program(
+pub async fn open_with_program(
+    file_paths: Vec<String>,
+    program_path: String,
+    arguments: Vec<String>,
+) -> OpenWithResult {
+    tauri::async_runtime::spawn_blocking(move || {
+        open_with_program_blocking(file_paths, program_path, arguments)
+    })
+    .await
+    .unwrap_or_else(|error| failed_result(error.to_string()))
+}
+
+fn open_with_program_blocking(
     file_paths: Vec<String>,
     program_path: String,
     arguments: Vec<String>,
@@ -189,9 +227,7 @@ pub fn open_with_program(
     {
         if arguments.is_empty() {
             if let Some(result) = linux::open_with_desktop_id(&program_path, &absolute_file_paths) {
-                if result.success {
-                    return result;
-                }
+                return result;
             }
         }
     }
