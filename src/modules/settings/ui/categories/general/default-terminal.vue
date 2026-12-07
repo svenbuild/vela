@@ -384,7 +384,7 @@ async function handleBrowse() {
   gap: 0.5rem;
 }
 
-.default-terminal-field__row :deep(.sigma-ui-input) {
+.default-terminal-field__row :deep(.vela-ui-input) {
   flex: 1;
 }
 

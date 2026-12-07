@@ -14,15 +14,15 @@ const forwardedProps = useForwardProps(props);
 <template>
   <ContextMenuItem
     v-bind="forwardedProps"
-    class="sigma-ui-context-menu-item"
-    :class="[{ 'sigma-ui-context-menu-item--inset': inset }]"
+    class="vela-ui-context-menu-item"
+    :class="[{ 'vela-ui-context-menu-item--inset': inset }]"
   >
     <slot />
   </ContextMenuItem>
 </template>
 
 <style>
-.sigma-ui-context-menu-item {
+.vela-ui-context-menu-item {
   position: relative;
   display: flex;
   height: var(--vela-row);
@@ -37,16 +37,16 @@ const forwardedProps = useForwardProps(props);
   user-select: none;
 }
 
-.sigma-ui-context-menu-item--inset {
+.vela-ui-context-menu-item--inset {
   padding-left: var(--vela-select-indent);
 }
 
-.sigma-ui-context-menu-item:focus {
+.vela-ui-context-menu-item:focus {
   background-color: var(--vela-selected);
   color: var(--vela-selected-ink);
 }
 
-.sigma-ui-context-menu-item[data-disabled] {
+.vela-ui-context-menu-item[data-disabled] {
   color: var(--vela-mute);
   pointer-events: none;
 }

@@ -176,7 +176,7 @@ fn event_kind_to_string(kind: &EventKind) -> &'static str {
 }
 
 fn dir_watcher_diag_enabled() -> bool {
-    std::env::var("SFM_DIR_WATCHER_DIAG")
+    std::env::var("VELA_DIR_WATCHER_DIAG")
         .ok()
         .is_some_and(|value| value == "1")
 }

@@ -14,15 +14,15 @@ const forwardedProps = useForwardProps(props);
 <template>
   <DropdownMenuLabel
     v-bind="forwardedProps"
-    class="sigma-ui-dropdown-menu-label"
-    :class="[{ 'sigma-ui-dropdown-menu-label--inset': inset }]"
+    class="vela-ui-dropdown-menu-label"
+    :class="[{ 'vela-ui-dropdown-menu-label--inset': inset }]"
   >
     <slot />
   </DropdownMenuLabel>
 </template>
 
 <style>
-.sigma-ui-dropdown-menu-label {
+.vela-ui-dropdown-menu-label {
   padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-space-2);
   color: var(--vela-grey);
   font: var(--vela-label) var(--vela-font-mono);
@@ -30,7 +30,7 @@ const forwardedProps = useForwardProps(props);
   text-transform: uppercase;
 }
 
-.sigma-ui-dropdown-menu-label--inset {
+.vela-ui-dropdown-menu-label--inset {
   padding-left: var(--vela-select-indent);
 }
 </style>

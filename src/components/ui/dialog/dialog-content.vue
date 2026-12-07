@@ -25,42 +25,42 @@ const { t } = useI18n();
 
 <template>
   <DialogPortal>
-    <DialogOverlay class="sigma-ui-dialog-overlay" />
+    <DialogOverlay class="vela-ui-dialog-overlay" />
     <DialogContent
       v-bind="forwarded"
-      class="sigma-ui-dialog-content"
+      class="vela-ui-dialog-content"
       :class="[$attrs.class]"
       :style="$attrs.style"
     >
       <slot />
 
-      <DialogClose class="sigma-ui-dialog-close">
-        <XIcon class="sigma-ui-dialog-close__icon" />
-        <span class="sigma-ui-dialog-close__label">{{ t('close') }}</span>
+      <DialogClose class="vela-ui-dialog-close">
+        <XIcon class="vela-ui-dialog-close__icon" />
+        <span class="vela-ui-dialog-close__label">{{ t('close') }}</span>
       </DialogClose>
     </DialogContent>
   </DialogPortal>
 </template>
 
 <style>
-.sigma-ui-dialog-overlay {
+.vela-ui-dialog-overlay {
   position: fixed;
   z-index: 50;
-  animation: sigma-ui-fade-in var(--vela-dur) var(--vela-ease);
+  animation: vela-ui-fade-in var(--vela-dur) var(--vela-ease);
   background-color: var(--vela-scrim);
   inset: 0;
 }
 
-.sigma-ui-dialog-overlay[data-state="open"] {
-  animation: sigma-ui-fade-in var(--vela-dur) var(--vela-ease);
+.vela-ui-dialog-overlay[data-state="open"] {
+  animation: vela-ui-fade-in var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-dialog-overlay[data-state="closed"] {
-  animation: sigma-ui-fade-out var(--vela-dur) var(--vela-ease) forwards;
+.vela-ui-dialog-overlay[data-state="closed"] {
+  animation: vela-ui-fade-out var(--vela-dur) var(--vela-ease) forwards;
   pointer-events: none;
 }
 
-.sigma-ui-dialog-content {
+.vela-ui-dialog-content {
   position: fixed;
   z-index: 50;
   top: 50%;
@@ -77,16 +77,16 @@ const { t } = useI18n();
   transition-duration: var(--vela-dur);
 }
 
-.sigma-ui-dialog-content[data-state="open"] {
-  animation: sigma-ui-dialog-show var(--vela-dur) var(--vela-ease);
+.vela-ui-dialog-content[data-state="open"] {
+  animation: vela-ui-dialog-show var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-dialog-content[data-state="closed"] {
-  animation: sigma-ui-dialog-hide var(--vela-dur) var(--vela-ease) forwards;
+.vela-ui-dialog-content[data-state="closed"] {
+  animation: vela-ui-dialog-hide var(--vela-dur) var(--vela-ease) forwards;
   pointer-events: none;
 }
 
-.sigma-ui-dialog-close {
+.vela-ui-dialog-close {
   position: absolute;
   top: var(--vela-space-6);
   right: var(--vela-space-6);
@@ -97,30 +97,30 @@ const { t } = useI18n();
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.sigma-ui-dialog-close:hover {
+.vela-ui-dialog-close:hover {
   opacity: 1;
 }
 
-.sigma-ui-dialog-close:focus {
+.vela-ui-dialog-close:focus {
   outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
 }
 
-.sigma-ui-dialog-close[data-state="open"] {
+.vela-ui-dialog-close[data-state="open"] {
   background-color: hsl(var(--secondary));
   color: hsl(var(--muted-foreground));
 }
 
-.sigma-ui-dialog-close:disabled {
+.vela-ui-dialog-close:disabled {
   pointer-events: none;
 }
 
-.sigma-ui-dialog-close__icon {
+.vela-ui-dialog-close__icon {
   width: var(--vela-icon);
   height: var(--vela-icon);
 }
 
-.sigma-ui-dialog-close__label {
+.vela-ui-dialog-close__label {
   position: absolute;
   overflow: hidden;
   width: 1px;
@@ -132,7 +132,7 @@ const { t } = useI18n();
   white-space: nowrap;
 }
 
-@keyframes sigma-ui-dialog-show {
+@keyframes vela-ui-dialog-show {
   from {
     opacity: 0;
     transform: translate(-50%, -48%) scale(0.98);
@@ -144,7 +144,7 @@ const { t } = useI18n();
   }
 }
 
-@keyframes sigma-ui-dialog-hide {
+@keyframes vela-ui-dialog-hide {
   from {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);

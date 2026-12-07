@@ -15,12 +15,12 @@ const props = defineProps<DropdownMenuSeparatorProps>();
 <template>
   <DropdownMenuSeparator
     v-bind="props"
-    class="sigma-ui-dropdown-menu-separator"
+    class="vela-ui-dropdown-menu-separator"
   />
 </template>
 
 <style>
-.sigma-ui-dropdown-menu-separator {
+.vela-ui-dropdown-menu-separator {
   height: var(--vela-border);
   margin: var(--vela-space-2);
   background-color: var(--vela-line);

@@ -12,14 +12,14 @@ const props = defineProps<TabsListProps>();
 <template>
   <TabsList
     v-bind="props"
-    class="sigma-ui-tabs-list"
+    class="vela-ui-tabs-list"
   >
     <slot />
   </TabsList>
 </template>
 
 <style>
-.sigma-ui-tabs-list {
+.vela-ui-tabs-list {
   display: inline-flex;
   overflow: auto hidden;
   max-width: 100%;
@@ -34,7 +34,7 @@ const props = defineProps<TabsListProps>();
   scrollbar-width: thin;
 }
 
-.sigma-ui-tabs-list.sigma-ui-tabs-list--page {
+.vela-ui-tabs-list.vela-ui-tabs-list--page {
   display: flex;
   padding: var(--vela-space-1);
   border-radius: var(--vela-r-pill);
@@ -42,20 +42,20 @@ const props = defineProps<TabsListProps>();
   gap: var(--vela-space-1);
 }
 
-.sigma-ui-tabs-list::-webkit-scrollbar {
+.vela-ui-tabs-list::-webkit-scrollbar {
   height: 6px;
 }
 
-.sigma-ui-tabs-list::-webkit-scrollbar-track {
+.vela-ui-tabs-list::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.sigma-ui-tabs-list::-webkit-scrollbar-thumb {
+.vela-ui-tabs-list::-webkit-scrollbar-thumb {
   border-radius: var(--vela-space-1);
   background-color: hsl(var(--border));
 }
 
-.sigma-ui-tabs-list::-webkit-scrollbar-thumb:hover {
+.vela-ui-tabs-list::-webkit-scrollbar-thumb:hover {
   background-color: hsl(var(--border) / 80%);
 }
 </style>

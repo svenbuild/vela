@@ -386,7 +386,7 @@ async function handleRemove(clickEvent: MouseEvent) {
 }
 
 .drive-card__eject-spinner {
-  animation: sigma-ui-spin 0.8s linear infinite;
+  animation: vela-ui-spin 0.8s linear infinite;
 }
 
 .drive-card__eject:hover {

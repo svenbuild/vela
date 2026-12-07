@@ -58,13 +58,13 @@ watch(
   <ComboboxPortal>
     <ComboboxContent
       v-bind="{ ...forwarded, ...$attrs }"
-      :class="['sigma-ui-combobox-list', $attrs.class]"
+      :class="['vela-ui-combobox-list', $attrs.class]"
     >
       <ScrollAreaRoot
-        class="sigma-ui-combobox-list__scroll-area"
+        class="vela-ui-combobox-list__scroll-area"
         type="always"
       >
-        <ScrollAreaViewport class="sigma-ui-combobox-list__viewport">
+        <ScrollAreaViewport class="vela-ui-combobox-list__viewport">
           <ComboboxViewport>
             <slot />
           </ComboboxViewport>
@@ -77,7 +77,7 @@ watch(
 </template>
 
 <style>
-.sigma-ui-combobox-list {
+.vela-ui-combobox-list {
   position: relative;
   z-index: 50;
   width: 200px;
@@ -90,58 +90,58 @@ watch(
   transform-origin: var(--reka-popover-content-transform-origin);
 }
 
-.sigma-ui-combobox-list__scroll-area {
+.vela-ui-combobox-list__scroll-area {
   position: relative;
   overflow: hidden;
   max-height: inherit;
   border-radius: var(--radius-md);
 }
 
-.sigma-ui-combobox-list__viewport {
+.vela-ui-combobox-list__viewport {
   width: 100%;
   height: 100%;
   max-height: inherit;
   overscroll-behavior: contain;
 }
 
-.sigma-ui-combobox-list__viewport > div {
+.vela-ui-combobox-list__viewport > div {
   width: 100%;
   max-width: 100%;
 }
 
-.sigma-ui-combobox-list[data-state="open"][data-side="bottom"] {
-  animation: sigma-ui-slide-from-top 150ms ease-out;
+.vela-ui-combobox-list[data-state="open"][data-side="bottom"] {
+  animation: vela-ui-slide-from-top 150ms ease-out;
 }
 
-.sigma-ui-combobox-list[data-state="closed"][data-side="bottom"] {
-  animation: sigma-ui-slide-to-top 150ms ease-in;
+.vela-ui-combobox-list[data-state="closed"][data-side="bottom"] {
+  animation: vela-ui-slide-to-top 150ms ease-in;
 }
 
-.sigma-ui-combobox-list[data-state="open"][data-side="top"] {
-  animation: sigma-ui-slide-from-bottom 150ms ease-out;
+.vela-ui-combobox-list[data-state="open"][data-side="top"] {
+  animation: vela-ui-slide-from-bottom 150ms ease-out;
 }
 
-.sigma-ui-combobox-list[data-state="closed"][data-side="top"] {
-  animation: sigma-ui-slide-to-bottom 150ms ease-in;
+.vela-ui-combobox-list[data-state="closed"][data-side="top"] {
+  animation: vela-ui-slide-to-bottom 150ms ease-in;
 }
 
-.sigma-ui-combobox-list[data-state="open"][data-side="left"] {
-  animation: sigma-ui-slide-from-right 150ms ease-out;
+.vela-ui-combobox-list[data-state="open"][data-side="left"] {
+  animation: vela-ui-slide-from-right 150ms ease-out;
 }
 
-.sigma-ui-combobox-list[data-state="closed"][data-side="left"] {
-  animation: sigma-ui-slide-to-right 150ms ease-in;
+.vela-ui-combobox-list[data-state="closed"][data-side="left"] {
+  animation: vela-ui-slide-to-right 150ms ease-in;
 }
 
-.sigma-ui-combobox-list[data-state="open"][data-side="right"] {
-  animation: sigma-ui-slide-from-left 150ms ease-out;
+.vela-ui-combobox-list[data-state="open"][data-side="right"] {
+  animation: vela-ui-slide-from-left 150ms ease-out;
 }
 
-.sigma-ui-combobox-list[data-state="closed"][data-side="right"] {
-  animation: sigma-ui-slide-to-left 150ms ease-in;
+.vela-ui-combobox-list[data-state="closed"][data-side="right"] {
+  animation: vela-ui-slide-to-left 150ms ease-in;
 }
 
-@keyframes sigma-ui-slide-from-top {
+@keyframes vela-ui-slide-from-top {
   from {
     filter: blur(4px);
     transform: translateY(-1rem) scaleY(0.98);
@@ -153,7 +153,7 @@ watch(
   }
 }
 
-@keyframes sigma-ui-slide-to-top {
+@keyframes vela-ui-slide-to-top {
   from {
     filter: blur(0);
     transform: translateY(0) scaleY(1);
@@ -165,7 +165,7 @@ watch(
   }
 }
 
-@keyframes sigma-ui-slide-from-bottom {
+@keyframes vela-ui-slide-from-bottom {
   from {
     filter: blur(4px);
     transform: translateY(1rem) scaleY(0.98);
@@ -177,7 +177,7 @@ watch(
   }
 }
 
-@keyframes sigma-ui-slide-to-bottom {
+@keyframes vela-ui-slide-to-bottom {
   from {
     filter: blur(0);
     transform: translateY(0) scaleY(1);
@@ -189,7 +189,7 @@ watch(
   }
 }
 
-@keyframes sigma-ui-slide-from-left {
+@keyframes vela-ui-slide-from-left {
   from {
     filter: blur(4px);
     transform: translateX(-1rem) scaleY(0.98);
@@ -201,7 +201,7 @@ watch(
   }
 }
 
-@keyframes sigma-ui-slide-to-left {
+@keyframes vela-ui-slide-to-left {
   from {
     filter: blur(0);
     transform: translateX(0) scaleY(1);
@@ -213,7 +213,7 @@ watch(
   }
 }
 
-@keyframes sigma-ui-slide-from-right {
+@keyframes vela-ui-slide-from-right {
   from {
     filter: blur(4px);
     transform: translateX(1rem) scaleY(0.98);
@@ -225,7 +225,7 @@ watch(
   }
 }
 
-@keyframes sigma-ui-slide-to-right {
+@keyframes vela-ui-slide-to-right {
   from {
     filter: blur(0);
     transform: translateX(0) scaleY(1);

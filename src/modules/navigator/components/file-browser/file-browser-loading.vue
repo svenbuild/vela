@@ -50,7 +50,7 @@ const columnSkeletonClassMap: Record<ListReorderableColumnId, string> = {
 
 <style scoped>
 .file-browser-loading {
-  animation: sigma-ui-fade-in 1s ease-out;
+  animation: vela-ui-fade-in 1s ease-out;
 }
 
 .file-browser-loading__list {

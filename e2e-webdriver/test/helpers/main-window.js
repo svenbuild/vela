@@ -14,7 +14,7 @@ export const FILE_BROWSER_EMPTY_DIRECTORY_SELECTOR = '[data-e2e-root="file-brows
 export const FILE_BROWSER_DIRECTORY_ENTRY_SELECTOR = '.file-browser-list-view__entry--dir[data-entry-path]';
 export const ADDRESS_BAR_PARENT_BREADCRUMB_SELECTOR = '.address-bar__part:not(.address-bar__part--last)';
 export const CHANGELOG_DIALOG_SELECTOR = '.changelog-dialog';
-export const DIALOG_OVERLAY_SELECTOR = '.sigma-ui-dialog-overlay';
+export const DIALOG_OVERLAY_SELECTOR = '.vela-ui-dialog-overlay';
 
 const CHANGELOG_DIALOG_APPEAR_TIMEOUT_MS = 5000;
 

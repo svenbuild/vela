@@ -16,14 +16,14 @@ const forwarded = useForwardPropsEmits(props, emits);
 <template>
   <NumberFieldRoot
     v-bind="forwarded"
-    class="sigma-ui-number-field"
+    class="vela-ui-number-field"
   >
     <slot />
   </NumberFieldRoot>
 </template>
 
 <style>
-.sigma-ui-number-field {
+.vela-ui-number-field {
   display: grid;
   gap: 0.375rem;
 }

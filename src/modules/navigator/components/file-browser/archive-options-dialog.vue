@@ -233,7 +233,7 @@ function handleCancel() {
   user-select: none;
 }
 
-.archive-options-dialog__encoding-select-content.sigma-ui-select-content {
+.archive-options-dialog__encoding-select-content.vela-ui-select-content {
   max-height: min(400px, var(--reka-select-content-available-height, 400px));
 }
 </style>

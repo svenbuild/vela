@@ -319,7 +319,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
   flex: 1 1 auto;
 }
 
-.quick-access-list__scroll :deep(.sigma-ui-scroll-area__viewport) {
+.quick-access-list__scroll :deep(.vela-ui-scroll-area__viewport) {
   max-height: var(--quick-access-list-max-height, none);
 }
 

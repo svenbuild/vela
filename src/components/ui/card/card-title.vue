@@ -9,7 +9,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <template>
   <h3
-    class="sigma-ui-card__title"
+    class="vela-ui-card__title"
     :class="[$attrs.class]"
   >
     <slot />
@@ -17,7 +17,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 </template>
 
 <style>
-.sigma-ui-card__title {
+.vela-ui-card__title {
   font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: -0.025em;

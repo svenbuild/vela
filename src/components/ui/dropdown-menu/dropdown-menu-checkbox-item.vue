@@ -22,12 +22,12 @@ const forwarded = useForwardPropsEmits(props, emits);
 <template>
   <DropdownMenuCheckboxItem
     v-bind="forwarded"
-    class="sigma-ui-dropdown-menu-checkbox-item"
+    class="vela-ui-dropdown-menu-checkbox-item"
   >
-    <span class="sigma-ui-dropdown-menu-checkbox-item__indicator">
+    <span class="vela-ui-dropdown-menu-checkbox-item__indicator">
       <DropdownMenuItemIndicator>
 
-        <CheckIcon class="sigma-ui-dropdown-menu-checkbox-item__icon" />
+        <CheckIcon class="vela-ui-dropdown-menu-checkbox-item__icon" />
       </DropdownMenuItemIndicator>
     </span>
     <slot />
@@ -35,7 +35,7 @@ const forwarded = useForwardPropsEmits(props, emits);
 </template>
 
 <style>
-.sigma-ui-dropdown-menu-checkbox-item {
+.vela-ui-dropdown-menu-checkbox-item {
   position: relative;
   display: flex;
   height: var(--vela-row);
@@ -49,17 +49,17 @@ const forwarded = useForwardPropsEmits(props, emits);
   user-select: none;
 }
 
-.sigma-ui-dropdown-menu-checkbox-item:focus {
+.vela-ui-dropdown-menu-checkbox-item:focus {
   background-color: var(--vela-selected);
   color: var(--vela-selected-ink);
 }
 
-.sigma-ui-dropdown-menu-checkbox-item[data-disabled] {
+.vela-ui-dropdown-menu-checkbox-item[data-disabled] {
   color: var(--vela-mute);
   pointer-events: none;
 }
 
-.sigma-ui-dropdown-menu-checkbox-item__indicator {
+.vela-ui-dropdown-menu-checkbox-item__indicator {
   position: absolute;
   left: var(--vela-space-4);
   display: flex;
@@ -69,7 +69,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   justify-content: center;
 }
 
-.sigma-ui-dropdown-menu-checkbox-item__icon {
+.vela-ui-dropdown-menu-checkbox-item__icon {
   width: var(--vela-icon);
   height: var(--vela-icon);
 }

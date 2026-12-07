@@ -16,18 +16,18 @@ const forwarded = useForwardPropsEmits(props, emits);
 <template>
   <SplitterResizeHandle
     v-bind="forwarded"
-    class="sigma-ui-resizable-handle"
+    class="vela-ui-resizable-handle"
   >
     <template v-if="props.withHandle">
-      <div class="sigma-ui-resizable-handle__grip">
-        <GripVerticalIcon class="sigma-ui-resizable-handle__grip-icon" />
+      <div class="vela-ui-resizable-handle__grip">
+        <GripVerticalIcon class="vela-ui-resizable-handle__grip-icon" />
       </div>
     </template>
   </SplitterResizeHandle>
 </template>
 
 <style>
-.sigma-ui-resizable-handle {
+.vela-ui-resizable-handle {
   position: relative;
   display: flex;
   width: var(--vela-border);
@@ -36,7 +36,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   background-color: var(--vela-line);
 }
 
-.sigma-ui-resizable-handle::after {
+.vela-ui-resizable-handle::after {
   position: absolute;
   left: 50%;
   width: 4px;
@@ -45,28 +45,28 @@ const forwarded = useForwardPropsEmits(props, emits);
   transform: translateX(-50%);
 }
 
-.sigma-ui-resizable-handle:focus-visible {
+.vela-ui-resizable-handle:focus-visible {
   outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--vela-border);
 }
 
-.sigma-ui-resizable-handle[data-orientation="vertical"] {
+.vela-ui-resizable-handle[data-orientation="vertical"] {
   width: 100%;
   height: var(--vela-border);
 }
 
-.sigma-ui-resizable-handle[data-orientation="vertical"]::after {
+.vela-ui-resizable-handle[data-orientation="vertical"]::after {
   left: 0;
   width: 100%;
   height: 4px;
   transform: translateY(-50%);
 }
 
-.sigma-ui-resizable-handle[data-orientation="vertical"] > div {
+.vela-ui-resizable-handle[data-orientation="vertical"] > div {
   transform: rotate(90deg);
 }
 
-.sigma-ui-resizable-handle__grip {
+.vela-ui-resizable-handle__grip {
   z-index: 10;
   width: var(--vela-grip-width);
   height: var(--vela-control-sm);
@@ -75,13 +75,13 @@ const forwarded = useForwardPropsEmits(props, emits);
   transition: background-color var(--vela-dur-out) var(--vela-ease);
 }
 
-.sigma-ui-resizable-handle:hover .sigma-ui-resizable-handle__grip,
-.sigma-ui-resizable-handle[data-state="drag"] .sigma-ui-resizable-handle__grip {
+.vela-ui-resizable-handle:hover .vela-ui-resizable-handle__grip,
+.vela-ui-resizable-handle[data-state="drag"] .vela-ui-resizable-handle__grip {
   background-color: var(--vela-fg);
   transition-duration: 0s;
 }
 
-.sigma-ui-resizable-handle__grip-icon {
+.vela-ui-resizable-handle__grip-icon {
   display: none;
 }
 </style>

@@ -23,7 +23,7 @@ const failureArtifactsDirectory = path.resolve(
 // and the app under test receives it as VELA_E2E_DATA_DIR. Debug builds then keep
 // all app data there (settings, workspaces, stats, thumbnails,
 // global search index, window state, logs and the WebView2 profile), so local
-// runs never read or write the data of an installed SFM. The suite refuses to
+// runs never read or write the data of an installed Vela. The suite refuses to
 // launch the app unless the override is confirmed, and the folder is deleted
 // when the run ends; set VELA_E2E_KEEP_DATA=1 to keep it for debugging.
 // Tests may still browse the real file system read-only (e.g. the home folder).
@@ -82,7 +82,7 @@ export const config = {
       assertRunDataDirectoryIsSafe();
       const abortFilePath = path.join(e2eDataDirectory, E2E_ABORT_FILE_NAME);
       if (fs.existsSync(abortFilePath)) {
-        throw new Error(`Not launching SFM: ${fs.readFileSync(abortFilePath, 'utf8')}`);
+        throw new Error(`Not launching Vela: ${fs.readFileSync(abortFilePath, 'utf8')}`);
       }
     }
     catch (guardError) {
@@ -176,7 +176,7 @@ function buildApplicationIfNeeded() {
     const distIndexPath = path.join(repoRoot, 'dist', 'index.html');
     if (!fs.existsSync(applicationPath)) {
       throw new Error(
-        'Missing debug SFM binary for WebDriver e2e. Run: npm run tauri -- build --debug --no-bundle',
+        'Missing debug Vela binary for WebDriver e2e. Run: npm run tauri -- build --debug --no-bundle',
       );
     }
     if (!fs.existsSync(distIndexPath)) {
@@ -304,7 +304,7 @@ function assertApplicationUsesIsolatedDataDirectory() {
 
   if (probeResult.status !== 0 || !isSamePath(probe?.isolatedRoot, e2eDataDirectory)) {
     throw new Error(
-      `SFM did not confirm the isolated e2e data folder (exit ${probeResult.status}, `
+      `Vela did not confirm the isolated e2e data folder (exit ${probeResult.status}, `
       + `output ${JSON.stringify(probeOutput)}, stderr ${JSON.stringify((probeResult.stderr ?? '').trim())}). `
       + 'Aborting before any test launches the app.',
     );

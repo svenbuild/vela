@@ -352,7 +352,7 @@ export function serializeWorkspaces(workspaces: Workspace[]) {
   }));
 }
 
-// Panes are stored under their own key. The Sigma tab groups under `workspaces` are only read,
+// Panes are stored under their own key. The old tab groups under `workspaces` are only read,
 // as long as no pane data exists, so an older build still finds its own session.
 export function parseStoredWorkspaces(record: Record<string, unknown>): Workspace[] | null {
   const legacyCurrentTabGroupIndex = typeof record.currentTabGroupIndex === 'number'

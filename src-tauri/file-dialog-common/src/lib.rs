@@ -21,7 +21,7 @@ pub const DLL_FILE_NAME_PREFIX: &str = "vela-dialog-";
 pub const DLL_FILE_EXTENSION: &str = ".dll";
 pub const LAUNCH_TARGET_FILE_NAME: &str = "launch-target.txt";
 pub const LOG_FILE_NAME: &str = "dialog.log";
-pub const LAUNCH_FLAG: &str = "--sigma-file-dialog";
+pub const LAUNCH_FLAG: &str = "--vela-file-dialog";
 pub const E2E_PIPE_NAME_ENV: &str = "VELA_E2E_FILE_DIALOG_PIPE";
 
 pub const MAX_MESSAGE_LENGTH: usize = 16 * 1024 * 1024;

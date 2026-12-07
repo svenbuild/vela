@@ -3,7 +3,6 @@ name = "vela-default-file-manager-common"
 description = "Shared state for Vela shell integration"
 version = "0.1.0"
 license = "GPL-3.0-or-later"
-authors = ["Aleksey Hoffman"]
 edition = "2021"
 publish = false
 
