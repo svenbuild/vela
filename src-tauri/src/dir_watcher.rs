@@ -24,6 +24,8 @@ const VOLUME_CHECK_INTERVAL: Duration = Duration::from_secs(2);
 
 enum WatcherMessage {
     Event(notify::Event),
+    /// Closes (`true`) or reopens (`false`) the folder handle, so its drive can be ejected.
+    Suspend(bool),
     Stop,
 }
 
@@ -245,21 +247,30 @@ fn run_watcher_loop(
     let debounce_duration = Duration::from_millis(300);
     let mut last_emit_time: Option<Instant> = None;
     let mut pending_emit_at: Option<Instant> = None;
+    let mut suspended = false;
+    let mut resumed = false;
 
     while !cancelled.load(Ordering::Acquire) {
-        if Instant::now() >= volume_monitor.next_check() && volume_monitor.check_changed() {
-            let _ = watcher.unwatch(&volume_monitor.path);
+        if resumed || Instant::now() >= volume_monitor.next_check() {
+            let changed = volume_monitor.check_changed();
+            if (changed || resumed) && !suspended {
+                let _ = watcher.unwatch(&volume_monitor.path);
 
-            if volume_monitor.is_available() {
-                if let Err(error) = watcher.watch(&volume_monitor.path, RecursiveMode::NonRecursive)
-                {
-                    log::warn!("Failed to watch {} again: {}", watched_path, error);
+                if volume_monitor.is_available() {
+                    if let Err(error) =
+                        watcher.watch(&volume_monitor.path, RecursiveMode::NonRecursive)
+                    {
+                        log::warn!("Failed to watch {} again: {}", watched_path, error);
+                    }
                 }
             }
+            resumed = false;
 
-            emit_dir_change(&app_handle, &watched_path, watcher_id, String::new(), "change");
-            last_emit_time = Some(Instant::now());
-            pending_emit_at = None;
+            if changed {
+                emit_dir_change(&app_handle, &watched_path, watcher_id, String::new(), "change");
+                last_emit_time = Some(Instant::now());
+                pending_emit_at = None;
+            }
         }
 
         let volume_deadline = volume_monitor.next_check();
@@ -304,6 +315,13 @@ fn run_watcher_loop(
                     pending_emit_at = None;
                 }
             }
+            Ok(WatcherMessage::Suspend(suspend)) => {
+                if suspend {
+                    let _ = watcher.unwatch(&volume_monitor.path);
+                }
+                resumed = suspended && !suspend;
+                suspended = suspend;
+            }
             Ok(WatcherMessage::Stop) => break,
             Err(RecvTimeoutError::Disconnected) => {
                 dir_watcher_diag!(
@@ -325,6 +343,30 @@ fn run_watcher_loop(
         "[dir-watcher-diag] watcher thread exited path={}",
         watched_path,
     );
+}
+
+fn suspend_watchers_under(watchers: &HashMap<String, WatcherHandle>, root: &str, suspend: bool) {
+    let root = normalize_path(root).to_ascii_uppercase();
+    for (path, handle) in watchers.iter() {
+        let path = path.to_ascii_uppercase();
+        if path == root || crate::utils::path_is_descendant_of(&path, &root) {
+            let _ = handle.messages.send(WatcherMessage::Suspend(suspend));
+        }
+    }
+}
+
+/// Runs `run` while the watchers of folders under `root` keep no handle open there.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn without_watchers_under<T>(root: &str, run: impl FnOnce() -> T) -> T {
+    let suspend = |suspend| {
+        if let Ok(watchers) = ACTIVE_WATCHERS.lock() {
+            suspend_watchers_under(&watchers, root, suspend);
+        }
+    };
+    suspend(true);
+    let result = run();
+    suspend(false);
+    result
 }
 
 #[tauri::command]
@@ -452,6 +494,25 @@ pub fn get_watched_directories() -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_watchers_on_the_ejected_drive_are_suspended() {
+        let mut watchers = HashMap::new();
+        let mut receivers = Vec::new();
+        for path in ["D:/", "d:/photos", "E:/", "/data"] {
+            let (send, receive) = std::sync::mpsc::channel();
+            insert_watcher(&mut watchers, path, send, None);
+            receivers.push(receive);
+        }
+
+        suspend_watchers_under(&watchers, "D:/", true);
+
+        let suspended: Vec<bool> = receivers
+            .iter()
+            .map(|receive| matches!(receive.try_recv(), Ok(WatcherMessage::Suspend(true))))
+            .collect();
+        assert_eq!(suspended, [true, true, false, false]);
+    }
 
     #[test]
     fn a_shared_watcher_keeps_running_until_every_viewer_releases_it() {

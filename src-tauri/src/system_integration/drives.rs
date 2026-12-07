@@ -675,12 +675,13 @@ mod win {
         Win32::{
             Devices::DeviceAndDriverInstallation::{
                 CM_Get_DevNode_Registry_PropertyW, CM_Get_Parent, CM_Request_Device_EjectW,
-                PNP_VetoOutstandingOpen, PNP_VetoPendingClose, PNP_VetoTypeUnknown,
+                PNP_VetoDevice, PNP_VetoOutstandingOpen, PNP_VetoPendingClose, PNP_VetoTypeUnknown,
                 PNP_VetoWindowsApp, PNP_VetoWindowsService, SetupDiDestroyDeviceInfoList,
                 SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW,
                 SetupDiGetDeviceInterfaceDetailW, CM_DEVCAP_REMOVABLE, CM_DRP_CAPABILITIES,
-                CR_SUCCESS, DIGCF_DEVICEINTERFACE, DIGCF_PRESENT, HDEVINFO, PNP_VETO_TYPE,
-                SP_DEVICE_INTERFACE_DATA, SP_DEVICE_INTERFACE_DETAIL_DATA_W, SP_DEVINFO_DATA,
+                CONFIGRET, CR_SUCCESS, DIGCF_DEVICEINTERFACE, DIGCF_PRESENT, HDEVINFO,
+                PNP_VETO_TYPE, SP_DEVICE_INTERFACE_DATA, SP_DEVICE_INTERFACE_DETAIL_DATA_W,
+                SP_DEVINFO_DATA,
             },
             Foundation::{CloseHandle, HANDLE},
             Storage::FileSystem::{
@@ -908,21 +909,43 @@ mod win {
             }
             node = parent;
         }
-        let mut veto = PNP_VetoTypeUnknown;
-        let mut veto_name = [0u16; 260];
-        // A veto name buffer keeps Windows from showing its own message.
-        let result =
-            unsafe { CM_Request_Device_EjectW(node, Some(&mut veto), Some(&mut veto_name), 0) };
+        let (result, veto) =
+            crate::dir_watcher::without_watchers_under(&format!("{letter}:/"), || {
+                request_eject(node)
+            });
         match veto {
             PNP_VetoTypeUnknown if result == CR_SUCCESS => Ok(()),
-            PNP_VetoOutstandingOpen
-            | PNP_VetoPendingClose
-            | PNP_VetoWindowsApp
-            | PNP_VetoWindowsService => Err(DRIVE_BUSY.into()),
+            veto if BUSY_VETOES.contains(&veto) => Err(DRIVE_BUSY.into()),
             PNP_VETO_TYPE(veto) => Err(format!(
                 "Windows could not eject {letter}: (error {}, veto {veto})",
                 result.0
             )),
+        }
+    }
+
+    /// Open files on the volume show up as a veto by the volume device.
+    const BUSY_VETOES: [PNP_VETO_TYPE; 5] = [
+        PNP_VetoOutstandingOpen,
+        PNP_VetoPendingClose,
+        PNP_VetoWindowsApp,
+        PNP_VetoWindowsService,
+        PNP_VetoDevice,
+    ];
+
+    fn request_eject(node: u32) -> (CONFIGRET, PNP_VETO_TYPE) {
+        let mut attempt = 1;
+        loop {
+            let mut veto = PNP_VetoTypeUnknown;
+            let mut veto_name = [0u16; 260];
+            // A veto name buffer keeps Windows from showing its own message.
+            let result =
+                unsafe { CM_Request_Device_EjectW(node, Some(&mut veto), Some(&mut veto_name), 0) };
+            // Folder watchers let go of the drive in the background, so busy gets a few tries.
+            if result == CR_SUCCESS || !BUSY_VETOES.contains(&veto) || attempt == 4 {
+                return (result, veto);
+            }
+            attempt += 1;
+            std::thread::sleep(std::time::Duration::from_millis(250));
         }
     }
 }
