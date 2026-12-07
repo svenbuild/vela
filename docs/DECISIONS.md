@@ -40,7 +40,7 @@
 | Home banner media | The old bundled photos and videos are replaced by own Glyph-style artwork. Until then one built-in black image with a white dot grid is used for the home banner, page backgrounds and the dashboard hero. Nothing is downloaded. | Their licenses are not documented. |
 | Updater | Checks `svenbuild/vela` releases. | Must not offer builds from other repos. |
 | Version | Starts at 0.1.0. The changelog starts empty; release notes open on their own only when the changelog has an entry for the running version. | New product, older release history does not apply. |
-| Command palette | Kept with built-in commands only (open settings, reload window). | Its commands came from extensions. |
+| Command palette | Lists the main commands of the shortcut registry (navigation, files, view modes, panes, tabs, search) with their keys, plus every settings page and reload window. A command shows only where its handler runs (page, selection) and runs after the palette has closed. The list is built only while the palette is open. | One registry for keys and palette; no second command list. |
 | Themes | Only the built-in themes (dark, light, system) and icon themes (default, system). | Extra themes came from extensions. |
 | Icon | Placeholder in Glyph style: black rounded square, white dot-matrix V, one red dot. Source `src-tauri/icons/vela-icon.svg`. | Until a final icon exists. |
 | Release assets | `Vela-<version>-linux.AppImage`, `.deb`, `.rpm`, `Vela-<version>-windows-setup.exe` and `SHA256SUMS`. The updater offers the AppImage to self-managed Linux installs and the setup to installed Windows copies. Managed installs and copies without a matching asset get a release-page link. | One naming scheme for CI and updater. |

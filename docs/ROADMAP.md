@@ -56,7 +56,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Context menu in Windows order (empty space with View, Sort by, Group by, Refresh) | done | Linux (isolated X11), Windows VM |
 | Home page (quick access, recent, favourites, banner) | review | Linux (isolated X11) |
 | Gallery page, live updates for changes in each source's top folder (subfolders need Refresh) | done | Linux (isolated X11), Windows VM |
-| Quick View, global search, tags, command palette | todo | |
+| Quick View, global search, tags | todo | |
+| Command palette with the main commands and their keys | done | Linux (isolated X11) |
 
 ## M4 File operations
 

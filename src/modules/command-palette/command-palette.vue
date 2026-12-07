@@ -169,18 +169,23 @@ function handleSelect(command: PaletteCommand) {
   isOpen.value = false;
 }
 
-// Runs the chosen command once the dialog is gone and focus is back, so it acts on the file view.
-async function handleCloseAutoFocus() {
-  const command = pendingCommand;
-  pendingCommand = null;
-
-  if (!command) return;
-
+async function runCommand(command: PaletteCommand) {
   try {
     await command.run();
   }
   catch (error) {
     console.error(`Failed to execute command ${command.id}:`, error);
+  }
+}
+
+// The event comes while the dialog is still in the page; the next task runs after it is removed
+// and focus is back, so the command acts on the file view.
+function handleCloseAutoFocus() {
+  const command = pendingCommand;
+  pendingCommand = null;
+
+  if (command) {
+    setTimeout(() => void runCommand(command), 0);
   }
 }
 
