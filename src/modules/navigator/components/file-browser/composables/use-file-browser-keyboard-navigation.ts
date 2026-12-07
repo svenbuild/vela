@@ -2,9 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { nextTick, type Ref } from 'vue';
+import type { Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
-import type { FileBrowserGridDirection } from './use-file-browser-virtual-layout';
+import type { FileBrowserGridDirection, ScrollToFileBrowserPath } from './use-file-browser-virtual-layout';
 
 const ROW_TOLERANCE_PX = 30;
 const OVERLAP_TOLERANCE_PX = 2;
@@ -23,7 +23,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   isRtl: () => boolean;
   selectEntry: (entry: DirEntry) => void;
   selectRange: (fromEntry: DirEntry, toEntry: DirEntry, additive?: boolean) => void;
-  scrollToPath?: (path: string, align?: ScrollLogicalPosition) => Promise<boolean>;
+  scrollToPath: ScrollToFileBrowserPath;
   getEntryElement?: (path: string) => HTMLElement | null;
   getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
   goBack: () => void;
@@ -70,7 +70,7 @@ export function useFileBrowserKeyboardNavigation(options: {
     return index === undefined ? undefined : options.orderedEntries.value[index];
   }
 
-  async function applyNavigationTarget(entry: DirEntry, extendSelection: boolean) {
+  function applyNavigationTarget(entry: DirEntry, extendSelection: boolean) {
     if (extendSelection) {
       const anchor = options.lastSelectedEntry.value
         ?? options.focusedEntry.value
@@ -81,14 +81,9 @@ export function useFileBrowserKeyboardNavigation(options: {
       options.selectEntry(entry);
     }
 
-    await options.scrollToPath?.(entry.path);
-    await nextTick();
-
-    const element = getEntryElement(entry.path);
-
-    if (element) {
+    void options.scrollToPath(entry.path, 'nearest', (element) => {
       element.focus({ preventScroll: true });
-    }
+    });
   }
 
   function navigateFlat(direction: 'previous' | 'next', extendSelection: boolean) {

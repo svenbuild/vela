@@ -74,6 +74,7 @@ import {
   hasBlockingDismissalLayersForNavigatorShortcuts,
   hasBlockingRekaDismissableLayersForNavigatorShortcuts,
   isExtendSelectionShortcutEvent,
+  isNavigatorNavigationControlFocused,
 } from '@/modules/navigator/utils/navigator-shortcut-guards';
 import { arePathsEquivalent, getParentPath } from '@/utils/file-operation-paths';
 import {
@@ -1078,7 +1079,7 @@ function callActivePaneNavigate(
   method: 'navigateUp' | 'navigateDown' | 'navigateLeft' | 'navigateRight' | 'navigateFirst' | 'navigateLast',
   event?: KeyboardEvent | MouseEvent,
 ): boolean {
-  if (isNavigationPanelFocused()) return false;
+  if (isNavigationPanelFocused() || isNavigatorNavigationControlFocused()) return false;
 
   if (hasBlockingDismissalLayersForNavigatorShortcuts()) return false;
 

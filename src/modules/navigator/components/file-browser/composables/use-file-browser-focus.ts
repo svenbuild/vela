@@ -2,11 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import {
-  nextTick, ref, watch, type ComponentPublicInstance, type Ref,
-} from 'vue';
+import { ref, watch, type ComponentPublicInstance, type Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
+import type { ScrollToFileBrowserPath } from './use-file-browser-virtual-layout';
 
 export type PendingFocusRequest
   = | {
@@ -28,8 +27,7 @@ export function useFileBrowserFocus(options: {
   currentPath: Ref<string>;
   selectEntryByPath: (path: string, additionalPaths?: string[]) => boolean;
   clearPendingFocusRequest: () => void;
-  scrollToPath?: (path: string, align?: ScrollLogicalPosition) => Promise<boolean>;
-  getEntryElement?: (path: string) => HTMLElement | null;
+  scrollToPath: ScrollToFileBrowserPath;
 }) {
   const entriesContainerRef = ref<HTMLElement | null>(null);
 
@@ -37,43 +35,14 @@ export function useFileBrowserFocus(options: {
     entriesContainerRef.value = element instanceof HTMLElement ? element : null;
   }
 
-  function getEntryElement(path: string): HTMLElement | null {
-    const virtualEntryElement = options.getEntryElement?.(path);
-
-    if (virtualEntryElement) {
-      return virtualEntryElement;
-    }
-
-    const container = entriesContainerRef.value;
-
-    if (!container) {
-      return null;
-    }
-
-    const escapedPath = typeof CSS !== 'undefined' && CSS.escape
-      ? CSS.escape(path)
-      : path.replace(/"/g, '\\"');
-
-    return container.querySelector<HTMLElement>(`[data-entry-path="${escapedPath}"]`);
-  }
-
-  async function focusEntryInView(path: string): Promise<boolean> {
-    await options.scrollToPath?.(path, 'center');
-    await nextTick();
-    const entryElement = getEntryElement(path);
-
-    if (!entryElement) {
-      return false;
-    }
-
-    entryElement.scrollIntoView({
-      block: 'center',
-      inline: 'nearest',
+  function focusEntryInView(path: string): Promise<boolean> {
+    return options.scrollToPath(path, 'center', (element) => {
+      element.scrollIntoView({
+        block: 'center',
+        inline: 'nearest',
+      });
+      element.focus({ preventScroll: true });
     });
-    entryElement.focus({
-      preventScroll: true,
-    });
-    return true;
   }
 
   async function attemptFocusPending() {

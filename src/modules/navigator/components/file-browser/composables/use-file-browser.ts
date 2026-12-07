@@ -362,7 +362,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     entryDescription: options.entryDescription,
     increaseFileViewGaps: () => increaseFileViewGaps.value,
     grouping: () => grouping.value,
-    isRtl,
+    isRtl: () => isRtl.value,
   });
   const scrollStateKey = computed(() => options.scrollStateKey?.());
 
@@ -410,7 +410,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selectEntryByPath: selection.selectEntryByPath,
     clearPendingFocusRequest: selection.clearPendingFocusRequest,
     scrollToPath: virtualLayout.scrollToPath,
-    getEntryElement: virtualLayout.getEntryElement,
   });
 
   function setEntriesContainerRef(element: Element | ComponentPublicInstance | null) {
@@ -583,14 +582,9 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     if (!entry) return;
 
     selection.selectEntryByPath(entry.path);
-    await virtualLayout.scrollToPath(entry.path);
-    await nextTick();
-
-    const element = virtualLayout.getEntryElement(entry.path);
-
-    if (element) {
+    await virtualLayout.scrollToPath(entry.path, 'nearest', (element) => {
       element.focus({ preventScroll: true });
-    }
+    });
   }
 
   function handleVirtualScroll(event: Event) {

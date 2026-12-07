@@ -5,14 +5,18 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import {
+  defineComponent, effectScope, h, nextTick, ref,
+} from 'vue';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { useScrollRestoration } from '../use-scroll-restoration';
 import {
   NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE,
+  getScrollRestorationKey,
   useScrollRestorationStore,
 } from '@/stores/runtime/scroll-restoration';
+import { useListScrollDirectionReset } from '@/modules/navigator/composables/use-list-scroll-direction-reset';
 
 vi.mock('vue-router', () => ({
   onBeforeRouteLeave: vi.fn(),
@@ -26,7 +30,7 @@ async function flushRestore() {
 }
 
 // A saved position of 900 px in a container that can only scroll 100 px to the side
-function mountUnreachableRestore(isLayoutSettled: () => boolean) {
+function mountUnreachableRestore(isLayoutSettled: () => boolean, inlineNamespace?: string) {
   const container = document.createElement('div');
   const containerRef = ref<HTMLElement | null>(null);
   const totalSize = ref(1000);
@@ -34,7 +38,8 @@ function mountUnreachableRestore(isLayoutSettled: () => boolean) {
     container.scrollLeft = Math.min(scrollInline, 100);
   });
 
-  useScrollRestorationStore().setScrollTop('tab-a:inline', 900);
+  const inlineKey = inlineNamespace ? getScrollRestorationKey(inlineNamespace, 'tab-a') : 'tab-a:inline';
+  useScrollRestorationStore().setScrollTop(inlineKey, 900);
 
   const wrapper = mount(defineComponent({
     setup() {
@@ -42,6 +47,7 @@ function mountUnreachableRestore(isLayoutSettled: () => boolean) {
         stateKey: ref('tab-a'),
         scrollContainerRef: containerRef,
         setScrollInline,
+        inlineStateNamespace: () => inlineNamespace,
         restoreTriggers: [totalSize],
         isLayoutSettled,
       });
@@ -110,9 +116,13 @@ describe('useScrollRestoration', () => {
     wrapper.unmount();
   });
 
-  it('clears only saved List horizontal scroll across a remount', async () => {
+  it('clears only List inline keys when the direction changes across a remount', async () => {
     const scrollStore = useScrollRestorationStore();
     const stateKey = 'navigator:tab-a';
+    const listInlineKey = getScrollRestorationKey(NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE, stateKey);
+    const isRtl = ref(false);
+    const directionScope = effectScope();
+    directionScope.run(() => useListScrollDirectionReset(isRtl));
 
     function mountList() {
       const viewport = document.createElement('div');
@@ -147,14 +157,41 @@ describe('useScrollRestoration', () => {
     sameDirection.wrapper.unmount();
 
     scrollStore.setScrollTop(`${stateKey}:inline`, 60);
-    scrollStore.resetScrollNamespace(NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE);
+    scrollStore.setScrollTop('navigator:tab-b:inline', 40);
+    expect(scrollStore.scrollPositions[listInlineKey]).toBe(300);
+
+    isRtl.value = true;
+    expect(scrollStore.scrollPositions).not.toHaveProperty(listInlineKey);
 
     const oppositeDirection = mountList();
     await flushRestore();
     expect(oppositeDirection.viewport.scrollLeft).toBe(0);
     expect(oppositeDirection.viewport.scrollTop).toBe(90);
     expect(scrollStore.getScrollTop(`${stateKey}:inline`)).toBe(60);
+    expect(scrollStore.getScrollTop('navigator:tab-b:inline')).toBe(40);
     oppositeDirection.wrapper.unmount();
+    directionScope.stop();
+  });
+
+  it('does not retry an inline restore saved before a direction change', async () => {
+    const harness = mountUnreachableRestore(() => false, NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE);
+    const isRtl = ref(false);
+    const directionScope = effectScope();
+    directionScope.run(() => useListScrollDirectionReset(isRtl));
+    harness.containerRef.value = harness.container;
+    await flushRestore();
+    expect(harness.setScrollInline).toHaveBeenLastCalledWith(900);
+
+    isRtl.value = true;
+    harness.container.scrollLeft = 0;
+    harness.setScrollInline.mockClear();
+    harness.totalSize.value = 2000;
+    await flushRestore();
+
+    expect(harness.setScrollInline).not.toHaveBeenCalled();
+    expect(harness.container.scrollLeft).toBe(0);
+    harness.wrapper.unmount();
+    directionScope.stop();
   });
 
   it('ends a restore that cannot be reached once the content has loaded', async () => {

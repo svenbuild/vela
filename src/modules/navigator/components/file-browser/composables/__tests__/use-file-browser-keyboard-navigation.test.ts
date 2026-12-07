@@ -7,7 +7,7 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { useFileBrowserKeyboardNavigation } from '../use-file-browser-keyboard-navigation';
-import type { FileBrowserGridDirection } from '../use-file-browser-virtual-layout';
+import type { FileBrowserGridDirection, ScrollToFileBrowserPath } from '../use-file-browser-virtual-layout';
 import {
   applyRangeSelection,
   getEntriesInInclusiveRange,
@@ -83,7 +83,13 @@ function createKeyboardNavigationHarness(options: {
     focusedEntry.value = toEntry;
   });
 
-  const scrollToPath = vi.fn(async () => true);
+  const scrollToPath = vi.fn<ScrollToFileBrowserPath>(async (path, _align, onReveal) => {
+    const element = options.getEntryElement?.(path);
+
+    if (element) onReveal?.(element);
+
+    return true;
+  });
   const navigation = useFileBrowserKeyboardNavigation({
     orderedEntries,
     orderedEntryIndexByPath,
@@ -246,7 +252,7 @@ describe('useFileBrowserKeyboardNavigation', () => {
       await flushPromises();
 
       expect(selectedEntries.value).toEqual([entry]);
-      expect(scrollToPath).toHaveBeenLastCalledWith(entry.path);
+      expect(scrollToPath).toHaveBeenLastCalledWith(entry.path, 'nearest', expect.any(Function));
       expect(getEntryElement).toHaveBeenLastCalledWith(entry.path);
       expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     }

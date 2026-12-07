@@ -46,7 +46,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Feature | Status | Checked |
 | --- | --- | --- |
 | Details view with columns | done | yes (Linux) |
-| List view, including Home/End selection and horizontal scroll reset on direction changes | done | Linux (isolated X11) |
+| List view, including Home/End selection and horizontal scroll reset on direction changes | done | yes (Linux) |
 | Tiles view | done | yes (Linux) |
 | Icons: small, medium, large, extra large | done | yes (Linux) |
 | Sort: folders first, natural name order, Kind names, Kind column sortable | done | yes (Linux) |

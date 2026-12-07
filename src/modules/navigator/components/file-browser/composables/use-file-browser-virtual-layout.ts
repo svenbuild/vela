@@ -46,6 +46,12 @@ export type {
   FileBrowserVirtualRow,
 } from '../utils/file-browser-virtual-rows';
 
+export type ScrollToFileBrowserPath = (
+  path: string,
+  align?: ScrollLogicalPosition,
+  onReveal?: (element: HTMLElement) => void,
+) => Promise<boolean>;
+
 const LIST_SECTION_HEADER_HEIGHT = 42;
 // Default of --vela-row; the description line adds a fixed height below the name.
 const LIST_ENTRY_HEIGHT = 26;
@@ -483,7 +489,7 @@ export function useFileBrowserVirtualLayout(options: {
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: () => boolean;
   grouping: () => NavigatorGrouping;
-  isRtl: Readonly<ComputedRef<boolean>>;
+  isRtl: () => boolean;
 }) {
   const scrollViewportRef = ref<HTMLElement | null>(null);
   const viewportHeight = ref(0);
@@ -495,8 +501,9 @@ export function useFileBrowserVirtualLayout(options: {
   const scrollInline = ref(0);
   const virtualContentOffset = ref(0);
   const virtualContentOffsetInline = ref(0);
-  const { isRtl } = options;
+  const isRtl = computed(options.isRtl);
   let viewportResizeObserver: ResizeObserver | null = null;
+  let scrollRequestId = 0;
 
   const layout = computed(() => getViewModeLayout(options.viewMode()));
   const scrollAxis = computed(() => getViewModeScrollAxis(options.viewMode(), options.grouping()));
@@ -738,16 +745,13 @@ export function useFileBrowserVirtualLayout(options: {
   }
 
   async function ensureEntryElementInView(
-    path: string,
+    entryElement: HTMLElement,
     row: FileBrowserVirtualRow,
     align: ScrollLogicalPosition,
   ) {
-    await nextTick();
-
     const viewport = scrollViewportRef.value;
-    const entryElement = getEntryElement(path);
 
-    if (!viewport || !entryElement) {
+    if (!viewport) {
       return;
     }
 
@@ -874,7 +878,8 @@ export function useFileBrowserVirtualLayout(options: {
     await nextTick();
   }
 
-  async function scrollToPath(path: string, align: ScrollLogicalPosition = 'nearest'): Promise<boolean> {
+  const scrollToPath: ScrollToFileBrowserPath = async (path, align = 'nearest', onReveal) => {
+    const requestId = ++scrollRequestId;
     const row = findRowByPath(path);
 
     if (!row) {
@@ -888,19 +893,24 @@ export function useFileBrowserVirtualLayout(options: {
         requestAnimationFrame(() => resolveFrame());
       });
 
+      if (requestId !== scrollRequestId) return false;
+
       const entryElement = getEntryElement(path);
 
       if (entryElement) {
         if (scrollAxis.value === 'y') {
-          await ensureEntryElementInView(path, row, align);
+          await ensureEntryElementInView(entryElement, row, align);
         }
 
+        if (requestId !== scrollRequestId) return false;
+
+        onReveal?.(entryElement);
         return true;
       }
     }
 
     return false;
-  }
+  };
 
   async function scrollToIndex(index: number, align: ScrollLogicalPosition = 'nearest'): Promise<boolean> {
     const entry = options.entries.value[index];
@@ -953,6 +963,7 @@ export function useFileBrowserVirtualLayout(options: {
   }, { flush: 'post' });
 
   onBeforeUnmount(() => {
+    scrollRequestId += 1;
     disconnectViewportResizeObserver();
   });
 
