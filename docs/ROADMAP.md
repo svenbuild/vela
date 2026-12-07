@@ -77,6 +77,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Feature | Status | Checked |
 | --- | --- | --- |
 | USB drives: mount, unmount, eject | wip | |
+| Windows subst drives in the drive list | done | Windows VM: `subst X:` appears and `subst X: /D` disappears without Refresh, X: opens. Subst onto a network folder counts as subst. Kept out of automatic search roots. |
 | Network: SMB, SFTP, NFS | done | Linux GVfs with a Network view, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Mount roots are protected from file actions. Disconnect and cancelled connections check the live mount identity. Network capacity is fetched separately from the mount list. Windows SMB via UNC paths and mapped drives with native credential prompts. |
 | Clipboard with other apps (Wayland, X11, Windows) | done | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
 | Windows clipboard change notifications | done | Clipboard format listener, with polling if registration fails. |
