@@ -665,6 +665,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         app.state::<startup_storage_bootstrap::StartupStorageBootstrapState>()
             .inner(),
     );
+    startup_storage_bootstrap::migrate_legacy_virtual_paths(app.handle());
     // Repair can rewrite the user's real default-file-manager registry
     // integration, which lives outside the app folders, so isolated e2e runs skip it.
     #[cfg(windows)]

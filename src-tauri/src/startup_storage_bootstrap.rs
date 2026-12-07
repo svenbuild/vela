@@ -136,13 +136,20 @@ fn migrate_legacy_user_storage_files_in_user_data_dir(app_user_data_dir: &Path) 
             }
         }
     }
+}
 
-    for path in user_storage_file_paths(app_user_data_dir) {
-        migrate_legacy_virtual_paths(&path);
+/// Runs after `recover_user_storage_files`, so a file restored from its backup is migrated too.
+pub fn migrate_legacy_virtual_paths(app_handle: &tauri::AppHandle) {
+    let Ok(app_data_dir) = crate::app_dirs::app_data_dir(app_handle) else {
+        return;
+    };
+
+    for path in user_storage_file_paths(&build_app_user_data_dir(&app_data_dir)) {
+        migrate_legacy_virtual_paths_in_file(&path);
     }
 }
 
-fn migrate_legacy_virtual_paths(path: &Path) {
+fn migrate_legacy_virtual_paths_in_file(path: &Path) {
     let Ok(content) = fs::read_to_string(path) else {
         return;
     };
@@ -425,8 +432,9 @@ pub async fn get_startup_storage_bootstrap(
 mod tests {
     use super::{
         build_app_user_data_dir, load_storage_file,
-        migrate_legacy_user_storage_files_in_user_data_dir, recover_storage_file,
-        StartupStorageFileBootstrap, StorageFileRecovery, MISSING_STATUS, READY_STATUS,
+        migrate_legacy_user_storage_files_in_user_data_dir, migrate_legacy_virtual_paths_in_file,
+        recover_storage_file, StartupStorageFileBootstrap, StorageFileRecovery, MISSING_STATUS,
+        READY_STATUS,
     };
     use crate::user_storage_files_config::user_storage_files_config;
     use serde_json::Value;
@@ -621,17 +629,16 @@ mod tests {
     }
 
     #[test]
-    fn migrates_legacy_virtual_paths_in_storage_files() {
+    fn migrates_legacy_virtual_paths_in_storage_file() {
         let temp_dir = tempfile::tempdir().unwrap();
-        let config = user_storage_files_config();
-        let workspaces_path = temp_dir.path().join(&config.file_names.workspaces);
+        let workspaces_path = temp_dir.path().join("workspaces.json");
         fs::write(
             &workspaces_path,
             r#"{"tabs":[{"path":"sfm://locations"},{"path":"/home/sfm://x"}],"sfm://network":1}"#,
         )
         .unwrap();
 
-        migrate_legacy_user_storage_files_in_user_data_dir(temp_dir.path());
+        migrate_legacy_virtual_paths_in_file(&workspaces_path);
 
         assert_eq!(
             fs::read_to_string(&workspaces_path).unwrap(),
