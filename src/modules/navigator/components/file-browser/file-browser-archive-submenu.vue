@@ -26,7 +26,7 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
 import normalizePath, { getParentPath, getPathDisplayName, joinPath } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
-import { CREATABLE_ARCHIVE_EXTENSIONS, isArchiveFileName } from '@/utils/archive-browse';
+import { CREATABLE_ARCHIVE_EXTENSIONS, isArchiveEntryPath, isArchiveFileName } from '@/utils/archive-browse';
 
 const props = defineProps<{
   selectedEntries: DirEntry[];
@@ -111,9 +111,13 @@ const archiveEntry = computed(() => (extractFolderName.value ? props.selectedEnt
 const showExtractSubmenu = computed(() => archiveEntry.value !== null);
 
 // Files that are zips inside (.docx, .jar, .apk) can still be compressed; only a name that
-// says archive hides it.
+// says archive hides it. Entries inside an archive are not files on disk, so they cannot.
 const showCompressSubmenu = computed(() => {
   const [entry] = props.selectedEntries;
+
+  if (props.selectedEntries.some(selectedEntry => isArchiveEntryPath(selectedEntry.path))) {
+    return false;
+  }
 
   if (props.selectedEntries.length !== 1 || entry.is_dir) {
     return props.selectedEntries.length > 0;

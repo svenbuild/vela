@@ -148,10 +148,12 @@ watch(() => props.entry, (entry) => {
 }, { immediate: true });
 
 window.addEventListener('keydown', handleKeydown, true);
+window.addEventListener('focusin', handleFocusIn);
 
 onBeforeUnmount(() => {
   stopTracking();
   window.removeEventListener('keydown', handleKeydown, true);
+  window.removeEventListener('focusin', handleFocusIn);
 });
 
 async function submit() {
@@ -189,6 +191,16 @@ function handleBlur(event: FocusEvent) {
   }
 
   void submit();
+}
+
+// A menu that started the rename (the context menu) gives the focus back to the row when it
+// closes, after the editor took it; the editor takes it again, with the name still selected.
+function handleFocusIn(event: FocusEvent) {
+  const entryElement = findEntryElement();
+
+  if (position.value && entryElement && event.target === entryElement) {
+    inputRef.value?.focus();
+  }
 }
 
 // Listens on window in the capture phase, before the app shortcuts on document, so Escape,

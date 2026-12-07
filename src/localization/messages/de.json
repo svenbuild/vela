@@ -1285,7 +1285,8 @@
       "readOnly": {
         "rar": "Schreibgeschützt: RAR-Archive können nicht geändert werden",
         "nested": "Schreibgeschützt: Archiv in einem Archiv",
-        "encrypted": "Schreibgeschützt: verschlüsseltes Archiv"
+        "encrypted": "Schreibgeschützt: verschlüsseltes Archiv",
+        "file": "Schreibgeschützt: keine Schreibrechte für die Archivdatei"
       }
     },
     "kind": "Typ",

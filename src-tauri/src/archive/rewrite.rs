@@ -809,7 +809,9 @@ mod tests {
         let mut writer = zip::ZipWriter::new(fs::File::create(&fifo_zip).unwrap());
         writer.start_file("docs/a.txt", options).unwrap();
         writer.write_all(b"a").unwrap();
-        let fifo_mode = options.external_attributes(0o010644 << 16);
+        // Made on Unix, as the zip writer would mark it a DOS entry on Windows (whose unix
+        // mode then reads as a plain file).
+        let fifo_mode = options.system(zip::System::Unix).external_attributes(0o010644 << 16);
         writer.start_file("docs/pipe", fifo_mode).unwrap();
         writer.finish().unwrap();
 

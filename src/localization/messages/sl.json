@@ -1317,7 +1317,8 @@
       "readOnly": {
         "rar": "Samo za branje: arhivov RAR ni mogoče spremeniti",
         "nested": "Samo za branje: arhiv v arhivu",
-        "encrypted": "Samo za branje: šifriran arhiv"
+        "encrypted": "Samo za branje: šifriran arhiv",
+        "file": "Samo za branje: datoteka arhiva je zaščitena pred pisanjem"
       }
     },
     "kind": "Tip",

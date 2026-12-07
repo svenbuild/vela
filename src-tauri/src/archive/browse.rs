@@ -192,6 +192,22 @@ fn session_folder() -> Result<PathBuf, String> {
     Ok(folder.clone().unwrap_or_default())
 }
 
+/// Whether Vela may write the archive file (on Windows: it is not marked read-only).
+#[cfg(unix)]
+fn is_writable(file: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(path) = std::ffi::CString::new(file.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // SAFETY: `path` is a valid C string that lives for the call.
+    unsafe { libc::access(path.as_ptr(), libc::W_OK) == 0 }
+}
+
+#[cfg(not(unix))]
+fn is_writable(file: &Path) -> bool {
+    fs::metadata(file).is_ok_and(|metadata| !metadata.permissions().readonly())
+}
+
 /// A place inside an archive.
 pub struct Location {
     /// The archive file on disk; for an archive inside an archive, its unpacked copy.
@@ -222,6 +238,8 @@ impl Location {
             Some("nested")
         } else if self.index.encrypted {
             Some("encrypted")
+        } else if !is_writable(&self.file) {
+            Some("file")
         } else {
             None
         }
@@ -739,6 +757,19 @@ pub(crate) mod tests {
         )
         .unwrap();
         assert_eq!(fs::read(dest.join("file")).unwrap(), b"data");
+    }
+
+    #[test]
+    fn write_protected_archive_files_are_listed_read_only() {
+        let temp = tempfile::tempdir().unwrap();
+        let zip = temp.path().join("locked.zip");
+        write_zip(&zip, &[("a.txt", b"a")]);
+        let mut permissions = fs::metadata(&zip).unwrap().permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&zip, permissions).unwrap();
+
+        let top = read_folder(&zip.to_string_lossy()).unwrap().unwrap();
+        assert_eq!(top.archive.unwrap().read_only.as_deref(), Some("file"));
     }
 
     #[test]

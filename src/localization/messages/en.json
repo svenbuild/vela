@@ -1347,7 +1347,8 @@
       "readOnly": {
         "rar": "Read-only: RAR archives cannot be changed",
         "nested": "Read-only: archive inside an archive",
-        "encrypted": "Read-only: encrypted archive"
+        "encrypted": "Read-only: encrypted archive",
+        "file": "Read-only: the archive file is write-protected"
       }
     },
     "kind": "Type",

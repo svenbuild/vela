@@ -1283,7 +1283,8 @@
       "readOnly": {
         "rar": "Sola lettura: gli archivi RAR non possono essere modificati",
         "nested": "Sola lettura: archivio dentro un archivio",
-        "encrypted": "Sola lettura: archivio cifrato"
+        "encrypted": "Sola lettura: archivio cifrato",
+        "file": "Sola lettura: il file dell'archivio è protetto da scrittura"
       }
     },
     "kind": "Tipo",

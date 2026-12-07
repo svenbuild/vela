@@ -1283,7 +1283,8 @@
       "readOnly": {
         "rar": "Salt okunur: RAR arşivleri değiştirilemez",
         "nested": "Salt okunur: arşiv içinde arşiv",
-        "encrypted": "Salt okunur: şifreli arşiv"
+        "encrypted": "Salt okunur: şifreli arşiv",
+        "file": "Salt okunur: arşiv dosyası yazmaya karşı korumalı"
       }
     },
     "kind": "Tip",

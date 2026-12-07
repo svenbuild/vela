@@ -1283,7 +1283,8 @@
       "readOnly": {
         "rar": "Chỉ đọc: không thể thay đổi tệp nén RAR",
         "nested": "Chỉ đọc: tệp nén nằm trong tệp nén khác",
-        "encrypted": "Chỉ đọc: tệp nén được mã hóa"
+        "encrypted": "Chỉ đọc: tệp nén được mã hóa",
+        "file": "Chỉ đọc: tệp nén được bảo vệ chống ghi"
       }
     },
     "kind": "Loại",
