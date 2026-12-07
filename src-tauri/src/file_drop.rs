@@ -20,7 +20,7 @@ pub(crate) enum DropOperation {
 }
 
 #[cfg(unix)]
-fn path_volume(path: &Path, follow_link: bool) -> Option<String> {
+pub(crate) fn path_volume(path: &Path, follow_link: bool) -> Option<String> {
     use std::os::unix::fs::MetadataExt;
 
     let metadata = if follow_link {
@@ -33,7 +33,7 @@ fn path_volume(path: &Path, follow_link: bool) -> Option<String> {
 }
 
 #[cfg(windows)]
-fn path_volume(path: &Path, follow_link: bool) -> Option<String> {
+pub(crate) fn path_volume(path: &Path, follow_link: bool) -> Option<String> {
     use std::os::windows::ffi::OsStrExt;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::MAX_PATH;

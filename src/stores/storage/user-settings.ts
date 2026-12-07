@@ -663,10 +663,29 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     });
   }
 
+  /** One write for all pairs; within one call no new path is the old path of another pair. */
   async function handlePathsMoved(movedPaths: MovedPathPair[]) {
-    for (const movedPath of movedPaths) {
-      await handlePathRenamed(movedPath.from, movedPath.to);
-    }
+    await updateFolderSettings(() => {
+      const folderSettings = userSettings.value.navigator.folderSettings;
+
+      if (!folderSettings || typeof folderSettings !== 'object') {
+        return null;
+      }
+
+      let current = folderSettings as StoredNavigatorFolderSettingsMap;
+      let changed = false;
+
+      for (const { from, to } of movedPaths) {
+        const next = remapNavigatorFolderSettingsPaths(current, from, to);
+
+        if (next) {
+          current = next;
+          changed = true;
+        }
+      }
+
+      return changed ? current : null;
+    });
   }
 
   function getFolderSettingsUnderPaths(paths: string[]): StoredNavigatorFolderSettingsMap {

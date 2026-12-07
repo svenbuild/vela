@@ -80,6 +80,8 @@ import {
   PanelRightIcon,
   PanelBottomIcon,
   SquareXIcon,
+  Undo2Icon,
+  Redo2Icon,
 } from '@lucide/vue';
 import type { Component } from 'vue';
 import {
@@ -138,6 +140,8 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   delete: Trash2Icon,
   deletePermanently: Trash2Icon,
   rename: PencilIcon,
+  undo: Undo2Icon,
+  redo: Redo2Icon,
   escape: XIcon,
   quickView: EyeIcon,
   print: PrinterIcon,

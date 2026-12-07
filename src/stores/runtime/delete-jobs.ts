@@ -8,7 +8,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
-import { showOperationToast, type UndoAction } from '@/utils/operation-toast';
+import { showOperationToast } from '@/utils/operation-toast';
+import { useUndoHistoryStore, type HistoryEntry } from './undo-history';
 import uniqueId from '@/utils/unique-id';
 import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
 import { useStatusCenterStore } from './status-center';
@@ -28,6 +29,8 @@ interface DeleteJobFinishedPayload {
   useTrash: boolean;
   error: string | null;
   deletedPaths: string[];
+  /** The trash entry of each deleted path, when it went to the trash. */
+  trashIds: (string | null)[];
 }
 
 export interface DeleteJobResult {
@@ -35,17 +38,39 @@ export interface DeleteJobResult {
   cancelled: boolean;
   error: string | null;
   deletedPaths: string[];
+  trashIds: (string | null)[];
 }
 
 export interface StartDeleteJobOptions {
   label: string;
   displayPath: string;
-  getUndo?: (trashedPaths: string[]) => UndoAction | null;
+  getHistoryEntry?: (trashedPaths: string[], trashIds: (string | null)[]) => HistoryEntry | null;
+}
+
+function getTrashHistoryEntry(
+  payload: DeleteJobFinishedPayload,
+  getHistoryEntry: StartDeleteJobOptions['getHistoryEntry'],
+) {
+  return payload.useTrash && payload.deletedPaths.length > 0
+    ? getHistoryEntry?.(payload.deletedPaths, payload.trashIds) ?? null
+    : null;
+}
+
+/** A cancelled or failed job can still undo the items it finished. */
+function recordFinishedPart(
+  payload: DeleteJobFinishedPayload,
+  getHistoryEntry: StartDeleteJobOptions['getHistoryEntry'],
+) {
+  const entry = getTrashHistoryEntry(payload, getHistoryEntry);
+
+  if (entry) {
+    useUndoHistoryStore().record(entry);
+  }
 }
 
 function toastDeleteSuccess(
   payload: DeleteJobFinishedPayload,
-  getUndo: StartDeleteJobOptions['getUndo'],
+  getHistoryEntry: StartDeleteJobOptions['getHistoryEntry'],
 ) {
   const deletedCount = payload.deletedPaths.length;
   const titleKey = payload.useTrash
@@ -56,7 +81,7 @@ function toastDeleteSuccess(
     title: i18n.global.t(titleKey, { totalAmount: deletedCount }),
     paths: { sources: payload.deletedPaths },
     duration: 2500,
-    undo: payload.useTrash ? getUndo?.(payload.deletedPaths) : null,
+    history: getTrashHistoryEntry(payload, getHistoryEntry),
   });
 }
 
@@ -66,7 +91,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     string,
     {
       resolve: (result: DeleteJobResult) => void;
-      getUndo: StartDeleteJobOptions['getUndo'];
+      getHistoryEntry: StartDeleteJobOptions['getHistoryEntry'];
     }
   >();
 
@@ -122,21 +147,24 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
 
         if (payload.cancelled) {
           statusCenterStore.completeOperation(payload.jobId, 'cancelled');
+          recordFinishedPart(payload, handlers.getHistoryEntry);
           handlers.resolve({
             success: false,
             cancelled: true,
             error: null,
             deletedPaths: payload.deletedPaths,
+            trashIds: payload.trashIds,
           });
         }
         else if (payload.success) {
           statusCenterStore.completeOperation(payload.jobId, 'completed');
-          toastDeleteSuccess(payload, handlers.getUndo);
+          toastDeleteSuccess(payload, handlers.getHistoryEntry);
           handlers.resolve({
             success: true,
             cancelled: false,
             error: null,
             deletedPaths: payload.deletedPaths,
+            trashIds: payload.trashIds,
           });
         }
         else {
@@ -158,11 +186,13 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
             },
             duration: 5000,
           });
+          recordFinishedPart(payload, handlers.getHistoryEntry);
           handlers.resolve({
             success: false,
             cancelled: false,
             error: errorText,
             deletedPaths: payload.deletedPaths,
+            trashIds: payload.trashIds,
           });
         }
       },
@@ -183,7 +213,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     return new Promise((resolve, reject) => {
       completionHandlers.set(jobId, {
         resolve,
-        getUndo: options.getUndo,
+        getHistoryEntry: options.getHistoryEntry,
       });
       statusCenterStore.addOperation({
         id: jobId,

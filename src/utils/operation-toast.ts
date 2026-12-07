@@ -5,8 +5,7 @@
 import { markRaw } from 'vue';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
-
-export type UndoAction = () => Promise<void>;
+import { useUndoHistoryStore, type HistoryEntry } from '@/stores/runtime/undo-history';
 
 export type OperationToastPaths = {
   sources: string[];
@@ -15,31 +14,20 @@ export type OperationToastPaths = {
 
 const UNDO_TOAST_DURATION_MS = 8000;
 
-async function runUndo(undo: UndoAction) {
-  try {
-    await undo();
-  }
-  catch (error) {
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: i18n.global.t('notifications.undoFailed'),
-          description: error instanceof Error ? error.message : String(error),
-        },
-      },
-      duration: 5000,
-    });
-  }
-}
-
+/** Shows the result of an operation. A history entry is recorded for Ctrl+Z and gets an Undo button. */
 export function showOperationToast(options: {
   title: string;
   description?: string;
   paths?: OperationToastPaths;
   duration?: number;
-  undo?: UndoAction | null;
+  history?: HistoryEntry | null;
 }) {
-  const { title, description = '', paths, undo } = options;
+  const { title, description = '', paths, history } = options;
+  const undoHistoryStore = useUndoHistoryStore();
+
+  if (history) {
+    undoHistoryStore.record(history);
+  }
 
   const toastId = toast.custom(markRaw(ToastStatic), {
     componentProps: {
@@ -47,15 +35,15 @@ export function showOperationToast(options: {
         title,
         description,
         paths,
-        ...(undo && {
+        ...(history && {
           actionText: i18n.global.t('notifications.undo'),
           onAction: () => {
             toast.dismiss(toastId);
-            void runUndo(undo);
+            void undoHistoryStore.undoEntry(history);
           },
         }),
       },
     },
-    duration: undo ? UNDO_TOAST_DURATION_MS : options.duration,
+    duration: history ? UNDO_TOAST_DURATION_MS : options.duration,
   });
 }

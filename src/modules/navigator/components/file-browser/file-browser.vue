@@ -10,6 +10,8 @@ import type { Tab } from '@/types/workspaces';
 import type { NavigatorViewMode } from '@/types/user-settings';
 import { getScrollRestorationKey } from '@/stores/runtime/scroll-restoration';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { canonicalizePath } from '@/utils/normalize-path';
+import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
 import { useFileBrowser } from './composables/use-file-browser';
 import { useOpenCopiedPath } from './composables/use-open-copied-path';
 import { provideFileBrowserContext } from './composables/use-file-browser-context';
@@ -17,8 +19,8 @@ import FileBrowserContent from './file-browser-content.vue';
 import FileBrowserToolbar from './file-browser-toolbar.vue';
 import FileBrowserStatusBar from './file-browser-status-bar.vue';
 import { useExternalClipboardContext } from '@/modules/navigator/components/clipboard-toolbar/external-clipboard-context';
-import FileBrowserRenameDialog from './file-browser-rename-dialog.vue';
-import FileBrowserNewItemDialog from './file-browser-new-item-dialog.vue';
+import FileBrowserInlineRename from './file-browser-inline-rename.vue';
+import FileBrowserBatchRenameDialog from './file-browser-batch-rename-dialog.vue';
 import FileBrowserOpenWithDialog from './file-browser-open-with-dialog.vue';
 import FileBrowserInboundDragOverlay from './file-browser-inbound-drag-overlay.vue';
 import FileBrowserConflictDialog from './file-browser-conflict-dialog.vue';
@@ -93,6 +95,11 @@ const fb = useFileBrowser({
   entryFilter: () => props.entryFilter,
   interceptFileOpen: props.interceptFileOpen,
 });
+
+const batchRenameFolderNames = computed(() => fb.dirContents.value?.entries.map(entry => entry.name) ?? []);
+const batchRenameFoldsCase = computed(() =>
+  shouldFoldPathCaseForComparison(canonicalizePath(fb.currentPath.value)),
+);
 
 const externalClipboardContext = useExternalClipboardContext();
 const userSettingsStore = useUserSettingsStore();
@@ -291,6 +298,7 @@ defineExpose({
   pasteItems: fb.pasteItems,
   deleteItems: fb.deleteItems,
   startRename: fb.startRename,
+  startBatchRename: fb.startBatchRename,
   quickView: fb.quickView,
   printEntry: fb.printEntry,
   openProperties: fb.openProperties,
@@ -364,18 +372,19 @@ defineExpose({
       />
     </div>
 
-    <FileBrowserRenameDialog
-      v-model:open="fb.isRenameDialogOpen.value"
+    <FileBrowserInlineRename
       :entry="fb.renameState.value.entry"
-      @confirm="fb.handleRenameConfirm"
-      @cancel="fb.handleRenameCancel"
+      :root="fileBrowserRef"
+      :confirm="fb.confirmRename"
+      @cancel="fb.cancelRename"
     />
 
-    <FileBrowserNewItemDialog
-      v-model:open="fb.isNewItemDialogOpen.value"
-      :type="fb.newItemDialogState.value.type"
-      @confirm="fb.handleNewItemConfirm"
-      @cancel="fb.handleNewItemCancel"
+    <FileBrowserBatchRenameDialog
+      :entries="fb.batchRenameEntries.value"
+      :folder-names="batchRenameFolderNames"
+      :fold-case="batchRenameFoldsCase"
+      @apply="fb.applyBatchRename"
+      @cancel="fb.closeBatchRename"
     />
 
     <FileBrowserOpenWithDialog

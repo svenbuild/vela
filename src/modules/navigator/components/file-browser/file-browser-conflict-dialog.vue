@@ -17,6 +17,8 @@ import {
 } from '@lucide/vue';
 import type { ConflictItem, ConflictResolution, ConflictResolutionPayload } from '@/stores/runtime/clipboard';
 import toReadableBytes from '@/utils/to-readable-bytes';
+import { isConflictResolutionAllowed } from '@/composables/use-conflict-resolution-dialog';
+import { formatDate } from './utils';
 import {
   Dialog,
   DialogContent,
@@ -52,7 +54,6 @@ const emit = defineEmits<{
 const isOpen = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
-const sizeSeparator = ' \u2192 ';
 const skipIdenticalSwitchId = useId();
 
 const skipIdenticalFiles = ref(false);
@@ -106,9 +107,7 @@ const defaultRowResolution = computed((): ConflictResolution => {
 
 const rowResolutions = ref<Record<string, ConflictResolution>>({});
 
-function isResolutionAllowed(conflict: ConflictItem, resolution: ConflictResolution): boolean {
-  return resolution !== 'replace' || !conflict.replace_removes_source;
-}
+const isResolutionAllowed = isConflictResolutionAllowed;
 
 function getRowResolution(conflict: ConflictItem): ConflictResolution {
   const resolution = rowResolutions.value[conflict.destination_path] ?? defaultRowResolution.value;
@@ -146,12 +145,22 @@ const replaceCount = computed(() => {
   return count;
 });
 
-function formatSize(size: number | null): string {
-  if (size === null || size === undefined) {
-    return '';
+/** Size and date modified, the facts Windows shows to compare two files. */
+function describeItem(size: number | null, modifiedMs: number | null): string {
+  return [
+    size === null ? '' : toReadableBytes(size),
+    modifiedMs === null ? '' : formatDate(modifiedMs),
+  ].filter(Boolean).join(' · ');
+}
+
+function newerSide(conflict: ConflictItem): 'source' | 'destination' | null {
+  const { source_modified_ms: source, destination_modified_ms: destination } = conflict;
+
+  if (source === null || destination === null || source === destination) {
+    return null;
   }
 
-  return toReadableBytes(size);
+  return source > destination ? 'source' : 'destination';
 }
 
 function setRowResolution(destinationPath: string, value: unknown) {
@@ -343,20 +352,16 @@ const resolutionSelectOptions = computed(() => {
               >
                 {{ t('conflictDialog.typeMismatch') }}
               </span>
-              <span
-                v-else-if="conflict.source_size !== null || conflict.destination_size !== null"
-                class="conflict-dialog__row-sizes"
-              >
-                <template v-if="conflict.source_size !== null">
-                  {{ t('conflictDialog.sourceSize', { size: formatSize(conflict.source_size) }) }}
-                </template>
-                <span v-if="conflict.source_size !== null && conflict.destination_size !== null">
-                  {{ sizeSeparator }}
+              <template v-else-if="conflict.source_size !== null || conflict.destination_size !== null">
+                <span class="conflict-dialog__row-sizes">
+                  {{ t('conflictDialog.sourceSize', { size: describeItem(conflict.source_size, conflict.source_modified_ms) }) }}
+                  <em v-if="newerSide(conflict) === 'source'">{{ t('conflictDialog.newer') }}</em>
                 </span>
-                <template v-if="conflict.destination_size !== null">
-                  {{ t('conflictDialog.destinationSize', { size: formatSize(conflict.destination_size) }) }}
-                </template>
-              </span>
+                <span class="conflict-dialog__row-sizes">
+                  {{ t('conflictDialog.destinationSize', { size: describeItem(conflict.destination_size, conflict.destination_modified_ms) }) }}
+                  <em v-if="newerSide(conflict) === 'destination'">{{ t('conflictDialog.newer') }}</em>
+                </span>
+              </template>
               <span
                 v-else-if="conflict.source_is_dir"
                 class="conflict-dialog__row-sizes"
@@ -576,6 +581,16 @@ const resolutionSelectOptions = computed(() => {
 .conflict-dialog__row-sizes {
   color: hsl(var(--muted-foreground));
   font-size: 12px;
+}
+
+.conflict-dialog__row-sizes em {
+  color: var(--vela-fg);
+  font-family: var(--vela-font-mono);
+  font-size: var(--vela-label);
+  font-style: normal;
+  letter-spacing: var(--vela-label-track);
+  margin-inline-start: 6px;
+  text-transform: uppercase;
 }
 
 .conflict-dialog__row-select {

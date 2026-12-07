@@ -800,7 +800,9 @@
     "deleteCurrentDirectoryFromDrive": "Supprimer le répertoire actuel du lecteur",
     "toggleCommandPalette": "Open / close command palette",
     "navigateFirst": "Sélectionner le premier élément",
-    "navigateLast": "Sélectionner le dernier élément"
+    "navigateLast": "Sélectionner le dernier élément",
+    "undo": "Annuler la dernière opération sur les fichiers",
+    "redo": "Rétablir la dernière opération annulée"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -885,7 +887,8 @@
     "storageResetToDefaults": "Les données enregistrées ont été réinitialisées",
     "storageResetToDefaultsDescription": "Certaines données enregistrées étaient endommagées et aucune sauvegarde n'était disponible, elles ont donc été réinitialisées aux valeurs par défaut.",
     "undo": "Annuler l'opération",
-    "undoFailed": "Impossible d'annuler l'opération"
+    "undoFailed": "Impossible d'annuler l'opération",
+    "redoFailed": "Impossible de rétablir"
   },
   "contextMenus": {
     "dirItem": {
@@ -1091,12 +1094,13 @@
     "actionForItem": "Action pour ce conflit",
     "replaceOverview": "{replaced} sur {total} éléments seront remplacés dans la destination",
     "checkingConflicts": "Vérification des conflits…",
-    "skipIdenticalFiles": "Ignorer {n} fichier de même taille et de même date | Ignorer {n} fichiers de même taille et de même date"
+    "skipIdenticalFiles": "Ignorer {n} fichier de même taille et de même date | Ignorer {n} fichiers de même taille et de même date",
+    "newer": "Plus récent"
   },
   "topLevelConflictDialog": {
     "title": "Des éléments existent déjà",
     "description": "0 éléments portant ces noms existent déjà dans ce dossier. | 1 élément portant ce nom existe déjà dans ce dossier. | {n} éléments portant ces noms existent déjà dans ce dossier. | {n} éléments portant ces noms existent déjà dans ce dossier.",
-    "hint": "Choisissez Renommer pour créer des éléments renommés, ou Fusionner pour examiner les conflits dans les éléments existants.",
+    "hint": "Conserver les deux ajoute les éléments avec un numéro, comme « nom (2) ». Fusionner combine les dossiers et demande quoi faire pour chaque fichier présent des deux côtés.",
     "rename": "Renommer",
     "merge": "Fusionner",
     "moreItems": "+ {count} élément de plus | + {count} éléments de plus"
@@ -1335,7 +1339,8 @@
       "details": "Détails",
       "tiles": "Mosaïques"
     },
-    "linkNeedsParent": "La création d’un lien nécessite un dossier parent."
+    "linkNeedsParent": "La création d’un lien nécessite un dossier parent.",
+    "invalidNameHint": "Un nom ne peut pas être vide ni contenir \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "Chargement des programmes...",
@@ -1408,7 +1413,11 @@
       "pending": "En attente",
       "cancelling": "Annulation…"
     },
-    "toolbarActiveCount": "0 opérations | 1 opération | {n} opérations | {n} opérations"
+    "toolbarActiveCount": "0 opérations | 1 opération | {n} opérations | {n} opérations",
+    "paused": "En pause",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "timeLeft": "{time} restantes"
   },
   "recalculate": "Recalculate",
   "lanShare": {
@@ -1481,5 +1490,38 @@
       "itemCount": "{count} élément | {count} éléments",
       "sourceLimit": "Certains éléments de la galerie ne sont pas affichés."
     }
+  },
+  "undoHistory": {
+    "changedSince": "« {name} » a été modifié sur le disque depuis, il est donc laissé tel quel.",
+    "notInTrash": "« {name} » est introuvable dans la poubelle."
+  },
+  "newItem": {
+    "folderName": "Nouveau dossier",
+    "fileName": "Nouveau document texte.txt"
+  },
+  "batchRename": {
+    "title": "Renommer {n} éléments",
+    "description": "L'extension de chaque élément est conservée.",
+    "pattern": "Modèle",
+    "findReplace": "Rechercher et remplacer",
+    "newName": "Nouveau nom",
+    "patternHint": "{'{name}'} est l'ancien nom, {'{n}'} le numéro.",
+    "startAt": "Commencer à",
+    "digits": "Chiffres",
+    "find": "Rechercher",
+    "replaceWith": "Remplacer par",
+    "matchCase": "Respecter la casse",
+    "preview": "Aperçu",
+    "changedCount": "Modifications : {n} sur {total}",
+    "apply": "Renommer",
+    "renamedItems": "{n} élément renommé | {n} éléments renommés",
+    "problems": {
+      "invalid": "Nom non valide",
+      "duplicate": "Utilisé deux fois",
+      "exists": "Nom déjà pris"
+    },
+    "problemCount": "{n} problème | {n} problèmes",
+    "moreRows": "{n} autre élément non affiché | {n} autres éléments non affichés",
+    "notRestored": "Impossible de rétablir l’ancien nom de :\n{paths}"
   }
 }

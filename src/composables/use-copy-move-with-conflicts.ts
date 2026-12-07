@@ -10,10 +10,17 @@ import { invalidateGalleryListings } from '@/modules/gallery/utils/gallery-listi
 import type {
   ConflictItem,
   ConflictResolution,
+  MovedPathPair,
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
-import { createMoveUndo } from '@/composables/file-operation-undo';
+import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
+import {
+  createCreatedItemsEntry,
+  createMoveEntry,
+  readPathStates,
+  type PathState,
+} from '@/composables/file-operation-undo';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
 import { useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
 import { useTopLevelNameConflictDialog } from '@/composables/use-top-level-name-conflict-dialog';
@@ -31,6 +38,29 @@ import {
   type CopyMoveJobOutcome,
   type CopyMoveOperationType,
 } from '@/utils/copy-move-operation';
+
+function copyHistoryEntry(copiedPaths: MovedPathPair[], statesAfter?: Promise<PathState[]>) {
+  return createCreatedItemsEntry(copiedPaths.map(copiedPath => copiedPath.to), statesAfter);
+}
+
+/**
+ * Undo trashes the new copies or moves the items back. A replaced file cannot come back, and
+ * a merge into existing folders is not reported item by item, so those have no undo. Copies
+ * that only add files (new or kept both) report exactly those files.
+ */
+function getHistoryEntry(
+  isCopy: boolean,
+  perPathResolutions: PathResolutionEntry[] | undefined,
+  mergesFolders: boolean,
+) {
+  if (!perPathResolutions) {
+    return isCopy ? copyHistoryEntry : createMoveEntry;
+  }
+
+  const onlyAddsFiles = isCopy && !mergesFolders
+    && perPathResolutions.every(entry => entry.resolution !== 'replace');
+  return onlyAddsFiles ? copyHistoryEntry : undefined;
+}
 
 export function useCopyMoveWithConflicts() {
   const { t } = useI18n();
@@ -90,10 +120,20 @@ export function useCopyMoveWithConflicts() {
 
     let conflictResolution: ConflictResolution | null = null;
     let perPathResolutions: PathResolutionEntry[] | undefined;
+    let mergesFolders = false;
     const topLevelConflicts = await getTopLevelNameConflicts(remainingSourcePaths, destinationPath);
 
     if (topLevelConflicts.length > 0) {
-      const topLevelConflictDecision = await showTopLevelNameConflictDialog(topLevelConflicts);
+      // Keep both or merge is only a question when a folder takes part on either side;
+      // file conflicts go straight to the per-file choice.
+      const sourceIsDirByPath = new Map(sourcePaths.map((path, index) => [path, sourcePathIsDir[index]]));
+      const destinationIsDir = await resolveSourcePathIsDir(topLevelConflicts.map(conflict => conflict.destinationPath));
+      mergesFolders = topLevelConflicts.some((conflict, index) =>
+        sourceIsDirByPath.get(conflict.sourcePath) !== false || destinationIsDir[index],
+      );
+      const topLevelConflictDecision = mergesFolders
+        ? await showTopLevelNameConflictDialog(topLevelConflicts)
+        : 'merge';
 
       if (topLevelConflictDecision === null) {
         return {
@@ -131,6 +171,24 @@ export function useCopyMoveWithConflicts() {
     }
 
     const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;
+    const normalHistory = getHistoryEntry(isCopy, perPathResolutions, mergesFolders);
+    // Copies into their own folder and the rest of the paste form one undo step when both can be
+    // undone. Only a copy has such copies, as a move into the same folder is refused above.
+    const combineHistory = samePathSourcePaths.length > 0
+      && remainingSourcePaths.length > 0
+      && normalHistory !== undefined;
+    let samePathCopies: MovedPathPair[] = [];
+    // Read when the first job is done, so changes during the second job are noticed on undo.
+    let samePathStates: Promise<PathState[]> = Promise.resolve([]);
+
+    // When the second job does not run, the copies of the first keep their own undo step.
+    function recordSamePathCopies() {
+      const entry = combineHistory ? copyHistoryEntry(samePathCopies, samePathStates) : null;
+
+      if (entry) {
+        useUndoHistoryStore().record(entry);
+      }
+    }
 
     try {
       const samePathCopyResult = samePathSourcePaths.length > 0
@@ -143,9 +201,27 @@ export function useCopyMoveWithConflicts() {
             {
               label: t('notifications.copyingItems'),
               displayPath,
+              getHistoryEntry: combineHistory ? undefined : copyHistoryEntry,
             },
           )
         : null;
+      samePathCopies = samePathCopyResult?.moved_paths ?? [];
+
+      if (combineHistory) {
+        samePathStates = readPathStates(samePathCopies.map(copy => copy.to));
+      }
+
+      if (samePathCopyResult?.cancelled) {
+        recordSamePathCopies();
+        return {
+          success: false,
+          copiedCount: samePathCopyResult.copied_count ?? 0,
+          cancelled: true,
+          sourcePathIsDir,
+          movedPaths: [],
+        };
+      }
+
       const normalResult = remainingSourcePaths.length > 0
         ? await copyMoveJobsStore.startJob(
             isCopy ? 'copy' : 'move',
@@ -156,9 +232,18 @@ export function useCopyMoveWithConflicts() {
             {
               label: isCopy ? t('notifications.copyingItems') : t('notifications.movingItems'),
               displayPath,
-              getUndo: perPathResolutions ? undefined : createMoveUndo,
+              getHistoryEntry: combineHistory
+                ? transferred => copyHistoryEntry(
+                  [...samePathCopies, ...transferred],
+                  Promise.all([samePathStates, readPathStates(transferred.map(copy => copy.to))])
+                    .then(states => states.flat()),
+                )
+                : normalHistory,
             },
-          )
+          ).catch((error: unknown) => {
+            recordSamePathCopies();
+            throw error;
+          })
         : null;
       const result = normalResult ?? samePathCopyResult;
 

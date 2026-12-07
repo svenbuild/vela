@@ -280,6 +280,40 @@ describe('user settings folder settings path lifecycle', () => {
     });
   });
 
+  it('remaps several moved folders with one write', async () => {
+    const userSettingsStore = useUserSettingsStore();
+    await userSettingsStore.init(createUserSettingsBootstrap('dark'));
+    const folderSettings = {
+      layout: 'grid' as const,
+      viewMode: 'largeIcons' as const,
+      listSortColumn: 'modified' as const,
+      listSortDirection: 'desc' as const,
+      gridSortColumn: 'name' as const,
+      gridSortDirection: 'asc' as const,
+      showHiddenFiles: true,
+      grouping: 'kind' as const,
+    };
+    await userSettingsStore.set('navigator.folderSettings', {
+      'C:/a': folderSettings,
+      'C:/b': folderSettings,
+    });
+    lazyStoreSetMock.mockClear();
+
+    await userSettingsStore.handlePathsMoved([
+      {
+        from: 'C:/a',
+        to: 'C:/.tmp-0',
+      },
+      {
+        from: 'C:/b',
+        to: 'C:/.tmp-1',
+      },
+    ]);
+
+    expect(Object.keys(userSettingsStore.userSettings.navigator.folderSettings ?? {})).toEqual(['C:/.tmp-0', 'C:/.tmp-1']);
+    expect(lazyStoreSetMock).toHaveBeenCalledTimes(1);
+  });
+
   it('removes folder settings when a directory is deleted', async () => {
     const userSettingsStore = useUserSettingsStore();
     await userSettingsStore.init(createUserSettingsBootstrap('dark'));

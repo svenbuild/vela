@@ -435,9 +435,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
       };
 
   const dialogs = useFileBrowserDialogs({
-    renameState: selection.renameState,
-    cancelRename: selection.cancelRename,
-    confirmRename: selection.confirmRename,
     createNewItem: selection.createNewItem,
   });
 
@@ -701,6 +698,12 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     pasteItems: selection.pasteItems,
     deleteItems: selection.deleteItems,
     startRename: selection.startRename,
+    cancelRename: selection.cancelRename,
+    confirmRename: selection.confirmRename,
+    batchRenameEntries: selection.batchRenameEntries,
+    startBatchRename: selection.startBatchRename,
+    closeBatchRename: selection.closeBatchRename,
+    applyBatchRename: selection.applyBatchRename,
     conflictDialogState: selection.conflictDialogState,
     showConflictDialog: selection.showConflictDialog,
     handleConflictResolution: selection.handleConflictResolution,
@@ -733,16 +736,9 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     handleVirtualWheel: virtualLayout.handleWheel,
 
     openWithState: dialogs.openWithState,
-    newItemDialogState: dialogs.newItemDialogState,
-    isRenameDialogOpen: dialogs.isRenameDialogOpen,
-    isNewItemDialogOpen: dialogs.isNewItemDialogOpen,
     openOpenWithDialog: dialogs.openOpenWithDialog,
     closeOpenWithDialog: dialogs.closeOpenWithDialog,
     openNewItemDialog: dialogs.openNewItemDialog,
-    handleRenameConfirm: dialogs.handleRenameConfirm,
-    handleRenameCancel: dialogs.handleRenameCancel,
-    handleNewItemConfirm: dialogs.handleNewItemConfirm,
-    handleNewItemCancel: dialogs.handleNewItemCancel,
 
     isDragging: drag.isDragging,
     dragItems: drag.dragItems,

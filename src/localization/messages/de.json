@@ -800,7 +800,9 @@
     "deleteCurrentDirectoryFromDrive": "Aktuelles Verzeichnis vom Laufwerk löschen",
     "toggleCommandPalette": "Open / close command palette",
     "navigateFirst": "Ersten Eintrag auswählen",
-    "navigateLast": "Letzten Eintrag auswählen"
+    "navigateLast": "Letzten Eintrag auswählen",
+    "undo": "Letzten Dateivorgang rückgängig machen",
+    "redo": "Letzten rückgängig gemachten Dateivorgang wiederholen"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -885,7 +887,8 @@
     "storageResetToDefaults": "Gespeicherte Daten wurden zurückgesetzt",
     "storageResetToDefaultsDescription": "Einige gespeicherte Daten waren beschädigt und es war keine Sicherung vorhanden, daher wurden sie auf die Standardwerte zurückgesetzt.",
     "undo": "Rückgängig",
-    "undoFailed": "Rückgängigmachen fehlgeschlagen"
+    "undoFailed": "Rückgängigmachen fehlgeschlagen",
+    "redoFailed": "Wiederholen nicht möglich"
   },
   "contextMenus": {
     "dirItem": {
@@ -1091,12 +1094,13 @@
     "actionForItem": "Aktion für diesen Konflikt",
     "replaceOverview": "{replaced} von {total} Elementen werden im Ziel ersetzt",
     "checkingConflicts": "Konflikte werden geprüft…",
-    "skipIdenticalFiles": "Überspringe {n} Datei mit derselben Größe und demselben Datum | Überspringe {n} Dateien mit derselben Größe und demselben Datum"
+    "skipIdenticalFiles": "Überspringe {n} Datei mit derselben Größe und demselben Datum | Überspringe {n} Dateien mit derselben Größe und demselben Datum",
+    "newer": "Neuer"
   },
   "topLevelConflictDialog": {
     "title": "Elemente sind bereits vorhanden",
     "description": "0 Elemente mit diesen Namen sind in diesem Ordner bereits vorhanden. | 1 Element mit diesem Namen ist in diesem Ordner bereits vorhanden. | {n} Elemente mit diesen Namen sind in diesem Ordner bereits vorhanden. | {n} Elemente mit diesen Namen sind in diesem Ordner bereits vorhanden.",
-    "hint": "Wähle Umbenennen, um umbenannte Elemente zu erstellen, oder Zusammenführen, um Konflikte in den vorhandenen Elementen zu prüfen.",
+    "hint": "Beide behalten fügt die Elemente mit einer Nummer hinzu, etwa „Name (2)“. Zusammenführen vereint die Ordner und fragt bei jeder Datei nach, die es in beiden gibt.",
     "rename": "Umbenennen",
     "merge": "Zusammenführen",
     "moreItems": "+ {count} weiteres Element | + {count} weitere Elemente"
@@ -1335,7 +1339,8 @@
       "details": "Details",
       "tiles": "Kacheln"
     },
-    "linkNeedsParent": "Ein Link benötigt einen übergeordneten Ordner."
+    "linkNeedsParent": "Ein Link benötigt einen übergeordneten Ordner.",
+    "invalidNameHint": "Ein Name darf nicht leer sein und keines dieser Zeichen enthalten: \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",
@@ -1408,7 +1413,11 @@
       "pending": "Ausstehend",
       "cancelling": "Wird abgebrochen…"
     },
-    "toolbarActiveCount": "0 Vorgänge | 1 Vorgang | {n} Vorgänge | {n} Vorgänge"
+    "toolbarActiveCount": "0 Vorgänge | 1 Vorgang | {n} Vorgänge | {n} Vorgänge",
+    "paused": "Pausiert",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "timeLeft": "noch {time}"
   },
   "recalculate": "Recalculate",
   "lanShare": {
@@ -1481,5 +1490,38 @@
       "itemCount": "{count} Element | {count} Elemente",
       "sourceLimit": "Die Galerie zeigt nur einen Teil der Elemente."
     }
+  },
+  "undoHistory": {
+    "changedSince": "„{name}“ wurde seitdem auf dem Datenträger geändert und bleibt deshalb unverändert.",
+    "notInTrash": "„{name}“ wurde im Papierkorb nicht gefunden."
+  },
+  "newItem": {
+    "folderName": "Neuer Ordner",
+    "fileName": "Neues Textdokument.txt"
+  },
+  "batchRename": {
+    "title": "{n} Elemente umbenennen",
+    "description": "Die Dateiendung jedes Elements bleibt erhalten.",
+    "pattern": "Muster",
+    "findReplace": "Suchen und ersetzen",
+    "newName": "Neuer Name",
+    "patternHint": "{'{name}'} ist der alte Name, {'{n}'} die Nummer.",
+    "startAt": "Beginnen bei",
+    "digits": "Stellen",
+    "find": "Suchen",
+    "replaceWith": "Ersetzen durch",
+    "matchCase": "Groß-/Kleinschreibung beachten",
+    "preview": "Vorschau",
+    "changedCount": "Änderungen: {n} von {total}",
+    "apply": "Umbenennen",
+    "renamedItems": "{n} Element umbenannt | {n} Elemente umbenannt",
+    "problems": {
+      "invalid": "Kein gültiger Name",
+      "duplicate": "Doppelt vergeben",
+      "exists": "Name bereits vergeben"
+    },
+    "problemCount": "{n} Problem | {n} Probleme",
+    "moreRows": "{n} weiteres Element nicht gezeigt | {n} weitere Elemente nicht gezeigt",
+    "notRestored": "Der alte Name konnte nicht wiederhergestellt werden:\n{paths}"
   }
 }

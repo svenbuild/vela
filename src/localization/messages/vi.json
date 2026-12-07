@@ -800,7 +800,9 @@
     "deleteCurrentDirectoryFromDrive": "Xóa thư mục hiện tại khỏi ổ đĩa",
     "toggleCommandPalette": "Open / close command palette",
     "navigateFirst": "Chọn mục đầu tiên",
-    "navigateLast": "Chọn mục cuối cùng"
+    "navigateLast": "Chọn mục cuối cùng",
+    "undo": "Hoàn tác thao tác tệp gần nhất",
+    "redo": "Làm lại thao tác tệp vừa hoàn tác"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -885,7 +887,8 @@
     "storageResetToDefaults": "Đã đặt lại dữ liệu đã lưu",
     "storageResetToDefaultsDescription": "Một số dữ liệu đã lưu bị hỏng và không có bản sao lưu nào, nên dữ liệu đã được đặt lại về mặc định.",
     "undo": "Hoàn tác",
-    "undoFailed": "Không thể hoàn tác"
+    "undoFailed": "Không thể hoàn tác",
+    "redoFailed": "Không thể làm lại"
   },
   "contextMenus": {
     "dirItem": {
@@ -1091,12 +1094,13 @@
     "actionForItem": "Thao tác cho xung đột này",
     "replaceOverview": "{replaced} trong {total} mục sẽ được thay thế tại đích",
     "checkingConflicts": "Đang kiểm tra xung đột…",
-    "skipIdenticalFiles": "Bỏ qua {n} tệp có cùng kích thước và ngày | Bỏ qua {n} tệp có cùng kích thước và ngày"
+    "skipIdenticalFiles": "Bỏ qua {n} tệp có cùng kích thước và ngày | Bỏ qua {n} tệp có cùng kích thước và ngày",
+    "newer": "Mới hơn"
   },
   "topLevelConflictDialog": {
     "title": "Mục đã tồn tại",
     "description": "0 mục có các tên này đã tồn tại trong thư mục này. | 1 mục có tên này đã tồn tại trong thư mục này. | {n} mục có các tên này đã tồn tại trong thư mục này. | {n} mục có các tên này đã tồn tại trong thư mục này.",
-    "hint": "Chọn Đổi tên để tạo các mục được đổi tên, hoặc Gộp để xem các xung đột bên trong các mục hiện có.",
+    "hint": "Giữ cả hai sẽ thêm các mục kèm số, như “tên (2)”. Hợp nhất sẽ gộp các thư mục và hỏi với từng tệp có ở cả hai nơi.",
     "rename": "Đổi tên",
     "merge": "Gộp",
     "moreItems": "+ {count} mục khác | + {count} mục khác"
@@ -1335,7 +1339,8 @@
       "details": "Chi tiết",
       "tiles": "Ô xếp"
     },
-    "linkNeedsParent": "Cần có thư mục cha để tạo liên kết."
+    "linkNeedsParent": "Cần có thư mục cha để tạo liên kết.",
+    "invalidNameHint": "Tên không được để trống hoặc chứa \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",
@@ -1408,7 +1413,11 @@
       "pending": "Đang chờ",
       "cancelling": "Đang hủy…"
     },
-    "toolbarActiveCount": "0 thao tác | 1 thao tác | {n} thao tác | {n} thao tác"
+    "toolbarActiveCount": "0 thao tác | 1 thao tác | {n} thao tác | {n} thao tác",
+    "paused": "Đã tạm dừng",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "timeLeft": "còn {time}"
   },
   "recalculate": "Tính toán lại",
   "lanShare": {
@@ -1481,5 +1490,38 @@
       "itemCount": "{count} mục",
       "sourceLimit": "Một số mục trong thư viện ảnh chưa được hiển thị."
     }
+  },
+  "undoHistory": {
+    "changedSince": "“{name}” đã thay đổi trên ổ đĩa kể từ đó, nên được giữ nguyên.",
+    "notInTrash": "Không tìm thấy “{name}” trong thùng rác."
+  },
+  "newItem": {
+    "folderName": "Thư mục mới",
+    "fileName": "Tài liệu văn bản mới.txt"
+  },
+  "batchRename": {
+    "title": "Đổi tên {n} mục",
+    "description": "Phần mở rộng của mỗi mục được giữ nguyên.",
+    "pattern": "Mẫu",
+    "findReplace": "Tìm và thay thế",
+    "newName": "Tên mới",
+    "patternHint": "{'{name}'} là tên cũ, {'{n}'} là số thứ tự.",
+    "startAt": "Bắt đầu từ",
+    "digits": "Số chữ số",
+    "find": "Tìm",
+    "replaceWith": "Thay bằng",
+    "matchCase": "Phân biệt hoa thường",
+    "preview": "Xem trước",
+    "changedCount": "Thay đổi: {n} / {total}",
+    "apply": "Đổi tên",
+    "renamedItems": "Đã đổi tên {n} mục | Đã đổi tên {n} mục",
+    "problems": {
+      "invalid": "Tên không hợp lệ",
+      "duplicate": "Bị dùng hai lần",
+      "exists": "Tên đã được dùng"
+    },
+    "problemCount": "{n} vấn đề | {n} vấn đề",
+    "moreRows": "Còn {n} mục không được hiển thị | Còn {n} mục không được hiển thị",
+    "notRestored": "Không thể khôi phục tên cũ của:\n{paths}"
   }
 }

@@ -417,6 +417,34 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'undo',
+    labelKey: 'shortcuts.undo',
+    defaultKeys: {
+      ctrl: true,
+      key: 'z',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'redo',
+    labelKey: 'shortcuts.redo',
+    defaultKeys: {
+      ctrl: true,
+      key: 'y',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'escape',
     labelKey: 'shortcuts.closeOpenedDialogOverlay',
     defaultKeys: {
@@ -1335,8 +1363,11 @@ export function matchesShortcut(
     return true;
   }
 
+  // The key position counts only where the layout types no Latin letter (Cyrillic, Hebrew);
+  // QWERTZ swaps Y and Z, so Ctrl+Y must not also match Ctrl+Z there.
+  const typesLatinLetter = /^[a-z]$/.test(eventKey);
   const codeLower = event.code.toLowerCase();
-  return eventKey === expectedKey || codeLower === `key${expectedKey}`;
+  return eventKey === expectedKey || (!typesLatinLetter && codeLower === `key${expectedKey}`);
 }
 
 function matchesMouseShortcut(event: MouseEvent, keys: ShortcutKeys): boolean {
