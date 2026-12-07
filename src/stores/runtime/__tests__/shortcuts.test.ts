@@ -120,6 +120,7 @@ describe('shortcuts store', () => {
     const escape = vi.fn(() => true);
     shortcutsStore.registerHandler('leaveSettings', leaveSettings);
     shortcutsStore.registerHandler('escape', escape);
+
     function pressEscape() {
       return shortcutsStore.handleKeydown(new KeyboardEvent('keydown', {
         key: 'Escape',
