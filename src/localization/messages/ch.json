@@ -1059,7 +1059,8 @@
     "disconnectFailed": "无法断开 {name}",
     "internalDrive": "内置",
     "open": "打开",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "在终端中打开",

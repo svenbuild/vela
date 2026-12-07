@@ -1093,7 +1093,8 @@
     "disconnectFailed": "{name} ni bilo mogoče odklopiti",
     "internalDrive": "Notranji",
     "open": "Odpri",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "Odpri v terminalu",

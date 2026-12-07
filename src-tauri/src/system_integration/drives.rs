@@ -116,13 +116,15 @@ pub(crate) mod linux {
                 return Vec::new();
             }
         };
-        objects
+        let mut volumes: Vec<_> = objects
             .iter()
             .filter_map(|(path, object)| {
                 let block = object.get(BLOCK)?;
                 let filesystem = object.get(FILESYSTEM)?;
+                // UDisks2 marks loop devices as system devices, also those the user set up.
+                let own_loop = own_loop(&objects, path, object).is_some();
                 if value(block, "HintIgnore").unwrap_or(true)
-                    || value(block, "HintSystem").unwrap_or(true)
+                    || (value(block, "HintSystem").unwrap_or(true) && !own_loop)
                     || value::<&str>(block, "IdUsage") != Some("filesystem")
                 {
                     return None;
@@ -134,7 +136,7 @@ pub(crate) mod linux {
                     .and_then(|drive| objects.get(drive)?.get(DRIVE));
                 let can_eject = match &drive_properties {
                     Some(drive) => capabilities(drive).ejectable,
-                    None => own_loop(&objects, path, object).is_some(),
+                    None => own_loop,
                 };
                 let name = [
                     value::<&str>(block, "HintName"),
@@ -166,7 +168,10 @@ pub(crate) mod linux {
                     device,
                 })
             })
-            .collect()
+            .collect();
+        // UDisks2 lists objects in no fixed order; keep the drive list stable.
+        volumes.sort_by(|first, second| first.device.cmp(&second.device));
+        volumes
     }
 
     /// The loop device behind `path` when the current user set it up.
@@ -429,9 +434,11 @@ pub(crate) mod linux {
         Ok(())
     }
 
+    /// `user_loop`: UDisks2 marks every loop device as a system device, so skip that hint.
     fn mounted_filesystems<'a>(
         objects: &ManagedObjects,
         members: &[&'a ObjectPath<'static>],
+        user_loop: bool,
     ) -> Result<Vec<&'a ObjectPath<'static>>, String> {
         let mounted: Vec<_> = members
             .iter()
@@ -443,11 +450,12 @@ pub(crate) mod linux {
             .collect();
         let mut filesystems = Vec::new();
         for (member, mounts) in &mounted {
-            let system = objects
-                .get(*member)
-                .and_then(|object| object.get(BLOCK))
-                .and_then(|block| value::<bool>(block, "HintSystem"))
-                .unwrap_or(false);
+            let system = !user_loop
+                && objects
+                    .get(*member)
+                    .and_then(|object| object.get(BLOCK))
+                    .and_then(|block| value::<bool>(block, "HintSystem"))
+                    .unwrap_or(false);
             let paths: Vec<_> = mounts
                 .iter()
                 .map(|mount| {
@@ -536,7 +544,7 @@ pub(crate) mod linux {
             })
             .ok_or_else(not_removable)?;
         let block = &object[BLOCK];
-        let (target, interface, method, members) =
+        let (target, interface, method, members, user_loop) =
             if let Some(path) = drive_of(&objects, block_path, block) {
                 let drive = objects
                     .get(&path)
@@ -552,20 +560,21 @@ pub(crate) mod linux {
                     return Err(not_removable());
                 };
                 let members = drive_members(&objects, &path);
-                (path, DRIVE, method, members)
+                (path, DRIVE, method, members, false)
             } else if let Some(path) = own_loop(&objects, block_path, object) {
                 (
                     path.to_owned(),
                     LOOP,
                     "Delete",
                     loop_members(&objects, path),
+                    true,
                 )
             } else {
                 return Err(not_removable());
             };
         check_volume_groups(&objects, &members)?;
         let options = HashMap::<&str, Value<'_>>::new();
-        for filesystem in mounted_filesystems(&objects, &members)? {
+        for filesystem in mounted_filesystems(&objects, &members, user_loop)? {
             connection
                 .call_method(
                     Some(UDISKS),

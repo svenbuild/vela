@@ -1059,7 +1059,8 @@
     "disconnectFailed": "{name} konnte nicht getrennt werden",
     "internalDrive": "Intern",
     "open": "Öffnen",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "Im Terminal öffnen",

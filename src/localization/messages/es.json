@@ -1059,7 +1059,8 @@
     "disconnectFailed": "No se pudo desconectar {name}",
     "internalDrive": "Interno",
     "open": "Abrir",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "Abrir en terminal",

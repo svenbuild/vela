@@ -1093,6 +1093,7 @@
     "connectFailed": "Could not connect to {name}",
     "disconnectFailed": "Could not disconnect {name}",
     "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}",
     "internalDrive": "Internal",
     "open": "Open"
   },

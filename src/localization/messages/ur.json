@@ -1093,7 +1093,8 @@
     "disconnectFailed": "{name} منقطع نہیں ہو سکا",
     "internalDrive": "اندرونی",
     "open": "کھولیں",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "ٹرمینل میں کھولیں",

@@ -50,7 +50,8 @@ async function runDriveCommand(
 }
 
 export function disconnectDrive(target: DisconnectDriveTarget): Promise<DisconnectDriveResult> {
-  return runDriveCommand('disconnect_drive', target, 'mountDialog.disconnectFailed', target);
+  const titleKey = target.driveType === 'Network' ? 'mountDialog.disconnectFailed' : 'mountDialog.unmountFailed';
+  return runDriveCommand('disconnect_drive', target, titleKey, target);
 }
 
 /** Unmounts the drive and powers it off or ejects it, so it can be unplugged. */

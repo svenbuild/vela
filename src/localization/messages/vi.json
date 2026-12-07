@@ -1059,7 +1059,8 @@
     "disconnectFailed": "Không thể ngắt kết nối {name}",
     "internalDrive": "Bên trong",
     "open": "Mở",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "Mở trong terminal",

@@ -1059,7 +1059,8 @@
     "disconnectFailed": "{name} を切断できませんでした",
     "internalDrive": "内蔵",
     "open": "開く",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "ターミナルで開く",

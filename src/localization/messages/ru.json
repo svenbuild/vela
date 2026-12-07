@@ -1093,7 +1093,8 @@
     "disconnectFailed": "Не удалось отключить {name}",
     "internalDrive": "Внутренний",
     "open": "Открыть",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "Открыть в терминале",

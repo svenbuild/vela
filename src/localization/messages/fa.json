@@ -1054,7 +1054,8 @@
     "disconnectFailed": "قطع اتصال {name} ممکن نشد",
     "internalDrive": "داخلی",
     "open": "باز کردن",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "باز کردن در ترمینال",

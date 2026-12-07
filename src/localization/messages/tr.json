@@ -1059,7 +1059,8 @@
     "disconnectFailed": "{name} bağlantısı kesilemedi",
     "internalDrive": "Dahili",
     "open": "Aç",
-    "ejectFailed": "Could not eject {name}"
+    "ejectFailed": "Could not eject {name}",
+    "unmountFailed": "Could not unmount {name}"
   },
   "terminal": {
     "openInTerminal": "Terminalde aç",
