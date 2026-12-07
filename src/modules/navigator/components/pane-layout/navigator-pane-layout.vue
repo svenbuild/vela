@@ -4,10 +4,14 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import {
+  computed, nextTick, ref, useTemplateRef, watch,
+} from 'vue';
+import { useResizeObserver } from '@vueuse/core';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { UI_CONSTANTS } from '@/constants';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import { getLayoutNodeKey, getSplitChildIds } from '@/stores/storage/pane-layout';
+import { getLayoutMinSize, getLayoutNodeKey, getSplitChildIds, normalizeSplitSizes } from '@/stores/storage/pane-layout';
 import type { PaneLayoutNode } from '@/types/workspaces';
 
 const props = defineProps<{
@@ -24,11 +28,100 @@ const workspacesStore = useWorkspacesStore();
 // keyed by getLayoutNodeKey, so it is rebuilt when the children change and its child ids stay fixed.
 const childIds = props.node.type === 'split' ? getSplitChildIds(props.node) : [];
 
+// The splitter only knows percentages, so the px pane minimum is turned into one per child.
+// The group itself never gets smaller than its minimum; the panes container scrolls instead.
+const groupRef = useTemplateRef('groupRef');
+const gap = ref(0);
+const panelSpace = ref(0);
+
+function getGroupElement(): unknown {
+  return groupRef.value?.$el;
+}
+
+useResizeObserver(() => getGroupElement() as HTMLElement | undefined, () => {
+  const element = getGroupElement();
+
+  if (!(element instanceof HTMLElement) || props.node.type !== 'split') {
+    return;
+  }
+
+  const isHorizontal = props.node.direction === 'horizontal';
+
+  function getSize(child: Element) {
+    const rect = child.getBoundingClientRect();
+    return isHorizontal ? rect.width : rect.height;
+  }
+
+  const panels = [...element.children].filter(child => child.hasAttribute('data-panel'));
+  const groupSize = getSize(element);
+  panelSpace.value = panels.reduce((total, panel) => total + getSize(panel), 0);
+  gap.value = panels.length > 1 ? (groupSize - panelSpace.value) / (panels.length - 1) : 0;
+});
+
+const minSize = computed(() => getLayoutMinSize(props.node, gap.value));
+
+const childMinSizes = computed(() => {
+  if (props.node.type !== 'split' || panelSpace.value <= 0) {
+    return [];
+  }
+
+  const isHorizontal = props.node.direction === 'horizontal';
+
+  return props.node.children.map((child) => {
+    const childMinSize = getLayoutMinSize(child, gap.value);
+    const size = isHorizontal ? childMinSize.width : childMinSize.height;
+    return Math.min(100, size / panelSpace.value * 100);
+  });
+});
+
+// The saved sizes only change when the user resizes with a handle. When the pane minimum
+// squeezes a panel, the saved ratio stays and comes back once there is room again.
+type PanelInstance = {
+  resize: (size: number) => void;
+  getSize: () => number;
+};
+
+const panelRefs: Array<PanelInstance | null> = [];
+let isDragging = false;
+let isKeyboardResize = false;
+
+function handleDragging(value: boolean) {
+  isDragging = value;
+}
+
+function handleHandleKeyDown() {
+  isKeyboardResize = true;
+  queueMicrotask(() => {
+    isKeyboardResize = false;
+  });
+}
+
 function handleLayout(sizes: number[]) {
-  if (props.node.type === 'split') {
+  if (props.node.type === 'split' && (isDragging || isKeyboardResize)) {
     workspacesStore.setSplitSizes(props.node.id, childIds, sizes);
   }
 }
+
+// Resizing one panel moves its neighbour, so a second pass settles what the first could not reach.
+function applySavedSizes() {
+  if (props.node.type !== 'split' || childMinSizes.value.length === 0 || isDragging) {
+    return;
+  }
+
+  const target = normalizeSplitSizes(props.node.sizes, childMinSizes.value);
+
+  for (let pass = 0; pass < 2; pass++) {
+    target.slice(0, -1).forEach((size, index) => {
+      const panel = panelRefs[index];
+
+      if (panel && Math.abs(panel.getSize() - size) > 0.1) {
+        panel.resize(size);
+      }
+    });
+  }
+}
+
+watch(childMinSizes, () => nextTick(applySavedSizes));
 </script>
 
 <template>
@@ -39,8 +132,10 @@ function handleLayout(sizes: number[]) {
   />
   <ResizablePanelGroup
     v-else
+    ref="groupRef"
     :direction="node.direction"
     class="navigator-pane-layout"
+    :style="{ minWidth: `${minSize.width}px`, minHeight: `${minSize.height}px` }"
     @layout="handleLayout"
   >
     <template
@@ -49,9 +144,10 @@ function handleLayout(sizes: number[]) {
     >
       <ResizablePanel
         :id="childIds[index]"
+        :ref="(panel) => { panelRefs[index] = panel as PanelInstance | null; }"
         :order="index"
         :default-size="node.sizes[index]"
-        :min-size="UI_CONSTANTS.WORKSPACE_PANE_MIN_SIZE_PERCENT"
+        :min-size="childMinSizes[index] ?? UI_CONSTANTS.WORKSPACE_PANE_MIN_SIZE_PERCENT"
       >
         <NavigatorPaneLayout
           :key="getLayoutNodeKey(child)"
@@ -69,6 +165,8 @@ function handleLayout(sizes: number[]) {
         v-if="index < node.children.length - 1"
         class="navigator-pane-layout__gutter"
         with-handle
+        @dragging="handleDragging"
+        @keydown="handleHandleKeyDown"
       />
     </template>
   </ResizablePanelGroup>

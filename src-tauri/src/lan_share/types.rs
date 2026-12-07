@@ -17,6 +17,8 @@ pub(super) const HTTP_DEFAULT_PORT: u16 = 80;
 pub(super) const HTTPS_DEFAULT_PORT: u16 = 443;
 pub(super) const PORT_RANGE_START: u16 = 55000;
 pub(super) const PORT_RANGE_END: u16 = 55999;
+/// How long a stopped share lets running transfers finish before it closes them.
+pub(super) const SHUTDOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
 pub(super) const FTP_MAX_UPLOAD_BYTES: usize = 512 * 1024 * 1024;
 
 pub(super) static FTP_HTML: &str = include_str!("../../assets/lan_share/lan_share_ftp.html");
@@ -30,7 +32,7 @@ pub(super) struct ShareState {
 }
 
 pub(super) struct ActiveServer {
-    pub(super) http_shutdown: tokio::sync::watch::Sender<bool>,
+    pub(super) http_handle: axum_server::Handle<SocketAddr>,
     pub(super) http_task: tokio::task::JoinHandle<()>,
     pub(super) https_handle: Option<axum_server::Handle<SocketAddr>>,
     pub(super) https_task: Option<tokio::task::JoinHandle<()>>,

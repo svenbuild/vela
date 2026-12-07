@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "מבוסס על {project} מאת Aleksey Hoffman.",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "הודעות משפטיות",
+    "license": "מורשה תחת GNU GPLv3 ואילך, ללא כל אחריות."
   },
   "units": {
     "px": "px"
@@ -922,7 +922,9 @@
     "storageResetToDefaultsDescription": "חלק מהנתונים השמורים נפגמו ולא היה גיבוי זמין, ולכן הם אופסו לברירות המחדל.",
     "undo": "ביטול פעולה",
     "undoFailed": "לא ניתן לבטל את הפעולה",
-    "redoFailed": "לא ניתן לבצע שוב"
+    "redoFailed": "לא ניתן לבצע שוב",
+    "fileInUse": "הקובץ בשימוש או שהגישה נדחתה",
+    "fileInUseNamed": "הקובץ בשימוש או שהגישה נדחתה: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1395,7 +1397,13 @@
       "tiles": "אריחים"
     },
     "linkNeedsParent": "ליצירת קישור נדרשת תיקיית אב.",
-    "invalidNameHint": "שם לא יכול להיות ריק או להכיל \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "הזן שם.",
+      "character": "שם לא יכול להכיל {character}",
+      "reserved": "{name} הוא שם שמור.",
+      "trailingDotOrSpace": "שם לא יכול להסתיים בנקודה או ברווח.",
+      "tooLong": "השם ארוך מדי."
+    }
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",
@@ -1439,7 +1447,17 @@
     "accessibleDialogTitle": "לוח הפקודות",
     "accessibleDialogDescription": "הקלד כדי לסנן פקודות, ולאחר מכן בחר אחת מהרשימה.",
     "searchPlaceholder": "הקלד פקודה או חפש...",
-    "noResults": "לא נמצאו פקודות."
+    "noResults": "לא נמצאו פקודות.",
+    "settingsPage": "הגדרות: {page}",
+    "groups": {
+      "navigation": "ניווט",
+      "files": "קבצים",
+      "view": "תצוגה",
+      "panes": "חלוניות",
+      "tabs": "כרטיסיות",
+      "search": "חיפוש",
+      "settings": "הגדרות"
+    }
   },
   "lanShare": {
     "serverActive": "השיתוף ברשת המקומית פעיל",

@@ -12,7 +12,7 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DirEntry } from '@/types/dir-entry';
-import { isValidFileName } from '@/utils/is-valid-file-name';
+import { describeFileNameProblem } from '@/utils/is-valid-file-name';
 import { splitExtension } from '@/utils/item-names';
 
 const props = defineProps<{
@@ -45,7 +45,8 @@ let isCancelled = false;
 let findFrame = 0;
 
 // The rename trims the name, so the trimmed name is the one to check.
-const isValid = computed(() => isValidFileName(name.value.trim()));
+const nameProblem = computed(() => describeFileNameProblem(name.value.trim()));
+const isValid = computed(() => !nameProblem.value);
 const width = computed(() => {
   const maxWidth = position.value?.maxWidth ?? MIN_WIDTH_PX;
   return Math.min(maxWidth, Math.max(MIN_WIDTH_PX, (name.value.length + 3) * 7.5));
@@ -237,7 +238,7 @@ function handleKeydown(event: KeyboardEvent) {
         v-if="!isValid && name.trim()"
         class="file-browser-inline-rename__hint"
       >
-        {{ t('fileBrowser.invalidNameHint') }}
+        {{ nameProblem }}
       </div>
     </div>
   </Teleport>
@@ -275,6 +276,7 @@ function handleKeydown(event: KeyboardEvent) {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
+  width: max-content;
   max-width: 320px;
   padding: 6px 10px;
   border: var(--vela-border) solid var(--vela-red);

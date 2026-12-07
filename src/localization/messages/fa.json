@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "بر پایه {project} از Aleksey Hoffman.",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "اطلاعیه‌های حقوقی",
+    "license": "تحت مجوز GNU GPLv3 یا بالاتر، بدون هیچ ضمانتی."
   },
   "units": {
     "px": "px"
@@ -884,7 +884,9 @@
     "storageResetToDefaultsDescription": "برخی از داده‌های ذخیره‌شده آسیب دیده بودند و نسخه پشتیبانی وجود نداشت، بنابراین به مقادیر پیش‌فرض بازنشانی شدند.",
     "undo": "واگرد",
     "undoFailed": "واگرد انجام نشد",
-    "redoFailed": "انجام دوباره ممکن نشد"
+    "redoFailed": "انجام دوباره ممکن نشد",
+    "fileInUse": "فایل در حال استفاده است یا دسترسی رد شد",
+    "fileInUseNamed": "فایل در حال استفاده است یا دسترسی رد شد: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1356,7 +1358,13 @@
       "tiles": "کاشی‌ها"
     },
     "linkNeedsParent": "برای ساخت پیوند به پوشهٔ بالادست نیاز است.",
-    "invalidNameHint": "نام نمی‌تواند خالی باشد یا شامل \\ / : * ? \" < > {'|'} باشد"
+    "invalidName": {
+      "empty": "یک نام وارد کنید.",
+      "character": "نام نمی‌تواند شامل {character} باشد",
+      "reserved": "{name} یک نام رزرو شده است.",
+      "trailingDotOrSpace": "نام نمی‌تواند با نقطه یا فاصله تمام شود.",
+      "tooLong": "نام بیش از حد طولانی است."
+    }
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",
@@ -1400,7 +1408,17 @@
     "accessibleDialogTitle": "پالت فرمان",
     "accessibleDialogDescription": "برای فیلتر کردن تایپ کنید، سپس یک فرمان را از لیست انتخاب کنید.",
     "searchPlaceholder": "یک فرمان تایپ کنید یا جستجو کنید...",
-    "noResults": "هیچ فرمانی پیدا نشد."
+    "noResults": "هیچ فرمانی پیدا نشد.",
+    "settingsPage": "تنظیمات: {page}",
+    "groups": {
+      "navigation": "پیمایش",
+      "files": "فایل‌ها",
+      "view": "نما",
+      "panes": "پنل‌ها",
+      "tabs": "زبانه‌ها",
+      "search": "جستجو",
+      "settings": "تنظیمات"
+    }
   },
   "splitView": "نمای تقسیم‌شده",
   "splitViewModeSplit": "تقسیم",

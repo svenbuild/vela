@@ -14,7 +14,7 @@ use super::streaming::canonicalize_hub_paths;
 use super::tls::generate_self_signed_tls;
 use super::types::{
     ActiveServer, LanShareResult, ShareState, ACTIVE_SERVER, HTTPS_DEFAULT_PORT, HTTP_DEFAULT_PORT,
-    MDNS_DOMAIN,
+    MDNS_DOMAIN, SHUTDOWN_GRACE,
 };
 
 pub async fn start_lan_share(
@@ -22,7 +22,11 @@ pub async fn start_lan_share(
     share_mode: String,
     hub_paths: Option<Vec<String>>,
 ) -> Result<LanShareResult, String> {
-    stop_lan_share_inner().await?;
+    // Held until the new server is stored, so a second quick start cannot leave this one running.
+    let mut server_lock = ACTIVE_SERVER.lock().await;
+    if let Some(server) = server_lock.take() {
+        shut_down(server).await;
+    }
 
     let hub_paths = hub_paths.filter(|paths| paths.len() >= 2);
 
@@ -64,21 +68,21 @@ pub async fn start_lan_share(
 
     let https_router = router.clone();
 
-    let (http_shutdown_tx, mut http_shutdown_rx) = tokio::sync::watch::channel(false);
+    // axum-server closes open connections when the grace time is over; axum::serve would wait
+    // for every running download, so stopping the share could hang.
     let http_addr = SocketAddr::from(([0, 0, 0, 0], http_port));
-    let http_listener = tokio::net::TcpListener::bind(http_addr)
-        .await
+    let http_listener = std::net::TcpListener::bind(http_addr)
+        .and_then(|listener| listener.set_nonblocking(true).map(|()| listener))
         .map_err(|err| format!("Failed to bind HTTP port {http_port}: {err}"))?;
+    let http_server = axum_server::from_tcp(http_listener)
+        .map_err(|err| format!("Failed to bind HTTP port {http_port}: {err}"))?;
+    let http_handle = axum_server::Handle::new();
+    let http_serve_handle = http_handle.clone();
 
     let http_task = tokio::spawn(async move {
-        axum::serve(http_listener, router)
-            .with_graceful_shutdown(async move {
-                while http_shutdown_rx.changed().await.is_ok() {
-                    if *http_shutdown_rx.borrow() {
-                        break;
-                    }
-                }
-            })
+        http_server
+            .handle(http_serve_handle)
+            .serve(router.into_make_service())
             .await
             .ok();
     });
@@ -132,9 +136,8 @@ pub async fn start_lan_share(
         _ => None,
     };
 
-    let mut server_lock = ACTIVE_SERVER.lock().await;
     *server_lock = Some(ActiveServer {
-        http_shutdown: http_shutdown_tx,
+        http_handle,
         http_task,
         https_handle: https_handle.map(|(handle, _)| handle),
         https_task,
@@ -151,22 +154,60 @@ pub async fn start_lan_share(
 pub async fn stop_lan_share_inner() -> Result<(), String> {
     let mut server_lock = ACTIVE_SERVER.lock().await;
     if let Some(server) = server_lock.take() {
-        let _ = server.http_shutdown.send(true);
-        if let Some(handle) = server.https_handle {
-            handle.graceful_shutdown(Some(std::time::Duration::from_secs(2)));
-        }
-        if let Some(ref daemon) = server.mdns_daemon {
-            unregister_mdns(daemon);
-        }
-        let _ = server.http_task.await;
-        if let Some(task) = server.https_task {
-            let _ = task.await;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        shut_down(server).await;
     }
     Ok(())
 }
 
+async fn shut_down(server: ActiveServer) {
+    server.http_handle.graceful_shutdown(Some(SHUTDOWN_GRACE));
+    if let Some(handle) = server.https_handle {
+        handle.graceful_shutdown(Some(SHUTDOWN_GRACE));
+    }
+    if let Some(ref daemon) = server.mdns_daemon {
+        unregister_mdns(daemon);
+    }
+    let _ = server.http_task.await;
+    if let Some(task) = server.https_task {
+        let _ = task.await;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+}
+
 pub fn get_local_ip() -> Result<String, String> {
     get_local_ipv4().map(|ip| ip.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn is_listening(address: &str) -> bool {
+        let port = address.rsplit(':').next().unwrap().parse::<u16>().unwrap();
+        std::net::TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], port))).is_ok()
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn quick_starts_leave_no_server_running_after_stop() {
+        if get_local_ipv4().is_err() {
+            return;
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "a").unwrap();
+        let path = file.to_string_lossy().to_string();
+
+        let (first, second) = tokio::join!(
+            start_lan_share(path.clone(), "stream".into(), None),
+            start_lan_share(path, "stream".into(), None),
+        );
+        let addresses = [first.unwrap().address, second.unwrap().address];
+
+        stop_lan_share_inner().await.unwrap();
+
+        for address in &addresses {
+            assert!(!is_listening(address), "{address} still serves after stop");
+        }
+    }
 }

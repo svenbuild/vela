@@ -889,7 +889,9 @@
     "storageResetToDefaultsDescription": "Einige gespeicherte Daten waren beschädigt und es war keine Sicherung vorhanden, daher wurden sie auf die Standardwerte zurückgesetzt.",
     "undo": "Rückgängig",
     "undoFailed": "Rückgängigmachen fehlgeschlagen",
-    "redoFailed": "Wiederholen nicht möglich"
+    "redoFailed": "Wiederholen nicht möglich",
+    "fileInUse": "Die Datei wird verwendet oder der Zugriff wurde verweigert",
+    "fileInUseNamed": "Die Datei wird verwendet oder der Zugriff wurde verweigert: {name}"
   },
   "contextMenus": {
     "dirItem": {
@@ -1361,7 +1363,13 @@
       "tiles": "Kacheln"
     },
     "linkNeedsParent": "Ein Link benötigt einen übergeordneten Ordner.",
-    "invalidNameHint": "Ein Name darf nicht leer sein und keines dieser Zeichen enthalten: \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Gib einen Namen ein.",
+      "character": "Ein Name darf {character} nicht enthalten",
+      "reserved": "{name} ist ein reservierter Name.",
+      "trailingDotOrSpace": "Ein Name darf nicht mit einem Punkt oder Leerzeichen enden.",
+      "tooLong": "Der Name ist zu lang."
+    }
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",
@@ -1405,7 +1413,17 @@
     "accessibleDialogTitle": "Befehlspalette",
     "accessibleDialogDescription": "Tippen zum Filtern, dann einen Befehl aus der Liste wählen.",
     "searchPlaceholder": "Befehl eingeben oder suchen...",
-    "noResults": "Keine Befehle gefunden."
+    "noResults": "Keine Befehle gefunden.",
+    "settingsPage": "Einstellungen: {page}",
+    "groups": {
+      "navigation": "Navigation",
+      "files": "Dateien",
+      "view": "Ansicht",
+      "panes": "Bereiche",
+      "tabs": "Tabs",
+      "search": "Suche",
+      "settings": "Einstellungen"
+    }
   },
   "statusCenter": {
     "title": "Statuscenter",
