@@ -1496,9 +1496,9 @@
       "emptyAction": "清空回收站",
       "emptyConfirm": "要永久删除当前显示的项目吗？此操作无法撤销。",
       "empty": "回收站为空。",
-      "readFailed": "无法读取回收站。",
-      "watchFailed": "无法监视回收站的变化。",
-      "restoreConflict": "{path} 已有同名项目。已删除的项目仍在回收站中。",
+      "readFailed": "无法读取已删除的项目。",
+      "watchFailed": "无法监视已删除项目的变化。",
+      "restoreConflict": "{path} 已有同名项目。",
       "itemCount": "{count} 项",
       "windowsName": "回收站",
       "windowsEmptyAction": "清空回收站",
@@ -1506,10 +1506,12 @@
       "selectedCount": "已选择 {count} 项",
       "deleteTitle": "永久删除",
       "deleteFailed": "无法删除所有指定项目",
-      "restoreSummary": "已还原 {done} 项 · 冲突 {conflicts} 项 · 失败 {errors} 项",
+      "restoreSummary": "已还原 {done} 项",
       "deleteSummary": "已删除 {done} 项 · 失败 {errors} 项",
       "restoring": "正在还原项目…",
-      "warningCount": "警告（{count} 条）"
+      "warningCount": "警告（{count} 条）",
+      "restoreConflicts": "冲突 {conflicts} 项",
+      "restoreErrors": "失败 {errors} 项"
     }
   },
   "undoHistory": {

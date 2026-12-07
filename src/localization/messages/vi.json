@@ -1496,9 +1496,9 @@
       "emptyAction": "Dọn sạch thùng rác",
       "emptyConfirm": "Xóa vĩnh viễn các mục đang hiển thị? Không thể hoàn tác thao tác này.",
       "empty": "Thùng rác trống.",
-      "readFailed": "Không thể đọc nội dung thùng rác.",
-      "watchFailed": "Không thể theo dõi các thay đổi trong thùng rác.",
-      "restoreConflict": "Đã có một mục tại {path}. Mục đã xóa vẫn còn trong thùng rác.",
+      "readFailed": "Không thể đọc các mục đã xóa.",
+      "watchFailed": "Không thể theo dõi thay đổi đối với các mục đã xóa.",
+      "restoreConflict": "Đã có một mục tại {path}.",
       "itemCount": "{count} mục",
       "windowsName": "Thùng rác",
       "windowsEmptyAction": "Dọn sạch thùng rác",
@@ -1506,10 +1506,12 @@
       "selectedCount": "Đã chọn {count} mục",
       "deleteTitle": "Xóa vĩnh viễn",
       "deleteFailed": "Không thể xóa tất cả các mục được yêu cầu",
-      "restoreSummary": "Đã khôi phục {done} · xung đột {conflicts} · thất bại {errors}",
+      "restoreSummary": "Đã khôi phục {done}",
       "deleteSummary": "Đã xóa {done} · thất bại {errors}",
       "restoring": "Đang khôi phục các mục…",
-      "warningCount": "Cảnh báo ({count})"
+      "warningCount": "Cảnh báo ({count})",
+      "restoreConflicts": "xung đột {conflicts}",
+      "restoreErrors": "thất bại {errors}"
     }
   },
   "undoHistory": {

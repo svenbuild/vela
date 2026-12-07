@@ -259,6 +259,11 @@ pub async fn stop_trash_watcher(subscription_id: u64) -> Result<(), String> {
 }
 
 #[cfg(any(target_os = "linux", windows))]
+pub(crate) fn forget_trash_window(window: &str) {
+    WATCH.lock().unwrap().forget_window(window);
+}
+
+#[cfg(any(target_os = "linux", windows))]
 pub(crate) fn forget_closed_trash_window(app: &AppHandle, window: &str) {
     let mut state = WATCH.lock().unwrap();
     if app.get_webview_window(window).is_none() {
@@ -341,21 +346,6 @@ pub async fn purge_trash_items(
     ids: Vec<String>,
 ) -> Result<Vec<TrashMutationResult>, String> {
     mutate(app, ids, false).await
-}
-
-#[tauri::command]
-pub async fn empty_trash(app: AppHandle) -> Result<(), String> {
-    #[cfg(any(target_os = "linux", windows))]
-    {
-        let result = run(platform::empty).await;
-        notify_mutation(&app);
-        result
-    }
-    #[cfg(not(any(target_os = "linux", windows)))]
-    {
-        let _ = app;
-        Err("Emptying the trash is unsupported on this platform".into())
-    }
 }
 
 #[cfg(all(test, any(target_os = "linux", windows)))]

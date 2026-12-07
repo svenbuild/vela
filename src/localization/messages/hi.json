@@ -1496,9 +1496,9 @@
       "emptyAction": "कचरा खाली करें",
       "emptyConfirm": "अभी दिख रहे आइटम हमेशा के लिए मिटाएँ? इस कार्रवाई को वापस नहीं लिया जा सकता।",
       "empty": "कचरा खाली है।",
-      "readFailed": "कचरे की सामग्री पढ़ी नहीं जा सकी।",
-      "watchFailed": "कचरे में हुए बदलावों पर नज़र नहीं रखी जा सकी।",
-      "restoreConflict": "{path} पर पहले से एक आइटम मौजूद है। हटाया गया आइटम अभी भी कचरे में है।",
+      "readFailed": "हटाए गए आइटम पढ़े नहीं जा सके।",
+      "watchFailed": "हटाए गए आइटम में बदलावों पर नज़र नहीं रखी जा सकी।",
+      "restoreConflict": "{path} पर पहले से एक आइटम मौजूद है।",
       "itemCount": "{count} आइटम",
       "windowsName": "रीसायकल बिन",
       "windowsEmptyAction": "रीसायकल बिन खाली करें",
@@ -1506,10 +1506,12 @@
       "selectedCount": "{count} आइटम चुना गया | {count} आइटम चुने गए",
       "deleteTitle": "हमेशा के लिए मिटाएँ",
       "deleteFailed": "सभी अनुरोधित आइटम मिटाए नहीं जा सके",
-      "restoreSummary": "{done} वापस लाए गए · {conflicts} में टकराव · {errors} विफल",
+      "restoreSummary": "{done} वापस लाए गए",
       "deleteSummary": "{done} मिटाए गए · {errors} विफल",
       "restoring": "आइटम वापस लाए जा रहे हैं…",
-      "warningCount": "चेतावनियाँ ({count})"
+      "warningCount": "चेतावनियाँ ({count})",
+      "restoreConflicts": "{conflicts} में टकराव",
+      "restoreErrors": "{errors} विफल"
     }
   },
   "undoHistory": {

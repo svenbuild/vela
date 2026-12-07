@@ -51,7 +51,7 @@ const rowHeight = computed(() => readTokenPx('--vela-row', 26));
 const selected = shallowRef(new Set<string>());
 const anchor = ref<string | null>(null);
 const focused = ref<string | null>(null);
-const { busy, confirmation, canRun, runAction, confirmDeletion } = useTrashActions(entries, selected, refresh);
+const { entriesById, busy, confirmation, canRun, runAction, confirmDeletion } = useTrashActions(entries, selected, refresh);
 const collator = computed(() => new Intl.Collator(locale.value === 'ch' ? 'zh-CN' : locale.value, {
   numeric: true,
   sensitivity: 'base',
@@ -116,7 +116,6 @@ const rows = computed<TrashRow[]>(() => {
   });
 });
 const sortedRows = computed(() => sortTrashRows(rows.value, column.value, direction.value, collator.value));
-const entriesById = computed(() => new Map(entries.value.map(entry => [entry.id, entry])));
 const rowIndices = computed(() => new Map(sortedRows.value.map((row, index) => [row.id, index])));
 
 const {

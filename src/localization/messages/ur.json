@@ -1496,9 +1496,9 @@
       "emptyAction": "ردی کی ٹوکری خالی کریں",
       "emptyConfirm": "فی الحال دکھائے گئے آئٹمز مستقل طور پر حذف کریں؟ یہ کارروائی واپس نہیں لی جا سکتی۔",
       "empty": "ردی کی ٹوکری خالی ہے۔",
-      "readFailed": "ردی کی ٹوکری کے مواد کو نہیں پڑھا جا سکا۔",
-      "watchFailed": "ردی کی ٹوکری میں ہونے والی تبدیلیوں کی نگرانی نہیں کی جا سکی۔",
-      "restoreConflict": "{path} پر پہلے سے ایک آئٹم موجود ہے۔ حذف کیا گیا آئٹم ابھی بھی ردی کی ٹوکری میں ہے۔",
+      "readFailed": "حذف شدہ آئٹمز پڑھے نہیں جا سکے۔",
+      "watchFailed": "حذف شدہ آئٹمز میں تبدیلیوں کی نگرانی نہیں ہو سکی۔",
+      "restoreConflict": "{path} پر پہلے سے ایک آئٹم موجود ہے۔",
       "itemCount": "{count} آئٹمز",
       "windowsName": "ردی کی ٹوکری",
       "windowsEmptyAction": "ردی کی ٹوکری خالی کریں",
@@ -1506,10 +1506,12 @@
       "selectedCount": "{count} آئٹم منتخب ہے | {count} آئٹمز منتخب ہیں",
       "deleteTitle": "مستقل طور پر حذف کریں",
       "deleteFailed": "تمام مطلوبہ آئٹمز حذف نہیں ہو سکے",
-      "restoreSummary": "{done} بحال ہوئے · {conflicts} میں تصادم · {errors} ناکام",
+      "restoreSummary": "{done} بحال ہوئے",
       "deleteSummary": "{done} حذف ہوئے · {errors} ناکام",
       "restoring": "آئٹمز بحال کیے جا رہے ہیں…",
-      "warningCount": "انتباہات ({count})"
+      "warningCount": "انتباہات ({count})",
+      "restoreConflicts": "{conflicts} میں تصادم",
+      "restoreErrors": "{errors} ناکام"
     }
   },
   "undoHistory": {

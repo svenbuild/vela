@@ -64,7 +64,18 @@ describe('Trash actions', () => {
     vi.mocked(restoreTrashItems).mockResolvedValue([]);
   });
 
-  it('requires a Delete confirmation and skips entries that disappear before acceptance', async () => {
+  it('requires confirmation and counts an entry that disappears before acceptance as a failure', async () => {
+    vi.mocked(purgeTrashItems).mockResolvedValue([
+      {
+        status: 'error',
+        id: photo.id,
+        message: 'No longer available',
+      },
+      {
+        status: 'done',
+        id: folder.id,
+      },
+    ]);
     const actions = setup([photo, folder], [photo.id, folder.id]);
     actions.runAction('delete');
 
@@ -78,7 +89,10 @@ describe('Trash actions', () => {
     actions.selected.value = new Set([later.id]);
     await actions.confirmDeletion();
 
-    expect(purgeTrashItems).toHaveBeenCalledExactlyOnceWith([folder.id]);
+    expect(purgeTrashItems).toHaveBeenCalledExactlyOnceWith([photo.id, folder.id]);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('vela.trash.deleteFailed', {
+      description: 'vela.trash.deleteSummary {"done":1,"errors":1}\nNo longer available',
+    });
     expect(actions.confirmation.value).toBeNull();
   });
 
@@ -94,7 +108,7 @@ describe('Trash actions', () => {
     actions.listing.value = [photo, later];
     await actions.confirmDeletion();
 
-    expect(purgeTrashItems).toHaveBeenCalledExactlyOnceWith([photo.id]);
+    expect(purgeTrashItems).toHaveBeenCalledExactlyOnceWith([orphan.id, photo.id]);
   });
 
   it('disables restore for orphans and orders the ancestors before eligible descendants', async () => {
@@ -143,8 +157,30 @@ describe('Trash actions', () => {
     expect(actions.busy.value).toBeNull();
     expect(actions.refresh).toHaveBeenCalledOnce();
     expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-      'vela.trash.restoreSummary {"done":1,"conflicts":1,"errors":1}',
+      'vela.trash.restoreSummary {"done":1} · vela.trash.restoreConflicts {"conflicts":1} · vela.trash.restoreErrors {"errors":1}',
       { description: 'vela.trash.restoreConflict {"path":"/home/sven/Photos/a.jpg"}\nDrive unavailable\nvela.trash.warningCount {"count":2}' },
     );
+  });
+
+  it('shows the restored count alone when every restore succeeds', async () => {
+    vi.mocked(restoreTrashItems).mockResolvedValue([
+      {
+        status: 'done',
+        id: folder.id,
+      },
+      {
+        status: 'done',
+        id: photo.id,
+      },
+      {
+        status: 'done',
+        id: later.id,
+      },
+    ]);
+    const actions = setup([photo, folder, later], []);
+
+    await actions.runAction('restoreAll');
+
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('vela.trash.restoreSummary {"done":3}', { description: '' });
   });
 });

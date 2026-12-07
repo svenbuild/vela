@@ -1496,9 +1496,9 @@
       "emptyAction": "ごみ箱を空にする",
       "emptyConfirm": "現在表示されている項目を完全に削除しますか？この操作は元に戻せません。",
       "empty": "ごみ箱は空です。",
-      "readFailed": "ごみ箱を読み込めませんでした。",
-      "watchFailed": "ごみ箱の変更を監視できませんでした。",
-      "restoreConflict": "{path} にはすでに項目があります。削除した項目はごみ箱に残っています。",
+      "readFailed": "削除済みの項目を読み込めませんでした。",
+      "watchFailed": "削除済みの項目の変更を監視できませんでした。",
+      "restoreConflict": "{path} にはすでに項目があります。",
       "itemCount": "{count} 件",
       "windowsName": "ごみ箱",
       "windowsEmptyAction": "ごみ箱を空にする",
@@ -1506,10 +1506,12 @@
       "selectedCount": "{count} 件を選択中",
       "deleteTitle": "完全に削除",
       "deleteFailed": "指定された項目をすべて削除できませんでした",
-      "restoreSummary": "復元 {done} 件 · 競合 {conflicts} 件 · 失敗 {errors} 件",
+      "restoreSummary": "復元 {done} 件",
       "deleteSummary": "削除 {done} 件 · 失敗 {errors} 件",
       "restoring": "項目を復元しています…",
-      "warningCount": "警告（{count} 件）"
+      "warningCount": "警告（{count} 件）",
+      "restoreConflicts": "競合 {conflicts} 件",
+      "restoreErrors": "失敗 {errors} 件"
     }
   },
   "undoHistory": {

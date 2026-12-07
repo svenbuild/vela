@@ -40,6 +40,7 @@ use crate::{file_operations::rename_exclusive, utils::format_trash_error};
 
 static MUTATION: Mutex<()> = Mutex::new(());
 const RECYCLE_BIN_DIR: &str = "$Recycle.Bin";
+const ITEM_MISSING: &str = "This item is no longer in the Recycle Bin";
 
 fn list() -> Result<Vec<TrashItem>, String> {
     os_limited::list().map_err(format_trash_error)
@@ -188,7 +189,7 @@ pub(super) fn mutate(
                 Some(item) => restore(id, item),
                 None => TrashMutationResult::Error {
                     id,
-                    message: "This item is no longer in the trash".into(),
+                    message: ITEM_MISSING.into(),
                 },
             })
             .collect());
@@ -201,7 +202,7 @@ pub(super) fn mutate(
             if by_id.remove(&id).is_none() {
                 TrashMutationResult::Error {
                     id,
-                    message: "This item is no longer in the trash".into(),
+                    message: ITEM_MISSING.into(),
                 }
             } else if remaining.contains(&id) {
                 TrashMutationResult::Error {
@@ -213,17 +214,6 @@ pub(super) fn mutate(
             }
         })
         .collect())
-}
-
-pub(super) fn empty() -> Result<(), String> {
-    let _guard = MUTATION.lock().unwrap_or_else(PoisonError::into_inner);
-    let items = list()?;
-    let (remaining, failure) = purge(&items.iter().collect::<Vec<_>>())?;
-    if remaining.is_empty() {
-        Ok(())
-    } else {
-        Err(failure)
-    }
 }
 
 fn purge(items: &[&TrashItem]) -> Result<(HashSet<String>, String), String> {

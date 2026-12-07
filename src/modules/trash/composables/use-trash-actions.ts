@@ -20,9 +20,9 @@ export function useTrashActions(
     action: 'delete' | 'empty';
     entries: TrashEntry[];
   } | null>(null);
-  const byId = computed(() => new Map(entries.value.map(entry => [entry.id, entry])));
+  const entriesById = computed(() => new Map(entries.value.map(entry => [entry.id, entry])));
   const selection = computed(() => [...selected.value].flatMap((id) => {
-    const entry = byId.value.get(id);
+    const entry = entriesById.value.get(id);
     return entry ? [entry] : [];
   }));
   const canRestoreAll = computed(() => entries.value.some(entry => entry.originalPath));
@@ -64,8 +64,7 @@ export function useTrashActions(
     confirmation.value = null;
     if (!request) return;
 
-    const ids = request.entries.map(entry => entry.id).filter(id => byId.value.has(id));
-    if (ids.length) return mutate('delete', ids);
+    return mutate('delete', request.entries.map(entry => entry.id));
   }
 
   function report(job: Job, results: TrashMutationResult[], failure?: {
@@ -82,11 +81,16 @@ export function useTrashActions(
       failure?.message ?? errors[0]?.message,
       warnings > 0 && t('vela.trash.warningCount', { count: warnings }),
     ].filter(Boolean).join('\n');
-    const title = t(job === 'restore' ? 'vela.trash.restoreSummary' : 'vela.trash.deleteSummary', {
-      done: done.length,
-      conflicts: conflicts.length,
-      errors: errorsCount,
-    });
+    const title = job === 'restore'
+      ? [
+          t('vela.trash.restoreSummary', { done: done.length }),
+          conflicts.length > 0 && t('vela.trash.restoreConflicts', { conflicts: conflicts.length }),
+          errorsCount > 0 && t('vela.trash.restoreErrors', { errors: errorsCount }),
+        ].filter(Boolean).join(' · ')
+      : t('vela.trash.deleteSummary', {
+          done: done.length,
+          errors: errorsCount,
+        });
     const message = errorsCount && job === 'delete' ? t('vela.trash.deleteFailed') : title;
     const details = message === title ? description : [title, description].filter(Boolean).join('\n');
     const notify = errorsCount ? toast.error : conflicts.length || warnings ? toast.warning : toast.success;
@@ -112,6 +116,7 @@ export function useTrashActions(
   }
 
   return {
+    entriesById,
     busy,
     confirmation,
     canRun,

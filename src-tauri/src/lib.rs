@@ -540,7 +540,6 @@ pub fn run() {
             system_integration::trash_item_count,
             system_integration::restore_trash_items,
             system_integration::purge_trash_items,
-            system_integration::empty_trash,
             system_integration::get_drive_eject_capabilities,
             system_integration::eject_drive,
             system_integration::get_file_properties,
@@ -589,6 +588,12 @@ pub fn run() {
             lan_share::get_local_ip,
         ])
         .setup(setup_handler)
+        .on_page_load(|webview, payload| {
+            #[cfg(any(target_os = "linux", windows))]
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                system_integration::forget_trash_window(webview.window().label());
+            }
+        })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {

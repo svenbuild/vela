@@ -1496,9 +1496,9 @@
       "emptyAction": "Очистить корзину",
       "emptyConfirm": "Безвозвратно удалить показанные сейчас элементы? Это действие нельзя отменить.",
       "empty": "Корзина пуста.",
-      "readFailed": "Не удалось прочитать содержимое корзины.",
-      "watchFailed": "Не удалось отслеживать изменения в корзине.",
-      "restoreConflict": "В расположении {path} уже есть элемент. Удалённый элемент остался в корзине.",
+      "readFailed": "Не удалось прочитать удалённые элементы.",
+      "watchFailed": "Не удалось отслеживать изменения удалённых элементов.",
+      "restoreConflict": "По пути {path} уже есть элемент.",
       "itemCount": "{count} элементов | {count} элемент | {count} элемента | {count} элементов",
       "windowsName": "Корзина",
       "windowsEmptyAction": "Очистить корзину",
@@ -1506,10 +1506,12 @@
       "selectedCount": "Выбрано {count} элементов | Выбран {count} элемент | Выбрано {count} элемента | Выбрано {count} элементов",
       "deleteTitle": "Удалить безвозвратно",
       "deleteFailed": "Не удалось удалить все запрошенные элементы",
-      "restoreSummary": "Восстановлено {done} · конфликтов {conflicts} · ошибок {errors}",
+      "restoreSummary": "Восстановлено {done}",
       "deleteSummary": "Удалено {done} · ошибок {errors}",
       "restoring": "Восстановление элементов…",
-      "warningCount": "Предупреждения ({count})"
+      "warningCount": "Предупреждения ({count})",
+      "restoreConflicts": "конфликтов {conflicts}",
+      "restoreErrors": "ошибок {errors}"
     }
   },
   "undoHistory": {

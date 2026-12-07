@@ -1496,9 +1496,9 @@
       "emptyAction": "Çöp kutusunu boşalt",
       "emptyConfirm": "Şu anda gösterilen öğeler kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
       "empty": "Çöp kutusu boş.",
-      "readFailed": "Çöp kutusu okunamadı.",
-      "watchFailed": "Çöp kutusundaki değişiklikler izlenemedi.",
-      "restoreConflict": "{path} konumunda zaten bir öğe var. Silinen öğe çöp kutusunda kaldı.",
+      "readFailed": "Silinen öğeler okunamadı.",
+      "watchFailed": "Silinen öğelerdeki değişiklikler izlenemedi.",
+      "restoreConflict": "{path} konumunda zaten bir öğe var.",
       "itemCount": "{count} öğe",
       "windowsName": "Geri Dönüşüm Kutusu",
       "windowsEmptyAction": "Geri Dönüşüm Kutusunu boşalt",
@@ -1506,10 +1506,12 @@
       "selectedCount": "{count} öğe seçildi",
       "deleteTitle": "Kalıcı olarak sil",
       "deleteFailed": "İstenen öğelerin tümü silinemedi",
-      "restoreSummary": "{done} geri yüklendi · {conflicts} çakışma · {errors} hata",
+      "restoreSummary": "{done} geri yüklendi",
       "deleteSummary": "{done} silindi · {errors} hata",
       "restoring": "Öğeler geri yükleniyor…",
-      "warningCount": "Uyarılar ({count})"
+      "warningCount": "Uyarılar ({count})",
+      "restoreConflicts": "{conflicts} çakışma",
+      "restoreErrors": "{errors} hata"
     }
   },
   "undoHistory": {

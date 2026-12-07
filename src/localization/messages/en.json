@@ -1496,9 +1496,9 @@
       "emptyAction": "Empty Trash",
       "emptyConfirm": "Permanently delete the items currently shown? This cannot be undone.",
       "empty": "The trash is empty.",
-      "readFailed": "Could not read the trash.",
-      "watchFailed": "Could not watch for changes in the trash.",
-      "restoreConflict": "An item already exists at {path}. The deleted item is still in the trash.",
+      "readFailed": "Could not read deleted items.",
+      "watchFailed": "Could not watch for changes to deleted items.",
+      "restoreConflict": "An item already exists at {path}.",
       "itemCount": "{count} item | {count} items",
       "windowsName": "Recycle Bin",
       "windowsEmptyAction": "Empty Recycle Bin",
@@ -1506,10 +1506,12 @@
       "selectedCount": "{count} item selected | {count} items selected",
       "deleteTitle": "Delete permanently",
       "deleteFailed": "Could not delete all requested items",
-      "restoreSummary": "{done} restored · {conflicts} with conflicts · {errors} failed",
+      "restoreSummary": "{done} restored",
       "deleteSummary": "{done} deleted · {errors} failed",
       "restoring": "Restoring items…",
-      "warningCount": "Warnings ({count})"
+      "warningCount": "Warnings ({count})",
+      "restoreConflicts": "{conflicts} with conflicts",
+      "restoreErrors": "{errors} failed"
     }
   },
   "undoHistory": {

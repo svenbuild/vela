@@ -1496,9 +1496,9 @@
       "emptyAction": "خالی کردن سطل زباله",
       "emptyConfirm": "مواردی که اکنون نمایش داده می‌شوند برای همیشه حذف شوند؟ این کار قابل بازگشت نیست.",
       "empty": "سطل زباله خالی است.",
-      "readFailed": "خواندن سطل زباله ممکن نبود.",
-      "watchFailed": "پایش تغییرات سطل زباله ممکن نبود.",
-      "restoreConflict": "موردی از قبل در {path} وجود دارد. مورد حذف‌شده هنوز در سطل زباله است.",
+      "readFailed": "خواندن موارد حذف‌شده ممکن نبود.",
+      "watchFailed": "پایش تغییرات موارد حذف‌شده ممکن نبود.",
+      "restoreConflict": "موردی از قبل در {path} وجود دارد.",
       "itemCount": "{count} مورد",
       "windowsName": "سطل زباله",
       "windowsEmptyAction": "خالی کردن سطل زباله",
@@ -1506,10 +1506,12 @@
       "selectedCount": "{count} مورد انتخاب شده",
       "deleteTitle": "حذف دائمی",
       "deleteFailed": "حذف همهٔ موارد درخواستی ممکن نبود",
-      "restoreSummary": "{done} بازیابی‌شده · {conflicts} دارای تداخل · {errors} ناموفق",
+      "restoreSummary": "{done} بازیابی‌شده",
       "deleteSummary": "{done} حذف‌شده · {errors} ناموفق",
       "restoring": "در حال بازیابی موارد…",
-      "warningCount": "هشدارها ({count})"
+      "warningCount": "هشدارها ({count})",
+      "restoreConflicts": "{conflicts} دارای تداخل",
+      "restoreErrors": "{errors} ناموفق"
     }
   },
   "undoHistory": {

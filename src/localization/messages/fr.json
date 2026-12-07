@@ -1496,9 +1496,9 @@
       "emptyAction": "Vider la corbeille",
       "emptyConfirm": "Supprimer définitivement les éléments actuellement affichés ? Cette action est irréversible.",
       "empty": "La corbeille est vide.",
-      "readFailed": "Impossible de lire la corbeille.",
-      "watchFailed": "Impossible de surveiller les modifications de la corbeille.",
-      "restoreConflict": "Un élément existe déjà à cet emplacement : {path}. L’élément supprimé reste dans la corbeille.",
+      "readFailed": "Impossible de lire les éléments supprimés.",
+      "watchFailed": "Impossible de surveiller les modifications des éléments supprimés.",
+      "restoreConflict": "Un élément existe déjà à l’emplacement {path}.",
       "itemCount": "{count} élément | {count} éléments",
       "windowsName": "Corbeille",
       "windowsEmptyAction": "Vider la corbeille",
@@ -1506,10 +1506,12 @@
       "selectedCount": "{count} élément sélectionné | {count} éléments sélectionnés",
       "deleteTitle": "Supprimer définitivement",
       "deleteFailed": "Certains éléments demandés n’ont pas pu être supprimés",
-      "restoreSummary": "{done} rétablis · {conflicts} en conflit · {errors} en échec",
+      "restoreSummary": "{done} rétablis",
       "deleteSummary": "{done} supprimés · {errors} en échec",
       "restoring": "Restauration en cours…",
-      "warningCount": "Avertissements ({count})"
+      "warningCount": "Avertissements ({count})",
+      "restoreConflicts": "{conflicts} en conflit",
+      "restoreErrors": "{errors} en échec"
     }
   },
   "undoHistory": {
