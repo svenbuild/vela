@@ -492,7 +492,7 @@ describe('useInit startup restoration', () => {
     );
   });
 
-  it('does not focus the main window after a webview reload', async () => {
+  it('keeps the main window shown or hidden as it is after a webview reload', async () => {
     vi.mocked(performance.getEntriesByType).mockReturnValue([
       { type: 'reload' } as PerformanceNavigationTiming,
     ]);
@@ -510,7 +510,8 @@ describe('useInit startup restoration', () => {
 
     await completeInit(init);
 
-    expect(showWindowMock).toHaveBeenCalledTimes(1);
+    expect(showWindowMock).not.toHaveBeenCalled();
+    expect(hideWindowMock).not.toHaveBeenCalled();
     expect(setFocusMock).not.toHaveBeenCalled();
     expect(removeAppSplashMock).toHaveBeenCalledTimes(1);
   });

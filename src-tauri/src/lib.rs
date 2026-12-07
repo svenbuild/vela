@@ -52,6 +52,8 @@ pub mod utils;
 #[cfg(windows)]
 mod virtual_files;
 mod webview_compositing;
+#[cfg(target_os = "linux")]
+mod webview_recovery;
 mod windows_installation;
 #[cfg(windows)]
 mod windows_notifications;
@@ -600,6 +602,8 @@ pub fn run() {
         ])
         .setup(setup_handler)
         .on_page_load(|webview, payload| {
+            #[cfg(target_os = "linux")]
+            webview_recovery::watch(webview);
             #[cfg(any(target_os = "linux", windows))]
             if payload.event() == tauri::webview::PageLoadEvent::Started {
                 system_integration::start_trash_document(webview.window().label());
@@ -627,6 +631,8 @@ pub fn run() {
                 }
             }
             if let tauri::WindowEvent::Destroyed = event {
+                #[cfg(target_os = "linux")]
+                webview_recovery::forget(window.label());
                 window
                     .state::<dir_reader::ConnectionRequests>()
                     .cancel_window(window.label());
