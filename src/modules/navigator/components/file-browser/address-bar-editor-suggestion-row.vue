@@ -7,6 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { XIcon } from '@lucide/vue';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import type { AddressBarSuggestion } from './address-bar-editor-utils';
+import { toNativePathSeparators } from '@/utils/normalize-path';
 
 defineProps<{
   itemIndex: number;
@@ -71,7 +72,7 @@ function handleRemoveRecentClick(event: MouseEvent) {
           <span
             v-if="showsPathBesideName"
             class="address-bar-editor-suggestion-row__name-path"
-          >{{ suggestion.path }}</span>
+          >{{ toNativePathSeparators(suggestion.path) }}</span>
         </div>
       </div>
     </button>

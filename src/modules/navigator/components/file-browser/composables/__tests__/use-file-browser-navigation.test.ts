@@ -9,8 +9,14 @@ import type { DirContents } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import type { TabHistory } from '@/stores/storage/workspaces';
 
-const { resolveDirectoryContentsMock, workspacesStoreMock } = vi.hoisted(() => ({
+const { resolveDirectoryContentsMock, workspacesStoreMock, navigatorSettingsMock } = vi.hoisted(() => ({
   resolveDirectoryContentsMock: vi.fn(),
+  navigatorSettingsMock: {} as {
+    defaultDirectory?: {
+      kind: 'custom';
+      customPath: string;
+    };
+  },
   workspacesStoreMock: {
     tabHistory: null as TabHistory | null,
     getTabHistory(): TabHistory {
@@ -19,7 +25,7 @@ const { resolveDirectoryContentsMock, workspacesStoreMock } = vi.hoisted(() => (
     pathRenameEpoch: 0,
     lastRenamedPath: null,
     lastMovedPaths: null,
-    lastDeletedPaths: null,
+    lastDeletedPaths: null as string[] | null,
     lastModifiedDirectoryPaths: null,
   },
 }));
@@ -27,9 +33,15 @@ const { resolveDirectoryContentsMock, workspacesStoreMock } = vi.hoisted(() => (
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined) }));
 vi.mock('@tauri-apps/api/path', () => ({ homeDir: vi.fn(async () => '/home') }));
 vi.mock('@/utils/open-path-default', () => ({ openPathsDefault: vi.fn() }));
-vi.mock('@/stores/storage/workspaces', () => ({ useWorkspacesStore: () => workspacesStoreMock }));
+vi.mock('@/stores/storage/workspaces', async () => {
+  const { reactive: vueReactive } = await import('vue');
+  const store = vueReactive(workspacesStoreMock);
+  return { useWorkspacesStore: () => store };
+});
 vi.mock('@/stores/storage/user-stats', () => ({ useUserStatsStore: () => ({ recordItemOpen: vi.fn() }) }));
-vi.mock('@/stores/storage/user-settings', () => ({ useUserSettingsStore: () => ({ userSettings: { navigator: {} } }) }));
+vi.mock('@/stores/storage/user-settings', () => ({
+  useUserSettingsStore: () => ({ userSettings: { navigator: navigatorSettingsMock } }),
+}));
 vi.mock('@/stores/storage/user-paths', () => ({ useUserPathsStore: () => ({ userPaths: { homeDir: '/home' } }) }));
 vi.mock('@/stores/runtime/navigator-icons', () => ({ useNavigatorIconsStore: () => ({ prefetchForDirectoryEntries: vi.fn() }) }));
 vi.mock('@/stores/runtime/link-metadata', () => ({
@@ -62,6 +74,8 @@ vi.mock('@/utils/virtual-locations', async importOriginal => ({
 }));
 
 import { useFileBrowserNavigation } from '../use-file-browser-navigation';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { invoke } from '@tauri-apps/api/core';
 
 function createDirContents(path: string): DirContents {
   return {
@@ -142,5 +156,110 @@ describe('useFileBrowserNavigation history', () => {
     expect(tab.path).toBe('/a');
     expect(tabHistory.index).toBe(0);
     expect(secondBrowser.navigation.canGoForward.value).toBe(true);
+  });
+});
+
+function createDeletedFolderTab(): Tab {
+  workspacesStoreMock.tabHistory = reactive<TabHistory>({
+    paths: ['/data/new'],
+    index: 0,
+  });
+  return reactive<Tab>({
+    id: 'tab',
+    name: 'new',
+    path: '/data/new',
+    type: 'directory',
+    filterQuery: '',
+    dirEntries: [],
+    selectedDirEntries: [],
+  });
+}
+
+describe('useFileBrowserNavigation deleted folder', () => {
+  it('opens the nearest existing parent when the current folder is deleted', async () => {
+    const tab = createDeletedFolderTab();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+
+    const browser = mountFileBrowser(tab);
+    await browser.navigation.init();
+    useWorkspacesStore().lastDeletedPaths = ['/data/new'];
+    await vi.waitFor(() => expect(tab.path).toBe('/data'));
+    browser.wrapper.unmount();
+  });
+
+  it('climbs on when the parent vanishes before its read', async () => {
+    const tab = createDeletedFolderTab();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => {
+      if (path === '/data') {
+        throw new Error('gone');
+      }
+
+      return createDirContents(path);
+    });
+
+    const browser = mountFileBrowser(tab);
+    await browser.navigation.init();
+    useWorkspacesStore().lastDeletedPaths = ['/data/new'];
+    await vi.waitFor(() => expect(tab.path).toBe('/'));
+    browser.wrapper.unmount();
+  });
+
+  it('keeps a newer navigation that starts while the parent is looked up', async () => {
+    const tab = createDeletedFolderTab();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+    let finishLookup!: () => void;
+    vi.mocked(invoke).mockImplementationOnce(() => new Promise((resolve) => {
+      finishLookup = () => resolve(undefined);
+    }));
+
+    const browser = mountFileBrowser(tab);
+    await browser.navigation.init();
+    useWorkspacesStore().lastDeletedPaths = ['/data/new'];
+    await vi.waitFor(() => expect(finishLookup).toBeDefined());
+    await browser.navigation.navigateToPath('/other');
+    finishLookup();
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(tab.path).toBe('/other');
+    browser.wrapper.unmount();
+  });
+
+  it('keeps a newer navigation that starts while the default folder is looked up', async () => {
+    const tab = createDeletedFolderTab();
+    // No parent can be read, so the recovery ends at the default folder.
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => {
+      if (!['/data/new', '/other', '/custom'].includes(path)) {
+        throw new Error('missing');
+      }
+
+      return createDirContents(path);
+    });
+    navigatorSettingsMock.defaultDirectory = {
+      kind: 'custom',
+      customPath: '/custom',
+    };
+    let finishLookup!: (exists: boolean) => void;
+    vi.mocked(invoke).mockImplementation((command: string) => {
+      if (command === 'path_exists') {
+        return new Promise((resolve) => {
+          finishLookup = resolve;
+        });
+      }
+
+      return Promise.reject(new Error('missing'));
+    });
+
+    const browser = mountFileBrowser(tab);
+    await browser.navigation.init();
+    useWorkspacesStore().lastDeletedPaths = ['/data/new'];
+    await vi.waitFor(() => expect(finishLookup).toBeDefined());
+    await browser.navigation.navigateToPath('/other');
+    finishLookup(true);
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(tab.path).toBe('/other');
+    browser.wrapper.unmount();
+    vi.mocked(invoke).mockReset();
+    delete navigatorSettingsMock.defaultDirectory;
   });
 });

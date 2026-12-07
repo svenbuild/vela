@@ -35,6 +35,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { FileBrowser } from '@/modules/navigator/components/file-browser';
+import { isBackspaceForOpenFilter } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
 import {
   navigationPanelLayoutKey,
@@ -231,7 +232,11 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('navigateFirst', event => navigatePane('navigateFirst', event));
   shortcutsStore.registerHandler('navigateLast', event => navigatePane('navigateLast', event));
   shortcutsStore.registerHandler('openSelected', () => callPane(pane => pane.openSelected()));
-  shortcutsStore.registerHandler('navigateHistoryBack', () => callPane(pane => pane.goBack()));
+  shortcutsStore.registerHandler('navigateHistoryBack', (event) => {
+    if (isBackspaceForOpenFilter(event, fileBrowserRef.value)) return false;
+
+    return callPane(pane => pane.goBack());
+  });
   shortcutsStore.registerHandler('navigateHistoryForward', () => callPane(pane => pane.goForward()));
   shortcutsStore.registerHandler('goUpDirectory', () => callPane(pane => pane.navigateToParent()));
   shortcutsStore.registerHandler('selectAll', () => callPane(pane => pane.selectAll()));

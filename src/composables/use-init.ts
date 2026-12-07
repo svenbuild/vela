@@ -54,6 +54,7 @@ import {
 } from '@/utils/last-route';
 import { showStartupStorageRecoveryNotice } from '@/stores/storage/utils/startup-storage-recovery-notice';
 import { isFileDialogWindowLabel, prelaunchFileDialogWindow } from '@/modules/file-dialog/api';
+import { listenForMainWindowCloseRequests } from '@/utils/main-window-close';
 
 const APP_LAUNCH_ARGS_EVENT = 'app-launch-args';
 const STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS = 1500;
@@ -92,6 +93,7 @@ export function useInit() {
   useClipboardFocusSync();
   let fileManagerRequestsUnlisten: UnlistenFn | null = null;
   let appLaunchArgsUnlisten: UnlistenFn | null = null;
+  let closeRequestsUnlisten: Promise<UnlistenFn> | null = null;
   let auxiliaryWindowLifecycleUnlisten: UnlistenFn | null = null;
   const backgroundTasks = new Set<Promise<void>>();
 
@@ -562,6 +564,7 @@ export function useInit() {
     if (isMainWebviewWindow()) {
       registerShortcutHandlers();
       void registerAppLaunchArgsListener();
+      closeRequestsUnlisten = listenForMainWindowCloseRequests();
     }
   });
 
@@ -569,6 +572,8 @@ export function useInit() {
     if (isMainWebviewWindow()) {
       unregisterShortcutHandlers();
       unregisterAppLaunchArgsListener();
+      void closeRequestsUnlisten?.then(unlisten => unlisten());
+      closeRequestsUnlisten = null;
     }
 
     fileManagerRequestsUnlisten?.();

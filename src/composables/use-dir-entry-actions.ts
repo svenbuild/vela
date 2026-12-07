@@ -24,7 +24,7 @@ import { showOperationToast } from '@/utils/operation-toast';
 import { recordDeletedPaths } from '@/composables/record-deleted-paths';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
-import { joinPath } from '@/utils/normalize-path';
+import { joinPath, toNativePathSeparators } from '@/utils/normalize-path';
 import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
@@ -258,7 +258,7 @@ export function useDirEntryActions() {
   function copyPath(entries: DirEntry[]) {
     if (entries.length === 0) return;
 
-    const pathText = entries.map(entry => entry.path).join('\n');
+    const pathText = entries.map(entry => toNativePathSeparators(entry.path)).join('\n');
     navigator.clipboard.writeText(pathText).then(() => {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {

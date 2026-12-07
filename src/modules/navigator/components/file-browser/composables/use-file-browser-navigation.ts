@@ -585,30 +585,53 @@ export function useFileBrowserNavigation(
     }
   }
 
-  async function navigateToNearestExistingAncestor(): Promise<void> {
+  /**
+   * Stops when another navigation started after `generation` (callers pass the one from before
+   * their own check), and climbs on when a parent vanishes before its read.
+   */
+  async function navigateToNearestExistingAncestor(startingGeneration = readGeneration): Promise<void> {
+    let generation = startingGeneration;
+
+    function isStale(): boolean {
+      return isDisposed || readGeneration !== generation;
+    }
+
     let pathToTry = getParentOfPath(currentPath.value);
 
     while (pathToTry) {
       const pathIsAccessible = await directoryPathExists(pathToTry);
 
+      if (isStale()) {
+        return;
+      }
+
       if (pathIsAccessible) {
         await readDir(pathToTry);
-        return;
+
+        // readDir starts one read; a later one is newer navigation.
+        if (isDisposed || readGeneration !== generation + 1 || !error.value) {
+          return;
+        }
+
+        generation = readGeneration;
       }
 
       pathToTry = getParentOfPath(pathToTry);
     }
 
-    await navigateToDefaultDirectory();
+    if (!isStale()) {
+      await navigateToDefaultDirectory(isStale);
+    }
   }
 
   async function validateCurrentPath(): Promise<void> {
     if (!currentPath.value) return;
 
+    const generation = readGeneration;
     const pathIsAccessible = await directoryPathExists(currentPath.value);
 
     if (!pathIsAccessible) {
-      await navigateToNearestExistingAncestor();
+      await navigateToNearestExistingAncestor(generation);
     }
   }
 
@@ -767,7 +790,7 @@ export function useFileBrowserNavigation(
     schedulePendingDirectoryRecordIfCurrent(targetPath);
   }
 
-  async function navigateToDefaultDirectory() {
+  async function navigateToDefaultDirectory(isStale = () => false) {
     const defaultPath = await resolveDefaultDirectory({
       ...createDefaultDirectoryResolveInput(
         userSettingsStore.userSettings.navigator?.defaultDirectory,
@@ -775,7 +798,10 @@ export function useFileBrowserNavigation(
       ),
       pathExists: candidatePath => invoke<boolean>('path_exists', { path: candidatePath }),
     });
-    await navigateToResolvedPath(defaultPath);
+
+    if (!isStale()) {
+      await navigateToResolvedPath(defaultPath);
+    }
   }
 
   async function navigateToHome() {
@@ -927,7 +953,7 @@ export function useFileBrowserNavigation(
     );
 
     if (isAffected) {
-      await navigateToDefaultDirectory();
+      await navigateToNearestExistingAncestor();
     }
   });
 
