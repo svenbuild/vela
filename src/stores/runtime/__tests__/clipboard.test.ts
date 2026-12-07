@@ -1037,23 +1037,37 @@ describe('clipboard store', () => {
   });
 
   it('publishes clipboard files before their source icon and ignores an older sequence', async () => {
-    const firstIcon = createDeferred<{ processName: string; processIconUrl: string }>();
+    const firstIcon = createDeferred<{
+      processName: string;
+      processIconUrl: string;
+    }>();
     let token = '10';
     invokeMock.mockImplementation(async (commandName: string, args?: unknown) => {
       if (commandName === 'read_system_clipboard_files') {
-        return { paths: [`C:/External/${token}.txt`], operation: 'copy', token };
+        return {
+          paths: [`C:/External/${token}.txt`],
+          operation: 'copy',
+          token,
+        };
       }
+
       if (commandName === 'paths_are_directories') {
         return [false];
       }
+
       if (commandName === 'get_dir_entry_with_timeout') {
         return createEntry({ path: (args as { path: string }).path });
       }
+
       if (commandName === 'get_clipboard_source_context') {
         return (args as { token: string }).token === '10'
           ? firstIcon.promise
-          : { processName: 'explorer.exe', processIconUrl: 'data:image/png;base64,new' };
+          : {
+              processName: 'explorer.exe',
+              processIconUrl: 'data:image/png;base64,new',
+            };
       }
+
       return undefined;
     });
 
@@ -1064,7 +1078,10 @@ describe('clipboard store', () => {
 
     token = '11';
     await store.syncFromSystemClipboard();
-    firstIcon.resolve({ processName: 'msedge.exe', processIconUrl: 'data:image/png;base64,old' });
+    firstIcon.resolve({
+      processName: 'msedge.exe',
+      processIconUrl: 'data:image/png;base64,old',
+    });
     await firstSync;
 
     expect(store.clipboardItems[0]?.path).toBe('C:/External/11.txt');

@@ -654,6 +654,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     );
     const preserveInternalOrigin = clipboardOrigin.value === 'internal' && isSameFileContent;
     const isSameSelection = isSameFileContent && clipboardIdentity.token === systemClipboard.token;
+
     if (!isSameSelection) {
       clipboardIdentity = { token: systemClipboard.token };
     }
@@ -662,9 +663,11 @@ export const useClipboardStore = defineStore('clipboard', () => {
     clipboardItems.value = systemClipboardItems;
     clipboardImage.value = null;
     clipboardOrigin.value = preserveInternalOrigin ? 'internal' : 'external';
+
     if (preserveInternalOrigin || !isSameSelection) {
       clipboardSource.value = null;
     }
+
     if (!preserveInternalOrigin) {
       await updateExternalClipboardSource();
     }
