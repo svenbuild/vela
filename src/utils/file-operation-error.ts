@@ -23,11 +23,13 @@ export function describeFileOperationError(error: string, fallbackPath?: string)
   const separator = error.lastIndexOf(': ');
   const prefix = separator >= 0 ? error.slice(0, separator) : '';
   const osText = separator >= 0 ? error.slice(separator + 2) : error;
-  const path = /[\\/]/.test(prefix) ? prefix : fallbackPath;
+  // A prefix with more than a path (a count, a warning) is kept whole in the details line.
+  const prefixIsPath = /[\\/]/.test(prefix) && !/: |\n/.test(prefix);
+  const path = prefixIsPath ? prefix : fallbackPath;
   const name = path?.split(/[\\/]/).filter(Boolean).pop();
   const message = name
     ? i18n.global.t('notifications.fileInUseNamed', { name })
     : i18n.global.t('notifications.fileInUse');
 
-  return `${message}\n${osText}`;
+  return `${message}\n${prefixIsPath || !prefix ? osText : error}`;
 }

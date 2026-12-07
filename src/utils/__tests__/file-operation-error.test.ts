@@ -47,6 +47,14 @@ describe('describeFileOperationError', () => {
       .toBe('/tmp/a: Input/output error (os error 5)');
   });
 
+  it('keeps warnings and counts around the OS text', () => {
+    const warning = 'C:/a/b.txt: the replaced item could not be removed and is at C:/a/.b.txt.tmp: Access is denied. (os error 5)';
+    const aggregated = '3 paths failed. Last error: C:/a/b.txt: Access is denied. (os error 5)';
+
+    expect(describeFileOperationError(warning)).toBe(`notifications.fileInUse\n${warning}`);
+    expect(describeFileOperationError(aggregated)).toBe(`notifications.fileInUse\n${aggregated}`);
+  });
+
   it('keeps other errors unchanged', () => {
     expect(describeFileOperationError('C:/a.txt: The system cannot find the file specified. (os error 2)'))
       .toBe('C:/a.txt: The system cannot find the file specified. (os error 2)');
