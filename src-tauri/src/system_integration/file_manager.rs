@@ -338,25 +338,18 @@ fn ensure_mimeapps_writable(path: &Path) -> Result<(), String> {
 }
 
 /// Drops Vela from the directory default and keeps the rest of the file.
-/// Also tells whether Vela was the user's first choice there.
-fn without_vela_default(mimeapps: &str) -> (String, bool) {
+fn without_vela_default(mimeapps: &str) -> String {
     let mut section = "";
     let mut result = String::new();
-    let mut vela_first = false;
     for line in mimeapps.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with('[') {
             section = trimmed;
         } else if section == "[Default Applications]" {
             if let Some(handlers) = trimmed.strip_prefix(&format!("{DIRECTORY_MIME}=")) {
-                let handlers: Vec<_> = handlers
-                    .split(';')
-                    .filter(|handler| !handler.is_empty())
-                    .collect();
-                vela_first |= handlers.first() == Some(&VELA_DESKTOP.0);
                 let rest: Vec<_> = handlers
-                    .into_iter()
-                    .filter(|handler| *handler != VELA_DESKTOP.0)
+                    .split(';')
+                    .filter(|handler| !handler.is_empty() && *handler != VELA_DESKTOP.0)
                     .collect();
                 if !rest.is_empty() {
                     result.push_str(&format!("{DIRECTORY_MIME}={};\n", rest.join(";")));
@@ -367,21 +360,20 @@ fn without_vela_default(mimeapps: &str) -> (String, bool) {
         result.push_str(line);
         result.push('\n');
     }
-    (result, vela_first)
+    result
 }
 
-/// Restores the saved handler only while Vela still is the default, so a newer choice stays.
-fn should_restore(vela_was_default: bool, current: Option<&str>, previous: &str) -> bool {
-    current != Some(previous)
-        && (vela_was_default || current.is_none_or(|current| current == VELA_DESKTOP.0))
+/// Restores the saved handler only while Vela was the effective default (also from a
+/// desktop-specific list), so a newer choice stays.
+fn should_restore(before: Option<&str>, after: Option<&str>, previous: &str) -> bool {
+    after != Some(previous) && before.is_none_or(|before| before == VELA_DESKTOP.0)
 }
 
 fn restore_previous_default(previous: Option<&str>) -> Result<(), String> {
+    let before = mime::query_default(DIRECTORY_MIME)?;
     let path = mimeapps_path()?;
-    let mut vela_was_default = false;
     if let Some(content) = read_optional(&path)? {
-        let (updated, vela_first) = without_vela_default(&content);
-        vela_was_default = vela_first;
+        let updated = without_vela_default(&content);
         if updated != content {
             ensure_mimeapps_writable(&path)?;
             crate::utils::write_file_atomically(&path, updated.as_bytes())?;
@@ -392,8 +384,8 @@ fn restore_previous_default(previous: Option<&str>) -> Result<(), String> {
     }) else {
         return Ok(());
     };
-    let current = mime::query_default(DIRECTORY_MIME)?;
-    if should_restore(vela_was_default, current.as_deref(), previous) {
+    let after = mime::query_default(DIRECTORY_MIME)?;
+    if should_restore(before.as_deref(), after.as_deref(), previous) {
         mime::set_default(previous, DIRECTORY_MIME)?;
     }
     Ok(())
@@ -662,40 +654,28 @@ mod tests {
         );
         assert_eq!(
             without_vela_default(&mimeapps),
-            (
-                format!("[Added Associations]\ninode/directory={vela};\n\n[Default Applications]\ninode/directory=thunar.desktop;\ntext/plain=editor.desktop\n"),
-                true
-            )
+            format!("[Added Associations]\ninode/directory={vela};\n\n[Default Applications]\ninode/directory=thunar.desktop;\ntext/plain=editor.desktop\n")
         );
         assert_eq!(
             without_vela_default(&format!("[Default Applications]\ninode/directory={vela}\n")),
-            ("[Default Applications]\n".into(), true)
+            "[Default Applications]\n"
         );
         let dolphin = "[Default Applications]\ninode/directory=org.kde.dolphin.desktop;\n";
-        assert_eq!(without_vela_default(dolphin), (dolphin.into(), false));
+        assert_eq!(without_vela_default(dolphin), dolphin);
     }
 
     #[test]
     fn restore_keeps_a_newer_default() {
         let vela = Some(VELA_DESKTOP.0);
-        assert!(should_restore(true, None, "thunar.desktop"));
-        assert!(should_restore(
-            true,
-            Some("nautilus.desktop"),
-            "thunar.desktop"
-        ));
-        assert!(should_restore(false, vela, "thunar.desktop"));
-        assert!(should_restore(false, None, "thunar.desktop"));
-        assert!(!should_restore(
-            true,
-            Some("thunar.desktop"),
-            "thunar.desktop"
-        ));
-        assert!(!should_restore(
-            false,
-            Some("org.kde.dolphin.desktop"),
-            "thunar.desktop"
-        ));
+        let thunar = "thunar.desktop";
+        assert!(should_restore(vela, None, thunar));
+        assert!(should_restore(vela, Some("nautilus.desktop"), thunar));
+        assert!(should_restore(None, None, thunar));
+        assert!(!should_restore(vela, Some(thunar), thunar));
+        // Dolphin set later, in ~/.config or a desktop-specific list such as kde-mimeapps.list.
+        let dolphin = Some("org.kde.dolphin.desktop");
+        assert!(!should_restore(dolphin, dolphin, thunar));
+        assert!(!should_restore(dolphin, None, thunar));
     }
 
     #[test]
