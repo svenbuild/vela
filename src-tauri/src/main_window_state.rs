@@ -63,21 +63,33 @@ pub fn apply_startup_background(context: &mut tauri::Context) {
     }
 }
 
-/// The page asks for its colour to be remembered for the next start; an unchanged colour is not written again.
+/// The page asks for its colour to be remembered for the next start; an unchanged colour is not
+/// written again. An empty colour forgets it (transparency is on).
 #[tauri::command]
 pub fn set_startup_background(app: tauri::AppHandle, color: String) -> Result<(), String> {
-    if parse_background_color(&color).is_none() {
-        return Err(format!("Invalid background colour: {color}"));
+    let folder = app_dirs::resolve(&app, AppDir::Config).map_err(|error| error.to_string())?;
+    save_startup_background(&folder, &color)
+}
+
+fn save_startup_background(folder: &std::path::Path, color: &str) -> Result<(), String> {
+    let file = folder.join(STARTUP_BACKGROUND_FILE);
+
+    if color.is_empty() {
+        return match std::fs::remove_file(&file) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.to_string()),
+            _ => Ok(()),
+        };
     }
 
-    let folder = app_dirs::resolve(&app, AppDir::Config).map_err(|error| error.to_string())?;
-    let file = folder.join(STARTUP_BACKGROUND_FILE);
+    if parse_background_color(color).is_none() {
+        return Err(format!("Invalid background colour: {color}"));
+    }
 
     if std::fs::read_to_string(&file).is_ok_and(|saved| saved.trim() == color) {
         return Ok(());
     }
 
-    std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     std::fs::write(&file, color).map_err(|error| error.to_string())
 }
 
@@ -145,7 +157,10 @@ fn configured_window_size<R: Runtime>(window: &WebviewWindow<R>) -> LogicalSize<
 
 #[cfg(test)]
 mod tests {
-    use super::{centered_offset, frame_exceeds_work_area, parse_background_color};
+    use super::{
+        centered_offset, frame_exceeds_work_area, parse_background_color, save_startup_background,
+        STARTUP_BACKGROUND_FILE,
+    };
     use tauri::window::Color;
     use tauri::PhysicalSize;
 
@@ -193,5 +208,23 @@ mod tests {
         assert_eq!(centered_offset(38, 1354, 736), 347);
         assert_eq!(centered_offset(-1920, 1920, 1296), -1608);
         assert_eq!(centered_offset(0, 800, 1000), 0);
+    }
+
+    #[test]
+    fn startup_background_is_saved_and_forgotten() {
+        let folder =
+            std::env::temp_dir().join(format!("vela-startup-background-{}", std::process::id()));
+        let file = folder.join(STARTUP_BACKGROUND_FILE);
+
+        save_startup_background(&folder, "#eff1f5").unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "#eff1f5");
+        assert!(save_startup_background(&folder, "red").is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "#eff1f5");
+
+        save_startup_background(&folder, "").unwrap();
+        assert!(!file.exists());
+        save_startup_background(&folder, "").unwrap();
+
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

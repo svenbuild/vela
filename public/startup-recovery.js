@@ -34,6 +34,7 @@
     }
 
     splashElement.textContent = '';
+    splashElement.style.backgroundColor = '#000000';
     const messageElement = document.createElement('div');
     messageElement.textContent = recoveryMessage;
     messageElement.style.maxWidth = '320px';

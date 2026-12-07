@@ -67,28 +67,37 @@ export async function setWindowBackgroundClear(clear: boolean) {
   }
 }
 
-let rememberedColor = '';
+let rememberedKey: string | null = null;
 
-/** Tells Rust the page colour, so the next start opens in it instead of black. Sent only when it changes. */
-export function rememberWindowBackground() {
+/**
+ * Tells Rust the page colour, so the next start opens in it instead of black (Windows, main window).
+ * With transparency on nothing is remembered: an opaque window backing would show behind the see-through page.
+ * Sent only when the colour changes; the raw token is compared first, so most calls do no more.
+ */
+export function rememberWindowBackground(transparent: boolean) {
   try {
-    if (getCurrentWebviewWindow().label !== 'main') {
+    if (platform() !== 'windows' || getCurrentWebviewWindow().label !== 'main') {
       return;
     }
 
-    const channels = parseColor(getComputedStyle(document.documentElement).getPropertyValue('--vela-bg'));
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--vela-bg').trim();
+    const key = transparent ? 'transparent' : raw;
 
-    if (!channels) {
+    if (!key || key === rememberedKey) {
       return;
     }
 
-    const color = `#${channels.slice(0, 3).map(channel => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`;
+    const channels = transparent ? null : parseColor(raw);
 
-    if (color === rememberedColor) {
+    if (!transparent && !channels) {
       return;
     }
 
-    rememberedColor = color;
+    const color = channels
+      ? `#${channels.slice(0, 3).map(channel => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`
+      : '';
+
+    rememberedKey = key;
     invoke('set_startup_background', { color }).catch(error => console.error('Failed to remember the window background:', error));
   }
   catch (error) {

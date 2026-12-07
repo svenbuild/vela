@@ -6,6 +6,7 @@
   <link rel="icon" href="/favicon.ico">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vela</title>
+  <script src="/startup-window.js"></script>
   <style>
     html,
     body {
@@ -18,8 +19,14 @@
       background-color: var(--vela-bg, #000000);
     }
 
-    /* Until the theme is applied the window shows its own background: the colour of the last run, see startup-background in Rust */
-    html:has(#app-splash) body {
+    /* Until the theme is applied the app is not shown, and on Windows the main window shows its own
+       background, the colour of the last run (see startup-background in Rust), instead of black */
+    html:has(#app-splash:not(.app-splash--hidden)) #app {
+      visibility: hidden;
+    }
+
+    html[data-startup-colour]:has(#app-splash) body,
+    html[data-startup-colour] #app-splash {
       background-color: transparent;
     }
 
@@ -36,6 +43,7 @@
       align-items: center;
       justify-content: center;
       gap: 24px;
+      background-color: #000000;
       z-index: 1000;
       opacity: 1;
       transition: opacity 200ms ease-out;
@@ -49,10 +57,15 @@
     #app-splash__spinner {
       width: 40px;
       height: 40px;
-      border: 2px solid rgba(128, 128, 128, 0.25);
-      border-top-color: rgba(128, 128, 128, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-top-color: rgba(255, 255, 255, 0.65);
       border-radius: 50%;
       animation: app-splash-spin 800ms linear infinite;
+    }
+
+    html[data-startup-colour] #app-splash__spinner {
+      border-color: rgba(128, 128, 128, 0.25);
+      border-top-color: rgba(128, 128, 128, 0.9);
     }
 
     @keyframes app-splash-spin {

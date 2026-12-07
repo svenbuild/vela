@@ -43,6 +43,8 @@ export function useTheme(
   const currentTheme = ref<'light' | 'dark'>('dark');
   const isDark = computed(() => currentTheme.value === 'dark');
   let hasAppliedTheme = false;
+  // The colour is remembered only once the stored settings are applied, else a default would be written first
+  let isRemembering = false;
   let appliedTheme: Theme | null = null;
 
   function getSystemPreference(): 'light' | 'dark' {
@@ -54,7 +56,6 @@ export function useTheme(
 
     if (!appearance) {
       currentTheme.value = applyVelaTheme(theme, glyphPalette.value);
-      rememberWindowBackground();
       return;
     }
 
@@ -72,7 +73,10 @@ export function useTheme(
       },
     );
     void setWindowBackgroundClear(appearance.transparency > 0);
-    rememberWindowBackground();
+
+    if (isRemembering) {
+      rememberWindowBackground(appearance.transparency > 0);
+    }
   }
 
   // Look changes (a slider drag fires many) are applied at most once per frame. A theme transition
@@ -240,6 +244,11 @@ export function useTheme(
     appliedTheme = theme;
   }
 
+  function startRemembering() {
+    isRemembering = true;
+    applyTheme(themeSettingRef.value);
+  }
+
   function toggleTheme() {
     return setTheme(currentTheme.value === 'dark' ? 'light' : 'dark');
   }
@@ -280,5 +289,6 @@ export function useTheme(
     currentTheme,
     toggleTheme,
     setTheme,
+    startRemembering,
   };
 }

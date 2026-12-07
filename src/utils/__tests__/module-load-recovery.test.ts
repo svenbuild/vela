@@ -50,6 +50,12 @@ describe('module load recovery', () => {
     expect(startupRecoveryScript).toContain(MODULE_LOAD_RECOVERY_MESSAGE);
   });
 
+  it('gives both recovery messages the same opaque dark background', () => {
+    const background = 'splashElement.style.backgroundColor = \'#000000\'';
+    expect(startupRecoveryScript).toContain(background);
+    expect(readFileSync(resolve(process.cwd(), 'src/utils/app-splash.ts'), 'utf8')).toContain(background);
+  });
+
   it('detects failed dynamic import errors', () => {
     expect(isModuleLoadFailure(new TypeError(
       'Failed to fetch dynamically imported module: app://asset/assets/navigator.js',
