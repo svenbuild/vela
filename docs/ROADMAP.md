@@ -52,9 +52,9 @@ app with a screenshot (Linux; Windows where it applies).
 | Sort: folders first, natural name order, Kind names, Kind column sortable | review | yes (Linux) |
 | Group by none, Kind, Date modified, Size, Name (per folder) | review | yes (Linux); no Group by entry in the command bar Sort menu yet (settings and pane options menu only) |
 | Multi-select (click, Shift, Ctrl, box) | todo | |
-| Context menu in Windows order | review | Linux (isolated X11) |
+| Context menu in Windows order (empty space with View, Sort by, Group by, Refresh) | done | Linux (isolated X11), Windows VM |
 | Home page (quick access, recent, favourites, banner) | review | Linux (isolated X11) |
-| Gallery page | review | Linux (isolated X11) |
+| Gallery page, live updates for changes in each source's top folder (subfolders need Refresh) | done | Linux (isolated X11), Windows VM |
 | Quick View, global search, tags, command palette | todo | |
 
 ## M4 File operations
