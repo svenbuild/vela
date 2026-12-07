@@ -583,6 +583,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
 
     if (!entry) return;
 
+    keyboardNav.cancelPendingNavigation();
     selection.selectEntryByPath(entry.path);
     await virtualLayout.scrollToPath(entry.path, 'nearest', (element) => {
       element.focus({ preventScroll: true });

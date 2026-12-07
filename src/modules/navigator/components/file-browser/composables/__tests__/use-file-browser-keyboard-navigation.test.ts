@@ -310,6 +310,23 @@ describe('useFileBrowserKeyboardNavigation', () => {
     expect(cancelPendingScrollRestore).toHaveBeenCalledOnce();
   });
 
+  it('lets pane switching cancel pending navigation before making its own selection', () => {
+    const clearPendingFocusRequest = vi.fn();
+    const cancelPendingScrollRestore = vi.fn();
+    const { navigation, selectEntry, scrollToPath } = createKeyboardNavigationHarness({
+      entries: [createEntry('first')],
+      clearPendingFocusRequest,
+      cancelPendingScrollRestore,
+    });
+
+    navigation.cancelPendingNavigation();
+
+    expect(clearPendingFocusRequest).toHaveBeenCalledOnce();
+    expect(cancelPendingScrollRestore).toHaveBeenCalledOnce();
+    expect(selectEntry).not.toHaveBeenCalled();
+    expect(scrollToPath).not.toHaveBeenCalled();
+  });
+
   it('swaps the left and right arrows in a right-to-left grid', () => {
     const entries = ['a', 'b', 'c'].map(name => createEntry(name));
     const { navigation, selectedEntries } = createKeyboardNavigationHarness({

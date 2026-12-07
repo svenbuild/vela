@@ -72,9 +72,13 @@ export function useFileBrowserKeyboardNavigation(options: {
     return index === undefined ? undefined : options.orderedEntries.value[index];
   }
 
-  function applyNavigationTarget(entry: DirEntry, extendSelection: boolean) {
+  function cancelPendingNavigation() {
     options.clearPendingFocusRequest();
     options.cancelPendingScrollRestore();
+  }
+
+  function applyNavigationTarget(entry: DirEntry, extendSelection: boolean) {
+    cancelPendingNavigation();
 
     if (extendSelection) {
       const anchor = options.lastSelectedEntry.value
@@ -281,6 +285,7 @@ export function useFileBrowserKeyboardNavigation(options: {
 
   return {
     getFocusedEntry,
+    cancelPendingNavigation,
     navigateUp,
     navigateDown,
     navigateLeft,

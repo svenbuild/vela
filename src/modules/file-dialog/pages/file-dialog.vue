@@ -46,6 +46,7 @@ import {
   hasBlockingDismissalLayersForNavigatorShortcuts,
   hasBlockingRekaDismissableLayersForNavigatorShortcuts,
   isExtendSelectionShortcutEvent,
+  isNavigatorNavigationControlFocused,
 } from '@/modules/navigator/utils/navigator-shortcut-guards';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
@@ -69,6 +70,7 @@ const shortcutsStore = useShortcutsStore();
 const currentWindow = getCurrentWebviewWindow();
 
 const fileBrowserRef = ref<FileBrowserInstance | null>(null);
+const navigationPanelFrameRef = ref<InstanceType<typeof NavigationPanelFrame> | null>(null);
 const nameInputRef = ref<{ $el: HTMLInputElement } | null>(null);
 const fileDialog = useFileDialog(() => fileBrowserRef.value);
 
@@ -176,6 +178,8 @@ function navigatePane(
   method: 'navigateUp' | 'navigateDown' | 'navigateLeft' | 'navigateRight' | 'navigateFirst' | 'navigateLast',
   event?: KeyboardEvent | MouseEvent,
 ): boolean {
+  if (isNavigatorNavigationControlFocused(navigationPanelFrameRef.value)) return false;
+
   return callPane(pane => pane[method](isExtendSelectionShortcutEvent(event)));
 }
 
@@ -312,6 +316,7 @@ onUnmounted(() => {
 
     <div class="file-dialog__body">
       <NavigationPanelFrame
+        ref="navigationPanelFrameRef"
         :active-path="fileDialog.currentPath.value"
         @navigate="handleNavigationPanelNavigate"
       />

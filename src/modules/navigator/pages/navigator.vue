@@ -1079,7 +1079,7 @@ function callActivePaneNavigate(
   method: 'navigateUp' | 'navigateDown' | 'navigateLeft' | 'navigateRight' | 'navigateFirst' | 'navigateLast',
   event?: KeyboardEvent | MouseEvent,
 ): boolean {
-  if (isNavigationPanelFocused() || isNavigatorNavigationControlFocused()) return false;
+  if (isNavigatorNavigationControlFocused(navigationPanelFrameRef.value)) return false;
 
   if (hasBlockingDismissalLayersForNavigatorShortcuts()) return false;
 
