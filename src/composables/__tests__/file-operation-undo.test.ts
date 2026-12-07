@@ -17,6 +17,7 @@ type Fingerprint = {
   isDir: boolean;
   entries: number;
   digest: number;
+  identity: number;
   complete: boolean;
   size: number;
   modifiedMs: number;
@@ -98,6 +99,7 @@ function file(size = 1, modifiedMs = 1): Fingerprint {
     size,
     modifiedMs,
     digest: size * 7 + modifiedMs,
+    identity: 1,
     complete: true,
   };
 }
@@ -400,6 +402,60 @@ describe('move history', () => {
     });
 
     await expect(entry.undo()).rejects.toThrow('fileBrowser.moveFailed');
+  });
+
+  it('lets an older step undo an item that came back from another drive', async () => {
+    mocks.disk.set('/docs/a.txt', file());
+    const created = createCreatedItemsEntry(['/docs/a.txt'])!;
+    await settle();
+    mocks.startMoveJob.mockImplementation(async (_kind: string, paths: string[], destination: string) => ({
+      success: true,
+      moved_paths: paths.map((path) => {
+        const to = `${destination}/${leaf(path)}`;
+        mocks.disk.set(to, {
+          ...mocks.disk.get(path)!,
+          identity: mocks.disk.get(path)!.identity + 1,
+        });
+        mocks.disk.delete(path);
+        return {
+          from: path,
+          to,
+        };
+      }),
+    }));
+    await mocks.startMoveJob('move', ['/docs/a.txt'], '/usb');
+    const moved = createMoveEntry([{
+      from: '/docs/a.txt',
+      to: '/usb/a.txt',
+    }])!;
+
+    await moved.undo();
+    await created.undo();
+
+    expect(mocks.startDeleteJob).toHaveBeenCalledWith(['/docs/a.txt'], true, expect.anything());
+  });
+
+  it('still notices an item replaced after it came back from another drive', async () => {
+    mocks.disk.set('/docs/b.txt', file());
+    const created = createCreatedItemsEntry(['/docs/b.txt'])!;
+    await settle();
+    mocks.disk.set('/usb/b.txt', {
+      ...file(),
+      identity: 2,
+    });
+    mocks.disk.delete('/docs/b.txt');
+    const moved = createMoveEntry([{
+      from: '/docs/b.txt',
+      to: '/usb/b.txt',
+    }])!;
+
+    await moved.undo();
+    mocks.disk.set('/docs/b.txt', {
+      ...file(),
+      identity: 9,
+    });
+
+    await expect(created.undo()).rejects.toThrow('changedSince:b.txt');
   });
 
   it('is not offered when a move had to rename an item', () => {

@@ -27,6 +27,8 @@ type PathFingerprint = {
   size: number;
   modifiedMs: number | null;
   digest: number;
+  /** Tells an item apart from another one put in its place; a move between drives changes it. */
+  identity: number | null;
   /** False when part of a folder could not be read; then it never counts as unchanged. */
   complete: boolean;
 };
@@ -52,12 +54,19 @@ function missingPaths(paths: string[]): PathState[] {
   }));
 }
 
-function isSameFingerprint(left: PathFingerprint | null, right: PathFingerprint | null) {
+/**
+ * What undo and redo moves left at each path. Older steps accept an item there with a new
+ * identity (from a move between drives) as long as it is still exactly what the move left.
+ */
+const movedByHistory = new Map<string, PathFingerprint>();
+
+function isSameFingerprint(left: PathFingerprint | null, right: PathFingerprint | null, ignoreIdentity = false) {
   if (!left || !right) {
     return left === right;
   }
 
   return left.complete && right.complete
+    && (ignoreIdentity || left.identity === right.identity)
     && left.isDir === right.isDir
     && left.entries === right.entries
     && left.digest === right.digest
@@ -68,7 +77,11 @@ function isSameFingerprint(left: PathFingerprint | null, right: PathFingerprint 
 /** Stops an undo or redo when a path changed on disk since the operation. */
 async function expectUnchanged(expected: PathState[]) {
   const current = await readPathStates(expected.map(state => state.path));
-  const changed = expected.find((state, index) => !isSameFingerprint(state.fingerprint, current[index].fingerprint));
+  const changed = expected.find((state, index) => {
+    const now = current[index].fingerprint;
+    const moved = movedByHistory.get(normalizePathForComparison(state.path));
+    return !isSameFingerprint(state.fingerprint, now, moved !== undefined && isSameFingerprint(moved, now));
+  });
 
   if (changed) {
     throw new Error(i18n.global.t('undoHistory.changedSince', { name: getPathLeafName(changed.path) }));
@@ -296,6 +309,18 @@ async function movePairs(moves: MovedPathPair[]) {
   await refreshDirectories(moves.flatMap(move => [getParentDirectory(move.from), getParentDirectory(move.to)]));
 }
 
+async function readMovedStates(paths: string[]) {
+  const states = await readPathStates(paths);
+
+  for (const state of states) {
+    if (state.fingerprint) {
+      movedByHistory.set(normalizePathForComparison(state.path), state.fingerprint);
+    }
+  }
+
+  return states;
+}
+
 /** Moving back needs the old names; a move that had to rename an item ("name (2)") has no undo. */
 export function createMoveEntry(moves: MovedPathPair[]): HistoryEntry | null {
   const someItemWasRenamed = moves.some(move => getPathLeafName(move.from) !== getPathLeafName(move.to));
@@ -311,12 +336,12 @@ export function createMoveEntry(moves: MovedPathPair[]): HistoryEntry | null {
     async undo() {
       await expectUnchanged([...await statesAfter, ...missingPaths(moves.map(move => move.from))]);
       await movePairs(reverse(moves));
-      statesBefore = readPathStates(moves.map(move => move.from));
+      statesBefore = Promise.resolve(await readMovedStates(moves.map(move => move.from)));
     },
     async redo() {
       await expectUnchanged([...await statesBefore, ...missingPaths(moves.map(move => move.to))]);
       await movePairs(moves);
-      statesAfter = readPathStates(moves.map(move => move.to));
+      statesAfter = Promise.resolve(await readMovedStates(moves.map(move => move.to)));
     },
   };
 }

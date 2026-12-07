@@ -2964,6 +2964,9 @@ pub struct PathFingerprint {
     pub modified_ms: Option<u64>,
     /// Covers the name, kind, size and time of every entry; 53 bits so JavaScript keeps it exact.
     pub digest: u64,
+    /// Tells an item apart from another one put in its place with the same size and time.
+    /// A move between drives changes it, so it is kept out of the digest. Also 53 bits.
+    pub identity: Option<u64>,
     /// False when part of a folder could not be read; such a fingerprint never counts as unchanged.
     pub complete: bool,
 }
@@ -2984,17 +2987,16 @@ fn entry_digest(relative: &Path, metadata: &fs::Metadata) -> u64 {
 }
 
 /// A file: its identity, size and time. A folder: its identity and its whole tree (names, kinds,
-/// sizes and file times), because editing a file inside does not change the folder's own time. The identity tells a file apart from
-/// another one put in its place with the same size and time.
+/// sizes and file times), because editing a file inside does not change the folder's own time.
 fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
     use std::hash::{Hash, Hasher};
 
     let metadata = fs::symlink_metadata(path).ok()?;
-    let mut root_hasher = std::collections::hash_map::DefaultHasher::new();
-    entry_digest(Path::new(""), &metadata).hash(&mut root_hasher);
-    source_stamp(path)
-        .map(|stamp| stamp.identity)
-        .hash(&mut root_hasher);
+    let identity = source_stamp(path).map(|stamp| {
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        stamp.identity.hash(&mut hasher);
+        hasher.finish() & ((1 << 53) - 1)
+    });
     let mut fingerprint = PathFingerprint {
         is_dir: metadata.is_dir(),
         entries: 0,
@@ -3004,7 +3006,8 @@ fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
         } else {
             metadata.modified().ok().and_then(system_time_to_unix_ms)
         },
-        digest: root_hasher.finish(),
+        digest: entry_digest(Path::new(""), &metadata),
+        identity,
         complete: true,
     };
     let mut pending = if metadata.is_dir() {
@@ -4875,5 +4878,37 @@ mod tests {
         fs::rename(&other, &file).unwrap();
 
         assert_ne!(path_fingerprint(&file), Some(before));
+    }
+
+    #[test]
+    fn a_copy_with_the_same_time_differs_only_in_identity() {
+        let temp = tempdir().unwrap();
+        let original = temp.path().join("one").join("a.txt");
+        let copy = temp.path().join("two").join("a.txt");
+        write_file(&original, b"one");
+        write_file(&copy, b"one");
+        let modified = fs::metadata(&original).unwrap().modified().unwrap();
+        File::options()
+            .write(true)
+            .open(&copy)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+
+        let original = path_fingerprint(&original).unwrap();
+        let copy = path_fingerprint(&copy).unwrap();
+
+        assert!(original.identity.is_some());
+        assert_ne!(original.identity, copy.identity);
+        assert_eq!(
+            PathFingerprint {
+                identity: None,
+                ..original
+            },
+            PathFingerprint {
+                identity: None,
+                ..copy
+            }
+        );
     }
 }
