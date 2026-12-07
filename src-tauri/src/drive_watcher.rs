@@ -154,27 +154,24 @@ mod platform {
             let mounts = File::open(MOUNT_INFO)?;
             let signals = Arc::new(Signals::new()?);
             let state = signals.clone();
-            let thread_app = app.clone();
             let thread = std::thread::Builder::new()
                 .name("drive-watcher".into())
                 .spawn(move || {
                     let emit = || {
-                        let _ = thread_app.emit(CHANGED, true);
+                        let _ = app.emit(CHANGED, true);
                     };
                     if let Err(error) = watch(&mounts, &state, emit) {
                         log::warn!("Drive watcher stopped, using polling: {error}");
-                        fail(&thread_app, &state);
+                        fail(&app, &state);
                     }
                 })?;
-            watch_gvfs(app, &signals);
+            watch_gvfs(&signals);
             Ok(Self {
                 signals,
                 thread: Some(thread),
             })
         }
-    }
 
-    impl Watch {
         pub(super) fn notify(&self) {
             self.signals.wake();
         }
@@ -194,13 +191,12 @@ mod platform {
 
     /// Stops a broken watch, if it is still the active one, and tells listeners to poll.
     fn fail(app: &AppHandle, signals: &Arc<Signals>) {
-        let watch = STATE
-            .lock()
-            .unwrap()
+        let mut state = STATE.lock().unwrap();
+        let watch = state
             .watch
             .take_if(|watch| Arc::ptr_eq(&watch.signals, signals));
         if watch.is_some() {
-            drop(watch);
+            // Under the lock, so a newer watch can only report after this.
             let _ = app.emit(CHANGED, false);
         }
     }
@@ -234,7 +230,7 @@ mod platform {
     }
 
     /// GVfs network mounts live inside one FUSE mount, so the mount table does not show them.
-    fn watch_gvfs(app: AppHandle, signals: &Arc<Signals>) {
+    fn watch_gvfs(signals: &Arc<Signals>) {
         let signals = Arc::downgrade(signals);
         glib::MainContext::default().invoke(move || {
             gio::bus_get(gio::BusType::Session, gio::Cancellable::NONE, move |bus| {
@@ -248,9 +244,8 @@ mod platform {
                 let bus = match bus {
                     Ok(bus) => bus,
                     Err(error) => {
-                        drop(gvfs);
-                        log::warn!("GVfs mount events unavailable, using polling: {error}");
-                        fail(&app, &state);
+                        // Without a session bus there are no GVfs mounts to miss.
+                        log::info!("GVfs mount events unavailable: {error}");
                         return;
                     }
                 };

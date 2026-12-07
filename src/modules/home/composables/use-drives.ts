@@ -21,7 +21,7 @@ let stopWatching: (() => Promise<void>) | null = null;
 let watchQueue: Promise<void> = Promise.resolve();
 let previousDriveCount = 0;
 let isInitialFetch = true;
-let isFetchInFlight = false;
+let fetchInFlight: Promise<void> | null = null;
 let hasPendingTrailingRefresh = false;
 let userSettingsStoreRef: ReturnType<typeof useUserSettingsStore> | null = null;
 
@@ -52,33 +52,30 @@ async function focusWindowOnDriveConnected(newDriveCount: number) {
   isInitialFetch = false;
 }
 
-async function fetchDrives() {
-  if (isFetchInFlight) {
-    return;
-  }
-
-  isFetchInFlight = true;
-
-  try {
-    const result = await invoke<DriveInfo[]>('get_system_drives');
-    drives.value = result;
-    error.value = null;
-
-    await focusWindowOnDriveConnected(result.length);
-  }
-  catch (fetchError: unknown) {
-    const errorMessage = fetchError instanceof Error ? fetchError.message : String(fetchError);
-    error.value = errorMessage;
-    console.error('Failed to fetch drives:', fetchError);
-  }
-  finally {
-    isFetchInFlight = false;
-  }
-
-  if (hasPendingTrailingRefresh) {
+async function loadDrives() {
+  do {
     hasPendingTrailingRefresh = false;
-    await fetchDrives();
-  }
+
+    try {
+      const result = await invoke<DriveInfo[]>('get_system_drives');
+      drives.value = result;
+      error.value = null;
+
+      await focusWindowOnDriveConnected(result.length);
+    }
+    catch (fetchError: unknown) {
+      const errorMessage = fetchError instanceof Error ? fetchError.message : String(fetchError);
+      error.value = errorMessage;
+      console.error('Failed to fetch drives:', fetchError);
+    }
+  } while (hasPendingTrailingRefresh);
+}
+
+function fetchDrives() {
+  fetchInFlight ??= loadDrives().finally(() => {
+    fetchInFlight = null;
+  });
+  return fetchInFlight;
 }
 
 async function initialFetch() {
@@ -92,28 +89,57 @@ async function initialFetch() {
   }
 }
 
-async function refresh() {
-  if (isFetchInFlight) {
+/** Resolves when the drive list is up to date, including a scan that was already running. */
+function refresh() {
+  if (fetchInFlight) {
     hasPendingTrailingRefresh = true;
-    return;
   }
 
-  await fetchDrives();
+  return fetchDrives();
 }
 
 async function startWatching() {
   const unlisteners: UnlistenFn[] = [];
-  let fallbackPollId: ReturnType<typeof setInterval> | null = null;
+  let fallbackPoll: { timeoutId: ReturnType<typeof setTimeout> | null } | null = null;
   let hasDriveEvents = false;
 
   function startFallbackPoll() {
-    fallbackPollId ??= setInterval(() => void refresh(), DRIVE_FALLBACK_POLL_INTERVAL_MS);
+    if (fallbackPoll) {
+      return;
+    }
+
+    const poll: { timeoutId: ReturnType<typeof setTimeout> | null } = { timeoutId: null };
+    fallbackPoll = poll;
+
+    // The next scan starts 5 s after the previous one finished, so scans never overlap.
+    function scheduleNextScan() {
+      poll.timeoutId = setTimeout(async () => {
+        await refresh();
+
+        if (fallbackPoll === poll) {
+          scheduleNextScan();
+        }
+      }, DRIVE_FALLBACK_POLL_INTERVAL_MS);
+    }
+
+    scheduleNextScan();
+  }
+
+  function stopFallbackPoll() {
+    if (fallbackPoll?.timeoutId) {
+      clearTimeout(fallbackPoll.timeoutId);
+    }
+
+    fallbackPoll = null;
   }
 
   try {
-    // The payload is false when the backend lost its drive events.
+    // The payload is false when the backend lost its drive events and true while they work.
     unlisteners.push(await listen<boolean>(DRIVES_CHANGED_EVENT, ({ payload: eventsWork }) => {
-      if (!eventsWork) {
+      if (eventsWork) {
+        stopFallbackPoll();
+      }
+      else {
         startFallbackPoll();
       }
 
@@ -136,10 +162,7 @@ async function startWatching() {
 
   return async () => {
     unlisteners.forEach(unlisten => unlisten());
-
-    if (fallbackPollId !== null) {
-      clearInterval(fallbackPollId);
-    }
+    stopFallbackPoll();
 
     try {
       await invoke('unwatch_drives');

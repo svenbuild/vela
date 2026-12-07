@@ -254,13 +254,16 @@ fn network_capacity(
         let path = mount.path.clone();
         let id = mount.id;
         let started = Instant::now();
-        let announce = probe.id != id || probe.unique_id.is_none();
+        let announce = probe.id != id || probe.result.is_none();
         if std::thread::Builder::new()
             .spawn(move || {
-                let result = read_network_capacity(&path, id, &send, announce);
-                let _ = send.send(CapacityUpdate::Measured(
-                    (started.elapsed() <= TIMEOUT).then_some(result).flatten(),
-                ));
+                let result = read_network_capacity(&path, id, &send);
+                let measured = (started.elapsed() <= TIMEOUT).then_some(result).flatten();
+                let _ = send.send(CapacityUpdate::Measured(measured));
+                if announce && measured.is_some() {
+                    // The refresh that started this probe showed no capacity and no mount ID yet.
+                    crate::drive_watcher::notify();
+                }
             })
             .is_ok()
         {
@@ -298,7 +301,6 @@ fn read_network_capacity(
     path: &std::path::Path,
     expected_id: u64,
     updates: &std::sync::mpsc::Sender<CapacityUpdate>,
-    announce: bool,
 ) -> Option<Capacity> {
     use std::{mem::MaybeUninit, os::fd::AsRawFd};
 
@@ -308,12 +310,7 @@ fn read_network_capacity(
     if mount_id(&file).ok() != Some(expected_id) {
         return None;
     }
-    let unique_id = unique_mount_id(&file);
-    let _ = updates.send(CapacityUpdate::MountId(unique_id));
-    if announce && unique_id.is_some() {
-        // The refresh that started this probe could not show the ID (needed for Disconnect).
-        crate::drive_watcher::notify();
-    }
+    let _ = updates.send(CapacityUpdate::MountId(unique_mount_id(&file)));
     let mut stats = MaybeUninit::uninit();
     if unsafe { libc::fstatvfs(file.as_raw_fd(), stats.as_mut_ptr()) } != 0 {
         return None;

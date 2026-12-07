@@ -468,7 +468,10 @@ fn run_window(app: &AppHandle, shared: &Shared) {
                 .and_then(|window| DriveEvents::new(window.hwnd, WM_DRIVES_CHANGED))
                 .inspect_err(|error| log::warn!("Shell drive events unavailable: {error}"))
                 .ok();
-            if drive_generation != Some(generation) {
+            if drive_generation == Some(generation) {
+                // Explorer restarted: listeners poll until the registration works again.
+                publish_drives(app, shared, generation, drive_events.is_some());
+            } else {
                 let mut state = shared.drives.lock().unwrap();
                 if state.generation == generation {
                     state.ready = Some(drive_events.is_some());
@@ -482,7 +485,7 @@ fn run_window(app: &AppHandle, shared: &Shared) {
                 drives.change(now);
             }
             if drives.ready(now) {
-                let _ = app.emit(drive_watcher::CHANGED, true);
+                publish_drives(app, shared, generation, true);
             }
         } else if drive_generation.is_some() {
             drive_events = None;
@@ -493,6 +496,17 @@ fn run_window(app: &AppHandle, shared: &Shared) {
             clipboard.refresh(app);
             poll_at = polling.then(|| now + POLL_INTERVAL);
         }
+    }
+    if let Some(generation) = drive_generation {
+        publish_drives(app, shared, generation, false);
+    }
+}
+
+/// Sends `drives-changed` only for the active watch, so a newer start always reports last.
+fn publish_drives(app: &AppHandle, shared: &Shared, generation: u64, available: bool) {
+    let state = shared.drives.lock().unwrap();
+    if state.watching && state.generation == generation {
+        let _ = app.emit(drive_watcher::CHANGED, available);
     }
 }
 

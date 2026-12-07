@@ -573,7 +573,9 @@ pub fn run() {
                 window
                     .state::<dir_reader::ConnectionRequests>()
                     .cancel_window(window.label());
-                drive_watcher::forget(window.label());
+                // `forget` can wait for a drive watch that is still starting.
+                let label = window.label().to_owned();
+                tauri::async_runtime::spawn_blocking(move || drive_watcher::forget(&label));
                 if window.label() == "main" {
                     tokio::spawn(async { lan_share::stop_lan_share().await.ok() });
                 }
