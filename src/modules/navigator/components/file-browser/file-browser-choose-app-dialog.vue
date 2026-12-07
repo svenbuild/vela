@@ -247,7 +247,7 @@ function updateOpen(value: boolean) {
 </template>
 
 <style scoped>
-:global(.choose-app.sigma-ui-dialog-content) {
+:global(.choose-app.vela-ui-dialog-content) {
   width: min(26rem, calc(100vw - var(--vela-space-7)));
   max-height: calc(100vh - var(--vela-space-7));
   padding: var(--vela-space-6);
