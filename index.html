@@ -21,7 +21,12 @@
 
     /* Windows main window: it starts in the colour of the last run (the WebView2 background, see
        startup-background in Rust) instead of black, and the app is not shown before its theme is
-       applied. The class ends with the splash. */
+       applied. The class ends with the splash. With a dark color-scheme (tokens.css) Chromium paints
+       #121212 over that background instead. */
+    html.vela-starting {
+      color-scheme: light;
+    }
+
     html.vela-starting #app {
       opacity: 0;
     }
