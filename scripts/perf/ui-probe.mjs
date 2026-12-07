@@ -255,12 +255,13 @@ async function scroll(name) {
 const ROW_TEXT = `
 const texts = [...document.querySelectorAll('${ENTRY}')].map(e => e.getAttribute('data-entry-path'));`;
 
+// WebKitWebDriver types "_" as "-" under Xvfb unless Shift is pressed explicitly.
+const typeChar = character => (character === '_' ? keys(KEY.shift, '-') : keys(character));
+
 async function typeFilter(name, text) {
   for (let i = 0; i < text.length; i++) {
     const query = text.slice(0, i + 1);
-    // WebKitWebDriver types "_" as "-" under Xvfb unless Shift is pressed explicitly.
-    const chord = text[i] === '_' ? [KEY.shift, '-'] : [text[i]];
-    await measure(`${name} '${query}'`, () => keys(...chord), {
+    await measure(`${name} '${query}'`, () => typeChar(text[i]), {
       condition: `${ROW_TEXT} return texts.length > 0 && texts.every(t => t.split('/').pop().includes(${JSON.stringify(query)}));`,
     });
   }
@@ -392,7 +393,7 @@ try {
   await measure('global search open', () => keys(KEY.ctrl, KEY.shift, 'f'));
   const query = 'file_05555';
   for (let i = 0; i < query.length; i++) {
-    await measure(`search '${query.slice(0, i + 1)}'`, () => keys(query[i]), { quietMs: 500 });
+    await measure(`search '${query.slice(0, i + 1)}'`, () => typeChar(query[i]), { quietMs: 500 });
   }
   await keys(KEY.escape);
 

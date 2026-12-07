@@ -89,6 +89,14 @@ case $1 in
   ui)
     # Time UI actions through WebDriver (needs tauri-driver and WebKitWebDriver).
     bin=$(realpath "$2") profile=$(realpath "$3") fixture_home=$(realpath "$4")
+    # Find the driver before start_xvfb points HOME at the fixture.
+    export PERF_TAURI_DRIVER=${PERF_TAURI_DRIVER:-$(command -v tauri-driver || echo "$HOME/.cargo/bin/tauri-driver")}
+    # A fresh profile scans only the fixture, as in baseline.sh; a prepared one keeps its settings.
+    settings=$profile/data/io.github.svenbuild.Vela/user-data/user-settings.json
+    if [[ ! -s $settings ]]; then
+      mkdir -p "$(dirname "$settings")"
+      python3 -c 'import json, sys; json.dump({"globalSearch.selectedDriveRoots": [sys.argv[2]]}, open(sys.argv[1], "w"))' "$settings" "$fixture_home"
+    fi
     start_xvfb "$profile" "$fixture_home"
     if ! dbus-run-session -- node "$HERE/ui-probe.mjs" "$bin" "$fixture_home" "$profile" 2>"$profile/ui.log"; then
       tail -n 20 "$profile/ui.log" >&2
