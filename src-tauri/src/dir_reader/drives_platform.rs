@@ -326,6 +326,68 @@ pub(super) fn append_windows_letter_drives(
     }
 }
 
+/// Explorer style name of a share, such as "media (\\nas) (Z:)", and its smb URI.
+#[cfg(any(windows, test))]
+pub(super) fn network_share_name_and_uri(
+    remote: &str,
+    letter: Option<&str>,
+) -> Option<(String, String)> {
+    let (host, share) = remote
+        .strip_prefix(r"\\")?
+        .trim_end_matches('\\')
+        .split_once('\\')?;
+    let host = host.to_ascii_lowercase();
+    let share = share.replace('\\', "/");
+    let name = share.split('/').next().unwrap_or(&share);
+    let letter = letter
+        .map(|letter| format!(" ({letter})"))
+        .unwrap_or_default();
+    let path = super::network_shares::encode_path(&share);
+    Some((
+        format!(r"{name} (\\{host}){letter}"),
+        format!("smb://{host}/{path}"),
+    ))
+}
+
+/// Lists share connections without a drive letter, as Windows has no volume for them.
+#[cfg(windows)]
+pub(super) fn append_windows_unc_connections(
+    drives: &mut Vec<DriveInfo>,
+    seen_paths: &mut std::collections::HashSet<String>,
+) {
+    use super::network_shares::windows::{deviceless_connections, drive_root};
+
+    for remote in deviceless_connections() {
+        let Some((name, uri)) = network_share_name_and_uri(&remote, None) else {
+            continue;
+        };
+        let path = drive_root(&remote);
+        if !seen_paths.insert(path.clone()) {
+            continue;
+        }
+        // No size query: it would block on a server that does not answer.
+        drives.push(DriveInfo {
+            name,
+            path,
+            mount_point: format!(r"{}\", remote.trim_end_matches('\\')),
+            file_system: "Network".to_string(),
+            drive_type: "Network".to_string(),
+            total_space: 0,
+            available_space: 0,
+            used_space: 0,
+            percent_used: 0.0,
+            is_removable: false,
+            is_read_only: false,
+            is_mounted: true,
+            device_path: remote,
+            can_disconnect: Some(true),
+            network_uri: Some(uri),
+            mount_id: None,
+            can_eject: false,
+        });
+    }
+}
+
 #[cfg(windows)]
 const LETTER_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
 
@@ -481,18 +543,8 @@ fn read_letter_drive(letter: u8) -> Option<DriveInfo> {
         None => {
             let (name, network_uri) = remote
                 .as_deref()
-                .and_then(|remote| remote.strip_prefix(r"\\"))
-                .and_then(|remote| remote.trim_end_matches('\\').split_once('\\'))
-                .map(|(host, share)| {
-                    let host = host.to_ascii_lowercase();
-                    let share = share.replace('\\', "/");
-                    let name = share.split('/').next().unwrap_or(&share);
-                    let path = super::network_shares::encode_path(&share);
-                    (
-                        format!("{name} ({host})"),
-                        Some(format!("smb://{host}/{path}")),
-                    )
-                })
+                .and_then(|remote| network_share_name_and_uri(remote, Some(&device)))
+                .map(|(name, uri)| (name, Some(uri)))
                 .unwrap_or_else(|| {
                     let label = if volume_name.is_empty() {
                         "Network Drive"
@@ -763,6 +815,26 @@ mod tests {
             None
         );
         assert_eq!(subst_target(""), None);
+    }
+
+    #[test]
+    fn network_shares_get_explorer_style_names_and_uris() {
+        assert_eq!(
+            network_share_name_and_uri(r"\\NAS\Media", Some("Z:")),
+            Some((
+                r"Media (\\nas) (Z:)".to_string(),
+                "smb://nas/Media".to_string()
+            ))
+        );
+        assert_eq!(
+            network_share_name_and_uri(r"\\nas\My Files\Photos\", None),
+            Some((
+                r"My Files (\\nas)".to_string(),
+                "smb://nas/My%20Files/Photos".to_string()
+            ))
+        );
+        assert_eq!(network_share_name_and_uri(r"\\nas", None), None);
+        assert_eq!(network_share_name_and_uri(r"C:\folder", None), None);
     }
 
     #[test]

@@ -14,15 +14,16 @@ use windows::core::{HRESULT, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
     BOOL, ERROR_ACCESS_DENIED, ERROR_ALREADY_ASSIGNED, ERROR_BAD_USERNAME, ERROR_CANCELLED,
     ERROR_DEVICE_ALREADY_REMEMBERED, ERROR_EXTENDED_ERROR, ERROR_INVALID_PASSWORD,
-    ERROR_LOGON_FAILURE, HWND, NO_ERROR, WIN32_ERROR,
+    ERROR_LOGON_FAILURE, ERROR_MORE_DATA, HANDLE, HWND, NO_ERROR, WIN32_ERROR,
 };
 use windows::Win32::NetworkManagement::NetManagement::{
     NERR_UseNotFound, NetApiBufferFree, NetUseGetInfo, USE_INFO_0,
 };
 use windows::Win32::NetworkManagement::WNet::{
-    WNetAddConnection3W, WNetCancelConnection2W, WNetGetConnectionW, WNetGetLastErrorW,
-    CONNECT_INTERACTIVE, CONNECT_TEMPORARY, CONNECT_UPDATE_PROFILE, NETRESOURCEW,
-    RESOURCETYPE_DISK,
+    WNetAddConnection3W, WNetCancelConnection2W, WNetCloseEnum, WNetEnumResourceW,
+    WNetGetConnectionW, WNetGetLastErrorW, WNetOpenEnumW, CONNECT_INTERACTIVE, CONNECT_TEMPORARY,
+    CONNECT_UPDATE_PROFILE, NETRESOURCEW, RESOURCETYPE_DISK, RESOURCEUSAGE_NONE,
+    RESOURCE_CONNECTED,
 };
 use windows::Win32::Storage::FileSystem::GetLogicalDrives;
 
@@ -92,6 +93,56 @@ pub(in crate::dir_reader) fn drive_letter_remote_name(drive_letter: &str) -> Opt
     Some(from_wide(&remote_buffer))
 }
 
+/// UNC paths of the share connections that have no drive letter.
+pub(in crate::dir_reader) fn deviceless_connections() -> Vec<String> {
+    let mut handle = HANDLE::default();
+    let opened = unsafe {
+        WNetOpenEnumW(
+            RESOURCE_CONNECTED,
+            RESOURCETYPE_DISK,
+            RESOURCEUSAGE_NONE,
+            None,
+            &mut handle,
+        )
+    };
+    if opened != NO_ERROR {
+        return Vec::new();
+    }
+
+    let mut remotes = Vec::new();
+    // u64 keeps the NETRESOURCEW entries at the start of the buffer aligned.
+    let mut buffer = vec![0u64; 2048];
+    loop {
+        let mut count = u32::MAX;
+        let mut size = (buffer.len() * 8) as u32;
+        let result =
+            unsafe { WNetEnumResourceW(handle, &mut count, buffer.as_mut_ptr().cast(), &mut size) };
+        if result == ERROR_MORE_DATA {
+            buffer.resize(size as usize / 8 + 1, 0);
+            continue;
+        }
+        if result != NO_ERROR {
+            break;
+        }
+        let resources = unsafe {
+            std::slice::from_raw_parts(buffer.as_ptr().cast::<NETRESOURCEW>(), count as usize)
+        };
+        for resource in resources {
+            let has_letter = !resource.lpLocalName.is_null()
+                && !unsafe { resource.lpLocalName.as_wide() }.is_empty();
+            if !has_letter && !resource.lpRemoteName.is_null() {
+                if let Ok(remote) = unsafe { resource.lpRemoteName.to_string() } {
+                    remotes.push(remote);
+                }
+            }
+        }
+    }
+    unsafe {
+        let _ = WNetCloseEnum(handle);
+    }
+    remotes
+}
+
 fn is_mapping_for(letter: &str, unc: &str) -> bool {
     drive_letter_remote_name(letter).is_some_and(|remote| same_unc(&remote, unc))
 }
@@ -122,7 +173,7 @@ fn deviceless_connection(unc: &str) -> Option<bool> {
     }
 }
 
-fn drive_root(access_name: &str) -> String {
+pub(in crate::dir_reader) fn drive_root(access_name: &str) -> String {
     normalize_path(&format!("{}\\", access_name.trim_end_matches('\\')))
 }
 
@@ -139,15 +190,11 @@ impl Drop for NewMapping {
             let unc = std::mem::take(&mut self.unc);
             tauri::async_runtime::spawn_blocking(move || {
                 let _work = work;
-                if let Some(letter) = letter {
-                    let _ = disconnect_network_drive(
-                        &letter,
-                        &unc,
-                        Instant::now() + CONNECTION_TIMEOUT,
-                    );
-                } else if deviceless_connection(&unc) == Some(true) {
-                    let _ = cancel_connection(&unc, Default::default());
-                }
+                let _ = disconnect_network_drive(
+                    letter.as_deref(),
+                    &unc,
+                    Instant::now() + CONNECTION_TIMEOUT,
+                );
             });
         }
     }
@@ -308,13 +355,17 @@ fn map_network_drive(
     Err("networkLocations.errors.noDriveLetter".to_string())
 }
 
-pub(in crate::dir_reader) async fn disconnect(letter: String, unc: String) -> Result<(), String> {
+/// Disconnects a share mapped to `letter`, or the connection without a letter when it is `None`.
+pub(in crate::dir_reader) async fn disconnect(
+    letter: Option<String>,
+    unc: String,
+) -> Result<(), String> {
     let deadline = Instant::now() + CONNECTION_TIMEOUT;
     let work = NetworkWork::start(unc.trim_end_matches('\\').to_lowercase())?;
     tokio::time::timeout(CONNECTION_TIMEOUT, async move {
         tauri::async_runtime::spawn_blocking(move || {
             let _work = work;
-            disconnect_network_drive(&letter, &unc, deadline)
+            disconnect_network_drive(letter.as_deref(), &unc, deadline)
         })
         .await
         .map_err(|error| error.to_string())?
@@ -324,29 +375,32 @@ pub(in crate::dir_reader) async fn disconnect(letter: String, unc: String) -> Re
 }
 
 fn disconnect_network_drive(
-    drive_letter: &str,
+    drive_letter: Option<&str>,
     unc: &str,
     deadline: Instant,
 ) -> Result<(), String> {
     if Instant::now() >= deadline {
         return Err(CONNECTION_TIMED_OUT.into());
     }
-    if !unc.starts_with(r"\\") || !is_mapping_for(drive_letter, unc) {
+    let connected = match drive_letter {
+        Some(letter) => is_mapping_for(letter, unc),
+        None => deviceless_connection(unc) == Some(true),
+    };
+    if !unc.starts_with(r"\\") || !connected {
         return Err(MOUNT_CHANGED.into());
     }
     if Instant::now() >= deadline {
         return Err(CONNECTION_TIMED_OUT.into());
     }
 
-    cancel_connection(drive_letter, CONNECT_UPDATE_PROFILE)
-}
-
-fn cancel_connection(
-    name: &str,
-    flags: windows::Win32::NetworkManagement::WNet::NET_CONNECT_FLAGS,
-) -> Result<(), String> {
-    let name = to_wide(name);
-    let result = unsafe { WNetCancelConnection2W(PCWSTR(name.as_ptr()), flags, BOOL::from(false)) };
+    let name = to_wide(drive_letter.unwrap_or(unc));
+    let result = unsafe {
+        WNetCancelConnection2W(
+            PCWSTR(name.as_ptr()),
+            CONNECT_UPDATE_PROFILE,
+            BOOL::from(false),
+        )
+    };
 
     if result != NO_ERROR {
         return Err(describe_error(result));

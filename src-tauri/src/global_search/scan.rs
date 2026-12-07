@@ -10,7 +10,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use tantivy::{doc, Index, IndexReader, IndexWriter};
-use walkdir::WalkDir;
 
 use super::ignore::{builtin_ignored_paths, normalize_case, IgnoredPathMatcher};
 use super::index::{
@@ -307,51 +306,30 @@ fn scan_drive(
         });
     }
 
+    if !should_scan_walk_entry(
+        &root_path,
+        &root_string,
+        ignored_matcher,
+        path_update_counter,
+    ) {
+        return Ok(());
+    }
+
     let mut items_since_last_update: u64 = 0;
     // Network mounts below the root can be slow or hang, so they are only scanned as a root.
     let network_mounts = crate::dir_reader::network_mount_points();
 
-    for entry_result in WalkDir::new(&root_path)
-        .follow_links(false)
-        .max_depth(scan_depth.max(1))
-        .into_iter()
-        .filter_entry(|entry| {
-            (entry.depth() == 0 || !network_mounts.iter().any(|mount| mount == entry.path()))
-                && should_scan_walk_entry(
-                    entry.path(),
-                    &root_string,
-                    ignored_matcher,
-                    path_update_counter,
-                )
-        })
-    {
-        if cancel_flag.load(Ordering::SeqCst) {
-            break;
-        }
-
-        let entry = match entry_result {
-            Ok(entry) => entry,
-            Err(_) => continue,
+    let keep = |path: &Path| {
+        !network_mounts.iter().any(|mount| mount == path)
+            && should_scan_walk_entry(path, &root_string, ignored_matcher, path_update_counter)
+    };
+    walk_tree(&root_path, scan_depth.max(1), cancel_flag, keep, |path| {
+        let Some(path_string) = path.to_str().map(normalize_path) else {
+            return;
         };
 
-        let path = entry.path();
-        let path_string = match path.to_str() {
-            Some(path_str) => normalize_path(path_str),
-            None => continue,
-        };
-
-        if ignored_matcher.is_ignored(&root_string, &path_string) {
-            continue;
-        }
-
-        if entry.depth() == 0 {
-            continue;
-        }
-
-        let did_add_doc = add_path_doc(writer, fields, path, &path_string);
-
-        if !did_add_doc {
-            continue;
+        if !add_path_doc(writer, fields, path, &path_string) {
+            return;
         }
 
         indexed_count.fetch_add(1, Ordering::Relaxed);
@@ -363,9 +341,39 @@ fn scan_drive(
             }
             items_since_last_update = 0;
         }
-    }
+    });
 
     Ok(())
+}
+
+/// Visits everything below `root` up to `max_depth` levels deep. A child goes through `keep`
+/// before it is opened, so a folder that `keep` rejects (like a hung network mount) is never read.
+fn walk_tree(
+    root: &Path,
+    max_depth: usize,
+    cancel_flag: &AtomicBool,
+    mut keep: impl FnMut(&Path) -> bool,
+    mut visit: impl FnMut(&Path),
+) {
+    let mut pending = vec![(root.to_path_buf(), 1)];
+    while let Some((dir, depth)) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            if cancel_flag.load(Ordering::SeqCst) {
+                return;
+            }
+            let path = entry.path();
+            if !keep(&path) {
+                continue;
+            }
+            if depth < max_depth && entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                pending.push((path.clone(), depth + 1));
+            }
+            visit(&path);
+        }
+    }
 }
 
 fn should_skip_commit_after_failed_scan(
@@ -1055,6 +1063,63 @@ mod tests {
             &indexed_drive_roots,
             &[]
         ));
+    }
+
+    #[test]
+    fn walk_tree_never_opens_rejected_folders() {
+        let temp = TempDir::new().unwrap();
+        let root = temp.path();
+        std::fs::create_dir_all(root.join("docs").join("deep").join("deeper")).unwrap();
+        std::fs::create_dir_all(root.join("mnt").join("share")).unwrap();
+        std::fs::write(root.join("docs").join("notes.txt"), "notes").unwrap();
+        std::fs::write(root.join("mnt").join("share").join("remote.txt"), "remote").unwrap();
+        let mount = root.join("mnt").join("share");
+
+        let mut asked = Vec::new();
+        let mut visited = Vec::new();
+        walk_tree(
+            root,
+            3,
+            &AtomicBool::new(false),
+            |path| {
+                asked.push(path.to_path_buf());
+                path != mount
+            },
+            |path| visited.push(path.strip_prefix(root).unwrap().to_path_buf()),
+        );
+        visited.sort();
+
+        assert!(asked
+            .iter()
+            .all(|path| !path.starts_with(&mount) || path == &mount));
+        let expected: Vec<PathBuf> = [
+            "docs",
+            "docs/deep",
+            "docs/deep/deeper",
+            "docs/notes.txt",
+            "mnt",
+        ]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
+        assert_eq!(visited, expected);
+    }
+
+    #[test]
+    fn walk_tree_stops_when_cancelled() {
+        let temp = TempDir::new().unwrap();
+        std::fs::write(temp.path().join("file.txt"), "").unwrap();
+        let mut visited = 0;
+
+        walk_tree(
+            temp.path(),
+            5,
+            &AtomicBool::new(true),
+            |_| true,
+            |_| visited += 1,
+        );
+
+        assert_eq!(visited, 0);
     }
 
     #[test]

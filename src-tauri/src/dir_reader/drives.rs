@@ -13,7 +13,8 @@ use super::drives_platform::{
 };
 #[cfg(windows)]
 use super::drives_platform::{
-    append_windows_letter_drives, append_windows_wsl_drives, local_drive_name,
+    append_windows_letter_drives, append_windows_unc_connections, append_windows_wsl_drives,
+    local_drive_name,
 };
 use super::types::{DriveInfo, DriveLists};
 
@@ -35,6 +36,7 @@ pub fn get_drive_lists() -> Result<DriveLists, String> {
     #[cfg(windows)]
     {
         append_windows_letter_drives(&mut drives, &mut seen_paths);
+        append_windows_unc_connections(&mut drives, &mut seen_paths);
         for disk in Disks::new_with_refreshed_list().iter() {
             let mount_point = disk.mount_point().to_string_lossy().into_owned();
             let path = normalize_path(&mount_point);

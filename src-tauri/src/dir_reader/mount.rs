@@ -268,8 +268,14 @@ pub async fn disconnect_drive(
             return Err("Disconnect is not supported for this drive on Windows".to_string());
         }
 
-        let drive_letter = parse_windows_drive_letter(&mount_point)
-            .ok_or_else(|| format!("Invalid network drive mount point: {}", mount_point.trim()))?;
+        // A share connected without a drive letter has its UNC path as mount point.
+        let drive_letter = parse_windows_drive_letter(&mount_point);
+        if drive_letter.is_none() && !mount_point.starts_with(r"\\") {
+            return Err(format!(
+                "Invalid network drive mount point: {}",
+                mount_point.trim()
+            ));
+        }
 
         super::network_shares::windows::disconnect(drive_letter, device_path).await
     }
