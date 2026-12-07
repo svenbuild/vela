@@ -266,8 +266,11 @@ function getTileDetail(): string | null {
   return itemCount === null ? null : t('fileBrowser.itemCountShort', { count: itemCount });
 }
 
-onMounted(() => {
+function syncPreviewIntersectionObserver(): void {
+  disconnectPreviewIntersectionObserver();
+
   if (!shouldLoadPreviewNearViewport()) {
+    markPreviewOutOfLoadRange();
     return;
   }
 
@@ -281,7 +284,11 @@ onMounted(() => {
     threshold: 0,
   });
   previewIntersectionObserver.observe(previewRef.value);
-});
+}
+
+onMounted(syncPreviewIntersectionObserver);
+
+watch(shouldLoadPreviewNearViewport, syncPreviewIntersectionObserver);
 
 onBeforeUnmount(() => {
   cancelPreviewThumbnail();
