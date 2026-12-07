@@ -6,14 +6,14 @@ use std::{
     io,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     sync::{
-        atomic::{AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU8, Ordering},
         mpsc::{self, Sender},
         Arc, Mutex, OnceLock,
     },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 use windows::{
     core::{w, Error, PCWSTR},
     Win32::{
@@ -42,13 +42,16 @@ use windows::{
 use crate::{
     clipboard_watcher::{ClipboardWatcher, POLL_INTERVAL},
     debounce::Debounce,
-    system_integration::{RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL},
+    drive_watcher,
+    system_integration::{
+        DriveEvents, RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL,
+    },
     trash_retry::TrashRetry,
 };
 
 const WINDOW_CLASS: PCWSTR = w!("VelaNotifications");
 const WM_RECYCLE_BIN_CHANGED: u32 = WM_APP + 1;
-const WM_RECYCLE_DRIVES_CHANGED: u32 = WM_APP + 2;
+const WM_DRIVES_CHANGED: u32 = WM_APP + 2;
 const BIN_CHANGED: u8 = 1;
 const DRIVES_CHANGED: u8 = 2;
 const REBUILD: u8 = 4;
@@ -56,10 +59,11 @@ const SNAPSHOT_READY: u8 = 8;
 const CHANGE_DELAY: Duration = Duration::from_millis(300);
 const MAX_CHANGE_DELAY: Duration = Duration::from_secs(1);
 const SHUTDOWN_WAIT_MS: u32 = 500;
+const WINDOW_WAIT: Duration = Duration::from_secs(1);
 
 thread_local! {
     static CLIPBOARD_CHANGED: Cell<bool> = const { Cell::new(false) };
-    static TRASH_FLAGS: Cell<u8> = const { Cell::new(0) };
+    static FLAGS: Cell<u8> = const { Cell::new(0) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -74,6 +78,8 @@ struct Shared {
     shutdown: OwnedHandle,
     window: OnceLock<Option<usize>>,
     trash: OnceLock<TrashSignals>,
+    drives: AtomicBool,
+    drives_wake: OwnedHandle,
 }
 
 impl Shared {
@@ -100,6 +106,8 @@ fn ensure_started(workers: &mut Option<Workers>, app: AppHandle) -> io::Result<&
             shutdown: create_event(true)?,
             window: OnceLock::new(),
             trash: OnceLock::new(),
+            drives: AtomicBool::new(false),
+            drives_wake: create_event(false)?,
         });
         let state = shared.clone();
         let window = thread::Builder::new()
@@ -144,6 +152,36 @@ pub(crate) fn start_trash(app: AppHandle) -> io::Result<()> {
             .spawn(move || run_trash(&app, &shared))?,
     );
     Ok(())
+}
+
+/// Emits `drives-changed` for device, media, drive letter and Shell drive events.
+pub(crate) fn start_drives(app: AppHandle) -> io::Result<()> {
+    let shared = ensure_started(&mut WORKERS.lock().unwrap(), app)?
+        .shared
+        .clone();
+    set_drives(&shared, true)?;
+    let deadline = Instant::now() + WINDOW_WAIT;
+    while shared.window.get().is_none() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(5));
+    }
+    if shared.window.get().copied().flatten().is_none() {
+        let _ = set_drives(&shared, false);
+        return Err(io::Error::other("Windows notification window unavailable"));
+    }
+    Ok(())
+}
+
+pub(crate) fn stop_drives() {
+    if let Some(workers) = WORKERS.lock().unwrap().as_ref() {
+        if let Err(error) = set_drives(&workers.shared, false) {
+            log::warn!("Could not stop drive events: {error}");
+        }
+    }
+}
+
+fn set_drives(shared: &Shared, watch: bool) -> io::Result<()> {
+    shared.drives.store(watch, Ordering::Release);
+    unsafe { SetEvent(handle(&shared.drives_wake)) }.map_err(io::Error::other)
 }
 
 pub(crate) fn queue_trash_refresh() -> bool {
@@ -277,7 +315,7 @@ unsafe extern "system" fn window_proc(
             CLIPBOARD_CHANGED.set(true);
             return LRESULT(0);
         }
-        WM_RECYCLE_BIN_CHANGED | WM_RECYCLE_DRIVES_CHANGED => {
+        WM_RECYCLE_BIN_CHANGED | WM_DRIVES_CHANGED => {
             let mut event = 0;
             let notification = SHChangeNotification_Lock(
                 HANDLE(wparam.0 as *mut _),
@@ -308,7 +346,7 @@ unsafe extern "system" fn window_proc(
         message if message != 0 && message == TASKBAR_CREATED.get() => REBUILD,
         _ => return DefWindowProcW(hwnd, message, wparam, lparam),
     };
-    TRASH_FLAGS.set(TRASH_FLAGS.get() | flag);
+    FLAGS.set(FLAGS.get() | flag);
     LRESULT((message == WM_DEVICECHANGE) as isize)
 }
 
@@ -371,19 +409,43 @@ fn run_window(app: &AppHandle, shared: &Shared) {
         .as_ref()
         .is_none_or(|window| !window.clipboard_registered);
     let mut poll_at = polling.then(|| Instant::now() + POLL_INTERVAL);
+    let mut watching_drives = false;
+    let mut drive_events: Option<DriveEvents> = None;
+    let mut drives = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
     while pump(
-        &[handle(&shared.shutdown)],
+        &[handle(&shared.shutdown), handle(&shared.drives_wake)],
         next_wait(
             Instant::now(),
-            CLIPBOARD_CHANGED.get() || TRASH_FLAGS.get() != 0,
-            [poll_at],
+            CLIPBOARD_CHANGED.get() || FLAGS.get() != 0,
+            [poll_at, drives.deadline],
         ),
     ) {
-        let flags = TRASH_FLAGS.replace(0);
+        let flags = FLAGS.replace(0);
         if flags != 0 {
             shared.request_trash(flags);
         }
         let now = Instant::now();
+        let watch_drives = shared.drives.load(Ordering::Acquire);
+        if watch_drives && (!watching_drives || flags & REBUILD != 0) {
+            drop(drive_events.take());
+            drive_events = window.as_ref().and_then(|window| {
+                DriveEvents::new(window.hwnd, WM_DRIVES_CHANGED)
+                    .inspect_err(|error| log::debug!("Shell drive events unavailable: {error}"))
+                    .ok()
+            });
+        }
+        if watch_drives {
+            if flags & DRIVES_CHANGED != 0 {
+                drives.change(now);
+            }
+            if drives.ready(now) {
+                let _ = app.emit(drive_watcher::CHANGED, ());
+            }
+        } else if watching_drives {
+            drive_events = None;
+            drives = Debounce::new(CHANGE_DELAY, MAX_CHANGE_DELAY);
+        }
+        watching_drives = watch_drives;
         if CLIPBOARD_CHANGED.replace(false) || due(poll_at, now) {
             clipboard.refresh(app);
             poll_at = polling.then(|| now + POLL_INTERVAL);
@@ -474,7 +536,7 @@ fn run_trash(app: &AppHandle, shared: &Arc<Shared>) {
                 match RecycleBinRegistration::new(
                     HWND(window as *mut _),
                     WM_RECYCLE_BIN_CHANGED,
-                    WM_RECYCLE_DRIVES_CHANGED,
+                    WM_DRIVES_CHANGED,
                 ) {
                     Ok(watch) => {
                         registration = Some(watch);

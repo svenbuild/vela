@@ -64,7 +64,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Copy/move with progress and conflict dialog | todo | |
 | Undo | todo | |
 | Trash: browse, restore, empty | wip | |
-| Windows Recycle Bin change notifications | review | Start on subscription. Retry missing drive watches and poll for contents if the Shell registration is unavailable. |
+| Windows Recycle Bin change notifications | done | Start on subscription. Retry missing drive watches and poll for contents if the Shell registration is unavailable. |
 | Rename, new file/folder, batch rename | todo | |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
@@ -107,3 +107,4 @@ app with a screenshot (Linux; Windows where it applies).
 | Smaller index writer and glibc memory trimming after commits | review | Staged-index commit test |
 | Load translations on demand | review | Runtime language switch and multilingual settings search tests |
 | Optimized release profile and reusable isolated resource probes | review | See [benchmark scripts](../scripts/perf/) |
+| Drive list follows OS events: Linux mount table and GVfs mounts, Windows device and Shell drive events; slow poll only without events | review | Linux: a mount and unmount in the app's namespace update the navigation pane. Subscription and mount watcher tests |

@@ -48,7 +48,7 @@ pub(crate) use platform::delete as delete_to_trash;
 pub(crate) use platform::restore_paths;
 #[cfg(windows)]
 pub(crate) use platform::{
-    RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL,
+    DriveEvents, RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL,
 };
 
 #[cfg(any(target_os = "linux", windows))]
