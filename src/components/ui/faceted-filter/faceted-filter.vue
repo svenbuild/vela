@@ -216,6 +216,7 @@ function clearSearch() {
   background-color: hsl(var(--secondary));
   color: hsl(var(--secondary-foreground));
   font-size: 11px;
+
   /* Paths keep their case */
   text-transform: none;
 }
