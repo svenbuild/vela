@@ -15,6 +15,7 @@ interface SourceWatch {
   source: string;
   active: boolean;
   registered: boolean;
+  pending: boolean;
   registrationLate: boolean;
   ready: Promise<void>;
   released: Promise<void>;
@@ -76,7 +77,8 @@ export function useGalleryWatcher(
       scan = getRunningGalleryScan(state.source);
     }
 
-    if (!state.active) return;
+    // A newer change has its own timer, which starts the next scan
+    if (!state.active || state.timer !== undefined) return;
 
     state.queued = false;
     await refresh(state.source);
@@ -119,6 +121,9 @@ export function useGalleryWatcher(
         },
       });
       await dirChangeListenerReady();
+
+      if (!state.active) return;
+
       await invoke('watch_directory', { path: key });
     }
     catch (error) {
@@ -146,6 +151,7 @@ export function useGalleryWatcher(
       source,
       active: true,
       registered: false,
+      pending: true,
       registrationLate: false,
       ready: Promise.resolve(),
       released: new Promise<void>((resolve) => {
@@ -157,7 +163,9 @@ export function useGalleryWatcher(
       queued: false,
     };
     watches.set(key, state);
-    state.ready = register(key, state);
+    state.ready = register(key, state).finally(() => {
+      state.pending = false;
+    });
   }
 
   function stop(key: string) {
@@ -198,7 +206,7 @@ export function useGalleryWatcher(
   function whenWatching(source: string, timeoutMs = GALLERY_WATCH_READY_TIMEOUT_MS) {
     const state = watches.get(normalizePath(source));
 
-    if (!state || state.registered) return Promise.resolve();
+    if (!state?.pending) return Promise.resolve();
 
     return new Promise<void>((resolve) => {
       const timer = setTimeout(() => {

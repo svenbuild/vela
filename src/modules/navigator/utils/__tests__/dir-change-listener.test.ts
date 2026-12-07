@@ -90,6 +90,27 @@ describe('shared directory change listener', () => {
     unsubscribe();
   });
 
+  it('reports a failed listener registration and lets a later subscriber try again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    listenMock.mockReset().mockRejectedValueOnce(new Error('no listener')).mockResolvedValue(unlistenMock);
+    const first = subscribeDirChange({
+      getWatchedPath: () => '/home/a',
+      onChange: vi.fn(),
+    });
+
+    await expect(dirChangeListenerReady()).rejects.toThrow('no listener');
+
+    const second = subscribeDirChange({
+      getWatchedPath: () => '/home/b',
+      onChange: vi.fn(),
+    });
+    await expect(dirChangeListenerReady()).resolves.toBeUndefined();
+    expect(listenMock).toHaveBeenCalledTimes(2);
+
+    first();
+    second();
+  });
+
   it('reaches a pane below the watched folder when a Windows path differs in case', () => {
     expect(isDirChangeForPath(payload('C:/Work', ''), 'C:/work/sub')).toBe(true);
     expect(isDirChangeForPath(payload('C:/Work', 'C:/WORK/Sub'), 'C:/work/sub/deeper')).toBe(true);

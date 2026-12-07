@@ -73,7 +73,7 @@ describe('Gallery listing cache', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
 
     expect(second).toBe(first);
-    expect(getGalleryListing('/pictures', true)).toBe(running);
+    expect(getGalleryListing('/pictures', true)).toBe(first);
     expect(scanCount()).toBe(1);
 
     finishFirstScan();
@@ -81,6 +81,44 @@ describe('Gallery listing cache', () => {
     expect(scanCount()).toBe(2);
     await getGalleryListing('/pictures');
     expect(scanCount()).toBe(2);
+  });
+
+  it('shows the queued follow-up scan to a later request', async () => {
+    const running = getGalleryListing('/pictures');
+    const followUp = getGalleryListing('/pictures', true, true);
+
+    expect(getGalleryListing('/pictures')).toBe(followUp);
+    await running;
+    await followUp;
+  });
+
+  it('does not report a cancelled native scan as a failure', async () => {
+    let rejectRead: (reason: string) => void = () => {};
+
+    vi.mocked(invoke).mockImplementation((command: string) => command === 'read_gallery_folder'
+      ? new Promise((_, reject) => {
+          rejectRead = reject;
+        })
+      : Promise.resolve());
+    const scan = getGalleryListing('/pictures');
+    const outcome = scan.catch((error: unknown) => error);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    discardUnusedGalleryListings([]);
+    rejectRead('Gallery scan cancelled');
+
+    expect(isGalleryScanCancelled(await outcome)).toBe(true);
+  });
+
+  it('keeps the error of a scan that was not cancelled', async () => {
+    vi.mocked(invoke).mockImplementation((command: string) => command === 'read_gallery_folder'
+      ? Promise.reject(new Error('permission denied'))
+      : Promise.resolve());
+
+    const error = await getGalleryListing('/pictures').catch((reason: unknown) => reason);
+
+    expect(isGalleryScanCancelled(error)).toBe(false);
+    expect((error as Error).message).toBe('permission denied');
   });
 
   it('shares a running scan without a follow-up when not asked for one', async () => {

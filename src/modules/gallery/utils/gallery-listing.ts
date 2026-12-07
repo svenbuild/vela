@@ -30,9 +30,11 @@ interface GalleryScan {
   discarded?: boolean;
 }
 
+const GALLERY_SCAN_CANCELLED_MESSAGE = 'Gallery scan cancelled';
+
 export class GalleryScanCancelledError extends Error {
   constructor() {
-    super('Gallery scan cancelled');
+    super(GALLERY_SCAN_CANCELLED_MESSAGE);
   }
 }
 
@@ -110,7 +112,7 @@ export function getGalleryListing(path: string, refresh = false, afterRunning = 
   const scan = scans.get(key);
 
   if (scan) {
-    if (!refresh || !afterRunning) return scan.listing;
+    if (!refresh || !afterRunning) return scan.followUp ?? scan.listing;
 
     scan.followUp ??= scan.listing.catch(() => undefined).then(() => {
       if (scan.discarded) throw new GalleryScanCancelledError();
@@ -140,6 +142,9 @@ export function getGalleryListing(path: string, refresh = false, afterRunning = 
       extensions,
       requestId,
     });
+  }).catch((error: unknown) => {
+    // The command reports a cancelled scan as text; it is not a failure of the source
+    throw cancelled && String(error).includes(GALLERY_SCAN_CANCELLED_MESSAGE) ? new GalleryScanCancelledError() : error;
   }).then((result) => {
     const snapshot = {
       listing: result.truncated && cached && !cached.listing.truncated ? cached.listing : result,
