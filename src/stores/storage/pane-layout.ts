@@ -562,6 +562,36 @@ export function normalizeLayoutSizes(layout: PaneLayoutNode | null) {
   }
 }
 
+// The smallest size in px a layout needs so that every pane keeps the pane minimum.
+export function getLayoutMinSize(node: PaneLayoutNode, gap: number): {
+  width: number;
+  height: number;
+} {
+  if (node.type === 'pane') {
+    return {
+      width: UI_CONSTANTS.WORKSPACE_PANE_MIN_WIDTH,
+      height: UI_CONSTANTS.WORKSPACE_PANE_MIN_HEIGHT,
+    };
+  }
+
+  const childSizes = node.children.map(child => getLayoutMinSize(child, gap));
+  const gaps = gap * (childSizes.length - 1);
+  const widths = childSizes.map(size => size.width);
+  const heights = childSizes.map(size => size.height);
+
+  if (node.direction === 'horizontal') {
+    return {
+      width: widths.reduce((total, width) => total + width, gaps),
+      height: Math.max(...heights),
+    };
+  }
+
+  return {
+    width: Math.max(...widths),
+    height: heights.reduce((total, height) => total + height, gaps),
+  };
+}
+
 // The prefix keeps a pane and a split with the same id apart.
 function getChildKey(node: PaneLayoutNode): string {
   return node.type === 'pane' ? `pane:${node.paneId}` : `split:${node.id}`;
