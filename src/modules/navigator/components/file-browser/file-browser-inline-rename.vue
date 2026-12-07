@@ -276,6 +276,7 @@ function handleKeydown(event: KeyboardEvent) {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
+  width: max-content;
   max-width: 320px;
   padding: 6px 10px;
   border: var(--vela-border) solid var(--vela-red);
