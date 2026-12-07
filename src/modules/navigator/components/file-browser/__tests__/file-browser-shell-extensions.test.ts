@@ -42,7 +42,7 @@ function renderSection() {
 }
 
 describe('shell extensions section', () => {
-  it('shows a loader at once, then the extensions with submenus kept', async () => {
+  it('shows a loader at once, then the extensions with submenus kept in the room below', async () => {
     const legacy = deferred<unknown>();
     invoke.mockImplementation((command: string) => command === 'get_shell_context_menu'
       ? legacy.promise
@@ -61,6 +61,8 @@ describe('shell extensions section', () => {
     const section = renderSection();
     expect(section.find('.loader').exists()).toBe(true);
     expect(section.findAll('hr')).toHaveLength(1);
+    const loader = section.find('.shell-extensions__loading').element;
+    loader.getBoundingClientRect = () => ({ top: window.innerHeight - 312 }) as DOMRect;
 
     legacy.resolve({
       success: true,
@@ -83,6 +85,8 @@ describe('shell extensions section', () => {
 
     expect(section.find('.loader').exists()).toBe(false);
     expect(section.findAll('hr')).toHaveLength(2);
+    // the list scrolls in the room that was left below the loader, so the menu stays put
+    expect(section.find('.shell-extensions__list').attributes('style')).toContain('max-height: 300px');
     expect(section.find('.sub').text()).toContain('7-Zip');
     expect(section.find('.sub-content').text()).toBe('Add to archive');
     expect(section.text()).toContain('Scan with Defender');

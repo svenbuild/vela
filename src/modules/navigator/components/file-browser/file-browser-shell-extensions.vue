@@ -56,6 +56,23 @@ const props = defineProps<{
 
 const isLoading = ref(props.selectedEntries.length > 0);
 const menuItems = ref<MenuListItem[]>([]);
+const loadingRow = ref<HTMLElement | null>(null);
+const listMaxHeight = ref<string>();
+
+// The list arrives after the menu is placed. It gets the room left below the loader
+// and scrolls, so the menu does not move up under the cursor. Below a few rows of room
+// the menu may still grow and move, so the list stays usable.
+const MIN_LIST_HEIGHT = 120;
+const MENU_BOTTOM_SPACE = 12;
+
+function roomBelowLoader() {
+  if (!loadingRow.value) {
+    return undefined;
+  }
+
+  const room = window.innerHeight - loadingRow.value.getBoundingClientRect().top - MENU_BOTTOM_SPACE;
+  return `${Math.max(room, MIN_LIST_HEIGHT)}px`;
+}
 
 function normalizeMenuItemName(name: string) {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
@@ -148,6 +165,7 @@ async function loadShellContextMenu() {
       ? uniqueModernItems(filterMenuItems(modernResult.items, 'modern'), legacyItems)
       : [];
 
+    listMaxHeight.value = roomBelowLoader();
     menuItems.value = buildCombinedMenuItems(modernItems, legacyItems);
   }
   finally {
@@ -201,18 +219,55 @@ async function invokeMenuItem(item: MenuListItem) {
     <ContextMenuSeparator />
     <div
       v-if="isLoading"
+      ref="loadingRow"
       class="shell-extensions__loading"
     >
       <DotLoader variant="read" />
     </div>
-    <template
-      v-for="item in menuItems"
+    <div
       v-else
-      :key="item.isSeparator ? item.name : `${item.source}-${item.id}-${item.name}`"
+      class="shell-extensions__list"
+      :style="{ maxHeight: listMaxHeight }"
     >
-      <ContextMenuSeparator v-if="item.isSeparator" />
-      <ContextMenuSub v-else-if="item.children && item.children.length > 0">
-        <ContextMenuSubTrigger class="shell-extensions__item">
+      <template
+        v-for="item in menuItems"
+        :key="item.isSeparator ? item.name : `${item.source}-${item.id}-${item.name}`"
+      >
+        <ContextMenuSeparator v-if="item.isSeparator" />
+        <ContextMenuSub v-else-if="item.children && item.children.length > 0">
+          <ContextMenuSubTrigger class="shell-extensions__item">
+            <span class="shell-extensions__icon">
+              <img
+                v-if="item.icon"
+                :src="item.icon"
+                class="shell-extensions__icon-img"
+              >
+            </span>
+            <span>{{ item.name }}</span>
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent class="shell-extensions__submenu">
+            <ContextMenuItem
+              v-for="child in item.children"
+              :key="child.id"
+              class="shell-extensions__item"
+              @select="invokeMenuItem(child)"
+            >
+              <span class="shell-extensions__icon">
+                <img
+                  v-if="child.icon"
+                  :src="child.icon"
+                  class="shell-extensions__icon-img"
+                >
+              </span>
+              <span>{{ child.name }}</span>
+            </ContextMenuItem>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
+        <ContextMenuItem
+          v-else
+          class="shell-extensions__item"
+          @select="invokeMenuItem(item)"
+        >
           <span class="shell-extensions__icon">
             <img
               v-if="item.icon"
@@ -221,40 +276,9 @@ async function invokeMenuItem(item: MenuListItem) {
             >
           </span>
           <span>{{ item.name }}</span>
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent class="shell-extensions__submenu">
-          <ContextMenuItem
-            v-for="child in item.children"
-            :key="child.id"
-            class="shell-extensions__item"
-            @select="invokeMenuItem(child)"
-          >
-            <span class="shell-extensions__icon">
-              <img
-                v-if="child.icon"
-                :src="child.icon"
-                class="shell-extensions__icon-img"
-              >
-            </span>
-            <span>{{ child.name }}</span>
-          </ContextMenuItem>
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-      <ContextMenuItem
-        v-else
-        class="shell-extensions__item"
-        @select="invokeMenuItem(item)"
-      >
-        <span class="shell-extensions__icon">
-          <img
-            v-if="item.icon"
-            :src="item.icon"
-            class="shell-extensions__icon-img"
-          >
-        </span>
-        <span>{{ item.name }}</span>
-      </ContextMenuItem>
-    </template>
+        </ContextMenuItem>
+      </template>
+    </div>
   </template>
 </template>
 
@@ -264,6 +288,11 @@ async function invokeMenuItem(item: MenuListItem) {
   height: var(--vela-control);
   align-items: center;
   padding: 0 var(--vela-space-3);
+}
+
+.shell-extensions__list {
+  overflow: hidden auto;
+  scrollbar-width: thin;
 }
 
 .shell-extensions__submenu {
