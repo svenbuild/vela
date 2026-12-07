@@ -642,26 +642,34 @@ pub(crate) fn find_desktop_file(desktop_id: &str) -> Option<PathBuf> {
     } else {
         format!("{}.desktop", desktop_id)
     };
-    let relative_paths = desktop_id_paths(&target_name);
 
-    application_dirs().into_iter().find_map(|base| {
-        relative_paths
-            .iter()
-            .map(|relative_path| base.join(relative_path))
-            .find(|candidate| candidate.is_file())
-    })
+    application_dirs()
+        .into_iter()
+        .find_map(|base| find_in_application_dir(&base, &target_name, 0))
 }
 
-/// Where a desktop ID can live: `kde4-foo.desktop` is `kde4-foo.desktop` or
-/// `kde4/foo.desktop` (each leading dash can stand for a folder).
-fn desktop_id_paths(desktop_id: &str) -> Vec<String> {
-    let mut paths = vec![desktop_id.to_string()];
-    let mut path = desktop_id.to_string();
-    while let Some(dash) = path.find('-') {
-        path.replace_range(dash..=dash, "/");
-        paths.push(path.clone());
+/// The file of a desktop ID below one applications folder. `kde4-foo.desktop`
+/// can be `kde4/foo.desktop`; folder names can hold dashes too, so only folders
+/// whose name starts the ID are searched.
+fn find_in_application_dir(directory: &Path, desktop_id: &str, depth: usize) -> Option<PathBuf> {
+    let direct = directory.join(desktop_id);
+    if direct.is_file() {
+        return Some(direct);
     }
-    paths
+    if depth >= MAX_APPLICATION_DIR_DEPTH || !desktop_id.contains('-') {
+        return None;
+    }
+    fs::read_dir(directory)
+        .ok()?
+        .flatten()
+        .find_map(|dir_entry| {
+            let name = dir_entry.file_name();
+            let rest = desktop_id.strip_prefix(name.to_str()?)?.strip_prefix('-')?;
+            let path = dir_entry.path();
+            path.is_dir()
+                .then(|| find_in_application_dir(&path, rest, depth + 1))
+                .flatten()
+        })
 }
 
 #[cfg(test)]
@@ -739,15 +747,32 @@ mod tests {
     fn desktop_ids_of_files_in_subfolders_get_the_folder_names() {
         let temp = tempfile::tempdir().unwrap();
         fs::create_dir_all(temp.path().join("wine/Programs")).unwrap();
+        fs::create_dir_all(temp.path().join("vendor-tools")).unwrap();
         fs::write(temp.path().join("top.desktop"), "").unwrap();
         fs::write(temp.path().join("wine/Programs/Notepad.desktop"), "").unwrap();
+        fs::write(temp.path().join("vendor-tools/viewer.desktop"), "").unwrap();
         let mut files = Vec::new();
         collect_desktop_files(temp.path(), "", 0, &mut files);
-        let mut ids: Vec<String> = files.into_iter().map(|(id, _)| id).collect();
+        let mut ids: Vec<String> = files.iter().map(|(id, _)| id.clone()).collect();
         ids.sort();
-        assert_eq!(ids, ["top.desktop", "wine-Programs-Notepad.desktop"]);
-        assert!(desktop_id_paths("wine-Programs-Notepad.desktop")
-            .contains(&"wine/Programs/Notepad.desktop".to_string()));
+        assert_eq!(
+            ids,
+            [
+                "top.desktop",
+                "vendor-tools-viewer.desktop",
+                "wine-Programs-Notepad.desktop"
+            ]
+        );
+        for (id, path) in &files {
+            assert_eq!(
+                find_in_application_dir(temp.path(), id, 0).as_ref(),
+                Some(path)
+            );
+        }
+        assert_eq!(
+            find_in_application_dir(temp.path(), "vendor-other.desktop", 0),
+            None
+        );
     }
 
     #[test]
