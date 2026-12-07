@@ -65,9 +65,12 @@ function handleClick() {
   color: var(--vela-fg);
 }
 
+/* The padding keeps accents above capitals (É) inside the clip box of the 0.85 line height */
 .settings-nav-item__label {
   overflow: hidden;
   min-width: 0;
+  padding-top: 0.2em;
+  margin-top: -0.2em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
