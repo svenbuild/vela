@@ -452,6 +452,7 @@ pub fn run() {
             system_tray::reload_webview,
             system_tray::update_tray_shortcut,
             system_tray::quit,
+            system_tray::hide_main_window,
             init_global_shortcuts,
             dir_reader::read_dir,
             dir_reader::prepare_gallery_scan,
@@ -609,7 +610,10 @@ pub fn run() {
                     // it only comes from outside (taskbar, Alt+F4, taskkill): the page saves and
                     // quits, or hides while file operations still run.
                     #[cfg(windows)]
-                    let _ = window.emit_to("main", MAIN_WINDOW_CLOSE_REQUESTED_EVENT, ());
+                    system_tray::request_close(
+                        window.app_handle(),
+                        MAIN_WINDOW_CLOSE_REQUESTED_EVENT,
+                    );
                     #[cfg(not(windows))]
                     let _ = window.hide();
                     api.prevent_close();

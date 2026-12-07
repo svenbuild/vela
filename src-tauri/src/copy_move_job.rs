@@ -256,6 +256,10 @@ pub async fn start_copy_move_job(
     Ok(())
 }
 
+pub(crate) fn has_running_jobs() -> bool {
+    COPY_MOVE_JOBS.lock().is_ok_and(|jobs| !jobs.is_empty())
+}
+
 #[tauri::command]
 pub fn cancel_copy_move_job(job_id: String) -> bool {
     let Ok(guard) = COPY_MOVE_JOBS.lock() else {

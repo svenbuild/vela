@@ -333,6 +333,10 @@ pub async fn start_delete_job(
     Ok(())
 }
 
+pub(crate) fn has_running_jobs() -> bool {
+    DELETE_JOBS.lock().is_ok_and(|jobs| !jobs.is_empty())
+}
+
 #[tauri::command]
 pub fn cancel_delete_job(job_id: String) -> bool {
     let Ok(guard) = DELETE_JOBS.lock() else {
