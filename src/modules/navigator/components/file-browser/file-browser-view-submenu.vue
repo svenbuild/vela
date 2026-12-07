@@ -3,7 +3,6 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   ArrowUpDownIcon,
@@ -20,10 +19,7 @@ import {
   ContextMenuSubTrigger,
 } from '@/components/ui/context-menu';
 import CommandBarSortItems from '@/modules/command-bar/command-bar-sort-items.vue';
-import { useNavigatorFolderSettings } from '@/modules/navigator/composables/use-navigator-folder-settings';
-import { NAVIGATOR_GROUPING_OPTIONS } from '@/modules/navigator/utils/navigator-grouping-options';
-import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
-import { isNavigatorGrouping } from '@/types/user-settings';
+import { useNavigatorFolderViewOptions } from '@/modules/navigator/composables/use-navigator-folder-view-options';
 
 /** View, Sort by, Group by and Refresh of the folder, for the context menu of the empty space. */
 const props = defineProps<{
@@ -35,23 +31,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { applied } = useNavigatorFolderSettings(() => props.path);
-const groupingOptions = computed(() => NAVIGATOR_GROUPING_OPTIONS.map(option => ({
-  value: option.value,
-  label: t(option.labelKey),
-})));
-
-async function setLayout(value: unknown) {
-  if (value === 'list' || value === 'grid') {
-    await persistNavigatorOptions({ folder: props.path }, { layout: value });
-  }
-}
-
-async function setGrouping(value: unknown) {
-  if (isNavigatorGrouping(value)) {
-    await persistNavigatorOptions({ folder: props.path }, { grouping: value });
-  }
-}
+const { applied, groupingOptions, setGrouping, setLayout } = useNavigatorFolderViewOptions(() => props.path);
 </script>
 
 <template>

@@ -25,6 +25,7 @@ const cachedListings = new Map<string, GallerySnapshot>();
 const scans = new Map<string, {
   listing: Promise<GallerySnapshot>;
   cancel: () => void;
+  startedAt: number;
 }>();
 const revision = ref(0);
 export const galleryListingsRevision = readonly(revision);
@@ -70,6 +71,14 @@ export function invalidateGalleryListings(changedPaths: readonly string[], inclu
   if (invalidated) revision.value++;
 }
 
+/** The scan of a source that is running now, and when it started. */
+export function getRunningGalleryScan(path: string): {
+  listing: Promise<GallerySnapshot>;
+  startedAt: number;
+} | undefined {
+  return scans.get(normalizePathForComparison(path));
+}
+
 export function getCachedGalleryListing(path: string): GallerySnapshot | undefined {
   return cachedListings.get(normalizePathForComparison(path));
 }
@@ -113,6 +122,7 @@ export function getGalleryListing(path: string, refresh = false): Promise<Galler
   scans.set(key, {
     listing,
     cancel,
+    startedAt: Date.now(),
   });
   return listing;
 }

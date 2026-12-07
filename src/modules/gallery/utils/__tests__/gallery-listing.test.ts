@@ -8,6 +8,7 @@ import {
   cancelPendingGalleryListings,
   discardUnusedGalleryListings,
   getCachedGalleryListing,
+  getRunningGalleryScan,
   getGalleryListing,
   invalidateGalleryListings,
 } from '../gallery-listing';
@@ -38,6 +39,17 @@ describe('Gallery listing cache', () => {
     expect(getGalleryListing('/pictures')).not.toBe(pictures);
     await getGalleryListing('/pictures');
     expect(scanCount()).toBe(3);
+  });
+
+  it('tells which scan is running and since when', async () => {
+    expect(getRunningGalleryScan('/pictures')).toBeUndefined();
+    const before = Date.now();
+    const scan = getGalleryListing('/pictures');
+
+    expect(getRunningGalleryScan('/pictures/')?.listing).toBe(scan);
+    expect(getRunningGalleryScan('/pictures')?.startedAt).toBeGreaterThanOrEqual(before);
+    await scan;
+    expect(getRunningGalleryScan('/pictures')).toBeUndefined();
   });
 
   it('keeps the complete listing when a shared refresh returns partial results', async () => {

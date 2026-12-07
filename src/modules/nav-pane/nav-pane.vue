@@ -28,6 +28,7 @@ import { NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import { DirEntryInteractive } from '@/components/dir-entry-interactive';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { DriveEntryMetadata, DriveInfo } from '@/types/drive-info';
 
 type NavPaneItem = {
@@ -251,36 +252,40 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
           :key="item.key"
           v-bind="item.driveMetadata ? { path: item.path, driveMetadata: item.driveMetadata, disableDropTarget: true } : {}"
         >
-          <button
-            type="button"
-            class="nav-pane__item"
-            :class="{ 'nav-pane__item--active': isActive(item) }"
-            :value="item.key"
-            :title="item.path"
-            @click="openItem(item)"
-            @mousedown.middle.stop="handleMouseDown($event, item)"
-          >
-            <component
-              :is="item.icon"
-              class="vela-icon nav-pane__icon"
-            />
-            <span class="nav-pane__text">{{ item.label }}</span>
-            <span
-              v-if="item.tag"
-              class="nav-pane__tag"
-            >{{ item.tag }}</span>
-            <span
-              v-if="item.meter"
-              class="vela-meter"
-              :class="{ 'vela-meter--alarm': item.meter.alarm }"
-            >
-              <i
-                v-for="segment in METER_SEGMENTS"
-                :key="segment"
-                :class="{ 'vela-meter__lit': segment <= item.meter.lit }"
-              />
-            </span>
-          </button>
+          <Tooltip :disabled="!item.path">
+            <TooltipTrigger as-child>
+              <button
+                type="button"
+                class="nav-pane__item"
+                :class="{ 'nav-pane__item--active': isActive(item) }"
+                :value="item.key"
+                @click="openItem(item)"
+                @mousedown.middle.stop="handleMouseDown($event, item)"
+              >
+                <component
+                  :is="item.icon"
+                  class="vela-icon nav-pane__icon"
+                />
+                <span class="nav-pane__text">{{ item.label }}</span>
+                <span
+                  v-if="item.tag"
+                  class="nav-pane__tag"
+                >{{ item.tag }}</span>
+                <span
+                  v-if="item.meter"
+                  class="vela-meter"
+                  :class="{ 'vela-meter--alarm': item.meter.alarm }"
+                >
+                  <i
+                    v-for="segment in METER_SEGMENTS"
+                    :key="segment"
+                    :class="{ 'vela-meter__lit': segment <= item.meter.lit }"
+                  />
+                </span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{{ item.path }}</TooltipContent>
+          </Tooltip>
         </component>
       </template>
     </div>

@@ -4,9 +4,15 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { TooltipTrigger, type TooltipTriggerProps } from 'reka-ui';
+import { injectTooltipRootContext, TooltipTrigger, type TooltipTriggerProps } from 'reka-ui';
+import { watch } from 'vue';
+import { tooltipCloseSignal } from './tooltip-close-signal';
 
 const props = defineProps<TooltipTriggerProps>();
+const rootContext = injectTooltipRootContext();
+
+// onClose also clears the open delay timer, so a tooltip cannot open right after a context menu
+watch(tooltipCloseSignal, () => rootContext.onClose());
 </script>
 
 <template>

@@ -4,10 +4,9 @@
 
 import { ref } from 'vue';
 
+// Every tooltip trigger watches this and closes its tooltip when it changes.
 export const tooltipCloseSignal = ref(0);
 
-if (typeof document !== 'undefined') {
-  document.addEventListener('contextmenu', () => {
-    tooltipCloseSignal.value += 1;
-  }, true);
+export function closeAllTooltips() {
+  tooltipCloseSignal.value += 1;
 }

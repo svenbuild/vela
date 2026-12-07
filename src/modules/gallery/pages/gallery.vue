@@ -76,7 +76,21 @@ function isVideo(entry: DirEntry) {
   return entry.ext !== null && galleryVideoExtensions.has(entry.ext);
 }
 
-useGalleryWatcher(() => folders.value);
+function applySnapshot(path: string, { listing, truncated }: {
+  listing: { entries: DirEntry[] };
+  truncated: boolean;
+}) {
+  sourceEntries.set(path, listing.entries);
+  if (truncated) truncatedSources.add(path);
+  else truncatedSources.delete(path);
+}
+
+// A change in a source root refreshes that source and keeps the shown photos until the scan is done
+const { whenWatching } = useGalleryWatcher(() => folders.value, path => getGalleryListing(path, true).then((snapshot) => {
+  if (folders.value.includes(path)) applySnapshot(path, snapshot);
+}).catch((error) => {
+  console.error('Failed to refresh Gallery folder:', error);
+}));
 
 watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCleanup) => {
   let active = true;
@@ -106,12 +120,9 @@ watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCl
       if (cached.truncated) truncatedSources.add(path);
     }
 
-    void getGalleryListing(path, refreshExisting).then(({ listing, truncated }) => {
-      if (!active) return;
-
-      sourceEntries.set(path, listing.entries);
-      if (truncated) truncatedSources.add(path);
-      else truncatedSources.delete(path);
+    // The first scan waits for the watcher, so a change between scan and watch is not missed
+    void whenWatching(path).then(() => (active ? getGalleryListing(path, refreshExisting) : undefined)).then((snapshot) => {
+      if (active && snapshot) applySnapshot(path, snapshot);
     }).catch((error) => {
       if (!active) return;
 
