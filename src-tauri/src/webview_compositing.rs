@@ -7,15 +7,37 @@ fn compositing_mode_value_disables_compositing(value: Option<&std::ffi::OsStr>) 
     value.is_some_and(|value| value != "0")
 }
 
-/// WebKitGTK crashes on view transitions when `WEBKIT_DISABLE_COMPOSITING_MODE` turns compositing
-/// off, so the frontend skips them in that mode. WebKitGTK treats any value except "0" as set.
+/// The same check WebKitGTK makes before it turns hardware acceleration on: a GL context for a
+/// throwaway popup window. Without it WebKitGTK runs without compositing.
+#[cfg(target_os = "linux")]
+fn gtk_can_use_gl() -> bool {
+    use gtk::prelude::*;
+
+    let window = gtk::Window::new(gtk::WindowType::Popup);
+    window.realize();
+    let can_use_gl = window
+        .window()
+        .and_then(|gdk_window| gdk_window.create_gl_context().ok())
+        .is_some_and(|context| context.realize().is_ok());
+    // SAFETY: the window was created here and is not used after this.
+    unsafe { window.destroy() };
+    can_use_gl
+}
+
+/// WebKitGTK crashes on view transitions when compositing is off, so the frontend skips them in
+/// that mode. Compositing is off when `WEBKIT_DISABLE_COMPOSITING_MODE` is set (any value except
+/// "0") or when GTK cannot create a GL context (no GPU driver, a VM, remote X).
+/// Not async, so it runs on the main thread that GTK needs.
 #[tauri::command]
 pub fn webview_compositing_disabled() -> bool {
     #[cfg(target_os = "linux")]
     {
-        compositing_mode_value_disables_compositing(
-            std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").as_deref(),
-        )
+        static DISABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *DISABLED.get_or_init(|| {
+            compositing_mode_value_disables_compositing(
+                std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").as_deref(),
+            ) || !gtk_can_use_gl()
+        })
     }
 
     #[cfg(not(target_os = "linux"))]

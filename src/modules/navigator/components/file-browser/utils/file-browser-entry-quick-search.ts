@@ -26,8 +26,6 @@ const WHOLE_MINUTE_OFFSETS_SINCE_MS = 100_000_000_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const RECENT_RELATIVE_DATE_WINDOW_MS = 6 * HOUR_MS;
 
-type QuickSearchParsedQuery = ReturnType<typeof parseQuickSearchQuery>;
-
 interface FileBrowserQuickSearchCacheItem {
   signature: string;
   value: string;
@@ -227,69 +225,12 @@ function entryNameHaystackIncludes(entry: DirEntry, valueNormalized: string): bo
   return false;
 }
 
-export function buildFileBrowserQuickSearchHaystack(
-  entry: DirEntry,
-  dirSizesStore: DirSizesStore,
-  context: FileBrowserQuickSearchContext = getQuickSearchContext(),
-): string {
-  const { showRelativeDates } = context;
-  const parts: string[] = [entry.name.toLowerCase()];
-
-  if (entry.ext) {
-    const extensionLower = entry.ext.toLowerCase();
-    parts.push(extensionLower, `.${extensionLower}`);
-  }
-
-  if (entry.mime) {
-    parts.push(entry.mime.toLowerCase());
-  }
-
-  const resolvedSizeBytes = getFileBrowserEntryResolvedSizeBytes(entry, dirSizesStore);
-  parts.push(formatBytes(resolvedSizeBytes).toLowerCase());
-
-  if (entry.item_count !== null) {
-    const count = entry.item_count;
-    parts.push(String(count));
-    parts.push(i18n.global.t('fileBrowser.itemCount', { count }).toLowerCase());
-  }
-
-  const sizeInfo = dirSizesStore.getSize(entry.path);
-
-  if (sizeInfo && (sizeInfo.status === 'Complete' || sizeInfo.status === 'Loading')) {
-    parts.push(String(sizeInfo.fileCount));
-    parts.push(String(sizeInfo.dirCount));
-  }
-
-  for (const timestamp of [entry.modified_time, entry.accessed_time, entry.created_time]) {
-    if (timestamp) {
-      parts.push(formatDateForSearch(timestamp, context));
-    }
-  }
-
-  if (entry.modified_time && isRelativeDateDisplayEnabled(showRelativeDates)) {
-    parts.push(formatRelativeDateForSearch(entry.modified_time, context));
-  }
-
-  return parts.join(' ');
-}
-
 function buildHaystackForProperty(
   entry: DirEntry,
-  property: QuickSearchProperty,
+  property: Exclude<QuickSearchProperty, 'name'>,
   dirSizesStore: DirSizesStore,
   context: FileBrowserQuickSearchContext,
 ): string {
-  if (property === 'name') {
-    const parts: string[] = [entry.name.toLowerCase()];
-
-    if (entry.ext) {
-      const extensionLower = entry.ext.toLowerCase();
-      parts.push(extensionLower, `.${extensionLower}`);
-    }
-
-    return parts.join(' ');
-  }
-
   if (property === 'path') {
     return entry.path.toLowerCase();
   }
@@ -367,7 +308,6 @@ export function createFileBrowserQuickSearchMatcher(
   const parsed = parseQuickSearchQuery(trimmed);
   const valueRaw = parsed.property !== null ? parsed.value.trim() : trimmed;
   const valueNormalized = valueRaw.toLowerCase();
-  const context = getQuickSearchContext();
 
   if (parsed.property !== null && !valueNormalized) {
     return () => true;
@@ -404,29 +344,27 @@ export function createFileBrowserQuickSearchMatcher(
     return () => true;
   }
 
-  return (entry) => {
-    if ((parsed.property === null || parsed.property === 'name') && entryNameHaystackIncludes(entry, valueNormalized)) {
-      return true;
-    }
+  // Without a column prefix the filter matches only the name, like typing in the Explorer.
+  const property = parsed.property;
 
-    const haystack = getQuickSearchHaystack(entry, parsed, dirSizesStore, context, cache);
-    return haystack.includes(valueNormalized);
-  };
+  if (property === null || property === 'name') {
+    return entry => entryNameHaystackIncludes(entry, valueNormalized);
+  }
+
+  const context = getQuickSearchContext();
+  return entry => getQuickSearchHaystack(entry, property, dirSizesStore, context, cache).includes(valueNormalized);
 }
 
 function getQuickSearchHaystack(
   entry: DirEntry,
-  parsed: QuickSearchParsedQuery,
+  property: Exclude<QuickSearchProperty, 'name'>,
   dirSizesStore: DirSizesStore,
   context: FileBrowserQuickSearchContext,
   cache?: FileBrowserQuickSearchCache,
 ): string {
-  const propertyKey = parsed.property ?? 'all';
   const signature = getEntrySignature(entry, dirSizesStore, context);
 
-  return getCachedHaystack(cache, entry, propertyKey, signature, () => {
-    return parsed.property !== null
-      ? buildHaystackForProperty(entry, parsed.property, dirSizesStore, context)
-      : buildFileBrowserQuickSearchHaystack(entry, dirSizesStore, context);
+  return getCachedHaystack(cache, entry, property, signature, () => {
+    return buildHaystackForProperty(entry, property, dirSizesStore, context);
   });
 }
