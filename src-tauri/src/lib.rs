@@ -16,6 +16,7 @@ mod delete_job;
 mod dir_reader;
 mod dir_size;
 mod dir_watcher;
+mod drive_removal;
 mod drive_watcher;
 mod file_dialog;
 mod file_drop;
@@ -544,7 +545,7 @@ pub fn run() {
             system_integration::trash_item_count,
             system_integration::restore_trash_items,
             system_integration::purge_trash_items,
-            system_integration::get_unmounted_drives,
+            dir_reader::get_drive_lists,
             system_integration::eject_drive,
             system_integration::get_file_properties,
             system_integration::get_properties_metadata,

@@ -49,7 +49,7 @@ fn clean_dbus_error(error_text: &str) -> String {
 #[cfg(target_os = "linux")]
 fn busy_or(error_text: String) -> String {
     if error_text.contains("UDisks2.Error.DeviceBusy") || error_text.contains("target is busy") {
-        crate::system_integration::drives::DRIVE_BUSY.into()
+        crate::drive_removal::DRIVE_BUSY.into()
     } else {
         error_text
     }
@@ -260,6 +260,7 @@ pub async fn disconnect_drive(
     filesystem: String,
     mount_id: Option<String>,
 ) -> Result<(), String> {
+    let _removal = crate::drive_removal::Removal::start([mount_point.as_str()])?;
     #[cfg(windows)]
     {
         let _ = (filesystem, mount_id);
@@ -292,7 +293,7 @@ pub async fn disconnect_drive(
 }
 
 #[cfg(target_os = "linux")]
-fn verify_mount(
+pub(crate) fn verify_mount(
     source: &str,
     mount_point: &str,
     filesystem: &str,
@@ -532,7 +533,7 @@ mod tests {
     #[test]
     fn busy_devices_get_the_shared_error() {
         use super::{busy_or, clean_dbus_error};
-        use crate::system_integration::drives::DRIVE_BUSY;
+        use crate::drive_removal::DRIVE_BUSY;
 
         let udisks = "Error unmounting /dev/sdb1: GDBus.Error:org.freedesktop.UDisks2.Error.DeviceBusy: Error unmounting /dev/sdb1: device is busy\n";
         assert_eq!(clean_dbus_error(&busy_or(udisks.into())), DRIVE_BUSY);

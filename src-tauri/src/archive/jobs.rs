@@ -59,6 +59,28 @@ pub enum ArchiveJobRequest {
     },
 }
 
+impl ArchiveJobRequest {
+    /// The archive, sources and destination the job reads or writes.
+    fn paths(&self) -> Vec<&str> {
+        match self {
+            Self::ExtractHere {
+                archive_path,
+                destination_dir,
+                ..
+            } => vec![archive_path, destination_dir],
+            Self::ExtractToNamedFolder { archive_path, .. } => vec![archive_path],
+            Self::Compress {
+                source_paths,
+                destination_path,
+            } => source_paths
+                .iter()
+                .chain([destination_path])
+                .map(String::as_str)
+                .collect(),
+        }
+    }
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveJobProgressPayload {
@@ -298,6 +320,7 @@ pub async fn start_archive_job(
     request: ArchiveJobRequest,
     job_id: Option<String>,
 ) -> Result<String, String> {
+    let job_paths = crate::drive_removal::JobPaths::register(request.paths())?;
     let job_id = job_id.unwrap_or_else(new_archive_job_id);
     let cancel = Arc::new(AtomicBool::new(false));
     {
@@ -377,6 +400,7 @@ pub async fn start_archive_job(
         if let Ok(mut guard) = ARCHIVE_JOBS.lock() {
             guard.remove(&job_id_done);
         }
+        drop(job_paths);
     });
 
     Ok(job_id)

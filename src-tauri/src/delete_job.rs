@@ -252,6 +252,7 @@ pub async fn start_delete_job(
         return Err("No paths to delete".to_string());
     }
 
+    let job_paths = crate::drive_removal::JobPaths::register(paths.iter().map(String::as_str))?;
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let mut guard = DELETE_JOBS
@@ -328,6 +329,7 @@ pub async fn start_delete_job(
         if let Ok(mut guard) = DELETE_JOBS.lock() {
             guard.remove(&job_id_done);
         }
+        drop(job_paths);
     });
 
     Ok(())

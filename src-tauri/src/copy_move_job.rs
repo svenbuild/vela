@@ -160,6 +160,13 @@ pub async fn start_copy_move_job(
         return Err("No source paths".to_string());
     }
 
+    let job_paths = crate::drive_removal::JobPaths::register(
+        request
+            .source_paths
+            .iter()
+            .chain([&request.destination_path])
+            .map(String::as_str),
+    )?;
     let cancel = Arc::new(AtomicBool::new(false));
     let progress = Arc::new(JobProgress::default());
     {
@@ -251,6 +258,7 @@ pub async fn start_copy_move_job(
         if let Ok(mut guard) = COPY_MOVE_JOBS.lock() {
             guard.remove(&job_id_done);
         }
+        drop(job_paths);
     });
 
     Ok(())
