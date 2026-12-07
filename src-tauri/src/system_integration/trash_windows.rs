@@ -10,20 +10,36 @@ use std::{
     os::windows::ffi::{OsStrExt, OsStringExt},
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
+    time::Duration,
 };
 use tauri::{AppHandle, Emitter};
 use trash::{os_limited, TrashItem};
 use windows::{
-    core::PCWSTR,
+    core::{HSTRING, PCWSTR},
     Win32::{
-        System::Com::CoTaskMemFree,
-        UI::Shell::{IShellItem, SHCreateItemFromParsingName, SIGDN_FILESYSPATH},
+        Foundation::{ERROR_NOT_READY, FVE_E_LOCKED_VOLUME, HWND, STATUS_FVE_LOCKED_VOLUME},
+        Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
+        System::{
+            Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED},
+            WindowsProgramming::{DRIVE_FIXED, DRIVE_RAMDISK, DRIVE_REMOVABLE, DRIVE_UNKNOWN},
+        },
+        UI::Shell::{
+            Common::ITEMIDLIST, FOLDERID_RecycleBinFolder, ILCreateFromPathW, IShellItem,
+            SHCNRF_InterruptLevel, SHCNRF_NewDelivery, SHCNRF_RecursiveInterrupt,
+            SHCNRF_ShellLevel, SHChangeNotifyDeregister, SHChangeNotifyEntry,
+            SHChangeNotifyRegister, SHCreateItemFromParsingName, SHGetKnownFolderIDList,
+            SHCNE_CREATE, SHCNE_DELETE, SHCNE_DRIVEADD, SHCNE_DRIVEREMOVED, SHCNE_ID,
+            SHCNE_MEDIAINSERTED, SHCNE_MEDIAREMOVED, SHCNE_MKDIR, SHCNE_RENAMEFOLDER,
+            SHCNE_RENAMEITEM, SHCNE_RMDIR, SHCNE_UPDATEDIR, SHCNE_UPDATEITEM, SHCNRF_SOURCE,
+            SIGDN_FILESYSPATH,
+        },
     },
 };
 
 use crate::{file_operations::rename_exclusive, utils::format_trash_error};
 
 static MUTATION: Mutex<()> = Mutex::new(());
+const RECYCLE_BIN_DIR: &str = "$Recycle.Bin";
 
 fn list() -> Result<Vec<TrashItem>, String> {
     os_limited::list().map_err(format_trash_error)
@@ -70,7 +86,7 @@ fn recycle_payload_name(path: &Path) -> Option<&OsStr> {
     let name = path.file_name()?;
     let bin = path.ancestors().nth(2)?.file_name()?;
     (path.is_absolute()
-        && bin.eq_ignore_ascii_case("$Recycle.Bin")
+        && bin.eq_ignore_ascii_case(RECYCLE_BIN_DIR)
         && name
             .encode_wide()
             .take(2)
@@ -218,21 +234,278 @@ pub(super) fn count() -> Result<usize, String> {
     list().map(|items| items.len())
 }
 
-pub(super) fn watch(app: AppHandle) {
-    use std::time::Duration;
+pub(crate) const TRASH_POLL_INTERVAL: Duration = Duration::from_secs(30);
 
-    let mut previous = None;
-    loop {
-        if let Ok(items) = list() {
-            let current: HashSet<_> = items.iter().map(id).collect();
-            if previous
-                .as_ref()
-                .is_some_and(|previous| *previous != current)
-            {
-                let _ = app.emit(CHANGED, ());
-            }
-            previous = Some(current);
+#[derive(Default)]
+pub(crate) struct TrashWatcher {
+    previous: Option<HashSet<String>>,
+}
+
+impl TrashWatcher {
+    pub(crate) fn invalidate(app: &AppHandle) {
+        let _ = app.emit(CHANGED, ());
+    }
+
+    fn observe(&mut self, current: HashSet<String>) -> bool {
+        let changed = self.previous.as_ref() != Some(&current);
+        self.previous = Some(current);
+        changed
+    }
+
+    pub(crate) fn snapshot() -> Result<HashSet<String>, String> {
+        list().map(|items| items.iter().map(id).collect())
+    }
+
+    pub(crate) fn publish(&mut self, app: &AppHandle, current: HashSet<String>) {
+        if self.observe(current) {
+            Self::invalidate(app);
         }
-        std::thread::sleep(Duration::from_secs(30));
+    }
+}
+
+struct ShellApartment;
+
+impl Drop for ShellApartment {
+    fn drop(&mut self) {
+        unsafe { CoUninitialize() };
+    }
+}
+
+struct ShellRegistration(u32);
+
+impl ShellRegistration {
+    fn new(
+        window: HWND,
+        message: u32,
+        pidl: *mut ITEMIDLIST,
+        recursive: bool,
+        sources: SHCNRF_SOURCE,
+        events: SHCNE_ID,
+    ) -> Result<Self, String> {
+        unsafe {
+            let id = SHChangeNotifyRegister(
+                window,
+                sources | SHCNRF_NewDelivery,
+                events.0 as i32,
+                message,
+                1,
+                &SHChangeNotifyEntry {
+                    pidl,
+                    fRecursive: recursive.into(),
+                },
+            );
+            CoTaskMemFree(Some(pidl.cast()));
+            if id == 0 {
+                return Err("SHChangeNotifyRegister returned zero".into());
+            }
+            Ok(Self(id))
+        }
+    }
+}
+
+impl Drop for ShellRegistration {
+    fn drop(&mut self) {
+        unsafe { SHChangeNotifyDeregister(self.0) };
+    }
+}
+
+const BIN_EVENTS: SHCNE_ID = SHCNE_ID(
+    SHCNE_CREATE.0
+        | SHCNE_DELETE.0
+        | SHCNE_MKDIR.0
+        | SHCNE_RMDIR.0
+        | SHCNE_RENAMEITEM.0
+        | SHCNE_RENAMEFOLDER.0
+        | SHCNE_UPDATEDIR.0
+        | SHCNE_UPDATEITEM.0,
+);
+pub(crate) const DRIVE_EVENTS: SHCNE_ID = SHCNE_ID(
+    SHCNE_DRIVEADD.0 | SHCNE_DRIVEREMOVED.0 | SHCNE_MEDIAINSERTED.0 | SHCNE_MEDIAREMOVED.0,
+);
+
+struct VolumeRegistration {
+    has_bin: bool,
+    stale: bool,
+    _registration: ShellRegistration,
+}
+
+pub(crate) struct VolumeCoverage {
+    pub(crate) changed: bool,
+    pub(crate) complete: bool,
+}
+
+pub(crate) struct RecycleBinRegistration {
+    window: HWND,
+    message: u32,
+    drives_message: u32,
+    _shell: ShellRegistration,
+    drive_events: Option<ShellRegistration>,
+    volumes: HashMap<PathBuf, VolumeRegistration>,
+    _apartment: ShellApartment,
+}
+
+impl RecycleBinRegistration {
+    pub(crate) fn new(window: HWND, message: u32, drives_message: u32) -> Result<Self, String> {
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() }
+            .map_err(|error| error.to_string())?;
+        let apartment = ShellApartment;
+        let bin = unsafe { SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, 0, None) }
+            .map_err(|error| error.to_string())?;
+        let shell =
+            ShellRegistration::new(window, message, bin, true, SHCNRF_ShellLevel, BIN_EVENTS)?;
+        Ok(Self {
+            window,
+            message,
+            drives_message,
+            _shell: shell,
+            drive_events: None,
+            volumes: HashMap::new(),
+            _apartment: apartment,
+        })
+    }
+
+    pub(crate) fn refresh_volumes(&mut self) -> VolumeCoverage {
+        let missing_drive_events = self.drive_events.is_none();
+        if missing_drive_events {
+            self.drive_events = ShellRegistration::new(
+                self.window,
+                self.drives_message,
+                std::ptr::null_mut(),
+                true,
+                SHCNRF_ShellLevel,
+                DRIVE_EVENTS,
+            )
+            .inspect_err(|error| log::debug!("Could not register Shell drive events: {error}"))
+            .ok();
+        }
+        let mut complete = self.drive_events.is_some();
+        let mut changed = missing_drive_events && complete;
+        let mask = unsafe { GetLogicalDrives() };
+        if mask == 0 {
+            log::debug!(
+                "Could not list Recycle Bin drives: {}",
+                io::Error::last_os_error()
+            );
+            return VolumeCoverage {
+                changed,
+                complete: false,
+            };
+        }
+        let mut roots = HashSet::new();
+        for offset in 0..26 {
+            if mask & (1 << offset) == 0 {
+                continue;
+            }
+            let root = format!("{}:\\", char::from(b'A' + offset));
+            let drive_type = unsafe { GetDriveTypeW(&HSTRING::from(&root)) };
+            let root = PathBuf::from(root);
+            if !matches!(
+                drive_type,
+                DRIVE_FIXED | DRIVE_REMOVABLE | DRIVE_RAMDISK | DRIVE_UNKNOWN
+            ) {
+                continue;
+            }
+            let bin = root.join(RECYCLE_BIN_DIR);
+            let has_bin = match bin.try_exists() {
+                Ok(has_bin) => has_bin,
+                Err(error) => {
+                    log::debug!("Skipping Recycle Bin {}: {error}", bin.display());
+                    let unavailable = error.raw_os_error().is_some_and(|code| {
+                        code == ERROR_NOT_READY.0 as i32
+                            || code == FVE_E_LOCKED_VOLUME.0
+                            || code == STATUS_FVE_LOCKED_VOLUME.0
+                    }) || (error.kind() == ErrorKind::PermissionDenied
+                        && root
+                            .try_exists()
+                            .is_err_and(|error| error.kind() == ErrorKind::PermissionDenied));
+                    if unavailable {
+                        continue;
+                    }
+                    if let Some(volume) = self.volumes.get_mut(&root) {
+                        volume.stale = true;
+                    }
+                    roots.insert(root);
+                    complete = false;
+                    continue;
+                }
+            };
+            roots.insert(root.clone());
+            match self.volumes.get(&root) {
+                Some(volume) if volume.stale => {
+                    self.volumes.remove(&root);
+                    changed = true;
+                }
+                Some(volume) if volume.has_bin == has_bin => continue,
+                _ => {}
+            }
+            let registration = match self.watch_volume_path(&root, &bin, has_bin) {
+                Ok(registration) => registration,
+                Err(error) => {
+                    log::debug!("Skipping Recycle Bin for {}: {error}", root.display());
+                    complete = false;
+                    continue;
+                }
+            };
+            self.volumes.insert(
+                root,
+                VolumeRegistration {
+                    has_bin,
+                    stale: false,
+                    _registration: registration,
+                },
+            );
+            changed = true;
+        }
+        let previous_count = self.volumes.len();
+        self.volumes.retain(|root, _| roots.contains(root));
+        VolumeCoverage {
+            changed: changed || self.volumes.len() != previous_count,
+            complete,
+        }
+    }
+
+    fn watch_volume_path(
+        &self,
+        root: &Path,
+        bin: &Path,
+        has_bin: bool,
+    ) -> Result<ShellRegistration, String> {
+        // Explorer can post changes only to the physical bin. Watch the drive root until that bin exists.
+        let (path, message, sources, events) = if has_bin {
+            (
+                bin,
+                self.message,
+                SHCNRF_ShellLevel | SHCNRF_InterruptLevel | SHCNRF_RecursiveInterrupt,
+                BIN_EVENTS,
+            )
+        } else {
+            (
+                root,
+                self.drives_message,
+                SHCNRF_ShellLevel | SHCNRF_InterruptLevel,
+                SHCNE_MKDIR | SHCNE_RENAMEFOLDER | SHCNE_UPDATEDIR,
+            )
+        };
+        let pidl = unsafe { ILCreateFromPathW(&HSTRING::from(path.as_os_str())) };
+        if pidl.is_null() {
+            return Err(format!("Could not resolve {}", path.display()));
+        }
+        ShellRegistration::new(self.window, message, pidl, has_bin, sources, events)
+            .map_err(|error| format!("{}: {error}", path.display()))
+    }
+}
+
+#[cfg(test)]
+mod watcher_tests {
+    use super::*;
+
+    #[test]
+    fn overlapping_notifications_emit_only_when_the_snapshot_changes() {
+        let mut watcher = TrashWatcher::default();
+        let entry = HashSet::from(["file".to_owned()]);
+        assert!(watcher.observe(HashSet::new()));
+        assert!(watcher.observe(entry.clone()));
+        assert!(!watcher.observe(entry));
+        assert!(watcher.observe(HashSet::new()));
     }
 }

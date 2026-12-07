@@ -550,6 +550,25 @@ export const useClipboardStore = defineStore('clipboard', () => {
     return pathExistsResults.every(pathExists => !pathExists);
   }
 
+  async function updateExternalClipboardSource(): Promise<void> {
+    const identity = clipboardIdentity;
+    const token = identity.token;
+    const source = normalizeClipboardSourceContext(await readClipboardSourceContext(token));
+
+    if (source && clipboardIdentity === identity && clipboardIdentity.token === token) {
+      clipboardSource.value = source;
+    }
+  }
+
+  async function publishExternalClipboardImage(
+    image: SystemClipboardImageInfo,
+    token?: string | null,
+  ): Promise<void> {
+    setClipboardImage(getClipboardImageWithSavedFile(image));
+    clipboardIdentity.token ??= token;
+    await updateExternalClipboardSource();
+  }
+
   async function checkExternalClipboardConsumption(): Promise<boolean> {
     if (!hasFileItems.value || isOperationInProgress.value) {
       return false;
@@ -574,9 +593,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
       const systemClipboardImage = await readSystemClipboardImageInfo();
 
       if (systemClipboardImage) {
-        const sourceContext = await readClipboardSourceContext();
-        setClipboardImage(getClipboardImageWithSavedFile(systemClipboardImage), 'external', sourceContext);
-        clipboardIdentity = { token: systemClipboard.token };
+        await publishExternalClipboardImage(systemClipboardImage, systemClipboard.token);
         return true;
       }
 
@@ -609,9 +626,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
       const systemClipboardImage = await readSystemClipboardImageInfo();
 
       if (systemClipboardImage) {
-        const sourceContext = await readClipboardSourceContext();
-        setClipboardImage(getClipboardImageWithSavedFile(systemClipboardImage), 'external', sourceContext);
-        clipboardIdentity = { token: systemClipboard.token };
+        await publishExternalClipboardImage(systemClipboardImage, systemClipboard.token);
         return;
       }
 
@@ -624,15 +639,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return;
     }
 
-    const isSameFileContent = hasSameFileClipboardContent(
-      clipboardItems.value,
-      clipboardType.value,
-      systemClipboard.paths,
-      systemClipboard.operation,
-    );
-    const preserveInternalOrigin = clipboardOrigin.value === 'internal' && isSameFileContent;
-    const sourceContext = preserveInternalOrigin ? null : await readClipboardSourceContext();
-
     const systemClipboardItems = await createClipboardEntriesFromPaths(systemClipboard.paths);
 
     if (systemClipboardItems.length === 0) {
@@ -640,9 +646,16 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return;
     }
 
-    const normalizedSource = normalizeClipboardSourceContext(sourceContext);
+    const isSameFileContent = hasSameFileClipboardContent(
+      clipboardItems.value,
+      clipboardType.value,
+      systemClipboard.paths,
+      systemClipboard.operation,
+    );
+    const preserveInternalOrigin = clipboardOrigin.value === 'internal' && isSameFileContent;
+    const isSameSelection = isSameFileContent && clipboardIdentity.token === systemClipboard.token;
 
-    if (!isSameFileContent || clipboardIdentity.token !== systemClipboard.token) {
+    if (!isSameSelection) {
       clipboardIdentity = { token: systemClipboard.token };
     }
 
@@ -650,9 +663,14 @@ export const useClipboardStore = defineStore('clipboard', () => {
     clipboardItems.value = systemClipboardItems;
     clipboardImage.value = null;
     clipboardOrigin.value = preserveInternalOrigin ? 'internal' : 'external';
-    clipboardSource.value = preserveInternalOrigin
-      ? null
-      : (normalizedSource ?? (clipboardOrigin.value === 'external' && isSameFileContent ? clipboardSource.value : null));
+
+    if (preserveInternalOrigin || !isSameSelection) {
+      clipboardSource.value = null;
+    }
+
+    if (!preserveInternalOrigin) {
+      await updateExternalClipboardSource();
+    }
   }
 
   function canReuseSavedClipboardImage(imageInfo: SystemClipboardImageInfo): boolean {
