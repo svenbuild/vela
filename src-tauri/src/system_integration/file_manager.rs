@@ -223,9 +223,6 @@ fn activation_path() -> Result<PathBuf, String> {
         .ok_or_else(|| "Could not locate the data directory".into())
 }
 
-/// Error code the settings page shows as a translated message.
-pub const MIMEAPPS_SYMLINK_ERROR: &str = "mimeapps-list-is-symlink";
-
 /// The Nix wrapper `bin/vela` of `bin/.vela-wrapped`.
 fn wrapper_of(executable: &Path) -> Option<PathBuf> {
     let name = executable.file_name()?.to_str()?;
@@ -323,20 +320,6 @@ fn is_default() -> Result<bool, String> {
     Ok(mime::query_default(DIRECTORY_MIME)?.as_deref() == Some(VELA_DESKTOP.0))
 }
 
-fn mimeapps_path() -> Result<PathBuf, String> {
-    dirs::config_dir()
-        .map(|dir| dir.join("mimeapps.list"))
-        .ok_or_else(|| "Could not locate the configuration directory".into())
-}
-
-/// Tools like home-manager link this file; writing it would replace their link.
-fn ensure_mimeapps_writable(path: &Path) -> Result<(), String> {
-    match fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.file_type().is_symlink() => Err(MIMEAPPS_SYMLINK_ERROR.into()),
-        _ => Ok(()),
-    }
-}
-
 /// Drops Vela from the directory default and keeps the rest of the file.
 fn without_vela_default(mimeapps: &str) -> String {
     let mut section = "";
@@ -371,11 +354,11 @@ fn should_restore(before: Option<&str>, after: Option<&str>, previous: &str) -> 
 
 fn restore_previous_default(previous: Option<&str>) -> Result<(), String> {
     let before = mime::query_default(DIRECTORY_MIME)?;
-    let path = mimeapps_path()?;
+    let path = mime::mimeapps_path()?;
     if let Some(content) = read_optional(&path)? {
         let updated = without_vela_default(&content);
         if updated != content {
-            ensure_mimeapps_writable(&path)?;
+            mime::ensure_mimeapps_writable(&path)?;
             crate::utils::write_file_atomically(&path, updated.as_bytes())?;
         }
     }
@@ -395,7 +378,7 @@ fn restore_previous_default(previous: Option<&str>) -> Result<(), String> {
 fn apply_default(enabled: bool) -> Result<bool, String> {
     let previous_path = config_file("previous-directory-handler")?;
     if enabled {
-        ensure_mimeapps_writable(&mimeapps_path()?)?;
+        mime::ensure_mimeapps_writable(&mime::mimeapps_path()?)?;
         activation_file()?;
         if !is_default()? {
             match mime::query_default(DIRECTORY_MIME)? {
@@ -714,21 +697,6 @@ mod tests {
         let path = std::env::join_paths([&other]).unwrap();
         assert_eq!(stable_executable(&wrapped, Some(&path)), wrapped);
         assert_eq!(stable_executable(&wrapped, None), wrapped);
-    }
-
-    #[test]
-    fn linked_mimeapps_list_is_not_written() {
-        let temp = tempfile::tempdir().unwrap();
-        let target = temp.path().join("managed");
-        let link = temp.path().join("mimeapps.list");
-        fs::write(&target, []).unwrap();
-        assert!(ensure_mimeapps_writable(&link).is_ok());
-        std::os::unix::fs::symlink(&target, &link).unwrap();
-        assert_eq!(
-            ensure_mimeapps_writable(&link),
-            Err(MIMEAPPS_SYMLINK_ERROR.into())
-        );
-        assert!(ensure_mimeapps_writable(&target).is_ok());
     }
 
     #[test]

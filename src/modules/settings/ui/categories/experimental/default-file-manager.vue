@@ -15,9 +15,9 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import {
   isDefaultFileManager,
   isFileManagerServiceTaken,
-  MIMEAPPS_SYMLINK_ERROR,
   setDefaultFileManager,
 } from '@/utils/default-file-manager';
+import { MIMEAPPS_SYMLINK_ERROR } from '@/utils/set-default-app-for-mime';
 
 const { t } = useI18n();
 const platformStore = usePlatformStore();

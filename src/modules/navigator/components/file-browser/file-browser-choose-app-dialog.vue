@@ -23,10 +23,7 @@ import {
   openWithProgram,
   type AssociatedProgram,
 } from '@/utils/associated-programs';
-import { setDefaultAppForMime } from '@/utils/set-default-app-for-mime';
-
-/** Error code of the backend when mimeapps.list is a link of another tool. */
-const MIMEAPPS_SYMLINK_ERROR = 'mimeapps-list-is-symlink';
+import { MIMEAPPS_SYMLINK_ERROR, setDefaultAppForMime } from '@/utils/set-default-app-for-mime';
 
 const props = defineProps<{
   id: number;
