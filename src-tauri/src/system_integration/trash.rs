@@ -126,7 +126,7 @@ fn pick_new_ids(
 }
 #[cfg(windows)]
 pub(crate) use platform::{
-    RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL,
+    DriveEvents, RecycleBinRegistration, TrashWatcher, DRIVE_EVENTS, TRASH_POLL_INTERVAL,
 };
 
 #[cfg(any(target_os = "linux", windows))]
