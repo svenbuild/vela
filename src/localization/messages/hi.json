@@ -696,6 +696,13 @@
       "safeModeHint": "अगर CSS से विंडो बिगड़ जाए, तो Vela को --safe-mode के साथ शुरू करें, वह कस्टम CSS के बिना खुलेगा।",
       "safeModeOn": "सेफ़ मोड: Vela --safe-mode के साथ शुरू हुआ, इसलिए कस्टम CSS इस्तेमाल नहीं होती।",
       "typeColors": "रंगीन फ़ाइल प्रकार आइकन"
+    },
+    "lanShare": {
+      "title": "LAN शेयरिंग",
+      "description": "शेयर तब तक चलते हैं जब तक आप उन्हें बंद न करें या ऐप बंद न करें। उनके लिंक नीचे दिए गए नेटवर्क नाम का उपयोग करते हैं।",
+      "hostName": "नेटवर्क नाम",
+      "hostNameInvalid": "1 से 63 छोटे अंग्रेज़ी अक्षर, अंक या हाइफ़न उपयोग करें; शुरुआत या अंत में हाइफ़न नहीं।",
+      "noShares": "कोई शेयर नहीं चल रहा है।"
     }
   },
   "projectGithubButtons": {
@@ -750,7 +757,8 @@
     "shape": "गोलाई, कोने, जगह, किनारा, पारदर्शिता, ब्लर, एनिमेशन, गति, स्पीड",
     "layout": "लेआउट, नेविगेशन पैन, कमांड बार, स्टेटस बार, विवरण पैन, आइकन",
     "customCss": "css, स्टाइल, कस्टम",
-    "themeFile": "थीम, इम्पोर्ट, एक्सपोर्ट, फ़ाइल, रीसेट"
+    "themeFile": "थीम, इम्पोर्ट, एक्सपोर्ट, फ़ाइल, रीसेट",
+    "lanShare": "lan, शेयर, नेटवर्क, लोकल, qr, लिंक, mdns, होस्ट नाम, ftp, स्ट्रीम"
   },
   "drag": {
     "moveItems": "{count} आइटम को स्थानांतरित करें",
@@ -874,10 +882,7 @@
       "pathDoesNotExist": "पथ मौजूद नहीं है"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "स्थानीय सर्वर पता",
-      "addressCopiedToClipboard": "पता क्लिपबोर्ड पर कॉपी किया गया था",
-      "sharedFile": "फ़ाइल तक पहुंच",
-      "sharedDirectory": "फ़ोल्डर तक पहुंच"
+      "addressCopiedToClipboard": "पता क्लिपबोर्ड पर कॉपी किया गया था"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "नई निर्देशिका बनाने में विफल",
@@ -1499,13 +1504,11 @@
     }
   },
   "lanShare": {
-    "serverActive": "LAN शेयर सक्रिय है",
     "notWorkingHint": "काम नहीं कर रहा?",
     "notWorkingReasonVpn": "शेयर करते समय VPN उपयोग न करें।",
     "notWorkingReasonFirewall": "यदि आपने पहले फ़ायरवॉल में इस ऐप को ब्लॉक किया था, तो नेटवर्क पहुँच की अनुमति दें ताकि LAN पर अन्य डिवाइस कनेक्ट हो सकें।",
     "failedToStart": "LAN शेयर प्रारंभ करने में विफल",
     "stopSharing": "साझा करना बंद करें",
-    "urlHintMain": "मुख्य",
     "urlHintDirect": "प्रत्यक्ष",
     "secondaryHint": "माध्यमिक",
     "toolbarTooltip": "लैन शेयर",
@@ -1518,9 +1521,9 @@
     "modeFtp": "एफ़टीपी",
     "modeFtpDescription": "फ़ाइलें ब्राउज़ करें और प्रबंधित करें",
     "hubSharedSelectionCount": "{count} चयनित फ़ाइलें",
-    "replaceShareDialogTitle": "वर्तमान शेयर बदलें?",
-    "replaceShareDialogDescription": "फ़ाइलें पहले से ही नेटवर्क पर साझा की जा रही हैं. वर्तमान शेयर बंद कर दिया जाएगा और उसके स्थान पर नया शेयर ले लिया जाएगा।",
-    "replaceShareDialogConfirm": "प्रतिस्थापित करें"
+    "activeShares": "सक्रिय शेयर: {count}",
+    "stopAll": "सभी बंद करें",
+    "copyLink": "लिंक कॉपी करें"
   },
   "dirSizeHints": {
     "partial": "आंशिक गिनती",

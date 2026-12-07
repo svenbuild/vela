@@ -3,4 +3,4 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 export { default as LanShareToolbarButton } from './lan-share-toolbar-button.vue';
-export { default as LanShareReplaceDialog } from './lan-share-replace-dialog.vue';
+export { default as LanShareList } from './lan-share-list.vue';

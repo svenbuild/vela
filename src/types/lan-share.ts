@@ -4,10 +4,24 @@
 
 export type LanShareMode = 'stream' | 'ftp';
 
-export type LanSharePendingReplace = {
-  originalPath: string;
+/** Links of one running share, as `start_lan_share` and `set_lan_share_host_name` return them. */
+export type LanShareResult = {
+  id: string;
+  address: string;
+  mdns_address: string | null;
+  ios_address: string | null;
+};
+
+export type LanShareSession = {
+  /** Link name of the share; the backend stops it by this id. */
+  id: string;
+  address: string;
+  mdnsAddress?: string;
+  iosAddress?: string;
+  qrDataUrl: string | null;
   mode: LanShareMode;
+  sharedPath: string;
+  originalPath: string;
   isFile: boolean;
-  openPopover: boolean;
   hubPaths?: string[];
 };

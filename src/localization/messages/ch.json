@@ -663,6 +663,13 @@
       "safeModeHint": "如果 CSS 破坏了窗口,请使用 --safe-mode 启动 Vela,即可在不使用自定义 CSS 的情况下打开。",
       "safeModeOn": "安全模式:Vela 以 --safe-mode 启动,因此不使用自定义 CSS。",
       "typeColors": "彩色文件类型图标"
+    },
+    "lanShare": {
+      "title": "局域网共享",
+      "description": "共享会一直运行，直到你停止它们或关闭应用。链接使用下面的网络名称。",
+      "hostName": "网络名称",
+      "hostNameInvalid": "请使用 1 到 63 个小写字母、数字或连字符，开头和结尾不能是连字符。",
+      "noShares": "没有正在运行的共享。"
     }
   },
   "projectGithubButtons": {
@@ -717,7 +724,8 @@
     "shape": "形状,半径,圆角,间距,边框,透明,模糊,动画,速度",
     "layout": "布局,导航窗格,命令栏,状态栏,详细信息窗格,图标",
     "customCss": "css,样式,自定义",
-    "themeFile": "主题,导入,导出,文件,重置"
+    "themeFile": "主题,导入,导出,文件,重置",
+    "lanShare": "lan, 局域网, 共享, 网络, 本地, 二维码, 链接, mdns, 主机名, ftp, 串流"
   },
   "drag": {
     "moveItems": "移动 {count} 个项目",
@@ -841,10 +849,7 @@
       "positionYAxis": "定位Y轴"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "本地服务器地址",
-      "addressCopiedToClipboard": "地址已复制到剪贴板",
-      "sharedFile": "文件访问",
-      "sharedDirectory": "文件夹访问"
+      "addressCopiedToClipboard": "地址已复制到剪贴板"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "创建目录失败",
@@ -1499,13 +1504,11 @@
   },
   "recalculate": "重新计算",
   "lanShare": {
-    "serverActive": "局域网共享已启用",
     "notWorkingHint": "无法连接？",
     "notWorkingReasonVpn": "共享时不要使用 VPN。",
     "notWorkingReasonFirewall": "若曾在防火墙中禁止本应用访问网络，请改为允许，以便局域网中的其他设备可以连接。",
     "failedToStart": "无法启动局域网共享",
     "stopSharing": "停止共享",
-    "urlHintMain": "主地址",
     "urlHintDirect": "直连",
     "secondaryHint": "次要",
     "toolbarTooltip": "局域网共享",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "浏览和管理文件",
     "hubSharedSelectionCount": "已选 {count} 个文件",
-    "replaceShareDialogTitle": "替换当前共享？",
-    "replaceShareDialogDescription": "文件已在网络上共享。当前共享将被停止并替换为新的共享。",
-    "replaceShareDialogConfirm": "替换"
+    "activeShares": "活动共享：{count}",
+    "stopAll": "全部停止",
+    "copyLink": "复制链接"
   },
   "dirSizeHints": {
     "partial": "部分统计",

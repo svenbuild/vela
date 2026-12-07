@@ -701,6 +701,13 @@
         "newerVersion": "The theme file needs a newer Vela.",
         "externalReference": "The theme loads files or web addresses ({'@'}import, url(), // or a \\ escape)."
       }
+    },
+    "lanShare": {
+      "title": "LAN sharing",
+      "description": "Shares run until you stop them or close the app. Their links use the network name below.",
+      "hostName": "Network name",
+      "hostNameInvalid": "Use 1 to 63 lowercase letters, digits or hyphens, with no hyphen at the start or end.",
+      "noShares": "No share is running."
     }
   },
   "projectGithubButtons": {
@@ -755,7 +762,8 @@
     "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
     "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
     "customCss": "css, style, custom",
-    "themeFile": "theme, import, export, file, reset"
+    "themeFile": "theme, import, export, file, reset",
+    "lanShare": "lan, share, network, local, qr, link, mdns, host name, ftp, stream"
   },
   "drag": {
     "modifierHint": "Ctrl to copy, Shift to move, Ctrl+Shift to link",
@@ -879,10 +887,7 @@
       "pathDoesNotExist": "Path does not exist"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Local server address",
-      "addressCopiedToClipboard": "Address was copied to clipboard",
-      "sharedFile": "Access to file",
-      "sharedDirectory": "Access to folder"
+      "addressCopiedToClipboard": "Address was copied to clipboard"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Failed to create new directory",
@@ -1508,13 +1513,11 @@
     }
   },
   "lanShare": {
-    "serverActive": "LAN share is active",
     "notWorkingHint": "Not working?",
     "notWorkingReasonVpn": "Do not use a VPN while sharing.",
     "notWorkingReasonFirewall": "If you previously blocked this app in the firewall, allow network access so other devices on your LAN can connect.",
     "failedToStart": "Failed to start LAN share",
     "stopSharing": "Stop sharing",
-    "urlHintMain": "Main",
     "urlHintDirect": "Direct",
     "secondaryHint": "Secondary",
     "toolbarTooltip": "LAN share",
@@ -1527,9 +1530,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Browse and manage files",
     "hubSharedSelectionCount": "{count} selected files",
-    "replaceShareDialogTitle": "Replace current share?",
-    "replaceShareDialogDescription": "Files are already being shared over the network. The current share will be stopped and replaced with the new one.",
-    "replaceShareDialogConfirm": "Replace"
+    "activeShares": "Active shares: {count}",
+    "stopAll": "Stop all",
+    "copyLink": "Copy link"
   },
   "dirSizeHints": {
     "partial": "Partial count",

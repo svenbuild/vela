@@ -663,6 +663,13 @@
       "safeModeHint": "Se o CSS estragar a janela, inicie o Vela com --safe-mode para abri-la sem CSS personalizado.",
       "safeModeOn": "Modo seguro: o Vela foi iniciado com --safe-mode, por isso o CSS personalizado não é usado.",
       "typeColors": "Ícones de tipo de arquivo coloridos"
+    },
+    "lanShare": {
+      "title": "Compartilhamento na LAN",
+      "description": "Os compartilhamentos ficam ativos até você pará-los ou fechar o app. Os links usam o nome de rede abaixo.",
+      "hostName": "Nome de rede",
+      "hostNameInvalid": "Use de 1 a 63 letras minúsculas, dígitos ou hifens, sem hífen no início ou no fim.",
+      "noShares": "Nenhum compartilhamento ativo."
     }
   },
   "projectGithubButtons": {
@@ -717,7 +724,8 @@
     "shape": "raio, cantos, espaço, contorno, transparência, desfoque, animação, movimento, velocidade",
     "layout": "disposição, painel de navegação, barra de comandos, barra de estado, painel de detalhes, ícones",
     "customCss": "css, estilo, personalizado",
-    "themeFile": "tema, importar, exportar, ficheiro, repor"
+    "themeFile": "tema, importar, exportar, ficheiro, repor",
+    "lanShare": "lan, compartilhar, rede, local, qr, link, mdns, nome do host, ftp, transmissão"
   },
   "drag": {
     "moveItems": "Mover {count} item(ns)",
@@ -841,10 +849,7 @@
       "positionYAxis": "Posição do eixo Y"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Endereço do servidor local",
-      "addressCopiedToClipboard": "O endereço foi copiado para a área de transferência",
-      "sharedFile": "Acesso ao arquivo",
-      "sharedDirectory": "Acesso à pasta"
+      "addressCopiedToClipboard": "O endereço foi copiado para a área de transferência"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Falha ao criar um novo diretório",
@@ -1499,13 +1504,11 @@
   "items": "itens",
   "recalculate": "Recalcular",
   "lanShare": {
-    "serverActive": "Compartilhamento na rede local ativo",
     "notWorkingHint": "Não está funcionando?",
     "notWorkingReasonVpn": "Não use uma VPN durante o compartilhamento.",
     "notWorkingReasonFirewall": "Se você bloqueou este aplicativo no firewall antes, permita o acesso à rede para que outros dispositivos na LAN possam se conectar.",
     "failedToStart": "Falha ao iniciar compartilhamento na rede local",
     "stopSharing": "Parar compartilhamento",
-    "urlHintMain": "Principal",
     "urlHintDirect": "Direto",
     "secondaryHint": "Secundário",
     "toolbarTooltip": "Compartilhamento LAN",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Explorar e gerenciar arquivos",
     "hubSharedSelectionCount": "{count} arquivos selecionados",
-    "replaceShareDialogTitle": "Substituir o compartilhamento atual?",
-    "replaceShareDialogDescription": "Já existem arquivos sendo compartilhados na rede. O compartilhamento atual será interrompido e substituído pelo novo.",
-    "replaceShareDialogConfirm": "Substituir"
+    "activeShares": "Compartilhamentos ativos: {count}",
+    "stopAll": "Parar todos",
+    "copyLink": "Copiar link"
   },
   "dirSizeHints": {
     "partial": "Contagem parcial",

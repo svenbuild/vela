@@ -663,6 +663,13 @@
         "externalReference": "Das Theme lädt Dateien oder Webadressen ({'@'}import, url(), // oder ein \\ Escape)."
       },
       "typeColors": "Farbige Dateityp-Symbole"
+    },
+    "lanShare": {
+      "title": "LAN-Freigabe",
+      "description": "Freigaben bleiben aktiv, bis Sie sie stoppen oder die App beenden. Ihre Links nutzen den Netzwerknamen unten.",
+      "hostName": "Netzwerkname",
+      "hostNameInvalid": "1 bis 63 Kleinbuchstaben, Ziffern oder Bindestriche, ohne Bindestrich am Anfang oder Ende.",
+      "noShares": "Keine Freigabe aktiv."
     }
   },
   "projectGithubButtons": {
@@ -717,7 +724,8 @@
     "shape": "Radius, Ecken, Abstand, Rahmen, Transparenz, Unschärfe, Animation, Geschwindigkeit",
     "layout": "Layout, Navigationsbereich, Befehlsleiste, Statusleiste, Detailbereich, Symbole",
     "customCss": "CSS, Stil, eigenes",
-    "themeFile": "Design, Import, Export, Datei, zurücksetzen"
+    "themeFile": "Design, Import, Export, Datei, zurücksetzen",
+    "lanShare": "lan, freigabe, teilen, netzwerk, lokal, qr, link, mdns, hostname, ftp, stream"
   },
   "drag": {
     "moveItems": "{count} Element(e) verschieben",
@@ -841,10 +849,7 @@
       "positionYAxis": "Y-Achse positionieren"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Lokale Serveradresse",
-      "addressCopiedToClipboard": "Adresse wurde in die Zwischenablage kopiert",
-      "sharedFile": "Zugriff auf Datei",
-      "sharedDirectory": "Zugriff auf Ordner"
+      "addressCopiedToClipboard": "Adresse wurde in die Zwischenablage kopiert"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Neues Verzeichnis konnte nicht erstellt werden",
@@ -1499,13 +1504,11 @@
   },
   "recalculate": "Neu berechnen",
   "lanShare": {
-    "serverActive": "Netzwerkfreigabe aktiv",
     "notWorkingHint": "Funktioniert nicht?",
     "notWorkingReasonVpn": "Verwenden Sie während der Freigabe kein VPN.",
     "notWorkingReasonFirewall": "Wenn Sie diese App zuvor in der Firewall blockiert haben, erlauben Sie den Netzwerkzugriff, damit andere Geräte im LAN verbinden können.",
     "failedToStart": "Netzwerkfreigabe konnte nicht gestartet werden",
     "stopSharing": "Freigabe beenden",
-    "urlHintMain": "Haupt",
     "urlHintDirect": "Direkt",
     "secondaryHint": "Sekundär",
     "toolbarTooltip": "LAN-Freigabe",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Dateien durchsuchen und verwalten",
     "hubSharedSelectionCount": "{count} ausgewählte Dateien",
-    "replaceShareDialogTitle": "Aktuelle Freigabe ersetzen?",
-    "replaceShareDialogDescription": "Es werden bereits Dateien im Netzwerk freigegeben. Die aktuelle Freigabe wird gestoppt und durch eine neue ersetzt.",
-    "replaceShareDialogConfirm": "Ersetzen"
+    "activeShares": "Aktive Freigaben: {count}",
+    "stopAll": "Alle beenden",
+    "copyLink": "Link kopieren"
   },
   "dirSizeHints": {
     "partial": "Teilweise gezählt",

@@ -96,6 +96,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | done | Linux: one setting sets and resets `inode/directory`, installs the user D-Bus activation file and claims FileManager1. Checked in a private session (own HOME, XDG dirs and `dbus-run-session`): ShowFolders, ShowItems and ShowItemProperties work in a running Vela and start it through D-Bus activation when it is closed, ShowItems selects the items, turning it off restores the previous handler and removes the activation file. Windows repairs the current launcher at startup; limits in [DECISIONS](DECISIONS.md). |
 | Windows shortcuts | done | Linux (isolated X11): Backspace, Alt+D, F4, Ctrl+E, F3, Alt+P. Other Explorer keys were already defaults. |
 | LAN sharing | done | Linux: shared a file, a folder (FTP and stream) and two files; curl fetched them; Stop closes both ports, also during a running download. Glyph look in the app and on the served page, `docs/design/screens/lan-share-*.png` |
+| Several LAN shares at once, readable link names, host name `explorer.local` in Settings, neutral share pages | done | Linux (isolated X11): two shares fetched with curl, unknown name 404, stop one keeps the other, Stop all frees the ports. [Screenshots](design/screens/) `lan-share-multi-*` |
 
 ## M6 Release
 

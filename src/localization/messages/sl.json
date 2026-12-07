@@ -696,6 +696,13 @@
       "safeModeHint": "Če CSS pokvari okno, zaženite Vela z --safe-mode, da se odpre brez lastnega CSS.",
       "safeModeOn": "Varni način: Vela je bila zagnana z --safe-mode, zato lasten CSS ni uporabljen.",
       "typeColors": "Barvne ikone vrst datotek"
+    },
+    "lanShare": {
+      "title": "Deljenje v LAN",
+      "description": "Deljenja tečejo, dokler jih ne ustavite ali zaprete aplikacije. Njihove povezave uporabljajo spodnje omrežno ime.",
+      "hostName": "Omrežno ime",
+      "hostNameInvalid": "Uporabite od 1 do 63 malih črk, števk ali vezajev, brez vezaja na začetku ali koncu.",
+      "noShares": "Nobeno deljenje ne teče."
     }
   },
   "projectGithubButtons": {
@@ -750,7 +757,8 @@
     "shape": "polmer, vogali, razmik, obroba, prosojnost, zameglitev, animacija, hitrost",
     "layout": "postavitev, podokno za krmarjenje, ukazna vrstica, vrstica stanja, podokno s podrobnostmi, ikone",
     "customCss": "css, slog, lasten",
-    "themeFile": "tema, uvoz, izvoz, datoteka, ponastavitev"
+    "themeFile": "tema, uvoz, izvoz, datoteka, ponastavitev",
+    "lanShare": "lan, deljenje, omrežje, lokalno, qr, povezava, mdns, ime gostitelja, ftp, pretakanje"
   },
   "drag": {
     "moveItems": "Premakni {count} element(ov)",
@@ -874,10 +882,7 @@
       "positionYAxis": "Položaj Y-osi"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Lokalni naslov strežnika",
-      "addressCopiedToClipboard": "Naslov je bil kopiran v odložišče",
-      "sharedFile": "Dostop do datoteke",
-      "sharedDirectory": "Dostop do mape"
+      "addressCopiedToClipboard": "Naslov je bil kopiran v odložišče"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Ni uspelo ustvariti nove mape",
@@ -1499,13 +1504,11 @@
     }
   },
   "lanShare": {
-    "serverActive": "Deljenje prek omrežja je aktivno",
     "notWorkingHint": "Ne deluje?",
     "notWorkingReasonVpn": "Med deljenjem ne uporabljajte VPN.",
     "notWorkingReasonFirewall": "Če ste to aplikacijo prej blokirali v požarnem zidu, dovolite omrežni dostop, da se lahko druge naprave v LAN povežejo.",
     "failedToStart": "Deljenja prek omrežja ni bilo mogoče zagnati",
     "stopSharing": "Ustavi deljenje",
-    "urlHintMain": "Glavni",
     "urlHintDirect": "Neposreden",
     "secondaryHint": "Sekundarni",
     "toolbarTooltip": "Deljenje prek LAN",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Brskaj in upravljaj datoteke",
     "hubSharedSelectionCount": "{count} izbranih datotek",
-    "replaceShareDialogTitle": "Zamenjaj trenutno deljenje?",
-    "replaceShareDialogDescription": "Datoteke se že delijo po omrežju. Trenutno deljenje bo ustavljeno in zamenjano z novim.",
-    "replaceShareDialogConfirm": "Zamenjaj"
+    "activeShares": "Aktivna deljenja: {count}",
+    "stopAll": "Ustavi vse",
+    "copyLink": "Kopiraj povezavo"
   },
   "dirSizeHints": {
     "partial": "Delno šteto",

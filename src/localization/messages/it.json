@@ -663,6 +663,13 @@
       "safeModeHint": "Se il CSS rompe la finestra, avvia Vela con --safe-mode per aprirla senza CSS personalizzato.",
       "safeModeOn": "Modalità sicura: Vela è stato avviato con --safe-mode, quindi il CSS personalizzato non viene usato.",
       "typeColors": "Icone dei tipi di file a colori"
+    },
+    "lanShare": {
+      "title": "Condivisione LAN",
+      "description": "Le condivisioni restano attive finché non le interrompi o chiudi l'app. I loro link usano il nome di rete qui sotto.",
+      "hostName": "Nome di rete",
+      "hostNameInvalid": "Usa da 1 a 63 lettere minuscole, cifre o trattini, senza trattino all'inizio o alla fine.",
+      "noShares": "Nessuna condivisione attiva."
     }
   },
   "projectGithubButtons": {
@@ -717,7 +724,8 @@
     "shape": "raggio, angoli, spazio, bordo, trasparenza, sfocatura, animazione, movimento, velocità",
     "layout": "layout, pannello di navigazione, barra dei comandi, barra di stato, pannello dei dettagli, icone",
     "customCss": "css, stile, personalizzato",
-    "themeFile": "tema, importa, esporta, file, ripristina"
+    "themeFile": "tema, importa, esporta, file, ripristina",
+    "lanShare": "lan, condivisione, rete, locale, qr, link, mdns, nome host, ftp, streaming"
   },
   "drag": {
     "moveItems": "Sposta {count} elemento/i",
@@ -841,10 +849,7 @@
       "positionYAxis": "Posizione dell'asse Y"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Indirizzo del server locale",
-      "addressCopiedToClipboard": "L'indirizzo è stato copiato negli appunti",
-      "sharedFile": "Accesso al file",
-      "sharedDirectory": "Accesso alla cartella"
+      "addressCopiedToClipboard": "L'indirizzo è stato copiato negli appunti"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Impossibile creare una nuova cartella",
@@ -1499,13 +1504,11 @@
   },
   "recalculate": "Ricalcola",
   "lanShare": {
-    "serverActive": "Condivisione in rete locale attiva",
     "notWorkingHint": "Non funziona?",
     "notWorkingReasonVpn": "Non usare una VPN durante la condivisione.",
     "notWorkingReasonFirewall": "Se in precedenza hai bloccato questa app nel firewall, consenti l'accesso alla rete così gli altri dispositivi sulla LAN possono connettersi.",
     "failedToStart": "Impossibile avviare la condivisione in rete locale",
     "stopSharing": "Interrompi condivisione",
-    "urlHintMain": "Principale",
     "urlHintDirect": "Diretto",
     "secondaryHint": "Secondario",
     "toolbarTooltip": "Condivisione LAN",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Sfoglia e gestisci file",
     "hubSharedSelectionCount": "{count} file selezionati",
-    "replaceShareDialogTitle": "Sostituire la condivisione attuale?",
-    "replaceShareDialogDescription": "Ci sono già file condivisi in rete. La condivisione attuale verrà interrotta e sostituita con quella nuova.",
-    "replaceShareDialogConfirm": "Sostituisci"
+    "activeShares": "Condivisioni attive: {count}",
+    "stopAll": "Interrompi tutte",
+    "copyLink": "Copia link"
   },
   "dirSizeHints": {
     "partial": "Conteggio parziale",

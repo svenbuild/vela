@@ -658,6 +658,13 @@
       "safeModeHint": "اگر CSS پنجره را خراب کرد، Vela را با --safe-mode شروع کنید تا بدون CSS سفارشی باز شود.",
       "safeModeOn": "حالت امن: Vela با --safe-mode شروع شد، بنابراین CSS سفارشی استفاده نمی‌شود.",
       "typeColors": "نمادهای رنگی نوع فایل"
+    },
+    "lanShare": {
+      "title": "اشتراک‌گذاری در شبکه محلی",
+      "description": "اشتراک‌ها تا زمانی که آن‌ها را متوقف کنید یا برنامه را ببندید فعال می‌مانند. پیوندهای آن‌ها از نام شبکه زیر استفاده می‌کنند.",
+      "hostName": "نام شبکه",
+      "hostNameInvalid": "از ۱ تا ۶۳ حرف کوچک لاتین، رقم یا خط تیره استفاده کنید؛ بدون خط تیره در ابتدا یا انتها.",
+      "noShares": "هیچ اشتراکی فعال نیست."
     }
   },
   "projectGithubButtons": {
@@ -712,7 +719,8 @@
     "shape": "شکل، شعاع، گوشه‌ها، فاصله، حاشیه، شفافیت، محو، انیمیشن، حرکت، سرعت",
     "layout": "چیدمان، پنل ناوبری، نوار فرمان، نوار وضعیت، پنل جزئیات، آیکون‌ها",
     "customCss": "css، سبک، سفارشی",
-    "themeFile": "تم، درون‌ریزی، برون‌بری، فایل، بازنشانی"
+    "themeFile": "تم، درون‌ریزی، برون‌بری، فایل، بازنشانی",
+    "lanShare": "lan, اشتراک, شبکه, محلی, qr, پیوند, mdns, نام میزبان, ftp, پخش"
   },
   "drag": {
     "moveItems": "انتقال {count} مورد",
@@ -836,10 +844,7 @@
       "positionYAxis": "موقعیت محور Y"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "آدرس سرور محلی",
-      "addressCopiedToClipboard": "آدرس در کلیپ بورد کپی شد",
-      "sharedFile": "دسترسی به فایل",
-      "sharedDirectory": "دسترسی به پوشه"
+      "addressCopiedToClipboard": "آدرس در کلیپ بورد کپی شد"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "ایجاد فهرست جدید ناموفق بود",
@@ -1499,13 +1504,11 @@
   },
   "recalculate": "محاسبه مجدد",
   "lanShare": {
-    "serverActive": "اشتراک‌گذاری در شبکه محلی فعال است",
     "notWorkingHint": "کار نمی‌کند؟",
     "notWorkingReasonVpn": "هنگام اشتراک‌گذاری از VPN استفاده نکنید.",
     "notWorkingReasonFirewall": "اگر قبلاً این برنامه را در فایروال مسدود کرده‌اید، دسترسی شبکه را مجاز کنید تا دستگاه‌های دیگر در LAN بتوانند وصل شوند.",
     "failedToStart": "شروع اشتراک‌گذاری در شبکه محلی ناموفق بود",
     "stopSharing": "توقف اشتراک‌گذاری",
-    "urlHintMain": "اصلی",
     "urlHintDirect": "مستقیم",
     "secondaryHint": "ثانویه",
     "toolbarTooltip": "اشتراک LAN",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "مرور و مدیریت فایل‌ها",
     "hubSharedSelectionCount": "{count} فایل انتخاب‌شده",
-    "replaceShareDialogTitle": "اشتراک‌گذاری فعلی جایگزین شود؟",
-    "replaceShareDialogDescription": "فایل‌ها از قبل از طریق شبکه به اشتراک گذاشته شده‌اند. اشتراک‌گذاری فعلی متوقف و با مورد جدید جایگزین خواهد شد.",
-    "replaceShareDialogConfirm": "جایگزینی"
+    "activeShares": "اشتراک‌های فعال: {count}",
+    "stopAll": "توقف همه",
+    "copyLink": "کپی پیوند"
   },
   "dirSizeHints": {
     "partial": "شمارش ناقص",

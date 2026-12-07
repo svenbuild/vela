@@ -12,7 +12,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import Spacer from './spacer.vue';
 import WindowActions from './window-actions.vue';
 import { GlobalSearchToolbarButton } from '@/modules/global-search';
-import { LanShareReplaceDialog, LanShareToolbarButton } from '@/modules/lan-share';
+import { LanShareToolbarButton } from '@/modules/lan-share';
 import { StatusCenterToolbarButton } from '@/modules/status-center';
 import { CommandBar, VelaMark } from '@/modules/command-bar';
 import { clearDocumentTextSelection } from '@/utils/document-selection';
@@ -55,7 +55,7 @@ const shouldShowGlobalSearchButton = computed(() => {
 // LAN share and the status center take room only while they have something to show.
 // Otherwise they open from the More menu of the command bar or the command palette.
 const shouldShowLanShareButton = computed(() => {
-  return route.name === 'navigator' && (lanShareStore.activeSession !== null || lanShareStore.isPopoverOpen);
+  return route.name === 'navigator' && (lanShareStore.sessions.length > 0 || lanShareStore.isPopoverOpen);
 });
 const shouldShowStatusCenterButton = computed(() => {
   return route.name === 'navigator' && (statusCenterStore.hasActiveOperations || statusCenterStore.isOpen);
@@ -191,7 +191,6 @@ onBeforeUnmount(() => {
       @click.capture="handleToolbarClick"
       @pointerdown.capture="handleToolbarPointerDown"
     >
-      <LanShareReplaceDialog />
       <VelaMark class="window-toolbar-mark" />
       <CommandBar v-if="shouldShowCommandBar" />
       <template v-else-if="isSettingsPage">

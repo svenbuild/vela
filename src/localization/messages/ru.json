@@ -696,6 +696,13 @@
       "safeModeHint": "Если CSS ломает окно, запустите Vela с --safe-mode, чтобы открыть ее без своего CSS.",
       "safeModeOn": "Безопасный режим: Vela запущена с --safe-mode, поэтому свой CSS не используется.",
       "typeColors": "Цветные значки типов файлов"
+    },
+    "lanShare": {
+      "title": "Общий доступ в локальной сети",
+      "description": "Общий доступ работает, пока вы его не остановите или не закроете приложение. Ссылки используют сетевое имя ниже.",
+      "hostName": "Сетевое имя",
+      "hostNameInvalid": "Используйте от 1 до 63 строчных латинских букв, цифр или дефисов, без дефиса в начале и в конце.",
+      "noShares": "Общий доступ не запущен."
     }
   },
   "projectGithubButtons": {
@@ -750,7 +757,8 @@
     "shape": "радиус, углы, промежуток, граница, прозрачность, размытие, анимация, скорость",
     "layout": "расположение, панель навигации, панель команд, строка состояния, панель сведений, значки",
     "customCss": "css, стиль, свой",
-    "themeFile": "тема, импорт, экспорт, файл, сброс"
+    "themeFile": "тема, импорт, экспорт, файл, сброс",
+    "lanShare": "lan, общий доступ, сеть, локальная, qr, ссылка, mdns, имя хоста, ftp, трансляция"
   },
   "drag": {
     "moveItems": "Переместить {count} элемент(ов)",
@@ -874,10 +882,7 @@
       "positionYAxis": "Положение оси Y"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Адрес локального сервера",
-      "addressCopiedToClipboard": "Адрес был скопирован в буфер обмена",
-      "sharedFile": "Доступ к файлу",
-      "sharedDirectory": "Доступ к папке"
+      "addressCopiedToClipboard": "Адрес был скопирован в буфер обмена"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Не удалось создать новую папку",
@@ -1499,13 +1504,11 @@
     }
   },
   "lanShare": {
-    "serverActive": "Общий доступ по сети активен",
     "notWorkingHint": "Не работает?",
     "notWorkingReasonVpn": "Не используйте VPN во время доступа по сети.",
     "notWorkingReasonFirewall": "Если вы ранее запретили этому приложению доступ в брандмауэре, разрешите сетевой доступ, чтобы другие устройства в LAN могли подключиться.",
     "failedToStart": "Не удалось запустить общий доступ по сети",
     "stopSharing": "Остановить доступ",
-    "urlHintMain": "Основной",
     "urlHintDirect": "Прямой",
     "secondaryHint": "Дополнительный",
     "toolbarTooltip": "Доступ по LAN",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Просмотр и управление файлами",
     "hubSharedSelectionCount": "Выбрано файлов: {count}",
-    "replaceShareDialogTitle": "Заменить текущий доступ?",
-    "replaceShareDialogDescription": "Файлы уже доступны по сети. Текущий доступ будет остановлен и заменён новым.",
-    "replaceShareDialogConfirm": "Заменить"
+    "activeShares": "Активные общие ресурсы: {count}",
+    "stopAll": "Остановить все",
+    "copyLink": "Копировать ссылку"
   },
   "dirSizeHints": {
     "partial": "Подсчитано частично",

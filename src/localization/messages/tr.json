@@ -663,6 +663,13 @@
       "safeModeHint": "CSS pencereyi bozarsa, Vela'yı --safe-mode ile başlatarak özel CSS olmadan açın.",
       "safeModeOn": "Güvenli mod: Vela --safe-mode ile başlatıldı, bu yüzden özel CSS kullanılmıyor.",
       "typeColors": "Renkli dosya türü simgeleri"
+    },
+    "lanShare": {
+      "title": "LAN paylaşımı",
+      "description": "Paylaşımlar siz durdurana veya uygulamayı kapatana kadar çalışır. Bağlantıları aşağıdaki ağ adını kullanır.",
+      "hostName": "Ağ adı",
+      "hostNameInvalid": "1 ile 63 arasında küçük harf, rakam veya kısa çizgi kullanın; başta veya sonda kısa çizgi olmasın.",
+      "noShares": "Çalışan paylaşım yok."
     }
   },
   "projectGithubButtons": {
@@ -717,7 +724,8 @@
     "shape": "yarıçap, köşeler, boşluk, kenarlık, saydamlık, bulanıklık, animasyon, hareket, hız",
     "layout": "düzen, gezinti bölmesi, komut çubuğu, durum çubuğu, ayrıntı bölmesi, simgeler",
     "customCss": "css, stil, özel",
-    "themeFile": "tema, içe aktar, dışa aktar, dosya, sıfırla"
+    "themeFile": "tema, içe aktar, dışa aktar, dosya, sıfırla",
+    "lanShare": "lan, paylaşım, ağ, yerel, qr, bağlantı, mdns, ana bilgisayar adı, ftp, akış"
   },
   "drag": {
     "moveItems": "{count} öğeyi taşı",
@@ -841,10 +849,7 @@
       "positionYAxis": "Y ekseni konumu"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Yerel sunucu adresi",
-      "addressCopiedToClipboard": "Adres panoya kopyalandı",
-      "sharedFile": "Dosya erişimi",
-      "sharedDirectory": "Klasör erişimi"
+      "addressCopiedToClipboard": "Adres panoya kopyalandı"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Yeni dizin oluşturulamadı",
@@ -1499,13 +1504,11 @@
   },
   "recalculate": "Yeniden hesapla",
   "lanShare": {
-    "serverActive": "Yerel ağ paylaşımı aktif",
     "notWorkingHint": "Çalışmıyor mu?",
     "notWorkingReasonVpn": "Paylaşım sırasında VPN kullanmayın.",
     "notWorkingReasonFirewall": "Bu uygulamayı güvenlik duvarında daha önce engellediyseniz, ağ erişimine izin verin; böylece yerel ağdaki diğer cihazlar bağlanabilir.",
     "failedToStart": "Yerel ağ paylaşımı başlatılamadı",
     "stopSharing": "Paylaşımı durdur",
-    "urlHintMain": "Ana",
     "urlHintDirect": "Doğrudan",
     "secondaryHint": "İkincil",
     "toolbarTooltip": "LAN paylaşımı",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Dosyaları göz at ve yönet",
     "hubSharedSelectionCount": "{count} seçili dosya",
-    "replaceShareDialogTitle": "Mevcut paylaşım değiştirilsin mi?",
-    "replaceShareDialogDescription": "Ağ üzerinden zaten dosyalar paylaşılıyor. Mevcut paylaşım durdurulup yenisiyle değiştirilecek.",
-    "replaceShareDialogConfirm": "Değiştir"
+    "activeShares": "Etkin paylaşımlar: {count}",
+    "stopAll": "Tümünü durdur",
+    "copyLink": "Bağlantıyı kopyala"
   },
   "dirSizeHints": {
     "partial": "Kısmi sayım",

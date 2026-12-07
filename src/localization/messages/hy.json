@@ -696,6 +696,13 @@
       "safeModeHint": "Եթե CSS-ը փչացնի պատուհանը, գործարկեք Vela-ն --safe-mode-ով՝ առանց սեփական CSS-ի բացելու համար։",
       "safeModeOn": "Անվտանգ ռեժիմ. Vela-ն գործարկվել է --safe-mode-ով, ուստի սեփական CSS-ը չի օգտագործվում։",
       "typeColors": "Ֆայլերի տեսակների գունավոր պատկերակներ"
+    },
+    "lanShare": {
+      "title": "LAN համօգտագործում",
+      "description": "Համօգտագործումները աշխատում են, մինչև դուք դրանք դադարեցնեք կամ փակեք հավելվածը։ Դրանց հղումներն օգտագործում են ստորև նշված ցանցային անունը։",
+      "hostName": "Ցանցային անուն",
+      "hostNameInvalid": "Օգտագործեք 1-ից 63 լատինական փոքրատառ, թվանշան կամ գծիկ, առանց գծիկի սկզբում կամ վերջում։",
+      "noShares": "Ոչ մի համօգտագործում չի աշխատում։"
     }
   },
   "projectGithubButtons": {
@@ -750,7 +757,8 @@
     "shape": "շառավիղ, անկյուններ, տարածություն, եզրագիծ, թափանցիկություն, աղոտացում, անիմացիա, շարժում, արագություն",
     "layout": "դասավորություն, նավիգացիայի վահանակ, հրամանների գոտի, վիճակի գոտի, մանրամասների վահանակ, պատկերակներ",
     "customCss": "css, ոճ, սեփական",
-    "themeFile": "թեմա, ներմուծել, արտահանել, ֆայլ, վերականգնել"
+    "themeFile": "թեմա, ներմուծել, արտահանել, ֆայլ, վերականգնել",
+    "lanShare": "lan, համօգտագործում, ցանց, տեղական, qr, հղում, mdns, հոսթի անուն, ftp, ստրիմ"
   },
   "drag": {
     "moveItems": "Տեղափոխել {count} իր",
@@ -874,10 +882,7 @@
       "pathDoesNotExist": "Ուղին գոյություն չունի"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Լոկալ սերվերի հասցեն",
-      "addressCopiedToClipboard": "Հասցեն պատճենվեց",
-      "sharedFile": "Մուտք ֆայլին",
-      "sharedDirectory": "Մուտք պանակին"
+      "addressCopiedToClipboard": "Հասցեն պատճենվեց"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Չհաջողվեց ստեղծել նոր պանակ",
@@ -1499,13 +1504,11 @@
     }
   },
   "lanShare": {
-    "serverActive": "LAN կիսումը ակտիվ է",
     "notWorkingHint": "Չի՞ աշխատում։",
     "notWorkingReasonVpn": "Մի օգտագործեք VPN՝ կիսվելիս։",
     "notWorkingReasonFirewall": "Եթե նախկինում արգելափակել եք այս ծրագիրը firewall-ում, թույլատրեք ցանցին մուտքը, որպեսզի ձեր տեղական ցանցի մյուս սարքերը կարողանան միանալ։",
     "failedToStart": "Չհաջողվեց սկսել LAN կիսումը",
     "stopSharing": "Դադարեցնել կիսվելը",
-    "urlHintMain": "Գլխավոր",
     "urlHintDirect": "Ուղիղ",
     "secondaryHint": "Երկրորդական",
     "toolbarTooltip": "LAN կիսում",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Տեսեք և կառավարեք ֆայլերը",
     "hubSharedSelectionCount": "{count} ընտրված ֆայլերը",
-    "replaceShareDialogTitle": "Փոխարինե՞լ ներկայիս կիսումը:",
-    "replaceShareDialogDescription": "Ֆայլերն արդեն կիսվում են ցանցում: Ընթացիկ կիսումը կդադարեցվի և կփոխարինվի նորով:",
-    "replaceShareDialogConfirm": "Փոխարինել"
+    "activeShares": "Ակտիվ համօգտագործումներ՝ {count}",
+    "stopAll": "Դադարեցնել բոլորը",
+    "copyLink": "Պատճենել հղումը"
   },
   "dirSizeHints": {
     "partial": "Մասնակի հաշվարկ",

@@ -663,6 +663,13 @@
       "safeModeHint": "CSSのせいでウィンドウが壊れた場合は、--safe-mode を付けてVelaを起動すると、カスタムCSSなしで開けます。",
       "safeModeOn": "セーフモード: Velaは --safe-mode で起動されたため、カスタムCSSは使われません。",
       "typeColors": "ファイル形式アイコンをカラー表示"
+    },
+    "lanShare": {
+      "title": "LAN 共有",
+      "description": "共有は停止するかアプリを閉じるまで動作します。リンクには下のネットワーク名が使われます。",
+      "hostName": "ネットワーク名",
+      "hostNameInvalid": "1〜63 文字の英小文字、数字、ハイフンを使用してください。先頭と末尾にハイフンは使えません。",
+      "noShares": "実行中の共有はありません。"
     }
   },
   "projectGithubButtons": {
@@ -717,7 +724,8 @@
     "shape": "角丸, 角, 間隔, 枠線, 透明度, ぼかし, アニメーション, 動き, 速度",
     "layout": "レイアウト, ナビゲーションペイン, コマンドバー, ステータスバー, 詳細ペイン, アイコン",
     "customCss": "css, スタイル, カスタム",
-    "themeFile": "テーマ, インポート, エクスポート, ファイル, リセット"
+    "themeFile": "テーマ, インポート, エクスポート, ファイル, リセット",
+    "lanShare": "lan, 共有, ネットワーク, ローカル, qr, リンク, mdns, ホスト名, ftp, ストリーム"
   },
   "drag": {
     "moveItems": "{count} 個のアイテムを移動",
@@ -841,10 +849,7 @@
       "positionYAxis": "Y軸の位置"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "ローカルサーバーアドレス",
-      "addressCopiedToClipboard": "アドレスがクリップボードにコピーされました",
-      "sharedFile": "ファイルへのアクセス",
-      "sharedDirectory": "フォルダーへのアクセス"
+      "addressCopiedToClipboard": "アドレスがクリップボードにコピーされました"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "新しいディレクトリの作成に失敗しました",
@@ -1499,13 +1504,11 @@
   },
   "recalculate": "再計算",
   "lanShare": {
-    "serverActive": "LAN 共有が有効です",
     "notWorkingHint": "うまくいかない場合",
     "notWorkingReasonVpn": "共有中は VPN を使わないでください。",
     "notWorkingReasonFirewall": "以前にファイアウォールでこのアプリをブロックした場合は、ネットワークアクセスを許可して LAN 上の他の端末が接続できるようにしてください。",
     "failedToStart": "LAN 共有の開始に失敗しました",
     "stopSharing": "共有を停止",
-    "urlHintMain": "メイン",
     "urlHintDirect": "直接",
     "secondaryHint": "セカンダリ",
     "toolbarTooltip": "LAN 共有",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "ファイルの閲覧と管理",
     "hubSharedSelectionCount": "選択中のファイル {count} 件",
-    "replaceShareDialogTitle": "現在の共有を置き換えますか？",
-    "replaceShareDialogDescription": "すでにネットワーク上でファイルが共有されています。現在の共有を停止し、新しいものに置き換えます。",
-    "replaceShareDialogConfirm": "置き換え"
+    "activeShares": "アクティブな共有: {count}",
+    "stopAll": "すべて停止",
+    "copyLink": "リンクをコピー"
   },
   "dirSizeHints": {
     "partial": "一部のみ集計",

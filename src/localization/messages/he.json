@@ -696,6 +696,13 @@
       "safeModeHint": "אם ה-CSS שובר את החלון, הפעילו את Vela עם --safe-mode כדי לפתוח אותה בלי CSS מותאם אישית.",
       "safeModeOn": "מצב בטוח: Vela הופעלה עם --safe-mode, ולכן CSS מותאם אישית לא בשימוש.",
       "typeColors": "סמלי סוגי קבצים בצבע"
+    },
+    "lanShare": {
+      "title": "שיתוף ברשת מקומית",
+      "description": "שיתופים פועלים עד שתעצור אותם או תסגור את האפליקציה. הקישורים שלהם משתמשים בשם הרשת שלמטה.",
+      "hostName": "שם ברשת",
+      "hostNameInvalid": "השתמש ב-1 עד 63 אותיות לטיניות קטנות, ספרות או מקפים, ללא מקף בהתחלה או בסוף.",
+      "noShares": "אין שיתוף פעיל."
     }
   },
   "projectGithubButtons": {
@@ -750,7 +757,8 @@
     "shape": "צורה,רדיוס,פינות,רווח,מסגרת,שקיפות,טשטוש,הנפשה,תנועה,מהירות",
     "layout": "פריסה,חלונית ניווט,סרגל פקודות,שורת מצב,חלונית פרטים,סמלים",
     "customCss": "css,סגנון,מותאם אישית",
-    "themeFile": "ערכת נושא,ייבוא,ייצוא,קובץ,איפוס"
+    "themeFile": "ערכת נושא,ייבוא,ייצוא,קובץ,איפוס",
+    "lanShare": "lan, שיתוף, רשת, מקומי, qr, קישור, mdns, שם מארח, ftp, הזרמה"
   },
   "drag": {
     "moveItems": "העבר {count} פריטים",
@@ -874,10 +882,7 @@
       "pathDoesNotExist": "הנתיב אינו קיים"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "כתובת השרת המקומי",
-      "addressCopiedToClipboard": "הכתובת הועתקה ללוח",
-      "sharedFile": "גישה לקובץ",
-      "sharedDirectory": "גישה לתיקייה"
+      "addressCopiedToClipboard": "הכתובת הועתקה ללוח"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "יצירת התיקייה החדשה נכשלה",
@@ -1499,13 +1504,11 @@
     }
   },
   "lanShare": {
-    "serverActive": "השיתוף ברשת המקומית פעיל",
     "notWorkingHint": "לא עובד?",
     "notWorkingReasonVpn": "אל תשתמש ב-VPN בזמן השיתוף.",
     "notWorkingReasonFirewall": "אם חסמת בעבר יישום זה בחומת האש, אפשר גישה לרשת כדי שמכשירים אחרים ברשת המקומית יוכלו להתחבר.",
     "failedToStart": "הפעלת השיתוף ברשת המקומית נכשלה",
     "stopSharing": "הפסק שיתוף",
-    "urlHintMain": "ראשי",
     "urlHintDirect": "ישיר",
     "secondaryHint": "משני",
     "toolbarTooltip": "שיתוף ברשת מקומית",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "עיון וניהול קבצים",
     "hubSharedSelectionCount": "{count} קבצים נבחרו",
-    "replaceShareDialogTitle": "להחליף את השיתוף הנוכחי?",
-    "replaceShareDialogDescription": "קבצים כבר משותפים ברשת. השיתוף הנוכחי ייעצר ויוחלף בחדש.",
-    "replaceShareDialogConfirm": "החלף"
+    "activeShares": "שיתופים פעילים: {count}",
+    "stopAll": "עצור הכול",
+    "copyLink": "העתק קישור"
   },
   "dirSizeHints": {
     "partial": "ספירה חלקית",

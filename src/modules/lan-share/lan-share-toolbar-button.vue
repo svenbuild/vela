@@ -7,7 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Share2Icon, PlayIcon, FolderIcon, InfoIcon } from '@lucide/vue';
+import { Share2Icon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -16,21 +16,16 @@ import { useLanShareStore } from '@/stores/runtime/lan-share';
 import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useLanShare } from '@/composables/use-lan-share';
+import LanShareList from './lan-share-list.vue';
 
 const { t } = useI18n();
 const lanShareStore = useLanShareStore();
-const { activeSession, isPopoverOpen, qrDataUrl } = storeToRefs(lanShareStore);
+const { sessions, isPopoverOpen } = storeToRefs(lanShareStore);
 const workspacesStore = useWorkspacesStore();
 const navigatorSelectionStore = useNavigatorSelectionStore();
 const { selectedDirEntries } = storeToRefs(navigatorSelectionStore);
 
-const {
-  startShareCurrentDirectory,
-  startShareSelectedItems,
-  switchLanShareMode,
-  stopShare,
-  copyLanShareAddress,
-} = useLanShare();
+const { startShareCurrentDirectory, startShareSelectedItems } = useLanShare();
 
 const canShareCurrentDirectory = computed(() => {
   const tab = workspacesStore.currentTab;
@@ -40,8 +35,6 @@ const canShareCurrentDirectory = computed(() => {
 const canShareSelectedItems = computed(() => selectedDirEntries.value.length > 0);
 
 const selectedItemCount = computed(() => selectedDirEntries.value.length);
-
-const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0) >= 2);
 </script>
 
 <template>
@@ -54,7 +47,7 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
               variant="ghost"
               size="icon"
               class="lan-share-toolbar-button__trigger"
-              :class="{ 'lan-share-toolbar-button__trigger--active': activeSession || isPopoverOpen }"
+              :class="{ 'lan-share-toolbar-button__trigger--active': sessions.length > 0 || isPopoverOpen }"
               :aria-label="t('lanShare.toolbarTooltip')"
             >
               <Share2Icon
@@ -73,11 +66,13 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
           class="lan-share-toolbar-popover"
         >
           <div
-            v-if="activeSession"
+            v-if="sessions.length > 0"
             class="lan-share-toolbar__active"
           >
             <div class="lan-share-toolbar__header">
-              <span class="lan-share-toolbar__header-title">{{ t('lanShare.serverActive') }}</span>
+              <span class="lan-share-toolbar__header-title">
+                {{ t('lanShare.activeShares', { count: sessions.length }) }}
+              </span>
               <Tooltip>
                 <TooltipTrigger as-child>
                   <button
@@ -100,150 +95,26 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
               </Tooltip>
             </div>
 
-            <div class="lan-share-toolbar__body">
-              <div class="lan-share-toolbar__qr-section">
-                <img
-                  v-if="qrDataUrl"
-                  class="lan-share-toolbar__qr-image"
-                  :src="qrDataUrl"
-                  alt=""
-                  width="128"
-                  height="128"
+            <LanShareList class="lan-share-toolbar__list">
+              <template #actions>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  :disabled="!canShareCurrentDirectory"
+                  @click="startShareCurrentDirectory"
                 >
-              </div>
-
-              <div class="lan-share-toolbar__info">
-                <div class="lan-share-toolbar__address-group">
-                  <div class="lan-share-toolbar__address-label-row">
-                    <div class="lan-share-toolbar__address-label">
-                      {{ t('dialogs.localShareManagerDialog.localServerAddress') }}
-                    </div>
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <button
-                          type="button"
-                          class="lan-share-toolbar__info-icon"
-                          @click="copyLanShareAddress(activeSession.address)"
-                        >
-                          <InfoIcon :size="13" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">
-                        <p class="lan-share-toolbar__tooltip-text">
-                          {{ t('lanShare.urlHintDirect') }}: {{ activeSession.address }}
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                  <div
-                    v-if="activeSession.mdnsAddress"
-                    class="lan-share-toolbar__address-row"
-                  >
-                    <span class="lan-share-toolbar__hint">{{ t('lanShare.urlHintMain') }}:</span>
-                    <button
-                      type="button"
-                      class="lan-share-toolbar__address"
-                      @click="copyLanShareAddress(activeSession.mdnsAddress!)"
-                    >
-                      {{ activeSession.mdnsAddress }}
-                    </button>
-                  </div>
-                  <div
-                    v-else
-                    class="lan-share-toolbar__address-row"
-                  >
-                    <span class="lan-share-toolbar__hint">{{ t('lanShare.urlHintMain') }}:</span>
-                    <button
-                      type="button"
-                      class="lan-share-toolbar__address"
-                      @click="copyLanShareAddress(activeSession.address)"
-                    >
-                      {{ activeSession.address }}
-                    </button>
-                  </div>
-                  <div
-                    v-if="activeSession.iosAddress"
-                    class="lan-share-toolbar__address-row"
-                  >
-                    <span class="lan-share-toolbar__hint">{{ t('lanShare.secondaryHint') }}:</span>
-                    <button
-                      type="button"
-                      class="lan-share-toolbar__address"
-                      @click="copyLanShareAddress(activeSession.iosAddress!)"
-                    >
-                      {{ activeSession.iosAddress }}
-                    </button>
-                  </div>
-                </div>
-
-                <div class="lan-share-toolbar__path-group">
-                  <div class="lan-share-toolbar__path-label">
-                    {{ activeSession.isFile
-                      ? t('dialogs.localShareManagerDialog.sharedFile')
-                      : t('dialogs.localShareManagerDialog.sharedDirectory')
-                    }}
-                  </div>
-                  <div class="lan-share-toolbar__path">
-                    {{ activeSession.sharedPath }}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="lan-share-toolbar__mode-selector">
-              <button
-                type="button"
-                class="lan-share-toolbar__mode-card"
-                :class="{ 'lan-share-toolbar__mode-card--active': activeSession.mode === 'stream' }"
-                @click="switchLanShareMode('stream')"
-              >
-                <PlayIcon
-                  :size="18"
-                  class="lan-share-toolbar__mode-card-icon"
-                />
-                <div class="lan-share-toolbar__mode-card-text">
-                  <div class="lan-share-toolbar__mode-card-title">
-                    {{ t('lanShare.modeStream') }}
-                  </div>
-                  <div class="lan-share-toolbar__mode-card-description">
-                    {{ t('lanShare.modeStreamDescription') }}
-                  </div>
-                </div>
-              </button>
-              <button
-                type="button"
-                class="lan-share-toolbar__mode-card"
-                :class="{
-                  'lan-share-toolbar__mode-card--active': activeSession.mode === 'ftp',
-                  'lan-share-toolbar__mode-card--disabled': isHubSession,
-                }"
-                :disabled="isHubSession"
-                @click="switchLanShareMode('ftp')"
-              >
-                <FolderIcon
-                  :size="18"
-                  class="lan-share-toolbar__mode-card-icon"
-                />
-                <div class="lan-share-toolbar__mode-card-text">
-                  <div class="lan-share-toolbar__mode-card-title">
-                    {{ t('lanShare.modeFtp') }}
-                  </div>
-                  <div class="lan-share-toolbar__mode-card-description">
-                    {{ t('lanShare.modeFtpDescription') }}
-                  </div>
-                </div>
-              </button>
-            </div>
-
-            <div class="lan-share-toolbar__footer">
-              <Button
-                variant="secondary"
-                size="xs"
-                @click="stopShare()"
-              >
-                {{ t('lanShare.stopSharing') }}
-              </Button>
-            </div>
+                  {{ t('lanShare.shareCurrentDirectory') }}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  :disabled="!canShareSelectedItems"
+                  @click="startShareSelectedItems"
+                >
+                  {{ t('lanShare.shareSelectedItemsWithCount', { count: selectedItemCount }) }}
+                </Button>
+              </template>
+            </LanShareList>
           </div>
 
           <div
@@ -309,27 +180,22 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
 
 <style>
 .lan-share-toolbar-popover {
-  width: min(400px, calc(100vw - 32px));
+  width: min(440px, calc(100vw - 32px));
   padding: 0;
 }
 
 /* Space Mono caps, like every other label in Vela */
-.lan-share-toolbar__header,
-.lan-share-toolbar__address-label,
-.lan-share-toolbar__path-label {
-  color: var(--vela-grey);
-  font: var(--vela-label)/1.2 var(--vela-font-mono);
-  letter-spacing: var(--vela-label-track);
-  text-transform: uppercase;
-}
-
 .lan-share-toolbar__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: var(--vela-space-4) var(--vela-pad-pill);
   border-bottom: var(--vela-border) solid var(--vela-line);
+  color: var(--vela-grey);
+  font: var(--vela-label)/1.2 var(--vela-font-mono);
   gap: var(--vela-space-4);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
 }
 
 .lan-share-toolbar__header-title {
@@ -371,188 +237,13 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
 
 .lan-share-toolbar__active {
   display: flex;
+  max-height: min(560px, 70vh);
   flex-direction: column;
 }
 
-.lan-share-toolbar__body {
-  display: flex;
-  width: 100%;
-  padding: var(--vela-space-5) var(--vela-pad-pill) var(--vela-space-2);
-  gap: var(--vela-space-6);
-}
-
-.lan-share-toolbar__qr-section {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  align-items: center;
-}
-
-.lan-share-toolbar__qr-image {
-  display: block;
-  border-radius: var(--vela-r-thumb);
-}
-
-.lan-share-toolbar__info {
-  display: flex;
-  min-width: 0;
+.lan-share-toolbar__list {
+  min-height: 0;
   flex: 1;
-  flex-direction: column;
-  gap: var(--vela-space-7);
-}
-
-.lan-share-toolbar__address-group,
-.lan-share-toolbar__path-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--vela-space-2);
-}
-
-.lan-share-toolbar__address-label-row {
-  display: flex;
-  align-items: center;
-  gap: var(--vela-space-3);
-}
-
-.lan-share-toolbar__address-row {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--vela-space-2);
-}
-
-.lan-share-toolbar__info-icon {
-  all: unset;
-  display: inline-flex;
-  width: 18px;
-  height: 18px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  color: var(--vela-grey);
-  cursor: pointer;
-  transition: color var(--vela-dur-out) var(--vela-ease), background-color var(--vela-dur-out) var(--vela-ease);
-}
-
-.lan-share-toolbar__info-icon:hover {
-  background-color: var(--vela-hover);
-  color: var(--vela-fg);
-  transition-duration: 0s;
-}
-
-.lan-share-toolbar__tooltip-text {
-  font-size: var(--vela-text-xs);
-  line-height: 1.3;
-}
-
-.lan-share-toolbar__address {
-  all: unset;
-  overflow: hidden;
-  width: fit-content;
-  color: var(--vela-fg);
-  cursor: pointer;
-  font: var(--vela-text-num)/1.25 var(--vela-font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lan-share-toolbar__address-row .lan-share-toolbar__address {
-  width: auto;
-  min-width: 0;
-  flex: 1;
-}
-
-.lan-share-toolbar__address:hover {
-  text-decoration: underline;
-}
-
-.lan-share-toolbar__hint {
-  flex-shrink: 0;
-  color: var(--vela-grey);
-  font-size: var(--vela-text-sm);
-  line-height: 1.25;
-}
-
-.lan-share-toolbar__path {
-  overflow: hidden;
-  color: var(--vela-grey);
-  font-size: var(--vela-text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lan-share-toolbar__mode-selector {
-  display: flex;
-  flex-direction: column;
-  padding: var(--vela-space-4) var(--vela-pad-pill);
-  gap: var(--vela-space-3);
-}
-
-/* The chosen mode gets the fg line, like the focused pane */
-.lan-share-toolbar__mode-card {
-  all: unset;
-  display: flex;
-  align-items: center;
-  padding: var(--vela-space-4) var(--vela-pad-pill);
-  border: var(--vela-border) solid transparent;
-  border-radius: var(--vela-r-tile);
-  background-color: var(--vela-s2);
-  cursor: pointer;
-  gap: var(--vela-pad-pill);
-  transition: background-color var(--vela-dur-out) var(--vela-ease), border-color var(--vela-dur-out) var(--vela-ease);
-}
-
-.lan-share-toolbar__mode-card:hover {
-  background-color: var(--vela-s3);
-  transition-duration: 0s;
-}
-
-.lan-share-toolbar__mode-card--active {
-  border-color: var(--vela-fg);
-}
-
-.lan-share-toolbar__mode-card--disabled {
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.lan-share-toolbar__mode-card-icon {
-  flex-shrink: 0;
-  color: var(--vela-grey);
-  stroke-width: var(--vela-icon-stroke);
-}
-
-.lan-share-toolbar__mode-card--active .lan-share-toolbar__mode-card-icon {
-  color: var(--vela-fg);
-}
-
-.lan-share-toolbar__mode-card-text {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--vela-space-1);
-}
-
-.lan-share-toolbar__mode-card-title {
-  font-size: var(--vela-text-md);
-  font-weight: 500;
-  line-height: 1.25;
-}
-
-.lan-share-toolbar__mode-card-description {
-  color: var(--vela-grey);
-  font-size: var(--vela-text-xs);
-  line-height: 1.3;
-}
-
-.lan-share-toolbar__footer {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: flex-end;
-  padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-pad-pill);
-  border-top: var(--vela-border) solid var(--vela-line);
-  gap: var(--vela-space-4);
 }
 
 .lan-share-toolbar__idle {

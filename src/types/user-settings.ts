@@ -308,6 +308,12 @@ export type UserSettings = {
   appUpdates: AppUpdatesSettings;
   changelog: ChangelogSettings;
   terminal: DefaultTerminalSettings;
+  lanShare: LanShareSettings;
+};
+
+export type LanShareSettings = {
+  /** mDNS name of the share links, without `.local`. */
+  hostName: string;
 };
 
 export type UserSettingsGlobalSearch = {

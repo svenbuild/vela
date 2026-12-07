@@ -663,6 +663,13 @@
       "safeModeHint": "Nếu CSS làm hỏng cửa sổ, hãy khởi động Vela với --safe-mode để mở mà không có CSS tùy chỉnh.",
       "safeModeOn": "Chế độ an toàn: Vela được khởi động với --safe-mode nên CSS tùy chỉnh không được dùng.",
       "typeColors": "Biểu tượng loại tệp có màu"
+    },
+    "lanShare": {
+      "title": "Chia sẻ qua LAN",
+      "description": "Các chia sẻ chạy cho đến khi bạn dừng chúng hoặc đóng ứng dụng. Liên kết của chúng dùng tên mạng bên dưới.",
+      "hostName": "Tên mạng",
+      "hostNameInvalid": "Dùng từ 1 đến 63 chữ thường, chữ số hoặc dấu gạch ngang, không có dấu gạch ngang ở đầu hoặc cuối.",
+      "noShares": "Không có chia sẻ nào đang chạy."
     }
   },
   "projectGithubButtons": {
@@ -717,7 +724,8 @@
     "shape": "bán kính, góc, khoảng cách, viền, độ trong suốt, làm mờ, hoạt ảnh, chuyển động, tốc độ",
     "layout": "bố cục, ngăn điều hướng, thanh lệnh, thanh trạng thái, ngăn chi tiết, biểu tượng",
     "customCss": "css, kiểu, tùy chỉnh",
-    "themeFile": "giao diện, nhập, xuất, tệp, đặt lại"
+    "themeFile": "giao diện, nhập, xuất, tệp, đặt lại",
+    "lanShare": "lan, chia sẻ, mạng, cục bộ, qr, liên kết, mdns, tên máy chủ, ftp, phát trực tiếp"
   },
   "drag": {
     "moveItems": "Di chuyển {count} mục",
@@ -841,10 +849,7 @@
       "positionYAxis": "Vị trí trục Y"
     },
     "localShareManagerDialog": {
-      "localServerAddress": "Địa chỉ máy chủ cục bộ",
-      "addressCopiedToClipboard": "Địa chỉ đã được sao chép vào khay nhớ tạm",
-      "sharedFile": "Truy cập tệp",
-      "sharedDirectory": "Truy cập thư mục"
+      "addressCopiedToClipboard": "Địa chỉ đã được sao chép vào khay nhớ tạm"
     },
     "newDirItemDialog": {
       "failedToCreateNewDirectory": "Không thể tạo thư mục mới",
@@ -1499,13 +1504,11 @@
   },
   "recalculate": "Tính toán lại",
   "lanShare": {
-    "serverActive": "Chia sẻ qua mạng LAN đang hoạt động",
     "notWorkingHint": "Không hoạt động?",
     "notWorkingReasonVpn": "Đừng dùng VPN khi đang chia sẻ.",
     "notWorkingReasonFirewall": "Nếu trước đây bạn đã chặn ứng dụng này trong tường lửa, hãy cho phép truy cập mạng để thiết bị khác trên LAN có thể kết nối.",
     "failedToStart": "Không thể bắt đầu chia sẻ qua mạng LAN",
     "stopSharing": "Dừng chia sẻ",
-    "urlHintMain": "Chính",
     "urlHintDirect": "Trực tiếp",
     "secondaryHint": "Phụ",
     "toolbarTooltip": "Chia sẻ LAN",
@@ -1518,9 +1521,9 @@
     "modeFtp": "FTP",
     "modeFtpDescription": "Duyệt và quản lý tệp",
     "hubSharedSelectionCount": "{count} tệp đã chọn",
-    "replaceShareDialogTitle": "Thay thế chia sẻ hiện tại?",
-    "replaceShareDialogDescription": "Các tập tin đang được chia sẻ qua mạng. Chia sẻ hiện tại sẽ bị dừng và thay thế bằng chia sẻ mới.",
-    "replaceShareDialogConfirm": "Thay thế"
+    "activeShares": "Chia sẻ đang chạy: {count}",
+    "stopAll": "Dừng tất cả",
+    "copyLink": "Sao chép liên kết"
   },
   "dirSizeHints": {
     "partial": "Đếm một phần",

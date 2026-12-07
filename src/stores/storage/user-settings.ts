@@ -62,6 +62,7 @@ import {
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { parseNetworkLocation } from '@/types/network-location';
 import { createDefaultTerminalSettings } from '@/utils/default-terminal';
+import { LAN_SHARE_DEFAULT_HOST_NAME } from '@/utils/lan-share';
 
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
 export const USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT = 'user-settings:info-panel-show-changed';
@@ -243,6 +244,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       lastSeenVersion: '',
     },
     terminal: createDefaultTerminalSettings(),
+    lanShare: {
+      hostName: LAN_SHARE_DEFAULT_HOST_NAME,
+    },
   });
 
   function createDefaultInfusionBackground() {
