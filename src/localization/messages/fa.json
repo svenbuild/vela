@@ -349,22 +349,17 @@
         "title": "موضوع",
         "themeTypeRadio": {
           "dark": "تاریک",
-          "light": "نور (در حال توسعه)"
+          "light": "روشن"
         }
       }
     },
     "visualFilters": {
       "title": "تنظیمات سبک",
       "contrast": "کنتراست: {n}%",
-      "brightness": "روشنایی: {n}%",
-      "dialogOverlayBlur": "تار کردن پس‌زمینهٔ گفتگو: {n}px"
+      "brightness": "روشنایی: {n}%"
     },
     "fonts": {
-      "fonts": "فونت",
-      "selectedFont": "فونت انتخاب شده",
-      "defaultFont": "فونت پیش فرض",
-      "reFetchSystemFonts": "بازیابی فونت های سیستم",
-      "resetFontToDefault": "بازنشانی فونت به پیش فرض"
+      "reFetchSystemFonts": "بازیابی فونت های سیستم"
     },
     "dateTime": {
       "dateTime": "وقت قرار",
@@ -543,7 +538,109 @@
         "launchAtStartupAction": "فعال‌سازی (پیشنهادی)"
       }
     },
-    "unavailableInPortableVersion": "در نسخه قابل حمل در دسترس نیست"
+    "unavailableInPortableVersion": "در نسخه قابل حمل در دسترس نیست",
+    "appearance": {
+      "resetSection": "بازنشانی به پیش‌فرض",
+      "themeDescription": "روشن یا تیره، پالت زنده Glyph و طرح‌های رنگی آماده.",
+      "glyphPalette": "پالت Glyph",
+      "glyphLive": "زنده: رنگ‌ها از glyph.json پیروی می‌کنند.",
+      "glyphMissing": "روشن است، اما glyph.json پیدا نشد. از تم زیر استفاده می‌شود.",
+      "glyphOff": "خاموش: از تم و رنگ‌های شخصی زیر استفاده می‌شود.",
+      "lightOrDark": "روشن یا تیره",
+      "glyphDecidesTheme": "تا زمانی که پالت Glyph زنده است، آن تصمیم می‌گیرد.",
+      "turnGlyphOff": "خاموش کردن Glyph",
+      "presets": "پیش‌تنظیم‌ها",
+      "colors": "رنگ‌های شخصی",
+      "colorsDescription": "فیلدهای خالی رنگ تم را نگه می‌دارند.",
+      "colorsOverGlyph": "رنگ‌های شخصی بر پالت زنده Glyph غلبه دارند. فیلدهای خالی رنگ آن را نگه می‌دارند.",
+      "useThemeColor": "استفاده از رنگ تم",
+      "colorRoles": {
+        "bg": "پس‌زمینه پنجره",
+        "s1": "پنل‌ها و منوها",
+        "s2": "فیلدها و شناور",
+        "s3": "سطوح برجسته",
+        "fg": "متن",
+        "grey": "متن ثانویه",
+        "mute": "غیرفعال",
+        "line": "خطوط",
+        "selected": "انتخاب",
+        "selected-ink": "متن انتخاب‌شده",
+        "ink": "متن روی برچسب‌ها",
+        "accent": "رنگ تأکید",
+        "on-accent": "متن روی رنگ تأکید",
+        "red": "هشدار",
+        "folder": "پوشه‌ها"
+      },
+      "textAndDensity": "فونت‌ها و تراکم",
+      "fontRoles": {
+        "display": "فونت نمایشی",
+        "ui": "فونت رابط",
+        "mono": "فونت برچسب"
+      },
+      "fontRoleHints": {
+        "display": "اعداد بزرگ و کلمات کوتاه",
+        "ui": "تمام متن‌های معمولی",
+        "mono": "برچسب‌ها، اندازه‌ها و تاریخ‌ها"
+      },
+      "bundledFont": "{font} (داخلی)",
+      "textSize": "اندازه متن: {n} px",
+      "density": "تراکم",
+      "densityHint": "ارتفاع ردیف‌ها، زبانه‌ها و نوارها",
+      "densities": {
+        "compact": "فشرده",
+        "normal": "عادی",
+        "comfortable": "راحت"
+      },
+      "shapeAndEffects": "شکل و جلوه‌ها",
+      "effectsDescription": "شفافیت و محو کردن سرعت را کم می‌کنند و به‌طور پیش‌فرض خاموش هستند.",
+      "corners": "شعاع گوشه‌ها",
+      "gap": "فاصله بین پنل‌ها",
+      "transparency": "شفافیت",
+      "blur": "محو کردن پشت منوها و پنجره‌ها",
+      "borders": "حاشیه‌ها",
+      "borderStyles": {
+        "none": "هیچ",
+        "thin": "نازک",
+        "thick": "ضخیم"
+      },
+      "animations": "انیمیشن‌ها",
+      "animationSpeed": "مدت انیمیشن",
+      "layout": "چیدمان",
+      "navPane": "پنل ناوبری",
+      "navPanePlacements": {
+        "left": "چپ",
+        "right": "راست",
+        "hidden": "پنهان"
+      },
+      "commandBar": "نوار فرمان",
+      "statusBar": "نوار وضعیت",
+      "detailsPane": "پنل جزئیات",
+      "iconStroke": "خطوط آیکون",
+      "iconStrokes": {
+        "thin": "نازک",
+        "normal": "عادی",
+        "bold": "ضخیم"
+      },
+      "customCss": "CSS سفارشی",
+      "customCssDescription": "بعد از همه سبک‌های دیگر اضافه می‌شود. چیزی از اینترنت بارگیری نمی‌شود.",
+      "themeFile": "فایل تم",
+      "themeFileDescription": "رنگ‌ها، فونت‌ها، اندازه‌ها، جلوه‌ها و CSS سفارشی به‌صورت فایل JSON. چیدمان بخشی از آن نیست.",
+      "importTheme": "درون‌ریزی",
+      "exportTheme": "برون‌بری",
+      "resetAll": "بازنشانی همه ظاهر",
+      "themeImported": "تم درون‌ریزی شد",
+      "themeExported": "تم برون‌بری شد",
+      "themeFileErrors": {
+        "tooLarge": "فایل بزرگ‌تر از 256 KB است.",
+        "invalidJson": "فایل یک JSON معتبر نیست.",
+        "wrongFormat": "این یک فایل تم Vela نیست.",
+        "newerVersion": "فایل تم به نسخه جدیدتری از Vela نیاز دارد.",
+        "externalReference": "این پوسته فایل‌ها یا نشانی‌های وب را بارگیری می‌کند ({'@'}import، url()، // یا گریز \\)."
+      },
+      "customCssEnabled": "استفاده از CSS سفارشی",
+      "safeModeHint": "اگر CSS پنجره را خراب کرد، Vela را با --safe-mode شروع کنید تا بدون CSS سفارشی باز شود.",
+      "safeModeOn": "حالت امن: Vela با --safe-mode شروع شد، بنابراین CSS سفارشی استفاده نمی‌شود."
+    }
   },
   "projectGithubButtons": {
     "projectPage": "صفحه پروژه",
@@ -552,7 +649,7 @@
   },
   "settingsTabs": {
     "general": "عمومی",
-    "uiAppearance": "ظاهر UI",
+    "uiAppearance": "ظاهر",
     "shortcuts": "میانبرها",
     "tabsWorkspaces": "برگه ها",
     "search": "جستجو کردن",
@@ -592,7 +689,12 @@
     "defaultTerminal": "ترمینال, کنسول, پوسته, فرمان, پیش‌فرض, باز کردن در ترمینال",
     "tabsWorkspaces": "برگه، فضای کاری، بستن، آخرین برگه، برگه پیش‌فرض",
     "defaultDirectory": "خانه، locations، این رایانه، درایو، پوشه پیش‌فرض، برگه جدید، مسیر سفارشی",
-    "startupPage": "صفحه راه‌اندازی، راه‌اندازی، باز کردن هنگام راه‌اندازی، خانه، داشبورد، ناوبری، آخرین صفحه، بازیابی، صفحه"
+    "startupPage": "صفحه راه‌اندازی، راه‌اندازی، باز کردن هنگام راه‌اندازی، خانه، داشبورد، ناوبری، آخرین صفحه، بازیابی، صفحه",
+    "colors": "رنگ، پالت، تأکید، پس‌زمینه، colour، color",
+    "shape": "شکل، شعاع، گوشه‌ها، فاصله، حاشیه، شفافیت، محو، انیمیشن، حرکت، سرعت",
+    "layout": "چیدمان، پنل ناوبری، نوار فرمان، نوار وضعیت، پنل جزئیات، آیکون‌ها",
+    "customCss": "css، سبک، سفارشی",
+    "themeFile": "تم، درون‌ریزی، برون‌بری، فایل، بازنشانی"
   },
   "drag": {
     "moveItems": "انتقال {count} مورد",

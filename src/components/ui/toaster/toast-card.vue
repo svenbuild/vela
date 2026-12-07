@@ -18,7 +18,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
   padding: var(--vela-space-6);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-menu);
-  background-color: var(--vela-s1);
+  background-color: var(--vela-surface);
   gap: var(--vela-space-2);
   transition: background-color var(--vela-dur) var(--vela-ease);
 }

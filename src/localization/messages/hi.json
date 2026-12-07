@@ -383,22 +383,17 @@
         "title": "विषय",
         "themeTypeRadio": {
           "dark": "अँधेरा",
-          "light": "प्रकाश (विकास में)"
+          "light": "हल्का"
         }
       }
     },
     "visualFilters": {
       "title": "शैली सेटिंग्स",
       "contrast": "कंट्रास्ट: {n}%",
-      "brightness": "चमक: {n}%",
-      "dialogOverlayBlur": "संवाद पृष्ठभूमि धुंधलापन: {n}px"
+      "brightness": "चमक: {n}%"
     },
     "fonts": {
-      "fonts": "फ़ॉन्ट्स",
-      "selectedFont": "चयनित फ़ॉन्ट",
-      "defaultFont": "मूलभूत अक्षर",
-      "reFetchSystemFonts": "सिस्टम फ़ॉन्ट पुनः प्राप्त करें",
-      "resetFontToDefault": "फ़ॉन्ट को डिफ़ॉल्ट पर रीसेट करें"
+      "reFetchSystemFonts": "सिस्टम फ़ॉन्ट पुनः प्राप्त करें"
     },
     "dateTime": {
       "dateTime": "दिनांक समय",
@@ -577,7 +572,109 @@
         "launchAtStartupAction": "चालू करें (अनुशंसित)"
       }
     },
-    "unavailableInPortableVersion": "पोर्टेबल संस्करण में उपलब्ध नहीं"
+    "unavailableInPortableVersion": "पोर्टेबल संस्करण में उपलब्ध नहीं",
+    "appearance": {
+      "resetSection": "डिफ़ॉल्ट पर रीसेट करें",
+      "themeDescription": "हल्का या अँधेरा, लाइव Glyph पैलेट और तैयार रंग सेट।",
+      "glyphPalette": "Glyph पैलेट",
+      "glyphLive": "चालू: रंग glyph.json के अनुसार बदलते हैं।",
+      "glyphMissing": "चालू है, पर glyph.json नहीं मिली। नीचे दिया गया थीम इस्तेमाल हो रहा है।",
+      "glyphOff": "बंद: नीचे का थीम और अपने रंग इस्तेमाल होते हैं।",
+      "lightOrDark": "हल्का या अँधेरा",
+      "glyphDecidesTheme": "जब तक Glyph पैलेट लाइव है, यह वही तय करता है।",
+      "turnGlyphOff": "Glyph बंद करें",
+      "presets": "प्रीसेट",
+      "colors": "अपने रंग",
+      "colorsDescription": "खाली फ़ील्ड थीम का रंग ही रखते हैं।",
+      "colorsOverGlyph": "अपने रंग लाइव Glyph पैलेट से ऊपर रहते हैं। खाली फ़ील्ड उसका रंग रखते हैं।",
+      "useThemeColor": "थीम का रंग इस्तेमाल करें",
+      "colorRoles": {
+        "bg": "विंडो की पृष्ठभूमि",
+        "s1": "पैनल और मेनू",
+        "s2": "फ़ील्ड और होवर",
+        "s3": "उभरी हुई सतहें",
+        "fg": "पाठ",
+        "grey": "गौण पाठ",
+        "mute": "अक्षम",
+        "line": "रेखाएँ",
+        "selected": "चयन",
+        "selected-ink": "चुना हुआ पाठ",
+        "ink": "पिल पर पाठ",
+        "accent": "एक्सेंट",
+        "on-accent": "एक्सेंट पर पाठ",
+        "red": "चेतावनी",
+        "folder": "फ़ोल्डर"
+      },
+      "textAndDensity": "फ़ॉन्ट और घनत्व",
+      "fontRoles": {
+        "display": "डिस्प्ले फ़ॉन्ट",
+        "ui": "इंटरफ़ेस फ़ॉन्ट",
+        "mono": "लेबल फ़ॉन्ट"
+      },
+      "fontRoleHints": {
+        "display": "बड़ी संख्याएँ और छोटे शब्द",
+        "ui": "सारा सामान्य पाठ",
+        "mono": "लेबल, आकार और तारीखें"
+      },
+      "bundledFont": "{font} (अंतर्निहित)",
+      "textSize": "पाठ का आकार: {n} px",
+      "density": "घनत्व",
+      "densityHint": "पंक्तियों, टैब और बार की ऊँचाई",
+      "densities": {
+        "compact": "सघन",
+        "normal": "सामान्य",
+        "comfortable": "आरामदायक"
+      },
+      "shapeAndEffects": "आकार और प्रभाव",
+      "effectsDescription": "पारदर्शिता और ब्लर गति घटाते हैं और डिफ़ॉल्ट रूप से बंद हैं।",
+      "corners": "कोनों की गोलाई",
+      "gap": "पैनलों के बीच की जगह",
+      "transparency": "पारदर्शिता",
+      "blur": "मेनू और डायलॉग के पीछे ब्लर",
+      "borders": "किनारे",
+      "borderStyles": {
+        "none": "कोई नहीं",
+        "thin": "पतला",
+        "thick": "मोटा"
+      },
+      "animations": "एनिमेशन",
+      "animationSpeed": "एनिमेशन की अवधि",
+      "layout": "लेआउट",
+      "navPane": "नेविगेशन पैन",
+      "navPanePlacements": {
+        "left": "बायाँ",
+        "right": "दायाँ",
+        "hidden": "छिपा हुआ"
+      },
+      "commandBar": "कमांड बार",
+      "statusBar": "स्टेटस बार",
+      "detailsPane": "विवरण पैन",
+      "iconStroke": "आइकन की रेखाएँ",
+      "iconStrokes": {
+        "thin": "पतली",
+        "normal": "सामान्य",
+        "bold": "मोटी"
+      },
+      "customCss": "कस्टम CSS",
+      "customCssDescription": "बाकी सभी स्टाइल के बाद जोड़ी जाती है। इंटरनेट से कुछ लोड नहीं होता।",
+      "themeFile": "थीम फ़ाइल",
+      "themeFileDescription": "रंग, फ़ॉन्ट, आकार, प्रभाव और कस्टम CSS एक JSON फ़ाइल के रूप में। लेआउट इसमें शामिल नहीं है।",
+      "importTheme": "इम्पोर्ट",
+      "exportTheme": "एक्सपोर्ट",
+      "resetAll": "पूरा अपीयरेंस रीसेट करें",
+      "themeImported": "थीम इम्पोर्ट हुआ",
+      "themeExported": "थीम एक्सपोर्ट हुआ",
+      "themeFileErrors": {
+        "tooLarge": "फ़ाइल 256 KB से बड़ी है।",
+        "invalidJson": "फ़ाइल मान्य JSON नहीं है।",
+        "wrongFormat": "यह Vela की थीम फ़ाइल नहीं है।",
+        "newerVersion": "इस थीम फ़ाइल के लिए Vela का नया संस्करण चाहिए।",
+        "externalReference": "थीम फ़ाइलें या वेब पते लोड करती है ({'@'}import, url(), // या \\ एस्केप)।"
+      },
+      "customCssEnabled": "कस्टम CSS इस्तेमाल करें",
+      "safeModeHint": "अगर CSS से विंडो बिगड़ जाए, तो Vela को --safe-mode के साथ शुरू करें, वह कस्टम CSS के बिना खुलेगा।",
+      "safeModeOn": "सेफ़ मोड: Vela --safe-mode के साथ शुरू हुआ, इसलिए कस्टम CSS इस्तेमाल नहीं होती।"
+    }
   },
   "projectGithubButtons": {
     "projectPage": "प्रोजेक्ट पेज",
@@ -586,11 +683,11 @@
   },
   "settingsTabs": {
     "general": "सामान्य",
-    "uiAppearance": "यूआई उपस्थिति",
+    "uiAppearance": "रूप",
     "shortcuts": "शॉर्टकट",
     "tabsWorkspaces": "टैब",
     "search": "खोज",
-    "dataStorage": "आधार सामग्री भंडारण",
+    "dataStorage": "डेटा",
     "stats": "आँकड़े",
     "experimental": "प्रयोगात्मक"
   },
@@ -626,7 +723,12 @@
     "defaultTerminal": "टर्मिनल, कंसोल, शेल, कमांड, डिफ़ॉल्ट, टर्मिनल में खोलें",
     "tabsWorkspaces": "टैब, वर्कस्पेस, बंद, अंतिम टैब, डिफ़ॉल्ट टैब",
     "defaultDirectory": "होम, locations, यह पीसी, कंप्यूटर, ड्राइव, डिफ़ॉल्ट फ़ोल्डर, नया टैब, कस्टम पथ",
-    "startupPage": "स्टार्टअप पेज, स्टार्टअप, लॉन्च पर खोलें, होम, डैशबोर्ड, नेविगेटर, अंतिम पृष्ठ, पुनर्स्थापित, पेज"
+    "startupPage": "स्टार्टअप पेज, स्टार्टअप, लॉन्च पर खोलें, होम, डैशबोर्ड, नेविगेटर, अंतिम पृष्ठ, पुनर्स्थापित, पेज",
+    "colors": "रंग, कलर, पैलेट, एक्सेंट, पृष्ठभूमि",
+    "shape": "गोलाई, कोने, जगह, किनारा, पारदर्शिता, ब्लर, एनिमेशन, गति, स्पीड",
+    "layout": "लेआउट, नेविगेशन पैन, कमांड बार, स्टेटस बार, विवरण पैन, आइकन",
+    "customCss": "css, स्टाइल, कस्टम",
+    "themeFile": "थीम, इम्पोर्ट, एक्सपोर्ट, फ़ाइल, रीसेट"
   },
   "drag": {
     "moveItems": "{count} आइटम को स्थानांतरित करें",

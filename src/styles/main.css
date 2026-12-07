@@ -226,6 +226,17 @@
   }
 }
 
+/* The same when animations are turned off in Appearance (src/modules/appearance) */
+:root.vela-no-motion *,
+:root.vela-no-motion *::before,
+:root.vela-no-motion *::after {
+  animation-delay: 0s !important;
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-delay: 0s !important;
+  transition-duration: 0s !important;
+}
+
 /* Skeleton fade-in support (must be unlayered to override the component's base animation rule) */
 .sigma-ui-skeleton.animate-fade-in {
   animation: sigma-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease forwards, sigma-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 0.5s) infinite;

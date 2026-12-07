@@ -11,6 +11,10 @@ Windows 11 Explorer layout. Density of mockup C, style of mockup A
 | `renders/*.png` | Screenshots of each section of `spec.html`. |
 | `public/fonts/` | Doto, Space Grotesk, Space Mono (SIL OFL 1.1, `public/fonts/OFL.txt`), shipped with the app. |
 
+The sizes, fonts and colours below are the defaults. The Appearance settings
+(`src/modules/appearance`) change them through the same tokens: density, text
+size, corners, gap, borders, fonts per role, own colours, presets, effects.
+
 ## Colour
 
 - Nine palette roles from Glyph: `bg s1 s2 s3 mute grey fg` plus `accent` and

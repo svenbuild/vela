@@ -11,6 +11,8 @@ import {
 } from '@/stores/schemas/user-settings';
 import type { StorageAdapter } from '@/stores/schemas/schema-utils';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
+import { presetPalette } from '@/modules/appearance/appearance';
+import { ROLE_VARIABLES, type PaletteRole } from '@/modules/glyph-palette';
 
 function createStorageAdapter(initialEntries: Record<string, unknown>): StorageAdapter & {
   values: Map<string, unknown>;
@@ -428,9 +430,68 @@ describe('migrateUserSettingsStorage', () => {
     expect(modifiedStorage.values.get('navigator.grouping')).toBe('modified');
   });
 
-  it('turns the list and grid layouts into view modes at schema version 32', async () => {
+  it('moves the old Sigma font into the Appearance interface font at schema version 32', async () => {
     const storage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'text.font': 'Inter',
+    });
+    const defaultStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'text.font': 'Space Grotesk',
+    });
+
+    await migrateUserSettingsStorage(storage);
+    await migrateUserSettingsStorage(defaultStorage);
+
+    expect(storage.values.get('appearance.fonts')).toEqual({
+      display: '',
+      ui: 'Inter',
+      mono: '',
+    });
+    expect(defaultStorage.values.has('appearance.fonts')).toBe(false);
+  });
+
+  it('moves own colours that equal a scheme preset into the preset setting at schema version 32', async () => {
+    const palette = presetPalette('nord')!;
+    const colors = Object.fromEntries(Object.entries(ROLE_VARIABLES).map(([role, token]) => [token, palette[role as PaletteRole]]));
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'appearance.tokens': {
+        ...colors,
+        '--vela-row': '30px',
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('appearance.preset')).toBe('nord');
+    expect(storage.values.get('appearance.tokens')).toEqual({ '--vela-row': '30px' });
+  });
+
+  it('skips malformed stored tokens when looking for a preset at schema version 32', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'text.font': 'system-ui',
+      'appearance.tokens': {
+        '--vela-bg': 42,
+        '--vela-row': '30px',
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+    expect(storage.values.has('appearance.preset')).toBe(false);
+    expect(storage.values.get('appearance.fonts')).toEqual({
+      display: '',
+      ui: 'system-ui',
+      mono: '',
+    });
+  });
+
+  it('turns the list and grid layouts into view modes at schema version 33', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 32,
       'navigator.layout.type': {
         title: 'gridLayout',
         name: 'grid',
@@ -474,10 +535,10 @@ describe('migrateUserSettingsStorage', () => {
 
   it('starts in Details when no layout was saved or the whole layout object was stored', async () => {
     const emptyStorage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 32,
     });
     const objectStorage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 32,
       'navigator.layout': {
         type: {
           title: 'gridLayout',
@@ -496,7 +557,7 @@ describe('migrateUserSettingsStorage', () => {
 
   it('keeps a view mode that is already saved', async () => {
     const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 32,
       'navigator.viewMode': 'tiles',
       'navigator.layout.type': {
         title: 'listLayout',

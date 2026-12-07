@@ -9,6 +9,8 @@ import { collectNestedRecordPaths, isRecord, migrateStorageSchema } from './sche
 import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import { invoke } from '@tauri-apps/api/core';
 import { appDataDir } from '@/utils/app-dirs';
+import { presetOfColors, withoutColors } from '@/modules/appearance/appearance';
+import { sanitizeTokenOverrides } from '@/modules/glyph-palette';
 import {
   homeBannerStorageKeys,
   legacyBackgroundStorageKeys,
@@ -18,7 +20,7 @@ import { isInfusionBlendMode, normalizeInfusionBlendMode } from '@/utils/infusio
 import { isNavigatorViewMode, type NavigatorViewMode } from '@/types/user-settings';
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
-export const USER_SETTINGS_SCHEMA_VERSION = 32;
+export const USER_SETTINGS_SCHEMA_VERSION = 33;
 
 export const DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS = [
   '/node_modules',
@@ -513,6 +515,29 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
   }
 
   if (fromVersion === 31 && toVersion === 32) {
+    // Sigma's single font became the interface font of the Appearance settings
+    const font = await storage.get<unknown>('text.font');
+
+    if (typeof font === 'string' && !['', 'Space Grotesk'].includes(font.trim())
+      && await storage.get<unknown>('appearance.fonts') === undefined) {
+      await storage.set('appearance.fonts', {
+        display: '',
+        ui: font.trim(),
+        mono: '',
+      });
+    }
+
+    // A preset chosen before presets had their own setting was copied into the own colours
+    const tokens = sanitizeTokenOverrides(await storage.get<unknown>('appearance.tokens'));
+    const preset = presetOfColors(tokens);
+
+    if (preset && await storage.get<unknown>('appearance.preset') === undefined) {
+      await storage.set('appearance.preset', preset);
+      await storage.set('appearance.tokens', withoutColors(tokens));
+    }
+  }
+
+  if (fromVersion === 32 && toVersion === 33) {
     await migrateLayoutToViewMode(storage);
   }
 

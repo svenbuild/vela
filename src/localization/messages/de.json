@@ -351,25 +351,20 @@
     },
     "homeBannerEffects": {
       "theme": {
-        "title": "Thema",
+        "title": "Design",
         "themeTypeRadio": {
           "dark": "Dunkel",
-          "light": "Licht (in Entwicklung)"
+          "light": "Hell"
         }
       }
     },
     "visualFilters": {
       "title": "Stil-Einstellungen",
       "contrast": "Kontrast: {n} %",
-      "brightness": "Helligkeit: {n} %",
-      "dialogOverlayBlur": "Dialog-Hintergrundunschärfe: {n}px"
+      "brightness": "Helligkeit: {n} %"
     },
     "fonts": {
-      "fonts": "Schriftarten",
-      "selectedFont": "Ausgewählte Schriftart",
-      "defaultFont": "Standardschriftart",
-      "reFetchSystemFonts": "Systemschriften erneut abrufen",
-      "resetFontToDefault": "Schriftart auf Standard zurücksetzen"
+      "reFetchSystemFonts": "Systemschriften erneut abrufen"
     },
     "dateTime": {
       "dateTime": "Datum / Uhrzeit",
@@ -548,7 +543,109 @@
         "launchAtStartupAction": "Aktivieren (empfohlen)"
       }
     },
-    "unavailableInPortableVersion": "In der portablen Version nicht verfügbar"
+    "unavailableInPortableVersion": "In der portablen Version nicht verfügbar",
+    "appearance": {
+      "resetSection": "Auf Standard zurücksetzen",
+      "themeDescription": "Hell oder dunkel, die live Glyph-Palette und fertige Farbsets.",
+      "glyphPalette": "Glyph-Palette",
+      "glyphLive": "Live: Die Farben folgen glyph.json.",
+      "glyphMissing": "An, aber glyph.json wurde nicht gefunden. Das Design unten wird verwendet.",
+      "glyphOff": "Aus: Das Design und die eigenen Farben unten werden verwendet.",
+      "lightOrDark": "Hell oder dunkel",
+      "glyphDecidesTheme": "Solange die Glyph-Palette live ist, entscheidet sie das.",
+      "turnGlyphOff": "Glyph ausschalten",
+      "presets": "Vorlagen",
+      "colors": "Eigene Farben",
+      "colorsDescription": "Leere Felder behalten die Farbe des Designs.",
+      "colorsOverGlyph": "Eigene Farben haben Vorrang vor der live Glyph-Palette. Leere Felder behalten ihre Farbe.",
+      "useThemeColor": "Farbe des Designs verwenden",
+      "colorRoles": {
+        "bg": "Fensterhintergrund",
+        "s1": "Bereiche und Menüs",
+        "s2": "Felder und Hover",
+        "s3": "Erhöhte Flächen",
+        "fg": "Text",
+        "grey": "Nebentext",
+        "mute": "Deaktiviert",
+        "line": "Linien",
+        "selected": "Auswahl",
+        "selected-ink": "Ausgewählter Text",
+        "ink": "Text auf Pillen",
+        "accent": "Akzent",
+        "on-accent": "Text auf Akzent",
+        "red": "Alarm",
+        "folder": "Ordner"
+      },
+      "textAndDensity": "Schriften und Dichte",
+      "fontRoles": {
+        "display": "Anzeigeschrift",
+        "ui": "Oberflächenschrift",
+        "mono": "Beschriftungsschrift"
+      },
+      "fontRoleHints": {
+        "display": "Große Zahlen und kurze Wörter",
+        "ui": "Der gesamte Fließtext",
+        "mono": "Beschriftungen, Größen und Daten"
+      },
+      "bundledFont": "{font} (eingebaut)",
+      "textSize": "Textgröße: {n} px",
+      "density": "Dichte",
+      "densityHint": "Höhe von Zeilen, Tabs und Leisten",
+      "densities": {
+        "compact": "Kompakt",
+        "normal": "Normal",
+        "comfortable": "Großzügig"
+      },
+      "shapeAndEffects": "Form und Effekte",
+      "effectsDescription": "Transparenz und Unschärfe kosten Leistung und sind standardmäßig aus.",
+      "corners": "Eckenradius",
+      "gap": "Abstand zwischen Bereichen",
+      "transparency": "Transparenz",
+      "blur": "Unschärfe hinter Menüs und Dialogen",
+      "borders": "Rahmen",
+      "borderStyles": {
+        "none": "Keine",
+        "thin": "Dünn",
+        "thick": "Dick"
+      },
+      "animations": "Animationen",
+      "animationSpeed": "Animationsdauer",
+      "layout": "Layout",
+      "navPane": "Navigationsbereich",
+      "navPanePlacements": {
+        "left": "Links",
+        "right": "Rechts",
+        "hidden": "Ausgeblendet"
+      },
+      "commandBar": "Befehlsleiste",
+      "statusBar": "Statusleiste",
+      "detailsPane": "Detailbereich",
+      "iconStroke": "Symbollinien",
+      "iconStrokes": {
+        "thin": "Dünn",
+        "normal": "Normal",
+        "bold": "Kräftig"
+      },
+      "customCss": "Eigenes CSS",
+      "customCssDescription": "Wird nach allen anderen Stilen eingefügt. Aus dem Internet wird nichts geladen.",
+      "customCssEnabled": "Eigenes CSS verwenden",
+      "safeModeHint": "Wenn das CSS das Fenster unbrauchbar macht, starte Vela mit --safe-mode, dann ohne eigenes CSS.",
+      "safeModeOn": "Abgesicherter Modus: Vela wurde mit --safe-mode gestartet, eigenes CSS ist aus.",
+      "themeFile": "Design-Datei",
+      "themeFileDescription": "Farben, Schriften, Größen, Effekte und eigenes CSS als JSON-Datei. Das Layout gehört nicht dazu.",
+      "importTheme": "Importieren",
+      "exportTheme": "Exportieren",
+      "resetAll": "Gesamtes Aussehen zurücksetzen",
+      "themeImported": "Design importiert",
+      "themeExported": "Design exportiert",
+      "themeFileErrors": {
+        "tooLarge": "Die Datei ist größer als 256 KB.",
+        "invalidJson": "Die Datei ist kein gültiges JSON.",
+        "wrongFormat": "Das ist keine Vela-Design-Datei.",
+        "newerVersion": "Die Design-Datei braucht ein neueres Vela.",
+        "externalReference": "Das Theme lädt Dateien oder Webadressen ({'@'}import, url(), // oder ein \\ Escape)."
+      }
+    }
   },
   "projectGithubButtons": {
     "projectPage": "Projektseite",
@@ -557,7 +654,7 @@
   },
   "settingsTabs": {
     "general": "Allgemein",
-    "uiAppearance": "Ansicht der Benutzeroberfläche",
+    "uiAppearance": "Darstellung",
     "shortcuts": "Tastenkürzel",
     "tabsWorkspaces": "Registerkarten",
     "search": "Suche",
@@ -574,7 +671,7 @@
     "systemIcons": "icon, theme, standard, system, datei, ordner, verzeichnis, erweiterung, explorer, finder",
     "driveCard": "Laufwerk, Karte, Platz, Indikator, Speicher, Fortschritt, kreisförmig, linear",
     "visualFilters": "visuell, Filter, Farbe, Kontrast, Helligkeit, Sättigung, Bild, Video, Thema, Dialog, Hintergrund, Unschärfe",
-    "fonts": "Schriftarten, Text",
+    "fonts": "Schriften, Text, Größe, Dichte, kompakt",
     "dateTime": "Datum, Uhrzeit, Format",
     "uiElements": "UI, Elemente, visuell, Eingabe, Akzent, Farbe, Zeitleiste, Dashboard, Seite, aktuell, Karten, Startseite, Laufwerk, Raum, Anzeige, Stil",
     "quickAccess": "quick, access, panel, hover, sidebar, dashboard",
@@ -597,7 +694,12 @@
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung",
-    "defaultTerminal": "terminal, konsole, shell, befehl, eingabeaufforderung, standard, im terminal öffnen"
+    "defaultTerminal": "terminal, konsole, shell, befehl, eingabeaufforderung, standard, im terminal öffnen",
+    "colors": "Farbe, Palette, Akzent, Hintergrund, colour",
+    "shape": "Radius, Ecken, Abstand, Rahmen, Transparenz, Unschärfe, Animation, Geschwindigkeit",
+    "layout": "Layout, Navigationsbereich, Befehlsleiste, Statusleiste, Detailbereich, Symbole",
+    "customCss": "CSS, Stil, eigenes",
+    "themeFile": "Design, Import, Export, Datei, zurücksetzen"
   },
   "drag": {
     "moveItems": "{count} Element(e) verschieben",

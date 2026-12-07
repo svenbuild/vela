@@ -22,6 +22,8 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 type SettingsEventCallback = (event: {
   payload: {
     theme?: Theme;
+    preset?: string;
+    glyphPalette?: boolean;
     show?: boolean;
   };
 }) => void;
@@ -190,7 +192,11 @@ describe('user settings theme sync', () => {
 
     await userSettingsStore.set('theme', 'light');
 
-    expect(emitMock).toHaveBeenCalledWith(USER_SETTINGS_THEME_CHANGED_EVENT, { theme: 'light' });
+    expect(emitMock).toHaveBeenCalledWith(USER_SETTINGS_THEME_CHANGED_EVENT, {
+      theme: 'light',
+      preset: '',
+      glyphPalette: true,
+    });
   });
 
   it('applies theme changes from other windows without writing them back', async () => {
@@ -203,12 +209,17 @@ describe('user settings theme sync', () => {
 
     themeEventCallbacks.get(USER_SETTINGS_THEME_CHANGED_EVENT)?.({
       payload: {
-        theme: 'light',
+        theme: 'dark',
+        preset: 'latte',
+        glyphPalette: false,
       },
     });
     await nextTick();
 
-    expect(userSettingsStore.userSettings.theme).toBe('light');
+    // The sender's preset decides light or dark here too, not this window's old one
+    expect(userSettingsStore.userSettings.theme).toBe('dark');
+    expect(userSettingsStore.userSettings.appearance.preset).toBe('latte');
+    expect(userSettingsStore.userSettings.appearance.glyphPalette).toBe(false);
     expect(lazyStoreSetMock).not.toHaveBeenCalled();
     expect(lazyStoreSaveMock).not.toHaveBeenCalled();
     expect(emitMock).not.toHaveBeenCalled();

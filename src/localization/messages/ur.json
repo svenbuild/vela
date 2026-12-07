@@ -383,22 +383,17 @@
         "title": "تھیم",
         "themeTypeRadio": {
           "dark": "ڈارک",
-          "light": "لائٹ (ترقی میں)"
+          "light": "لائٹ"
         }
       }
     },
     "visualFilters": {
       "title": "اسٹائل کی ترتیبات",
       "contrast": "کنٹراسٹ: {n}%",
-      "brightness": "چمک: {n}%",
-      "dialogOverlayBlur": "ڈائیلاگ پس‌منظر دھندلاپن: {n}px"
+      "brightness": "چمک: {n}%"
     },
     "fonts": {
-      "fonts": "فونٹ",
-      "selectedFont": "منتخب فونٹ",
-      "defaultFont": "ڈیفالٹ فونٹ",
-      "reFetchSystemFonts": "سسٹم فونٹ دوبارہ لائیں",
-      "resetFontToDefault": "فونٹ ڈیفالٹ پر لائیں"
+      "reFetchSystemFonts": "سسٹم فونٹ دوبارہ لائیں"
     },
     "dateTime": {
       "dateTime": "تاریخ / وقت",
@@ -577,7 +572,109 @@
         "launchAtStartupAction": "فعال کریں (تجویز کردہ)"
       }
     },
-    "unavailableInPortableVersion": "پورٹیبل ورژن میں دستیاب نہیں"
+    "unavailableInPortableVersion": "پورٹیبل ورژن میں دستیاب نہیں",
+    "appearance": {
+      "resetSection": "ڈیفالٹ پر ری سیٹ کریں",
+      "themeDescription": "لائٹ یا ڈارک، لائیو Glyph پیلیٹ اور تیار رنگوں کے سیٹ۔",
+      "glyphPalette": "Glyph پیلیٹ",
+      "glyphLive": "لائیو: رنگ glyph.json کی پیروی کرتے ہیں۔",
+      "glyphMissing": "آن ہے، لیکن glyph.json نہیں ملی۔ نیچے والی تھیم استعمال ہو رہی ہے۔",
+      "glyphOff": "آف: نیچے والی تھیم اور اپنے رنگ استعمال ہوتے ہیں۔",
+      "lightOrDark": "لائٹ یا ڈارک",
+      "glyphDecidesTheme": "جب تک Glyph پیلیٹ لائیو ہے، یہ وہی طے کرتا ہے۔",
+      "turnGlyphOff": "Glyph بند کریں",
+      "presets": "پری سیٹس",
+      "colors": "اپنے رنگ",
+      "colorsDescription": "خالی خانے تھیم کا رنگ برقرار رکھتے ہیں۔",
+      "colorsOverGlyph": "اپنے رنگ لائیو Glyph پیلیٹ پر غالب رہتے ہیں۔ خالی خانے اس کا رنگ برقرار رکھتے ہیں۔",
+      "useThemeColor": "تھیم کا رنگ استعمال کریں",
+      "colorRoles": {
+        "bg": "ونڈو کا پس منظر",
+        "s1": "پینل اور مینو",
+        "s2": "خانے اور ہوور",
+        "s3": "ابھری ہوئی سطحیں",
+        "fg": "متن",
+        "grey": "ثانوی متن",
+        "mute": "غیر فعال",
+        "line": "لکیریں",
+        "selected": "انتخاب",
+        "selected-ink": "منتخب متن",
+        "ink": "پلز پر متن",
+        "accent": "نمایاں رنگ",
+        "on-accent": "نمایاں رنگ پر متن",
+        "red": "الارم",
+        "folder": "فولڈرز"
+      },
+      "textAndDensity": "فونٹس اور کثافت",
+      "fontRoles": {
+        "display": "ڈسپلے فونٹ",
+        "ui": "انٹرفیس فونٹ",
+        "mono": "لیبل فونٹ"
+      },
+      "fontRoleHints": {
+        "display": "بڑے اعداد اور چھوٹے الفاظ",
+        "ui": "تمام عام متن",
+        "mono": "لیبل، سائز اور تاریخیں"
+      },
+      "bundledFont": "{font} (بلٹ ان)",
+      "textSize": "متن کا سائز: {n} px",
+      "density": "کثافت",
+      "densityHint": "قطاروں، ٹیبز اور بارز کی اونچائی",
+      "densities": {
+        "compact": "کمپیکٹ",
+        "normal": "عام",
+        "comfortable": "آرام دہ"
+      },
+      "shapeAndEffects": "شکل اور اثرات",
+      "effectsDescription": "شفافیت اور دھندلاہٹ رفتار کم کرتی ہیں اور بطور ڈیفالٹ بند ہیں۔",
+      "corners": "کونوں کا رداس",
+      "gap": "پینلز کے درمیان فاصلہ",
+      "transparency": "شفافیت",
+      "blur": "مینو اور ڈائیلاگ کے پیچھے دھندلاہٹ",
+      "borders": "کنارے",
+      "borderStyles": {
+        "none": "کوئی نہیں",
+        "thin": "باریک",
+        "thick": "موٹے"
+      },
+      "animations": "اینیمیشنز",
+      "animationSpeed": "اینیمیشن کا دورانیہ",
+      "layout": "ترتیب",
+      "navPane": "نیویگیشن پین",
+      "navPanePlacements": {
+        "left": "بائیں",
+        "right": "دائیں",
+        "hidden": "چھپا ہوا"
+      },
+      "commandBar": "کمانڈ بار",
+      "statusBar": "اسٹیٹس بار",
+      "detailsPane": "تفصیلات پین",
+      "iconStroke": "آئیکن کی لکیریں",
+      "iconStrokes": {
+        "thin": "باریک",
+        "normal": "عام",
+        "bold": "موٹی"
+      },
+      "customCss": "اپنا CSS",
+      "customCssDescription": "باقی تمام اسٹائلز کے بعد شامل ہوتا ہے۔ انٹرنیٹ سے کچھ لوڈ نہیں ہوتا۔",
+      "themeFile": "تھیم فائل",
+      "themeFileDescription": "رنگ، فونٹس، سائز، اثرات اور اپنا CSS بطور JSON فائل۔ ترتیب اس میں شامل نہیں۔",
+      "importTheme": "امپورٹ",
+      "exportTheme": "ایکسپورٹ",
+      "resetAll": "تمام ظاہری شکل ری سیٹ کریں",
+      "themeImported": "تھیم امپورٹ ہو گئی",
+      "themeExported": "تھیم ایکسپورٹ ہو گئی",
+      "themeFileErrors": {
+        "tooLarge": "فائل 256 KB سے بڑی ہے۔",
+        "invalidJson": "فائل درست JSON نہیں ہے۔",
+        "wrongFormat": "یہ Vela کی تھیم فائل نہیں ہے۔",
+        "newerVersion": "تھیم فائل کو Vela کا نیا ورژن چاہیے۔",
+        "externalReference": "تھیم فائلیں یا ویب پتے لوڈ کرتی ہے ({'@'}import، url()، // یا \\ ایسکیپ)۔"
+      },
+      "customCssEnabled": "اپنا CSS استعمال کریں",
+      "safeModeHint": "اگر CSS ونڈو بگاڑ دے تو Vela کو --safe-mode کے ساتھ شروع کریں تاکہ وہ اپنے CSS کے بغیر کھلے۔",
+      "safeModeOn": "محفوظ موڈ: Vela کو --safe-mode کے ساتھ شروع کیا گیا، اس لیے اپنا CSS استعمال نہیں ہو رہا۔"
+    }
   },
   "projectGithubButtons": {
     "projectPage": "پروجیکٹ صفحہ",
@@ -586,7 +683,7 @@
   },
   "settingsTabs": {
     "general": "عام",
-    "uiAppearance": "UI ظاہری شکل",
+    "uiAppearance": "ظاہری شکل",
     "shortcuts": "شارٹ کٹس",
     "tabsWorkspaces": "ٹیب",
     "search": "تلاش",
@@ -626,7 +723,12 @@
     "defaultTerminal": "ٹرمینل, کنسول, شیل, کمانڈ, طے شدہ, ٹرمینل میں کھولیں",
     "tabsWorkspaces": "ٹیب, ورک اسپیس, بند, آخری ٹیب, ڈیفالٹ ٹیب",
     "defaultDirectory": "ہوم, locations, یہ پی سی, کمپیوٹر, ڈرائیو, ڈیفالٹ فولڈر, نیا ٹیب, حسب ضرورت راستہ",
-    "startupPage": "اسٹارٹ اپ صفحہ, اسٹارٹ اپ, لانچ پر کھولیں, ہوم, ڈیش بورڈ, نیویگیٹر, آخری صفحہ, بحال, صفحہ"
+    "startupPage": "اسٹارٹ اپ صفحہ, اسٹارٹ اپ, لانچ پر کھولیں, ہوم, ڈیش بورڈ, نیویگیٹر, آخری صفحہ, بحال, صفحہ",
+    "colors": "رنگ، پیلیٹ، نمایاں رنگ، پس منظر",
+    "shape": "رداس، کونے، فاصلہ، کنارہ، شفافیت، دھندلاہٹ، اینیمیشن، حرکت، رفتار",
+    "layout": "ترتیب، نیویگیشن پین، کمانڈ بار، اسٹیٹس بار، تفصیلات پین، آئیکن",
+    "customCss": "css، اسٹائل، اپنا",
+    "themeFile": "تھیم، امپورٹ، ایکسپورٹ، فائل، ری سیٹ"
   },
   "drag": {
     "moveItems": "{count} شے(ئیں) منتقل کریں",

@@ -12,10 +12,7 @@ const userSettingsStore = useUserSettingsStore();
 </script>
 
 <template>
-  <div
-    class="file-dialog-layout"
-    :style="{ '--font': userSettingsStore.defaultFontFamily }"
-  >
+  <div class="file-dialog-layout">
     <Toaster />
     <TooltipProvider :delay-duration="userSettingsStore.userSettings.tooltipDelayMs">
       <RouterView />
@@ -25,7 +22,7 @@ const userSettingsStore = useUserSettingsStore();
 
 <style>
 .file-dialog-layout {
-  --default-font-family: var(--font, system-ui);
+  --default-font-family: var(--vela-font-ui);
 
   position: fixed;
   display: flex;

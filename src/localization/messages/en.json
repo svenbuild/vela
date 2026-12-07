@@ -383,22 +383,17 @@
         "title": "Theme",
         "themeTypeRadio": {
           "dark": "Dark",
-          "light": "Light (in development)"
+          "light": "Light"
         }
       }
     },
     "visualFilters": {
       "title": "Style settings",
       "contrast": "Contrast: {n}%",
-      "brightness": "Brightness: {n}%",
-      "dialogOverlayBlur": "Dialog backdrop blur: {n}px"
+      "brightness": "Brightness: {n}%"
     },
     "fonts": {
-      "fonts": "Fonts",
-      "selectedFont": "Selected font",
-      "defaultFont": "default font",
-      "reFetchSystemFonts": "Re-fetch system fonts",
-      "resetFontToDefault": "Reset font to default"
+      "reFetchSystemFonts": "Re-fetch system fonts"
     },
     "dateTime": {
       "dateTime": "Date / time",
@@ -577,7 +572,109 @@
         "launchAtStartupAction": "Enable (recommended)"
       }
     },
-    "unavailableInPortableVersion": "Not available in the portable version"
+    "unavailableInPortableVersion": "Not available in the portable version",
+    "appearance": {
+      "resetSection": "Reset to default",
+      "themeDescription": "Light or dark, the live Glyph palette and ready-made colour sets.",
+      "glyphPalette": "Glyph palette",
+      "glyphLive": "Live: colours follow glyph.json.",
+      "glyphMissing": "On, but glyph.json was not found. The theme below is used.",
+      "glyphOff": "Off: the theme and own colours below are used.",
+      "lightOrDark": "Light or dark",
+      "glyphDecidesTheme": "The Glyph palette decides this while it is live.",
+      "turnGlyphOff": "Turn Glyph off",
+      "presets": "Presets",
+      "colors": "Own colours",
+      "colorsDescription": "Empty fields keep the colour of the theme.",
+      "colorsOverGlyph": "Own colours win over the live Glyph palette. Empty fields keep its colour.",
+      "useThemeColor": "Use the theme colour",
+      "colorRoles": {
+        "bg": "Window background",
+        "s1": "Panels and menus",
+        "s2": "Fields and hover",
+        "s3": "Raised surfaces",
+        "fg": "Text",
+        "grey": "Secondary text",
+        "mute": "Disabled",
+        "line": "Lines",
+        "selected": "Selection",
+        "selected-ink": "Selected text",
+        "ink": "Text on pills",
+        "accent": "Accent",
+        "on-accent": "Text on accent",
+        "red": "Alarm",
+        "folder": "Folders"
+      },
+      "textAndDensity": "Fonts and density",
+      "fontRoles": {
+        "display": "Display font",
+        "ui": "Interface font",
+        "mono": "Label font"
+      },
+      "fontRoleHints": {
+        "display": "Large numbers and short words",
+        "ui": "All running text",
+        "mono": "Labels, sizes and dates"
+      },
+      "bundledFont": "{font} (built in)",
+      "textSize": "Text size: {n} px",
+      "density": "Density",
+      "densityHint": "Height of rows, tabs and bars",
+      "densities": {
+        "compact": "Compact",
+        "normal": "Normal",
+        "comfortable": "Comfortable"
+      },
+      "shapeAndEffects": "Shape and effects",
+      "effectsDescription": "Transparency and blur cost speed and are off by default.",
+      "corners": "Corner radius",
+      "gap": "Gap between panels",
+      "transparency": "Transparency",
+      "blur": "Blur behind menus and dialogs",
+      "borders": "Borders",
+      "borderStyles": {
+        "none": "None",
+        "thin": "Thin",
+        "thick": "Thick"
+      },
+      "animations": "Animations",
+      "animationSpeed": "Animation duration",
+      "layout": "Layout",
+      "navPane": "Navigation pane",
+      "navPanePlacements": {
+        "left": "Left",
+        "right": "Right",
+        "hidden": "Hidden"
+      },
+      "commandBar": "Command bar",
+      "statusBar": "Status bar",
+      "detailsPane": "Details pane",
+      "iconStroke": "Icon lines",
+      "iconStrokes": {
+        "thin": "Thin",
+        "normal": "Normal",
+        "bold": "Bold"
+      },
+      "customCss": "Custom CSS",
+      "customCssDescription": "Added after all other styles. Nothing is loaded from the internet.",
+      "customCssEnabled": "Use custom CSS",
+      "safeModeHint": "If the CSS breaks the window, start Vela with --safe-mode to open it without custom CSS.",
+      "safeModeOn": "Safe mode: Vela was started with --safe-mode, so custom CSS is not used.",
+      "themeFile": "Theme file",
+      "themeFileDescription": "Colours, fonts, sizes, effects and custom CSS as a JSON file. The layout is not part of it.",
+      "importTheme": "Import",
+      "exportTheme": "Export",
+      "resetAll": "Reset all appearance",
+      "themeImported": "Theme imported",
+      "themeExported": "Theme exported",
+      "themeFileErrors": {
+        "tooLarge": "The file is larger than 256 KB.",
+        "invalidJson": "The file is not valid JSON.",
+        "wrongFormat": "This is not a Vela theme file.",
+        "newerVersion": "The theme file needs a newer Vela.",
+        "externalReference": "The theme loads files or web addresses ({'@'}import, url(), // or a \\ escape)."
+      }
+    }
   },
   "projectGithubButtons": {
     "projectPage": "Project page",
@@ -586,7 +683,7 @@
   },
   "settingsTabs": {
     "general": "General",
-    "uiAppearance": "UI appearance",
+    "uiAppearance": "Appearance",
     "shortcuts": "Shortcuts",
     "tabsWorkspaces": "Tabs",
     "search": "Search",
@@ -603,7 +700,7 @@
     "systemIcons": "icon, theme, default, system, native, file, folder, directory, extension, explorer, finder",
     "driveCard": "drive, card, space, indicator, storage, disk, progress, bar, circular, linear, vertical, horizontal",
     "visualFilters": "visual, filters, color, contrast, brightness, saturation, image, video, theme, dialog, backdrop, blur",
-    "fonts": "fonts, text",
+    "fonts": "fonts, text, size, density, compact",
     "dateTime": "date, time, format",
     "uiElements": "ui, elements, visual, input, accent, color, timeline, dashboard, page, recent, cards, home, drive, space, indicator, style",
     "quickAccess": "quick, access, panel, hover, sidebar, dashboard",
@@ -626,7 +723,12 @@
     "autostart": "autostart, startup, boot, login, launch, system, wake",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing",
-    "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal"
+    "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
+    "colors": "colour, color, palette, accent, background",
+    "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
+    "layout": "layout, navigation pane, command bar, status bar, details pane, icons",
+    "customCss": "css, style, custom",
+    "themeFile": "theme, import, export, file, reset"
   },
   "drag": {
     "modifierHint": "Ctrl to copy, Shift to move, Ctrl+Shift to link",

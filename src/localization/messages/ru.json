@@ -383,22 +383,17 @@
         "title": "Тема",
         "themeTypeRadio": {
           "dark": "Темная",
-          "light": "Светлая (в разработке)"
+          "light": "Светлая"
         }
       }
     },
     "visualFilters": {
       "title": "Параметры стилей",
       "contrast": "Контрастность: {n}%",
-      "brightness": "Яркость: {n}%",
-      "dialogOverlayBlur": "Размытие фона диалога: {n}px"
+      "brightness": "Яркость: {n}%"
     },
     "fonts": {
-      "fonts": "Шрифты",
-      "selectedFont": "Выбранный шрифт",
-      "defaultFont": "шрифт по умолчанию",
-      "reFetchSystemFonts": "Повторно загрузить системные шрифты",
-      "resetFontToDefault": "Вернуть шрифт по умолчанию"
+      "reFetchSystemFonts": "Повторно загрузить системные шрифты"
     },
     "dateTime": {
       "dateTime": "Дата/время",
@@ -577,7 +572,109 @@
         "launchAtStartupAction": "Включить (рекомендуется)"
       }
     },
-    "unavailableInPortableVersion": "Недоступно в портативной версии"
+    "unavailableInPortableVersion": "Недоступно в портативной версии",
+    "appearance": {
+      "resetSection": "Сбросить по умолчанию",
+      "themeDescription": "Светлая или темная тема, живая палитра Glyph и готовые наборы цветов.",
+      "glyphPalette": "Палитра Glyph",
+      "glyphLive": "Живая: цвета следуют glyph.json.",
+      "glyphMissing": "Включено, но glyph.json не найден. Используется тема ниже.",
+      "glyphOff": "Выключено: используются тема и собственные цвета ниже.",
+      "lightOrDark": "Светлая или темная",
+      "glyphDecidesTheme": "Пока палитра Glyph активна, это определяет она.",
+      "turnGlyphOff": "Выключить Glyph",
+      "presets": "Пресеты",
+      "colors": "Собственные цвета",
+      "colorsDescription": "Пустые поля сохраняют цвет темы.",
+      "colorsOverGlyph": "Собственные цвета важнее живой палитры Glyph. Пустые поля сохраняют ее цвет.",
+      "useThemeColor": "Использовать цвет темы",
+      "colorRoles": {
+        "bg": "Фон окна",
+        "s1": "Панели и меню",
+        "s2": "Поля и наведение",
+        "s3": "Приподнятые поверхности",
+        "fg": "Текст",
+        "grey": "Вторичный текст",
+        "mute": "Отключено",
+        "line": "Линии",
+        "selected": "Выделение",
+        "selected-ink": "Выделенный текст",
+        "ink": "Текст на плашках",
+        "accent": "Акцент",
+        "on-accent": "Текст на акценте",
+        "red": "Тревога",
+        "folder": "Папки"
+      },
+      "textAndDensity": "Шрифты и плотность",
+      "fontRoles": {
+        "display": "Шрифт заголовков",
+        "ui": "Шрифт интерфейса",
+        "mono": "Шрифт подписей"
+      },
+      "fontRoleHints": {
+        "display": "Крупные числа и короткие слова",
+        "ui": "Весь основной текст",
+        "mono": "Подписи, размеры и даты"
+      },
+      "bundledFont": "{font} (встроенный)",
+      "textSize": "Размер текста: {n} px",
+      "density": "Плотность",
+      "densityHint": "Высота строк, вкладок и панелей",
+      "densities": {
+        "compact": "Компактная",
+        "normal": "Обычная",
+        "comfortable": "Свободная"
+      },
+      "shapeAndEffects": "Форма и эффекты",
+      "effectsDescription": "Прозрачность и размытие снижают скорость и по умолчанию выключены.",
+      "corners": "Радиус углов",
+      "gap": "Промежуток между панелями",
+      "transparency": "Прозрачность",
+      "blur": "Размытие за меню и диалогами",
+      "borders": "Границы",
+      "borderStyles": {
+        "none": "Нет",
+        "thin": "Тонкие",
+        "thick": "Толстые"
+      },
+      "animations": "Анимации",
+      "animationSpeed": "Длительность анимации",
+      "layout": "Расположение",
+      "navPane": "Панель навигации",
+      "navPanePlacements": {
+        "left": "Слева",
+        "right": "Справа",
+        "hidden": "Скрыта"
+      },
+      "commandBar": "Панель команд",
+      "statusBar": "Строка состояния",
+      "detailsPane": "Панель сведений",
+      "iconStroke": "Линии значков",
+      "iconStrokes": {
+        "thin": "Тонкие",
+        "normal": "Обычные",
+        "bold": "Жирные"
+      },
+      "customCss": "Свой CSS",
+      "customCssDescription": "Добавляется после всех остальных стилей. Ничего не загружается из интернета.",
+      "themeFile": "Файл темы",
+      "themeFileDescription": "Цвета, шрифты, размеры, эффекты и свой CSS в виде файла JSON. Расположение в него не входит.",
+      "importTheme": "Импорт",
+      "exportTheme": "Экспорт",
+      "resetAll": "Сбросить все оформление",
+      "themeImported": "Тема импортирована",
+      "themeExported": "Тема экспортирована",
+      "themeFileErrors": {
+        "tooLarge": "Файл больше 256 KB.",
+        "invalidJson": "Файл не является корректным JSON.",
+        "wrongFormat": "Это не файл темы Vela.",
+        "newerVersion": "Файлу темы нужна более новая версия Vela.",
+        "externalReference": "Тема загружает файлы или веб-адреса ({'@'}import, url(), // или экранирование \\)."
+      },
+      "customCssEnabled": "Использовать свой CSS",
+      "safeModeHint": "Если CSS ломает окно, запустите Vela с --safe-mode, чтобы открыть ее без своего CSS.",
+      "safeModeOn": "Безопасный режим: Vela запущена с --safe-mode, поэтому свой CSS не используется."
+    }
   },
   "projectGithubButtons": {
     "projectPage": "Страница проекта",
@@ -586,7 +683,7 @@
   },
   "settingsTabs": {
     "general": "Общие",
-    "uiAppearance": "Внешний вид интерфейса",
+    "uiAppearance": "Внешний вид",
     "shortcuts": "Шорткаты",
     "tabsWorkspaces": "Вкладки",
     "search": "Поиск",
@@ -626,7 +723,12 @@
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "вид файлов, рамка, выделение, перетаскивание, список, сетка, промежутки, отступы",
-    "defaultTerminal": "терминал, консоль, оболочка, команда, по умолчанию, открыть в терминале"
+    "defaultTerminal": "терминал, консоль, оболочка, команда, по умолчанию, открыть в терминале",
+    "colors": "цвет, палитра, акцент, фон",
+    "shape": "радиус, углы, промежуток, граница, прозрачность, размытие, анимация, скорость",
+    "layout": "расположение, панель навигации, панель команд, строка состояния, панель сведений, значки",
+    "customCss": "css, стиль, свой",
+    "themeFile": "тема, импорт, экспорт, файл, сброс"
   },
   "drag": {
     "moveItems": "Переместить {count} элемент(ов)",
