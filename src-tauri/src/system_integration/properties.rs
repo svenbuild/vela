@@ -10,7 +10,23 @@ pub struct FileProperties {
     uid: u32,
     gid: u32,
     mode: u32,
-    symbolic_mode: String,
+    can_change_permissions: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PropertiesMetadata {
+    path: String,
+    name: String,
+    ext: Option<String>,
+    size: u64,
+    allocated_size: u64,
+    is_dir: bool,
+    is_file: bool,
+    link_target: Option<String>,
+    created_time: u64,
+    modified_time: u64,
+    accessed_time: u64,
 }
 
 #[derive(Deserialize)]
@@ -28,8 +44,9 @@ pub struct PermissionFailure {
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use super::{FileProperties, PermissionFailure, RecursivePermissions};
+    use super::{FileProperties, PermissionFailure, PropertiesMetadata, RecursivePermissions};
     use crate::system_integration::linux_fs::{fd_path, mount_id, open_entry};
+    use crate::utils::{allocated_file_bytes, metadata_times_unix_ms, path_extension_lowercase};
     use nix::unistd::{Gid, Group, Uid, User};
     use std::{
         fs::{self, File, Metadata, Permissions},
@@ -39,24 +56,34 @@ mod linux {
 
     const CHMOD_BITS: u32 = 0o7777;
 
-    fn symbolic_mode(mode: u32) -> String {
-        let mut text = String::with_capacity(9);
-        for (shift, special, set, unset) in [
-            (6, 0o4000, 's', 'S'),
-            (3, 0o2000, 's', 'S'),
-            (0, 0o1000, 't', 'T'),
-        ] {
-            text.push(if mode & (4 << shift) != 0 { 'r' } else { '-' });
-            text.push(if mode & (2 << shift) != 0 { 'w' } else { '-' });
-            let executable = mode & (1 << shift) != 0;
-            text.push(match (mode & special != 0, executable) {
-                (true, true) => set,
-                (true, false) => unset,
-                (false, true) => 'x',
-                (false, false) => '-',
-            });
-        }
-        text
+    pub(super) fn metadata(path: String) -> Result<PropertiesMetadata, String> {
+        let entry = Path::new(&path);
+        let describe = |error| format!("{}: {error}", entry.display());
+        let metadata = fs::symlink_metadata(entry).map_err(describe)?;
+        let name = entry
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or(&path)
+            .to_owned();
+        let link_target = metadata
+            .is_symlink()
+            .then(|| fs::read_link(entry).map(|target| target.to_string_lossy().into_owned()))
+            .transpose()
+            .map_err(describe)?;
+        let (modified_time, accessed_time, created_time) = metadata_times_unix_ms(&metadata);
+        Ok(PropertiesMetadata {
+            name,
+            ext: path_extension_lowercase(entry),
+            path,
+            size: metadata.len(),
+            allocated_size: allocated_file_bytes(&metadata),
+            is_dir: metadata.is_dir(),
+            is_file: metadata.is_file(),
+            link_target,
+            created_time,
+            modified_time,
+            accessed_time,
+        })
     }
 
     pub(super) fn get(path: &Path) -> Result<FileProperties, String> {
@@ -81,7 +108,7 @@ mod linux {
             uid,
             gid,
             mode,
-            symbolic_mode: symbolic_mode(mode),
+            can_change_permissions: Uid::effective().is_root() || Uid::effective().as_raw() == uid,
         })
     }
 
@@ -218,10 +245,17 @@ mod linux {
         use super::*;
 
         #[test]
-        fn permissions_format_including_special_bits() {
-            assert_eq!(symbolic_mode(0o754), "rwxr-xr--");
-            assert_eq!(symbolic_mode(0o7644), "rwSr-Sr-T");
-            assert_eq!(symbolic_mode(0o7777), "rwsrwsrwt");
+        fn metadata_reads_the_link_itself_and_reports_its_target() {
+            use std::os::unix::fs::symlink;
+
+            let temp = tempfile::tempdir().unwrap();
+            let path = temp.path().join("link");
+            symlink("missing", &path).unwrap();
+
+            let entry = metadata(path.to_str().unwrap().into()).unwrap();
+            assert_eq!(entry.link_target.as_deref(), Some("missing"));
+            assert_eq!(entry.size, 7);
+            assert!(!entry.is_file && !entry.is_dir);
         }
 
         #[test]
@@ -313,6 +347,23 @@ mod linux {
             }
             assert_eq!(get(&accessible).unwrap().mode, 0o640);
         }
+    }
+}
+
+#[tauri::command]
+pub async fn get_properties_metadata(
+    paths: Vec<String>,
+) -> Result<Vec<Result<PropertiesMetadata, String>>, String> {
+    #[cfg(target_os = "linux")]
+    return tauri::async_runtime::spawn_blocking(move || {
+        paths.into_iter().map(linux::metadata).collect()
+    })
+    .await
+    .map_err(|error| error.to_string());
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = paths;
+        Err("Use the native Properties dialog on this platform".into())
     }
 }
 

@@ -140,7 +140,9 @@ export function getDirEntryKindFromFields(
   return kind.key === ARCHIVE_OF_KEY && COMPRESSED_TAR_PATTERN.test(name) ? ARCHIVE_KIND : kind;
 }
 
-export function getDirEntryKind(entry: DirEntry): DirEntryKind {
+type KindFields = Pick<DirEntry, 'name' | 'ext' | 'is_dir' | 'link_type'>;
+
+export function getDirEntryKind(entry: KindFields): DirEntryKind {
   return getDirEntryKindFromFields(entry.name, entry.ext, entry.is_dir, entry.link_type);
 }
 
@@ -168,6 +170,6 @@ export function createDirEntryKindLabeler(translate: Translate) {
   };
 }
 
-export function getDirEntryKindLabel(entry: DirEntry, translate: Translate): string {
+export function getDirEntryKindLabel(entry: KindFields, translate: Translate): string {
   return translateKind(getDirEntryKind(entry), translate);
 }

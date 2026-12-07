@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+import { invoke } from '@tauri-apps/api/core';
+import { markRaw } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast, ToastStatic } from '@/components/ui/toaster';
+import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
+import { showRenamedToast } from '@/composables/file-operation-undo';
+import type { FileOperationResult } from '@/stores/runtime/clipboard';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import type { DirEntry } from '@/types/dir-entry';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
+import { getParentDirectory, joinPath } from '@/utils/normalize-path';
+import { getRenameConflictError } from '@/utils/rename-conflict';
+
+export function useRenameItem() {
+  const { t } = useI18n();
+  const workspacesStore = useWorkspacesStore();
+
+  function reportError(description: string) {
+    toast.custom(markRaw(ToastStatic), {
+      componentProps: {
+        data: {
+          title: t('notifications.failedToRenameItem'),
+          description,
+        },
+      },
+    });
+    return null;
+  }
+
+  return async function renameItem(entry: Pick<DirEntry, 'name' | 'path'>, name: string): Promise<string | null> {
+    const newName = name.trim();
+
+    if (!newName || newName === entry.name) {
+      return null;
+    }
+
+    const parent = getParentDirectory(entry.path);
+    const tab = workspacesStore.currentTab;
+    const siblingNames = tab && arePathsEquivalent(tab.path, parent)
+      ? tab.dirEntries.map(sibling => sibling.name)
+      : [];
+    const conflict = getRenameConflictError(siblingNames, entry.name, newName, parent);
+
+    if (conflict) {
+      return reportError(conflict);
+    }
+
+    try {
+      const result = await invoke<FileOperationResult>('rename_item', {
+        sourcePath: entry.path,
+        newName,
+      });
+
+      if (!result.success) {
+        await recordStrandedRename(result);
+        return reportError(result.error || '');
+      }
+
+      const newPath = joinPath(parent, newName);
+      showRenamedToast(entry.path, newPath);
+      await recordRenamedPath(entry.path, newPath);
+      return newPath;
+    }
+    catch (error) {
+      return reportError(String(error));
+    }
+  };
+}

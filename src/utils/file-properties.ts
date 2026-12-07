@@ -8,7 +8,25 @@ export interface FileProperties {
   uid: number;
   gid: number;
   mode: number;
-  symbolicMode: string;
+  canChangePermissions: boolean;
+}
+
+export interface PropertiesMetadata {
+  path: string;
+  name: string;
+  ext: string | null;
+  size: number;
+  allocatedSize: number;
+  isDir: boolean;
+  isFile: boolean;
+  linkTarget: string | null;
+  createdTime: number;
+  modifiedTime: number;
+  accessedTime: number;
+}
+
+export function getPropertiesMetadata(paths: string[]) {
+  return invoke<Array<{ Ok: PropertiesMetadata } | { Err: string }>>('get_properties_metadata', { paths });
 }
 
 export function getFileProperties(path: string) {

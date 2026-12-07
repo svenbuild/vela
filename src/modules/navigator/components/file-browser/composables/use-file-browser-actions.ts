@@ -57,7 +57,7 @@ export function useFileBrowserActions(options: {
     }
 
     if (platformStore.isLinux) {
-      await showFileManagerProperties(entries.map(entry => entry.path));
+      showFileManagerProperties(entries.map(entry => entry.path));
       return;
     }
 

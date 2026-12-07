@@ -67,7 +67,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Windows Recycle Bin change notifications | done | Start on subscription. Retry missing drive watches and poll for contents if the Shell registration is unavailable. |
 | Rename, new file/folder, batch rename | done | yes (Linux) |
 | Open with, set default app | wip | |
-| Properties with permissions and owner | wip | |
+| Properties with permissions and owner | done | Linux (isolated X11), [screenshots](design/screens/) |
 | Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | ZIP modified-time regression test |
 | Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers) | done | yes (Linux) |
 

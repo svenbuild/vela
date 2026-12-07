@@ -322,6 +322,23 @@ describe('useDirSizesStore directory size watch', () => {
     expect(dirSizesStore.sizes.get('/drive/photos')?.size).toBe(9);
   });
 
+  it('cancels a full scan before the progress listeners are ready', async () => {
+    const store = useDirSizesStore();
+    const path = '/drive/photos';
+    const eventsReady = deferred<() => void>();
+    listenMock.mockReturnValue(eventsReady.promise);
+    invokeMock.mockResolvedValue(false);
+
+    const scan = store.requestSizeFull(path, { showInStatusCenter: false });
+    expect(store.isLoading(path)).toBe(true);
+    await store.cancelSize(path);
+    eventsReady.resolve(() => {});
+    await scan;
+
+    expect(invokeMock).not.toHaveBeenCalledWith('get_dir_size', expect.anything());
+    expect(store.isLoading(path)).toBe(false);
+  });
+
   it('pins again when the previous pin failed', async () => {
     const dirSizesStore = useDirSizesStore();
     let pinAttempts = 0;

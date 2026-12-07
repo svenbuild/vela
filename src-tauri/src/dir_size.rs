@@ -48,6 +48,7 @@ pub enum SizeStatus {
 pub struct DirSizeResult {
     pub path: String,
     pub size: u64,
+    pub allocated_size: u64,
     pub status: SizeStatus,
     pub file_count: u64,
     pub dir_count: u64,
@@ -59,6 +60,7 @@ pub struct DirSizeResult {
 #[derive(Debug, Clone)]
 struct CacheEntry {
     size: u64,
+    allocated_size: u64,
     file_count: u64,
     dir_count: u64,
     skipped_count: u64,
@@ -71,6 +73,7 @@ struct CacheEntry {
 #[derive(Debug, Clone)]
 struct CalculationProgress {
     size: Arc<AtomicU64>,
+    allocated_size: Arc<AtomicU64>,
     file_count: Arc<AtomicU64>,
     dir_count: Arc<AtomicU64>,
 }
@@ -296,6 +299,7 @@ fn dir_size_result(
     DirSizeResult {
         path: normalize_path(path),
         size,
+        allocated_size: 0,
         status,
         file_count,
         dir_count,
@@ -313,14 +317,16 @@ fn cancelled_result(path: &str) -> DirSizeResult {
 }
 
 fn progress_result(path: &str, progress: &CalculationProgress) -> DirSizeResult {
-    dir_size_result(
+    let mut result = dir_size_result(
         path,
         progress.size.load(Ordering::SeqCst),
         SizeStatus::Partial,
         progress.file_count.load(Ordering::SeqCst),
         progress.dir_count.load(Ordering::SeqCst),
         None,
-    )
+    );
+    result.allocated_size = progress.allocated_size.load(Ordering::SeqCst);
+    result
 }
 
 fn in_progress_result(path: &str) -> DirSizeResult {
@@ -338,6 +344,7 @@ fn in_progress_result(path: &str) -> DirSizeResult {
 fn new_progress() -> CalculationProgress {
     CalculationProgress {
         size: Arc::new(AtomicU64::new(0)),
+        allocated_size: Arc::new(AtomicU64::new(0)),
         file_count: Arc::new(AtomicU64::new(0)),
         dir_count: Arc::new(AtomicU64::new(0)),
     }
@@ -403,6 +410,7 @@ fn cached_dir_size_result(path: &str, timeout: Option<Duration>) -> Option<DirSi
         None,
     );
     result.skipped_count = cached.skipped_count;
+    result.allocated_size = cached.allocated_size;
     Some(result)
 }
 

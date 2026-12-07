@@ -923,6 +923,7 @@ fn dir_size_threads_run_at_a_lower_priority() {
 fn cache_entry() -> CacheEntry {
     CacheEntry {
         size: 42,
+        allocated_size: 512,
         file_count: 2,
         dir_count: 1,
         skipped_count: 0,
@@ -1067,6 +1068,18 @@ fn parent_walk_caches_each_child_folder_size() {
     assert_eq!(alpha_cached.size, 7);
     assert_eq!(alpha_cached.file_count, 2);
     assert_eq!(alpha_cached.dir_count, 1);
+    #[cfg(target_os = "linux")]
+    {
+        let allocated = |path: &str| {
+            crate::utils::allocated_file_bytes(&fs::metadata(root.join(path)).unwrap())
+        };
+        let alpha_bytes = allocated("alpha/x.txt") + allocated("alpha/inner/y.txt");
+        assert_eq!(alpha_cached.allocated_size, alpha_bytes);
+        assert_eq!(
+            result.allocated_size,
+            alpha_bytes + allocated("top.txt") + allocated("beta/z.txt")
+        );
+    }
     assert_eq!(
         cached_dir_size_result(&beta, None).map(|cached| cached.size),
         Some(5)

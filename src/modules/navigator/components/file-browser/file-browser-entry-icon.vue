@@ -18,7 +18,7 @@ const EXTENSION_PAGE_MIN_SIZE = 48;
 const EXTENSION_LABEL_MAX_LENGTH = 4;
 
 const props = defineProps<{
-  entry: DirEntry;
+  entry: Pick<DirEntry, 'path' | 'is_dir' | 'ext' | 'drive_metadata'>;
   size: number;
 }>();
 

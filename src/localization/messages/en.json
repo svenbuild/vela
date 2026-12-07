@@ -1223,10 +1223,29 @@
       "note": "Select a folder and click \"Get size\" in the info panel for full size calculation."
     },
     "propertyDetails": {
-      "owner": "Owner: {name}",
-      "group": "Group: {name}",
-      "permissions": "Permissions: {symbolicMode} ({mode})",
-      "moreItems": "{count} more item | {count} more items"
+      "permissions": "Permissions",
+      "owner": "Owner",
+      "group": "Group",
+      "others": "Others",
+      "read": "Read",
+      "write": "Write",
+      "execute": "Execute",
+      "mode": "Mode",
+      "runAsProgram": "Allow executing file as program",
+      "selectOne": "Select one item to view or edit its permissions.",
+      "linkPermissions": "Symbolic link permissions cannot be changed.",
+      "notOwner": "Only the owner or an administrator can change these permissions.",
+      "permissionsFailed": "Could not update permissions. {error}",
+      "onDisk": "Size on disk",
+      "location": "Location",
+      "variousLocations": "Various locations",
+      "exactBytes": "{count} bytes",
+      "contains": "Contains",
+      "contents": "{files} and {folders}",
+      "drive": "Drive",
+      "scanCancelled": "Size calculation canceled.",
+      "partialSize": "Some items could not be included in the total.",
+      "apply": "Apply"
     },
     "actions": {
       "rename": "Rename",

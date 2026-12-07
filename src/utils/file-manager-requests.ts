@@ -2,9 +2,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { message } from '@tauri-apps/plugin-dialog';
-import { i18n } from '@/localization';
-import { getFileProperties } from '@/utils/file-properties';
+import { shallowRef } from 'vue';
 
 export interface FileManagerRequest {
   targets: Array<{
@@ -48,31 +46,24 @@ export async function listenForFileManagerRequests(handle: (request: FileManager
   };
 }
 
-const PROPERTY_DETAILS_LIMIT = 10;
+export const propertiesRequest = shallowRef<{
+  id: number;
+  paths: string[];
+} | null>(null);
 
-export async function showFileManagerProperties(paths: string[]) {
-  const details = await Promise.all(paths.slice(0, PROPERTY_DETAILS_LIMIT).map(async (path) => {
-    try {
-      const { owner, group, uid, gid, mode, symbolicMode } = await getFileProperties(path);
-      return [
-        path,
-        i18n.global.t('fileBrowser.propertyDetails.owner', { name: owner ?? uid }),
-        i18n.global.t('fileBrowser.propertyDetails.group', { name: group ?? gid }),
-        i18n.global.t('fileBrowser.propertyDetails.permissions', {
-          mode: mode.toString(8).padStart(4, '0'),
-          symbolicMode,
-        }),
-      ].join('\n');
-    }
-    catch (error) {
-      return `${path}\n${String(error)}`;
-    }
-  }));
-  const remaining = paths.length - PROPERTY_DETAILS_LIMIT;
+let nextPropertiesRequestId = 0;
 
-  if (remaining > 0) {
-    details.push(i18n.global.t('fileBrowser.propertyDetails.moreItems', { count: remaining }, remaining));
+export function showFileManagerProperties(paths: string[]) {
+  if (paths.length) {
+    propertiesRequest.value = {
+      id: ++nextPropertiesRequestId,
+      paths: [...new Set(paths)],
+    };
   }
+}
 
-  await message(details.join('\n\n'), { title: i18n.global.t('fileBrowser.actions.properties') });
+export function dismissFileManagerProperties(id: number) {
+  if (propertiesRequest.value?.id === id) {
+    propertiesRequest.value = null;
+  }
 }

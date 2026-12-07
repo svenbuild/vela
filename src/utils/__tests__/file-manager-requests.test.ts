@@ -1,26 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { expect, it, vi } from 'vitest';
-import { message } from '@tauri-apps/plugin-dialog';
-import { getFileProperties } from '@/utils/file-properties';
-import { showFileManagerProperties } from '@/utils/file-manager-requests';
+import { expect, it } from 'vitest';
+import {
+  dismissFileManagerProperties,
+  propertiesRequest,
+  showFileManagerProperties,
+} from '@/utils/file-manager-requests';
 
-vi.mock('@tauri-apps/plugin-dialog', () => ({ message: vi.fn() }));
-vi.mock('@/utils/file-properties', () => ({ getFileProperties: vi.fn() }));
+it('opens one selection and keeps a newer request open when the old dialog closes', () => {
+  showFileManagerProperties(['/a', '/a', '/b']);
+  const first = propertiesRequest.value!;
+  expect(first.paths).toEqual(['/a', '/b']);
 
-it('bounds the properties requests and reports the remaining items', async () => {
-  vi.mocked(getFileProperties).mockResolvedValue({
-    owner: 'owner',
-    group: 'group',
-    uid: 1,
-    gid: 1,
-    mode: 0o644,
-    symbolicMode: 'rw-r--r--',
-  });
-  const selection = Array.from({ length: 13 }, (_, index) => `/file-${index}`);
+  showFileManagerProperties([]);
+  expect(propertiesRequest.value).toBe(first);
 
-  await showFileManagerProperties(selection);
+  showFileManagerProperties(['/c']);
+  dismissFileManagerProperties(first.id);
+  expect(propertiesRequest.value?.paths).toEqual(['/c']);
 
-  expect(getFileProperties).toHaveBeenCalledTimes(10);
-  expect(message).toHaveBeenCalledWith(expect.stringContaining('3 more items'), expect.any(Object));
+  dismissFileManagerProperties(propertiesRequest.value!.id);
+  expect(propertiesRequest.value).toBeNull();
 });

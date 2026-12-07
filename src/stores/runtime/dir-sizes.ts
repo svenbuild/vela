@@ -15,6 +15,7 @@ export type SizeStatus = 'Complete' | 'Partial' | 'Error' | 'Loading';
 
 export interface DirSizeInfo {
   size: number;
+  allocatedSize?: number;
   status: SizeStatus;
   fileCount: number;
   dirCount: number;
@@ -26,6 +27,7 @@ export interface DirSizeInfo {
 export interface DirSizeResult {
   path: string;
   size: number;
+  allocated_size?: number;
   status: 'Complete' | 'Partial' | 'Timeout' | 'Error' | 'Cancelled';
   file_count: number;
   dir_count: number;
@@ -127,6 +129,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   function toSizeInfo(result: DirSizeResult): DirSizeInfo | null {
     const base = {
       size: result.size,
+      allocatedSize: result.allocated_size,
       fileCount: result.file_count,
       dirCount: result.dir_count,
       skippedCount: result.skipped_count ?? 0,
@@ -141,7 +144,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
 
     if (result.status === 'Partial' || result.status === 'Timeout') {
-      return result.size > 0
+      return result.size > 0 || result.file_count > 0 || result.dir_count > 0 || (result.skipped_count ?? 0) > 0
         ? {
             ...base,
             status: 'Partial',
@@ -239,12 +242,13 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     for (const progress of snapshot) {
       const path = normalizePath(progress.path);
 
-      if (!isFullScanRunning(path) || progress.size <= 0) {
+      if (!isFullScanRunning(path) || !(progress.size || progress.file_count || progress.dir_count)) {
         continue;
       }
 
       sizes.value.set(path, {
         size: progress.size,
+        allocatedSize: progress.allocated_size,
         status: 'Loading',
         fileCount: progress.file_count,
         dirCount: progress.dir_count,
@@ -320,9 +324,13 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       });
     }
 
-    await ensureDirSizeListeners();
-
     try {
+      await ensureDirSizeListeners();
+
+      if (!explicitRequestIsCurrent(path, requestId)) {
+        return null;
+      }
+
       const result = await invoke<DirSizeResult>('get_dir_size', {
         path,
         timeoutMs: null,
@@ -713,13 +721,13 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     const statusCenterStore = useStatusCenterStore();
 
     invalidateBatchRequests(path);
-    explicitPaths.delete(path);
+    const explicitlyRequested = explicitPaths.delete(path);
     explicitRequestIds.delete(path);
 
     try {
-      const cancelled = await invoke<boolean>('cancel_dir_size', { path });
+      const cancelled = await invoke<boolean>('cancel_dir_size', { path }) || explicitlyRequested;
 
-      if (cancelled) {
+      if (cancelled && !requestIsActive(path)) {
         pendingPaths.value.delete(path);
         sizes.value.delete(path);
 

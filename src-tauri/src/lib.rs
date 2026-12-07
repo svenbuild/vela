@@ -538,6 +538,7 @@ pub fn run() {
             system_integration::get_drive_eject_capabilities,
             system_integration::eject_drive,
             system_integration::get_file_properties,
+            system_integration::get_properties_metadata,
             system_integration::set_file_permissions,
             system_integration::set_file_executable,
             #[cfg(target_os = "linux")]

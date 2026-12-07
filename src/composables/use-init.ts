@@ -461,10 +461,7 @@ export function useInit() {
 
           await openLaunchTargets(request.targets);
 
-          if (request.propertiesPaths.length) {
-            void showFileManagerProperties(request.propertiesPaths)
-              .catch(error => console.error('Failed to show file properties:', error));
-          }
+          showFileManagerProperties(request.propertiesPaths);
         });
       }
     }, 'Failed to restore startup tabs:');

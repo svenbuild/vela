@@ -30,6 +30,7 @@ static WALK_HELPERS_STARTED: OnceLock<()> = OnceLock::new();
 #[derive(Default)]
 struct Totals {
     bytes: AtomicU64,
+    allocated_bytes: AtomicU64,
     files: AtomicU64,
     dirs: AtomicU64,
     skipped: AtomicU64,
@@ -38,6 +39,8 @@ struct Totals {
 impl Totals {
     fn add(&self, read: &DirectoryRead) {
         self.bytes.fetch_add(read.bytes, Ordering::Relaxed);
+        self.allocated_bytes
+            .fetch_add(read.allocated_bytes, Ordering::Relaxed);
         self.files.fetch_add(read.files, Ordering::Relaxed);
         self.dirs.fetch_add(read.dirs, Ordering::Relaxed);
         self.skipped.fetch_add(read.skipped, Ordering::Relaxed);
@@ -67,11 +70,23 @@ struct WalkQueue {
 #[derive(Default)]
 struct DirectoryRead {
     bytes: u64,
+    allocated_bytes: u64,
     files: u64,
     dirs: u64,
     skipped: u64,
     subdirectories: Vec<PathBuf>,
     fully_read: bool,
+}
+
+impl DirectoryRead {
+    fn add_file(&mut self, metadata: &fs::Metadata) {
+        self.bytes += metadata.len();
+        #[cfg(target_os = "linux")]
+        {
+            self.allocated_bytes += crate::utils::allocated_file_bytes(metadata);
+        }
+        self.files += 1;
+    }
 }
 
 struct Walk {
@@ -200,10 +215,7 @@ impl Walk {
                 continue;
             }
             match entry.metadata() {
-                Ok(metadata) if metadata.is_file() => {
-                    read.bytes += metadata.len();
-                    read.files += 1;
-                }
+                Ok(metadata) if metadata.is_file() => read.add_file(&metadata),
                 Ok(_) => {}
                 Err(_) => read.skipped += 1,
             }
@@ -237,6 +249,10 @@ impl Walk {
         progress
             .size
             .store(self.totals.bytes.load(Ordering::Relaxed), Ordering::Relaxed);
+        progress.allocated_size.store(
+            self.totals.allocated_bytes.load(Ordering::Relaxed),
+            Ordering::Relaxed,
+        );
         progress
             .file_count
             .store(self.totals.files.load(Ordering::Relaxed), Ordering::Relaxed);
@@ -255,6 +271,7 @@ impl Walk {
             None,
         );
         result.skipped_count = self.totals.skipped.load(Ordering::SeqCst);
+        result.allocated_size = self.totals.allocated_bytes.load(Ordering::SeqCst);
         result
     }
 }
@@ -273,6 +290,7 @@ fn cache_totals(path: &str, totals: &Totals, mtime: u64, status: CachedStatus) {
         path,
         CacheEntry {
             size: totals.bytes.load(Ordering::SeqCst),
+            allocated_size: totals.allocated_bytes.load(Ordering::SeqCst),
             file_count: totals.files.load(Ordering::SeqCst),
             dir_count: totals.dirs.load(Ordering::SeqCst),
             skipped_count: totals.skipped.load(Ordering::SeqCst),
@@ -437,10 +455,7 @@ pub(super) fn calculate_dir_size(
             continue;
         }
         match entry.metadata() {
-            Ok(metadata) if metadata.is_file() => {
-                root_read.bytes += metadata.len();
-                root_read.files += 1;
-            }
+            Ok(metadata) if metadata.is_file() => root_read.add_file(&metadata),
             Ok(_) => {}
             Err(_) => root_read.skipped += 1,
         }
