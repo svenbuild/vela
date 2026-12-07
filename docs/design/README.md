@@ -44,7 +44,7 @@ size, corners, gap, borders, fonts per role, own colours, presets, effects.
   segment, the highlighted menu item, the primary button (New, Continue,
   Apply), an open dropdown trigger.
 - Adjacent selected rows join into one shape (inner corners square).
-- Selection in an unfocused pane turns into an `s3` pill. Hover is `s2`.
+- Several selected rows in a row join into one block with small corners (`--vela-r-thumb`); a single selected row stays a pill. Selection in an unfocused pane turns into an `s3` pill. Hover is `s2`.
 - Fields, tabs, segmented tracks and secondary buttons are `s2` pills. Every
   row, tab, field and button is fully round; only panels, menus, dialogs and
   thumbnails use the radius tokens.
