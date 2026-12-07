@@ -6,7 +6,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
   CommandDialog,
   CommandEmpty,
@@ -16,6 +16,8 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
+import { useLanShareStore } from '@/stores/runtime/lan-share';
+import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 
 type PaletteCommand = {
@@ -25,10 +27,20 @@ type PaletteCommand = {
 };
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
+const lanShareStore = useLanShareStore();
+const statusCenterStore = useStatusCenterStore();
 const shortcutsStore = useShortcutsStore();
 const workspacesStore = useWorkspacesStore();
 const isOpen = ref(false);
+
+// LAN share and the status center open from their toolbar buttons, which exist on the navigator page.
+async function showNavigator() {
+  if (route.name !== 'navigator') {
+    await router.push({ name: 'navigator' });
+  }
+}
 
 const commands: PaletteCommand[] = [
   {
@@ -43,6 +55,22 @@ const commands: PaletteCommand[] = [
     titleKey: 'shortcuts.toggleSplitView',
     run: () => {
       workspacesStore.toggleSplitView();
+    },
+  },
+  {
+    id: 'navigator.lanShare',
+    titleKey: 'lanShare.toolbarTooltip',
+    run: async () => {
+      await showNavigator();
+      lanShareStore.isPopoverOpen = true;
+    },
+  },
+  {
+    id: 'navigator.statusCenter',
+    titleKey: 'statusCenter.title',
+    run: async () => {
+      await showNavigator();
+      statusCenterStore.open();
     },
   },
   {

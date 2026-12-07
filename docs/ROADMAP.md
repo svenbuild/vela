@@ -26,6 +26,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes |
 | Details and preview pane | done | yes |
 | Status bar | done | yes |
+| More room for the file panes: tighter top and bottom rows, LAN share and status center on demand, details drawer on small windows | done | Linux (isolated X11), [screenshots](design/screens/) `more-room-*` |
 | Animations (glide easing, 140 ms) | done | yes |
 | Appearance settings (themes, presets, own colours, theme files, fonts, density, shape, effects, layout, custom CSS) | done | yes, `docs/design/screens/appearance-*.png` |
 | Startup colour on Windows (window opens in the page colour of the last run) | done | Windows VM |

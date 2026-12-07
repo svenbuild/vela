@@ -18,11 +18,9 @@ import {
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DirEntry } from '@/types/dir-entry';
 import type { RelativeTimeTranslations } from '@/modules/navigator/components/file-browser/utils';
 import { getPathDisplayValue } from '@/utils/normalize-path';
-import { formatRelativeDateDisplay } from '@/utils/relative-date-display';
 import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
 import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 import {
@@ -31,19 +29,16 @@ import {
 } from '@/utils/dir-entry-link-metadata';
 const props = withDefaults(defineProps<{
   selectedEntry: DirEntry | null;
-  orientation?: 'vertical' | 'compact';
   propertyLayout?: 'rows' | 'stacked';
   useInternalScroll?: boolean;
 }>(), {
-  orientation: 'vertical',
   propertyLayout: 'rows',
   useInternalScroll: true,
 });
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const dirSizesStore = useDirSizesStore();
 const linkMetadataStore = useLinkMetadataStore();
-const userSettingsStore = useUserSettingsStore();
 
 const selectedEntryWithMetadata = computed(() => {
   return props.selectedEntry
@@ -60,17 +55,6 @@ const { clockRef: relativeDateClock } = useRelativeDateDisplayClock(() => {
 
   return !!(entry.modified_time || entry.created_time);
 });
-
-function formatPropertyDate(timestamp: number, relativeDisplay = true): string {
-  return formatRelativeDateDisplay({
-    timestamp,
-    referenceNowMs: relativeDateClock.value,
-    dateTimeOptions: userSettingsStore.userSettings.dateTime,
-    appLocale: locale.value,
-    translate: t,
-    relativeDisplay,
-  });
-}
 
 const dirSizeInfo = computed(() => {
   if (!props.selectedEntry?.is_dir) return null;
@@ -267,34 +251,6 @@ const properties = computed<PropertyItem[]>(() => {
   return items;
 });
 
-const compactItems = computed<string[]>(() => {
-  if (!selectedEntryWithMetadata.value) return [];
-
-  const entry = selectedEntryWithMetadata.value;
-  const items: string[] = [];
-
-  items.push(getDirEntryKindLabel(entry, t));
-
-  if (entry.is_file) {
-    items.push(formatBytes(entry.size));
-  }
-  else if (entry.is_dir) {
-    if (dirSizeDisplay.value) {
-      items.push(dirSizeDisplay.value);
-    }
-
-    if (entry.item_count !== null) {
-      items.push(t('fileBrowser.itemCount', { count: entry.item_count }));
-    }
-  }
-
-  if (entry.modified_time) {
-    items.push(formatPropertyDate(entry.modified_time));
-  }
-
-  return items;
-});
-
 watch(
   () => props.selectedEntry?.path,
   (path) => {
@@ -316,20 +272,8 @@ watch(
 </script>
 
 <template>
-  <div
-    v-if="orientation === 'compact'"
-    class="info-panel-properties info-panel-properties--compact"
-  >
-    <span
-      v-if="selectedEntry"
-      class="info-panel-properties__compact-text"
-    >
-      {{ compactItems.join(' · ') }}
-    </span>
-  </div>
   <component
     :is="useInternalScroll ? ScrollArea : 'div'"
-    v-else
     class="info-panel-properties"
     :class="{
       'info-panel-properties--inline': !useInternalScroll,
@@ -523,12 +467,6 @@ watch(
   padding: var(--vela-space-5) 0;
 }
 
-.info-panel-properties--compact {
-  overflow: hidden;
-  min-width: 0;
-  padding: 0;
-}
-
 .info-panel-properties--inline {
   flex: none;
 }
@@ -599,14 +537,6 @@ watch(
   color: var(--vela-fg);
   font: var(--vela-text-num)/1.4 var(--vela-font-mono);
   word-break: break-all;
-}
-
-.info-panel-properties__compact-text {
-  overflow: hidden;
-  color: hsl(var(--muted-foreground));
-  font-size: var(--vela-text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .info-panel-properties__item--size {

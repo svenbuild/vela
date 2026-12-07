@@ -67,15 +67,15 @@
   /* ---- density: 0 compact (design), 1 normal, 2 comfortable ---- */
   --vela-density: 0;
   --vela-row: calc(26px + 4px * var(--vela-density));         /* file row, nav item, menu item */
-  --vela-row-head: calc(24px + 2px * var(--vela-density));    /* column header */
+  --vela-row-head: calc(22px + 2px * var(--vela-density));    /* column header */
   --vela-control: calc(28px + 2px * var(--vela-density));     /* address bar, search, segmented track, icon buttons */
   --vela-control-sm: calc(24px + 2px * var(--vela-density));  /* buttons inside a track, round icon buttons in menus */
   --vela-tab: calc(26px + 2px * var(--vela-density));         /* tab pill */
   --vela-tab-width: 164px;     /* width of a tab pill */
-  --vela-tabstrip: calc(34px + 4px * var(--vela-density));    /* tab strip of a pane */
-  --vela-navrow: calc(36px + 4px * var(--vela-density));      /* back/forward/up/refresh + address + search */
-  --vela-commandbar: calc(44px + 4px * var(--vela-density));  /* top bar: New, commands, sort, view, window buttons */
-  --vela-statusbar: calc(24px + 2px * var(--vela-density));   /* bottom line of a pane */
+  --vela-tabstrip: calc(30px + 4px * var(--vela-density));    /* tab strip of a pane */
+  --vela-navrow: calc(34px + 4px * var(--vela-density));      /* back/forward/up/refresh + address + search */
+  --vela-commandbar: calc(40px + 4px * var(--vela-density));  /* top bar: New, commands, sort, view, window buttons */
+  --vela-statusbar: calc(22px + 2px * var(--vela-density));   /* bottom line of a pane */
   --vela-icon: 16px;           /* icons in rows, menus, buttons */
   --vela-icon-stroke: 1.7;     /* lucide stroke width everywhere */
 

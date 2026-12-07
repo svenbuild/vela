@@ -4,18 +4,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { InfoIcon } from '@lucide/vue';
-import { Button } from '@/components/ui/button';
-import { Drawer, DrawerContent } from '@/components/ui/drawer';
-import InfoPanelHeader from './info-panel-header.vue';
-import InfoPanelPreview from './info-panel-preview.vue';
-import InfoPanelProperties from './info-panel-properties.vue';
 import InfoPanelResizableLayout from './info-panel-resizable-layout.vue';
-import InfoPanelDrawerLayout from './info-panel-drawer-layout.vue';
 import type { DirEntry } from '@/types/dir-entry';
-import { useIsSmallScreen } from '@/composables/use-responsive-query';
 
 const props = defineProps<{
   selectedEntry: DirEntry | null;
@@ -23,63 +14,18 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const isCompact = useIsSmallScreen();
-const isDrawerOpen = ref(false);
 </script>
 
 <template>
   <div class="info-panel info-panel-hover-reveal">
-    <div
-      v-if="!isCompact"
-      class="info-panel__title vela-label"
-    >
+    <div class="info-panel__title vela-label">
       {{ t('vela.details') }}
     </div>
     <InfoPanelResizableLayout
-      v-if="!isCompact"
       :selected-entry="props.selectedEntry"
       :is-current-dir="props.isCurrentDir"
     />
-    <template v-else>
-      <InfoPanelPreview
-        :selected-entry="props.selectedEntry"
-        :is-current-dir="props.isCurrentDir"
-      />
-      <InfoPanelHeader
-        :selected-entry="props.selectedEntry"
-        :show-reset-button="false"
-      />
-      <InfoPanelProperties
-        :selected-entry="props.selectedEntry"
-        orientation="compact"
-      />
-      <Button
-        size="xs"
-        variant="ghost"
-        class="info-panel__expand-btn"
-        @click="isDrawerOpen = true"
-      >
-        <InfoIcon :size="16" />
-      </Button>
-    </template>
   </div>
-
-  <Drawer
-    v-if="isCompact"
-    :open="isDrawerOpen"
-    direction="bottom"
-    :should-scale-background="false"
-    @update:open="isDrawerOpen = $event"
-  >
-    <DrawerContent class="info-panel-compact-drawer">
-      <div class="info-panel-compact-drawer__body">
-        <InfoPanelDrawerLayout
-          :selected-entry="props.selectedEntry"
-          :is-current-dir="props.isCurrentDir"
-        />
-      </div>
-    </DrawerContent>
-  </Drawer>
 </template>
 
 <style scoped>
@@ -101,110 +47,5 @@ const isDrawerOpen = ref(false);
   background-color: var(--vela-s1);
   container-name: info-panel;
   container-type: inline-size;
-}
-
-@media (width <= 800px) {
-  .info-panel {
-    display: grid;
-    overflow: hidden;
-    width: 100%;
-    min-width: unset;
-    height: auto;
-    container-type: normal;
-    gap: var(--vela-space-1) var(--vela-pad-pill);
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-  }
-
-  .info-panel :deep(.info-panel-preview) {
-    overflow: hidden;
-    width: 48px;
-    height: 48px;
-    align-self: center;
-    border-radius: var(--radius-xs);
-    grid-column: 1;
-    grid-row: 1 / 3;
-  }
-
-  .info-panel :deep(.info-panel-preview) svg {
-    width: var(--vela-control);
-    height: var(--vela-control);
-  }
-
-  .info-panel :deep(.info-panel-header) {
-    overflow: hidden;
-    height: auto;
-    min-height: unset;
-    align-self: end;
-    padding: 0;
-    border-bottom: none;
-    gap: var(--vela-space-3);
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .info-panel :deep(.info-panel-header__icon) {
-    display: none;
-  }
-
-  .info-panel :deep(.info-panel-header__name) {
-    font-size: var(--vela-text-md);
-    line-height: 1.3;
-  }
-
-  .info-panel :deep(.info-panel-properties) {
-    overflow: hidden;
-    min-width: 0;
-    height: auto;
-    align-self: start;
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .info-panel__expand-btn {
-    align-self: center;
-    color: hsl(var(--muted-foreground));
-    grid-column: 3;
-    grid-row: 1 / 3;
-  }
-}
-</style>
-
-<style>
-.info-panel-compact-drawer.vela-ui-drawer-content {
-  display: flex;
-  overflow: hidden;
-  width: 100%;
-  height: min(65vh, calc(100vh - var(--window-toolbar-height) - 8px));
-  min-height: 240px;
-  max-height: calc(100vh - var(--window-toolbar-height) - 8px);
-  flex-direction: column;
-  padding: var(--vela-space-3);
-  padding-top: 0;
-  border-color: hsl(var(--border));
-  margin-top: 0;
-  background-color: hsl(var(--background-2));
-}
-
-.info-panel-compact-drawer__body {
-  display: flex;
-  overflow: hidden;
-  width: 100%;
-  min-height: 0;
-  flex: 1;
-  padding-top: var(--vela-space-4);
-}
-
-.info-panel-compact-drawer__body > .info-panel-drawer-layout {
-  min-height: 0;
-  flex: 1;
-}
-
-.info-panel-compact-drawer__body > .info-panel-drawer-layout.vela-ui-scroll-area {
-  height: 100%;
-}
-
-.info-panel-compact-drawer__body .vela-ui-scroll-area__viewport {
-  max-height: 100%;
 }
 </style>

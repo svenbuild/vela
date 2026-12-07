@@ -18,6 +18,8 @@ import { CommandBar, VelaMark } from '@/modules/command-bar';
 import { clearDocumentTextSelection } from '@/utils/document-selection';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useLanShareStore } from '@/stores/runtime/lan-share';
+import { useStatusCenterStore } from '@/stores/runtime/status-center';
 
 interface ToolbarDragSession {
   pointerId: number;
@@ -35,6 +37,8 @@ const { t } = useI18n();
 const appWindow = getCurrentWindow();
 const appWindowStore = useAppWindowStore();
 const userSettingsStore = useUserSettingsStore();
+const lanShareStore = useLanShareStore();
+const statusCenterStore = useStatusCenterStore();
 
 let toolbarDragSession: ToolbarDragSession | null = null;
 let shouldSuppressNextToolbarClick = false;
@@ -48,8 +52,13 @@ const shouldShowGlobalSearchButton = computed(() => {
   return route.name === 'home' || route.name === 'navigator';
 });
 
-const shouldShowNavigatorToolbarExtras = computed(() => {
-  return route.name === 'navigator';
+// LAN share and the status center take room only while they have something to show.
+// Otherwise they open from the More menu of the command bar or the command palette.
+const shouldShowLanShareButton = computed(() => {
+  return route.name === 'navigator' && (lanShareStore.activeSession !== null || lanShareStore.isPopoverOpen);
+});
+const shouldShowStatusCenterButton = computed(() => {
+  return route.name === 'navigator' && (statusCenterStore.hasActiveOperations || statusCenterStore.isOpen);
 });
 
 function clearToolbarClickSuppression() {
@@ -203,8 +212,8 @@ onBeforeUnmount(() => {
       <Spacer class="window-toolbar-spacer" />
       <div class="window-toolbar-secondary-teleport-target" />
       <div class="window-toolbar-tertiary">
-        <LanShareToolbarButton v-if="shouldShowNavigatorToolbarExtras" />
-        <StatusCenterToolbarButton v-if="shouldShowNavigatorToolbarExtras" />
+        <LanShareToolbarButton v-if="shouldShowLanShareButton" />
+        <StatusCenterToolbarButton v-if="shouldShowStatusCenterButton" />
         <GlobalSearchToolbarButton v-if="shouldShowGlobalSearchButton" />
       </div>
       <span class="vela-vsep" />

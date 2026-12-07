@@ -53,13 +53,14 @@ size, corners, gap, borders, fonts per role, own colours, presets, effects.
 
 ## Layout
 
-- Command bar (44) on top acts on the focused pane: New, cut, copy, paste,
-  rename, share, delete, Sort, View, Filter, more; split and details pane
-  toggles and the window buttons on the right.
+- Command bar (40) on top acts on the focused pane: New, cut, copy, paste,
+  rename, delete, Sort, View, Filter, more; split and details pane
+  toggles and the window buttons on the right. LAN share and the status
+  center show a button there only while they are in use.
 - Floating panels on `bg` with a 6 px gap: navigation pane (208), file panes,
   details pane (248). Panel radius 16, scaled by Glyph's corners setting.
-- Each pane: tab strip (34, tabs 26), nav row (36: back, forward, up, refresh,
-  breadcrumb, search), column header (24), rows (26), status line (24).
+- Each pane: tab strip (30, tabs 26), nav row (34: back, forward, up, refresh,
+  breadcrumb, search), column header (22), rows (26), status line (22).
 - Split: up to 16 panes, nested horizontal or vertical splits. A pane is at
   least 280 × 180 px; below 600 px width the Type column hides. The focused
   pane gets a 1 px `s3` border and the dot.

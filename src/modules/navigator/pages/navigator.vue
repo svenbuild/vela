@@ -49,7 +49,7 @@ import {
 } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
 import { provideFileBrowserInternalDropHandler } from '@/modules/navigator/components/file-browser/composables/use-file-browser-internal-drop';
 import { isBackspaceForOpenFilter } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
-import { InfoPanel } from '@/modules/navigator/components/info-panel';
+import { InfoPanel, InfoPanelDrawer } from '@/modules/navigator/components/info-panel';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
 import { NavigatorToolbarActions } from '@/modules/navigator/components/navigator-toolbar-actions';
@@ -241,6 +241,19 @@ const {
   hideInfoPanelAnimated,
   isInfoPanelVisibilityAnimating,
 });
+// Small windows show the details in a bottom drawer, so they keep the stored side pane setting.
+const isInfoDrawerOpen = ref(false);
+const isDetailsShown = computed(() => (isSmallScreen.value ? isInfoDrawerOpen.value : showInfoPanel.value));
+
+async function handleToggleDetails() {
+  if (isSmallScreen.value) {
+    isInfoDrawerOpen.value = !isInfoDrawerOpen.value;
+    return;
+  }
+
+  await handleToggleInfoPanel();
+}
+
 const infoPanelDefaultSize = ref(showInfoPanel.value ? infoPanelWidthDefault.value : 0);
 
 function syncInfoPanelDefaultSize() {
@@ -255,6 +268,8 @@ watch(isSmallScreen, (smallScreen) => {
   if (smallScreen) {
     return;
   }
+
+  isInfoDrawerOpen.value = false;
 
   syncInfoPanelDefaultSize();
 }, { flush: 'sync' });
@@ -1199,7 +1214,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('splitPaneDown', () => workspacesStore.splitPane('bottom'));
   shortcutsStore.registerHandler('closePane', () => workspacesStore.closePane());
   shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
-  shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
+  shortcutsStore.registerHandler('toggleInfoPanel', handleToggleDetails);
 
   for (const viewMode of NAVIGATOR_VIEW_MODES) {
     shortcutsStore.registerHandler(getViewModeShortcutId(viewMode), () => setCurrentFolderViewMode(viewMode));
@@ -1242,23 +1257,19 @@ onUnmounted(() => {
 <template>
   <NavigatorToolbarActions
     :is-split-view="isSplitView"
-    :show-info-panel="showInfoPanel"
+    :show-info-panel="isDetailsShown"
     :is-global-search-open="globalSearchStore.isOpen"
     @toggle-split-view="workspacesStore.toggleSplitView()"
-    @toggle-info-panel="handleToggleInfoPanel"
+    @toggle-info-panel="handleToggleDetails"
   />
   <div class="navigator-page">
     <div class="navigator-page__main">
-      <div
+      <InfoPanelDrawer
         v-if="isSmallScreen"
-        class="navigator-page__compact-header"
-      >
-        <InfoPanel
-          v-if="showInfoPanel"
-          :selected-entry="infoPanelEntry"
-          :is-current-dir="selectedEntries.length === 0 && !!currentDirEntry"
-        />
-      </div>
+        v-model:open="isInfoDrawerOpen"
+        :selected-entry="infoPanelEntry"
+        :is-current-dir="selectedEntries.length === 0 && !!currentDirEntry"
+      />
       <div
         v-if="!isSmallScreen"
         class="navigator-page__workspace"
@@ -1549,25 +1560,5 @@ onUnmounted(() => {
 .navigator-page__search-panel {
   min-width: var(--vela-pane-min-width);
   flex: 1;
-}
-
-.navigator-page__compact-header {
-  display: flex;
-  overflow: hidden;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  flex-shrink: 0;
-}
-
-.navigator-page__compact-header :deep(.info-panel) {
-  padding: var(--vela-space-4);
-  border-radius: 0;
-}
-
-@media (width <= 800px) {
-  .navigator-page__main {
-    flex-direction: column;
-  }
 }
 </style>

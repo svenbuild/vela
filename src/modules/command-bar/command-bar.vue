@@ -19,7 +19,6 @@ import {
   LayoutListIcon,
   PlusIcon,
   ScissorsIcon,
-  Share2Icon,
   TextCursorInputIcon,
   Trash2Icon,
 } from '@lucide/vue';
@@ -41,9 +40,10 @@ import {
 } from '@/components/ui/tooltip';
 import { useShortcutsStore, type ShortcutId } from '@/stores/runtime/shortcuts';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
+import { useLanShareStore } from '@/stores/runtime/lan-share';
+import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
 import FileBrowserPaneOptionsMenu from '@/modules/navigator/components/file-browser/file-browser-pane-options-menu.vue';
 import CommandBarSortItems from './command-bar-sort-items.vue';
 
@@ -51,9 +51,10 @@ const { t } = useI18n();
 const route = useRoute();
 const shortcutsStore = useShortcutsStore();
 const clipboardStore = useClipboardStore();
+const lanShareStore = useLanShareStore();
+const statusCenterStore = useStatusCenterStore();
 const navigatorSelectionStore = useNavigatorSelectionStore();
 const workspacesStore = useWorkspacesStore();
-const { handleContextMenuAction } = useDirEntryActions();
 
 const activePath = computed(() => {
   const tab = workspacesStore.currentTab;
@@ -92,12 +93,6 @@ const clipboardCommands = computed(() => [
     enabled: hasSelection.value,
   },
   {
-    id: 'share',
-    icon: Share2Icon,
-    label: t('fileBrowser.actions.share'),
-    enabled: hasSelection.value,
-  },
-  {
     id: 'delete',
     icon: Trash2Icon,
     label: t('fileBrowser.actions.delete'),
@@ -109,15 +104,6 @@ function runShortcut(id: ShortcutId) {
   void shortcutsStore.executeShortcut(id);
 }
 
-function runClipboardCommand(id: typeof clipboardCommands.value[number]['id']) {
-  if (id === 'share') {
-    handleContextMenuAction('share', selectedEntries.value);
-    return;
-  }
-
-  runShortcut(id);
-}
-
 // When the window gets narrow, the groups wrap onto a second, clipped line of their row.
 // Those groups are hidden and their commands appear in the More menu instead.
 const groupsRef = ref<HTMLElement | null>(null);
@@ -127,7 +113,23 @@ const moreButtonRef = ref<HTMLElement | null>(null);
 const isClipboardGroupHidden = ref(false);
 const isViewGroupHidden = ref(false);
 const isViewMenuOpen = ref(false);
-let openViewMenuAfterMoreCloses = false;
+let runAfterMoreCloses: (() => void) | null = null;
+
+function openViewMenu() {
+  isViewMenuOpen.value = true;
+}
+
+function openLanShare() {
+  lanShareStore.isPopoverOpen = true;
+}
+
+function openStatusCenter() {
+  statusCenterStore.open();
+}
+
+function openAfterMoreCloses(open: () => void) {
+  runAfterMoreCloses = open;
+}
 
 function isOutsideRow(group: HTMLElement | null, row: DOMRect) {
   const rect = group?.getBoundingClientRect();
@@ -147,19 +149,16 @@ function updateHiddenGroups() {
 
 useResizeObserver([groupsRef, clipboardGroupRef, viewGroupRef], updateHiddenGroups);
 
-function openViewMenuFromMore() {
-  openViewMenuAfterMoreCloses = true;
-}
-
-// The View menu opens once the More menu has closed, so the More menu does not take the focus back.
+// Menus and popovers opened from the More menu open once it has closed, so it does not take the focus back.
 function handleMoreMenuCloseAutoFocus(event: Event) {
-  if (!openViewMenuAfterMoreCloses) {
+  if (!runAfterMoreCloses) {
     return;
   }
 
-  openViewMenuAfterMoreCloses = false;
+  const action = runAfterMoreCloses;
+  runAfterMoreCloses = null;
   event.preventDefault();
-  isViewMenuOpen.value = true;
+  action();
 }
 </script>
 
@@ -216,7 +215,7 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
               class="vela-icon-button"
               :disabled="!command.enabled"
               :aria-label="command.label"
-              @click="runClipboardCommand(command.id)"
+              @click="runShortcut(command.id)"
             >
               <component
                 :is="command.icon"
@@ -307,7 +306,7 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
             v-for="command in clipboardCommands"
             :key="command.id"
             :disabled="!command.enabled"
-            @select="runClipboardCommand(command.id)"
+            @select="runShortcut(command.id)"
           >
             <component
               :is="command.icon"
@@ -329,7 +328,7 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
           </DropdownMenuSub>
           <DropdownMenuItem
             :disabled="!canEditFolder"
-            @select="openViewMenuFromMore"
+            @select="openAfterMoreCloses(openViewMenu)"
           >
             <LayoutListIcon class="vela-icon" />
             {{ t('vela.commandBar.view') }}
@@ -370,6 +369,19 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
         >
           {{ t('shortcuts.openCurrentDirInTerminal') }}
           <DropdownMenuShortcut>{{ shortcutsStore.getShortcutLabel('openTerminal') }}</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          :disabled="!isNavigator"
+          @select="openAfterMoreCloses(openLanShare)"
+        >
+          {{ t('lanShare.toolbarTooltip') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          :disabled="!isNavigator"
+          @select="openAfterMoreCloses(openStatusCenter)"
+        >
+          {{ t('statusCenter.title') }}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
