@@ -1988,7 +1988,10 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
   function checkShortcutConditions(
     definition: ShortcutDefinition,
     registration?: HandlerRegistration,
-    options?: { ignoreRouteScope?: boolean; ignoreInputField?: boolean },
+    options?: {
+      ignoreRouteScope?: boolean;
+      ignoreInputField?: boolean;
+    },
   ): boolean {
     if (!options?.ignoreRouteScope && !isShortcutScopeRouteActive(definition.scope)) {
       return false;
@@ -2016,7 +2019,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
 
     return true;
   }
-
 
   function canPreventDefaultForShortcut(shortcutId: ShortcutId): boolean {
     const definition = getShortcutDefinition(shortcutId);

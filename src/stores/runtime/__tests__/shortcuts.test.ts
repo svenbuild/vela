@@ -90,15 +90,24 @@ describe('shortcuts store', () => {
 
     for (const name of ['home', 'gallery', 'dashboard', 'trash', 'settings']) {
       routerCurrentRouteMock.value = { name };
-      await shortcutsStore.handleMouseDown(new MouseEvent('mousedown', { button: 3, cancelable: true }));
-      await shortcutsStore.handleMouseDown(new MouseEvent('mousedown', { button: 4, cancelable: true }));
+      await shortcutsStore.handleMouseDown(new MouseEvent('mousedown', {
+        button: 3,
+        cancelable: true,
+      }));
+      await shortcutsStore.handleMouseDown(new MouseEvent('mousedown', {
+        button: 4,
+        cancelable: true,
+      }));
     }
 
     expect(pageBack).toHaveBeenCalledTimes(5);
     expect(pageForward).toHaveBeenCalledTimes(5);
 
     routerCurrentRouteMock.value = { name: 'navigator' };
-    const paneEvent = new MouseEvent('mousedown', { button: 3, cancelable: true });
+    const paneEvent = new MouseEvent('mousedown', {
+      button: 3,
+      cancelable: true,
+    });
     await expect(shortcutsStore.handleMouseDown(paneEvent)).resolves.toBe(true);
     expect(paneBack).toHaveBeenCalledTimes(1);
     expect(pageBack).toHaveBeenCalledTimes(5);
@@ -111,9 +120,13 @@ describe('shortcuts store', () => {
     const escape = vi.fn(() => true);
     shortcutsStore.registerHandler('leaveSettings', leaveSettings);
     shortcutsStore.registerHandler('escape', escape);
-    const pressEscape = () => shortcutsStore.handleKeydown(
-      new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true }),
-    );
+    function pressEscape() {
+      return shortcutsStore.handleKeydown(new KeyboardEvent('keydown', {
+        key: 'Escape',
+        code: 'Escape',
+        cancelable: true,
+      }));
+    }
 
     routerCurrentRouteMock.value = { name: 'settings' };
     await pressEscape();
