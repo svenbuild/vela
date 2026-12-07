@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import type { DirEntry } from '@/types/dir-entry';
+import { toNativePathSeparators } from '@/utils/normalize-path';
 import { isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
 
 export type VirtualLocationActionContext = {
@@ -96,7 +97,7 @@ export function getVirtualLocationActionContext(
     isBrowsingVirtualLocations: isBrowsingVirtualLocations(currentDirectoryPath),
     actionDirectoryPath: resolveActionDirectoryPath(entries, currentDirectoryPath),
     actionTargetEntries,
-    actionTargetPathsText: actionTargetEntries.map(entry => entry.path).join('\n'),
+    actionTargetPathsText: actionTargetEntries.map(entry => toNativePathSeparators(entry.path)).join('\n'),
   };
 }
 

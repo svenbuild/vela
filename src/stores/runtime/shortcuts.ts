@@ -108,6 +108,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   },
   {
     id: 'toggleFilter',
+    bindingSlot: 0,
     labelKey: 'shortcuts.focusUnfocusFilterField',
     defaultKeys: {
       ctrl: true,
@@ -120,10 +121,55 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'toggleFilter',
+    bindingSlot: 1,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.focusUnfocusFilterField',
+    defaultKeys: {
+      ctrl: true,
+      key: 'e',
+    },
+    scope: 'navigator',
+    conditions: {
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'toggleFilter',
+    bindingSlot: 2,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.focusUnfocusFilterField',
+    defaultKeys: {
+      key: 'F3',
+    },
+    scope: 'navigator',
+    conditions: {
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'reloadCurrentDirectory',
+    bindingSlot: 0,
     labelKey: 'shortcuts.reloadCurrentDirectory',
     defaultKeys: {
       key: 'F5',
+    },
+    scope: 'navigator',
+    conditions: {
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'reloadCurrentDirectory',
+    bindingSlot: 1,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.reloadCurrentDirectory',
+    defaultKeys: {
+      ctrl: true,
+      key: 'r',
     },
     scope: 'navigator',
     conditions: {
@@ -158,10 +204,40 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   },
   {
     id: 'toggleAddressBar',
+    bindingSlot: 0,
     labelKey: 'shortcuts.toggleAddressBar',
     defaultKeys: {
       ctrl: true,
       key: 'l',
+    },
+    scope: 'navigator',
+    conditions: {
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'toggleAddressBar',
+    bindingSlot: 1,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.toggleAddressBar',
+    defaultKeys: {
+      alt: true,
+      key: 'd',
+    },
+    scope: 'navigator',
+    conditions: {
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'toggleAddressBar',
+    bindingSlot: 2,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.toggleAddressBar',
+    defaultKeys: {
+      key: 'F4',
     },
     scope: 'navigator',
     conditions: {
@@ -247,10 +323,44 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   },
   {
     id: 'toggleInfoPanel',
+    bindingSlot: 0,
     labelKey: 'shortcuts.toggleInfoPanel',
     defaultKeys: {
       alt: true,
       key: 'e',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'toggleInfoPanel',
+    bindingSlot: 1,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.toggleInfoPanel',
+    defaultKeys: {
+      alt: true,
+      key: 'p',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'toggleInfoPanel',
+    bindingSlot: 2,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.toggleInfoPanel',
+    defaultKeys: {
+      alt: true,
+      shift: true,
+      key: 'p',
     },
     scope: 'navigator',
     conditions: {
@@ -740,6 +850,21 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'navigateHistoryBack',
+    bindingSlot: 2,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.navigateHistoryBack',
+    defaultKeys: {
+      key: 'Backspace',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'navigateHistoryForward',
     bindingSlot: 0,
     labelKey: 'shortcuts.navigateHistoryForward',
@@ -967,7 +1092,16 @@ function mergeShortcutDefinitionsWithUserAlternateRows(
 
     if (!primaryTemplate) continue;
 
+    const builtinSlots = new Set(
+      baseDefinitions
+        .filter(definition => definition.id === currentShortcutId)
+        .map(definition => definition.bindingSlot ?? 0),
+    );
+
     for (const bindingSlot of extraSlots) {
+      // A user slot taken over by a newer built-in default keeps its keys on that built-in row
+      if (builtinSlots.has(bindingSlot)) continue;
+
       merged.push({
         id: primaryTemplate.id,
         bindingSlot,
@@ -2006,14 +2140,13 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
       return false;
     }
 
-    const reloadDirectoryKeys = getShortcutKeys('reloadCurrentDirectory');
+    const matchingShortcutCandidates = findAllMatchingShortcuts(event);
 
-    if (reloadDirectoryKeys.key && matchesShortcut(event, reloadDirectoryKeys)) {
+    // Every reload binding must stop the webview reload before the async refresh starts.
+    if (matchingShortcutCandidates.includes('reloadCurrentDirectory')) {
       event.preventDefault();
       event.stopPropagation();
     }
-
-    const matchingShortcutCandidates = findAllMatchingShortcuts(event);
 
     let matchingShortcutIds = matchingShortcutCandidates;
 

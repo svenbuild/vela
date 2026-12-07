@@ -7,7 +7,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { USER_SETTINGS_SCHEMA_VERSION } from '@/stores/schemas/user-settings';
+import { USER_SETTINGS_SCHEMA_VERSION, USER_SETTINGS_SCHEMA_VERSION_KEY } from '@/stores/schemas/user-settings';
 import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 import {
   USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT,
@@ -399,6 +399,20 @@ describe('user settings infusion blend settings', () => {
       recovery: null,
     };
   }
+
+  it('stores the latest schema version for a new profile, so the next start keeps its defaults', async () => {
+    const userSettingsStore = useUserSettingsStore();
+    await userSettingsStore.init({
+      status: 'missing',
+      data: null,
+      schemaVersion: null,
+      error: null,
+      recovery: null,
+    } as unknown as StartupStorageFileBootstrap);
+
+    expect(lazyStoreSetMock).toHaveBeenCalledWith(USER_SETTINGS_SCHEMA_VERSION_KEY, USER_SETTINGS_SCHEMA_VERSION);
+    expect(userSettingsStore.userSettings.navigator.enableBoxSelection).toBe(true);
+  });
 
   it('loads old settings without blend target and fill color unchanged', async () => {
     const userSettingsStore = useUserSettingsStore();

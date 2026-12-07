@@ -2,13 +2,22 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager, Runtime,
 };
 
-use crate::main_window;
+use crate::{archive, copy_move_job, delete_job, main_window};
+
+/// The outside close request the page has not answered yet, 0 when none.
+static PENDING_CLOSE: AtomicU64 = AtomicU64::new(0);
+#[cfg(windows)]
+static CLOSE_REQUESTS: AtomicU64 = AtomicU64::new(0);
+#[cfg(windows)]
+const CLOSE_ANSWER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 
 fn build_tray_menu<R: Runtime>(
     app: &AppHandle<R>,
@@ -151,4 +160,56 @@ pub fn update_tray_shortcut(app: tauri::AppHandle, shortcut: String) {
 
 pub fn quit_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     app.exit(0);
+}
+
+/// Asks the page to save its tabs and quit. A page that has not loaded or hangs does not answer,
+/// so Vela then quits from here.
+#[cfg(windows)]
+pub fn request_close(app: &AppHandle, event: &str) {
+    use tauri::Emitter;
+
+    let id = CLOSE_REQUESTS.fetch_add(1, Ordering::SeqCst) + 1;
+    PENDING_CLOSE.store(id, Ordering::SeqCst);
+    let _ = app.emit_to(main_window::LABEL, event, ());
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(CLOSE_ANSWER_TIMEOUT);
+        if PENDING_CLOSE
+            .compare_exchange(id, 0, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
+            log::warn!("The page did not answer the close request, quitting from Rust");
+            quit_or_hide(&app);
+        }
+    });
+}
+
+fn hide_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(main_window::LABEL) {
+        let _ = window.hide();
+    }
+}
+
+/// Hides instead while a copy, move, delete or archive job still writes.
+fn quit_or_hide(app: &AppHandle) {
+    if copy_move_job::has_running_jobs()
+        || delete_job::has_running_jobs()
+        || archive::jobs::has_running_jobs()
+    {
+        hide_main(app);
+    } else {
+        quit_app(app);
+    }
+}
+
+#[tauri::command]
+pub fn quit(app: AppHandle) {
+    PENDING_CLOSE.store(0, Ordering::SeqCst);
+    quit_or_hide(&app);
+}
+
+#[tauri::command]
+pub fn hide_main_window(app: AppHandle) {
+    PENDING_CLOSE.store(0, Ordering::SeqCst);
+    hide_main(&app);
 }

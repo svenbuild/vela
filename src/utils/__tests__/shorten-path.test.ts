@@ -2,8 +2,15 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { shortenPath } from '@/utils/shorten-path';
+
+const platformState = vi.hoisted(() => ({ isWindows: false }));
+
+vi.mock('@/utils/platform-info', () => ({
+  isPlatformInfoInitialized: () => platformState.isWindows,
+  getPlatformInfo: () => ({ isWindows: platformState.isWindows }),
+}));
 
 describe('shortenPath', () => {
   it('keeps short paths as they are', () => {
@@ -32,5 +39,13 @@ describe('shortenPath', () => {
   it('gives the name the space a short parent does not need', () => {
     expect(shortenPath('C:/one/two/three/four/docs/a-long-but-still-fitting-name.txt'))
       .toBe('C:/…/docs/a-long-but-still-fitting-name.txt');
+  });
+
+  it('shows Windows paths with backslashes', () => {
+    platformState.isWindows = true;
+    expect(shortenPath('C:/Users/me/Documents/projects/2026/client/reports/summary.txt'))
+      .toBe('C:\\…\\reports\\summary.txt');
+    expect(shortenPath('//server/share/notes.txt')).toBe('\\\\server\\share\\notes.txt');
+    platformState.isWindows = false;
   });
 });

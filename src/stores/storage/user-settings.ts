@@ -163,7 +163,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       listSortDirection: 'asc',
       gridSortColumn: 'name',
       gridSortDirection: 'asc',
-      enableBoxSelection: false,
+      enableBoxSelection: true,
       increaseFileViewGaps: false,
       grouping: 'none',
       foldersFirst: true,
@@ -747,6 +747,10 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
     if (!loadedFromBootstrap) {
       await loadUserSettings();
+    }
+    else if (resolvedBootstrapFile?.status === 'missing') {
+      // A new profile starts at the latest schema, so the next start does not migrate it from 0.
+      await setUserSettingsStorage(USER_SETTINGS_SCHEMA_VERSION_KEY, USER_SETTINGS_SCHEMA_VERSION);
     }
 
     initTheme();
