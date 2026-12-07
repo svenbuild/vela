@@ -1389,7 +1389,10 @@
     "searchApps": "Tìm ứng dụng",
     "otherApps": "Ứng dụng khác",
     "itemCount": "{count} mục",
-    "alwaysUseForType": "Luôn dùng ứng dụng này cho tệp {type}"
+    "alwaysUseForType": "Luôn dùng ứng dụng này cho tệp {type}",
+    "chooseAnotherAppOneFile": "Chọn ứng dụng khác (chỉ chọn một tệp)",
+    "failedToSetDefault": "Không thể đặt ứng dụng mặc định",
+    "mimeappsSymlink": "~/.config/mimeapps.list là liên kết do công cụ khác quản lý. Hãy đổi ứng dụng mặc định ở đó."
   },
   "moreOptions": {
     "loading": "Đang tải tùy chọn...",

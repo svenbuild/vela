@@ -1423,7 +1423,10 @@
     "searchApps": "Որոնել հավելվածներ",
     "otherApps": "Այլ հավելվածներ",
     "itemCount": "{count} տարր",
-    "alwaysUseForType": "Միշտ օգտագործել այս հավելվածը {type} ֆայլերի համար"
+    "alwaysUseForType": "Միշտ օգտագործել այս հավելվածը {type} ֆայլերի համար",
+    "chooseAnotherAppOneFile": "Ընտրել այլ հավելված (ընտրեք միայն մեկ ֆայլ)",
+    "failedToSetDefault": "Չհաջողվեց սահմանել լռելյայն հավելվածը",
+    "mimeappsSymlink": "~/.config/mimeapps.list-ը այլ գործիքի կողմից կառավարվող հղում է։ Փոխեք լռելյայն հավելվածները այնտեղ։"
   },
   "moreOptions": {
     "loading": "Տարներակների բեռնում...",

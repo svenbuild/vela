@@ -1389,7 +1389,10 @@
     "searchApps": "アプリを検索",
     "otherApps": "その他のアプリ",
     "itemCount": "{count} 個の項目",
-    "alwaysUseForType": "{type} ファイルには常にこのアプリを使う"
+    "alwaysUseForType": "{type} ファイルには常にこのアプリを使う",
+    "chooseAnotherAppOneFile": "別のアプリを選択（ファイルを 1 つだけ選択）",
+    "failedToSetDefault": "既定のアプリを設定できませんでした",
+    "mimeappsSymlink": "~/.config/mimeapps.list は別のツールが管理するリンクです。既定のアプリはそちらで変更してください。"
   },
   "moreOptions": {
     "loading": "オプションを読み込み中...",

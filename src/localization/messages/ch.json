@@ -1389,7 +1389,10 @@
     "searchApps": "搜索应用",
     "otherApps": "其他应用",
     "itemCount": "{count} 个项目",
-    "alwaysUseForType": "始终使用此应用打开 {type} 文件"
+    "alwaysUseForType": "始终使用此应用打开 {type} 文件",
+    "chooseAnotherAppOneFile": "选择其他应用（请只选择一个文件）",
+    "failedToSetDefault": "无法设置默认应用",
+    "mimeappsSymlink": "~/.config/mimeapps.list 是由其他工具管理的链接。请在那里更改默认应用。"
   },
   "moreOptions": {
     "loading": "正在加载选项...",

@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
@@ -16,6 +16,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuSubContent,
 } from '@/components/ui/context-menu';
+import { toast, ToastStatic } from '@/components/ui/toaster';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { openPathsDefault } from '@/utils/open-path-default';
 import {
@@ -51,19 +52,28 @@ const loadError = ref<string | null>(null);
 
 const firstEntry = computed(() => props.selectedEntries[0]);
 const isDirectory = computed(() => firstEntry.value?.is_dir ?? false);
+// The Windows Open with dialog takes one file.
+const canChooseAnotherApp = computed(() => platformStore.isLinux || props.selectedEntries.length === 1);
 let loadedPath: string | null = null;
+let loadRequest = 0;
 
-/** Loads only when the submenu opens, so a right-click starts no lookups. */
+/**
+ * Loads only when the submenu opens, so a right-click starts no lookups.
+ * Asks the shared cache on every open, so a cleared or expired entry is looked up again.
+ */
 async function loadAssociatedPrograms(open: boolean) {
   const entry = firstEntry.value;
 
-  if (!open || !entry || entry.path === loadedPath) return;
+  if (!open || !entry) return;
 
-  loadedPath = entry.path;
-  isLoading.value = true;
-  loadError.value = null;
-  recommendedPrograms.value = [];
-  defaultProgram.value = null;
+  const request = ++loadRequest;
+
+  if (entry.path !== loadedPath) {
+    loadedPath = entry.path;
+    isLoading.value = true;
+    recommendedPrograms.value = [];
+    defaultProgram.value = null;
+  }
 
   let result: AssociatedPrograms | undefined;
   let invokeError: unknown;
@@ -75,18 +85,31 @@ async function loadAssociatedPrograms(open: boolean) {
     invokeError = error;
   }
 
-  if (loadedPath !== entry.path) return;
+  if (request !== loadRequest) return;
 
   isLoading.value = false;
+  loadError.value = null;
 
   if (result?.success) {
     recommendedPrograms.value = [...result.recommended_programs, ...result.other_programs];
     defaultProgram.value = result.default_program;
   }
   else {
+    recommendedPrograms.value = [];
+    defaultProgram.value = null;
     loadError.value = invokeError ? String(invokeError) : result?.error || t('openWith.failedToLoadPrograms');
-    loadedPath = null;
   }
+}
+
+function showOpenError(error: unknown) {
+  toast.custom(markRaw(ToastStatic), {
+    componentProps: {
+      data: {
+        title: t('openWith.failedToOpenFile'),
+        description: error instanceof Error ? error.message : String(error),
+      },
+    },
+  });
 }
 
 async function handleOpenWithProgram(programPath: string) {
@@ -94,7 +117,7 @@ async function handleOpenWithProgram(programPath: string) {
     await openWithProgram(props.selectedEntries.map(entry => entry.path), programPath);
   }
   catch (openError) {
-    console.error('Failed to open file:', openError);
+    showOpenError(openError);
   }
 }
 
@@ -103,12 +126,12 @@ async function openWithDefaultProgram() {
     await openPathsDefault(props.selectedEntries.map(entry => entry.path));
   }
   catch (openError) {
-    console.error('Failed to open file:', openError);
+    showOpenError(openError);
   }
 }
 
 async function handleChooseAnotherApp() {
-  if (!firstEntry.value) return;
+  if (!firstEntry.value || !canChooseAnotherApp.value) return;
 
   if (platformStore.isLinux) {
     showChooseAppDialog(props.selectedEntries);
@@ -116,12 +139,19 @@ async function handleChooseAnotherApp() {
   }
 
   try {
-    await invoke('open_native_open_with_dialog', {
+    const result = await invoke<{
+      success: boolean;
+      error: string | null;
+    }>('open_native_open_with_dialog', {
       filePath: firstEntry.value.path,
     });
+
+    if (!result.success) {
+      showOpenError(result.error ?? '');
+    }
   }
   catch (invokeError) {
-    console.error('Failed to open native dialog:', invokeError);
+    showOpenError(invokeError);
   }
 }
 
@@ -148,13 +178,14 @@ function handleOpenCustomDialog() {
         <span>{{ t('openWith.loadingPrograms') }}</span>
       </div>
 
-      <template v-else-if="loadError">
-        <div class="open-with-submenu__error">
+      <template v-else>
+        <div
+          v-if="loadError"
+          class="open-with-submenu__error"
+        >
           {{ loadError }}
         </div>
-      </template>
 
-      <template v-else>
         <template v-if="defaultProgram">
           <ContextMenuLabel class="open-with-submenu__label">
             {{ t('openWith.defaultApp') }}
@@ -204,7 +235,7 @@ function handleOpenCustomDialog() {
           </ContextMenuItem>
         </template>
 
-        <template v-if="!defaultProgram && recommendedPrograms.length === 0">
+        <template v-if="!loadError && !defaultProgram && recommendedPrograms.length === 0">
           <div class="open-with-submenu__empty">
             {{ t('openWith.noProgramsFound') }}
           </div>
@@ -215,10 +246,11 @@ function handleOpenCustomDialog() {
         <ContextMenuItem
           v-if="!isDirectory"
           class="open-with-submenu__action"
+          :disabled="!canChooseAnotherApp"
           @select="handleChooseAnotherApp"
         >
           <FolderOpenIcon :size="16" />
-          <span>{{ t('openWith.chooseAnotherApp') }}</span>
+          <span>{{ canChooseAnotherApp ? t('openWith.chooseAnotherApp') : t('openWith.chooseAnotherAppOneFile') }}</span>
         </ContextMenuItem>
 
         <ContextMenuItem

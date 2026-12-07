@@ -1423,7 +1423,10 @@
     "searchApps": "חיפוש אפליקציות",
     "otherApps": "אפליקציות אחרות",
     "itemCount": "{count} פריטים",
-    "alwaysUseForType": "השתמש תמיד באפליקציה זו עבור קבצי {type}"
+    "alwaysUseForType": "השתמש תמיד באפליקציה זו עבור קבצי {type}",
+    "chooseAnotherAppOneFile": "בחירת אפליקציה אחרת (בחרו קובץ אחד בלבד)",
+    "failedToSetDefault": "לא ניתן להגדיר את אפליקציית ברירת המחדל",
+    "mimeappsSymlink": "‏~/.config/mimeapps.list הוא קישור שמנוהל על ידי כלי אחר. שנו שם את אפליקציות ברירת המחדל."
   },
   "moreOptions": {
     "loading": "טוען אפשרויות...",

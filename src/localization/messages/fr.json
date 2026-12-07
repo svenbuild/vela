@@ -1389,7 +1389,10 @@
     "searchApps": "Rechercher des applications",
     "otherApps": "Autres applications",
     "itemCount": "{count} éléments",
-    "alwaysUseForType": "Toujours utiliser cette application pour les fichiers {type}"
+    "alwaysUseForType": "Toujours utiliser cette application pour les fichiers {type}",
+    "chooseAnotherAppOneFile": "Choisir une autre application (sélectionnez un seul fichier)",
+    "failedToSetDefault": "Impossible de définir l'application par défaut",
+    "mimeappsSymlink": "~/.config/mimeapps.list est un lien géré par un autre outil. Modifiez les applications par défaut à cet endroit."
   },
   "moreOptions": {
     "loading": "Chargement des options...",

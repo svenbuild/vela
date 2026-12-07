@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import {
+  computed, markRaw, onMounted, ref, shallowRef,
+} from 'vue';
 import { FileIcon, LoaderCircleIcon } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
@@ -10,15 +12,21 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { toast, ToastStatic } from '@/components/ui/toaster';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   clearAssociatedProgramsCache,
   getAssociatedPrograms,
+  getAssociationKey,
+  haveOneExtension,
   getInstalledApps,
   openWithProgram,
   type AssociatedProgram,
 } from '@/utils/associated-programs';
 import { setDefaultAppForMime } from '@/utils/set-default-app-for-mime';
+
+/** Error code of the backend when mimeapps.list is a link of another tool. */
+const MIMEAPPS_SYMLINK_ERROR = 'mimeapps-list-is-symlink';
 
 const props = defineProps<{
   id: number;
@@ -38,6 +46,9 @@ const selectedId = ref<string>();
 const fileType = ref<string | null>(null);
 const suggestedApps = shallowRef<AssociatedProgram[]>([]);
 const otherApps = shallowRef<AssociatedProgram[]>([]);
+
+// One default app can only be saved when all selected files are of one type.
+const canAlwaysUse = computed(() => !!fileType.value && haveOneExtension(props.entries));
 
 const fileName = computed(() => props.entries.length === 1
   ? props.entries[0].name
@@ -97,20 +108,42 @@ async function openSelected() {
   busy.value = true;
   error.value = '';
 
-  try {
-    if (always.value && fileType.value) {
-      await setDefaultAppForMime(appId, fileType.value);
-      clearAssociatedProgramsCache();
-    }
+  if (always.value && canAlwaysUse.value) {
+    await saveDefaultApp(appId);
+  }
 
+  try {
     await openWithProgram(props.entries.map(entry => entry.path), appId);
     open.value = false;
   }
   catch (openError) {
-    error.value = openError instanceof Error ? openError.message : String(openError);
+    const detail = openError instanceof Error ? openError.message : String(openError);
+    error.value = `${t('openWith.failedToOpenFile')}: ${detail}`;
   }
   finally {
     busy.value = false;
+  }
+}
+
+/** A failed save is shown, the file still opens. */
+async function saveDefaultApp(appId: string) {
+  try {
+    // Read the type again: the list may come from the cache of another file.
+    await setDefaultAppForMime(appId, await getAssociationKey(props.entries[0].path));
+  }
+  catch (saveError) {
+    const detail = saveError instanceof Error ? saveError.message : String(saveError);
+    toast.custom(markRaw(ToastStatic), {
+      componentProps: {
+        data: {
+          title: t('openWith.failedToSetDefault'),
+          description: detail === MIMEAPPS_SYMLINK_ERROR ? t('openWith.mimeappsSymlink') : detail,
+        },
+      },
+    });
+  }
+  finally {
+    clearAssociatedProgramsCache();
   }
 }
 
@@ -206,7 +239,7 @@ function updateOpen(value: boolean) {
         </div>
 
         <label
-          v-if="fileType"
+          v-if="canAlwaysUse"
           class="choose-app__always"
         >
           <Checkbox
