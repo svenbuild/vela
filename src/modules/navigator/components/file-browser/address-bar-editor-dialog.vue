@@ -161,13 +161,6 @@ const mode = ref<AddressBarEditorMode>('path');
 const networkConnection = shallowRef<AbortController | null>(null);
 onUnmounted(() => networkConnection.value?.abort());
 const query = ref('');
-// The input shows native separators; typed backslashes are accepted as before.
-const inputQuery = computed({
-  get: () => toNativePathSeparators(query.value),
-  set: (value: string) => {
-    query.value = value;
-  },
-});
 const selectedIndex = ref(-1);
 const suggestionState = shallowRef<AddressBarSuggestionState>({
   kind: 'empty',
@@ -450,11 +443,12 @@ function createSearchMatcher(searchQuery: string): (entry: DirEntry) => boolean 
 }
 
 async function applyEditorQueryWithoutDebouncedWatch(nextQueryExact: string): Promise<void> {
+  const nextQuery = toNativePathSeparators(nextQueryExact);
   suppressDebouncedSuggestionsOnQueryMutation.value = true;
-  query.value = nextQueryExact;
+  query.value = nextQuery;
   suppressDebouncedSuggestionsOnQueryMutation.value = false;
-  await moveAddressBarInputCaretToEndAfterPaint(nextQueryExact);
-  await refreshSuggestions(nextQueryExact);
+  await moveAddressBarInputCaretToEndAfterPaint(nextQuery);
+  await refreshSuggestions(nextQuery);
 }
 
 function addressBarHistoryStepListsDirectory(step: string): boolean {
@@ -826,7 +820,7 @@ watch(
     const syncedQuery = ensureAddressBarDirectoryQuery(props.currentPath);
     replaceEditorNavigationHistoryTipFromPaneSync(syncedQuery);
     suppressDebouncedSuggestionsOnQueryMutation.value = true;
-    query.value = syncedQuery;
+    query.value = toNativePathSeparators(syncedQuery);
     suppressDebouncedSuggestionsOnQueryMutation.value = false;
     await refreshSuggestions(query.value);
   },
@@ -1254,7 +1248,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
     ? getNetworkPathUrl(props.currentPath) ?? ensureAddressBarDirectoryQuery(props.currentPath)
     : '';
 
-  query.value = initialQuery;
+  query.value = toNativePathSeparators(initialQuery);
   suppressDebouncedSuggestionsOnQueryMutation.value = false;
 
   if (modeToOpen === 'path') {
@@ -1275,7 +1269,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
     directoryPath: null,
   };
 
-  await moveAddressBarInputCaretToEndAfterPaint(initialQuery);
+  await moveAddressBarInputCaretToEndAfterPaint(query.value);
   await refreshSuggestions(query.value);
 
   void hydrateStableDriveListSnapshotFromRust().then(async () => {
@@ -1292,7 +1286,7 @@ async function moveAddressBarInputCaretToEndAfterPaint(expectedQuery: string): P
   requestAnimationFrame(() => {
     const inputElement = getAddressBarInputElement();
 
-    if (!inputElement || inputElement.value !== toNativePathSeparators(expectedQuery)) {
+    if (!inputElement || inputElement.value !== expectedQuery) {
       return;
     }
 
@@ -1344,7 +1338,7 @@ defineExpose({
     <div ref="addressBarCommandInputMountReference">
       <CommandInput
         v-bind="pathEditorYieldMarkerBindings"
-        v-model="inputQuery"
+        v-model="query"
         :placeholder="inputPlaceholder"
         :readonly="networkConnection !== null"
         @keydown="handleInputKeydown"
