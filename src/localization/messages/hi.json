@@ -1626,5 +1626,8 @@
     "read": "फ़ोल्डर लोड हो रहा है",
     "process": "प्रोसेस हो रहा है",
     "transfer": "स्थानांतरित हो रहा है"
+  },
+  "driveTooltip": {
+    "usage": "{total} में से {used} उपयोग में, {free} खाली ({percent}%)"
   }
 }

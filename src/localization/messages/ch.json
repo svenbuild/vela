@@ -1626,5 +1626,8 @@
     "read": "正在加载文件夹",
     "process": "正在处理",
     "transfer": "正在传输"
+  },
+  "driveTooltip": {
+    "usage": "已用 {used}，共 {total}，可用 {free}（{percent}%）"
   }
 }

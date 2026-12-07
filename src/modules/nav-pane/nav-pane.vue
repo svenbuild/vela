@@ -32,6 +32,7 @@ import { getPathDisplayName, getPathDisplayValue } from '@/utils/normalize-path'
 import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { DriveEntryMetadata, DriveInfo } from '@/types/drive-info';
+import DriveTooltipContent from '@/modules/home/components/drive-tooltip-content.vue';
 
 type NavPaneItem = {
   key: string;
@@ -41,6 +42,7 @@ type NavPaneItem = {
   path?: string;
   isFile?: boolean;
   driveMetadata?: DriveEntryMetadata;
+  drive?: DriveInfo;
   unmountedDrive?: DriveInfo;
   tag?: string;
   meter?: {
@@ -114,6 +116,7 @@ function getDriveItem(drive: DriveInfo): NavPaneItem {
     label: drive.name.trim() || getPathDisplayName(drive.path) || drive.path,
     icon: getDriveIconComponent(driveMetadata),
     driveMetadata,
+    drive,
     path: drive.path,
     // Windows names already say where the share is, and its file system says little (NTFS)
     tag: drive.drive_type === 'Network' && !platform.isWindows ? drive.file_system : undefined,
@@ -135,6 +138,7 @@ const driveItems = computed<NavPaneItem[]>(() => [
     label: drive.name,
     icon: getDriveIconComponent(createDriveEntryMetadata(drive)),
     path: drive.device_path,
+    drive,
     unmountedDrive: drive,
   })),
 ]);
@@ -315,7 +319,13 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
                 </span>
               </button>
             </TooltipTrigger>
-            <TooltipContent>{{ getPathDisplayValue(item.path ?? '') }}</TooltipContent>
+            <DriveTooltipContent
+              v-if="item.drive"
+              :drive="item.drive"
+            />
+            <TooltipContent v-else>
+              {{ getPathDisplayValue(item.path ?? '') }}
+            </TooltipContent>
           </Tooltip>
         </component>
       </template>

@@ -1626,5 +1626,8 @@
     "read": "Nalaganje mape",
     "process": "Obdelava",
     "transfer": "Prenašanje"
+  },
+  "driveTooltip": {
+    "usage": "{used} zasedeno od {total}, {free} prosto ({percent} %)"
   }
 }

@@ -1626,5 +1626,8 @@
     "read": "Chargement du dossier",
     "process": "Traitement en cours",
     "transfer": "Transfert en cours"
+  },
+  "driveTooltip": {
+    "usage": "{used} utilisés sur {total}, {free} libres ({percent} %)"
   }
 }

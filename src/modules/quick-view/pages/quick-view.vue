@@ -53,6 +53,7 @@ import {
 import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
 import { useHorizontalFixedVirtualList } from '@/composables/use-horizontal-fixed-virtual-list';
 import { useRawImageView } from '@/modules/quick-view/composables/use-raw-image-view';
+import { useImageZoom } from '@/modules/quick-view/composables/use-image-zoom';
 
 const { t } = useI18n();
 
@@ -232,6 +233,10 @@ const {
 const imageSrc = computed((): string => {
   return isRawImage.value ? rawImageViewSrc.value : fileAssetUrl.value;
 });
+
+const imageStageRef = ref<HTMLElement | null>(null);
+const imageRef = ref<HTMLImageElement | null>(null);
+const imageZoom = useImageZoom(imageStageRef, imageRef);
 
 const textIsDirty = computed(() => {
   if (!currentFilePath.value || determineFileType(currentFilePath.value) !== 'text') {
@@ -978,6 +983,15 @@ async function handleKeydown(event: KeyboardEvent) {
     return;
   }
 
+  if (
+    fileType.value === 'image'
+    && !isEditableKeyboardTarget(event.target)
+    && imageZoom.handleZoomKey(event)
+  ) {
+    event.preventDefault();
+    return;
+  }
+
   if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
     if (isEditableKeyboardTarget(event.target)) {
       return;
@@ -1050,6 +1064,7 @@ watch(
 );
 
 watch(currentFilePath, (path) => {
+  imageZoom.reset();
   void nextTick(() => {
     scrollActiveThumbIntoView();
   });
@@ -1116,13 +1131,35 @@ onUnmounted(() => {
         :class="{ 'quick-view__body--stretch': fileType === 'text' }"
       >
         <template v-if="fileType === 'image'">
-          <img
+          <div
             v-if="imageSrc"
-            :key="`${currentFilePath}-image`"
-            :src="imageSrc"
-            :alt="fileName"
-            class="quick-view__image"
+            ref="imageStageRef"
+            class="quick-view__image-stage"
+            :class="{
+              'quick-view__image-stage--zoomed': imageZoom.isZoomed.value,
+              'quick-view__image-stage--panning': imageZoom.isPanning.value,
+            }"
+            @wheel.prevent="imageZoom.onWheel"
+            @dblclick="imageZoom.onDoubleClick"
+            @pointerdown="imageZoom.onPointerDown"
+            @pointermove="imageZoom.onPointerMove"
+            @pointerup="imageZoom.onPointerUp"
+            @pointercancel="imageZoom.onPointerUp"
           >
+            <img
+              ref="imageRef"
+              :key="`${currentFilePath}-image`"
+              :src="imageSrc"
+              :alt="fileName"
+              class="quick-view__image"
+              :style="imageZoom.imageStyle.value"
+              draggable="false"
+            >
+            <span
+              class="quick-view__zoom-label"
+              :class="{ 'quick-view__zoom-label--visible': imageZoom.isLabelVisible.value }"
+            >{{ imageZoom.percent.value }}%</span>
+          </div>
           <Loader2Icon
             v-else-if="isRawImageViewLoading"
             :size="48"
@@ -1443,10 +1480,53 @@ onUnmounted(() => {
   align-self: stretch;
 }
 
+.quick-view__image-stage {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+}
+
+.quick-view__image-stage--zoomed {
+  cursor: grab;
+}
+
+.quick-view__image-stage--panning {
+  cursor: grabbing;
+}
+
 .quick-view__image {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+  transform-origin: 0 0;
+  user-select: none;
+  will-change: transform;
+}
+
+.quick-view__zoom-label {
+  position: absolute;
+  bottom: var(--vela-space-4);
+  left: 50%;
+  padding: var(--vela-space-2) var(--vela-pad-pill);
+  border: var(--vela-border) solid var(--vela-line);
+  background: var(--vela-surface);
+  color: var(--vela-fg);
+  font: var(--vela-label) var(--vela-font-mono);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 300ms ease;
+}
+
+.quick-view__zoom-label--visible {
+  opacity: 1;
+  transition-duration: 80ms;
 }
 
 .quick-view__video {

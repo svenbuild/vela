@@ -1626,5 +1626,8 @@
     "read": "Ordner wird geladen",
     "process": "Wird bearbeitet",
     "transfer": "Wird übertragen"
+  },
+  "driveTooltip": {
+    "usage": "{used} belegt von {total}, {free} frei ({percent} %)"
   }
 }

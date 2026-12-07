@@ -16,6 +16,7 @@ import MountDialog from './mount-dialog.vue';
 import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
+import DriveTooltipContent from './drive-tooltip-content.vue';
 
 const { t } = useI18n();
 const { drives, unmountedDrives, isLoading, error, refresh } = useDrives();
@@ -94,17 +95,28 @@ const mountButtonLabel = computed(() => (
         :path="drive.path"
         :drive-metadata="createDriveEntryMetadata(drive)"
       >
-        <DriveCard
-          v-bind="getStaggerSlideUpBinding(itemIndex, {initialDelayMs: 300})"
-          :drive="drive"
-        />
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <DriveCard
+              v-bind="getStaggerSlideUpBinding(itemIndex, {initialDelayMs: 300})"
+              :drive="drive"
+            />
+          </TooltipTrigger>
+          <DriveTooltipContent :drive="drive" />
+        </Tooltip>
       </DirEntryInteractive>
-      <DriveCard
+      <Tooltip
         v-for="(drive, itemIndex) in unmountedDrives"
         :key="drive.path"
-        v-bind="getStaggerSlideUpBinding(drives.length + itemIndex, {initialDelayMs: 300})"
-        :drive="drive"
-      />
+      >
+        <TooltipTrigger as-child>
+          <DriveCard
+            v-bind="getStaggerSlideUpBinding(drives.length + itemIndex, {initialDelayMs: 300})"
+            :drive="drive"
+          />
+        </TooltipTrigger>
+        <DriveTooltipContent :drive="drive" />
+      </Tooltip>
     </div>
 
     <MountDialog

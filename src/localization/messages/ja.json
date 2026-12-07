@@ -1626,5 +1626,8 @@
     "read": "フォルダーを読み込み中",
     "process": "処理中",
     "transfer": "転送中"
+  },
+  "driveTooltip": {
+    "usage": "{total} 中 {used} 使用、空き {free}（{percent}%）"
   }
 }
