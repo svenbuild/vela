@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::fs::File;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use axum::extract::{Path as UrlPath, State};
 use axum::http::{header, HeaderMap, StatusCode};
@@ -29,6 +29,8 @@ struct Registration {
     path: PathBuf,
     device: u64,
     inode: u64,
+    // Held open so the inode cannot be reused by another file while registered.
+    _open_file: Arc<File>,
 }
 
 struct MediaServer {
@@ -73,6 +75,7 @@ fn open_registered(registration: &Registration) -> Option<File> {
 fn register_file(
     files: &Mutex<VecDeque<Registration>>,
     path: PathBuf,
+    file: File,
     metadata: &std::fs::Metadata,
 ) -> Result<String, String> {
     let mut files = files
@@ -90,6 +93,7 @@ fn register_file(
             path,
             device: metadata.dev(),
             inode: metadata.ino(),
+            _open_file: Arc::new(file),
         },
     };
     let token = registration.token.clone();
@@ -177,10 +181,10 @@ pub async fn get_media_preview_url(path: String) -> Result<String, String> {
     let path = PathBuf::from(&path)
         .canonicalize()
         .map_err(|_| format!("File not found: {path}"))?;
-    let (_, metadata) = open_regular_file(&path)
+    let (file, metadata) = open_regular_file(&path)
         .ok_or_else(|| "Only regular files can be previewed".to_string())?;
     let server = *SERVER.get_or_try_init(start_server).await?;
-    let token = register_file(&server.files, path.clone(), &metadata)?;
+    let token = register_file(&server.files, path.clone(), file, &metadata)?;
     Ok(file_url(server.port, &token, &path))
 }
 
@@ -193,8 +197,8 @@ mod tests {
     }
 
     fn register(files: &Mutex<VecDeque<Registration>>, path: &Path) -> String {
-        let metadata = std::fs::metadata(path).unwrap();
-        register_file(files, path.to_path_buf(), &metadata).unwrap()
+        let (file, metadata) = open_regular_file(path).unwrap();
+        register_file(files, path.to_path_buf(), file, &metadata).unwrap()
     }
 
     #[test]
