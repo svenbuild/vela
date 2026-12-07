@@ -85,14 +85,17 @@ const showHoverSwap = computed(() => {
 .vela-date-hover--relative {
   display: inline-grid;
   cursor: default;
-  grid-template-columns: max-content;
+
+  /* As wide as the longer date, but never wider than the line, so both wrap instead of being cut off */
+  grid-template-columns: minmax(0, max-content);
   grid-template-rows: max-content;
 }
 
+/* Both texts fill the cell and follow the parent's text-align, so "10 min ago" lines up with the other values */
 .vela-date-hover__primary,
 .vela-date-hover__absolute {
+  align-self: start;
   grid-area: 1 / 1;
-  place-self: start;
   pointer-events: none;
   transition: opacity 0.22s ease-out;
 }

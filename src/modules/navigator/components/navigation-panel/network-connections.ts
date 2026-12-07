@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { shallowReactive } from 'vue';
+import { ref, shallowReactive } from 'vue';
 import { showNetworkConnectionError } from '@/modules/home/utils/mount';
 
 // Shared by every network view, so a location connects only once.
 export const networkConnections = shallowReactive(new Map<string, AbortController>());
+
+// The navigator renders one add dialog outside its narrow and wide layouts, so a resize keeps it open.
+export const addNetworkLocationDialogOpen = ref(false);
 
 export async function connectNetworkLocation(
   key: string,

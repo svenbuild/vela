@@ -54,6 +54,8 @@ import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/co
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
 import { NavigatorToolbarActions } from '@/modules/navigator/components/navigator-toolbar-actions';
 import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
+import { addNetworkLocationDialogOpen } from '@/modules/navigator/components/navigation-panel/network-connections';
+import MountDialog from '@/modules/home/components/mount-dialog.vue';
 import {
   navigationPanelLayoutKey,
   useNavigationPanelLayout,
@@ -1275,6 +1277,10 @@ onUnmounted(() => {
         v-model:open="isInfoDrawerOpen"
         :selected-entry="infoPanelEntry"
         :is-current-dir="selectedEntries.length === 0 && !!currentDirEntry"
+      />
+      <MountDialog
+        v-model:open="addNetworkLocationDialogOpen"
+        network-only
       />
       <div
         v-if="!isSmallScreen"

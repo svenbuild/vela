@@ -18,6 +18,7 @@
     "daysAgo": "0 gün önce | 1 gün önce | {n} gün önce | {n} gün önce"
   },
   "calculatedAgo": "{time} hesaplandı",
+  "calculatedJustNow": "Az önce hesaplandı",
   "pages": {
     "home": "Ana sayfa",
     "navigator": "Navigatör",
@@ -407,17 +408,17 @@
       "title": "Ana sayfa medya banner'ı"
     },
     "infoPanel": {
-      "title": "Bilgi paneli",
+      "title": "Ayrıntı bölmesi",
       "resetSize": "Panel boyutunu sıfırla",
-      "dynamicSize": "Dinamik bilgi paneli boyutu",
-      "dynamicSizeTooltip": "Bilgi panelini manuel olarak yeniden boyutlandırırsanız bu seçenek kapanır ve özel boyutlarınız kaydedilir.",
-      "showFullSizeImagePreview": "Bilgi paneli önizleme alanında tam boyutlu görüntüyü göster",
+      "dynamicSize": "Dinamik ayrıntı bölmesi boyutu",
+      "dynamicSizeTooltip": "Ayrıntı bölmesini manuel olarak yeniden boyutlandırırsanız bu seçenek kapanır ve özel boyutlarınız kaydedilir.",
+      "showFullSizeImagePreview": "Ayrıntı bölmesi önizleme alanında tam boyutlu görüntüyü göster",
       "showFullSizeImagePreviewDescription": "Alternatif olarak, bir görüntü seçip {shortcut} tuşuna basarak görüntüyü Hızlı görünümde tam boyutta görüntüleyebilirsiniz.",
       "showFullSizeImagePreviewMemoryWarning": "Bellek kullanımını artırır",
       "muteVideoPreviewByDefault": "Video önizlemesini varsayılan olarak sessize al",
-      "muteVideoPreviewByDefaultDescription": "Klasörlerde gezinirken beklenmedik sesleri önlemek için bilgi paneli önizlemesindeki videoları otomatik olarak sessize alır.",
+      "muteVideoPreviewByDefaultDescription": "Klasörlerde gezinirken beklenmedik sesleri önlemek için ayrıntı bölmesi önizlemesindeki videoları otomatik olarak sessize alır.",
       "autoplayVideoPreview": "Video önizlemelerini otomatik oynat",
-      "autoplayVideoPreviewDescription": "Bir video dosyası seçtiğinizde bilgi paneli önizlemesinde oynatmayı başlatır.",
+      "autoplayVideoPreviewDescription": "Bir video dosyası seçtiğinizde ayrıntı bölmesi önizlemesinde oynatmayı başlatır.",
       "autoPreviewFileTypes": "Otomatik önizleme",
       "autoPreviewFileTypesDescription": "Seçildiğinde önizlemesi hemen yüklenen dosya türleri. İşaretlenmemiş türler \"Önizlemeyi yükle\" düğmesini gösterir.",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "Global aramayı göster / gizle",
     "toggleSplitView": "Bölünmüş görünümü aç / kapat",
     "toggleNavigationPanel": "Gezinme panelini göster / gizle",
-    "toggleInfoPanel": "Bilgi panelini göster / gizle",
+    "toggleInfoPanel": "Ayrıntı bölmesini göster / gizle",
     "createNewDirectoryInTheCurrentDirectory": "Geçerli dizinde yeni dizin oluştur",
     "createNewFileInCurrentDirectory": "Geçerli dizinde yeni dosya oluştur",
     "renameSelectedItems": "Seçili öğeleri yeniden adlandır",
@@ -1051,7 +1052,9 @@
       "cancelled": "Bağlantı iptal edildi",
       "mountChanged": "Bağlama değişti. Güncellenen listeden yeniden seçin",
       "cannotDisconnect": "Bu bağlantı Vela üzerinden kesilemez"
-    }
+    },
+    "emptyTitle": "Bağlı ağ konumu yok",
+    "emptyDescription": "Paylaşılan bir klasöre bağlanmak için \"Ağ konumu ekle\"yi kullanın"
   },
   "mountDialog": {
     "networkTitle": "Ağ konumuna bağlan",
@@ -1103,7 +1106,7 @@
     "typeMismatch": "Bu yolda klasör ve dosya eşleşmiyor",
     "replaceBlockedContainsSource": "Değiştirilemez: kaynak öğeyi içeriyor",
     "actionForItem": "Bu çakışma için eylem",
-    "replaceOverview": "{total} öğeden {replaced} tanesi hedefte değiştirilecek",
+    "replaceOverview": "Hedefte hiçbir şey değiştirilmeyecek | Hedefte 1 öğe değiştirilecek | Hedefte {n} öğe değiştirilecek",
     "checkingConflicts": "Çakışmalar denetleniyor…",
     "skipIdenticalFiles": "Aynı boyut ve tarihe sahip {n} dosyayı atla | Aynı boyut ve tarihe sahip {n} dosyayı atla",
     "newer": "Daha yeni"
@@ -1194,7 +1197,7 @@
       "exact": "Tam boyut hesaplandı",
       "loading": "Boyut hesaplanıyor...",
       "notCalculated": "Boyut hesaplanmadı veya otomatik hesaplama zaman sınırı nedeniyle iptal edildi",
-      "note": "Klasörü seçin ve bilgi panelinde \"Boyut al\" düğmesine tıklayarak tam boyutu hesaplayın."
+      "note": "Klasörü seçin ve ayrıntı bölmesinde \"Boyut al\" düğmesine tıklayarak tam boyutu hesaplayın."
     },
     "actions": {
       "rename": "Yeniden adlandır",

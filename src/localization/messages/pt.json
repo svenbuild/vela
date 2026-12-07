@@ -18,6 +18,7 @@
     "daysAgo": "há 0 dias | há 1 dia | há {n} dias | há {n} dias"
   },
   "calculatedAgo": "Calculado {time}",
+  "calculatedJustNow": "Calculado agora",
   "pages": {
     "home": "Página de inicio",
     "navigator": "Explorador",
@@ -407,17 +408,17 @@
       "title": "Banner de mídia da página inicial"
     },
     "infoPanel": {
-      "title": "Painel de informações",
+      "title": "Painel de detalhes",
       "resetSize": "Redefinir tamanho do painel",
-      "dynamicSize": "Tamanho dinâmico do painel de informações",
-      "dynamicSizeTooltip": "Se você redimensionar o painel manualmente, esta opção é desativada e seus tamanhos personalizados são salvos.",
-      "showFullSizeImagePreview": "Mostrar imagem em tamanho completo na previsualização do painel de informações",
+      "dynamicSize": "Tamanho dinâmico do painel de detalhes",
+      "dynamicSizeTooltip": "Se você redimensionar o painel de detalhes manualmente, esta opção é desativada e seus tamanhos personalizados são salvos.",
+      "showFullSizeImagePreview": "Mostrar imagem em tamanho completo na pré-visualização do painel de detalhes",
       "showFullSizeImagePreviewDescription": "Como alternativa, pode selecionar uma imagem e premir {shortcut} para ver a imagem em tamanho completo na visualização rápida.",
       "showFullSizeImagePreviewMemoryWarning": "Aumenta a utilização de memória",
       "muteVideoPreviewByDefault": "Silenciar a pré-visualização de vídeo por predefinição",
-      "muteVideoPreviewByDefaultDescription": "Silencia automaticamente os vídeos na pré-visualização do painel de informações para evitar áudio inesperado ao navegar em pastas.",
+      "muteVideoPreviewByDefaultDescription": "Silencia automaticamente os vídeos na pré-visualização do painel de detalhes para evitar áudio inesperado ao navegar em pastas.",
       "autoplayVideoPreview": "Reproduzir automaticamente as pré-visualizações de vídeo",
-      "autoplayVideoPreviewDescription": "Inicia a reprodução na pré-visualização do painel de informações quando seleciona um ficheiro de vídeo.",
+      "autoplayVideoPreviewDescription": "Inicia a reprodução na pré-visualização do painel de detalhes quando seleciona um ficheiro de vídeo.",
       "autoPreviewFileTypes": "Pré-visualização automática",
       "autoPreviewFileTypesDescription": "Tipos de arquivo cuja pré-visualização é carregada ao selecioná-los. Tipos desmarcados mostram o botão \"Carregar pré-visualização\".",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "Mostrar/Ocultar pesquisa global",
     "toggleSplitView": "Mostrar / ocultar visualização dividida",
     "toggleNavigationPanel": "Mostrar / ocultar painel de navegação",
-    "toggleInfoPanel": "Mostrar / ocultar painel de informações",
+    "toggleInfoPanel": "Mostrar / ocultar painel de detalhes",
     "createNewDirectoryInTheCurrentDirectory": "Criar novo diretório no diretório atual",
     "createNewFileInCurrentDirectory": "Criar novo arquivo no diretório atual",
     "renameSelectedItems": "Renomear itens selecionados",
@@ -1050,7 +1051,9 @@
       "cancelled": "Conexão cancelada",
       "mountChanged": "A montagem mudou. Selecione-a novamente na lista atualizada",
       "cannotDisconnect": "Esta montagem não pode ser desconectada pelo Vela"
-    }
+    },
+    "emptyTitle": "Nenhum local de rede conectado",
+    "emptyDescription": "Use \"Adicionar local de rede\" para se conectar a uma pasta partilhada"
   },
   "mountDialog": {
     "networkTitle": "Conectar a um local de rede",
@@ -1102,7 +1105,7 @@
     "typeMismatch": "Pasta e ficheiro diferem neste caminho",
     "replaceBlockedContainsSource": "Não é possível substituir: contém o item de origem",
     "actionForItem": "Ação para este conflito",
-    "replaceOverview": "{replaced} de {total} itens serão substituídos no destino",
+    "replaceOverview": "Nada será substituído no destino | 1 item será substituído no destino | {n} itens serão substituídos no destino",
     "checkingConflicts": "A verificar conflitos…",
     "skipIdenticalFiles": "Ignorar {n} ficheiro com o mesmo tamanho e data | Ignorar {n} ficheiros com o mesmo tamanho e data",
     "newer": "Mais recente"
@@ -1193,7 +1196,7 @@
       "exact": "Tamanho exato calculado",
       "loading": "Calculando tamanho...",
       "notCalculated": "Tamanho não calculado, ou cálculo automático cancelado devido ao limite de tempo",
-      "note": "Selecione uma pasta e clique em \"Obter tamanho\" no painel de informações para o cálculo completo."
+      "note": "Selecione uma pasta e clique em \"Obter tamanho\" no painel de detalhes para o cálculo completo."
     },
     "actions": {
       "rename": "Renomear",

@@ -398,7 +398,7 @@ const resolutionSelectOptions = computed(() => {
         v-if="!isCheckingConflicts && conflictCount > 0"
         class="conflict-dialog__overview"
       >
-        {{ t('conflictDialog.replaceOverview', { replaced: replaceCount, total: conflictCount }) }}
+        {{ t('conflictDialog.replaceOverview', replaceCount) }}
       </p>
       <DialogFooter class="conflict-dialog__footer">
         <div class="conflict-dialog__actions">

@@ -18,6 +18,7 @@
     "daysAgo": "0日前 | 1日前 | {n}日前 | {n}日前"
   },
   "calculatedAgo": "{time}に計算",
+  "calculatedJustNow": "たった今計算",
   "pages": {
     "home": "ホームページ",
     "navigator": "ナビゲーター",
@@ -407,17 +408,17 @@
       "title": "ホームページメディアバナー"
     },
     "infoPanel": {
-      "title": "情報パネル",
+      "title": "詳細ペイン",
       "resetSize": "パネルサイズをリセット",
-      "dynamicSize": "情報パネルの動的サイズ",
-      "dynamicSizeTooltip": "情報パネルのサイズを手動で変更すると、この設定はオフになり、カスタムサイズが保存されます。",
-      "showFullSizeImagePreview": "情報パネルのプレビュー領域にフルサイズ画像を表示",
+      "dynamicSize": "詳細ペインの動的サイズ",
+      "dynamicSizeTooltip": "詳細ペインのサイズを手動で変更すると、この設定はオフになり、カスタムサイズが保存されます。",
+      "showFullSizeImagePreview": "詳細ペインのプレビュー領域にフルサイズ画像を表示",
       "showFullSizeImagePreviewDescription": "別の方法として、画像を選択して {shortcut} を押すと、クイックビューでフルサイズの画像を表示できます。",
       "showFullSizeImagePreviewMemoryWarning": "メモリ使用量が増加します",
       "muteVideoPreviewByDefault": "動画プレビューをデフォルトでミュート",
-      "muteVideoPreviewByDefaultDescription": "情報パネルのプレビューで動画を自動的にミュートし、フォルダー閲覧中の予期しない音声を防ぎます。",
+      "muteVideoPreviewByDefaultDescription": "詳細ペインのプレビューで動画を自動的にミュートし、フォルダー閲覧中の予期しない音声を防ぎます。",
       "autoplayVideoPreview": "動画プレビューを自動再生",
-      "autoplayVideoPreviewDescription": "動画ファイルを選択したとき、情報パネルのプレビューで再生を開始します。",
+      "autoplayVideoPreviewDescription": "動画ファイルを選択したとき、詳細ペインのプレビューで再生を開始します。",
       "autoPreviewFileTypes": "自動プレビュー",
       "autoPreviewFileTypesDescription": "選択するとすぐにプレビューを読み込むファイル形式です。チェックしていない形式には「プレビューを読み込む」ボタンが表示されます。",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "グローバル検索の表示/非表示",
     "toggleSplitView": "分割表示の切り替え",
     "toggleNavigationPanel": "ナビゲーションパネルの表示/非表示",
-    "toggleInfoPanel": "情報パネルの表示/非表示",
+    "toggleInfoPanel": "詳細ペインの表示/非表示",
     "createNewDirectoryInTheCurrentDirectory": "現在のディレクトリに新しいディレクトリを作成",
     "createNewFileInCurrentDirectory": "現在のディレクトリに新しいファイルを作成",
     "renameSelectedItems": "選択したアイテムの名前を変更",
@@ -1051,7 +1052,9 @@
       "cancelled": "接続をキャンセルしました",
       "mountChanged": "マウントが変更されました。更新された一覧から選択し直してください",
       "cannotDisconnect": "このマウントは Vela から切断できません"
-    }
+    },
+    "emptyTitle": "接続中のネットワークの場所はありません",
+    "emptyDescription": "「ネットワークの場所を追加」で共有フォルダーに接続できます"
   },
   "mountDialog": {
     "networkTitle": "ネットワークの場所に接続",
@@ -1103,7 +1106,7 @@
     "typeMismatch": "このパスでフォルダとファイルの種類が一致しません",
     "replaceBlockedContainsSource": "置き換えできません: 元の項目を含んでいます",
     "actionForItem": "この競合の操作",
-    "replaceOverview": "{total} 件中 {replaced} 件がコピー先で置き換えられます",
+    "replaceOverview": "コピー先で置き換えられる項目はありません | コピー先で 1 件が置き換えられます | コピー先で {n} 件が置き換えられます",
     "checkingConflicts": "競合を確認しています…",
     "skipIdenticalFiles": "サイズと更新日時が同じ {n} 件のファイルをスキップ | サイズと更新日時が同じ {n} 件のファイルをスキップ",
     "newer": "新しい"
@@ -1194,7 +1197,7 @@
       "exact": "正確なサイズを計算済み",
       "loading": "サイズを計算中...",
       "notCalculated": "サイズ未計算、または時間制限により自動計算がキャンセルされました",
-      "note": "フォルダを選択し、情報パネルの「サイズを取得」をクリックして正確なサイズを計算してください。"
+      "note": "フォルダを選択し、詳細ペインの「サイズを取得」をクリックして正確なサイズを計算してください。"
     },
     "actions": {
       "rename": "名前を変更",

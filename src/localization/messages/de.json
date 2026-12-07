@@ -18,6 +18,7 @@
     "daysAgo": "vor 0 Tagen | vor 1 Tag | vor {n} Tagen | vor {n} Tagen"
   },
   "calculatedAgo": "Berechnet {time}",
+  "calculatedJustNow": "Gerade eben berechnet",
   "pages": {
     "home": "Startseite",
     "navigator": "Navigator",
@@ -407,17 +408,17 @@
       "title": "Homepage-Medienbanner"
     },
     "infoPanel": {
-      "title": "Infotafel",
+      "title": "Detailbereich",
       "resetSize": "Panelgröße zurücksetzen",
-      "dynamicSize": "Dynamische Infotafelgröße",
-      "dynamicSizeTooltip": "Wenn Sie die Infotafel manuell in der Größe ändern, wird diese Option deaktiviert und Ihre angepassten Größen gespeichert.",
-      "showFullSizeImagePreview": "Bild in voller Größe in Infotafel-Vorschau anzeigen",
+      "dynamicSize": "Dynamische Größe des Detailbereichs",
+      "dynamicSizeTooltip": "Wenn Sie die Größe des Detailbereichs manuell ändern, wird diese Option deaktiviert und Ihre angepassten Größen gespeichert.",
+      "showFullSizeImagePreview": "Bild in voller Größe in der Vorschau des Detailbereichs anzeigen",
       "showFullSizeImagePreviewDescription": "Alternativ können Sie ein Bild auswählen und {shortcut} drücken, um das Bild in voller Größe in der Schnellansicht anzuzeigen.",
       "showFullSizeImagePreviewMemoryWarning": "Erhöht die Speichernutzung",
       "muteVideoPreviewByDefault": "Videovorschau standardmäßig stummschalten",
-      "muteVideoPreviewByDefaultDescription": "Schaltet Videos in der Infotafel-Vorschau automatisch stumm, um unerwartete Geräusche beim Durchsuchen von Ordnern zu vermeiden.",
+      "muteVideoPreviewByDefaultDescription": "Schaltet Videos in der Vorschau des Detailbereichs automatisch stumm, um unerwartete Geräusche beim Durchsuchen von Ordnern zu vermeiden.",
       "autoplayVideoPreview": "Videovorschau automatisch abspielen",
-      "autoplayVideoPreviewDescription": "Startet die Wiedergabe in der Infotafel-Vorschau, wenn Sie eine Videodatei auswählen.",
+      "autoplayVideoPreviewDescription": "Startet die Wiedergabe in der Vorschau des Detailbereichs, wenn Sie eine Videodatei auswählen.",
       "autoPreviewFileTypes": "Automatische Vorschau",
       "autoPreviewFileTypesDescription": "Dateitypen, deren Vorschau sofort beim Auswählen geladen wird. Nicht ausgewählte Typen zeigen stattdessen die Schaltfläche \"Vorschau laden\".",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "Globale Suche ein-/ausblenden",
     "toggleSplitView": "Geteilte Ansicht ein-/ausblenden",
     "toggleNavigationPanel": "Navigationsbereich ein-/ausblenden",
-    "toggleInfoPanel": "Infotafel ein-/ausblenden",
+    "toggleInfoPanel": "Detailbereich ein-/ausblenden",
     "createNewDirectoryInTheCurrentDirectory": "Neues Verzeichnis im aktuellen Verzeichnis erstellen",
     "createNewFileInCurrentDirectory": "Neue Datei im aktuellen Verzeichnis erstellen",
     "renameSelectedItems": "Ausgewählte Elemente umbenennen",
@@ -1051,7 +1052,9 @@
       "cancelled": "Verbindung abgebrochen",
       "mountChanged": "Die Einhängung hat sich geändert. In der aktualisierten Liste erneut auswählen",
       "cannotDisconnect": "Diese Einhängung kann in Vela nicht getrennt werden"
-    }
+    },
+    "emptyTitle": "Keine Netzwerkadressen verbunden",
+    "emptyDescription": "Mit \"Netzwerkadresse hinzufügen\" verbinden Sie einen freigegebenen Ordner"
   },
   "mountDialog": {
     "networkTitle": "Mit einem Netzwerkspeicherort verbinden",
@@ -1103,7 +1106,7 @@
     "typeMismatch": "Ordner und Datei unterscheiden sich an diesem Pfad",
     "replaceBlockedContainsSource": "Ersetzen nicht möglich: enthält das Quellelement",
     "actionForItem": "Aktion für diesen Konflikt",
-    "replaceOverview": "{replaced} von {total} Elementen werden im Ziel ersetzt",
+    "replaceOverview": "Im Ziel wird nichts ersetzt | 1 Element wird im Ziel ersetzt | {n} Elemente werden im Ziel ersetzt",
     "checkingConflicts": "Konflikte werden geprüft…",
     "skipIdenticalFiles": "Überspringe {n} Datei mit derselben Größe und demselben Datum | Überspringe {n} Dateien mit derselben Größe und demselben Datum",
     "newer": "Neuer"
@@ -1196,7 +1199,7 @@
       "exact": "Exakte Größe berechnet",
       "loading": "Größe wird berechnet...",
       "notCalculated": "Größe nicht berechnet, oder automatische Berechnung wegen Zeitlimit abgebrochen",
-      "note": "Wählen Sie einen Ordner und klicken Sie auf \"Größe ermitteln\" im Info-Panel für die vollständige Berechnung."
+      "note": "Wählen Sie einen Ordner und klicken Sie im Detailbereich auf \"Größe ermitteln\" für die vollständige Berechnung."
     },
     "actions": {
       "rename": "Umbenennen",

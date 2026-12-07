@@ -219,6 +219,11 @@ function handleViewportScroll(event: Event) {
   flex-direction: column;
 }
 
+/* The sideways scrollbar floats over the list: leave room for it so the last row stays visible and clickable */
+.file-browser__content-scroll:has(> .vela-ui-scroll-area-scrollbar[data-orientation="horizontal"]) .file-browser__content-inner {
+  padding-bottom: 1.25rem;
+}
+
 .file-browser__content:not(.file-browser__content--grid, .file-browser__content--increased-gaps) :deep(.file-browser__entries-container),
 .file-browser__content:not(.file-browser__content--grid, .file-browser__content--increased-gaps) .file-browser__content-inner--side-gutter {
   padding-inline-end: var(--file-browser-scrollbar-gutter);

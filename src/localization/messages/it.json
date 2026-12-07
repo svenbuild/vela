@@ -18,6 +18,7 @@
     "daysAgo": "0 giorni fa | 1 giorno fa | {n} giorni fa | {n} giorni fa"
   },
   "calculatedAgo": "Calcolato {time}",
+  "calculatedJustNow": "Calcolato adesso",
   "pages": {
     "home": "Pagina iniziale",
     "navigator": "Navigatore",
@@ -407,17 +408,17 @@
       "title": "Banner multimediale nella pagina iniziale"
     },
     "infoPanel": {
-      "title": "Pannello informativo",
+      "title": "Pannello dei dettagli",
       "resetSize": "Reimposta dimensione pannello",
-      "dynamicSize": "Dimensione dinamica del pannello informativo",
-      "dynamicSizeTooltip": "Se ridimensioni manualmente il pannello, questa opzione si disattiva e le dimensioni personalizzate vengono salvate.",
-      "showFullSizeImagePreview": "Mostra l'immagine a dimensione piena nell'anteprima del pannello informativo",
+      "dynamicSize": "Dimensione dinamica del pannello dei dettagli",
+      "dynamicSizeTooltip": "Se ridimensioni manualmente il pannello dei dettagli, questa opzione si disattiva e le dimensioni personalizzate vengono salvate.",
+      "showFullSizeImagePreview": "Mostra l'immagine a dimensione piena nell'anteprima del pannello dei dettagli",
       "showFullSizeImagePreviewDescription": "In alternativa, puoi selezionare un'immagine e premere {shortcut} per visualizzare l'immagine a dimensione piena nell'anteprima rapida.",
       "showFullSizeImagePreviewMemoryWarning": "Aumenta l'utilizzo della memoria",
       "muteVideoPreviewByDefault": "Disattiva l'audio dell'anteprima video per impostazione predefinita",
-      "muteVideoPreviewByDefaultDescription": "Disattiva automaticamente l'audio dei video nell'anteprima del pannello informativo per evitare suoni imprevisti durante la navigazione delle cartelle.",
+      "muteVideoPreviewByDefaultDescription": "Disattiva automaticamente l'audio dei video nell'anteprima del pannello dei dettagli per evitare suoni imprevisti durante la navigazione delle cartelle.",
       "autoplayVideoPreview": "Riproduci automaticamente le anteprime video",
-      "autoplayVideoPreviewDescription": "Avvia la riproduzione nell'anteprima del pannello informativo quando selezioni un file video.",
+      "autoplayVideoPreviewDescription": "Avvia la riproduzione nell'anteprima del pannello dei dettagli quando selezioni un file video.",
       "autoPreviewFileTypes": "Anteprima automatica",
       "autoPreviewFileTypesDescription": "Tipi di file la cui anteprima viene caricata appena li selezioni. I tipi non selezionati mostrano il pulsante \"Carica anteprima\".",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "Mostra / nascondi la ricerca globale",
     "toggleSplitView": "Mostra / nascondi vista divisa",
     "toggleNavigationPanel": "Mostra / nascondi pannello di navigazione",
-    "toggleInfoPanel": "Mostra / nascondi pannello informativo",
+    "toggleInfoPanel": "Mostra / nascondi pannello dei dettagli",
     "createNewDirectoryInTheCurrentDirectory": "Crea una nuova cartella nella cartella attuale",
     "createNewFileInCurrentDirectory": "Crea un nuovo file nella cartella attuale",
     "renameSelectedItems": "Rinomina gli elementi selezionati",
@@ -1051,7 +1052,9 @@
       "cancelled": "Connessione annullata",
       "mountChanged": "Il montaggio è cambiato. Selezionalo di nuovo nell’elenco aggiornato",
       "cannotDisconnect": "Questo montaggio non può essere disconnesso da Vela"
-    }
+    },
+    "emptyTitle": "Nessun percorso di rete connesso",
+    "emptyDescription": "Usa \"Aggiungi percorso di rete\" per connetterti a una cartella condivisa"
   },
   "mountDialog": {
     "networkTitle": "Connetti a un percorso di rete",
@@ -1103,7 +1106,7 @@
     "typeMismatch": "Cartella e file diversi in questo percorso",
     "replaceBlockedContainsSource": "Impossibile sostituire: contiene l'elemento di origine",
     "actionForItem": "Azione per questo conflitto",
-    "replaceOverview": "{replaced} di {total} elementi saranno sostituiti nella destinazione",
+    "replaceOverview": "Nulla verrà sostituito nella destinazione | 1 elemento verrà sostituito nella destinazione | {n} elementi verranno sostituiti nella destinazione",
     "checkingConflicts": "Verifica conflitti in corso…",
     "skipIdenticalFiles": "Salta {n} file con stessa dimensione e data | Salta {n} file con stessa dimensione e data",
     "newer": "Più recente"
@@ -1194,7 +1197,7 @@
       "exact": "Dimensione esatta calcolata",
       "loading": "Calcolo dimensione...",
       "notCalculated": "Dimensione non calcolata, o calcolo automatico annullato per limite di tempo",
-      "note": "Seleziona una cartella e clicca \"Ottieni dimensioni\" nel pannello info per il calcolo completo."
+      "note": "Seleziona una cartella e clicca \"Ottieni dimensioni\" nel pannello dei dettagli per il calcolo completo."
     },
     "actions": {
       "rename": "Rinomina",

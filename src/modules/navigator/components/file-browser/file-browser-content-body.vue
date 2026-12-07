@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FolderOpenIcon } from '@lucide/vue';
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
@@ -14,6 +15,7 @@ import FileBrowserContextMenu from './file-browser-context-menu.vue';
 import FileBrowserLoading from './file-browser-loading.vue';
 import FileBrowserError from './file-browser-error.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
+import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
 const props = withDefaults(defineProps<{
   layout?: 'list' | 'grid';
@@ -25,6 +27,15 @@ const props = withDefaults(defineProps<{
 
 const ctx = useFileBrowserContext();
 const { t } = useI18n();
+const emptyStateText = computed(() => (isNetworkVirtualPath(ctx.currentPath.value)
+  ? {
+      title: t('networkLocations.emptyTitle'),
+      description: t('networkLocations.emptyDescription'),
+    }
+  : {
+      title: t('fileBrowser.directoryIsEmpty'),
+      description: t('fileBrowser.directoryIsEmptyDescription'),
+    }));
 </script>
 
 <template>
@@ -48,8 +59,8 @@ const { t } = useI18n();
         >
           <EmptyState
             :icon="FolderOpenIcon"
-            :title="t('fileBrowser.directoryIsEmpty')"
-            :description="t('fileBrowser.directoryIsEmptyDescription')"
+            :title="emptyStateText.title"
+            :description="emptyStateText.description"
             :bordered="false"
           />
         </div>

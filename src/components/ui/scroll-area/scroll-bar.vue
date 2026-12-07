@@ -4,16 +4,39 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { ScrollAreaScrollbar, type ScrollAreaScrollbarProps, ScrollAreaThumb } from 'reka-ui';
+import { ref } from 'vue';
+import { useResizeObserver } from '@vueuse/core';
+import { injectScrollAreaRootContext, ScrollAreaScrollbar, type ScrollAreaScrollbarProps, ScrollAreaThumb } from 'reka-ui';
 
 const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
   orientation: 'vertical',
 });
+
+const rootContext = injectScrollAreaRootContext();
+const overflows = ref(false);
+
+// At a UI zoom or screen scale other than 100 %, content that fits exactly reports 1 px of overflow.
+// Reka would show a scrollbar for it, so only real overflow counts.
+function measureOverflow() {
+  const viewport = rootContext.viewport.value;
+
+  if (!viewport) {
+    return;
+  }
+
+  overflows.value = props.orientation === 'horizontal'
+    ? viewport.scrollWidth - viewport.clientWidth > 1
+    : viewport.scrollHeight - viewport.clientHeight > 1;
+}
+
+useResizeObserver(rootContext.viewport, measureOverflow);
+useResizeObserver(rootContext.content, measureOverflow);
 </script>
 
 <template>
   <Transition name="transition-fade-in-200">
     <ScrollAreaScrollbar
+      v-if="overflows || rootContext.type.value === 'always'"
       v-bind="props"
       class="vela-ui-scroll-area-scrollbar"
     >

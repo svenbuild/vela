@@ -18,6 +18,7 @@
     "daysAgo": "0 days ago | 1 day ago | {n} days ago | {n} days ago"
   },
   "calculatedAgo": "Calculated {time}",
+  "calculatedJustNow": "Calculated just now",
   "pages": {
     "home": "Home page",
     "navigator": "Navigator",
@@ -113,7 +114,7 @@
   "splitViewModeLinkedTooltip": "Second pane follows the first",
   "filter": {
     "filter": "Filter",
-    "showHiddenItems": "Show Hidden Items",
+    "showHiddenItems": "Show hidden items",
     "prefixes": {
       "itemName": "item name",
       "directoryItemCount": "directory item count",
@@ -308,7 +309,7 @@
       "resetZoomLevel": "Reset zoom level",
       "performance": {
         "title": "Performance",
-        "prelaunchQuickViewWindow": "Keep Quick View window in memory",
+        "prelaunchQuickViewWindow": "Keep Quick view window in memory",
         "prelaunchQuickViewWindowDescription": "Uses about 200 MB of memory, but opens instantly.",
         "prelaunchPrintViewWindow": "Keep Print window in memory",
         "prelaunchPrintViewWindowDescription": "Uses about 200 MB of memory, but opens instantly."
@@ -440,17 +441,17 @@
       "title": "Home page media banner"
     },
     "infoPanel": {
-      "title": "Info panel",
-      "dynamicSize": "Dynamic info panel size",
-      "dynamicSizeTooltip": "Manually resizing the info panel turns this off and saves your custom sizes.",
+      "title": "Details pane",
+      "dynamicSize": "Dynamic details pane size",
+      "dynamicSizeTooltip": "Manually resizing the details pane turns this off and saves your custom sizes.",
       "resetSize": "Reset panel size",
-      "showFullSizeImagePreview": "Show full-size image in info panel preview",
+      "showFullSizeImagePreview": "Show full-size image in details pane preview",
       "showFullSizeImagePreviewDescription": "Alternatively, you can select an image and press {shortcut} to view the full-size image in Quick view.",
       "showFullSizeImagePreviewMemoryWarning": "Increases memory usage",
       "muteVideoPreviewByDefault": "Mute video preview by default",
-      "muteVideoPreviewByDefaultDescription": "Automatically mutes videos in the info panel preview to prevent unexpected audio while browsing.",
+      "muteVideoPreviewByDefaultDescription": "Automatically mutes videos in the details pane preview to prevent unexpected audio while browsing.",
       "autoplayVideoPreview": "Automatically play video previews",
-      "autoplayVideoPreviewDescription": "Starts playback in the info panel preview when you select a video file.",
+      "autoplayVideoPreviewDescription": "Starts playback in the details pane preview when you select a video file.",
       "autoPreviewFileTypes": "Preview automatically",
       "autoPreviewFileTypesDescription": "File types that load a preview as soon as you select them. Unchecked types show a \"Load preview\" button instead.",
       "previewFileTypes": {
@@ -495,7 +496,7 @@
     "navigator": {
       "navigatorViewLayout": "Layout",
       "navigatorOptions": "Navigator options",
-      "systemIcons": "Icon Theme",
+      "systemIcons": "Icon theme",
       "systemIconsDirectories": "Directories",
       "systemIconsFiles": "Files",
       "sortBy": "Sort by",
@@ -520,7 +521,7 @@
       "defaultDirectory": {
         "title": "Default directory",
         "description": "Used for new tabs and whenever the app needs a folder and none was specified.",
-        "userHome": "User Home",
+        "userHome": "User home",
         "custom": "Custom folder",
         "customPath": "Folder path"
       },
@@ -532,7 +533,7 @@
     },
     "globalSearch": {
       "title": "Global search",
-      "reScanDrives": "Rescan Drives",
+      "reScanDrives": "Rescan drives",
       "parallelScanning": "Parallel scanning",
       "parallelScanningDescription": "Scan multiple drives simultaneously. Faster but uses more CPU and disk resources.",
       "autoReindexWhenIdle": "Auto reindex when idle",
@@ -716,7 +717,7 @@
     "tooltips": "tooltip, tooltips, hover, delay, timing",
     "clipboard": "clipboard, paste, copy, cut, toolbar, image, screenshot, path, files",
     "homePageMediaBanner": "home, page, media, banner, background, image, video",
-    "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, full-size, quick view, video, mute, autoplay",
+    "infoPanelPreview": "details, pane, info, panel, preview, image, thumbnail, memory, original, full-size, quick view, video, mute, autoplay",
     "navigator": "design, ui, navigator, dividers, titles, sorting, view, layout, list, grid, item, file, directory, hover, scale, highlight, OCD",
     "shortcuts": "shortcuts",
     "tabAppearance": "tabs, active tab, bold, text",
@@ -782,7 +783,7 @@
     "navigatePageBack": "Navigate to previous page",
     "navigatePageForward": "Navigate to next page",
     "closeOpenedDialogOverlay": "Dismiss dialog / overlay / menu / selection",
-    "openCloseSelectedFileInQuickView": "Open / close selected file in Quick View window",
+    "openCloseSelectedFileInQuickView": "Open / close selected file in Quick view window",
     "printSelectedFile": "Print selected file",
     "openNativeProperties": "Open properties for selected items",
     "toggleFullScreen": "Toggle full screen",
@@ -823,7 +824,7 @@
     "toggleCommandPalette": "Open / close command palette",
     "toggleSplitView": "Toggle split view",
     "toggleNavigationPanel": "Show / hide navigation panel",
-    "toggleInfoPanel": "Show / hide info panel",
+    "toggleInfoPanel": "Show / hide details pane",
     "createNewDirectoryInTheCurrentDirectory": "Create new directory in the current directory",
     "createNewFileInCurrentDirectory": "Create new file in current directory",
     "renameSelectedItems": "Rename selected items",
@@ -1086,7 +1087,9 @@
       "cancelled": "Connection cancelled",
       "mountChanged": "This mount has changed. Select it again in the refreshed list",
       "cannotDisconnect": "This mount cannot be disconnected from Vela"
-    }
+    },
+    "emptyTitle": "No network locations connected",
+    "emptyDescription": "Use Add network location to connect to a shared folder"
   },
   "mountDialog": {
     "networkTitle": "Connect to a network location",
@@ -1138,7 +1141,7 @@
     "typeMismatch": "Folder and file differ at this path",
     "replaceBlockedContainsSource": "Can't replace: it contains the source item",
     "actionForItem": "Action for this conflict",
-    "replaceOverview": "{replaced} of {total} items will be replaced at the destination",
+    "replaceOverview": "Nothing will be replaced at the destination | 1 item will be replaced at the destination | {n} items will be replaced at the destination",
     "checkingConflicts": "Checking for conflicts…",
     "skipIdenticalFiles": "Skip {n} file with the same size and date | Skip {n} files with the same size and date",
     "newer": "Newer"
@@ -1228,11 +1231,11 @@
     "moveFailed": "Move failed",
     "createLinkFailed": "Create link failed",
     "sizeTooltip": {
-      "title": "Directory Size Legend",
+      "title": "Directory size legend",
       "exact": "Exact size calculated",
       "loading": "Calculating size...",
       "notCalculated": "Size not calculated, or auto-calculation was canceled due to time limit",
-      "note": "Select a folder and click \"Get size\" in the info panel for full size calculation."
+      "note": "Select a folder and click \"Get size\" in the details pane for full size calculation."
     },
     "propertyDetails": {
       "permissions": "Permissions",
@@ -1315,7 +1318,7 @@
         "passwordLabel": "Password",
         "passwordPlaceholder": "Enter archive password",
         "encodingLabel": "File name encoding",
-        "encodingSystemDefault": "System Default",
+        "encodingSystemDefault": "System default",
         "encodingGroup": {
           "eastAsian": "East Asian",
           "southeastAsian": "Southeast Asian",
@@ -1452,8 +1455,8 @@
     "failedToLoad": "Failed to load options"
   },
   "changelog": {
-    "title": "What's New",
-    "settingsTitle": "What's New",
+    "title": "What's new",
+    "settingsTitle": "What's new",
     "settingsDescription": "View release notes and configure update notifications",
     "showOnUpdate": "Show changelog on app update",
     "viewChangelog": "View changelog",
@@ -1533,11 +1536,11 @@
         "photos": "Photos",
         "videos": "Videos"
       },
-      "search": "Search Gallery",
-      "refresh": "Refresh Gallery",
+      "search": "Search gallery",
+      "refresh": "Refresh gallery",
       "folders": "Gallery folders",
       "addFolder": "Add folder",
-      "removeFolder": "Remove {path} from Gallery",
+      "removeFolder": "Remove {path} from gallery",
       "readFailed": "Some Gallery folders could not be read.",
       "empty": "No photos or videos found.",
       "itemCount": "{count} item | {count} items",
@@ -1549,7 +1552,7 @@
       "itemType": "Item type",
       "restoreSelected": "Restore selected items",
       "restoreAll": "Restore all items",
-      "emptyAction": "Empty Trash",
+      "emptyAction": "Empty trash",
       "emptyConfirm": "Permanently delete the items currently shown? This cannot be undone.",
       "empty": "The trash is empty.",
       "readFailed": "Could not read deleted items.",

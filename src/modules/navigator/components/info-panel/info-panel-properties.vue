@@ -101,7 +101,10 @@ const calculatedAgo = computed(() => {
   if (info.status === 'Loading') return null;
   if (!info.calculatedAt) return null;
 
-  return formatRelativeTime(info.calculatedAt, relativeTimeTranslations.value);
+  const time = formatRelativeTime(info.calculatedAt, relativeTimeTranslations.value);
+
+  // "Just now" starts a sentence on its own, so the combined text has its own wording
+  return time === relativeTimeTranslations.value.justNow ? t('calculatedJustNow') : t('calculatedAgo', { time });
 });
 
 // A small folder finishes in a few milliseconds. Without a minimum, the calculating
@@ -367,7 +370,7 @@ watch(
                   <span
                     v-if="calculatedAgo"
                     class="info-panel-properties__calculated-ago"
-                  >{{ t('calculatedAgo', { time: calculatedAgo }) }}</span>
+                  >{{ calculatedAgo }}</span>
                 </div>
                 <Tooltip>
                   <TooltipTrigger as-child>

@@ -18,6 +18,7 @@
     "daysAgo": "לפני 0 ימים | לפני יום | לפני {n} ימים | לפני {n} ימים"
   },
   "calculatedAgo": "מחושב {time}",
+  "calculatedJustNow": "חושב הרגע",
   "pages": {
     "home": "דף הבית",
     "navigator": "ניווט",
@@ -440,17 +441,17 @@
       "title": "באנר המדיה של דף הבית"
     },
     "infoPanel": {
-      "title": "חלונית מידע",
-      "dynamicSize": "גודל דינמי לחלונית המידע",
-      "dynamicSizeTooltip": "שינוי ידני של גודל חלונית המידע מבטל אפשרות זו ושומר את הגדלים המותאמים שלך.",
+      "title": "חלונית פרטים",
+      "dynamicSize": "גודל דינמי לחלונית הפרטים",
+      "dynamicSizeTooltip": "שינוי ידני של גודל חלונית הפרטים מבטל אפשרות זו ושומר את הגדלים המותאמים שלך.",
       "resetSize": "אפס את גודל החלונית",
-      "showFullSizeImagePreview": "הצג תמונה בגודל מלא באזור התצוגה המקדימה של חלונית המידע",
+      "showFullSizeImagePreview": "הצג תמונה בגודל מלא באזור התצוגה המקדימה של חלונית הפרטים",
       "showFullSizeImagePreviewDescription": "לחלופין, ניתן לבחור תמונה וללחוץ על {shortcut} כדי לצפות בתמונה בגודל מלא בתצוגה המהירה.",
       "showFullSizeImagePreviewMemoryWarning": "מגבירה את השימוש בזיכרון",
       "muteVideoPreviewByDefault": "השתקת תצוגה מקדימה של וידאו כברירת מחדל",
-      "muteVideoPreviewByDefaultDescription": "משתיקה אוטומטית סרטונים בתצוגה המקדימה של חלונית המידע כדי למנוע שמע בלתי צפוי בעת דפדוף בתיקיות.",
+      "muteVideoPreviewByDefaultDescription": "משתיקה אוטומטית סרטונים בתצוגה המקדימה של חלונית הפרטים כדי למנוע שמע בלתי צפוי בעת דפדוף בתיקיות.",
       "autoplayVideoPreview": "הפעלת תצוגה מקדימה של וידאו באופן אוטומטי",
-      "autoplayVideoPreviewDescription": "מתחילה השמעה בתצוגה המקדימה של חלונית המידע כשבוחרים קובץ וידאו.",
+      "autoplayVideoPreviewDescription": "מתחילה השמעה בתצוגה המקדימה של חלונית הפרטים כשבוחרים קובץ וידאו.",
       "autoPreviewFileTypes": "תצוגה מקדימה אוטומטית",
       "autoPreviewFileTypesDescription": "סוגי קבצים שהתצוגה המקדימה שלהם נטענת מיד עם הבחירה. סוגים שלא סומנו מציגים כפתור \"טען תצוגה מקדימה\".",
       "previewFileTypes": {
@@ -821,7 +822,7 @@
     "toggleCommandPalette": "פתח / סגור את לוח הפקודות",
     "toggleSplitView": "החלף תצוגה מפוצלת",
     "toggleNavigationPanel": "הצג / הסתר חלונית ניווט",
-    "toggleInfoPanel": "הצג / הסתר חלונית מידע",
+    "toggleInfoPanel": "הצג / הסתר חלונית פרטים",
     "createNewDirectoryInTheCurrentDirectory": "צור תיקייה חדשה בתיקייה הנוכחית",
     "createNewFileInCurrentDirectory": "צור קובץ חדש בתיקייה הנוכחית",
     "renameSelectedItems": "שנה שם לפריטים הנבחרים",
@@ -1085,7 +1086,9 @@
       "cancelled": "החיבור בוטל",
       "mountChanged": "העיגון השתנה. יש לבחור בו מחדש ברשימה המעודכנת",
       "cannotDisconnect": "לא ניתן לנתק עיגון זה דרך Vela"
-    }
+    },
+    "emptyTitle": "אין מיקומי רשת מחוברים",
+    "emptyDescription": "השתמש ב\"הוספת מיקום רשת\" כדי להתחבר לתיקייה משותפת"
   },
   "mountDialog": {
     "networkTitle": "התחברות למיקום ברשת",
@@ -1137,7 +1140,7 @@
     "typeMismatch": "תיקייה וקובץ נבדלים בנתיב זה",
     "replaceBlockedContainsSource": "לא ניתן להחליף: מכיל את פריט המקור",
     "actionForItem": "פעולה עבור התנגשות זו",
-    "replaceOverview": "{replaced} מתוך {total} פריטים יוחלפו ביעד",
+    "replaceOverview": "שום דבר לא יוחלף ביעד | פריט אחד יוחלף ביעד | {n} פריטים יוחלפו ביעד",
     "checkingConflicts": "בודק התנגשויות…",
     "skipIdenticalFiles": "דלג על {n} קובץ בעל אותו גודל ותאריך | דלג על {n} קבצים בעלי אותו גודל ותאריך",
     "newer": "חדש יותר"
@@ -1230,7 +1233,7 @@
       "exact": "הגודל המדויק חושב",
       "loading": "מחשב גודל...",
       "notCalculated": "הגודל לא חושב, או שהחישוב האוטומטי בוטל בשל מגבלת זמן",
-      "note": "בחר תיקייה ולחץ על \"חשב גודל\" בחלונית המידע לחישוב הגודל המלא."
+      "note": "בחר תיקייה ולחץ על \"חשב גודל\" בחלונית הפרטים לחישוב הגודל המלא."
     },
     "actions": {
       "rename": "שנה שם",

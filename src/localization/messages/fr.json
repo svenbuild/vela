@@ -18,6 +18,7 @@
     "daysAgo": "il y a 0 jours | il y a 1 jour | il y a {n} jours | il y a {n} jours"
   },
   "calculatedAgo": "Calculé {time}",
+  "calculatedJustNow": "Calculé à l'instant",
   "pages": {
     "home": "Page d'accueil",
     "navigator": "Navigateur",
@@ -407,17 +408,17 @@
       "title": "Bannière média de la page d'accueil"
     },
     "infoPanel": {
-      "title": "Panneau d'informations",
+      "title": "Volet de détails",
       "resetSize": "Réinitialiser la taille du panneau",
-      "dynamicSize": "Taille dynamique du panneau d'informations",
-      "dynamicSizeTooltip": "Si vous redimensionnez le panneau manuellement, cette option se désactive et vos tailles personnalisées sont enregistrées.",
-      "showFullSizeImagePreview": "Afficher l'image en taille réelle dans l'aperçu du panneau d'informations",
+      "dynamicSize": "Taille dynamique du volet de détails",
+      "dynamicSizeTooltip": "Si vous redimensionnez le volet de détails manuellement, cette option se désactive et vos tailles personnalisées sont enregistrées.",
+      "showFullSizeImagePreview": "Afficher l'image en taille réelle dans l'aperçu du volet de détails",
       "showFullSizeImagePreviewDescription": "En alternative, vous pouvez sélectionner une image et appuyer sur {shortcut} pour afficher l'image en taille réelle dans l'aperçu rapide.",
       "showFullSizeImagePreviewMemoryWarning": "Augmente l'utilisation de la mémoire",
       "muteVideoPreviewByDefault": "Couper le son de l'aperçu vidéo par défaut",
-      "muteVideoPreviewByDefaultDescription": "Coupe automatiquement le son des vidéos dans l'aperçu du panneau d'informations pour éviter un audio inattendu lors de la navigation dans les dossiers.",
+      "muteVideoPreviewByDefaultDescription": "Coupe automatiquement le son des vidéos dans l'aperçu du volet de détails pour éviter un audio inattendu lors de la navigation dans les dossiers.",
       "autoplayVideoPreview": "Lire automatiquement les aperçus vidéo",
-      "autoplayVideoPreviewDescription": "Démarre la lecture dans l'aperçu du panneau d'informations lorsque vous sélectionnez un fichier vidéo.",
+      "autoplayVideoPreviewDescription": "Démarre la lecture dans l'aperçu du volet de détails lorsque vous sélectionnez un fichier vidéo.",
       "autoPreviewFileTypes": "Aperçu automatique",
       "autoPreviewFileTypesDescription": "Types de fichiers dont l'aperçu se charge dès la sélection. Les types non cochés affichent un bouton \"Charger l'aperçu\".",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "Afficher / masquer la recherche globale",
     "toggleSplitView": "Activer / désactiver la vue partagée",
     "toggleNavigationPanel": "Afficher / masquer le panneau de navigation",
-    "toggleInfoPanel": "Afficher / masquer le panneau d'informations",
+    "toggleInfoPanel": "Afficher / masquer le volet de détails",
     "createNewDirectoryInTheCurrentDirectory": "Créer un nouveau répertoire dans le répertoire courant",
     "createNewFileInCurrentDirectory": "Créer un nouveau fichier dans le répertoire courant",
     "renameSelectedItems": "Renommer les éléments sélectionnés",
@@ -1051,7 +1052,9 @@
       "cancelled": "Connexion annulée",
       "mountChanged": "Le montage a changé. Sélectionnez-le à nouveau dans la liste actualisée",
       "cannotDisconnect": "Ce montage ne peut pas être déconnecté depuis Vela"
-    }
+    },
+    "emptyTitle": "Aucun emplacement réseau connecté",
+    "emptyDescription": "Utilisez \"Ajouter un emplacement réseau\" pour vous connecter à un dossier partagé"
   },
   "mountDialog": {
     "networkTitle": "Se connecter à un emplacement réseau",
@@ -1103,7 +1106,7 @@
     "typeMismatch": "Le dossier et le fichier diffèrent à ce chemin",
     "replaceBlockedContainsSource": "Remplacement impossible : contient l'élément source",
     "actionForItem": "Action pour ce conflit",
-    "replaceOverview": "{replaced} sur {total} éléments seront remplacés dans la destination",
+    "replaceOverview": "Rien ne sera remplacé dans la destination | 1 élément sera remplacé dans la destination | {n} éléments seront remplacés dans la destination",
     "checkingConflicts": "Vérification des conflits…",
     "skipIdenticalFiles": "Ignorer {n} fichier de même taille et de même date | Ignorer {n} fichiers de même taille et de même date",
     "newer": "Plus récent"
@@ -1196,7 +1199,7 @@
       "exact": "Taille exacte calculée",
       "loading": "Calcul de la taille...",
       "notCalculated": "Taille non calculée, ou calcul automatique annulé en raison du délai",
-      "note": "Sélectionnez un dossier et cliquez sur \"Obtenir la taille\" dans le panneau d'info pour un calcul complet."
+      "note": "Sélectionnez un dossier et cliquez sur \"Obtenir la taille\" dans le volet de détails pour un calcul complet."
     },
     "actions": {
       "rename": "Renommer",

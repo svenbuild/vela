@@ -18,6 +18,7 @@
     "daysAgo": "0天前 | 1天前 | {n}天前 | {n}天前"
   },
   "calculatedAgo": "计算于 {time}",
+  "calculatedJustNow": "刚刚计算",
   "pages": {
     "home": "主页",
     "navigator": "导航器",
@@ -407,17 +408,17 @@
       "title": "主页媒体横幅"
     },
     "infoPanel": {
-      "title": "信息面板",
+      "title": "详细信息窗格",
       "resetSize": "重置面板大小",
-      "dynamicSize": "动态信息面板大小",
-      "dynamicSizeTooltip": "手动调整信息面板大小后，此选项会自动关闭，并保存你的自定义尺寸。",
-      "showFullSizeImagePreview": "在信息面板预览区域显示全尺寸图片",
+      "dynamicSize": "动态详细信息窗格大小",
+      "dynamicSizeTooltip": "手动调整详细信息窗格大小后，此选项会自动关闭，并保存你的自定义尺寸。",
+      "showFullSizeImagePreview": "在详细信息窗格预览区域显示全尺寸图片",
       "showFullSizeImagePreviewDescription": "或者，你也可以选中图片后按 {shortcut}，在快速查看中以全尺寸预览该图片。",
       "showFullSizeImagePreviewMemoryWarning": "增加内存使用量",
       "muteVideoPreviewByDefault": "默认静音视频预览",
-      "muteVideoPreviewByDefaultDescription": "自动将信息面板预览中的视频静音，避免浏览文件夹时出现意外声音。",
+      "muteVideoPreviewByDefaultDescription": "自动将详细信息窗格预览中的视频静音，避免浏览文件夹时出现意外声音。",
       "autoplayVideoPreview": "自动播放视频预览",
-      "autoplayVideoPreviewDescription": "选中视频文件时，在信息面板预览中自动开始播放。",
+      "autoplayVideoPreviewDescription": "选中视频文件时，在详细信息窗格预览中自动开始播放。",
       "autoPreviewFileTypes": "自动预览",
       "autoPreviewFileTypesDescription": "选中这些类型的文件时会立即加载预览。未勾选的类型会显示\"加载预览\"按钮。",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "显示/隐藏全局搜索",
     "toggleSplitView": "切换分屏视图",
     "toggleNavigationPanel": "显示/隐藏导航面板",
-    "toggleInfoPanel": "显示/隐藏信息面板",
+    "toggleInfoPanel": "显示/隐藏详细信息窗格",
     "createNewDirectoryInTheCurrentDirectory": "在当前目录下新建目录",
     "createNewFileInCurrentDirectory": "在当前目录创建新文件",
     "renameSelectedItems": "重命名所选项目",
@@ -1051,7 +1052,9 @@
       "cancelled": "连接已取消",
       "mountChanged": "挂载已变更。请在刷新后的列表中重新选择",
       "cannotDisconnect": "无法在 Vela 中断开此挂载"
-    }
+    },
+    "emptyTitle": "未连接网络位置",
+    "emptyDescription": "使用\"添加网络位置\"连接到共享文件夹"
   },
   "mountDialog": {
     "networkTitle": "连接到网络位置",
@@ -1103,7 +1106,7 @@
     "typeMismatch": "此路径上文件夹与文件类型不一致",
     "replaceBlockedContainsSource": "无法替换：其中包含源项目",
     "actionForItem": "此冲突的操作",
-    "replaceOverview": "{total} 项中的 {replaced} 项将在目标位置被替换",
+    "replaceOverview": "目标位置不会有项目被替换 | 目标位置将替换 1 项 | 目标位置将替换 {n} 项",
     "checkingConflicts": "正在检查冲突…",
     "skipIdenticalFiles": "跳过 {n} 个大小和日期相同的文件 | 跳过 {n} 个大小和日期相同的文件",
     "newer": "较新"
@@ -1194,7 +1197,7 @@
       "exact": "已计算精确大小",
       "loading": "正在计算大小...",
       "notCalculated": "大小未计算，或自动计算因超时被取消",
-      "note": "选择文件夹并在信息面板中点击\"获取大小\"进行完整大小计算。"
+      "note": "选择文件夹并在详细信息窗格中点击\"获取大小\"进行完整大小计算。"
     },
     "actions": {
       "rename": "重命名",

@@ -18,6 +18,7 @@
     "daysAgo": "hace 0 días | hace 1 día | hace {n} días | hace {n} días"
   },
   "calculatedAgo": "Calculado {time}",
+  "calculatedJustNow": "Calculado ahora mismo",
   "pages": {
     "home": "Página de inicio",
     "navigator": "Explorador",
@@ -407,17 +408,17 @@
       "title": "Banner de medios de la página de inicio"
     },
     "infoPanel": {
-      "title": "Panel de información",
+      "title": "Panel de detalles",
       "resetSize": "Restablecer tamaño del panel",
-      "dynamicSize": "Tamaño dinámico del panel de información",
-      "dynamicSizeTooltip": "Si cambias el tamaño del panel manualmente, esta opción se desactiva y se guardan tus tamaños personalizados.",
-      "showFullSizeImagePreview": "Mostrar imagen a tamaño completo en la vista previa del panel de información",
+      "dynamicSize": "Tamaño dinámico del panel de detalles",
+      "dynamicSizeTooltip": "Si cambias el tamaño del panel de detalles manualmente, esta opción se desactiva y se guardan tus tamaños personalizados.",
+      "showFullSizeImagePreview": "Mostrar imagen a tamaño completo en la vista previa del panel de detalles",
       "showFullSizeImagePreviewDescription": "Como alternativa, puedes seleccionar una imagen y pulsar {shortcut} para ver la imagen a tamaño completo en la vista rápida.",
       "showFullSizeImagePreviewMemoryWarning": "Aumenta el uso de memoria",
       "muteVideoPreviewByDefault": "Silenciar la vista previa de video de forma predeterminada",
-      "muteVideoPreviewByDefaultDescription": "Silencia automáticamente los videos en la vista previa del panel de información para evitar audio inesperado al explorar carpetas.",
+      "muteVideoPreviewByDefaultDescription": "Silencia automáticamente los videos en la vista previa del panel de detalles para evitar audio inesperado al explorar carpetas.",
       "autoplayVideoPreview": "Reproducir automáticamente las vistas previas de video",
-      "autoplayVideoPreviewDescription": "Inicia la reproducción en la vista previa del panel de información cuando seleccionas un archivo de video.",
+      "autoplayVideoPreviewDescription": "Inicia la reproducción en la vista previa del panel de detalles cuando seleccionas un archivo de video.",
       "autoPreviewFileTypes": "Vista previa automática",
       "autoPreviewFileTypesDescription": "Tipos de archivo cuya vista previa se carga al seleccionarlos. Los tipos sin marcar muestran el botón \"Cargar vista previa\".",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "Mostrar/ocultar búsqueda global",
     "toggleSplitView": "Mostrar / ocultar vista dividida",
     "toggleNavigationPanel": "Mostrar / ocultar panel de navegación",
-    "toggleInfoPanel": "Mostrar / ocultar panel de información",
+    "toggleInfoPanel": "Mostrar / ocultar panel de detalles",
     "createNewDirectoryInTheCurrentDirectory": "Crear nuevo directorio en el directorio actual",
     "createNewFileInCurrentDirectory": "Crear nuevo archivo en el directorio actual",
     "renameSelectedItems": "Renombrar elementos seleccionados",
@@ -1051,7 +1052,9 @@
       "cancelled": "Conexión cancelada",
       "mountChanged": "El montaje ha cambiado. Vuelve a seleccionarlo en la lista actualizada",
       "cannotDisconnect": "Este recurso no se puede desconectar desde Vela"
-    }
+    },
+    "emptyTitle": "No hay ubicaciones de red conectadas",
+    "emptyDescription": "Usa \"Añadir una ubicación de red\" para conectarte a una carpeta compartida"
   },
   "mountDialog": {
     "networkTitle": "Conectar a una ubicación de red",
@@ -1103,7 +1106,7 @@
     "typeMismatch": "La carpeta y el archivo difieren en esta ruta",
     "replaceBlockedContainsSource": "No se puede reemplazar: contiene el elemento de origen",
     "actionForItem": "Acción para este conflicto",
-    "replaceOverview": "{replaced} de {total} elementos se reemplazarán en el destino",
+    "replaceOverview": "No se reemplazará nada en el destino | Se reemplazará 1 elemento en el destino | Se reemplazarán {n} elementos en el destino",
     "checkingConflicts": "Comprobando conflictos…",
     "skipIdenticalFiles": "Omitir {n} archivo con el mismo tamaño y fecha | Omitir {n} archivos con el mismo tamaño y fecha",
     "newer": "Más reciente"
@@ -1196,7 +1199,7 @@
       "exact": "Tamaño exacto calculado",
       "loading": "Calculando tamaño...",
       "notCalculated": "Tamaño no calculado, o cálculo automático cancelado por límite de tiempo",
-      "note": "Seleccione una carpeta y haga clic en \"Obtener tamaño\" en el panel de información para el cálculo completo."
+      "note": "Seleccione una carpeta y haga clic en \"Obtener tamaño\" en el panel de detalles para el cálculo completo."
     },
     "actions": {
       "rename": "Renombrar",

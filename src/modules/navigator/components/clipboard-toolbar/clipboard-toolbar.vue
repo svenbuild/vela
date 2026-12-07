@@ -511,4 +511,9 @@ watch(() => clipboardStore.itemCount, (count) => {
   justify-content: space-between;
   gap: 12px;
 }
+
+/* Toasts move above the clipboard bar, so they never cover its buttons */
+body:has(.clipboard-toolbar) [data-sonner-toaster][data-y-position='bottom'] {
+  bottom: calc(var(--offset-bottom) + 40px);
+}
 </style>

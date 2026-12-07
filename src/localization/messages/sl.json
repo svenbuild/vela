@@ -18,6 +18,7 @@
     "daysAgo": "0 dni nazaj | 1 dan nazaj | {n} dni nazaj | {n} dni nazaj"
   },
   "calculatedAgo": "Izračunano {time}",
+  "calculatedJustNow": "Izračunano pravkar",
   "pages": {
     "home": "Domača stran",
     "navigator": "Navigator",
@@ -440,17 +441,17 @@
       "title": "Medijska pasica domače strani"
     },
     "infoPanel": {
-      "title": "Informacijska plošča",
+      "title": "Podokno s podrobnostmi",
       "resetSize": "Ponastavi velikost panela",
-      "dynamicSize": "Dinamična velikost info panela",
-      "dynamicSizeTooltip": "Če ročno spremenite velikost info panela, se ta možnost izklopi in shranijo vaše prilagojene velikosti.",
-      "showFullSizeImagePreview": "Prikaži sliko v polni velikosti v predoglednem območju info panela",
+      "dynamicSize": "Dinamična velikost podokna s podrobnostmi",
+      "dynamicSizeTooltip": "Če ročno spremenite velikost podokna s podrobnostmi, se ta možnost izklopi in shranijo vaše prilagojene velikosti.",
+      "showFullSizeImagePreview": "Prikaži sliko v polni velikosti v predogledu podokna s podrobnostmi",
       "showFullSizeImagePreviewDescription": "Kot alternativo lahko izberete sliko in pritisnete {shortcut}, da si jo v hitrem ogledu ogledate v polni velikosti.",
       "showFullSizeImagePreviewMemoryWarning": "Poveča porabo pomnilnika",
       "muteVideoPreviewByDefault": "Privzeto utišaj predogled videoposnetka",
-      "muteVideoPreviewByDefaultDescription": "Samodejno utiša videoposnetke v predogledu info panela, da prepreči nepričakovano zvočno predvajanje med brskanjem po mapah.",
+      "muteVideoPreviewByDefaultDescription": "Samodejno utiša videoposnetke v predogledu podokna s podrobnostmi, da prepreči nepričakovano zvočno predvajanje med brskanjem po mapah.",
       "autoplayVideoPreview": "Samodejno predvajaj predogled videoposnetka",
-      "autoplayVideoPreviewDescription": "Začne predvajanje v predogledu info panela, ko izberete video datoteko.",
+      "autoplayVideoPreviewDescription": "Začne predvajanje v predogledu podokna s podrobnostmi, ko izberete video datoteko.",
       "autoPreviewFileTypes": "Samodejni predogled",
       "autoPreviewFileTypesDescription": "Vrste datotek, katerih predogled se naloži takoj ob izbiri. Neoznačene vrste prikažejo gumb \"Naloži predogled\".",
       "previewFileTypes": {
@@ -820,7 +821,7 @@
     "showHideGlobalSearch": "Pokaži / skrij globalno iskanje",
     "toggleSplitView": "Preklopi razdeljen pogled",
     "toggleNavigationPanel": "Pokaži / skrij navigacijski panel",
-    "toggleInfoPanel": "Pokaži / skrij info panel",
+    "toggleInfoPanel": "Pokaži / skrij podokno s podrobnostmi",
     "createNewDirectoryInTheCurrentDirectory": "Ustvari novo mapo v trenutni mapi",
     "createNewFileInCurrentDirectory": "Ustvari novo datoteko v trenutni mapi",
     "renameSelectedItems": "Preimenuj izbrane predmete",
@@ -1085,7 +1086,9 @@
       "cancelled": "Povezava je preklicana",
       "mountChanged": "Priklop se je spremenil. Znova ga izberite na osveženem seznamu",
       "cannotDisconnect": "Tega priklopa v Veli ni mogoče odklopiti"
-    }
+    },
+    "emptyTitle": "Ni povezanih omrežnih mest",
+    "emptyDescription": "Z možnostjo \"Dodaj omrežno mesto\" se povežete s skupno mapo"
   },
   "mountDialog": {
     "networkTitle": "Poveži se z omrežnim mestom",
@@ -1137,7 +1140,7 @@
     "typeMismatch": "Mapa in datoteka se na tej poti razlikujeta",
     "replaceBlockedContainsSource": "Ni mogoče zamenjati: vsebuje izvorni element",
     "actionForItem": "Dejanje za ta spor",
-    "replaceOverview": "{replaced} od {total} predmetov bo zamenjanih na cilju",
+    "replaceOverview": "Na cilju ne bo nič zamenjano | Na cilju bo zamenjan {n} predmet | Na cilju bodo zamenjani {n} predmeti | Na cilju bo zamenjanih {n} predmetov",
     "checkingConflicts": "Preverjanje sporov …",
     "skipIdenticalFiles": "Preskoči {n} datoteko z enako velikostjo in datumom | Preskoči {n} datoteki z enako velikostjo in datumom | Preskoči {n} datoteke z enako velikostjo in datumom | Preskoči {n} datotek z enako velikostjo in datumom",
     "newer": "Novejše"
@@ -1228,7 +1231,7 @@
       "exact": "Natančna velikost izračunana",
       "loading": "Izračunavanje velikosti...",
       "notCalculated": "Velikost ni izračunana, ali je samodejno izračunavanje preklicano zaradi časovne omejitve",
-      "note": "Izberite mapo in kliknite \"Pridobi velikost\" v informacijskem panelu za popolno izračunavanje velikosti."
+      "note": "Izberite mapo in kliknite \"Pridobi velikost\" v podoknu s podrobnostmi za popolno izračunavanje velikosti."
     },
     "actions": {
       "rename": "Preimenuj",

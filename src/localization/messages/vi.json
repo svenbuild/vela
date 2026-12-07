@@ -18,6 +18,7 @@
     "daysAgo": "0 ngày trước | 1 ngày trước | {n} ngày trước | {n} ngày trước"
   },
   "calculatedAgo": "Đã tính {time}",
+  "calculatedJustNow": "Vừa tính xong",
   "pages": {
     "home": "Trang chủ",
     "navigator": "Trình duyệt tệp",
@@ -407,17 +408,17 @@
       "title": "Biểu ngữ truyền thông trang chủ"
     },
     "infoPanel": {
-      "title": "Bảng thông tin",
+      "title": "Ngăn chi tiết",
       "resetSize": "Đặt lại kích thước bảng",
-      "dynamicSize": "Kích thước bảng thông tin động",
-      "dynamicSizeTooltip": "Nếu bạn thay đổi kích thước bảng thông tin bằng tay, tùy chọn này sẽ tắt và lưu kích thước tùy chỉnh của bạn.",
-      "showFullSizeImagePreview": "Hiển thị ảnh kích thước đầy đủ trong khu vực xem trước bảng thông tin",
+      "dynamicSize": "Kích thước ngăn chi tiết động",
+      "dynamicSizeTooltip": "Nếu bạn thay đổi kích thước ngăn chi tiết bằng tay, tùy chọn này sẽ tắt và lưu kích thước tùy chỉnh của bạn.",
+      "showFullSizeImagePreview": "Hiển thị ảnh kích thước đầy đủ trong khu vực xem trước của ngăn chi tiết",
       "showFullSizeImagePreviewDescription": "Ngoài ra, bạn có thể chọn một ảnh và nhấn {shortcut} để xem ảnh ở kích thước đầy đủ trong Xem nhanh.",
       "showFullSizeImagePreviewMemoryWarning": "Làm tăng mức sử dụng bộ nhớ",
       "muteVideoPreviewByDefault": "Tắt tiếng xem trước video theo mặc định",
-      "muteVideoPreviewByDefaultDescription": "Tự động tắt tiếng video trong khu vực xem trước bảng thông tin để tránh phát âm thanh bất ngờ khi duyệt thư mục.",
+      "muteVideoPreviewByDefaultDescription": "Tự động tắt tiếng video trong khu vực xem trước của ngăn chi tiết để tránh phát âm thanh bất ngờ khi duyệt thư mục.",
       "autoplayVideoPreview": "Tự động phát xem trước video",
-      "autoplayVideoPreviewDescription": "Bắt đầu phát trong khu vực xem trước bảng thông tin khi bạn chọn tệp video.",
+      "autoplayVideoPreviewDescription": "Bắt đầu phát trong khu vực xem trước của ngăn chi tiết khi bạn chọn tệp video.",
       "autoPreviewFileTypes": "Xem trước tự động",
       "autoPreviewFileTypesDescription": "Các loại tệp được tải bản xem trước ngay khi chọn. Các loại không được đánh dấu sẽ hiển thị nút \"Tải bản xem trước\".",
       "previewFileTypes": {
@@ -787,7 +788,7 @@
     "showHideGlobalSearch": "Hiển thị / ẩn tìm kiếm toàn cầu",
     "toggleSplitView": "Bật / tắt chế độ chia màn hình",
     "toggleNavigationPanel": "Hiển thị / ẩn bảng điều hướng",
-    "toggleInfoPanel": "Hiển thị / ẩn bảng thông tin",
+    "toggleInfoPanel": "Hiển thị / ẩn ngăn chi tiết",
     "createNewDirectoryInTheCurrentDirectory": "Tạo thư mục mới trong thư mục hiện tại",
     "createNewFileInCurrentDirectory": "Tạo tệp mới trong thư mục hiện tại",
     "renameSelectedItems": "Đổi tên các mục đã chọn",
@@ -1051,7 +1052,9 @@
       "cancelled": "Đã hủy kết nối",
       "mountChanged": "Điểm gắn kết đã thay đổi. Hãy chọn lại trong danh sách đã cập nhật",
       "cannotDisconnect": "Không thể ngắt kết nối điểm gắn kết này từ Vela"
-    }
+    },
+    "emptyTitle": "Chưa kết nối vị trí mạng nào",
+    "emptyDescription": "Dùng \"Thêm vị trí mạng\" để kết nối với thư mục dùng chung"
   },
   "mountDialog": {
     "networkTitle": "Kết nối tới vị trí mạng",
@@ -1103,7 +1106,7 @@
     "typeMismatch": "Thư mục và tệp khác nhau tại đường dẫn này",
     "replaceBlockedContainsSource": "Không thể thay thế: chứa mục nguồn",
     "actionForItem": "Thao tác cho xung đột này",
-    "replaceOverview": "{replaced} trong {total} mục sẽ được thay thế tại đích",
+    "replaceOverview": "Không có gì bị thay thế tại đích | 1 mục sẽ được thay thế tại đích | {n} mục sẽ được thay thế tại đích",
     "checkingConflicts": "Đang kiểm tra xung đột…",
     "skipIdenticalFiles": "Bỏ qua {n} tệp có cùng kích thước và ngày | Bỏ qua {n} tệp có cùng kích thước và ngày",
     "newer": "Mới hơn"
@@ -1194,7 +1197,7 @@
       "exact": "Đã tính kích thước chính xác",
       "loading": "Đang tính kích thước...",
       "notCalculated": "Chưa tính kích thước, hoặc tính tự động đã bị hủy do vượt giới hạn thời gian",
-      "note": "Chọn thư mục và nhấp \"Nhận kích thước\" trong bảng thông tin để tính toán kích thước đầy đủ."
+      "note": "Chọn thư mục và nhấp \"Nhận kích thước\" trong ngăn chi tiết để tính toán kích thước đầy đủ."
     },
     "actions": {
       "rename": "Đổi tên",
