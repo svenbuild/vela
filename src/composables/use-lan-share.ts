@@ -6,6 +6,7 @@ import { markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import QRCode from 'qrcode';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { useLanShareStore } from '@/stores/runtime/lan-share';
 import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection';
@@ -61,6 +62,8 @@ function resolveSharePath(entries: DirEntry[]): ResolveShareResult {
 
   return resolveSingleEntry(entries[0]);
 }
+
+const LINKS_CHANGED_EVENT = 'lan-share-links-changed';
 
 function getEffectivePath(path: string, mode: LanShareMode, isFile: boolean): string {
   if (mode === 'ftp' && isFile) {
@@ -119,10 +122,6 @@ export function useLanShare() {
     await startShare(entries);
   }
 
-  /**
-   * Starts a new share next to the running ones. The same item in the same mode is not shared
-   * twice. `replaceId` swaps a running share for this one (mode switch); its link name stays.
-   */
   /** Makes the QR code of a share; a code for a link that changed meanwhile is dropped. */
   async function refreshQrCode(id: string) {
     const session = lanShareStore.sessions.find(item => item.id === id);
@@ -211,14 +210,23 @@ export function useLanShare() {
     }));
   }
 
+  async function applyLinks(results: LanShareResult[]) {
+    lanShareStore.applyResults(results);
+    await Promise.all(results.map(result => refreshQrCode(result.id)));
+  }
+
+  /** The backend sends new links when mDNS had to rename the host after a name clash. */
+  function listenForLinkChanges() {
+    return listen<LanShareResult[]>(LINKS_CHANGED_EVENT, event => applyLinks(event.payload));
+  }
+
   /** Moves the running shares to the new mDNS name; their links and QR codes change. */
   function applyLanShareHostName(hostName: string) {
     return lanShareStore.enqueue(async () => {
       if (lanShareStore.sessions.length === 0 || !isValidLanShareHostName(hostName)) return;
 
       try {
-        lanShareStore.applyResults(await invoke<LanShareResult[]>('set_lan_share_host_name', { hostName }));
-        await Promise.all(lanShareStore.sessions.map(session => refreshQrCode(session.id)));
+        await applyLinks(await invoke<LanShareResult[]>('set_lan_share_host_name', { hostName }));
       }
       catch (error) {
         console.error('Failed to change the LAN share host name:', error);
@@ -286,6 +294,7 @@ export function useLanShare() {
     startShareSelectedItems,
     switchLanShareMode,
     applyLanShareHostName,
+    listenForLinkChanges,
     stopShare,
     stopAllShares,
     copyLanShareAddress,

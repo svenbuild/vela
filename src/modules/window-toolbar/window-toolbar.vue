@@ -19,6 +19,7 @@ import { clearDocumentTextSelection } from '@/utils/document-selection';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useLanShareStore } from '@/stores/runtime/lan-share';
+import { useLanShare } from '@/composables/use-lan-share';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
 
 interface ToolbarDragSession {
@@ -173,9 +174,12 @@ function handleToolbarClick(event: MouseEvent) {
   clearToolbarClickSuppression();
 }
 
+const linkChangesUnlisten = useLanShare().listenForLinkChanges();
+
 onBeforeUnmount(() => {
   finishToolbarDragSession();
   clearToolbarClickSuppression();
+  void linkChangesUnlisten.then(unlisten => unlisten());
 });
 </script>
 

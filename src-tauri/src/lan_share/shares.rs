@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::PoisonError;
 
 use axum::body::Body;
@@ -80,9 +81,15 @@ fn find_share(shares: &ShareList, name: &str) -> Option<Share> {
     shares.iter().find(|share| share.name == name).cloned()
 }
 
-pub(super) fn remove_share(shares: &ShareList, name: &str) -> Option<Share> {
+/// A new share id; ids count up for the whole run of the app and are never reused.
+pub(super) fn new_share_id() -> String {
+    static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+    NEXT_ID.fetch_add(1, Ordering::Relaxed).to_string()
+}
+
+pub(super) fn remove_share(shares: &ShareList, id: &str) -> Option<Share> {
     let mut shares = shares.write().unwrap_or_else(PoisonError::into_inner);
-    let index = shares.iter().position(|share| share.name == name)?;
+    let index = shares.iter().position(|share| share.id == id)?;
     Some(shares.remove(index))
 }
 
@@ -145,6 +152,7 @@ mod tests {
 
     fn share(name: &str, router: Router) -> Share {
         Share {
+            id: name.to_string(),
             name: name.to_string(),
             router,
             cancel: CancellationToken::new(),

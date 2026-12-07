@@ -3,16 +3,18 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use super::server;
-use super::types::LanShareResult;
+use super::types::{LanShareResult, LAN_SHARE_APP};
 
 #[tauri::command]
 pub async fn start_lan_share(
+    app: tauri::AppHandle,
     path: String,
     share_mode: String,
     hub_paths: Option<Vec<String>>,
     host_name: String,
     replace_id: Option<String>,
 ) -> Result<LanShareResult, String> {
+    LAN_SHARE_APP.get_or_init(|| app);
     server::start_lan_share(path, share_mode, hub_paths, host_name, replace_id).await
 }
 

@@ -13,13 +13,14 @@ use super::handlers::{build_ftp_router, build_stream_dir_router, build_stream_ro
 use super::mdns::{register_mdns, unregister_mdns};
 use super::network::{bind_available_port, format_http_url, format_https_url, get_local_ipv4};
 use super::shares::{
-    base_share_name, build_share_dispatch_router, remove_share, share_url_path, unique_share_name,
+    base_share_name, build_share_dispatch_router, new_share_id, remove_share, share_url_path,
+    unique_share_name,
 };
 use super::streaming::canonicalize_hub_paths;
 use super::tls::{generate_self_signed_tls, reload_self_signed_tls};
 use super::types::{
     LanShareResult, RunningServer, Share, ShareState, HTTPS_DEFAULT_PORT, HTTP_DEFAULT_PORT,
-    LAN_SERVER, SHUTDOWN_GRACE,
+    LAN_SERVER, LAN_SHARE_APP, LINKS_CHANGED_EVENT, SHUTDOWN_GRACE,
 };
 
 /// Lowercase letters, digits and hyphens, 1 to 63 characters, no hyphen at either end.
@@ -146,6 +147,7 @@ async fn start_server(host_name: &str) -> Result<RunningServer, String> {
         tls_config,
         mdns_daemon: start_mdns(host_name, http_port, local_ip),
         host_name: host_name.to_string(),
+        link_host: host_name.to_string(),
         local_ip,
         http_port,
         https_port,
@@ -159,7 +161,10 @@ fn start_mdns(
     local_ip: Ipv4Addr,
 ) -> Option<mdns_sd::ServiceDaemon> {
     match register_mdns(host_name, http_port, local_ip) {
-        Ok(daemon) => Some(daemon),
+        Ok(daemon) => {
+            watch_mdns_renames(&daemon, host_name);
+            Some(daemon)
+        }
         Err(err) => {
             log::warn!("mDNS registration failed (sharing still works via IP): {err}");
             None
@@ -167,16 +172,69 @@ fn start_mdns(
     }
 }
 
-fn share_result(server: &RunningServer, name: &str) -> LanShareResult {
+/// The host name mDNS took instead of `<host_name>.local` after a clash in the network.
+fn renamed_host(original: &str, new_name: &str, host_name: &str) -> Option<String> {
+    if original != format!("{host_name}.local.") {
+        return None;
+    }
+    new_name
+        .strip_suffix(".local.")
+        .filter(|name| *name != host_name && is_valid_host_name(name))
+        .map(str::to_string)
+}
+
+/// mDNS renames the host when another device already uses the name; the links follow it.
+fn watch_mdns_renames(daemon: &mdns_sd::ServiceDaemon, host_name: &str) {
+    let Ok(events) = daemon.monitor() else {
+        return;
+    };
+    let host_name = host_name.to_string();
+    // Ends when the daemon shuts down.
+    std::thread::spawn(move || {
+        while let Ok(event) = events.recv() {
+            if let mdns_sd::DaemonEvent::NameChange(change) = event {
+                if let Some(new_host) = renamed_host(&change.original, &change.new_name, &host_name)
+                {
+                    tauri::async_runtime::spawn(follow_mdns_rename(host_name.clone(), new_host));
+                }
+            }
+        }
+    });
+}
+
+async fn follow_mdns_rename(host_name: String, new_host: String) {
+    let mut server_lock = LAN_SERVER.lock().await;
+    let Some(server) = server_lock.as_mut() else {
+        return;
+    };
+    if server.host_name != host_name || server.link_host == new_host {
+        return;
+    }
+    if let Some(config) = &server.tls_config {
+        if let Err(err) = reload_self_signed_tls(config, server.local_ip, &new_host).await {
+            log::warn!("Certificate for the renamed mDNS host failed: {err}");
+        }
+    }
+    log::info!("mDNS name {host_name}.local is taken, links use {new_host}.local");
+    server.link_host = new_host;
+
+    if let Some(app) = LAN_SHARE_APP.get() {
+        use tauri::Emitter;
+        let _ = app.emit(LINKS_CHANGED_EVENT, current_results(server));
+    }
+}
+
+fn share_result(server: &RunningServer, id: &str, name: &str) -> LanShareResult {
     let path = share_url_path(name);
-    let mdns_host = format!("{}.local", server.host_name);
+    let mdns_host = format!("{}.local", server.link_host);
     let secure_host = if server.mdns_daemon.is_some() {
         mdns_host.clone()
     } else {
         server.local_ip.to_string()
     };
     LanShareResult {
-        id: name.to_string(),
+        id: id.to_string(),
+        name: name.to_string(),
         address: format_http_url(&server.local_ip.to_string(), server.http_port) + &path,
         mdns_address: server
             .mdns_daemon
@@ -219,30 +277,42 @@ pub async fn start_lan_share(
         .shares
         .write()
         .unwrap_or_else(PoisonError::into_inner);
-    let new_share = |name: String| Share {
+    let new_share = |id: String, name: String| Share {
+        id,
         name,
         router,
         cancel: CancellationToken::new(),
     };
-    let name = match replace_id {
-        // Mode switch: the entry keeps its place and its link name.
+    let (id, name) = match replace_id {
+        // Mode switch: the entry keeps its place, its id and its link name.
         Some(id) => {
-            let Some(index) = shares.iter().position(|share| share.name == id) else {
+            let Some(index) = shares.iter().position(|share| share.id == id) else {
                 return Err(STALE_SHARE.into());
             };
-            let replaced = std::mem::replace(&mut shares[index], new_share(id.clone()));
+            let name = shares[index].name.clone();
+            let replaced =
+                std::mem::replace(&mut shares[index], new_share(id.clone(), name.clone()));
             cancel_after_grace(replaced);
-            id
+            (id, name)
         }
         None => {
+            let id = new_share_id();
             let name = unique_share_name(&shares, &base_name);
-            shares.push(new_share(name.clone()));
-            name
+            shares.push(new_share(id.clone(), name.clone()));
+            (id, name)
         }
     };
     drop(shares);
 
-    Ok(share_result(server, &name))
+    Ok(share_result(server, &id, &name))
+}
+
+fn current_results(server: &RunningServer) -> Vec<LanShareResult> {
+    let shares = server.shares.read().unwrap_or_else(PoisonError::into_inner);
+    shares
+        .iter()
+        .map(|share| share_result(server, &share.id, &share.name))
+        .collect()
 }
 
 /// New requests to a removed share already get 404; running transfers end after the grace time.
@@ -302,20 +372,11 @@ pub async fn set_lan_share_host_name(host_name: String) -> Result<Vec<LanShareRe
             unregister_mdns(&daemon, &server.host_name);
         }
         server.mdns_daemon = start_mdns(&host_name, server.http_port, server.local_ip);
+        server.link_host = host_name.clone();
         server.host_name = host_name;
     }
 
-    let names: Vec<String> = server
-        .shares
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .iter()
-        .map(|share| share.name.clone())
-        .collect();
-    Ok(names
-        .iter()
-        .map(|name| share_result(server, name))
-        .collect())
+    Ok(current_results(server))
 }
 
 async fn shut_down(server: RunningServer) {
@@ -350,7 +411,8 @@ mod tests {
     /// Status line of a plain GET to the local server, or None when nothing listens.
     fn status_of(port: u16, path: &str) -> Option<String> {
         let mut stream =
-            std::net::TcpStream::connect(std::net::SocketAddr::from(([127, 0, 0, 1], port))).ok()?;
+            std::net::TcpStream::connect(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+                .ok()?;
         write!(
             stream,
             "GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"
@@ -359,6 +421,31 @@ mod tests {
         let mut response = String::new();
         stream.read_to_string(&mut response).ok()?;
         response.lines().next().map(str::to_string)
+    }
+
+    #[test]
+    fn links_follow_an_mdns_rename_of_the_host_only() {
+        assert_eq!(
+            renamed_host("explorer.local.", "explorer-2.local.", "explorer").as_deref(),
+            Some("explorer-2")
+        );
+        // The service instance name or another host is not the link host.
+        assert_eq!(
+            renamed_host(
+                "explorer._http._tcp.local.",
+                "explorer (2)._http._tcp.local.",
+                "explorer"
+            ),
+            None
+        );
+        assert_eq!(
+            renamed_host("office.local.", "office-2.local.", "explorer"),
+            None
+        );
+        assert_eq!(
+            renamed_host("explorer.local.", "explorer.local.", "explorer"),
+            None
+        );
     }
 
     #[test]
@@ -418,7 +505,7 @@ mod tests {
 
         // The same item again gets a numbered name; a mode switch keeps the name.
         let again = start(&file_a).await.unwrap();
-        assert_eq!(again.id, "a.txt-2");
+        assert_eq!(again.name, "a.txt-2");
         let switched = start_lan_share(
             dir.path().to_string_lossy().to_string(),
             "ftp".into(),
@@ -428,7 +515,11 @@ mod tests {
         )
         .await
         .unwrap();
-        assert_eq!(switched.id, again.id, "a mode switch keeps the link");
+        assert_eq!(switched.id, again.id);
+        assert_eq!(
+            switched.address, again.address,
+            "a mode switch keeps the link"
+        );
         assert_eq!(
             status(port_and_path(&switched.address).1 + "api/list")
                 .await
@@ -456,5 +547,40 @@ mod tests {
         stop_lan_share(&second.id).await.unwrap();
         assert_eq!(status(path_b).await.unwrap(), None, "port still open");
         assert!(LAN_SERVER.lock().await.is_none());
+
+        // A switch for a share that was stopped must not replace a newer share with its name.
+        let folder = |parent: &str| {
+            let path = dir.path().join(parent).join("Fotos");
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(path.join("who.txt"), parent).unwrap();
+            path.to_string_lossy().to_string()
+        };
+        let start_ftp = |path: String, replace_id: Option<String>| {
+            start_lan_share(path, "ftp".into(), None, "explorer".into(), replace_id)
+        };
+        let old = start_ftp(folder("A"), None).await.unwrap();
+        stop_all_lan_shares().await.unwrap();
+        let new = start_ftp(folder("B"), None).await.unwrap();
+        assert_eq!(new.name, old.name, "the freed name is used again");
+        assert_ne!(new.id, old.id);
+        assert!(start_ftp(folder("A"), Some(old.id)).await.is_err());
+        let (port, path) = port_and_path(&new.address);
+        let who = tokio::task::spawn_blocking(move || {
+            let mut stream =
+                std::net::TcpStream::connect(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+                    .unwrap();
+            write!(
+                stream,
+                "GET {path}files/who.txt HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"
+            )
+            .unwrap();
+            let mut response = String::new();
+            stream.read_to_string(&mut response).unwrap();
+            response
+        })
+        .await
+        .unwrap();
+        assert!(who.ends_with("\r\n\r\nB"), "{who}");
+        stop_all_lan_shares().await.unwrap();
     }
 }

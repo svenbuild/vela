@@ -32,6 +32,9 @@ pub(super) struct ShareState {
 /// One running share: its own router, reached only under `/<name>/`.
 #[derive(Clone)]
 pub(super) struct Share {
+    /// Never reused, unlike the name: a stop or mode switch for a share that is gone cannot
+    /// reach a newer share that got the same name.
+    pub(super) id: String,
     pub(super) name: String,
     pub(super) router: Router,
     /// Ends the running transfers of this share after it was stopped.
@@ -51,19 +54,29 @@ pub(super) struct RunningServer {
     pub(super) mdns_daemon: Option<mdns_sd::ServiceDaemon>,
     /// mDNS name without `.local`, set in the settings.
     pub(super) host_name: String,
+    /// mDNS name in the links: `host_name`, or the name mDNS picked after a clash (`explorer-2`).
+    pub(super) link_host: String,
     pub(super) local_ip: Ipv4Addr,
     pub(super) http_port: u16,
     pub(super) https_port: Option<u16>,
     pub(super) shares: ShareList,
 }
 
+/// Set by the commands; tells the app about links that changed by themselves.
+pub(super) static LAN_SHARE_APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
+
+/// Event with the new links of all shares after mDNS renamed the host.
+pub(super) const LINKS_CHANGED_EVENT: &str = "lan-share-links-changed";
+
 pub(super) static LAN_SERVER: once_cell::sync::Lazy<Mutex<Option<RunningServer>>> =
     once_cell::sync::Lazy::new(|| Mutex::new(None));
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct LanShareResult {
-    /// The link name of the share; also the id the app uses to stop it.
+    /// The app stops and switches the share by this id.
     pub id: String,
+    /// The link name, `/<name>/`.
+    pub name: String,
     pub address: String,
     pub mdns_address: Option<String>,
     pub ios_address: Option<String>,

@@ -14,11 +14,18 @@ import type { DirEntry } from '@/types/dir-entry';
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
+  listeners: new Map<string, (event: { payload: unknown }) => unknown>(),
   hostName: 'explorer',
 }));
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: async (event: string, handler: (event: { payload: unknown }) => unknown) => {
+    mocks.listeners.set(event, handler);
+    return () => mocks.listeners.delete(event);
+  },
+}));
 vi.mock('qrcode', () => ({ default: { toDataURL: async (text: string) => `qr:${text}` } }));
 vi.mock('@/components/ui/toaster', () => ({
   toast: { custom: vi.fn() },
@@ -45,44 +52,45 @@ function entry(path: string, isDir = false): DirEntry {
   } as DirEntry;
 }
 
-/** The backend: names from the last path part, numbered when taken, freed on stop or replace. */
+/**
+ * The backend: ids `s1`, `s2`, ... are never reused; link names come from the last path part,
+ * numbered when taken and freed on stop.
+ */
 function fakeBackend() {
-  const running = new Set<string>();
+  const running = new Map<string, string>();
+  let lastId = 0;
+
+  function result(id: string, hostName: unknown) {
+    return {
+      id,
+      name: running.get(id)!,
+      address: `http://192.168.1.5:55000/${running.get(id)}/`,
+      mdns_address: `http://${hostName}.local:55000/${running.get(id)}/`,
+      ios_address: null,
+    };
+  }
 
   mocks.invoke.mockImplementation(async (command: string, args: Record<string, unknown>) => {
     if (command === 'start_lan_share') {
-      const base = (args.path as string).split('/').pop()!.toLowerCase();
-      let id = base;
-
       if (args.replaceId) {
-        // Like the backend: a mode switch keeps the name; a stopped share cannot be replaced.
+        // Like the backend: a mode switch keeps id and name; a stopped share cannot be replaced.
         if (!running.has(args.replaceId as string)) throw new Error('This share is no longer running');
-        id = args.replaceId as string;
-      }
-      else {
-        for (let index = 2; running.has(id); index++) id = `${base}-${index}`;
+        return result(args.replaceId as string, args.hostName);
       }
 
-      running.add(id);
-      return {
-        id,
-        address: `http://192.168.1.5:55000/${id}/`,
-        mdns_address: `http://${args.hostName}.local:55000/${id}/`,
-        ios_address: null,
-      };
+      const base = (args.path as string).split('/').pop()!.toLowerCase();
+      const taken = new Set(running.values());
+      let name = base;
+      for (let index = 2; taken.has(name); index++) name = `${base}-${index}`;
+
+      const id = `s${++lastId}`;
+      running.set(id, name);
+      return result(id, args.hostName);
     }
 
     if (command === 'stop_lan_share') running.delete(args.id as string);
     if (command === 'stop_all_lan_shares') running.clear();
-
-    if (command === 'set_lan_share_host_name') {
-      return [...running].map(id => ({
-        id,
-        address: `http://192.168.1.5:55000/${id}/`,
-        mdns_address: `http://${args.hostName}.local:55000/${id}/`,
-        ios_address: null,
-      }));
-    }
+    if (command === 'set_lan_share_host_name') return [...running.keys()].map(id => result(id, args.hostName));
 
     return undefined;
   });
@@ -104,7 +112,7 @@ describe('useLanShare', () => {
     await startShare([entry('/tmp/Fotos', true)]);
     await startShare([entry('/tmp/film.mp4')]);
 
-    expect(store.sessions.map(session => session.id)).toEqual(['fotos', 'film.mp4']);
+    expect(store.sessions.map(session => session.id)).toEqual(['s1', 's2']);
     expect(store.sessions.map(session => lanShareLink(session))).toEqual([
       'http://explorer.local:55000/fotos/',
       'http://explorer.local:55000/film.mp4/',
@@ -137,10 +145,10 @@ describe('useLanShare', () => {
 
     await startShare([entry('/tmp/a.txt')]);
     await startShare([entry('/tmp/b.txt')]);
-    await stopShare('a.txt');
+    await stopShare('s1');
 
-    expect(store.sessions.map(session => session.id)).toEqual(['b.txt']);
-    expect([...running]).toEqual(['b.txt']);
+    expect(store.sessions.map(session => session.id)).toEqual(['s2']);
+    expect([...running.values()]).toEqual(['b.txt']);
 
     await startShare([entry('/tmp/c.txt')]);
     await stopAllShares();
@@ -156,15 +164,15 @@ describe('useLanShare', () => {
 
     await startShare([entry('/tmp/Fotos', true)]);
     await startShare([entry('/tmp/film.mp4')]);
-    await switchLanShareMode('fotos', 'stream');
+    await switchLanShareMode('s1', 'stream');
 
     expect(mocks.invoke).toHaveBeenLastCalledWith('start_lan_share', expect.objectContaining({
       shareMode: 'stream',
-      replaceId: 'fotos',
+      replaceId: 's1',
     }));
     expect(store.sessions.map(session => [session.id, session.mode])).toEqual([
-      ['fotos', 'stream'],
-      ['film.mp4', 'stream'],
+      ['s1', 'stream'],
+      ['s2', 'stream'],
     ]);
   });
 
@@ -174,15 +182,15 @@ describe('useLanShare', () => {
     const store = useLanShareStore();
 
     await startShare([entry('/tmp/film.mp4')]);
-    await switchLanShareMode('film.mp4', 'ftp');
+    await switchLanShareMode('s1', 'ftp');
 
     expect(mocks.invoke).toHaveBeenLastCalledWith('start_lan_share', expect.objectContaining({
       path: '/tmp',
       shareMode: 'ftp',
-      replaceId: 'film.mp4',
+      replaceId: 's1',
     }));
     expect(store.sessions.map(session => [session.id, session.mode, lanShareLink(session)])).toEqual([
-      ['film.mp4', 'ftp', 'http://explorer.local:55000/film.mp4/'],
+      ['s1', 'ftp', 'http://explorer.local:55000/film.mp4/'],
     ]);
   });
 
@@ -193,12 +201,12 @@ describe('useLanShare', () => {
 
     await startShare([entry('/tmp/Fotos', true)]);
     mocks.invoke.mockClear();
-    const first = switchLanShareMode('fotos', 'stream');
-    expect(store.isPending('fotos')).toBe(true);
-    await Promise.all([first, switchLanShareMode('fotos', 'stream'), stopShare('fotos')]);
+    const first = switchLanShareMode('s1', 'stream');
+    expect(store.isPending('s1')).toBe(true);
+    await Promise.all([first, switchLanShareMode('s1', 'stream'), stopShare('s1')]);
 
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
-    expect(store.isPending('fotos')).toBe(false);
+    expect(store.isPending('s1')).toBe(false);
     expect(store.sessions.map(session => session.mode)).toEqual(['stream']);
   });
 
@@ -218,10 +226,32 @@ describe('useLanShare', () => {
     const store = useLanShareStore();
 
     await startShare([entry('/tmp/Fotos', true)]);
-    await Promise.all([stopAllShares(), switchLanShareMode('fotos', 'stream')]);
+    await Promise.all([stopAllShares(), switchLanShareMode('s1', 'stream')]);
 
     expect(store.sessions).toEqual([]);
     expect(running.size).toBe(0);
+  });
+
+  it('a stale mode switch never replaces a newer share that got the same link', async () => {
+    const running = fakeBackend();
+    const { startShare, switchLanShareMode, stopAllShares } = useLanShare();
+    const store = useLanShareStore();
+
+    await startShare([entry('/a/Fotos', true)]);
+    const staleRow = store.sessions[0].id;
+    const stopAll = stopAllShares();
+    const shareB = startShare([entry('/b/Fotos', true)]);
+    // The old row is still visible while Stop all and the new share wait in the queue.
+    const staleSwitch = switchLanShareMode(staleRow, 'stream');
+    await Promise.all([stopAll, shareB, staleSwitch]);
+
+    expect([...running]).toEqual([['s2', 'fotos']]);
+    expect(store.sessions.map(session => [session.id, session.mode, session.originalPath])).toEqual([
+      ['s2', 'ftp', '/b/Fotos'],
+    ]);
+    expect(mocks.invoke).toHaveBeenLastCalledWith('start_lan_share', expect.objectContaining({
+      replaceId: 's1',
+    }));
   });
 
   it('runs the commands one at a time', async () => {
@@ -283,6 +313,27 @@ describe('useLanShare', () => {
       'http://office-pc.local:55000/b.txt/',
     ]);
     expect(store.sessions[0].qrDataUrl).toBe('qr:http://office-pc.local:55000/a.txt/');
+  });
+
+  it('links follow when mDNS renames the host after a name clash', async () => {
+    fakeBackend();
+    const { startShare, listenForLinkChanges } = useLanShare();
+    const store = useLanShareStore();
+
+    await startShare([entry('/tmp/a.txt')]);
+    await listenForLinkChanges();
+    await mocks.listeners.get('lan-share-links-changed')!({
+      payload: [{
+        id: 's1',
+        name: 'a.txt',
+        address: 'http://192.168.1.5:55000/a.txt/',
+        mdns_address: 'http://explorer-2.local:55000/a.txt/',
+        ios_address: null,
+      }],
+    });
+
+    expect(lanShareLink(store.sessions[0])).toBe('http://explorer-2.local:55000/a.txt/');
+    expect(store.sessions[0].qrDataUrl).toBe('qr:http://explorer-2.local:55000/a.txt/');
   });
 
   it('checks host names like the backend', () => {

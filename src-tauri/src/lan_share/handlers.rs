@@ -13,7 +13,7 @@ use axum::Router;
 use futures_util::{Stream, StreamExt};
 use tokio::io::AsyncWriteExt;
 
-use crate::utils::unique_path_with_index;
+use crate::utils::{path_entry_exists, unique_path_with_index};
 
 use super::streaming::{
     resolve_sub_path, safe_upload_name, share_root_label, stream_file_response,
@@ -147,12 +147,16 @@ async fn ftp_list_handler(
 
     let mut entries: Vec<DirEntryInfo> = Vec::new();
     for entry in read_dir.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if is_upload_temp_name(&name) {
+            continue;
+        }
         let metadata = match entry.metadata() {
             Ok(meta) => meta,
             Err(_) => continue,
         };
         entries.push(DirEntryInfo {
-            name: entry.file_name().to_string_lossy().to_string(),
+            name,
             is_dir: metadata.is_dir(),
             size: metadata.len(),
             file_id: None,
@@ -213,7 +217,10 @@ async fn ftp_file_handler(
         Err(status) => return (status, "Invalid path").into_response(),
     };
 
-    if !target.is_file() {
+    let is_upload_temp = target
+        .file_name()
+        .is_some_and(|name| is_upload_temp_name(&name.to_string_lossy()));
+    if !target.is_file() || is_upload_temp {
         return (StatusCode::NOT_FOUND, "File not found").into_response();
     }
 
@@ -271,15 +278,47 @@ fn get_unique_path(path: &Path) -> PathBuf {
 }
 
 /// Gives the finished upload the first free name; never replaces an existing file.
-fn persist_unique(mut temp_path: tempfile::TempPath, target: &Path) -> std::io::Result<PathBuf> {
+/// Hidden temporary name of a running upload: never listed or served.
+fn is_upload_temp_name(name: &str) -> bool {
+    name.starts_with(UPLOAD_TEMP_PREFIX) && name.ends_with(UPLOAD_TEMP_SUFFIX)
+}
+
+const UPLOAD_TEMP_PREFIX: &str = ".upload-";
+const UPLOAD_TEMP_SUFFIX: &str = ".part";
+
+type PersistNoClobber = fn(tempfile::TempPath, &Path) -> Result<(), tempfile::PathPersistError>;
+
+/// Gives the finished upload the first free name; never replaces an existing file.
+fn persist_unique(temp_path: tempfile::TempPath, target: &Path) -> std::io::Result<PathBuf> {
+    persist_unique_with(temp_path, target, |temp_path, path| {
+        temp_path.persist_noclobber(path)
+    })
+}
+
+fn persist_unique_with(
+    mut temp_path: tempfile::TempPath,
+    target: &Path,
+    persist_noclobber: PersistNoClobber,
+) -> std::io::Result<PathBuf> {
     for _ in 0..16 {
         let candidate = get_unique_path(target);
-        match temp_path.persist_noclobber(&candidate) {
+        match persist_noclobber(temp_path, &candidate) {
             Ok(()) => return Ok(candidate),
             Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => {
                 temp_path = error.path;
             }
-            Err(error) => return Err(error.error),
+            // File systems without no-replace rename and hard links (FAT, some FUSE mounts):
+            // a plain rename after checking that the name is free. A file made in the short
+            // time between the check and the rename would be replaced.
+            Err(error) => {
+                temp_path = error.path;
+                if !path_entry_exists(&candidate) {
+                    return temp_path
+                        .persist(&candidate)
+                        .map(|()| candidate)
+                        .map_err(|error| error.error);
+                }
+            }
         }
     }
     Err(std::io::Error::other("No free upload file name"))
@@ -300,7 +339,9 @@ where
         .parent()
         .ok_or_else(|| std::io::Error::other("No upload folder"))?;
     let mut builder = tempfile::Builder::new();
-    builder.prefix(".upload-").suffix(".part");
+    builder
+        .prefix(UPLOAD_TEMP_PREFIX)
+        .suffix(UPLOAD_TEMP_SUFFIX);
     #[cfg(unix)]
     builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
     let (file, temp_path) = builder.tempfile_in(folder)?.into_parts();
@@ -382,6 +423,75 @@ mod tests {
             "{:?}",
             folder_names(temp.path())
         );
+    }
+
+    fn unsupported(
+        temp_path: tempfile::TempPath,
+        _: &Path,
+    ) -> Result<(), tempfile::PathPersistError> {
+        Err(tempfile::PathPersistError {
+            error: std::io::Error::from(std::io::ErrorKind::Unsupported),
+            path: temp_path,
+        })
+    }
+
+    #[test]
+    fn without_no_replace_rename_the_upload_still_lands_and_replaces_nothing() {
+        let temp = tempfile::tempdir().unwrap();
+        let target = temp.path().join("photo.jpg");
+        std::fs::write(&target, b"existing").unwrap();
+        let part = |text: &str| {
+            let path = tempfile::Builder::new()
+                .prefix(UPLOAD_TEMP_PREFIX)
+                .suffix(UPLOAD_TEMP_SUFFIX)
+                .tempfile_in(temp.path())
+                .unwrap()
+                .into_temp_path();
+            std::fs::write(&path, text).unwrap();
+            path
+        };
+
+        let saved = persist_unique_with(part("new"), &target, unsupported).unwrap();
+
+        assert_eq!(saved, temp.path().join("photo (1).jpg"));
+        assert_eq!(std::fs::read(&target).unwrap(), b"existing");
+        assert_eq!(std::fs::read(&saved).unwrap(), b"new");
+        assert_eq!(folder_names(temp.path()), ["photo (1).jpg", "photo.jpg"]);
+    }
+
+    #[tokio::test]
+    async fn running_uploads_are_not_listed_or_served() {
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::write(temp.path().join("a.txt"), "a").unwrap();
+        std::fs::write(temp.path().join(".upload-x1.part"), "half").unwrap();
+        let router = build_ftp_router(ShareState {
+            share_path: temp.path().to_path_buf(),
+            file_hub: None,
+        });
+        let get = |uri: &str| {
+            let router = router.clone();
+            let request = axum::http::Request::builder()
+                .uri(uri)
+                .body(axum::body::Body::empty())
+                .unwrap();
+            async move {
+                use tower::ServiceExt;
+                let response = router.oneshot(request).await.unwrap();
+                let status = response.status();
+                let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+                    .await
+                    .unwrap();
+                (status, String::from_utf8_lossy(&body).into_owned())
+            }
+        };
+
+        let (status, listing) = get("/api/list").await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(
+            listing.contains("a.txt") && !listing.contains(".upload-"),
+            "{listing}"
+        );
+        assert_eq!(get("/files/.upload-x1.part").await.0, StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]

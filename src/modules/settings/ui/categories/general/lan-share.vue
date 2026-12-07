@@ -27,12 +27,14 @@ const isHostNameValid = computed(() => isValidLanShareHostName(hostName.value));
 
 /** Saved on Enter or when the field loses focus, so mDNS is not restarted on every key. */
 async function saveHostName() {
-  if (!isHostNameValid.value || hostName.value === userSettingsStore.userSettings.lanShare.hostName) {
+  const value = hostName.value;
+
+  if (!isValidLanShareHostName(value) || value === userSettingsStore.userSettings.lanShare.hostName) {
     return;
   }
 
-  await userSettingsStore.set('lanShare.hostName', hostName.value);
-  await applyLanShareHostName(hostName.value);
+  await userSettingsStore.set('lanShare.hostName', value);
+  await applyLanShareHostName(value);
 }
 </script>
 
