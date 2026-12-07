@@ -42,8 +42,7 @@ type StoredPathItems = Pick<UserStats, 'favorites' | 'taggedItems' | 'history' |
 type FavoritePathProbe = {
   status: 'resolved';
   isFile: boolean;
-}
-  | { status: 'missing' | 'timedOut' | 'unavailable' };
+} | { status: 'missing' | 'timedOut' | 'unavailable' };
 
 export const useUserStatsStore = defineStore('userStats', () => {
   const userPathsStore = useUserPathsStore();
