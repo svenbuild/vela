@@ -176,7 +176,7 @@ function selectFilter(value: unknown) {
 </template>
 
 <style>
-.dashboard-type-filter__list.sigma-ui-tabs-list {
+.dashboard-type-filter__list.vela-ui-tabs-list {
   height: 2.25rem;
   padding: 3px;
   border: 1px solid hsl(var(--border));
@@ -184,7 +184,7 @@ function selectFilter(value: unknown) {
   gap: 2px;
 }
 
-.dashboard-type-filter__trigger.sigma-ui-tabs-trigger {
+.dashboard-type-filter__trigger.vela-ui-tabs-trigger {
   flex: 0 0 auto;
   font-size: 0.8125rem;
   gap: 6px;
@@ -224,16 +224,16 @@ function selectFilter(value: unknown) {
   color: hsl(var(--foreground));
 }
 
-.dashboard-type-filter__menu-item.sigma-ui-dropdown-menu-radio-item {
+.dashboard-type-filter__menu-item.vela-ui-dropdown-menu-radio-item {
   padding-left: 0.5rem;
   gap: 8px;
 }
 
-.dashboard-type-filter__menu-item .sigma-ui-dropdown-menu-radio-item__indicator {
+.dashboard-type-filter__menu-item .vela-ui-dropdown-menu-radio-item__indicator {
   display: none;
 }
 
-.dashboard-type-filter__menu-item.sigma-ui-dropdown-menu-radio-item[data-state="checked"] {
+.dashboard-type-filter__menu-item.vela-ui-dropdown-menu-radio-item[data-state="checked"] {
   background-color: hsl(var(--muted));
   color: hsl(var(--foreground));
 }
@@ -252,11 +252,11 @@ function selectFilter(value: unknown) {
 
 @media (width <= 768px) {
   .dashboard-type-filter,
-  .dashboard-type-filter__list.sigma-ui-tabs-list {
+  .dashboard-type-filter__list.vela-ui-tabs-list {
     width: 100%;
   }
 
-  .dashboard-type-filter__trigger.sigma-ui-tabs-trigger,
+  .dashboard-type-filter__trigger.vela-ui-tabs-trigger,
   .dashboard-type-filter__more {
     flex: 1 0 auto;
   }

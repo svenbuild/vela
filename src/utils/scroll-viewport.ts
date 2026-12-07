@@ -7,5 +7,5 @@ export function getScrollViewportFromElement(root: HTMLElement | null): HTMLElem
     return null;
   }
 
-  return root.querySelector<HTMLElement>('[data-radix-scroll-area-viewport], .sigma-ui-scroll-area__viewport');
+  return root.querySelector<HTMLElement>('[data-radix-scroll-area-viewport], .vela-ui-scroll-area__viewport');
 }

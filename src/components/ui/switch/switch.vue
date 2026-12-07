@@ -23,15 +23,15 @@ const forwarded = useForwardPropsEmits(props, emits);
 <template>
   <SwitchRoot
     v-bind="forwarded"
-    class="sigma-ui-switch"
+    class="vela-ui-switch"
   >
-    <SwitchThumb class="sigma-ui-switch__thumb" />
+    <SwitchThumb class="vela-ui-switch__thumb" />
   </SwitchRoot>
 </template>
 
 <style>
 /* Toggle: s3 track with a grey knob, on = white track with an ink knob */
-.sigma-ui-switch {
+.vela-ui-switch {
   display: inline-flex;
   width: var(--vela-switch-width);
   height: var(--vela-switch-height);
@@ -44,25 +44,25 @@ const forwarded = useForwardPropsEmits(props, emits);
   transition: background-color var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-switch:focus-visible {
+.vela-ui-switch:focus-visible {
   outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--vela-focus-offset);
 }
 
-.sigma-ui-switch:disabled {
+.vela-ui-switch:disabled {
   cursor: not-allowed;
   opacity: 0.4;
 }
 
-.sigma-ui-switch[data-state="checked"] {
+.vela-ui-switch[data-state="checked"] {
   background-color: var(--vela-fg);
 }
 
-.sigma-ui-switch[data-state="unchecked"] {
+.vela-ui-switch[data-state="unchecked"] {
   background-color: var(--vela-s3);
 }
 
-.sigma-ui-switch__thumb {
+.vela-ui-switch__thumb {
   display: block;
   width: var(--vela-icon);
   height: var(--vela-icon);
@@ -72,12 +72,12 @@ const forwarded = useForwardPropsEmits(props, emits);
   transition: transform var(--vela-dur) var(--vela-ease), background-color var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-switch__thumb[data-state="checked"] {
+.vela-ui-switch__thumb[data-state="checked"] {
   background-color: var(--vela-ink);
   transform: translateX(calc(var(--vela-switch-width) - var(--vela-switch-height)));
 }
 
-.sigma-ui-switch__thumb[data-state="unchecked"] {
+.vela-ui-switch__thumb[data-state="unchecked"] {
   transform: translateX(0);
 }
 </style>

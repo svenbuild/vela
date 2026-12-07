@@ -243,7 +243,7 @@ describe('global search store', () => {
 
     pendingSearches.get('exile')?.([
       {
-        name: 'Exile by Aleksey Hoffman.jpg',
+        name: 'Exile by Mira Stone.jpg',
         path: 'C:/current.jpg',
         score: 1,
         is_file: true,

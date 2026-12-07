@@ -21,7 +21,7 @@ describe('quick-view http(s) urls', () => {
   it('gets extension from url pathname', () => {
     expect(
       getFileExtension(
-        'https://raw.githubusercontent.com/sigma-hub/sfm-extension-video-downloader/v1.0.1/preview-1.png',
+        'https://raw.githubusercontent.com/example/media/v1.0.1/preview-1.png',
       ),
     ).toBe('png');
     expect(getFileExtension('https://example.com/v.mp4?x=1')).toBe('mp4');
@@ -30,7 +30,7 @@ describe('quick-view http(s) urls', () => {
   it('gets file name from url', () => {
     expect(
       getFileName(
-        'https://raw.githubusercontent.com/sigma-hub/sfm-extension-video-downloader/v1.0.1/preview-1.png',
+        'https://raw.githubusercontent.com/example/media/v1.0.1/preview-1.png',
       ),
     ).toBe('preview-1.png');
   });
@@ -38,7 +38,7 @@ describe('quick-view http(s) urls', () => {
   it('classifies image urls', () => {
     expect(
       determineFileType(
-        'https://raw.githubusercontent.com/sigma-hub/sfm-extension-video-downloader/v1.0.1/preview-1.png',
+        'https://raw.githubusercontent.com/example/media/v1.0.1/preview-1.png',
       ),
     ).toBe('image');
   });

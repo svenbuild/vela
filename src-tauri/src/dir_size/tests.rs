@@ -20,7 +20,7 @@ fn test_lock() -> MutexGuard<'static, ()> {
 fn unique_test_path(label: &str) -> String {
     static NEXT_PATH: AtomicU64 = AtomicU64::new(1);
     let id = NEXT_PATH.fetch_add(1, Ordering::Relaxed);
-    format!("/__sfm_dir_size_test/{label}/{id}")
+    format!("/__vela_dir_size_test/{label}/{id}")
 }
 
 fn blocked_result(cancel: &AtomicBool, release: &AtomicBool) -> DirSizeResult {

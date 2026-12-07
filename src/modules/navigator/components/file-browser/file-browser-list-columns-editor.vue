@@ -291,7 +291,7 @@ async function compactColumnWidths() {
   margin-inline-start: auto;
 }
 
-.file-browser-list-view__columns-warning-tooltip.sigma-ui-tooltip-content {
+.file-browser-list-view__columns-warning-tooltip.vela-ui-tooltip-content {
   max-width: 220px;
   line-height: 1.35;
 }
@@ -321,18 +321,18 @@ async function compactColumnWidths() {
   user-select: none;
 }
 
-.file-browser-list-view__columns-setting-switch.sigma-ui-switch {
+.file-browser-list-view__columns-setting-switch.vela-ui-switch {
   width: 1.75rem;
   height: 1rem;
   flex-shrink: 0;
 }
 
-.file-browser-list-view__columns-setting-switch .sigma-ui-switch__thumb {
+.file-browser-list-view__columns-setting-switch .vela-ui-switch__thumb {
   width: 0.75rem;
   height: 0.75rem;
 }
 
-.file-browser-list-view__columns-setting-switch .sigma-ui-switch__thumb[data-state="checked"] {
+.file-browser-list-view__columns-setting-switch .vela-ui-switch__thumb[data-state="checked"] {
   transform: translateX(0.75rem);
 }
 

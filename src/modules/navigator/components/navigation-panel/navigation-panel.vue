@@ -250,7 +250,7 @@ defineExpose({
   gap: 4px;
 }
 
-.navigation-panel__tabs-list :deep(.sigma-ui-tabs-trigger) {
+.navigation-panel__tabs-list :deep(.vela-ui-tabs-trigger) {
   position: relative;
   overflow: hidden;
   min-width: 0;
@@ -258,11 +258,11 @@ defineExpose({
   padding-inline: 0.5rem;
 }
 
-.navigation-panel__tabs-list :deep(.sigma-ui-tabs-trigger[data-state="active"]) {
+.navigation-panel__tabs-list :deep(.vela-ui-tabs-trigger[data-state="active"]) {
   flex: 1 1 auto;
 }
 
-.navigation-panel__tabs-list :deep(.sigma-ui-tabs-trigger:not([data-state="active"]) .navigation-panel__tab-label) {
+.navigation-panel__tabs-list :deep(.vela-ui-tabs-trigger:not([data-state="active"]) .navigation-panel__tab-label) {
   position: absolute;
   overflow: hidden;
   width: 1px;

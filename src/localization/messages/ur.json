@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "یہ ایک مفت، اوپن سورس، جدید اور پیشَرفتہ فائل مینیجر ایپ ہے، جو GNU GPLv3 یا اس کے بعد کے ورژن کے تحت لائسنس یافتہ ہے۔",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Aleksey Hoffman کے {project} پر مبنی۔"
+    "basedOn": "Aleksey Hoffman کے {project} پر مبنی۔",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"

@@ -12,20 +12,20 @@ const props = defineProps<TabsContentProps>();
 <template>
   <TabsContent
     v-bind="props"
-    class="sigma-ui-tabs-content"
+    class="vela-ui-tabs-content"
   >
     <slot />
   </TabsContent>
 </template>
 
 <style>
-.sigma-ui-tabs-content {
+.vela-ui-tabs-content {
   min-width: 0;
   margin-top: 0.75rem;
 }
 
-.sigma-ui-tabs-content:focus,
-.sigma-ui-tabs-content:focus-visible {
+.vela-ui-tabs-content:focus,
+.vela-ui-tabs-content:focus-visible {
   outline: none;
 }
 </style>

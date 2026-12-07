@@ -619,7 +619,7 @@ function handleOpenChange(isOpen: boolean) {
 }
 
 .mount-dialog__spinner {
-  animation: sigma-ui-spin 0.8s linear infinite;
+  animation: vela-ui-spin 0.8s linear infinite;
 }
 
 .mount-dialog__list {

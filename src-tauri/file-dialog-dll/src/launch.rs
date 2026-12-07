@@ -240,7 +240,7 @@ mod tests {
 
     #[test]
     fn launches_an_exe_without_a_version_resource() {
-        let file = std::env::temp_dir().join("sfm-dialog-no-version-resource.exe");
+        let file = std::env::temp_dir().join("vela-dialog-no-version-resource.exe");
         std::fs::write(&file, b"not an exe").expect("write the file");
         assert_eq!(executable_version(&file), None);
         assert!(ensure_not_older(&file).is_ok());

@@ -883,7 +883,7 @@ describe('workspaces storage tabs and panes', () => {
 
     const newTab = await workspacesStore.addNewTab();
 
-    expect(newTab?.path).toBe('sfm://locations');
+    expect(newTab?.path).toBe('vela://locations');
   });
 
   it('opens a pathless new tab at a custom default directory that exists', async () => {
@@ -939,7 +939,7 @@ describe('workspaces storage tabs and panes', () => {
     await workspacesStore.closeTab(deletedTab);
     workspacesStore.handlePathsDeleted(['C:/Users/aleks/Deleted']);
 
-    expect(workspacesStore.closedTabHistory[0]?.tab.path).toBe('sfm://locations');
+    expect(workspacesStore.closedTabHistory[0]?.tab.path).toBe('vela://locations');
   });
 
   it('creates the last-tab fallback at the configured default directory', async () => {

@@ -14,34 +14,34 @@ const props = defineProps<
 <template>
   <Separator
     v-bind="props"
-    class="sigma-ui-separator"
+    class="vela-ui-separator"
   >
     <span
       v-if="props.label"
 
-      class="sigma-ui-separator__label"
+      class="vela-ui-separator__label"
     >{{ props.label }}</span>
   </Separator>
 </template>
 
 <style>
-.sigma-ui-separator {
+.vela-ui-separator {
   position: relative;
   flex-shrink: 0;
   background-color: hsl(var(--border));
 }
 
-.sigma-ui-separator[data-orientation="vertical"] {
+.vela-ui-separator[data-orientation="vertical"] {
   width: 1px;
   height: 100%;
 }
 
-.sigma-ui-separator[data-orientation="horizontal"] {
+.vela-ui-separator[data-orientation="horizontal"] {
   width: 100%;
   height: 1px;
 }
 
-.sigma-ui-separator__label {
+.vela-ui-separator__label {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -54,13 +54,13 @@ const props = defineProps<
   transform: translate(-50%, -50%);
 }
 
-.sigma-ui-separator[data-orientation="vertical"] .sigma-ui-separator__label {
+.vela-ui-separator[data-orientation="vertical"] .vela-ui-separator__label {
   width: 1px;
   padding: 0 0.25rem;
   padding-block: 0.5rem;
 }
 
-.sigma-ui-separator[data-orientation="horizontal"] .sigma-ui-separator__label {
+.vela-ui-separator[data-orientation="horizontal"] .vela-ui-separator__label {
   height: 1px;
   padding: 0.25rem 0;
   padding-inline: 0.5rem;

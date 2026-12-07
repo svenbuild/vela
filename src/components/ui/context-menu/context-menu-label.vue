@@ -14,15 +14,15 @@ const forwardedProps = useForwardProps(props);
 <template>
   <ContextMenuLabel
     v-bind="forwardedProps"
-    class="sigma-ui-context-menu-label"
-    :class="[{ 'sigma-ui-context-menu-label--inset': inset }]"
+    class="vela-ui-context-menu-label"
+    :class="[{ 'vela-ui-context-menu-label--inset': inset }]"
   >
     <slot />
   </ContextMenuLabel>
 </template>
 
 <style>
-.sigma-ui-context-menu-label {
+.vela-ui-context-menu-label {
   padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-space-2);
   color: var(--vela-grey);
   font: var(--vela-label) var(--vela-font-mono);
@@ -30,7 +30,7 @@ const forwardedProps = useForwardProps(props);
   text-transform: uppercase;
 }
 
-.sigma-ui-context-menu-label--inset {
+.vela-ui-context-menu-label--inset {
   padding-left: var(--vela-select-indent);
 }
 </style>

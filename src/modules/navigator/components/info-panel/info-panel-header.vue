@@ -157,7 +157,7 @@ const rootProps = computed<Record<string, unknown>>(() => {
 .info-panel-hover-reveal:hover .info-panel-header__reset-btn,
 .info-panel-hover-reveal:focus-within .info-panel-header__reset-btn,
 .info-panel-header__reset-btn:focus-visible {
-  animation: sigma-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease;
+  animation: vela-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease;
   opacity: 1;
   pointer-events: auto;
   transition: opacity var(--hover-transition-duration-in);

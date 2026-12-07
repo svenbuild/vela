@@ -359,12 +359,12 @@ function selectProperty(property: QuickSearchProperty) {
 </style>
 
 <style>
-.file-browser-toolbar-filter__popover.sigma-ui-popover-content {
+.file-browser-toolbar-filter__popover.vela-ui-popover-content {
   width: min(340px, calc(100vw - 32px));
   padding: var(--vela-space-3);
 }
 
-.file-browser-toolbar-filter__property-tooltip.sigma-ui-tooltip-content {
+.file-browser-toolbar-filter__property-tooltip.vela-ui-tooltip-content {
   max-width: 18rem;
   line-height: 1.35;
 }

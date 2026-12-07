@@ -556,7 +556,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   height: 200px;
 }
 
-.file-browser-status-bar__scroll-area :deep(.sigma-ui-scroll-area-scrollbar) {
+.file-browser-status-bar__scroll-area :deep(.vela-ui-scroll-area-scrollbar) {
   inset-inline-end: -6px;
 }
 
@@ -625,7 +625,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 </style>
 
 <style>
-.file-browser-status-bar__item .file-browser-status-bar__item-remove.sigma-ui-button.sigma-ui-button--size-icon {
+.file-browser-status-bar__item .file-browser-status-bar__item-remove.vela-ui-button.vela-ui-button--size-icon {
   width: 36px;
   height: auto;
   min-height: 100%;

@@ -16,14 +16,14 @@ const forwarded = useForwardPropsEmits(props, emits);
 <template>
   <ComboboxItem
     v-bind="forwarded"
-    class="sigma-ui-command-item"
+    class="vela-ui-command-item"
   >
     <slot />
   </ComboboxItem>
 </template>
 
 <style>
-.sigma-ui-command-item {
+.vela-ui-command-item {
   position: relative;
   display: flex;
   align-items: center;
@@ -36,12 +36,12 @@ const forwarded = useForwardPropsEmits(props, emits);
   user-select: none;
 }
 
-.sigma-ui-command-item[data-highlighted] {
+.vela-ui-command-item[data-highlighted] {
   background-color: hsl(var(--secondary));
   color: hsl(var(--popover-foreground) / 80%);
 }
 
-.sigma-ui-command-item[data-disabled] {
+.vela-ui-command-item[data-disabled] {
   opacity: 0.5;
   pointer-events: none;
 }
