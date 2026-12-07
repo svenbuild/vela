@@ -937,8 +937,6 @@
   "results": "نتایج",
   "tab": "تب",
   "run": "اجرا کن",
-  "list": "لیست",
-  "grid": "شبکه",
   "listLayout": "طرح بندی لیست",
   "gridLayout": "طرح شبکه",
   "highlight": "برجسته",
@@ -1129,7 +1127,6 @@
     "columns": "ستون‌ها",
     "tags": "برچسب‌ها",
     "folders": "پوشه‌ها",
-    "video": "ویدیو",
     "pdfPreviewFrameTitle": "پیش‌نمایش PDF",
     "infoPanelLoadPreview": "بارگذاری پیش‌نمایش",
     "infoPanelPreviewDisabled": "پیش‌نمایش خودکار برای این نوع فایل خاموش است",
@@ -1321,6 +1318,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "نمادهای بسیار بزرگ",
+      "largeIcons": "نمادهای بزرگ",
+      "mediumIcons": "نمادهای متوسط",
+      "smallIcons": "نمادهای کوچک",
+      "list": "فهرست",
+      "details": "جزئیات",
+      "tiles": "کاشی‌ها"
     },
     "linkNeedsParent": "برای ساخت پیوند به پوشهٔ بالادست نیاز است."
   },

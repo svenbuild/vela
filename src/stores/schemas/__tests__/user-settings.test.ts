@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   USER_SETTINGS_SCHEMA_VERSION,
   USER_SETTINGS_SCHEMA_VERSION_KEY,
+  getViewModeFromLegacyLayout,
   migrateUserSettingsStorage,
 } from '@/stores/schemas/user-settings';
 import type { StorageAdapter } from '@/stores/schemas/schema-utils';
@@ -290,7 +291,12 @@ describe('migrateUserSettingsStorage', () => {
 
     await migrateUserSettingsStorage(storage);
 
-    expect(storage.values.get('navigator.folderSettings')).toEqual(folderSettings);
+    expect(storage.values.get('navigator.folderSettings')).toEqual({
+      'C:/Users/aleks/Documents': {
+        ...folderSettings['C:/Users/aleks/Documents'],
+        viewMode: 'largeIcons',
+      },
+    });
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
   });
 
@@ -481,5 +487,93 @@ describe('migrateUserSettingsStorage', () => {
       ui: 'system-ui',
       mono: '',
     });
+  });
+
+  it('turns the list and grid layouts into view modes at schema version 33', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 32,
+      'navigator.layout.type': {
+        title: 'gridLayout',
+        name: 'grid',
+      },
+      'navigator.folderSettings': {
+        'C:/Grid': {
+          layout: 'grid',
+          grouping: 'kind',
+        },
+        'C:/List': { layout: 'list' },
+        'C:/Compact': { layout: 'compact-list' },
+        'C:/Sorted': { listSortColumn: 'size' },
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('navigator.viewMode')).toBe('largeIcons');
+    // The old keys stay for older builds
+    expect(storage.values.get('navigator.folderSettings')).toEqual({
+      'C:/Grid': {
+        layout: 'grid',
+        viewMode: 'largeIcons',
+        grouping: 'kind',
+      },
+      'C:/List': {
+        layout: 'list',
+        viewMode: 'details',
+      },
+      'C:/Compact': {
+        layout: 'compact-list',
+        viewMode: 'details',
+      },
+      'C:/Sorted': { listSortColumn: 'size' },
+    });
+    expect(storage.values.get('navigator.layout.type')).toEqual({
+      title: 'gridLayout',
+      name: 'grid',
+    });
+  });
+
+  it('starts in Details when no layout was saved or the whole layout object was stored', async () => {
+    const emptyStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 32,
+    });
+    const objectStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 32,
+      'navigator.layout': {
+        type: {
+          title: 'gridLayout',
+          name: 'grid',
+        },
+      },
+    });
+
+    await migrateUserSettingsStorage(emptyStorage);
+    await migrateUserSettingsStorage(objectStorage);
+
+    expect(emptyStorage.values.get('navigator.viewMode')).toBe('details');
+    expect(emptyStorage.values.has('navigator.folderSettings')).toBe(false);
+    expect(objectStorage.values.get('navigator.viewMode')).toBe('largeIcons');
+  });
+
+  it('keeps a view mode that is already saved', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 32,
+      'navigator.viewMode': 'tiles',
+      'navigator.layout.type': {
+        title: 'listLayout',
+        name: 'list',
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('navigator.viewMode')).toBe('tiles');
+  });
+
+  it('maps Sigma list and grid layouts to Details and Large icons', () => {
+    expect(getViewModeFromLegacyLayout('list')).toBe('details');
+    expect(getViewModeFromLegacyLayout('compact-list')).toBe('details');
+    expect(getViewModeFromLegacyLayout('grid')).toBe('largeIcons');
+    expect(getViewModeFromLegacyLayout(undefined)).toBe('details');
   });
 });

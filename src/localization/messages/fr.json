@@ -942,8 +942,6 @@
   "results": "Résultats",
   "tab": "Languette",
   "run": "Exécuter",
-  "list": "Liste",
-  "grid": "Grille",
   "listLayout": "Mise en page de la liste",
   "gridLayout": "Disposition de la grille",
   "highlight": "Souligner",
@@ -1136,7 +1134,6 @@
     "setMinimumColumnWidths": "Définir les largeurs minimales",
     "tags": "Tags",
     "folders": "Dossiers",
-    "video": "Vidéo",
     "pdfPreviewFrameTitle": "Aperçu PDF",
     "infoPanelLoadPreview": "Charger l'aperçu",
     "infoPanelPreviewDisabled": "L'aperçu automatique est désactivé pour ce type de fichier",
@@ -1326,6 +1323,15 @@
       "huge": "Très grand (1 - 4 GB)",
       "gigantic": "Gigantesque (> 4 GB)",
       "otherNames": "Autres"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Très grandes icônes",
+      "largeIcons": "Grandes icônes",
+      "mediumIcons": "Icônes moyennes",
+      "smallIcons": "Petites icônes",
+      "list": "Liste",
+      "details": "Détails",
+      "tiles": "Mosaïques"
     },
     "linkNeedsParent": "La création d’un lien nécessite un dossier parent."
   },

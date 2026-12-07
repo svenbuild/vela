@@ -894,6 +894,10 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   opacity: 1;
 }
 
+.file-browser-list-view__entry[data-selected] {
+  --file-browser-icon-folder-fill: none;
+}
+
 .file-browser-list-view__virtual-row:has(> [data-selected]) + .file-browser-list-view__virtual-row > [data-selected]::before {
   border-top-left-radius: 0;
   border-top-right-radius: 0;

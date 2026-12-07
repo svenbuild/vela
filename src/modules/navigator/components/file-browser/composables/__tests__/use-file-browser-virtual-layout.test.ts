@@ -13,10 +13,13 @@ import type { DirEntry } from '@/types/dir-entry';
 import {
   createFileBrowserVirtualRows,
   getFileBrowserGridNavigationEntry,
-  getGridColumnCount,
+  getWheelDeltaPixels,
   resolveViewportContentWidth,
   useFileBrowserVirtualLayout,
+  type FileBrowserGridDirection,
+  type FileBrowserVirtualRow,
 } from '../use-file-browser-virtual-layout';
+import { getGridColumnCount } from '../../utils/file-browser-view-modes';
 
 function createEntry(name: string, options: Partial<DirEntry> = {}): DirEntry {
   const isDirectory = options.is_dir ?? false;
@@ -39,6 +42,16 @@ function createEntry(name: string, options: Partial<DirEntry> = {}): DirEntry {
   };
 }
 
+function navigate(
+  rows: FileBrowserVirtualRow[],
+  path: string,
+  direction: FileBrowserGridDirection,
+  axis: 'x' | 'y' = 'y',
+) {
+  const rowIndex = rows.findIndex(row => row.type === 'grid-items' && row.entries.some(entry => entry.path === path));
+  return getFileBrowserGridNavigationEntry(rows, rowIndex, path, direction, axis);
+}
+
 describe('createFileBrowserVirtualRows', () => {
   it('creates fixed list rows with larger rows for descriptions', () => {
     const entries = [
@@ -49,7 +62,7 @@ describe('createFileBrowserVirtualRows', () => {
 
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'list',
+      viewMode: 'details',
       viewportWidth: 500,
       grouping: 'none',
       entryDescription: entry => (entry.name === 'second' ? 'Description' : undefined),
@@ -67,7 +80,7 @@ describe('createFileBrowserVirtualRows', () => {
     ];
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'list',
+      viewMode: 'details',
       viewportWidth: 500,
       grouping: 'none',
       listEntryHeight: 30,
@@ -112,7 +125,7 @@ describe('createFileBrowserVirtualRows', () => {
 
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'grid',
+      viewMode: 'largeIcons',
       viewportWidth: 500,
       grouping: 'kind',
     });
@@ -123,10 +136,10 @@ describe('createFileBrowserVirtualRows', () => {
       'grid-items',
       'grid-section',
       'grid-items',
-      'grid-items',
     ]);
-    expect(rows.map(row => row.start)).toEqual([0, 54, 118, 182, 236, 368]);
-    expect(rows.map(row => row.size)).toEqual([54, 64, 64, 54, 132, 132]);
+    // Large icons at 500 px: three columns, cells 140 high plus a 4 px row gap
+    expect(rows.map(row => row.start)).toEqual([0, 46, 190, 334, 380]);
+    expect(rows.map(row => row.size)).toEqual([46, 144, 144, 46, 144]);
   });
 
   it('lays out an ungrouped grid in sort order', () => {
@@ -141,7 +154,7 @@ describe('createFileBrowserVirtualRows', () => {
 
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'grid',
+      viewMode: 'largeIcons',
       viewportWidth: 500,
       grouping: 'none',
     });
@@ -153,29 +166,88 @@ describe('createFileBrowserVirtualRows', () => {
       'clips',
       'photo.png',
     ]);
-    expect(itemRows.map(row => row.size)).toEqual([148, 132]);
+    expect(itemRows.map(row => row.size)).toEqual([160]);
   });
 
-  it('uses the file card height for directory rows when grouping is none', () => {
-    const entries = [
-      createEntry('clips', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('docs', {
-        is_dir: true,
-        is_file: false,
-      }),
-    ];
-
+  it('lays out List without groups as columns as tall as the view, side by side', () => {
+    const entries = ['a', 'b', 'c', 'd', 'e'].map(name => createEntry(name));
+    // 16 px top padding and 12 px for the horizontal scrollbar leave room for two rows of 26 px
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'grid',
+      viewMode: 'list',
       viewportWidth: 500,
+      viewportHeight: 16 + 12 + 2 * 26 + 10,
       grouping: 'none',
     });
 
-    expect(rows.map(row => row.size)).toEqual([148]);
+    expect(rows.map(row => row.type === 'grid-items' ? row.entries.map(entry => entry.name) : [])).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+      ['e'],
+    ]);
+    // Each column is 220 px wide plus the 12 px gap, along the x axis
+    expect(rows.map(row => row.start)).toEqual([0, 232, 464]);
+    expect(rows.map(row => row.size)).toEqual([232, 232, 232]);
+  });
+
+  it('fills List columns from top to bottom inside each group', () => {
+    const entries = [
+      ...['d1', 'd2', 'd3'].map(name => createEntry(name, {
+        is_dir: true,
+        is_file: false,
+      })),
+      createEntry('f1'),
+    ];
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      viewMode: 'list',
+      viewportWidth: 500,
+      viewportHeight: 400,
+      grouping: 'kind',
+    });
+
+    // Two columns fit into 500 px, so the three folders take two rows: d1 d3 / d2
+    expect(rows.filter(row => row.type === 'grid-items').map(row => row.type === 'grid-items'
+      ? row.entries.map(entry => entry.name)
+      : [])).toEqual([['d1', 'd3'], ['d2'], ['f1']]);
+  });
+
+  it('keeps 50,000 List entries in columns and moves sideways by one column height', () => {
+    const entries = Array.from({ length: 50_000 }, (_, index) => createEntry(`file-${index}`));
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      viewMode: 'list',
+      viewportWidth: 1000,
+      viewportHeight: 800,
+      grouping: 'none',
+    });
+    // (800 - 16 - 12) / 26 = 29 rows per column
+    const rowCount = 29;
+
+    expect(rows).toHaveLength(Math.ceil(50_000 / rowCount));
+    expect(navigate(rows, '/file-0', 'right', 'x')?.path).toBe(`/file-${rowCount}`);
+    expect(navigate(rows, `/file-${rowCount + 3}`, 'left', 'x')?.path).toBe('/file-3');
+    expect(navigate(rows, '/file-27', 'down', 'x')?.path).toBe('/file-28');
+    expect(navigate(rows, '/file-0', 'left', 'x')).toBeNull();
+    // The last column is shorter: moving right from below its end lands on the last entry
+    expect(navigate(rows, `/file-${49_999 - rowCount + 10}`, 'right', 'x')?.path).toBe('/file-49999');
+  });
+
+  it('sizes every grid view mode from its own metrics', () => {
+    const entries = [createEntry('a'), createEntry('b')];
+
+    function getRowSizes(viewMode: 'smallIcons' | 'tiles' | 'extraLargeIcons') {
+      return createFileBrowserVirtualRows({
+        entries,
+        viewMode,
+        viewportWidth: 300,
+        grouping: 'none',
+      }).map(row => row.size);
+    }
+
+    expect(getRowSizes('smallIcons')).toEqual([16 + 26, 26]);
+    expect(getRowSizes('tiles')).toEqual([16 + 56 + 4, 56 + 4]);
+    expect(getRowSizes('extraLargeIcons')).toEqual([16 + 240 + 4, 240 + 4]);
   });
 });
 
@@ -210,22 +282,25 @@ describe('getFileBrowserGridNavigationEntry', () => {
 
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'grid',
+      viewMode: 'largeIcons',
       viewportWidth: 500,
       grouping: 'kind',
     });
 
-    expect(getFileBrowserGridNavigationEntry(rows, '/dir-2', 'down')?.path).toBe('/dir-4');
-    expect(getFileBrowserGridNavigationEntry(rows, '/dir-4', 'down')?.path).toBe('/image-2');
-    expect(getFileBrowserGridNavigationEntry(rows, '/image-2', 'up')?.path).toBe('/dir-4');
+    expect(navigate(rows, '/dir-2', 'down')?.path).toBe('/dir-4');
+    expect(navigate(rows, '/dir-4', 'down')?.path).toBe('/image-1');
+    expect(navigate(rows, '/image-2', 'up')?.path).toBe('/dir-4');
+    expect(navigate(rows, '/dir-2', 'right')?.path).toBe('/dir-3');
+    expect(navigate(rows, '/dir-1', 'left')).toBeNull();
   });
 });
 
-describe('getGridColumnCount', () => {
-  it('derives column count from minimum card width and gap', () => {
-    expect(getGridColumnCount(500)).toBe(2);
-    expect(getGridColumnCount(850)).toBe(4);
-    expect(getGridColumnCount(950)).toBe(5);
+describe('getWheelDeltaPixels', () => {
+  it('turns line and page wheel steps into pixels', () => {
+    expect(getWheelDeltaPixels(-100, 0, 800)).toBe(-100);
+    // One mouse notch in line mode (3 lines) is more than the 50 px a view mode step needs
+    expect(getWheelDeltaPixels(3, 1, 800)).toBe(120);
+    expect(getWheelDeltaPixels(1, 2, 800)).toBe(800);
   });
 });
 
@@ -289,8 +364,8 @@ describe('resolveViewportContentWidth', () => {
     });
 
     expect(resolveViewportContentWidth(viewport)).toBe(860);
-    expect(getGridColumnCount(resolveViewportContentWidth(viewport))).toBe(4);
-    expect(getGridColumnCount(entriesContainer.clientWidth)).toBe(5);
+    expect(getGridColumnCount(resolveViewportContentWidth(viewport), 170, 12)).toBe(4);
+    expect(getGridColumnCount(entriesContainer.clientWidth, 170, 12)).toBe(5);
   });
 
   it('falls back to content inner width while entries container is absent', () => {
@@ -310,8 +385,8 @@ describe('resolveViewportContentWidth', () => {
     });
 
     expect(resolveViewportContentWidth(viewport)).toBe(850);
-    expect(getGridColumnCount(resolveViewportContentWidth(viewport))).toBe(4);
-    expect(getGridColumnCount(viewport.clientWidth)).toBe(5);
+    expect(getGridColumnCount(resolveViewportContentWidth(viewport), 170, 12)).toBe(4);
+    expect(getGridColumnCount(viewport.clientWidth, 170, 12)).toBe(5);
   });
 
   it('updates content width when increased gaps change entry padding', async () => {
@@ -352,7 +427,7 @@ describe('resolveViewportContentWidth', () => {
         increaseFileViewGaps = ref(false);
         const virtualLayout = useFileBrowserVirtualLayout({
           entries: computed(() => []),
-          layout: () => 'list',
+          viewMode: () => 'details',
           increaseFileViewGaps: () => increaseFileViewGaps.value,
           grouping: () => 'none',
         });
@@ -371,6 +446,55 @@ describe('resolveViewportContentWidth', () => {
     await nextTick();
 
     expect(viewportWidth.value).toBe(860);
+    wrapper.unmount();
+  });
+
+  it('keeps the grid width while the List columns make the content wide', async () => {
+    const viewport = document.createElement('div');
+    const entriesContainer = document.createElement('div');
+    let entriesWidth = 900;
+    let viewMode!: Ref<'smallIcons' | 'list'>;
+    let viewportWidth!: Ref<number>;
+
+    entriesContainer.className = 'file-browser__entries-container';
+    viewport.appendChild(entriesContainer);
+    Object.defineProperty(viewport, 'clientHeight', {
+      value: 600,
+      configurable: true,
+    });
+    Object.defineProperty(entriesContainer, 'clientWidth', {
+      get: () => entriesWidth,
+      configurable: true,
+    });
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
+
+    const wrapper = mount(defineComponent({
+      setup() {
+        viewMode = ref('smallIcons');
+        const virtualLayout = useFileBrowserVirtualLayout({
+          entries: computed(() => []),
+          viewMode: () => viewMode.value,
+          grouping: () => 'none',
+        });
+
+        viewportWidth = virtualLayout.viewportWidth;
+        virtualLayout.setScrollViewportRef(viewport);
+
+        return () => h('div');
+      },
+    }));
+
+    expect(viewportWidth.value).toBe(900);
+
+    viewMode.value = 'list';
+    entriesWidth = 400_000;
+    await nextTick();
+    await nextTick();
+
+    expect(viewportWidth.value).toBe(900);
     wrapper.unmount();
   });
 });

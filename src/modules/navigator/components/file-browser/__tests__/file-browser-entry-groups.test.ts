@@ -109,7 +109,6 @@ describe('file browser entry groups', () => {
       },
     ]);
     expect(sections.map(section => section.icon)).toEqual(['folder', 'image', 'file', 'image', 'file']);
-    expect(sections.map(section => section.cardHeight)).toEqual(['dir', 'file', 'file', 'file', 'file']);
   });
 
   it('puts links to folders into the folder group', () => {
@@ -144,11 +143,9 @@ describe('file browser entry groups', () => {
     const [foldersFirstSection] = getFileBrowserEntrySections(foldersFirst, 'modified', now);
 
     expect(mixedSection.entries.map(entry => entry.name)).toEqual(['a.txt', 'b-folder', 'c.txt']);
-    expect(mixedSection.cardHeight).toBe('file');
     expect(getFileBrowserEntryOrder(mixed, 'modified', now).map(entry => entry.name))
       .toEqual(['a.txt', 'b-folder', 'c.txt']);
     expect(foldersFirstSection.entries.map(entry => entry.name)).toEqual(['b-folder', 'a.txt', 'c.txt']);
-    expect(foldersFirstSection.cardHeight).toBe('split');
   });
 
   it('returns the section order for range selection and keyboard navigation', () => {

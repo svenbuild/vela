@@ -46,6 +46,7 @@ import {
 import { sharedDrives } from '@/modules/home/composables/use-drives';
 import { getFileBrowserSortReadDirOptions } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
 import {
   createDefaultDirectoryResolveInput,
   resolveDefaultDirectory,
@@ -187,7 +188,7 @@ export function useFileBrowserNavigation(
 
     return getFileBrowserSortReadDirOptions(
       appliedFolderSettings,
-      appliedFolderSettings.layout,
+      getViewModeLayout(appliedFolderSettings.viewMode),
     );
   }
 

@@ -3,14 +3,13 @@
 use super::{discover, recover_if_idle};
 use crate::{
     debounce::Debounce,
-    dir_reader::mount::{read_mounts_from, LinuxMount, MOUNT_INFO},
+    dir_reader::mount::{read_mounts_from, wait_for_mount_change, LinuxMount, MOUNT_INFO},
 };
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::{
     collections::HashSet,
     fs::{self, File},
     io::{self, Seek},
-    os::fd::AsRawFd,
     path::{Path, PathBuf},
     sync::{
         mpsc::{self, Sender},
@@ -47,20 +46,7 @@ fn monitor_mounts(sender: Sender<Signal>) -> io::Result<()> {
         {
             return Ok(());
         }
-        let mut poll = libc::pollfd {
-            fd: file.as_raw_fd(),
-            events: libc::POLLPRI,
-            revents: 0,
-        };
-        loop {
-            if unsafe { libc::poll(&mut poll, 1, -1) } >= 0 {
-                break;
-            }
-            let error = io::Error::last_os_error();
-            if error.kind() != io::ErrorKind::Interrupted {
-                return Err(error);
-            }
-        }
+        wait_for_mount_change(&file, None, None)?;
     }
 }
 

@@ -22,17 +22,7 @@ function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {})
     },
     boldActiveTabTitle: false,
     splitViewMode: 'split',
-    layout: {
-      type: {
-        title: 'listLayout',
-        name: 'list',
-      },
-      dirItemOptions: {
-        title: { height: 0 },
-        directory: { height: 0 },
-        file: { height: 0 },
-      },
-    },
+    viewMode: 'details',
     infoPanel: {
       show: false,
       dynamicSize: false,

@@ -46,16 +46,16 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Details view with columns | todo | |
-| List view | todo | |
-| Tiles view | todo | |
-| Icons: small, medium, large, extra large | todo | |
-| Sort: folders first, natural name order, Kind names, Kind column sortable | review | yes (Linux) |
-| Group by none, Kind, Date modified, Size, Name (per folder) | review | yes (Linux); no Group by entry in the command bar Sort menu yet (settings and pane options menu only) |
+| Details view with columns | done | yes (Linux) |
+| List view | done | yes (Linux) |
+| Tiles view | done | yes (Linux) |
+| Icons: small, medium, large, extra large | done | yes (Linux) |
+| Sort: folders first, natural name order, Kind names, Kind column sortable | done | yes (Linux) |
+| Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |
 | Multi-select (click, Shift, Ctrl, box) | todo | |
-| Context menu in Windows order | review | Linux (isolated X11) |
+| Context menu in Windows order (empty space with View, Sort by, Group by, Refresh) | done | Linux (isolated X11), Windows VM |
 | Home page (quick access, recent, favourites, banner) | review | Linux (isolated X11) |
-| Gallery page | review | Linux (isolated X11) |
+| Gallery page, live updates for changes in each source's top folder (subfolders need Refresh) | done | Linux (isolated X11), Windows VM |
 | Quick View, global search, tags, command palette | todo | |
 
 ## M4 File operations
@@ -65,7 +65,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Copy/move with progress and conflict dialog | todo | |
 | Undo | todo | |
 | Trash: browse, restore, empty | wip | |
-| Windows Recycle Bin change notifications | review | Start on subscription. Retry missing drive watches and poll for contents if the Shell registration is unavailable. |
+| Windows Recycle Bin change notifications | done | Start on subscription. Retry missing drive watches and poll for contents if the Shell registration is unavailable. |
 | Rename, new file/folder, batch rename | todo | |
 | Open with, set default app | wip | |
 | Properties with permissions and owner | wip | |
@@ -79,7 +79,7 @@ app with a screenshot (Linux; Windows where it applies).
 | USB drives: mount, unmount, eject | wip | |
 | Network: SMB, SFTP, NFS | done | Linux GVfs with a Network view, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Mount roots are protected from file actions. Disconnect and cancelled connections check the live mount identity. Network capacity is fetched separately from the mount list. Windows SMB via UNC paths and mapped drives with native credential prompts. |
 | Clipboard with other apps (Wayland, X11, Windows) | done | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
-| Windows clipboard change notifications | review | Clipboard format listener, with polling if registration fails. |
+| Windows clipboard change notifications | done | Clipboard format listener, with polling if registration fails. |
 | Drag and drop with other apps (Wayland, X11, Windows) | done | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | wip | Linux ShowItems in a split pane. Windows repairs the current launcher at startup. |
 | Windows shortcuts | todo | |
@@ -108,3 +108,4 @@ app with a screenshot (Linux; Windows where it applies).
 | Smaller index writer and glibc memory trimming after commits | review | Staged-index commit test |
 | Load translations on demand | review | Runtime language switch and multilingual settings search tests |
 | Optimized release profile and reusable isolated resource probes | review | See [benchmark scripts](../scripts/perf/) |
+| Drive list follows OS events: Linux mount table and GVfs mounts, Windows device and Shell drive events; slow poll only without events | review | Linux: a mount and unmount in the app's namespace update the navigation pane. Subscription and mount watcher tests |

@@ -5,13 +5,21 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { LayersIcon } from '@lucide/vue';
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useNavigatorFolderSettings } from '@/modules/navigator/composables/use-navigator-folder-settings';
-import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
+import {
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+} from '@/components/ui/context-menu';
+import { useNavigatorFolderViewOptions } from '@/modules/navigator/composables/use-navigator-folder-view-options';
 import {
   getFileBrowserListColumnLabel,
   getNavigatorSortColumnChangePatch,
@@ -19,30 +27,53 @@ import {
   getResolvedNavigatorSortColumn,
   isListSortColumn,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
-import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
+import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
+import type { ListSortColumn } from '@/types/user-settings';
 
-/** The sort column and direction of a folder, shown in the Sort menu and the More menu. */
 const props = defineProps<{
   path: string;
+  isContextMenu?: boolean;
 }>();
+
+const menu = computed(() => (props.isContextMenu
+  ? {
+      group: ContextMenuRadioGroup,
+      item: ContextMenuRadioItem,
+      separator: ContextMenuSeparator,
+    }
+  : {
+      group: DropdownMenuRadioGroup,
+      item: DropdownMenuRadioItem,
+      separator: DropdownMenuSeparator,
+    }));
+
+// The dropdown stays open while options are changed; the context menu closes like the Explorer's.
+function keepMenuOpen(event: Event) {
+  if (!props.isContextMenu) {
+    event.preventDefault();
+  }
+}
 
 const SORT_COLUMNS: ListSortColumn[] = ['name', 'modified', 'kind', 'size', 'created'];
 
 const { t } = useI18n();
-const { applied } = useNavigatorFolderSettings(() => props.path);
+const {
+  applied,
+  groupingOptions,
+  persistFolderPatch,
+  setGrouping,
+} = useNavigatorFolderViewOptions(() => props.path);
 
-const sortColumn = computed(() => getResolvedNavigatorSortColumn(applied.value, applied.value.layout) ?? 'name');
-const sortDirection = computed(() => getNavigatorSortSettingsForLayout(applied.value, applied.value.layout).direction);
+const layout = computed(() => getViewModeLayout(applied.value.viewMode));
+const sortColumn = computed(() => getResolvedNavigatorSortColumn(applied.value, layout.value) ?? 'name');
+const sortDirection = computed(() => getNavigatorSortSettingsForLayout(applied.value, layout.value).direction);
 
 async function setSortColumn(value: unknown) {
   if (typeof value !== 'string' || !isListSortColumn(value)) {
     return;
   }
 
-  await persistNavigatorOptions(
-    { folder: props.path },
-    getNavigatorSortColumnChangePatch(applied.value, applied.value.layout, value),
-  );
+  await persistFolderPatch(getNavigatorSortColumnChangePatch(applied.value, layout.value, value));
 }
 
 async function setSortDirection(value: unknown) {
@@ -50,44 +81,73 @@ async function setSortDirection(value: unknown) {
     return;
   }
 
-  const direction: ListSortDirection = value;
-  await persistNavigatorOptions(
-    { folder: props.path },
-    applied.value.layout === 'grid' ? { gridSortDirection: direction } : { listSortDirection: direction },
+  await persistFolderPatch(
+    layout.value === 'grid' ? { gridSortDirection: value } : { listSortDirection: value },
   );
 }
 </script>
 
 <template>
-  <DropdownMenuRadioGroup
+  <component
+    :is="menu.group"
     :model-value="sortColumn"
     @update:model-value="setSortColumn"
   >
-    <DropdownMenuRadioItem
+    <component
+      :is="menu.item"
       v-for="column in SORT_COLUMNS"
       :key="column"
       :value="column"
-      @select.prevent
+      @select="keepMenuOpen"
     >
       {{ getFileBrowserListColumnLabel(t, column) }}
-    </DropdownMenuRadioItem>
-  </DropdownMenuRadioGroup>
-  <DropdownMenuSeparator />
-  <DropdownMenuRadioGroup
+    </component>
+  </component>
+  <component
+    :is="menu.separator"
+  />
+  <component
+    :is="menu.group"
     :model-value="sortDirection"
     @update:model-value="setSortDirection"
   >
-    <DropdownMenuRadioItem
+    <component
+      :is="menu.item"
       value="asc"
-      @select.prevent
+      @select="keepMenuOpen"
     >
       {{ t('settings.navigator.sortAscending') }}
-    </DropdownMenuRadioItem>
-    <DropdownMenuRadioItem
+    </component>
+    <component
+      :is="menu.item"
       value="desc"
-      @select.prevent
+      @select="keepMenuOpen"
     >
       {{ t('settings.navigator.sortDescending') }}
-    </DropdownMenuRadioItem>
-  </DropdownMenuRadioGroup>
+    </component>
+  </component>
+  <template v-if="!isContextMenu">
+    <DropdownMenuSeparator />
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <LayersIcon class="vela-icon" />
+        {{ t('settings.navigator.grouping') }}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        <DropdownMenuRadioGroup
+          :model-value="applied.grouping"
+          @update:model-value="setGrouping"
+        >
+          <DropdownMenuRadioItem
+            v-for="option in groupingOptions"
+            :key="option.value"
+            :value="option.value"
+            @select.prevent
+          >
+            {{ option.label }}
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  </template>
 </template>

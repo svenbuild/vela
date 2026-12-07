@@ -120,7 +120,7 @@ fn append_linux_drives(
         let mount_id = Some(mount.id.to_string());
         let drive = if is_network_filesystem(file_system) {
             let (name, network_uri) = network_display(file_system, &device_path, name);
-            let (unique_id, (total_space, available_space)) = network_capacity(mount);
+            let (unique_id, (total_space, available_space)) = network_capacity(mount, &mounts);
             let used_space = total_space.saturating_sub(available_space);
             DriveInfo {
                 name,
@@ -201,7 +201,10 @@ fn network_display(filesystem: &str, source: &str, fallback: String) -> (String,
 }
 
 #[cfg(target_os = "linux")]
-fn network_capacity(mount: &super::mount::LinuxMount) -> (Option<u64>, Capacity) {
+fn network_capacity(
+    mount: &super::mount::LinuxMount,
+    mounts: &[super::mount::LinuxMount],
+) -> (Option<u64>, Capacity) {
     use std::{
         collections::HashMap,
         path::PathBuf,
@@ -221,7 +224,8 @@ fn network_capacity(mount: &super::mount::LinuxMount) -> (Option<u64>, Capacity)
     static PROBES: LazyLock<Mutex<HashMap<PathBuf, Probe>>> = LazyLock::new(Mutex::default);
 
     let mut probes = PROBES.lock().unwrap();
-    probes.retain(|_, probe| {
+    // Keep what a probe learned while its mount exists; drive events can be minutes apart.
+    probes.retain(|path, probe| {
         while let Some(pending) = &probe.pending {
             match pending.try_recv() {
                 Ok(CapacityUpdate::MountId(id)) => probe.unique_id = id,
@@ -234,7 +238,7 @@ fn network_capacity(mount: &super::mount::LinuxMount) -> (Option<u64>, Capacity)
                 Err(mpsc::TryRecvError::Empty) => return true,
             }
         }
-        probe.started.elapsed() < 2 * REFRESH_INTERVAL
+        mounts.iter().any(|mount| mount.path == *path)
     });
     let probe = probes.entry(mount.path.clone()).or_insert_with(|| Probe {
         id: mount.id,
@@ -250,12 +254,18 @@ fn network_capacity(mount: &super::mount::LinuxMount) -> (Option<u64>, Capacity)
         let path = mount.path.clone();
         let id = mount.id;
         let started = Instant::now();
+        // A new mount ID or capacity is announced; the drive watcher debounces both.
+        let same_mount = probe.id == id;
+        let id_known = same_mount && probe.unique_id.is_some();
+        let cached = probe.result.filter(|_| same_mount);
         if std::thread::Builder::new()
             .spawn(move || {
-                let result = read_network_capacity(&path, id, &send);
-                let _ = send.send(CapacityUpdate::Measured(
-                    (started.elapsed() <= TIMEOUT).then_some(result).flatten(),
-                ));
+                let result = read_network_capacity(&path, id, &send, id_known);
+                let measured = (started.elapsed() <= TIMEOUT).then_some(result).flatten();
+                let _ = send.send(CapacityUpdate::Measured(measured));
+                if measured.is_some() && measured != cached {
+                    crate::drive_watcher::notify();
+                }
             })
             .is_ok()
         {
@@ -293,6 +303,7 @@ fn read_network_capacity(
     path: &std::path::Path,
     expected_id: u64,
     updates: &std::sync::mpsc::Sender<CapacityUpdate>,
+    id_known: bool,
 ) -> Option<Capacity> {
     use std::{mem::MaybeUninit, os::fd::AsRawFd};
 
@@ -302,7 +313,12 @@ fn read_network_capacity(
     if mount_id(&file).ok() != Some(expected_id) {
         return None;
     }
-    let _ = updates.send(CapacityUpdate::MountId(unique_mount_id(&file)));
+    let unique_id = unique_mount_id(&file);
+    let _ = updates.send(CapacityUpdate::MountId(unique_id));
+    if !id_known && unique_id.is_some() {
+        // Disconnect needs this ID; the refresh that started the probe could not show it.
+        crate::drive_watcher::notify();
+    }
     let mut stats = MaybeUninit::uninit();
     if unsafe { libc::fstatvfs(file.as_raw_fd(), stats.as_mut_ptr()) } != 0 {
         return None;

@@ -28,7 +28,6 @@ describe('file-browser-box-selection-coordinates', () => {
       viewportRect,
       contentRect,
       0,
-      0,
       virtualContentOffset,
     );
 
@@ -37,7 +36,6 @@ describe('file-browser-box-selection-coordinates', () => {
       latestPointer,
       viewportRect,
       contentRect,
-      0,
       0,
       virtualContentOffset,
       paneRect,
@@ -48,12 +46,48 @@ describe('file-browser-box-selection-coordinates', () => {
       viewportRect,
       contentRect,
       120,
-      0,
       virtualContentOffset,
       paneRect,
     );
 
     expect(scrolledBox.bottom - scrolledBox.top).toBeGreaterThan(initialBox.bottom - initialBox.top);
     expect(scrolledBox.top).toBeLessThan(initialBox.top);
+  });
+
+  it.each([
+    ['left to right', -300],
+    ['right to left', 300],
+  ])('keeps the anchor on its entry when the content scrolls sideways (%s)', (_direction, contentShift) => {
+    const viewportRect = new DOMRect(100, 200, 800, 600);
+    const contentRect = new DOMRect(120, 200, 20_000, 600);
+    const paneRect = new DOMRect(80, 160, 840, 680);
+    const originContent = clientPointToBoxSelectionContentPoint(
+      {
+        clientX: 500,
+        clientY: 260,
+      },
+      viewportRect,
+      contentRect,
+      0,
+      0,
+    );
+    // The entries container moved with the scroll; the pointer stayed where it was
+    const scrolledContentRect = new DOMRect(120 + contentShift, 200, 20_000, 600);
+    const box = buildBoxSelectionBox(
+      originContent,
+      {
+        clientX: 600,
+        clientY: 360,
+      },
+      viewportRect,
+      scrolledContentRect,
+      0,
+      0,
+      paneRect,
+    );
+    const anchorClientX = 500 + contentShift;
+
+    expect(Math.min(box.left, box.right)).toBe(Math.min(anchorClientX, 600));
+    expect(Math.max(box.left, box.right)).toBe(Math.max(anchorClientX, 600));
   });
 });

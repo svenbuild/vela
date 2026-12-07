@@ -24,6 +24,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DirEntry } from '@/types/dir-entry';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { useTextDirection } from '@/composables/use-text-direction';
+import { useGalleryWatcher } from '../composables/use-gallery-watcher';
 import { groupGalleryItems, mergeGalleryListings, type GalleryMonth } from '../utils/gallery-items';
 import {
   cancelPendingGalleryListings,
@@ -32,6 +33,7 @@ import {
   galleryVideoExtensions,
   getCachedGalleryListing,
   getGalleryListing,
+  isGalleryScanCancelled,
 } from '../utils/gallery-listing';
 
 type GalleryRow = {
@@ -56,7 +58,9 @@ const sourceEntries = shallowReactive(new Map<string, DirEntry[]>());
 const truncatedSources = shallowReactive(new Set<string>());
 const truncated = computed(() => truncatedSources.size > 0);
 const loading = ref(true);
-const failed = ref(false);
+const failedSources = shallowReactive(new Set<string>());
+const actionFailed = ref(false);
+const failed = computed(() => actionFailed.value || failedSources.size > 0);
 const pickerOpen = ref(false);
 const refreshCount = ref(0);
 const selectedPath = ref('');
@@ -75,6 +79,30 @@ function isVideo(entry: DirEntry) {
   return entry.ext !== null && galleryVideoExtensions.has(entry.ext);
 }
 
+function applySnapshot(path: string, { listing, truncated }: {
+  listing: { entries: DirEntry[] };
+  truncated: boolean;
+}) {
+  sourceEntries.set(path, listing.entries);
+  failedSources.delete(path);
+  if (truncated) truncatedSources.add(path);
+  else truncatedSources.delete(path);
+}
+
+function reportSourceFailure(path: string, error: unknown) {
+  if (isGalleryScanCancelled(error)) return;
+
+  failedSources.add(path);
+  console.error('Failed to read Gallery folder:', error);
+}
+
+// A change in a source root refreshes that source and keeps the shown photos until the scan is done
+const { whenWatching } = useGalleryWatcher(() => folders.value, path => getGalleryListing(path, true).then((snapshot) => {
+  if (folders.value.includes(path)) applySnapshot(path, snapshot);
+}).catch((error) => {
+  if (folders.value.includes(path)) reportSourceFailure(path, error);
+}));
+
 watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCleanup) => {
   let active = true;
   onCleanup(() => {
@@ -83,7 +111,6 @@ watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCl
 
   let remaining = paths.length;
   loading.value = remaining > 0;
-  failed.value = false;
   discardUnusedGalleryListings(paths);
 
   for (const path of sourceEntries.keys()) {
@@ -93,7 +120,12 @@ watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCl
     }
   }
 
-  const refreshExisting = !previous?.[0]?.length || previous[1] !== refreshCount.value;
+  for (const path of failedSources) {
+    if (!paths.includes(path)) failedSources.delete(path);
+  }
+
+  const manualRefresh = previous !== undefined && previous[1] !== refreshCount.value;
+  const refreshExisting = !previous?.[0]?.length || manualRefresh;
 
   for (const path of paths) {
     const cached = getCachedGalleryListing(path);
@@ -103,17 +135,11 @@ watch([folders, refreshCount, galleryListingsRevision], ([paths], previous, onCl
       if (cached.truncated) truncatedSources.add(path);
     }
 
-    void getGalleryListing(path, refreshExisting).then(({ listing, truncated }) => {
-      if (!active) return;
-
-      sourceEntries.set(path, listing.entries);
-      if (truncated) truncatedSources.add(path);
-      else truncatedSources.delete(path);
+    // The first scan waits a moment for the watcher, so a change between scan and watch is not missed
+    void whenWatching(path).then(() => (active ? getGalleryListing(path, refreshExisting, manualRefresh) : undefined)).then((snapshot) => {
+      if (active && snapshot) applySnapshot(path, snapshot);
     }).catch((error) => {
-      if (!active) return;
-
-      failed.value = true;
-      console.error('Failed to read Gallery folder:', error);
+      if (active) reportSourceFailure(path, error);
     }).finally(() => {
       remaining--;
       if (active && remaining === 0) loading.value = false;
@@ -126,6 +152,8 @@ function refresh() {
 }
 
 async function addFolder() {
+  actionFailed.value = false;
+
   try {
     const path = await open({
       directory: true,
@@ -137,7 +165,7 @@ async function addFolder() {
     }
   }
   catch (error) {
-    failed.value = true;
+    actionFailed.value = true;
     console.error('Failed to add Gallery folder:', error);
   }
 }

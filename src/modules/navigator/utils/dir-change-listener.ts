@@ -36,22 +36,33 @@ function dispatchDirChange(payload: DirChangePayload) {
   });
 }
 
+// Resolves when the event listener is registered, so no change is lost between watching and listening.
+// Rejects when the registration failed; the next subscriber tries again.
+export function dirChangeListenerReady(): Promise<void> {
+  return (unlistenPromise ?? Promise.resolve()).then(() => {});
+}
+
 // One event listener serves all panes, so other panes do no work for a change they do not show.
 export function subscribeDirChange(subscriber: DirChangeSubscriber): () => void {
   subscribers.add(subscriber);
-  unlistenPromise ??= listen<DirChangePayload>(DIR_CHANGE_EVENT, event => dispatchDirChange(event.payload))
-    .catch((error) => {
-      console.error('Failed to listen for directory changes:', error);
-      unlistenPromise = null;
 
-      return () => {};
+  if (!unlistenPromise) {
+    const attempt = listen<DirChangePayload>(DIR_CHANGE_EVENT, event => dispatchDirChange(event.payload));
+    unlistenPromise = attempt;
+    attempt.catch((error) => {
+      console.error('Failed to listen for directory changes:', error);
+
+      if (unlistenPromise === attempt) {
+        unlistenPromise = null;
+      }
     });
+  }
 
   return () => {
     subscribers.delete(subscriber);
 
     if (subscribers.size === 0 && unlistenPromise) {
-      void unlistenPromise.then(unlisten => unlisten());
+      void unlistenPromise.then(unlisten => unlisten()).catch(() => {});
       unlistenPromise = null;
     }
   };

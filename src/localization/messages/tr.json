@@ -942,8 +942,6 @@
   "results": "Sonuçlar",
   "tab": "Sekme",
   "run": "Çalıştır",
-  "list": "Liste",
-  "grid": "Izgara",
   "listLayout": "Liste düzeni",
   "gridLayout": "Izgara düzeni",
   "highlight": "Vurgulamak",
@@ -1134,7 +1132,6 @@
     "columns": "Sütunlar",
     "tags": "Etiketler",
     "folders": "Klasörler",
-    "video": "Video",
     "pdfPreviewFrameTitle": "PDF önizlemesi",
     "infoPanelLoadPreview": "Önizlemeyi yükle",
     "infoPanelPreviewDisabled": "Bu dosya türü için otomatik önizleme kapalı",
@@ -1326,6 +1323,15 @@
       "huge": "Çok büyük (1 - 4 GB)",
       "gigantic": "Devasa (> 4 GB)",
       "otherNames": "Diğer"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Çok büyük simgeler",
+      "largeIcons": "Büyük simgeler",
+      "mediumIcons": "Orta boy simgeler",
+      "smallIcons": "Küçük simgeler",
+      "list": "Liste",
+      "details": "Ayrıntılar",
+      "tiles": "Döşemeler"
     },
     "linkNeedsParent": "Bağlantı oluşturmak için bir üst klasör gerekir."
   },

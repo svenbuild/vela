@@ -204,7 +204,7 @@ const properties = computed<PropertyItem[]>(() => {
     });
   }
 
-  if (entry.ext) {
+  if (entry.ext && !entry.is_dir) {
     items.push({
       title: t('fileExtension'),
       value: `.${entry.ext}`,
