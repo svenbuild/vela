@@ -1417,7 +1417,12 @@
     "commandName": "आदेश का नाम",
     "commandNamePlaceholder": "जैसे उपशीर्षक के साथ वीएलसी",
     "programPath": "कार्यक्रम पथ",
-    "noCustomCommands": "अभी तक कोई कस्टम आदेश नहीं. विशिष्ट फ़्लैग वाली फ़ाइलें खोलने के लिए एक कस्टम कमांड जोड़ें।"
+    "noCustomCommands": "अभी तक कोई कस्टम आदेश नहीं. विशिष्ट फ़्लैग वाली फ़ाइलें खोलने के लिए एक कस्टम कमांड जोड़ें।",
+    "chooseAppTitle": "ऐप चुनें",
+    "searchApps": "ऐप खोजें",
+    "otherApps": "अन्य ऐप",
+    "itemCount": "{count} आइटम",
+    "alwaysUseForType": "{type} फ़ाइलों के लिए हमेशा इस ऐप का उपयोग करें"
   },
   "moreOptions": {
     "loading": "विकल्प लोड हो रहे हैं...",

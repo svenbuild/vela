@@ -1383,7 +1383,12 @@
     "commandName": "命令名称",
     "commandNamePlaceholder": "例如：带字幕的VLC",
     "programPath": "程序路径",
-    "noCustomCommands": "暂无自定义命令。添加自定义命令以使用特定参数打开文件。"
+    "noCustomCommands": "暂无自定义命令。添加自定义命令以使用特定参数打开文件。",
+    "chooseAppTitle": "选择应用",
+    "searchApps": "搜索应用",
+    "otherApps": "其他应用",
+    "itemCount": "{count} 个项目",
+    "alwaysUseForType": "始终使用此应用打开 {type} 文件"
   },
   "moreOptions": {
     "loading": "正在加载选项...",

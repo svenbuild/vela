@@ -1383,7 +1383,12 @@
     "commandName": "Nombre del comando",
     "commandNamePlaceholder": "ej. VLC con subtítulos",
     "programPath": "Ruta del programa",
-    "noCustomCommands": "No hay comandos personalizados aún. Agrega un comando personalizado para abrir archivos con flags específicas."
+    "noCustomCommands": "No hay comandos personalizados aún. Agrega un comando personalizado para abrir archivos con flags específicas.",
+    "chooseAppTitle": "Elegir una aplicación",
+    "searchApps": "Buscar aplicaciones",
+    "otherApps": "Otras aplicaciones",
+    "itemCount": "{count} elementos",
+    "alwaysUseForType": "Usar siempre esta aplicación para archivos {type}"
   },
   "moreOptions": {
     "loading": "Cargando opciones...",

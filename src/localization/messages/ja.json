@@ -1383,7 +1383,12 @@
     "commandName": "コマンド名",
     "commandNamePlaceholder": "例: 字幕付きVLC",
     "programPath": "プログラムパス",
-    "noCustomCommands": "カスタムコマンドがありません。特定のフラグでファイルを開くためのカスタムコマンドを追加してください。"
+    "noCustomCommands": "カスタムコマンドがありません。特定のフラグでファイルを開くためのカスタムコマンドを追加してください。",
+    "chooseAppTitle": "アプリを選択",
+    "searchApps": "アプリを検索",
+    "otherApps": "その他のアプリ",
+    "itemCount": "{count} 個の項目",
+    "alwaysUseForType": "{type} ファイルには常にこのアプリを使う"
   },
   "moreOptions": {
     "loading": "オプションを読み込み中...",

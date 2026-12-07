@@ -1383,7 +1383,12 @@
     "commandName": "Komut adı",
     "commandNamePlaceholder": "örn. Altyazılı VLC",
     "programPath": "Program yolu",
-    "noCustomCommands": "Henüz özel komut yok. Dosyaları belirli bayraklarla açmak için özel komut ekleyin."
+    "noCustomCommands": "Henüz özel komut yok. Dosyaları belirli bayraklarla açmak için özel komut ekleyin.",
+    "chooseAppTitle": "Uygulama seçin",
+    "searchApps": "Uygulama ara",
+    "otherApps": "Diğer uygulamalar",
+    "itemCount": "{count} öğe",
+    "alwaysUseForType": "{type} dosyaları için her zaman bu uygulamayı kullan"
   },
   "moreOptions": {
     "loading": "Seçenekler yükleniyor...",

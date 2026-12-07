@@ -1417,7 +1417,12 @@
     "commandName": "Ime ukaza",
     "commandNamePlaceholder": "npr. VLC s podnapisi",
     "programPath": "Pot do programa",
-    "noCustomCommands": "Še ni ukazov po meri. Dodajte ukaz po meri za odpiranje datotek s posebnimi zastavicami."
+    "noCustomCommands": "Še ni ukazov po meri. Dodajte ukaz po meri za odpiranje datotek s posebnimi zastavicami.",
+    "chooseAppTitle": "Izberi aplikacijo",
+    "searchApps": "Iskanje aplikacij",
+    "otherApps": "Druge aplikacije",
+    "itemCount": "Elementov: {count}",
+    "alwaysUseForType": "Vedno uporabi to aplikacijo za datoteke {type}"
   },
   "moreOptions": {
     "loading": "Nalagam možnosti...",

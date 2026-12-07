@@ -1382,7 +1382,12 @@
     "commandName": "Nome do comando",
     "commandNamePlaceholder": "ex. VLC com legendas",
     "programPath": "Caminho do programa",
-    "noCustomCommands": "Nenhum comando personalizado ainda. Adicione um comando personalizado para abrir arquivos com flags específicas."
+    "noCustomCommands": "Nenhum comando personalizado ainda. Adicione um comando personalizado para abrir arquivos com flags específicas.",
+    "chooseAppTitle": "Escolher um aplicativo",
+    "searchApps": "Pesquisar aplicativos",
+    "otherApps": "Outros aplicativos",
+    "itemCount": "{count} itens",
+    "alwaysUseForType": "Sempre usar este aplicativo para arquivos {type}"
   },
   "moreOptions": {
     "loading": "Carregando opções...",

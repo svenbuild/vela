@@ -1417,7 +1417,12 @@
     "commandName": "שם הפקודה",
     "commandNamePlaceholder": "למשל VLC עם כתוביות",
     "programPath": "נתיב התוכנית",
-    "noCustomCommands": "אין עדיין פקודות מותאמות אישית. הוסף פקודה מותאמת אישית כדי לפתוח קבצים עם דגלים ספציפיים."
+    "noCustomCommands": "אין עדיין פקודות מותאמות אישית. הוסף פקודה מותאמת אישית כדי לפתוח קבצים עם דגלים ספציפיים.",
+    "chooseAppTitle": "בחירת אפליקציה",
+    "searchApps": "חיפוש אפליקציות",
+    "otherApps": "אפליקציות אחרות",
+    "itemCount": "{count} פריטים",
+    "alwaysUseForType": "השתמש תמיד באפליקציה זו עבור קבצי {type}"
   },
   "moreOptions": {
     "loading": "טוען אפשרויות...",

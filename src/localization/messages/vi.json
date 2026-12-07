@@ -1383,7 +1383,12 @@
     "commandName": "Tên lệnh",
     "commandNamePlaceholder": "ví dụ: VLC với phụ đề",
     "programPath": "Đường dẫn chương trình",
-    "noCustomCommands": "Chưa có lệnh tùy chỉnh. Thêm lệnh tùy chỉnh để mở tệp với các cờ cụ thể."
+    "noCustomCommands": "Chưa có lệnh tùy chỉnh. Thêm lệnh tùy chỉnh để mở tệp với các cờ cụ thể.",
+    "chooseAppTitle": "Chọn ứng dụng",
+    "searchApps": "Tìm ứng dụng",
+    "otherApps": "Ứng dụng khác",
+    "itemCount": "{count} mục",
+    "alwaysUseForType": "Luôn dùng ứng dụng này cho tệp {type}"
   },
   "moreOptions": {
     "loading": "Đang tải tùy chọn...",

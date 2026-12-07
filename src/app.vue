@@ -9,8 +9,10 @@ import { useRoute } from 'vue-router';
 import { useInit } from '@/composables/use-init';
 import { WindowAppLayout, WindowFileDialogLayout, WindowQuickViewLayout } from '@/layouts';
 import { dismissFileManagerProperties, propertiesRequest } from '@/utils/file-manager-requests';
+import { chooseAppRequest, dismissChooseAppDialog } from '@/utils/associated-programs';
 
 const FilePropertiesDialog = defineAsyncComponent(() => import('@/modules/navigator/components/file-properties/file-properties-dialog.vue'));
+const ChooseAppDialog = defineAsyncComponent(() => import('@/modules/navigator/components/file-browser/file-browser-choose-app-dialog.vue'));
 const route = useRoute();
 const { init } = useInit();
 
@@ -36,6 +38,12 @@ init();
     :key="propertiesRequest.id"
     v-bind="propertiesRequest"
     @close="dismissFileManagerProperties"
+  />
+  <ChooseAppDialog
+    v-if="chooseAppRequest"
+    :key="chooseAppRequest.id"
+    v-bind="chooseAppRequest"
+    @close="dismissChooseAppDialog"
   />
 </template>
 

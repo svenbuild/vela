@@ -1383,7 +1383,12 @@
     "commandName": "Befehlsname",
     "commandNamePlaceholder": "z.B. VLC mit Untertiteln",
     "programPath": "Programmpfad",
-    "noCustomCommands": "Noch keine benutzerdefinierten Befehle. Fügen Sie einen Befehl hinzu, um Dateien mit bestimmten Flags zu öffnen."
+    "noCustomCommands": "Noch keine benutzerdefinierten Befehle. Fügen Sie einen Befehl hinzu, um Dateien mit bestimmten Flags zu öffnen.",
+    "chooseAppTitle": "App auswählen",
+    "searchApps": "Apps durchsuchen",
+    "otherApps": "Weitere Apps",
+    "itemCount": "{count} Elemente",
+    "alwaysUseForType": "Immer diese App für {type}-Dateien verwenden"
   },
   "moreOptions": {
     "loading": "Optionen werden geladen...",
