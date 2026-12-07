@@ -35,6 +35,7 @@ vi.mock('@/stores/storage/user-settings', () => ({
 
 import {
   formatShortcutKeys,
+  matchesShortcut,
   useShortcutsStore,
 } from '@/stores/runtime/shortcuts';
 
@@ -754,5 +755,42 @@ describe('shortcuts store', () => {
     expect(event.defaultPrevented).toBe(true);
 
     await expect(handlePromise).resolves.toBe(false);
+  });
+});
+
+describe('matchesShortcut', () => {
+  const zoomIn = {
+    ctrl: true,
+    key: '=',
+  };
+  const firstViewMode = {
+    ctrl: true,
+    shift: true,
+    key: '1',
+  };
+
+  it('leaves Ctrl+Shift+1 to the view mode on keyboards where Shift+1 types +', () => {
+    const event = new KeyboardEvent('keydown', {
+      key: '+',
+      code: 'Digit1',
+      ctrlKey: true,
+      shiftKey: true,
+    });
+
+    expect(matchesShortcut(event, zoomIn)).toBe(false);
+    expect(matchesShortcut(event, firstViewMode)).toBe(true);
+  });
+
+  it('still zooms with Ctrl and a + key', () => {
+    expect(matchesShortcut(new KeyboardEvent('keydown', {
+      key: '+',
+      code: 'BracketRight',
+      ctrlKey: true,
+    }), zoomIn)).toBe(true);
+    expect(matchesShortcut(new KeyboardEvent('keydown', {
+      key: '+',
+      code: 'NumpadAdd',
+      ctrlKey: true,
+    }), zoomIn)).toBe(true);
   });
 });

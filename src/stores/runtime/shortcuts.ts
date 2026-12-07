@@ -1275,7 +1275,8 @@ export function matchesShortcut(
     && !keys.alt
     && !keys.shift
   ) {
-    if (eventKey === '=' || eventKey === '+' || event.code === 'NumpadAdd') {
+    // A digit key that types '+' (Shift+1 on Swiss German) belongs to the digit shortcuts
+    if (eventKey === '=' || (eventKey === '+' && !event.code.startsWith('Digit')) || event.code === 'NumpadAdd') {
       return true;
     }
   }
