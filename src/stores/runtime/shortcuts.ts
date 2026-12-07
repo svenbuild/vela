@@ -2124,14 +2124,13 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
       return false;
     }
 
-    const reloadDirectoryKeys = getShortcutKeys('reloadCurrentDirectory');
+    const matchingShortcutCandidates = findAllMatchingShortcuts(event);
 
-    if (reloadDirectoryKeys.key && matchesShortcut(event, reloadDirectoryKeys)) {
+    // Every reload binding must stop the webview reload before the async refresh starts.
+    if (matchingShortcutCandidates.includes('reloadCurrentDirectory')) {
       event.preventDefault();
       event.stopPropagation();
     }
-
-    const matchingShortcutCandidates = findAllMatchingShortcuts(event);
 
     let matchingShortcutIds = matchingShortcutCandidates;
 
