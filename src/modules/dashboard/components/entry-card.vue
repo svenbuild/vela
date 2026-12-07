@@ -6,8 +6,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed, ref, useSlots } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getPathDisplayName } from '@/utils/normalize-path';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { getParentPath, getPathDisplayName, getPathDisplayValue } from '@/utils/normalize-path';
+import { isVirtualDirectoryPath, isVirtualLocationPath } from '@/utils/virtual-locations';
 import { useDashboardEntryPreview } from '@/modules/dashboard/composables/use-dashboard-entry-preview';
 
 const props = withDefaults(defineProps<{
@@ -38,9 +38,9 @@ const itemName = computed(() => {
 });
 
 const itemDirectory = computed(() => {
-  if (!props.path || isVirtualLocationPath(props.path)) return '';
-  const lastSlashIndex = props.path.lastIndexOf('/');
-  return lastSlashIndex > 0 ? props.path.substring(0, lastSlashIndex) : props.path;
+  if (!props.path || isVirtualDirectoryPath(props.path)) return '';
+  const parentPath = getParentPath(props.path);
+  return parentPath ? getPathDisplayValue(parentPath) : '';
 });
 
 const isFile = computed(() => {

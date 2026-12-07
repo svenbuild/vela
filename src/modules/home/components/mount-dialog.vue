@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast, ToastStatic } from '@/components/ui/toaster';
@@ -549,18 +550,12 @@ function handleOpenChange(isOpen: boolean) {
               v-if="platformStore.isWindows"
               class="mount-dialog__checkbox"
             >
-              <input
-                v-model="form.mapDrive"
-                type="checkbox"
-              >
+              <Checkbox v-model="form.mapDrive" />
               {{ t('networkLocations.mapDrive') }}
             </label>
 
             <label class="mount-dialog__checkbox">
-              <input
-                v-model="form.remember"
-                type="checkbox"
-              >
+              <Checkbox v-model="form.remember" />
               {{ t('networkLocations.remember') }}
             </label>
 

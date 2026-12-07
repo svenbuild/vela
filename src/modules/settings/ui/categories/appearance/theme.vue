@@ -14,12 +14,14 @@ import { BUILTIN_THEME_IDS, normalizeThemeSelection } from '@/modules/themes/reg
 import { glyphPalette } from '@/modules/glyph-palette';
 import { THEME_PRESETS, type ThemePreset } from '@/modules/appearance';
 import { useAppearanceSettings } from '@/modules/settings/composables/use-appearance-settings';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { Theme } from '@/types/user-settings';
 import AppearanceRow from './appearance-row.vue';
 import ResetButton from './reset-button.vue';
 
 const userSettingsStore = useUserSettingsStore();
+const platformStore = usePlatformStore();
 const { appearance, isGlyphLive, setAppearance } = useAppearanceSettings();
 const { t } = useI18n();
 
@@ -90,7 +92,9 @@ function reset() {
     <ResetButton @click="reset" />
 
     <template #nested>
+      <!-- The Glyph rice only exists on Linux -->
       <AppearanceRow
+        v-if="!platformStore.isWindows"
         :label="t('settings.appearance.glyphPalette')"
         :hint="glyphHint"
       >

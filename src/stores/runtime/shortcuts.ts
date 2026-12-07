@@ -18,7 +18,7 @@ import {
   KEYBOARD_MAIN_KEY_UNUSABLE,
   shortcutMainKeyDisplayLabel,
 } from '@/localization/shortcut-main-key-label';
-import { isDialogOpened, isInputFieldActive } from '@/utils/dom-interaction-state';
+import { isDialogOpened, isEditableElement, isInputFieldActive } from '@/utils/dom-interaction-state';
 import router from '@/router';
 
 export type { ShortcutId, ShortcutKeys, UserShortcuts };
@@ -2147,6 +2147,11 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
   async function handleKeydown(event: KeyboardEvent): Promise<boolean> {
     if (isShortcutCaptureActive.value) {
       return false;
+    }
+
+    // Outside text fields, Ctrl+A must never select the text of the whole page
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'a' && !isEditableElement(event.target)) {
+      event.preventDefault();
     }
 
     const matchingShortcutCandidates = findAllMatchingShortcuts(event);

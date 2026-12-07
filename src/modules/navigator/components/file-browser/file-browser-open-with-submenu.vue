@@ -269,7 +269,7 @@ function handleOpenCustomDialog() {
 <style>
 .open-with-submenu {
   min-width: 200px;
-  max-width: 280px;
+  max-width: 320px;
 }
 
 .open-with-submenu__loading {
@@ -340,5 +340,16 @@ function handleOpenCustomDialog() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* A disabled entry can carry a hint that wraps to two lines */
+.vela-ui-context-menu-item.open-with-submenu__action {
+  height: auto;
+  min-height: var(--vela-row);
+  padding-block: 4px;
+}
+
+.open-with-submenu__action svg {
+  flex-shrink: 0;
 }
 </style>

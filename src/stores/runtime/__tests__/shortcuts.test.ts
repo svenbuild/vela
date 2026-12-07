@@ -76,6 +76,32 @@ describe('shortcuts store', () => {
     expect(backEvent.defaultPrevented).toBe(false);
   });
 
+  it('keeps Ctrl+A from selecting the page text outside text fields', async () => {
+    routerCurrentRouteMock.value = { name: 'home' };
+    const shortcutsStore = useShortcutsStore();
+    const input = document.createElement('input');
+    document.body.append(input);
+
+    const pageEvent = new KeyboardEvent('keydown', {
+      key: 'a',
+      ctrlKey: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(pageEvent);
+    await shortcutsStore.handleKeydown(pageEvent);
+
+    const inputEvent = new KeyboardEvent('keydown', {
+      key: 'a',
+      ctrlKey: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(inputEvent);
+    await shortcutsStore.handleKeydown(inputEvent);
+
+    expect(pageEvent.defaultPrevented).toBe(true);
+    expect(inputEvent.defaultPrevented).toBe(false);
+  });
+
   it('matches Shift+arrow file navigation so range selection can extend', async () => {
     const shortcutsStore = useShortcutsStore();
     const navigateUpHandler = vi.fn();

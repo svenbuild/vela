@@ -259,7 +259,11 @@ export function getNormalizedPathDisplayValue(path: string): string {
     return '/';
   }
 
-  if (isWindowsDriveRootPath(normalizedPath) || isUncShareRootPath(normalizedPath)) {
+  if (isWindowsDriveRootPath(normalizedPath)) {
+    return `${canonicalizePath(normalizedPath)}/`;
+  }
+
+  if (isUncShareRootPath(normalizedPath)) {
     return canonicalizePath(normalizedPath);
   }
 

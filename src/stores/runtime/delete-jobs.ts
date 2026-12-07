@@ -79,7 +79,7 @@ function toastDeleteSuccess(
     : 'notifications.deletedNItems';
 
   showOperationToast({
-    title: i18n.global.t(titleKey, { totalAmount: deletedCount }),
+    title: i18n.global.t(titleKey, { n: deletedCount }, deletedCount),
     paths: { sources: payload.deletedPaths },
     duration: 2500,
     history: getTrashHistoryEntry(payload, getHistoryEntry),

@@ -34,6 +34,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import FileBrowser from '@/modules/navigator/components/file-browser/file-browser.vue';
 import { SEARCH_CONSTANTS } from '@/constants';
+import { toNativePathSeparators } from '@/utils/normalize-path';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
@@ -205,7 +206,7 @@ function isDriveCollapsed(driveRoot: string): boolean {
 }
 
 function getEntryDescription(entry: DirEntry): string | undefined {
-  return entry.path;
+  return toNativePathSeparators(entry.path);
 }
 
 const searchFileBrowserRefs = ref<Map<string, FileBrowserInstance>>(new Map());

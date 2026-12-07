@@ -121,7 +121,7 @@ describe('normalizePath', () => {
   });
 
   it('formats display path values for root paths', () => {
-    expect(getPathDisplayValue('C:/')).toBe('C:');
+    expect(getPathDisplayValue('C:/')).toBe('C:\\');
     expect(getPathDisplayValue('//wsl.localhost/Ubuntu-24.04/')).toBe('\\\\wsl.localhost\\Ubuntu-24.04');
     expect(getPathDisplayValue('C:/Users/aleks')).toBe('C:\\Users\\aleks');
   });

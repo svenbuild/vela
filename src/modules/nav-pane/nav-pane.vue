@@ -28,7 +28,7 @@ import { isFavoriteFile } from '@/utils/dashboard-item-is-file';
 import { resolveDirEntry } from '@/utils/virtual-locations';
 import { NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
-import { getPathDisplayName } from '@/utils/normalize-path';
+import { getPathDisplayName, getPathDisplayValue } from '@/utils/normalize-path';
 import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { DriveEntryMetadata, DriveInfo } from '@/types/drive-info';
@@ -115,7 +115,8 @@ function getDriveItem(drive: DriveInfo): NavPaneItem {
     icon: getDriveIconComponent(driveMetadata),
     driveMetadata,
     path: drive.path,
-    tag: drive.drive_type === 'Network' ? drive.file_system : undefined,
+    // Windows names already say where the share is, and its file system says little (NTFS)
+    tag: drive.drive_type === 'Network' && !platform.isWindows ? drive.file_system : undefined,
     meter: drive.drive_type === 'Network'
       ? undefined
       : {
@@ -311,7 +312,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
                 </span>
               </button>
             </TooltipTrigger>
-            <TooltipContent>{{ item.path }}</TooltipContent>
+            <TooltipContent>{{ getPathDisplayValue(item.path ?? '') }}</TooltipContent>
           </Tooltip>
         </component>
       </template>

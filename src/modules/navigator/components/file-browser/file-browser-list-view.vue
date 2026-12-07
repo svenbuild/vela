@@ -724,7 +724,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry-text {
   overflow: hidden;
   min-width: 0;
-  flex-shrink: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
