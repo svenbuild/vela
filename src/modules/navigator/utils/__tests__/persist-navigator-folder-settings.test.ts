@@ -8,10 +8,14 @@ import {
 import type { NavigatorFolderSettings, NavigatorFolderSettingsMap, UserSettingsNavigator } from '@/types/user-settings';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import {
+  clearAllNavigatorFolderSettings,
   clearNavigatorFolderSettings,
   persistNavigatorOptions,
 } from '../persist-navigator-folder-settings';
-import { getStoredNavigatorFolderSettingsMap } from '../resolve-navigator-folder-settings';
+import {
+  getStoredNavigatorFolderSettingsMap,
+  resolveNavigatorFolderSettings,
+} from '../resolve-navigator-folder-settings';
 
 const {
   setMock,
@@ -93,7 +97,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     enableBoxSelection: false,
     increaseFileViewGaps: false,
     grouping: 'kind',
-    foldersFirst: true,
+    folderOrder: 'foldersFirst',
     ...overrides,
   };
 }
@@ -109,6 +113,7 @@ function createFolderSettings(
     gridSortDirection: 'asc',
     showHiddenFiles: true,
     grouping: 'modified',
+    folderOrder: 'filesFirst',
     ...overrides,
   };
 }
@@ -152,7 +157,7 @@ describe('persist navigator folder settings', () => {
     });
   });
 
-  it('drops the folder override when layout, sort, grouping, and hidden files match the defaults again', async () => {
+  it('drops the folder override when layout, sort, grouping, folder order and hidden files match the defaults again', async () => {
     userSettings.navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Documents': createFolderSettings({
@@ -175,6 +180,7 @@ describe('persist navigator folder settings', () => {
       gridSortDirection: 'asc',
       showHiddenFiles: false,
       grouping: 'kind',
+      folderOrder: 'foldersFirst',
     });
 
     expect(setManyMock).not.toHaveBeenCalled();
@@ -253,5 +259,43 @@ describe('persist navigator folder settings', () => {
     expect(setMock).toHaveBeenCalledWith('navigator.folderSettings', {
       [normalizePathForComparison('C:/Users/aleks/Keep')]: keepSettings,
     });
+  });
+
+  it('keeps a folder order per folder and lets other folders follow the default', async () => {
+    await persistNavigatorOptions({ folder: 'C:/Users/aleks/Mixed' }, { folderOrder: 'mixed' });
+
+    expect(setMock).toHaveBeenCalledWith('navigator.folderSettings', {
+      [normalizePathForComparison('C:/Users/aleks/Mixed')]: { folderOrder: 'mixed' },
+    });
+
+    await persistNavigatorOptions('global', { folderOrder: 'filesFirst' });
+
+    expect(setManyMock).toHaveBeenCalledWith([{
+      key: 'navigator.folderOrder',
+      value: 'filesFirst',
+    }]);
+
+    userSettings.navigator.folderOrder = 'filesFirst';
+    expect(resolveNavigatorFolderSettings(userSettings.navigator, 'C:/Users/aleks/Mixed').folderOrder).toBe('mixed');
+    expect(resolveNavigatorFolderSettings(userSettings.navigator, 'C:/Users/aleks/Other').folderOrder).toBe('filesFirst');
+  });
+
+  it('resets every folder to the default view and skips the write when none has its own', async () => {
+    userSettings.navigator = createNavigator({
+      folderSettings: {
+        'C:/Users/aleks/Documents': createFolderSettings(),
+        'C:/Users/aleks/Keep': createFolderSettings({ viewMode: 'details' }),
+      },
+    });
+
+    await clearAllNavigatorFolderSettings();
+
+    expect(setMock).toHaveBeenCalledWith('navigator.folderSettings', {});
+    expect(resolveNavigatorFolderSettings(userSettings.navigator, 'C:/Users/aleks/Keep').viewMode).toBe('details');
+
+    setMock.mockClear();
+    await clearAllNavigatorFolderSettings();
+
+    expect(setMock).not.toHaveBeenCalled();
   });
 });

@@ -6,10 +6,12 @@ import { normalizePathForComparison, replacePathPrefix } from '@/utils/file-oper
 import { isRecord } from '@/stores/schemas/schema-utils';
 import { isListSortColumn } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import {
+  isNavigatorFolderOrder,
   isNavigatorGrouping,
   isNavigatorViewMode,
   type ListSortColumn,
   type ListSortDirection,
+  type NavigatorFolderOrder,
   type NavigatorFolderSettings,
   type NavigatorGrouping,
   type NavigatorViewMode,
@@ -28,9 +30,10 @@ const NAVIGATOR_FOLDER_SETTING_FIELDS = {
   gridSortDirection: true,
   showHiddenFiles: true,
   grouping: true,
+  folderOrder: true,
 } satisfies Record<keyof NavigatorFolderSettings, true>;
 
-const NAVIGATOR_FOLDER_SETTING_KEYS = Object.keys(
+export const NAVIGATOR_FOLDER_SETTING_KEYS = Object.keys(
   NAVIGATOR_FOLDER_SETTING_FIELDS,
 ) as Array<keyof NavigatorFolderSettings>;
 
@@ -75,6 +78,10 @@ function resolveGrouping(value: unknown, fallback: NavigatorGrouping): Navigator
   return isNavigatorGrouping(value) ? value : fallback;
 }
 
+function resolveFolderOrder(value: unknown, fallback: NavigatorFolderOrder): NavigatorFolderOrder {
+  return isNavigatorFolderOrder(value) ? value : fallback;
+}
+
 export function createNavigatorFolderSettingsSnapshot(
   navigator: UserSettingsNavigator,
 ): NavigatorFolderSettings {
@@ -86,6 +93,7 @@ export function createNavigatorFolderSettingsSnapshot(
     gridSortDirection: navigator.gridSortDirection,
     showHiddenFiles: navigator.showHiddenFiles,
     grouping: navigator.grouping,
+    folderOrder: resolveFolderOrder(navigator.folderOrder, 'foldersFirst'),
   };
 }
 
@@ -103,6 +111,7 @@ function mergeFolderSettingsWithGlobal(
     gridSortDirection: resolveSortDirection(folderSettings.gridSortDirection, globalSnapshot.gridSortDirection),
     showHiddenFiles: resolveBoolean(folderSettings.showHiddenFiles, globalSnapshot.showHiddenFiles),
     grouping: resolveGrouping(folderSettings.grouping, globalSnapshot.grouping),
+    folderOrder: resolveFolderOrder(folderSettings.folderOrder, globalSnapshot.folderOrder),
   };
 }
 

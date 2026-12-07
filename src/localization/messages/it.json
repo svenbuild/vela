@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Questa cartella sostituisce le impostazioni predefinite",
       "useGlobalSettings": "Reimposta le impostazioni predefinite",
       "grouping": "Raggruppa",
-      "foldersFirst": "Cartelle per prime"
+      "folderOrder": "Cartelle e file",
+      "folderOrders": {
+        "foldersFirst": "Cartelle per prime",
+        "filesFirst": "File per primi",
+        "mixed": "Misti"
+      },
+      "defaultFolderView": "Visualizzazione predefinita delle cartelle",
+      "defaultFolderViewDescription": "Usata da ogni cartella senza una visualizzazione propria.",
+      "resetAllFolders": "Reimposta tutte le cartelle al predefinito",
+      "resetAllFoldersDescription": "Tutte le cartelle dimenticano la propria visualizzazione, ordinamento e raggruppamento e tornano alla visualizzazione predefinita.",
+      "foldersWithOwnView": "Cartelle con visualizzazione propria: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1429,12 +1439,6 @@
     "failedToSetDefault": "Impossibile impostare l'app predefinita",
     "mimeappsSymlink": "~/.config/mimeapps.list è un collegamento gestito da un altro strumento. Modifica lì le app predefinite."
   },
-  "moreOptions": {
-    "loading": "Caricamento opzioni...",
-    "shellExtensions": "Estensioni della shell",
-    "noOptionsAvailable": "Nessuna opzione aggiuntiva disponibile",
-    "failedToLoad": "Impossibile caricare le opzioni"
-  },
   "changelog": {
     "title": "Novità",
     "settingsTitle": "Novità",
@@ -1627,5 +1631,8 @@
     "read": "Caricamento cartella",
     "process": "Elaborazione",
     "transfer": "Trasferimento"
+  },
+  "driveTooltip": {
+    "usage": "{used} usati di {total}, {free} liberi ({percent}%)"
   }
 }

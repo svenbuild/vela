@@ -75,7 +75,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     enableBoxSelection: false,
     increaseFileViewGaps: false,
     grouping: 'kind',
-    foldersFirst: true,
+    folderOrder: 'foldersFirst',
     ...overrides,
   };
 }
@@ -91,6 +91,7 @@ function createFolderSettings(
     gridSortDirection: 'asc',
     showHiddenFiles: true,
     grouping: 'modified',
+    folderOrder: 'filesFirst',
     ...overrides,
   };
 }
@@ -111,6 +112,7 @@ describe('resolve navigator folder settings', () => {
           gridSortDirection: 'asc',
           showHiddenFiles: false,
           grouping: 'kind',
+          folderOrder: 'foldersFirst',
         },
       },
     });
@@ -211,6 +213,7 @@ describe('resolve navigator folder settings', () => {
       gridSortDirection: 'asc',
       showHiddenFiles: true,
       grouping: 'kind',
+      folderOrder: 'foldersFirst',
     });
   });
 

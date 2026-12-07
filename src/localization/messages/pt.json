@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Esta pasta substitui as predefinições",
       "useGlobalSettings": "Repor predefinições",
       "grouping": "Agrupar",
-      "foldersFirst": "Pastas primeiro"
+      "folderOrder": "Pastas e arquivos",
+      "folderOrders": {
+        "foldersFirst": "Pastas primeiro",
+        "filesFirst": "Arquivos primeiro",
+        "mixed": "Misturados"
+      },
+      "defaultFolderView": "Visualização padrão de pastas",
+      "defaultFolderViewDescription": "Usada por toda pasta sem visualização própria.",
+      "resetAllFolders": "Redefinir todas as pastas para o padrão",
+      "resetAllFoldersDescription": "Todas as pastas esquecem a própria visualização, ordenação e agrupamento e voltam a usar a visualização padrão.",
+      "foldersWithOwnView": "Pastas com visualização própria: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1428,12 +1438,6 @@
     "failedToSetDefault": "Não foi possível definir o aplicativo padrão",
     "mimeappsSymlink": "~/.config/mimeapps.list é um link gerenciado por outra ferramenta. Altere os aplicativos padrão lá."
   },
-  "moreOptions": {
-    "loading": "Carregando opções...",
-    "shellExtensions": "Extensões do shell",
-    "noOptionsAvailable": "Nenhuma opção adicional disponível",
-    "failedToLoad": "Falha ao carregar opções"
-  },
   "changelog": {
     "title": "Novidades",
     "settingsTitle": "Novidades",
@@ -1627,5 +1631,8 @@
     "read": "Carregando pasta",
     "process": "Processando",
     "transfer": "Transferindo"
+  },
+  "driveTooltip": {
+    "usage": "{used} usados de {total}, {free} livres ({percent}%)"
   }
 }

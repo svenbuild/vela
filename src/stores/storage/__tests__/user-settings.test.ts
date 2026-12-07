@@ -288,6 +288,7 @@ describe('user settings folder settings path lifecycle', () => {
       gridSortDirection: 'asc' as const,
       showHiddenFiles: true,
       grouping: 'kind' as const,
+      folderOrder: 'foldersFirst' as const,
     };
 
     await userSettingsStore.set('navigator.folderSettings', {
@@ -315,6 +316,7 @@ describe('user settings folder settings path lifecycle', () => {
       gridSortDirection: 'asc' as const,
       showHiddenFiles: true,
       grouping: 'kind' as const,
+      folderOrder: 'foldersFirst' as const,
     };
     await userSettingsStore.set('navigator.folderSettings', {
       'C:/a': folderSettings,
@@ -349,6 +351,7 @@ describe('user settings folder settings path lifecycle', () => {
       gridSortDirection: 'asc' as const,
       showHiddenFiles: false,
       grouping: 'none' as const,
+      folderOrder: 'foldersFirst' as const,
     };
 
     await userSettingsStore.set('navigator.folderSettings', {

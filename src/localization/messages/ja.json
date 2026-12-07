@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "このフォルダーは既定の設定を上書きします",
       "useGlobalSettings": "既定の設定に戻す",
       "grouping": "グループ",
-      "foldersFirst": "フォルダーを先頭に表示"
+      "folderOrder": "フォルダーとファイル",
+      "folderOrders": {
+        "foldersFirst": "フォルダーを先頭に表示",
+        "filesFirst": "ファイルを先頭に表示",
+        "mixed": "混在"
+      },
+      "defaultFolderView": "既定のフォルダー表示",
+      "defaultFolderViewDescription": "独自の表示がないすべてのフォルダーに使用されます。",
+      "resetAllFolders": "すべてのフォルダーを既定に戻す",
+      "resetAllFoldersDescription": "すべてのフォルダーが独自の表示、並べ替え、グループ化を忘れ、既定のフォルダー表示に戻ります。",
+      "foldersWithOwnView": "独自の表示があるフォルダー: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1429,12 +1439,6 @@
     "failedToSetDefault": "既定のアプリを設定できませんでした",
     "mimeappsSymlink": "~/.config/mimeapps.list は別のツールが管理するリンクです。既定のアプリはそちらで変更してください。"
   },
-  "moreOptions": {
-    "loading": "オプションを読み込み中...",
-    "shellExtensions": "シェル拡張機能",
-    "noOptionsAvailable": "追加のオプションはありません",
-    "failedToLoad": "オプションの読み込みに失敗しました"
-  },
   "changelog": {
     "title": "新機能",
     "settingsTitle": "新機能",
@@ -1627,5 +1631,8 @@
     "read": "フォルダーを読み込み中",
     "process": "処理中",
     "transfer": "転送中"
+  },
+  "driveTooltip": {
+    "usage": "{total} 中 {used} 使用、空き {free}（{percent}%）"
   }
 }

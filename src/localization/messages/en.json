@@ -515,7 +515,17 @@
       "thisFolderDefaultActions": "This folder overrides default settings",
       "useGlobalSettings": "Reset to default settings",
       "grouping": "Group by",
-      "foldersFirst": "Folders first"
+      "folderOrder": "Folders and files",
+      "folderOrders": {
+        "foldersFirst": "Folders first",
+        "filesFirst": "Files first",
+        "mixed": "Mixed"
+      },
+      "defaultFolderView": "Default folder view",
+      "defaultFolderViewDescription": "Used by every folder that has no view of its own.",
+      "resetAllFolders": "Reset all folders to the default",
+      "resetAllFoldersDescription": "All folders forget their own view, sorting and grouping and use the default folder view again.",
+      "foldersWithOwnView": "Folders with their own view: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1044,6 +1054,9 @@
   "none": "None",
   "freeOf": "free of",
   "driveNotMounted": "Not mounted",
+  "driveTooltip": {
+    "usage": "{used} used of {total}, {free} free ({percent}%)"
+  },
   "mounting": "Mounting",
   "unmount": "Unmount",
   "driveBusy": "The drive is in use. Close the files and programs that use it, then try again",
@@ -1468,12 +1481,6 @@
     "commandNamePlaceholder": "e.g. VLC with subtitles",
     "programPath": "Program path",
     "noCustomCommands": "No custom commands yet. Add a custom command to open files with specific flags."
-  },
-  "moreOptions": {
-    "loading": "Loading options...",
-    "shellExtensions": "Shell extensions",
-    "noOptionsAvailable": "No additional options available",
-    "failedToLoad": "Failed to load options"
   },
   "changelog": {
     "title": "What's new",

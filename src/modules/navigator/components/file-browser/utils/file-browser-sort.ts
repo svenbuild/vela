@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import type { DirEntry } from '@/types/dir-entry';
-import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
+import type { ListSortColumn, ListSortDirection, NavigatorFolderOrder } from '@/types/user-settings';
 import type { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import type { ItemTag, TaggedItem } from '@/types/user-stats';
 import {
@@ -32,8 +32,8 @@ export type FileBrowserEntrySortTagContext = {
 };
 
 export type FileBrowserEntrySortOptions = Partial<FileBrowserEntrySortTagContext> & {
-  /** Folders stay above files for every column and direction (Windows Explorer). */
-  foldersFirst?: boolean;
+  /** Folders above files (Windows Explorer), below them, or mixed (default) for every column and direction. */
+  folderOrder?: NavigatorFolderOrder;
   /** Name order of the whole listing, computed once per listing and reused for every sort. */
   nameRanks?: FileBrowserNameRanks;
   getItemCount?: (entry: DirEntry) => number | null | undefined;
@@ -349,17 +349,15 @@ export function sortFileBrowserEntries(
   const primaryValues = getPrimarySortValues(items, column, options);
 
   if (!primaryValues) {
-    return sortByNameRanks(items, nameRanks, multiplier, !!options.foldersFirst);
+    return sortByNameRanks(items, nameRanks, multiplier, options.folderOrder);
   }
 
-  const folderFlags = options.foldersFirst
-    ? Uint8Array.from(items, entry => (entry.is_dir ? 1 : 0))
-    : null;
+  const kindRanks = getKindRanks(items, options.folderOrder);
   const order = items.map((_, index) => index);
 
   order.sort((first, second) => {
-    if (folderFlags) {
-      const folderComparison = folderFlags[second] - folderFlags[first];
+    if (kindRanks) {
+      const folderComparison = kindRanks[first] - kindRanks[second];
 
       if (folderComparison !== 0) {
         return folderComparison;
@@ -378,20 +376,32 @@ export function sortFileBrowserEntries(
   return order.map(index => items[index]);
 }
 
+/** 0 for entries that go on top, 1 for the rest; null when folders and files are mixed. */
+function getKindRanks(items: readonly DirEntry[], folderOrder?: NavigatorFolderOrder): Uint8Array | null {
+  if (folderOrder !== 'foldersFirst' && folderOrder !== 'filesFirst') {
+    return null;
+  }
+
+  const filesFirst = folderOrder === 'filesFirst';
+  return Uint8Array.from(items, entry => (entry.is_dir === filesFirst ? 1 : 0));
+}
+
 /**
  * Sort by name without a compare function: each entry becomes one number
- * (folder flag, name rank, index) and the typed array sorts natively.
+ * (kind rank, name rank, index) and the typed array sorts natively.
  */
 function sortByNameRanks(
   items: readonly DirEntry[],
   nameRanks: Float64Array,
   multiplier: number,
-  foldersFirst: boolean,
+  folderOrder?: NavigatorFolderOrder,
 ): DirEntry[] {
   const count = items.length;
   const packed = new Float64Array(count);
   // Ranks may come from a larger listing, so they can be above `count`.
   let rankLimit = 0;
+  const isSplit = folderOrder === 'foldersFirst' || folderOrder === 'filesFirst';
+  const filesFirst = folderOrder === 'filesFirst';
 
   for (let index = 0; index < count; index++) {
     rankLimit = Math.max(rankLimit, nameRanks[index] + 1);
@@ -399,7 +409,8 @@ function sortByNameRanks(
 
   for (let index = 0; index < count; index++) {
     const rank = multiplier > 0 ? nameRanks[index] : rankLimit - 1 - nameRanks[index];
-    const folderOffset = foldersFirst && !items[index].is_dir ? rankLimit : 0;
+    // The entries that go below get one rank range more.
+    const folderOffset = isSplit && items[index].is_dir === filesFirst ? rankLimit : 0;
     packed[index] = ((folderOffset + rank) * count) + index;
   }
 

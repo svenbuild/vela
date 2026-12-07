@@ -871,6 +871,12 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   opacity: 1;
 }
 
+/* A run of selected rows is one block with small outer corners; a single row stays a pill */
+.file-browser-list-view__virtual-row:has(> [data-selected]) + .file-browser-list-view__virtual-row > [data-selected]::before,
+.file-browser-list-view__virtual-row:has(+ .file-browser-list-view__virtual-row > [data-selected]) > [data-selected]::before {
+  border-radius: var(--vela-r-thumb);
+}
+
 .file-browser-list-view__virtual-row:has(> [data-selected]) + .file-browser-list-view__virtual-row > [data-selected]::before {
   border-top-left-radius: 0;
   border-top-right-radius: 0;

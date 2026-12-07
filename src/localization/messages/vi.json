@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Thư mục này ghi đè cài đặt mặc định",
       "useGlobalSettings": "Đặt lại cài đặt mặc định",
       "grouping": "Nhóm",
-      "foldersFirst": "Thư mục trước"
+      "folderOrder": "Thư mục và tệp",
+      "folderOrders": {
+        "foldersFirst": "Thư mục trước",
+        "filesFirst": "Tệp trước",
+        "mixed": "Trộn lẫn"
+      },
+      "defaultFolderView": "Chế độ xem thư mục mặc định",
+      "defaultFolderViewDescription": "Dùng cho mọi thư mục chưa có chế độ xem riêng.",
+      "resetAllFolders": "Đặt lại tất cả thư mục về mặc định",
+      "resetAllFoldersDescription": "Mọi thư mục sẽ quên chế độ xem, cách sắp xếp và nhóm riêng và dùng lại chế độ xem mặc định.",
+      "foldersWithOwnView": "Thư mục có chế độ xem riêng: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1429,12 +1439,6 @@
     "failedToSetDefault": "Không thể đặt ứng dụng mặc định",
     "mimeappsSymlink": "~/.config/mimeapps.list là liên kết do công cụ khác quản lý. Hãy đổi ứng dụng mặc định ở đó."
   },
-  "moreOptions": {
-    "loading": "Đang tải tùy chọn...",
-    "shellExtensions": "Tiện ích shell",
-    "noOptionsAvailable": "Không có tùy chọn bổ sung",
-    "failedToLoad": "Không thể tải tùy chọn"
-  },
   "changelog": {
     "title": "Có gì mới",
     "settingsTitle": "Có gì mới",
@@ -1627,5 +1631,8 @@
     "read": "Đang tải thư mục",
     "process": "Đang xử lý",
     "transfer": "Đang chuyển"
+  },
+  "driveTooltip": {
+    "usage": "Đã dùng {used} trên {total}, còn trống {free} ({percent}%)"
   }
 }

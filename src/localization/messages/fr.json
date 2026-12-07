@@ -477,7 +477,17 @@
       "thisFolderDefaultActions": "Ce dossier remplace les paramètres par défaut",
       "useGlobalSettings": "Rétablir les paramètres par défaut",
       "grouping": "Grouper",
-      "foldersFirst": "Dossiers en premier"
+      "folderOrder": "Dossiers et fichiers",
+      "folderOrders": {
+        "foldersFirst": "Dossiers en premier",
+        "filesFirst": "Fichiers en premier",
+        "mixed": "Mélangés"
+      },
+      "defaultFolderView": "Affichage par défaut des dossiers",
+      "defaultFolderViewDescription": "Utilisé par chaque dossier sans affichage propre.",
+      "resetAllFolders": "Réinitialiser tous les dossiers",
+      "resetAllFoldersDescription": "Tous les dossiers oublient leur propre affichage, tri et regroupement et reprennent l'affichage par défaut.",
+      "foldersWithOwnView": "Dossiers avec un affichage propre : {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1429,12 +1439,6 @@
     "failedToSetDefault": "Impossible de définir l'application par défaut",
     "mimeappsSymlink": "~/.config/mimeapps.list est un lien géré par un autre outil. Modifiez les applications par défaut à cet endroit."
   },
-  "moreOptions": {
-    "loading": "Chargement des options...",
-    "shellExtensions": "Extensions du shell",
-    "noOptionsAvailable": "Aucune option supplémentaire disponible",
-    "failedToLoad": "Échec du chargement des options"
-  },
   "changelog": {
     "title": "Nouveautés",
     "settingsTitle": "Nouveautés",
@@ -1627,5 +1631,8 @@
     "read": "Chargement du dossier",
     "process": "Traitement en cours",
     "transfer": "Transfert en cours"
+  },
+  "driveTooltip": {
+    "usage": "{used} utilisés sur {total}, {free} libres ({percent} %)"
   }
 }

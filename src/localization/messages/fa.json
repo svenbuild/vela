@@ -472,7 +472,17 @@
       "thisFolderDefaultActions": "این پوشه تنظیمات پیش‌فرض را لغو می‌کند",
       "useGlobalSettings": "بازنشانی به تنظیمات پیش‌فرض",
       "grouping": "گروه‌بندی",
-      "foldersFirst": "ابتدا پوشه‌ها"
+      "folderOrder": "پوشه‌ها و فایل‌ها",
+      "folderOrders": {
+        "foldersFirst": "ابتدا پوشه‌ها",
+        "filesFirst": "ابتدا فایل‌ها",
+        "mixed": "مخلوط"
+      },
+      "defaultFolderView": "نمای پیش‌فرض پوشه",
+      "defaultFolderViewDescription": "برای هر پوشه‌ای که نمای خودش را ندارد استفاده می‌شود.",
+      "resetAllFolders": "بازنشانی همه پوشه‌ها به پیش‌فرض",
+      "resetAllFoldersDescription": "همه پوشه‌ها نما، مرتب‌سازی و گروه‌بندی خود را فراموش می‌کنند و دوباره از نمای پیش‌فرض استفاده می‌کنند.",
+      "foldersWithOwnView": "پوشه‌های دارای نمای خود: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1424,12 +1434,6 @@
     "failedToSetDefault": "تنظیم برنامه پیش‌فرض ممکن نشد",
     "mimeappsSymlink": "~/.config/mimeapps.list پیوندی است که ابزار دیگری آن را مدیریت می‌کند. برنامه‌های پیش‌فرض را آنجا تغییر دهید."
   },
-  "moreOptions": {
-    "loading": "در حال بارگذاری گزینه‌ها...",
-    "shellExtensions": "افزونه‌های شل",
-    "noOptionsAvailable": "گزینه اضافی موجود نیست",
-    "failedToLoad": "بارگذاری گزینه‌ها ناموفق بود"
-  },
   "changelog": {
     "title": "تازه‌ها",
     "settingsTitle": "تازه‌ها",
@@ -1627,5 +1631,8 @@
     "read": "در حال بارگذاری پوشه",
     "process": "در حال پردازش",
     "transfer": "در حال انتقال"
+  },
+  "driveTooltip": {
+    "usage": "{used} استفاده‌شده از {total}، {free} آزاد ({percent}%)"
   }
 }

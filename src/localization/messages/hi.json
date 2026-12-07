@@ -510,7 +510,17 @@
       "thisFolderDefaultActions": "यह फ़ोल्डर डिफ़ॉल्ट सेटिंग्स को बदलता है",
       "useGlobalSettings": "डिफ़ॉल्ट सेटिंग्स पर रीसेट करें",
       "grouping": "समूह",
-      "foldersFirst": "फ़ोल्डर पहले"
+      "folderOrder": "फ़ोल्डर और फ़ाइलें",
+      "folderOrders": {
+        "foldersFirst": "फ़ोल्डर पहले",
+        "filesFirst": "फ़ाइलें पहले",
+        "mixed": "मिश्रित"
+      },
+      "defaultFolderView": "डिफ़ॉल्ट फ़ोल्डर दृश्य",
+      "defaultFolderViewDescription": "हर उस फ़ोल्डर के लिए जिसका अपना दृश्य नहीं है।",
+      "resetAllFolders": "सभी फ़ोल्डर डिफ़ॉल्ट पर रीसेट करें",
+      "resetAllFoldersDescription": "सभी फ़ोल्डर अपना दृश्य, क्रम और समूह भूल जाएँगे और फिर से डिफ़ॉल्ट फ़ोल्डर दृश्य का उपयोग करेंगे।",
+      "foldersWithOwnView": "अपने दृश्य वाले फ़ोल्डर: {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1463,12 +1473,6 @@
     "failedToSetDefault": "डिफ़ॉल्ट ऐप सेट नहीं किया जा सका",
     "mimeappsSymlink": "~/.config/mimeapps.list किसी दूसरे टूल द्वारा प्रबंधित लिंक है। डिफ़ॉल्ट ऐप वहीं बदलें।"
   },
-  "moreOptions": {
-    "loading": "विकल्प लोड हो रहे हैं...",
-    "shellExtensions": "शैल एक्सटेंशन",
-    "noOptionsAvailable": "कोई अतिरिक्त विकल्प उपलब्ध नहीं है",
-    "failedToLoad": "विकल्प लोड करने में विफल"
-  },
   "changelog": {
     "title": "नया क्या है",
     "settingsTitle": "नया क्या है",
@@ -1627,5 +1631,8 @@
     "read": "फ़ोल्डर लोड हो रहा है",
     "process": "प्रोसेस हो रहा है",
     "transfer": "स्थानांतरित हो रहा है"
+  },
+  "driveTooltip": {
+    "usage": "{total} में से {used} उपयोग में, {free} खाली ({percent}%)"
   }
 }

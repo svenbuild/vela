@@ -251,6 +251,21 @@ async function closeAuxiliaryWindow(
   await waitUntilAuxiliaryWindowAbsent(label);
 }
 
+/**
+ * Focuses the main window while the auxiliary window still has focus, so the window manager
+ * does not hand focus to another app when the auxiliary window hides. On Wayland GTK asks for
+ * an activation token from the focused window, which is the auxiliary window at this point.
+ */
+async function focusMainWindowIfAuxiliaryFocused(window: Window): Promise<void> {
+  try {
+    if (await window.isFocused()) {
+      await getCurrentWebviewWindow().setFocus();
+    }
+  }
+  catch {
+  }
+}
+
 async function releaseAuxiliaryWindowOnMain(label: AuxiliaryWindowLabel): Promise<void> {
   return runQueuedAuxiliaryWindowTask(label, async () => {
     const window = await findAuxiliaryWindow(label);
@@ -258,6 +273,8 @@ async function releaseAuxiliaryWindowOnMain(label: AuxiliaryWindowLabel): Promis
     if (!window) {
       return;
     }
+
+    await focusMainWindowIfAuxiliaryFocused(window);
 
     if (isAuxiliaryWindowPrelaunchEnabled(label)) {
       await window.hide();

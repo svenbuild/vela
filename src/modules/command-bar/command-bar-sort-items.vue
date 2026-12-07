@@ -28,7 +28,7 @@ import {
   isListSortColumn,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
-import type { ListSortColumn } from '@/types/user-settings';
+import { isNavigatorFolderOrder, NAVIGATOR_FOLDER_ORDERS, type ListSortColumn } from '@/types/user-settings';
 
 const props = defineProps<{
   path: string;
@@ -85,6 +85,12 @@ async function setSortDirection(value: unknown) {
     layout.value === 'grid' ? { gridSortDirection: value } : { listSortDirection: value },
   );
 }
+
+async function setFolderOrder(value: unknown) {
+  if (isNavigatorFolderOrder(value)) {
+    await persistFolderPatch({ folderOrder: value });
+  }
+}
 </script>
 
 <template>
@@ -124,6 +130,24 @@ async function setSortDirection(value: unknown) {
       @select="keepMenuOpen"
     >
       {{ t('settings.navigator.sortDescending') }}
+    </component>
+  </component>
+  <component
+    :is="menu.separator"
+  />
+  <component
+    :is="menu.group"
+    :model-value="applied.folderOrder"
+    @update:model-value="setFolderOrder"
+  >
+    <component
+      :is="menu.item"
+      v-for="folderOrder in NAVIGATOR_FOLDER_ORDERS"
+      :key="folderOrder"
+      :value="folderOrder"
+      @select="keepMenuOpen"
+    >
+      {{ t(`settings.navigator.folderOrders.${folderOrder}`) }}
     </component>
   </component>
   <template v-if="!isContextMenu">

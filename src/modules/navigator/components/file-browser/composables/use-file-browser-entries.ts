@@ -6,12 +6,11 @@ import {
   computed, shallowRef, watch, type Ref, type ComputedRef,
 } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
-import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
+import type { ListSortColumn, ListSortDirection, NavigatorFolderOrder } from '@/types/user-settings';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   sortFileBrowserEntries,
   updateFileBrowserNameRanks,
@@ -35,13 +34,13 @@ export function useFileBrowserEntries(
   showHiddenFiles: Ref<boolean>,
   sortColumn: Ref<ListSortColumn | null>,
   sortDirection: Ref<ListSortDirection>,
+  folderOrder: Ref<NavigatorFolderOrder>,
   applySort: ComputedRef<boolean>,
 ) {
   const dirSizesStore = useDirSizesStore();
   const itemCountsStore = useItemCountsStore();
   const linkMetadataStore = useLinkMetadataStore();
   const userStatsStore = useUserStatsStore();
-  const userSettingsStore = useUserSettingsStore();
   const quickSearchCache = shallowRef(createFileBrowserQuickSearchCache());
 
   watch(dirContents, () => {
@@ -92,7 +91,7 @@ export function useFileBrowserEntries(
     const sortOptions: FileBrowserEntrySortOptions = {
       tags: userStatsStore.tags,
       taggedItems: userStatsStore.taggedItems,
-      foldersFirst: userSettingsStore.userSettings.navigator.foldersFirst,
+      folderOrder: folderOrder.value,
       nameRanks: nameRanks.value,
     };
 

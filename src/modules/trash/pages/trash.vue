@@ -673,6 +673,11 @@ const confirmOpen = computed({
   color: var(--vela-selected-ink);
 }
 
+.trash__row[data-selected] + .trash__row[data-selected]::before,
+.trash__row[data-selected]:has(+ .trash__row[data-selected])::before {
+  border-radius: var(--vela-r-thumb);
+}
+
 .trash__row[data-selected] + .trash__row[data-selected]::before {
   border-start-end-radius: 0;
   border-start-start-radius: 0;

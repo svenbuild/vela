@@ -510,7 +510,17 @@
       "thisFolderDefaultActions": "Այս թղթապանակը փոխարինում է լռելյայն կարգավորումները",
       "useGlobalSettings": "Վերականգնել լռելյայն կարգավորումները",
       "grouping": "Խմբավորել",
-      "foldersFirst": "Սկզբում պանակները"
+      "folderOrder": "Պանակներ և ֆայլեր",
+      "folderOrders": {
+        "foldersFirst": "Սկզբում պանակները",
+        "filesFirst": "Սկզբում ֆայլերը",
+        "mixed": "Խառը"
+      },
+      "defaultFolderView": "Պանակների լռելյայն տեսք",
+      "defaultFolderViewDescription": "Օգտագործվում է առանց սեփական տեսքի բոլոր պանակների համար։",
+      "resetAllFolders": "Վերականգնել բոլոր պանակները լռելյայնի",
+      "resetAllFoldersDescription": "Բոլոր պանակները կմոռանան իրենց տեսքը, դասավորությունը և խմբավորումը և նորից կօգտագործեն լռելյայն տեսքը։",
+      "foldersWithOwnView": "Սեփական տեսքով պանակներ՝ {count}"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1463,12 +1473,6 @@
     "failedToSetDefault": "Չհաջողվեց սահմանել լռելյայն հավելվածը",
     "mimeappsSymlink": "~/.config/mimeapps.list-ը այլ գործիքի կողմից կառավարվող հղում է։ Փոխեք լռելյայն հավելվածները այնտեղ։"
   },
-  "moreOptions": {
-    "loading": "Տարներակների բեռնում...",
-    "shellExtensions": "Shell ընդլայնումներ",
-    "noOptionsAvailable": "Լրացուցիչ տարբերակներ հասանելի չեն",
-    "failedToLoad": "Չհաջողվեց բեռնել տարբերակները"
-  },
   "changelog": {
     "title": "Ի՞նչ նորություն կա",
     "settingsTitle": "Ի՞նչ նորություն կա",
@@ -1627,5 +1631,8 @@
     "read": "Թղթապանակը բեռնվում է",
     "process": "Մշակվում է",
     "transfer": "Փոխանցվում է"
+  },
+  "driveTooltip": {
+    "usage": "Օգտագործված է {used}՝ {total}-ից, ազատ է {free} ({percent}%)"
   }
 }
