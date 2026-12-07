@@ -131,4 +131,21 @@ describe('FileBrowserGridCard thumbnails', () => {
     expect(ctx.cancelImageThumbnail).not.toHaveBeenCalledWith(entry, 512);
     wrapper.unmount();
   });
+
+  it('cancels the old job when the file is overwritten in place', async () => {
+    const wrapper = mountCard(96);
+    await nextTick();
+
+    const overwrittenEntry = {
+      ...entry,
+      modified_time: 1000,
+      size: 200,
+    };
+    await wrapper.setProps({ entry: overwrittenEntry });
+    await nextTick();
+
+    expect(ctx.cancelImageThumbnail).toHaveBeenCalledTimes(1);
+    expect(ctx.cancelImageThumbnail).toHaveBeenCalledWith(entry, 256);
+    wrapper.unmount();
+  });
 });

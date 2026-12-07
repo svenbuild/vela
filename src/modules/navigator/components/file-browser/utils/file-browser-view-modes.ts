@@ -191,6 +191,43 @@ export function consumeViewModeWheel(
   return event.deltaY < 0 ? 'larger' : 'smaller';
 }
 
+/**
+ * The view mode asked for last, kept until its own save settles, so quick notches step on from it
+ * before the saved setting catches up. An older save that settles later does not clear a newer one.
+ */
+export function createPendingViewModeRequest() {
+  let latest: {
+    id: number;
+    viewMode: NavigatorViewMode;
+  } | null = null;
+  let lastId = 0;
+
+  return {
+    get viewMode(): NavigatorViewMode | null {
+      return latest?.viewMode ?? null;
+    },
+    track(viewMode: NavigatorViewMode, save: Promise<unknown>) {
+      lastId += 1;
+      const id = lastId;
+      latest = {
+        id,
+        viewMode,
+      };
+
+      function settle() {
+        if (latest?.id === id) {
+          latest = null;
+        }
+      }
+
+      save.then(settle, settle);
+    },
+    reset() {
+      latest = null;
+    },
+  };
+}
+
 export const NAVIGATOR_VIEW_MODE_OPTIONS: readonly {
   value: NavigatorViewMode;
   labelKey: string;

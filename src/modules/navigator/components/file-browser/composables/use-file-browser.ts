@@ -368,6 +368,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     setScrollTop: virtualLayout.setScrollTop,
     setScrollInline: virtualLayout.setScrollInline,
     restoreTriggers: [dataSource.isLoading, virtualLayout.totalSize],
+    isLayoutSettled: () => !dataSource.isLoading.value,
   });
 
   const linkMetadata = useFileBrowserLinkMetadata({

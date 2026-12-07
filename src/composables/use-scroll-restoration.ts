@@ -12,6 +12,8 @@ import {
 import { onBeforeRouteLeave } from 'vue-router';
 import { getScrollRestorationKey, useScrollRestorationStore } from '@/stores/runtime/scroll-restoration';
 
+const USER_SCROLL_EVENTS = ['wheel', 'pointerdown', 'keydown'] as const;
+
 function waitForNextFrame(): Promise<void> {
   return new Promise((resolve) => {
     requestAnimationFrame(() => {
@@ -27,6 +29,11 @@ export function useScrollRestoration(options: {
   /** Also keeps the horizontal position (distance from the inline start, also in right-to-left). */
   setScrollInline?: (scrollInline: number) => void;
   restoreTriggers?: WatchSource<unknown>[];
+  /**
+   * True once the content has loaded. A restore trigger after that ends a waiting restore, also when
+   * the saved position is out of reach (it stays clamped), so later size changes do not jump back.
+   */
+  isLayoutSettled?: () => boolean;
 }) {
   const scrollStore = useScrollRestorationStore();
   let resizeObserver: ResizeObserver | null = null;
@@ -95,7 +102,7 @@ export function useScrollRestoration(options: {
       && Math.abs(Math.abs(container.scrollLeft) - scrollInline) < 1;
   }
 
-  function retryPendingRestore() {
+  function retryPendingRestore(acceptClamped = false) {
     if (!pendingRestore) {
       return;
     }
@@ -106,9 +113,16 @@ export function useScrollRestoration(options: {
       return;
     }
 
-    if (applyScroll(pendingRestore.scrollTop, pendingRestore.scrollInline)) {
+    if (applyScroll(pendingRestore.scrollTop, pendingRestore.scrollInline) || acceptClamped) {
       pendingRestore = null;
       disconnectResizeObserver();
+    }
+  }
+
+  // The user scrolls on their own: a waiting restore must not move the view any more.
+  function handleUserScrollIntent() {
+    if (pendingRestore) {
+      cancelPendingRestore();
     }
   }
 
@@ -146,7 +160,7 @@ export function useScrollRestoration(options: {
       scrollTop,
       scrollInline,
     };
-    resizeObserver = new ResizeObserver(retryPendingRestore);
+    resizeObserver = new ResizeObserver(() => retryPendingRestore());
 
     resizeObserver.observe(container);
 
@@ -154,6 +168,14 @@ export function useScrollRestoration(options: {
       if (child instanceof HTMLElement) {
         resizeObserver.observe(child);
       }
+    }
+
+    // Loaded content gets one more frame to lay out, then the restore ends even if the position stays clamped.
+    await nextTick();
+    await waitForNextFrame();
+
+    if (pendingRestore?.generation === generation) {
+      retryPendingRestore(options.isLayoutSettled?.() ?? false);
     }
   }
 
@@ -167,6 +189,10 @@ export function useScrollRestoration(options: {
       if (previousContainer) {
         saveScrollForKey(containerStateKeys.get(previousContainer), previousContainer);
         previousContainer.removeEventListener('scroll', handleScroll);
+
+        for (const eventName of USER_SCROLL_EVENTS) {
+          previousContainer.removeEventListener(eventName, handleUserScrollIntent);
+        }
       }
 
       activeStateKey = options.stateKey.value;
@@ -174,6 +200,11 @@ export function useScrollRestoration(options: {
       if (container) {
         containerStateKeys.set(container, activeStateKey);
         container.addEventListener('scroll', handleScroll, { passive: true });
+
+        for (const eventName of USER_SCROLL_EVENTS) {
+          container.addEventListener(eventName, handleUserScrollIntent, { passive: true });
+        }
+
         void restoreScrollForKey(activeStateKey);
       }
       else {
@@ -207,7 +238,7 @@ export function useScrollRestoration(options: {
       async () => {
         await nextTick();
         await waitForNextFrame();
-        retryPendingRestore();
+        retryPendingRestore(options.isLayoutSettled?.() ?? false);
       },
       { flush: 'post' },
     );
@@ -222,6 +253,10 @@ export function useScrollRestoration(options: {
 
     if (container) {
       container.removeEventListener('scroll', handleScroll);
+
+      for (const eventName of USER_SCROLL_EVENTS) {
+        container.removeEventListener(eventName, handleUserScrollIntent);
+      }
     }
 
     saveCurrentScroll();

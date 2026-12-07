@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   consumeViewModeWheel,
+  createPendingViewModeRequest,
   createViewModeWheelState,
   getFileBrowserGridMetrics,
   getGridColumnCount,
@@ -112,5 +113,54 @@ describe('consumeViewModeWheel', () => {
       deltaMode: 0,
       timeStamp: 1000,
     })).toBeNull();
+  });
+});
+
+describe('createPendingViewModeRequest', () => {
+  function createDeferred() {
+    let resolve!: () => void;
+    let reject!: (error: Error) => void;
+    const promise = new Promise<void>((resolvePromise, rejectPromise) => {
+      resolve = resolvePromise;
+      reject = rejectPromise;
+    });
+
+    return {
+      promise,
+      resolve,
+      reject,
+    };
+  }
+
+  it('keeps the newer mode when an older save settles later', async () => {
+    const pending = createPendingViewModeRequest();
+    const older = createDeferred();
+    const newer = createDeferred();
+
+    pending.track('smallIcons', older.promise);
+    pending.track('mediumIcons', newer.promise);
+    older.resolve();
+    await older.promise;
+    await Promise.resolve();
+
+    expect(pending.viewMode).toBe('mediumIcons');
+
+    newer.resolve();
+    await newer.promise;
+    await Promise.resolve();
+
+    expect(pending.viewMode).toBeNull();
+  });
+
+  it('clears the mode when its own save fails', async () => {
+    const pending = createPendingViewModeRequest();
+    const save = createDeferred();
+
+    pending.track('tiles', save.promise);
+    save.reject(new Error('write failed'));
+    await save.promise.catch(() => undefined);
+    await Promise.resolve();
+
+    expect(pending.viewMode).toBeNull();
   });
 });

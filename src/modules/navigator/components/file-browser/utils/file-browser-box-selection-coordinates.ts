@@ -14,16 +14,19 @@ export interface BoxSelectionContentPoint {
   y: number;
 }
 
+/**
+ * The entries container scrolls sideways with the viewport, so its rect already gives the horizontal
+ * content position. Vertically the virtual content is measured from the viewport and scrollTop.
+ */
 export function clientPointToBoxSelectionContentPoint(
   point: BoxSelectionPointerPosition,
   viewportRect: DOMRect,
   contentRect: DOMRect,
   scrollTop: number,
-  scrollLeft: number,
   virtualContentOffset: number,
 ): BoxSelectionContentPoint {
   return {
-    x: point.clientX - contentRect.left + scrollLeft,
+    x: point.clientX - contentRect.left,
     y: point.clientY - viewportRect.top + scrollTop - virtualContentOffset,
   };
 }
@@ -34,7 +37,6 @@ export function boxSelectionContentToClientBox(
   viewportRect: DOMRect,
   contentRect: DOMRect,
   scrollTop: number,
-  scrollLeft: number,
   virtualContentOffset: number,
 ): FileBrowserBoxSelectionBox {
   const contentLeft = Math.min(origin.x, current.x);
@@ -43,9 +45,9 @@ export function boxSelectionContentToClientBox(
   const contentBottom = Math.max(origin.y, current.y);
 
   return {
-    left: contentRect.left + contentLeft - scrollLeft,
+    left: contentRect.left + contentLeft,
     top: viewportRect.top + contentTop + virtualContentOffset - scrollTop,
-    right: contentRect.left + contentRight - scrollLeft,
+    right: contentRect.left + contentRight,
     bottom: viewportRect.top + contentBottom + virtualContentOffset - scrollTop,
   };
 }
@@ -56,7 +58,6 @@ export function buildBoxSelectionBox(
   viewportRect: DOMRect,
   contentRect: DOMRect,
   scrollTop: number,
-  scrollLeft: number,
   virtualContentOffset: number,
   paneRect: DOMRect,
 ): FileBrowserBoxSelectionBox {
@@ -69,7 +70,6 @@ export function buildBoxSelectionBox(
     viewportRect,
     contentRect,
     scrollTop,
-    scrollLeft,
     virtualContentOffset,
   );
 
@@ -79,7 +79,6 @@ export function buildBoxSelectionBox(
     viewportRect,
     contentRect,
     scrollTop,
-    scrollLeft,
     virtualContentOffset,
   );
 }

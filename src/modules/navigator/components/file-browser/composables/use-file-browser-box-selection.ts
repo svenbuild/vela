@@ -218,10 +218,6 @@ export function useFileBrowserBoxSelection(options: {
     const paneRect = paneElement.getBoundingClientRect();
     const overlayHostRect = resolveOverlayHostElement(paneElement).getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
-    const contentRect = getElementContentBoxClientRect(
-      entriesContainer,
-      entriesContainerContentBoxInsets,
-    );
     const virtualContentOffset = options.virtualContentOffset.value;
     const deltaX = Math.abs(latestPointer.clientX - pointerOriginClient.clientX);
     const deltaY = Math.abs(latestPointer.clientY - pointerOriginClient.clientY);
@@ -236,6 +232,11 @@ export function useFileBrowserBoxSelection(options: {
 
     activationThresholdReached = true;
     applyEdgeAutoScroll(viewport, latestPointer, options.isRtl.value);
+    // Measured after the auto-scroll, since the entries container moves with a sideways scroll
+    const contentRect = getElementContentBoxClientRect(
+      entriesContainer,
+      entriesContainerContentBoxInsets,
+    );
     const scrollTop = viewport.scrollTop;
     const selectionBox = buildBoxSelectionBox(
       pointerOriginContent,
@@ -243,7 +244,6 @@ export function useFileBrowserBoxSelection(options: {
       viewportRect,
       contentRect,
       scrollTop,
-      viewport.scrollLeft,
       virtualContentOffset,
       paneRect,
     );
@@ -398,7 +398,6 @@ export function useFileBrowserBoxSelection(options: {
       viewport.getBoundingClientRect(),
       getElementContentBoxClientRect(entriesContainer, entriesContainerContentBoxInsets),
       viewport.scrollTop,
-      viewport.scrollLeft,
       options.virtualContentOffset.value,
     );
 

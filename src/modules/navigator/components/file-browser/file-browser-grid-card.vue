@@ -22,6 +22,7 @@ import { resolveImageDisplaySrc } from '@/modules/navigator/utils/resolve-image-
 import { useDevicePixelPreviewSize } from '@/modules/navigator/composables/use-device-pixel-preview-size';
 import { getImageSrc } from './utils';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
+import { getImageThumbnailKey, normalizeImageThumbnailMaxDimension } from './composables/use-image-thumbnails';
 
 const DEFAULT_GRID_THUMBNAIL_SIZE = {
   width: 96,
@@ -280,11 +281,13 @@ function cancelPreviewThumbnail(): void {
   }
 }
 
+// The thumbnail queue's own key (path, modified time, size, dimension), so a file overwritten in place is a new job.
+function getThumbnailRequestKey(request: ThumbnailRequest): string {
+  return `${request.kind}|${getImageThumbnailKey(request.entry, normalizeImageThumbnailMaxDimension(request.maxDimension))}`;
+}
+
 function isSameThumbnailRequest(first: ThumbnailRequest, second: ThumbnailRequest | null): boolean {
-  return !!second
-    && first.kind === second.kind
-    && first.entry.path === second.entry.path
-    && first.maxDimension === second.maxDimension;
+  return !!second && getThumbnailRequestKey(first) === getThumbnailRequestKey(second);
 }
 
 // Tiles: folders show their item count (or a drive its volume size), files their size.

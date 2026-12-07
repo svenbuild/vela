@@ -27,7 +27,12 @@ import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue'
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
 import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
-import { consumeViewModeWheel, createViewModeWheelState, stepNavigatorViewMode } from './utils/file-browser-view-modes';
+import {
+  consumeViewModeWheel,
+  createPendingViewModeRequest,
+  createViewModeWheelState,
+  stepNavigatorViewMode,
+} from './utils/file-browser-view-modes';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 
 const props = withDefaults(defineProps<{
@@ -109,19 +114,11 @@ const footerStyle = computed(() => {
 
 // Ctrl + mouse wheel steps through the view modes of this folder.
 const viewModeWheel = createViewModeWheelState();
-// The mode asked for last, so quick notches step on from it before the saved setting catches up.
-let requestedViewMode: NavigatorViewMode | null = null;
+const pendingViewMode = createPendingViewModeRequest();
 
-function resetViewModeWheel() {
+watch(() => fb.currentPath.value, () => {
   viewModeWheel.delta = 0;
-  requestedViewMode = null;
-}
-
-watch(() => fb.currentPath.value, resetViewModeWheel);
-watch(() => props.viewMode, (viewMode) => {
-  if (viewMode === requestedViewMode) {
-    requestedViewMode = null;
-  }
+  pendingViewMode.reset();
 });
 
 function handleContentWheel(event: WheelEvent) {
@@ -142,17 +139,14 @@ function handleContentWheel(event: WheelEvent) {
     return;
   }
 
-  const currentViewMode = requestedViewMode ?? props.viewMode;
+  const currentViewMode = pendingViewMode.viewMode ?? props.viewMode;
   const nextViewMode = stepNavigatorViewMode(currentViewMode, direction);
 
   if (nextViewMode !== currentViewMode) {
-    requestedViewMode = nextViewMode;
-    persistNavigatorOptions({ folder: fb.currentPath.value }, { viewMode: nextViewMode }).catch(() => {
-      // A failed save leaves the old mode, so the next notch steps from that again.
-      if (requestedViewMode === nextViewMode) {
-        requestedViewMode = null;
-      }
-    });
+    pendingViewMode.track(
+      nextViewMode,
+      persistNavigatorOptions({ folder: fb.currentPath.value }, { viewMode: nextViewMode }),
+    );
   }
 }
 
