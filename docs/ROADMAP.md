@@ -20,7 +20,7 @@ app with a screenshot (Linux; Windows where it applies).
 | --- | --- | --- |
 | Visual spec, tokens and rules (`docs/design/`) | done | renders |
 | Glyph design tokens, bundled fonts (Doto, Space Grotesk, Space Mono) | done | yes, `docs/design/screens/` |
-| Live Glyph palette (`glyph.json`), fallback black/white/red | done | yes, real palette, fallback and a live change |
+| Live Glyph palette (`glyph.json`), fallback black/white/red | done | yes, real palette, fallback and a live change. A symlinked `glyph.json` whose target folder is renamed and recreated: watcher test |
 | Title bar with window controls | done | yes |
 | Command bar (New, Cut, Copy, Paste, Rename, Share, Delete, Sort, View, more) | done | yes |
 | Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes |

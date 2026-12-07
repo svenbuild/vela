@@ -9,7 +9,7 @@ use serde_json::Value;
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::RecvTimeoutError;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -73,37 +73,56 @@ fn symlink_target(state_path: &Path) -> Option<PathBuf> {
         return None;
     }
     std::fs::canonicalize(state_path).ok().or_else(|| {
-        let target = std::fs::read_link(state_path).ok()?;
-        Some(state_path.parent()?.join(target))
+        // The target is missing: resolve "../" by hand so a relative link (as made by GNU stow)
+        // still gives the paths that watch events report.
+        let target = state_path
+            .parent()?
+            .join(std::fs::read_link(state_path).ok()?);
+        let mut resolved = PathBuf::new();
+        for component in target.components() {
+            match component {
+                Component::ParentDir => {
+                    resolved.pop();
+                }
+                Component::CurDir => {}
+                other => resolved.push(other),
+            }
+        }
+        Some(resolved)
     })
 }
 
-/// The folders to watch: the state folder (or, while it is missing, the nearest existing folder
-/// above it), the rice folder when it exists and the folder of the symlink target.
+/// Adds the folder of `file` when it exists and the nearest existing folder above it, which sees
+/// that folder being created, deleted or renamed.
+fn push_watch_dirs(dirs: &mut Vec<PathBuf>, file: &Path) {
+    let Some(dir) = file.parent() else {
+        return;
+    };
+    let above = dir.ancestors().skip(1).find(|dir| dir.is_dir());
+    for dir in [above, Some(dir).filter(|dir| dir.is_dir())]
+        .into_iter()
+        .flatten()
+    {
+        if !dirs.iter().any(|watched| watched == dir) {
+            dirs.push(dir.to_path_buf());
+        }
+    }
+}
+
+/// The folders to watch for glyph.json and, when it is a symlink, for its target.
 fn watch_dirs(state_path: &Path) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
-    let Some(rice_dir) = state_path.parent() else {
-        return dirs;
-    };
-    if let Some(dir) = rice_dir.ancestors().skip(1).find(|dir| dir.is_dir()) {
-        dirs.push(dir.to_path_buf());
-    }
-    if rice_dir.is_dir() {
-        dirs.push(rice_dir.to_path_buf());
-    }
-    if let Some(dir) =
-        symlink_target(state_path).and_then(|target| target.parent().map(Path::to_path_buf))
-    {
-        if dir.is_dir() && !dirs.contains(&dir) {
-            dirs.push(dir);
-        }
+    push_watch_dirs(&mut dirs, state_path);
+    if let Some(target) = symlink_target(state_path) {
+        push_watch_dirs(&mut dirs, &target);
     }
     dirs
 }
 
-/// An event concerns glyph.json, its symlink target or a folder on the way to it.
+/// An event concerns glyph.json, its symlink target or a folder on the way to one of them.
 fn is_relevant(path: &Path, state_path: &Path) -> bool {
-    state_path.starts_with(path) || symlink_target(state_path).as_deref() == Some(path)
+    state_path.starts_with(path)
+        || symlink_target(state_path).is_some_and(|target| target.starts_with(path))
 }
 
 /// Watches the folders again from scratch. That also renews a watch whose folder was deleted and
@@ -337,5 +356,36 @@ mod tests {
             read_state(&state_path),
             Some(serde_json::json!({ "scheme": "latte" }))
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn watcher_follows_a_replaced_symlink_target_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let rice_dir = temp.path().join("state").join("rice");
+        let target_dir = temp.path().join("dotfiles");
+        std::fs::create_dir_all(&rice_dir).unwrap();
+        std::fs::create_dir_all(&target_dir).unwrap();
+        std::fs::write(target_dir.join("glyph.json"), r#"{ "scheme": "nord" }"#).unwrap();
+        let state_path = rice_dir.join("glyph.json");
+        std::os::unix::fs::symlink("../../dotfiles/glyph.json", &state_path).unwrap();
+        let states = start_test_watcher(state_path.clone());
+
+        std::fs::rename(&target_dir, temp.path().join("dotfiles.old")).unwrap();
+        assert!(wait_for_state(&states, None));
+
+        std::fs::create_dir(&target_dir).unwrap();
+        thread::sleep(Duration::from_millis(300));
+        std::fs::write(target_dir.join("glyph.json"), r#"{ "scheme": "latte" }"#).unwrap();
+        assert!(wait_for_state(
+            &states,
+            Some(serde_json::json!({ "scheme": "latte" }))
+        ));
+
+        std::fs::write(target_dir.join("glyph.json"), r#"{ "scheme": "mocha" }"#).unwrap();
+        assert!(wait_for_state(
+            &states,
+            Some(serde_json::json!({ "scheme": "mocha" }))
+        ));
     }
 }
