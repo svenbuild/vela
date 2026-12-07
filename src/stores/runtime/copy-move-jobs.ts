@@ -16,6 +16,7 @@ import { showOperationToast, type OperationToastPaths } from '@/utils/operation-
 import {
   getSecondsLeft,
   getTransferPercent,
+  getTransferWork,
   updateTransferRate,
   type TransferRate,
 } from '@/utils/transfer-rate';
@@ -138,7 +139,10 @@ function toastCopyMoveSuccess(
 
 export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
-  const transferRates = new Map<string, TransferRate | undefined>();
+  const transferRates = new Map<string, {
+    bytes: TransferRate;
+    work: TransferRate;
+  } | undefined>();
   const completionHandlers = new Map<
     string,
     {
@@ -165,21 +169,27 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         }
 
         const now = Date.now();
+        const work = getTransferWork(payload);
+        const previous = transferRates.get(payload.jobId);
+        // Speed shows bytes; time left follows the work, so it also counts the items still to do.
         const rate = payload.paused || payload.preparing
           ? undefined
-          : updateTransferRate(transferRates.get(payload.jobId), payload.bytesDone, now);
+          : {
+              bytes: updateTransferRate(previous?.bytes, payload.bytesDone, now),
+              work: updateTransferRate(previous?.work, work.done, now),
+            };
         transferRates.set(payload.jobId, rate);
 
         statusCenterStore.updateOperation(payload.jobId, {
           status: 'in-progress',
-          progress: getTransferPercent(payload),
+          progress: getTransferPercent(work),
           message: payload.preparing ? i18n.global.t('statusCenter.preparing') : payload.currentName,
           processedCount: payload.preparing ? undefined : payload.itemsDone,
           totalCount: payload.itemsTotal,
           bytesDone: payload.bytesDone,
           bytesTotal: payload.bytesTotal,
-          bytesPerSecond: rate?.bytesPerSecond ?? undefined,
-          secondsLeft: rate ? getSecondsLeft(rate, payload.bytesTotal) : undefined,
+          bytesPerSecond: rate?.bytes.perSecond ?? undefined,
+          secondsLeft: rate ? getSecondsLeft(rate.work, work.total) : undefined,
           paused: payload.paused,
         });
       },

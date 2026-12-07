@@ -2,38 +2,65 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { describe, expect, it } from 'vitest';
-import { getTransferPercent, updateTransferRate } from '@/utils/transfer-rate';
+import {
+  getSecondsLeft, getTransferPercent, getTransferWork, ITEM_COST_BYTES, updateTransferRate,
+} from '@/utils/transfer-rate';
 
 describe('transfer rate', () => {
   it('needs two samples for a speed and then smooths it', () => {
     const first = updateTransferRate(undefined, 0, 1000);
-    expect(first.bytesPerSecond).toBeNull();
+    expect(first.perSecond).toBeNull();
 
     const second = updateTransferRate(first, 100, 2000);
-    expect(second.bytesPerSecond).toBe(100);
+    expect(second.perSecond).toBe(100);
 
     const third = updateTransferRate(second, 400, 3000);
-    expect(third.bytesPerSecond).toBeCloseTo(160);
+    expect(third.perSecond).toBeCloseTo(160);
   });
 
-  it('measures progress by bytes, or by items when nothing is copied byte by byte', () => {
-    expect(getTransferPercent({
-      itemsDone: 1,
-      itemsTotal: 4,
-      bytesDone: 750,
-      bytesTotal: 1000,
-    })).toBe(75);
-    expect(getTransferPercent({
+  it('estimates the time left from the smoothed speed', () => {
+    expect(getSecondsLeft({
+      done: 100,
+      time: 0,
+      perSecond: 50,
+    }, 1100)).toBe(20);
+    expect(getSecondsLeft({
+      done: 100,
+      time: 0,
+      perSecond: null,
+    }, 1100)).toBeUndefined();
+  });
+
+  it('counts items next to bytes, so one big file does not make the job look done', () => {
+    // A move of one 2 GB file and 20,000 small files: the big file and 249 small ones are done.
+    const bigFile = 2 * 1024 ** 3;
+    const percent = getTransferPercent(getTransferWork({
+      itemsDone: 250,
+      itemsTotal: 20_001,
+      bytesDone: bigFile + 249 * 1024,
+      bytesTotal: bigFile + 20_000 * 1024,
+    }));
+
+    expect(percent).toBeGreaterThan(40);
+    expect(percent).toBeLessThan(70);
+    expect(getTransferPercent(getTransferWork({
       itemsDone: 1,
       itemsTotal: 4,
       bytesDone: 0,
       bytesTotal: 0,
-    })).toBe(25);
+    }))).toBe(25);
+    expect(getTransferWork({
+      itemsDone: 2,
+      itemsTotal: 3,
+      bytesDone: 10,
+      bytesTotal: 20,
+    })).toEqual({
+      done: 10 + 2 * ITEM_COST_BYTES,
+      total: 20 + 3 * ITEM_COST_BYTES,
+    });
     expect(getTransferPercent({
-      itemsDone: 0,
-      itemsTotal: 0,
-      bytesDone: 0,
-      bytesTotal: 0,
+      done: 0,
+      total: 0,
     })).toBeUndefined();
   });
 });

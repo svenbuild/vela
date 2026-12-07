@@ -2,58 +2,72 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 export type TransferRate = {
-  bytes: number;
+  done: number;
   time: number;
-  bytesPerSecond: number | null;
+  perSecond: number | null;
 };
 
 /** Share of the newest sample in the smoothed speed. */
 const SMOOTHING = 0.3;
 
-/** Speed from the byte counter, smoothed so the number does not jump with every update. */
-export function updateTransferRate(previous: TransferRate | undefined, bytes: number, time: number): TransferRate {
-  if (!previous || time <= previous.time || bytes < previous.bytes) {
+/**
+ * Every item costs about as much time as copying this many bytes (opening, creating and closing
+ * a file). Without it, one big file finished first shows 99 % while thousands of small files wait.
+ */
+export const ITEM_COST_BYTES = 128 * 1024;
+
+/** Speed of a growing counter, smoothed so the number does not jump with every update. */
+export function updateTransferRate(previous: TransferRate | undefined, done: number, time: number): TransferRate {
+  if (!previous || time <= previous.time || done < previous.done) {
     return {
-      bytes,
+      done,
       time,
-      bytesPerSecond: null,
+      perSecond: null,
     };
   }
 
-  const sample = (bytes - previous.bytes) * 1000 / (time - previous.time);
-  const bytesPerSecond = previous.bytesPerSecond === null
+  const sample = (done - previous.done) * 1000 / (time - previous.time);
+  const perSecond = previous.perSecond === null
     ? sample
-    : previous.bytesPerSecond * (1 - SMOOTHING) + sample * SMOOTHING;
+    : previous.perSecond * (1 - SMOOTHING) + sample * SMOOTHING;
 
   return {
-    bytes,
+    done,
     time,
-    bytesPerSecond,
+    perSecond,
   };
 }
 
-export function getSecondsLeft(rate: TransferRate, bytesTotal: number): number | undefined {
-  if (!rate.bytesPerSecond || rate.bytesPerSecond <= 0 || bytesTotal <= 0) {
+export function getSecondsLeft(rate: TransferRate, total: number): number | undefined {
+  if (!rate.perSecond || rate.perSecond <= 0 || total <= 0) {
     return undefined;
   }
 
-  return Math.max(0, Math.ceil((bytesTotal - rate.bytes) / rate.bytesPerSecond));
+  return Math.max(0, Math.ceil((total - rate.done) / rate.perSecond));
 }
 
-/** Percent by bytes; by items when there is nothing to copy byte by byte (a rename or empty files). */
-export function getTransferPercent(progress: {
+/** Work done and to do, counting bytes plus a fixed cost per item. */
+export type TransferWork = {
+  done: number;
+  total: number;
+};
+
+export function getTransferWork(progress: {
   itemsDone: number;
   itemsTotal: number;
   bytesDone: number;
   bytesTotal: number;
-}): number | undefined {
-  const [done, total] = progress.bytesTotal > 0
-    ? [progress.bytesDone, progress.bytesTotal]
-    : [progress.itemsDone, progress.itemsTotal];
+}): TransferWork {
+  return {
+    done: progress.bytesDone + progress.itemsDone * ITEM_COST_BYTES,
+    total: progress.bytesTotal + progress.itemsTotal * ITEM_COST_BYTES,
+  };
+}
 
-  if (total <= 0) {
+export function getTransferPercent(work: TransferWork): number | undefined {
+  if (work.total <= 0) {
     return undefined;
   }
 
-  return Math.min(100, Math.floor(done * 100 / total));
+  return Math.min(100, Math.floor(work.done * 100 / work.total));
 }

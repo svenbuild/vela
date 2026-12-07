@@ -275,7 +275,10 @@ function buildOperationDetails(operation: Operation): string {
     }
 
     if (isActive.value) {
-      return transferProgressSegments(operation).join(' · ');
+      // Wraps only between segments, so "11 sec left" never breaks apart.
+      return transferProgressSegments(operation)
+        .map(segment => segment.replaceAll(' ', '\u00A0'))
+        .join(' · ');
     }
 
     return transferOperationLocationSubtitle(operation);

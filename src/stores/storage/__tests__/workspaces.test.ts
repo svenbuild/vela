@@ -547,7 +547,7 @@ describe('workspaces storage tabs and panes', () => {
     expect(workspacesStore.currentTab?.path).toBe('C:/Users/aleks/New/Child');
   });
 
-  it('restores a closed tab with deleted paths redirected to home', async () => {
+  it('restores a closed tab with deleted paths redirected to the parent folder', async () => {
     mockDirectoryReadResponses();
 
     const deletedTab = createTab('deleted-tab', 'C:/Users/aleks/Deleted/Child');
@@ -787,22 +787,18 @@ describe('workspaces storage tabs and panes', () => {
     expect(newTab?.path).toBe('C:/Users/aleks');
   });
 
-  it('redirects deleted tab paths to the configured default directory', async () => {
+  it('sends a tab inside nested deleted folders to the parent of the outermost one', () => {
     mockDirectoryReadResponses();
-    userSettingsMock.navigator.defaultDirectory = {
-      kind: 'locations',
-      customPath: '',
-    };
 
     const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
-    const deletedTab = createTab('deleted-tab', 'C:/Users/aleks/Deleted/Child');
+    const deletedTab = createTab('deleted-tab', 'C:/Users/aleks/Deleted/Child/Sub');
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [createWorkspace([[firstTab, deletedTab]])];
 
-    await workspacesStore.closeTab(deletedTab);
-    workspacesStore.handlePathsDeleted(['C:/Users/aleks/Deleted']);
+    workspacesStore.handlePathsDeleted(['C:/Users/aleks/Deleted/Child', 'C:/Users/aleks/Deleted']);
 
-    expect(workspacesStore.closedTabHistory[0]?.tab.path).toBe('vela://locations');
+    expect(deletedTab.path).toBe('C:/Users/aleks');
+    expect(firstTab.path).toBe('C:/Users/aleks/First');
   });
 
   it('creates the last-tab fallback at the configured default directory', async () => {

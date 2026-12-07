@@ -31,7 +31,7 @@ import {
   remapDirEntries,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
-import normalizePath, { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, { canonicalizePath, getParentDirectory, getPathDisplayName } from '@/utils/normalize-path';
 import {
   isDriveListVirtualPath,
   resolveDirEntry,
@@ -41,7 +41,6 @@ import { getPathReadTimeoutMs } from '@/utils/path-slowness';
 import {
   createDefaultDirectoryResolveInput,
   resolveDefaultDirectory,
-  resolveDefaultDirectoryPath,
 } from '@/utils/resolve-default-directory';
 import uniqueId from '@/utils/unique-id';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
@@ -301,13 +300,14 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return path === deletedPath || path.startsWith(deletedPath + '/');
   }
 
-  function updateTabPathAfterDelete(tab: Tab, deletedPaths: string[], fallbackPath: string) {
-    const isAffected = deletedPaths.some(deletedPath =>
-      isPathAffectedByDeletedPath(tab.path, deletedPath),
-    );
+  /** A tab inside a deleted folder goes to the folder that held it, like Explorer. */
+  function updateTabPathAfterDelete(tab: Tab, deletedPaths: string[]) {
+    const outermostDeletedPath = deletedPaths
+      .filter(deletedPath => isPathAffectedByDeletedPath(tab.path, deletedPath))
+      .sort((left, right) => left.length - right.length)[0];
 
-    if (isAffected) {
-      updateTabPath(tab, fallbackPath);
+    if (outermostDeletedPath) {
+      updateTabPath(tab, getParentDirectory(outermostDeletedPath));
     }
   }
 
@@ -815,14 +815,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   function handlePathsDeleted(paths: string[]) {
     invalidateGalleryListings(paths, true);
-    const defaultDirectoryPath = resolveDefaultDirectoryPath(
-      createDefaultDirectoryResolveInput(
-        userSettingsStore.userSettings.navigator?.defaultDirectory,
-        userPathsStore.userPaths.homeDir,
-      ),
-    );
-
-    forEachKnownTab(tab => updateTabPathAfterDelete(tab, paths, defaultDirectoryPath));
+    forEachKnownTab(tab => updateTabPathAfterDelete(tab, paths));
     lastDeletedPaths.value = paths;
   }
 

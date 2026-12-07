@@ -52,6 +52,15 @@ const width = computed(() => {
   return Math.min(maxWidth, Math.max(MIN_WIDTH_PX, (name.value.length + 3) * 7.5));
 });
 
+// The hint sits right of the input so it does not cover the rows below; only without room there it goes below.
+const HINT_MIN_WIDTH_PX = 200;
+const HINT_GAP_PX = 8;
+const HINT_MAX_WIDTH_PX = 320;
+const hintSpaceRight = computed(() =>
+  position.value ? window.innerWidth - position.value.left - width.value - HINT_GAP_PX * 2 : 0,
+);
+const isHintBeside = computed(() => hintSpaceRight.value >= HINT_MIN_WIDTH_PX);
+
 function findEntryElement(): HTMLElement | null {
   if (!props.entry || !props.root) {
     return null;
@@ -237,6 +246,8 @@ function handleKeydown(event: KeyboardEvent) {
       <div
         v-if="!isValid && name.trim()"
         class="file-browser-inline-rename__hint"
+        :class="{ 'file-browser-inline-rename__hint--beside': isHintBeside }"
+        :style="isHintBeside ? { maxWidth: `${Math.min(HINT_MAX_WIDTH_PX, hintSpaceRight)}px` } : undefined"
       >
         {{ nameProblem }}
       </div>
@@ -274,16 +285,21 @@ function handleKeydown(event: KeyboardEvent) {
 
 .file-browser-inline-rename__hint {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 2px);
   left: 0;
   width: max-content;
   max-width: 320px;
-  padding: 6px 10px;
-  border: var(--vela-border) solid var(--vela-red);
-  border-radius: var(--vela-r-menu);
-  background: var(--vela-s1);
-  color: var(--vela-fg);
-  font-size: var(--vela-text-sm);
+  padding: 1px 8px;
+  border-radius: var(--vela-r-pill);
+  background: var(--vela-bg);
+  color: var(--vela-red);
+  font-size: var(--vela-text-xs);
   white-space: normal;
+}
+
+.file-browser-inline-rename__hint--beside {
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
 }
 </style>

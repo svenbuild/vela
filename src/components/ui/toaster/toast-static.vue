@@ -6,15 +6,12 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ArrowDownIcon, XIcon } from '@lucide/vue';
+import { ArrowRightIcon, XIcon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { getPathDisplayValue } from '@/utils/normalize-path';
-import { shortenPath } from '@/utils/shorten-path';
+import { getPathDisplayValue, getPathLeafName } from '@/utils/normalize-path';
 import ToastCard from './toast-card.vue';
 import ToastHeader from './toast-header.vue';
-
-const VISIBLE_SOURCE_PATHS_LIMIT = 3;
 
 type ToastStaticItem = {
   data: {
@@ -37,12 +34,18 @@ type ToastStaticItem = {
 const props = defineProps<ToastStaticItem>();
 const { t } = useI18n();
 
-const visibleSourcePaths = computed(() => (
-  props.data.paths?.sources.slice(0, VISIBLE_SOURCE_PATHS_LIMIT) ?? []
-));
-const hiddenSourcePathCount = computed(() => (
-  (props.data.paths?.sources.length ?? 0) - visibleSourcePaths.value.length
-));
+// One short line ("a.txt +2 → Folder"); the full paths are in the tooltip.
+const sourcesLine = computed(() => {
+  const sources = props.data.paths?.sources ?? [];
+  const first = sources[0] ? getPathLeafName(sources[0]) || sources[0] : '';
+  return sources.length > 1 ? `${first} +${sources.length - 1}` : first;
+});
+const pathsTitle = computed(() => {
+  const paths = props.data.paths;
+  return paths
+    ? [...paths.sources, ...(paths.destination ? [paths.destination] : [])].map(getPathDisplayValue).join('\n')
+    : '';
+});
 </script>
 
 <template>
@@ -54,6 +57,23 @@ const hiddenSourcePathCount = computed(() => (
         :subtitle="props.data.subtitle"
         :item-count="props.data.itemCount"
       />
+      <Button
+        v-if="props.data.secondaryActionText"
+        size="xs"
+        variant="secondary"
+        class="vela-ui-toast-static__action"
+        @click="props.data.onSecondaryAction?.()"
+      >
+        {{ props.data.secondaryActionText }}
+      </Button>
+      <Button
+        v-if="props.data.actionText"
+        size="xs"
+        class="vela-ui-toast-static__action"
+        @click="props.data.onAction?.()"
+      >
+        {{ props.data.actionText }}
+      </Button>
       <Button
         v-if="props.data.onDismiss"
         variant="ghost"
@@ -69,31 +89,18 @@ const hiddenSourcePathCount = computed(() => (
     <div
       v-if="props.data.paths"
       class="vela-ui-toast-static__paths"
+      dir="ltr"
+      :title="pathsTitle"
     >
-      <div
-        v-for="path in visibleSourcePaths"
-        :key="path"
-        class="vela-ui-toast-static__path"
-        dir="ltr"
-        :title="getPathDisplayValue(path)"
-      >
-        {{ shortenPath(path) }}
-      </div>
-      <div v-if="hiddenSourcePathCount > 0">
-        {{ t('topLevelConflictDialog.moreItems', { count: hiddenSourcePathCount }, hiddenSourcePathCount) }}
-      </div>
+      <span class="vela-ui-toast-static__path">{{ sourcesLine }}</span>
       <template v-if="props.data.paths.destination">
-        <ArrowDownIcon
-          :size="14"
+        <ArrowRightIcon
+          :size="12"
           class="vela-ui-toast-static__paths-arrow"
         />
-        <div
-          class="vela-ui-toast-static__path vela-ui-toast-static__path--destination"
-          dir="ltr"
-          :title="getPathDisplayValue(props.data.paths.destination)"
-        >
-          {{ shortenPath(props.data.paths.destination) }}
-        </div>
+        <span class="vela-ui-toast-static__path vela-ui-toast-static__path--destination">
+          {{ getPathLeafName(props.data.paths.destination) || props.data.paths.destination }}
+        </span>
       </template>
     </div>
     <ScrollArea
@@ -104,38 +111,26 @@ const hiddenSourcePathCount = computed(() => (
         {{ props.data.description }}
       </div>
     </ScrollArea>
-    <div
-      v-if="props.data.actionText || props.data.secondaryActionText"
-      class="vela-ui-toast-static__toolbar"
-    >
-      <div class="vela-ui-toast-static__toolbar-buttons">
-        <Button
-          v-if="props.data.secondaryActionText"
-          size="xs"
-          variant="secondary"
-          @click="props.data.onSecondaryAction?.()"
-        >
-          {{ props.data.secondaryActionText }}
-        </Button>
-        <Button
-          v-if="props.data.actionText"
-          size="xs"
-          @click="props.data.onAction?.()"
-        >
-          {{ props.data.actionText }}
-        </Button>
-      </div>
-    </div>
   </ToastCard>
 </template>
 
 <style>
+.vela-ui-toast-static.vela-ui-toast-card {
+  width: fit-content;
+  min-width: 220px;
+  max-width: 100%;
+  flex: 0 1 auto;
+  padding: var(--vela-space-4) var(--vela-space-5);
+  margin-left: auto;
+  gap: var(--vela-space-1);
+}
+
 .vela-ui-toast-static__head {
   display: flex;
   width: 100%;
   min-width: 0;
-  align-items: flex-start;
-  gap: var(--vela-space-2);
+  align-items: center;
+  gap: var(--vela-space-4);
 }
 
 .vela-ui-toast-static__header {
@@ -143,6 +138,7 @@ const hiddenSourcePathCount = computed(() => (
   flex: 1;
 }
 
+.vela-ui-toast-static__action,
 .vela-ui-toast-static__close {
   flex-shrink: 0;
 }
@@ -155,7 +151,7 @@ const hiddenSourcePathCount = computed(() => (
 .vela-ui-toast-static__description {
   width: 100%;
   color: var(--vela-grey);
-  font-size: var(--vela-text-sm);
+  font-size: var(--vela-text-xs);
   line-height: 1.4;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -163,16 +159,16 @@ const hiddenSourcePathCount = computed(() => (
 
 .vela-ui-toast-static__paths {
   display: flex;
-  width: 100%;
-  flex-direction: column;
+  min-width: 0;
+  align-items: center;
   color: var(--vela-grey);
-  font-size: var(--vela-text-sm);
+  font-size: var(--vela-text-xs);
   gap: var(--vela-space-2);
-  line-height: 1.35;
 }
 
 .vela-ui-toast-static__path {
   overflow: hidden;
+  min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -183,19 +179,5 @@ const hiddenSourcePathCount = computed(() => (
 
 .vela-ui-toast-static__paths-arrow {
   flex-shrink: 0;
-}
-
-.vela-ui-toast-static__toolbar {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  padding-top: var(--vela-space-2);
-}
-
-.vela-ui-toast-static__toolbar-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--vela-space-3);
 }
 </style>
