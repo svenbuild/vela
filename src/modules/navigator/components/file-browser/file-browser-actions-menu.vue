@@ -5,14 +5,16 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { useRoute } from 'vue-router';
 import { TagSelector } from '@/components/ui/tag-selector';
 import {
   PencilIcon,
   CopyIcon,
   LinkIcon,
-  FolderInputIcon,
+  ScissorsIcon,
+  ExternalLinkIcon,
+  PanelRightOpenIcon,
+  EllipsisIcon,
   ClipboardPasteIcon,
   Trash2Icon,
   ShredderIcon,
@@ -28,6 +30,8 @@ import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { getContextMenuPasteTarget } from './utils/context-menu-action-visibility';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from './types';
 import { useContextMenuItems } from './composables/use-context-menu-items';
@@ -45,12 +49,12 @@ import FileBrowserMoreOptionsSubmenu from './file-browser-more-options-submenu.v
 import FileBrowserArchiveSubmenu from './file-browser-archive-submenu.vue';
 import FileBrowserTerminalSubmenu from './file-browser-terminal-submenu.vue';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { ContextMenuShortcut } from '@/components/ui/context-menu';
+  ContextMenuItem,
+  ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from '@/components/ui/context-menu';
 import {
   getAvailableLinkCreationOptions,
   type LinkCreationKind,
@@ -64,9 +68,11 @@ const props = withDefaults(defineProps<{
   menuSeparatorComponent: object;
   disableDestructiveActions?: boolean;
   isCurrentDirectoryContext?: boolean;
+  isBackgroundContext?: boolean;
 }>(), {
   disableDestructiveActions: false,
   isCurrentDirectoryContext: false,
+  isBackgroundContext: false,
 });
 
 const emit = defineEmits<{
@@ -79,19 +85,9 @@ function emitAction(action: ContextMenuAction) {
   emit('action', action);
 }
 
-function handleOpenCustomDialog() {
-  emit('openCustomDialog');
-}
-
-function handleCopyClick() {
-  emitAction('copy');
-}
-
-function handleCutClick() {
-  emitAction('cut');
-}
-
 const { t } = useI18n();
+const route = useRoute();
+const workspacesStore = useWorkspacesStore();
 
 const clipboardStore = useClipboardStore();
 const platformStore = usePlatformStore();
@@ -140,31 +136,60 @@ const linkCreationOptions = computed(() =>
   getAvailableLinkCreationOptions(props.selectedEntries, platformStore.currentPlatform),
 );
 
-const selectedDirectory = computed(() => {
-  return props.selectedEntries.find(entry => entry.is_dir);
-});
+const hasVirtualLocationSelection = computed(() => isSelectionVirtualLocation(props.selectedEntries));
+const isFileDialog = computed(() => route.name === 'file-dialog');
+const canOpenTab = computed(() => !isFileDialog.value && isActionVisible('open-in-new-tab'));
+const canOpenPane = computed(() => !isFileDialog.value && workspacesStore.canSplitPane
+  && isActionVisible('open-in-new-pane'));
 
-const hasVirtualLocationSelection = computed(() => {
-  return isSelectionVirtualLocation(props.selectedEntries);
-});
-
-const canPasteToSelectedDirectory = computed(() => {
-  if (hasVirtualLocationSelection.value || !clipboardStore.hasItems || !selectedDirectory.value) {
+const canPaste = computed(() => {
+  if (!isActionVisible('paste') || !clipboardStore.hasItems) {
     return false;
   }
 
-  return clipboardStore.canPasteTo(selectedDirectory.value.path);
+  const path = getContextMenuPasteTarget(props.selectedEntries);
+  return Boolean(path && clipboardStore.canPasteTo(path));
 });
 
 const isShiftHeld = ref(false);
 
-const trashTooltipKey = computed(() => props.isCurrentDirectoryContext
-  ? 'shortcuts.moveCurrentDirectoryToTrash'
-  : 'shortcuts.moveSelectedItemsToTrash');
+const quickActions = computed(() => [
+  {
+    action: 'cut',
+    icon: ScissorsIcon,
+    label: t('vela.commandBar.cut'),
+    shortcut: 'cut',
+  },
+  {
+    action: 'copy',
+    icon: CopyIcon,
+    label: t('fileBrowser.actions.copy'),
+    shortcut: 'copy',
+  },
+  {
+    action: 'paste',
+    icon: ClipboardPasteIcon,
+    label: t('fileBrowser.actions.paste'),
+    shortcut: 'paste',
+  },
+  {
+    action: 'rename',
+    icon: PencilIcon,
+    label: t('fileBrowser.actions.rename'),
+    shortcut: 'rename',
+  },
+  {
+    action: 'delete',
+    icon: isShiftHeld.value ? ShredderIcon : Trash2Icon,
+    label: isShiftHeld.value ? t(props.isCurrentDirectoryContext ? 'shortcuts.deleteCurrentDirectoryFromDrive' : 'shortcuts.deleteSelectedItemsFromDrive') : t('fileBrowser.actions.delete'),
+    shortcut: isShiftHeld.value ? 'deletePermanently' : 'delete',
+  },
+] as const);
 
-const deleteTooltipKey = computed(() => props.isCurrentDirectoryContext
-  ? 'shortcuts.deleteCurrentDirectoryFromDrive'
-  : 'shortcuts.deleteSelectedItemsFromDrive');
+const visibleQuickActions = computed(() => quickActions.value.filter(({ action }) =>
+  isActionVisible(action) && (!props.isBackgroundContext || action === 'paste')));
+const directoryActions = computed(() => quickActions.value.filter(({ action }) =>
+  action !== 'paste' && isActionVisible(action)));
 
 function handleKeyDown(event: KeyboardEvent) {
   if (event.key === 'Shift') {
@@ -188,187 +213,111 @@ onUnmounted(() => {
   window.removeEventListener('keyup', handleKeyUp);
 });
 
-function handleDeleteClick() {
-  emitAction(isShiftHeld.value ? 'delete-permanently' : 'delete');
+function handleQuickAction(action: ContextMenuAction) {
+  emitAction(action === 'delete' && isShiftHeld.value ? 'delete-permanently' : action);
 }
 
-function handleCreateLink(linkKind: LinkCreationKind) {
-  emit('createLink', linkKind);
-}
 </script>
 
 <template>
-  <div class="file-browser-actions-menu__quick-actions">
-    <slot name="quick-actions" />
-    <Tooltip
-      v-if="isActionVisible('rename')"
+  <FileBrowserNewSubmenu
+    v-if="isBackgroundContext && selectionStats.hasDirectories && !hasVirtualLocationSelection"
+    @action="emitAction"
+  />
+  <template v-if="!isBackgroundContext">
+    <component
+      :is="menuItemComponent"
+      v-if="isActionVisible('open')"
+      @select="emitAction('open')"
     >
-      <TooltipTrigger as-child>
-        <Button
-          variant="ghost"
-          size="xs"
-          @click="emitAction('rename')"
-        >
-          <PencilIcon :size="16" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        <div class="file-browser-actions-menu__tooltip-row">
-          {{ t('fileBrowser.actions.rename') }}
-          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('rename') }}</ContextMenuShortcut>
-        </div>
-      </TooltipContent>
-    </Tooltip>
-    <Tooltip
-      v-if="isActionVisible('copy')"
+      <ExternalLinkIcon :size="16" />
+      <span>{{ t('fileBrowser.actions.open') }}</span>
+      <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('openSelected') }}</ContextMenuShortcut>
+    </component>
+    <FileBrowserOpenWithSubmenu
+      v-if="isActionVisible('open-with')"
+      :selected-entries="selectedEntries"
+      @open-custom-dialog="emit('openCustomDialog')"
+    />
+    <component
+      :is="menuItemComponent"
+      v-if="canOpenTab"
+      @select="emitAction('open-in-new-tab')"
     >
-      <TooltipTrigger as-child>
-        <Button
-          variant="ghost"
-          size="xs"
-          @click="handleCopyClick"
-        >
-          <CopyIcon :size="16" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent class="file-browser-actions-menu__tooltip">
-        <div class="file-browser-actions-menu__tooltip-row">
-          {{ t('fileBrowser.actions.copy') }}
-          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('copy') }}</ContextMenuShortcut>
-        </div>
-      </TooltipContent>
-    </Tooltip>
-    <Tooltip
-      v-if="isActionVisible('cut')"
+      <SquarePlusIcon :size="16" />
+      <span>{{ t('fileBrowser.actions.openInNewTab') }}</span>
+    </component>
+    <component
+      :is="menuItemComponent"
+      v-if="canOpenPane"
+      @select="emitAction('open-in-new-pane')"
     >
-      <TooltipTrigger as-child>
-        <Button
-          variant="ghost"
-          size="xs"
-          @click="handleCutClick"
-        >
-          <FolderInputIcon :size="16" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent class="file-browser-actions-menu__tooltip">
-        <div class="file-browser-actions-menu__tooltip-row">
-          {{ t('fileBrowser.actions.move') }}
-          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('cut') }}</ContextMenuShortcut>
-        </div>
-      </TooltipContent>
-    </Tooltip>
-    <Tooltip v-if="isActionVisible('link') && linkCreationOptions.length > 0">
-      <DropdownMenu>
-        <TooltipTrigger as-child>
-          <DropdownMenuTrigger as-child>
-            <Button
-              variant="ghost"
-              size="xs"
-            >
-              <LinkIcon :size="16" />
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent class="file-browser-actions-menu__tooltip">
-          {{ t('fileBrowser.actions.createLink') }}
-        </TooltipContent>
-        <DropdownMenuContent
-          align="start"
-          side="bottom"
-          class="file-browser-actions-menu__link-dropdown"
-        >
-          <DropdownMenuItem
-            v-for="option in linkCreationOptions"
-            :key="option.kind"
-            @select="handleCreateLink(option.kind)"
-          >
-            <UnplugIcon
-              v-if="option.kind === 'shortcut'"
-              :size="14"
-            />
-            <LinkIcon
-              v-else
-              :size="14"
-            />
-            <span>{{ t(option.labelKey) }}</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </Tooltip>
-    <Tooltip
-      v-if="canPasteToSelectedDirectory"
+      <PanelRightOpenIcon :size="16" />
+      <span>{{ t('fileBrowser.actions.openInNewPane') }}</span>
+    </component>
+  </template>
+  <div
+    v-if="visibleQuickActions.length > 0"
+    class="file-browser-actions-menu__quick-actions"
+    role="group"
+    :aria-label="t('actions')"
+  >
+    <component
+      :is="menuItemComponent"
+      v-for="item in visibleQuickActions"
+      :key="item.action"
+      class="file-browser-actions-menu__quick-item"
+      :aria-label="item.label"
+      :text-value="item.label"
+      :title="[item.label, shortcutsStore.getShortcutLabel(item.shortcut)].filter(Boolean).join(' · ')"
+      :disabled="item.action === 'paste' && !canPaste"
+      @select="handleQuickAction(item.action)"
     >
-      <TooltipTrigger as-child>
-        <Button
-          variant="ghost"
-          size="xs"
-          @click="emitAction('paste')"
-        >
-          <ClipboardPasteIcon :size="16" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent class="file-browser-actions-menu__tooltip">
-        <div class="file-browser-actions-menu__tooltip-row">
-          {{ t('shortcuts.transferPreparedForCopying') }}
-          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('paste') }}</ContextMenuShortcut>
-        </div>
-      </TooltipContent>
-    </Tooltip>
-    <Tooltip
-      v-if="isActionVisible('delete')"
-    >
-      <TooltipTrigger as-child>
-        <Button
-          variant="ghost"
-          size="xs"
-          class="file-browser-actions-menu__action--danger"
-          @click="handleDeleteClick"
-        >
-          <ShredderIcon
-            v-if="isShiftHeld"
-            :size="16"
-          />
-          <Trash2Icon
-            v-else
-            :size="16"
-          />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent class="file-browser-actions-menu__tooltip">
-        <div class="file-browser-actions-menu__tooltip-row">
-          {{ t(trashTooltipKey) }}
-          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('delete') }}</ContextMenuShortcut>
-        </div>
-        <div class="file-browser-actions-menu__tooltip-row">
-          {{ t(deleteTooltipKey) }}
-          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('deletePermanently') }}</ContextMenuShortcut>
-        </div>
-      </TooltipContent>
-    </Tooltip>
+      <component
+        :is="item.icon"
+        :size="16"
+      />
+    </component>
   </div>
-  <component :is="menuSeparatorComponent" />
-  <FileBrowserOpenWithSubmenu
-    v-if="isActionVisible('open-with')"
-    :selected-entries="selectedEntries"
-    @open-custom-dialog="handleOpenCustomDialog"
+  <component
+    :is="menuSeparatorComponent"
+    v-if="visibleQuickActions.length > 0"
   />
-  <FileBrowserMoreOptionsSubmenu
-    v-if="!hasVirtualLocationSelection"
-    :selected-entries="selectedEntries"
-  />
-  <FileBrowserTerminalSubmenu
-    v-if="!hasVirtualLocationSelection"
-    :selected-entries="selectedEntries"
-    :is-shift-held="isShiftHeld"
-  />
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('share')"
+    @select="emitAction('share')"
+  >
+    <Share2Icon :size="16" />
+    <span>{{ t('fileBrowser.actions.share') }}</span>
+  </component>
   <FileBrowserArchiveSubmenu
     v-if="!hasVirtualLocationSelection"
     :selected-entries="selectedEntries"
   />
   <component
     :is="menuItemComponent"
+    v-if="isActionVisible('copy-path')"
+    @select="emitAction('copy-path')"
+  >
+    <CopyIcon :size="16" />
+    <span>{{ t('fileBrowser.actions.copyAsPath') }}</span>
+  </component>
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('properties')"
+    @select="emitAction('properties')"
+  >
+    <InfoIcon :size="16" />
+    <span>{{ t('fileBrowser.actions.properties') }}</span>
+    <ContextMenuShortcut v-if="shortcutsStore.getShortcutLabel('properties')">
+      {{ shortcutsStore.getShortcutLabel('properties') }}
+    </ContextMenuShortcut>
+  </component>
+  <component :is="menuSeparatorComponent" />
+  <component
+    :is="menuItemComponent"
     v-if="isActionVisible('quick-view')"
-    class="file-browser-actions-menu__item-with-shortcut"
     @select="emitAction('quick-view')"
   >
     <EyeIcon :size="16" />
@@ -380,7 +329,6 @@ function handleCreateLink(linkKind: LinkCreationKind) {
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('print')"
-    class="file-browser-actions-menu__item-with-shortcut"
     @select="emitAction('print')"
   >
     <PrinterIcon :size="16" />
@@ -391,53 +339,12 @@ function handleCreateLink(linkKind: LinkCreationKind) {
   </component>
   <component
     :is="menuItemComponent"
-    v-if="isActionVisible('open-in-new-tab')"
-    @select="emitAction('open-in-new-tab')"
-  >
-    <SquarePlusIcon :size="16" />
-    <span>{{ t('fileBrowser.actions.openInNewTab') }}</span>
-  </component>
-  <component
-    :is="menuItemComponent"
     v-if="isActionVisible('disconnect')"
     @select="emitAction('disconnect')"
   >
     <UnplugIcon :size="16" />
     <span>{{ t('disconnect') }}</span>
   </component>
-  <component
-    :is="menuItemComponent"
-    v-if="isActionVisible('copy-path')"
-    @select="emitAction('copy-path')"
-  >
-    <CopyIcon :size="16" />
-    <span>{{ t('settings.addressBar.copyPathToClipboard') }}</span>
-  </component>
-  <FileBrowserNewSubmenu
-    v-if="selectionStats.hasDirectories && !hasVirtualLocationSelection"
-    @action="emitAction"
-  />
-  <component
-    :is="menuItemComponent"
-    v-if="isActionVisible('share')"
-    @select="emitAction('share')"
-  >
-    <Share2Icon :size="16" />
-    <span>{{ t('fileBrowser.actions.share') }}</span>
-  </component>
-  <component
-    :is="menuItemComponent"
-    v-if="isActionVisible('properties')"
-    class="file-browser-actions-menu__item-with-shortcut"
-    @select="emitAction('properties')"
-  >
-    <InfoIcon :size="16" />
-    <span>{{ t('fileBrowser.actions.properties') }}</span>
-    <ContextMenuShortcut v-if="shortcutsStore.getShortcutLabel('properties')">
-      {{ shortcutsStore.getShortcutLabel('properties') }}
-    </ContextMenuShortcut>
-  </component>
-  <component :is="menuSeparatorComponent" />
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('toggle-favorite')"
@@ -471,43 +378,90 @@ function handleCreateLink(linkKind: LinkCreationKind) {
       @reorder-tags="setTags"
     />
   </div>
+  <ContextMenuSub v-if="!hasVirtualLocationSelection || $slots['quick-actions']">
+    <ContextMenuSubTrigger>
+      <EllipsisIcon :size="16" />
+      <span>{{ t('vela.commandBar.more') }}</span>
+    </ContextMenuSubTrigger>
+    <ContextMenuSubContent>
+      <template v-if="isBackgroundContext">
+        <FileBrowserOpenWithSubmenu
+          v-if="isActionVisible('open-with')"
+          :selected-entries="selectedEntries"
+          @open-custom-dialog="emit('openCustomDialog')"
+        />
+        <ContextMenuItem
+          v-if="canOpenTab"
+          @select="emitAction('open-in-new-tab')"
+        >
+          <SquarePlusIcon :size="16" />
+          <span>{{ t('fileBrowser.actions.openInNewTab') }}</span>
+        </ContextMenuItem>
+        <ContextMenuItem
+          v-for="item in directoryActions"
+          :key="item.action"
+          @select="handleQuickAction(item.action)"
+        >
+          <component
+            :is="item.icon"
+            :size="16"
+          />
+          <span>{{ item.label }}</span>
+        </ContextMenuItem>
+      </template>
+      <FileBrowserNewSubmenu
+        v-else-if="selectionStats.hasDirectories && !hasVirtualLocationSelection"
+        @action="emitAction"
+      />
+      <FileBrowserTerminalSubmenu
+        v-if="!hasVirtualLocationSelection"
+        :selected-entries="selectedEntries"
+        :is-shift-held="isShiftHeld"
+      />
+      <ContextMenuSub v-if="isActionVisible('link') && linkCreationOptions.length > 0">
+        <ContextMenuSubTrigger>
+          <LinkIcon :size="16" />
+          <span>{{ t('fileBrowser.actions.createLink') }}</span>
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent>
+          <ContextMenuItem
+            v-for="option in linkCreationOptions"
+            :key="option.kind"
+            @select="emit('createLink', option.kind)"
+          >
+            <component
+              :is="option.kind === 'shortcut' ? UnplugIcon : LinkIcon"
+              :size="16"
+            />
+            <span>{{ t(option.labelKey) }}</span>
+          </ContextMenuItem>
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+      <FileBrowserMoreOptionsSubmenu
+        v-if="!hasVirtualLocationSelection"
+        :selected-entries="selectedEntries"
+      />
+      <slot name="quick-actions" />
+    </ContextMenuSubContent>
+  </ContextMenuSub>
 </template>
 
 <style>
 .file-browser-actions-menu__quick-actions {
   display: flex;
-  justify-content: flex-start;
-  gap: 4px;
-}
-
-.file-browser-actions-menu__link-dropdown {
-  min-width: 160px;
-}
-
-.file-browser-actions-menu__action--danger:hover {
-  color: hsl(var(--destructive));
-}
-
-.file-browser-actions-menu__tooltip {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.file-browser-actions-menu__tooltip-row {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  padding: var(--vela-space-2) var(--vela-space-3);
+  gap: var(--vela-space-2);
+}
+
+.file-browser-actions-menu__quick-actions .file-browser-actions-menu__quick-item {
+  width: var(--vela-control);
+  height: var(--vela-control);
+  justify-content: center;
+  padding: 0;
 }
 
 .file-browser-actions-menu__tag-selector {
-  padding: 6px 0;
-}
-
-.file-browser-actions-menu__item-with-shortcut {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  padding: var(--vela-space-3) 0;
 }
 </style>

@@ -420,6 +420,12 @@ export function useImageThumbnails() {
     }
   }
 
+  function forgetImageThumbnail(entry: DirEntry): void {
+    cancelImageThumbnail(entry);
+    const key = getImageThumbnailKey(entry, normalizeImageThumbnailMaxDimension());
+    delete imageThumbnails.value[key];
+  }
+
   function clearThumbnails() {
     thumbnailGeneration += 1;
     imageThumbnails.value = {};
@@ -445,6 +451,7 @@ export function useImageThumbnails() {
     getImageThumbnailPlaceholder,
     shouldShowImageThumbnailFallback,
     cancelImageThumbnail,
+    forgetImageThumbnail,
     clearThumbnails,
   };
 }

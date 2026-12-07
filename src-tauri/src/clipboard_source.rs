@@ -14,6 +14,8 @@ const CLIPBOARD_SOURCE_CACHE_TTL: Duration = Duration::from_secs(3);
 struct CachedClipboardSourceContext {
     context: ClipboardSourceContext,
     captured_at: Instant,
+    #[cfg(windows)]
+    sequence: u32,
 }
 
 static CLIPBOARD_SOURCE_CACHE: Lazy<Mutex<Option<CachedClipboardSourceContext>>> =
@@ -29,36 +31,60 @@ pub struct ClipboardSourceContext {
 }
 
 #[tauri::command]
-pub async fn get_clipboard_source_context() -> ClipboardSourceContext {
-    if let Some(context) = get_recent_cached_clipboard_source_context() {
-        return context;
+pub async fn get_clipboard_source_context(token: Option<String>) -> ClipboardSourceContext {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(move || {
+        use crate::clipboard_watcher::clipboard_sequence_number;
+
+        let sequence = clipboard_sequence_number();
+        if token.is_some_and(|token| token.parse::<u32>().ok() != Some(sequence)) {
+            return ClipboardSourceContext::default();
+        }
+
+        let mut context = get_recent_cached_clipboard_source_context(sequence)
+            .unwrap_or_else(capture_clipboard_source_context);
+        context.process_icon_url = context
+            .process_path
+            .as_deref()
+            .and_then(resolve_process_icon_url);
+        if clipboard_sequence_number() == sequence {
+            context
+        } else {
+            ClipboardSourceContext::default()
+        }
+    })
+    .await
+    .unwrap_or_default();
+    #[cfg(not(windows))]
+    {
+        let _ = token;
+        get_recent_cached_clipboard_source_context().unwrap_or_default()
     }
-
-    tauri::async_runtime::spawn_blocking(get_clipboard_source_context_sync)
-        .await
-        .unwrap_or_default()
 }
 
-pub fn snapshot_clipboard_source_context() -> ClipboardSourceContext {
-    let context = get_clipboard_source_context_sync();
-    cache_clipboard_source_context(context.clone());
-    context
-}
-
-fn cache_clipboard_source_context(context: ClipboardSourceContext) {
+pub fn snapshot_clipboard_source_context(#[cfg(windows)] sequence: u32) {
+    let context = capture_clipboard_source_context();
     if let Ok(mut cache) = CLIPBOARD_SOURCE_CACHE.lock() {
         *cache = Some(CachedClipboardSourceContext {
             context,
             captured_at: Instant::now(),
+            #[cfg(windows)]
+            sequence,
         });
     }
 }
 
-fn get_recent_cached_clipboard_source_context() -> Option<ClipboardSourceContext> {
+fn get_recent_cached_clipboard_source_context(
+    #[cfg(windows)] sequence: u32,
+) -> Option<ClipboardSourceContext> {
     let cache = CLIPBOARD_SOURCE_CACHE.lock().ok()?;
     let cached = cache.as_ref()?;
 
     if cached.captured_at.elapsed() > CLIPBOARD_SOURCE_CACHE_TTL {
+        return None;
+    }
+    #[cfg(windows)]
+    if cached.sequence != sequence {
         return None;
     }
 
@@ -140,7 +166,7 @@ fn resolve_process_icon_url(process_path: &str) -> Option<String> {
 }
 
 #[cfg(windows)]
-fn get_clipboard_source_context_sync() -> ClipboardSourceContext {
+fn capture_clipboard_source_context() -> ClipboardSourceContext {
     use std::process;
     use windows::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
@@ -150,6 +176,12 @@ fn get_clipboard_source_context_sync() -> ClipboardSourceContext {
         let window_handle = GetForegroundWindow();
 
         if window_handle.0.is_null() {
+            return ClipboardSourceContext::default();
+        }
+
+        let mut process_id = 0u32;
+        GetWindowThreadProcessId(window_handle, Some(&mut process_id));
+        if process_id == 0 || process_id == process::id() {
             return ClipboardSourceContext::default();
         }
 
@@ -163,21 +195,10 @@ fn get_clipboard_source_context_sync() -> ClipboardSourceContext {
             None
         };
 
-        let mut process_id = 0u32;
-        GetWindowThreadProcessId(window_handle, Some(&mut process_id));
-
-        if process_id == 0 || process_id == process::id() {
-            return ClipboardSourceContext::default();
-        }
-
         let process_path = get_windows_process_image_path(process_id);
         let process_name = process_path
             .as_ref()
             .and_then(|path| executable_base_name(path));
-        let process_icon_url = process_path
-            .as_ref()
-            .and_then(|path| resolve_process_icon_url(path));
-
         if window_title.is_none() && process_name.is_none() {
             return ClipboardSourceContext::default();
         }
@@ -186,13 +207,13 @@ fn get_clipboard_source_context_sync() -> ClipboardSourceContext {
             window_title,
             process_name,
             process_path,
-            process_icon_url,
+            process_icon_url: None,
         }
     }
 }
 
 #[cfg(not(windows))]
-fn get_clipboard_source_context_sync() -> ClipboardSourceContext {
+fn capture_clipboard_source_context() -> ClipboardSourceContext {
     ClipboardSourceContext::default()
 }
 
@@ -223,9 +244,9 @@ mod tests {
     #[test]
     #[cfg(not(windows))]
     fn non_windows_source_lookup_returns_empty_context() {
-        use super::get_clipboard_source_context_sync;
+        use super::capture_clipboard_source_context;
 
-        let context = get_clipboard_source_context_sync();
+        let context = capture_clipboard_source_context();
         assert!(context.window_title.is_none());
         assert!(context.process_name.is_none());
     }

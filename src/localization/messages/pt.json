@@ -22,7 +22,8 @@
     "navigator": "Explorador",
     "dashboard": "Painel",
     "notes": "Notas",
-    "settings": "Configuração"
+    "settings": "Configuração",
+    "gallery": "Galeria"
   },
   "language": {
     "language": "Idioma"
@@ -1100,7 +1101,10 @@
       "openInNewTab": "Abrir em nova aba",
       "addToFavorites": "Adicionar aos favoritos",
       "removeFromFavorites": "Remover dos favoritos",
-      "createLink": "Criar link"
+      "createLink": "Criar link",
+      "open": "Abrir",
+      "openInNewPane": "Abrir em novo painel",
+      "copyAsPath": "Copiar como caminho"
     },
     "linkTypes": {
       "symlink": "Link simbólico",
@@ -1202,7 +1206,8 @@
     "propertyDetails": {
       "owner": "Proprietário: {name}",
       "group": "Grupo: {name}",
-      "permissions": "Permissões: {symbolicMode} ({mode})"
+      "permissions": "Permissões: {symbolicMode} ({mode})",
+      "moreItems": "Mais {count} item | Mais {count} itens"
     },
     "clipboardReadFailed": "Não foi possível ler a área de transferência. Tente colar novamente.",
     "groups": {
@@ -1223,6 +1228,7 @@
       "gigantic": "Gigantesco (> 4 GB)",
       "otherNames": "Outros"
     },
+    "linkNeedsParent": "É preciso ter uma pasta pai para criar um link.",
     "invalidNameHint": "Um nome não pode estar vazio nem conter \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
@@ -1352,7 +1358,28 @@
       "notYet": "Ainda não disponível."
     },
     "searchFolder": "Pesquisar em {name}",
-    "details": "Detalhes"
+    "details": "Detalhes",
+    "home": {
+      "recentFiles": "Arquivos recentes",
+      "greeting": "Boas-vindas, {name}."
+    },
+    "gallery": {
+      "mediaType": "Tipo de mídia",
+      "filters": {
+        "all": "Todos",
+        "photos": "Fotos",
+        "videos": "Vídeos"
+      },
+      "search": "Pesquisar na galeria",
+      "refresh": "Atualizar a galeria",
+      "folders": "Pastas da galeria",
+      "addFolder": "Adicionar pasta",
+      "removeFolder": "Remover {path} da galeria",
+      "readFailed": "Não foi possível ler algumas pastas da galeria.",
+      "empty": "Nenhuma foto ou vídeo encontrado.",
+      "itemCount": "{count} item | {count} itens",
+      "sourceLimit": "Alguns itens da galeria não estão visíveis."
+    }
   },
   "undoHistory": {
     "changedSince": "“{name}” foi alterado no disco desde então, por isso ficou como está."

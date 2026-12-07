@@ -29,7 +29,9 @@ import { arePathsEquivalent, getSharedSourceDirectory } from '@/utils/file-opera
 import { getRenameConflictError } from '@/utils/rename-conflict';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
-import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
+import { openNavigatorNavigablePath, openNavigatorPathInNewPane } from '@/utils/open-navigator-directory';
+import { showFileManagerProperties } from '@/utils/file-manager-requests';
+import { useItemOpener } from '@/composables/use-item-opener';
 import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
 import { planDeleteJobs } from '@/utils/recycle-bin-delete';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -40,6 +42,7 @@ import { isValidFileName } from '@/utils/is-valid-file-name';
 
 export function useDirEntryActions() {
   const { t } = useI18n();
+  const { openItem } = useItemOpener();
   const platformStore = usePlatformStore();
   const router = useRouter();
   const workspacesStore = useWorkspacesStore();
@@ -290,7 +293,7 @@ export function useDirEntryActions() {
         await userStatsStore.removeFromFavorites(entry.path);
       }
       else if (!userStatsStore.isFavorite(entry.path)) {
-        await userStatsStore.addToFavorites(entry.path);
+        await userStatsStore.addToFavorites(entry.path, entry.is_file);
       }
     }
 
@@ -344,7 +347,8 @@ export function useDirEntryActions() {
   }
 
   async function openProperties(entries: DirEntry[]) {
-    if (!platformStore.isWindows || entries.length === 0) {
+    if (platformStore.isLinux) {
+      await showFileManagerProperties(entries.map(entry => entry.path));
       return;
     }
 
@@ -381,6 +385,12 @@ export function useDirEntryActions() {
     if (entries.length === 0) return;
 
     switch (action) {
+      case 'open':
+        void openItem(entries[0].path, entries[0].is_file);
+        break;
+      case 'open-in-new-pane':
+        openNavigatorPathInNewPane(router, entries[0].path);
+        break;
       case 'copy':
         copyItems(entries);
         break;

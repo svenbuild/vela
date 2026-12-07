@@ -22,7 +22,8 @@
     "navigator": "Navigator",
     "dashboard": "Nadzorna plošča",
     "notes": "Opombe",
-    "settings": "Nastavitve"
+    "settings": "Nastavitve",
+    "gallery": "Galerija"
   },
   "language": {
     "language": "Jezik"
@@ -1135,7 +1136,10 @@
       "openInNewTab": "Odpri v novem zavihku",
       "addToFavorites": "Dodaj med priljubljene",
       "removeFromFavorites": "Odstrani iz priljubljenih",
-      "createLink": "Ustvari povezavo"
+      "createLink": "Ustvari povezavo",
+      "open": "Odpri",
+      "openInNewPane": "Odpri v novem podoknu",
+      "copyAsPath": "Kopiraj kot pot"
     },
     "linkTypes": {
       "symlink": "Simbolična povezava",
@@ -1237,7 +1241,8 @@
     "propertyDetails": {
       "owner": "Lastnik: {name}",
       "group": "Skupina: {name}",
-      "permissions": "Dovoljenja: {symbolicMode} ({mode})"
+      "permissions": "Dovoljenja: {symbolicMode} ({mode})",
+      "moreItems": "Preostalo število elementov: {count}"
     },
     "clipboardReadFailed": "Odložišča ni bilo mogoče prebrati. Poskusite znova prilepiti.",
     "groups": {
@@ -1258,6 +1263,7 @@
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
     },
+    "linkNeedsParent": "Za ustvarjanje povezave je potrebna nadrejena mapa.",
     "invalidNameHint": "Ime ne sme biti prazno in ne sme vsebovati \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
@@ -1352,7 +1358,28 @@
       "notYet": "Še ni na voljo."
     },
     "searchFolder": "Išči v {name}",
-    "details": "Podrobnosti"
+    "details": "Podrobnosti",
+    "home": {
+      "recentFiles": "Nedavne datoteke",
+      "greeting": "Pozdravljeni, {name}."
+    },
+    "gallery": {
+      "mediaType": "Vrsta predstavnosti",
+      "filters": {
+        "all": "Vse",
+        "photos": "Fotografije",
+        "videos": "Videoposnetki"
+      },
+      "search": "Išči v galeriji",
+      "refresh": "Osveži galerijo",
+      "folders": "Mape galerije",
+      "addFolder": "Dodaj mapo",
+      "removeFolder": "Odstrani {path} iz galerije",
+      "readFailed": "Nekaterih map galerije ni bilo mogoče prebrati.",
+      "empty": "Ni fotografij ali videoposnetkov.",
+      "itemCount": "Število elementov: {count}",
+      "sourceLimit": "Prikazani niso vsi elementi galerije."
+    }
   },
   "undoHistory": {
     "changedSince": "„{name}“ se je medtem spremenil na disku, zato je ostal nespremenjen."

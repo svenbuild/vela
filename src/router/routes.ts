@@ -4,7 +4,7 @@
 
 import HomePage from '@/modules/home/pages/home.vue';
 import {
-  FolderClosedIcon, HomeIcon, BookmarkIcon, SettingsIcon, XIcon,
+  FolderClosedIcon, HomeIcon, ImagesIcon, BookmarkIcon, SettingsIcon, XIcon,
 } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
@@ -34,7 +34,7 @@ export const fileDialogRoute: RouteRecordRaw = {
 };
 
 // Pages Vela shows in the navigation pane but does not have yet (docs/ROADMAP.md).
-export const placeholderRoutes: RouteRecordRaw[] = ['gallery', 'trash'].map(name => ({
+export const placeholderRoutes: RouteRecordRaw[] = ['trash'].map(name => ({
   path: `/${name}`,
   name,
   component: () => import('@/modules/placeholder/pages/placeholder.vue'),
@@ -46,6 +46,12 @@ export const routes: Array<RouteRecordRaw & { icon: typeof XIcon }> = [
     name: 'home',
     icon: HomeIcon,
     component: HomePage,
+  },
+  {
+    path: '/gallery',
+    name: 'gallery',
+    icon: ImagesIcon,
+    component: () => import('@/modules/gallery/pages/gallery.vue'),
   },
   {
     path: '/navigator',

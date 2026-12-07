@@ -468,10 +468,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   {
     id: 'print',
     labelKey: 'shortcuts.printSelectedFile',
-    defaultKeys: {
-      ctrl: true,
-      key: 'o',
-    },
+    defaultKeys: { key: '' },
     scope: 'navigator',
     conditions: {
       inputFieldIsActive: false,

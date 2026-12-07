@@ -22,7 +22,8 @@
     "navigator": "Navigateur",
     "dashboard": "Tableau de bord",
     "notes": "Notes",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "gallery": "Galerie"
   },
   "language": {
     "language": "Langue"
@@ -1103,7 +1104,10 @@
       "openInNewTab": "Ouvrir dans un nouvel onglet",
       "addToFavorites": "Ajouter aux favoris",
       "removeFromFavorites": "Retirer des favoris",
-      "createLink": "Créer un lien"
+      "createLink": "Créer un lien",
+      "open": "Ouvrir",
+      "openInNewPane": "Ouvrir dans un nouveau volet",
+      "copyAsPath": "Copier en tant que chemin"
     },
     "linkTypes": {
       "symlink": "Lien symbolique",
@@ -1203,7 +1207,8 @@
     "propertyDetails": {
       "owner": "Propriétaire : {name}",
       "group": "Groupe : {name}",
-      "permissions": "Autorisations : {symbolicMode} ({mode})"
+      "permissions": "Autorisations : {symbolicMode} ({mode})",
+      "moreItems": "{count} élément de plus | {count} éléments de plus"
     },
     "clipboardReadFailed": "Impossible de lire le presse-papiers. Réessayez de coller.",
     "groups": {
@@ -1224,6 +1229,7 @@
       "gigantic": "Gigantesque (> 4 GB)",
       "otherNames": "Autres"
     },
+    "linkNeedsParent": "La création d’un lien nécessite un dossier parent.",
     "invalidNameHint": "Un nom ne peut pas être vide ni contenir \\ / : * ? \" < > {'|'}"
   },
   "openWith": {
@@ -1352,7 +1358,28 @@
       "notYet": "Pas encore disponible."
     },
     "searchFolder": "Rechercher dans {name}",
-    "details": "Détails"
+    "details": "Détails",
+    "home": {
+      "recentFiles": "Fichiers récents",
+      "greeting": "Bienvenue, {name}."
+    },
+    "gallery": {
+      "mediaType": "Type de média",
+      "filters": {
+        "all": "Tous",
+        "photos": "Photos",
+        "videos": "Vidéos"
+      },
+      "search": "Rechercher dans la galerie",
+      "refresh": "Actualiser la galerie",
+      "folders": "Dossiers de la galerie",
+      "addFolder": "Ajouter un dossier",
+      "removeFolder": "Retirer {path} de la galerie",
+      "readFailed": "Impossible de lire certains dossiers de la galerie.",
+      "empty": "Aucune photo ni vidéo trouvée.",
+      "itemCount": "{count} élément | {count} éléments",
+      "sourceLimit": "Certains éléments de la galerie ne sont pas affichés."
+    }
   },
   "undoHistory": {
     "changedSince": "« {name} » a été modifié sur le disque depuis, il est donc laissé tel quel."

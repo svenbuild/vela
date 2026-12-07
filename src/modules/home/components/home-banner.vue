@@ -17,6 +17,8 @@ import {
   ImageIcon,
 } from '@lucide/vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useUserPathsStore } from '@/stores/storage/user-paths';
+import { getPathDisplayName } from '@/utils/normalize-path';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
 
 const BackgroundManagerDialog = defineAsyncComponent(
@@ -59,6 +61,8 @@ const dateText = computed(() => now.value.toLocaleDateString(locale.value, {
   month: 'long',
 }));
 const userSettingsStore = useUserSettingsStore();
+const pathsStore = useUserPathsStore();
+const userName = computed(() => getPathDisplayName(pathsStore.userPaths.homeDir));
 const appStateStore = useAppStateStore();
 const appWindowStore = useAppWindowStore();
 const {
@@ -302,6 +306,12 @@ function preventPopoverClose(event: Event) {
       <div class="vela-label home-banner__date">
         {{ dateText }}
       </div>
+      <p
+        v-if="userName"
+        class="home-banner__greeting"
+      >
+        {{ t('vela.home.greeting', { name: userName }) }}
+      </p>
     </div>
 
     <div class="home-banner__actions">
@@ -501,9 +511,15 @@ function preventPopoverClose(event: Event) {
   inset-inline-start: var(--vela-banner-inset);
 }
 
-.home-banner__time {
+.home-banner__clock .home-banner__time {
   color: var(--vela-fg);
   font-size: var(--vela-dot-lg);
+}
+
+.home-banner__greeting {
+  color: var(--vela-fg);
+  font-size: var(--vela-text-2xl);
+  font-weight: 300;
 }
 
 .home-banner__actions {

@@ -30,6 +30,9 @@ export const RAW_IMAGE_EXTENSIONS: readonly string[] = [
   'rw2', 'rwl', 'sr2', 'srf', 'srw',
 ];
 
+export const QUICK_VIEW_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'tiff', 'tif', 'avif', ...RAW_IMAGE_EXTENSIONS];
+export const QUICK_VIEW_VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'ogv', 'mov', 'avi', 'mkv', 'm4v', 'wmv', 'flv'];
+
 export const FILE_EXTENSIONS: Record<string, readonly string[]> = {
   IMAGE: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico', 'tiff', 'tif', ...RAW_IMAGE_EXTENSIONS],
   VIDEO: ['mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', 'mpeg', 'mpg'],

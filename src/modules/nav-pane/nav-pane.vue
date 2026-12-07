@@ -22,12 +22,13 @@ import { useDrives } from '@/modules/home/composables';
 import { getIconComponent, useUserDirectories } from '@/modules/home/composables/use-user-directories';
 import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
 import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
-import { guessPathIsFile } from '@/utils/dashboard-item-is-file';
+import { isFavoriteFile } from '@/utils/dashboard-item-is-file';
 import { resolveDirEntry } from '@/utils/virtual-locations';
 import { NETWORK_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { getPathDisplayName } from '@/utils/normalize-path';
-import type { DriveInfo } from '@/types/drive-info';
+import { DirEntryInteractive } from '@/components/dir-entry-interactive';
+import type { DriveEntryMetadata, DriveInfo } from '@/types/drive-info';
 
 type NavPaneItem = {
   key: string;
@@ -36,6 +37,7 @@ type NavPaneItem = {
   route?: string;
   path?: string;
   isFile?: boolean;
+  driveMetadata?: DriveEntryMetadata;
   tag?: string;
   meter?: {
     lit: number;
@@ -83,7 +85,7 @@ const quickAccessItems = computed<NavPaneItem[]>(() => {
   const favorites = userStatsStore.favorites
     .filter(favorite => !directories.some(directory => arePathsEquivalent(directory.path, favorite.path)))
     .map((favorite) => {
-      const isFile = guessPathIsFile(getPathDisplayName(favorite.path));
+      const isFile = isFavoriteFile(favorite);
 
       return {
         key: `fav:${favorite.path}`,
@@ -100,10 +102,13 @@ const quickAccessItems = computed<NavPaneItem[]>(() => {
 function getDriveItem(drive: DriveInfo): NavPaneItem {
   const percentUsed = Math.min(100, Math.max(0, drive.percent_used));
 
+  const driveMetadata = createDriveEntryMetadata(drive);
+
   return {
     key: `drive:${drive.path}`,
     label: drive.name.trim() || getPathDisplayName(drive.path) || drive.path,
-    icon: getDriveIconComponent(createDriveEntryMetadata(drive)),
+    icon: getDriveIconComponent(driveMetadata),
+    driveMetadata,
     path: drive.path,
     tag: drive.drive_type === 'Network' ? drive.file_system : undefined,
     meter: drive.drive_type === 'Network'
@@ -240,38 +245,43 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
         >
           {{ section.label }}
         </div>
-        <button
+        <component
+          :is="item.driveMetadata ? DirEntryInteractive : 'div'"
           v-for="item in section.items"
           :key="item.key"
-          type="button"
-          class="nav-pane__item"
-          :class="{ 'nav-pane__item--active': isActive(item) }"
-          :value="item.key"
-          :title="item.path"
-          @click="openItem(item)"
-          @mousedown="handleMouseDown($event, item)"
+          v-bind="item.driveMetadata ? { path: item.path, driveMetadata: item.driveMetadata, disableDropTarget: true } : {}"
         >
-          <component
-            :is="item.icon"
-            class="vela-icon nav-pane__icon"
-          />
-          <span class="nav-pane__text">{{ item.label }}</span>
-          <span
-            v-if="item.tag"
-            class="nav-pane__tag"
-          >{{ item.tag }}</span>
-          <span
-            v-if="item.meter"
-            class="vela-meter"
-            :class="{ 'vela-meter--alarm': item.meter.alarm }"
+          <button
+            type="button"
+            class="nav-pane__item"
+            :class="{ 'nav-pane__item--active': isActive(item) }"
+            :value="item.key"
+            :title="item.path"
+            @click="openItem(item)"
+            @mousedown.middle.stop="handleMouseDown($event, item)"
           >
-            <i
-              v-for="segment in METER_SEGMENTS"
-              :key="segment"
-              :class="{ 'vela-meter__lit': segment <= item.meter.lit }"
+            <component
+              :is="item.icon"
+              class="vela-icon nav-pane__icon"
             />
-          </span>
-        </button>
+            <span class="nav-pane__text">{{ item.label }}</span>
+            <span
+              v-if="item.tag"
+              class="nav-pane__tag"
+            >{{ item.tag }}</span>
+            <span
+              v-if="item.meter"
+              class="vela-meter"
+              :class="{ 'vela-meter--alarm': item.meter.alarm }"
+            >
+              <i
+                v-for="segment in METER_SEGMENTS"
+                :key="segment"
+                :class="{ 'vela-meter__lit': segment <= item.meter.lit }"
+              />
+            </span>
+          </button>
+        </component>
       </template>
     </div>
     <div class="nav-pane__bottom">
@@ -325,6 +335,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
 
 .nav-pane__item {
   display: flex;
+  width: 100%;
   height: var(--vela-row);
   flex: none;
   align-items: center;

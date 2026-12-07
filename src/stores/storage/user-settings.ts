@@ -208,6 +208,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       lastManualCancelTime: null,
     },
     UIZoomLevel: 1.0,
+    galleryFolders: [],
     showHomeBanner: true,
     homeBannerIndex: 0,
     homeBannerMediaId: DEFAULT_BACKGROUND_FILE_NAME,

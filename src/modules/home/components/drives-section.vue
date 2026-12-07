@@ -109,10 +109,6 @@ const mountButtonLabel = computed(() => (
 </template>
 
 <style>
-.drives-section {
-  margin-bottom: var(--vela-space-6);
-}
-
 .drives-section__header {
   display: flex;
   align-items: center;
