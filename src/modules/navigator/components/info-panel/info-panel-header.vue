@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNavigatorItemIcon } from '@/composables/use-navigator-item-icon';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
-import { getNetworkRootLabel, isWslPath } from '@/utils/normalize-path';
+import { getNetworkRootLabel, getPathDisplayName, isWslPath } from '@/utils/normalize-path';
+import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelLayout } from './composables/use-info-panel-layout';
 
@@ -48,6 +49,10 @@ const entryName = computed(() => {
 
   if (!entry) {
     return undefined;
+  }
+
+  if (isDriveListVirtualPath(entry.path)) {
+    return getPathDisplayName(entry.path, t);
   }
 
   return getNetworkRootLabel(entry.path) ?? entry.name;

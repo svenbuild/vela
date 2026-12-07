@@ -29,7 +29,7 @@ import { useDrives } from '@/modules/home/composables/use-drives';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 import { SEARCH_CONSTANTS } from '@/constants';
 import { DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS } from '@/stores/schemas/user-settings';
-import { canonicalizePath } from '@/utils/normalize-path';
+import { canonicalizePath, toNativePathSeparators } from '@/utils/normalize-path';
 
 const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
@@ -570,6 +570,7 @@ onUnmounted(() => {
               :options="ignoredPathsForDisplay"
               :model-value="ignoredPathsForDisplay"
               :min-width="400"
+              :format-option="toNativePathSeparators"
               allow-create
               @update:model-value="setIgnoredPaths"
               @create="addIgnoredPathFromFilter"
@@ -591,7 +592,7 @@ onUnmounted(() => {
                     :key="example.pathPattern"
                     class="global-search-settings__ignored-paths-help-row"
                   >
-                    <span class="shortcut">{{ example.pathPattern }}</span>
+                    <span class="shortcut">{{ toNativePathSeparators(example.pathPattern) }}</span>
                     <span>{{ t(example.descriptionKey) }}</span>
                   </div>
                 </div>

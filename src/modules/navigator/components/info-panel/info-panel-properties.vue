@@ -21,6 +21,7 @@ import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import type { DirEntry } from '@/types/dir-entry';
 import type { RelativeTimeTranslations } from '@/modules/navigator/components/file-browser/utils';
 import { getPathDisplayValue } from '@/utils/normalize-path';
+import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
 import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 import {
@@ -55,6 +56,9 @@ const { clockRef: relativeDateClock } = useRelativeDateDisplayClock(() => {
 
   return !!(entry.modified_time || entry.created_time);
 });
+
+// Network and Locations are lists of drives, not folders with a path or a size
+const isVirtualLocation = computed(() => !!props.selectedEntry && isDriveListVirtualPath(props.selectedEntry.path));
 
 const dirSizeInfo = computed(() => {
   if (!props.selectedEntry?.is_dir) return null;
@@ -179,10 +183,13 @@ const properties = computed<PropertyItem[]>(() => {
     title: t('mimeType'),
     value: entry.is_dir ? t('directory') : entry.mime || t('file'),
   });
-  items.push({
-    title: t('path'),
-    value: getPathDisplayValue(entry.path),
-  });
+
+  if (!isVirtualLocation.value) {
+    items.push({
+      title: t('path'),
+      value: getPathDisplayValue(entry.path),
+    });
+  }
 
   if (entry.is_dir && entry.item_count !== null) {
     items.push({
@@ -295,7 +302,7 @@ watch(
       class="info-panel-properties__list"
     >
       <div
-        v-if="selectedEntryWithMetadata?.is_file || selectedEntry?.is_dir"
+        v-if="selectedEntryWithMetadata?.is_file || (selectedEntry?.is_dir && !isVirtualLocation)"
         class="info-panel-properties__item info-panel-properties__item--size"
       >
         <div class="info-panel-properties__title">

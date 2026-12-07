@@ -21,10 +21,13 @@ const props = withDefaults(defineProps<{
   maxBadges?: number;
   allowCreate?: boolean;
   minWidth?: number;
+  /** Shown text of an option; the value itself stays unchanged */
+  formatOption?: (option: string) => string;
 }>(), {
   maxBadges: 2,
   allowCreate: false,
   minWidth: 200,
+  formatOption: (option: string) => option,
 });
 
 const emit = defineEmits<{
@@ -41,7 +44,7 @@ const selectedValues = computed(() => new Set(props.modelValue));
 const filteredOptions = computed(() => {
   const normalizedSearch = searchQuery.value.trim().toLowerCase();
   if (!normalizedSearch) return props.options;
-  return props.options.filter(option => option.toLowerCase().includes(normalizedSearch));
+  return props.options.filter(option => props.formatOption(option).toLowerCase().includes(normalizedSearch));
 });
 
 const canCreate = computed(() => {
@@ -49,7 +52,7 @@ const canCreate = computed(() => {
   const value = trimmedSearchQuery.value;
   if (value.length === 0) return false;
   const normalizedValue = value.toLowerCase();
-  return !props.options.some(option => option.toLowerCase() === normalizedValue);
+  return !props.options.some(option => props.formatOption(option).toLowerCase() === normalizedValue);
 });
 
 const selectedBadges = computed(() => {
@@ -102,7 +105,7 @@ function clearSearch() {
               :key="badge"
               class="faceted-filter__badge"
             >
-              {{ badge }}
+              {{ props.formatOption(badge) }}
             </span>
             <span
               v-if="selectedValues.size > props.maxBadges"
@@ -157,7 +160,7 @@ function clearSearch() {
               >
                 <CheckIcon class="faceted-filter__check" />
               </div>
-              <span class="faceted-filter__option-text">{{ option }}</span>
+              <span class="faceted-filter__option-text">{{ props.formatOption(option) }}</span>
             </CommandItem>
           </CommandGroup>
           <CommandSeparator v-if="$slots.footer" />
