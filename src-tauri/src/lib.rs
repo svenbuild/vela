@@ -61,6 +61,8 @@ use tauri::{Emitter, Manager};
 const VELA_AUTOSTART_CLI_FLAG: &str = "--vela-autostart";
 const AUXILIARY_WINDOW_RELEASE_EVENT: &str = "auxiliary-window:release";
 const PRINT_VIEW_NATIVE_CLOSE_REQUESTED_EVENT: &str = "print-view:native-close-requested";
+#[cfg(windows)]
+const MAIN_WINDOW_CLOSE_REQUESTED_EVENT: &str = "main-window:close-requested";
 
 fn handle_auxiliary_window_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     let label = window.label();
@@ -449,6 +451,8 @@ pub fn run() {
             webview_compositing::webview_compositing_disabled,
             system_tray::reload_webview,
             system_tray::update_tray_shortcut,
+            system_tray::quit,
+            system_tray::hide_main_window,
             init_global_shortcuts,
             dir_reader::read_dir,
             dir_reader::prepare_gallery_scan,
@@ -594,6 +598,15 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
+                    // The title bar button hides Vela to the tray without this event. On Windows
+                    // it only comes from outside (taskbar, Alt+F4, taskkill): the page saves and
+                    // quits, or hides while file operations still run.
+                    #[cfg(windows)]
+                    system_tray::request_close(
+                        window.app_handle(),
+                        MAIN_WINDOW_CLOSE_REQUESTED_EVENT,
+                    );
+                    #[cfg(not(windows))]
                     let _ = window.hide();
                     api.prevent_close();
                 } else if is_file_dialog_window(window.label()) {

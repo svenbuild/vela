@@ -47,7 +47,7 @@ case $1 in
     bin=$(realpath "$2") profile=$(realpath "$3") fixture_home=$(realpath "$4")
     shift 4
     display=${PERF_DISPLAY:?Set PERF_DISPLAY to an unused display, for example :178}
-    if [[ ! $display =~ ^:[1-9][0-9]*$ || -e /tmp/.X11-unix/X${display#:} || -e /tmp/.X${display#:}-lock ]]; then
+    if [[ ! $display =~ ^:([2-9]|[1-9][0-9]+)$ || -e /tmp/.X11-unix/X${display#:} || -e /tmp/.X${display#:}-lock ]]; then
       echo "Display must be an unused private X server: $display" >&2
       exit 1
     fi

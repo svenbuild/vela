@@ -2,7 +2,12 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { getPathDisplayValue, getPathSegments, isUncPath } from '@/utils/normalize-path';
+import {
+  getNormalizedPathDisplayValue,
+  getPathSegments,
+  isUncPath,
+  toNativePathSeparators,
+} from '@/utils/normalize-path';
 
 const ELLIPSIS = '…';
 const DEFAULT_MAX_LENGTH = 44;
@@ -35,8 +40,10 @@ function getRootPrefix(path: string): string {
 
 /** Keeps the first directory, the parent directory and the name, and drops the directories between them. */
 export function shortenPath(path: string, maxLength = DEFAULT_MAX_LENGTH): string {
-  const displayPath = getPathDisplayValue(path);
+  return toNativePathSeparators(shortenNormalizedPath(getNormalizedPathDisplayValue(path), maxLength));
+}
 
+function shortenNormalizedPath(displayPath: string, maxLength: number): string {
   if (displayPath.length <= maxLength) {
     return displayPath;
   }
