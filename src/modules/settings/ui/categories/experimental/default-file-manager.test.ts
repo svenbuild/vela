@@ -77,9 +77,32 @@ describe('default file manager setting', () => {
     expect(invokeMock).toHaveBeenCalledWith('is_default_file_manager');
   });
 
-  it('does not show the Windows-only setting on other platforms', () => {
+  it('sets and resets the Linux default through the shared command', async () => {
     const platformStore = usePlatformStore();
     platformStore.currentPlatform = 'linux';
+    platformStore.supportsDefaultFileManager = true;
+    invokeMock.mockImplementation(async (command: string, args?: { enabled: boolean }) => (
+      command === 'set_default_file_manager' ? args?.enabled : false
+    ));
+
+    const wrapper = mount(DefaultFileManager);
+    await flushPromises();
+    await wrapper.get('[role="switch"]').trigger('click');
+    await flushPromises();
+
+    expect(invokeMock).toHaveBeenCalledWith('set_default_file_manager', { enabled: true });
+    expect(wrapper.get('[role="switch"]').attributes('aria-checked')).toBe('true');
+
+    await wrapper.get('[role="switch"]').trigger('click');
+    await flushPromises();
+
+    expect(invokeMock).toHaveBeenCalledWith('set_default_file_manager', { enabled: false });
+    expect(wrapper.get('[role="switch"]').attributes('aria-checked')).toBe('false');
+  });
+
+  it('does not show the setting on other platforms', () => {
+    const platformStore = usePlatformStore();
+    platformStore.currentPlatform = 'macos';
     platformStore.supportsDefaultFileManager = false;
 
     const wrapper = mount(DefaultFileManager);

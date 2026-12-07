@@ -80,9 +80,11 @@ onMounted(async () => {
 
 <template>
   <SettingsItem
-    v-if="platformStore.isWindows"
+    v-if="platformStore.isWindows || platformStore.isLinux"
     :title="t('settings.experimental.defaultFileManager.title')"
-    :description="t('settings.experimental.defaultFileManager.description')"
+    :description="platformStore.isLinux
+      ? t('settings.experimental.defaultFileManager.descriptionLinux')
+      : t('settings.experimental.defaultFileManager.description')"
     :icon="FolderOpenIcon"
   >
     <template #title-suffix>

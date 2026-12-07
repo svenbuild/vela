@@ -564,7 +564,8 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Nastavi Vela kot privzeti upravljalnik datotek",
-        "description": "Ta možnost spremeni sistemski register in lahko povzroči nepričakovane stranske učinke na vaši napravi. Nadaljujte na lastno odgovornost."
+        "description": "Ta možnost spremeni sistemski register in lahko povzroči nepričakovane stranske učinke na vaši napravi. Nadaljujte na lastno odgovornost.",
+        "descriptionLinux": "Mape in zahteve »Pokaži v mapi« iz drugih aplikacij odpre v Veli. Ko ga izklopite, se obnovi prejšnji upravitelj datotek."
       },
       "fileDialog": {
         "title": "Uporabi Vela za okna za odpiranje in shranjevanje",

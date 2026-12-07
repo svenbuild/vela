@@ -531,7 +531,8 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Đặt Vela làm trình quản lý tệp mặc định",
-        "description": "Tùy chọn này sửa đổi sổ đăng ký hệ thống và có thể gây ra tác dụng phụ ngoài ý muốn trên thiết bị của bạn. Hãy tiếp tục với rủi ro của riêng bạn."
+        "description": "Tùy chọn này sửa đổi sổ đăng ký hệ thống và có thể gây ra tác dụng phụ ngoài ý muốn trên thiết bị của bạn. Hãy tiếp tục với rủi ro của riêng bạn.",
+        "descriptionLinux": "Mở thư mục và các yêu cầu \"Hiển thị trong thư mục\" từ ứng dụng khác bằng Vela. Khi tắt, trình quản lý tệp trước đó sẽ được khôi phục."
       },
       "fileDialog": {
         "title": "Dùng Vela cho hộp thoại Mở và Lưu",

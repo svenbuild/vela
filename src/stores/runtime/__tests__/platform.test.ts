@@ -15,7 +15,7 @@ describe('platform capabilities', () => {
   });
 
   it('disables the default file manager integration on other platforms', () => {
-    expect(canUseDefaultFileManager('linux', true)).toBe(false);
+    expect(canUseDefaultFileManager('linux', true)).toBe(true);
     expect(canUseDefaultFileManager('macos', true)).toBe(false);
   });
 });

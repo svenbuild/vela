@@ -531,7 +531,8 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Establecer Vela como gestor de archivos predeterminado",
-        "description": "Esta opción modifica el registro del sistema y puede tener efectos secundarios inesperados en su dispositivo. Continúe bajo su propia responsabilidad."
+        "description": "Esta opción modifica el registro del sistema y puede tener efectos secundarios inesperados en su dispositivo. Continúe bajo su propia responsabilidad.",
+        "descriptionLinux": "Abre en Vela las carpetas y las solicitudes de «Mostrar en la carpeta» de otras aplicaciones. Al desactivarlo se restaura el gestor de archivos anterior."
       },
       "fileDialog": {
         "title": "Usar Vela para los diálogos de abrir y guardar",

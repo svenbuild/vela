@@ -531,7 +531,8 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela als Standard-Dateimanager festlegen",
-        "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort."
+        "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort.",
+        "descriptionLinux": "Öffnet Ordner und „Im Ordner anzeigen“-Anfragen anderer Apps in Vela. Beim Ausschalten wird der vorherige Dateimanager wiederhergestellt."
       },
       "fileDialog": {
         "title": "Vela für Öffnen- und Speichern-Dialoge verwenden",

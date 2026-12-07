@@ -490,20 +490,35 @@ pub fn default_file_manager_available() -> bool {
         default_file_manager_is_supported()
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        !crate::app_dirs::is_isolated()
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         false
     }
 }
 
 #[tauri::command]
-pub fn is_default_file_manager(app_handle: tauri::AppHandle) -> Result<bool, String> {
+pub async fn is_default_file_manager(app_handle: tauri::AppHandle) -> Result<bool, String> {
     #[cfg(windows)]
     {
         detect_default_file_manager(&app_handle)
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        let _ = app_handle;
+        tauri::async_runtime::spawn_blocking(
+            crate::system_integration::is_linux_default_file_manager,
+        )
+        .await
+        .map_err(|error| error.to_string())?
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = app_handle;
         Ok(false)
@@ -511,7 +526,7 @@ pub fn is_default_file_manager(app_handle: tauri::AppHandle) -> Result<bool, Str
 }
 
 #[tauri::command]
-pub fn set_default_file_manager(
+pub async fn set_default_file_manager(
     app_handle: tauri::AppHandle,
     enabled: bool,
 ) -> Result<bool, String> {
@@ -520,7 +535,15 @@ pub fn set_default_file_manager(
         apply_default_file_manager(&app_handle, enabled)
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        if crate::app_dirs::is_isolated() {
+            return Err("The default file manager is not changed in isolated test runs".into());
+        }
+        crate::system_integration::set_linux_default_file_manager(&app_handle, enabled).await
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = app_handle;
         let _ = enabled;

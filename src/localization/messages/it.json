@@ -531,7 +531,8 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Imposta Vela come file manager predefinito",
-        "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio."
+        "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio.",
+        "descriptionLinux": "Apre in Vela le cartelle e le richieste \"Mostra nella cartella\" delle altre app. Disattivandolo si ripristina il file manager precedente."
       },
       "fileDialog": {
         "title": "Usa Vela per le finestre Apri e Salva",

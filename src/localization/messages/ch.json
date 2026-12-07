@@ -531,7 +531,8 @@
     "experimental": {
       "defaultFileManager": {
         "title": "将 Vela 设为默认文件管理器",
-        "description": "此选项会修改系统注册表，并且可能会对您的设备产生意外的副作用。请自行承担风险后继续。"
+        "description": "此选项会修改系统注册表，并且可能会对您的设备产生意外的副作用。请自行承担风险后继续。",
+        "descriptionLinux": "在 Vela 中打开文件夹以及其他应用的“在文件夹中显示”请求。关闭后会恢复之前的文件管理器。"
       },
       "fileDialog": {
         "title": "使用 Vela 作为打开和保存对话框",

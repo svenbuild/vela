@@ -8,6 +8,7 @@ use super::{
 use gtk::prelude::{GtkWindowExt, WidgetExt};
 use serde::Serialize;
 use std::{
+    fs,
     io::ErrorKind,
     path::PathBuf,
     sync::{Mutex, PoisonError},
@@ -203,27 +204,155 @@ impl FileManager {
     }
 }
 
-fn setting_path() -> Result<PathBuf, String> {
+fn config_file(name: &str) -> Result<PathBuf, String> {
     dirs::config_dir()
         .map(|dir| {
             dir.join(VELA_DESKTOP.0.trim_end_matches(".desktop"))
-                .join("file-manager-service")
+                .join(name)
         })
         .ok_or_else(|| "Could not locate the configuration directory".into())
 }
 
-fn opted_in() -> bool {
-    setting_path().is_ok_and(|path| path.is_file())
+fn activation_path() -> Result<PathBuf, String> {
+    dirs::data_dir()
+        .map(|dir| {
+            dir.join("dbus-1/services")
+                .join(format!("{SERVICE}.service"))
+        })
+        .ok_or_else(|| "Could not locate the data directory".into())
+}
+
+fn activation_file() -> Option<String> {
+    let executable = std::env::var_os("APPIMAGE")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_exe().ok())?;
+    let executable = executable.to_str()?;
+    if executable.contains(['\'', '\\', '\n']) {
+        return None;
+    }
+    Some(format!(
+        "[D-BUS Service]\nName={SERVICE}\nExec='{executable}' {ACTIVATION_ARG}\n"
+    ))
+}
+
+fn is_own_activation_file(content: &str) -> bool {
+    content
+        .lines()
+        .any(|line| line.starts_with("Exec=") && line.ends_with(&format!(" {ACTIVATION_ARG}")))
+}
+
+fn read_optional(path: &std::path::Path) -> Result<Option<String>, String> {
+    match fs::read_to_string(path) {
+        Ok(content) => Ok(Some(content)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(format!("{}: {error}", path.display())),
+    }
+}
+
+fn remove_optional(path: &std::path::Path) -> Result<(), String> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("{}: {error}", path.display())),
+    }
+}
+
+/// Lets the session bus start Vela for FileManager1 calls. Another provider's file is kept.
+fn install_activation() -> Result<(), String> {
+    let path = activation_path()?;
+    let Some(content) = activation_file() else {
+        return Ok(());
+    };
+    match read_optional(&path)? {
+        Some(existing) if existing == content || !is_own_activation_file(&existing) => Ok(()),
+        _ => crate::utils::write_file_atomically(&path, content.as_bytes()),
+    }
+}
+
+fn remove_activation() -> Result<(), String> {
+    let path = activation_path()?;
+    match read_optional(&path)? {
+        Some(existing) if is_own_activation_file(&existing) => remove_optional(&path),
+        _ => Ok(()),
+    }
 }
 
 fn is_default() -> Result<bool, String> {
     Ok(mime::query_default(DIRECTORY_MIME)?.as_deref() == Some(VELA_DESKTOP.0))
 }
 
+/// Drops Vela from the user's directory default when no previous handler is known.
+fn without_vela_default(mimeapps: &str) -> String {
+    let mut section = "";
+    let mut result = String::new();
+    for line in mimeapps.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') {
+            section = trimmed;
+        } else if section == "[Default Applications]" {
+            if let Some(handlers) = trimmed.strip_prefix(&format!("{DIRECTORY_MIME}=")) {
+                let rest: Vec<_> = handlers
+                    .split(';')
+                    .filter(|handler| !handler.is_empty() && *handler != VELA_DESKTOP.0)
+                    .collect();
+                if !rest.is_empty() {
+                    result.push_str(&format!("{DIRECTORY_MIME}={};\n", rest.join(";")));
+                }
+                continue;
+            }
+        }
+        result.push_str(line);
+        result.push('\n');
+    }
+    result
+}
+
+fn restore_previous_default(previous: Option<String>) -> Result<(), String> {
+    if let Some(previous) = previous.filter(|previous| {
+        previous != VELA_DESKTOP.0 && crate::open_with::find_linux_desktop_file(previous).is_some()
+    }) {
+        return mime::set_default(&previous, DIRECTORY_MIME);
+    }
+    let path = dirs::config_dir()
+        .ok_or("Could not locate the configuration directory")?
+        .join("mimeapps.list");
+    if let Some(content) = read_optional(&path)? {
+        crate::utils::write_file_atomically(&path, without_vela_default(&content).as_bytes())?;
+    }
+    Ok(())
+}
+
+fn apply_default(enabled: bool) -> Result<(), String> {
+    let previous_path = config_file("previous-directory-handler")?;
+    if enabled {
+        if !is_default()? {
+            match mime::query_default(DIRECTORY_MIME)? {
+                Some(previous) => {
+                    crate::utils::write_file_atomically(&previous_path, previous.as_bytes())?
+                }
+                None => remove_optional(&previous_path)?,
+            }
+        }
+        mime::set_default(VELA_DESKTOP.0, DIRECTORY_MIME)?;
+        if let Err(error) = install_activation() {
+            log::warn!("Could not install the {SERVICE} activation file: {error}");
+        }
+        return Ok(());
+    }
+    let previous = read_optional(&previous_path)?.map(|previous| previous.trim().to_owned());
+    restore_previous_default(previous)?;
+    if is_default()? {
+        return Err(format!(
+            "{} is still the default for {DIRECTORY_MIME}",
+            VELA_DESKTOP.0
+        ));
+    }
+    remove_optional(&previous_path)?;
+    remove_activation()
+}
+
 pub fn skip_unconfigured_activation() -> bool {
-    std::env::args().skip(1).any(|arg| arg == ACTIVATION_ARG)
-        && !opted_in()
-        && !is_default().unwrap_or(false)
+    std::env::args().skip(1).any(|arg| arg == ACTIVATION_ARG) && !is_default().unwrap_or(false)
 }
 
 async fn claim(app: &AppHandle) -> Result<Connection, String> {
@@ -238,6 +367,10 @@ async fn claim(app: &AppHandle) -> Result<Connection, String> {
         .request_name_with_flags(SERVICE, enumflags2::BitFlags::empty())
         .await
         .map_err(|error| format!("Could not register {SERVICE}: {error}"))?;
+    // dbus-broker only sees new activation files after a reload.
+    if let Ok(proxy) = fdo::DBusProxy::new(&connection).await {
+        let _ = proxy.reload_config().await;
+    }
     Ok(connection)
 }
 
@@ -250,11 +383,17 @@ pub(super) fn setup(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         let state = app.state::<ServiceState>();
         let mut connection = state.connection.lock().await;
-        if opted_in()
-            || tauri::async_runtime::spawn_blocking(is_default)
-                .await
-                .is_ok_and(|result| result.unwrap_or(false))
-        {
+        let default = tauri::async_runtime::spawn_blocking(|| {
+            let default = is_default().unwrap_or(false);
+            // A package update can move the executable.
+            if let Err(error) = default.then(install_activation).unwrap_or(Ok(())) {
+                log::warn!("Could not update the {SERVICE} activation file: {error}");
+            }
+            default
+        })
+        .await
+        .unwrap_or(false);
+        if default {
             match claim(&app).await {
                 Ok(claimed) => *connection = Some(claimed),
                 Err(error) => log::warn!("{error}"),
@@ -263,96 +402,34 @@ pub(super) fn setup(app: &AppHandle) {
     });
 }
 
-#[tauri::command]
-pub async fn get_linux_default_file_manager() -> Result<Option<String>, String> {
-    tauri::async_runtime::spawn_blocking(|| mime::query_default(DIRECTORY_MIME))
-        .await
-        .map_err(|error| error.to_string())?
+pub fn is_linux_default_file_manager() -> Result<bool, String> {
+    is_default()
 }
 
-#[tauri::command]
-pub async fn set_linux_default_file_manager(app: AppHandle) -> Result<(), String> {
+pub async fn set_linux_default_file_manager(
+    app: &AppHandle,
+    enabled: bool,
+) -> Result<bool, String> {
     let state = app.state::<ServiceState>();
     let mut connection = state.connection.lock().await;
-    tauri::async_runtime::spawn_blocking(|| mime::set_default(VELA_DESKTOP.0, DIRECTORY_MIME))
+    tauri::async_runtime::spawn_blocking(move || apply_default(enabled))
         .await
         .map_err(|error| error.to_string())??;
-    if connection.is_none() {
-        match claim(&app).await {
+    if enabled && connection.is_none() {
+        match claim(app).await {
             Ok(claimed) => *connection = Some(claimed),
             Err(error) => log::warn!("{error}"),
         }
-    }
-    Ok(())
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FileManagerServiceStatus {
-    enabled: bool,
-    owns_name: bool,
-}
-
-#[tauri::command]
-pub async fn get_file_manager_service_status(app: AppHandle) -> FileManagerServiceStatus {
-    let state = app.state::<ServiceState>();
-    let connection = state.connection.lock().await;
-    let owns_name = if let Some(connection) = connection.as_ref() {
-        match fdo::DBusProxy::new(connection).await {
-            Ok(proxy) => proxy
-                .get_name_owner(SERVICE.try_into().expect("valid D-Bus name"))
-                .await
-                .is_ok_and(|owner| connection.unique_name() == Some(&owner)),
-            Err(_) => false,
-        }
-    } else {
-        false
-    };
-    FileManagerServiceStatus {
-        enabled: opted_in(),
-        owns_name,
-    }
-}
-
-#[tauri::command]
-pub async fn set_file_manager_service_enabled(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let state = app.state::<ServiceState>();
-    let mut connection = state.connection.lock().await;
-    let path = setting_path()?;
-    if enabled {
-        std::fs::create_dir_all(path.parent().unwrap()).map_err(|error| error.to_string())?;
-        match std::fs::File::create_new(&path) {
-            Ok(_) => {}
-            Err(error) if error.kind() == ErrorKind::AlreadyExists && path.is_file() => {}
-            Err(error) => return Err(error.to_string()),
-        }
-        if connection.is_none() {
-            *connection = Some(claim(&app).await?);
-        }
-    } else {
-        let default = tauri::async_runtime::spawn_blocking(is_default)
-            .await
-            .map_err(|error| error.to_string())?
-            .unwrap_or_else(|error| {
-                log::warn!("Could not check the default file manager: {error}");
-                false
-            });
-        match std::fs::remove_file(&path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == ErrorKind::NotFound => {}
-            Err(error) => return Err(error.to_string()),
-        }
-        if !default {
-            if let Some(claimed) = connection.as_ref() {
-                claimed
-                    .release_name(SERVICE)
-                    .await
-                    .map_err(|error| error.to_string())?;
-                *connection = None;
+    } else if !enabled {
+        if let Some(claimed) = connection.take() {
+            if let Err(error) = claimed.release_name(SERVICE).await {
+                log::warn!("Could not release {SERVICE}: {error}");
             }
         }
     }
-    Ok(())
+    tauri::async_runtime::spawn_blocking(is_default)
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -414,6 +491,33 @@ mod tests {
             ["vela", "file:///tmp/data%20folder", "/etc", "file:relative"].map(str::to_string);
         decode_cli_paths(&mut args);
         assert_eq!(args, ["vela", "/tmp/data folder", "/etc", "file:relative"]);
+    }
+
+    #[test]
+    fn reset_drops_only_the_vela_directory_default() {
+        let vela = VELA_DESKTOP.0;
+        let mimeapps = format!(
+            "[Added Associations]\ninode/directory={vela};\n\n[Default Applications]\ninode/directory={vela};thunar.desktop;\ntext/plain=editor.desktop\n"
+        );
+        assert_eq!(
+            without_vela_default(&mimeapps),
+            format!("[Added Associations]\ninode/directory={vela};\n\n[Default Applications]\ninode/directory=thunar.desktop;\ntext/plain=editor.desktop\n")
+        );
+        assert_eq!(
+            without_vela_default(&format!("[Default Applications]\ninode/directory={vela}\n")),
+            "[Default Applications]\n"
+        );
+    }
+
+    #[test]
+    fn activation_file_is_recognised_as_vela() {
+        assert!(is_own_activation_file(&activation_file().unwrap()));
+        assert!(is_own_activation_file(include_str!(
+            "../../../packaging/linux/org.freedesktop.FileManager1.service"
+        )));
+        assert!(!is_own_activation_file(
+            "[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=/usr/bin/nautilus --gapplication-service\n"
+        ));
     }
 
     #[test]
