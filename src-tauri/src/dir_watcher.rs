@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use crate::utils::normalize_path;
-use notify::{event::ModifyKind, Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{event::ModifyKind, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -24,9 +24,55 @@ const VOLUME_CHECK_INTERVAL: Duration = Duration::from_secs(2);
 
 enum WatcherMessage {
     Event(notify::Event),
-    /// Closes (`true`) or reopens (`false`) the folder handle, so its drive can be ejected.
-    Suspend(bool),
+    /// Closes the folder handle, so its drive can be ejected, and answers once it is closed.
+    Suspend(Sender<()>),
+    /// Opens the folder handle again after [`WatcherMessage::Suspend`] and refreshes the folder.
+    Resume,
     Stop,
+}
+
+/// Tells when the backend has closed a folder handle. Only Windows closes it later.
+#[cfg(windows)]
+type HandleClosed = Receiver<notify::windows::MetaEvent>;
+#[cfg(not(windows))]
+type HandleClosed = ();
+
+fn new_watcher(
+    handler: impl notify::EventHandler,
+) -> notify::Result<(RecommendedWatcher, HandleClosed)> {
+    #[cfg(windows)]
+    {
+        let (closed_sender, closed) = std::sync::mpsc::channel();
+        let watcher = notify::ReadDirectoryChangesWatcher::create(
+            Arc::new(Mutex::new(handler)),
+            closed_sender,
+        )?;
+        Ok((watcher, closed))
+    }
+    #[cfg(not(windows))]
+    {
+        let config = notify::Config::default().with_poll_interval(Duration::from_secs(1));
+        Ok((RecommendedWatcher::new(handler, config)?, ()))
+    }
+}
+
+fn close_watch(watcher: &mut RecommendedWatcher, path: &Path, closed: &HandleClosed) {
+    #[cfg(windows)]
+    while closed.try_recv().is_ok() {}
+    let _ = watcher.unwatch(path);
+    #[cfg(windows)]
+    {
+        let deadline = Instant::now() + Duration::from_secs(1);
+        while let Ok(event) =
+            closed.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        {
+            if matches!(event, notify::windows::MetaEvent::SingleWatchComplete) {
+                break;
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = closed;
 }
 
 type WatchRegistration = watch::Receiver<Option<Result<(), String>>>;
@@ -239,7 +285,7 @@ fn run_watcher_loop(
     app_handle: AppHandle,
     watched_path: String,
     watcher_id: u64,
-    mut watcher: RecommendedWatcher,
+    (mut watcher, closed): (RecommendedWatcher, HandleClosed),
     mut volume_monitor: VolumeMonitor,
     messages: Receiver<WatcherMessage>,
     cancelled: Arc<AtomicBool>,
@@ -247,6 +293,7 @@ fn run_watcher_loop(
     let debounce_duration = Duration::from_millis(300);
     let mut last_emit_time: Option<Instant> = None;
     let mut pending_emit_at: Option<Instant> = None;
+    let mut watching = true;
     let mut suspended = false;
     let mut resumed = false;
 
@@ -254,19 +301,20 @@ fn run_watcher_loop(
         if resumed || Instant::now() >= volume_monitor.next_check() {
             let changed = volume_monitor.check_changed();
             if (changed || resumed) && !suspended {
-                let _ = watcher.unwatch(&volume_monitor.path);
-
-                if volume_monitor.is_available() {
-                    if let Err(error) =
-                        watcher.watch(&volume_monitor.path, RecursiveMode::NonRecursive)
-                    {
-                        log::warn!("Failed to watch {} again: {}", watched_path, error);
-                    }
+                if watching {
+                    let _ = watcher.unwatch(&volume_monitor.path);
                 }
-            }
-            resumed = false;
 
-            if changed {
+                watching = volume_monitor.is_available()
+                    && watcher
+                        .watch(&volume_monitor.path, RecursiveMode::NonRecursive)
+                        .inspect_err(|error| {
+                            log::warn!("Failed to watch {} again: {}", watched_path, error)
+                        })
+                        .is_ok();
+            }
+
+            if changed || std::mem::take(&mut resumed) {
                 emit_dir_change(&app_handle, &watched_path, watcher_id, String::new(), "change");
                 last_emit_time = Some(Instant::now());
                 pending_emit_at = None;
@@ -315,12 +363,16 @@ fn run_watcher_loop(
                     pending_emit_at = None;
                 }
             }
-            Ok(WatcherMessage::Suspend(suspend)) => {
-                if suspend {
-                    let _ = watcher.unwatch(&volume_monitor.path);
+            Ok(WatcherMessage::Suspend(done)) => {
+                if watching {
+                    close_watch(&mut watcher, &volume_monitor.path, &closed);
+                    watching = false;
                 }
-                resumed = suspended && !suspend;
-                suspended = suspend;
+                suspended = true;
+                let _ = done.send(());
+            }
+            Ok(WatcherMessage::Resume) => {
+                resumed = std::mem::take(&mut suspended);
             }
             Ok(WatcherMessage::Stop) => break,
             Err(RecvTimeoutError::Disconnected) => {
@@ -345,28 +397,55 @@ fn run_watcher_loop(
     );
 }
 
-fn suspend_watchers_under(watchers: &HashMap<String, WatcherHandle>, root: &str, suspend: bool) {
-    let root = normalize_path(root).to_ascii_uppercase();
-    for (path, handle) in watchers.iter() {
-        let path = path.to_ascii_uppercase();
-        if path == root || crate::utils::path_is_descendant_of(&path, &root) {
-            let _ = handle.messages.send(WatcherMessage::Suspend(suspend));
-        }
+/// Sends a message to the watchers of folders under `roots` and returns how many got it.
+fn send_to_watchers_under(
+    watchers: &HashMap<String, WatcherHandle>,
+    roots: &[String],
+    message: impl Fn() -> WatcherMessage,
+) -> usize {
+    watchers
+        .iter()
+        .filter(|(path, _)| {
+            roots
+                .iter()
+                .any(|root| crate::drive_removal::is_under(path, root))
+        })
+        .filter(|(_, handle)| handle.messages.send(message()).is_ok())
+        .count()
+}
+
+fn send_to_active_watchers_under(roots: &[String], message: impl Fn() -> WatcherMessage) -> usize {
+    ACTIVE_WATCHERS.lock().map_or(0, |watchers| {
+        send_to_watchers_under(&watchers, roots, message)
+    })
+}
+
+struct ResumeWatchers<'a>(&'a [String]);
+
+impl Drop for ResumeWatchers<'_> {
+    fn drop(&mut self) {
+        send_to_active_watchers_under(self.0, || WatcherMessage::Resume);
     }
 }
 
-/// Runs `run` while the watchers of folders under `root` keep no handle open there.
+/// Runs `run` while the watchers of folders under `roots` keep no handle open there.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn without_watchers_under<T>(root: &str, run: impl FnOnce() -> T) -> T {
-    let suspend = |suspend| {
-        if let Ok(watchers) = ACTIVE_WATCHERS.lock() {
-            suspend_watchers_under(&watchers, root, suspend);
+pub(crate) fn without_watchers_under<T>(roots: &[String], run: impl FnOnce() -> T) -> T {
+    let (done, closed) = std::sync::mpsc::channel();
+    let suspended = send_to_active_watchers_under(roots, || WatcherMessage::Suspend(done.clone()));
+    drop(done);
+    let _resume = ResumeWatchers(roots);
+    // A busy watcher may answer late; the caller retries a busy drive anyway.
+    let deadline = Instant::now() + Duration::from_secs(2);
+    for _ in 0..suspended {
+        if closed
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .is_err()
+        {
+            break;
         }
-    };
-    suspend(true);
-    let result = run();
-    suspend(false);
-    result
+    }
+    run()
 }
 
 #[tauri::command]
@@ -415,16 +494,14 @@ pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String>
                 return Err(format!("Path is not a directory: {}", path));
             }
 
-            let mut watcher = RecommendedWatcher::new(
-                move |result: Result<notify::Event, notify::Error>| {
-                    if let Ok(event) = result {
-                        let _ = messages.send(WatcherMessage::Event(event));
-                    }
-                },
-                Config::default().with_poll_interval(Duration::from_secs(1)),
-            )
+            let mut watcher = new_watcher(move |result: Result<notify::Event, notify::Error>| {
+                if let Ok(event) = result {
+                    let _ = messages.send(WatcherMessage::Event(event));
+                }
+            })
             .map_err(|err| format!("Failed to create watcher for {}: {}", path, err))?;
             watcher
+                .0
                 .watch(&watch_path, RecursiveMode::NonRecursive)
                 .map_err(|err| format!("Failed to watch {}: {}", path, err))?;
             let volume_monitor = VolumeMonitor::new(watch_path);
@@ -499,19 +576,20 @@ mod tests {
     fn only_watchers_on_the_ejected_drive_are_suspended() {
         let mut watchers = HashMap::new();
         let mut receivers = Vec::new();
-        for path in ["D:/", "d:/photos", "E:/", "/data"] {
+        for path in ["D:/", "D:/photos", "E:/", "/data", "/media/stick/music"] {
             let (send, receive) = std::sync::mpsc::channel();
             insert_watcher(&mut watchers, path, send, None);
             receivers.push(receive);
         }
 
-        suspend_watchers_under(&watchers, "D:/", true);
+        let roots = ["D:/".to_string(), "/media/stick".to_string()];
+        assert_eq!(send_to_watchers_under(&watchers, &roots, || WatcherMessage::Resume), 3);
 
-        let suspended: Vec<bool> = receivers
+        let reached: Vec<bool> = receivers
             .iter()
-            .map(|receive| matches!(receive.try_recv(), Ok(WatcherMessage::Suspend(true))))
+            .map(|receive| matches!(receive.try_recv(), Ok(WatcherMessage::Resume)))
             .collect();
-        assert_eq!(suspended, [true, true, false, false]);
+        assert_eq!(reached, [true, true, false, false, true]);
     }
 
     #[test]
