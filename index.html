@@ -19,8 +19,9 @@
       background-color: var(--vela-bg, #000000);
     }
 
-    /* Windows main window: it starts in the colour of the last run (see startup-background in Rust) instead
-       of black, and the app is not shown before its theme is applied. The class ends with the splash. */
+    /* Windows main window: it starts in the colour of the last run (the WebView2 background, see
+       startup-background in Rust) instead of black, and the app is not shown before its theme is
+       applied. The class ends with the splash. */
     html.vela-starting #app {
       opacity: 0;
     }

@@ -28,6 +28,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Status bar | done | yes |
 | Animations (glide easing, 140 ms) | done | yes |
 | Appearance settings (themes, presets, own colours, theme files, fonts, density, shape, effects, layout, custom CSS) | done | yes, `docs/design/screens/appearance-*.png` |
+| Startup colour on Windows (window opens in the page colour of the last run) | done | Windows VM |
 
 ## M2 Tabs and split view
 

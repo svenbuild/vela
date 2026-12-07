@@ -45,8 +45,8 @@ fn parse_background_color(text: &str) -> Option<Color> {
 }
 
 /// The main window is created in the page colour of the last run instead of the black of
-/// tauri.conf.json. Set on the config, so the webview has it from its first paint. Only used on
-/// Windows: WebKitGTK showed a white window for the first frames with it.
+/// tauri.conf.json. Only used on Windows: WebKitGTK showed a white window for the first frames
+/// with it. See `apply_startup_webview_background` for the part the user sees.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn apply_startup_background(context: &mut tauri::Context) {
     let Some(color) = app_dirs::config_dir_without_app()
@@ -59,6 +59,29 @@ pub fn apply_startup_background(context: &mut tauri::Context) {
     for window in &mut context.config_mut().app.windows {
         if window.label == "main" {
             window.background_color = Some(color);
+        }
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn main_window_background(config: &tauri::Config) -> Option<Color> {
+    config
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == "main")
+        .and_then(|window| window.background_color)
+}
+
+/// Windows draws the native colour of a transparent window with alpha 0: the desktop shows
+/// through it, completely with black. The WebView2 background is opaque, and the page keeps
+/// its splash transparent until the theme is applied, so the start colour goes there too, before
+/// the window is shown. The page clears it again when transparency is on.
+#[cfg(windows)]
+pub fn apply_startup_webview_background<R: Runtime>(window: &WebviewWindow<R>) {
+    if let Some(color) = main_window_background(&window.app_handle().config()) {
+        if let Err(error) = window.set_background_color(Some(color)) {
+            log::warn!("Failed to set the startup background: {error}");
         }
     }
 }
@@ -158,8 +181,8 @@ fn configured_window_size<R: Runtime>(window: &WebviewWindow<R>) -> LogicalSize<
 #[cfg(test)]
 mod tests {
     use super::{
-        centered_offset, frame_exceeds_work_area, parse_background_color, save_startup_background,
-        STARTUP_BACKGROUND_FILE,
+        centered_offset, frame_exceeds_work_area, main_window_background, parse_background_color,
+        save_startup_background, STARTUP_BACKGROUND_FILE,
     };
     use tauri::window::Color;
     use tauri::PhysicalSize;
@@ -177,6 +200,24 @@ mod tests {
         assert_eq!(parse_background_color("#GGGGGG"), None);
         assert_eq!(parse_background_color("#+12345"), None);
         assert_eq!(parse_background_color(""), None);
+    }
+
+    #[test]
+    fn startup_webview_background_is_the_main_window_colour() {
+        let mut config = tauri::Config::default();
+        assert_eq!(main_window_background(&config), None);
+
+        for (label, color) in [
+            ("quick-view", Color(1, 2, 3, 255)),
+            ("main", Color(0, 0, 0, 255)),
+        ] {
+            config.app.windows.push(tauri::utils::config::WindowConfig {
+                label: label.into(),
+                background_color: Some(color),
+                ..Default::default()
+            });
+        }
+        assert_eq!(main_window_background(&config), Some(Color(0, 0, 0, 255)));
     }
 
     #[test]

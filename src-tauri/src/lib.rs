@@ -680,6 +680,8 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         #[cfg(target_os = "linux")]
         file_drop::gtk::setup(&main_window);
         main_window_state::restore_main_window_state(&main_window);
+        #[cfg(windows)]
+        main_window_state::apply_startup_webview_background(&main_window);
 
         if !should_hide_main_window_on_startup {
             let _ = main_window.show();
