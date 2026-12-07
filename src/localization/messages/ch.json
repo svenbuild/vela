@@ -22,7 +22,8 @@
     "navigator": "导航器",
     "dashboard": "仪表板",
     "notes": "笔记",
-    "settings": "设置"
+    "settings": "设置",
+    "gallery": "图库"
   },
   "language": {
     "language": "语言"
@@ -1097,7 +1098,10 @@
       "openInNewTab": "在新标签页中打开",
       "addToFavorites": "添加到收藏",
       "removeFromFavorites": "从收藏中移除",
-      "createLink": "创建链接"
+      "createLink": "创建链接",
+      "open": "打开",
+      "openInNewPane": "在新窗格中打开",
+      "copyAsPath": "复制为路径"
     },
     "linkTypes": {
       "symlink": "符号链接",
@@ -1199,7 +1203,8 @@
     "propertyDetails": {
       "owner": "所有者：{name}",
       "group": "群组：{name}",
-      "permissions": "权限：{symbolicMode}（{mode}）"
+      "permissions": "权限：{symbolicMode}（{mode}）",
+      "moreItems": "另有 {count} 项"
     },
     "clipboardReadFailed": "无法读取剪贴板。请重新粘贴。",
     "groups": {
@@ -1219,7 +1224,8 @@
       "huge": "特大 (1 - 4 GB)",
       "gigantic": "巨大 (> 4 GB)",
       "otherNames": "其他"
-    }
+    },
+    "linkNeedsParent": "创建链接需要上级文件夹。"
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",
@@ -1343,6 +1349,27 @@
       "notYet": "暂不可用。"
     },
     "searchFolder": "搜索 {name}",
-    "details": "详细信息"
+    "details": "详细信息",
+    "home": {
+      "recentFiles": "最近使用的文件",
+      "greeting": "欢迎，{name}。"
+    },
+    "gallery": {
+      "mediaType": "媒体类型",
+      "filters": {
+        "all": "全部",
+        "photos": "照片",
+        "videos": "视频"
+      },
+      "search": "搜索图库",
+      "refresh": "刷新图库",
+      "folders": "图库文件夹",
+      "addFolder": "添加文件夹",
+      "removeFolder": "从图库中移除 {path}",
+      "readFailed": "无法读取某些图库文件夹。",
+      "empty": "未找到照片或视频。",
+      "itemCount": "{count} 项",
+      "sourceLimit": "图库未显示所有项目。"
+    }
   }
 }

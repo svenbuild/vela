@@ -23,7 +23,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Live Glyph palette (`glyph.json`), fallback black/white/red | done | yes, real palette, fallback and a live change |
 | Title bar with window controls | done | yes |
 | Command bar (New, Cut, Copy, Paste, Rename, Share, Delete, Sort, View, more) | done | yes |
-| Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes (Gallery, Network, Trash are placeholder pages) |
+| Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes (Trash is a placeholder page) |
 | Details and preview pane | done | yes |
 | Status bar | done | yes |
 | Animations (glide easing, 140 ms) | done | yes |
@@ -52,9 +52,9 @@ app with a screenshot (Linux; Windows where it applies).
 | Sort: folders first, natural name order, Kind names, Kind column sortable | review | yes (Linux) |
 | Group by none, Kind, Date modified, Size, Name (per folder) | review | yes (Linux); no Group by entry in the command bar Sort menu yet (settings and pane options menu only) |
 | Multi-select (click, Shift, Ctrl, box) | todo | |
-| Context menu in Windows order | todo | |
-| Home page (recent, favourites, banner) | todo | |
-| Gallery page | todo | |
+| Context menu in Windows order | review | Linux (isolated X11) |
+| Home page (quick access, recent, favourites, banner) | review | Linux (isolated X11) |
+| Gallery page | review | Linux (isolated X11) |
 | Quick View, global search, tags, command palette | todo | |
 
 ## M4 File operations

@@ -22,7 +22,8 @@
     "navigator": "Navigator",
     "dashboard": "Dashboard",
     "notes": "Notizen",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "gallery": "Galerie"
   },
   "language": {
     "language": "Sprache"
@@ -1099,7 +1100,10 @@
       "openInNewTab": "In neuem Tab öffnen",
       "addToFavorites": "Zu Favoriten hinzufügen",
       "removeFromFavorites": "Aus Favoriten entfernen",
-      "createLink": "Link erstellen"
+      "createLink": "Link erstellen",
+      "open": "Öffnen",
+      "openInNewPane": "In neuem Bereich öffnen",
+      "copyAsPath": "Als Pfad kopieren"
     },
     "linkTypes": {
       "symlink": "Symbolischer Link",
@@ -1199,7 +1203,8 @@
     "propertyDetails": {
       "owner": "Eigentümer: {name}",
       "group": "Gruppe: {name}",
-      "permissions": "Berechtigungen: {symbolicMode} ({mode})"
+      "permissions": "Berechtigungen: {symbolicMode} ({mode})",
+      "moreItems": "{count} weiteres Element | {count} weitere Elemente"
     },
     "clipboardReadFailed": "Die Zwischenablage konnte nicht gelesen werden. Versuche es erneut.",
     "groups": {
@@ -1219,7 +1224,8 @@
       "huge": "Riesig (1 - 4 GB)",
       "gigantic": "Gigantisch (> 4 GB)",
       "otherNames": "Andere"
-    }
+    },
+    "linkNeedsParent": "Ein Link benötigt einen übergeordneten Ordner."
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",
@@ -1343,6 +1349,27 @@
       "notYet": "Noch nicht verfügbar."
     },
     "searchFolder": "{name} durchsuchen",
-    "details": "Details"
+    "details": "Details",
+    "home": {
+      "recentFiles": "Zuletzt geöffnete Dateien",
+      "greeting": "Willkommen, {name}."
+    },
+    "gallery": {
+      "mediaType": "Medientyp",
+      "filters": {
+        "all": "Alle",
+        "photos": "Fotos",
+        "videos": "Videos"
+      },
+      "search": "Galerie durchsuchen",
+      "refresh": "Galerie aktualisieren",
+      "folders": "Galerieordner",
+      "addFolder": "Ordner hinzufügen",
+      "removeFolder": "{path} aus der Galerie entfernen",
+      "readFailed": "Einige Galerieordner konnten nicht gelesen werden.",
+      "empty": "Keine Fotos oder Videos gefunden.",
+      "itemCount": "{count} Element | {count} Elemente",
+      "sourceLimit": "Die Galerie zeigt nur einen Teil der Elemente."
+    }
   }
 }

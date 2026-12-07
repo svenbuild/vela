@@ -13,7 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useDashboardItemOpener } from '@/modules/dashboard/composables/use-dashboard-item-opener';
+import { useItemOpener } from '@/composables/use-item-opener';
 import { getParentPath } from '@/utils/normalize-path';
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
 
@@ -22,7 +22,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { openContainingFolder } = useDashboardItemOpener();
+const { openContainingFolder } = useItemOpener();
 
 const hasContainingFolder = computed(() => {
   return !isVirtualLocationPath(props.path) && !!getParentPath(props.path);

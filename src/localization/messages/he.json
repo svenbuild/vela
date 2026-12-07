@@ -22,7 +22,8 @@
     "navigator": "ניווט",
     "dashboard": "לוח מחוונים",
     "notes": "פתקים",
-    "settings": "הגדרות"
+    "settings": "הגדרות",
+    "gallery": "גלריה"
   },
   "language": {
     "language": "שפה"
@@ -1129,7 +1130,10 @@
       "share": "שתף ברשת המקומית",
       "openInNewTab": "פתח בלשונית חדשה",
       "addToFavorites": "הוסף למועדפים",
-      "removeFromFavorites": "הסר מהמועדפים"
+      "removeFromFavorites": "הסר מהמועדפים",
+      "open": "פתיחה",
+      "openInNewPane": "פתיחה בחלונית חדשה",
+      "copyAsPath": "העתקה כנתיב"
     },
     "linkTypes": {
       "symlink": "קישור סימבולי",
@@ -1229,7 +1233,8 @@
     "propertyDetails": {
       "owner": "בעלים: {name}",
       "group": "קבוצה: {name}",
-      "permissions": "הרשאות: {symbolicMode} ({mode})"
+      "permissions": "הרשאות: {symbolicMode} ({mode})",
+      "moreItems": "פריט אחד נוסף | {count} פריטים נוספים"
     },
     "clipboardReadFailed": "לא ניתן לקרוא את הלוח. יש לנסות להדביק שוב.",
     "groups": {
@@ -1249,7 +1254,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "linkNeedsParent": "ליצירת קישור נדרשת תיקיית אב."
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",
@@ -1343,6 +1349,27 @@
       "notYet": "עדיין לא זמין."
     },
     "searchFolder": "חיפוש ב-{name}",
-    "details": "פרטים"
+    "details": "פרטים",
+    "home": {
+      "recentFiles": "קבצים אחרונים",
+      "greeting": "ברוך בואך, {name}."
+    },
+    "gallery": {
+      "mediaType": "סוג מדיה",
+      "filters": {
+        "all": "הכול",
+        "photos": "תמונות",
+        "videos": "סרטונים"
+      },
+      "search": "חיפוש בגלריה",
+      "refresh": "רענון הגלריה",
+      "folders": "תיקיות הגלריה",
+      "addFolder": "הוספת תיקייה",
+      "removeFolder": "הסרת {path} מהגלריה",
+      "readFailed": "לא ניתן היה לקרוא חלק מתיקיות הגלריה.",
+      "empty": "לא נמצאו תמונות או סרטונים.",
+      "itemCount": "פריט אחד | {count} פריטים",
+      "sourceLimit": "חלק מהפריטים בגלריה אינם מוצגים."
+    }
   }
 }

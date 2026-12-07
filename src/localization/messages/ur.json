@@ -22,7 +22,8 @@
     "navigator": "نیویگیٹر",
     "dashboard": "ڈیش بورڈ",
     "notes": "نوٹس",
-    "settings": "ترتیبات"
+    "settings": "ترتیبات",
+    "gallery": "گیلری"
   },
   "language": {
     "language": "زبان"
@@ -1127,7 +1128,10 @@
       "openInNewTab": "نئے ٹیب میں کھولیں",
       "addToFavorites": "پسندیدہ میں شامل کریں",
       "removeFromFavorites": "پسندیدہ سے ہٹائیں",
-      "createLink": "لنک بنائیں"
+      "createLink": "لنک بنائیں",
+      "open": "کھولیں",
+      "openInNewPane": "نئے پین میں کھولیں",
+      "copyAsPath": "بطور راستہ نقل کریں"
     },
     "linkTypes": {
       "symlink": "علامتی لنک",
@@ -1229,7 +1233,8 @@
     "propertyDetails": {
       "owner": "مالک: {name}",
       "group": "گروپ: {name}",
-      "permissions": "اجازتیں: {symbolicMode} ({mode})"
+      "permissions": "اجازتیں: {symbolicMode} ({mode})",
+      "moreItems": "مزید {count} آئٹمز"
     },
     "clipboardReadFailed": "کلپ بورڈ نہیں پڑھا جا سکا۔ دوبارہ پیسٹ کرنے کی کوشش کریں۔",
     "groups": {
@@ -1249,7 +1254,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "linkNeedsParent": "لنک بنانے کے لیے بالائی فولڈر درکار ہے۔"
   },
   "openWith": {
     "loadingPrograms": "پروگرامز لوڈ ہو رہے ہیں…",
@@ -1343,6 +1349,27 @@
       "notYet": "ابھی دستیاب نہیں۔"
     },
     "searchFolder": "{name} میں تلاش کریں",
-    "details": "تفصیلات"
+    "details": "تفصیلات",
+    "home": {
+      "recentFiles": "حالیہ فائلیں",
+      "greeting": "خوش آمدید، {name}۔"
+    },
+    "gallery": {
+      "mediaType": "میڈیا کی قسم",
+      "filters": {
+        "all": "سبھی",
+        "photos": "تصاویر",
+        "videos": "ویڈیوز"
+      },
+      "search": "گیلری میں تلاش کریں",
+      "refresh": "گیلری تازہ کریں",
+      "folders": "گیلری کے فولڈر",
+      "addFolder": "فولڈر شامل کریں",
+      "removeFolder": "{path} کو گیلری سے ہٹائیں",
+      "readFailed": "گیلری کے کچھ فولڈر پڑھے نہیں جا سکے۔",
+      "empty": "کوئی تصویر یا ویڈیو نہیں ملی۔",
+      "itemCount": "{count} آئٹمز",
+      "sourceLimit": "گیلری کے تمام آئٹمز نہیں دکھائے گئے۔"
+    }
   }
 }

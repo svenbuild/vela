@@ -2,6 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { markRaw } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast, ToastStatic } from '@/components/ui/toaster';
 import { useRouter } from 'vue-router';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import {
@@ -11,8 +14,9 @@ import {
 import { openPathDefault } from '@/utils/open-path-default';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 
-export function useDashboardItemOpener() {
+export function useItemOpener() {
   const router = useRouter();
+  const { t } = useI18n();
   const userStatsStore = useUserStatsStore();
 
   async function openItem(path: string, isFile: boolean) {
@@ -28,7 +32,14 @@ export function useDashboardItemOpener() {
       await userStatsStore.recordItemOpen(navigableItemTarget.targetPath, true);
     }
     catch (error) {
-      console.error('Failed to open item:', error);
+      toast.custom(markRaw(ToastStatic), {
+        componentProps: {
+          data: {
+            title: t('fileBrowser.actions.open'),
+            description: String(error),
+          },
+        },
+      });
     }
   }
 

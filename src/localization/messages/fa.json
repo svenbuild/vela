@@ -22,7 +22,8 @@
     "navigator": "ناوبر",
     "dashboard": "داشبورد",
     "notes": "یادداشت",
-    "settings": "تنظیمات"
+    "settings": "تنظیمات",
+    "gallery": "گالری"
   },
   "language": {
     "language": "زبان"
@@ -1092,7 +1093,10 @@
       "openInNewTab": "باز کردن در برگه جدید",
       "addToFavorites": "افزودن به موردعلاقه‌ها",
       "removeFromFavorites": "حذف از موردعلاقه‌ها",
-      "createLink": "ایجاد پیوند"
+      "createLink": "ایجاد پیوند",
+      "open": "باز کردن",
+      "openInNewPane": "باز کردن در پنل جدید",
+      "copyAsPath": "کپی به‌عنوان مسیر"
     },
     "linkTypes": {
       "symlink": "پیوند نمادین",
@@ -1194,7 +1198,8 @@
     "propertyDetails": {
       "owner": "مالک: {name}",
       "group": "گروه: {name}",
-      "permissions": "مجوزها: {symbolicMode} ({mode})"
+      "permissions": "مجوزها: {symbolicMode} ({mode})",
+      "moreItems": "{count} مورد دیگر"
     },
     "clipboardReadFailed": "خواندن کلیپ‌بورد ممکن نبود. دوباره جای‌گذاری کنید.",
     "groups": {
@@ -1214,7 +1219,8 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
-    }
+    },
+    "linkNeedsParent": "برای ساخت پیوند به پوشهٔ بالادست نیاز است."
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",
@@ -1343,6 +1349,27 @@
       "notYet": "هنوز در دسترس نیست."
     },
     "searchFolder": "جستجو در {name}",
-    "details": "جزئیات"
+    "details": "جزئیات",
+    "home": {
+      "recentFiles": "پرونده‌های اخیر",
+      "greeting": "{name}، خوش آمدید."
+    },
+    "gallery": {
+      "mediaType": "نوع رسانه",
+      "filters": {
+        "all": "همه",
+        "photos": "عکس‌ها",
+        "videos": "ویدیوها"
+      },
+      "search": "جست‌وجو در گالری",
+      "refresh": "به‌روزرسانی گالری",
+      "folders": "پوشه‌های گالری",
+      "addFolder": "افزودن پوشه",
+      "removeFolder": "حذف {path} از گالری",
+      "readFailed": "خواندن برخی پوشه‌های گالری ممکن نبود.",
+      "empty": "هیچ عکس یا ویدیویی پیدا نشد.",
+      "itemCount": "{count} مورد",
+      "sourceLimit": "همهٔ موارد گالری نمایش داده نمی‌شوند."
+    }
   }
 }

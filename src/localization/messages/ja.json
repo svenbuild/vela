@@ -22,7 +22,8 @@
     "navigator": "ナビゲーター",
     "dashboard": "ダッシュボード",
     "notes": "ノート",
-    "settings": "環境設定"
+    "settings": "環境設定",
+    "gallery": "ギャラリー"
   },
   "language": {
     "language": "言語"
@@ -1097,7 +1098,10 @@
       "openInNewTab": "新しいタブで開く",
       "addToFavorites": "お気に入りに追加",
       "removeFromFavorites": "お気に入りから外す",
-      "createLink": "リンクを作成"
+      "createLink": "リンクを作成",
+      "open": "開く",
+      "openInNewPane": "新しいペインで開く",
+      "copyAsPath": "パスとしてコピー"
     },
     "linkTypes": {
       "symlink": "シンボリックリンク",
@@ -1199,7 +1203,8 @@
     "propertyDetails": {
       "owner": "所有者: {name}",
       "group": "グループ: {name}",
-      "permissions": "アクセス権: {symbolicMode} ({mode})"
+      "permissions": "アクセス権: {symbolicMode} ({mode})",
+      "moreItems": "ほか {count} 件"
     },
     "clipboardReadFailed": "クリップボードを読み取れませんでした。もう一度貼り付けてください。",
     "groups": {
@@ -1219,7 +1224,8 @@
       "huge": "特大 (1 - 4 GB)",
       "gigantic": "巨大 (> 4 GB)",
       "otherNames": "その他"
-    }
+    },
+    "linkNeedsParent": "リンクを作成するには親フォルダーが必要です。"
   },
   "openWith": {
     "loadingPrograms": "プログラムを読み込み中...",
@@ -1343,6 +1349,27 @@
       "notYet": "まだ利用できません。"
     },
     "searchFolder": "{name} を検索",
-    "details": "詳細"
+    "details": "詳細",
+    "home": {
+      "recentFiles": "最近使ったファイル",
+      "greeting": "ようこそ、{name}さん。"
+    },
+    "gallery": {
+      "mediaType": "メディアの種類",
+      "filters": {
+        "all": "すべて",
+        "photos": "写真",
+        "videos": "動画"
+      },
+      "search": "ギャラリーを検索",
+      "refresh": "ギャラリーを更新",
+      "folders": "ギャラリーのフォルダー",
+      "addFolder": "フォルダーを追加",
+      "removeFolder": "{path} をギャラリーから削除",
+      "readFailed": "ギャラリー内の一部のフォルダーを読み込めませんでした。",
+      "empty": "写真や動画が見つかりませんでした。",
+      "itemCount": "{count} 件",
+      "sourceLimit": "ギャラリーのすべての項目は表示されていません。"
+    }
   }
 }

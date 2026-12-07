@@ -87,6 +87,8 @@
   --vela-space-7: 24px;
   --vela-gap: var(--vela-space-3);
   --vela-pad-pill: 10px;       /* inline padding of rows, nav items, menu items, pills */
+  --vela-context-menu-width: 250px;
+  --vela-context-menu-max-width: 300px;
   --vela-pad-menu: 6px;        /* inner padding of menus and popovers */
   --vela-pad-panel: 14px;      /* inner padding of the details pane */
   --vela-gap-icon: 9px;        /* icon to text in rows, nav items and menu items */
@@ -116,6 +118,11 @@
   --vela-switch-width: 40px;       /* toggle track */
   --vela-switch-height: 22px;
   --vela-switch-pad: 3px;          /* space between track and knob */
+  --vela-home-quick-access-width: 156px;
+  --vela-home-activity-width: 300px;
+  --vela-gallery-row-height: 136px;
+  --vela-gallery-month-height: 44px;
+  --vela-gallery-tile-width: 168px;
   --vela-banner-height: 260px;     /* home banner */
   --vela-banner-inset: 32px;       /* clock distance to the banner edge */
   --vela-grid-step: 10px;          /* dot grid of the banner */

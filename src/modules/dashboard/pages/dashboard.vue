@@ -33,8 +33,7 @@ import { usePageDropZone } from '@/composables/use-page-drop-zone';
 import { useRestoredChoice } from '@/composables/use-restored-active-tab';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
 import { formatDashboardRelativeTime } from '@/utils/dashboard-relative-time';
-import { guessPathIsFile } from '@/utils/dashboard-item-is-file';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isFavoriteFile } from '@/utils/dashboard-item-is-file';
 import DashboardActionBar from '@/modules/dashboard/components/dashboard-action-bar.vue';
 import DashboardEmptyState from '@/modules/dashboard/components/dashboard-empty-state.vue';
 import DashboardHero from '@/modules/dashboard/components/dashboard-hero.vue';
@@ -42,10 +41,9 @@ import DashboardOpenFolderButton from '@/modules/dashboard/components/dashboard-
 import DashboardTaggedView from '@/modules/dashboard/components/dashboard-tagged-view.vue';
 import EntryCard from '@/modules/dashboard/components/entry-card.vue';
 import { provideDashboardEntryPreviews } from '@/modules/dashboard/composables/use-dashboard-entry-previews';
-import { useDashboardItemOpener } from '@/modules/dashboard/composables/use-dashboard-item-opener';
+import { useItemOpener } from '@/composables/use-item-opener';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
-import type { FavoriteItem } from '@/types/user-stats';
 import {
   DASHBOARD_CARD_ENTRANCE,
   getDashboardContentEntranceBinding,
@@ -56,7 +54,7 @@ const { t } = useI18n();
 const route = useRoute();
 const userStatsStore = useUserStatsStore();
 provideDashboardEntryPreviews();
-const { openItem } = useDashboardItemOpener();
+const { openItem } = useItemOpener();
 
 const DASHBOARD_TABS = ['favorites', 'tagged', 'frequent', 'history'] as const;
 
@@ -117,14 +115,6 @@ function createDashboardTab(
       long: t(isCapped ? 'dashboard.countScope.lastItems' : 'dashboard.countScope.totalItems'),
     },
   };
-}
-
-function isFavoriteFile(item: FavoriteItem): boolean {
-  if (isVirtualLocationPath(item.path)) {
-    return false;
-  }
-
-  return guessPathIsFile(item.path);
 }
 
 function formatRelativeTime(timestamp: number): string {
@@ -204,6 +194,7 @@ function formatRelativeTime(timestamp: number): string {
               :key="item.path"
               :path="item.path"
               :is-file="isFavoriteFile(item)"
+              :resolve-entry-on-menu-open="item.isFile === undefined"
             >
               <EntryCard
                 v-bind="getStaggerSlideUpBinding(itemIndex, DASHBOARD_CARD_ENTRANCE)"

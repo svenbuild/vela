@@ -401,6 +401,7 @@ pub fn run() {
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(dir_reader::ConnectionRequests::default())
+        .manage(dir_reader::GalleryScans::default())
         .invoke_handler(tauri::generate_handler![
             app_dirs::get_app_dirs,
             configure_webview_hide_pdf_more_settings,
@@ -423,6 +424,9 @@ pub fn run() {
             system_tray::update_tray_shortcut,
             init_global_shortcuts,
             dir_reader::read_dir,
+            dir_reader::prepare_gallery_scan,
+            dir_reader::cancel_gallery_scan,
+            dir_reader::read_gallery_folder,
             dir_reader::read_dir_with_timeout,
             dir_reader::get_dir_entry_with_timeout,
             dir_reader::get_link_metadata_batch,
@@ -434,6 +438,7 @@ pub fn run() {
             dir_reader::get_parent_dir,
             dir_reader::path_exists,
             dir_reader::path_exists_with_timeout,
+            dir_reader::probe_favorite_path,
             file_drop::get_file_drag_volumes,
             file_drop::set_native_file_drop_target,
             dir_reader::paths_are_directories,
