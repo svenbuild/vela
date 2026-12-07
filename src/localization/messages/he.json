@@ -196,7 +196,8 @@
       "daysAgo": "לפני 0 ימים | לפני יום | לפני {n} ימים | לפני {n} ימים"
     },
     "searchStats": {
-      "foundOnDrives": "נמצאו {n} פריטים ב-{drives} כוננים",
+      "foundOnDrives": "נמצאו {items} ב-{drives}",
+      "driveCount": "{count} כוננים | כונן אחד | {count} כוננים | {count} כוננים",
       "searched": "{n} פריטים באינדקס",
       "searchingLevelsDeep": "{n} רמות עומק",
       "indexed": "נוסף לאינדקס {time}",

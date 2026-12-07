@@ -163,7 +163,8 @@
       "daysAgo": "0 gün önce | 1 gün önce | {n} gün önce | {n} gün önce"
     },
     "searchStats": {
-      "foundOnDrives": "{n} öğe {drives} sürücüde bulundu",
+      "foundOnDrives": "{items} {drives}de bulundu",
+      "driveCount": "{count} sürücü",
       "searched": "{n} öğe indekslendi",
       "searchingLevelsDeep": "{n} seviye derinlikte",
       "indexed": "{time} dizine eklendi",

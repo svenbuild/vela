@@ -163,7 +163,8 @@
       "daysAgo": "0 天前 | 1 天前 | {n} 天前 | {n} 天前"
     },
     "searchStats": {
-      "foundOnDrives": "在 {drives} 个驱动器上找到 {n} 项",
+      "foundOnDrives": "在 {drives}上找到 {items}",
+      "driveCount": "{count} 个驱动器",
       "searched": "已索引 {n} 个项目",
       "searchingLevelsDeep": "{n} 层深度",
       "indexed": "索引于 {time}",

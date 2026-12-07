@@ -196,7 +196,8 @@
       "daysAgo": "0 дн. назад | 1 день назад | {n} дн. назад | {n} дн. назад"
     },
     "searchStats": {
-      "foundOnDrives": "Найдено {n} элементов на {drives} дисках",
+      "foundOnDrives": "Найдено {items} на {drives}",
+      "driveCount": "{count} дисках | {count} диске | {count} дисках | {count} дисках",
       "searched": "{n} элементов проиндексировано",
       "searchingLevelsDeep": "{n} уровней глубины",
       "indexed": "Индексировано {time}",

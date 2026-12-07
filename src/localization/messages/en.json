@@ -196,7 +196,8 @@
       "daysAgo": "0 days ago | 1 day ago | {n} days ago | {n} days ago"
     },
     "searchStats": {
-      "foundOnDrives": "Found {n} items on {drives} drives",
+      "foundOnDrives": "Found {items} on {drives}",
+      "driveCount": "{count} drives | {count} drive | {count} drives | {count} drives",
       "searched": "{n} items indexed",
       "searchingLevelsDeep": "{n} levels deep",
       "indexed": "Indexed {time}",

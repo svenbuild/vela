@@ -196,7 +196,8 @@
       "daysAgo": "0 օր առաջ | 1 օր առաջ | {n} օր առաջ | {n} օր առաջ"
     },
     "searchStats": {
-      "foundOnDrives": "Գտնվել է {n} իր {drives} սկավառակների վրա",
+      "foundOnDrives": "Գտնվել է {items} {drives} վրա",
+      "driveCount": "{count} սկավառակների",
       "searched": "{n} իր ինդեքսավորվել է",
       "searchingLevelsDeep": "{n} խորության մակարդակ",
       "indexed": "Ինդեքսավորված {time}",

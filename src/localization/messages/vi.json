@@ -163,7 +163,8 @@
       "daysAgo": "0 ngày trước | 1 ngày trước | {n} ngày trước | {n} ngày trước"
     },
     "searchStats": {
-      "foundOnDrives": "Đã tìm thấy {n} mục trên {drives} ổ đĩa",
+      "foundOnDrives": "Đã tìm thấy {items} trên {drives}",
+      "driveCount": "{count} ổ đĩa",
       "searched": "Đã lập chỉ mục {n} mục",
       "searchingLevelsDeep": "{n} cấp sâu",
       "indexed": "Được lập chỉ mục {time}",

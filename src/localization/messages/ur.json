@@ -196,7 +196,8 @@
       "daysAgo": "0 دن پہلے | 1 دن پہلے | {n} دن پہلے | {n} دن پہلے"
     },
     "searchStats": {
-      "foundOnDrives": "{drives} ڈرائیوز پر {n} اشیاء ملیں",
+      "foundOnDrives": "{drives} پر {items} ملیں",
+      "driveCount": "{count} ڈرائیوز | {count} ڈرائیو | {count} ڈرائیوز | {count} ڈرائیوز",
       "searched": "{n} اشیاء انڈیکس ہوئیں",
       "searchingLevelsDeep": "{n} سطح تک گہرائی",
       "indexed": "انڈیکس {time}",

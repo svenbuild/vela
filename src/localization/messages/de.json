@@ -163,7 +163,8 @@
       "daysAgo": "0 Tage | 1 Tag | {n} Tage | {n} Tage"
     },
     "searchStats": {
-      "foundOnDrives": "{n} Elemente auf {drives} Laufwerken gefunden",
+      "foundOnDrives": "{items} auf {drives} gefunden",
+      "driveCount": "{count} Laufwerken | {count} Laufwerk | {count} Laufwerken | {count} Laufwerken",
       "searched": "{n} Elemente indexiert",
       "searchingLevelsDeep": "{n} Ebenen tief",
       "indexed": "Indexiert {time}",

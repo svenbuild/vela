@@ -196,7 +196,8 @@
       "daysAgo": "0 dni nazaj | 1 dan nazaj | {n} dni nazaj | {n} dni nazaj"
     },
     "searchStats": {
-      "foundOnDrives": "Najdeno {n} predmetov na {drives} pogonih",
+      "foundOnDrives": "Najdeno {items} na {drives}",
+      "driveCount": "{count} pogonih | {count} pogonu | {count} pogonih | {count} pogonih",
       "searched": "{n} elementov indeksiranih",
       "searchingLevelsDeep": "{n} nivojev globoko",
       "indexed": "Indeksirano {time}",

@@ -471,7 +471,10 @@ onMounted(() => {
         v-if="globalSearchStore.results.length > 0"
         class="global-search-view__results-header"
       >
-        {{ t('globalSearch.searchStats.foundOnDrives', { n: totalResultsCount, drives: groupedResults.length }) }}
+        {{ t('globalSearch.searchStats.foundOnDrives', {
+          items: t('fileBrowser.itemCount', { count: totalResultsCount }),
+          drives: t('globalSearch.searchStats.driveCount', { count: groupedResults.length }),
+        }) }}
       </div>
 
       <ScrollArea class="global-search-view__results">

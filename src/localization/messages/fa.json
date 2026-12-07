@@ -158,7 +158,8 @@
       "daysAgo": "0 روز پیش | 1 روز پیش | {n} روز پیش | {n} روز پیش"
     },
     "searchStats": {
-      "foundOnDrives": "{n} مورد در {drives} درایو یافت شد",
+      "foundOnDrives": "{items} در {drives} یافت شد",
+      "driveCount": "{count} درایو",
       "searched": "{n} مورد فهرست‌بندی شده",
       "searchingLevelsDeep": "{n} سطح عمق",
       "indexed": "شاخص‌گذاری شده {time}",

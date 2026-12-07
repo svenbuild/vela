@@ -163,7 +163,8 @@
       "daysAgo": "0 日前 | 1 日前 | {n} 日前 | {n} 日前"
     },
     "searchStats": {
-      "foundOnDrives": "{n} 個のアイテムが {drives} ドライブで見つかりました",
+      "foundOnDrives": "{items}が {drives}で見つかりました",
+      "driveCount": "{count} ドライブ",
       "searched": "{n} 件のアイテムをインデックス済み",
       "searchingLevelsDeep": "{n} レベルの深さ",
       "indexed": "{time}にインデックス作成",
