@@ -21,7 +21,7 @@ import {
 import type { StartupStorageFileBootstrap } from '@/stores/storage/utils/startup-storage-bootstrap';
 import type { NavigatorFolderSettingsMap, Theme } from '@/types/user-settings';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
-import { usePlatformStore } from '@/stores/runtime/platform';
+import { invoke } from '@tauri-apps/api/core';
 
 type SettingsEventCallback = (event: {
   payload: {
@@ -143,7 +143,18 @@ describe('user settings theme sync', () => {
       };
     });
 
+    // Runs the idle compositing check at once, then lets its promise settle
+    async function initAfterIdleCheck(compositingDisabled: boolean) {
+      vi.mocked(invoke).mockResolvedValue(compositingDisabled);
+      vi.stubGlobal('requestAnimationFrame', (callback: () => void) => callback());
+      vi.stubGlobal('requestIdleCallback', (callback: () => void) => callback());
+      await useUserSettingsStore().init(createUserSettingsBootstrap('dark'));
+      await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('webview_compositing_disabled'));
+      await Promise.resolve();
+    }
+
     beforeEach(() => {
+      vi.mocked(invoke).mockReset();
       startViewTransitionMock.mockClear();
       Object.defineProperty(document, 'startViewTransition', {
         configurable: true,
@@ -161,30 +172,38 @@ describe('user settings theme sync', () => {
     });
 
     afterEach(() => {
+      vi.unstubAllGlobals();
       Reflect.deleteProperty(document, 'startViewTransition');
       Reflect.deleteProperty(document.documentElement, 'animate');
     });
 
-    it('animates theme changes after startup', async () => {
-      const userSettingsStore = useUserSettingsStore();
-
-      await userSettingsStore.init(createUserSettingsBootstrap('dark'));
-      await userSettingsStore.set('theme', 'light');
+    it('animates theme changes once the idle compositing check passed', async () => {
+      await initAfterIdleCheck(false);
+      await useUserSettingsStore().set('theme', 'light');
       await nextTick();
 
       expect(startViewTransitionMock).toHaveBeenCalledTimes(1);
     });
 
     it('changes the theme without a view transition when webview compositing is off', async () => {
-      usePlatformStore().webviewCompositingDisabled = true;
+      await initAfterIdleCheck(true);
+      await useUserSettingsStore().set('theme', 'light');
+      await nextTick();
+
+      expect(startViewTransitionMock).not.toHaveBeenCalled();
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+    });
+
+    it('does not animate or check compositing before the app is idle', async () => {
+      vi.stubGlobal('requestAnimationFrame', vi.fn());
       const userSettingsStore = useUserSettingsStore();
 
       await userSettingsStore.init(createUserSettingsBootstrap('dark'));
       await userSettingsStore.set('theme', 'light');
       await nextTick();
 
+      expect(invoke).not.toHaveBeenCalledWith('webview_compositing_disabled');
       expect(startViewTransitionMock).not.toHaveBeenCalled();
-      expect(document.documentElement.classList.contains('dark')).toBe(false);
     });
   });
 

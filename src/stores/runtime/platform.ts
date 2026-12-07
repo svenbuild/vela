@@ -21,7 +21,6 @@ export const usePlatformStore = defineStore('platform', () => {
   const appUpdatesManagedExternally = ref(false);
   const supportsDefaultFileManager = ref(false);
   const isPortable = ref(false);
-  const webviewCompositingDisabled = ref(false);
 
   const isWindows = computed(() => currentPlatform.value === 'windows');
   const isLinux = computed(() => currentPlatform.value === 'linux');
@@ -33,19 +32,16 @@ export const usePlatformStore = defineStore('platform', () => {
       platformInfo,
       updatesManagedExternally,
       portable,
-      compositingDisabled,
       defaultFileManagerAvailable,
     ] = await Promise.all([
       initSharedPlatformInfo(),
       invoke<boolean>('app_updates_managed_externally').catch(() => false),
       isPortableDataDir().catch(() => false),
-      invoke<boolean>('webview_compositing_disabled').catch(() => false),
       invoke<boolean>('default_file_manager_available').catch(() => false),
     ]);
     currentPlatform.value = platformInfo.os;
     appUpdatesManagedExternally.value = updatesManagedExternally;
     isPortable.value = portable;
-    webviewCompositingDisabled.value = compositingDisabled;
     supportsDefaultFileManager.value = canUseDefaultFileManager(
       currentPlatform.value,
       defaultFileManagerAvailable,
@@ -60,7 +56,6 @@ export const usePlatformStore = defineStore('platform', () => {
     isUnix,
     supportsDefaultFileManager,
     isPortable,
-    webviewCompositingDisabled,
     init,
   };
 });

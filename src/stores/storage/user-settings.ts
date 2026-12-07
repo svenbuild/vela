@@ -26,7 +26,7 @@ import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
-import { usePlatformStore } from '@/stores/runtime/platform';
+import { invoke } from '@tauri-apps/api/core';
 import { activateLocale, i18n } from '@/localization';
 import { getLanguage } from '@/localization/data';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
@@ -728,6 +728,27 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     return true;
   }
 
+  // The compositing check makes a GL context on Linux, so it waits until after the first paint
+  // when the app is idle. A theme change before that is not animated.
+  function checkThemeTransitions() {
+    void invoke<boolean>('webview_compositing_disabled')
+      .catch(() => false)
+      .then((compositingDisabled) => {
+        themeTransitionsEnabled.value = !compositingDisabled;
+      });
+  }
+
+  function enableThemeTransitionsWhenIdle() {
+    requestAnimationFrame(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(checkThemeTransitions, { timeout: 2000 });
+      }
+      else {
+        setTimeout(checkThemeTransitions, 500);
+      }
+    });
+  }
+
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
     // Known before the stored custom CSS is applied
     const safeModeLoaded = loadSafeMode();
@@ -754,7 +775,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
 
     initTheme();
-    themeTransitionsEnabled.value = !usePlatformStore().webviewCompositingDisabled;
+    enableThemeTransitionsWhenIdle();
     await ensureThemeChangeListener();
     await ensureInfoPanelShowChangeListener();
     await initLanguage();
