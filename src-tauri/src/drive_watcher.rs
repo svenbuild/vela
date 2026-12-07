@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::{collections::BTreeSet, io, sync::Mutex};
-use tauri::{AppHandle, Window};
+use tauri::{AppHandle, Manager, Window};
 
+/// Payload `true`: drives changed. `false`: events stopped, listeners poll instead.
 pub(crate) const CHANGED: &str = "drives-changed";
 
 static STATE: Mutex<Subscriptions<platform::Watch>> = Mutex::new(Subscriptions::new());
@@ -47,10 +48,12 @@ async fn run<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> Re
 #[tauri::command]
 pub async fn watch_drives(app: AppHandle, window: Window) -> Result<bool, String> {
     run(move || {
-        STATE
-            .lock()
-            .unwrap()
-            .subscribe(window.label(), || platform::Watch::start(app))
+        let mut state = STATE.lock().unwrap();
+        // Tauri removes a closed window before its Destroyed handler calls `forget`.
+        if app.get_webview_window(window.label()).is_none() {
+            return false;
+        }
+        state.subscribe(window.label(), || platform::Watch::start(app))
     })
     .await
 }
@@ -65,9 +68,17 @@ pub(crate) fn forget(window: &str) {
     drop(watch);
 }
 
+/// Reports a drive change that the mount table does not show, such as a network mount ID.
+#[cfg(target_os = "linux")]
+pub(crate) fn notify() {
+    if let Some(watch) = STATE.lock().unwrap().watch.as_ref() {
+        watch.notify();
+    }
+}
+
 #[cfg(target_os = "linux")]
 mod platform {
-    use super::CHANGED;
+    use super::{CHANGED, STATE};
     use crate::{
         debounce::Debounce,
         dir_reader::mount::{wait_for_mount_change, MOUNT_INFO},
@@ -143,17 +154,19 @@ mod platform {
             let mounts = File::open(MOUNT_INFO)?;
             let signals = Arc::new(Signals::new()?);
             let state = signals.clone();
+            let thread_app = app.clone();
             let thread = std::thread::Builder::new()
                 .name("drive-watcher".into())
                 .spawn(move || {
                     let emit = || {
-                        let _ = app.emit(CHANGED, ());
+                        let _ = thread_app.emit(CHANGED, true);
                     };
                     if let Err(error) = watch(&mounts, &state, emit) {
-                        log::warn!("Drive watcher stopped: {error}");
+                        log::warn!("Drive watcher stopped, using polling: {error}");
+                        fail(&thread_app, &state);
                     }
                 })?;
-            watch_gvfs(&signals);
+            watch_gvfs(app, &signals);
             Ok(Self {
                 signals,
                 thread: Some(thread),
@@ -161,12 +174,34 @@ mod platform {
         }
     }
 
+    impl Watch {
+        pub(super) fn notify(&self) {
+            self.signals.wake();
+        }
+    }
+
     impl Drop for Watch {
         fn drop(&mut self) {
             self.signals.stop();
             if let Some(thread) = self.thread.take() {
-                let _ = thread.join();
+                // A watcher that failed drops itself on its own thread.
+                if thread.thread().id() != std::thread::current().id() {
+                    let _ = thread.join();
+                }
             }
+        }
+    }
+
+    /// Stops a broken watch, if it is still the active one, and tells listeners to poll.
+    fn fail(app: &AppHandle, signals: &Arc<Signals>) {
+        let watch = STATE
+            .lock()
+            .unwrap()
+            .watch
+            .take_if(|watch| Arc::ptr_eq(&watch.signals, signals));
+        if watch.is_some() {
+            drop(watch);
+            let _ = app.emit(CHANGED, false);
         }
     }
 
@@ -199,37 +234,44 @@ mod platform {
     }
 
     /// GVfs network mounts live inside one FUSE mount, so the mount table does not show them.
-    fn watch_gvfs(signals: &Arc<Signals>) {
+    fn watch_gvfs(app: AppHandle, signals: &Arc<Signals>) {
         let signals = Arc::downgrade(signals);
         glib::MainContext::default().invoke(move || {
-            let Some(state) = signals.upgrade() else {
-                return;
-            };
-            let mut gvfs = state.gvfs.lock().unwrap();
-            if state.stop.load(Ordering::Acquire) {
-                return;
-            }
-            let bus = match gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) {
-                Ok(bus) => bus,
-                Err(error) => {
-                    log::debug!("GVfs mount events unavailable: {error}");
+            gio::bus_get(gio::BusType::Session, gio::Cancellable::NONE, move |bus| {
+                let Some(state) = signals.upgrade() else {
+                    return;
+                };
+                let mut gvfs = state.gvfs.lock().unwrap();
+                if state.stop.load(Ordering::Acquire) {
                     return;
                 }
-            };
-            let id = bus.signal_subscribe(
-                Some("org.gtk.vfs.Daemon"),
-                Some("org.gtk.vfs.MountTracker"),
-                None,
-                Some("/org/gtk/vfs/mounttracker"),
-                None,
-                gio::DBusSignalFlags::NONE,
-                move |_, _, _, _, _, _| {
-                    if let Some(signals) = signals.upgrade() {
-                        signals.wake();
+                let bus = match bus {
+                    Ok(bus) => bus,
+                    Err(error) => {
+                        drop(gvfs);
+                        log::warn!("GVfs mount events unavailable, using polling: {error}");
+                        fail(&app, &state);
+                        return;
                     }
-                },
-            );
-            *gvfs = Some((bus, id));
+                };
+                let wake = signals.clone();
+                let id = bus.signal_subscribe(
+                    Some("org.gtk.vfs.Daemon"),
+                    Some("org.gtk.vfs.MountTracker"),
+                    None,
+                    Some("/org/gtk/vfs/mounttracker"),
+                    None,
+                    gio::DBusSignalFlags::NONE,
+                    move |_, _, _, _, _, _| {
+                        if let Some(signals) = wake.upgrade() {
+                            signals.wake();
+                        }
+                    },
+                );
+                *gvfs = Some((bus, id));
+                // Report shares that were mounted before the subscription existed.
+                state.wake();
+            });
         });
     }
 }
@@ -239,18 +281,18 @@ mod platform {
     use std::io;
     use tauri::AppHandle;
 
-    pub(super) struct Watch;
+    /// Owns the drive watch of the notification window until a newer start replaces it.
+    pub(super) struct Watch(u64);
 
     impl Watch {
         pub(super) fn start(app: AppHandle) -> io::Result<Self> {
-            crate::windows_notifications::start_drives(app)?;
-            Ok(Self)
+            crate::windows_notifications::start_drives(app).map(Self)
         }
     }
 
     impl Drop for Watch {
         fn drop(&mut self) {
-            crate::windows_notifications::stop_drives();
+            crate::windows_notifications::stop_drives(self.0);
         }
     }
 }

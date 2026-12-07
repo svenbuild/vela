@@ -103,10 +103,22 @@ async function refresh() {
 
 async function startWatching() {
   const unlisteners: UnlistenFn[] = [];
+  let fallbackPollId: ReturnType<typeof setInterval> | null = null;
   let hasDriveEvents = false;
 
+  function startFallbackPoll() {
+    fallbackPollId ??= setInterval(() => void refresh(), DRIVE_FALLBACK_POLL_INTERVAL_MS);
+  }
+
   try {
-    unlisteners.push(await listen(DRIVES_CHANGED_EVENT, () => void refresh()));
+    // The payload is false when the backend lost its drive events.
+    unlisteners.push(await listen<boolean>(DRIVES_CHANGED_EVENT, ({ payload: eventsWork }) => {
+      if (!eventsWork) {
+        startFallbackPoll();
+      }
+
+      void refresh();
+    }));
     unlisteners.push(await getCurrentWindow().onFocusChanged(({ payload: focused }) => {
       if (focused) {
         void refresh();
@@ -118,9 +130,9 @@ async function startWatching() {
     console.error('Failed to watch drives:', watchError);
   }
 
-  const fallbackPollId = hasDriveEvents
-    ? null
-    : setInterval(() => void refresh(), DRIVE_FALLBACK_POLL_INTERVAL_MS);
+  if (!hasDriveEvents) {
+    startFallbackPoll();
+  }
 
   return async () => {
     unlisteners.forEach(unlisten => unlisten());
@@ -174,7 +186,11 @@ export function useDrives() {
     activeSubscribers++;
 
     if (activeSubscribers === 1) {
-      void queueWatchSync().then(initialFetch);
+      void queueWatchSync().then(() => {
+        if (activeSubscribers > 0) {
+          return initialFetch();
+        }
+      });
     }
   });
 

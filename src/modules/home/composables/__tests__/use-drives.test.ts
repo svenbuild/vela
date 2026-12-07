@@ -8,7 +8,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 const { invokeMock, listeners, focusListeners, unlistenMock } = vi.hoisted(() => ({
   invokeMock: vi.fn(),
-  listeners: new Map<string, () => void>(),
+  listeners: new Map<string, (event: { payload: boolean }) => void>(),
   focusListeners: [] as ((event: { payload: boolean }) => void)[],
   unlistenMock: vi.fn(),
 }));
@@ -18,7 +18,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 vi.mock('@tauri-apps/api/event', () => ({
-  listen: vi.fn(async (event: string, handler: () => void) => {
+  listen: vi.fn(async (event: string, handler: (event: { payload: boolean }) => void) => {
     listeners.set(event, handler);
 
     return () => {
@@ -102,7 +102,7 @@ describe('useDrives', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(commandCount('get_system_drives')).toBe(1);
 
-    listeners.get('drives-changed')?.();
+    listeners.get('drives-changed')?.({ payload: true });
     await flushPromises();
     expect(commandCount('get_system_drives')).toBe(2);
 
@@ -142,6 +142,26 @@ describe('useDrives', () => {
     await flushPromises();
     await vi.advanceTimersByTimeAsync(10_000);
     expect(commandCount('get_system_drives')).toBe(3);
+  });
+
+  it('switches to the slow poll when the backend loses its drive events', async () => {
+    await mountDrivesUser();
+    await flushPromises();
+
+    listeners.get('drives-changed')?.({ payload: false });
+    await flushPromises();
+    expect(commandCount('get_system_drives')).toBe(2);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(commandCount('get_system_drives')).toBe(4);
+  });
+
+  it('skips the first fetch when every user left before the watcher started', async () => {
+    const user = await mountDrivesUser();
+    user.unmount();
+    await flushPromises();
+
+    expect(commandCount('get_system_drives')).toBe(0);
   });
 
   it('keeps one watcher across a quick remount and stops before the next start', async () => {

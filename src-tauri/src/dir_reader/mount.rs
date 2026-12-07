@@ -123,7 +123,6 @@ pub(crate) fn read_mounts_from(mut file: impl std::io::Read) -> std::io::Result<
 }
 
 #[cfg(target_os = "linux")]
-#[derive(Debug, Default, PartialEq)]
 pub(crate) struct MountWait {
     pub mounts_changed: bool,
     pub woken: bool,
