@@ -891,7 +891,8 @@
     "undoFailed": "Không thể hoàn tác",
     "redoFailed": "Không thể làm lại",
     "fileInUse": "Tệp đang được sử dụng hoặc bị từ chối truy cập",
-    "fileInUseNamed": "Tệp đang được sử dụng hoặc bị từ chối truy cập: {name}"
+    "fileInUseNamed": "Tệp đang được sử dụng hoặc bị từ chối truy cập: {name}",
+    "updateThroughPackageManager": "Hãy cập nhật Vela qua trình quản lý gói của bạn."
   },
   "contextMenus": {
     "dirItem": {

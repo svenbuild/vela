@@ -891,7 +891,8 @@
     "undoFailed": "Geri alınamadı",
     "redoFailed": "Yinelenemedi",
     "fileInUse": "Dosya kullanımda veya erişim reddedildi",
-    "fileInUseNamed": "Dosya kullanımda veya erişim reddedildi: {name}"
+    "fileInUseNamed": "Dosya kullanımda veya erişim reddedildi: {name}",
+    "updateThroughPackageManager": "Vela'yı paket yöneticiniz üzerinden güncelleyin."
   },
   "contextMenus": {
     "dirItem": {

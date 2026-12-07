@@ -891,7 +891,8 @@
     "undoFailed": "Rückgängigmachen fehlgeschlagen",
     "redoFailed": "Wiederholen nicht möglich",
     "fileInUse": "Die Datei wird verwendet oder der Zugriff wurde verweigert",
-    "fileInUseNamed": "Die Datei wird verwendet oder der Zugriff wurde verweigert: {name}"
+    "fileInUseNamed": "Die Datei wird verwendet oder der Zugriff wurde verweigert: {name}",
+    "updateThroughPackageManager": "Aktualisieren Sie Vela über Ihren Paketmanager."
   },
   "contextMenus": {
     "dirItem": {

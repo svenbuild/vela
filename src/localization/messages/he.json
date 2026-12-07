@@ -924,7 +924,8 @@
     "undoFailed": "לא ניתן לבטל את הפעולה",
     "redoFailed": "לא ניתן לבצע שוב",
     "fileInUse": "הקובץ בשימוש או שהגישה נדחתה",
-    "fileInUseNamed": "הקובץ בשימוש או שהגישה נדחתה: {name}"
+    "fileInUseNamed": "הקובץ בשימוש או שהגישה נדחתה: {name}",
+    "updateThroughPackageManager": "עדכנו את Vela דרך מנהל החבילות שלכם."
   },
   "contextMenus": {
     "dirItem": {

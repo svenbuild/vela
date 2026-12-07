@@ -891,7 +891,8 @@
     "undoFailed": "无法撤销",
     "redoFailed": "无法重做",
     "fileInUse": "文件正在使用或访问被拒绝",
-    "fileInUseNamed": "文件正在使用或访问被拒绝：{name}"
+    "fileInUseNamed": "文件正在使用或访问被拒绝：{name}",
+    "updateThroughPackageManager": "请通过您的软件包管理器更新 Vela。"
   },
   "contextMenus": {
     "dirItem": {

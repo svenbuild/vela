@@ -924,7 +924,8 @@
     "undoFailed": "واپس نہیں کیا جا سکا",
     "redoFailed": "دوبارہ نہیں کیا جا سکا",
     "fileInUse": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی",
-    "fileInUseNamed": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی: {name}"
+    "fileInUseNamed": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی: {name}",
+    "updateThroughPackageManager": "Vela کو اپنے پیکیج مینیجر کے ذریعے اپ ڈیٹ کریں۔"
   },
   "contextMenus": {
     "dirItem": {

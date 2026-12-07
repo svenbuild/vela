@@ -886,7 +886,8 @@
     "undoFailed": "واگرد انجام نشد",
     "redoFailed": "انجام دوباره ممکن نشد",
     "fileInUse": "فایل در حال استفاده است یا دسترسی رد شد",
-    "fileInUseNamed": "فایل در حال استفاده است یا دسترسی رد شد: {name}"
+    "fileInUseNamed": "فایل در حال استفاده است یا دسترسی رد شد: {name}",
+    "updateThroughPackageManager": "Vela را از طریق مدیر بسته خود به‌روزرسانی کنید."
   },
   "contextMenus": {
     "dirItem": {

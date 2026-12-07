@@ -924,7 +924,8 @@
     "undoFailed": "Razveljavitev ni uspela",
     "redoFailed": "Uveljavitve ni bilo mogoče ponoviti",
     "fileInUse": "Datoteka je v uporabi ali pa je dostop zavrnjen",
-    "fileInUseNamed": "Datoteka je v uporabi ali pa je dostop zavrnjen: {name}"
+    "fileInUseNamed": "Datoteka je v uporabi ali pa je dostop zavrnjen: {name}",
+    "updateThroughPackageManager": "Posodobite Vela prek upravitelja paketov."
   },
   "contextMenus": {
     "dirItem": {

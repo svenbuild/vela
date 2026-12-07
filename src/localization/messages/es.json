@@ -891,7 +891,8 @@
     "undoFailed": "No se pudo deshacer",
     "redoFailed": "No se pudo rehacer",
     "fileInUse": "El archivo está en uso o se denegó el acceso",
-    "fileInUseNamed": "El archivo está en uso o se denegó el acceso: {name}"
+    "fileInUseNamed": "El archivo está en uso o se denegó el acceso: {name}",
+    "updateThroughPackageManager": "Actualice Vela con su gestor de paquetes."
   },
   "contextMenus": {
     "dirItem": {

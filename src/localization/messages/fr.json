@@ -891,7 +891,8 @@
     "undoFailed": "Impossible d'annuler l'opération",
     "redoFailed": "Impossible de rétablir",
     "fileInUse": "Le fichier est utilisé ou l'accès est refusé",
-    "fileInUseNamed": "Le fichier est utilisé ou l'accès est refusé : {name}"
+    "fileInUseNamed": "Le fichier est utilisé ou l'accès est refusé : {name}",
+    "updateThroughPackageManager": "Mettez à jour Vela avec votre gestionnaire de paquets."
   },
   "contextMenus": {
     "dirItem": {

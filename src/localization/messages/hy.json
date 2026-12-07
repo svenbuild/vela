@@ -924,7 +924,8 @@
     "undoFailed": "Չհաջողվեց հետարկել",
     "redoFailed": "Չհաջողվեց կրկնել",
     "fileInUse": "Ֆայլն օգտագործվում է կամ մուտքը մերժված է",
-    "fileInUseNamed": "Ֆայլն օգտագործվում է կամ մուտքը մերժված է՝ {name}"
+    "fileInUseNamed": "Ֆայլն օգտագործվում է կամ մուտքը մերժված է՝ {name}",
+    "updateThroughPackageManager": "Թարմացրեք Vela-ն ձեր փաթեթների կառավարչի միջոցով։"
   },
   "contextMenus": {
     "dirItem": {

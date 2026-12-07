@@ -924,7 +924,8 @@
     "undoFailed": "पूर्ववत नहीं किया जा सका",
     "redoFailed": "फिर से नहीं किया जा सका",
     "fileInUse": "फ़ाइल उपयोग में है या पहुँच अस्वीकृत है",
-    "fileInUseNamed": "फ़ाइल उपयोग में है या पहुँच अस्वीकृत है: {name}"
+    "fileInUseNamed": "फ़ाइल उपयोग में है या पहुँच अस्वीकृत है: {name}",
+    "updateThroughPackageManager": "Vela को अपने पैकेज मैनेजर से अपडेट करें।"
   },
   "contextMenus": {
     "dirItem": {

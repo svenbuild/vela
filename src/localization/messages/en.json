@@ -912,6 +912,7 @@
     "updateAvailable": "Update available",
     "updateDownloaded": "Update downloaded",
     "installerSavedAs": "Saved as: {name}",
+    "updateThroughPackageManager": "Update Vela through your package manager.",
     "portableUpdateSavedNextToApp": "Saved to the app folder. Close the app and replace it with the new version. Your data folder is kept.",
     "quickViewFileIsNotSupported": "Quick view: file is not supported",
     "printViewFileIsNotSupported": "Print: file is not supported",

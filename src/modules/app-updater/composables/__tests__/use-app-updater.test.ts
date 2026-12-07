@@ -123,6 +123,7 @@ describe('useAppUpdater external update management', () => {
     expect(invokeMock).toHaveBeenCalledWith('check_for_updates', { currentVersion: '2.0.0' });
     const notice = toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data;
     expect(notice.actionText).toBe('notifications.viewRelease');
+    expect(notice.description).toContain('notifications.updateThroughPackageManager');
     notice.onAction();
     expect(openUrlMock).toHaveBeenCalledWith(releaseUrl);
     await onAutoCheckSettingChanged(false);

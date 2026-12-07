@@ -891,7 +891,8 @@
     "undoFailed": "Não foi possível desfazer",
     "redoFailed": "Não foi possível refazer",
     "fileInUse": "O arquivo está em uso ou o acesso foi negado",
-    "fileInUseNamed": "O arquivo está em uso ou o acesso foi negado: {name}"
+    "fileInUseNamed": "O arquivo está em uso ou o acesso foi negado: {name}",
+    "updateThroughPackageManager": "Atualize o Vela pelo seu gerenciador de pacotes."
   },
   "contextMenus": {
     "dirItem": {

@@ -11,6 +11,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Rebrand to Vela (name, IDs, icons, About, credits) | done | yes |
 | Remove extensions/marketplace, macOS and CEF code | done | yes |
 | Updater points to `svenbuild/vela` | done | tests only, no release yet |
+| Updater offers the AppImage only to AppImage installs; deb, rpm and Nix get a package manager note | done | toast and Settings > App updates (isolated X11, stubbed release) |
 | CI: lint, types, unit tests, Rust tests, Linux and Windows builds | done | |
 | Settings choices update when the language changes | done | locale-switch regression test |
 

@@ -891,7 +891,8 @@
     "undoFailed": "元に戻せませんでした",
     "redoFailed": "やり直せませんでした",
     "fileInUse": "ファイルが使用中か、アクセスが拒否されました",
-    "fileInUseNamed": "ファイルが使用中か、アクセスが拒否されました: {name}"
+    "fileInUseNamed": "ファイルが使用中か、アクセスが拒否されました: {name}",
+    "updateThroughPackageManager": "パッケージマネージャーで Vela を更新してください。"
   },
   "contextMenus": {
     "dirItem": {

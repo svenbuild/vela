@@ -924,7 +924,8 @@
     "undoFailed": "Не удалось отменить",
     "redoFailed": "Не удалось повторить",
     "fileInUse": "Файл используется или доступ запрещён",
-    "fileInUseNamed": "Файл используется или доступ запрещён: {name}"
+    "fileInUseNamed": "Файл используется или доступ запрещён: {name}",
+    "updateThroughPackageManager": "Обновите Vela через менеджер пакетов."
   },
   "contextMenus": {
     "dirItem": {

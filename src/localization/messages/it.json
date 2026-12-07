@@ -891,7 +891,8 @@
     "undoFailed": "Impossibile annullare l'operazione",
     "redoFailed": "Impossibile ripristinare",
     "fileInUse": "Il file è in uso o l'accesso è negato",
-    "fileInUseNamed": "Il file è in uso o l'accesso è negato: {name}"
+    "fileInUseNamed": "Il file è in uso o l'accesso è negato: {name}",
+    "updateThroughPackageManager": "Aggiorna Vela tramite il tuo gestore di pacchetti."
   },
   "contextMenus": {
     "dirItem": {

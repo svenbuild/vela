@@ -324,13 +324,16 @@ export function useAppUpdater() {
       return;
     }
 
+    const packageManagerHint = platformStore.appUpdatesManagedExternally
+      ? `\n${t('notifications.updateThroughPackageManager')}`
+      : '';
     toast.custom(markRaw(ToastStatic), {
       id: toastId,
       duration: 15000,
       componentProps: {
         data: {
           title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-          description: `${t('currentVersion')}: v${info.currentVersion}`,
+          description: `${t('currentVersion')}: v${info.currentVersion}${packageManagerHint}`,
           actionText: t('notifications.viewRelease'),
           onAction: () => {
             openUrl(info.releaseUrl);
