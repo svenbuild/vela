@@ -181,6 +181,7 @@ async function startArchiveJob(
           if (archiveParent) paths.push(joinPath(archiveParent, getPathDisplayName(detail.resultPath)));
           workspacesStore.handleDirectoryContentsChanged(paths);
         }
+
         afterArchiveComplete();
       },
     });
