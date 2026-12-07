@@ -1257,7 +1257,8 @@
         "encodingError": "Impossibile decodificare i nomi file con la codifica selezionata.",
         "encrypted": "Questo archivio è cifrato. Usa Estrai per decomprimerlo con la sua password.",
         "readOnly": "Questo archivio non può essere modificato.",
-        "moveInexact": "La selezione contiene collegamenti o file speciali, che non si possono spostare fuori da un archivio. Gli elementi sono stati copiati e l'archivio resta invariato."
+        "moveInexact": "La selezione contiene collegamenti o file speciali, che non si possono spostare fuori da un archivio. Gli elementi sono stati copiati e l'archivio resta invariato.",
+        "renameChain": "All'interno di un archivio, un nuovo nome non può essere il vecchio nome di un altro elemento selezionato. Non è stato rinominato nulla."
       },
       "optionsDialog": {
         "title": "Opzioni di estrazione archivio",

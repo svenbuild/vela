@@ -1340,7 +1340,8 @@
         "encodingError": "Failed to decode file names with the selected encoding.",
         "encrypted": "This archive is encrypted. Use Extract to unpack it with its password.",
         "readOnly": "This archive cannot be changed.",
-        "moveInexact": "The selection holds links or special files, which cannot be moved out of an archive. The items were copied and the archive stays unchanged."
+        "moveInexact": "The selection holds links or special files, which cannot be moved out of an archive. The items were copied and the archive stays unchanged.",
+        "renameChain": "Inside an archive, a new name cannot be the old name of another selected item. Nothing was renamed."
       },
       "updating": "Updating archive",
       "copyingOut": "Copying from archive",

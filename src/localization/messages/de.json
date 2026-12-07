@@ -1259,7 +1259,8 @@
         "encodingError": "Dateinamen konnten mit der gewählten Kodierung nicht dekodiert werden.",
         "encrypted": "Dieses Archiv ist verschlüsselt. Mit „Entpacken“ und dem Passwort lässt es sich entpacken.",
         "readOnly": "Dieses Archiv kann nicht geändert werden.",
-        "moveInexact": "Die Auswahl enthält Verknüpfungen oder Spezialdateien, die sich nicht aus einem Archiv verschieben lassen. Die Elemente wurden kopiert, das Archiv bleibt unverändert."
+        "moveInexact": "Die Auswahl enthält Verknüpfungen oder Spezialdateien, die sich nicht aus einem Archiv verschieben lassen. Die Elemente wurden kopiert, das Archiv bleibt unverändert.",
+        "renameChain": "In einem Archiv darf ein neuer Name nicht der alte Name eines anderen ausgewählten Elements sein. Es wurde nichts umbenannt."
       },
       "optionsDialog": {
         "title": "Archiv-Entpackoptionen",

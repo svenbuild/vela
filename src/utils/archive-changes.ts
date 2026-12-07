@@ -3,12 +3,15 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { i18n } from '@/localization';
-import type { PathResolutionEntry } from '@/stores/runtime/clipboard';
+import { toast } from '@/components/ui/toaster';
+import type { MovedPathPair, PathResolutionEntry } from '@/stores/runtime/clipboard';
 import { useArchiveJobsStore, type StartArchiveJobRequest } from '@/stores/runtime/archive-jobs';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { getParentDirectory, getPathDisplayName } from '@/utils/normalize-path';
 import { isArchiveEntryPath, preparePathsForOpening } from '@/utils/archive-browse';
 import { recordDeletedPaths } from '@/composables/record-deleted-paths';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
+import { basenameFromPath } from '@/utils/source-display-name';
 import { recordRenamedPath } from '@/composables/record-renamed-path';
 
 /**
@@ -64,6 +67,23 @@ export async function renameArchiveEntry(entryPath: string, newName: string): Pr
 
   await recordRenamedPath(entryPath, newPath);
   return true;
+}
+
+/**
+ * Renames entries one after the other. A new name that is the old name of another entry in
+ * the batch would need a temporary name inside the archive, so such a batch is refused.
+ */
+export async function renameArchiveEntries(renames: MovedPathPair[]): Promise<void> {
+  if (renames.some(rename => renames.some(other => arePathsEquivalent(rename.to, other.from)))) {
+    toast.error(i18n.global.t('fileBrowser.archive.errors.renameChain'));
+    return;
+  }
+
+  for (const rename of renames) {
+    if (!await renameArchiveEntry(rename.from, basenameFromPath(rename.to))) {
+      return;
+    }
+  }
 }
 
 /** Returns the path of the new item ("name (2)" when the name was taken), or null. */

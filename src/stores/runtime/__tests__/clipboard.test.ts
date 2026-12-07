@@ -721,6 +721,41 @@ describe('clipboard store', () => {
     expect(invalidateDirSizesMock).toHaveBeenCalledWith(['C:/Source/file.txt']);
   });
 
+  it('keeps cut archive entries, which are not on disk', async () => {
+    rememberArchiveFolder({
+      path: 'C:/Source/a.zip',
+      archive: {
+        root: 'C:/Source/a.zip',
+        read_only: null,
+      },
+    } as DirContents);
+    invokeMock.mockImplementation(async (commandName: string) => {
+      if (commandName === 'path_exists') {
+        return false;
+      }
+
+      if (commandName === 'read_system_clipboard_files') {
+        return {
+          paths: ['C:/Source/a.zip/file.txt'],
+          operation: 'move',
+        };
+      }
+
+      return undefined;
+    });
+    const store = useClipboardStore();
+
+    store.setClipboard('move', [
+      createEntry({ path: 'C:/Source/a.zip/file.txt' }),
+    ], {
+      syncToSystemClipboard: false,
+    });
+
+    await expect(store.checkExternalClipboardConsumption()).resolves.toBe(false);
+    expect(store.hasItems).toBe(true);
+    expect(invokeMock.mock.calls.map(([command]) => command)).not.toContain('path_exists');
+  });
+
   it('dismisses clipboard without emptying the system clipboard another app now owns', async () => {
     invokeMock.mockImplementation(async (commandName: string) => {
       if (commandName === 'path_exists') {

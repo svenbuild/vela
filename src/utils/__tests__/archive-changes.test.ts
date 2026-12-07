@@ -11,10 +11,12 @@ const mocks = vi.hoisted(() => ({
   handleDirectoryContentsChanged: vi.fn(),
   recordRenamedPath: vi.fn(),
   recordDeletedPaths: vi.fn(),
+  toastError: vi.fn(),
   isArchiveEntryPath: vi.fn((path: string) => path.includes('.zip/')),
   preparePathsForOpening: vi.fn(async (paths: string[]) => paths.map(path => path.replace('/b.zip/', '/tmp/'))),
 }));
 
+vi.mock('@/components/ui/toaster', () => ({ toast: { error: mocks.toastError } }));
 vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 vi.mock('@/stores/runtime/archive-jobs', () => ({ useArchiveJobsStore: () => ({ runJob: mocks.runJob }) }));
 vi.mock('@/stores/storage/workspaces', () => ({
@@ -32,6 +34,7 @@ import {
   createArchiveItem,
   deleteArchiveEntries,
   extractArchiveEntries,
+  renameArchiveEntries,
   renameArchiveEntry,
 } from '@/utils/archive-changes';
 
@@ -70,6 +73,37 @@ describe('archive changes', () => {
       newName: 'y.txt',
     });
     expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/d/a.zip/docs']);
+  });
+
+  it('renames a batch one entry after the other', async () => {
+    await renameArchiveEntries([
+      {
+        from: '/d/a.zip/a.txt',
+        to: '/d/a.zip/b.txt',
+      },
+      {
+        from: '/d/a.zip/c.txt',
+        to: '/d/a.zip/d.txt',
+      },
+    ]);
+
+    expect(mocks.runJob.mock.calls.map(([request]) => request.newName)).toEqual(['b.txt', 'd.txt']);
+  });
+
+  it('refuses a batch where a new name is the old name of another entry', async () => {
+    await renameArchiveEntries([
+      {
+        from: '/d/a.zip/file1',
+        to: '/d/a.zip/file2',
+      },
+      {
+        from: '/d/a.zip/file2',
+        to: '/d/a.zip/file3',
+      },
+    ]);
+
+    expect(mocks.toastError).toHaveBeenCalledWith('fileBrowser.archive.errors.renameChain');
+    expect(mocks.runJob).not.toHaveBeenCalled();
   });
 
   it('creates a new item and returns the path it got', async () => {

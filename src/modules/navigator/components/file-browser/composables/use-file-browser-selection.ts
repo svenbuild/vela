@@ -73,7 +73,7 @@ import {
 import { removeDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { getArchiveReadOnlyReason, isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
-import { createArchiveItem, deleteArchiveEntries, renameArchiveEntry } from '@/utils/archive-changes';
+import { createArchiveItem, deleteArchiveEntries, renameArchiveEntries, renameArchiveEntry } from '@/utils/archive-changes';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -991,12 +991,7 @@ export function useFileBrowserSelection(
     }
 
     if (isArchiveEntryPath(renames[0].from)) {
-      for (const rename of renames) {
-        if (!await renameArchiveEntry(rename.from, basenameFromPath(rename.to))) {
-          break;
-        }
-      }
-
+      await renameArchiveEntries(renames);
       return;
     }
 

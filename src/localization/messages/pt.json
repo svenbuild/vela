@@ -1256,7 +1256,8 @@
         "encodingError": "Falha ao decodificar nomes de arquivo com a codificação selecionada.",
         "encrypted": "Este arquivo compactado está criptografado. Use Extrair para descompactá-lo com a senha.",
         "readOnly": "Este arquivo compactado não pode ser alterado.",
-        "moveInexact": "A seleção contém links ou arquivos especiais, que não podem ser movidos para fora de um arquivo compactado. Os itens foram copiados e o arquivo compactado permanece inalterado."
+        "moveInexact": "A seleção contém links ou arquivos especiais, que não podem ser movidos para fora de um arquivo compactado. Os itens foram copiados e o arquivo compactado permanece inalterado.",
+        "renameChain": "Dentro de um arquivo compactado, um novo nome não pode ser o nome antigo de outro item selecionado. Nada foi renomeado."
       },
       "optionsDialog": {
         "title": "Opções de extração do arquivo",
