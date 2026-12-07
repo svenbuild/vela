@@ -558,6 +558,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     : useFileBrowserFolderMemory({
         tabId: () => options.tab()?.id,
         currentPath: dataSource.currentPath,
+        dirContents: dataSource.dirContents,
         selectedEntries: selection.selectedEntries,
         focusedEntry: selection.focusedEntry,
         pendingFocusRequest: selection.pendingFocusRequest,

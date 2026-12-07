@@ -4,6 +4,7 @@
 import { onBeforeUnmount, watch } from 'vue';
 import type { Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import type { PendingFocusRequest } from './use-file-browser-focus';
 import {
   getChildTowards,
@@ -20,6 +21,8 @@ const UP_FOCUS_TIMEOUT_MS = 3000;
 export function useFileBrowserFolderMemory(options: {
   tabId: () => string | undefined;
   currentPath: Ref<string>;
+  /** Changes when a listing has loaded. */
+  dirContents: Ref<unknown>;
   selectedEntries: Ref<DirEntry[]>;
   focusedEntry: Ref<DirEntry | null>;
   pendingFocusRequest: Ref<PendingFocusRequest | null>;
@@ -31,13 +34,17 @@ export function useFileBrowserFolderMemory(options: {
 }) {
   // The folder the selection belongs to; currentPath can already point to the next folder.
   let shownPath = options.currentPath.value;
+  // Set once a navigation saved the selection; the cleared selection while the next folder loads is not saved again.
+  let isSelectionSaved = false;
 
   function rememberSelection() {
     const tabId = options.tabId();
 
-    if (!tabId || !shownPath) {
+    if (!tabId || !shownPath || isSelectionSaved) {
       return;
     }
+
+    isSelectionSaved = true;
 
     const focusedPath = options.focusedEntry.value?.path;
     const selectedPaths = options.selectedEntries.value.map(entry => entry.path);
@@ -51,12 +58,18 @@ export function useFileBrowserFolderMemory(options: {
     }
   }
 
+  watch(options.dirContents, () => {
+    isSelectionSaved = false;
+  });
+
   watch(options.currentPath, (path, previousPath) => {
     shownPath = path;
+    isSelectionSaved = false;
     const tabId = options.tabId();
+    const pendingRequest = options.pendingFocusRequest.value;
 
-    // A reveal, paste or rename already asked for its own item.
-    if (!path || !tabId || options.pendingFocusRequest.value) {
+    // A reveal, paste or rename in this folder already asked for its own item.
+    if (!path || !tabId || (pendingRequest && arePathsEquivalent(pendingRequest.targetPath, path))) {
       return;
     }
 

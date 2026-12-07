@@ -24,6 +24,7 @@ function getParent(path: string): string | null {
 
 function createHarness(tabId: string) {
   const currentPath = ref('/home');
+  const dirContents = ref<object>({});
   const selectedEntries = ref<DirEntry[]>([]);
   const focusedEntry = ref<DirEntry | null>(null);
   const pendingFocusRequest = ref<PendingFocusRequest | null>(null);
@@ -38,6 +39,7 @@ function createHarness(tabId: string) {
       memory = useFileBrowserFolderMemory({
         tabId: () => tabId,
         currentPath,
+        dirContents,
         selectedEntries,
         focusedEntry,
         pendingFocusRequest,
@@ -57,10 +59,13 @@ function createHarness(tabId: string) {
     selectedEntries.value = [];
     focusedEntry.value = null;
     currentPath.value = path;
+    dirContents.value = {};
     await nextTick();
   }
 
   return {
+    memory,
+    currentPath,
     selectedEntries,
     focusedEntry,
     pendingFocusRequest,
@@ -109,5 +114,40 @@ describe('useFileBrowserFolderMemory', () => {
     await harness.goTo('/home');
 
     expect(harness.requestFocusEntryAfterRefresh).not.toHaveBeenCalled();
+  });
+
+  it('still restores and selects when an old request waits for another folder', async () => {
+    const harness = createHarness('tab-stale');
+    harness.selectedEntries.value = [entry('/home/a')];
+    harness.focusedEntry.value = harness.selectedEntries.value[0];
+
+    await harness.goTo('/pics');
+    harness.pendingFocusRequest.value = {
+      type: 'path',
+      targetPath: '/elsewhere',
+      path: '/elsewhere/.hidden',
+    };
+    await harness.goTo('/home');
+    expect(harness.selectEntryByPath).toHaveBeenCalledWith('/home/a', []);
+
+    await harness.goTo('/home/docs');
+    await harness.goTo('/home');
+    expect(harness.requestFocusEntryAfterRefresh).toHaveBeenCalledWith('/home', '/home/docs', expect.any(Number));
+  });
+
+  it('keeps the saved selection while the next folder is still loading', async () => {
+    const harness = createHarness('tab-loading');
+    harness.selectedEntries.value = [entry('/home/a')];
+    harness.focusedEntry.value = harness.selectedEntries.value[0];
+
+    // The navigation saves and clears the selection, then the tab closes before the next folder loads.
+    harness.memory.rememberSelection();
+    harness.selectedEntries.value = [];
+    harness.focusedEntry.value = null;
+    harness.memory.rememberSelection();
+
+    await harness.goTo('/pics');
+    await harness.goTo('/home');
+    expect(harness.selectEntryByPath).toHaveBeenCalledWith('/home/a', []);
   });
 });
