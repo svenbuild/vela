@@ -25,6 +25,8 @@ defineProps<{
   flex: 1;
   text-align: end;
   text-overflow: ellipsis;
+  /* Keeps "755 B" in this order in right-to-left languages */
+  unicode-bidi: plaintext;
   white-space: nowrap;
 }
 

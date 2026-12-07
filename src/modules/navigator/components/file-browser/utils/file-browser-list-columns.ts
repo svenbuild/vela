@@ -37,7 +37,7 @@ export const FILE_BROWSER_LIST_COLUMN_DEFINITIONS: readonly FileBrowserListColum
   {
     id: 'name',
     visibilityKey: null,
-    defaultMin: 200,
+    defaultMin: 120,
     defaultMax: Number.POSITIVE_INFINITY,
     isFlex: true,
   },

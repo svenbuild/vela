@@ -504,8 +504,10 @@ watch(
     text-align: end;
   }
 
+  /* The short Size label leaves the value room for "Calculated 5 min ago" */
   .info-panel-properties:not(.info-panel-properties--stacked) .info-panel-properties__item--size {
     align-items: center;
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .info-panel-properties:not(.info-panel-properties--stacked) .info-panel-properties__value--action,
@@ -536,7 +538,8 @@ watch(
 .info-panel-properties__value {
   color: var(--vela-fg);
   font: var(--vela-text-num)/1.4 var(--vela-font-mono);
-  word-break: break-all;
+  /* Break at spaces first (dates), inside a word only when it is longer than the line (paths) */
+  overflow-wrap: anywhere;
 }
 
 .info-panel-properties__item--size {
@@ -611,7 +614,6 @@ watch(
   min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
-  word-break: normal;
 }
 
 .info-panel-properties__size-warning {

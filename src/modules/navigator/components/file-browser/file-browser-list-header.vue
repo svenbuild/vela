@@ -269,8 +269,7 @@ defineExpose({
 
 .file-browser-list-view__header-layout--fill-column-width .file-browser-list-view__header {
   width: 100%;
-  min-width: calc(100% - var(--file-browser-list-fill-width-inset));
-  max-width: 100%;
+  min-width: min-content;
 }
 
 .file-browser-list-view__header {

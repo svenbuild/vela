@@ -590,6 +590,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 .file-browser-grid-card__size {
   font-family: var(--vela-font-mono);
   font-size: var(--vela-text-xs);
+  unicode-bidi: plaintext;
 }
 
 /* Row: icon and name on one pill, like a Details row without columns */

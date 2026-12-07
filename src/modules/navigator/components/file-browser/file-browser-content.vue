@@ -145,7 +145,6 @@ function handleViewportScroll(event: Event) {
   --file-browser-list-column-gap: 16px;
   --file-browser-list-side-gutter: 0;
   --file-browser-list-columns-button-width: 36px;
-  --file-browser-list-fill-width-inset: var(--file-browser-list-row-padding-x);
   --file-browser-scrollbar-gutter: 0;
   --file-browser-list-columns: minmax(300px, 1fr) minmax(70px, 90px) minmax(50px, 100px) minmax(60px, 160px) minmax(120px, 160px) minmax(140px, 180px) minmax(90px, 130px) minmax(50px, 80px) minmax(90px, 120px);
 }
@@ -229,17 +228,16 @@ function handleViewportScroll(event: Event) {
   z-index: 5;
 }
 
+/* Fill the width, but never squeeze columns below their minimum: the list scrolls sideways instead of clipping them */
 .file-browser__content--fill-column-width :deep(.file-browser-list-view__entry),
 .file-browser__content--fill-column-width :deep(.file-browser-loading__row) {
   width: 100%;
-  min-width: calc(100% - var(--file-browser-list-fill-width-inset));
-  max-width: 100%;
+  min-width: min-content;
 }
 
 .file-browser__content--fill-column-width :deep(.file-browser-list-view__column-width-sizer) {
   width: 100%;
-  min-width: calc(100% - var(--file-browser-list-fill-width-inset));
-  max-width: 100%;
+  min-width: min-content;
   padding: 0;
 }
 

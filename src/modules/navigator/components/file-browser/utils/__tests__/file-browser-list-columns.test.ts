@@ -112,7 +112,7 @@ describe('file-browser-list-columns', () => {
     );
 
     expect(template).toBe([
-      'minmax(200px, 500px)',
+      'minmax(120px, 500px)',
       '110px',
       'minmax(70px, 90px)',
       'minmax(140px, 160px)',
@@ -140,7 +140,7 @@ describe('file-browser-list-columns', () => {
     );
 
     expect(template).toBe([
-      'minmax(200px, 220fr)',
+      'minmax(120px, 220fr)',
       'minmax(70px, 1fr)',
       'minmax(50px, 5fr)',
       'minmax(140px, 1fr)',
@@ -189,7 +189,7 @@ describe('file-browser-list-columns', () => {
         size: 55,
       },
     )).toEqual({
-      name: 220,
+      name: 300,
       size: 5,
     });
   });
