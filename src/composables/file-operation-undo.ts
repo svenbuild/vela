@@ -439,17 +439,20 @@ export function createCreatedItemsEntry(createdPaths: string[]): HistoryEntry | 
 
   let statesAfter = readPathStates(createdPaths);
   let trashed: TrashedItems | null = null;
+  // Trashing forgets favorites, tags and folder settings; redo brings them back.
+  let stored: StoredState | null = null;
 
   return {
     async undo() {
       await expectUnchanged(await statesAfter);
+      stored = readStoredState(createdPaths);
       trashed = await trashPaths(createdPaths);
     },
     async redo() {
       await restorePaths(trashed ?? {
         paths: createdPaths,
         ids: [],
-      }, null);
+      }, stored);
       statesAfter = readPathStates(createdPaths);
     },
   };

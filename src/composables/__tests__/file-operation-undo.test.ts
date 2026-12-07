@@ -422,6 +422,22 @@ describe('created items history', () => {
 
     await entry.redo();
     expect(mocks.invoke).toHaveBeenCalledWith('restore_trash_items', { ids: ['id-of-/target/a.txt'] });
+    expect(mocks.restoreItems).toHaveBeenCalledWith(expect.objectContaining({ favorites: [] }));
+    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({});
+  });
+
+  it('brings back the stored data of a copy on redo', async () => {
+    mocks.disk.set('/docs/a.txt', file());
+    const entry = createCreatedItemsEntry(['/docs/a.txt'])!;
+
+    await entry.undo();
+    await entry.redo();
+
+    expect(mocks.restoreItems).toHaveBeenCalledWith({
+      ...mocks.storedItems,
+      favorites: [{ path: '/docs/a.txt' }],
+    });
+    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({ '/docs/a.txt': {} });
   });
 
   it('keeps a copy that was edited since', async () => {
