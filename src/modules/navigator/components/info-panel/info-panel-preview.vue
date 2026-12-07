@@ -419,6 +419,9 @@ watch(
   font-size: var(--vela-text-xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
+
+  /* File text keeps its own direction in right-to-left languages */
+  unicode-bidi: plaintext;
   white-space: pre-wrap;
 }
 
