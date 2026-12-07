@@ -80,7 +80,7 @@ async function loadAssociatedPrograms(open: boolean) {
   isLoading.value = false;
 
   if (result?.success) {
-    recommendedPrograms.value = result.recommended_programs;
+    recommendedPrograms.value = [...result.recommended_programs, ...result.other_programs];
     defaultProgram.value = result.default_program;
   }
   else {

@@ -58,6 +58,11 @@ const sections = computed(() => [
   },
 ].filter(section => section.apps.length > 0));
 
+/** The selected app, only while the search shows it. */
+const chosenId = computed(() => sections.value
+  .flatMap(section => section.apps)
+  .find(app => app.path === selectedId.value)?.path);
+
 onMounted(async () => {
   try {
     const [associated, installed] = await Promise.all([
@@ -85,7 +90,7 @@ onMounted(async () => {
 });
 
 async function openSelected() {
-  const appId = selectedId.value;
+  const appId = chosenId.value;
 
   if (!appId || busy.value) return;
 
@@ -230,7 +235,7 @@ function updateOpen(value: boolean) {
           </Button>
           <Button
             type="submit"
-            :disabled="!selectedId || loading"
+            :disabled="!chosenId || loading"
             :is-loading="busy"
           >
             {{ t('openWith.open') }}
@@ -265,7 +270,6 @@ function updateOpen(value: boolean) {
   display: grid;
   max-height: min(22rem, 50vh);
   align-content: start;
-  margin-inline: calc(var(--vela-space-2) * -1);
   overflow-y: auto;
 }
 
