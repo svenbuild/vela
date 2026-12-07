@@ -296,7 +296,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
   align-items: center;
 }
 
-@container (width < 360px) {
+@container (width < 420px) {
   .file-browser-toolbar-nav-buttons--expanded {
     display: none;
   }
