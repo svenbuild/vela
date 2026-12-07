@@ -44,21 +44,24 @@ pub(crate) fn is_under(path: &str, root: &str) -> bool {
     is_on(&key(path), &key(root))
 }
 
-fn any_on<'a>(paths: impl IntoIterator<Item = &'a String>, roots: &[String]) -> bool {
-    paths
-        .into_iter()
-        .any(|path| roots.iter().any(|root| is_on(path, root)))
+/// A job path is on one of the drives, or holds one of them (a recursive job on a parent folder).
+fn overlaps<'a>(paths: impl IntoIterator<Item = &'a String>, roots: &[String]) -> bool {
+    paths.into_iter().any(|path| {
+        roots
+            .iter()
+            .any(|root| is_on(path, root) || is_on(root, path))
+    })
 }
 
 /// Paths of a running job. They stay registered until it is dropped.
 pub(crate) struct JobPaths(u64);
 
 impl JobPaths {
-    /// Fails when one of the paths is on a drive that is being unmounted or ejected.
+    /// Fails when one of the paths is on or holds a drive that is being unmounted or ejected.
     pub(crate) fn register<'a>(paths: impl IntoIterator<Item = &'a str>) -> Result<Self, String> {
         let paths: Vec<String> = paths.into_iter().map(key).collect();
         let mut state = state();
-        if state.removing.values().any(|roots| any_on(&paths, roots)) {
+        if state.removing.values().any(|roots| overlaps(&paths, roots)) {
             return Err(DRIVE_REMOVING.into());
         }
         state.next_id += 1;
@@ -78,11 +81,11 @@ impl Drop for JobPaths {
 pub(crate) struct Removal(u64);
 
 impl Removal {
-    /// Fails with [`DRIVE_BUSY`] while a job uses a path under one of `roots`.
+    /// Fails with [`DRIVE_BUSY`] while a job uses a path on one of `roots` or one that holds it.
     pub(crate) fn start<'a>(roots: impl IntoIterator<Item = &'a str>) -> Result<Self, String> {
         let roots: Vec<String> = roots.into_iter().map(key).collect();
         let mut state = state();
-        if state.jobs.values().any(|paths| any_on(paths, &roots)) {
+        if state.jobs.values().any(|paths| overlaps(paths, &roots)) {
             return Err(DRIVE_BUSY.into());
         }
         state.next_id += 1;
@@ -115,6 +118,18 @@ mod tests {
 
         drop(job);
         drop(other);
+
+        let parent = JobPaths::register(["/media"]).unwrap();
+        assert_eq!(
+            Removal::start(["/media/removal-test-c"]).err().as_deref(),
+            Some(DRIVE_BUSY)
+        );
+        let removal = Removal::start(["/media/removal-test-d/stick"]);
+        drop(parent);
+        assert!(removal.is_err());
+        let removal = Removal::start(["/media/removal-test-d/stick"]).unwrap();
+        assert!(JobPaths::register(["/media/removal-test-d"]).is_err());
+        drop(removal);
         assert!(Removal::start(["/media/removal-test-a"]).is_ok());
         assert!(JobPaths::register(["/media/removal-test-b/file"]).is_ok());
     }
