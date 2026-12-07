@@ -222,7 +222,7 @@
 }
 
 /* Blur is opt-in (Appearance, blur above 0 sets .vela-blur on <html>) and only for the layers
-   below. Every other backdrop-filter stays off, also Sigma's older ones (for example the 12 px of
+   below. Every other backdrop-filter stays off, also older ones (for example the 12 px of
    the drag overlay), with or without blur. */
 
 *:not(:root.vela-blur :is(

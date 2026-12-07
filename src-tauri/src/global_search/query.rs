@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
-// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+// Copyright © 2021 - present Mira Stone. All rights reserved.
 
 use crate::utils::{
     is_hidden_path, metadata_times_unix_ms, normalize_path, path_extension_lowercase,
@@ -413,8 +413,8 @@ mod tests {
         let mut writer = index.writer(50_000_000).unwrap();
 
         for name in [
-            "Exile by Aleksey Hoffman.jpg",
-            "Exiled by Aleksey Hoffman.jpg",
+            "Exile by Mira Stone.jpg",
+            "Exiled by Mira Stone.jpg",
             "Example.jpg",
         ] {
             writer
@@ -454,25 +454,25 @@ mod tests {
     fn exact_match_query_matches_exact_filename_token() {
         let names = search_names("exile", true);
 
-        assert!(names.contains(&"Exile by Aleksey Hoffman.jpg".to_string()));
+        assert!(names.contains(&"Exile by Mira Stone.jpg".to_string()));
     }
 
     #[test]
     fn exact_match_query_does_not_match_prefixed_token() {
         let names = search_names("exile", true);
 
-        assert!(!names.contains(&"Exiled by Aleksey Hoffman.jpg".to_string()));
+        assert!(!names.contains(&"Exiled by Mira Stone.jpg".to_string()));
     }
 
     #[test]
     fn exact_name_filter_matches_all_query_tokens() {
         assert!(matches_exact_name(
-            "exile hoffman",
-            "Exile by Aleksey Hoffman.jpg"
+            "exile stone",
+            "Exile by Mira Stone.jpg"
         ));
         assert!(!matches_exact_name(
             "exile missing",
-            "Exile by Aleksey Hoffman.jpg"
+            "Exile by Mira Stone.jpg"
         ));
     }
 }

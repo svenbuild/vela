@@ -3,7 +3,6 @@ name = "vela-file-dialog-common"
 description = "Protocol shared by Vela and its Open / Save dialog DLL"
 version = "0.1.0"
 license = "GPL-3.0-or-later"
-authors = ["Aleksey Hoffman"]
 edition = "2021"
 publish = false
 
