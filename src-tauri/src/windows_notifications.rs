@@ -496,9 +496,6 @@ fn run_trash(app: &AppHandle, shared: &Arc<Shared>) {
             } else if !was_polling {
                 poll_at = Some(Instant::now() + TRASH_POLL_INTERVAL);
             }
-            if initial {
-                TrashWatcher::invalidate(app);
-            }
             started = true;
         }
 
@@ -515,6 +512,9 @@ fn run_trash(app: &AppHandle, shared: &Arc<Shared>) {
             } else {
                 scan_at = None;
             }
+        }
+        if initial {
+            TrashWatcher::invalidate(app);
         }
 
         if let Ok(result) = receiver.try_recv() {

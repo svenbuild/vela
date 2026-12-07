@@ -430,29 +430,31 @@ impl RecycleBinRegistration {
                 }
             };
             roots.insert(root.clone());
-            if !self
-                .volumes
-                .get(&root)
-                .is_some_and(|volume| volume.has_bin == has_bin && !volume.stale)
-            {
-                let registration = match self.watch_volume_path(&root, &bin, has_bin) {
-                    Ok(registration) => registration,
-                    Err(error) => {
-                        log::debug!("Skipping Recycle Bin for {}: {error}", root.display());
-                        complete = false;
-                        continue;
-                    }
-                };
-                self.volumes.insert(
-                    root.clone(),
-                    VolumeRegistration {
-                        has_bin,
-                        stale: false,
-                        _registration: registration,
-                    },
-                );
-                changed = true;
+            match self.volumes.get(&root) {
+                Some(volume) if volume.stale => {
+                    self.volumes.remove(&root);
+                    changed = true;
+                }
+                Some(volume) if volume.has_bin == has_bin => continue,
+                _ => {}
             }
+            let registration = match self.watch_volume_path(&root, &bin, has_bin) {
+                Ok(registration) => registration,
+                Err(error) => {
+                    log::debug!("Skipping Recycle Bin for {}: {error}", root.display());
+                    complete = false;
+                    continue;
+                }
+            };
+            self.volumes.insert(
+                root,
+                VolumeRegistration {
+                    has_bin,
+                    stale: false,
+                    _registration: registration,
+                },
+            );
+            changed = true;
         }
         let previous_count = self.volumes.len();
         self.volumes.retain(|root, _| roots.contains(root));
