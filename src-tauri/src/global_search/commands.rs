@@ -4,7 +4,6 @@
 
 use super::types::{
     GlobalSearchQueryOptions, GlobalSearchResultEntry, GlobalSearchSettings, GlobalSearchStatus,
-    IndexPathsSettings,
 };
 
 #[tauri::command]
@@ -30,14 +29,6 @@ pub async fn global_search_start_scan(
     settings: GlobalSearchSettings,
 ) -> Result<(), String> {
     super::scan::global_search_start_scan(app, settings).await
-}
-
-#[tauri::command]
-pub async fn global_search_index_paths(
-    app: tauri::AppHandle,
-    settings: IndexPathsSettings,
-) -> Result<u64, String> {
-    super::scan::global_search_index_paths(app, settings).await
 }
 
 #[tauri::command]

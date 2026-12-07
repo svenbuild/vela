@@ -174,10 +174,6 @@ async fn shut_down(server: ActiveServer) {
     tokio::time::sleep(std::time::Duration::from_millis(50)).await;
 }
 
-pub fn get_local_ip() -> Result<String, String> {
-    get_local_ipv4().map(|ip| ip.to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

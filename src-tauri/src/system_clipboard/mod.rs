@@ -115,17 +115,6 @@ pub async fn read_system_clipboard_image_info() -> Result<Option<SystemClipboard
 }
 
 #[tauri::command]
-pub async fn paste_system_clipboard_image(
-    destination_path: String,
-) -> Result<SystemClipboardImagePasteResult, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        image::paste_system_clipboard_image_sync(&destination_path)
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
 pub async fn save_system_clipboard_image_to_temp(
 ) -> Result<Option<SystemClipboardSavedImage>, String> {
     tauri::async_runtime::spawn_blocking(image::save_system_clipboard_image_to_temp_sync)

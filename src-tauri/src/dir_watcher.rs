@@ -439,16 +439,6 @@ pub async fn unwatch_directory(path: String) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-pub fn get_watched_directories() -> Result<Vec<String>, String> {
-    let watchers = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?;
-    Ok(watchers
-        .iter()
-        .filter(|(_, handle)| handle.registration.is_none())
-        .map(|(path, _)| path.clone())
-        .collect())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

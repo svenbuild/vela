@@ -2,7 +2,6 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use crate::utils::normalize_path;
 use serde::Serialize;
 use std::fs;
 use std::io::ErrorKind;
@@ -19,13 +18,6 @@ fn path_exists_semaphore() -> Arc<Semaphore> {
     SEMAPHORE
         .get_or_init(|| Arc::new(Semaphore::new(MAX_IN_FLIGHT_PATH_EXISTS_CHECKS)))
         .clone()
-}
-
-pub fn get_parent_dir(path: String) -> Option<String> {
-    Path::new(&path)
-        .parent()
-        .and_then(|parent| parent.to_str())
-        .map(normalize_path)
 }
 
 pub fn path_exists(path: String) -> bool {

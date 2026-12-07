@@ -140,11 +140,6 @@ pub fn reload_main_window<R: Runtime>(app: &AppHandle<R>) {
 }
 
 #[tauri::command]
-pub fn reload_webview(app: tauri::AppHandle) {
-    reload_main_window(&app);
-}
-
-#[tauri::command]
 pub fn update_tray_shortcut(app: tauri::AppHandle, shortcut: String) {
     if let Some(tray) = app.tray_by_id("main") {
         let shortcut_hint = if shortcut.is_empty() {

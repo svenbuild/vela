@@ -449,7 +449,6 @@ pub fn run() {
             app_updater::download_release_installer,
             app_updater::app_updates_managed_externally,
             webview_compositing::webview_compositing_disabled,
-            system_tray::reload_webview,
             system_tray::update_tray_shortcut,
             system_tray::quit,
             system_tray::hide_main_window,
@@ -466,7 +465,6 @@ pub fn run() {
             dir_reader::get_system_drives,
             drive_watcher::watch_drives,
             drive_watcher::unwatch_drives,
-            dir_reader::get_parent_dir,
             dir_reader::path_exists,
             dir_reader::path_exists_with_timeout,
             dir_reader::probe_favorite_path,
@@ -499,7 +497,6 @@ pub fn run() {
             file_operations::check_conflicts,
             file_operations::copy_items,
             file_operations::ensure_directory,
-            file_operations::move_items,
             file_operations::rename_item,
             file_operations::delete_items,
             file_operations::create_item,
@@ -521,7 +518,6 @@ pub fn run() {
             global_search::global_search_get_status,
             global_search::global_search_start_scan,
             global_search::global_search_cancel_scan,
-            global_search::global_search_index_paths,
             global_search::global_search_query,
             global_search::global_search_query_paths,
             image_thumbnails::cache_video_thumbnail,
@@ -565,7 +561,6 @@ pub fn run() {
             system_clipboard::replace_system_clipboard_files_if,
             system_clipboard::read_system_clipboard_image_info,
             system_clipboard::save_system_clipboard_image_to_temp,
-            system_clipboard::paste_system_clipboard_image,
             system_clipboard::paste_saved_clipboard_image,
             clipboard_source::get_clipboard_source_context,
             #[cfg(any(target_os = "linux", windows))]
@@ -578,7 +573,6 @@ pub fn run() {
             terminal::validate_custom_terminal_program,
             dir_watcher::watch_directory,
             dir_watcher::unwatch_directory,
-            dir_watcher::get_watched_directories,
             glyph_state::get_glyph_state,
             file_io::read_text_preview,
             file_io::read_file_binary,
@@ -588,7 +582,6 @@ pub fn run() {
             background_sources::copy_files_to_backgrounds,
             lan_share::start_lan_share,
             lan_share::stop_lan_share,
-            lan_share::get_local_ip,
         ])
         .setup(setup_handler)
         .on_page_load(|webview, payload| {

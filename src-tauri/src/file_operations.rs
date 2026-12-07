@@ -1972,23 +1972,6 @@ pub(crate) fn move_items_impl(
     )
 }
 
-#[tauri::command]
-pub fn move_items(
-    source_paths: Vec<String>,
-    destination_path: String,
-    conflict_resolution: Option<String>,
-    per_path_resolutions: Option<Vec<PathResolution>>,
-) -> FileOperationResult {
-    move_items_impl(
-        source_paths,
-        destination_path,
-        conflict_resolution,
-        per_path_resolutions,
-        None,
-    )
-    .0
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RenameConflict {
     None,
@@ -3061,6 +3044,22 @@ mod tests {
     use std::fs::File;
     use std::io::Write;
     use tempfile::tempdir;
+
+    fn move_items(
+        source_paths: Vec<String>,
+        destination_path: String,
+        conflict_resolution: Option<String>,
+        per_path_resolutions: Option<Vec<PathResolution>>,
+    ) -> FileOperationResult {
+        move_items_impl(
+            source_paths,
+            destination_path,
+            conflict_resolution,
+            per_path_resolutions,
+            None,
+        )
+        .0
+    }
 
     fn write_file(path: &Path, contents: &[u8]) {
         if let Some(parent) = path.parent() {

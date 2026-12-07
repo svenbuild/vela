@@ -18,8 +18,3 @@ pub async fn start_lan_share(
 pub async fn stop_lan_share() -> Result<(), String> {
     server::stop_lan_share_inner().await
 }
-
-#[tauri::command]
-pub fn get_local_ip() -> Result<String, String> {
-    server::get_local_ip()
-}

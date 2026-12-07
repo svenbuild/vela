@@ -268,11 +268,6 @@ pub async fn mount_nfs_location(
 }
 
 #[tauri::command]
-pub fn get_parent_dir(path: String) -> Option<String> {
-    path_helpers::get_parent_dir(path)
-}
-
-#[tauri::command]
 pub fn path_exists(path: String) -> bool {
     path_helpers::path_exists(path)
 }
