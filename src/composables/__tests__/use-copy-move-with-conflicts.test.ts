@@ -198,12 +198,13 @@ describe('copy and move with archives', () => {
         resolution: 'auto-rename',
       }],
     });
-    await pending;
+    const outcome = await pending;
 
     expect(mocks.recordMovedPaths).toHaveBeenCalledWith([{
       from: '/d/a.zip/y.txt',
       to: '/out/y.txt',
     }]);
+    expect(outcome?.removedPaths).toEqual(['/d/a.zip/x.txt']);
   });
 
   it('keeps cut entries when one conflict was skipped', async () => {

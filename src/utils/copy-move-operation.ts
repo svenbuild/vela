@@ -13,6 +13,8 @@ export type CopyMoveJobOutcome = {
   cancelled: boolean;
   sourcePathIsDir: boolean[];
   movedPaths: MovedPathPair[];
+  /** Cut items that are gone, but whose new path is not known (kept with a new name). */
+  removedPaths?: string[];
 };
 
 export async function resolveSourcePathIsDir(sourcePaths: string[]): Promise<boolean[]> {

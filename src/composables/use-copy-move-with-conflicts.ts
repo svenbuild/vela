@@ -96,13 +96,19 @@ export function useCopyMoveWithConflicts() {
   ): Promise<CopyMoveJobOutcome> {
     const sourcePathIsDir = await resolveSourcePathIsDir(sourcePaths);
 
-    function outcome(success: boolean, cancelled = false, movedPaths: MovedPathPair[] = []): CopyMoveJobOutcome {
+    function outcome(
+      success: boolean,
+      cancelled = false,
+      movedPaths: MovedPathPair[] = [],
+      removedPaths: string[] = [],
+    ): CopyMoveJobOutcome {
       return {
         success,
         copiedCount: success ? sourcePaths.length : 0,
         cancelled,
         sourcePathIsDir,
         movedPaths,
+        removedPaths,
       };
     }
 
@@ -139,18 +145,20 @@ export function useCopyMoveWithConflicts() {
     }
 
     // Tabs, panes and the clipboard inside cut folders follow them, like after a normal move.
-    // An item kept with a new name ("Keep both") is left out, as its new path is not known.
+    // An item kept with a new name ("Keep both") is only removed, as its new path is not known.
     const renamedPaths = new Set(perPathResolutions
       ?.filter(entry => entry.resolution === 'auto-rename')
       .map(entry => entry.destination_path));
-    const movedPaths = sourcePaths
-      .map(from => ({
-        from,
-        to: joinPath(destinationPath, getPathDisplayName(from)),
-      }))
-      .filter(movedPath => !renamedPaths.has(movedPath.to));
+    const transferred = sourcePaths.map(from => ({
+      from,
+      to: joinPath(destinationPath, getPathDisplayName(from)),
+    }));
+    const movedPaths = transferred.filter(movedPath => !renamedPaths.has(movedPath.to));
+    const removedPaths = transferred
+      .filter(movedPath => renamedPaths.has(movedPath.to))
+      .map(movedPath => movedPath.from);
     await recordMovedPaths(movedPaths);
-    return outcome(true, false, movedPaths);
+    return outcome(true, false, movedPaths, removedPaths);
   }
 
   async function performCopyMoveWithConflicts(

@@ -896,9 +896,11 @@ export const useClipboardStore = defineStore('clipboard', () => {
           return noTransfer;
         }
 
-        if (operation === 'move' && result.movedPaths.length > 0) {
+        const gonePaths = [...result.movedPaths.map(moved => moved.from), ...(result.removedPaths ?? [])];
+
+        if (operation === 'move' && gonePaths.length > 0) {
           const remainingPaths = paths.filter(path =>
-            !result.movedPaths.some(moved => arePathsEquivalent(path, moved.from)),
+            !gonePaths.some(gonePath => arePathsEquivalent(path, gonePath)),
           );
 
           if (remainingPaths.length < paths.length) {
