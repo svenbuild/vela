@@ -1362,7 +1362,13 @@
       "tiles": "Ô xếp"
     },
     "linkNeedsParent": "Cần có thư mục cha để tạo liên kết.",
-    "invalidNameHint": "Tên không được để trống hoặc chứa \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",

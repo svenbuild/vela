@@ -1361,7 +1361,13 @@
       "tiles": "Blocos"
     },
     "linkNeedsParent": "É preciso ter uma pasta pai para criar um link.",
-    "invalidNameHint": "Um nome não pode estar vazio nem conter \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",

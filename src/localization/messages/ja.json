@@ -1362,7 +1362,13 @@
       "tiles": "並べて表示"
     },
     "linkNeedsParent": "リンクを作成するには親フォルダーが必要です。",
-    "invalidNameHint": "名前は空にできず、\\ / : * ? \" < > {'|'} を含めることはできません"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "プログラムを読み込み中...",

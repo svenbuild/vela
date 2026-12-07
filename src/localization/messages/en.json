@@ -1396,7 +1396,13 @@
       "tiles": "Tiles"
     },
     "linkNeedsParent": "A link needs a parent folder.",
-    "invalidNameHint": "A name can't be empty or contain \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "Loading programs...",

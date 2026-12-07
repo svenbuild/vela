@@ -1396,7 +1396,13 @@
       "tiles": "टाइलें"
     },
     "linkNeedsParent": "लिंक बनाने के लिए मूल फ़ोल्डर चाहिए।",
-    "invalidNameHint": "नाम खाली नहीं हो सकता और उसमें \\ / : * ? \" < > {'|'} नहीं हो सकते"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",

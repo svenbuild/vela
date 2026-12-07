@@ -1362,7 +1362,13 @@
       "tiles": "Mosaicos"
     },
     "linkNeedsParent": "Para crear un enlace se necesita una carpeta superior.",
-    "invalidNameHint": "Un nombre no puede estar vacío ni contener \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",

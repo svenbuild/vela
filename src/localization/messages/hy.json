@@ -1396,7 +1396,13 @@
       "tiles": "Սալիկներ"
     },
     "linkNeedsParent": "Հղում ստեղծելու համար պետք է վերադաս պանակ։",
-    "invalidNameHint": "Անունը չի կարող դատարկ լինել կամ պարունակել \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "Ծրագրերը բեռնվում են...",

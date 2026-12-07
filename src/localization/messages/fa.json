@@ -1357,7 +1357,13 @@
       "tiles": "کاشی‌ها"
     },
     "linkNeedsParent": "برای ساخت پیوند به پوشهٔ بالادست نیاز است.",
-    "invalidNameHint": "نام نمی‌تواند خالی باشد یا شامل \\ / : * ? \" < > {'|'} باشد"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",

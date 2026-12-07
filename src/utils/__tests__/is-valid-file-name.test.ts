@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 
-import { isValidFileName } from '@/utils/is-valid-file-name';
+import { getFileNameProblem, isValidFileName } from '@/utils/is-valid-file-name';
 
 describe('isValidFileName', () => {
   it('refuses Windows device names and a trailing dot on Windows only', () => {
@@ -31,5 +31,19 @@ describe('isValidFileName', () => {
     for (const name of ['a/b', '..', '.', '  ']) {
       expect(isValidFileName(name, false), name).toBe(false);
     }
+  });
+});
+
+describe('getFileNameProblem', () => {
+  it('names the reason a name is refused', () => {
+    expect(getFileNameProblem('', false)).toEqual({ reason: 'empty' });
+    expect(getFileNameProblem('a|b', false)).toEqual({ reason: 'character', character: '|' });
+    expect(getFileNameProblem('CON', true)).toEqual({ reason: 'reserved' });
+    expect(getFileNameProblem('..', false)).toEqual({ reason: 'reserved' });
+    expect(getFileNameProblem('bad.', true)).toEqual({ reason: 'trailingDotOrSpace' });
+    expect(getFileNameProblem('a'.repeat(256), false)).toEqual({ reason: 'tooLong' });
+    expect(getFileNameProblem('ä'.repeat(128), false)).toEqual({ reason: 'tooLong' });
+    expect(getFileNameProblem('ä'.repeat(128), true)).toBeNull();
+    expect(getFileNameProblem('a'.repeat(255), false)).toBeNull();
   });
 });

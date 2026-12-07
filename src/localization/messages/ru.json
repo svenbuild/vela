@@ -1396,7 +1396,13 @@
       "tiles": "Плитка"
     },
     "linkNeedsParent": "Для создания ссылки нужна родительская папка.",
-    "invalidNameHint": "Имя не может быть пустым и содержать \\ / : * ? \" < > {'|'}"
+    "invalidName": {
+      "empty": "Enter a name.",
+      "character": "A name can't contain {character}",
+      "reserved": "{name} is a reserved name.",
+      "trailingDotOrSpace": "A name can't end with a dot or a space.",
+      "tooLong": "The name is too long."
+    }
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",
