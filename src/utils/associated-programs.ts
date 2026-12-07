@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { invoke } from '@tauri-apps/api/core';
+import { shallowRef } from 'vue';
+import type { DirEntry } from '@/types/dir-entry';
+
+export interface AssociatedProgram {
+  name: string;
+  /** Desktop file ID on Linux, program path or handler name on Windows. */
+  path: string;
+  icon: string | null;
+  is_default: boolean;
+}
+
+export interface AssociatedPrograms {
+  success: boolean;
+  recommended_programs: AssociatedProgram[];
+  other_programs: AssociatedProgram[];
+  default_program: AssociatedProgram | null;
+  /** MIME type on Linux, extension on Windows. */
+  file_type: string | null;
+  error: string | null;
+}
+
+const CACHE_LIFETIME_MS = 60_000;
+const cache = new Map<string, {
+  time: number;
+  result: Promise<AssociatedPrograms>;
+}>();
+
+function cacheKey(entry: DirEntry) {
+  if (entry.is_dir) {
+    return 'directory';
+  }
+
+  return entry.ext ? `ext:${entry.ext.toLowerCase()}` : `path:${entry.path}`;
+}
+
+/** Apps for the type of the entry, cached per extension, so the Open with menu stays quick. */
+export function getAssociatedPrograms(entry: DirEntry): Promise<AssociatedPrograms> {
+  const key = cacheKey(entry);
+  const cached = cache.get(key);
+
+  if (cached && Date.now() - cached.time < CACHE_LIFETIME_MS) {
+    return cached.result;
+  }
+
+  const result = invoke<AssociatedPrograms>('get_associated_programs', { filePath: entry.path });
+  cache.set(key, {
+    time: Date.now(),
+    result,
+  });
+
+  function forget() {
+    if (cache.get(key)?.result === result) {
+      cache.delete(key);
+    }
+  }
+
+  result.then(value => value.success || forget(), forget);
+  return result;
+}
+
+export function clearAssociatedProgramsCache() {
+  cache.clear();
+}
+
+export function getInstalledApps() {
+  return invoke<AssociatedProgram[]>('get_installed_apps');
+}
+
+export async function openWithProgram(paths: string[], program: string) {
+  const result = await invoke<{
+    success: boolean;
+    error: string | null;
+  }>('open_with_program', {
+    filePaths: paths,
+    programPath: program,
+    arguments: [],
+  });
+
+  if (!result.success) {
+    throw new Error(result.error ?? 'Failed to open file');
+  }
+}
+
+/** The open "Choose another app" dialog (Linux), mounted once in app.vue. */
+export const chooseAppRequest = shallowRef<{
+  id: number;
+  entries: DirEntry[];
+} | null>(null);
+let nextChooseAppRequestId = 0;
+
+export function showChooseAppDialog(entries: DirEntry[]) {
+  chooseAppRequest.value = {
+    id: ++nextChooseAppRequestId,
+    entries: [...entries],
+  };
+}
+
+export function dismissChooseAppDialog(id: number) {
+  if (chooseAppRequest.value?.id === id) {
+    chooseAppRequest.value = null;
+  }
+}
