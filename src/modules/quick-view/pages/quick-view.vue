@@ -1152,6 +1152,7 @@ onUnmounted(() => {
               :src="imageSrc"
               :alt="fileName"
               class="quick-view__image"
+              :class="{ 'quick-view__image--vector': getFileExtension(currentFilePath) === 'svg' }"
               :style="imageZoom.imageStyle.value"
               draggable="false"
             >
@@ -1507,6 +1508,11 @@ onUnmounted(() => {
   transform-origin: 0 0;
   user-select: none;
   will-change: transform;
+}
+
+/* A layer would keep the SVG as a bitmap of its fitted size, so it stays blurry when zoomed */
+.quick-view__image--vector {
+  will-change: auto;
 }
 
 .quick-view__zoom-label {
