@@ -798,7 +798,9 @@
     "deleteSelectedItemsFromDrive": "Excluir da unidade",
     "moveCurrentDirectoryToTrash": "Mover diretório atual para a lixeira",
     "deleteCurrentDirectoryFromDrive": "Excluir diretório atual da unidade",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "navigateFirst": "Selecionar o primeiro item",
+    "navigateLast": "Selecionar o último item"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

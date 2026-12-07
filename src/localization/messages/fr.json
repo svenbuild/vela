@@ -798,7 +798,9 @@
     "deleteSelectedItemsFromDrive": "Supprimer du lecteur",
     "moveCurrentDirectoryToTrash": "Déplacer le répertoire actuel vers la corbeille",
     "deleteCurrentDirectoryFromDrive": "Supprimer le répertoire actuel du lecteur",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "navigateFirst": "Sélectionner le premier élément",
+    "navigateLast": "Sélectionner le dernier élément"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

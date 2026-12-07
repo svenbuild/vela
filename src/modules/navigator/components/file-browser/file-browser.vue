@@ -279,6 +279,8 @@ defineExpose({
   navigateDown: fb.navigateDown,
   navigateLeft: fb.navigateLeft,
   navigateRight: fb.navigateRight,
+  navigateFirst: fb.navigateFirst,
+  navigateLast: fb.navigateLast,
   openSelected: fb.openSelected,
   goBack: fb.goBack,
   goForward: fb.goForward,

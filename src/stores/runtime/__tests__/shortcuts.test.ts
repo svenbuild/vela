@@ -90,6 +90,26 @@ describe('shortcuts store', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it.each([
+    ['Home', 'navigateFirst'],
+    ['End', 'navigateLast'],
+  ] as const)('handles %s with and without Shift in the navigator', async (key, shortcutId) => {
+    const shortcutsStore = useShortcutsStore();
+    const handler = vi.fn();
+    shortcutsStore.registerHandler(shortcutId, handler);
+
+    for (const shiftKey of [false, true]) {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        shiftKey,
+        cancelable: true,
+      });
+      await expect(shortcutsStore.handleKeydown(event)).resolves.toBe(true);
+      expect(event.defaultPrevented).toBe(true);
+      expect(handler).toHaveBeenLastCalledWith(event);
+    }
+  });
+
   it('matches default address editor shortcuts', async () => {
     const shortcutsStore = useShortcutsStore();
     const toggleAddressBarHandler = vi.fn();

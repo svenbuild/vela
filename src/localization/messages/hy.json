@@ -827,7 +827,9 @@
     "moveSelectedItemsToTrash": "Գցել աղբարկղ",
     "deleteSelectedItemsFromDrive": "Ջնջել սկավառակից",
     "moveCurrentDirectoryToTrash": "Ընթացիկ պանակը գցել աղբարկղ",
-    "deleteCurrentDirectoryFromDrive": "Ջնջել ընթացիկ պանակը սկավառակից"
+    "deleteCurrentDirectoryFromDrive": "Ջնջել ընթացիկ պանակը սկավառակից",
+    "navigateFirst": "Ընտրել առաջին տարրը",
+    "navigateLast": "Ընտրել վերջին տարրը"
   },
   "dialogs": {
     "homeBannerPickerDialog": {

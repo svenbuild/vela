@@ -827,7 +827,9 @@
     "deleteSelectedItemsFromDrive": "Izbriši s pogona",
     "moveCurrentDirectoryToTrash": "Premakni trenutni imenik v koš",
     "deleteCurrentDirectoryFromDrive": "Izbriši trenutni imenik s pogona",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "navigateFirst": "Izberi prvi element",
+    "navigateLast": "Izberi zadnji element"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

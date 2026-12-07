@@ -640,6 +640,34 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     optionalShift: true,
   },
   {
+    id: 'navigateFirst',
+    labelKey: 'shortcuts.navigateFirst',
+    defaultKeys: {
+      key: 'Home',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+    optionalShift: true,
+  },
+  {
+    id: 'navigateLast',
+    labelKey: 'shortcuts.navigateLast',
+    defaultKeys: {
+      key: 'End',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+    optionalShift: true,
+  },
+  {
     id: 'openSelected',
     labelKey: 'shortcuts.openSelectedEntry',
     defaultKeys: {

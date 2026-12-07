@@ -5,6 +5,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
+export const NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE = 'navigator-list-inline';
+
 export function getScrollRestorationKey(...parts: Array<number | string | null | undefined>): string {
   return parts
     .filter(part => part !== null && part !== undefined)

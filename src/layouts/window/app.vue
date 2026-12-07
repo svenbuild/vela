@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { NavPane, WindowToolbar } from '@/modules/shell';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -13,11 +13,22 @@ import { InfusionWrapper } from '@/components/ui/infusion';
 import { ChangelogDialog } from '@/modules/changelog';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { CommandPalette } from '@/modules/command-palette';
+import { useTextDirection } from '@/composables/use-text-direction';
+import {
+  NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE,
+  useScrollRestorationStore,
+} from '@/stores/runtime/scroll-restoration';
 
 const userSettingsStore = useUserSettingsStore();
 const route = useRoute();
 const navPanePlacement = computed(() => userSettingsStore.userSettings.appearance.layout.navPane);
 const shouldShowNavPane = computed(() => route.name !== 'settings' && navPanePlacement.value !== 'hidden');
+const { isRtl } = useTextDirection();
+const scrollStore = useScrollRestorationStore();
+
+watch(isRtl, () => {
+  scrollStore.resetScrollNamespace(NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE);
+});
 </script>
 
 <template>

@@ -430,6 +430,7 @@ describe('resolveViewportContentWidth', () => {
           viewMode: () => 'details',
           increaseFileViewGaps: () => increaseFileViewGaps.value,
           grouping: () => 'none',
+          isRtl: computed(() => false),
         });
 
         viewportWidth = virtualLayout.viewportWidth;
@@ -478,6 +479,7 @@ describe('resolveViewportContentWidth', () => {
           entries: computed(() => []),
           viewMode: () => viewMode.value,
           grouping: () => 'none',
+          isRtl: computed(() => false),
         });
 
         viewportWidth = virtualLayout.viewportWidth;
@@ -495,6 +497,48 @@ describe('resolveViewportContentWidth', () => {
     await nextTick();
 
     expect(viewportWidth.value).toBe(900);
+    wrapper.unmount();
+  });
+
+  it('resets the List scroll viewport and rendered columns when direction changes', async () => {
+    const viewport = document.createElement('div');
+    Object.defineProperties(viewport, {
+      clientHeight: { value: 300 },
+      clientWidth: { value: 400 },
+      scrollWidth: { value: 3000 },
+    });
+    const rtl = ref(false);
+    const entries = Array.from({ length: 150 }, (_, index) => createEntry(`file-${index}`));
+    let layout!: ReturnType<typeof useFileBrowserVirtualLayout>;
+    const wrapper = mount(defineComponent({
+      setup() {
+        layout = useFileBrowserVirtualLayout({
+          entries: computed(() => entries),
+          viewMode: () => 'list',
+          grouping: () => 'none',
+          isRtl: computed(() => rtl.value),
+        });
+        layout.setScrollViewportRef(viewport);
+        return () => h('div');
+      },
+    }));
+
+    layout.setScrollInline(1200);
+    expect(viewport.scrollLeft).toBe(1200);
+    expect(layout.visibleRows.value[0]?.start).toBeGreaterThan(0);
+
+    rtl.value = true;
+    await nextTick();
+    expect(Math.abs(viewport.scrollLeft)).toBe(0);
+    expect(layout.visibleRows.value[0]?.start).toBe(0);
+
+    layout.setScrollInline(1200);
+    expect(viewport.scrollLeft).toBe(-1200);
+
+    rtl.value = false;
+    await nextTick();
+    expect(viewport.scrollLeft).toBe(0);
+    expect(layout.visibleRows.value[0]?.start).toBe(0);
     wrapper.unmount();
   });
 });

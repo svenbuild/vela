@@ -793,7 +793,9 @@
     "deleteSelectedItemsFromDrive": "حذف از درایو",
     "moveCurrentDirectoryToTrash": "انتقال فهرست فعلی به سطل زباله",
     "deleteCurrentDirectoryFromDrive": "حذف فهرست فعلی از درایو",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "navigateFirst": "انتخاب اولین مورد",
+    "navigateLast": "انتخاب آخرین مورد"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

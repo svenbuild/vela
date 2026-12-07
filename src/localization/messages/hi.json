@@ -827,7 +827,9 @@
     "moveSelectedItemsToTrash": "ट्रैश में ले जाएं",
     "deleteSelectedItemsFromDrive": "ड्राइव से हटाएँ",
     "moveCurrentDirectoryToTrash": "वर्तमान डायरेक्टरी को ट्रैश में ले जाएं",
-    "deleteCurrentDirectoryFromDrive": "वर्तमान डायरेक्टरी को ड्राइव से हटाएँ"
+    "deleteCurrentDirectoryFromDrive": "वर्तमान डायरेक्टरी को ड्राइव से हटाएँ",
+    "navigateFirst": "पहला आइटम चुनें",
+    "navigateLast": "आखिरी आइटम चुनें"
   },
   "dialogs": {
     "homeBannerPickerDialog": {

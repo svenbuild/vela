@@ -9,7 +9,10 @@ import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { useScrollRestoration } from '../use-scroll-restoration';
-import { useScrollRestorationStore } from '@/stores/runtime/scroll-restoration';
+import {
+  NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE,
+  useScrollRestorationStore,
+} from '@/stores/runtime/scroll-restoration';
 
 vi.mock('vue-router', () => ({
   onBeforeRouteLeave: vi.fn(),
@@ -105,6 +108,53 @@ describe('useScrollRestoration', () => {
     expect(setScrollInline).toHaveBeenLastCalledWith(300);
 
     wrapper.unmount();
+  });
+
+  it('clears only saved List horizontal scroll across a remount', async () => {
+    const scrollStore = useScrollRestorationStore();
+    const stateKey = 'navigator:tab-a';
+
+    function mountList() {
+      const viewport = document.createElement('div');
+      const wrapper = mount(defineComponent({
+        setup() {
+          const scrollContainerRef = ref<HTMLElement | null>(null);
+          useScrollRestoration({
+            stateKey: ref(stateKey),
+            scrollContainerRef,
+            setScrollInline: (offset) => { viewport.scrollLeft = offset; },
+            inlineStateNamespace: () => NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE,
+          });
+          scrollContainerRef.value = viewport;
+          return () => h('div');
+        },
+      }));
+      return {
+        viewport,
+        wrapper,
+      };
+    }
+
+    const original = mountList();
+    await flushRestore();
+    original.viewport.scrollLeft = 300;
+    original.viewport.scrollTop = 90;
+    original.wrapper.unmount();
+
+    const sameDirection = mountList();
+    await flushRestore();
+    expect(sameDirection.viewport.scrollLeft).toBe(300);
+    sameDirection.wrapper.unmount();
+
+    scrollStore.setScrollTop(`${stateKey}:inline`, 60);
+    scrollStore.resetScrollNamespace(NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE);
+
+    const oppositeDirection = mountList();
+    await flushRestore();
+    expect(oppositeDirection.viewport.scrollLeft).toBe(0);
+    expect(oppositeDirection.viewport.scrollTop).toBe(90);
+    expect(scrollStore.getScrollTop(`${stateKey}:inline`)).toBe(60);
+    oppositeDirection.wrapper.unmount();
   });
 
   it('ends a restore that cannot be reached once the content has loaded', async () => {

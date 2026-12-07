@@ -28,6 +28,7 @@ export function useScrollRestoration(options: {
   setScrollTop?: (scrollTop: number) => void;
   /** Also keeps the horizontal position (distance from the inline start, also in right-to-left). */
   setScrollInline?: (scrollInline: number) => void;
+  inlineStateNamespace?: () => string | undefined;
   restoreTriggers?: WatchSource<unknown>[];
   /**
    * True once the content has loaded. A restore trigger after that ends a waiting restore, also when
@@ -71,7 +72,8 @@ export function useScrollRestoration(options: {
   }
 
   function getInlineStateKey(stateKey: string): string {
-    return `${stateKey}:${getScrollRestorationKey('inline')}`;
+    const namespace = options.inlineStateNamespace?.();
+    return namespace ? getScrollRestorationKey(namespace, stateKey) : `${stateKey}:inline`;
   }
 
   function saveCurrentScroll() {

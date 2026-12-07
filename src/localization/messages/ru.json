@@ -827,7 +827,9 @@
     "deleteSelectedItemsFromDrive": "Удалить с диска",
     "moveCurrentDirectoryToTrash": "Переместить текущий каталог в корзину",
     "deleteCurrentDirectoryFromDrive": "Удалить текущий каталог с диска",
-    "toggleCommandPalette": "Открыть / закрыть палитру команд"
+    "toggleCommandPalette": "Открыть / закрыть палитру команд",
+    "navigateFirst": "Выбрать первый элемент",
+    "navigateLast": "Выбрать последний элемент"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

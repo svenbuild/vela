@@ -263,6 +263,14 @@ export function useFileBrowserKeyboardNavigation(options: {
     navigateHorizontal('right', extendSelection);
   }
 
+  function navigateBoundary(boundary: 'start' | 'end', extendSelection = false) {
+    const entry = options.orderedEntries.value.at(boundary === 'start' ? 0 : -1);
+
+    if (entry) {
+      applyNavigationTarget(entry, extendSelection);
+    }
+  }
+
   function openSelected() {
     const selected = options.selectedEntries.value;
 
@@ -277,6 +285,7 @@ export function useFileBrowserKeyboardNavigation(options: {
     navigateDown,
     navigateLeft,
     navigateRight,
+    navigateBoundary,
     openSelected,
   };
 }

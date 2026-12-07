@@ -796,6 +796,8 @@
     "navigateDown": "Navigate down",
     "navigateLeft": "Navigate left",
     "navigateRight": "Navigate right",
+    "navigateFirst": "Select first item",
+    "navigateLast": "Select last item",
     "openSelectedEntry": "Open selected directory or file",
     "navigateHistoryBack": "Go back in history",
     "navigateHistoryForward": "Go forward in history",

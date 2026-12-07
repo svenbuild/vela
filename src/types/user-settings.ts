@@ -153,6 +153,8 @@ export type ShortcutId
     | 'navigateDown'
     | 'navigateLeft'
     | 'navigateRight'
+    | 'navigateFirst'
+    | 'navigateLast'
     | 'openSelected'
     | 'navigateHistoryBack'
     | 'navigateHistoryForward'

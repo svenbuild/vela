@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { computed, ref } from 'vue';
+import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { useFileBrowserKeyboardNavigation } from '../use-file-browser-keyboard-navigation';
@@ -41,6 +42,7 @@ function createKeyboardNavigationHarness(options: {
   grouping?: () => NavigatorGrouping;
   initialSelection?: DirEntry;
   getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
+  getEntryElement?: (path: string) => HTMLElement | null;
   columnsFlowDown?: boolean;
   isRtl?: boolean;
 }) {
@@ -81,6 +83,7 @@ function createKeyboardNavigationHarness(options: {
     focusedEntry.value = toEntry;
   });
 
+  const scrollToPath = vi.fn(async () => true);
   const navigation = useFileBrowserKeyboardNavigation({
     orderedEntries,
     orderedEntryIndexByPath,
@@ -92,7 +95,8 @@ function createKeyboardNavigationHarness(options: {
     isRtl: () => options.isRtl ?? false,
     selectEntry,
     selectRange,
-    scrollToPath: vi.fn(async () => true),
+    scrollToPath,
+    getEntryElement: options.getEntryElement,
     getGridNavigationEntry: options.getGridNavigationEntry,
     goBack: vi.fn(),
     openEntries: vi.fn(),
@@ -106,6 +110,7 @@ function createKeyboardNavigationHarness(options: {
     focusedEntry,
     selectEntry,
     selectRange,
+    scrollToPath,
   };
 }
 
@@ -220,6 +225,51 @@ describe('useFileBrowserKeyboardNavigation', () => {
 
     navigation.navigateRight();
     expect(selectedEntries.value.map(entry => entry.name)).toEqual(['c']);
+  });
+
+  it('selects, reveals and focuses both ends of the List view in reading order', async () => {
+    const entries = ['first', 'middle', 'last'].map(name => createEntry(name));
+    const element = document.createElement('button');
+    const focus = vi.spyOn(element, 'focus');
+    const getEntryElement = vi.fn(() => element);
+    const { navigation, selectedEntries, scrollToPath } = createKeyboardNavigationHarness({
+      entries,
+      columnsFlowDown: true,
+      grouping: () => 'none',
+      initialSelection: entries[1],
+      isRtl: true,
+      getEntryElement,
+    });
+
+    for (const [boundary, entry] of [['end', entries[2]], ['start', entries[0]]] as const) {
+      navigation.navigateBoundary(boundary);
+      await flushPromises();
+
+      expect(selectedEntries.value).toEqual([entry]);
+      expect(scrollToPath).toHaveBeenLastCalledWith(entry.path);
+      expect(getEntryElement).toHaveBeenLastCalledWith(entry.path);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    }
+
+    expect(focus).toHaveBeenCalledTimes(2);
+  });
+
+  it('extends a List selection to either end from the same anchor', () => {
+    const entries = ['first', 'middle', 'last'].map(name => createEntry(name));
+    const { navigation, selectedEntries, focusedEntry } = createKeyboardNavigationHarness({
+      entries,
+      columnsFlowDown: true,
+      grouping: () => 'none',
+      initialSelection: entries[1],
+    });
+
+    navigation.navigateBoundary('end', true);
+    expect(selectedEntries.value).toEqual(entries.slice(1));
+    expect(focusedEntry.value).toEqual(entries[2]);
+
+    navigation.navigateBoundary('start', true);
+    expect(selectedEntries.value).toEqual(entries.slice(0, 2));
+    expect(focusedEntry.value).toEqual(entries[0]);
   });
 
   it('swaps the left and right arrows in a right-to-left grid', () => {

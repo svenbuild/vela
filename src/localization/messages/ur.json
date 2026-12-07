@@ -827,7 +827,9 @@
     "moveSelectedItemsToTrash": "ری سائیکل بن میں بھیجیں",
     "deleteSelectedItemsFromDrive": "ڈرائیو سے حذف کریں",
     "moveCurrentDirectoryToTrash": "موجودہ ڈائریکٹری کو ری سائیکل بن میں بھیجیں",
-    "deleteCurrentDirectoryFromDrive": "موجودہ ڈائریکٹری کو ڈرائیو سے حذف کریں"
+    "deleteCurrentDirectoryFromDrive": "موجودہ ڈائریکٹری کو ڈرائیو سے حذف کریں",
+    "navigateFirst": "پہلا آئٹم منتخب کریں",
+    "navigateLast": "آخری آئٹم منتخب کریں"
   },
   "dialogs": {
     "homeBannerPickerDialog": {
