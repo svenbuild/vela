@@ -54,7 +54,7 @@ export function normalizeImageThumbnailMaxDimension(maxDimension?: number): numb
   return Math.min(roundedDimension, IMAGE_THUMBNAIL_MAX_DIMENSION);
 }
 
-function getImageThumbnailKey(entry: DirEntry, maxDimension: number): string {
+export function getImageThumbnailKey(entry: DirEntry, maxDimension: number): string {
   return `${entry.path}|${entry.modified_time}|${entry.size}|${maxDimension}`;
 }
 

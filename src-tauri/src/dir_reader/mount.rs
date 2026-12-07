@@ -123,6 +123,48 @@ pub(crate) fn read_mounts_from(mut file: impl std::io::Read) -> std::io::Result<
 }
 
 #[cfg(target_os = "linux")]
+pub(crate) struct MountWait {
+    pub mounts_changed: bool,
+    pub woken: bool,
+}
+
+/// Waits until the mount table `mounts` changes, `wake` is readable or `timeout` ends.
+#[cfg(target_os = "linux")]
+pub(crate) fn wait_for_mount_change(
+    mounts: &std::fs::File,
+    wake: Option<std::os::fd::BorrowedFd>,
+    timeout: Option<Duration>,
+) -> std::io::Result<MountWait> {
+    use std::os::fd::AsRawFd;
+
+    let mut fds = [
+        libc::pollfd {
+            fd: mounts.as_raw_fd(),
+            events: libc::POLLPRI,
+            revents: 0,
+        },
+        libc::pollfd {
+            fd: wake.map_or(-1, |wake| wake.as_raw_fd()),
+            events: libc::POLLIN,
+            revents: 0,
+        },
+    ];
+    let timeout = timeout.map_or(-1, |timeout| {
+        timeout.as_millis().saturating_add(1).min(i32::MAX as u128) as i32
+    });
+    while unsafe { libc::poll(fds.as_mut_ptr(), 2, timeout) } < 0 {
+        let error = std::io::Error::last_os_error();
+        if error.kind() != std::io::ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+    Ok(MountWait {
+        mounts_changed: fds[0].revents & (libc::POLLPRI | libc::POLLERR) != 0,
+        woken: fds[1].revents != 0,
+    })
+}
+
+#[cfg(target_os = "linux")]
 pub(crate) fn read_linux_mounts() -> Result<Vec<LinuxMount>, String> {
     std::fs::File::open(MOUNT_INFO)
         .and_then(read_mounts_from)

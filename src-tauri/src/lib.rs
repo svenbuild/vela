@@ -16,6 +16,7 @@ mod delete_job;
 mod dir_reader;
 mod dir_size;
 mod dir_watcher;
+mod drive_watcher;
 mod file_dialog;
 mod file_drop;
 mod file_io;
@@ -456,6 +457,8 @@ pub fn run() {
             dir_reader::get_dir_item_counts_batch,
             dir_reader::resolve_windows_directory_shortcut,
             dir_reader::get_system_drives,
+            drive_watcher::watch_drives,
+            drive_watcher::unwatch_drives,
             dir_reader::get_parent_dir,
             dir_reader::path_exists,
             dir_reader::path_exists_with_timeout,
@@ -594,6 +597,12 @@ pub fn run() {
                 window
                     .state::<dir_reader::ConnectionRequests>()
                     .cancel_window(window.label());
+                // `forget_closed` can wait for a drive watch that is still starting.
+                let app = window.app_handle().clone();
+                let label = window.label().to_owned();
+                tauri::async_runtime::spawn_blocking(move || {
+                    drive_watcher::forget_closed(&app, &label)
+                });
                 if window.label() == "main" {
                     tokio::spawn(async { lan_share::stop_lan_share().await.ok() });
                 }

@@ -35,8 +35,6 @@
   --info-panel-properties-header-height: 36px;
   --info-panel-properties-rows-min-width: var(--vela-properties-min-width);
   --navigator-sorting-header-height: var(--vela-row-head);
-  --navigator-grid-view-dir-entry-height: 52px;
-  --navigator-grid-view-entry-height: 120px;
   --tab-height: var(--vela-tab);
   --tab-rail-padding: 2px;
   --tab-segment-height: var(--vela-tab);

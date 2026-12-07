@@ -45,17 +45,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     },
     boldActiveTabTitle: false,
     splitViewMode: 'split',
-    layout: {
-      type: {
-        title: 'listLayout',
-        name: 'list',
-      },
-      dirItemOptions: {
-        title: { height: 32 },
-        directory: { height: 48 },
-        file: { height: 48 },
-      },
-    },
+    viewMode: 'details',
     infoPanel: {
       show: false,
       dynamicSize: false,
@@ -112,7 +102,7 @@ function createFolderSettings(
   overrides: Partial<NavigatorFolderSettings> = {},
 ): NavigatorFolderSettings {
   return {
-    layout: 'grid',
+    viewMode: 'largeIcons',
     listSortColumn: 'modified',
     listSortDirection: 'desc',
     gridSortColumn: 'size',
@@ -142,7 +132,7 @@ describe('persist navigator folder settings', () => {
   });
 
   it('writes a sparse folder snapshot without rewriting other stored folders', async () => {
-    const otherSettings = { layout: 'list' };
+    const otherSettings = { viewMode: 'details' };
     userSettings.navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Other': otherSettings as NavigatorFolderSettings,
@@ -166,7 +156,7 @@ describe('persist navigator folder settings', () => {
     userSettings.navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Documents': createFolderSettings({
-          layout: 'grid',
+          viewMode: 'largeIcons',
           listSortColumn: 'modified',
           listSortDirection: 'desc',
           gridSortColumn: 'size',
@@ -178,7 +168,7 @@ describe('persist navigator folder settings', () => {
     });
 
     await persistNavigatorOptions({ folder: 'C:/Users/aleks/Documents' }, {
-      layout: 'list',
+      viewMode: 'details',
       listSortColumn: null,
       listSortDirection: 'asc',
       gridSortColumn: 'name',
@@ -195,7 +185,7 @@ describe('persist navigator folder settings', () => {
     userSettings.navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Documents': {
-          layout: 'grid',
+          viewMode: 'largeIcons',
           listSortColumn: 'modified',
           listSortDirection: 'desc',
           showHiddenFiles: true,
@@ -205,7 +195,7 @@ describe('persist navigator folder settings', () => {
     });
 
     await persistNavigatorOptions({ folder: 'C:/Users/aleks/Documents' }, {
-      layout: 'list',
+      viewMode: 'details',
       listSortColumn: null,
       listSortDirection: 'asc',
       grouping: 'kind',
@@ -216,6 +206,76 @@ describe('persist navigator folder settings', () => {
         showHiddenFiles: true,
       },
     });
+  });
+
+  it('keeps a change that waits behind a slow save when the next change follows quickly', async () => {
+    let writeQueue = Promise.resolve();
+
+    updateFolderSettingsMock.mockImplementation((mutator) => {
+      writeQueue = writeQueue.then(async () => {
+        await new Promise(resolve => setTimeout(resolve, 5));
+        const nextMap = mutator(getStoredNavigatorFolderSettingsMap(userSettings.navigator));
+
+        if (nextMap) {
+          userSettings.navigator.folderSettings = nextMap as NavigatorFolderSettingsMap;
+        }
+      });
+
+      return writeQueue;
+    });
+
+    await Promise.all([
+      persistNavigatorOptions({ folder: 'C:/Users/aleks/Documents' }, { gridSortColumn: 'size' }),
+      persistNavigatorOptions({ folder: 'C:/Users/aleks/Documents' }, { viewMode: 'tiles' }),
+    ]);
+
+    // The legacy layout key lets an older build still find the folder's layout
+    expect(userSettings.navigator.folderSettings).toEqual({
+      [normalizePathForComparison('C:/Users/aleks/Documents')]: {
+        gridSortColumn: 'size',
+        viewMode: 'tiles',
+        layout: 'grid',
+      },
+    });
+  });
+
+  it('lets the last of two quick view mode choices win and skips a write that changes nothing', async () => {
+    const folder = 'C:/Users/aleks/Documents';
+    let writeQueue = Promise.resolve();
+
+    userSettings.navigator.folderSettings = {
+      [normalizePathForComparison(folder)]: {
+        viewMode: 'list',
+        layout: 'grid',
+      },
+    } as unknown as NavigatorFolderSettingsMap;
+    updateFolderSettingsMock.mockImplementation((mutator) => {
+      writeQueue = writeQueue.then(async () => {
+        await new Promise(resolve => setTimeout(resolve, 5));
+        const nextMap = mutator(getStoredNavigatorFolderSettingsMap(userSettings.navigator));
+
+        if (nextMap) {
+          userSettings.navigator.folderSettings = nextMap as NavigatorFolderSettingsMap;
+          setMock('navigator.folderSettings', nextMap);
+        }
+      });
+
+      return writeQueue;
+    });
+
+    await Promise.all([
+      persistNavigatorOptions({ folder }, { viewMode: 'smallIcons' }),
+      persistNavigatorOptions({ folder }, { viewMode: 'list' }),
+      persistNavigatorOptions({ folder }, { viewMode: 'list' }),
+    ]);
+
+    expect(userSettings.navigator.folderSettings).toEqual({
+      [normalizePathForComparison(folder)]: {
+        viewMode: 'list',
+        layout: 'grid',
+      },
+    });
+    expect(setMock).toHaveBeenCalledTimes(2);
   });
 
   it('writes grouping onto the folder the menu is editing', async () => {
@@ -251,11 +311,8 @@ describe('persist navigator folder settings', () => {
     expect(updateFolderSettingsMock).not.toHaveBeenCalled();
     expect(setManyMock).toHaveBeenCalledWith([
       {
-        key: 'navigator.layout.type',
-        value: {
-          title: 'gridLayout',
-          name: 'grid',
-        },
+        key: 'navigator.viewMode',
+        value: 'largeIcons',
       },
       {
         key: 'navigator.listSortColumn',
@@ -286,18 +343,15 @@ describe('persist navigator folder settings', () => {
 
   it('writes a global multi-field patch in one setMany call', async () => {
     await persistNavigatorOptions('global', {
-      layout: 'grid',
+      viewMode: 'largeIcons',
       showHiddenFiles: true,
     });
 
     expect(setMock).not.toHaveBeenCalled();
     expect(setManyMock).toHaveBeenCalledWith([
       {
-        key: 'navigator.layout.type',
-        value: {
-          title: 'gridLayout',
-          name: 'grid',
-        },
+        key: 'navigator.viewMode',
+        value: 'largeIcons',
       },
       {
         key: 'navigator.showHiddenFiles',
@@ -316,7 +370,7 @@ describe('persist navigator folder settings', () => {
   });
 
   it('clears a folder snapshot without touching other folders', async () => {
-    const keepSettings = createFolderSettings({ layout: 'list' });
+    const keepSettings = createFolderSettings({ viewMode: 'details' });
     userSettings.navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Documents': createFolderSettings(),

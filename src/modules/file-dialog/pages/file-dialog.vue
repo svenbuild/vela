@@ -81,10 +81,10 @@ provide(quickAccessOpenerKey, {
   opensTags: false,
 });
 
-const layout = computed(() => resolveNavigatorFolderSettings(
+const viewMode = computed(() => resolveNavigatorFolderSettings(
   userSettingsStore.userSettings.navigator,
   fileDialog.currentPath.value,
-).layout);
+).viewMode);
 
 const appName = computed(() => fileDialog.request.value?.appExecutable.replace(/\.exe$/i, '') ?? '');
 const hasControls = computed(() => (fileDialog.request.value?.controls ?? []).some(control => control.visible));
@@ -317,7 +317,7 @@ onUnmounted(() => {
         :key="fileDialog.session.value.id"
         class="file-dialog__browser"
         :tab="fileDialog.tab.value"
-        :layout="layout"
+        :view-mode="viewMode"
         :is-active-pane="true"
         :entry-filter="fileDialog.entryFilter"
         :intercept-file-open="true"

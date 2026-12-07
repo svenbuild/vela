@@ -14,6 +14,8 @@ import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 
 interface UseFileBrowserDirSizesOptions {
   enabled: boolean;
+  /** The view shows or sorts by folder sizes; otherwise no folder is walked. */
+  active: () => boolean;
   currentPath: ComputedRef<string>;
   dirContents: Ref<DirContents | null>;
   displayEntries: ComputedRef<DirEntry[]>;
@@ -73,7 +75,7 @@ export function useFileBrowserDirSizes(options: UseFileBrowserDirSizesOptions): 
       return;
     }
 
-    if (isVirtualDirectoryPath(currentPath)) {
+    if (isVirtualDirectoryPath(currentPath) || !options.active()) {
       directorySizeWatch.sync([]);
       return;
     }
@@ -99,7 +101,7 @@ export function useFileBrowserDirSizes(options: UseFileBrowserDirSizesOptions): 
   });
 
   watch(
-    [options.visibleRows, options.displayEntries, options.currentPath],
+    [options.visibleRows, options.displayEntries, options.currentPath, options.active],
     (_currentValue, _previousValue, onCleanup) => {
       const timer = setTimeout(syncVisibleDirSizes, VISIBLE_DIR_SIZE_REQUEST_DELAY_MS);
 

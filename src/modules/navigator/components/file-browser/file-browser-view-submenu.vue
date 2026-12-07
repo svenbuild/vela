@@ -31,7 +31,13 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { applied, groupingOptions, setGrouping, setLayout } = useNavigatorFolderViewOptions(() => props.path);
+const {
+  applied,
+  groupingOptions,
+  setGrouping,
+  setViewMode,
+  viewModeOptions,
+} = useNavigatorFolderViewOptions(() => props.path);
 </script>
 
 <template>
@@ -42,18 +48,15 @@ const { applied, groupingOptions, setGrouping, setLayout } = useNavigatorFolderV
     </ContextMenuSubTrigger>
     <ContextMenuSubContent>
       <ContextMenuRadioGroup
-        :model-value="applied.layout"
-        @update:model-value="setLayout"
+        :model-value="applied.viewMode"
+        @update:model-value="setViewMode"
       >
         <ContextMenuRadioItem
-          value="list"
+          v-for="option in viewModeOptions"
+          :key="option.value"
+          :value="option.value"
         >
-          {{ t('list') }}
-        </ContextMenuRadioItem>
-        <ContextMenuRadioItem
-          value="grid"
-        >
-          {{ t('grid') }}
+          {{ option.label }}
         </ContextMenuRadioItem>
       </ContextMenuRadioGroup>
     </ContextMenuSubContent>

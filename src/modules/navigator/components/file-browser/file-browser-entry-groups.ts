@@ -16,8 +16,6 @@ export const FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP = 16;
 
 export type FileBrowserSectionIcon = 'folder' | 'image' | 'video' | 'file' | 'none';
 
-export type FileBrowserSectionCardHeight = 'dir' | 'file' | 'split';
-
 export type FileBrowserModifiedSectionId
   = | 'today'
     | 'yesterday'
@@ -42,7 +40,6 @@ export interface FileBrowserEntrySection {
   label: string;
   icon: FileBrowserSectionIcon;
   entries: DirEntry[];
-  cardHeight: FileBrowserSectionCardHeight;
   headerPaddingTop: number;
   gridLeadingPaddingTop: number;
 }
@@ -202,38 +199,10 @@ export function getFileBrowserNameSectionId(name: string): FileBrowserNameSectio
   return 'other';
 }
 
-/**
- * Grid card height of a section. A mixed section uses short folder rows above file rows
- * ('split') only when the sort already put its folders first; otherwise the grid keeps the
- * sorted order with file-sized cards, so list, grid, selection and keys show one order.
- */
-function getSectionCardHeight(entries: readonly DirEntry[]): FileBrowserSectionCardHeight {
-  let hasDirectories = false;
-  let hasFiles = false;
-  let hasDirectoryAfterFile = false;
-
-  for (const entry of entries) {
-    if (entry.is_dir) {
-      hasDirectories = true;
-      hasDirectoryAfterFile ||= hasFiles;
-    }
-    else {
-      hasFiles = true;
-    }
-  }
-
-  if (hasDirectories && hasFiles) {
-    return hasDirectoryAfterFile ? 'file' : 'split';
-  }
-
-  return hasDirectories ? 'dir' : 'file';
-}
-
 function toSection(bucket: SectionBucket): FileBrowserEntrySection {
   return {
     ...bucket,
     showHeader: true,
-    cardHeight: getSectionCardHeight(bucket.entries),
     headerPaddingTop: FILE_BROWSER_SECTION_HEADER_PADDING_TOP,
     gridLeadingPaddingTop: 0,
   };
@@ -334,7 +303,6 @@ function createUngroupedSection(entries: readonly DirEntry[]): FileBrowserEntryS
     label: '',
     icon: 'none',
     entries: [...entries],
-    cardHeight: 'file',
     headerPaddingTop: 0,
     gridLeadingPaddingTop: FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP,
   }];

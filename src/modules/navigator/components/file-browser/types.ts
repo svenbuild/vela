@@ -4,11 +4,12 @@
 
 import type { DirEntry, DirContents } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
+import type { NavigatorViewMode } from '@/types/user-settings';
 
 export interface FileBrowserProps {
   tab?: Tab;
   paneIndex?: number;
-  layout?: 'list' | 'grid';
+  viewMode?: NavigatorViewMode;
 }
 
 export interface FileBrowserEmits {

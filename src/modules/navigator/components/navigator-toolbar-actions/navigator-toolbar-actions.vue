@@ -317,7 +317,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   color: hsl(var(--muted-foreground));
 }
 
-.navigator-settings-menu__grouping-select.sigma-ui-select-trigger {
+.navigator-settings-menu__select.sigma-ui-select-trigger {
   width: 7.5rem;
   height: var(--vela-control);
   flex-shrink: 0;
@@ -327,7 +327,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   font-size: var(--vela-text-sm);
 }
 
-.navigator-settings-menu__grouping-select.sigma-ui-select-trigger:hover {
+.navigator-settings-menu__select.sigma-ui-select-trigger:hover {
   background-color: hsl(var(--secondary));
 }
 

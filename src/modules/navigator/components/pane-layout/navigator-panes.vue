@@ -15,6 +15,7 @@ import { computePaneRects, getActiveTab, getLayoutNodeKey } from '@/stores/stora
 import { getPathDisplayName } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import type { PaneLayoutNode } from '@/types/workspaces';
+import type { NavigatorViewMode } from '@/types/user-settings';
 import NavigatorPaneLayout from './navigator-pane-layout.vue';
 
 const props = defineProps<{
@@ -53,11 +54,11 @@ const bottomLeftPaneId = computed(() => {
   return null;
 });
 
-function getLayoutForPath(path: string | undefined): 'list' | 'grid' {
+function getViewModeForPath(path: string | undefined): NavigatorViewMode {
   return resolveNavigatorFolderSettings(
     userSettingsStore.userSettings.navigator,
     path ?? '',
-  ).layout;
+  ).viewMode;
 }
 
 function getPaneDropZone(paneId: string) {
@@ -95,7 +96,7 @@ function getPaneDropZone(paneId: string) {
             :ref="(element) => emit('paneRef', element, paneId)"
             :tab="getActiveTab(getPane(paneId))!"
             :is-bottom-left-pane="paneId === bottomLeftPaneId"
-            :layout="getLayoutForPath(getActiveTab(getPane(paneId))!.path)"
+            :view-mode="getViewModeForPath(getActiveTab(getPane(paneId))!.path)"
             :track-relative-time="trackRelativeTime"
             :is-active-pane="paneId === workspacesStore.focusedPane?.id"
             :is-split-view="isSplitView"

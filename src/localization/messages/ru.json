@@ -971,8 +971,6 @@
   "results": "Результаты",
   "tab": "Вкладка",
   "run": "выполнить",
-  "list": "Список",
-  "grid": "Сетка",
   "listLayout": "Отображение списком",
   "gridLayout": "Отображение сеткой",
   "highlight": "Выделять",
@@ -1164,7 +1162,6 @@
     "columns": "Столбцы",
     "tags": "Теги",
     "folders": "Папки",
-    "video": "Видео",
     "pdfPreviewFrameTitle": "Предпросмотр PDF",
     "infoPanelLoadPreview": "Загрузить превью",
     "infoPanelPreviewDisabled": "Автоматическое превью для этого типа файлов выключено",
@@ -1356,6 +1353,15 @@
       "huge": "Огромные (1 - 4 GB)",
       "gigantic": "Гигантские (> 4 GB)",
       "otherNames": "Другие"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Огромные значки",
+      "largeIcons": "Крупные значки",
+      "mediumIcons": "Обычные значки",
+      "smallIcons": "Мелкие значки",
+      "list": "Список",
+      "details": "Таблица",
+      "tiles": "Плитка"
     },
     "linkNeedsParent": "Для создания ссылки нужна родительская папка."
   },

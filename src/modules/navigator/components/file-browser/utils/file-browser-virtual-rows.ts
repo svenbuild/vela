@@ -4,14 +4,9 @@
 
 import type { DirEntry } from '@/types/dir-entry';
 import type {
-  FileBrowserSectionCardHeight,
   FileBrowserSectionIcon,
   FileBrowserSectionId,
 } from '../file-browser-entry-groups';
-import { FILE_BROWSER_GRID_GAP_DEFAULT } from './file-browser-layout-gaps';
-
-export const GRID_MIN_COLUMN_WIDTH = 170;
-export const GRID_VIEW_PADDING_X = 0;
 
 export type FileBrowserGridSectionKey = FileBrowserSectionId;
 export type FileBrowserGridEntryVariant = 'dir' | 'image' | 'video' | 'other';
@@ -52,7 +47,6 @@ export interface FileBrowserGridItemsVirtualRow extends FileBrowserVirtualRowBas
   sectionKey: FileBrowserGridSectionKey;
   contentPaddingTop: number;
   stickyHeaderSize: number;
-  cardHeight: FileBrowserSectionCardHeight;
   entries: DirEntry[];
   rowIndex: number;
 }
@@ -62,21 +56,6 @@ export type FileBrowserVirtualRow
     | FileBrowserListSectionVirtualRow
     | FileBrowserGridSectionVirtualRow
     | FileBrowserGridItemsVirtualRow;
-
-export interface FileBrowserGridLayoutMetrics {
-  gridGap: number;
-  columnCount: number;
-  columnWidth: number;
-  availableWidth: number;
-}
-
-export function getGridColumnCount(
-  viewportWidth: number,
-  gridGap: number = FILE_BROWSER_GRID_GAP_DEFAULT,
-): number {
-  const availableWidth = Math.max(0, viewportWidth - GRID_VIEW_PADDING_X);
-  return Math.max(1, Math.floor((availableWidth + gridGap) / (GRID_MIN_COLUMN_WIDTH + gridGap)));
-}
 
 export function getVirtualRowEnd(row: FileBrowserVirtualRow): number {
   return row.start + row.size;
@@ -123,24 +102,6 @@ export function findVirtualRowRangeOverlappingContentSpan(
   return {
     startIndex: firstOverlappingIndex,
     endIndex: startIndex,
-  };
-}
-
-export function getFileBrowserGridLayoutMetrics(
-  contentWidth: number,
-  gridGap: number,
-): FileBrowserGridLayoutMetrics {
-  const availableWidth = Math.max(0, contentWidth - GRID_VIEW_PADDING_X);
-  const columnCount = getGridColumnCount(contentWidth, gridGap);
-  const columnWidth = columnCount > 0
-    ? (availableWidth - ((columnCount - 1) * gridGap)) / columnCount
-    : availableWidth;
-
-  return {
-    gridGap,
-    columnCount,
-    columnWidth,
-    availableWidth,
   };
 }
 

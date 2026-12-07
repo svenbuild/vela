@@ -265,6 +265,14 @@ impl TrashWatcher {
 
 struct ShellApartment;
 
+impl ShellApartment {
+    fn new() -> Result<Self, String> {
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() }
+            .map_err(|error| error.to_string())?;
+        Ok(Self)
+    }
+}
+
 impl Drop for ShellApartment {
     fn drop(&mut self) {
         unsafe { CoUninitialize() };
@@ -323,6 +331,33 @@ pub(crate) const DRIVE_EVENTS: SHCNE_ID = SHCNE_ID(
     SHCNE_DRIVEADD.0 | SHCNE_DRIVEREMOVED.0 | SHCNE_MEDIAINSERTED.0 | SHCNE_MEDIAREMOVED.0,
 );
 
+fn watch_drive_events(window: HWND, message: u32) -> Result<ShellRegistration, String> {
+    ShellRegistration::new(
+        window,
+        message,
+        std::ptr::null_mut(),
+        true,
+        SHCNRF_ShellLevel,
+        DRIVE_EVENTS,
+    )
+}
+
+/// Shell drive events (drive letters, media, mapped network drives) posted to `window`.
+pub(crate) struct DriveEvents {
+    _shell: ShellRegistration,
+    _apartment: ShellApartment,
+}
+
+impl DriveEvents {
+    pub(crate) fn new(window: HWND, message: u32) -> Result<Self, String> {
+        let apartment = ShellApartment::new()?;
+        Ok(Self {
+            _shell: watch_drive_events(window, message)?,
+            _apartment: apartment,
+        })
+    }
+}
+
 struct VolumeRegistration {
     has_bin: bool,
     stale: bool,
@@ -346,9 +381,7 @@ pub(crate) struct RecycleBinRegistration {
 
 impl RecycleBinRegistration {
     pub(crate) fn new(window: HWND, message: u32, drives_message: u32) -> Result<Self, String> {
-        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() }
-            .map_err(|error| error.to_string())?;
-        let apartment = ShellApartment;
+        let apartment = ShellApartment::new()?;
         let bin = unsafe { SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, 0, None) }
             .map_err(|error| error.to_string())?;
         let shell =
@@ -367,16 +400,9 @@ impl RecycleBinRegistration {
     pub(crate) fn refresh_volumes(&mut self) -> VolumeCoverage {
         let missing_drive_events = self.drive_events.is_none();
         if missing_drive_events {
-            self.drive_events = ShellRegistration::new(
-                self.window,
-                self.drives_message,
-                std::ptr::null_mut(),
-                true,
-                SHCNRF_ShellLevel,
-                DRIVE_EVENTS,
-            )
-            .inspect_err(|error| log::debug!("Could not register Shell drive events: {error}"))
-            .ok();
+            self.drive_events = watch_drive_events(self.window, self.drives_message)
+                .inspect_err(|error| log::debug!("Could not register Shell drive events: {error}"))
+                .ok();
         }
         let mut complete = self.drive_events.is_some();
         let mut changed = missing_drive_events && complete;

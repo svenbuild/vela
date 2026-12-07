@@ -4,24 +4,28 @@
 
 import { nextTick, type Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
-import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
+import type { FileBrowserGridDirection } from './use-file-browser-virtual-layout';
 
 const ROW_TOLERANCE_PX = 30;
 const OVERLAP_TOLERANCE_PX = 2;
 
 export function useFileBrowserKeyboardNavigation(options: {
-  entries: Ref<DirEntry[]>;
+  /** The entries in display order (groups applied) and the position of each path in it. */
+  orderedEntries: Ref<DirEntry[]>;
+  orderedEntryIndexByPath: Ref<Map<string, number>>;
   selectedEntries: Ref<DirEntry[]>;
   lastSelectedEntry: Ref<DirEntry | null>;
   focusedEntry: Ref<DirEntry | null>;
   layout: () => 'list' | 'grid' | undefined;
-  grouping: () => NavigatorGrouping;
-  selectEntryByPath: (path: string) => boolean;
+  /** List view: entries run down the columns, so up and down step through them and left and right change column. */
+  columnsFlowDown: () => boolean;
+  /** Right-to-left layout: the grids start on the right, so the arrow keys swap. */
+  isRtl: () => boolean;
+  selectEntry: (entry: DirEntry) => void;
   selectRange: (fromEntry: DirEntry, toEntry: DirEntry, additive?: boolean) => void;
   scrollToPath?: (path: string, align?: ScrollLogicalPosition) => Promise<boolean>;
   getEntryElement?: (path: string) => HTMLElement | null;
-  getGridNavigationEntry?: (path: string, direction: 'up' | 'down') => DirEntry | null;
+  getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
   goBack: () => void;
   openEntries: (entries: DirEntry[]) => void;
   entriesContainerRef: Ref<HTMLElement | null>;
@@ -62,11 +66,8 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function findEntryByPath(path: string): DirEntry | undefined {
-    return options.entries.value.find(entry => entry.path === path);
-  }
-
-  function getNavigationEntries(): DirEntry[] {
-    return getFileBrowserEntryOrder(options.entries.value, options.grouping());
+    const index = options.orderedEntryIndexByPath.value.get(path);
+    return index === undefined ? undefined : options.orderedEntries.value[index];
   }
 
   async function applyNavigationTarget(entry: DirEntry, extendSelection: boolean) {
@@ -77,7 +78,7 @@ export function useFileBrowserKeyboardNavigation(options: {
       options.selectRange(anchor, entry);
     }
     else {
-      options.selectEntryByPath(entry.path);
+      options.selectEntry(entry);
     }
 
     await options.scrollToPath?.(entry.path);
@@ -91,7 +92,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function navigateFlat(direction: 'previous' | 'next', extendSelection: boolean) {
-    const entries = getNavigationEntries();
+    const entries = options.orderedEntries.value;
 
     if (entries.length === 0) return;
 
@@ -102,9 +103,9 @@ export function useFileBrowserKeyboardNavigation(options: {
       targetIndex = direction === 'next' ? 0 : entries.length - 1;
     }
     else {
-      const currentIndex = entries.findIndex(entry => entry.path === focusedEntry.path);
+      const currentIndex = options.orderedEntryIndexByPath.value.get(focusedEntry.path);
 
-      if (currentIndex === -1) {
+      if (currentIndex === undefined) {
         targetIndex = direction === 'next' ? 0 : entries.length - 1;
       }
       else {
@@ -118,7 +119,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function navigateGridVertical(direction: 'up' | 'down', extendSelection: boolean) {
-    const navigationEntries = getNavigationEntries();
+    const navigationEntries = options.orderedEntries.value;
 
     if (navigationEntries.length === 0) return;
 
@@ -206,10 +207,26 @@ export function useFileBrowserKeyboardNavigation(options: {
     }
   }
 
-  function navigateUp(extendSelection = false) {
-    const layout = options.layout();
+  function isGridAcross(): boolean {
+    return options.layout() === 'grid' && !options.columnsFlowDown();
+  }
 
-    if (layout === 'grid') {
+  function navigateColumn(direction: 'left' | 'right', extendSelection: boolean) {
+    const focusedEntry = getFocusedEntry();
+    const targetEntry = focusedEntry
+      ? options.getGridNavigationEntry?.(focusedEntry.path, direction)
+      : null;
+
+    if (targetEntry) {
+      applyNavigationTarget(targetEntry, extendSelection);
+    }
+    else if (!focusedEntry) {
+      navigateFlat(direction === 'right' ? 'next' : 'previous', extendSelection);
+    }
+  }
+
+  function navigateUp(extendSelection = false) {
+    if (isGridAcross()) {
       navigateGridVertical('up', extendSelection);
     }
     else {
@@ -218,9 +235,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function navigateDown(extendSelection = false) {
-    const layout = options.layout();
-
-    if (layout === 'grid') {
+    if (isGridAcross()) {
       navigateGridVertical('down', extendSelection);
     }
     else {
@@ -228,12 +243,24 @@ export function useFileBrowserKeyboardNavigation(options: {
     }
   }
 
+  function navigateHorizontal(arrow: 'left' | 'right', extendSelection: boolean) {
+    const isRtlGrid = options.layout() === 'grid' && options.isRtl();
+    const isForward = (arrow === 'right') !== isRtlGrid;
+
+    if (options.columnsFlowDown()) {
+      navigateColumn(isForward ? 'right' : 'left', extendSelection);
+    }
+    else {
+      navigateFlat(isForward ? 'next' : 'previous', extendSelection);
+    }
+  }
+
   function navigateLeft(extendSelection = false) {
-    navigateFlat('previous', extendSelection);
+    navigateHorizontal('left', extendSelection);
   }
 
   function navigateRight(extendSelection = false) {
-    navigateFlat('next', extendSelection);
+    navigateHorizontal('right', extendSelection);
   }
 
   function openSelected() {

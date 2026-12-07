@@ -7,12 +7,12 @@ import { isRecord } from '@/stores/schemas/schema-utils';
 import { isListSortColumn } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import {
   isNavigatorGrouping,
+  isNavigatorViewMode,
   type ListSortColumn,
   type ListSortDirection,
-  type NavigatorFolderLayoutName,
   type NavigatorFolderSettings,
   type NavigatorGrouping,
-  type NavigatorLayout,
+  type NavigatorViewMode,
   type UserSettingsNavigator,
 } from '@/types/user-settings';
 
@@ -21,7 +21,7 @@ export type NavigatorOptionsTarget = 'global' | { folder: string };
 export type NavigatorFolderSettingsPatch = Partial<NavigatorFolderSettings>;
 
 const NAVIGATOR_FOLDER_SETTING_FIELDS = {
-  layout: true,
+  viewMode: true,
   listSortColumn: true,
   listSortDirection: true,
   gridSortColumn: true,
@@ -36,39 +36,12 @@ const NAVIGATOR_FOLDER_SETTING_KEYS = Object.keys(
 
 export type StoredNavigatorFolderSettingsMap = Record<string, Record<string, unknown>>;
 
-export function getNavigatorFolderLayoutName(
-  layoutName: NavigatorLayout['type']['name'],
-): NavigatorFolderLayoutName {
-  return layoutName === 'grid' ? 'grid' : 'list';
-}
-
-export function toNavigatorFolderLayoutType(
-  layoutName: NavigatorFolderLayoutName,
-): NavigatorLayout['type'] {
-  return {
-    title: layoutName === 'grid' ? 'gridLayout' : 'listLayout',
-    name: layoutName,
-  };
-}
-
 function isListSortDirection(value: unknown): value is ListSortDirection {
   return value === 'asc' || value === 'desc';
 }
 
-function isNavigatorFolderLayoutName(value: unknown): value is NavigatorFolderLayoutName {
-  return value === 'list' || value === 'grid';
-}
-
-function resolveFolderLayoutName(value: unknown, fallback: NavigatorFolderLayoutName): NavigatorFolderLayoutName {
-  if (value === 'compact-list') {
-    return 'list';
-  }
-
-  if (isNavigatorFolderLayoutName(value)) {
-    return value;
-  }
-
-  return fallback;
+function resolveViewMode(value: unknown, fallback: NavigatorViewMode): NavigatorViewMode {
+  return isNavigatorViewMode(value) ? value : fallback;
 }
 
 function resolveSortColumn(
@@ -106,7 +79,7 @@ export function createNavigatorFolderSettingsSnapshot(
   navigator: UserSettingsNavigator,
 ): NavigatorFolderSettings {
   return {
-    layout: getNavigatorFolderLayoutName(navigator.layout.type.name),
+    viewMode: resolveViewMode(navigator.viewMode, 'details'),
     listSortColumn: navigator.listSortColumn,
     listSortDirection: navigator.listSortDirection,
     gridSortColumn: navigator.gridSortColumn,
@@ -123,7 +96,7 @@ function mergeFolderSettingsWithGlobal(
   const globalSnapshot = createNavigatorFolderSettingsSnapshot(navigator);
 
   return {
-    layout: resolveFolderLayoutName(folderSettings.layout, globalSnapshot.layout),
+    viewMode: resolveViewMode(folderSettings.viewMode, globalSnapshot.viewMode),
     listSortColumn: resolveSortColumn(folderSettings.listSortColumn, globalSnapshot.listSortColumn),
     listSortDirection: resolveSortDirection(folderSettings.listSortDirection, globalSnapshot.listSortDirection),
     gridSortColumn: resolveSortColumn(folderSettings.gridSortColumn, globalSnapshot.gridSortColumn),

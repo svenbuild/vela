@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  ref, markRaw, nextTick, watch, type Ref,
+  computed, ref, markRaw, nextTick, watch, type Ref,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -203,12 +203,13 @@ export function useFileBrowserSelection(
     return selectedEntries.value.some(selectedEntry => arePathsEquivalent(selectedEntry.path, entry.path));
   }
 
-  function getOrderedEntries(): DirEntry[] {
-    return getFileBrowserEntryOrder(entriesRef.value, grouping());
-  }
+  // The display order (groups applied) and the position of every path in it, built once per listing
+  // and shared with the arrow keys, so key repeat in a big folder does not rebuild or search it.
+  const orderedEntries = computed(() => getFileBrowserEntryOrder(entriesRef.value, grouping()));
+  const orderedEntryIndexByPath = computed(() => new Map(orderedEntries.value.map((entry, index) => [entry.path, index])));
 
   function selectRange(fromEntry: DirEntry, toEntry: DirEntry, additive = false) {
-    const rangeEntries = getEntriesInInclusiveRange(getOrderedEntries(), fromEntry, toEntry);
+    const rangeEntries = getEntriesInInclusiveRange(orderedEntries.value, fromEntry, toEntry);
 
     if (rangeEntries.length === 0) {
       return;
@@ -1095,6 +1096,8 @@ export function useFileBrowserSelection(
     selectAll,
     selectRange,
     selectEntryByPath,
+    orderedEntries,
+    orderedEntryIndexByPath,
     removeFromSelection,
     copyItems,
     cutItems,

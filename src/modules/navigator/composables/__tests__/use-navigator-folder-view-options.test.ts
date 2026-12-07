@@ -21,14 +21,14 @@ describe('folder view options', () => {
     persist.mockReset();
   });
 
-  it('saves a valid layout and grouping for the folder', async () => {
+  it('saves a valid view mode and grouping for the folder', async () => {
     const options = useNavigatorFolderViewOptions(() => '/home/me/pictures');
 
-    await options.setLayout('grid');
+    await options.setViewMode('tiles');
     await options.setGrouping('kind');
 
     expect(persist.mock.calls).toEqual([
-      [{ folder: '/home/me/pictures' }, { layout: 'grid' }],
+      [{ folder: '/home/me/pictures' }, { viewMode: 'tiles' }],
       [{ folder: '/home/me/pictures' }, { grouping: 'kind' }],
     ]);
     expect(options.groupingOptions.value.map(option => option.value)).toContain('size');
@@ -36,11 +36,11 @@ describe('folder view options', () => {
 
   it('ignores unknown values and folders without a path', async () => {
     const options = useNavigatorFolderViewOptions(() => '/home/me/pictures');
-    await options.setLayout('tiles');
+    await options.setViewMode('grid');
     await options.setGrouping('colour');
 
     const noFolder = useNavigatorFolderViewOptions(() => '');
-    await noFolder.setLayout('list');
+    await noFolder.setViewMode('list');
 
     expect(persist).not.toHaveBeenCalled();
   });

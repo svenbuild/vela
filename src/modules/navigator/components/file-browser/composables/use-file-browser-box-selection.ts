@@ -8,6 +8,7 @@ import {
   type Ref,
 } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
+import type { NavigatorViewMode } from '@/types/user-settings';
 import { UI_CONSTANTS } from '@/constants';
 import {
   buildBoxSelectionBox,
@@ -33,6 +34,7 @@ import {
 } from '../utils/file-browser-content-box';
 import { isFileBrowserEmptyAreaClickTarget } from '../utils/file-browser-empty-area-click-target';
 import type { FileBrowserVirtualRow } from '../utils/file-browser-virtual-rows';
+import type { FileBrowserScrollAxis } from '../utils/file-browser-view-modes';
 import { clearDocumentTextSelection } from '@/utils/document-selection';
 
 const BOX_SELECTION_OVERLAY_CLASS = 'file-browser-box-selection-overlay';
@@ -64,13 +66,17 @@ function buildHostRelativeOverlayStyle(
   };
 }
 
-function applyEdgeAutoScroll(
+export function applyEdgeAutoScroll(
   viewport: HTMLElement,
   pointer: BoxSelectionPointerPosition,
+  isRtl = false,
 ) {
   const viewportRect = viewport.getBoundingClientRect();
   const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
-  const maxScrollLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  const scrollWidthRange = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  // In right-to-left the start is at 0 and scrollLeft runs negative towards the end.
+  const minScrollLeft = isRtl ? -scrollWidthRange : 0;
+  const maxScrollLeft = isRtl ? 0 : scrollWidthRange;
 
   if (pointer.clientY < viewportRect.top + EDGE_SCROLL_THRESHOLD) {
     viewport.scrollTop = Math.max(0, viewport.scrollTop - EDGE_SCROLL_STEP);
@@ -80,7 +86,7 @@ function applyEdgeAutoScroll(
   }
 
   if (pointer.clientX < viewportRect.left + EDGE_SCROLL_THRESHOLD) {
-    viewport.scrollLeft = Math.max(0, viewport.scrollLeft - EDGE_SCROLL_STEP);
+    viewport.scrollLeft = Math.max(minScrollLeft, viewport.scrollLeft - EDGE_SCROLL_STEP);
   }
   else if (pointer.clientX > viewportRect.right - EDGE_SCROLL_THRESHOLD) {
     viewport.scrollLeft = Math.min(maxScrollLeft, viewport.scrollLeft + EDGE_SCROLL_STEP);
@@ -89,7 +95,7 @@ function applyEdgeAutoScroll(
 
 export function useFileBrowserBoxSelection(options: {
   enabled: ComputedRef<boolean>;
-  layout: () => 'list' | 'grid' | undefined;
+  viewMode: () => NavigatorViewMode | undefined;
   paneElementRef: Ref<HTMLElement | null>;
   scrollViewportRef: Ref<HTMLElement | null>;
   entriesContainerRef: Ref<HTMLElement | null>;
@@ -97,6 +103,8 @@ export function useFileBrowserBoxSelection(options: {
   virtualContentOffset: Ref<number>;
   scrollTop: Ref<number>;
   virtualRows: ComputedRef<FileBrowserVirtualRow[]>;
+  scrollAxis: Ref<FileBrowserScrollAxis>;
+  isRtl: Ref<boolean>;
   increaseFileViewGaps: ComputedRef<boolean>;
   getSelectedEntries: () => DirEntry[];
   applySelection: (entries: DirEntry[]) => void;
@@ -169,13 +177,15 @@ export function useFileBrowserBoxSelection(options: {
     const boxSelectionEntries = collectFileBrowserBoxSelectionEntries({
       rows: options.virtualRows.value,
       selectionBox,
-      layout: options.layout(),
+      viewMode: options.viewMode(),
       contentRect,
       viewportRect,
       contentWidth: options.viewportWidth.value,
       virtualContentOffset: options.virtualContentOffset.value,
       scrollTop,
       increaseFileViewGaps: options.increaseFileViewGaps.value,
+      scrollAxis: options.scrollAxis.value,
+      isRtl: options.isRtl.value,
     });
 
     options.applySelection(
@@ -208,10 +218,6 @@ export function useFileBrowserBoxSelection(options: {
     const paneRect = paneElement.getBoundingClientRect();
     const overlayHostRect = resolveOverlayHostElement(paneElement).getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
-    const contentRect = getElementContentBoxClientRect(
-      entriesContainer,
-      entriesContainerContentBoxInsets,
-    );
     const virtualContentOffset = options.virtualContentOffset.value;
     const deltaX = Math.abs(latestPointer.clientX - pointerOriginClient.clientX);
     const deltaY = Math.abs(latestPointer.clientY - pointerOriginClient.clientY);
@@ -225,7 +231,12 @@ export function useFileBrowserBoxSelection(options: {
     }
 
     activationThresholdReached = true;
-    applyEdgeAutoScroll(viewport, latestPointer);
+    applyEdgeAutoScroll(viewport, latestPointer, options.isRtl.value);
+    // Measured after the auto-scroll, since the entries container moves with a sideways scroll
+    const contentRect = getElementContentBoxClientRect(
+      entriesContainer,
+      entriesContainerContentBoxInsets,
+    );
     const scrollTop = viewport.scrollTop;
     const selectionBox = buildBoxSelectionBox(
       pointerOriginContent,
@@ -233,7 +244,6 @@ export function useFileBrowserBoxSelection(options: {
       viewportRect,
       contentRect,
       scrollTop,
-      viewport.scrollLeft,
       virtualContentOffset,
       paneRect,
     );
@@ -388,7 +398,6 @@ export function useFileBrowserBoxSelection(options: {
       viewport.getBoundingClientRect(),
       getElementContentBoxClientRect(entriesContainer, entriesContainerContentBoxInsets),
       viewport.scrollTop,
-      viewport.scrollLeft,
       options.virtualContentOffset.value,
     );
 

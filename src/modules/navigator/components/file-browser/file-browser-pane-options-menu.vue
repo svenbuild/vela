@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import {
   ArrowUpDownIcon,
@@ -43,6 +42,7 @@ import {
 import { useNavigatorFolderViewOptions } from '@/modules/navigator/composables/use-navigator-folder-view-options';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 import NavigatorLayoutSortControls from '@/modules/navigator/components/navigator-toolbar-actions/navigator-layout-sort-controls.vue';
+import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
 import { canonicalizePath } from '@/utils/normalize-path';
 
 const props = defineProps<{
@@ -60,7 +60,8 @@ const {
   hasFolderSettings,
   persistFolderPatch,
   setGrouping,
-  setLayout,
+  setViewMode,
+  viewModeOptions,
 } = useNavigatorFolderViewOptions(() => props.path);
 const canEditFolder = computed(() => Boolean(canonicalizePath(props.path)));
 
@@ -72,7 +73,8 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-const currentLayout = computed(() => applied.value.layout);
+const viewMode = computed(() => applied.value.viewMode);
+const currentLayout = computed(() => getViewModeLayout(viewMode.value) ?? 'list');
 const showHiddenFiles = computed(() => applied.value.showHiddenFiles);
 const grouping = computed(() => applied.value.grouping);
 const defaultSaved = ref(false);
@@ -187,20 +189,28 @@ async function handleUseGlobalSettings() {
                 />
                 {{ t('settings.navigator.navigatorViewLayout') }}
               </span>
-              <Tabs
-                :model-value="currentLayout"
-                class="navigator-settings-menu__choice-tabs"
-                @update:model-value="setLayout"
+              <Select
+                :model-value="viewMode"
+                @update:model-value="setViewMode"
               >
-                <TabsList class="sigma-ui-tabs-list--page">
-                  <TabsTrigger value="list">
-                    {{ t('list') }}
-                  </TabsTrigger>
-                  <TabsTrigger value="grid">
-                    {{ t('grid') }}
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+                <SelectTrigger
+                  class="navigator-settings-menu__select"
+                  :aria-label="t('settings.navigator.navigatorViewLayout')"
+                >
+                  <SelectValue>
+                    {{ viewModeOptions.find(option => option.value === viewMode)?.label }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="option in viewModeOptions"
+                    :key="option.value"
+                    :value="option.value"
+                  >
+                    <SelectItemText>{{ option.label }}</SelectItemText>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </DropdownMenuItem>
             <DropdownMenuItem
               @select.prevent
@@ -235,7 +245,7 @@ async function handleUseGlobalSettings() {
                 @update:model-value="setGrouping"
               >
                 <SelectTrigger
-                  class="navigator-settings-menu__grouping-select"
+                  class="navigator-settings-menu__select"
                   :aria-label="t('settings.navigator.grouping')"
                 >
                   <SelectValue>

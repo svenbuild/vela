@@ -2,17 +2,21 @@
 
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { NAVIGATOR_VIEW_MODE_OPTIONS } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
 import { useNavigatorFolderSettings } from '@/modules/navigator/composables/use-navigator-folder-settings';
 import { NAVIGATOR_GROUPING_OPTIONS } from '@/modules/navigator/utils/navigator-grouping-options';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 import type { NavigatorFolderSettingsPatch } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
-import { isNavigatorGrouping } from '@/types/user-settings';
+import { isNavigatorGrouping, isNavigatorViewMode } from '@/types/user-settings';
 import { canonicalizePath } from '@/utils/normalize-path';
 
-/** The folder settings plus the layout and grouping changes shared by the folder options menu and the folder context menu. */
 export function useNavigatorFolderViewOptions(getPath: () => string) {
   const { t } = useI18n();
   const folderSettings = useNavigatorFolderSettings(getPath);
+  const viewModeOptions = computed(() => NAVIGATOR_VIEW_MODE_OPTIONS.map(option => ({
+    value: option.value,
+    label: t(option.labelKey),
+  })));
   const groupingOptions = computed(() => NAVIGATOR_GROUPING_OPTIONS.map(option => ({
     value: option.value,
     label: t(option.labelKey),
@@ -26,9 +30,9 @@ export function useNavigatorFolderViewOptions(getPath: () => string) {
     await persistNavigatorOptions({ folder: getPath() }, patch);
   }
 
-  async function setLayout(value: unknown) {
-    if (value === 'list' || value === 'grid') {
-      await persistFolderPatch({ layout: value });
+  async function setViewMode(value: unknown) {
+    if (isNavigatorViewMode(value)) {
+      await persistFolderPatch({ viewMode: value });
     }
   }
 
@@ -40,9 +44,10 @@ export function useNavigatorFolderViewOptions(getPath: () => string) {
 
   return {
     ...folderSettings,
+    viewModeOptions,
     groupingOptions,
     persistFolderPatch,
-    setLayout,
+    setViewMode,
     setGrouping,
   };
 }

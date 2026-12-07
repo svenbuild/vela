@@ -36,6 +36,7 @@ const forwardedProps = useForwardProps(props);
   border-radius: var(--vela-r-pill);
   cursor: default;
   font-size: var(--vela-text-md);
+  gap: var(--vela-gap-icon);
   outline: none;
   transition: none;
   user-select: none;
