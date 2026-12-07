@@ -244,81 +244,33 @@ pub fn open_paths_with_default_apps(file_paths: &[String]) -> OpenWithResult {
     }
 }
 
+/// Starts the app of a desktop entry with the files and returns GLib's error when it cannot
+/// start. None when no desktop entry has this ID, so the caller can treat it as a program path.
 pub fn open_with_desktop_id(program_id: &str, file_paths: &[String]) -> Option<OpenWithResult> {
-    log::info!(
-        "Open With Linux: launch request program={} files={}",
-        program_id,
-        file_paths.join(", ")
-    );
-    let mut candidate_ids: Vec<String> = Vec::new();
+    use gtk::gio::{self, prelude::*};
 
-    if program_id.ends_with(".desktop") {
-        candidate_ids.push(program_id.to_string());
+    let desktop_id = if program_id.ends_with(".desktop") {
+        program_id.to_string()
     } else {
-        candidate_ids.push(format!("{}.desktop", program_id));
-        candidate_ids.push(program_id.to_string());
-    }
+        format!("{program_id}.desktop")
+    };
+    let desktop_path = find_desktop_file(&desktop_id)?;
+    let Some(app) = gio::DesktopAppInfo::from_filename(&desktop_path) else {
+        return Some(OpenWithResult {
+            success: false,
+            error: Some(format!("{desktop_id} is not a valid desktop entry")),
+        });
+    };
+    let files: Vec<gio::File> = file_paths.iter().map(gio::File::for_path).collect();
 
-    let mut desktop_path: Option<String> = None;
-    for candidate_id in &candidate_ids {
-        if let Some(found_path) = find_desktop_file(candidate_id) {
-            desktop_path = Some(found_path.to_string_lossy().to_string());
-            break;
-        }
-    }
-
-    if desktop_path.is_none() && !program_id.ends_with(".desktop") {
-        log::warn!("Open With Linux: no desktop file found for {}", program_id);
-        return None;
-    }
-
-    let launch_target = desktop_path.unwrap_or_else(|| program_id.to_string());
-
-    match Command::new("gio")
-        .args(["launch", &launch_target])
-        .args(file_paths)
-        .spawn()
-    {
-        Ok(_) => {
-            log::info!("Open With Linux: launched via gio {}", launch_target);
-            return Some(OpenWithResult {
-                success: true,
-                error: None,
-            });
-        }
-        Err(command_error) => {
-            log::warn!(
-                "Open With Linux: gio launch failed for {}: {}",
-                launch_target,
-                command_error
-            );
-        }
-    }
-
-    let launch_id = launch_target.trim_end_matches(".desktop");
-    match Command::new("gtk-launch")
-        .arg(launch_id)
-        .args(file_paths)
-        .spawn()
-    {
-        Ok(_) => {
-            log::info!("Open With Linux: launched via gtk-launch {}", launch_id);
-            return Some(OpenWithResult {
-                success: true,
-                error: None,
-            });
-        }
-        Err(command_error) => {
-            log::warn!(
-                "Open With Linux: gtk-launch failed for {}: {}",
-                launch_id,
-                command_error
-            );
-        }
-    }
-
-    Some(OpenWithResult {
-        success: false,
-        error: Some(format!("Failed to launch application: {}", program_id)),
+    Some(match app.launch(&files, None::<&gio::AppLaunchContext>) {
+        Ok(()) => OpenWithResult {
+            success: true,
+            error: None,
+        },
+        Err(launch_error) => OpenWithResult {
+            success: false,
+            error: Some(format!("{}: {}", app.name(), launch_error.message())),
+        },
     })
 }
