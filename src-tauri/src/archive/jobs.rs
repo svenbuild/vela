@@ -61,21 +61,31 @@ pub enum ArchiveJobRequest {
 
 impl ArchiveJobRequest {
     /// The archive, sources and destination the job reads or writes.
-    fn paths(&self) -> Vec<&str> {
+    pub(super) fn paths(&self) -> Vec<String> {
         match self {
             Self::ExtractHere {
                 archive_path,
                 destination_dir,
                 ..
-            } => vec![archive_path, destination_dir],
-            Self::ExtractToNamedFolder { archive_path, .. } => vec![archive_path],
+            } => vec![archive_path.clone(), destination_dir.clone()],
+            // The archive may be a link to another drive than the folder it is extracted into.
+            Self::ExtractToNamedFolder { archive_path, .. } => {
+                let archive = PathBuf::from(normalize_path(archive_path));
+                std::iter::once(archive_path.clone())
+                    .chain(
+                        named_folder_destination(&archive)
+                            .ok()
+                            .map(|destination| destination.to_string_lossy().into_owned()),
+                    )
+                    .collect()
+            }
             Self::Compress {
                 source_paths,
                 destination_path,
             } => source_paths
                 .iter()
                 .chain([destination_path])
-                .map(String::as_str)
+                .cloned()
                 .collect(),
         }
     }
@@ -320,7 +330,7 @@ pub async fn start_archive_job(
     request: ArchiveJobRequest,
     job_id: Option<String>,
 ) -> Result<String, String> {
-    let job_paths = crate::drive_removal::JobPaths::register(request.paths())?;
+    let job_paths = crate::drive_removal::JobPaths::register(request.paths().iter().map(String::as_str))?;
     let job_id = job_id.unwrap_or_else(new_archive_job_id);
     let cancel = Arc::new(AtomicBool::new(false));
     {

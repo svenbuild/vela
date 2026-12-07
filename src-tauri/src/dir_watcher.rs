@@ -397,12 +397,13 @@ fn run_watcher_loop(
     );
 }
 
-/// Sends a message to the watchers of folders under `roots` and returns how many got it.
+/// Sends a message to the watchers of folders under `roots` and returns the watched paths
+/// that got it.
 fn send_to_watchers_under(
     watchers: &HashMap<String, WatcherHandle>,
     roots: &[String],
     message: impl Fn() -> WatcherMessage,
-) -> usize {
+) -> Vec<String> {
     watchers
         .iter()
         .filter(|(path, _)| {
@@ -411,20 +412,35 @@ fn send_to_watchers_under(
                 .any(|root| crate::drive_removal::is_under(path, root))
         })
         .filter(|(_, handle)| handle.messages.send(message()).is_ok())
-        .count()
+        .map(|(path, _)| path.clone())
+        .collect()
 }
 
-fn send_to_active_watchers_under(roots: &[String], message: impl Fn() -> WatcherMessage) -> usize {
-    ACTIVE_WATCHERS.lock().map_or(0, |watchers| {
-        send_to_watchers_under(&watchers, roots, message)
-    })
+fn send_to_active_watchers_under(
+    roots: &[String],
+    message: impl Fn() -> WatcherMessage,
+) -> Vec<String> {
+    ACTIVE_WATCHERS.lock().map_or_else(
+        |_| Vec::new(),
+        |watchers| send_to_watchers_under(&watchers, roots, message),
+    )
 }
 
-struct ResumeWatchers<'a>(&'a [String]);
+/// Resumes the suspended watchers by their watched path. A path through a junction or link
+/// may not resolve to the drive anymore after a failed eject.
+fn resume_watchers(watchers: &HashMap<String, WatcherHandle>, paths: &[String]) {
+    for handle in paths.iter().filter_map(|path| watchers.get(path)) {
+        let _ = handle.messages.send(WatcherMessage::Resume);
+    }
+}
 
-impl Drop for ResumeWatchers<'_> {
+struct ResumeWatchers(Vec<String>);
+
+impl Drop for ResumeWatchers {
     fn drop(&mut self) {
-        send_to_active_watchers_under(self.0, || WatcherMessage::Resume);
+        if let Ok(watchers) = ACTIVE_WATCHERS.lock() {
+            resume_watchers(&watchers, &self.0);
+        }
     }
 }
 
@@ -434,10 +450,11 @@ pub(crate) fn without_watchers_under<T>(roots: &[String], run: impl FnOnce() -> 
     let (done, closed) = std::sync::mpsc::channel();
     let suspended = send_to_active_watchers_under(roots, || WatcherMessage::Suspend(done.clone()));
     drop(done);
-    let _resume = ResumeWatchers(roots);
+    let count = suspended.len();
+    let _resume = ResumeWatchers(suspended);
     // A busy watcher may answer late; the caller retries a busy drive anyway.
     let deadline = Instant::now() + Duration::from_secs(2);
-    for _ in 0..suspended {
+    for _ in 0..count {
         if closed
             .recv_timeout(deadline.saturating_duration_since(Instant::now()))
             .is_err()
@@ -573,13 +590,40 @@ mod tests {
         }
 
         let roots = ["D:/".to_string(), "/media/stick".to_string()];
-        assert_eq!(send_to_watchers_under(&watchers, &roots, || WatcherMessage::Resume), 3);
+        assert_eq!(
+            send_to_watchers_under(&watchers, &roots, || WatcherMessage::Resume).len(),
+            3
+        );
 
         let reached: Vec<bool> = receivers
             .iter()
             .map(|receive| matches!(receive.try_recv(), Ok(WatcherMessage::Resume)))
             .collect();
         assert_eq!(reached, [true, true, false, false, true]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_watcher_through_a_link_is_resumed_when_the_link_no_longer_resolves() {
+        let dir = tempfile::tempdir().unwrap();
+        let drive = dir.path().join("drive");
+        let alias = dir.path().join("alias");
+        std::fs::create_dir(&drive).unwrap();
+        std::os::unix::fs::symlink(&drive, &alias).unwrap();
+        let alias = normalize_path(&alias.to_string_lossy());
+
+        let mut watchers = HashMap::new();
+        let (send, receive) = std::sync::mpsc::channel();
+        insert_watcher(&mut watchers, &alias, send, None);
+
+        let roots = [normalize_path(&drive.to_string_lossy())];
+        let suspended = send_to_watchers_under(&watchers, &roots, || WatcherMessage::Resume);
+        assert_eq!(suspended, [alias]);
+        assert!(receive.try_recv().is_ok());
+
+        std::fs::remove_dir(&drive).unwrap();
+        resume_watchers(&watchers, &suspended);
+        assert!(matches!(receive.try_recv(), Ok(WatcherMessage::Resume)));
     }
 
     #[test]

@@ -819,3 +819,32 @@ fn progress_never_goes_backward() {
     );
     assert_eq!(percents.last(), Some(&100));
 }
+
+#[cfg(unix)]
+#[test]
+fn extracting_a_linked_archive_keeps_the_destination_drive_busy() {
+    use super::jobs::ArchiveJobRequest;
+    use crate::drive_removal::{JobPaths, Removal, DRIVE_BUSY};
+
+    let temp = tempfile::tempdir().unwrap();
+    let source_drive = temp.path().join("source");
+    let target_drive = temp.path().join("target");
+    fs::create_dir(&source_drive).unwrap();
+    fs::create_dir(&target_drive).unwrap();
+    let archive = source_drive.join("photos.zip");
+    fs::write(&archive, b"PK\x05\x06").unwrap();
+    let link = target_drive.join("photos.zip");
+    std::os::unix::fs::symlink(&archive, &link).unwrap();
+
+    let request = ArchiveJobRequest::ExtractToNamedFolder {
+        archive_path: link.to_string_lossy().into_owned(),
+        password: None,
+        encoding: None,
+        per_path_resolutions: None,
+    };
+    let _job = JobPaths::register(request.paths().iter().map(String::as_str)).unwrap();
+    assert_eq!(
+        Removal::start([target_drive.to_str().unwrap()]).err().as_deref(),
+        Some(DRIVE_BUSY)
+    );
+}
