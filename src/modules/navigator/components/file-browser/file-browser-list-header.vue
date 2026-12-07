@@ -463,7 +463,7 @@ defineExpose({
   line-height: 1.4;
 }
 
-.file-browser-list-view__columns-popover.sigma-ui-popover-content {
+.file-browser-list-view__columns-popover.vela-ui-popover-content {
   display: flex;
   width: auto;
   min-width: 200px;

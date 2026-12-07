@@ -19,16 +19,16 @@ const forwardedProps = useForwardProps(props);
 <template>
   <DropdownMenuSubTrigger
     v-bind="forwardedProps"
-    class="sigma-ui-dropdown-menu-sub-trigger"
-    :class="[{ 'sigma-ui-dropdown-menu-sub-trigger--inset': inset }]"
+    class="vela-ui-dropdown-menu-sub-trigger"
+    :class="[{ 'vela-ui-dropdown-menu-sub-trigger--inset': inset }]"
   >
     <slot />
-    <ChevronRightIcon class="sigma-ui-dropdown-menu-sub-trigger__icon" />
+    <ChevronRightIcon class="vela-ui-dropdown-menu-sub-trigger__icon" />
   </DropdownMenuSubTrigger>
 </template>
 
 <style>
-.sigma-ui-dropdown-menu-sub-trigger {
+.vela-ui-dropdown-menu-sub-trigger {
   display: flex;
   height: var(--vela-row);
   align-items: center;
@@ -42,21 +42,21 @@ const forwardedProps = useForwardProps(props);
   user-select: none;
 }
 
-.sigma-ui-dropdown-menu-sub-trigger:focus {
+.vela-ui-dropdown-menu-sub-trigger:focus {
   background-color: hsl(var(--secondary));
   color: hsl(var(--popover-foreground) / 80%);
 }
 
-.sigma-ui-dropdown-menu-sub-trigger[data-state="open"] {
+.vela-ui-dropdown-menu-sub-trigger[data-state="open"] {
   background-color: hsl(var(--secondary));
   color: hsl(var(--popover-foreground) / 80%);
 }
 
-.sigma-ui-dropdown-menu-sub-trigger--inset {
+.vela-ui-dropdown-menu-sub-trigger--inset {
   padding-left: var(--vela-select-indent);
 }
 
-.sigma-ui-dropdown-menu-sub-trigger__icon {
+.vela-ui-dropdown-menu-sub-trigger__icon {
   width: var(--vela-icon);
   height: var(--vela-icon);
   margin-left: auto;

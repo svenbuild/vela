@@ -145,8 +145,8 @@ describe('normalizePath', () => {
   });
 
   it('formats the virtual locations path with and without translation', () => {
-    expect(getPathDisplayName('sfm://locations')).toBe('Locations');
-    expect(getPathDisplayName('sfm://locations', key => `t:${key}`)).toBe('t:locations');
+    expect(getPathDisplayName('vela://locations')).toBe('Locations');
+    expect(getPathDisplayName('vela://locations', key => `t:${key}`)).toBe('t:locations');
   });
 
   it('formats display path values for root paths', () => {
@@ -157,7 +157,7 @@ describe('normalizePath', () => {
 
   it('shows native separators only on Windows and keeps URLs', () => {
     expect(toNativePathSeparators('C:/Users/aleks')).toBe('C:\\Users\\aleks');
-    expect(toNativePathSeparators('sfm://locations')).toBe('sfm://locations');
+    expect(toNativePathSeparators('vela://locations')).toBe('vela://locations');
     platformState.isWindows = false;
     expect(toNativePathSeparators('/home/user')).toBe('/home/user');
     expect(getPathDisplayValue('/')).toBe('/');

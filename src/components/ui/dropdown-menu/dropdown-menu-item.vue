@@ -14,15 +14,15 @@ const forwardedProps = useForwardProps(props);
 <template>
   <DropdownMenuItem
     v-bind="forwardedProps"
-    class="sigma-ui-dropdown-menu-item"
-    :class="[{ 'sigma-ui-dropdown-menu-item--inset': inset }]"
+    class="vela-ui-dropdown-menu-item"
+    :class="[{ 'vela-ui-dropdown-menu-item--inset': inset }]"
   >
     <slot />
   </DropdownMenuItem>
 </template>
 
 <style>
-.sigma-ui-dropdown-menu-item {
+.vela-ui-dropdown-menu-item {
   position: relative;
   display: flex;
   height: var(--vela-row);
@@ -37,16 +37,16 @@ const forwardedProps = useForwardProps(props);
   user-select: none;
 }
 
-.sigma-ui-dropdown-menu-item--inset {
+.vela-ui-dropdown-menu-item--inset {
   padding-left: var(--vela-select-indent);
 }
 
-.sigma-ui-dropdown-menu-item:focus {
+.vela-ui-dropdown-menu-item:focus {
   background-color: hsl(var(--secondary));
   color: hsl(var(--popover-foreground) / 80%);
 }
 
-.sigma-ui-dropdown-menu-item[data-disabled] {
+.vela-ui-dropdown-menu-item[data-disabled] {
   color: var(--vela-mute);
   pointer-events: none;
 }

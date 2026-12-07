@@ -368,7 +368,7 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
   grid-template-columns: 300px minmax(0, 1fr);
 }
 
-.dashboard-tagged-view__sort.sigma-ui-select-trigger {
+.dashboard-tagged-view__sort.vela-ui-select-trigger {
   width: auto;
   min-width: 8rem;
   height: 2.25rem;
@@ -384,13 +384,13 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
   opacity: 0.7;
 }
 
-.dashboard-tagged-view__sort.sigma-ui-select-trigger .sigma-ui-select-trigger__icon {
+.dashboard-tagged-view__sort.vela-ui-select-trigger .vela-ui-select-trigger__icon {
   width: 0.75rem;
   height: 0.75rem;
   margin-left: auto;
 }
 
-.dashboard-tagged-view__layout-list.sigma-ui-tabs-list {
+.dashboard-tagged-view__layout-list.vela-ui-tabs-list {
   height: 2.25rem;
   padding: 3px;
   border: 1px solid hsl(var(--border));
@@ -398,7 +398,7 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
   gap: 2px;
 }
 
-.dashboard-tagged-view__layout-trigger.sigma-ui-tabs-trigger {
+.dashboard-tagged-view__layout-trigger.vela-ui-tabs-trigger {
   width: 2.25rem;
   flex: 0 0 auto;
   padding: 0;

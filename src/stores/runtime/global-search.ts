@@ -6,6 +6,7 @@ import { defineStore } from 'pinia';
 import { invoke } from '@tauri-apps/api/core';
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
+import type { DriveInfo } from '@/types/drive-info';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
@@ -160,8 +161,9 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     if (selected.length > 0) return selected;
 
     try {
-      const systemDrives = await invoke<Array<{ path: string }>>('get_system_drives');
-      return systemDrives.map(drive => drive.path);
+      const systemDrives = await invoke<DriveInfo[]>('get_system_drives');
+      // A subst drive shows a folder of another drive, so its files would come twice.
+      return systemDrives.filter(drive => drive.drive_type !== 'Subst').map(drive => drive.path);
     }
     catch (error) {
       lastError.value = String(error);

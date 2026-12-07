@@ -60,7 +60,7 @@ import { subscribeDirChange } from '@/modules/navigator/utils/dir-change-listene
 const DIRECTORY_DWELL_TIME_MS = 3000;
 
 function dirWatcherDiagEnabled(): boolean {
-  return import.meta.env.DEV && localStorage.getItem('SFM_DIR_WATCHER_DIAG') === '1';
+  return import.meta.env.DEV && localStorage.getItem('VELA_DIR_WATCHER_DIAG') === '1';
 }
 
 function logDirWatcherDiag(message: string, details?: Record<string, unknown>) {
@@ -484,7 +484,7 @@ export function useFileBrowserNavigation(
   }
 
   function omitTemporaryRenameEntries(result: DirContents): DirContents {
-    const entries = result.entries.filter(entry => !entry.name.startsWith('.sfm-rename-'));
+    const entries = result.entries.filter(entry => !entry.name.startsWith('.vela-rename-'));
 
     if (entries.length === result.entries.length) {
       return result;

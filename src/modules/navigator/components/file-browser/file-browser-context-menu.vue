@@ -68,7 +68,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 </template>
 
 <style>
-.file-browser-context-menu.sigma-ui-context-menu-content {
+.file-browser-context-menu.vela-ui-context-menu-content {
   min-width: var(--vela-context-menu-width);
   max-width: var(--vela-context-menu-max-width);
 }

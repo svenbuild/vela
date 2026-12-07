@@ -11,14 +11,14 @@ const model = defineModel<string | number>();
 <template>
   <input
     v-model="model"
-    class="sigma-ui-input"
+    class="vela-ui-input"
     :class="[$attrs.class]"
     autocomplete="off"
   >
 </template>
 
 <style>
-.sigma-ui-input {
+.vela-ui-input {
   display: flex;
   width: 100%;
   height: var(--vela-control);
@@ -30,23 +30,23 @@ const model = defineModel<string | number>();
   padding-inline: var(--vela-space-5);
 }
 
-.sigma-ui-input::file-selector-button {
+.vela-ui-input::file-selector-button {
   border: 0;
   background-color: transparent;
   font-size: var(--vela-text-md);
   font-weight: 500;
 }
 
-.sigma-ui-input::placeholder {
+.vela-ui-input::placeholder {
   color: var(--vela-grey);
 }
 
-.sigma-ui-input:focus-visible {
+.vela-ui-input:focus-visible {
   border-color: var(--vela-fg);
   outline: none;
 }
 
-.sigma-ui-input:disabled {
+.vela-ui-input:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }

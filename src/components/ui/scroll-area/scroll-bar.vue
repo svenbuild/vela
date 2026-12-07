@@ -15,15 +15,15 @@ const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
   <Transition name="transition-fade-in-200">
     <ScrollAreaScrollbar
       v-bind="props"
-      class="sigma-ui-scroll-area-scrollbar"
+      class="vela-ui-scroll-area-scrollbar"
     >
-      <ScrollAreaThumb class="sigma-ui-scroll-area-scrollbar__thumb" />
+      <ScrollAreaThumb class="vela-ui-scroll-area-scrollbar__thumb" />
     </ScrollAreaScrollbar>
   </Transition>
 </template>
 
 <style>
-.sigma-ui-scroll-area-scrollbar {
+.vela-ui-scroll-area-scrollbar {
   display: flex;
   padding: 6px;
   touch-action: none;
@@ -33,19 +33,19 @@ const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
   user-select: none;
 }
 
-.sigma-ui-scroll-area-scrollbar[data-orientation="vertical"] {
+.vela-ui-scroll-area-scrollbar[data-orientation="vertical"] {
   width: 1.25rem;
   height: 100%;
   border-left: 1px solid transparent;
 }
 
-.sigma-ui-scroll-area-scrollbar[data-orientation="horizontal"] {
+.vela-ui-scroll-area-scrollbar[data-orientation="horizontal"] {
   height: 1.25rem;
   flex-direction: column;
   border-top: 1px solid transparent;
 }
 
-.sigma-ui-scroll-area-scrollbar__thumb {
+.vela-ui-scroll-area-scrollbar__thumb {
   position: relative;
   flex: 1;
   border-radius: var(--radius-full);

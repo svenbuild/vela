@@ -8,7 +8,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <template>
   <div
-    class="sigma-ui-drawer-header"
+    class="vela-ui-drawer-header"
     :class="[$attrs.class]"
   >
     <slot />
@@ -16,7 +16,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 </template>
 
 <style>
-.sigma-ui-drawer-header {
+.vela-ui-drawer-header {
   display: grid;
   padding: 1rem;
   gap: 0.375rem;
@@ -24,7 +24,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 }
 
 @media (width >= 640px) {
-  .sigma-ui-drawer-header {
+  .vela-ui-drawer-header {
     text-align: left;
   }
 }

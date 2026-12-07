@@ -209,17 +209,19 @@ impl PlanKey {
     }
 }
 
-/// The plan of the last conflict check. Reading a compressed tar means decompressing all of
-/// it, so the extraction that follows the check reuses this instead of reading it again.
-/// The extraction compares every entry with it, so a changed archive is noticed.
-static REMEMBERED_PLAN: Mutex<Option<(PlanKey, Vec<PlannedEntry>)>> = Mutex::new(None);
+/// The plans of the last conflict checks, one per archive. Reading a compressed tar means
+/// decompressing all of it, so the extraction that follows the check reuses this instead of
+/// reading it again. The extraction compares every entry with it, so a changed archive is
+/// noticed.
+static REMEMBERED_PLANS: Mutex<Vec<(PlanKey, Vec<PlannedEntry>)>> = Mutex::new(Vec::new());
+const MAX_REMEMBERED_PLANS: usize = 8;
 
 fn take_remembered_plan(key: &PlanKey) -> Option<Vec<PlannedEntry>> {
-    let mut remembered = REMEMBERED_PLAN.lock().ok()?;
-    match remembered.take() {
-        Some((remembered_key, entries)) if remembered_key == *key => Some(entries),
-        _ => None,
-    }
+    let mut remembered = REMEMBERED_PLANS.lock().ok()?;
+    let index = remembered
+        .iter()
+        .position(|(remembered_key, _)| remembered_key == key)?;
+    Some(remembered.remove(index).1)
 }
 
 /// Lists the entries. With `remember`, the plan is kept for the next call for the same file.
@@ -245,8 +247,11 @@ pub fn plan(
             builder.into_entries()?
         }
     };
-    if let (true, Some(key), Ok(mut remembered)) = (remember, key, REMEMBERED_PLAN.lock()) {
-        *remembered = Some((key, entries.clone()));
+    if let (true, Some(key), Ok(mut remembered)) = (remember, key, REMEMBERED_PLANS.lock()) {
+        if remembered.len() == MAX_REMEMBERED_PLANS {
+            remembered.remove(0);
+        }
+        remembered.push((key, entries.clone()));
     }
     Ok(entries)
 }

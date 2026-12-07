@@ -8,6 +8,9 @@ import { TooltipProvider, type TooltipProviderProps, useForwardProps } from 'rek
 
 const props = withDefaults(defineProps<TooltipProviderProps>(), {
   delayDuration: 0,
+  // Hoverable content stays open while the pointer is on it. Toolbar tooltips sit right below their
+  // button, so moving down off the button left the tooltip open.
+  disableHoverableContent: true,
   ignoreNonKeyboardFocus: true,
 });
 
