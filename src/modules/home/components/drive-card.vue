@@ -225,7 +225,11 @@ async function handleRemove(clickEvent: MouseEvent) {
         :is-low-space="isLowSpace"
       />
 
-      <div class="drive-card__space-info">
+      <!-- A path (share without size data) reads left to right in every language -->
+      <div
+        class="drive-card__space-info"
+        :dir="drive.is_mounted && !hasSpaceData && !isMounting ? 'ltr' : undefined"
+      >
         <template v-if="isMounting">
           {{ t('mounting') }}...
         </template>
@@ -356,6 +360,7 @@ async function handleRemove(clickEvent: MouseEvent) {
   color: var(--vela-grey);
   font: var(--vela-label) var(--vela-font-mono);
   letter-spacing: var(--vela-label-track);
+  text-align: match-parent;
   text-transform: uppercase;
 }
 

@@ -138,6 +138,8 @@ function getPaneDropZone(paneId: string) {
   min-width: 0;
   min-height: 0;
   flex: 1;
+  scrollbar-color: hsl(var(--border)) transparent;
+  scrollbar-width: thin;
 }
 
 /* Every pane is a floating panel; the focused one gets the 1 px line */
