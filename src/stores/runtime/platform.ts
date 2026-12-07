@@ -27,41 +27,29 @@ export const usePlatformStore = defineStore('platform', () => {
   const isLinux = computed(() => currentPlatform.value === 'linux');
   const isUnix = computed(() => isLinux.value);
 
+  // The calls are independent, so they share one round trip to the backend.
   async function init() {
-    const platformInfo = await initSharedPlatformInfo();
+    const [
+      platformInfo,
+      updatesManagedExternally,
+      portable,
+      compositingDisabled,
+      defaultFileManagerAvailable,
+    ] = await Promise.all([
+      initSharedPlatformInfo(),
+      invoke<boolean>('app_updates_managed_externally').catch(() => false),
+      isPortableDataDir().catch(() => false),
+      invoke<boolean>('webview_compositing_disabled').catch(() => false),
+      invoke<boolean>('default_file_manager_available').catch(() => false),
+    ]);
     currentPlatform.value = platformInfo.os;
-
-    try {
-      appUpdatesManagedExternally.value = await invoke<boolean>('app_updates_managed_externally');
-    }
-    catch {
-      appUpdatesManagedExternally.value = false;
-    }
-
-    try {
-      isPortable.value = await isPortableDataDir();
-    }
-    catch {
-      isPortable.value = false;
-    }
-
-    try {
-      webviewCompositingDisabled.value = await invoke<boolean>('webview_compositing_disabled');
-    }
-    catch {
-      webviewCompositingDisabled.value = false;
-    }
-
-    try {
-      const defaultFileManagerAvailable = await invoke<boolean>('default_file_manager_available');
-      supportsDefaultFileManager.value = canUseDefaultFileManager(
-        currentPlatform.value,
-        defaultFileManagerAvailable,
-      );
-    }
-    catch {
-      supportsDefaultFileManager.value = false;
-    }
+    appUpdatesManagedExternally.value = updatesManagedExternally;
+    isPortable.value = portable;
+    webviewCompositingDisabled.value = compositingDisabled;
+    supportsDefaultFileManager.value = canUseDefaultFileManager(
+      currentPlatform.value,
+      defaultFileManagerAvailable,
+    );
   }
 
   return {

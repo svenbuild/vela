@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
 import { injectScrollAreaRootContext, ScrollAreaScrollbar, type ScrollAreaScrollbarProps, ScrollAreaThumb } from 'reka-ui';
 
@@ -18,6 +18,7 @@ const overflows = ref(false);
 // At a UI zoom or screen scale other than 100 %, content that fits exactly reports 1 px of overflow.
 // Reka would show a scrollbar for it, so only real overflow counts.
 function measureOverflow() {
+  measureFrame = 0;
   const viewport = rootContext.viewport.value;
 
   if (!viewport) {
@@ -29,8 +30,19 @@ function measureOverflow() {
     : viewport.scrollHeight - viewport.clientHeight > 1;
 }
 
-useResizeObserver(rootContext.viewport, measureOverflow);
-useResizeObserver(rootContext.content, measureOverflow);
+// Resize callbacks run while other components still change the DOM, so reading there forces a
+// layout. One read per frame shares the frame's layout.
+let measureFrame = 0;
+
+function scheduleOverflowMeasure() {
+  if (!measureFrame) {
+    measureFrame = requestAnimationFrame(measureOverflow);
+  }
+}
+
+useResizeObserver(rootContext.viewport, scheduleOverflowMeasure);
+useResizeObserver(rootContext.content, scheduleOverflowMeasure);
+onBeforeUnmount(() => cancelAnimationFrame(measureFrame));
 </script>
 
 <template>

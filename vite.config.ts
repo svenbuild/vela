@@ -4,6 +4,7 @@ import vue from '@vitejs/plugin-vue';
 import vueDevTools from 'vite-plugin-vue-devtools';
 import { run } from 'vite-plugin-run';
 import { rejectTestModulesInProductionBuild } from './src/build/reject-test-modules-in-production-build';
+import { rekaPatches } from './src/build/reka-patches';
 
 const host = process.env.TAURI_DEV_HOST;
 
@@ -13,6 +14,7 @@ export default defineConfig({
     vue(),
     vueDevTools(),
     rejectTestModulesInProductionBuild(),
+    rekaPatches(),
     run([
       {
         name: 'Sync License Headers',

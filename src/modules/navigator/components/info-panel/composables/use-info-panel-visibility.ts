@@ -80,8 +80,11 @@ export function useInfoPanelVisibility(options: InfoPanelVisibilityOptions) {
 
   async function handleToggleInfoPanel() {
     const nextShow = !showInfoPanel.value;
-    await persistInfoPanelShow(nextShow);
-    await enqueueInfoPanelVisibility(nextShow);
+    // The slide starts at once; saving the setting (several backend calls) runs alongside it.
+    await Promise.all([
+      persistInfoPanelShow(nextShow),
+      enqueueInfoPanelVisibility(nextShow),
+    ]);
   }
 
   watch(storedInfoPanelShow, (show) => {

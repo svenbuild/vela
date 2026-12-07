@@ -58,6 +58,7 @@ const LIST_ENTRY_HEIGHT = 26;
 const LIST_ENTRY_DESCRIPTION_HEIGHT = 14;
 const GRID_SECTION_HEADER_HEIGHT = 42;
 const VIRTUAL_OVERSCAN_PX = 420;
+const VIRTUAL_RANGE_STEP_PX = VIRTUAL_OVERSCAN_PX / 2;
 const SCROLL_TO_PATH_DOM_SYNC_ATTEMPTS = 12;
 const STATUS_BAR_BORDER_CLEARANCE = 2;
 const SCROLL_VIEWPORT_SELECTOR = '.file-browser__scroll-area-viewport';
@@ -539,15 +540,22 @@ export function useFileBrowserVirtualLayout(options: {
     return scrollAxis.value === 'x' ? rowsEnd : rowsEnd + bottomScrollMargin.value;
   });
 
+  // The rendered window moves in steps of half the overscan, so most scroll frames keep the same rows
+  // and skip the render. The other half of the overscan still covers the viewport between two steps.
+  const rangeScrollPosition = computed(() => {
+    const position = scrollAxis.value === 'x'
+      ? Math.max(0, scrollInline.value - virtualContentOffsetInline.value)
+      : Math.max(0, scrollTop.value - virtualContentOffset.value);
+    return Math.floor(position / VIRTUAL_RANGE_STEP_PX) * VIRTUAL_RANGE_STEP_PX;
+  });
+
   const visibleRows = computed(() => {
     const isColumns = scrollAxis.value === 'x';
     const rowItems = rows.value;
     const visibleRange = computeVerticalVirtualRange({
       items: rowItems,
       overscanPx: VIRTUAL_OVERSCAN_PX,
-      scrollTop: isColumns
-        ? Math.max(0, scrollInline.value - virtualContentOffsetInline.value)
-        : Math.max(0, scrollTop.value - virtualContentOffset.value),
+      scrollTop: rangeScrollPosition.value,
       viewportHeight: isColumns ? viewportClientWidth.value : viewportHeight.value,
     });
 
@@ -675,10 +683,39 @@ export function useFileBrowserVirtualLayout(options: {
     updateViewportSize();
   }
 
-  function scheduleViewportSizeUpdate() {
-    nextTick(() => {
+  // Several watchers ask in the same tick (entries, view mode, container); each measure forces a layout.
+  let isSizeUpdateQueued = false;
+  let isSizeFrameQueued = false;
+
+  function queueFrameSizeUpdate() {
+    if (isSizeFrameQueued) {
+      return;
+    }
+
+    isSizeFrameQueued = true;
+    requestAnimationFrame(() => {
+      isSizeFrameQueued = false;
       updateViewportSize();
-      requestAnimationFrame(updateViewportSize);
+    });
+  }
+
+  // beforePaint measures right after the DOM update, so the first frame already uses the new
+  // geometry. Without it the measure waits for the next frame and shares that frame's layout.
+  function scheduleViewportSizeUpdate(beforePaint = true) {
+    if (!beforePaint) {
+      queueFrameSizeUpdate();
+      return;
+    }
+
+    if (isSizeUpdateQueued) {
+      return;
+    }
+
+    isSizeUpdateQueued = true;
+    nextTick(() => {
+      isSizeUpdateQueued = false;
+      updateViewportSize();
+      queueFrameSizeUpdate();
     });
   }
 
@@ -933,8 +970,11 @@ export function useFileBrowserVirtualLayout(options: {
       return;
     }
 
-    if (scrollTop.value > getMaxScrollTop()) {
-      setScrollTop(getMaxScrollTop());
+    // At the top nothing can be past the end, and reading the maximum forces a layout.
+    const maxScrollTop = scrollTop.value > 0 ? getMaxScrollTop() : 0;
+
+    if (scrollTop.value > maxScrollTop) {
+      setScrollTop(maxScrollTop);
     }
 
     if (scrollAxis.value === 'y' && scrollInline.value > 0 && layout.value === 'grid') {
@@ -942,8 +982,9 @@ export function useFileBrowserVirtualLayout(options: {
     }
   });
 
+  // New folder contents do not move the viewport; size changes still arrive through the resize observer.
   watch(options.entries, () => {
-    scheduleViewportSizeUpdate();
+    scheduleViewportSizeUpdate(false);
   });
 
   watch([() => options.viewMode(), scrollAxis], () => {

@@ -21,6 +21,8 @@ import {
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
+// 1973-03-03, after the last local mean time offset with seconds (Liberia, until 1972)
+const WHOLE_MINUTE_OFFSETS_SINCE_MS = 100_000_000_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const RECENT_RELATIVE_DATE_WINDOW_MS = 6 * HOUR_MS;
 
@@ -39,6 +41,45 @@ export interface FileBrowserQuickSearchContext {
   showRelativeDates: boolean;
   referenceNowMs: number;
   dateTimeSignature: string;
+  /** The smallest time step the formatted date shows: a minute, a second or a millisecond. */
+  dateStepMs?: number;
+  /** Formatted dates of this query by date step: files of one folder are often saved in the same minute. */
+  formattedDates?: Map<number, string>;
+  /** Relative modified dates of this query by relative step and date step. */
+  relativeDates?: Map<string, string>;
+}
+
+// Since 1972 all time zone offsets are whole minutes, so one step always formats to the same text.
+function getDateStep(timestamp: number, context: FileBrowserQuickSearchContext): number {
+  return timestamp >= WHOLE_MINUTE_OFFSETS_SINCE_MS
+    ? Math.floor(timestamp / (context.dateStepMs ?? 1)) * (context.dateStepMs ?? 1)
+    : timestamp;
+}
+
+function formatDateForSearch(timestamp: number, context: FileBrowserQuickSearchContext): string {
+  const formattedDates = context.formattedDates ??= new Map();
+  const step = getDateStep(timestamp, context);
+  let formatted = formattedDates.get(step);
+
+  if (formatted === undefined) {
+    formatted = formatDate(timestamp).toLowerCase();
+    formattedDates.set(step, formatted);
+  }
+
+  return formatted;
+}
+
+function formatRelativeDateForSearch(timestamp: number, context: FileBrowserQuickSearchContext): string {
+  const relativeDates = context.relativeDates ??= new Map();
+  const key = `${getRelativeModifiedDateCacheSignature(timestamp, context)}|${getDateStep(timestamp, context)}`;
+  let formatted = relativeDates.get(key);
+
+  if (formatted === undefined) {
+    formatted = formatFileBrowserListModifiedDate(timestamp, context.referenceNowMs).toLowerCase();
+    relativeDates.set(key, formatted);
+  }
+
+  return formatted;
 }
 
 export function createFileBrowserQuickSearchCache(): FileBrowserQuickSearchCache {
@@ -65,7 +106,11 @@ function getQuickSearchContext(): FileBrowserQuickSearchContext {
   return {
     showRelativeDates: dateTimeOptions.showRelativeDates,
     referenceNowMs: Date.now(),
+    dateStepMs: dateTimeOptions.properties.showMilliseconds
+      ? 1
+      : dateTimeOptions.properties.showSeconds ? SECOND_MS : MINUTE_MS,
     dateTimeSignature: [
+      dateTimeOptions.showRelativeDates,
       i18n.global.locale.value,
       dateTimeOptions.month,
       dateTimeOptions.hour12,
@@ -97,12 +142,12 @@ function getDirSizeSignature(entry: DirEntry, dirSizesStore: DirSizesStore): str
   ].join(':');
 }
 
-function getRelativeModifiedDateCacheSignature(entry: DirEntry, context: FileBrowserQuickSearchContext): string {
-  if (!entry.modified_time || !isRelativeDateDisplayEnabled(context.showRelativeDates)) {
+function getRelativeModifiedDateCacheSignature(modifiedTime: number, context: FileBrowserQuickSearchContext): string {
+  if (!modifiedTime || !isRelativeDateDisplayEnabled(context.showRelativeDates)) {
     return '';
   }
 
-  const elapsedMs = context.referenceNowMs - entry.modified_time;
+  const elapsedMs = context.referenceNowMs - modifiedTime;
 
   if (elapsedMs < 0) {
     return `future:${Math.floor(context.referenceNowMs / SECOND_MS)}`;
@@ -124,26 +169,14 @@ function getRelativeModifiedDateCacheSignature(entry: DirEntry, context: FileBro
   return `calendar:${referenceDate.getFullYear()}:${referenceDate.getMonth()}:${referenceDate.getDate()}`;
 }
 
+// The cache is keyed by the entry object, and listings replace entries instead of changing them, so the
+// signature only holds what changes for the same entry: settings, the relative date and folder sizes.
 function getEntrySignature(
   entry: DirEntry,
   dirSizesStore: DirSizesStore,
   context: FileBrowserQuickSearchContext,
 ): string {
-  return [
-    entry.name,
-    entry.ext ?? '',
-    entry.mime ?? '',
-    entry.path,
-    entry.size,
-    entry.item_count ?? '',
-    entry.modified_time,
-    entry.accessed_time,
-    entry.created_time,
-    context.showRelativeDates,
-    context.dateTimeSignature,
-    getRelativeModifiedDateCacheSignature(entry, context),
-    getDirSizeSignature(entry, dirSizesStore),
-  ].join('|');
+  return `${context.dateTimeSignature}|${getRelativeModifiedDateCacheSignature(entry.modified_time, context)}|${getDirSizeSignature(entry, dirSizesStore)}`;
 }
 
 function getCachedHaystack(
@@ -199,7 +232,7 @@ export function buildFileBrowserQuickSearchHaystack(
   dirSizesStore: DirSizesStore,
   context: FileBrowserQuickSearchContext = getQuickSearchContext(),
 ): string {
-  const { showRelativeDates, referenceNowMs } = context;
+  const { showRelativeDates } = context;
   const parts: string[] = [entry.name.toLowerCase()];
 
   if (entry.ext) {
@@ -229,12 +262,12 @@ export function buildFileBrowserQuickSearchHaystack(
 
   for (const timestamp of [entry.modified_time, entry.accessed_time, entry.created_time]) {
     if (timestamp) {
-      parts.push(formatDate(timestamp).toLowerCase());
+      parts.push(formatDateForSearch(timestamp, context));
     }
   }
 
   if (entry.modified_time && isRelativeDateDisplayEnabled(showRelativeDates)) {
-    parts.push(formatFileBrowserListModifiedDate(entry.modified_time, referenceNowMs).toLowerCase());
+    parts.push(formatRelativeDateForSearch(entry.modified_time, context));
   }
 
   return parts.join(' ');
@@ -287,22 +320,22 @@ function buildHaystackForProperty(
 
   if (property === 'modified') {
     if (!entry.modified_time) return '';
-    const absolute = formatDate(entry.modified_time).toLowerCase();
+    const absolute = formatDateForSearch(entry.modified_time, context);
 
     if (!isRelativeDateDisplayEnabled(context.showRelativeDates)) {
       return absolute;
     }
 
-    const listLabel = formatFileBrowserListModifiedDate(entry.modified_time, context.referenceNowMs).toLowerCase();
+    const listLabel = formatRelativeDateForSearch(entry.modified_time, context);
     return `${absolute} ${listLabel}`;
   }
 
   if (property === 'created') {
-    return entry.created_time ? formatDate(entry.created_time).toLowerCase() : '';
+    return entry.created_time ? formatDateForSearch(entry.created_time, context) : '';
   }
 
   if (property === 'accessed') {
-    return entry.accessed_time ? formatDate(entry.accessed_time).toLowerCase() : '';
+    return entry.accessed_time ? formatDateForSearch(entry.accessed_time, context) : '';
   }
 
   if (property === 'mime') {

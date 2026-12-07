@@ -347,6 +347,9 @@ export function useInit() {
     const isFileDialogWindow = isFileDialogWindowLabel(getCurrentWebviewWindow().label);
 
     logInitTrace(`init started (mainWindow=${isMainWindow})`);
+    // Started now so it does not wait behind the store setup below.
+    const launchContextRequest = isMainWindow ? invoke<LaunchContext>('get_launch_context') : null;
+    launchContextRequest?.catch(() => {});
 
     await traceInitStep('platformStore.init', () => platformStore.init());
     await traceInitStep('userPathsStore.init', () => userPathsStore.init());
@@ -374,7 +377,7 @@ export function useInit() {
     if (isMainWindow) {
       initialLaunchContext = await traceInitStep(
         'invoke:get_launch_context',
-        () => invoke<LaunchContext>('get_launch_context'),
+        () => launchContextRequest as Promise<LaunchContext>,
       );
 
       if (initialLaunchContext.hadAbsorbedShellPaths) {

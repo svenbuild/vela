@@ -58,16 +58,40 @@ export function parseColor(value: string): ColorChannels | null {
 }
 
 /** A length token (e.g. --vela-row) in px as the browser resolves it, or the fallback. */
+// Each read recalculates styles, and every new tab or pane reads the same tokens. Tokens only change
+// with the theme, so values are kept until themeVersion moves on.
+const tokenPxCache = new Map<string, {
+  version: number;
+  pixels: number;
+}>();
+let isResizeListenerAdded = false;
+
 export function readTokenPx(name: string, fallback: number): number {
-  void themeVersion.value;
+  const version = themeVersion.value;
 
   if (typeof document === 'undefined') {
     return fallback;
+  }
+
+  // Custom CSS can change a token in a media query, so a resize forgets the values.
+  if (!isResizeListenerAdded) {
+    isResizeListenerAdded = true;
+    window.addEventListener('resize', () => tokenPxCache.clear(), { passive: true });
+  }
+
+  const cached = tokenPxCache.get(name);
+
+  if (cached?.version === version) {
+    return cached.pixels > 0 ? cached.pixels : fallback;
   }
 
   const element = getProbe();
   element.style.height = `var(${name})`;
   const pixels = Number.parseFloat(getComputedStyle(element).height);
   element.style.height = '';
+  tokenPxCache.set(name, {
+    version,
+    pixels,
+  });
   return pixels > 0 ? pixels : fallback;
 }

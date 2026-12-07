@@ -60,54 +60,77 @@ export function useFileBrowserEntries(
     return entry.is_hidden || entry.name.startsWith('.');
   }
 
-  const entries = computed(() => {
+  // Three steps, so typing in the filter does not sort again and sorting does not filter hidden items again.
+  const shownEntries = computed(() => {
     if (!dirContents.value) return [];
-    let items = dirContents.value.entries;
-
-    items = items.filter(item => !isAlwaysHiddenWindowsSystemEntry(item.path, item.name));
+    let items = dirContents.value.entries.filter(item => !isAlwaysHiddenWindowsSystemEntry(item.path, item.name));
 
     if (!showHiddenFiles.value) {
       items = items.filter(item => !isHiddenFile(item));
     }
 
-    if (filterQuery.value.trim()) {
-      const matchesQuickSearch = createFileBrowserQuickSearchMatcher(
-        filterQuery.value,
-        dirSizesStore,
-        quickSearchCache.value,
-      );
+    return items;
+  });
 
-      items = items.filter(matchesQuickSearch);
+  // Sorting by Items shows entries with their cached counts merged in; the filter still checks the
+  // listed entries, so `source` maps each shown entry back to its listed one.
+  const sortedEntries = computed<{
+    items: DirEntry[];
+    source: Map<DirEntry, DirEntry> | null;
+  }>(() => {
+    const items = shownEntries.value;
+
+    if (!applySort.value) {
+      return {
+        items,
+        source: null,
+      };
     }
 
-    if (applySort.value) {
-      const column = sortColumn.value ?? 'name';
-      let entriesForSort = items;
-      const sortOptions: FileBrowserEntrySortOptions = {
-        tags: userStatsStore.tags,
-        taggedItems: userStatsStore.taggedItems,
-        foldersFirst: userSettingsStore.userSettings.navigator.foldersFirst,
-        nameRanks: nameRanks.value,
-      };
+    const column = sortColumn.value ?? 'name';
+    let entriesForSort = items;
+    const sortOptions: FileBrowserEntrySortOptions = {
+      tags: userStatsStore.tags,
+      taggedItems: userStatsStore.taggedItems,
+      foldersFirst: userSettingsStore.userSettings.navigator.foldersFirst,
+      nameRanks: nameRanks.value,
+    };
 
-      if (column === 'items') {
-        void itemCountsStore.sortRevision;
-        entriesForSort = items.map(entry => itemCountsStore.mergeEntry(entry));
-      }
+    if (column === 'items') {
+      void itemCountsStore.sortRevision;
+      entriesForSort = items.map(entry => itemCountsStore.mergeEntry(entry));
+    }
 
-      if (isLinkMetadataSortColumn(column) && linkMetadataStore.sortRevision >= 0) {
-        sortOptions.getLinkSortFields = entry => linkMetadataStore.getSortFields(entry);
-      }
+    if (isLinkMetadataSortColumn(column) && linkMetadataStore.sortRevision >= 0) {
+      sortOptions.getLinkSortFields = entry => linkMetadataStore.getSortFields(entry);
+    }
 
-      items = sortFileBrowserEntries(
+    return {
+      items: sortFileBrowserEntries(
         entriesForSort,
         column,
         sortDirection.value,
         sortOptions,
-      );
+      ),
+      source: entriesForSort === items ? null : new Map(entriesForSort.map((entry, index) => [entry, items[index]])),
+    };
+  });
+
+  // Filtering keeps the sorted order, so the result equals sorting the filtered items.
+  const entries = computed(() => {
+    const { items, source } = sortedEntries.value;
+
+    if (!filterQuery.value.trim()) {
+      return items;
     }
 
-    return items;
+    const matchesQuickSearch = createFileBrowserQuickSearchMatcher(
+      filterQuery.value,
+      dirSizesStore,
+      quickSearchCache.value,
+    );
+
+    return items.filter(entry => matchesQuickSearch(source?.get(entry) ?? entry));
   });
 
   const isDirectoryEmpty = computed(() => {

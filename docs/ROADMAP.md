@@ -109,10 +109,11 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Main-window search maintenance and protected staging indexes | review | Startup and staging-lock regression tests |
-| Global shortcuts initialize on first registration | review | Shortcut registration tests |
-| Directory watcher waits for filesystem events or its next deadline | review | Watcher tests |
-| Smaller index writer and glibc memory trimming after commits | review | Staged-index commit test |
-| Load translations on demand | review | Runtime language switch and multilingual settings search tests |
-| Optimized release profile and reusable isolated resource probes | review | See [benchmark scripts](../scripts/perf/) |
-| Drive list follows OS events: Linux mount table and GVfs mounts, Windows device and Shell drive events; slow poll only without events | review | Linux: a mount and unmount in the app's namespace update the navigation pane. Subscription and mount watcher tests |
+| Main-window search maintenance and protected staging indexes | done | First index of 120,309 items in 1.0 s; staging-lock tests ([numbers](PERFORMANCE.md)) |
+| Global shortcuts initialize on first registration | done | First paint 1.1 to 1.2 s; shortcut registration tests |
+| Directory watcher waits for filesystem events or its next deadline | done | Idle with a folder open: 0.18 % CPU, 33 wakeups/s; watcher tests |
+| Smaller index writer and glibc memory trimming after commits | done | 405 MB PSS for all 4 processes after indexing; staged-index commit test |
+| Load translations on demand | done | First paint 1.1 to 1.2 s; language switch and settings search tests |
+| Optimized release profile and reusable isolated resource probes | done | [PERFORMANCE.md](PERFORMANCE.md), [benchmark scripts](../scripts/perf/) |
+| Drive list follows OS events: Linux mount table and GVfs mounts, Windows device and Shell drive events; slow poll only without events | done | Linux: a mount and unmount in the app's namespace update the navigation pane; drive watcher idles at 0.1 wakeups/s. Subscription and mount watcher tests |
+| Faster filter, sort and views in large folders, faster details pane (150 ms slide) | done | Filter 100k `file_00` 2674 to 306 ms, sort 100k 104 to 75 ms ([numbers](PERFORMANCE.md)) |

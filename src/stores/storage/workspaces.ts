@@ -223,12 +223,23 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
+  // The listing can hold 100,000 entries. Entries are never changed in place, so copies share them
+  // instead of cloning each one.
+  function cloneTabWithEntries(tab: Tab, dirEntries: DirEntry[], selectedDirEntries: DirEntry[]): Tab {
+    return {
+      ...clone({
+        ...tab,
+        dirEntries: [],
+        selectedDirEntries: [],
+      }),
+      id: uniqueId(),
+      dirEntries,
+      selectedDirEntries,
+    };
+  }
+
   function createClosedTabSnapshot(tab: Tab): Tab {
-    const tabSnapshot = clone(tab);
-    tabSnapshot.id = uniqueId();
-    tabSnapshot.dirEntries = [];
-    tabSnapshot.selectedDirEntries = [];
-    return tabSnapshot;
+    return cloneTabWithEntries(tab, [], []);
   }
 
   // A closed tab is discarded, so its Back/Forward history goes too. A restored tab gets a new id.
@@ -694,9 +705,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function createTabCopy(tab: Tab): Tab {
-    const newTab = clone(tab);
-    newTab.id = uniqueId();
-    return newTab;
+    return cloneTabWithEntries(tab, [...toRaw(tab.dirEntries)], [...toRaw(tab.selectedDirEntries)]);
   }
 
   // The new pane opens the folder of the source tab (default: the active tab) and gets the focus.

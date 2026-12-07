@@ -92,10 +92,10 @@ const addressParts = computed(() => buildAddressBarParts(
   t('networkTab'),
 ));
 
+// At the start of the next frame (still before it is painted) the read shares that frame's layout;
+// right after the DOM update it would force one of its own.
 watch(() => props.currentPath, () => {
-  nextTick(() => {
-    scrollBreadcrumbsToEnd();
-  });
+  requestAnimationFrame(scrollBreadcrumbsToEnd);
 });
 
 // Fade out the parts cut off at the edges instead of showing half a word.
