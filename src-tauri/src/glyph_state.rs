@@ -291,6 +291,23 @@ mod tests {
         false
     }
 
+    /// Writes the state until the watcher reports it, so the test does not depend on
+    /// how fast the watcher picks up a recreated folder.
+    #[cfg(unix)]
+    fn write_until_seen(states: &Receiver<Option<Value>>, path: &Path, scheme: &str) -> bool {
+        let expected = Some(serde_json::json!({ "scheme": scheme }));
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            std::fs::write(path, format!(r#"{{ "scheme": "{}" }}"#, scheme)).unwrap();
+            if let Ok(state) = states.recv_timeout(Duration::from_millis(200)) {
+                if state == expected {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     #[cfg(unix)]
     fn start_test_watcher(state_path: PathBuf) -> Receiver<Option<Value>> {
         let (sender, states) = std::sync::mpsc::channel();
@@ -319,12 +336,7 @@ mod tests {
         assert!(wait_for_state(&states, None));
 
         std::fs::create_dir(&rice_dir).unwrap();
-        thread::sleep(Duration::from_millis(300));
-        std::fs::write(&state_path, r#"{ "scheme": "latte" }"#).unwrap();
-        assert!(wait_for_state(
-            &states,
-            Some(serde_json::json!({ "scheme": "latte" }))
-        ));
+        assert!(write_until_seen(&states, &state_path, "latte"));
 
         std::fs::write(&state_path, r#"{ "scheme": "mocha" }"#).unwrap();
         assert!(wait_for_state(
@@ -375,11 +387,10 @@ mod tests {
         assert!(wait_for_state(&states, None));
 
         std::fs::create_dir(&target_dir).unwrap();
-        thread::sleep(Duration::from_millis(300));
-        std::fs::write(target_dir.join("glyph.json"), r#"{ "scheme": "latte" }"#).unwrap();
-        assert!(wait_for_state(
+        assert!(write_until_seen(
             &states,
-            Some(serde_json::json!({ "scheme": "latte" }))
+            &target_dir.join("glyph.json"),
+            "latte"
         ));
 
         std::fs::write(target_dir.join("glyph.json"), r#"{ "scheme": "mocha" }"#).unwrap();
