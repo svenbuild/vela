@@ -126,7 +126,8 @@ let previous = 0;
 const tick = ts => {
   if (!vp.armed || vp.generation !== generation) return;
   if (vp.t0 !== null) {
-    if (previous && previous >= vp.t0) vp.frames.push(ts - previous);
+    // The frame that spans the input event counts too: a handler that blocks shows up there.
+    if (previous) vp.frames.push(ts - previous);
     if (vp.lastMutation >= vp.t0 && vp.lastMutation > vp.lastPaint) vp.lastPaint = ts;
     if (vp.firstMutation && !vp.firstPaint) vp.firstPaint = ts;
     if (vp.check && !vp.readyAt && vp.check()) vp.readyAt = ts;
@@ -431,7 +432,8 @@ const invoke = window.__TAURI_INTERNALS__.invoke;
   if (!only || only.includes('idle')) {
     const app = spawnSync('pgrep', ['-f', '-o', `^${bin}`], { encoding: 'utf8' }).stdout.trim();
     const procstat = path.join(path.dirname(new URL(import.meta.url).pathname), 'procstat.py');
-    await new Promise(resolve => setTimeout(resolve, 5000));
+    // Wait until the app has used no CPU for 2 s (at most 60 s), so late work does not count as idle.
+    spawnSync('python3', [procstat, 'quiet', app, '2000', '60']);
     for (const mode of [['mem', app], ['idle', app, '30']]) {
       const output = spawnSync('python3', [procstat, ...mode], { encoding: 'utf8' }).stdout;
       const lines = output.split('\n');
