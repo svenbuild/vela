@@ -49,7 +49,7 @@ const sameInLocale = {
     'video', 'networkHost', 'fileBrowser.propertyDetails.exactBytes',
   ],
   fr: [
-    'commandPalette.groups.navigation', 'minutes', 'pages.notes', 'userDirs.documents', 'statusCenter.operationTypeShort.archive',
+    'commandPalette.groups.navigation', 'fileBrowser.kind', 'minutes', 'pages.notes', 'userDirs.documents', 'statusCenter.operationTypeShort.archive',
     'statusCenter.pause', 'home.backgroundZoom', 'dashboard.typeFilter.documents',
     'dashboard.typeFilter.archives', 'settingsCategories.navigation',
     'settings.general.defaultTerminal.arguments', 'settings.visualEffects.mixBlendMode.normal',

@@ -940,6 +940,7 @@
   "active": "Aktivno",
   "close": "Zapri",
   "type": "Tip",
+  "mimeType": "Vrsta MIME",
   "image": "Slika",
   "video": "Video",
   "drive": "Pogon",
@@ -1305,7 +1306,7 @@
         "extract": "Razširi"
       }
     },
-    "kind": "Vrsta",
+    "kind": "Tip",
     "links": "Povezave",
     "linkTarget": "Cilj povezave",
     "linkStatus": "Stanje povezave",

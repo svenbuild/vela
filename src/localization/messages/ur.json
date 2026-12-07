@@ -940,6 +940,7 @@
   "active": "فعال",
   "close": "بند کریں",
   "type": "قسم",
+  "mimeType": "MIME قسم",
   "image": "تصویر",
   "video": "ویڈیو",
   "drive": "ڈرائیو",
@@ -1305,7 +1306,7 @@
         "extract": "نکالیں"
       }
     },
-    "kind": "زمرہ",
+    "kind": "قسم",
     "links": "لنکس",
     "linkTarget": "لنک ہدف",
     "linkStatus": "لنک حالت",

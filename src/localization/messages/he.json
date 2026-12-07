@@ -940,6 +940,7 @@
   "active": "פעיל",
   "close": "סגור",
   "type": "סוג",
+  "mimeType": "סוג MIME",
   "image": "תמונה",
   "video": "סרטון",
   "drive": "כונן",
@@ -1307,7 +1308,7 @@
         "extract": "חלץ"
       }
     },
-    "kind": "קטגוריה",
+    "kind": "סוג",
     "links": "קישורים",
     "linkTarget": "יעד הקישור",
     "linkStatus": "מצב הקישור",

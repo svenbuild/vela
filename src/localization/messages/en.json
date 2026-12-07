@@ -940,6 +940,7 @@
   "active": "Active",
   "close": "Close",
   "type": "Type",
+  "mimeType": "MIME type",
   "image": "Image",
   "video": "Video",
   "drive": "Drive",
@@ -1335,7 +1336,7 @@
         "encodingError": "Failed to decode file names with the selected encoding."
       }
     },
-    "kind": "Kind",
+    "kind": "Type",
     "links": "Links",
     "linkTarget": "Link target",
     "linkStatus": "Link status",

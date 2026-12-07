@@ -173,7 +173,7 @@ const properties = computed<PropertyItem[]>(() => {
   const linkStatusKey = getDirEntryLinkStatusKey(entry);
 
   items.push({
-    title: t('type'),
+    title: t('mimeType'),
     value: entry.is_dir ? t('directory') : entry.mime || t('file'),
   });
   items.push({

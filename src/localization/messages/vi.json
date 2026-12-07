@@ -907,6 +907,7 @@
   "active": "Tích cực",
   "close": "Đóng",
   "type": "Loại",
+  "mimeType": "Loại MIME",
   "image": "Hình ảnh",
   "video": "Băng hình",
   "drive": "Ổ đĩa",
@@ -1271,7 +1272,7 @@
         "extract": "Giải nén"
       }
     },
-    "kind": "Hạng mục",
+    "kind": "Loại",
     "links": "Liên kết",
     "linkTarget": "Đích liên kết",
     "linkStatus": "Trạng thái liên kết",

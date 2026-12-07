@@ -907,6 +907,7 @@
   "active": "Aktif",
   "close": "Kapat",
   "type": "Tip",
+  "mimeType": "MIME türü",
   "image": "Resim",
   "video": "Video",
   "drive": "Sürmek",
@@ -1271,7 +1272,7 @@
         "extract": "Çıkar"
       }
     },
-    "kind": "Tür",
+    "kind": "Tip",
     "links": "Bağlantılar",
     "linkTarget": "Bağlantı hedefi",
     "linkStatus": "Bağlantı durumu",

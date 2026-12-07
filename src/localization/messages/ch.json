@@ -907,6 +907,7 @@
   "active": "有效",
   "close": "关闭",
   "type": "类型",
+  "mimeType": "MIME 类型",
   "image": "图片",
   "video": "视频",
   "drive": "驱动",
@@ -1271,7 +1272,7 @@
         "extract": "解压"
       }
     },
-    "kind": "类别",
+    "kind": "类型",
     "links": "链接数",
     "linkTarget": "链接目标",
     "linkStatus": "链接状态",

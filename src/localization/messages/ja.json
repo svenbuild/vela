@@ -907,6 +907,7 @@
   "active": "アクティブ",
   "close": "閉じる",
   "type": "タイプ",
+  "mimeType": "MIME タイプ",
   "image": "画像",
   "video": "ビデオ",
   "drive": "ドライブ",
@@ -1271,7 +1272,7 @@
         "extract": "展開"
       }
     },
-    "kind": "種類",
+    "kind": "タイプ",
     "links": "リンク数",
     "linkTarget": "リンク先",
     "linkStatus": "リンク状態",

@@ -907,6 +907,7 @@
   "active": "Actif",
   "close": "Fermer",
   "type": "Type",
+  "mimeType": "Type MIME",
   "image": "Image",
   "video": "Vidéo",
   "drive": "Lecteur",
@@ -1273,7 +1274,7 @@
         "extract": "Extraire"
       }
     },
-    "kind": "Catégorie",
+    "kind": "Type",
     "links": "Liens",
     "linkTarget": "Cible du lien",
     "linkStatus": "État du lien",

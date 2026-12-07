@@ -902,6 +902,7 @@
   "active": "فعال",
   "close": "بستن",
   "type": "نوع",
+  "mimeType": "نوع MIME",
   "image": "تصویر",
   "video": "ویدئو",
   "drive": "راندن",
@@ -1266,7 +1267,7 @@
         "extract": "استخراج"
       }
     },
-    "kind": "دسته‌بندی",
+    "kind": "نوع",
     "links": "لینک‌ها",
     "linkTarget": "مقصد لینک",
     "linkStatus": "وضعیت لینک",
