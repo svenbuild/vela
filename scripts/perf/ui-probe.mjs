@@ -120,9 +120,11 @@ window.__vt = {};
 const vp = window.__vp;
 Object.assign(vp, { armed: true, t0: null, firstMutation: 0, firstPaint: 0, lastMutation: 0, lastPaint: 0, readyAt: 0, frames: [], log: [], debug: ${!!process.env.PERF_DEBUG} });
 vp.check = ${condition ? `() => { ${condition} }` : 'null'};
+// A frame loop from an earlier measurement may still be queued; only the newest one records.
+const generation = vp.generation = (vp.generation ?? 0) + 1;
 let previous = 0;
 const tick = ts => {
-  if (!vp.armed) return;
+  if (!vp.armed || vp.generation !== generation) return;
   if (vp.t0 !== null) {
     if (previous && previous >= vp.t0) vp.frames.push(ts - previous);
     if (vp.lastMutation >= vp.t0 && vp.lastMutation > vp.lastPaint) vp.lastPaint = ts;
