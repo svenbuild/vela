@@ -48,6 +48,7 @@ import {
   type DragOperationType,
 } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
 import { provideFileBrowserInternalDropHandler } from '@/modules/navigator/components/file-browser/composables/use-file-browser-internal-drop';
+import { isBackspaceForOpenFilter } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { InfoPanel } from '@/modules/navigator/components/info-panel';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
@@ -1104,7 +1105,9 @@ function handleOpenSelectedShortcut(): boolean {
   return callActivePaneMethod('openSelected');
 }
 
-function handleNavigateHistoryBackShortcut(): boolean {
+function handleNavigateHistoryBackShortcut(event?: KeyboardEvent | MouseEvent): boolean {
+  if (isBackspaceForOpenFilter(event, getActivePaneRef())) return false;
+
   return callActivePaneMethod('goBack');
 }
 

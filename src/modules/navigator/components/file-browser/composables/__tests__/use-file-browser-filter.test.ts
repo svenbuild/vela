@@ -12,6 +12,7 @@ import {
   vi,
 } from 'vitest';
 import {
+  isBackspaceForOpenFilter,
   isFileBrowserFilterOpeningKey,
   isFileBrowserFilterTypingInProgress,
   useFileBrowserFilter,
@@ -138,5 +139,22 @@ describe('useFileBrowserFilter', () => {
 
     expect(filter.isFilterOpen.value).toBe(true);
     expect(filter.filterQuery.value).toBe('ф');
+  });
+});
+
+describe('isBackspaceForOpenFilter', () => {
+  const backspace = new KeyboardEvent('keydown', { key: 'Backspace' });
+
+  it('leaves Backspace to the open filter query', () => {
+    expect(isBackspaceForOpenFilter(backspace, { isFilterOpen: true })).toBe(true);
+  });
+
+  it('lets Backspace go back while the filter is closed or for other keys', () => {
+    expect(isBackspaceForOpenFilter(backspace, { isFilterOpen: false })).toBe(false);
+    expect(isBackspaceForOpenFilter(new KeyboardEvent('keydown', {
+      key: 'ArrowLeft',
+      altKey: true,
+    }), { isFilterOpen: true })).toBe(false);
+    expect(isBackspaceForOpenFilter(undefined, { isFilterOpen: true })).toBe(false);
   });
 });
