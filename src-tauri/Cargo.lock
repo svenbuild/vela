@@ -6778,6 +6778,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "gdkx11",
+ "getrandom 0.3.4",
  "globset",
  "gtk",
  "image",

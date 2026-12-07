@@ -1423,12 +1423,6 @@
     "failedToSetDefault": "تنظیم برنامه پیش‌فرض ممکن نشد",
     "mimeappsSymlink": "~/.config/mimeapps.list پیوندی است که ابزار دیگری آن را مدیریت می‌کند. برنامه‌های پیش‌فرض را آنجا تغییر دهید."
   },
-  "moreOptions": {
-    "loading": "در حال بارگذاری گزینه‌ها...",
-    "shellExtensions": "افزونه‌های شل",
-    "noOptionsAvailable": "گزینه اضافی موجود نیست",
-    "failedToLoad": "بارگذاری گزینه‌ها ناموفق بود"
-  },
   "changelog": {
     "title": "تازه‌ها",
     "settingsTitle": "تازه‌ها",

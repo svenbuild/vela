@@ -56,14 +56,15 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
       @action="handleAction"
       @create-link="handleCreateLink"
       @open-custom-dialog="handleOpenCustomDialog"
-    />
-    <template v-if="ctx.contextMenu.value.isBackground && canonicalizePath(ctx.currentPath.value)">
-      <ContextMenuSeparator />
-      <FileBrowserViewSubmenu
-        :path="ctx.currentPath.value"
-        @refresh="ctx.refresh"
-      />
-    </template>
+    >
+      <template v-if="ctx.contextMenu.value.isBackground && canonicalizePath(ctx.currentPath.value)">
+        <ContextMenuSeparator />
+        <FileBrowserViewSubmenu
+          :path="ctx.currentPath.value"
+          @refresh="ctx.refresh"
+        />
+      </template>
+    </FileBrowserActionsMenu>
   </ContextMenuContent>
 </template>
 

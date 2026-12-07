@@ -16,6 +16,7 @@ import {
   Loader2Icon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { useMediaPreviewSrc } from '@/composables/use-media-preview-src';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 import { useInfoPanelImagePreview } from '@/modules/navigator/components/info-panel/composables/use-info-panel-image-preview';
 import { useInfoPanelPreviewGate } from '@/modules/navigator/components/info-panel/composables/use-info-panel-preview-gate';
@@ -52,6 +53,7 @@ const {
   videoPreviewRef,
   isVideoFile,
   muteVideoPreviewByDefault,
+  autoplayVideoPreview,
 } = useInfoPanelVideoPreview(() => props.selectedEntry);
 
 const {
@@ -60,6 +62,12 @@ const {
   isPreviewReady,
   loadPreview,
 } = useInfoPanelPreviewGate(() => props.selectedEntry);
+
+// Same conditions as the <video> and <audio> branches below, so a file is served only once it shows.
+const playableMediaSrc = useMediaPreviewSrc(() => {
+  const isPlayable = isVideoFile.value || infoPanelPreviewKind.value === 'audio';
+  return isPlayable && !previewBlockReason.value ? props.selectedEntry?.path : null;
+});
 
 const shortcutsStore = useShortcutsStore();
 const quickViewShortcutLabel = computed(() => shortcutsStore.getShortcutLabel('quickView'));
@@ -216,9 +224,10 @@ watch(
     >
       <video
         ref="videoPreviewRef"
-        :src="mediaSrc"
+        :src="playableMediaSrc"
         class="info-panel-preview__video animate-fade-in-x2"
         controls
+        :autoplay="autoplayVideoPreview"
         preload="metadata"
         :muted="muteVideoPreviewByDefault"
       />
@@ -228,7 +237,7 @@ watch(
       class="info-panel-preview__media-container info-panel-preview__media-container--audio"
     >
       <audio
-        :src="mediaSrc"
+        :src="playableMediaSrc"
         class="info-panel-preview__audio animate-fade-in-x2"
         controls
         preload="metadata"

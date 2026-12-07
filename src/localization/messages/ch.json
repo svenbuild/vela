@@ -1428,12 +1428,6 @@
     "failedToSetDefault": "无法设置默认应用",
     "mimeappsSymlink": "~/.config/mimeapps.list 是由其他工具管理的链接。请在那里更改默认应用。"
   },
-  "moreOptions": {
-    "loading": "正在加载选项...",
-    "shellExtensions": "Shell 扩展",
-    "noOptionsAvailable": "没有其他可用选项",
-    "failedToLoad": "加载选项失败"
-  },
   "changelog": {
     "title": "新功能",
     "settingsTitle": "新功能",

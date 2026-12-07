@@ -75,6 +75,7 @@ mime_guess = "2"
 mdns-sd = { version = "0.20", features = ["async"] }
 tokio-util = { version = "0.7", features = ["io"] }
 urlencoding = "2"
+getrandom = "0.3"
 local-ip-address = "0.6"
 rcgen = "0.14"
 axum-server = { version = "0.8", features = ["tls-rustls"] }

@@ -1428,12 +1428,6 @@
     "failedToSetDefault": "Không thể đặt ứng dụng mặc định",
     "mimeappsSymlink": "~/.config/mimeapps.list là liên kết do công cụ khác quản lý. Hãy đổi ứng dụng mặc định ở đó."
   },
-  "moreOptions": {
-    "loading": "Đang tải tùy chọn...",
-    "shellExtensions": "Tiện ích shell",
-    "noOptionsAvailable": "Không có tùy chọn bổ sung",
-    "failedToLoad": "Không thể tải tùy chọn"
-  },
   "changelog": {
     "title": "Có gì mới",
     "settingsTitle": "Có gì mới",
