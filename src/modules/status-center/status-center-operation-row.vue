@@ -70,7 +70,9 @@ function operationStatusShortKey(status: OperationStatus): string {
 const operationSummaryLine = computed(() =>
   t('statusCenter.operationSummary', {
     operationType: t(`statusCenter.operationTypeShort.${operationTypeShortKey(props.operation.type)}`),
-    operationStatus: t(`statusCenter.operationStatusShort.${operationStatusShortKey(props.operation.status)}`),
+    operationStatus: props.operation.paused && isActive.value
+      ? t('statusCenter.paused')
+      : t(`statusCenter.operationStatusShort.${operationStatusShortKey(props.operation.status)}`),
   }),
 );
 
@@ -417,7 +419,7 @@ function handleDismiss() {
 
       <span
         v-if="operationDetails"
-        class="status-center-operation-row__details"
+        class="status-center-operation-row__details status-center-operation-row__details--wrap"
       >
         {{ operationDetails }}
       </span>
@@ -583,6 +585,11 @@ function handleDismiss() {
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Progress segments (percent, sizes, speed, time left) wrap instead of being cut off. */
+.status-center-operation-row__details--wrap {
+  white-space: normal;
 }
 
 .status-center-operation-row__error-message {
