@@ -1,7 +1,15 @@
-// Marks the main window on Windows: it starts in the colour of the last run, see index.html.
+// Windows main window: starts in the colour of the last run, see index.html.
 try {
   if (window.__TAURI_INTERNALS__.metadata.currentWindow.label === 'main' && navigator.userAgent.includes('Windows')) {
-    document.documentElement.setAttribute('data-startup-colour', '');
+    const root = document.documentElement;
+    root.classList.add('vela-starting');
+
+    // A stalled start must not leave the UI hidden
+    setTimeout(() => {
+      if (document.getElementById('app-splash')) {
+        root.classList.remove('vela-starting');
+      }
+    }, 10000);
   }
 }
 catch {}

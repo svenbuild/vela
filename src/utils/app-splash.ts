@@ -32,6 +32,18 @@ export function showModuleLoadRecoveryMessage(): void {
   splashElement.appendChild(messageElement);
 }
 
+const STARTING_CLASS = 'vela-starting';
+
+/** Ends the Windows start in the remembered colour (see index.html); true if it was on. */
+export function endStartupColour(): boolean {
+  if (typeof document === 'undefined' || !document.documentElement.classList.contains(STARTING_CLASS)) {
+    return false;
+  }
+
+  document.documentElement.classList.remove(STARTING_CLASS);
+  return true;
+}
+
 export function removeAppSplash(): void {
   if (typeof document === 'undefined') {
     return;
@@ -41,6 +53,11 @@ export function removeAppSplash(): void {
 
   if (!splashElement) {
     return;
+  }
+
+  // The page paints its own colour from now on, so the splash fades out without turning black first
+  if (endStartupColour()) {
+    splashElement.style.backgroundColor = 'transparent';
   }
 
   splashElement.classList.add(SPLASH_HIDDEN_CLASS);

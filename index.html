@@ -19,14 +19,14 @@
       background-color: var(--vela-bg, #000000);
     }
 
-    /* Until the theme is applied the app is not shown, and on Windows the main window shows its own
-       background, the colour of the last run (see startup-background in Rust), instead of black */
-    html:has(#app-splash:not(.app-splash--hidden)) #app {
-      visibility: hidden;
+    /* Windows main window: it starts in the colour of the last run (see startup-background in Rust) instead
+       of black, and the app is not shown before its theme is applied. The class ends with the splash. */
+    html.vela-starting #app {
+      opacity: 0;
     }
 
-    html[data-startup-colour]:has(#app-splash) body,
-    html[data-startup-colour] #app-splash {
+    html.vela-starting body,
+    html.vela-starting #app-splash {
       background-color: transparent;
     }
 
@@ -63,7 +63,7 @@
       animation: app-splash-spin 800ms linear infinite;
     }
 
-    html[data-startup-colour] #app-splash__spinner {
+    html.vela-starting #app-splash__spinner {
       border-color: rgba(128, 128, 128, 0.25);
       border-top-color: rgba(128, 128, 128, 0.9);
     }

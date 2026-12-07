@@ -246,7 +246,7 @@ export function useTheme(
 
   function startRemembering() {
     isRemembering = true;
-    applyTheme(themeSettingRef.value);
+    rememberWindowBackground((appearanceRef?.value.transparency ?? 0) > 0);
   }
 
   function toggleTheme() {

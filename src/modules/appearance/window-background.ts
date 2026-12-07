@@ -6,6 +6,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { platform } from '@tauri-apps/plugin-os';
 import { parseColor } from '@/modules/glyph-palette';
+import { endStartupColour } from '@/utils/app-splash';
 
 // tauri.conf.json gives the main window an opaque black background (cheaper to draw). The native
 // window and webview are cleared only while transparency is on, else GTK paints black behind it.
@@ -27,6 +28,11 @@ async function applyBackground(clear: boolean): Promise<boolean> {
 
     // Windows ignores the alpha of the native window colour, so only the WebView2 background changes there
     if (platform() === 'windows') {
+      // A see-through window must not show the app before the theme: the splash is opaque black again
+      if (clear) {
+        endStartupColour();
+      }
+
       await getCurrentWebview().setBackgroundColor(color);
     }
     else {
@@ -68,6 +74,7 @@ export async function setWindowBackgroundClear(clear: boolean) {
 }
 
 let rememberedKey: string | null = null;
+let pendingKey: string | null = null;
 
 /**
  * Tells Rust the page colour, so the next start opens in it instead of black (Windows, main window).
@@ -83,7 +90,7 @@ export function rememberWindowBackground(transparent: boolean) {
     const raw = getComputedStyle(document.documentElement).getPropertyValue('--vela-bg').trim();
     const key = transparent ? 'transparent' : raw;
 
-    if (!key || key === rememberedKey) {
+    if (!key || key === rememberedKey || key === pendingKey) {
       return;
     }
 
@@ -97,8 +104,16 @@ export function rememberWindowBackground(transparent: boolean) {
       ? `#${channels.slice(0, 3).map(channel => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`
       : '';
 
-    rememberedKey = key;
-    invoke('set_startup_background', { color }).catch(error => console.error('Failed to remember the window background:', error));
+    // Remembered only after the write worked, so a later apply tries again
+    pendingKey = key;
+    invoke('set_startup_background', { color })
+      .then(() => {
+        rememberedKey = key;
+      })
+      .catch(error => console.error('Failed to remember the window background:', error))
+      .finally(() => {
+        pendingKey = null;
+      });
   }
   catch (error) {
     console.error('Failed to read the window background:', error);
