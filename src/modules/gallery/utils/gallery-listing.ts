@@ -22,16 +22,34 @@ export const galleryVideoExtensions = new Set(QUICK_VIEW_VIDEO_EXTENSIONS
   .filter(extension => !FILE_EXTENSIONS.AUDIO.includes(extension)));
 const extensions = [...QUICK_VIEW_IMAGE_EXTENSIONS, ...galleryVideoExtensions];
 const cachedListings = new Map<string, GallerySnapshot>();
-const scans = new Map<string, {
+interface GalleryScan {
   listing: Promise<GallerySnapshot>;
   cancel: () => void;
   startedAt: number;
-}>();
+  followUp?: Promise<GallerySnapshot>;
+  discarded?: boolean;
+}
+
+export class GalleryScanCancelledError extends Error {
+  constructor() {
+    super('Gallery scan cancelled');
+  }
+}
+
+export function isGalleryScanCancelled(error: unknown) {
+  return error instanceof GalleryScanCancelledError;
+}
+
+const scans = new Map<string, GalleryScan>();
 const revision = ref(0);
 export const galleryListingsRevision = readonly(revision);
 
 function discardScan(key: string) {
-  scans.get(key)?.cancel();
+  const scan = scans.get(key);
+
+  if (scan) scan.discarded = true;
+
+  scan?.cancel();
   scans.delete(key);
 }
 
@@ -83,11 +101,24 @@ export function getCachedGalleryListing(path: string): GallerySnapshot | undefin
   return cachedListings.get(normalizePathForComparison(path));
 }
 
-export function getGalleryListing(path: string, refresh = false): Promise<GallerySnapshot> {
+/**
+ * `refresh` scans again even when a listing is cached. A scan that is already running is shared, unless
+ * `afterRunning` is set: that one started before the request, so exactly one more scan follows it.
+ */
+export function getGalleryListing(path: string, refresh = false, afterRunning = false): Promise<GallerySnapshot> {
   const key = normalizePathForComparison(path);
   const scan = scans.get(key);
 
-  if (scan) return scan.listing;
+  if (scan) {
+    if (!refresh || !afterRunning) return scan.listing;
+
+    scan.followUp ??= scan.listing.catch(() => undefined).then(() => {
+      if (scan.discarded) throw new GalleryScanCancelledError();
+
+      return getGalleryListing(path, true);
+    });
+    return scan.followUp;
+  }
 
   const cached = cachedListings.get(key);
   if (cached && !refresh) return Promise.resolve(cached);
@@ -102,7 +133,7 @@ export function getGalleryListing(path: string, refresh = false): Promise<Galler
   }
 
   const listing = prepared.then(() => {
-    if (cancelled) throw new Error('Gallery scan cancelled');
+    if (cancelled) throw new GalleryScanCancelledError();
 
     return invoke<GalleryListing>('read_gallery_folder', {
       path,
@@ -122,7 +153,7 @@ export function getGalleryListing(path: string, refresh = false): Promise<Galler
   scans.set(key, {
     listing,
     cancel,
-    startedAt: Date.now(),
+    startedAt: performance.now(),
   });
   return listing;
 }

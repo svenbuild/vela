@@ -36,6 +36,11 @@ function dispatchDirChange(payload: DirChangePayload) {
   });
 }
 
+// Resolves when the event listener is registered, so no change is lost between watching and listening.
+export function dirChangeListenerReady(): Promise<void> {
+  return (unlistenPromise ?? Promise.resolve()).then(() => {});
+}
+
 // One event listener serves all panes, so other panes do no work for a change they do not show.
 export function subscribeDirChange(subscriber: DirChangeSubscriber): () => void {
   subscribers.add(subscriber);

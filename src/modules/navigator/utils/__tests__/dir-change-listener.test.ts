@@ -19,7 +19,7 @@ vi.mock('@tauri-apps/api/event', () => ({
   listen: listenMock,
 }));
 
-import { isDirChangeForPath, subscribeDirChange } from '../dir-change-listener';
+import { dirChangeListenerReady, isDirChangeForPath, subscribeDirChange } from '../dir-change-listener';
 
 function payload(watchedPath: string, changedPath: string): DirChangePayload {
   return {
@@ -66,6 +66,28 @@ describe('shared directory change listener', () => {
     paneHandlers.forEach(pane => pane.unsubscribe());
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(unlistenMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('is ready once the event listener is registered', async () => {
+    let register: (unlisten: () => void) => void = () => {};
+
+    listenMock.mockReset().mockReturnValue(new Promise<() => void>((resolve) => {
+      register = resolve;
+    }));
+    const unsubscribe = subscribeDirChange({
+      getWatchedPath: () => '/home/a',
+      onChange: vi.fn(),
+    });
+    const onReady = vi.fn();
+    void dirChangeListenerReady().then(onReady);
+
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(onReady).not.toHaveBeenCalled();
+
+    register(unlistenMock);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(onReady).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 
   it('reaches a pane below the watched folder when a Windows path differs in case', () => {

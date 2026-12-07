@@ -9,6 +9,7 @@ import {
   discardUnusedGalleryListings,
   getCachedGalleryListing,
   getRunningGalleryScan,
+  isGalleryScanCancelled,
   getGalleryListing,
   invalidateGalleryListings,
 } from '../gallery-listing';
@@ -43,13 +44,63 @@ describe('Gallery listing cache', () => {
 
   it('tells which scan is running and since when', async () => {
     expect(getRunningGalleryScan('/pictures')).toBeUndefined();
-    const before = Date.now();
+    const before = performance.now();
     const scan = getGalleryListing('/pictures');
 
     expect(getRunningGalleryScan('/pictures/')?.listing).toBe(scan);
     expect(getRunningGalleryScan('/pictures')?.startedAt).toBeGreaterThanOrEqual(before);
     await scan;
     expect(getRunningGalleryScan('/pictures')).toBeUndefined();
+  });
+
+  it('queues exactly one more scan after a running scan when asked for a refresh', async () => {
+    let finishFirstScan: () => void = () => {};
+
+    vi.mocked(invoke).mockImplementation((command: string) => command === 'read_gallery_folder' && scanCount() === 1
+      ? new Promise((resolve) => {
+          finishFirstScan = () => resolve({
+            entries: [],
+            truncated: false,
+          });
+        })
+      : Promise.resolve({
+          entries: [],
+          truncated: false,
+        }));
+    const running = getGalleryListing('/pictures');
+    const first = getGalleryListing('/pictures', true, true);
+    const second = getGalleryListing('/pictures', true, true);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(second).toBe(first);
+    expect(getGalleryListing('/pictures', true)).toBe(running);
+    expect(scanCount()).toBe(1);
+
+    finishFirstScan();
+    await first;
+    expect(scanCount()).toBe(2);
+    await getGalleryListing('/pictures');
+    expect(scanCount()).toBe(2);
+  });
+
+  it('shares a running scan without a follow-up when not asked for one', async () => {
+    const running = getGalleryListing('/pictures');
+
+    expect(getGalleryListing('/pictures', true)).toBe(running);
+    await running;
+    expect(scanCount()).toBe(1);
+  });
+
+  it('does not run the follow-up scan of a source that was left', async () => {
+    const running = getGalleryListing('/pictures');
+    const followUp = getGalleryListing('/pictures', true, true);
+    const failure = followUp.catch((error: unknown) => error);
+
+    discardUnusedGalleryListings([]);
+    await running.catch(() => {});
+
+    expect(isGalleryScanCancelled(await failure)).toBe(true);
+    expect(scanCount()).toBe(0);
   });
 
   it('keeps the complete listing when a shared refresh returns partial results', async () => {
