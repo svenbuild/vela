@@ -10,12 +10,15 @@ const INVALID_FILE_NAME_CHARACTERS = /[<>:"/\\|?*\x00-\x1f]/;
 const WINDOWS_DEVICE_NAME = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i;
 const MAX_NAME_LENGTH = 255;
 
-export type FileNameProblem =
-  | { reason: 'empty' }
-  | { reason: 'character'; character: string }
-  | { reason: 'reserved' }
-  | { reason: 'trailingDotOrSpace' }
-  | { reason: 'tooLong' };
+export type FileNameProblem
+  = | { reason: 'empty' }
+    | {
+      reason: 'character';
+      character: string;
+    }
+    | { reason: 'reserved' }
+    | { reason: 'trailingDotOrSpace' }
+    | { reason: 'tooLong' };
 
 function isCurrentPlatformWindows() {
   return isPlatformInfoInitialized() && getPlatformInfo().isWindows;
@@ -38,7 +41,10 @@ export function getFileNameProblem(
   const character = INVALID_FILE_NAME_CHARACTERS.exec(name)?.[0];
 
   if (character !== undefined) {
-    return { reason: 'character', character };
+    return {
+      reason: 'character',
+      character,
+    };
   }
 
   if (
@@ -74,6 +80,7 @@ export function describeFileNameProblem(name: string, isWindows = isCurrentPlatf
       return '';
     case 'empty':
       return t('fileBrowser.invalidName.empty');
+
     case 'character': {
       const code = problem.character.charCodeAt(0);
       const character = code < 32
@@ -81,6 +88,7 @@ export function describeFileNameProblem(name: string, isWindows = isCurrentPlatf
         : problem.character;
       return t('fileBrowser.invalidName.character', { character });
     }
+
     case 'reserved':
       return t('fileBrowser.invalidName.reserved', { name });
     case 'trailingDotOrSpace':

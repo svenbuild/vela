@@ -37,7 +37,10 @@ describe('isValidFileName', () => {
 describe('getFileNameProblem', () => {
   it('names the reason a name is refused', () => {
     expect(getFileNameProblem('', false)).toEqual({ reason: 'empty' });
-    expect(getFileNameProblem('a|b', false)).toEqual({ reason: 'character', character: '|' });
+    expect(getFileNameProblem('a|b', false)).toEqual({
+      reason: 'character',
+      character: '|',
+    });
     expect(getFileNameProblem('CON', true)).toEqual({ reason: 'reserved' });
     expect(getFileNameProblem('..', false)).toEqual({ reason: 'reserved' });
     expect(getFileNameProblem('bad.', true)).toEqual({ reason: 'trailingDotOrSpace' });
