@@ -533,7 +533,9 @@
       "defaultFileManager": {
         "title": "Vela'yı varsayılan dosya yöneticisi olarak ayarla",
         "description": "Bu seçenek sistem kaydını değiştirir ve cihazınızda beklenmedik yan etkilere neden olabilir. Riski kabul ederek devam edin.",
-        "descriptionLinux": "Klasörleri ve diğer uygulamalardan gelen \"Klasörde göster\" isteklerini Vela'da açar. Kapatıldığında önceki dosya yöneticisi geri yüklenir."
+        "descriptionLinux": "Klasörleri ve diğer uygulamalardan gelen \"Klasörde göster\" isteklerini Vela'da açar. Kapatıldığında önceki dosya yöneticisi geri yüklenir.",
+        "mimeappsSymlink": "~/.config/mimeapps.list başka bir aracın (örneğin home-manager) yönettiği bir bağlantıdır. Varsayılan dosya yöneticisini orada ayarlayın.",
+        "serviceTaken": "\"Klasörde göster\" isteklerini hâlâ başka bir dosya yöneticisi işliyor."
       },
       "fileDialog": {
         "title": "Açma ve kaydetme pencereleri için Vela'yı kullan",

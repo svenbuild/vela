@@ -10,3 +10,16 @@ manager" writes a user-level copy with the running executable to
 `$XDG_DATA_HOME/dbus-1/services` (normally `~/.local/share/dbus-1/services`) and
 removes it again when turned off. Vela also claims the name at runtime while it
 is the default directory handler.
+
+## Uninstall
+
+Turn off "Set Vela as the default file manager" before removing Vela. It
+restores the previous folder handler and removes the files below. If Vela is
+already gone, delete them by hand:
+
+- `~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service`, only
+  if its `Exec=` line ends with `--file-manager-service`
+- `~/.config/io.github.svenbuild.Vela/previous-directory-handler` (it names the
+  previous handler; set it again with `xdg-mime default <name> inode/directory`)
+- the `inode/directory=io.github.svenbuild.Vela.desktop` line in
+  `~/.config/mimeapps.list`

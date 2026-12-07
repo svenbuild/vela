@@ -11,8 +11,13 @@ import { flushPromises, mount } from '@vue/test-utils';
 import DefaultFileManager from '@/modules/settings/ui/categories/experimental/default-file-manager.vue';
 import { usePlatformStore } from '@/stores/runtime/platform';
 
-const { invokeMock } = vi.hoisted(() => ({
+const { invokeMock, toastErrorMock } = vi.hoisted(() => ({
   invokeMock: vi.fn(),
+  toastErrorMock: vi.fn(),
+}));
+
+vi.mock('@/components/ui/toaster', () => ({
+  toast: { error: toastErrorMock },
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -23,7 +28,7 @@ vi.mock('@/modules/settings', () => ({
   SettingsItem: {
     props: ['title', 'description', 'icon'],
     template: `
-      <section class="settings-view-item">
+      <section class="settings-view-item" :data-description="description">
         <slot name="title-suffix" />
         <slot />
       </section>
@@ -98,6 +103,44 @@ describe('default file manager setting', () => {
 
     expect(invokeMock).toHaveBeenCalledWith('set_default_file_manager', { enabled: false });
     expect(wrapper.get('[role="switch"]').attributes('aria-checked')).toBe('false');
+  });
+
+  it('notes when another file manager keeps Show in folder', async () => {
+    const platformStore = usePlatformStore();
+    platformStore.currentPlatform = 'linux';
+    platformStore.supportsDefaultFileManager = true;
+    invokeMock.mockResolvedValue(true);
+
+    const wrapper = mount(DefaultFileManager);
+    await flushPromises();
+
+    expect(invokeMock).toHaveBeenCalledWith('file_manager_service_taken');
+    expect(wrapper.get('.settings-view-item').attributes('data-description')).toBe(
+      'settings.experimental.defaultFileManager.descriptionLinux settings.experimental.defaultFileManager.serviceTaken',
+    );
+  });
+
+  it('explains a linked mimeapps.list', async () => {
+    const platformStore = usePlatformStore();
+    platformStore.currentPlatform = 'linux';
+    platformStore.supportsDefaultFileManager = true;
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'set_default_file_manager') {
+        throw 'mimeapps-list-is-symlink';
+      }
+
+      return false;
+    });
+
+    const wrapper = mount(DefaultFileManager);
+    await flushPromises();
+    await wrapper.get('[role="switch"]').trigger('click');
+    await flushPromises();
+
+    expect(toastErrorMock).toHaveBeenCalledWith('settings.experimental.defaultFileManager.mimeappsSymlink');
+    expect(wrapper.get('.settings-view-item').attributes('data-description')).toBe(
+      'settings.experimental.defaultFileManager.descriptionLinux',
+    );
   });
 
   it('does not show the setting on other platforms', () => {
