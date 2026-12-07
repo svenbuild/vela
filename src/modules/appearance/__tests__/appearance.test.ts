@@ -50,6 +50,17 @@ describe('appearanceToTokens', () => {
     });
   });
 
+  it('keeps generic font families unquoted', () => {
+    expect(appearanceToTokens({
+      ...createDefaultAppearance(),
+      fonts: {
+        display: '',
+        ui: 'system-ui',
+        mono: '',
+      },
+    })['--vela-font-ui']).toBe('system-ui, "Space Grotesk", system-ui, sans-serif');
+  });
+
   it('squares the pills at 0 % corners and stops motion', () => {
     expect(appearanceToTokens({
       ...createDefaultAppearance(),

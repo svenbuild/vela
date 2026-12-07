@@ -163,8 +163,9 @@ function setDeclarations(rule: CSSRule | undefined, values: Record<string, strin
  * 3. user token overrides: a second `:root` rule in the theme element,
  * 4. the user's custom CSS, in its own element after the theme element.
  * Sigma's colour variables are then derived from the resulting roles (a third rule), and with
- * transparency a fourth rule makes the resolved bg and s1 translucent; menus and dialogs keep the
- * opaque s1 as --vela-surface. Both are computed again only when a colour input changed.
+ * transparency a fourth rule makes the resolved bg and s1 translucent; menus and dialogs get s1
+ * without alpha as --vela-surface. Both are computed again only when a colour input changed, or
+ * always while there is custom CSS.
  */
 export function applyVelaTheme(
   baseTheme: BaseTheme,
@@ -202,8 +203,9 @@ export function applyVelaTheme(
 
   setDeclarations(userRule, userTokens);
 
-  // A slider for sizes, fonts or motion does not change any colour
-  if (themeElement.dataset.colorInputs === colorInputs) {
+  // A slider for sizes, fonts or motion does not change any colour. Custom CSS can make a colour
+  // depend on any other token, so with custom CSS the colours are always derived again.
+  if (!customCss && themeElement.dataset.colorInputs === colorInputs) {
     themeVersion.value += 1;
     return theme;
   }
@@ -229,6 +231,12 @@ export function applyVelaTheme(
   }
 
   const translucent: Record<string, string> = {};
+  const panel = parseColor(computed.getPropertyValue(ROLE_VARIABLES.s1));
+
+  // Menus, tooltips and dialogs stay opaque, even over a half-transparent own panel colour
+  if (panel) {
+    translucent['--vela-surface'] = `rgb(${panel.slice(0, 3).map(channel => Math.round(channel * 255)).join(' ')})`;
+  }
 
   for (const role of opacity < 1 ? ALPHA_ROLES : []) {
     const channels = parseColor(computed.getPropertyValue(ROLE_VARIABLES[role]));
@@ -236,10 +244,6 @@ export function applyVelaTheme(
     if (channels) {
       const [red, green, blue] = channels.slice(0, 3).map(channel => Math.round(channel * 255));
       translucent[ROLE_VARIABLES[role]] = `rgb(${red} ${green} ${blue} / ${roundTenth(channels[3] * opacity * 100)}%)`;
-
-      if (role === 's1') {
-        translucent['--vela-surface'] = `rgb(${red} ${green} ${blue} / ${roundTenth(channels[3] * 100)}%)`;
-      }
     }
   }
 

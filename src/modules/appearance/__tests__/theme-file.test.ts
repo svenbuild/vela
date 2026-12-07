@@ -25,7 +25,7 @@ describe('theme files', () => {
       ...createDefaultAppearance(),
       glyphPalette: false,
       tokens: { '--vela-accent': '#2EC4B6' },
-      customCss: '.x { background: url("data:image/png;base64,AAAA//8=") }',
+      customCss: '.x { color: #2EC4B6 }',
       density: 'normal' as const,
       layout: {
         navPane: 'hidden' as const,
@@ -121,9 +121,10 @@ describe('theme files', () => {
       });
   });
 
-  it('allows data: URLs and plain CSS', () => {
+  it('allows plain CSS and refuses every url(), also data: URLs', () => {
     expect(hasExternalReference(':root { --vela-accent: #2EC4B6; }')).toBe(false);
-    expect(hasExternalReference('.x { background: url(data:image/svg+xml;utf8,<svg/>) }')).toBe(false);
-    expect(hasExternalReference('.x { background: url("data:image/png;base64,ab//cd") }')).toBe(false);
+    expect(hasExternalReference('.x { background: url(data:image/svg+xml;utf8,<svg/>) }')).toBe(true);
+    // A comment once let a data: URL check swallow a later url()
+    expect(hasExternalReference('.x { background: url(data:a/*) } .y { background: url(https://example.com/a.png) }')).toBe(true);
   });
 });

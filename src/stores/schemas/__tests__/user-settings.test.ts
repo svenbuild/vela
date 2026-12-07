@@ -461,4 +461,25 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.values.get('appearance.preset')).toBe('nord');
     expect(storage.values.get('appearance.tokens')).toEqual({ '--vela-row': '30px' });
   });
+
+  it('skips malformed stored tokens when looking for a preset at schema version 32', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'text.font': 'system-ui',
+      'appearance.tokens': {
+        '--vela-bg': 42,
+        '--vela-row': '30px',
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+    expect(storage.values.has('appearance.preset')).toBe(false);
+    expect(storage.values.get('appearance.fonts')).toEqual({
+      display: '',
+      ui: 'system-ui',
+      mono: '',
+    });
+  });
 });

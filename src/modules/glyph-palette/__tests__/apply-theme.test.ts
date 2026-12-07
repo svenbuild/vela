@@ -88,13 +88,30 @@ describe('applyVelaTheme', () => {
     expect(rootValue('--vela-bg')).toBe('rgb(16 32 48 / 75%)');
     expect(rootValue('--vela-s1')).toBe('rgb(255 255 255 / 75%)');
     // Menus, tooltips and dialogs keep an opaque panel colour
-    expect(rootValue('--vela-surface')).toBe('rgb(255 255 255 / 100%)');
+    expect(rootValue('--vela-surface')).toBe('rgb(255 255 255)');
     expect(rootValue('--vela-fg')).toBe('#F2F2F2');
     // Sigma's colours stay opaque and are taken from the opaque roles
     expect(rootValue('--background')).toBe('0 0% 100%');
 
     applyVelaTheme('dark', null, { '--vela-bg': '#102030' });
     expect(rootValue('--vela-bg')).toBe('#102030');
+  });
+
+  it('keeps menus opaque over a half-transparent own panel colour', () => {
+    applyVelaTheme('dark', null, { '--vela-s1': 'rgb(10 20 30 / 50%)' });
+    expect(rootValue('--vela-surface')).toBe('rgb(10 20 30)');
+  });
+
+  it('derives the colours again on every apply while there is custom CSS', () => {
+    // The same inputs, but a colour changed somewhere the inputs do not cover
+    const css = ':root { --vela-row: 30px; }';
+    builtinTheme.textContent = ':root { --vela-s1: #F2F2F2; }';
+    applyVelaTheme('dark', null, {}, css);
+    expect(rootValue('--vela-surface')).toBe('rgb(242 242 242)');
+
+    builtinTheme.textContent = ':root { --vela-s1: #102030; }';
+    applyVelaTheme('dark', null, {}, css);
+    expect(rootValue('--vela-surface')).toBe('rgb(16 32 48)');
   });
 
   it('sets the effect classes on <html>', () => {

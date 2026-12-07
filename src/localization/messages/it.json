@@ -639,7 +639,7 @@
         "invalidJson": "Il file non è un JSON valido.",
         "wrongFormat": "Questo non è un file di tema Vela.",
         "newerVersion": "Il file del tema richiede una versione più recente di Vela.",
-        "externalReference": "Il tema carica file o indirizzi web ({'@'}import, url(), // o un carattere \\ di escape). Sono consentiti solo URL data:."
+        "externalReference": "Il tema carica file o indirizzi web ({'@'}import, url(), // o un carattere \\ di escape)."
       },
       "customCssEnabled": "Usa il CSS personalizzato",
       "safeModeHint": "Se il CSS rompe la finestra, avvia Vela con --safe-mode per aprirla senza CSS personalizzato.",
@@ -652,8 +652,8 @@
     "discussions": "Discussioni"
   },
   "settingsTabs": {
-    "general": "Generalw",
-    "uiAppearance": "Aspetto UI",
+    "general": "Generale",
+    "uiAppearance": "Aspetto",
     "shortcuts": "Scorciatoie",
     "tabsWorkspaces": "Schede",
     "search": "Ricerca",

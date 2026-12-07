@@ -634,7 +634,7 @@
         "invalidJson": "فایل یک JSON معتبر نیست.",
         "wrongFormat": "این یک فایل تم Vela نیست.",
         "newerVersion": "فایل تم به نسخه جدیدتری از Vela نیاز دارد.",
-        "externalReference": "این پوسته فایل‌ها یا نشانی‌های وب را بارگیری می‌کند ({'@'}import، url()، // یا گریز \\). فقط URLهای data: مجاز هستند."
+        "externalReference": "این پوسته فایل‌ها یا نشانی‌های وب را بارگیری می‌کند ({'@'}import، url()، // یا گریز \\)."
       },
       "customCssEnabled": "استفاده از CSS سفارشی",
       "safeModeHint": "اگر CSS پنجره را خراب کرد، Vela را با --safe-mode شروع کنید تا بدون CSS سفارشی باز شود.",
@@ -648,7 +648,7 @@
   },
   "settingsTabs": {
     "general": "عمومی",
-    "uiAppearance": "ظاهر UI",
+    "uiAppearance": "ظاهر",
     "shortcuts": "میانبرها",
     "tabsWorkspaces": "برگه ها",
     "search": "جستجو کردن",

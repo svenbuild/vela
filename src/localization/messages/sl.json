@@ -668,7 +668,7 @@
         "invalidJson": "Datoteka ni veljaven JSON.",
         "wrongFormat": "To ni datoteka teme Vela.",
         "newerVersion": "Datoteka teme potrebuje novejšo Velo.",
-        "externalReference": "Tema nalaga datoteke ali spletne naslove ({'@'}import, url(), // ali ubežni znak \\). Dovoljeni so le URL-ji data:."
+        "externalReference": "Tema nalaga datoteke ali spletne naslove ({'@'}import, url(), // ali ubežni znak \\)."
       },
       "customCssEnabled": "Uporabi lasten CSS",
       "safeModeHint": "Če CSS pokvari okno, zaženite Vela z --safe-mode, da se odpre brez lastnega CSS.",
@@ -682,11 +682,11 @@
   },
   "settingsTabs": {
     "general": "Splošno",
-    "uiAppearance": "Videz UI",
+    "uiAppearance": "Videz",
     "shortcuts": "Bližnjice",
     "tabsWorkspaces": "Zavihki",
     "search": "Iskanje",
-    "dataStorage": "Podatki & shranjevanje",
+    "dataStorage": "Podatki",
     "stats": "Statistika",
     "experimental": "Eksperimentalno"
   },

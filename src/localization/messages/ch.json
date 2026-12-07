@@ -639,7 +639,7 @@
         "invalidJson": "文件不是有效的 JSON。",
         "wrongFormat": "这不是 Vela 主题文件。",
         "newerVersion": "该主题文件需要更新版本的 Vela。",
-        "externalReference": "主题会加载文件或网址（{'@'}import、url()、// 或 \\ 转义）。只允许 data: URL。"
+        "externalReference": "主题会加载文件或网址（{'@'}import、url()、// 或 \\ 转义）。"
       },
       "customCssEnabled": "使用自定义 CSS",
       "safeModeHint": "如果 CSS 破坏了窗口,请使用 --safe-mode 启动 Vela,即可在不使用自定义 CSS 的情况下打开。",
@@ -653,7 +653,7 @@
   },
   "settingsTabs": {
     "general": "常规",
-    "uiAppearance": "UI 外观",
+    "uiAppearance": "外观",
     "shortcuts": "快捷键",
     "tabsWorkspaces": "选项卡",
     "search": "搜索",

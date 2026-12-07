@@ -25,14 +25,14 @@ export type ThemeFileResult
     error: ThemeFileError;
   };
 
-const DATA_URL = /url\(\s*(["']?)\s*data:[^)]*\)/gi;
-// After data: URLs are removed, none of these may remain: they load files or URLs. A backslash
-// could hide them as a CSS escape (\75rl( is url().
+// None of these may appear: they load files or URLs. Even data: URLs are refused, as a comment or
+// string could hide a second url() from a looser check. A backslash could hide them as a CSS escape
+// (\75rl( is url().
 const EXTERNAL_REFERENCE = /@import|url\(|image-set\(|src\(|\/\/|\\/i;
 
-/** True when CSS (or a token value) could load something: @import, url() other than data:, any //, any escape. */
+/** True when CSS (or a token value) could load something: @import, any url(), any //, any escape. */
 export function hasExternalReference(css: string): boolean {
-  return EXTERNAL_REFERENCE.test(css.replace(DATA_URL, ''));
+  return EXTERNAL_REFERENCE.test(css);
 }
 
 export function createThemeFile(theme: Theme, appearance: AppearanceSettings): string {

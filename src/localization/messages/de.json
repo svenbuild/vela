@@ -642,7 +642,7 @@
         "invalidJson": "Die Datei ist kein gültiges JSON.",
         "wrongFormat": "Das ist keine Vela-Design-Datei.",
         "newerVersion": "Die Design-Datei braucht ein neueres Vela.",
-        "externalReference": "Das Theme lädt Dateien oder Webadressen ({'@'}import, url(), // oder ein \\ Escape). Nur data:-URLs sind erlaubt."
+        "externalReference": "Das Theme lädt Dateien oder Webadressen ({'@'}import, url(), // oder ein \\ Escape)."
       }
     }
   },
@@ -653,7 +653,7 @@
   },
   "settingsTabs": {
     "general": "Allgemein",
-    "uiAppearance": "Ansicht der Benutzeroberfläche",
+    "uiAppearance": "Darstellung",
     "shortcuts": "Tastenkürzel",
     "tabsWorkspaces": "Registerkarten",
     "search": "Suche",

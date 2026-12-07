@@ -639,7 +639,7 @@
         "invalidJson": "Tệp không phải JSON hợp lệ.",
         "wrongFormat": "Đây không phải tệp giao diện Vela.",
         "newerVersion": "Tệp giao diện cần phiên bản Vela mới hơn.",
-        "externalReference": "Chủ đề tải tệp hoặc địa chỉ web ({'@'}import, url(), // hoặc ký tự thoát \\). Chỉ cho phép URL data:."
+        "externalReference": "Chủ đề tải tệp hoặc địa chỉ web ({'@'}import, url(), // hoặc ký tự thoát \\)."
       },
       "customCssEnabled": "Dùng CSS tùy chỉnh",
       "safeModeHint": "Nếu CSS làm hỏng cửa sổ, hãy khởi động Vela với --safe-mode để mở mà không có CSS tùy chỉnh.",
@@ -653,7 +653,7 @@
   },
   "settingsTabs": {
     "general": "Chung",
-    "uiAppearance": "giao diện người dùng",
+    "uiAppearance": "Giao diện",
     "shortcuts": "Lối tắt",
     "tabsWorkspaces": "Tab",
     "search": "Tìm kiếm",

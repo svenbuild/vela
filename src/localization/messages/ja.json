@@ -639,7 +639,7 @@
         "invalidJson": "ファイルは有効なJSONではありません。",
         "wrongFormat": "Velaのテーマファイルではありません。",
         "newerVersion": "このテーマファイルにはより新しいVelaが必要です。",
-        "externalReference": "テーマがファイルまたはWebアドレスを読み込みます({'@'}import、url()、//、または \\ のエスケープ)。使用できるのは data: URLのみです。"
+        "externalReference": "テーマがファイルまたはWebアドレスを読み込みます({'@'}import、url()、//、または \\ のエスケープ)。"
       },
       "customCssEnabled": "カスタムCSSを使う",
       "safeModeHint": "CSSのせいでウィンドウが壊れた場合は、--safe-mode を付けてVelaを起動すると、カスタムCSSなしで開けます。",

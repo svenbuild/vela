@@ -45,8 +45,10 @@ export function useAppearanceSettings() {
       },
     });
 
-    function commit() {
-      void userSettingsStore.setUserSettingsStorage(`appearance.${key}`, appearance.value[key]);
+    // Reka commits a key press before it updates the model, so the value comes from the event
+    function commit([value]: number[]) {
+      userSettingsStore.userSettings.appearance[key] = value;
+      void userSettingsStore.setUserSettingsStorage(`appearance.${key}`, value);
     }
 
     return {

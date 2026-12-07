@@ -668,7 +668,7 @@
         "invalidJson": "फ़ाइल मान्य JSON नहीं है।",
         "wrongFormat": "यह Vela की थीम फ़ाइल नहीं है।",
         "newerVersion": "इस थीम फ़ाइल के लिए Vela का नया संस्करण चाहिए।",
-        "externalReference": "थीम फ़ाइलें या वेब पते लोड करती है ({'@'}import, url(), // या \\ एस्केप)। केवल data: URL की अनुमति है।"
+        "externalReference": "थीम फ़ाइलें या वेब पते लोड करती है ({'@'}import, url(), // या \\ एस्केप)।"
       },
       "customCssEnabled": "कस्टम CSS इस्तेमाल करें",
       "safeModeHint": "अगर CSS से विंडो बिगड़ जाए, तो Vela को --safe-mode के साथ शुरू करें, वह कस्टम CSS के बिना खुलेगा।",
@@ -682,11 +682,11 @@
   },
   "settingsTabs": {
     "general": "सामान्य",
-    "uiAppearance": "यूआई उपस्थिति",
+    "uiAppearance": "रूप",
     "shortcuts": "शॉर्टकट",
     "tabsWorkspaces": "टैब",
     "search": "खोज",
-    "dataStorage": "आधार सामग्री भंडारण",
+    "dataStorage": "डेटा",
     "stats": "आँकड़े",
     "experimental": "प्रयोगात्मक"
   },

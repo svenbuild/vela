@@ -668,7 +668,7 @@
         "invalidJson": "הקובץ אינו JSON תקין.",
         "wrongFormat": "זה אינו קובץ ערכת נושא של Vela.",
         "newerVersion": "קובץ ערכת הנושא דורש גרסה חדשה יותר של Vela.",
-        "externalReference": "ערכת הנושא טוענת קבצים או כתובות אינטרנט ({'@'}import, url(), // או תו בריחה \\). מותרות רק כתובות data:."
+        "externalReference": "ערכת הנושא טוענת קבצים או כתובות אינטרנט ({'@'}import, url(), // או תו בריחה \\)."
       },
       "customCssEnabled": "שימוש ב-CSS מותאם אישית",
       "safeModeHint": "אם ה-CSS שובר את החלון, הפעילו את Vela עם --safe-mode כדי לפתוח אותה בלי CSS מותאם אישית.",
@@ -682,7 +682,7 @@
   },
   "settingsTabs": {
     "general": "כללי",
-    "uiAppearance": "מראה הממשק",
+    "uiAppearance": "מראה",
     "shortcuts": "קיצורי דרך",
     "tabsWorkspaces": "לשוניות",
     "search": "חיפוש",

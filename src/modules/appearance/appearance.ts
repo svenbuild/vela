@@ -150,24 +150,26 @@ const DEFAULTS = createDefaultAppearance();
 /** The look: everything except the layout (which bars and panels show). */
 export type AppearanceLook = Omit<AppearanceSettings, 'layout'>;
 
-const LOOK_KEYS: (keyof AppearanceLook)[] = [
-  'glyphPalette',
-  'preset',
-  'tokens',
-  'customCss',
-  'customCssEnabled',
-  'fonts',
-  'fontSize',
-  'density',
-  'corners',
-  'gap',
-  'borders',
-  'transparency',
-  'blur',
-  'animations',
-  'animationSpeed',
-  'iconStroke',
-];
+const LOOK_KEY_SET = {
+  glyphPalette: true,
+  preset: true,
+  tokens: true,
+  customCss: true,
+  customCssEnabled: true,
+  fonts: true,
+  fontSize: true,
+  density: true,
+  corners: true,
+  gap: true,
+  borders: true,
+  transparency: true,
+  blur: true,
+  animations: true,
+  animationSpeed: true,
+  iconStroke: true,
+} satisfies Record<keyof AppearanceLook, true>;
+
+const LOOK_KEYS = Object.keys(LOOK_KEY_SET) as (keyof AppearanceLook)[];
 
 /** Reads only the look keys, so a watcher on it does not see layout changes. */
 export function appearanceLook(appearance: AppearanceSettings): AppearanceLook {
@@ -182,6 +184,13 @@ export function sanitizeFontName(value: unknown): string {
 
   const name = value.trim();
   return name.length <= 100 && !/["'\\;{}<>]/.test(name) ? name : '';
+}
+
+// CSS generic families; quoted they would name a font called "system-ui"
+const GENERIC_FONT_FAMILIES = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded']);
+
+function fontFamily(name: string) {
+  return GENERIC_FONT_FAMILIES.has(name) ? name : `"${name}"`;
 }
 
 function roundNumber(value: number) {
@@ -199,7 +208,7 @@ export function appearanceToTokens(appearance: AppearanceSettings): Record<strin
     const name = sanitizeFontName(appearance.fonts[role]);
 
     if (name) {
-      tokens[FONT_TOKENS[role].token] = `"${name}", ${FONT_TOKENS[role].fallback}`;
+      tokens[FONT_TOKENS[role].token] = `${fontFamily(name)}, ${FONT_TOKENS[role].fallback}`;
     }
   }
 

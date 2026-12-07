@@ -668,7 +668,7 @@
         "invalidJson": "Файл не является корректным JSON.",
         "wrongFormat": "Это не файл темы Vela.",
         "newerVersion": "Файлу темы нужна более новая версия Vela.",
-        "externalReference": "Тема загружает файлы или веб-адреса ({'@'}import, url(), // или экранирование \\). Разрешены только URL data:."
+        "externalReference": "Тема загружает файлы или веб-адреса ({'@'}import, url(), // или экранирование \\)."
       },
       "customCssEnabled": "Использовать свой CSS",
       "safeModeHint": "Если CSS ломает окно, запустите Vela с --safe-mode, чтобы открыть ее без своего CSS.",
@@ -682,7 +682,7 @@
   },
   "settingsTabs": {
     "general": "Общие",
-    "uiAppearance": "Внешний вид интерфейса",
+    "uiAppearance": "Внешний вид",
     "shortcuts": "Шорткаты",
     "tabsWorkspaces": "Вкладки",
     "search": "Поиск",

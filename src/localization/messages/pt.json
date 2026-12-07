@@ -639,7 +639,7 @@
         "invalidJson": "O ficheiro não é um JSON válido.",
         "wrongFormat": "Este não é um ficheiro de tema do Vela.",
         "newerVersion": "O ficheiro de tema precisa de uma versão mais recente do Vela.",
-        "externalReference": "O tema carrega ficheiros ou endereços web ({'@'}import, url(), // ou um carácter de escape \\). Só são permitidos URLs data:."
+        "externalReference": "O tema carrega ficheiros ou endereços web ({'@'}import, url(), // ou um carácter de escape \\)."
       },
       "customCssEnabled": "Usar CSS personalizado",
       "safeModeHint": "Se o CSS estragar a janela, inicie o Vela com --safe-mode para abri-la sem CSS personalizado.",
@@ -653,11 +653,11 @@
   },
   "settingsTabs": {
     "general": "Geral",
-    "uiAppearance": "Aparência da IU",
+    "uiAppearance": "Aparência",
     "shortcuts": "Atalhos",
     "tabsWorkspaces": "Guias",
     "search": "Pesquisar",
-    "dataStorage": "Armazenamento de dados",
+    "dataStorage": "Armazenamento",
     "stats": "Estatísticas",
     "experimental": "Experimental"
   },

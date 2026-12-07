@@ -639,7 +639,7 @@
         "invalidJson": "Dosya geçerli bir JSON değil.",
         "wrongFormat": "Bu bir Vela tema dosyası değil.",
         "newerVersion": "Tema dosyası daha yeni bir Vela gerektiriyor.",
-        "externalReference": "Tema dosya veya web adresi yüklüyor ({'@'}import, url(), // ya da \\ kaçış dizisi). Yalnızca data: URL'lerine izin verilir."
+        "externalReference": "Tema dosya veya web adresi yüklüyor ({'@'}import, url(), // ya da \\ kaçış dizisi)."
       },
       "customCssEnabled": "Özel CSS kullan",
       "safeModeHint": "CSS pencereyi bozarsa, Vela'yı --safe-mode ile başlatarak özel CSS olmadan açın.",
@@ -653,7 +653,7 @@
   },
   "settingsTabs": {
     "general": "Genel",
-    "uiAppearance": "UI görünümü",
+    "uiAppearance": "Görünüm",
     "shortcuts": "Kısayollar",
     "tabsWorkspaces": "Sekmeler",
     "search": "Arama",

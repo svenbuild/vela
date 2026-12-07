@@ -10,6 +10,7 @@ import { backgroundMedia, DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background
 import { invoke } from '@tauri-apps/api/core';
 import { appDataDir } from '@/utils/app-dirs';
 import { presetOfColors, withoutColors } from '@/modules/appearance/appearance';
+import { sanitizeTokenOverrides } from '@/modules/glyph-palette';
 import {
   homeBannerStorageKeys,
   legacyBackgroundStorageKeys,
@@ -516,7 +517,7 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     // Sigma's single font became the interface font of the Appearance settings
     const font = await storage.get<unknown>('text.font');
 
-    if (typeof font === 'string' && !['', 'Space Grotesk', 'system-ui'].includes(font.trim())
+    if (typeof font === 'string' && !['', 'Space Grotesk'].includes(font.trim())
       && await storage.get<unknown>('appearance.fonts') === undefined) {
       await storage.set('appearance.fonts', {
         display: '',
@@ -526,15 +527,12 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     }
 
     // A preset chosen before presets had their own setting was copied into the own colours
-    const tokens = await storage.get<unknown>('appearance.tokens');
+    const tokens = sanitizeTokenOverrides(await storage.get<unknown>('appearance.tokens'));
+    const preset = presetOfColors(tokens);
 
-    if (isRecord(tokens) && await storage.get<unknown>('appearance.preset') === undefined) {
-      const preset = presetOfColors(tokens as Record<string, string>);
-
-      if (preset) {
-        await storage.set('appearance.preset', preset);
-        await storage.set('appearance.tokens', withoutColors(tokens as Record<string, string>));
-      }
+    if (preset && await storage.get<unknown>('appearance.preset') === undefined) {
+      await storage.set('appearance.preset', preset);
+      await storage.set('appearance.tokens', withoutColors(tokens));
     }
   }
 

@@ -671,7 +671,7 @@
         "invalidJson": "The file is not valid JSON.",
         "wrongFormat": "This is not a Vela theme file.",
         "newerVersion": "The theme file needs a newer Vela.",
-        "externalReference": "The theme loads files or web addresses ({'@'}import, url(), // or a \\ escape). Only data: URLs are allowed."
+        "externalReference": "The theme loads files or web addresses ({'@'}import, url(), // or a \\ escape)."
       }
     }
   },
@@ -682,7 +682,7 @@
   },
   "settingsTabs": {
     "general": "General",
-    "uiAppearance": "UI appearance",
+    "uiAppearance": "Appearance",
     "shortcuts": "Shortcuts",
     "tabsWorkspaces": "Tabs",
     "search": "Search",

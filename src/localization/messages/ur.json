@@ -668,7 +668,7 @@
         "invalidJson": "فائل درست JSON نہیں ہے۔",
         "wrongFormat": "یہ Vela کی تھیم فائل نہیں ہے۔",
         "newerVersion": "تھیم فائل کو Vela کا نیا ورژن چاہیے۔",
-        "externalReference": "تھیم فائلیں یا ویب پتے لوڈ کرتی ہے ({'@'}import، url()، // یا \\ ایسکیپ)۔ صرف data: URLs کی اجازت ہے۔"
+        "externalReference": "تھیم فائلیں یا ویب پتے لوڈ کرتی ہے ({'@'}import، url()، // یا \\ ایسکیپ)۔"
       },
       "customCssEnabled": "اپنا CSS استعمال کریں",
       "safeModeHint": "اگر CSS ونڈو بگاڑ دے تو Vela کو --safe-mode کے ساتھ شروع کریں تاکہ وہ اپنے CSS کے بغیر کھلے۔",
@@ -682,7 +682,7 @@
   },
   "settingsTabs": {
     "general": "عام",
-    "uiAppearance": "UI ظاہری شکل",
+    "uiAppearance": "ظاہری شکل",
     "shortcuts": "شارٹ کٹس",
     "tabsWorkspaces": "ٹیب",
     "search": "تلاش",
