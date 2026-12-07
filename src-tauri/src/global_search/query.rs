@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
-// Copyright © 2021 - present Mira Stone. All rights reserved.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use crate::utils::{
     is_hidden_path, metadata_times_unix_ms, normalize_path, path_extension_lowercase,
