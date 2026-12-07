@@ -4,7 +4,7 @@
 
 import type { DirEntry } from '@/types/dir-entry';
 import type { NavigatorViewMode } from '@/types/user-settings';
-import { getFileBrowserGridMetrics, getViewModeLayout } from './file-browser-view-modes';
+import { getFileBrowserGridMetrics, getViewModeLayout, type FileBrowserScrollAxis } from './file-browser-view-modes';
 import {
   findVirtualRowRangeOverlappingContentSpan,
   type FileBrowserListVirtualRow,
@@ -59,6 +59,11 @@ function getListEntryBounds(
   };
 }
 
+/** Left edge of a cell that starts `inlineOffset` px from the inline start of the content. */
+function getCellLeft(contentRect: DOMRect, inlineOffset: number, width: number, isRtl: boolean): number {
+  return isRtl ? contentRect.right - inlineOffset - width : contentRect.left + inlineOffset;
+}
+
 function getGridEntryBounds(
   rowTop: number,
   columnIndex: number,
@@ -66,13 +71,14 @@ function getGridEntryBounds(
   columnGap: number,
   entryHeight: number,
   contentRect: DOMRect,
+  isRtl: boolean,
 ): {
   left: number;
   top: number;
   right: number;
   bottom: number;
 } {
-  const left = contentRect.left + columnIndex * (columnWidth + columnGap);
+  const left = getCellLeft(contentRect, columnIndex * (columnWidth + columnGap), columnWidth, isRtl);
   return {
     left,
     top: rowTop,
@@ -91,8 +97,17 @@ export function collectFileBrowserBoxSelectionEntries(options: {
   virtualContentOffset: number;
   scrollTop: number;
   increaseFileViewGaps: boolean;
+  /** `x`: List columns, each row is a column placed along the inline axis. */
+  scrollAxis?: FileBrowserScrollAxis;
+  isRtl?: boolean;
 }): DirEntry[] {
   const normalizedBox = normalizeSelectionBox(options.selectionBox);
+  const isRtl = options.isRtl ?? false;
+
+  if (options.scrollAxis === 'x') {
+    return collectListColumnEntries(options, normalizedBox, isRtl);
+  }
+
   const matchedEntries: DirEntry[] = [];
   const matchedPaths = new Set<string>();
   const selectionContentTop = normalizedBox.top - options.viewportRect.top
@@ -168,6 +183,7 @@ export function collectFileBrowserBoxSelectionEntries(options: {
         columnGap,
         entryHeight,
         options.contentRect,
+        isRtl,
       );
 
       if (!rectsIntersect(
@@ -185,6 +201,43 @@ export function collectFileBrowserBoxSelectionEntries(options: {
 
       if (!matchedPaths.has(entry.path)) {
         matchedPaths.add(entry.path);
+        matchedEntries.push(entry);
+      }
+    });
+  }
+
+  return matchedEntries;
+}
+
+function collectListColumnEntries(
+  options: Parameters<typeof collectFileBrowserBoxSelectionEntries>[0],
+  box: FileBrowserBoxSelectionBox,
+  isRtl: boolean,
+): DirEntry[] {
+  const { minColumnWidth, entryHeight } = getFileBrowserGridMetrics(
+    options.contentWidth,
+    options.viewMode,
+    options.increaseFileViewGaps,
+  );
+  const contentRect = options.contentRect;
+  // The box in inline content coordinates, measured from where the first column starts
+  const boxInlineStart = isRtl ? contentRect.right - box.right : box.left - contentRect.left;
+  const boxInlineEnd = isRtl ? contentRect.right - box.left : box.right - contentRect.left;
+  const { startIndex, endIndex } = findVirtualRowRangeOverlappingContentSpan(options.rows, boxInlineStart, boxInlineEnd);
+  const matchedEntries: DirEntry[] = [];
+
+  for (const row of options.rows.slice(startIndex, endIndex)) {
+    if (row.type !== 'grid-items') {
+      continue;
+    }
+
+    const left = getCellLeft(contentRect, row.start, minColumnWidth, isRtl);
+    const columnTop = options.viewportRect.top + options.virtualContentOffset - options.scrollTop + row.contentPaddingTop;
+
+    row.entries.forEach((entry, rowIndex) => {
+      const top = columnTop + rowIndex * entryHeight;
+
+      if (rectsIntersect(box.left, box.top, box.right, box.bottom, left, top, left + minColumnWidth, top + entryHeight)) {
         matchedEntries.push(entry);
       }
     });

@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import {
   getFileBrowserGridMetrics,
   getGridColumnCount,
-  getViewModeFromLegacyLayout,
   getViewModeLayout,
   stepNavigatorViewMode,
 } from '../file-browser-view-modes';
@@ -39,13 +38,6 @@ describe('file browser view modes', () => {
     expect(stepNavigatorViewMode('details', 'smaller')).toBe('tiles');
     expect(stepNavigatorViewMode('extraLargeIcons', 'larger')).toBe('extraLargeIcons');
     expect(stepNavigatorViewMode('tiles', 'smaller')).toBe('tiles');
-  });
-
-  it('maps Sigma list and grid layouts to Details and Large icons', () => {
-    expect(getViewModeFromLegacyLayout('list')).toBe('details');
-    expect(getViewModeFromLegacyLayout('compact-list')).toBe('details');
-    expect(getViewModeFromLegacyLayout('grid')).toBe('largeIcons');
-    expect(getViewModeFromLegacyLayout(undefined)).toBe('details');
   });
 
   it('derives the column count from the minimum cell width and gap', () => {

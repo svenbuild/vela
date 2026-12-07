@@ -86,6 +86,8 @@ function createBoxSelectionHarness(): {
       const boxSelection = useFileBrowserBoxSelection({
         enabled: computed(() => true),
         viewMode: () => 'details',
+        scrollAxis: ref('y'),
+        isRtl: ref(false),
         paneElementRef,
         scrollViewportRef: viewportElementRef,
         entriesContainerRef,

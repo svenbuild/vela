@@ -13,8 +13,11 @@ import type { DirEntry } from '@/types/dir-entry';
 import {
   createFileBrowserVirtualRows,
   getFileBrowserGridNavigationEntry,
+  getWheelDeltaPixels,
   resolveViewportContentWidth,
   useFileBrowserVirtualLayout,
+  type FileBrowserGridDirection,
+  type FileBrowserVirtualRow,
 } from '../use-file-browser-virtual-layout';
 import { getGridColumnCount } from '../../utils/file-browser-view-modes';
 
@@ -37,6 +40,16 @@ function createEntry(name: string, options: Partial<DirEntry> = {}): DirEntry {
     mime: null,
     ...options,
   };
+}
+
+function navigate(
+  rows: FileBrowserVirtualRow[],
+  path: string,
+  direction: FileBrowserGridDirection,
+  axis: 'x' | 'y' = 'y',
+) {
+  const rowIndex = rows.findIndex(row => row.type === 'grid-items' && row.entries.some(entry => entry.path === path));
+  return getFileBrowserGridNavigationEntry(rows, rowIndex, path, direction, axis);
 }
 
 describe('createFileBrowserVirtualRows', () => {
@@ -156,23 +169,68 @@ describe('createFileBrowserVirtualRows', () => {
     expect(itemRows.map(row => row.size)).toEqual([160]);
   });
 
-  it('fills List columns from top to bottom', () => {
+  it('lays out List without groups as columns as tall as the view, side by side', () => {
     const entries = ['a', 'b', 'c', 'd', 'e'].map(name => createEntry(name));
+    // 16 px top padding and 12 px for the horizontal scrollbar leave room for two rows of 26 px
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      viewMode: 'list',
+      viewportWidth: 500,
+      viewportHeight: 16 + 12 + 2 * 26 + 10,
+      grouping: 'none',
+    });
 
-    function getRowNames(viewportHeight: number) {
-      return createFileBrowserVirtualRows({
-        entries,
-        viewMode: 'list',
-        viewportWidth: 500,
-        viewportHeight,
-        grouping: 'none',
-      }).map(row => row.type === 'grid-items' ? row.entries.map(entry => entry.name) : []);
-    }
+    expect(rows.map(row => row.type === 'grid-items' ? row.entries.map(entry => entry.name) : [])).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+      ['e'],
+    ]);
+    // Each column is 220 px wide plus the 12 px gap, along the x axis
+    expect(rows.map(row => row.start)).toEqual([0, 232, 464]);
+    expect(rows.map(row => row.size)).toEqual([232, 232, 232]);
+  });
 
-    // Two columns of 220 px; without a known height the entries split evenly
-    expect(getRowNames(0)).toEqual([['a', 'd'], ['b', 'e'], ['c']]);
-    // Room for four rows: the first column fills the height before the second starts
-    expect(getRowNames(16 + 4 * 26)).toEqual([['a', 'e'], ['b'], ['c'], ['d']]);
+  it('fills List columns from top to bottom inside each group', () => {
+    const entries = [
+      ...['d1', 'd2', 'd3'].map(name => createEntry(name, {
+        is_dir: true,
+        is_file: false,
+      })),
+      createEntry('f1'),
+    ];
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      viewMode: 'list',
+      viewportWidth: 500,
+      viewportHeight: 400,
+      grouping: 'kind',
+    });
+
+    // Two columns fit into 500 px, so the three folders take two rows: d1 d3 / d2
+    expect(rows.filter(row => row.type === 'grid-items').map(row => row.type === 'grid-items'
+      ? row.entries.map(entry => entry.name)
+      : [])).toEqual([['d1', 'd3'], ['d2'], ['f1']]);
+  });
+
+  it('keeps 50,000 List entries in columns and moves sideways by one column height', () => {
+    const entries = Array.from({ length: 50_000 }, (_, index) => createEntry(`file-${index}`));
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      viewMode: 'list',
+      viewportWidth: 1000,
+      viewportHeight: 800,
+      grouping: 'none',
+    });
+    // (800 - 16 - 12) / 26 = 29 rows per column
+    const rowCount = 29;
+
+    expect(rows).toHaveLength(Math.ceil(50_000 / rowCount));
+    expect(navigate(rows, '/file-0', 'right', 'x')?.path).toBe(`/file-${rowCount}`);
+    expect(navigate(rows, `/file-${rowCount + 3}`, 'left', 'x')?.path).toBe('/file-3');
+    expect(navigate(rows, '/file-27', 'down', 'x')?.path).toBe('/file-28');
+    expect(navigate(rows, '/file-0', 'left', 'x')).toBeNull();
+    // The last column is shorter: moving right from below its end lands on the last entry
+    expect(navigate(rows, `/file-${49_999 - rowCount + 10}`, 'right', 'x')?.path).toBe('/file-49999');
   });
 
   it('sizes every grid view mode from its own metrics', () => {
@@ -229,11 +287,20 @@ describe('getFileBrowserGridNavigationEntry', () => {
       grouping: 'kind',
     });
 
-    expect(getFileBrowserGridNavigationEntry(rows, '/dir-2', 'down')?.path).toBe('/dir-4');
-    expect(getFileBrowserGridNavigationEntry(rows, '/dir-4', 'down')?.path).toBe('/image-1');
-    expect(getFileBrowserGridNavigationEntry(rows, '/image-2', 'up')?.path).toBe('/dir-4');
-    expect(getFileBrowserGridNavigationEntry(rows, '/dir-2', 'right')?.path).toBe('/dir-3');
-    expect(getFileBrowserGridNavigationEntry(rows, '/dir-1', 'left')).toBeNull();
+    expect(navigate(rows, '/dir-2', 'down')?.path).toBe('/dir-4');
+    expect(navigate(rows, '/dir-4', 'down')?.path).toBe('/image-1');
+    expect(navigate(rows, '/image-2', 'up')?.path).toBe('/dir-4');
+    expect(navigate(rows, '/dir-2', 'right')?.path).toBe('/dir-3');
+    expect(navigate(rows, '/dir-1', 'left')).toBeNull();
+  });
+});
+
+describe('getWheelDeltaPixels', () => {
+  it('turns line and page wheel steps into pixels', () => {
+    expect(getWheelDeltaPixels(-100, 0, 800)).toBe(-100);
+    // One mouse notch in line mode (3 lines) is more than the 50 px a view mode step needs
+    expect(getWheelDeltaPixels(3, 1, 800)).toBe(120);
+    expect(getWheelDeltaPixels(1, 2, 800)).toBe(800);
   });
 });
 

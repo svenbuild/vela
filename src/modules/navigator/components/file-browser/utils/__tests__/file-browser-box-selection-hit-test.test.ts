@@ -122,6 +122,45 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
     expect(gapOnlySelection).toEqual([]);
   });
 
+  it('hits List columns side by side, from the right in right-to-left layouts', () => {
+    const entries = ['a', 'b', 'c', 'd', 'e'].map(name => createEntry(`/tmp/${name}`));
+    // Two rows per column: [a, b] [c, d] [e], each column 220 px wide plus a 12 px gap
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      viewMode: 'list',
+      viewportWidth: 800,
+      viewportHeight: 90,
+      grouping: 'none',
+    });
+    const contentRect = new DOMRect(100, 200, 800, 600);
+
+    function select(left: number, top: number, isRtl: boolean) {
+      return collectFileBrowserBoxSelectionEntries({
+        rows,
+        selectionBox: {
+          left,
+          top,
+          right: left + 10,
+          bottom: top + 5,
+        },
+        viewMode: 'list',
+        contentRect,
+        viewportRect: contentRect,
+        contentWidth: 800,
+        virtualContentOffset: 0,
+        scrollTop: 0,
+        increaseFileViewGaps: false,
+        scrollAxis: 'x',
+        isRtl,
+      }).map(entry => entry.name);
+    }
+
+    // Entries start below the 16 px top padding, 26 px per row
+    expect(select(100 + 232 + 10, 200 + 16 + 26 + 5, false)).toEqual(['d']);
+    expect(select(900 - 20, 200 + 16 + 5, true)).toEqual(['a']);
+    expect(select(900 - 232 - 20, 200 + 16 + 26 + 5, true)).toEqual(['d']);
+  });
+
   it('narrows row scans to the selection vertical span', () => {
     const entries = Array.from({ length: 200 }, (_, index) => createEntry(`/tmp/item-${index}`));
     const rows = createFileBrowserVirtualRows({

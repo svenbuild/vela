@@ -15,8 +15,7 @@ import {
 } from '@/modules/home/background-storage-keys';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
 import { isInfusionBlendMode, normalizeInfusionBlendMode } from '@/utils/infusion-blend';
-import { isNavigatorViewMode } from '@/types/user-settings';
-import { getViewModeFromLegacyLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
+import { isNavigatorViewMode, type NavigatorViewMode } from '@/types/user-settings';
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
 export const USER_SETTINGS_SCHEMA_VERSION = 32;
@@ -541,6 +540,11 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
   void storage;
 }
 
+/** Sigma's list/grid layout becomes Details or Large icons (the old grid cards were about 170 px wide). */
+export function getViewModeFromLegacyLayout(layoutName: unknown): NavigatorViewMode {
+  return layoutName === 'grid' ? 'largeIcons' : 'details';
+}
+
 function getLegacyLayoutName(layout: unknown): unknown {
   return isRecord(layout) && isRecord(layout.type) ? layout.type.name : undefined;
 }
@@ -570,18 +574,15 @@ async function migrateLayoutToViewMode(storage: StorageAdapter) {
   const nextFolderSettings: Record<string, unknown> = {};
 
   for (const [path, settings] of Object.entries(folderSettings)) {
-    if (!isRecord(settings) || !('layout' in settings)) {
+    if (!isRecord(settings) || !('layout' in settings) || isNavigatorViewMode(settings.viewMode)) {
       nextFolderSettings[path] = settings;
       continue;
     }
 
-    const { layout, ...rest } = settings;
-    nextFolderSettings[path] = isNavigatorViewMode(rest.viewMode)
-      ? rest
-      : {
-          ...rest,
-          viewMode: getViewModeFromLegacyLayout(layout),
-        };
+    nextFolderSettings[path] = {
+      ...settings,
+      viewMode: getViewModeFromLegacyLayout(settings.layout),
+    };
     didChange = true;
   }
 

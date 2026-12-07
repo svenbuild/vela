@@ -42,6 +42,7 @@ function createKeyboardNavigationHarness(options: {
   initialSelection?: DirEntry;
   getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
   columnsFlowDown?: boolean;
+  isRtl?: boolean;
 }) {
   const layout = options.layout ?? (() => 'grid');
   const entries = ref(options.entries);
@@ -91,6 +92,7 @@ function createKeyboardNavigationHarness(options: {
     focusedEntry,
     layout,
     columnsFlowDown: () => options.columnsFlowDown ?? false,
+    isRtl: () => options.isRtl ?? false,
     grouping: options.grouping ?? (() => 'kind'),
     selectEntryByPath,
     selectRange,
@@ -222,6 +224,24 @@ describe('useFileBrowserKeyboardNavigation', () => {
 
     navigation.navigateRight();
     expect(selectedEntries.value.map(entry => entry.name)).toEqual(['c']);
+  });
+
+  it('swaps the left and right arrows in a right-to-left grid', () => {
+    const entries = ['a', 'b', 'c'].map(name => createEntry(name));
+    const { navigation, selectedEntries } = createKeyboardNavigationHarness({
+      entries,
+      layout: () => 'grid',
+      grouping: () => 'none',
+      initialSelection: entries[1],
+      isRtl: true,
+    });
+
+    navigation.navigateLeft();
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['c']);
+
+    navigation.navigateRight();
+    navigation.navigateRight();
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['a']);
   });
 
   it('extends and shrinks list selection with shift plus arrow keys', () => {

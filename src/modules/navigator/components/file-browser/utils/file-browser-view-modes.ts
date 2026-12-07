@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
-import { NAVIGATOR_VIEW_MODES, type NavigatorViewMode } from '@/types/user-settings';
+import { NAVIGATOR_VIEW_MODES, type NavigatorGrouping, type NavigatorViewMode } from '@/types/user-settings';
 
 export type FileBrowserLayout = 'list' | 'grid';
 
@@ -95,6 +95,16 @@ export function getViewModeLayout(viewMode: NavigatorViewMode | undefined): File
   return viewMode === 'details' ? 'list' : 'grid';
 }
 
+/** List without groups scrolls sideways through columns; every other view scrolls down. */
+export type FileBrowserScrollAxis = 'x' | 'y';
+
+export function getViewModeScrollAxis(
+  viewMode: NavigatorViewMode | undefined,
+  grouping: NavigatorGrouping,
+): FileBrowserScrollAxis {
+  return viewMode === 'list' && grouping === 'none' ? 'x' : 'y';
+}
+
 export function getViewModeSizes(viewMode: NavigatorViewMode | undefined): FileBrowserViewModeSizes {
   return VIEW_MODE_SIZES[!viewMode || viewMode === 'details' ? 'largeIcons' : viewMode];
 }
@@ -132,11 +142,6 @@ export function stepNavigatorViewMode(viewMode: NavigatorViewMode, direction: 'l
   const index = NAVIGATOR_VIEW_MODES.indexOf(viewMode);
   const nextIndex = direction === 'larger' ? index - 1 : index + 1;
   return NAVIGATOR_VIEW_MODES[Math.min(Math.max(nextIndex, 0), NAVIGATOR_VIEW_MODES.length - 1)];
-}
-
-/** Sigma's list/grid layout becomes Details or Large icons (the old grid cards were about 170 px wide). */
-export function getViewModeFromLegacyLayout(layoutName: unknown): NavigatorViewMode {
-  return layoutName === 'grid' ? 'largeIcons' : 'details';
 }
 
 export const NAVIGATOR_VIEW_MODE_OPTIONS: readonly {

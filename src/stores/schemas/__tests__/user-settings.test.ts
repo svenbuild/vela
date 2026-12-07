@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   USER_SETTINGS_SCHEMA_VERSION,
   USER_SETTINGS_SCHEMA_VERSION_KEY,
+  getViewModeFromLegacyLayout,
   migrateUserSettingsStorage,
 } from '@/stores/schemas/user-settings';
 import type { StorageAdapter } from '@/stores/schemas/schema-utils';
@@ -288,12 +289,9 @@ describe('migrateUserSettingsStorage', () => {
 
     await migrateUserSettingsStorage(storage);
 
-    const { layout, ...documentsSettings } = folderSettings['C:/Users/aleks/Documents'];
-
-    expect(layout).toBe('grid');
     expect(storage.values.get('navigator.folderSettings')).toEqual({
       'C:/Users/aleks/Documents': {
-        ...documentsSettings,
+        ...folderSettings['C:/Users/aleks/Documents'],
         viewMode: 'largeIcons',
       },
     });
@@ -451,16 +449,23 @@ describe('migrateUserSettingsStorage', () => {
     await migrateUserSettingsStorage(storage);
 
     expect(storage.values.get('navigator.viewMode')).toBe('largeIcons');
+    // The old keys stay for older builds
     expect(storage.values.get('navigator.folderSettings')).toEqual({
       'C:/Grid': {
+        layout: 'grid',
         viewMode: 'largeIcons',
         grouping: 'kind',
       },
-      'C:/List': { viewMode: 'details' },
-      'C:/Compact': { viewMode: 'details' },
+      'C:/List': {
+        layout: 'list',
+        viewMode: 'details',
+      },
+      'C:/Compact': {
+        layout: 'compact-list',
+        viewMode: 'details',
+      },
       'C:/Sorted': { listSortColumn: 'size' },
     });
-    // The old key stays for older builds
     expect(storage.values.get('navigator.layout.type')).toEqual({
       title: 'gridLayout',
       name: 'grid',
@@ -502,5 +507,12 @@ describe('migrateUserSettingsStorage', () => {
     await migrateUserSettingsStorage(storage);
 
     expect(storage.values.get('navigator.viewMode')).toBe('tiles');
+  });
+
+  it('maps Sigma list and grid layouts to Details and Large icons', () => {
+    expect(getViewModeFromLegacyLayout('list')).toBe('details');
+    expect(getViewModeFromLegacyLayout('compact-list')).toBe('details');
+    expect(getViewModeFromLegacyLayout('grid')).toBe('largeIcons');
+    expect(getViewModeFromLegacyLayout(undefined)).toBe('details');
   });
 });

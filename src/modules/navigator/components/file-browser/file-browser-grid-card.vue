@@ -12,7 +12,6 @@ import { useI18n } from 'vue-i18n';
 import type { DirEntry } from '@/types/dir-entry';
 import { formatBytes } from './utils';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
-import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
@@ -23,7 +22,6 @@ import { resolveImageDisplaySrc } from '@/modules/navigator/utils/resolve-image-
 import { useDevicePixelPreviewSize } from '@/modules/navigator/composables/use-device-pixel-preview-size';
 import { getImageSrc } from './utils';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
-import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
 
 const DEFAULT_GRID_THUMBNAIL_SIZE = {
   width: 96,
@@ -42,7 +40,6 @@ const props = defineProps<{
 const ctx = useFileBrowserContext();
 const platformStore = usePlatformStore();
 const clipboardStore = useClipboardStore();
-const dirSizesStore = useDirSizesStore();
 const itemCountsStore = useItemCountsStore();
 const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboardStore);
 const { t } = useI18n();
@@ -253,51 +250,20 @@ function cancelPreviewThumbnail(): void {
   }
 }
 
-function getDirSizeDisplay(entry: DirEntry): string | null {
-  const itemCount = getDirItemCount(entry);
-  const itemCountStr = itemCount !== null ? t('fileBrowser.itemCountShort', { count: itemCount }) : null;
-  const driveVolumeSize = getDriveEntryVolumeSizeBytes(entry);
+// Tiles: folders show their item count (or a drive its volume size), files their size.
+function getTileDetail(): string | null {
+  if (props.variant !== 'dir') {
+    return formatBytes(props.entry.size);
+  }
+
+  const driveVolumeSize = getDriveEntryVolumeSizeBytes(props.entry);
 
   if (driveVolumeSize !== null) {
-    const sizeStr = formatBytes(driveVolumeSize);
-    return itemCountStr ? `${itemCountStr} · ${sizeStr}` : sizeStr;
+    return formatBytes(driveVolumeSize);
   }
 
-  const sizeInfo = dirSizesStore.getSize(entry.path);
-
-  if (!sizeInfo) {
-    return itemCountStr || UNKNOWN_DIR_SIZE;
-  }
-
-  if (sizeInfo.status === 'Loading') {
-    if (sizeInfo.size > 0) {
-      const progressStr = formatBytes(sizeInfo.size);
-      return itemCountStr ? `${itemCountStr} · ${progressStr}` : progressStr;
-    }
-
-    return itemCountStr || null;
-  }
-
-  const settledSize = getSettledDirSizeDisplay(sizeInfo);
-
-  if (settledSize && settledSize.text !== UNKNOWN_DIR_SIZE) {
-    return itemCountStr ? `${itemCountStr} · ${settledSize.text}` : settledSize.text;
-  }
-
-  return itemCountStr || UNKNOWN_DIR_SIZE;
-}
-
-function getDirSizeHint(entry: DirEntry): string | undefined {
-  const hint = getSettledDirSizeDisplay(dirSizesStore.getSize(entry.path))?.hint;
-  return hint ? t(DIR_SIZE_HINT_MESSAGE_KEYS[hint]) : undefined;
-}
-
-function getDirItemCount(entry: DirEntry): number | null {
-  return itemCountsStore.getItemCount(entry.path) ?? entry.item_count;
-}
-
-function getTileSizeDisplay(): string | null {
-  return props.variant === 'dir' ? getDirSizeDisplay(props.entry) : formatBytes(props.entry.size);
+  const itemCount = itemCountsStore.getItemCount(props.entry.path) ?? props.entry.item_count;
+  return itemCount === null ? null : t('fileBrowser.itemCountShort', { count: itemCount });
 }
 
 onMounted(() => {
@@ -402,10 +368,7 @@ watch(imagePreviewPlaceholderSrc, () => {
       <span class="file-browser-grid-card__name">{{ props.entry.name }}</span>
       <template v-if="props.shape === 'tile'">
         <span class="file-browser-grid-card__meta">{{ kindLabel }}</span>
-        <span
-          class="file-browser-grid-card__meta file-browser-grid-card__size"
-          :title="props.variant === 'dir' ? getDirSizeHint(props.entry) : undefined"
-        >{{ getTileSizeDisplay() }}</span>
+        <span class="file-browser-grid-card__meta file-browser-grid-card__size">{{ getTileDetail() }}</span>
       </template>
     </div>
   </button>
@@ -503,6 +466,13 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card__icon {
   color: var(--vela-grey);
+}
+
+/* Thumbnails sit on an s1 square with the Glyph dot grid */
+.file-browser-grid-card--thumbnail .file-browser-grid-card__preview {
+  background-color: var(--vela-s1);
+  background-image: radial-gradient(circle, var(--vela-s3) 0.8px, transparent 1.2px);
+  background-size: 5px 5px;
 }
 
 .file-browser-grid-card__image {
@@ -613,6 +583,10 @@ watch(imagePreviewPlaceholderSrc, () => {
 .file-browser-grid-card--icon[data-selected] .file-browser-grid-card__name {
   background-color: var(--file-browser-selected-bg, var(--vela-selected));
   color: var(--file-browser-selected-ink, var(--vela-selected-ink));
+}
+
+.file-browser-grid-card:not(.file-browser-grid-card--icon)[data-selected] {
+  --file-browser-icon-folder-fill: none;
 }
 
 .file-browser-grid-card:not(.file-browser-grid-card--icon)[data-selected],

@@ -92,7 +92,7 @@ never upper-cased.
 - Files: lucide type icons in rows (`file-text`, `file-image`, `file-archive`,
   `file-code`, `file-spreadsheet`, `file-play`, `file-music`,
   `presentation`). From 48 px a plain `file` page with the extension in Space
-  Mono. Images and videos show thumbnails from medium icons up.
+  Mono. Images and videos show thumbnails from 32 px (Tiles) up, on an `s1` square with the dot grid.
 - View sizes: details, list and small icons 16 (row 26); tiles 32 (tile 56);
   medium 48; large 96; extra large 192.
 

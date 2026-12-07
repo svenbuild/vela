@@ -19,6 +19,8 @@ export function useFileBrowserKeyboardNavigation(options: {
   layout: () => 'list' | 'grid' | undefined;
   /** List view: entries run down the columns, so up and down step through them and left and right change column. */
   columnsFlowDown: () => boolean;
+  /** Right-to-left layout: the grids start on the right, so the arrow keys swap. */
+  isRtl: () => boolean;
   grouping: () => NavigatorGrouping;
   selectEntryByPath: (path: string) => boolean;
   selectRange: (fromEntry: DirEntry, toEntry: DirEntry, additive?: boolean) => void;
@@ -245,22 +247,24 @@ export function useFileBrowserKeyboardNavigation(options: {
     }
   }
 
-  function navigateLeft(extendSelection = false) {
+  function navigateHorizontal(arrow: 'left' | 'right', extendSelection: boolean) {
+    const isRtlGrid = options.layout() === 'grid' && options.isRtl();
+    const isForward = (arrow === 'right') !== isRtlGrid;
+
     if (options.columnsFlowDown()) {
-      navigateColumn('left', extendSelection);
+      navigateColumn(isForward ? 'right' : 'left', extendSelection);
     }
     else {
-      navigateFlat('previous', extendSelection);
+      navigateFlat(isForward ? 'next' : 'previous', extendSelection);
     }
   }
 
+  function navigateLeft(extendSelection = false) {
+    navigateHorizontal('left', extendSelection);
+  }
+
   function navigateRight(extendSelection = false) {
-    if (options.columnsFlowDown()) {
-      navigateColumn('right', extendSelection);
-    }
-    else {
-      navigateFlat('next', extendSelection);
-    }
+    navigateHorizontal('right', extendSelection);
   }
 
   function openSelected() {

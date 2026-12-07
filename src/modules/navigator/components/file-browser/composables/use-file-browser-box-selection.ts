@@ -34,6 +34,7 @@ import {
 } from '../utils/file-browser-content-box';
 import { isFileBrowserEmptyAreaClickTarget } from '../utils/file-browser-empty-area-click-target';
 import type { FileBrowserVirtualRow } from '../utils/file-browser-virtual-rows';
+import type { FileBrowserScrollAxis } from '../utils/file-browser-view-modes';
 import { clearDocumentTextSelection } from '@/utils/document-selection';
 
 const BOX_SELECTION_OVERLAY_CLASS = 'file-browser-box-selection-overlay';
@@ -98,6 +99,8 @@ export function useFileBrowserBoxSelection(options: {
   virtualContentOffset: Ref<number>;
   scrollTop: Ref<number>;
   virtualRows: ComputedRef<FileBrowserVirtualRow[]>;
+  scrollAxis: Ref<FileBrowserScrollAxis>;
+  isRtl: Ref<boolean>;
   increaseFileViewGaps: ComputedRef<boolean>;
   getSelectedEntries: () => DirEntry[];
   applySelection: (entries: DirEntry[]) => void;
@@ -177,6 +180,8 @@ export function useFileBrowserBoxSelection(options: {
       virtualContentOffset: options.virtualContentOffset.value,
       scrollTop,
       increaseFileViewGaps: options.increaseFileViewGaps.value,
+      scrollAxis: options.scrollAxis.value,
+      isRtl: options.isRtl.value,
     });
 
     options.applySelection(

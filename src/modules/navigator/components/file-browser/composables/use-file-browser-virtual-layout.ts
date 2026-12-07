@@ -17,6 +17,7 @@ import normalizePath from '@/utils/normalize-path';
 import { readTokenPx } from '@/modules/glyph-palette';
 import { computeVerticalVirtualRange } from '@/composables/use-vertical-virtual-list';
 import {
+  FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP,
   getFileBrowserEntrySections,
   type FileBrowserEntrySection,
 } from '../file-browser-entry-groups';
@@ -24,10 +25,11 @@ import { getElementContentBoxWidth } from '../utils/file-browser-content-box';
 import {
   getFileBrowserGridMetrics,
   getViewModeLayout,
+  getViewModeScrollAxis,
   type FileBrowserGridMetrics,
+  type FileBrowserScrollAxis,
 } from '../utils/file-browser-view-modes';
 import {
-  type FileBrowserGridItemsVirtualRow,
   type FileBrowserGridSectionKey,
   type FileBrowserGridSectionVirtualRow,
   type FileBrowserListVirtualRow,
@@ -58,6 +60,9 @@ const CONTENT_INNER_SELECTOR = '.file-browser__content-inner';
 const FILE_BROWSER_SELECTOR = '.file-browser';
 const STATUS_BAR_SELECTOR = '.file-browser-status-bar';
 const VIRTUAL_SPACER_SELECTOR = '.file-browser-list-view__list, .file-browser-grid-view__spacer';
+// The horizontal scrollbar of the List columns overlays the content, so the last row stays clear of it.
+const HORIZONTAL_SCROLLBAR_CLEARANCE = 12;
+const WHEEL_LINE_HEIGHT_PX = 40;
 
 interface GridSectionDefinition {
   key: FileBrowserGridSectionKey;
@@ -122,14 +127,34 @@ function getStatusBarOverlap(viewport: HTMLElement, statusBar: HTMLElement | nul
   return overlap > 0 ? overlap + STATUS_BAR_BORDER_CLEARANCE : 0;
 }
 
-function getVirtualContentOffset(viewport: HTMLElement): number {
+function getVirtualContentOffset(viewport: HTMLElement): {
+  top: number;
+  inlineStart: number;
+} {
   const virtualSpacer = viewport.querySelector<HTMLElement>(VIRTUAL_SPACER_SELECTOR);
 
   if (!virtualSpacer) {
-    return 0;
+    return {
+      top: 0,
+      inlineStart: 0,
+    };
   }
 
-  return Math.max(0, virtualSpacer.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop);
+  const spacerRect = virtualSpacer.getBoundingClientRect();
+  const viewportRect = viewport.getBoundingClientRect();
+  const scrollInline = Math.abs(viewport.scrollLeft);
+  const inlineStart = isRtlElement(viewport)
+    ? viewportRect.right - spacerRect.right + scrollInline
+    : spacerRect.left - viewportRect.left + scrollInline;
+
+  return {
+    top: Math.max(0, spacerRect.top - viewportRect.top + viewport.scrollTop),
+    inlineStart: Math.max(0, inlineStart),
+  };
+}
+
+function isRtlElement(element: HTMLElement): boolean {
+  return getComputedStyle(element).direction === 'rtl';
 }
 
 function escapeCssAttribute(value: string): string {
@@ -219,13 +244,12 @@ function createListRows(
 }
 
 /**
- * The entries of each grid row. Across: row by row. Down (List): column by column, so row r holds
- * entries r, r + rowCount, r + 2 * rowCount, ... and the sort order runs down each column.
+ * The entries of each grid row. Across: row by row. Down (List inside a group): column by column,
+ * so row r holds entries r, r + rowCount, r + 2 * rowCount, ... and the sort order runs down each column.
  */
 function getGridRowEntries(
   entries: readonly DirEntry[],
   metrics: FileBrowserGridMetrics,
-  minRowCount: number,
 ): DirEntry[][] {
   const { columnCount } = metrics;
 
@@ -239,7 +263,7 @@ function getGridRowEntries(
     return rowEntries;
   }
 
-  const rowCount = Math.min(entries.length, Math.max(Math.ceil(entries.length / columnCount), minRowCount));
+  const rowCount = Math.ceil(entries.length / columnCount);
   const rowEntries: DirEntry[][] = Array.from({ length: rowCount }, () => []);
 
   for (let index = 0; index < entries.length; index += 1) {
@@ -253,7 +277,6 @@ function createGridSectionRows(
   section: GridSectionDefinition,
   metrics: FileBrowserGridMetrics,
   offset: number,
-  minRowCount: number,
 ): {
   rows: FileBrowserVirtualRow[];
   offset: number;
@@ -287,7 +310,7 @@ function createGridSectionRows(
 
   let contentPaddingTop = section.showHeader ? 0 : section.gridLeadingPaddingTop;
 
-  getGridRowEntries(section.entries, metrics, minRowCount).forEach((rowEntries, rowIndex) => {
+  getGridRowEntries(section.entries, metrics).forEach((rowEntries, rowIndex) => {
     const size = metrics.entryHeight + metrics.rowGap + contentPaddingTop;
 
     rows.push({
@@ -329,22 +352,54 @@ function createGridRows(
   entries: readonly DirEntry[],
   metrics: FileBrowserGridMetrics,
   grouping: NavigatorGrouping,
-  viewportHeight: number,
 ): FileBrowserVirtualRow[] {
   const sections = getFileBrowserEntrySections(entries, grouping).map(toGridSectionDefinition);
-  // Without groups, List fills the visible height before it starts the next column, like the Explorer.
-  const minRowCount = sections.length === 1 && !sections[0].showHeader
-    ? Math.floor((viewportHeight - sections[0].gridLeadingPaddingTop) / (metrics.entryHeight + metrics.rowGap))
-    : 0;
-
   let offset = 0;
   const rows: FileBrowserVirtualRow[] = [];
 
   for (const section of sections) {
-    const result = createGridSectionRows(section, metrics, offset, minRowCount);
+    const result = createGridSectionRows(section, metrics, offset);
 
     rows.push(...result.rows);
     offset = result.offset;
+  }
+
+  return rows;
+}
+
+/** Entries per List column: as many rows as fit in the visible height. */
+export function getListColumnRowCount(viewportHeight: number, metrics: FileBrowserGridMetrics): number {
+  const usableHeight = viewportHeight - FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP - HORIZONTAL_SCROLLBAR_CLEARANCE;
+  return Math.max(1, Math.floor(usableHeight / metrics.entryHeight));
+}
+
+/**
+ * List without groups, like the Explorer: columns as tall as the view, filled top to bottom and
+ * scrolled sideways. Each virtual "row" is one column; `start` and `size` run along the x axis.
+ */
+function createListColumns(
+  entries: readonly DirEntry[],
+  metrics: FileBrowserGridMetrics,
+  viewportHeight: number,
+): FileBrowserVirtualRow[] {
+  const rowCount = getListColumnRowCount(viewportHeight, metrics);
+  const columnPitch = metrics.minColumnWidth + metrics.columnGap;
+  const rows: FileBrowserVirtualRow[] = [];
+
+  for (let index = 0, columnIndex = 0; index < entries.length; index += rowCount, columnIndex += 1) {
+    const columnEntries = entries.slice(index, index + rowCount);
+
+    rows.push({
+      type: 'grid-items',
+      key: `list-column:${columnIndex}:${columnEntries[0].path}`,
+      sectionKey: 'all',
+      contentPaddingTop: FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP,
+      stickyHeaderSize: 0,
+      entries: columnEntries,
+      rowIndex: columnIndex,
+      start: columnIndex * columnPitch,
+      size: columnPitch,
+    });
   }
 
   return rows;
@@ -363,49 +418,67 @@ export function createFileBrowserVirtualRows(options: {
   const grouping = options.grouping;
 
   if (getViewModeLayout(options.viewMode) === 'grid') {
-    return createGridRows(
-      options.entries,
-      getFileBrowserGridMetrics(options.viewportWidth, options.viewMode, options.increaseFileViewGaps),
-      grouping,
-      options.viewportHeight ?? 0,
-    );
+    const metrics = getFileBrowserGridMetrics(options.viewportWidth, options.viewMode, options.increaseFileViewGaps);
+
+    if (getViewModeScrollAxis(options.viewMode, grouping) === 'x') {
+      return createListColumns(options.entries, metrics, options.viewportHeight ?? 0);
+    }
+
+    return createGridRows(options.entries, metrics, grouping);
   }
 
   return createListRows(options.entries, grouping, options.listEntryHeight ?? LIST_ENTRY_HEIGHT, options.entryDescription);
 }
 
+/** Directions in entry order: left and right mean the previous and next column, also in RTL. */
 export type FileBrowserGridDirection = 'up' | 'down' | 'left' | 'right';
 
-/** The grid neighbour of an entry: the same column in the next or previous row, or the next or previous column. */
+/**
+ * The grid neighbour of the entry at `path` in `rows[rowIndex]`: the next or previous entry in its row,
+ * or the same position in the next or previous row (clamped to a shorter row). With List columns
+ * (axis x) every row is a column, so left and right move between them and up and down within one.
+ */
 export function getFileBrowserGridNavigationEntry(
   rows: readonly FileBrowserVirtualRow[],
+  rowIndex: number,
   path: string,
   direction: FileBrowserGridDirection,
+  axis: FileBrowserScrollAxis = 'y',
 ): DirEntry | null {
-  const currentRow = rows.find((row): row is FileBrowserGridItemsVirtualRow => {
-    return row.type === 'grid-items' && row.entries.some(entry => entry.path === path);
-  });
+  const currentRow = rows[rowIndex];
 
-  if (!currentRow) {
+  if (currentRow?.type !== 'grid-items') {
     return null;
   }
 
-  const currentColumnIndex = currentRow.entries.findIndex(entry => entry.path === path);
+  const positionInRow = currentRow.entries.findIndex(entry => entry.path === path);
+  const isForward = direction === 'down' || direction === 'right';
+  const movesAcrossRows = axis === 'x'
+    ? direction === 'left' || direction === 'right'
+    : direction === 'up' || direction === 'down';
 
-  if (direction === 'left' || direction === 'right') {
-    return currentRow.entries[currentColumnIndex + (direction === 'right' ? 1 : -1)] ?? null;
+  if (!movesAcrossRows) {
+    return currentRow.entries[positionInRow + (isForward ? 1 : -1)] ?? null;
   }
 
-  const gridRows = rows.filter((row): row is FileBrowserGridItemsVirtualRow => row.type === 'grid-items');
-  const currentGridRowIndex = gridRows.findIndex(row => row === currentRow);
-  const targetGridRowIndex = direction === 'down' ? currentGridRowIndex + 1 : currentGridRowIndex - 1;
-  const targetRow = gridRows[targetGridRowIndex];
+  for (let index = rowIndex + (isForward ? 1 : -1); index >= 0 && index < rows.length; index += isForward ? 1 : -1) {
+    const targetRow = rows[index];
 
-  if (!targetRow) {
-    return null;
+    if (targetRow.type === 'grid-items') {
+      return targetRow.entries[Math.min(positionInRow, targetRow.entries.length - 1)] ?? null;
+    }
   }
 
-  return targetRow.entries[Math.min(currentColumnIndex, targetRow.entries.length - 1)] ?? null;
+  return null;
+}
+
+/** Wheel delta in pixels; line and page modes come from mice and some Windows setups. */
+export function getWheelDeltaPixels(delta: number, deltaMode: number, pageSize: number): number {
+  if (deltaMode === 1) {
+    return delta * WHEEL_LINE_HEIGHT_PX;
+  }
+
+  return deltaMode === 2 ? delta * pageSize : delta;
 }
 
 export function useFileBrowserVirtualLayout(options: {
@@ -418,21 +491,28 @@ export function useFileBrowserVirtualLayout(options: {
   const scrollViewportRef = ref<HTMLElement | null>(null);
   const viewportHeight = ref(0);
   const viewportWidth = ref(0);
+  const viewportClientWidth = ref(0);
   const bottomScrollMargin = ref(0);
   const scrollTop = ref(0);
+  /** Distance scrolled towards the inline end; positive in RTL too. */
+  const scrollInline = ref(0);
   const virtualContentOffset = ref(0);
+  const virtualContentOffsetInline = ref(0);
+  const isRtl = ref(false);
   let viewportResizeObserver: ResizeObserver | null = null;
 
   const layout = computed(() => getViewModeLayout(options.viewMode()));
+  const scrollAxis = computed(() => getViewModeScrollAxis(options.viewMode(), options.grouping()));
   const gridMetrics = computed(() => getFileBrowserGridMetrics(
     viewportWidth.value,
     options.viewMode(),
     !!options.increaseFileViewGaps?.(),
   ));
-  // Only List (columns flow down) depends on the height, so resizing does not rebuild other views
-  const rowViewportHeight = computed(() => layout.value === 'grid' && gridMetrics.value.flow === 'down'
-    ? viewportHeight.value
+  // Only the List columns depend on the height, so resizing does not rebuild other views
+  const rowViewportHeight = computed(() => scrollAxis.value === 'x'
+    ? viewportHeight.value - bottomScrollMargin.value
     : 0);
+  const listColumnRowCount = computed(() => getListColumnRowCount(rowViewportHeight.value, gridMetrics.value));
   // The row height the CSS renders, so virtualization and hit testing use the same value
   const listEntryHeight = computed(() => readTokenPx('--vela-row', LIST_ENTRY_HEIGHT));
 
@@ -451,20 +531,45 @@ export function useFileBrowserVirtualLayout(options: {
 
   const totalSize = computed(() => {
     const lastRow = rows.value[rows.value.length - 1];
-    return (lastRow ? getRowEnd(lastRow) : 0) + bottomScrollMargin.value;
+    const rowsEnd = lastRow ? getRowEnd(lastRow) : 0;
+    return scrollAxis.value === 'x' ? rowsEnd : rowsEnd + bottomScrollMargin.value;
   });
 
   const visibleRows = computed(() => {
-    const virtualScrollTop = Math.max(0, scrollTop.value - virtualContentOffset.value);
+    const isColumns = scrollAxis.value === 'x';
     const rowItems = rows.value;
     const visibleRange = computeVerticalVirtualRange({
       items: rowItems,
       overscanPx: VIRTUAL_OVERSCAN_PX,
-      scrollTop: virtualScrollTop,
-      viewportHeight: viewportHeight.value,
+      scrollTop: isColumns
+        ? Math.max(0, scrollInline.value - virtualContentOffsetInline.value)
+        : Math.max(0, scrollTop.value - virtualContentOffset.value),
+      viewportHeight: isColumns ? viewportClientWidth.value : viewportHeight.value,
     });
 
     return rowItems.slice(visibleRange.start, visibleRange.end);
+  });
+
+  // Built on first use and reused while the rows stay the same: section headers for the sticky bar,
+  // and the row of every path for reveal and keyboard navigation.
+  const gridSectionRows = computed(() => rows.value.filter((row): row is FileBrowserGridSectionVirtualRow => {
+    return row.type === 'grid-section';
+  }));
+  const rowIndexByPath = computed(() => {
+    const indexByPath = new Map<string, number>();
+
+    rows.value.forEach((row, rowIndex) => {
+      if (row.type === 'list-entry') {
+        indexByPath.set(normalizePath(row.entry.path), rowIndex);
+      }
+      else if (row.type === 'grid-items') {
+        for (const entry of row.entries) {
+          indexByPath.set(normalizePath(entry.path), rowIndex);
+        }
+      }
+    });
+
+    return indexByPath;
   });
 
   const activeGridSectionRow = computed(() => {
@@ -475,14 +580,12 @@ export function useFileBrowserVirtualLayout(options: {
     let activeRow: FileBrowserGridSectionVirtualRow | null = null;
     const virtualScrollTop = Math.max(0, scrollTop.value - virtualContentOffset.value);
 
-    for (const row of rows.value) {
+    for (const row of gridSectionRows.value) {
       if (row.start > virtualScrollTop) {
         break;
       }
 
-      if (row.type === 'grid-section') {
-        activeRow = row;
-      }
+      activeRow = row;
     }
 
     return activeRow;
@@ -490,9 +593,18 @@ export function useFileBrowserVirtualLayout(options: {
 
   const offsetY = computed(() => visibleRows.value[0]?.start ?? 0);
 
-  const spacerStyle = computed(() => ({
-    height: `${totalSize.value}px`,
-  }));
+  const spacerStyle = computed((): Record<string, string> => {
+    if (scrollAxis.value === 'x') {
+      return {
+        width: `${totalSize.value}px`,
+        height: `${FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP + listColumnRowCount.value * gridMetrics.value.entryHeight}px`,
+      };
+    }
+
+    return {
+      height: `${totalSize.value}px`,
+    };
+  });
 
   const windowStyle = computed(() => ({
     transform: `translate3d(0, ${offsetY.value}px, 0)`,
@@ -504,19 +616,27 @@ export function useFileBrowserVirtualLayout(options: {
     if (!viewport) {
       viewportHeight.value = 0;
       viewportWidth.value = 0;
+      viewportClientWidth.value = 0;
       virtualContentOffset.value = 0;
+      virtualContentOffsetInline.value = 0;
       scrollTop.value = 0;
+      scrollInline.value = 0;
       return;
     }
 
     const fileBrowser = viewport.closest<HTMLElement>(FILE_BROWSER_SELECTOR);
     const statusBar = fileBrowser?.querySelector<HTMLElement>(STATUS_BAR_SELECTOR);
+    const contentOffset = getVirtualContentOffset(viewport);
 
+    isRtl.value = isRtlElement(viewport);
     viewportHeight.value = viewport.clientHeight;
     viewportWidth.value = resolveViewportContentWidth(viewport);
-    virtualContentOffset.value = getVirtualContentOffset(viewport);
+    viewportClientWidth.value = viewport.clientWidth;
+    virtualContentOffset.value = contentOffset.top;
+    virtualContentOffsetInline.value = contentOffset.inlineStart;
     bottomScrollMargin.value = getStatusBarOverlap(viewport, statusBar);
     scrollTop.value = Math.max(0, viewport.scrollTop);
+    scrollInline.value = Math.abs(viewport.scrollLeft);
   }
 
   function disconnectViewportResizeObserver() {
@@ -576,11 +696,20 @@ export function useFileBrowserVirtualLayout(options: {
       }
 
       scrollTop.value = Math.max(0, viewport.scrollTop);
+      scrollInline.value = Math.abs(viewport.scrollLeft);
     }
   }
 
-  function entryPathsMatch(left: string, right: string): boolean {
-    return normalizePath(left) === normalizePath(right);
+  /** List columns: the plain wheel scrolls sideways, like the Explorer. */
+  function handleWheel(event: WheelEvent) {
+    const viewport = scrollViewportRef.value;
+
+    if (scrollAxis.value !== 'x' || !viewport || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+      return;
+    }
+
+    event.preventDefault();
+    setScrollInline(scrollInline.value + getWheelDeltaPixels(event.deltaY, event.deltaMode, viewport.clientWidth));
   }
 
   function getEntryElement(path: string): HTMLElement | null {
@@ -650,23 +779,19 @@ export function useFileBrowserVirtualLayout(options: {
     }
   }
 
+  function findRowIndexByPath(path: string): number {
+    return rowIndexByPath.value.get(normalizePath(path)) ?? -1;
+  }
+
   function findRowByPath(path: string): FileBrowserVirtualRow | null {
-    return rows.value.find((row) => {
-      if (row.type === 'list-entry') {
-        return entryPathsMatch(row.entry.path, path);
-      }
-
-      if (row.type === 'grid-items') {
-        return row.entries.some(entry => entryPathsMatch(entry.path, path));
-      }
-
-      return false;
-    }) ?? null;
+    return rows.value[findRowIndexByPath(path)] ?? null;
   }
 
   function getMaxScrollTop() {
     const viewport = scrollViewportRef.value;
-    const virtualMaxScrollTop = Math.max(0, virtualContentOffset.value + totalSize.value - viewportHeight.value);
+    const virtualMaxScrollTop = scrollAxis.value === 'x'
+      ? 0
+      : Math.max(0, virtualContentOffset.value + totalSize.value - viewportHeight.value);
     const browserMaxScrollTop = viewport ? Math.max(0, viewport.scrollHeight - viewport.clientHeight) : 0;
 
     return Math.max(virtualMaxScrollTop, browserMaxScrollTop);
@@ -685,7 +810,42 @@ export function useFileBrowserVirtualLayout(options: {
     scrollTop.value = normalizedScrollTop;
   }
 
+  function setScrollInline(nextScrollInline: number) {
+    const viewport = scrollViewportRef.value;
+
+    if (!viewport) {
+      return;
+    }
+
+    const maxScrollInline = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    const normalizedScrollInline = Math.min(Math.max(0, nextScrollInline), maxScrollInline);
+    viewport.scrollLeft = isRtl.value ? -normalizedScrollInline : normalizedScrollInline;
+    scrollInline.value = normalizedScrollInline;
+  }
+
+  function scrollToColumn(row: FileBrowserVirtualRow, align: ScrollLogicalPosition) {
+    const columnStart = virtualContentOffsetInline.value + row.start;
+    const columnEnd = columnStart + row.size;
+    const visibleWidth = viewportClientWidth.value;
+
+    if (align === 'center') {
+      setScrollInline(columnStart - (visibleWidth - row.size) / 2);
+    }
+    else if (align === 'start' || columnStart < scrollInline.value) {
+      setScrollInline(columnStart - virtualContentOffsetInline.value);
+    }
+    else if (align === 'end' || columnEnd > scrollInline.value + visibleWidth) {
+      setScrollInline(columnEnd - visibleWidth);
+    }
+  }
+
   async function scrollToRow(row: FileBrowserVirtualRow, align: ScrollLogicalPosition = 'nearest') {
+    if (scrollAxis.value === 'x') {
+      scrollToColumn(row, align);
+      await nextTick();
+      return;
+    }
+
     const currentViewportHeight = viewportHeight.value;
     const currentScrollTop = scrollTop.value;
     const rowStart = virtualContentOffset.value + row.start;
@@ -729,7 +889,10 @@ export function useFileBrowserVirtualLayout(options: {
       const entryElement = getEntryElement(path);
 
       if (entryElement) {
-        await ensureEntryElementInView(path, row, align);
+        if (scrollAxis.value === 'y') {
+          await ensureEntryElementInView(path, row, align);
+        }
+
         return true;
       }
     }
@@ -748,7 +911,7 @@ export function useFileBrowserVirtualLayout(options: {
   }
 
   function getGridNavigationEntry(path: string, direction: FileBrowserGridDirection): DirEntry | null {
-    return getFileBrowserGridNavigationEntry(rows.value, path, direction);
+    return getFileBrowserGridNavigationEntry(rows.value, findRowIndexByPath(path), path, direction, scrollAxis.value);
   }
 
   watch(rows, () => {
@@ -761,13 +924,17 @@ export function useFileBrowserVirtualLayout(options: {
     if (scrollTop.value > getMaxScrollTop()) {
       setScrollTop(getMaxScrollTop());
     }
+
+    if (scrollAxis.value === 'y' && scrollInline.value > 0 && layout.value === 'grid') {
+      setScrollInline(0);
+    }
   });
 
   watch(options.entries, () => {
     scheduleViewportSizeUpdate();
   });
 
-  watch(() => options.viewMode(), () => {
+  watch([() => options.viewMode(), scrollAxis], () => {
     scheduleViewportSizeUpdate();
   });
 
@@ -785,6 +952,8 @@ export function useFileBrowserVirtualLayout(options: {
     viewportWidth,
     scrollTop,
     virtualContentOffset,
+    isRtl,
+    scrollAxis,
     gridMetrics,
     rows,
     visibleRows,
@@ -797,6 +966,7 @@ export function useFileBrowserVirtualLayout(options: {
     setScrollTop,
     scheduleViewportSizeUpdate,
     handleScroll,
+    handleWheel,
     getEntryElement,
     scrollToPath,
     scrollToIndex,

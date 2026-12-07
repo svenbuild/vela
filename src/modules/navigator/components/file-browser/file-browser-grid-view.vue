@@ -35,16 +35,26 @@ function getSectionLabel(section: {
   return section.label;
 }
 
+const isListColumns = computed(() => ctx.virtualScrollAxis.value === 'x');
+
 const gridStyle = computed(() => {
   const metrics = ctx.virtualGridMetrics.value;
 
   return {
     '--file-browser-grid-columns': `repeat(${metrics.columnCount}, minmax(0, 1fr))`,
     '--file-browser-grid-column-gap': `${metrics.columnGap}px`,
+    '--file-browser-grid-column-width': `${metrics.minColumnWidth}px`,
     '--file-browser-grid-entry-height': `${metrics.entryHeight}px`,
     '--file-browser-grid-icon-size': `${metrics.iconSize}px`,
   };
 });
+
+function getListColumnStyle(row: FileBrowserGridItemsVirtualRow): Record<string, string> {
+  return {
+    insetInlineStart: `${row.start}px`,
+    paddingTop: `${row.contentPaddingTop}px`,
+  };
+}
 
 function getGridRowStyle(row: FileBrowserGridItemsVirtualRow): Record<string, string> {
   const style: Record<string, string> = {
@@ -74,10 +84,41 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
   <div
     :key="ctx.currentPath.value"
     class="file-browser-grid-view file-browser-grid-view--animate"
+    :class="{ 'file-browser-grid-view--columns': isListColumns }"
     :style="gridStyle"
     @contextmenu="handleGridContextMenu"
   >
+    <!-- List without groups: columns as tall as the view, placed side by side and scrolled sideways -->
     <div
+      v-if="isListColumns"
+      class="file-browser-grid-view__spacer"
+      :style="ctx.virtualSpacerStyle.value"
+      :data-virtual-total-rows="ctx.virtualRows.value.length"
+      :data-virtual-visible-rows="visibleRows.length"
+    >
+      <template
+        v-for="row in visibleRows"
+        :key="row.key"
+      >
+        <div
+          v-if="row.type === 'grid-items'"
+          class="file-browser-grid-view__list-column"
+          :style="getListColumnStyle(row)"
+        >
+          <FileBrowserGridCard
+            v-for="entry in row.entries"
+            :key="entry.path"
+            :entry="entry"
+            :variant="getFileBrowserGridEntryVariant(entry)"
+            :shape="ctx.virtualGridMetrics.value.shape"
+            :icon-size="ctx.virtualGridMetrics.value.iconSize"
+          />
+        </div>
+      </template>
+    </div>
+
+    <div
+      v-else
       class="file-browser-grid-view__spacer"
       :style="ctx.virtualSpacerStyle.value"
       :data-virtual-total-rows="ctx.virtualRows.value.length"
@@ -200,6 +241,14 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
   font-size: 12px;
   font-weight: 500;
   text-transform: uppercase;
+}
+
+.file-browser-grid-view__list-column {
+  position: absolute;
+  top: 0;
+  display: flex;
+  width: var(--file-browser-grid-column-width);
+  flex-direction: column;
 }
 
 .file-browser-grid-view__grid-row {

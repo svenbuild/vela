@@ -208,6 +208,37 @@ describe('persist navigator folder settings', () => {
     });
   });
 
+  it('keeps a change that waits behind a slow save when the next change follows quickly', async () => {
+    let writeQueue = Promise.resolve();
+
+    updateFolderSettingsMock.mockImplementation((mutator) => {
+      writeQueue = writeQueue.then(async () => {
+        await new Promise(resolve => setTimeout(resolve, 5));
+        const nextMap = mutator(getStoredNavigatorFolderSettingsMap(userSettings.navigator));
+
+        if (nextMap) {
+          userSettings.navigator.folderSettings = nextMap as NavigatorFolderSettingsMap;
+        }
+      });
+
+      return writeQueue;
+    });
+
+    await Promise.all([
+      persistNavigatorOptions({ folder: 'C:/Users/aleks/Documents' }, { gridSortColumn: 'size' }),
+      persistNavigatorOptions({ folder: 'C:/Users/aleks/Documents' }, { viewMode: 'tiles' }),
+    ]);
+
+    // The legacy layout key lets an older build still find the folder's layout
+    expect(userSettings.navigator.folderSettings).toEqual({
+      [normalizePathForComparison('C:/Users/aleks/Documents')]: {
+        gridSortColumn: 'size',
+        viewMode: 'tiles',
+        layout: 'grid',
+      },
+    });
+  });
+
   it('writes grouping onto the folder the menu is editing', async () => {
     await persistNavigatorOptions({ folder: 'C:\\Users\\aleks\\Documents\\' }, {
       grouping: 'none',

@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import type { NavigatorViewMode } from '@/types/user-settings';
@@ -28,6 +28,7 @@ import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
 import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
 import { stepNavigatorViewMode } from './utils/file-browser-view-modes';
+import { getWheelDeltaPixels } from './composables/use-file-browser-virtual-layout';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 
 const props = withDefaults(defineProps<{
@@ -108,31 +109,60 @@ const footerStyle = computed(() => {
 });
 
 // Ctrl + mouse wheel steps through the view modes of this folder. Touchpads send many small
-// deltas, so one step needs a notch worth of scrolling in the same direction.
+// deltas, so one step needs a notch worth of scrolling in the same direction; a pause starts a new gesture.
 const VIEW_MODE_WHEEL_STEP_DELTA = 50;
+const VIEW_MODE_WHEEL_GESTURE_GAP_MS = 300;
 let viewModeWheelDelta = 0;
+let viewModeWheelTime = 0;
+// The mode asked for last, so quick notches step on from it before the saved setting catches up.
+let requestedViewMode: NavigatorViewMode | null = null;
+
+function resetViewModeWheel() {
+  viewModeWheelDelta = 0;
+  requestedViewMode = null;
+}
+
+watch(() => fb.currentPath.value, resetViewModeWheel);
+watch(() => props.viewMode, (viewMode) => {
+  if (viewMode === requestedViewMode) {
+    requestedViewMode = null;
+  }
+});
 
 function handleContentWheel(event: WheelEvent) {
-  if (!event.ctrlKey || !props.viewMode || fb.isExternalMode || !fb.currentPath.value) {
+  if (!event.ctrlKey) {
+    fb.handleVirtualWheel(event);
+    return;
+  }
+
+  if (!props.viewMode || fb.isExternalMode || !fb.currentPath.value) {
     return;
   }
 
   event.preventDefault();
 
-  if (Math.sign(event.deltaY) !== Math.sign(viewModeWheelDelta)) {
+  const delta = getWheelDeltaPixels(event.deltaY, event.deltaMode, VIEW_MODE_WHEEL_STEP_DELTA);
+
+  if (
+    event.timeStamp - viewModeWheelTime > VIEW_MODE_WHEEL_GESTURE_GAP_MS
+    || Math.sign(delta) !== Math.sign(viewModeWheelDelta)
+  ) {
     viewModeWheelDelta = 0;
   }
 
-  viewModeWheelDelta += event.deltaY;
+  viewModeWheelTime = event.timeStamp;
+  viewModeWheelDelta += delta;
 
   if (Math.abs(viewModeWheelDelta) < VIEW_MODE_WHEEL_STEP_DELTA) {
     return;
   }
 
-  const nextViewMode = stepNavigatorViewMode(props.viewMode, viewModeWheelDelta < 0 ? 'larger' : 'smaller');
+  const currentViewMode = requestedViewMode ?? props.viewMode;
+  const nextViewMode = stepNavigatorViewMode(currentViewMode, viewModeWheelDelta < 0 ? 'larger' : 'smaller');
   viewModeWheelDelta = 0;
 
-  if (nextViewMode !== props.viewMode) {
+  if (nextViewMode !== currentViewMode) {
+    requestedViewMode = nextViewMode;
     void persistNavigatorOptions({ folder: fb.currentPath.value }, { viewMode: nextViewMode });
   }
 }
@@ -218,6 +248,8 @@ provideFileBrowserContext({
   virtualSpacerStyle: fb.virtualSpacerStyle,
   virtualWindowStyle: fb.virtualWindowStyle,
   virtualGridMetrics: fb.virtualGridMetrics,
+  virtualScrollAxis: fb.virtualScrollAxis,
+  handleVirtualWheel: fb.handleVirtualWheel,
   onEntryMouseDown: fb.onEntryMouseDown,
   onEntryMouseUp: fb.onEntryMouseUp,
   handleEntriesContainerPointerDown: fb.handleEntriesContainerPointerDown,
