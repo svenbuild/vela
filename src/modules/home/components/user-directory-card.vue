@@ -49,7 +49,7 @@ function handleClick() {
     <div class="user-directory-card__icon-container">
       <component
         :is="iconComponent"
-        :size="16"
+        :size="20"
         class="user-directory-card__icon"
       />
     </div>
@@ -69,15 +69,15 @@ function handleClick() {
   width: 100%;
   height: 100%;
   align-items: center;
-  padding: 0 var(--vela-pad-panel) 0 0;
   border: none;
-  border-radius: var(--vela-r-pill);
+  border-radius: var(--vela-r-tile);
   background-color: var(--vela-s2);
   color: var(--vela-fg);
   cursor: pointer;
   gap: 0;
-  grid-template-columns: var(--vela-card-icon-width) 1fr;
-  text-align: left;
+  grid-template-columns: var(--vela-home-quick-access-height) 1fr;
+  padding-inline-end: var(--vela-pad-panel);
+  text-align: start;
   transition: background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
 }
 
@@ -93,8 +93,8 @@ function handleClick() {
 
 .user-directory-card__icon-container {
   display: flex;
-  width: var(--vela-card-icon-width);
-  height: var(--vela-row);
+  width: var(--vela-home-quick-access-height);
+  height: 100%;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;

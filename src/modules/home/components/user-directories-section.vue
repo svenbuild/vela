@@ -177,7 +177,7 @@ async function handleDeleteDirectory(directoryId: string) {
 .user-directories-section__grid {
   display: grid;
   gap: var(--vela-space-3);
-  grid-auto-rows: var(--vela-row);
+  grid-auto-rows: var(--vela-home-quick-access-height);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--vela-home-quick-access-width)), 1fr));
 }
 

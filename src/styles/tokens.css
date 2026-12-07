@@ -107,7 +107,6 @@
 
   /* ---- component sizes ---- */
   --vela-control-lg: 34px;         /* large button, user folder card height */
-  --vela-card-icon-width: 40px;    /* icon cell of a user folder card */
   --vela-statusbtn: 20px;          /* button in the status bar */
   --vela-mark-size: 20px;          /* Vela mark in the command bar */
   --vela-divider-height: 12px;     /* thin divider between tab parts */
@@ -120,7 +119,8 @@
   --vela-switch-width: 40px;       /* toggle track */
   --vela-switch-height: 22px;
   --vela-switch-pad: 3px;          /* space between track and knob */
-  --vela-home-quick-access-width: 156px;
+  --vela-home-quick-access-width: 200px;
+  --vela-home-quick-access-height: 44px; /* quick access folder tile on Home, its icon cell is square */
   --vela-home-activity-width: 300px;
   --vela-gallery-row-height: 136px;
   --vela-gallery-month-height: 44px;
