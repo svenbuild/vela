@@ -1464,9 +1464,6 @@
       "network": "Network",
       "trash": "Trash"
     },
-    "placeholder": {
-      "notYet": "Not available yet."
-    },
     "searchFolder": "Search {name}",
     "details": "Details",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "No photos or videos found.",
       "itemCount": "{count} item | {count} items",
       "sourceLimit": "Not all Gallery items are shown."
+    },
+    "trash": {
+      "originalLocation": "Original location",
+      "dateDeleted": "Date deleted",
+      "itemType": "Item type",
+      "restoreSelected": "Restore selected items",
+      "restoreAll": "Restore all items",
+      "emptyAction": "Empty Recycle Bin",
+      "emptyConfirm": "Permanently delete all items in the trash? This cannot be undone.",
+      "empty": "The trash is empty.",
+      "readFailed": "Could not read the trash.",
+      "watchFailed": "Could not watch for changes in the trash.",
+      "restoreFailed": "Could not restore items.",
+      "restoreConflict": "An item already exists at {path}. The deleted item is still in the trash.",
+      "itemCount": "{count} item | {count} items"
     }
   },
   "undoHistory": {

@@ -1464,9 +1464,6 @@
       "network": "רשת",
       "trash": "אשפה"
     },
-    "placeholder": {
-      "notYet": "עדיין לא זמין."
-    },
     "searchFolder": "חיפוש ב-{name}",
     "details": "פרטים",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "לא נמצאו תמונות או סרטונים.",
       "itemCount": "פריט אחד | {count} פריטים",
       "sourceLimit": "חלק מהפריטים בגלריה אינם מוצגים."
+    },
+    "trash": {
+      "originalLocation": "מיקום מקורי",
+      "dateDeleted": "תאריך מחיקה",
+      "itemType": "סוג פריט",
+      "restoreSelected": "שחזור הפריטים שנבחרו",
+      "restoreAll": "שחזור כל הפריטים",
+      "emptyAction": "ריקון האשפה",
+      "emptyConfirm": "למחוק לצמיתות את כל הפריטים שבאשפה? לא ניתן לבטל את הפעולה.",
+      "empty": "האשפה ריקה.",
+      "readFailed": "לא ניתן לקרוא את תוכן האשפה.",
+      "watchFailed": "לא ניתן לעקוב אחר שינויים באשפה.",
+      "restoreFailed": "לא ניתן לשחזר את הפריטים.",
+      "restoreConflict": "כבר קיים פריט בנתיב {path}. הפריט שנמחק נשאר באשפה.",
+      "itemCount": "פריט אחד | {count} פריטים"
     }
   },
   "undoHistory": {

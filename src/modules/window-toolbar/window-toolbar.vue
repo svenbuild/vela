@@ -41,7 +41,8 @@ let shouldSuppressNextToolbarClick = false;
 let toolbarClickSuppressionTimeout: number | undefined;
 
 const isSettingsPage = computed(() => route.name === 'settings');
-const shouldShowCommandBar = computed(() => !isSettingsPage.value && userSettingsStore.userSettings.appearance.layout.commandBar);
+const isTrashPage = computed(() => route.name === 'trash');
+const shouldShowCommandBar = computed(() => !isSettingsPage.value && !isTrashPage.value && userSettingsStore.userSettings.appearance.layout.commandBar);
 
 const shouldShowGlobalSearchButton = computed(() => {
   return route.name === 'home' || route.name === 'navigator';
@@ -195,7 +196,10 @@ onBeforeUnmount(() => {
         </button>
         <span class="vela-label">{{ t('pages.settings') }}</span>
       </template>
-      <div class="window-toolbar-primary-teleport-target" />
+      <div
+        class="window-toolbar-primary-teleport-target"
+        :class="{ 'window-toolbar-primary-teleport-target--shrink': isTrashPage }"
+      />
       <Spacer class="window-toolbar-spacer" />
       <div class="window-toolbar-secondary-teleport-target" />
       <div class="window-toolbar-tertiary">
@@ -276,8 +280,8 @@ onBeforeUnmount(() => {
   z-index: 6;
 }
 
-/* Fixed slots: only the command bar (and the spacer) give up width in a narrow window */
-.window-toolbar-action-layer > :not(.command-bar, .window-toolbar-spacer) {
+/* Fixed slots: only commands and the spacer give up width in a narrow window */
+.window-toolbar-action-layer > :not(.command-bar, .window-toolbar-primary-teleport-target--shrink, .window-toolbar-spacer) {
   flex-shrink: 0;
 }
 

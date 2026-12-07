@@ -1464,9 +1464,6 @@
       "network": "网络",
       "trash": "回收站"
     },
-    "placeholder": {
-      "notYet": "暂不可用。"
-    },
     "searchFolder": "搜索 {name}",
     "details": "详细信息",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "未找到照片或视频。",
       "itemCount": "{count} 项",
       "sourceLimit": "图库未显示所有项目。"
+    },
+    "trash": {
+      "originalLocation": "原始位置",
+      "dateDeleted": "删除日期",
+      "itemType": "项目类型",
+      "restoreSelected": "还原选定项目",
+      "restoreAll": "还原所有项目",
+      "emptyAction": "清空回收站",
+      "emptyConfirm": "要永久删除回收站中的所有项目吗？此操作无法撤销。",
+      "empty": "回收站为空。",
+      "readFailed": "无法读取回收站。",
+      "watchFailed": "无法监视回收站的变化。",
+      "restoreFailed": "无法还原项目。",
+      "restoreConflict": "{path} 已有同名项目。已删除的项目仍在回收站中。",
+      "itemCount": "{count} 项"
     }
   },
   "undoHistory": {

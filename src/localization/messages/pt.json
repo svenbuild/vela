@@ -1464,9 +1464,6 @@
       "network": "Rede",
       "trash": "Lixeira"
     },
-    "placeholder": {
-      "notYet": "Ainda não disponível."
-    },
     "searchFolder": "Pesquisar em {name}",
     "details": "Detalhes",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "Nenhuma foto ou vídeo encontrado.",
       "itemCount": "{count} item | {count} itens",
       "sourceLimit": "Alguns itens da galeria não estão visíveis."
+    },
+    "trash": {
+      "originalLocation": "Local original",
+      "dateDeleted": "Data de exclusão",
+      "itemType": "Tipo de item",
+      "restoreSelected": "Restaurar itens selecionados",
+      "restoreAll": "Restaurar todos os itens",
+      "emptyAction": "Esvaziar a lixeira",
+      "emptyConfirm": "Excluir permanentemente todos os itens da lixeira? Esta ação não pode ser desfeita.",
+      "empty": "A lixeira está vazia.",
+      "readFailed": "Não foi possível ler a lixeira.",
+      "watchFailed": "Não foi possível monitorar as alterações na lixeira.",
+      "restoreFailed": "Não foi possível restaurar os itens.",
+      "restoreConflict": "Já existe um item em {path}. O item excluído continua na lixeira.",
+      "itemCount": "{count} item | {count} itens"
     }
   },
   "undoHistory": {

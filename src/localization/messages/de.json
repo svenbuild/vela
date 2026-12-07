@@ -1464,9 +1464,6 @@
       "network": "Netzwerk",
       "trash": "Papierkorb"
     },
-    "placeholder": {
-      "notYet": "Noch nicht verfügbar."
-    },
     "searchFolder": "{name} durchsuchen",
     "details": "Details",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "Keine Fotos oder Videos gefunden.",
       "itemCount": "{count} Element | {count} Elemente",
       "sourceLimit": "Die Galerie zeigt nur einen Teil der Elemente."
+    },
+    "trash": {
+      "originalLocation": "Ursprünglicher Speicherort",
+      "dateDeleted": "Gelöscht am",
+      "itemType": "Elementtyp",
+      "restoreSelected": "Ausgewählte Elemente wiederherstellen",
+      "restoreAll": "Alle Elemente wiederherstellen",
+      "emptyAction": "Papierkorb leeren",
+      "emptyConfirm": "Alle Elemente im Papierkorb endgültig löschen? Das kann nicht rückgängig gemacht werden.",
+      "empty": "Der Papierkorb ist leer.",
+      "readFailed": "Der Papierkorb konnte nicht gelesen werden.",
+      "watchFailed": "Änderungen im Papierkorb konnten nicht überwacht werden.",
+      "restoreFailed": "Elemente konnten nicht wiederhergestellt werden.",
+      "restoreConflict": "Unter {path} existiert bereits ein Element. Das gelöschte Element bleibt im Papierkorb.",
+      "itemCount": "{count} Element | {count} Elemente"
     }
   },
   "undoHistory": {

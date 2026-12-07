@@ -1464,9 +1464,6 @@
       "network": "ネットワーク",
       "trash": "ごみ箱"
     },
-    "placeholder": {
-      "notYet": "まだ利用できません。"
-    },
     "searchFolder": "{name} を検索",
     "details": "詳細",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "写真や動画が見つかりませんでした。",
       "itemCount": "{count} 件",
       "sourceLimit": "ギャラリーのすべての項目は表示されていません。"
+    },
+    "trash": {
+      "originalLocation": "元の場所",
+      "dateDeleted": "削除日時",
+      "itemType": "項目の種類",
+      "restoreSelected": "選択した項目を復元",
+      "restoreAll": "すべての項目を復元",
+      "emptyAction": "ごみ箱を空にする",
+      "emptyConfirm": "ごみ箱の項目をすべて完全に削除しますか？この操作は元に戻せません。",
+      "empty": "ごみ箱は空です。",
+      "readFailed": "ごみ箱を読み込めませんでした。",
+      "watchFailed": "ごみ箱の変更を監視できませんでした。",
+      "restoreFailed": "項目を復元できませんでした。",
+      "restoreConflict": "{path} にはすでに項目があります。削除した項目はごみ箱に残っています。",
+      "itemCount": "{count} 件"
     }
   },
   "undoHistory": {

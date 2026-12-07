@@ -1464,9 +1464,6 @@
       "network": "شبکه",
       "trash": "سطل زباله"
     },
-    "placeholder": {
-      "notYet": "هنوز در دسترس نیست."
-    },
     "searchFolder": "جستجو در {name}",
     "details": "جزئیات",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "هیچ عکس یا ویدیویی پیدا نشد.",
       "itemCount": "{count} مورد",
       "sourceLimit": "همهٔ موارد گالری نمایش داده نمی‌شوند."
+    },
+    "trash": {
+      "originalLocation": "مکان اصلی",
+      "dateDeleted": "تاریخ حذف",
+      "itemType": "نوع مورد",
+      "restoreSelected": "بازیابی موارد انتخاب‌شده",
+      "restoreAll": "بازیابی همهٔ موارد",
+      "emptyAction": "خالی کردن سطل زباله",
+      "emptyConfirm": "همهٔ موارد در سطل زباله برای همیشه حذف شوند؟ این کار قابل بازگشت نیست.",
+      "empty": "سطل زباله خالی است.",
+      "readFailed": "خواندن سطل زباله ممکن نبود.",
+      "watchFailed": "پایش تغییرات سطل زباله ممکن نبود.",
+      "restoreFailed": "بازیابی موارد ممکن نبود.",
+      "restoreConflict": "موردی از قبل در {path} وجود دارد. مورد حذف‌شده هنوز در سطل زباله است.",
+      "itemCount": "{count} مورد"
     }
   },
   "undoHistory": {

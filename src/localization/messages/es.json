@@ -1464,9 +1464,6 @@
       "network": "Red",
       "trash": "Papelera"
     },
-    "placeholder": {
-      "notYet": "Aún no disponible."
-    },
     "searchFolder": "Buscar en {name}",
     "details": "Detalles",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "No se encontraron fotos ni vídeos.",
       "itemCount": "{count} elemento | {count} elementos",
       "sourceLimit": "No se muestran todos los elementos de la galería."
+    },
+    "trash": {
+      "originalLocation": "Ubicación original",
+      "dateDeleted": "Fecha de eliminación",
+      "itemType": "Tipo de elemento",
+      "restoreSelected": "Restaurar elementos seleccionados",
+      "restoreAll": "Restaurar todos los elementos",
+      "emptyAction": "Vaciar la papelera",
+      "emptyConfirm": "¿Eliminar permanentemente todos los elementos de la papelera? Esta acción no se puede deshacer.",
+      "empty": "La papelera está vacía.",
+      "readFailed": "No se pudo leer la papelera.",
+      "watchFailed": "No se pudieron vigilar los cambios en la papelera.",
+      "restoreFailed": "No se pudieron restaurar los elementos.",
+      "restoreConflict": "Ya existe un elemento en {path}. El elemento eliminado sigue en la papelera.",
+      "itemCount": "{count} elemento | {count} elementos"
     }
   },
   "undoHistory": {

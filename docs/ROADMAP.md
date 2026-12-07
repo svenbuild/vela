@@ -23,7 +23,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Live Glyph palette (`glyph.json`), fallback black/white/red | done | yes, real palette, fallback and a live change |
 | Title bar with window controls | done | yes |
 | Command bar (New, Cut, Copy, Paste, Rename, Share, Delete, Sort, View, more) | done | yes |
-| Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes (Trash is a placeholder page) |
+| Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes |
 | Details and preview pane | done | yes |
 | Status bar | done | yes |
 | Animations (glide easing, 140 ms) | done | yes |
@@ -64,7 +64,7 @@ app with a screenshot (Linux; Windows where it applies).
 | --- | --- | --- |
 | Copy/move with progress and conflict dialog | done | yes (Linux) |
 | Undo | done | yes (Linux) |
-| Trash: browse, restore, empty | wip | |
+| Trash: browse, restore, empty | done | Linux (isolated X11): selection, live changes, restore conflicts, and a 3,500-item bin. Windows VM pending. |
 | Windows Recycle Bin change notifications | done | Start on subscription. Retry missing drive watches and poll for contents if the Shell registration is unavailable. |
 | Rename, new file/folder, batch rename | done | yes (Linux) |
 | Open with, set default app | wip | |

@@ -1464,9 +1464,6 @@
       "network": "Réseau",
       "trash": "Corbeille"
     },
-    "placeholder": {
-      "notYet": "Pas encore disponible."
-    },
     "searchFolder": "Rechercher dans {name}",
     "details": "Détails",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "Aucune photo ni vidéo trouvée.",
       "itemCount": "{count} élément | {count} éléments",
       "sourceLimit": "Certains éléments de la galerie ne sont pas affichés."
+    },
+    "trash": {
+      "originalLocation": "Emplacement d’origine",
+      "dateDeleted": "Date de suppression",
+      "itemType": "Type d’élément",
+      "restoreSelected": "Restaurer les éléments sélectionnés",
+      "restoreAll": "Restaurer tous les éléments",
+      "emptyAction": "Vider la corbeille",
+      "emptyConfirm": "Supprimer définitivement tous les éléments de la corbeille ? Cette action est irréversible.",
+      "empty": "La corbeille est vide.",
+      "readFailed": "Impossible de lire la corbeille.",
+      "watchFailed": "Impossible de surveiller les modifications de la corbeille.",
+      "restoreFailed": "Impossible de restaurer les éléments.",
+      "restoreConflict": "Un élément existe déjà à cet emplacement : {path}. L’élément supprimé reste dans la corbeille.",
+      "itemCount": "{count} élément | {count} éléments"
     }
   },
   "undoHistory": {

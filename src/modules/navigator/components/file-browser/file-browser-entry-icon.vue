@@ -18,8 +18,9 @@ const EXTENSION_PAGE_MIN_SIZE = 48;
 const EXTENSION_LABEL_MAX_LENGTH = 4;
 
 const props = defineProps<{
-  entry: DirEntry;
+  entry: Pick<DirEntry, 'path' | 'is_dir' | 'ext' | 'drive_metadata'>;
   size: number;
+  useDefaultIcon?: boolean;
 }>();
 
 const { iconSrc, fallbackIconComponent, iconRevealClass } = useNavigatorItemIcon({
@@ -27,6 +28,7 @@ const { iconSrc, fallbackIconComponent, iconRevealClass } = useNavigatorItemIcon
   isDir: () => props.entry.is_dir,
   extension: () => props.entry.ext,
   size: () => props.size,
+  enabled: () => !props.useDefaultIcon,
   driveMetadata: () => props.entry.drive_metadata,
 });
 

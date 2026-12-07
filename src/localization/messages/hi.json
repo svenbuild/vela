@@ -1464,9 +1464,6 @@
       "network": "नेटवर्क",
       "trash": "कचरा"
     },
-    "placeholder": {
-      "notYet": "अभी उपलब्ध नहीं है।"
-    },
     "searchFolder": "{name} में खोजें",
     "details": "विवरण",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "कोई फ़ोटो या वीडियो नहीं मिला।",
       "itemCount": "{count} आइटम",
       "sourceLimit": "गैलरी के सभी आइटम नहीं दिखाए गए हैं।"
+    },
+    "trash": {
+      "originalLocation": "मूल स्थान",
+      "dateDeleted": "हटाने की तारीख",
+      "itemType": "आइटम का प्रकार",
+      "restoreSelected": "चुने गए आइटम वापस लाएँ",
+      "restoreAll": "सभी आइटम वापस लाएँ",
+      "emptyAction": "कचरा खाली करें",
+      "emptyConfirm": "कचरे के सभी आइटम हमेशा के लिए मिटाएँ? इस कार्रवाई को वापस नहीं लिया जा सकता।",
+      "empty": "कचरा खाली है।",
+      "readFailed": "कचरे की सामग्री पढ़ी नहीं जा सकी।",
+      "watchFailed": "कचरे में हुए बदलावों पर नज़र नहीं रखी जा सकी।",
+      "restoreFailed": "आइटम वापस नहीं लाए जा सके।",
+      "restoreConflict": "{path} पर पहले से एक आइटम मौजूद है। हटाया गया आइटम अभी भी कचरे में है।",
+      "itemCount": "{count} आइटम"
     }
   },
   "undoHistory": {

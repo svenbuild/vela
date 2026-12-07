@@ -1464,9 +1464,6 @@
       "network": "Ağ",
       "trash": "Çöp kutusu"
     },
-    "placeholder": {
-      "notYet": "Henüz kullanılamıyor."
-    },
     "searchFolder": "{name} içinde ara",
     "details": "Ayrıntılar",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "Fotoğraf veya video bulunamadı.",
       "itemCount": "{count} öğe",
       "sourceLimit": "Galerideki tüm öğeler gösterilmiyor."
+    },
+    "trash": {
+      "originalLocation": "Özgün konum",
+      "dateDeleted": "Silinme tarihi",
+      "itemType": "Öğe türü",
+      "restoreSelected": "Seçili öğeleri geri yükle",
+      "restoreAll": "Tüm öğeleri geri yükle",
+      "emptyAction": "Çöp kutusunu boşalt",
+      "emptyConfirm": "Çöp kutusundaki tüm öğeler kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+      "empty": "Çöp kutusu boş.",
+      "readFailed": "Çöp kutusu okunamadı.",
+      "watchFailed": "Çöp kutusundaki değişiklikler izlenemedi.",
+      "restoreFailed": "Öğeler geri yüklenemedi.",
+      "restoreConflict": "{path} konumunda zaten bir öğe var. Silinen öğe çöp kutusunda kaldı.",
+      "itemCount": "{count} öğe"
     }
   },
   "undoHistory": {

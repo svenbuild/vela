@@ -1464,9 +1464,6 @@
       "network": "Rete",
       "trash": "Cestino"
     },
-    "placeholder": {
-      "notYet": "Non ancora disponibile."
-    },
     "searchFolder": "Cerca in {name}",
     "details": "Dettagli",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "Nessuna foto o video trovato.",
       "itemCount": "{count} elemento | {count} elementi",
       "sourceLimit": "Alcuni elementi della galleria non sono visualizzati."
+    },
+    "trash": {
+      "originalLocation": "Posizione originale",
+      "dateDeleted": "Data di eliminazione",
+      "itemType": "Tipo di elemento",
+      "restoreSelected": "Ripristina gli elementi selezionati",
+      "restoreAll": "Ripristina tutti gli elementi",
+      "emptyAction": "Svuota il cestino",
+      "emptyConfirm": "Eliminare definitivamente tutti gli elementi del cestino? Questa azione non può essere annullata.",
+      "empty": "Il cestino è vuoto.",
+      "readFailed": "Impossibile leggere il cestino.",
+      "watchFailed": "Impossibile monitorare le modifiche al cestino.",
+      "restoreFailed": "Impossibile ripristinare gli elementi.",
+      "restoreConflict": "Esiste già un elemento in {path}. L’elemento eliminato è ancora nel cestino.",
+      "itemCount": "{count} elemento | {count} elementi"
     }
   },
   "undoHistory": {

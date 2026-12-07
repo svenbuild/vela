@@ -1464,9 +1464,6 @@
       "network": "Omrežje",
       "trash": "Koš"
     },
-    "placeholder": {
-      "notYet": "Še ni na voljo."
-    },
     "searchFolder": "Išči v {name}",
     "details": "Podrobnosti",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "Ni fotografij ali videoposnetkov.",
       "itemCount": "Število elementov: {count}",
       "sourceLimit": "Prikazani niso vsi elementi galerije."
+    },
+    "trash": {
+      "originalLocation": "Prvotno mesto",
+      "dateDeleted": "Datum izbrisa",
+      "itemType": "Vrsta elementa",
+      "restoreSelected": "Obnovi izbrane elemente",
+      "restoreAll": "Obnovi vse elemente",
+      "emptyAction": "Izprazni koš",
+      "emptyConfirm": "Ali želite trajno izbrisati vse elemente v košu? Tega dejanja ni mogoče razveljaviti.",
+      "empty": "Koš je prazen.",
+      "readFailed": "Vsebine koša ni bilo mogoče prebrati.",
+      "watchFailed": "Sprememb v košu ni bilo mogoče spremljati.",
+      "restoreFailed": "Elementov ni bilo mogoče obnoviti.",
+      "restoreConflict": "Na mestu {path} že obstaja element. Izbrisani element ostaja v košu.",
+      "itemCount": "Število elementov: {count}"
     }
   },
   "undoHistory": {

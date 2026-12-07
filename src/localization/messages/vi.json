@@ -1464,9 +1464,6 @@
       "network": "Mạng",
       "trash": "Thùng rác"
     },
-    "placeholder": {
-      "notYet": "Chưa khả dụng."
-    },
     "searchFolder": "Tìm trong {name}",
     "details": "Chi tiết",
     "home": {
@@ -1489,6 +1486,21 @@
       "empty": "Không tìm thấy ảnh hoặc video.",
       "itemCount": "{count} mục",
       "sourceLimit": "Một số mục trong thư viện ảnh chưa được hiển thị."
+    },
+    "trash": {
+      "originalLocation": "Vị trí ban đầu",
+      "dateDeleted": "Ngày xóa",
+      "itemType": "Loại mục",
+      "restoreSelected": "Khôi phục các mục đã chọn",
+      "restoreAll": "Khôi phục tất cả các mục",
+      "emptyAction": "Dọn sạch thùng rác",
+      "emptyConfirm": "Xóa vĩnh viễn tất cả các mục trong thùng rác? Không thể hoàn tác thao tác này.",
+      "empty": "Thùng rác trống.",
+      "readFailed": "Không thể đọc nội dung thùng rác.",
+      "watchFailed": "Không thể theo dõi các thay đổi trong thùng rác.",
+      "restoreFailed": "Không thể khôi phục các mục.",
+      "restoreConflict": "Đã có một mục tại {path}. Mục đã xóa vẫn còn trong thùng rác.",
+      "itemCount": "{count} mục"
     }
   },
   "undoHistory": {
