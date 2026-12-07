@@ -67,7 +67,7 @@ describe('Gallery listing cache', () => {
           entries: [],
           truncated: false,
         }));
-    const running = getGalleryListing('/pictures');
+    void getGalleryListing('/pictures');
     const first = getGalleryListing('/pictures', true, true);
     const second = getGalleryListing('/pictures', true, true);
     await new Promise(resolve => setTimeout(resolve, 0));
