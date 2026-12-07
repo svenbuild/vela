@@ -26,6 +26,7 @@
 | Topic | Decision | Why |
 | --- | --- | --- |
 | App ID | `io.github.svenbuild.Vela` | The Linux desktop entry and AppStream metadata use a reverse-DNS ID under the owner's namespace. |
+| Linux package name | The deb and rpm are named `vela-file-manager` (`src-tauri/tauri.linux.conf.json` sets it as the Linux product name), with files under `/usr/share/licenses/vela-file-manager` and `/usr/share/vela-file-manager`. The binary stays `/usr/bin/vela`, and everything visible (menus, window titles, tray, autostart entry) says Vela. Windows and Nix keep `vela` (owner, 2026-12-07). | Vela Desktop (velade.org) already ships a package named `vela`, so apt and dnf could treat both apps as the same package. |
 | Pane cap | 16 | Owner asked for a cap between 10 and 20. |
 | Webview on Linux | WebKitGTK (Tauri default). The Chromium (CEF) variant is removed. | The CEF runtime is a stub in this checkout and doubles the build matrix. |
 | Background search maintenance | The main window initializes search and schedules idle rescans. Search status polls during scans, and the idle reindex timer runs only while auto-reindex is enabled. | Auxiliary windows share the native index. One scheduler avoids duplicate work and timers. |

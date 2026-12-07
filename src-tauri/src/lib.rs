@@ -59,6 +59,8 @@ mod windows_print_view_webview;
 use serde::Serialize;
 use tauri::{Emitter, Manager};
 
+/// Shown name. The Linux product name is the package name `vela-file-manager`.
+pub(crate) const APP_NAME: &str = "Vela";
 const VELA_AUTOSTART_CLI_FLAG: &str = "--vela-autostart";
 const AUXILIARY_WINDOW_RELEASE_EVENT: &str = "auxiliary-window:release";
 const PRINT_VIEW_NATIVE_CLOSE_REQUESTED_EVENT: &str = "print-view:native-close-requested";
@@ -414,6 +416,7 @@ pub fn run() {
     if !app_dirs::is_portable() {
         builder = builder.plugin(
             tauri_plugin_autostart::Builder::new()
+                .app_name(APP_NAME)
                 .args([VELA_AUTOSTART_CLI_FLAG])
                 .build(),
         );

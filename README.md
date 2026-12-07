@@ -74,6 +74,9 @@ Vela offers new versions from inside the app.
 ```sh
 sudo apt install ./Vela-<version>-linux.deb
 ```
+
+The package is named `vela-file-manager`. Remove it with
+`sudo apt remove vela-file-manager`.
 </details>
 
 <details>
@@ -82,6 +85,9 @@ sudo apt install ./Vela-<version>-linux.deb
 ```sh
 sudo dnf install ./Vela-<version>-linux.rpm
 ```
+
+The package is named `vela-file-manager`. Remove it with
+`sudo dnf remove vela-file-manager`.
 </details>
 
 <details>

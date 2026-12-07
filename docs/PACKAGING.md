@@ -14,7 +14,10 @@ and run `npm ci` for the native bundles.
 
 Run `npm run tauri:build:linux` to build all three Linux bundles. The AppImage
 build uses a separate Tauri config so it gets a visible desktop entry.
-Tauri places packages in `src-tauri/target/release/bundle/`. The flake calls
+Tauri places packages in `src-tauri/target/release/bundle/`. On Linux,
+[tauri.linux.conf.json](../src-tauri/tauri.linux.conf.json) names the packages
+`vela-file-manager` and keeps the binary at `/usr/bin/vela`, because another
+project already ships a package called `vela`. The flake calls
 [package.nix](../package.nix) and puts the executable at `result/bin/vela`.
 
 Both the deb and rpm recommend Bubblewrap. The deb also recommends

@@ -19,13 +19,16 @@ static CLOSE_REQUESTS: AtomicU64 = AtomicU64::new(0);
 #[cfg(windows)]
 const CLOSE_ANSWER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 
+/// "Vela – v1.0.0". Not the product name, which is `vela-file-manager` on Linux.
+fn app_title<R: Runtime>(app: &AppHandle<R>) -> String {
+    format!("{} – v{}", crate::APP_NAME, app.package_info().version)
+}
+
 fn build_tray_menu<R: Runtime>(
     app: &AppHandle<R>,
     shortcut_hint: Option<&str>,
 ) -> tauri::Result<Menu<R>> {
-    let app_version = app.package_info().version.to_string();
-    let app_name = app.package_info().name.to_string();
-    let main_title_text = format!("{} – v{}", app_name, app_version);
+    let main_title_text = app_title(app);
 
     let show_text = match shortcut_hint {
         Some(hint) => format!("Open window ({})", hint),
@@ -56,9 +59,7 @@ fn build_tray_menu<R: Runtime>(
 }
 
 pub fn setup_system_tray(app: &AppHandle) -> tauri::Result<()> {
-    let app_version = app.package_info().version.to_string();
-    let app_name = app.package_info().name.to_string();
-    let tooltip_text = format!("{} – v{}", app_name, app_version);
+    let tooltip_text = app_title(app);
 
     let menu = build_tray_menu(app, None)?;
 
