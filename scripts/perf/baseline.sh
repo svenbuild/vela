@@ -27,13 +27,28 @@ import sys
 home = Path(sys.argv[1])
 for name in ("Documents", "Downloads", "Desktop", "Pictures", "Music", "Videos"):
     (home / name).mkdir(parents=True, exist_ok=True)
-large = home / "fixture"
-if not large.exists():
-    temporary = home / "fixture-building"
+for name, count in (("fixture", 110_000), ("fixture10k", 10_000)):
+    folder = home / name
+    if not folder.exists():
+        temporary = home / f"{name}-building"
+        temporary.mkdir(exist_ok=True)
+        for i in range(count):
+            (temporary / f"file_{i:06d}.txt").touch()
+        temporary.rename(folder)
+# An everyday folder: 20 subfolders and 180 small files of mixed types.
+projects = home / "Projects"
+if not projects.exists():
+    temporary = home / "Projects-building"
     temporary.mkdir(exist_ok=True)
-    for i in range(110_000):
-        (temporary / f"file_{i:06d}.txt").touch()
-    temporary.rename(large)
+    for i in range(20):
+        sub = temporary / f"folder_{i:02d}"
+        sub.mkdir(exist_ok=True)
+        for j in range(5):
+            (sub / f"note_{j}.txt").write_text("note\n")
+    extensions = ("txt", "md", "rs", "ts", "json", "toml", "csv", "log", "sh")
+    for i in range(180):
+        (temporary / f"item_{i:03d}.{extensions[i % len(extensions)]}").write_text("x" * (i * 37))
+    temporary.rename(projects)
 PY
 
 # Seed only the scan boundary. Each other setting uses the app's defaults.

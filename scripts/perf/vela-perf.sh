@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run Vela in a private Xvfb, D-Bus session and XDG profile.
 #   PERF_DISPLAY=:178 vela-perf.sh start <unique-binary> <profile-dir> <home-dir> [args...]
+#   PERF_DISPLAY=:178 vela-perf.sh ui <unique-binary> <profile-dir> <home-dir>
 #   vela-perf.sh open <profile-dir> <path>
 #   vela-perf.sh screenshot <profile-dir> <output.xwd>
 #   vela-perf.sh stop <profile-dir>
@@ -42,30 +43,34 @@ stop() {
   fi
 }
 
+start_xvfb() {
+  local profile=$1 fixture_home=$2 display=${PERF_DISPLAY:?Set PERF_DISPLAY to an unused display, for example :178}
+  if [[ ! $display =~ ^:([2-9]|[1-9][0-9]+)$ || -e /tmp/.X11-unix/X${display#:} || -e /tmp/.X${display#:}-lock ]]; then
+    echo "Display must be an unused private X server: $display" >&2
+    exit 1
+  fi
+  profile_env "$profile" "$fixture_home" "$display"
+  printf '%s\n' "$fixture_home" >"$profile/home"
+  printf '%s\n' "$display" >"$profile/display"
+  trap 'stop "$profile"' EXIT
+  setsid Xvfb "$display" -screen 0 1600x1000x24 -noreset -nolisten tcp -displayfd 3 \
+    3>"$profile/xvfb.ready" >"$profile/xvfb.log" 2>&1 &
+  echo $! >"$profile/xvfb.pid"
+  for _ in $(seq 100); do
+    [[ -s "$profile/xvfb.ready" ]] && break
+    kill -0 "$(cat "$profile/xvfb.pid")"
+    sleep 0.05
+  done
+  [[ $(cat "$profile/xvfb.ready") = "${display#:}" ]]
+}
+
 case $1 in
   start)
     bin=$(realpath "$2") profile=$(realpath "$3") fixture_home=$(realpath "$4")
     shift 4
-    display=${PERF_DISPLAY:?Set PERF_DISPLAY to an unused display, for example :178}
-    if [[ ! $display =~ ^:([2-9]|[1-9][0-9]+)$ || -e /tmp/.X11-unix/X${display#:} || -e /tmp/.X${display#:}-lock ]]; then
-      echo "Display must be an unused private X server: $display" >&2
-      exit 1
-    fi
+    start_xvfb "$profile" "$fixture_home"
     xwd=$(xwd_path)
-    profile_env "$profile" "$fixture_home" "$display"
-    printf '%s\n' "$fixture_home" >"$profile/home"
-    printf '%s\n' "$display" >"$profile/display"
-    trap 'stop "$profile"' EXIT
-    setsid Xvfb "$display" -screen 0 1600x1000x24 -noreset -nolisten tcp -displayfd 3 \
-      3>"$profile/xvfb.ready" >"$profile/xvfb.log" 2>&1 &
-    echo $! >"$profile/xvfb.pid"
-    for _ in $(seq 100); do
-      [[ -s "$profile/xvfb.ready" ]] && break
-      kill -0 "$(cat "$profile/xvfb.pid")"
-      sleep 0.05
-    done
-    [[ $(cat "$profile/xvfb.ready") = "${display#:}" ]]
-    PATH="$(dirname "$xwd"):$PATH" python3 "$HERE/procstat.py" paint "$display" 60 >"$profile/paint.txt" &
+    PATH="$(dirname "$xwd"):$PATH" python3 "$HERE/procstat.py" paint "$DISPLAY" 60 >"$profile/paint.txt" &
     echo $! >"$profile/paint.pid"
     # shellcheck disable=SC2016
     setsid dbus-run-session -- bash -c 'echo "$DBUS_SESSION_BUS_ADDRESS" >"$0/bus"; exec "$@"' "$profile" "$bin" "$@" \
@@ -80,6 +85,15 @@ case $1 in
     echo "$app" >"$profile/app.pid"
     echo "$profile/app.pid"
     trap - EXIT
+    ;;
+  ui)
+    # Time UI actions through WebDriver (needs tauri-driver and WebKitWebDriver).
+    bin=$(realpath "$2") profile=$(realpath "$3") fixture_home=$(realpath "$4")
+    start_xvfb "$profile" "$fixture_home"
+    if ! dbus-run-session -- node "$HERE/ui-probe.mjs" "$bin" "$fixture_home" "$profile" 2>"$profile/ui.log"; then
+      tail -n 20 "$profile/ui.log" >&2
+      exit 1
+    fi
     ;;
   open)
     profile=$2 path=$3
