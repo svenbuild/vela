@@ -43,6 +43,7 @@ type NavPaneItem = {
   driveMetadata?: DriveEntryMetadata;
   unmountedDrive?: DriveInfo;
   tag?: string;
+  tooltip?: string;
   meter?: {
     lit: number;
     alarm: boolean;
@@ -115,8 +116,9 @@ function getDriveItem(drive: DriveInfo): NavPaneItem {
     icon: getDriveIconComponent(driveMetadata),
     driveMetadata,
     path: drive.path,
-    // Windows names already say where the share is, and its file system says little (NTFS)
+    // Windows names leave out the server, so the tooltip shows the share; its file system says little (NTFS)
     tag: drive.drive_type === 'Network' && !platform.isWindows ? drive.file_system : undefined,
+    tooltip: drive.drive_type === 'Network' && platform.isWindows && drive.device_path ? drive.device_path : undefined,
     meter: drive.drive_type === 'Network'
       ? undefined
       : {
@@ -315,7 +317,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
                 </span>
               </button>
             </TooltipTrigger>
-            <TooltipContent>{{ getPathDisplayValue(item.path ?? '') }}</TooltipContent>
+            <TooltipContent>{{ item.tooltip ?? getPathDisplayValue(item.path ?? '') }}</TooltipContent>
           </Tooltip>
         </component>
       </template>
