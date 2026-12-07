@@ -18,6 +18,7 @@ const {
   getDirEntryMock,
   globalSearchInitOnLaunchMock,
   globalShortcutsInitMock,
+  webviewLabel,
   hideWindowMock,
   initAutoCheckMock,
   invokeMock,
@@ -54,6 +55,7 @@ const {
   getDirEntryMock: vi.fn(),
   globalSearchInitOnLaunchMock: vi.fn(),
   globalShortcutsInitMock: vi.fn(),
+  webviewLabel: { value: 'main' },
   hideWindowMock: vi.fn(),
   initAutoCheckMock: vi.fn(),
   invokeMock: vi.fn(),
@@ -130,13 +132,13 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 vi.mock('@tauri-apps/api/webviewWindow', () => ({
   getCurrentWebviewWindow: () => ({
-    label: 'main',
+    label: webviewLabel.value,
   }),
 }));
 
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({
-    label: 'main',
+    label: webviewLabel.value,
     show: showWindowMock,
     hide: hideWindowMock,
     setFocus: setFocusMock,
@@ -343,6 +345,7 @@ describe('useInit startup restoration', () => {
     getDirEntryMock.mockReset().mockResolvedValue(null);
     globalSearchInitOnLaunchMock.mockReset().mockResolvedValue(undefined);
     globalShortcutsInitMock.mockReset().mockResolvedValue(undefined);
+    webviewLabel.value = 'main';
     hideWindowMock.mockReset().mockResolvedValue(undefined);
     initAutoCheckMock.mockReset().mockResolvedValue(undefined);
     invokeMock.mockReset();
@@ -671,6 +674,21 @@ describe('useInit startup restoration', () => {
     await backgroundTasksPromise;
 
     expect(callOrder).toContain('globalSearch');
+  });
+
+  it('leaves background search, stats, terminals and changelog to the main window', async () => {
+    webviewLabel.value = 'quick-view';
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init, awaitBackgroundTasks } = useInit();
+    await completeInit(init, awaitBackgroundTasks);
+
+    expect(userSettingsInitMock).toHaveBeenCalled();
+    expect(quickViewEnsureMainWindowDisplayedPathListenerMock).toHaveBeenCalled();
+    expect(globalSearchInitOnLaunchMock).not.toHaveBeenCalled();
+    expect(userStatsRunDeferredMaintenanceMock).not.toHaveBeenCalled();
+    expect(terminalsInitMock).not.toHaveBeenCalled();
+    expect(checkAndShowChangelogMock).not.toHaveBeenCalled();
   });
 
   it('does not change the route when the startup page is Home', async () => {

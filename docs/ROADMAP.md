@@ -96,3 +96,14 @@ app with a screenshot (Linux; Windows where it applies).
 | All 17 languages complete | todo | |
 | Release 1.0 on GitHub | todo | |
 | Vela as default file manager on the owner's PC | todo | |
+
+## Performance
+
+| Feature | Status | Checked |
+| --- | --- | --- |
+| Main-window search maintenance and protected staging indexes | review | Startup and staging-lock regression tests |
+| Global shortcuts initialize on first registration | review | Shortcut registration tests |
+| Directory watcher waits for filesystem events or its next deadline | review | Watcher tests |
+| Smaller index writer and glibc memory trimming after commits | review | Staged-index commit test |
+| Load translations on demand | review | Runtime language switch and multilingual settings search tests |
+| Optimized release profile and reusable isolated resource probes | review | See [benchmark scripts](../scripts/perf/) |

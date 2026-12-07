@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { messages } from '@/localization/data';
+import { loadedLocaleMessages } from '@/localization/data';
 
 export const SHORTCUTS_SECTION_SEARCH_KEYS = [
   'settingsTabs.shortcuts',
@@ -50,8 +50,7 @@ function getNestedValue(obj: Record<string, unknown>, path: string): string | un
 export function getAllTranslations(key: string): string[] {
   const translations: string[] = [];
 
-  for (const locale of Object.keys(messages)) {
-    const localeMessages = messages[locale as keyof typeof messages];
+  for (const localeMessages of loadedLocaleMessages.values()) {
     const value = getNestedValue(localeMessages as Record<string, unknown>, key);
 
     if (value) {

@@ -8,19 +8,19 @@ use super::types::{
 };
 
 #[tauri::command]
-pub async fn global_search_init(app: tauri::AppHandle) -> Result<GlobalSearchStatus, String> {
+pub async fn global_search_init(app: tauri::AppHandle) -> Result<Option<GlobalSearchStatus>, String> {
     tauri::async_runtime::spawn_blocking(move || super::scan::global_search_init(app))
         .await
         .map_err(|join_error| format!("Global search init task failed: {join_error}"))?
 }
 
 #[tauri::command]
-pub fn global_search_get_status() -> Result<GlobalSearchStatus, String> {
+pub async fn global_search_get_status() -> Result<GlobalSearchStatus, String> {
     super::scan::global_search_get_status()
 }
 
 #[tauri::command]
-pub fn global_search_cancel_scan() -> Result<(), String> {
+pub async fn global_search_cancel_scan() -> Result<(), String> {
     super::scan::global_search_cancel_scan()
 }
 
@@ -42,11 +42,10 @@ pub async fn global_search_index_paths(
 
 #[tauri::command]
 pub async fn global_search_query(
-    app: tauri::AppHandle,
     query: String,
     options: GlobalSearchQueryOptions,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    super::query::global_search_query(app, query, options).await
+    super::query::global_search_query(query, options).await
 }
 
 #[tauri::command]
