@@ -81,7 +81,10 @@ fn registry_is_owned_by_launcher() -> Result<bool, String> {
     Ok(
         command_key_is_owned_by_vela(FOLDER_OPEN_COMMAND_KEY, &expected_folder)?
             && command_key_is_owned_by_vela(FOLDER_EXPLORE_COMMAND_KEY, &expected_folder)?
-            && command_key_is_owned_by_vela(OPEN_NEW_WINDOW_COMMAND_KEY, &expected_open_new_window)?,
+            && command_key_is_owned_by_vela(
+                OPEN_NEW_WINDOW_COMMAND_KEY,
+                &expected_open_new_window,
+            )?,
     )
 }
 
