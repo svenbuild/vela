@@ -352,6 +352,7 @@ fn get_icon_data_url_uncached(path: &Path, size: u16) -> Result<String, String> 
     encode_icon_to_png_data_url(icon.width, icon.height, icon.pixels)
 }
 
+#[cfg(windows)]
 pub(crate) fn get_path_icon_data_url(path: &Path, size: u16) -> Option<String> {
     get_icon_data_url_uncached(path, size).ok()
 }

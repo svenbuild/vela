@@ -74,6 +74,11 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
     if let Some(desktop_id) = default_desktop_id.as_ref() {
         seen_ids.insert(desktop_id.to_lowercase());
     }
+    // One app can ship several desktop files for one type (Okular has one per format).
+    let mut seen_names: HashSet<String> = default_program
+        .iter()
+        .map(|program| program.name.to_lowercase())
+        .collect();
 
     let mut recommended_programs: Vec<AssociatedProgram> = Vec::new();
     let mut other_programs: Vec<AssociatedProgram> = Vec::new();
@@ -100,7 +105,9 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
         }
         if let Some(program) = desktop_id_to_program(&desktop_id, false) {
             seen_ids.insert(desktop_id.to_lowercase());
-            recommended_programs.push(program);
+            if seen_names.insert(program.name.to_lowercase()) {
+                recommended_programs.push(program);
+            }
         } else {
             log::warn!(
                 "Open With Linux: recommended desktop id not resolved {}",
@@ -115,7 +122,9 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
         }
         if let Some(program) = desktop_id_to_program(&desktop_id, false) {
             seen_ids.insert(desktop_id.to_lowercase());
-            other_programs.push(program);
+            if seen_names.insert(program.name.to_lowercase()) {
+                other_programs.push(program);
+            }
         } else {
             log::warn!(
                 "Open With Linux: other desktop id not resolved {}",

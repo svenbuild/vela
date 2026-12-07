@@ -143,6 +143,7 @@ pub fn shell_path_candidates(file_path: &str) -> Vec<String> {
     candidates
 }
 
+#[cfg(windows)]
 pub fn get_program_icon(exe_path: &str) -> Option<String> {
     crate::system_icons::get_path_icon_data_url(Path::new(exe_path), 32)
 }

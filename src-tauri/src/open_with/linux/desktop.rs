@@ -3,7 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use crate::open_with::types::AssociatedProgram;
-use crate::open_with::utils::{get_program_icon, load_png_as_base64};
+use crate::open_with::utils::load_png_as_base64;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
+use base64::Engine;
 use std::collections::HashSet;
 use std::env;
 use std::fs;
@@ -393,16 +395,11 @@ fn build_program(
         .and_then(|value| value.name.clone())
         .unwrap_or_else(|| desktop_id.trim_end_matches(".desktop").to_string());
 
+    // No GTK fallback: this runs off the main thread, and GTK would only give
+    // the generic icon of an executable.
     let icon = entry
         .and_then(|value| value.icon.as_ref())
-        .and_then(|value| resolve_icon_path(value, desktop_file_path))
-        .or_else(|| {
-            entry
-                .and_then(|value| value.exec.as_ref())
-                .and_then(|value| parse_exec_command(value))
-                .and_then(|value| resolve_executable_path(&value))
-                .and_then(|value| get_program_icon(&value))
-        });
+        .and_then(|value| resolve_icon_path(value, desktop_file_path));
 
     AssociatedProgram {
         name,
@@ -480,103 +477,57 @@ fn read_desktop_entry(file_path: &Path) -> Option<DesktopEntry> {
     })
 }
 
-fn parse_exec_command(value: &str) -> Option<String> {
-    let mut token = String::new();
-    let mut in_quotes = false;
-    let mut quote_char = '\0';
+const MAX_SVG_ICON_BYTES: u64 = 256 * 1024;
 
-    for char_value in value.chars() {
-        if !in_quotes && char_value.is_whitespace() {
-            if !token.is_empty() {
-                break;
-            }
-            continue;
+fn load_icon_file(path: &Path) -> Option<String> {
+    if path.extension().is_some_and(|extension| extension == "svg") {
+        if fs::metadata(path).ok()?.len() > MAX_SVG_ICON_BYTES {
+            return None;
         }
-
-        if (char_value == '"' || char_value == '\'') && !in_quotes {
-            in_quotes = true;
-            quote_char = char_value;
-            continue;
-        }
-
-        if in_quotes && char_value == quote_char {
-            in_quotes = false;
-            continue;
-        }
-
-        token.push(char_value);
+        let data = fs::read(path).ok()?;
+        return Some(format!(
+            "data:image/svg+xml;base64,{}",
+            BASE64_STANDARD.encode(data)
+        ));
     }
-
-    if token.is_empty() {
-        None
-    } else {
-        Some(token)
-    }
+    load_png_as_base64(path)
 }
 
-fn resolve_executable_path(command: &str) -> Option<String> {
-    if command.contains('/') {
-        let path = Path::new(command);
-        if path.exists() {
-            return Some(command.to_string());
-        }
-    }
-
-    let path_var = env::var("PATH").ok()?;
-    for path_entry in path_var.split(':') {
-        let candidate = Path::new(path_entry).join(command);
-        if candidate.exists() {
-            return Some(candidate.to_string_lossy().to_string());
-        }
-    }
-
-    None
-}
-
+/// Finds a PNG or SVG app icon by absolute path, next to the desktop file, in
+/// the hicolor theme or in pixmaps.
 fn resolve_icon_path(icon_value: &str, desktop_file: Option<&PathBuf>) -> Option<String> {
     let icon_path = Path::new(icon_value);
-    if icon_path.is_absolute() && icon_path.exists() {
-        return load_png_as_base64(icon_path);
+    if icon_path.is_absolute() {
+        return load_icon_file(icon_path);
     }
 
-    let icon_name = icon_value.trim_end_matches(".png");
+    let icon_name = icon_value.trim_end_matches(".png").trim_end_matches(".svg");
+    let file_names = [format!("{icon_name}.png"), format!("{icon_name}.svg")];
+    let mut candidates: Vec<PathBuf> = Vec::new();
 
-    if let Some(desktop_path) = desktop_file {
-        if let Some(parent) = desktop_path.parent() {
-            let local_icon = parent.join(format!("{}.png", icon_name));
-            if local_icon.exists() {
-                if let Some(value) = load_png_as_base64(&local_icon) {
-                    return Some(value);
-                }
-            }
-        }
+    if let Some(parent) = desktop_file.and_then(|path| path.parent()) {
+        candidates.extend(file_names.iter().map(|name| parent.join(name)));
     }
 
-    let search_sizes = ["32x32", "48x48", "24x24", "16x16", "64x64", "128x128"];
+    let sizes = [
+        "32x32", "48x48", "24x24", "16x16", "64x64", "128x128", "scalable",
+    ];
     for base in get_icon_dirs() {
-        for size in &search_sizes {
-            let candidate = base
-                .join("icons")
-                .join("hicolor")
-                .join(size)
-                .join("apps")
-                .join(format!("{}.png", icon_name));
-            if candidate.exists() {
-                if let Some(value) = load_png_as_base64(&candidate) {
-                    return Some(value);
-                }
-            }
+        for size in sizes {
+            let apps = base.join("icons/hicolor").join(size).join("apps");
+            candidates.extend(file_names.iter().map(|name| apps.join(name)));
         }
-
-        let pixmap_candidate = base.join("pixmaps").join(format!("{}.png", icon_name));
-        if pixmap_candidate.exists() {
-            if let Some(value) = load_png_as_base64(&pixmap_candidate) {
-                return Some(value);
-            }
-        }
+        candidates.extend(
+            file_names
+                .iter()
+                .map(|name| base.join("pixmaps").join(name)),
+        );
     }
 
-    None
+    candidates
+        .iter()
+        .filter(|candidate| candidate.is_file())
+        .find_map(|candidate| load_icon_file(candidate))
 }
 
 fn get_icon_dirs() -> Vec<PathBuf> {
@@ -652,10 +603,19 @@ mod tests {
         let entry = read_desktop_entry(&desktop_file).unwrap();
         assert_eq!(entry.name.as_deref(), Some("Viewer"));
         assert_eq!(entry.icon.as_deref(), Some("viewer"));
+        assert_eq!(entry.exec.as_deref(), Some("\"/opt/file viewer\" %U"));
+    }
+
+    #[test]
+    fn finds_svg_icons_next_to_the_desktop_file() {
+        let temp = tempfile::tempdir().unwrap();
+        let desktop_file = temp.path().join("viewer.desktop");
+        fs::write(temp.path().join("viewer.svg"), "<svg/>").unwrap();
         assert_eq!(
-            parse_exec_command(entry.exec.as_deref().unwrap()).as_deref(),
-            Some("/opt/file viewer")
+            resolve_icon_path("viewer", Some(&desktop_file)).as_deref(),
+            Some("data:image/svg+xml;base64,PHN2Zy8+")
         );
+        assert_eq!(resolve_icon_path("missing", Some(&desktop_file)), None);
     }
 
     #[test]
