@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "“{name}”此后已在磁盘上更改，因此保持原样。"
+    "changedSince": "“{name}”此后已在磁盘上更改，因此保持原样。",
+    "notInTrash": "在垃圾桶中找不到“{name}”。"
   },
   "newItem": {
     "folderName": "新建文件夹",
@@ -1511,8 +1512,8 @@
       "duplicate": "重复使用",
       "exists": "名称已被占用"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} 个问题 | {n} 个问题",
+    "moreRows": "另有 {n} 个项目未显示 | 另有 {n} 个项目未显示",
+    "notRestored": "无法恢复以下项目的原名称：\n{paths}"
   }
 }

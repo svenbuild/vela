@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "«{name}» è stato modificato sul disco nel frattempo, quindi è stato lasciato com'è."
+    "changedSince": "«{name}» è stato modificato sul disco nel frattempo, quindi è stato lasciato com'è.",
+    "notInTrash": "«{name}» non è stato trovato nel cestino."
   },
   "newItem": {
     "folderName": "Nuova cartella",
@@ -1511,8 +1512,8 @@
       "duplicate": "Usato due volte",
       "exists": "Nome già in uso"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} problema | {n} problemi",
+    "moreRows": "{n} altro elemento non mostrato | altri {n} elementi non mostrati",
+    "notRestored": "Impossibile ripristinare il nome precedente di:\n{paths}"
   }
 }

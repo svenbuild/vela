@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "„{name}“ se je medtem spremenil na disku, zato je ostal nespremenjen."
+    "changedSince": "„{name}“ se je medtem spremenil na disku, zato je ostal nespremenjen.",
+    "notInTrash": "„{name}“ ni bilo mogoče najti v košu."
   },
   "newItem": {
     "folderName": "Nova mapa",
@@ -1511,8 +1512,8 @@
       "duplicate": "Uporabljeno dvakrat",
       "exists": "Ime je že zasedeno"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} težav | {n} težava | {n} težavi | {n} težav",
+    "moreRows": "Še {n} elementov ni prikazanih | Še {n} element ni prikazan | Še {n} elementa nista prikazana | Še {n} elementov ni prikazanih",
+    "notRestored": "Starega imena ni bilo mogoče vrniti za:\n{paths}"
   }
 }

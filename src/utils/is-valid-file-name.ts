@@ -9,7 +9,7 @@ const INVALID_FILE_NAME_CHARACTERS = /[<>:"/\\|?*\x00-\x1f]/;
 const WINDOWS_DEVICE_NAME = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i;
 
 function isAllowedOnWindows(name: string) {
-  return !WINDOWS_DEVICE_NAME.test(name.split('.')[0].trimEnd()) && !name.endsWith('.');
+  return !WINDOWS_DEVICE_NAME.test(name.split('.')[0].trimEnd()) && !/[. ]$/.test(name);
 }
 
 export function isValidFileName(
@@ -21,5 +21,6 @@ export function isValidFileName(
     && !INVALID_FILE_NAME_CHARACTERS.test(trimmedName)
     && trimmedName !== '.'
     && trimmedName !== '..'
-    && (!isWindows || isAllowedOnWindows(trimmedName));
+    // The exact name, as it is sent to the rename: Windows refuses a trailing space as well.
+    && (!isWindows || isAllowedOnWindows(name));
 }

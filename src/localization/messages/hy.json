@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "«{name}»-ը այդ ժամանակից ի վեր փոխվել է սկավառակի վրա, ուստի թողնվել է անփոփոխ։"
+    "changedSince": "«{name}»-ը այդ ժամանակից ի վեր փոխվել է սկավառակի վրա, ուստի թողնվել է անփոփոխ։",
+    "notInTrash": "«{name}»-ը չի գտնվել աղբարկղում։"
   },
   "newItem": {
     "folderName": "Նոր թղթապանակ",
@@ -1511,8 +1512,8 @@
       "duplicate": "Օգտագործված է երկու անգամ",
       "exists": "Անունն արդեն զբաղված է"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} խնդիր | {n} խնդիր",
+    "moreRows": "Եվս {n} տարր ցուցադրված չէ | Եվս {n} տարր ցուցադրված չէ",
+    "notRestored": "Հնարավոր չեղավ վերադարձնել հին անունը՝\n{paths}"
   }
 }

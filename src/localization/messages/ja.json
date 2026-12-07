@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "「{name}」はその後ディスク上で変更されたため、そのままにしました。"
+    "changedSince": "「{name}」はその後ディスク上で変更されたため、そのままにしました。",
+    "notInTrash": "「{name}」がゴミ箱に見つかりませんでした。"
   },
   "newItem": {
     "folderName": "新しいフォルダー",
@@ -1511,8 +1512,8 @@
       "duplicate": "重複しています",
       "exists": "既に使われている名前です"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} 件の問題 | {n} 件の問題",
+    "moreRows": "ほか {n} 個の項目は表示されていません | ほか {n} 個の項目は表示されていません",
+    "notRestored": "次の項目の元の名前に戻せませんでした:\n{paths}"
   }
 }

@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "“{name}” تب سے ڈسک پر بدل چکا ہے، اس لیے اسے ویسا ہی چھوڑ دیا گیا۔"
+    "changedSince": "“{name}” تب سے ڈسک پر بدل چکا ہے، اس لیے اسے ویسا ہی چھوڑ دیا گیا۔",
+    "notInTrash": "“{name}” ری سائیکل بن میں نہیں ملا۔"
   },
   "newItem": {
     "folderName": "نیا فولڈر",
@@ -1511,8 +1512,8 @@
       "duplicate": "دو بار استعمال ہوا",
       "exists": "نام پہلے سے استعمال میں ہے"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} مسئلہ | {n} مسائل",
+    "moreRows": "{n} مزید آئٹم نہیں دکھایا گیا | {n} مزید آئٹمز نہیں دکھائے گئے",
+    "notRestored": "ان کا پرانا نام واپس نہیں لایا جا سکا:\n{paths}"
   }
 }

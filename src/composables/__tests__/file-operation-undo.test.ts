@@ -16,6 +16,8 @@ import {
 type Fingerprint = {
   isDir: boolean;
   entries: number;
+  digest: number;
+  complete: boolean;
   size: number;
   modifiedMs: number;
 };
@@ -95,6 +97,8 @@ function file(size = 1, modifiedMs = 1): Fingerprint {
     entries: 0,
     size,
     modifiedMs,
+    digest: size * 7 + modifiedMs,
+    complete: true,
   };
 }
 
@@ -106,10 +110,18 @@ function parent(path: string) {
   return path.slice(0, path.lastIndexOf('/'));
 }
 
+/** Windows paths ("C:/...") are looked up without regard to letter case, like the volume does. */
+function fingerprintOf(path: string) {
+  const isWindowsPath = path.startsWith('C:');
+  const match = [...mocks.disk].find(([diskPath]) =>
+    diskPath === path || (isWindowsPath && diskPath.toLowerCase() === path.toLowerCase()));
+  return match?.[1] ?? null;
+}
+
 /** A tiny fake disk behind the Tauri commands the undo steps use. */
 function handleInvoke(command: string, args: Record<string, unknown>) {
   if (command === 'get_path_fingerprints') {
-    return (args.paths as string[]).map(path => mocks.disk.get(path) ?? null);
+    return (args.paths as string[]).map(fingerprintOf);
   }
 
   if (command === 'rename_item') {
@@ -130,20 +142,10 @@ function handleInvoke(command: string, args: Record<string, unknown>) {
 
   if (command === 'restore_trash_items') {
     return (args.ids as string[]).map((id) => {
-      mocks.disk.set(`/restored/${id}`, file());
+      mocks.disk.set(id.startsWith('id-of-') ? id.slice('id-of-'.length) : `/restored/${id}`, file());
       return {
         status: 'done',
         id,
-      };
-    });
-  }
-
-  if (command === 'restore_trashed_items') {
-    return (args.paths as string[]).map((path) => {
-      mocks.disk.set(path, file());
-      return {
-        status: 'done',
-        id: path,
       };
     });
   }
@@ -275,6 +277,24 @@ describe('batch rename', () => {
     expect(mocks.disk.get('/d/a.txt')?.size).toBe(1);
     await entry.redo();
     expect(mocks.disk.get('/d/a.txt')?.size).toBe(2);
+  });
+
+  it('undoes a swap that also changes the letter case on Windows', async () => {
+    seed('C:/d/b.txt', 'C:/d/a.txt');
+    const entry = createRenameEntry([
+      {
+        from: 'C:/d/A.txt',
+        to: 'C:/d/b.txt',
+      },
+      {
+        from: 'C:/d/B.txt',
+        to: 'C:/d/a.txt',
+      },
+    ]);
+
+    await entry.undo();
+    expect([...mocks.disk.keys()].sort()).toEqual(['C:/d/A.txt', 'C:/d/B.txt']);
+    expect(mocks.disk.get('C:/d/A.txt')?.size).toBe(1);
   });
 
   it('undoes a renumbering that reuses its own names', async () => {
@@ -426,11 +446,11 @@ describe('trash history', () => {
   });
 
   it('restores the items and what was stored about them', async () => {
-    const entry = createTrashEntry(['/docs/a.txt'])!;
+    const entry = createTrashEntry(['/docs/a.txt'], ['id-of-/docs/a.txt'])!;
 
     await entry.undo();
 
-    expect(mocks.invoke).toHaveBeenCalledWith('restore_trashed_items', { paths: ['/docs/a.txt'] });
+    expect(mocks.invoke).toHaveBeenCalledWith('restore_trash_items', { ids: ['id-of-/docs/a.txt'] });
     expect(mocks.restoreItems).toHaveBeenCalledWith({
       ...mocks.storedItems,
       favorites: [{ path: '/docs/a.txt' }],
@@ -443,21 +463,21 @@ describe('trash history', () => {
   });
 
   it('restores stored state for successful items despite a conflict in the batch', async () => {
-    mocks.invoke.mockImplementation(async (command: string) => (command === 'restore_trashed_items'
+    mocks.invoke.mockImplementation(async (command: string) => (command === 'restore_trash_items'
       ? [
           {
             status: 'conflict',
-            id: '/docs/a.txt',
+            id: 'one',
             path: '/docs/a.txt',
           },
           {
             status: 'done',
-            id: '/other/b',
+            id: 'two',
           },
         ]
       : []));
 
-    await expect(createTrashEntry(['/docs/a.txt', '/other/b'])!.undo()).rejects.toThrow('/docs/a.txt');
+    await expect(createTrashEntry(['/docs/a.txt', '/other/b'], ['one', 'two'])!.undo()).rejects.toThrow('/docs/a.txt');
 
     expect(mocks.restoreItems).toHaveBeenCalledWith({
       ...mocks.storedItems,
@@ -466,10 +486,24 @@ describe('trash history', () => {
     expect(mocks.restoreFolderSettings).toHaveBeenCalledWith({ '/other/b': {} });
   });
 
+  it('restores the known entries and never guesses the others', async () => {
+    const entry = createTrashEntry(['/docs/a.txt', '/other/b'], ['id-of-/docs/a.txt', null])!;
+
+    await expect(entry.undo()).rejects.toThrow('undoHistory.notInTrash:b');
+
+    expect(mocks.invoke).toHaveBeenCalledWith('restore_trash_items', { ids: ['id-of-/docs/a.txt'] });
+    expect(mocks.invoke).not.toHaveBeenCalledWith('restore_trashed_items', expect.anything());
+    expect(mocks.disk.has('/docs/a.txt')).toBe(true);
+  });
+
+  it('offers no undo when no trash entry is known', () => {
+    expect(createTrashEntry(['/docs/a.txt'], [null])).toBeNull();
+  });
+
   it('keeps stored data removed when the restore fails', async () => {
     mocks.invoke.mockRejectedValue('not found');
 
-    await expect(createTrashEntry(['/docs/a.txt'])!.undo()).rejects.toBe('not found');
+    await expect(createTrashEntry(['/docs/a.txt'], ['one'])!.undo()).rejects.toBe('not found');
     expect(mocks.restoreItems).not.toHaveBeenCalled();
   });
 });

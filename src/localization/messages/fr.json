@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "« {name} » a été modifié sur le disque depuis, il est donc laissé tel quel."
+    "changedSince": "« {name} » a été modifié sur le disque depuis, il est donc laissé tel quel.",
+    "notInTrash": "« {name} » est introuvable dans la poubelle."
   },
   "newItem": {
     "folderName": "Nouveau dossier",
@@ -1511,8 +1512,8 @@
       "duplicate": "Utilisé deux fois",
       "exists": "Nom déjà pris"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} problème | {n} problèmes",
+    "moreRows": "{n} autre élément non affiché | {n} autres éléments non affichés",
+    "notRestored": "Impossible de rétablir l’ancien nom de :\n{paths}"
   }
 }

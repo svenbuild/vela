@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "“{name}” foi alterado no disco desde então, por isso ficou como está."
+    "changedSince": "“{name}” foi alterado no disco desde então, por isso ficou como está.",
+    "notInTrash": "“{name}” não foi encontrado na lixeira."
   },
   "newItem": {
     "folderName": "Nova pasta",
@@ -1511,8 +1512,8 @@
       "duplicate": "Usado duas vezes",
       "exists": "Nome já em uso"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} problema | {n} problemas",
+    "moreRows": "Mais {n} item não mostrado | Mais {n} itens não mostrados",
+    "notRestored": "Não foi possível recuperar o nome antigo de:\n{paths}"
   }
 }

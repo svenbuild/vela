@@ -374,28 +374,7 @@ fn copy_file_once(source: &Path, dest: &Path) -> std::io::Result<u64> {
 }
 
 fn copy_file_resilient(source: &Path, dest: &Path) -> std::io::Result<u64> {
-    #[cfg(windows)]
-    {
-        for attempt in 0u32..6 {
-            if attempt > 0 {
-                std::thread::sleep(std::time::Duration::from_millis(20 * attempt as u64));
-            }
-            match copy_file_once(source, dest) {
-                Ok(bytes) => return Ok(bytes),
-                Err(err) => {
-                    let transient = matches!(err.raw_os_error(), Some(32) | Some(33) | Some(5),);
-                    if !transient || attempt == 5 {
-                        return Err(err);
-                    }
-                }
-            }
-        }
-        unreachable!()
-    }
-    #[cfg(not(windows))]
-    {
-        copy_file_once(source, dest)
-    }
+    retry_transient(|| copy_file_once(source, dest))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -452,10 +431,8 @@ fn copy_top_level_leaf(source: &Path, dest: &Path) -> Result<(), String> {
 }
 
 fn copy_dir_recursive(source: &Path, destination: &Path) -> Result<(), String> {
-    if !destination.exists() {
-        fs::create_dir_all(destination)
-            .map_err(|error| format!("{}: {}", destination.display(), error))?;
-    }
+    // Never copies into a folder that is already there: an undo trashes what the copy made.
+    fs::create_dir(destination).map_err(|error| format!("{}: {}", destination.display(), error))?;
 
     let entries: Vec<_> = fs::read_dir(source)
         .map_err(|error| format!("{}: {}", source.display(), error))?
@@ -492,10 +469,8 @@ fn copy_dir_recursive_keep_going(
         return Err(CANCELLED_MESSAGE.to_string());
     }
 
-    if !destination.exists() {
-        fs::create_dir_all(destination)
-            .map_err(|error| format!("{}: {}", destination.display(), error))?;
-    }
+    // Never copies into a folder that is already there: an undo trashes what the copy made.
+    fs::create_dir(destination).map_err(|error| format!("{}: {}", destination.display(), error))?;
 
     let entries: Vec<_> = fs::read_dir(source)
         .map_err(|error| format!("{}: {}", source.display(), error))?
@@ -889,9 +864,147 @@ fn should_fallback_to_copy_delete(error: &std::io::Error, source: &Path, dest: &
     }
 }
 
-/// Moves one item and never replaces what is at `dest`. On another volume it copies first and
-/// deletes from the source only what was copied and did not change meanwhile.
-fn move_entry(source: &Path, dest: &Path) -> Result<(), String> {
+/// Identity and change times of an item. A different stamp means the item was replaced or
+/// changed since the stamp was taken.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct SourceStamp {
+    identity: (u64, u64),
+    size: u64,
+    modified: i128,
+    changed: i128,
+}
+
+#[cfg(unix)]
+fn source_stamp(path: &Path) -> Option<SourceStamp> {
+    use std::os::unix::fs::MetadataExt;
+
+    let metadata = fs::symlink_metadata(path).ok()?;
+    let nanos =
+        |seconds: i64, nanoseconds: i64| seconds as i128 * 1_000_000_000 + nanoseconds as i128;
+    Some(SourceStamp {
+        identity: (metadata.dev(), metadata.ino()),
+        size: metadata.size(),
+        modified: nanos(metadata.mtime(), metadata.mtime_nsec()),
+        changed: nanos(metadata.ctime(), metadata.ctime_nsec()),
+    })
+}
+
+#[cfg(windows)]
+#[repr(C)]
+#[derive(Default)]
+struct ByHandleFileInformation {
+    file_attributes: u32,
+    creation_time: [u32; 2],
+    last_access_time: [u32; 2],
+    last_write_time: [u32; 2],
+    volume_serial_number: u32,
+    file_size_high: u32,
+    file_size_low: u32,
+    number_of_links: u32,
+    file_index_high: u32,
+    file_index_low: u32,
+}
+
+#[cfg(windows)]
+fn source_stamp(path: &Path) -> Option<SourceStamp> {
+    const FILE_READ_ATTRIBUTES: u32 = 0x80;
+    const SHARE_ALL: u32 = 0x7;
+    const OPEN_EXISTING: u32 = 3;
+    const BACKUP_SEMANTICS_AND_REPARSE_POINT: u32 = 0x0200_0000 | 0x0020_0000;
+
+    let wide = wide_path(path);
+    let handle = unsafe {
+        CreateFileW(
+            wide.as_ptr(),
+            FILE_READ_ATTRIBUTES,
+            SHARE_ALL,
+            std::ptr::null_mut(),
+            OPEN_EXISTING,
+            BACKUP_SEMANTICS_AND_REPARSE_POINT,
+            std::ptr::null_mut(),
+        )
+    };
+    if invalid_handle(handle) {
+        return None;
+    }
+    let mut info = ByHandleFileInformation::default();
+    let read = unsafe { GetFileInformationByHandle(handle, &mut info) };
+    unsafe { CloseHandle(handle) };
+    let join = |high: u32, low: u32| ((high as u64) << 32) | low as u64;
+    (read != 0).then(|| SourceStamp {
+        identity: (
+            info.volume_serial_number as u64,
+            join(info.file_index_high, info.file_index_low),
+        ),
+        size: join(info.file_size_high, info.file_size_low),
+        modified: join(info.last_write_time[1], info.last_write_time[0]) as i128,
+        changed: 0,
+    })
+}
+
+#[cfg(not(any(unix, windows)))]
+fn source_stamp(path: &Path) -> Option<SourceStamp> {
+    let metadata = fs::symlink_metadata(path).ok()?;
+    Some(SourceStamp {
+        identity: (0, 0),
+        size: metadata.len(),
+        modified: metadata
+            .modified()
+            .ok()?
+            .duration_since(UNIX_EPOCH)
+            .ok()?
+            .as_nanos() as i128,
+        changed: 0,
+    })
+}
+
+/// What a move to another volume copied: the sources go only once the copy is in place, and only
+/// those that are still the item that was copied.
+#[derive(Default)]
+struct CopiedForMove {
+    created: bool,
+    files: Vec<(PathBuf, SourceStamp)>,
+    folders: Vec<PathBuf>,
+}
+
+/// A move that has arrived at its target. A renamed source is gone; a copied one is still there.
+enum StagedMove {
+    Renamed,
+    Copied(CopiedForMove),
+}
+
+fn copy_for_move(source: &Path, dest: &Path, copied: &mut CopiedForMove) -> Result<(), String> {
+    if is_cancel_requested() {
+        return Err(CANCELLED_MESSAGE.to_string());
+    }
+    if entry_kind(source) != EntryKind::Dir {
+        let stamp = source_stamp(source)
+            .ok_or_else(|| format!("{}: the item cannot be read", source.display()))?;
+        copy_leaf(source, dest)?;
+        copied.created = true;
+        if source_stamp(source).as_ref() != Some(&stamp) {
+            return Err(format!(
+                "{} changed while it was moved, so it was not moved",
+                source.display()
+            ));
+        }
+        copied.files.push((source.to_path_buf(), stamp));
+        return Ok(());
+    }
+
+    fs::create_dir(dest).map_err(|error| format!("{}: {}", dest.display(), error))?;
+    copied.created = true;
+    copied.folders.push(source.to_path_buf());
+    for entry in fs::read_dir(source).map_err(|error| format!("{}: {}", source.display(), error))? {
+        let entry = entry.map_err(|error| format!("{}: {}", source.display(), error))?;
+        copy_for_move(&entry.path(), &dest.join(entry.file_name()), copied)?;
+    }
+    Ok(())
+}
+
+/// Brings one item to `dest` without replacing anything there and without deleting the source
+/// yet: a rename on the same volume, otherwise a full copy. A failed copy is removed again.
+fn stage_move(source: &Path, dest: &Path) -> Result<StagedMove, String> {
     start_progress_item(source);
     // A pause can end with a cancel; the rename must not run then.
     if is_cancel_requested() {
@@ -901,47 +1014,61 @@ fn move_entry(source: &Path, dest: &Path) -> Result<(), String> {
     match rename_exclusive(source, dest) {
         Ok(()) => {
             finish_progress_item();
-            Ok(())
+            Ok(StagedMove::Renamed)
         }
         Err(error) if should_fallback_to_copy_delete(&error, source, dest) => {
-            move_by_copy(source, dest)
+            let mut copied = CopiedForMove::default();
+            match copy_for_move(source, dest, &mut copied) {
+                Ok(()) => Ok(StagedMove::Copied(copied)),
+                Err(error) => {
+                    // Nothing was deleted yet, so the partial copy is all that goes.
+                    if copied.created {
+                        let _ = remove_dir_or_file(dest);
+                    }
+                    Err(error)
+                }
+            }
         }
         Err(error) => Err(format!("{}: {}", dest.display(), error)),
     }
 }
 
-fn move_by_copy(source: &Path, dest: &Path) -> Result<(), String> {
-    if entry_kind(source) != EntryKind::Dir {
-        let before = path_fingerprint(source);
-        copy_leaf(source, dest)?;
-        if path_fingerprint(source) != before {
-            return Err(format!(
-                "{} changed while it was moved, so it was kept in both places",
-                source.display()
-            ));
-        }
-        return remove_dir_or_file(source);
-    }
-
-    fs::create_dir(dest).map_err(|error| format!("{}: {}", dest.display(), error))?;
-    let mut last_error = None;
-    for entry in fs::read_dir(source).map_err(|error| format!("{}: {}", source.display(), error))? {
+/// Deletes the sources of a copied move that did not change since they were copied.
+fn delete_moved_sources(copied: &CopiedForMove) -> Result<(), String> {
+    let mut first_error = None;
+    for (path, stamp) in &copied.files {
         if is_cancel_requested() {
             return Err(CANCELLED_MESSAGE.to_string());
         }
-        let entry = entry.map_err(|error| format!("{}: {}", source.display(), error))?;
-        match move_by_copy(&entry.path(), &dest.join(entry.file_name())) {
-            Err(error) if error == CANCELLED_MESSAGE => return Err(error),
-            Err(error) => last_error = Some(error),
-            Ok(()) => {}
+        let removed = if source_stamp(path).as_ref() == Some(stamp) {
+            remove_dir_or_file(path)
+        } else {
+            Err("it changed after it was copied, so it was kept in both places".to_string())
+        };
+        if let Err(error) = removed {
+            first_error.get_or_insert(format!("{}: {}", path.display(), error));
         }
     }
-
-    match last_error {
-        Some(error) => Err(error),
-        // Fails when something new appeared in the folder meanwhile; that stays.
-        None => fs::remove_dir(source).map_err(|error| format!("{}: {}", source.display(), error)),
+    for folder in copied.folders.iter().rev() {
+        // Fails when something stayed or appeared in the folder meanwhile; that stays.
+        if let Err(error) = fs::remove_dir(folder) {
+            first_error.get_or_insert(format!("{}: {}", folder.display(), error));
+        }
     }
+    first_error.map_or(Ok(()), Err)
+}
+
+fn finish_move(staged: StagedMove) -> Result<(), String> {
+    match staged {
+        StagedMove::Renamed => Ok(()),
+        StagedMove::Copied(copied) => delete_moved_sources(&copied),
+    }
+}
+
+/// Moves one item and never replaces what is at `dest`. On another volume it copies first and
+/// deletes from the source only what was copied and did not change meanwhile.
+fn move_entry(source: &Path, dest: &Path) -> Result<(), String> {
+    finish_move(stage_move(source, dest)?)
 }
 
 /// Replace only swaps like with like; a file never replaces a folder or the other way round.
@@ -963,20 +1090,126 @@ fn free_sibling_path(dest: &Path) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("No free temporary name in {}", parent.display()))
 }
 
-/// Puts a finished temporary item in place of `dest`.
-fn swap_into_place(temporary: &Path, dest: &Path) -> Result<(), String> {
-    let swapped = if entry_kind(dest) == EntryKind::Dir {
-        remove_dir_or_file(dest)
-            .and_then(|()| fs::rename(temporary, dest).map_err(|error| error.to_string()))
-    } else {
-        fs::rename(temporary, dest).map_err(|error| error.to_string())
-    };
-    swapped.map_err(|error| {
+#[cfg(windows)]
+const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+
+/// Hides a temporary name in Explorer. Returns whether it was hidden here, so the attribute can
+/// be taken off again once the item has its real name.
+fn hide_temporary(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        let wide = wide_path(path);
+        let attributes = unsafe { GetFileAttributesW(wide.as_ptr()) };
+        attributes != u32::MAX
+            && attributes & FILE_ATTRIBUTE_HIDDEN == 0
+            && unsafe { SetFileAttributesW(wide.as_ptr(), attributes | FILE_ATTRIBUTE_HIDDEN) } != 0
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        false
+    }
+}
+
+fn unhide(path: &Path, hidden_here: bool) {
+    #[cfg(windows)]
+    if hidden_here {
+        let wide = wide_path(path);
+        let attributes = unsafe { GetFileAttributesW(wide.as_ptr()) };
+        if attributes != u32::MAX {
+            unsafe { SetFileAttributesW(wide.as_ptr(), attributes & !FILE_ATTRIBUTE_HIDDEN) };
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (path, hidden_here);
+}
+
+/// Windows refuses some file actions for a moment while a scanner or indexer has the file open.
+fn retry_transient<T>(mut action: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    #[cfg(windows)]
+    {
+        let mut attempt = 0u64;
+        loop {
+            match action() {
+                Err(error) if attempt < 5 && matches!(error.raw_os_error(), Some(5 | 32 | 33)) => {
+                    attempt += 1;
+                    std::thread::sleep(Duration::from_millis(20 * attempt));
+                }
+                result => return result,
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        action()
+    }
+}
+
+/// Renames a file over another file in one step, so `dest` is never missing.
+fn replace_file(from: &Path, dest: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        const MOVEFILE_REPLACE_EXISTING: u32 = 0x1;
+        let (from_wide, dest_wide) = (wide_path(from), wide_path(dest));
+        retry_transient(|| {
+            let moved = unsafe {
+                MoveFileExW(
+                    from_wide.as_ptr(),
+                    dest_wide.as_ptr(),
+                    MOVEFILE_REPLACE_EXISTING,
+                )
+            };
+            if moved == 0 {
+                Err(std::io::Error::last_os_error())
+            } else {
+                Ok(())
+            }
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        fs::rename(from, dest)
+    }
+}
+
+/// Puts a finished temporary item in place of `dest`. `dest` must still be the kind the user
+/// agreed to replace, and the old item goes only once the new one is in place.
+fn publish_replacement(temporary: &Path, dest: &Path, folder: bool) -> Result<(), String> {
+    let at_dest = |error: &dyn std::fmt::Display| format!("{}: {}", dest.display(), error);
+    match entry_kind(dest) {
+        EntryKind::Missing => return rename_exclusive(temporary, dest).map_err(|e| at_dest(&e)),
+        EntryKind::Leaf if !folder => {
+            return replace_file(temporary, dest).map_err(|e| at_dest(&e))
+        }
+        EntryKind::Dir if folder => {}
+        _ => {
+            return Err(at_dest(
+                &"it is no longer the kind of item that was to be replaced",
+            ))
+        }
+    }
+
+    let aside = free_sibling_path(dest)?;
+    rename_exclusive(dest, &aside).map_err(|error| at_dest(&error))?;
+    let hidden = hide_temporary(&aside);
+    if let Err(error) = rename_exclusive(temporary, dest) {
+        return Err(match rename_exclusive(&aside, dest) {
+            Ok(()) => {
+                unhide(dest, hidden);
+                at_dest(&error)
+            }
+            Err(_) => format!(
+                "{}: {error}. The old item is at {}",
+                dest.display(),
+                aside.display()
+            ),
+        });
+    }
+    remove_dir_or_file(&aside).map_err(|error| {
         format!(
-            "{}: {} (the new item is at {})",
+            "{}: the replaced item could not be removed and is at {}: {error}",
             dest.display(),
-            error,
-            temporary.display()
+            aside.display()
         )
     })
 }
@@ -985,25 +1218,57 @@ fn swap_into_place(temporary: &Path, dest: &Path) -> Result<(), String> {
 /// an error leaves the old item as it was.
 fn copy_replacing(source: &Path, dest: &Path) -> Result<(), String> {
     ensure_replace_allowed(source, dest)?;
+    let folder = entry_kind(source) == EntryKind::Dir;
     let temporary = free_sibling_path(dest)?;
-    let copied = if entry_kind(source) == EntryKind::Dir {
+    let copied = if folder {
         copy_dir_recursive(source, &temporary)
     } else {
         copy_leaf(source, &temporary)
     };
-    if let Err(error) = copied {
+    let published = copied.and_then(|()| {
+        let hidden = hide_temporary(&temporary);
+        publish_replacement(&temporary, dest, folder).map(|()| unhide(dest, hidden))
+    });
+    if published.is_err() {
+        // The source is still there, so the temporary copy is not needed.
         let _ = remove_dir_or_file(&temporary);
-        return Err(error);
     }
-    swap_into_place(&temporary, dest)
+    published
 }
 
-/// Like `copy_replacing`: the item arrives under a free name and replaces `dest` at the end.
+/// Takes a staged move back after it could not be put in place.
+fn unstage_move(
+    staged: StagedMove,
+    source: &Path,
+    temporary: &Path,
+    hidden: bool,
+) -> Result<(), String> {
+    let undone = match staged {
+        // The source is still there.
+        StagedMove::Copied(_) => remove_dir_or_file(temporary),
+        StagedMove::Renamed => rename_exclusive(temporary, source)
+            .map(|()| unhide(source, hidden))
+            .map_err(|error| error.to_string()),
+    };
+    undone.map_err(|error| format!("{error}. The moved item is at {}", temporary.display()))
+}
+
+/// Like `copy_replacing`: the item arrives under a free name and replaces `dest` at the end. On
+/// another volume the source stays until the new item is in place.
 fn move_replacing(source: &Path, dest: &Path) -> Result<(), String> {
     ensure_replace_allowed(source, dest)?;
+    let folder = entry_kind(source) == EntryKind::Dir;
     let temporary = free_sibling_path(dest)?;
-    move_entry(source, &temporary)?;
-    swap_into_place(&temporary, dest)
+    let staged = stage_move(source, &temporary)?;
+    let hidden = hide_temporary(&temporary);
+    if let Err(error) = publish_replacement(&temporary, dest, folder) {
+        return Err(match unstage_move(staged, source, &temporary, hidden) {
+            Ok(()) => error,
+            Err(stranded) => format!("{error}. {stranded}"),
+        });
+    }
+    unhide(dest, hidden);
+    finish_move(staged)
 }
 
 fn moved_path_pair(from: &Path, to: &Path) -> MovedPathPair {
@@ -1342,10 +1607,8 @@ pub(crate) fn copy_items_impl(
                     }
                     ConflictResolution::Replace => {
                         match copy_replacing(source, &initial_dest) {
-                            Ok(()) => {
-                                copied_count += 1;
-                                copied_paths.push(moved_path_pair(source, &initial_dest));
-                            }
+                            // Not reported: undo of a copy only trashes items the copy created.
+                            Ok(()) => copied_count += 1,
                             Err(error) if error == CANCELLED_MESSAGE => cancelled = true,
                             Err(error) => {
                                 failed_count += 1;
@@ -1877,10 +2140,11 @@ fn rename_exclusive_linux(from: &Path, to: &Path) -> std::io::Result<()> {
         return Ok(());
     }
     let error = std::io::Error::last_os_error();
-    // Some file systems have no RENAME_NOREPLACE. For a file, linking fails as well when the
-    // name is taken, so link and unlink does the same.
+    // Some file systems have no RENAME_NOREPLACE. For anything but a folder (files, links and
+    // other special entries), linking fails as well when the name is taken, so link and unlink
+    // does the same.
     let unsupported = matches!(error.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS));
-    if unsupported && fs::symlink_metadata(from).is_ok_and(|metadata| metadata.is_file()) {
+    if unsupported && fs::symlink_metadata(from).is_ok_and(|metadata| !metadata.is_dir()) {
         fs::hard_link(from, to)?;
         return fs::remove_file(from);
     }
@@ -2024,6 +2288,15 @@ extern "system" {
     fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
 
     fn MoveFileExW(existing_name: *const u16, new_name: *const u16, flags: u32) -> i32;
+
+    fn GetFileAttributesW(file_name: *const u16) -> u32;
+
+    fn SetFileAttributesW(file_name: *const u16, attributes: u32) -> i32;
+
+    fn GetFileInformationByHandle(
+        file: *mut std::ffi::c_void,
+        information: *mut ByHandleFileInformation,
+    ) -> i32;
 
     #[allow(clippy::type_complexity)]
     fn CopyFileExW(
@@ -2262,9 +2535,13 @@ fn rename_case_only(source: &Path, dest: &Path, new_name: &str) -> FileOperation
     )
 }
 
-fn rename_without_conflict(source: &Path, dest: &Path) -> FileOperationResult {
-    match fs::rename(source, dest) {
+/// One atomic rename that fails instead of replacing an item that is there or appears meanwhile.
+fn rename_without_conflict(source: &Path, dest: &Path, new_name: &str) -> FileOperationResult {
+    match rename_exclusive(source, dest) {
         Ok(()) => rename_succeeded(),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            rename_name_already_exists(new_name)
+        }
         Err(error) => rename_failed(error.to_string()),
     }
 }
@@ -2337,9 +2614,17 @@ pub fn rename_item(source_path: String, new_name: String) -> FileOperationResult
 
     let dest_path = parent.join(&new_name);
     let new_name_os = OsStr::new(&new_name);
-    let case_insensitive = volume_is_case_insensitive(parent);
+    // Only a change of letter case needs the folder listing; any other rename is one atomic
+    // step, so a batch of many items does not read the folder for every item.
+    let case_only = source_name != new_name_os
+        && names_equal_case_insensitive(source_name, new_name_os)
+        && volume_is_case_insensitive(parent);
+    if !case_only {
+        return rename_without_conflict(source, &dest_path, &new_name);
+    }
+
     let conflict = match read_directory_names(parent) {
-        Ok(names) => classify_rename_conflict(&names, source_name, new_name_os, case_insensitive),
+        Ok(names) => classify_rename_conflict(&names, source_name, new_name_os, true),
         Err(_) => {
             classify_unreadable_directory_rename(source, &dest_path, source_name, new_name_os)
         }
@@ -2356,7 +2641,7 @@ pub fn rename_item(source_path: String, new_name: String) -> FileOperationResult
             } else if path_entry_exists(&dest_path) {
                 rename_name_already_exists(&new_name)
             } else {
-                rename_without_conflict(source, &dest_path)
+                rename_without_conflict(source, &dest_path, &new_name)
             }
         }
     }
@@ -2552,52 +2837,67 @@ pub struct PathFingerprint {
     pub entries: u64,
     pub size: u64,
     pub modified_ms: Option<u64>,
+    /// Covers the name, kind, size and time of every entry; 53 bits so JavaScript keeps it exact.
+    pub digest: u64,
+    /// False when part of a folder could not be read; such a fingerprint never counts as unchanged.
+    pub complete: bool,
 }
 
-/// A file: its size and time. A folder: its whole tree (entries, bytes and the sum of all
-/// times, so any changed time shows), because editing a file inside does not change the
-/// folder's own time.
+fn entry_digest(relative: &Path, metadata: &fs::Metadata) -> u64 {
+    use std::hash::{Hash, Hasher};
+
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    relative.hash(&mut hasher);
+    (metadata.is_dir(), metadata.file_type().is_symlink()).hash(&mut hasher);
+    metadata.len().hash(&mut hasher);
+    metadata.modified().ok().hash(&mut hasher);
+    hasher.finish()
+}
+
+/// A file: its size and time. A folder: its own time plus its whole tree, because editing a
+/// file inside does not change the folder's own time.
 fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
     let metadata = fs::symlink_metadata(path).ok()?;
-    if !metadata.is_dir() {
-        return Some(PathFingerprint {
-            is_dir: false,
-            entries: 0,
-            size: metadata.len(),
-            modified_ms: metadata.modified().ok().and_then(system_time_to_unix_ms),
-        });
-    }
-
     let mut fingerprint = PathFingerprint {
-        is_dir: true,
+        is_dir: metadata.is_dir(),
         entries: 0,
-        size: 0,
-        modified_ms: None,
+        size: if metadata.is_dir() { 0 } else { metadata.len() },
+        modified_ms: metadata.modified().ok().and_then(system_time_to_unix_ms),
+        digest: entry_digest(Path::new(""), &metadata),
+        complete: true,
     };
-    let mut pending = vec![path.to_path_buf()];
-    while let Some(directory) = pending.pop() {
-        let Ok(entries) = fs::read_dir(&directory) else {
+    let mut pending = if metadata.is_dir() {
+        vec![PathBuf::new()]
+    } else {
+        Vec::new()
+    };
+    while let Some(relative) = pending.pop() {
+        let Ok(entries) = fs::read_dir(path.join(&relative)) else {
+            fingerprint.complete = false;
             continue;
         };
-        for entry in entries.flatten() {
-            let Ok(child) = entry.metadata() else {
+        for entry in entries {
+            let Ok((child, child_metadata)) = entry.and_then(|child| {
+                let child_metadata = child.metadata()?;
+                Ok((child, child_metadata))
+            }) else {
+                fingerprint.complete = false;
                 continue;
             };
+            let child_relative = relative.join(child.file_name());
             fingerprint.entries += 1;
-            if child.is_dir() {
-                pending.push(entry.path());
+            if child_metadata.is_dir() {
+                pending.push(child_relative.clone());
             } else {
-                fingerprint.size += child.len();
+                fingerprint.size += child_metadata.len();
             }
-            let modified = child.modified().ok().and_then(system_time_to_unix_ms);
-            fingerprint.modified_ms = Some(
-                fingerprint
-                    .modified_ms
-                    .unwrap_or(0)
-                    .wrapping_add(modified.unwrap_or(0)),
-            );
+            // A sum, so the order of the listing does not matter.
+            fingerprint.digest = fingerprint
+                .digest
+                .wrapping_add(entry_digest(&child_relative, &child_metadata));
         }
     }
+    fingerprint.digest &= (1 << 53) - 1;
     Some(fingerprint)
 }
 
@@ -3947,13 +4247,13 @@ mod tests {
         write_file(&dest, b"old");
 
         assert!(move_entry(&source, &dest).is_err());
-        assert!(move_by_copy(&source, &dest).is_err());
+        assert!(copy_for_move(&source, &dest, &mut CopiedForMove::default()).is_err());
         assert_eq!(read_file(&dest), b"old");
         assert_eq!(read_file(&source), b"new");
     }
 
     #[test]
-    fn move_by_copy_moves_a_tree_and_keeps_a_taken_target() {
+    fn a_copied_move_keeps_a_taken_target_and_deletes_sources_last() {
         let temp = tempdir().unwrap();
         let source = temp.path().join("folder");
         write_file(&source.join("a.txt"), b"a");
@@ -3961,14 +4261,105 @@ mod tests {
         let taken = temp.path().join("taken");
         write_file(&taken.join("a.txt"), b"other");
 
-        assert!(move_by_copy(&source, &taken).is_err());
-        assert_eq!(read_file(&source.join("a.txt")), b"a");
+        let mut refused = CopiedForMove::default();
+        assert!(copy_for_move(&source, &taken, &mut refused).is_err());
+        assert!(!refused.created);
         assert_eq!(read_file(&taken.join("a.txt")), b"other");
 
         let target = temp.path().join("moved");
-        move_by_copy(&source, &target).unwrap();
+        let mut copied = CopiedForMove::default();
+        copy_for_move(&source, &target, &mut copied).unwrap();
+        assert_eq!(read_file(&source.join("a.txt")), b"a");
+        delete_moved_sources(&copied).unwrap();
         assert!(!source.exists());
         assert_eq!(read_file(&target.join("sub").join("b.txt")), b"b");
+    }
+
+    #[test]
+    fn a_copied_move_keeps_a_source_that_changed_or_was_swapped() {
+        let temp = tempdir().unwrap();
+        let changed = temp.path().join("changed.txt");
+        let swapped = temp.path().join("swapped.txt");
+        write_file(&changed, b"one");
+        write_file(&swapped, b"one");
+        let mut copied = CopiedForMove::default();
+        copy_for_move(&changed, &temp.path().join("changed copy"), &mut copied).unwrap();
+        copy_for_move(&swapped, &temp.path().join("swapped copy"), &mut copied).unwrap();
+
+        write_file(&changed, b"two!");
+        let modified = fs::metadata(&swapped).unwrap().modified().unwrap();
+        fs::remove_file(&swapped).unwrap();
+        write_file(&temp.path().join("placeholder"), b"x");
+        write_file(&swapped, b"one");
+        File::options()
+            .write(true)
+            .open(&swapped)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+
+        assert!(delete_moved_sources(&copied).is_err());
+        assert_eq!(read_file(&changed), b"two!");
+        assert_eq!(read_file(&swapped), b"one");
+    }
+
+    #[test]
+    fn a_cancel_stops_before_any_source_is_deleted() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        write_file(&source, b"a");
+        let mut copied = CopiedForMove::default();
+        copy_for_move(&source, &temp.path().join("b.txt"), &mut copied).unwrap();
+
+        let cancel = Arc::new(AtomicBool::new(true));
+        let _scope = CancelScope::enter(Some(&cancel));
+        assert_eq!(
+            delete_moved_sources(&copied),
+            Err(CANCELLED_MESSAGE.to_string())
+        );
+        assert_eq!(read_file(&source), b"a");
+    }
+
+    #[test]
+    fn a_folder_replace_keeps_the_old_folder_until_the_new_one_is_in_place() {
+        let temp = tempdir().unwrap();
+        let dest = temp.path().join("folder");
+        write_file(&dest.join("old.txt"), b"old");
+        let temporary = temp.path().join("staged");
+        write_file(&temporary.join("new.txt"), b"new");
+
+        publish_replacement(&temporary, &dest, true).unwrap();
+
+        assert_eq!(read_file(&dest.join("new.txt")), b"new");
+        assert!(!dest.join("old.txt").exists());
+        assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_replace_refuses_a_destination_that_changed_its_kind() {
+        let temp = tempdir().unwrap();
+        let dest = temp.path().join("item");
+        write_file(&dest.join("keep.txt"), b"keep");
+        let temporary = temp.path().join("staged");
+        write_file(&temporary, b"file");
+
+        assert!(publish_replacement(&temporary, &dest, false).is_err());
+        assert_eq!(read_file(&dest.join("keep.txt")), b"keep");
+        assert_eq!(read_file(&temporary), b"file");
+    }
+
+    #[test]
+    fn a_staged_move_goes_back_to_its_source() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        write_file(&source, b"a");
+        let temporary = temp.path().join("staged");
+
+        let staged = stage_move(&source, &temporary).unwrap();
+        unstage_move(staged, &source, &temporary, false).unwrap();
+
+        assert_eq!(read_file(&source), b"a");
+        assert!(!temporary.exists());
     }
 
     #[test]
@@ -4080,6 +4471,29 @@ mod tests {
         set_modified(1_600_000_100);
 
         assert_ne!(path_fingerprint(&folder), Some(before));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn folder_fingerprint_notices_a_rename_and_an_unreadable_part() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp = tempdir().unwrap();
+        let folder = temp.path().join("folder");
+        write_file(&folder.join("a.txt"), b"one");
+        let before = path_fingerprint(&folder).unwrap();
+        assert!(before.complete);
+
+        fs::rename(folder.join("a.txt"), folder.join("b.txt")).unwrap();
+        let renamed = path_fingerprint(&folder).unwrap();
+        assert_ne!(renamed.digest, before.digest);
+
+        let locked = folder.join("locked");
+        fs::create_dir(&locked).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        let unreadable = path_fingerprint(&folder).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(!unreadable.complete);
     }
 
     #[test]

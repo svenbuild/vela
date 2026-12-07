@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "«{name}» از آن زمان روی دیسک تغییر کرده است، پس همان‌طور باقی ماند."
+    "changedSince": "«{name}» از آن زمان روی دیسک تغییر کرده است، پس همان‌طور باقی ماند.",
+    "notInTrash": "«{name}» در زباله‌دان پیدا نشد."
   },
   "newItem": {
     "folderName": "پوشه جدید",
@@ -1511,8 +1512,8 @@
       "duplicate": "دو بار استفاده شده",
       "exists": "این نام قبلاً استفاده شده"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} مشکل | {n} مشکل",
+    "moreRows": "{n} مورد دیگر نشان داده نشده است | {n} مورد دیگر نشان داده نشده است",
+    "notRestored": "نام قبلی این موارد بازگردانده نشد:\n{paths}"
   }
 }

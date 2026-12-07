@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "„{name}“ wurde seitdem auf dem Datenträger geändert und bleibt deshalb unverändert."
+    "changedSince": "„{name}“ wurde seitdem auf dem Datenträger geändert und bleibt deshalb unverändert.",
+    "notInTrash": "„{name}“ wurde im Papierkorb nicht gefunden."
   },
   "newItem": {
     "folderName": "Neuer Ordner",

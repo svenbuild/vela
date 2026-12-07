@@ -47,37 +47,62 @@ pub(crate) use platform::delete as delete_to_trash;
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) use platform::restore_paths;
 
-/// The newest trash entry of each original path. Read right after a delete, it is the entry
-/// that delete made, so a later undo restores exactly that one.
+/// The trash entries that may belong to `paths`: id and original path. Only entries with one of
+/// the file names are read in full, so a big trash does not slow every delete.
 #[cfg(any(target_os = "linux", windows))]
-pub(crate) fn newest_trash_ids(paths: &[String]) -> Vec<Option<String>> {
-    let entries = platform::list_entries().unwrap_or_default();
-    newest_ids_by_original_path(entries, paths)
+fn named_trash_entries(paths: &[String]) -> Vec<(String, std::path::PathBuf)> {
+    let names: Vec<_> = paths
+        .iter()
+        .filter_map(|path| Path::new(path).file_name())
+        .collect();
+    platform::entries_named(&names).unwrap_or_default()
+}
+
+/// The ids in the trash for these paths, read right before they are deleted.
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) fn trash_ids_before(paths: &[String]) -> std::collections::HashSet<String> {
+    named_trash_entries(paths)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect()
+}
+
+/// The trash entry each deleted path made: the one id that was not there before. When that is
+/// not clear, `None`, so an undo never restores an older item of the same name.
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) fn new_trash_ids(
+    paths: &[String],
+    before: &std::collections::HashSet<String>,
+) -> Vec<Option<String>> {
+    pick_new_ids(named_trash_entries(paths), before, paths)
 }
 
 #[cfg(any(target_os = "linux", windows))]
-fn newest_ids_by_original_path(entries: Vec<TrashEntry>, paths: &[String]) -> Vec<Option<String>> {
+fn pick_new_ids(
+    entries: Vec<(String, std::path::PathBuf)>,
+    before: &std::collections::HashSet<String>,
+    paths: &[String],
+) -> Vec<Option<String>> {
     use crate::delete_job::original_path_key;
 
-    let mut newest: std::collections::HashMap<String, (i64, String)> =
+    let mut new_ids: std::collections::HashMap<String, Vec<String>> =
         std::collections::HashMap::new();
-    for entry in entries {
-        let Some(original) = entry.original_path else {
-            continue;
-        };
-        let key = original_path_key(Path::new(&original));
-        let date = entry.deletion_date.unwrap_or(i64::MIN);
-        if newest.get(&key).is_none_or(|(current, _)| date > *current) {
-            newest.insert(key, (date, entry.id));
+    for (id, original) in entries {
+        if !before.contains(&id) {
+            new_ids
+                .entry(original_path_key(&original))
+                .or_default()
+                .push(id);
         }
     }
     paths
         .iter()
-        .map(|path| {
-            newest
-                .remove(&original_path_key(Path::new(path)))
-                .map(|(_, id)| id)
-        })
+        .map(
+            |path| match new_ids.remove(&original_path_key(Path::new(path))) {
+                Some(mut ids) if ids.len() == 1 => ids.pop(),
+                _ => None,
+            },
+        )
         .collect()
 }
 #[cfg(windows)]
@@ -233,29 +258,29 @@ pub async fn empty_trash(app: AppHandle) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    fn entry(id: &str, original: &str, date: i64) -> TrashEntry {
-        TrashEntry {
-            id: id.into(),
-            name: "a.txt".into(),
-            original_path: Some(original.into()),
-            deletion_date: Some(date),
-            size: None,
-            item_count: None,
-            is_dir: false,
-        }
+    fn entry(id: &str, original: &str) -> (String, std::path::PathBuf) {
+        (id.into(), original.into())
     }
 
     #[test]
-    fn picks_the_newest_entry_of_each_deleted_path() {
-        let ids = newest_ids_by_original_path(
+    fn picks_only_an_entry_that_the_delete_made() {
+        let before = ["old".to_string()].into_iter().collect();
+        let ids = pick_new_ids(
             vec![
-                entry("old", "/d/a.txt", 1),
-                entry("new", "/d/a.txt", 5),
-                entry("other", "/d/b.txt", 9),
+                entry("old", "/d/a.txt"),
+                entry("new", "/d/a.txt"),
+                entry("other", "/d/b.txt"),
+                entry("twin one", "/d/c.txt"),
+                entry("twin two", "/d/c.txt"),
             ],
-            &["/d/a.txt".into(), "/d/c.txt".into()],
+            &before,
+            &[
+                "/d/a.txt".into(),
+                "/d/c.txt".into(),
+                "/d/missing.txt".into(),
+            ],
         );
 
-        assert_eq!(ids, vec![Some("new".to_string()), None]);
+        assert_eq!(ids, vec![Some("new".to_string()), None, None]);
     }
 }

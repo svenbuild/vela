@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "„{name}” השתנה בדיסק מאז, ולכן הושאר כפי שהוא."
+    "changedSince": "„{name}” השתנה בדיסק מאז, ולכן הושאר כפי שהוא.",
+    "notInTrash": "„{name}” לא נמצא באשפה."
   },
   "newItem": {
     "folderName": "תיקיה חדשה",
@@ -1511,8 +1512,8 @@
       "duplicate": "בשימוש פעמיים",
       "exists": "השם כבר תפוס"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} בעיה | {n} בעיות",
+    "moreRows": "עוד פריט {n} לא מוצג | עוד {n} פריטים לא מוצגים",
+    "notRestored": "לא ניתן היה להחזיר את השם הקודם של:\n{paths}"
   }
 }

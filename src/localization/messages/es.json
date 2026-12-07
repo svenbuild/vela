@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "«{name}» cambió en el disco desde entonces, así que se dejó como está."
+    "changedSince": "«{name}» cambió en el disco desde entonces, así que se dejó como está.",
+    "notInTrash": "No se encontró «{name}» en la papelera."
   },
   "newItem": {
     "folderName": "Nueva carpeta",
@@ -1511,8 +1512,8 @@
       "duplicate": "Usado dos veces",
       "exists": "Nombre ya en uso"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} problema | {n} problemas",
+    "moreRows": "{n} elemento más sin mostrar | {n} elementos más sin mostrar",
+    "notRestored": "No se pudo recuperar el nombre anterior de:\n{paths}"
   }
 }

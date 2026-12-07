@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "“{name}” o zamandan beri diskte değişti, bu yüzden olduğu gibi bırakıldı."
+    "changedSince": "“{name}” o zamandan beri diskte değişti, bu yüzden olduğu gibi bırakıldı.",
+    "notInTrash": "“{name}” çöp kutusunda bulunamadı."
   },
   "newItem": {
     "folderName": "Yeni klasör",
@@ -1511,8 +1512,8 @@
       "duplicate": "İki kez kullanıldı",
       "exists": "Ad zaten kullanılıyor"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} sorun | {n} sorun",
+    "moreRows": "{n} öğe daha gösterilmiyor | {n} öğe daha gösterilmiyor",
+    "notRestored": "Şu öğelerin eski adı geri getirilemedi:\n{paths}"
   }
 }

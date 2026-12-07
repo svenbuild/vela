@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "“{name}” changed on disk since then, so it was left as it is."
+    "changedSince": "“{name}” changed on disk since then, so it was left as it is.",
+    "notInTrash": "“{name}” could not be found in the trash."
   },
   "newItem": {
     "folderName": "New folder",

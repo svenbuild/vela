@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "“{name}” đã thay đổi trên ổ đĩa kể từ đó, nên được giữ nguyên."
+    "changedSince": "“{name}” đã thay đổi trên ổ đĩa kể từ đó, nên được giữ nguyên.",
+    "notInTrash": "Không tìm thấy “{name}” trong thùng rác."
   },
   "newItem": {
     "folderName": "Thư mục mới",
@@ -1511,8 +1512,8 @@
       "duplicate": "Bị dùng hai lần",
       "exists": "Tên đã được dùng"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} vấn đề | {n} vấn đề",
+    "moreRows": "Còn {n} mục không được hiển thị | Còn {n} mục không được hiển thị",
+    "notRestored": "Không thể khôi phục tên cũ của:\n{paths}"
   }
 }

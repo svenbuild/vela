@@ -415,21 +415,7 @@ fn records(directories: Vec<TrashDirectory>, include_info: bool) -> Vec<Item> {
                 }
             };
             let name = entry.file_name();
-            let id = format!(
-                "{}.{}.{}.{}.{}",
-                URL_SAFE_NO_PAD.encode(
-                    directory
-                        .path
-                        .join("info")
-                        .join(info_name(&name))
-                        .as_os_str()
-                        .as_bytes()
-                ),
-                metadata.dev(),
-                metadata.ino(),
-                metadata.ctime(),
-                metadata.ctime_nsec()
-            );
+            let id = payload_id(&directory, &name, &metadata);
             let info = if include_info {
                 payload_info(&directory, &name)
             } else {
@@ -445,6 +431,49 @@ fn records(directories: Vec<TrashDirectory>, include_info: bool) -> Vec<Item> {
         });
     }
     items
+}
+
+fn payload_id(directory: &TrashDirectory, name: &OsStr, metadata: &Metadata) -> String {
+    format!(
+        "{}.{}.{}.{}.{}",
+        URL_SAFE_NO_PAD.encode(
+            directory
+                .path
+                .join("info")
+                .join(info_name(name))
+                .as_os_str()
+                .as_bytes()
+        ),
+        metadata.dev(),
+        metadata.ino(),
+        metadata.ctime(),
+        metadata.ctime_nsec()
+    )
+}
+
+/// Id and original path of the entries whose payload is named after one of `names`; a trashed
+/// "a.txt" is stored as "a.txt" or "a.txt.2". Other entries are not read.
+pub(super) fn entries_named(names: &[&OsStr]) -> Result<Vec<(String, PathBuf)>, String> {
+    let mut found = Vec::new();
+    for directory in readable_directories()? {
+        read_payloads(&directory, |entry| {
+            let name = entry.file_name();
+            if !names
+                .iter()
+                .any(|wanted| name.as_bytes().starts_with(wanted.as_bytes()))
+            {
+                return;
+            }
+            let (Ok(metadata), Some(info)) = (
+                fs::symlink_metadata(entry.path()),
+                payload_info(&directory, &name),
+            ) else {
+                return;
+            };
+            found.push((payload_id(&directory, &name, &metadata), info.original_path));
+        });
+    }
+    Ok(found)
 }
 
 fn info_name(name: &OsStr) -> OsString {

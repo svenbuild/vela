@@ -10,7 +10,7 @@ use crate::utils::{
     remove_dir_or_file,
 };
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -141,11 +141,26 @@ pub fn recycle_bin_unavailable_paths(paths: Vec<String>) -> Vec<String> {
     crate::utils::recycle_bin_unavailable_paths(paths)
 }
 
-fn trash_ids_of(use_trash: bool, deleted_paths: &[String]) -> Vec<Option<String>> {
+/// The trash ids of these paths before the delete; see `trash_ids_of`.
+fn trash_ids_before(use_trash: bool, paths: &[String]) -> HashSet<String> {
     #[cfg(any(target_os = "linux", windows))]
     if use_trash {
-        return crate::system_integration::newest_trash_ids(deleted_paths);
+        return crate::system_integration::trash_ids_before(paths);
     }
+    let _ = paths;
+    HashSet::new()
+}
+
+fn trash_ids_of(
+    use_trash: bool,
+    deleted_paths: &[String],
+    before: &HashSet<String>,
+) -> Vec<Option<String>> {
+    #[cfg(any(target_os = "linux", windows))]
+    if use_trash {
+        return crate::system_integration::new_trash_ids(deleted_paths, before);
+    }
+    let _ = before;
     vec![None; if use_trash { deleted_paths.len() } else { 0 }]
 }
 
@@ -267,8 +282,9 @@ pub async fn start_delete_job(
     let use_trash_done = use_trash;
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
+            let before = trash_ids_before(use_trash, &paths);
             let outcome = run_delete_blocking(paths, use_trash, cancel, progress_tx);
-            let trash_ids = trash_ids_of(use_trash, &outcome.deleted_paths);
+            let trash_ids = trash_ids_of(use_trash, &outcome.deleted_paths, &before);
             (outcome, trash_ids)
         })
         .await;

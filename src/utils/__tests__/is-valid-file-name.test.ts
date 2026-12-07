@@ -9,7 +9,7 @@ import { isValidFileName } from '@/utils/is-valid-file-name';
 
 describe('isValidFileName', () => {
   it('refuses Windows device names and a trailing dot on Windows only', () => {
-    for (const name of ['CON', 'nul.txt', 'Com1', 'lpt9.tar.gz', 'aux .txt', 'name.']) {
+    for (const name of ['CON', 'nul.txt', 'Com1', 'lpt9.tar.gz', 'aux .txt', 'name.', 'name ']) {
       expect(isValidFileName(name, true), name).toBe(false);
       expect(isValidFileName(name, false), name).toBe(true);
     }

@@ -14,6 +14,7 @@ import type {
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
+import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
 import { createCreatedItemsEntry, createMoveEntry } from '@/composables/file-operation-undo';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
 import { useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
@@ -170,6 +171,15 @@ export function useCopyMoveWithConflicts() {
     const combineHistory = remainingSourcePaths.length > 0 && normalHistory !== undefined;
     let samePathCopies: MovedPathPair[] = [];
 
+    // When the second job does not run, the copies of the first keep their own undo step.
+    function recordSamePathCopies() {
+      const entry = combineHistory ? copyHistoryEntry(samePathCopies) : null;
+
+      if (entry) {
+        useUndoHistoryStore().record(entry);
+      }
+    }
+
     try {
       const samePathCopyResult = samePathSourcePaths.length > 0
         ? await copyMoveJobsStore.startJob(
@@ -186,6 +196,18 @@ export function useCopyMoveWithConflicts() {
           )
         : null;
       samePathCopies = samePathCopyResult?.moved_paths ?? [];
+
+      if (samePathCopyResult?.cancelled) {
+        recordSamePathCopies();
+        return {
+          success: false,
+          copiedCount: samePathCopyResult.copied_count ?? 0,
+          cancelled: true,
+          sourcePathIsDir,
+          movedPaths: [],
+        };
+      }
+
       const normalResult = remainingSourcePaths.length > 0
         ? await copyMoveJobsStore.startJob(
             isCopy ? 'copy' : 'move',
@@ -200,7 +222,10 @@ export function useCopyMoveWithConflicts() {
                 ? transferred => normalHistory([...samePathCopies, ...transferred])
                 : normalHistory,
             },
-          )
+          ).catch((error: unknown) => {
+            recordSamePathCopies();
+            throw error;
+          })
         : null;
       const result = normalResult ?? samePathCopyResult;
 

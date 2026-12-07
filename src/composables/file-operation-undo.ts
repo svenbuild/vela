@@ -15,16 +15,20 @@ import type { HistoryEntry } from '@/stores/runtime/undo-history';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { getParentDirectory, getPathLeafName, isSameOrDescendantPath, joinPath } from '@/utils/normalize-path';
 import type { TrashMutationResult } from '@/utils/trash';
 import { showOperationToast } from '@/utils/operation-toast';
 
-/** For a folder, size, entries and modifiedMs cover the whole tree inside it. */
+/** For a folder, entries, size and digest cover the whole tree inside it. */
 type PathFingerprint = {
   isDir: boolean;
   entries: number;
   size: number;
   modifiedMs: number | null;
+  digest: number;
+  /** False when part of a folder could not be read; then it never counts as unchanged. */
+  complete: boolean;
 };
 
 /** What a path looked like right after an operation; `null` means nothing was there. */
@@ -53,8 +57,10 @@ function isSameFingerprint(left: PathFingerprint | null, right: PathFingerprint 
     return left === right;
   }
 
-  return left.isDir === right.isDir
+  return left.complete && right.complete
+    && left.isDir === right.isDir
     && left.entries === right.entries
+    && left.digest === right.digest
     && left.size === right.size
     && left.modifiedMs === right.modifiedMs;
 }
@@ -216,13 +222,16 @@ export function createRenameEntry(renames: MovedPathPair[]): HistoryEntry {
   let statesAfter = readPathStates(renames.map(rename => rename.to));
   let statesBefore: Promise<PathState[]> = Promise.resolve([]);
 
-  /** Paths that must be free; a name the batch itself frees up on the other side does not count. */
+  /**
+   * Paths that must be free; a name the batch itself frees up on the other side does not count.
+   * Compared like the volume does, so on Windows "A" and "a" are the same name.
+   */
   function freePaths(side: 'from' | 'to') {
-    const otherSide = new Set(renames.map(rename => (side === 'from' ? rename.to : rename.from)));
+    const otherSide = new Set(renames.map(rename => normalizePathForComparison(side === 'from' ? rename.to : rename.from)));
     return missingPaths(renames
       .filter(rename => !isCaseOnlyRename(rename))
       .map(rename => rename[side])
-      .filter(path => !otherSide.has(path)));
+      .filter(path => !otherSide.has(normalizePathForComparison(path))));
   }
 
   return {
@@ -352,12 +361,23 @@ function readStoredState(paths: string[]): StoredState {
 }
 
 /** Restores items from the trash to where they were, with their favorites, tags and folder settings. */
-async function restorePaths({ paths, ids }: TrashedItems, stored: StoredState | null) {
-  const knownIds = ids.filter(id => id !== null);
-  // Without the exact entries, the newest trash entry of each path is restored.
-  const results = knownIds.length === paths.length
-    ? await invoke<TrashMutationResult[]>('restore_trash_items', { ids: knownIds })
-    : await invoke<TrashMutationResult[]>('restore_trashed_items', { paths });
+async function restorePaths(trashed: TrashedItems, stored: StoredState | null) {
+  // Only the exact entries of the delete come back; a path without one is never guessed,
+  // as that could restore an older item of the same name.
+  const known = trashed.paths.flatMap((path, index) => {
+    const id = trashed.ids[index];
+    return id
+      ? [{
+          path,
+          id,
+        }]
+      : [];
+  });
+  const paths = known.map(item => item.path);
+  const results = known.length > 0
+    ? await invoke<TrashMutationResult[]>('restore_trash_items', { ids: known.map(item => item.id) })
+    : [];
+  const unknownPaths = trashed.paths.filter((_, index) => !trashed.ids[index]);
   const restoredPaths = paths.filter((_, index) => results[index]?.status === 'done');
   const warnings = results.flatMap((result, index) =>
     result.status === 'done' ? result.warnings?.map(warning => `${paths[index]}: ${warning}`) ?? [] : [],
@@ -404,7 +424,7 @@ async function restorePaths({ paths, ids }: TrashedItems, stored: StoredState | 
     }
 
     return [];
-  });
+  }).concat(unknownPaths.map(path => i18n.global.t('undoHistory.notInTrash', { name: getPathLeafName(path) })));
 
   if (failures.length > 0) {
     throw new Error(failures.join('\n'));
@@ -437,7 +457,7 @@ export function createCreatedItemsEntry(createdPaths: string[]): HistoryEntry | 
 
 /** For items moved to the trash: undo restores them, redo trashes them again. */
 export function createTrashEntry(trashedPaths: string[], trashIds: (string | null)[] = []): HistoryEntry | null {
-  if (trashedPaths.length === 0) {
+  if (!trashIds.some(Boolean)) {
     return null;
   }
 

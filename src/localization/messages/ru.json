@@ -1484,7 +1484,8 @@
     }
   },
   "undoHistory": {
-    "changedSince": "«{name}» с тех пор изменился на диске, поэтому оставлен как есть."
+    "changedSince": "«{name}» с тех пор изменился на диске, поэтому оставлен как есть.",
+    "notInTrash": "«{name}» не найден в корзине."
   },
   "newItem": {
     "folderName": "Новая папка",
@@ -1511,8 +1512,8 @@
       "duplicate": "Используется дважды",
       "exists": "Имя уже занято"
     },
-    "problemCount": "{n} problem | {n} problems",
-    "moreRows": "{n} more item not shown | {n} more items not shown",
-    "notRestored": "Could not get back the old name of:\n{paths}"
+    "problemCount": "{n} проблем | {n} проблема | {n} проблемы | {n} проблем",
+    "moreRows": "Ещё {n} элементов не показано | Ещё {n} элемент не показан | Ещё {n} элемента не показано | Ещё {n} элементов не показано",
+    "notRestored": "Не удалось вернуть прежнее имя:\n{paths}"
   }
 }
