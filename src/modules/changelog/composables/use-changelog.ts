@@ -33,7 +33,7 @@ function parseChangelog(markdown: string): Release[] {
     const endIndex = releaseMatches[releaseIndex + 1]?.index ?? markdown.length;
     const releaseContent = markdown.slice(startIndex, endIndex).trim();
 
-    const lines = releaseContent.split('\n');
+    const lines = joinWrappedLines(releaseContent.split('\n'));
     let summary = '';
     const contents: string[] = [];
     const features: ReleaseFeature[] = [];
@@ -87,6 +87,26 @@ function parseChangelog(markdown: string): Release[] {
   }
 
   return releases;
+}
+
+/** Joins lines that only continue the paragraph or list item above (Markdown soft wraps). */
+export function joinWrappedLines(lines: string[]): string[] {
+  const joined: string[] = [];
+
+  for (const line of lines) {
+    const trimmedLine = line.trim();
+    const previous = joined.at(-1)?.trim();
+    const startsBlock = /^(-\s|#|!\[|<|---)/.test(trimmedLine);
+
+    if (trimmedLine && previous && !startsBlock && !/^(#|!\[|<|---)/.test(previous)) {
+      joined[joined.length - 1] += ` ${trimmedLine}`;
+    }
+    else {
+      joined.push(line);
+    }
+  }
+
+  return joined;
 }
 
 function parseFeature(title: string, content: string): ReleaseFeature {
