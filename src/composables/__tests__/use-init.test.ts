@@ -493,7 +493,10 @@ describe('useInit startup restoration', () => {
   });
 
   it('keeps the main window shown or hidden as it is after a webview reload', async () => {
-    vi.stubGlobal('sessionStorage', { getItem: () => '1', setItem: vi.fn() });
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => '1',
+      setItem: vi.fn(),
+    });
 
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_launch_context') {
@@ -517,7 +520,10 @@ describe('useInit startup restoration', () => {
 
   it('still shows the main window after a reload that came before the first reveal', async () => {
     const setItem = vi.fn();
-    vi.stubGlobal('sessionStorage', { getItem: () => null, setItem });
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => null,
+      setItem,
+    });
 
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_launch_context') {
