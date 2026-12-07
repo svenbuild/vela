@@ -325,6 +325,11 @@ describe('split sizes', () => {
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100);
   });
 
+  it('fits a saved ratio to px minimums without losing it', () => {
+    expect(normalizeSplitSizes([80, 20], [40, 40])).toEqual([60, 40]);
+    expect(normalizeSplitSizes([80, 20], [10, 10])).toEqual([80, 20]);
+  });
+
   it('handles huge weights and more children than the minimum allows', () => {
     expect(normalizeSplitSizes([1e308, 1e308])).toEqual([50, 50]);
     expect(normalizeSplitSizes([1e308, 1e308, Number.NaN])).toEqual([47.5, 47.5, 5]);

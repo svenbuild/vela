@@ -1534,7 +1534,7 @@ onUnmounted(() => {
 .navigator-page__panes-container {
   position: relative;
   display: flex;
-  overflow: auto;
+  overflow: hidden;
   min-width: 0;
   flex: 1;
   container-type: inline-size;
