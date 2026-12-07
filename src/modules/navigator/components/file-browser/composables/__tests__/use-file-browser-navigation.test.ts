@@ -67,6 +67,7 @@ vi.mock('@/utils/virtual-locations', async importOriginal => ({
 
 import { useFileBrowserNavigation } from '../use-file-browser-navigation';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { invoke } from '@tauri-apps/api/core';
 
 function createDirContents(path: string): DirContents {
   return {
@@ -150,27 +151,68 @@ describe('useFileBrowserNavigation history', () => {
   });
 });
 
+function createDeletedFolderTab(): Tab {
+  workspacesStoreMock.tabHistory = reactive<TabHistory>({
+    paths: ['/data/new'],
+    index: 0,
+  });
+  return reactive<Tab>({
+    id: 'tab',
+    name: 'new',
+    path: '/data/new',
+    type: 'directory',
+    filterQuery: '',
+    dirEntries: [],
+    selectedDirEntries: [],
+  });
+}
+
 describe('useFileBrowserNavigation deleted folder', () => {
   it('opens the nearest existing parent when the current folder is deleted', async () => {
-    const tab = reactive<Tab>({
-      id: 'tab',
-      name: 'new',
-      path: '/data/new',
-      type: 'directory',
-      filterQuery: '',
-      dirEntries: [],
-      selectedDirEntries: [],
-    });
-    workspacesStoreMock.tabHistory = reactive<TabHistory>({
-      paths: ['/data/new'],
-      index: 0,
-    });
+    const tab = createDeletedFolderTab();
     resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
 
     const browser = mountFileBrowser(tab);
     await browser.navigation.init();
     useWorkspacesStore().lastDeletedPaths = ['/data/new'];
     await vi.waitFor(() => expect(tab.path).toBe('/data'));
+    browser.wrapper.unmount();
+  });
+
+  it('climbs on when the parent vanishes before its read', async () => {
+    const tab = createDeletedFolderTab();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => {
+      if (path === '/data') {
+        throw new Error('gone');
+      }
+
+      return createDirContents(path);
+    });
+
+    const browser = mountFileBrowser(tab);
+    await browser.navigation.init();
+    useWorkspacesStore().lastDeletedPaths = ['/data/new'];
+    await vi.waitFor(() => expect(tab.path).toBe('/'));
+    browser.wrapper.unmount();
+  });
+
+  it('keeps a newer navigation that starts while the parent is looked up', async () => {
+    const tab = createDeletedFolderTab();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+    let finishLookup!: () => void;
+    vi.mocked(invoke).mockImplementationOnce(() => new Promise((resolve) => {
+      finishLookup = () => resolve(undefined);
+    }));
+
+    const browser = mountFileBrowser(tab);
+    await browser.navigation.init();
+    useWorkspacesStore().lastDeletedPaths = ['/data/new'];
+    await vi.waitFor(() => expect(finishLookup).toBeDefined());
+    await browser.navigation.navigateToPath('/other');
+    finishLookup();
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(tab.path).toBe('/other');
     browser.wrapper.unmount();
   });
 });

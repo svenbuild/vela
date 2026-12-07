@@ -585,21 +585,40 @@ export function useFileBrowserNavigation(
     }
   }
 
+  /** Stops when another navigation starts meanwhile, and climbs on when a parent vanishes before its read. */
   async function navigateToNearestExistingAncestor(): Promise<void> {
+    let generation = readGeneration;
+
+    function isStale(): boolean {
+      return isDisposed || readGeneration !== generation;
+    }
+
     let pathToTry = getParentOfPath(currentPath.value);
 
     while (pathToTry) {
       const pathIsAccessible = await directoryPathExists(pathToTry);
 
+      if (isStale()) {
+        return;
+      }
+
       if (pathIsAccessible) {
         await readDir(pathToTry);
-        return;
+
+        // readDir starts one read; a later one is newer navigation.
+        if (isDisposed || readGeneration !== generation + 1 || !error.value) {
+          return;
+        }
+
+        generation = readGeneration;
       }
 
       pathToTry = getParentOfPath(pathToTry);
     }
 
-    await navigateToDefaultDirectory();
+    if (!isStale()) {
+      await navigateToDefaultDirectory();
+    }
   }
 
   async function validateCurrentPath(): Promise<void> {
