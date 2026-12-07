@@ -10,7 +10,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { NetworkIcon, PlusIcon, UnplugIcon, XIcon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { useDrives } from '@/modules/home/composables';
+import MountDialog from '@/modules/home/components/mount-dialog.vue';
 import { mountNetworkShare, mountNfsLocation, showNetworkConnectionError } from '@/modules/home/utils/mount';
+import { connectNetworkLocation, networkConnections as connections } from './network-connections';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DriveInfo } from '@/types/drive-info';
@@ -20,20 +22,21 @@ import {
 import { disconnectDrive } from '@/utils/disconnect-drive';
 import { isGvfsMount } from '@/utils/normalize-path';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   active: boolean;
-  connections: Map<string, AbortController>;
-}>();
+  showConnected?: boolean;
+}>(), {
+  showConnected: true,
+});
 const emit = defineEmits<{
-  add: [];
   navigate: [path: string];
-  connect: [key: string, name: string, mount: (signal: AbortSignal) => Promise<string>];
 }>();
 const { t } = useI18n();
 const { drives, refresh } = useDrives();
 const platformStore = usePlatformStore();
 const settingsStore = useUserSettingsStore();
 const addButton = ref<InstanceType<typeof Button> | null>(null);
+const addDialogOpen = ref(false);
 const disconnecting = shallowReactive(new Set<string>());
 const nfsLocations = ref<NfsLocation[]>([]);
 
@@ -71,8 +74,16 @@ watch([() => props.active && platformStore.isLinux, nfsMountSignature], async ([
   }
 }, { immediate: true });
 
+async function connect(key: string, name: string, mount: (signal: AbortSignal) => Promise<string>) {
+  const path = await connectNetworkLocation(key, name, mount);
+
+  if (path) {
+    emit('navigate', path);
+  }
+}
+
 function connectSaved(location: NetworkLocation) {
-  emit('connect', networkLocationKey(location), networkLocationLabel(location), async signal => (
+  void connect(networkLocationKey(location), networkLocationLabel(location), async signal => (
     await mountNetworkShare(location, signal)
   ).path);
 }
@@ -119,14 +130,14 @@ defineExpose({
       size="sm"
       variant="ghost"
       class="network-locations__add"
-      @click="emit('add')"
+      @click="addDialogOpen = true"
     >
       <PlusIcon :size="16" />
       {{ t('networkLocations.add') }}
     </Button>
 
     <ul
-      v-if="networkMounts.length"
+      v-if="showConnected && networkMounts.length"
       class="network-locations__list"
       :aria-label="t('networkLocations.connected')"
     >
@@ -218,7 +229,7 @@ defineExpose({
             class="network-locations__location"
             :title="location.mount_point"
             :disabled="connections.has(location.mount_point)"
-            @click="emit('connect', location.mount_point, location.source, signal => mountNfsLocation(location.mount_point, location.source, signal))"
+            @click="connect(location.mount_point, location.source, signal => mountNfsLocation(location.mount_point, location.source, signal))"
           >
             <NetworkIcon :size="16" />
             <span>{{ location.source }}</span>
@@ -240,6 +251,11 @@ defineExpose({
         </template>
       </li>
     </ul>
+
+    <MountDialog
+      v-model:open="addDialogOpen"
+      network-only
+    />
   </div>
 </template>
 
