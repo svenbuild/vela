@@ -113,8 +113,12 @@ export function useHorizontalScrollFade(
     }
 
     const maxScrollLeft = Math.max(0, container.scrollWidth - container.clientWidth);
-    canScrollLeft.value = container.scrollLeft > edgeThreshold;
-    canScrollRight.value = container.scrollLeft < maxScrollLeft - edgeThreshold;
+    // Right to left: scrollLeft runs from 0 (start, right edge) down to -maxScrollLeft.
+    const scrolledFromLeft = getComputedStyle(container).direction === 'rtl'
+      ? container.scrollLeft + maxScrollLeft
+      : container.scrollLeft;
+    canScrollLeft.value = scrolledFromLeft > edgeThreshold;
+    canScrollRight.value = scrolledFromLeft < maxScrollLeft - edgeThreshold;
 
     animateFadeWidths(
       canScrollLeft.value ? fadeWidth : 0,

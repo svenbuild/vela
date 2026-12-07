@@ -24,7 +24,7 @@ import { useTabDrag } from '@/modules/tab-bar/composables/use-tab-drag';
 import { getScrollLeftToRevealInFadedContainer } from '@/composables/get-scroll-left-to-reveal-in-faded-container';
 import type { Pane } from '@/types/workspaces';
 import { PlusIcon } from '@lucide/vue';
-import { useEventListener } from '@vueuse/core';
+import { useEventListener, useResizeObserver } from '@vueuse/core';
 
 const { t } = useI18n();
 
@@ -68,6 +68,9 @@ watch(
     scrollActiveTabIntoView();
   },
 );
+
+// The active tab also leaves the view when the strip gets narrower or its title gets longer.
+useResizeObserver([scrollContainerRef, scrollContentRef], scrollActiveTabIntoView);
 
 function handleScrollActivity() {
   previewEnabled.value = false;

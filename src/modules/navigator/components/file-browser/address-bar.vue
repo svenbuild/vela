@@ -49,6 +49,7 @@ import {
   resolveDirectoryContents,
 } from '@/utils/virtual-locations';
 import { useDrives } from '@/modules/home/composables/use-drives';
+import { useHorizontalScrollFade } from '@/composables/use-horizontal-scroll-fade';
 import { useOpenCopiedPath } from './composables/use-open-copied-path';
 import { buildAddressBarParts } from './address-bar-parts';
 
@@ -97,12 +98,24 @@ watch(() => props.currentPath, () => {
   });
 });
 
+// Fade out the parts cut off at the edges instead of showing half a word.
+const {
+  scrollFadeClass: breadcrumbsFadeClass,
+  scrollFadeStyle: breadcrumbsFadeStyle,
+  updateScrollFade: updateBreadcrumbsFade,
+} = useHorizontalScrollFade(breadcrumbsContainerRef, { scrollContentRef: breadcrumbsInnerRef });
+
 // Keep the current folder in view when fonts load or the bar changes width.
 useResizeObserver([breadcrumbsContainerRef, breadcrumbsInnerRef], scrollBreadcrumbsToEnd);
 
 function scrollBreadcrumbsToEnd() {
-  if (breadcrumbsContainerRef.value) {
-    breadcrumbsContainerRef.value.scrollLeft = breadcrumbsContainerRef.value.scrollWidth;
+  const container = breadcrumbsContainerRef.value;
+
+  if (container) {
+    // The end is on the left in right-to-left languages, where scrollLeft is negative.
+    const isRtl = getComputedStyle(container).direction === 'rtl';
+    container.scrollLeft = isRtl ? -container.scrollWidth : container.scrollWidth;
+    updateBreadcrumbsFade();
   }
 }
 
@@ -245,9 +258,12 @@ onUnmounted(() => {
     <div
       ref="breadcrumbsContainerRef"
       class="address-bar__breadcrumbs"
+      :class="breadcrumbsFadeClass"
+      :style="breadcrumbsFadeStyle"
       data-e2e-root="address-bar-breadcrumbs"
       :data-e2e-current-path="props.currentPath ?? ''"
       @wheel="handleBreadcrumbsWheel"
+      @scroll="updateBreadcrumbsFade"
       @click="openEditor"
     >
       <div
