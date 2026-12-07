@@ -11,7 +11,7 @@ import { useLanShareStore } from '@/stores/runtime/lan-share';
 import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import type { LanShareMode, LanShareResult, LanShareSession } from '@/types/lan-share';
+import type { LanShareMode, LanShareResult } from '@/types/lan-share';
 import type { DirEntry } from '@/types/dir-entry';
 import { isValidLanShareHostName, lanShareLink } from '@/utils/lan-share';
 import { getParentDirectory } from '@/utils/normalize-path';
@@ -123,7 +123,25 @@ export function useLanShare() {
    * Starts a new share next to the running ones. The same item in the same mode is not shared
    * twice. `replaceId` swaps a running share for this one (mode switch); its link name stays.
    */
-  async function startShareWithMode(
+  /** Makes the QR code of a share; a code for a link that changed meanwhile is dropped. */
+  async function refreshQrCode(id: string) {
+    const session = lanShareStore.sessions.find(item => item.id === id);
+    if (!session) return;
+
+    const link = lanShareLink(session);
+    const qrDataUrl = await buildLanShareQrDataUrl(link);
+    const current = lanShareStore.sessions.find(item => item.id === id);
+
+    if (current && lanShareLink(current) === link) {
+      current.qrDataUrl = qrDataUrl;
+    }
+  }
+
+  /**
+   * Starts a new share next to the running ones. The same item in the same mode is not shared
+   * twice. `replaceId` swaps a running share for this one (mode switch); its link stays.
+   */
+  function startShareWithMode(
     originalPath: string,
     mode: LanShareMode,
     isFile: boolean,
@@ -135,75 +153,77 @@ export function useLanShare() {
   ) {
     const openPopover = options?.openPopover ?? true;
     const hubPaths = options?.hubPaths && options.hubPaths.length >= 2 ? options.hubPaths : undefined;
+    const replaceId = options?.replaceId;
 
-    if (!options?.replaceId && lanShareStore.findSession(originalPath, mode, hubPaths)) {
-      lanShareStore.isPopoverOpen = openPopover || lanShareStore.isPopoverOpen;
-      return;
-    }
-
-    const effectivePath = getEffectivePath(originalPath, mode, isFile);
-
-    try {
-      const result = await invoke<LanShareResult>('start_lan_share', {
-        path: effectivePath,
-        shareMode: mode,
-        hubPaths: hubPaths ?? null,
-        hostName: userSettingsStore.userSettings.lanShare.hostName,
-        replaceId: options?.replaceId ?? null,
-      });
-
-      const session: LanShareSession = {
-        id: result.id,
-        address: result.address,
-        mdnsAddress: result.mdns_address ?? undefined,
-        iosAddress: result.ios_address ?? undefined,
-        qrDataUrl: null,
-        mode,
-        sharedPath: hubPaths
-          ? t('lanShare.hubSharedSelectionCount', { count: hubPaths.length })
-          : effectivePath,
-        originalPath,
-        isFile,
-        hubPaths,
-      };
-      session.qrDataUrl = await buildLanShareQrDataUrl(lanShareLink(session));
-      lanShareStore.upsertSession(session, options?.replaceId);
-
-      if (openPopover) {
-        lanShareStore.isPopoverOpen = true;
+    return lanShareStore.enqueue(async () => {
+      if (!replaceId && lanShareStore.findSession(originalPath, mode, hubPaths)) {
+        lanShareStore.isPopoverOpen = openPopover || lanShareStore.isPopoverOpen;
+        return;
       }
-    }
-    catch (error) {
-      showErrorToast(String(error));
-    }
+
+      const effectivePath = getEffectivePath(originalPath, mode, isFile);
+
+      try {
+        const result = await invoke<LanShareResult>('start_lan_share', {
+          path: effectivePath,
+          shareMode: mode,
+          hubPaths: hubPaths ?? null,
+          hostName: userSettingsStore.userSettings.lanShare.hostName,
+          replaceId: replaceId ?? null,
+        });
+
+        lanShareStore.upsertSession({
+          id: result.id,
+          address: result.address,
+          mdnsAddress: result.mdns_address ?? undefined,
+          iosAddress: result.ios_address ?? undefined,
+          qrDataUrl: lanShareStore.sessions.find(item => item.id === replaceId)?.qrDataUrl ?? null,
+          mode,
+          sharedPath: hubPaths
+            ? t('lanShare.hubSharedSelectionCount', { count: hubPaths.length })
+            : effectivePath,
+          originalPath,
+          isFile,
+          hubPaths,
+        }, replaceId);
+
+        if (openPopover) {
+          lanShareStore.isPopoverOpen = true;
+        }
+
+        await refreshQrCode(result.id);
+      }
+      catch (error) {
+        showErrorToast(String(error));
+      }
+    });
   }
 
   async function switchLanShareMode(id: string, newMode: LanShareMode) {
     const session = lanShareStore.sessions.find(item => item.id === id);
-    if (!session || session.mode === newMode) return;
+    if (!session || session.mode === newMode || lanShareStore.isPending(id)) return;
     if (session.hubPaths && newMode === 'ftp') return;
 
-    await startShareWithMode(session.originalPath, newMode, session.isFile, {
+    await lanShareStore.whilePending(id, () => startShareWithMode(session.originalPath, newMode, session.isFile, {
       openPopover: false,
       hubPaths: session.hubPaths,
       replaceId: session.id,
-    });
+    }));
   }
 
   /** Moves the running shares to the new mDNS name; their links and QR codes change. */
-  async function applyLanShareHostName(hostName: string) {
-    if (lanShareStore.sessions.length === 0 || !isValidLanShareHostName(hostName)) return;
+  function applyLanShareHostName(hostName: string) {
+    return lanShareStore.enqueue(async () => {
+      if (lanShareStore.sessions.length === 0 || !isValidLanShareHostName(hostName)) return;
 
-    try {
-      lanShareStore.applyResults(await invoke<LanShareResult[]>('set_lan_share_host_name', { hostName }));
-
-      for (const session of lanShareStore.sessions) {
-        session.qrDataUrl = await buildLanShareQrDataUrl(lanShareLink(session));
+      try {
+        lanShareStore.applyResults(await invoke<LanShareResult[]>('set_lan_share_host_name', { hostName }));
+        await Promise.all(lanShareStore.sessions.map(session => refreshQrCode(session.id)));
       }
-    }
-    catch (error) {
-      console.error('Failed to change the LAN share host name:', error);
-    }
+      catch (error) {
+        console.error('Failed to change the LAN share host name:', error);
+      }
+    });
   }
 
   function copyLanShareAddress(value: string) {
@@ -233,25 +253,31 @@ export function useLanShare() {
   }
 
   async function stopShare(id: string) {
-    try {
-      await invoke('stop_lan_share', { id });
-    }
-    catch (error) {
-      console.error('Failed to stop LAN share:', error);
-    }
+    if (lanShareStore.isPending(id)) return;
 
-    lanShareStore.removeSession(id);
+    await lanShareStore.whilePending(id, () => lanShareStore.enqueue(async () => {
+      try {
+        await invoke('stop_lan_share', { id });
+      }
+      catch (error) {
+        console.error('Failed to stop LAN share:', error);
+      }
+
+      lanShareStore.removeSession(id);
+    }));
   }
 
-  async function stopAllShares() {
-    try {
-      await invoke('stop_all_lan_shares');
-    }
-    catch (error) {
-      console.error('Failed to stop LAN shares:', error);
-    }
+  function stopAllShares() {
+    return lanShareStore.enqueue(async () => {
+      try {
+        await invoke('stop_all_lan_shares');
+      }
+      catch (error) {
+        console.error('Failed to stop LAN shares:', error);
+      }
 
-    lanShareStore.clearSessions();
+      lanShareStore.clearSessions();
+    });
   }
 
   return {

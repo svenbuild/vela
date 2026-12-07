@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError, RwLock};
 
@@ -350,7 +350,7 @@ mod tests {
     /// Status line of a plain GET to the local server, or None when nothing listens.
     fn status_of(port: u16, path: &str) -> Option<String> {
         let mut stream =
-            std::net::TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], port))).ok()?;
+            std::net::TcpStream::connect(std::net::SocketAddr::from(([127, 0, 0, 1], port))).ok()?;
         write!(
             stream,
             "GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"

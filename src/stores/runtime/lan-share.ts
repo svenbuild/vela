@@ -13,6 +13,31 @@ function sameHubPaths(left?: string[], right?: string[]): boolean {
 export const useLanShareStore = defineStore('lan-share', () => {
   const sessions = ref<LanShareSession[]>([]);
   const isPopoverOpen = ref(false);
+  /** Shares with a running stop or mode switch; their controls are disabled. */
+  const pendingIds = ref<string[]>([]);
+  let queue: Promise<unknown> = Promise.resolve();
+
+  /** Runs the LAN share commands one at a time, in the order they were asked for. */
+  function enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const result = queue.then(task, task);
+    queue = result.catch(() => undefined);
+    return result;
+  }
+
+  function isPending(id: string) {
+    return pendingIds.value.includes(id);
+  }
+
+  async function whilePending<T>(id: string, task: () => Promise<T>): Promise<T> {
+    pendingIds.value = [...pendingIds.value, id];
+
+    try {
+      return await task();
+    }
+    finally {
+      pendingIds.value = pendingIds.value.filter(item => item !== id);
+    }
+  }
 
   /** Adds a share, or puts it in the place of `replaceId` (mode switch). */
   function upsertSession(session: LanShareSession, replaceId?: string) {
@@ -59,6 +84,10 @@ export const useLanShareStore = defineStore('lan-share', () => {
   return {
     sessions,
     isPopoverOpen,
+    pendingIds,
+    enqueue,
+    isPending,
+    whilePending,
     upsertSession,
     removeSession,
     clearSessions,

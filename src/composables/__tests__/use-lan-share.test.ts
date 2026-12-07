@@ -51,10 +51,18 @@ function fakeBackend() {
 
   mocks.invoke.mockImplementation(async (command: string, args: Record<string, unknown>) => {
     if (command === 'start_lan_share') {
-      if (args.replaceId) running.delete(args.replaceId as string);
       const base = (args.path as string).split('/').pop()!.toLowerCase();
       let id = base;
-      for (let index = 2; running.has(id); index++) id = `${base}-${index}`;
+
+      if (args.replaceId) {
+        // Like the backend: a mode switch keeps the name; a stopped share cannot be replaced.
+        if (!running.has(args.replaceId as string)) throw new Error('This share is no longer running');
+        id = args.replaceId as string;
+      }
+      else {
+        for (let index = 2; running.has(id); index++) id = `${base}-${index}`;
+      }
+
       running.add(id);
       return {
         id,
@@ -158,6 +166,74 @@ describe('useLanShare', () => {
       ['fotos', 'stream'],
       ['film.mp4', 'stream'],
     ]);
+  });
+
+  it('switching a file to FTP keeps its link', async () => {
+    fakeBackend();
+    const { startShare, switchLanShareMode } = useLanShare();
+    const store = useLanShareStore();
+
+    await startShare([entry('/tmp/film.mp4')]);
+    await switchLanShareMode('film.mp4', 'ftp');
+
+    expect(mocks.invoke).toHaveBeenLastCalledWith('start_lan_share', expect.objectContaining({
+      path: '/tmp',
+      shareMode: 'ftp',
+      replaceId: 'film.mp4',
+    }));
+    expect(store.sessions.map(session => [session.id, session.mode, lanShareLink(session)])).toEqual([
+      ['film.mp4', 'ftp', 'http://explorer.local:55000/film.mp4/'],
+    ]);
+  });
+
+  it('a second click while a switch or stop runs does nothing', async () => {
+    fakeBackend();
+    const { startShare, switchLanShareMode, stopShare } = useLanShare();
+    const store = useLanShareStore();
+
+    await startShare([entry('/tmp/Fotos', true)]);
+    mocks.invoke.mockClear();
+    const first = switchLanShareMode('fotos', 'stream');
+    expect(store.isPending('fotos')).toBe(true);
+    await Promise.all([first, switchLanShareMode('fotos', 'stream'), stopShare('fotos')]);
+
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
+    expect(store.isPending('fotos')).toBe(false);
+    expect(store.sessions.map(session => session.mode)).toEqual(['stream']);
+  });
+
+  it('runs the commands one at a time', async () => {
+    const running = fakeBackend();
+    const backend = mocks.invoke.getMockImplementation()!;
+    const order: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mocks.invoke.mockImplementation(async (command: string, args: Record<string, unknown>) => {
+      order.push(`start ${command}`);
+      if (order.length === 1) await gate;
+      const result = await backend(command, args);
+      order.push(`end ${command}`);
+      return result;
+    });
+    const { startShare, stopAllShares } = useLanShare();
+
+    const first = startShare([entry('/tmp/a.txt')]);
+    const second = stopAllShares();
+    await Promise.resolve();
+    expect(order).toEqual(['start start_lan_share']);
+    release();
+    await Promise.all([first, second]);
+
+    expect(order).toEqual([
+      'start start_lan_share',
+      'end start_lan_share',
+      'start stop_all_lan_shares',
+      'end stop_all_lan_shares',
+    ]);
+    expect(running.size).toBe(0);
+    expect(useLanShareStore().sessions).toEqual([]);
   });
 
   it('several files cannot switch to FTP', async () => {

@@ -16,7 +16,8 @@ import { lanShareLink } from '@/utils/lan-share';
 import { getPathLeafName } from '@/utils/normalize-path';
 
 const { t } = useI18n();
-const { sessions } = storeToRefs(useLanShareStore());
+const lanShareStore = useLanShareStore();
+const { sessions } = storeToRefs(lanShareStore);
 const { switchLanShareMode, stopShare, stopAllShares, copyLanShareAddress } = useLanShare();
 
 const modes: Array<{
@@ -118,7 +119,7 @@ function shareName(session: LanShareSession) {
                     class="lan-share-list__mode"
                     :class="{ 'lan-share-list__mode--active': session.mode === item.mode }"
                     :aria-pressed="session.mode === item.mode"
-                    :disabled="item.mode === 'ftp' && Boolean(session.hubPaths)"
+                    :disabled="lanShareStore.isPending(session.id) || (item.mode === 'ftp' && Boolean(session.hubPaths))"
                     @click="switchLanShareMode(session.id, item.mode)"
                   >
                     {{ t(item.label) }}
@@ -132,6 +133,7 @@ function shareName(session: LanShareSession) {
             <Button
               variant="secondary"
               size="xs"
+              :disabled="lanShareStore.isPending(session.id)"
               @click="stopShare(session.id)"
             >
               {{ t('lanShare.stopSharing') }}
