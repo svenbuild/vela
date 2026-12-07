@@ -1,6 +1,9 @@
 {
   "bundle": {
     "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      },
       "deb": {
         "desktopTemplate": null
       }

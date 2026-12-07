@@ -100,8 +100,11 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Debug build
-        run: npx tauri build --debug --no-bundle
+      - name: Debug build and AppImage
+        run: npm run tauri:build:appimage -- --debug
+
+      - name: Check AppImage media plugins
+        run: scripts/check-appimage-media.sh src-tauri/target/debug/bundle/appimage/*.AppDir
 
   windows:
     name: Rust tests and Windows build

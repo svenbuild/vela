@@ -207,6 +207,10 @@ jobs:
         if: matrix.platform == 'linux'
         run: npm run tauri:build:appimage
 
+      - name: Check AppImage media plugins
+        if: matrix.platform == 'linux'
+        run: scripts/check-appimage-media.sh src-tauri/target/release/bundle/appimage/*.AppDir
+
       - name: Stage bundles
         env:
           PLATFORM: ${{ matrix.platform }}
