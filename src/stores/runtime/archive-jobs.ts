@@ -39,6 +39,7 @@ export type StartArchiveJobRequest
     entryPaths: string[];
     destinationDir: string;
     perPathResolutions?: PathResolutionEntry[];
+    moveOut?: boolean;
   }
   | {
     kind: 'addToArchive';
@@ -48,7 +49,6 @@ export type StartArchiveJobRequest
   | {
     kind: 'deleteFromArchive';
     entryPaths: string[];
-    movedOut?: boolean;
   }
   | {
     kind: 'renameInArchive';

@@ -40,7 +40,7 @@ import {
   type CopyMoveOperationType,
 } from '@/utils/copy-move-operation';
 import { isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
-import { addToArchive, deleteArchiveEntries, extractArchiveEntries } from '@/utils/archive-changes';
+import { addToArchive, extractArchiveEntries } from '@/utils/archive-changes';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
 import { getPathDisplayName, joinPath } from '@/utils/normalize-path';
 
@@ -126,14 +126,15 @@ export function useCopyMoveWithConflicts() {
 
     const perPathResolutions = resolution?.perPathResolutions;
 
-    if (!await extractArchiveEntries(sourcePaths, destinationPath, perPathResolutions)) {
-      return outcome(false);
-    }
-
+    // A cut removes the entries from the archive in the same job, unless one was skipped.
     const removesSources = operation === 'move'
       && !perPathResolutions?.some(entry => entry.resolution === 'skip');
 
-    if (!removesSources || !await deleteArchiveEntries(sourcePaths, true)) {
+    if (!await extractArchiveEntries(sourcePaths, destinationPath, perPathResolutions, removesSources)) {
+      return outcome(false);
+    }
+
+    if (!removesSources) {
       return outcome(true);
     }
 

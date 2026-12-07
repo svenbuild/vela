@@ -8,6 +8,7 @@ import { useArchiveJobsStore, type StartArchiveJobRequest } from '@/stores/runti
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { getParentDirectory, getPathDisplayName } from '@/utils/normalize-path';
 import { isArchiveEntryPath, preparePathsForOpening } from '@/utils/archive-browse';
+import { recordRenamedPath } from '@/composables/record-renamed-path';
 
 /**
  * Runs an archive job in the status center and refreshes `changedFolder` when it worked.
@@ -34,21 +35,27 @@ async function worked(job: Promise<string | null>): Promise<boolean> {
   return await job !== null;
 }
 
-/** `movedOut`: the entries were just extracted by a move; links and special files then stay. */
-export function deleteArchiveEntries(entryPaths: string[], movedOut = false): Promise<boolean> {
+export function deleteArchiveEntries(entryPaths: string[]): Promise<boolean> {
   return worked(runArchiveJob({
     kind: 'deleteFromArchive',
     entryPaths,
-    movedOut,
   }, getParentDirectory(entryPaths[0])));
 }
 
-export function renameArchiveEntry(entryPath: string, newName: string): Promise<boolean> {
-  return worked(runArchiveJob({
+/** Renames an entry; tabs, panes and the clipboard inside it follow the new path. */
+export async function renameArchiveEntry(entryPath: string, newName: string): Promise<boolean> {
+  const newPath = await runArchiveJob({
     kind: 'renameInArchive',
     entryPath,
     newName,
-  }, getParentDirectory(entryPath)));
+  }, getParentDirectory(entryPath));
+
+  if (newPath === null) {
+    return false;
+  }
+
+  await recordRenamedPath(entryPath, newPath);
+  return true;
 }
 
 /** Returns the path of the new item ("name (2)" when the name was taken), or null. */
@@ -73,19 +80,31 @@ export async function addToArchive(folder: string, sourcePaths: string[]): Promi
   }, folder));
 }
 
-export function extractArchiveEntries(
+/**
+ * Copies entries out of their archive. `moveOut` (cut) then removes them from the archive in
+ * the same job, unless one was skipped or the archive changed meanwhile.
+ */
+export async function extractArchiveEntries(
   entryPaths: string[],
   destinationDir: string,
   perPathResolutions?: PathResolutionEntry[],
+  moveOut = false,
 ): Promise<boolean> {
-  return worked(runArchiveJob(
+  const extracted = await worked(runArchiveJob(
     {
       kind: 'extractEntries',
       entryPaths,
       destinationDir,
       perPathResolutions,
+      moveOut,
     },
     destinationDir,
     i18n.global.t('fileBrowser.archive.copyingOut'),
   ));
+
+  if (extracted && moveOut) {
+    useWorkspacesStore().handleDirectoryContentsChanged([getParentDirectory(entryPaths[0])]);
+  }
+
+  return extracted;
 }

@@ -368,6 +368,19 @@ pub(super) fn copy_into(
             return Ok(());
         };
         let mut header = entry.header().clone();
+        let records = kept_pax_records(entry)?;
+        if !records.is_empty() {
+            let mut pax = tar::Header::new_ustar();
+            pax.set_entry_type(tar::EntryType::XHeader);
+            pax.set_path("PaxHeaders/entry")
+                .and_then(|()| {
+                    pax.set_size(records.len() as u64);
+                    pax.set_mode(0o644);
+                    pax.set_cksum();
+                    builder.append(&pax, records.as_slice())
+                })
+                .map_err(|error| read_error(Some(sink), "tar entry", error))?;
+        }
         let written = if entry_type.is_hard_link() || entry_type.is_symlink() {
             let mut link = entry
                 .link_name()
@@ -390,6 +403,34 @@ pub(super) fn copy_into(
         };
         written.map_err(|error| read_error(Some(sink), "tar entry", error))
     })
+}
+
+/// The pax records of `entry` (extended attributes, ACLs, exact times and the like) without
+/// the path, link target, size and sparse layout, which the copy writes anew.
+fn kept_pax_records(entry: &mut tar::Entry<'_, TarReader<'_>>) -> Result<Vec<u8>, String> {
+    let failed = |error: &dyn std::fmt::Display| format!("Failed to read tar pax records: {}", error);
+    let mut records = Vec::new();
+    let Some(extensions) = entry.pax_extensions().map_err(|error| failed(&error))? else {
+        return Ok(records);
+    };
+    for extension in extensions {
+        let extension = extension.map_err(|error| failed(&error))?;
+        let key = extension.key().map_err(|error| failed(&error))?;
+        if matches!(key, "path" | "linkpath" | "size") || key.starts_with("GNU.sparse.") {
+            continue;
+        }
+        let value = extension.value_bytes();
+        // "<length> <key>=<value>\n", where the length counts its own digits.
+        let body = key.len() + value.len() + 3;
+        let mut length = body + 1;
+        while length != body + length.to_string().len() {
+            length = body + length.to_string().len();
+        }
+        records.extend_from_slice(format!("{} {}=", length, key).as_bytes());
+        records.extend_from_slice(value);
+        records.push(b'\n');
+    }
+    Ok(records)
 }
 
 pub enum TarEncoder {

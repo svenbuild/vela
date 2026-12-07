@@ -67,6 +67,9 @@ pub enum ArchiveJobRequest {
         entry_paths: Vec<String>,
         destination_dir: String,
         per_path_resolutions: Option<Vec<PathResolution>>,
+        /// Cut: remove the entries from the archive afterwards, unless one was skipped.
+        #[serde(default)]
+        move_out: bool,
     },
     AddToArchive {
         folder: String,
@@ -74,9 +77,6 @@ pub enum ArchiveJobRequest {
     },
     DeleteFromArchive {
         entry_paths: Vec<String>,
-        /// The entries were just extracted by a move, so links must stay.
-        #[serde(default)]
-        moved_out: bool,
     },
     RenameInArchive {
         entry_path: String,
@@ -395,11 +395,27 @@ fn run_archive_job_blocking(
             entry_paths,
             destination_dir,
             per_path_resolutions,
+            move_out,
         } => {
             let destination = PathBuf::from(normalize_path(&destination_dir));
+            let skipped = per_path_resolutions
+                .iter()
+                .flatten()
+                .any(|entry| entry.resolution == "skip");
             let conflict_resolutions = per_path_resolutions.map(path_resolution_from_entries);
-            browse::extract_entries(&entry_paths, &destination, conflict_resolutions.as_ref(), sink)?;
-            Ok(Some(normalize_path(&destination.to_string_lossy())))
+            if move_out {
+                rewrite::move_out(
+                    &entry_paths,
+                    &destination,
+                    conflict_resolutions.as_ref(),
+                    !skipped,
+                    sink,
+                )
+                .map(Some)
+            } else {
+                browse::extract_entries(&entry_paths, &destination, conflict_resolutions.as_ref(), sink)?;
+                Ok(Some(normalize_path(&destination.to_string_lossy())))
+            }
         }
         ArchiveJobRequest::AddToArchive {
             folder,
@@ -407,9 +423,8 @@ fn run_archive_job_blocking(
         } => rewrite::add(&folder, &source_paths, sink).map(Some),
         ArchiveJobRequest::DeleteFromArchive {
             entry_paths,
-            moved_out,
         } => {
-            rewrite::delete(&entry_paths, moved_out, sink).map(Some)
+            rewrite::delete(&entry_paths, sink).map(Some)
         }
         ArchiveJobRequest::RenameInArchive {
             entry_path,

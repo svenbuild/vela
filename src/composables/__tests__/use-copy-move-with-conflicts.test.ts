@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   createCreatedItemsEntry: vi.fn((...args: [string[], Promise<unknown>?]) => ({ paths: args[0] })),
   addToArchive: vi.fn(async () => true),
   extractArchiveEntries: vi.fn(async () => true),
-  deleteArchiveEntries: vi.fn(async () => true),
 }));
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
@@ -41,7 +40,6 @@ vi.mock('@/composables/file-operation-undo', () => ({
 vi.mock('@/utils/archive-changes', () => ({
   addToArchive: mocks.addToArchive,
   extractArchiveEntries: mocks.extractArchiveEntries,
-  deleteArchiveEntries: mocks.deleteArchiveEntries,
 }));
 
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
@@ -159,15 +157,14 @@ describe('copy and move with archives', () => {
       destinationDir: '/out',
       entryPaths: entries,
     });
-    expect(mocks.extractArchiveEntries).toHaveBeenCalledWith(entries, '/out', undefined);
-    expect(mocks.deleteArchiveEntries).not.toHaveBeenCalled();
+    expect(mocks.extractArchiveEntries).toHaveBeenCalledWith(entries, '/out', undefined, false);
     expect(outcome?.copiedCount).toBe(2);
   });
 
-  it('removes cut entries from the archive after extracting them', async () => {
+  it('removes cut entries from the archive in the same job', async () => {
     const outcome = await useCopyMoveWithConflicts().performCopyMoveWithConflicts(entries, '/out', 'move');
 
-    expect(mocks.deleteArchiveEntries).toHaveBeenCalledWith(entries, true);
+    expect(mocks.extractArchiveEntries).toHaveBeenCalledWith(entries, '/out', undefined, true);
     expect(outcome?.movedPaths).toEqual([
       {
         from: '/d/a.zip/x.txt',
@@ -199,8 +196,7 @@ describe('copy and move with archives', () => {
     copyMove.handleConflictResolution({ perPathResolutions });
     const outcome = await pending;
 
-    expect(mocks.extractArchiveEntries).toHaveBeenCalledWith(entries, '/out', perPathResolutions);
-    expect(mocks.deleteArchiveEntries).not.toHaveBeenCalled();
+    expect(mocks.extractArchiveEntries).toHaveBeenCalledWith(entries, '/out', perPathResolutions, false);
     expect(outcome?.movedPaths).toEqual([]);
   });
 
