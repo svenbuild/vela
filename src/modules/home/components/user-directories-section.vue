@@ -195,7 +195,7 @@ async function handleDeleteDirectory(directoryId: string) {
   border: calc(2 * var(--vela-border)) solid var(--vela-line);
   border-radius: 50%;
   border-top-color: hsl(var(--foreground));
-  animation: sigma-ui-spin 0.8s linear infinite;
+  animation: vela-ui-spin 0.8s linear infinite;
 }
 
 .user-directories-section__error {

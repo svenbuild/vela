@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="tab-bar tab-bar--compact animate-sigma-ui-fade-in">
+  <div class="tab-bar tab-bar--compact animate-vela-ui-fade-in">
     <div
       ref="scrollContainerRef"
       class="tab-bar__base-container"

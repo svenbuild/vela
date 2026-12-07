@@ -487,10 +487,10 @@ defineExpose({
     class="tree-view"
     :style="treeLayoutStyle"
   >
-    <ScrollAreaRoot class="sigma-ui-scroll-area tree-view__scroll">
+    <ScrollAreaRoot class="vela-ui-scroll-area tree-view__scroll">
       <ScrollAreaViewport
         :ref="treeVirtualList.setScrollViewportRef"
-        class="sigma-ui-scroll-area__viewport"
+        class="vela-ui-scroll-area__viewport"
         @scroll.passive="treeVirtualList.handleScroll"
       >
         <div

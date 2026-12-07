@@ -508,14 +508,14 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
   }
 
   if (fromVersion === 30 && toVersion === 31) {
-    // Sigma's default "kind" grouping became Windows-style Kind groups; Vela starts ungrouped.
+    // The old default "kind" grouping became Windows-style Kind groups; Vela starts ungrouped.
     if (await storage.get<unknown>('navigator.grouping') === 'kind') {
       await storage.set('navigator.grouping', 'none');
     }
   }
 
   if (fromVersion === 31 && toVersion === 32) {
-    // Sigma's single font became the interface font of the Appearance settings
+    // The old single font became the interface font of the Appearance settings
     const font = await storage.get<unknown>('text.font');
 
     if (typeof font === 'string' && !['', 'Space Grotesk'].includes(font.trim())
@@ -565,7 +565,7 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
   void storage;
 }
 
-/** Sigma's list/grid layout becomes Details or Large icons (the old grid cards were about 170 px wide). */
+/** The old list/grid layout becomes Details or Large icons (the old grid cards were about 170 px wide). */
 export function getViewModeFromLegacyLayout(layoutName: unknown): NavigatorViewMode {
   return layoutName === 'grid' ? 'largeIcons' : 'details';
 }
@@ -575,7 +575,7 @@ function getLegacyLayoutName(layout: unknown): unknown {
 }
 
 /**
- * Sigma's list/grid layout becomes a view mode, globally and in every folder's saved options:
+ * The old list/grid layout becomes a view mode, globally and in every folder's saved options:
  * list (and compact list) becomes Details, grid becomes Large icons. The old keys stay in the
  * file, so an older build still finds its own layout.
  */

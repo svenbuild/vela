@@ -260,7 +260,7 @@ function clearSearch() {
               @set="handleTagsReorder"
             >
               <template #item="{ item: tag }">
-                <div class="sigma-ui-command-item tag-selector__item">
+                <div class="vela-ui-command-item tag-selector__item">
                   <button
                     type="button"
                     class="tag-selector__drag-handle"
@@ -322,7 +322,7 @@ function clearSearch() {
                     v-else
                     :ref="setRenameInputRef"
                     v-model="editDraft"
-                    class="sigma-ui-input tag-selector__rename-input"
+                    class="vela-ui-input tag-selector__rename-input"
                     autofocus
                     @keydown="stopSpaceKeyPropagation"
                     @keydown.enter.prevent="commitEdit"

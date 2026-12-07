@@ -202,7 +202,7 @@ const ScrollAreaViewportStub = defineComponent({
 const ScrollBarStub = defineComponent({
   setup() {
     return () => h('div', {
-      class: 'sigma-ui-scroll-area-scrollbar',
+      class: 'vela-ui-scroll-area-scrollbar',
       tabindex: 0,
     });
   },
@@ -447,7 +447,7 @@ describe('address bar editor dialog', () => {
     const input = wrapper.get('input');
     const selectedIndexBefore = wrapper.get('[data-selected]').attributes('data-address-bar-editor-index');
     const queryBefore = (input.element as HTMLInputElement).value;
-    const scrollbar = wrapper.get('.sigma-ui-scroll-area-scrollbar');
+    const scrollbar = wrapper.get('.vela-ui-scroll-area-scrollbar');
 
     expect(wrapper.get('[role="dialog"]').attributes('data-reset-search-on-blur')).toBe('false');
 

@@ -42,6 +42,7 @@
     "tauri:cargo-update": "cd ./src-tauri && cargo update",
     "tauri:cargo-build": "npm run sync-version && cd ./src-tauri && cargo build",
     "sync-i18n": "npx tsx ./scripts/sync-i18n.js",
+    "check-i18n": "node ./scripts/check-i18n.js",
     "sync-license": "npx tsx ./scripts/sync-license.js"
   },
   "dependencies": {

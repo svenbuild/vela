@@ -119,11 +119,11 @@ async function confirmDeleteTag() {
     v-bind="getStaggerSlideUpBinding(0, DASHBOARD_CARD_ENTRANCE)"
     class="dashboard-tag-sidebar"
   >
-    <div class="sigma-ui-command-input dashboard-tag-sidebar__search">
-      <SearchIcon class="sigma-ui-command-input__icon" />
+    <div class="vela-ui-command-input dashboard-tag-sidebar__search">
+      <SearchIcon class="vela-ui-command-input__icon" />
       <input
         v-model="tagSearchQuery"
-        class="sigma-ui-command-input__field"
+        class="vela-ui-command-input__field"
         :placeholder="t('tags.searchTags')"
         :aria-label="t('tags.searchTags')"
         @keydown="stopSpaceKeyPropagation"
@@ -231,7 +231,7 @@ async function confirmDeleteTag() {
   }
 }
 
-.dashboard-tag-sidebar__search.sigma-ui-command-input {
+.dashboard-tag-sidebar__search.vela-ui-command-input {
   flex-shrink: 0;
 }
 
@@ -240,7 +240,7 @@ async function confirmDeleteTag() {
   padding: 8px;
 }
 
-.dashboard-tag-sidebar__create-button.sigma-ui-button {
+.dashboard-tag-sidebar__create-button.vela-ui-button {
   width: 100%;
   height: auto;
   min-height: 2rem;

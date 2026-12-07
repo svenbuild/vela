@@ -629,7 +629,7 @@ export function setSplitSizes(layout: PaneLayoutNode | null, splitId: string, ch
   return layout.children.some(child => setSplitSizes(child, splitId, childIds, sizes));
 }
 
-// Old Sigma format: a list of tab groups where a group holds one tab, or two tabs for a split.
+// Old format: a list of tab groups where a group holds one tab, or two tabs for a split.
 // Every group's first tab goes to pane 1, the second tab of split groups to pane 2.
 export function migrateTabGroupsToPanes(
   tabGroups: Tab[][],

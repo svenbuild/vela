@@ -481,11 +481,11 @@ onUnmounted(() => {
 </style>
 
 <style>
-.address-bar__menu.sigma-ui-dropdown-menu-content {
+.address-bar__menu.vela-ui-dropdown-menu-content {
   min-width: 200px;
 }
 
-.address-bar__menu .sigma-ui-dropdown-menu-item {
+.address-bar__menu .vela-ui-dropdown-menu-item {
   gap: var(--vela-space-4);
 }
 
@@ -494,7 +494,7 @@ onUnmounted(() => {
   align-items: center;
 }
 
-.address-bar__separator-menu.sigma-ui-dropdown-menu-content {
+.address-bar__separator-menu.vela-ui-dropdown-menu-content {
   min-width: 180px;
   max-width: 300px;
   padding: 0;
@@ -505,7 +505,7 @@ onUnmounted(() => {
   padding: var(--vela-space-3);
 }
 
-.address-bar__separator-menu .sigma-ui-dropdown-menu-item {
+.address-bar__separator-menu .vela-ui-dropdown-menu-item {
   gap: var(--vela-space-4);
 }
 

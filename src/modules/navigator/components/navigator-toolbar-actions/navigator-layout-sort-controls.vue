@@ -132,7 +132,7 @@ function toggleSortDirection() {
   gap: 4px;
 }
 
-.navigator-layout-sort-controls__select.sigma-ui-select-trigger {
+.navigator-layout-sort-controls__select.vela-ui-select-trigger {
   width: 7.5rem;
   height: 28px;
   flex: 0 0 auto;
@@ -142,7 +142,7 @@ function toggleSortDirection() {
   font-size: 12px;
 }
 
-.navigator-layout-sort-controls__select.sigma-ui-select-trigger:hover {
+.navigator-layout-sort-controls__select.vela-ui-select-trigger:hover {
   background-color: hsl(var(--secondary));
 }
 

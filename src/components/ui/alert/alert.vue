@@ -25,28 +25,28 @@ const iconComponent = computed(() => {
 
 <template>
   <div
-    class="sigma-ui-alert"
-    :class="`sigma-ui-alert--${tone}`"
+    class="vela-ui-alert"
+    :class="`vela-ui-alert--${tone}`"
   >
     <component
       :is="iconComponent"
       :size="16"
-      class="sigma-ui-alert__icon"
+      class="vela-ui-alert__icon"
     />
-    <div class="sigma-ui-alert__content">
-      <div class="sigma-ui-alert__title">
+    <div class="vela-ui-alert__content">
+      <div class="vela-ui-alert__title">
         {{ title }}
       </div>
       <p
         v-if="description"
-        class="sigma-ui-alert__description"
+        class="vela-ui-alert__description"
       >
         {{ description }}
       </p>
     </div>
     <div
       v-if="$slots.default"
-      class="sigma-ui-alert__actions"
+      class="vela-ui-alert__actions"
     >
       <slot />
     </div>
@@ -54,7 +54,7 @@ const iconComponent = computed(() => {
 </template>
 
 <style scoped>
-.sigma-ui-alert {
+.vela-ui-alert {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -64,36 +64,36 @@ const iconComponent = computed(() => {
   gap: 10px;
 }
 
-.sigma-ui-alert--info {
+.vela-ui-alert--info {
   border-color: hsl(217deg 91% 60% / 28%);
   background-color: hsl(217deg 91% 60% / 10%);
   color: hsl(217deg 91% 60%);
 }
 
-.sigma-ui-alert--success {
+.vela-ui-alert--success {
   border-color: hsl(142deg 76% 36% / 28%);
   background-color: hsl(142deg 76% 36% / 10%);
   color: hsl(142deg 76% 36%);
 }
 
-.sigma-ui-alert--warning {
+.vela-ui-alert--warning {
   border-color: hsl(var(--warning) / 30%);
   background-color: hsl(var(--warning) / 10%);
   color: hsl(var(--warning));
 }
 
-.sigma-ui-alert--error {
+.vela-ui-alert--error {
   border-color: hsl(0deg 84% 60% / 30%);
   background-color: hsl(0deg 84% 60% / 12%);
   color: hsl(0deg 84% 60%);
 }
 
-.sigma-ui-alert__icon {
+.vela-ui-alert__icon {
   flex-shrink: 0;
   margin-top: 1px;
 }
 
-.sigma-ui-alert__content {
+.vela-ui-alert__content {
   display: flex;
   min-width: 0;
   flex: 1;
@@ -101,21 +101,21 @@ const iconComponent = computed(() => {
   gap: 4px;
 }
 
-.sigma-ui-alert__title {
+.vela-ui-alert__title {
   color: inherit;
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.4;
 }
 
-.sigma-ui-alert__description {
+.vela-ui-alert__description {
   color: inherit;
   font-size: 0.8125rem;
   line-height: 1.5;
   opacity: 0.92;
 }
 
-.sigma-ui-alert__actions {
+.vela-ui-alert__actions {
   width: 100%;
   flex: 1 1 100%;
 }

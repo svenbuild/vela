@@ -51,7 +51,7 @@ const hasContainingFolder = computed(() => {
 </template>
 
 <style>
-.dashboard-open-folder-button.sigma-ui-button {
+.dashboard-open-folder-button.vela-ui-button {
   width: 28px;
   height: 28px;
   color: hsl(var(--muted-foreground));

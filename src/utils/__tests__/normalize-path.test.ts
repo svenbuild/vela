@@ -144,8 +144,8 @@ describe('normalizePath', () => {
   });
 
   it('formats the virtual locations path with and without translation', () => {
-    expect(getPathDisplayName('sfm://locations')).toBe('Locations');
-    expect(getPathDisplayName('sfm://locations', key => `t:${key}`)).toBe('t:locations');
+    expect(getPathDisplayName('vela://locations')).toBe('Locations');
+    expect(getPathDisplayName('vela://locations', key => `t:${key}`)).toBe('t:locations');
   });
 
   it('formats display path values for root paths', () => {

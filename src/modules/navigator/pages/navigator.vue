@@ -359,7 +359,7 @@ const singlePanePastePath = computed(() => getFocusedPanePastePath(
   isSearchSelectionActive.value,
 ));
 
-// Paste to a given pane is offered for a two-pane split, as in Sigma. With more panes, or while
+// Paste to a given pane is offered for a two-pane split. With more panes, or while
 // global search hides the other pane, paste goes to the focused pane.
 const panePasteTargets = computed(() => {
   if (workspacesStore.paneCount !== 2 || globalSearchStore.isOpen) {

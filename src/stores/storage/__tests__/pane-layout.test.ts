@@ -372,7 +372,7 @@ describe('split sizes', () => {
   });
 });
 
-describe('migration from Sigma tab groups', () => {
+describe('migration from old tab groups', () => {
   it('keeps every tab: first tabs in pane 1, second tabs of split groups in pane 2', () => {
     const result = migrateTabGroupsToPanes([
       [createTab('one')],
