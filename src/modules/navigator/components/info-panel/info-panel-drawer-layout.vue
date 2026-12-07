@@ -17,10 +17,8 @@ import type { DirEntry } from '@/types/dir-entry';
 const props = withDefaults(defineProps<{
   selectedEntry: DirEntry | null;
   isCurrentDir?: boolean;
-  showResetButton?: boolean;
 }>(), {
   isCurrentDir: false,
-  showResetButton: true,
 });
 
 const {
@@ -141,12 +139,10 @@ onBeforeUnmount(() => {
       </div>
       <InfoPanelHeader
         :selected-entry="props.selectedEntry"
-        :show-reset-button="props.showResetButton"
         @reset-layout="resetLayout"
       />
       <InfoPanelProperties
         :selected-entry="props.selectedEntry"
-        orientation="vertical"
         property-layout="stacked"
         :use-internal-scroll="false"
       />

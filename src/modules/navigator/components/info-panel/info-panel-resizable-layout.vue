@@ -14,10 +14,8 @@ import type { DirEntry } from '@/types/dir-entry';
 withDefaults(defineProps<{
   selectedEntry: DirEntry | null;
   isCurrentDir?: boolean;
-  showResetButton?: boolean;
 }>(), {
   isCurrentDir: false,
-  showResetButton: true,
 });
 
 const {
@@ -53,12 +51,10 @@ const {
       <div class="info-panel-resizable-layout__details">
         <InfoPanelHeader
           :selected-entry="selectedEntry"
-          :show-reset-button="showResetButton"
           @reset-layout="resetLayout"
         />
         <InfoPanelProperties
           :selected-entry="selectedEntry"
-          orientation="vertical"
         />
       </div>
     </ResizablePanel>

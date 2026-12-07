@@ -16,12 +16,9 @@ import { getNetworkRootLabel, isWslPath } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelLayout } from './composables/use-info-panel-layout';
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   selectedEntry: DirEntry | null;
-  showResetButton?: boolean;
-}>(), {
-  showResetButton: true,
-});
+}>();
 
 const emit = defineEmits<{
   'reset-layout': [];
@@ -88,7 +85,7 @@ const rootProps = computed<Record<string, unknown>>(() => {
       {{ entryName || t('noData') }}
     </span>
     <div
-      v-if="props.showResetButton && hasCustomPanelSizes"
+      v-if="hasCustomPanelSizes"
       class="info-panel-header__actions"
     >
       <Tooltip>

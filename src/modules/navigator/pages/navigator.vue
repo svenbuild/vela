@@ -1265,7 +1265,6 @@ onUnmounted(() => {
   <div class="navigator-page">
     <div class="navigator-page__main">
       <InfoPanelDrawer
-        v-if="isSmallScreen"
         v-model:open="isInfoDrawerOpen"
         :selected-entry="infoPanelEntry"
         :is-current-dir="selectedEntries.length === 0 && !!currentDirEntry"

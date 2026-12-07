@@ -124,7 +124,7 @@ watch(hasActiveOperations, async (active) => {
       pillResizeObserver.observe(inner);
     });
   });
-});
+}, { immediate: true });
 
 watch(activeOperationsToolbarLabel, async () => {
   if (!hasActiveOperations.value) {
