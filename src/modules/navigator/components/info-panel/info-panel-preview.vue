@@ -53,6 +53,7 @@ const {
   videoPreviewRef,
   isVideoFile,
   muteVideoPreviewByDefault,
+  autoplayVideoPreview,
 } = useInfoPanelVideoPreview(() => props.selectedEntry);
 
 const {
@@ -225,6 +226,7 @@ watch(
         :src="playableMediaSrc"
         class="info-panel-preview__video animate-fade-in-x2"
         controls
+        :autoplay="autoplayVideoPreview"
         preload="metadata"
         :muted="muteVideoPreviewByDefault"
       />
