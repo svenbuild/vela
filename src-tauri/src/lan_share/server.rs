@@ -14,7 +14,7 @@ use super::streaming::canonicalize_hub_paths;
 use super::tls::generate_self_signed_tls;
 use super::types::{
     ActiveServer, LanShareResult, ShareState, ACTIVE_SERVER, HTTPS_DEFAULT_PORT, HTTP_DEFAULT_PORT,
-    MDNS_DOMAIN,
+    MDNS_DOMAIN, SHUTDOWN_GRACE,
 };
 
 pub async fn start_lan_share(
@@ -64,21 +64,21 @@ pub async fn start_lan_share(
 
     let https_router = router.clone();
 
-    let (http_shutdown_tx, mut http_shutdown_rx) = tokio::sync::watch::channel(false);
+    // axum-server closes open connections when the grace time is over; axum::serve would wait
+    // for every running download, so stopping the share could hang.
     let http_addr = SocketAddr::from(([0, 0, 0, 0], http_port));
-    let http_listener = tokio::net::TcpListener::bind(http_addr)
-        .await
+    let http_listener = std::net::TcpListener::bind(http_addr)
+        .and_then(|listener| listener.set_nonblocking(true).map(|()| listener))
         .map_err(|err| format!("Failed to bind HTTP port {http_port}: {err}"))?;
+    let http_server = axum_server::from_tcp(http_listener)
+        .map_err(|err| format!("Failed to bind HTTP port {http_port}: {err}"))?;
+    let http_handle = axum_server::Handle::new();
+    let http_serve_handle = http_handle.clone();
 
     let http_task = tokio::spawn(async move {
-        axum::serve(http_listener, router)
-            .with_graceful_shutdown(async move {
-                while http_shutdown_rx.changed().await.is_ok() {
-                    if *http_shutdown_rx.borrow() {
-                        break;
-                    }
-                }
-            })
+        http_server
+            .handle(http_serve_handle)
+            .serve(router.into_make_service())
             .await
             .ok();
     });
@@ -134,7 +134,7 @@ pub async fn start_lan_share(
 
     let mut server_lock = ACTIVE_SERVER.lock().await;
     *server_lock = Some(ActiveServer {
-        http_shutdown: http_shutdown_tx,
+        http_handle,
         http_task,
         https_handle: https_handle.map(|(handle, _)| handle),
         https_task,
@@ -151,9 +151,9 @@ pub async fn start_lan_share(
 pub async fn stop_lan_share_inner() -> Result<(), String> {
     let mut server_lock = ACTIVE_SERVER.lock().await;
     if let Some(server) = server_lock.take() {
-        let _ = server.http_shutdown.send(true);
+        server.http_handle.graceful_shutdown(Some(SHUTDOWN_GRACE));
         if let Some(handle) = server.https_handle {
-            handle.graceful_shutdown(Some(std::time::Duration::from_secs(2)));
+            handle.graceful_shutdown(Some(SHUTDOWN_GRACE));
         }
         if let Some(ref daemon) = server.mdns_daemon {
             unregister_mdns(daemon);

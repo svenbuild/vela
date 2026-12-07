@@ -313,37 +313,41 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
   padding: 0;
 }
 
+/* Space Mono caps, like every other label in Vela */
+.lan-share-toolbar__header,
+.lan-share-toolbar__address-label,
+.lan-share-toolbar__path-label {
+  color: var(--vela-grey);
+  font: var(--vela-label)/1.2 var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
+}
+
 .lan-share-toolbar__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px;
-  border-bottom: 1px solid hsl(var(--border));
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
-  font-weight: 500;
-  gap: 0.5rem;
+  padding: var(--vela-space-4) var(--vela-pad-pill);
+  border-bottom: var(--vela-border) solid var(--vela-line);
+  gap: var(--vela-space-4);
 }
 
 .lan-share-toolbar__header-title {
   min-width: 0;
-  text-transform: uppercase;
 }
 
 .lan-share-toolbar__not-working {
   all: unset;
   flex-shrink: 0;
-  color: hsl(var(--primary));
+  color: var(--vela-fg);
   cursor: help;
-  font-size: 11px;
-  font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: hsl(var(--primary) / 35%);
+  text-decoration-color: var(--vela-mute);
   text-underline-offset: 2px;
 }
 
 .lan-share-toolbar__not-working:hover {
-  text-decoration-color: hsl(var(--primary) / 55%);
+  text-decoration-color: var(--vela-fg);
 }
 
 .sigma-ui-tooltip-content.lan-share-toolbar__not-working-tooltip {
@@ -353,7 +357,7 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
 
 .lan-share-toolbar__not-working-list {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--vela-text-xs);
   line-height: 1.4;
   list-style-position: outside;
   list-style-type: disc;
@@ -362,7 +366,7 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
 }
 
 .lan-share-toolbar__not-working-list li + li {
-  margin-top: 0.35rem;
+  margin-top: var(--vela-space-3);
 }
 
 .lan-share-toolbar__active {
@@ -373,8 +377,8 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
 .lan-share-toolbar__body {
   display: flex;
   width: 100%;
-  padding: 0.5rem 0.75rem 0.25rem;
-  gap: 1rem;
+  padding: var(--vela-space-5) var(--vela-pad-pill) var(--vela-space-2);
+  gap: var(--vela-space-6);
 }
 
 .lan-share-toolbar__qr-section {
@@ -382,12 +386,11 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
   flex-direction: column;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.25rem;
 }
 
 .lan-share-toolbar__qr-image {
   display: block;
-  border-radius: 4px;
+  border-radius: var(--vela-r-thumb);
 }
 
 .lan-share-toolbar__info {
@@ -395,36 +398,27 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--vela-space-7);
 }
 
 .lan-share-toolbar__address-group,
 .lan-share-toolbar__path-group {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--vela-space-2);
 }
 
 .lan-share-toolbar__address-label-row {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--vela-space-3);
 }
 
 .lan-share-toolbar__address-row {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 0.25rem;
-}
-
-.lan-share-toolbar__address-label,
-.lan-share-toolbar__path-label {
-  color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  gap: var(--vela-space-2);
 }
 
 .lan-share-toolbar__info-icon {
@@ -435,18 +429,19 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: hsl(var(--muted-foreground));
+  color: var(--vela-grey);
   cursor: pointer;
-  transition: color 120ms, background 120ms;
+  transition: color var(--vela-dur-out) var(--vela-ease), background-color var(--vela-dur-out) var(--vela-ease);
 }
 
 .lan-share-toolbar__info-icon:hover {
-  background: hsl(var(--muted-foreground) / 15%);
-  color: hsl(var(--foreground));
+  background-color: var(--vela-hover);
+  color: var(--vela-fg);
+  transition-duration: 0s;
 }
 
 .lan-share-toolbar__tooltip-text {
-  font-size: 0.75rem;
+  font-size: var(--vela-text-xs);
   line-height: 1.3;
 }
 
@@ -454,11 +449,9 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
   all: unset;
   overflow: hidden;
   width: fit-content;
-  color: hsl(var(--primary));
+  color: var(--vela-fg);
   cursor: pointer;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font: var(--vela-text-num)/1.25 var(--vela-font-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -475,16 +468,15 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
 
 .lan-share-toolbar__hint {
   flex-shrink: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
-  font-weight: 500;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-sm);
   line-height: 1.25;
 }
 
 .lan-share-toolbar__path {
   overflow: hidden;
-  color: hsl(var(--foreground) / 60%);
-  font-size: 0.75rem;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -492,33 +484,31 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
 .lan-share-toolbar__mode-selector {
   display: flex;
   flex-direction: column;
-  padding: 0.5rem 0.75rem;
-  gap: 0.375rem;
+  padding: var(--vela-space-4) var(--vela-pad-pill);
+  gap: var(--vela-space-3);
 }
 
+/* The chosen mode gets the fg line, like the focused pane */
 .lan-share-toolbar__mode-card {
   all: unset;
   display: flex;
   align-items: center;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid hsl(var(--border) / 60%);
-  border-radius: var(--radius-md, 6px);
+  padding: var(--vela-space-4) var(--vela-pad-pill);
+  border: var(--vela-border) solid transparent;
+  border-radius: var(--vela-r-tile);
+  background-color: var(--vela-s2);
   cursor: pointer;
-  gap: 0.625rem;
-  transition: background 120ms, border-color 120ms;
+  gap: var(--vela-pad-pill);
+  transition: background-color var(--vela-dur-out) var(--vela-ease), border-color var(--vela-dur-out) var(--vela-ease);
 }
 
 .lan-share-toolbar__mode-card:hover {
-  background: hsl(var(--muted) / 40%);
+  background-color: var(--vela-s3);
+  transition-duration: 0s;
 }
 
 .lan-share-toolbar__mode-card--active {
-  border-color: hsl(var(--primary) / 50%);
-  background: hsl(var(--primary) / 6%);
-}
-
-.lan-share-toolbar__mode-card--active:hover {
-  background: hsl(var(--primary) / 10%);
+  border-color: var(--vela-fg);
 }
 
 .lan-share-toolbar__mode-card--disabled {
@@ -528,29 +518,30 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
 
 .lan-share-toolbar__mode-card-icon {
   flex-shrink: 0;
-  color: hsl(var(--muted-foreground));
+  color: var(--vela-grey);
+  stroke-width: var(--vela-icon-stroke);
 }
 
 .lan-share-toolbar__mode-card--active .lan-share-toolbar__mode-card-icon {
-  color: hsl(var(--primary));
+  color: var(--vela-fg);
 }
 
 .lan-share-toolbar__mode-card-text {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 0.0625rem;
+  gap: var(--vela-space-1);
 }
 
 .lan-share-toolbar__mode-card-title {
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--vela-text-md);
+  font-weight: 500;
   line-height: 1.25;
 }
 
 .lan-share-toolbar__mode-card-description {
-  color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-xs);
   line-height: 1.3;
 }
 
@@ -559,42 +550,42 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
   width: 100%;
   align-items: center;
   justify-content: flex-end;
-  padding: 0.5rem 0.75rem 0.75rem;
-  border-top: 1px solid hsl(var(--border) / 50%);
-  gap: 0.5rem;
+  padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-pad-pill);
+  border-top: var(--vela-border) solid var(--vela-line);
+  gap: var(--vela-space-4);
 }
 
 .lan-share-toolbar__idle {
-  padding: 0.5rem 0.75rem 0.75rem;
+  padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-pad-pill);
 }
 
 .lan-share-toolbar__idle-empty {
   width: 100%;
   box-sizing: border-box;
-  padding: 1.125rem 0.875rem 1rem;
-  gap: 0.625rem;
+  padding: var(--vela-space-6) var(--vela-space-5);
+  gap: var(--vela-pad-pill);
 }
 
 .lan-share-toolbar__idle-empty .empty-state__title {
-  font-size: 1rem;
+  font-size: var(--vela-text-lg);
 }
 
 .lan-share-toolbar__idle-empty .empty-state__description {
   max-width: none;
-  font-size: 0.8125rem;
+  font-size: var(--vela-text-md);
   line-height: 1.45;
 }
 
 .lan-share-toolbar__idle-empty .empty-state__footer {
   width: 100%;
-  margin-top: 0.125rem;
+  margin-top: var(--vela-space-1);
 }
 
 .lan-share-toolbar__idle-actions {
   display: flex;
   width: 100%;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--vela-space-3);
 }
 
 .lan-share-toolbar__idle-btn {
