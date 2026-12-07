@@ -1337,7 +1337,16 @@
         "pathTooLong": "The archive holds a path that is too long or too deep to extract safely.",
         "notEnoughSpace": "There is not enough free space to extract this archive.",
         "tooLarge": "The archive would unpack to more data than Vela allows.",
-        "encodingError": "Failed to decode file names with the selected encoding."
+        "encodingError": "Failed to decode file names with the selected encoding.",
+        "encrypted": "This archive is encrypted. Use Extract to unpack it with its password.",
+        "readOnly": "This archive cannot be changed."
+      },
+      "updating": "Updating archive",
+      "copyingOut": "Copying from archive",
+      "readOnly": {
+        "rar": "Read-only: RAR archives cannot be changed",
+        "nested": "Read-only: archive inside an archive",
+        "encrypted": "Read-only: encrypted archive"
       }
     },
     "kind": "Type",

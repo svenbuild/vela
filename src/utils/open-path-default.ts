@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
+import { preparePathsForOpening } from '@/utils/archive-browse';
 
 export interface OpenPathDefaultResult {
   success: boolean;
@@ -11,7 +12,7 @@ export interface OpenPathDefaultResult {
 
 export async function openPathsDefault(filePaths: string[]): Promise<void> {
   const result = await invoke<OpenPathDefaultResult>('open_with_default', {
-    filePaths,
+    filePaths: await preparePathsForOpening(filePaths),
   });
 
   if (!result.success) {

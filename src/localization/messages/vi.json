@@ -1254,7 +1254,9 @@
         "pathTooLong": "Tệp nén chứa một đường dẫn quá dài hoặc quá sâu để giải nén an toàn.",
         "notEnoughSpace": "Không đủ dung lượng trống để giải nén tệp này.",
         "tooLarge": "Tệp nén sẽ giải nén ra nhiều dữ liệu hơn mức Vela cho phép.",
-        "encodingError": "Không thể giải mã tên tệp bằng bảng mã đã chọn."
+        "encodingError": "Không thể giải mã tên tệp bằng bảng mã đã chọn.",
+        "encrypted": "Tệp nén này được mã hóa. Dùng Giải nén để mở bằng mật khẩu của nó.",
+        "readOnly": "Không thể thay đổi tệp nén này."
       },
       "optionsDialog": {
         "title": "Tùy chọn giải nén tệp nén",
@@ -1274,6 +1276,13 @@
           "european": "Châu Âu"
         },
         "extract": "Giải nén"
+      },
+      "updating": "Đang cập nhật tệp nén",
+      "copyingOut": "Đang sao chép từ tệp nén",
+      "readOnly": {
+        "rar": "Chỉ đọc: không thể thay đổi tệp nén RAR",
+        "nested": "Chỉ đọc: tệp nén nằm trong tệp nén khác",
+        "encrypted": "Chỉ đọc: tệp nén được mã hóa"
       }
     },
     "kind": "Loại",

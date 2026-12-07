@@ -3,11 +3,12 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 
-use sevenz_rust2::{Archive, ArchiveEntry, BlockDecoder, EncoderMethod, Password};
+use sevenz_rust2::{Archive, ArchiveEntry, ArchiveWriter, BlockDecoder, EncoderMethod, Password};
 
-use super::extract::ExtractOptions;
+use super::extract::{CancellableReader, ExtractOptions};
 use super::extract_output::{
     finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry, MAX_DECODER_MEMORY_KB,
 };
@@ -84,6 +85,9 @@ fn plan_entries(
             size: entry.size(),
             archive_index,
             link_target: None,
+            modified: entry
+                .has_last_modified_date
+                .then(|| std::time::SystemTime::from(entry.last_modified_date())),
         };
         plan.push(planned, sink)?;
     }
@@ -172,6 +176,68 @@ pub fn extract(path: &Path, dest_dir: &Path, options: ExtractOptions<'_>) -> Res
     }
 
     writer.commit()
+}
+
+/// Copies every entry that `new_path` keeps into `writer`, under its new path. 7z data is
+/// compressed again.
+pub(super) fn copy_into(
+    path: &Path,
+    writer: &mut ArchiveWriter<fs::File>,
+    new_path: &dyn Fn(&Path) -> Option<std::path::PathBuf>,
+    sink: &ProgressSink,
+) -> Result<(), String> {
+    let password = Password::empty();
+    let (mut file, archive) = read_archive(path, &password)?;
+    let mut copy = |entry: &ArchiveEntry, reader: Option<&mut dyn Read>| -> Result<(), String> {
+        sink.check_cancelled()?;
+        if entry.is_anti_item() {
+            return Ok(());
+        }
+        let Some(target_path) = new_path(&safe_entry_path(Path::new(entry.name()))?) else {
+            return Ok(());
+        };
+        let mut copied = entry.clone();
+        copied.name = crate::utils::normalize_path(&target_path.to_string_lossy());
+        let reader = reader
+            .filter(|_| entry.has_stream && entry.size() > 0)
+            .map(|inner| CancellableReader {
+                inner,
+                sink: Some(sink),
+            });
+        writer
+            .push_archive_entry(copied, reader)
+            .map(|_| ())
+            .map_err(|error| format!("Failed to write 7z archive: {}", error))
+    };
+
+    for block_index in 0..archive.blocks.len() {
+        let mut failure = None;
+        let decoder = BlockDecoder::new_with_memory_limit(
+            1,
+            MAX_DECODER_MEMORY_KB,
+            block_index,
+            &archive,
+            &password,
+            &mut file,
+        );
+        let result = decoder.for_each_entries(&mut |entry, reader| match copy(entry, Some(reader)) {
+            Ok(()) => Ok(true),
+            Err(message) => {
+                failure = Some(message);
+                Ok(false)
+            }
+        });
+        if let Some(message) = failure {
+            return Err(message);
+        }
+        result.map_err(|error| format!("Failed to read 7z archive: {}", error))?;
+    }
+    for (archive_index, entry) in archive.files.iter().enumerate() {
+        if archive.stream_map.file_block_index[archive_index].is_none() {
+            copy(entry, None)?;
+        }
+    }
+    Ok(())
 }
 
 /// Unix mode and file type bits in the form 7-Zip stores them.

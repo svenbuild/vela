@@ -33,6 +33,32 @@ export type StartArchiveJobRequest
     kind: 'compress';
     sourcePaths: string[];
     destinationPath: string;
+  }
+  | {
+    kind: 'extractEntries';
+    entryPaths: string[];
+    destinationDir: string;
+    perPathResolutions?: PathResolutionEntry[];
+  }
+  | {
+    kind: 'addToArchive';
+    folder: string;
+    sourcePaths: string[];
+  }
+  | {
+    kind: 'deleteFromArchive';
+    entryPaths: string[];
+  }
+  | {
+    kind: 'renameInArchive';
+    entryPath: string;
+    newName: string;
+  }
+  | {
+    kind: 'newItemInArchive';
+    folder: string;
+    name: string;
+    isDirectory: boolean;
   };
 
 interface ArchiveJobProgressPayload {
@@ -53,13 +79,15 @@ export interface StartArchiveJobOptions {
   label: string;
   displayPath: string;
   onComplete?: (detail?: { resultPath?: string | null }) => void;
+  /** Called once the job ends, however it ends. */
+  onFinish?: (success: boolean) => void;
 }
 
 export const useArchiveJobsStore = defineStore('archive-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
   const completionHandlers = new Map<
     string,
-    { onComplete?: (detail?: { resultPath?: string | null }) => void }
+    Pick<StartArchiveJobOptions, 'onComplete' | 'onFinish'>
   >();
 
   async function ensureEventListeners() {
@@ -120,6 +148,8 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
             duration: 5000,
           });
         }
+
+        handlers?.onFinish?.(payload.success);
       },
     );
 
@@ -131,7 +161,10 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
     const statusCenterStore = useStatusCenterStore();
     const jobId = uniqueId();
 
-    completionHandlers.set(jobId, { onComplete: options.onComplete });
+    completionHandlers.set(jobId, {
+      onComplete: options.onComplete,
+      onFinish: options.onFinish,
+    });
     statusCenterStore.addOperation({
       id: jobId,
       type: 'archive',
@@ -155,6 +188,16 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
     }
   }
 
+  /** Starts a job and waits for it; `true` when it worked. */
+  function runJob(request: StartArchiveJobRequest, options: StartArchiveJobOptions): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      startJob(request, {
+        ...options,
+        onFinish: resolve,
+      }).catch(reject);
+    });
+  }
+
   async function cancelJob(jobId: string) {
     await invoke<boolean>('cancel_archive_job', { jobId });
   }
@@ -162,6 +205,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
   return {
     ensureEventListeners,
     startJob,
+    runJob,
     cancelJob,
   };
 });

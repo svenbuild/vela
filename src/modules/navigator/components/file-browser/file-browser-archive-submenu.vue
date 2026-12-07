@@ -26,6 +26,7 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
 import normalizePath, { getParentPath, getPathDisplayName, joinPath } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
+import { CREATABLE_ARCHIVE_EXTENSIONS, isArchiveFileName } from '@/utils/archive-browse';
 
 const props = defineProps<{
   selectedEntries: DirEntry[];
@@ -37,9 +38,6 @@ const fileBrowserContext = inject(FILE_BROWSER_CONTEXT_KEY, undefined);
 
 const archiveJobsStore = useArchiveJobsStore();
 const workspacesStore = useWorkspacesStore();
-
-const CREATABLE_ARCHIVE_EXTENSIONS = ['zip', '7z', 'tar.gz', 'tar.xz', 'tar.zst', 'tar.bz2', 'tar'];
-const ARCHIVE_EXTENSIONS = [...CREATABLE_ARCHIVE_EXTENSIONS, 'tgz', 'txz', 'tzst', 'tbz2', 'tbz', 'rar'];
 
 function parentDirectoryOfEntry(entry: DirEntry): string {
   const path = entry.path;
@@ -121,8 +119,7 @@ const showCompressSubmenu = computed(() => {
     return props.selectedEntries.length > 0;
   }
 
-  const name = entry.name.toLowerCase();
-  return !ARCHIVE_EXTENSIONS.some(extension => name.endsWith(`.${extension}`));
+  return !isArchiveFileName(entry.name);
 });
 
 const archiveStemForExtractLabel = computed(() => extractFolderName.value ?? '');

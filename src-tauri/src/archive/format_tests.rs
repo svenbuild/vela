@@ -29,7 +29,7 @@ const CREATED_FORMATS: [ArchiveFormat; 7] = [
 
 fn options<'a>(
     password: Option<&'a [u8]>,
-    root_folder: RootFolder,
+    root_folder: RootFolder<'a>,
     sink: Option<&'a ProgressSink>,
 ) -> ExtractOptions<'a> {
     ExtractOptions {
@@ -173,6 +173,7 @@ fn named_folder_extraction_strips_the_shared_root_for_every_format() {
         );
 
         let conflicts = list_extract_conflicts(
+            &archive,
             &archive,
             &dest,
             None,
@@ -496,6 +497,7 @@ fn plans_stop_on_cancel_and_on_limits() {
         size,
         archive_index: 0,
         link_target: None,
+        modified: None,
     };
 
     let mut huge = PlanBuilder::default();
@@ -533,6 +535,7 @@ fn plans_stop_on_cancel_and_on_limits() {
     )
     .unwrap();
     let result = list_extract_conflicts(
+        &archive,
         &archive,
         &temp.path().join("dest"),
         None,

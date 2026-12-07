@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { preparePathsForOpening } from '@/utils/archive-browse';
 import { ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
@@ -228,7 +229,7 @@ async function runCommand(command: CustomCommand) {
     const args = parseArguments(command.arguments);
 
     const result = await invoke<OpenWithResult>('open_with_program', {
-      filePaths: props.entries.map(entry => entry.path),
+      filePaths: await preparePathsForOpening(props.entries.map(entry => entry.path)),
       programPath: command.programPath,
       arguments: args,
     });

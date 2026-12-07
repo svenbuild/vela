@@ -4,6 +4,7 @@
 
 import { ref, type Ref } from 'vue';
 import { startDrag as startOutboundDrag } from '@crabnebula/tauri-plugin-drag';
+import { isArchiveEntryPath, preparePathsForOpening } from '@/utils/archive-browse';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import dragIcon from '@/assets/icons/logo-32x32.png?inline';
 import type { DirEntry } from '@/types/dir-entry';
@@ -212,8 +213,12 @@ async function initiateOutboundDrag() {
   cancelDrag();
 
   try {
+    // Other apps get real files: entries of an archive are unpacked first.
+    const diskPaths = filePaths.some(isArchiveEntryPath)
+      ? await preparePathsForOpening(filePaths)
+      : filePaths;
     await startOutboundDrag({
-      item: filePaths,
+      item: diskPaths,
       icon: dragIcon,
       mode: 'copy',
     });

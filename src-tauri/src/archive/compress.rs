@@ -64,22 +64,30 @@ fn is_stored_as_link(path: &Path) -> bool {
 }
 
 fn build_archive_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, String> {
-    let mut result: Vec<(PathBuf, String)> = Vec::new();
-
-    for source in sources {
-        if source.is_file() {
+    let named = sources
+        .iter()
+        .map(|source| {
             let name = source
                 .file_name()
                 .and_then(|value| value.to_str())
                 .ok_or_else(|| "Invalid file name".to_string())?;
-            let zip_path = path_to_zip_entry_path(Path::new(name));
-            result.push((source.clone(), zip_path));
+            Ok((source.clone(), path_to_zip_entry_path(Path::new(name))))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    build_named_entries(&named)
+}
+
+/// The entries for `sources`, each stored under its entry name (folders with what is inside).
+pub(super) fn build_named_entries(
+    sources: &[(PathBuf, String)],
+) -> Result<Vec<(PathBuf, String)>, String> {
+    let mut result: Vec<(PathBuf, String)> = Vec::new();
+
+    for (source, entry_name) in sources {
+        if source.is_file() {
+            result.push((source.clone(), entry_name.clone()));
         } else if source.is_dir() {
-            let root_name = source
-                .file_name()
-                .and_then(|value| value.to_str())
-                .ok_or_else(|| "Invalid directory name".to_string())?;
-            let root_zip = path_to_zip_entry_path(Path::new(root_name));
+            let root_zip = entry_name;
 
             for walk_entry in WalkDir::new(source).follow_links(false).into_iter() {
                 let walk_entry = walk_entry.map_err(|error| error.to_string())?;
@@ -113,7 +121,7 @@ fn build_archive_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, 
 
 /// One archive format. Entry names use `/`; folder names end with `/`. `metadata` of a file
 /// comes from the open handle that `contents` reads.
-trait ArchiveBuilder {
+pub(super) trait ArchiveBuilder {
     fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()>;
     fn add_link(&mut self, name: &str, target: &Path, disk_path: &Path) -> io::Result<()>;
     fn add_file(
@@ -282,23 +290,32 @@ fn set_sevenz_unix_attributes(entry: &mut SevenZipEntry, metadata: &fs::Metadata
     entry.windows_attributes = super::sevenz_archive::unix_attributes(metadata);
 }
 
+pub(super) fn sevenz_writer(
+    file: fs::File,
+) -> Result<sevenz_rust2::ArchiveWriter<fs::File>, String> {
+    sevenz_rust2::ArchiveWriter::new(file)
+        .map_err(|error| format!("Failed to create 7z archive: {}", error))
+}
+
+pub(super) fn tar_builder(
+    file: fs::File,
+    format: ArchiveFormat,
+) -> Result<tar::Builder<TarEncoder>, String> {
+    let mut builder = tar::Builder::new(TarEncoder::new(file, format)?);
+    builder.follow_symlinks(false);
+    Ok(builder)
+}
+
 fn open_builder(file: fs::File, format: ArchiveFormat) -> Result<Box<dyn ArchiveBuilder>, String> {
     Ok(match format {
         ArchiveFormat::Zip => Box::new(ZipWriter::new(file)),
-        ArchiveFormat::SevenZip => Box::new(
-            sevenz_rust2::ArchiveWriter::new(file)
-                .map_err(|error| format!("Failed to create 7z archive: {}", error))?,
-        ),
+        ArchiveFormat::SevenZip => Box::new(sevenz_writer(file)?),
         ArchiveFormat::Rar => return Err("RAR archives can only be extracted".to_string()),
-        tar_format => {
-            let mut builder = tar::Builder::new(TarEncoder::new(file, tar_format)?);
-            builder.follow_symlinks(false);
-            Box::new(builder)
-        }
+        tar_format => Box::new(tar_builder(file, tar_format)?),
     })
 }
 
-fn write_entries(
+pub(super) fn write_entries(
     builder: &mut dyn ArchiveBuilder,
     entries: Vec<(PathBuf, String)>,
     sink: Option<&ProgressSink>,

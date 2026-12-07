@@ -39,6 +39,10 @@ import {
   type CopyMoveJobOutcome,
   type CopyMoveOperationType,
 } from '@/utils/copy-move-operation';
+import { isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
+import { addToArchive, deleteArchiveEntries, extractArchiveEntries } from '@/utils/archive-changes';
+import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
+import { getPathDisplayName, joinPath } from '@/utils/normalize-path';
 
 function copyHistoryEntry(copiedPaths: MovedPathPair[], statesAfter?: Promise<PathState[]>) {
   return createCreatedItemsEntry(copiedPaths.map(copiedPath => copiedPath.to), statesAfter);
@@ -81,6 +85,64 @@ export function useCopyMoveWithConflicts() {
     handleTopLevelNameConflictCancel,
   } = useTopLevelNameConflictDialog();
 
+  /**
+   * Into an archive the items are added (cut items stay where they are). Out of an archive they
+   * are extracted, and cut entries are then removed from it unless one was skipped.
+   */
+  async function transferWithArchive(
+    sourcePaths: string[],
+    destinationPath: string,
+    operation: CopyMoveOperationType,
+  ): Promise<CopyMoveJobOutcome> {
+    const sourcePathIsDir = await resolveSourcePathIsDir(sourcePaths);
+
+    function outcome(success: boolean, cancelled = false, movedPaths: MovedPathPair[] = []): CopyMoveJobOutcome {
+      return {
+        success,
+        copiedCount: success ? sourcePaths.length : 0,
+        cancelled,
+        sourcePathIsDir,
+        movedPaths,
+      };
+    }
+
+    if (isArchiveFolderPath(destinationPath)) {
+      return outcome(await addToArchive(destinationPath, sourcePaths));
+    }
+
+    const resolution = await showConflictDialog(
+      operation,
+      () => invoke<ConflictItem[]>('check_extract_conflicts', {
+        archivePath: '',
+        destinationDir: destinationPath,
+        entryPaths: sourcePaths,
+      }),
+      error => translateArchiveErrorMessage(String(error)),
+    );
+
+    if (resolution === null) {
+      return outcome(false, true);
+    }
+
+    const perPathResolutions = resolution?.perPathResolutions;
+
+    if (!await extractArchiveEntries(sourcePaths, destinationPath, perPathResolutions)) {
+      return outcome(false);
+    }
+
+    const removesSources = operation === 'move'
+      && !perPathResolutions?.some(entry => entry.resolution === 'skip');
+
+    if (!removesSources || !await deleteArchiveEntries(sourcePaths)) {
+      return outcome(true);
+    }
+
+    return outcome(true, false, sourcePaths.map(from => ({
+      from,
+      to: joinPath(destinationPath, getPathDisplayName(from)),
+    })));
+  }
+
   async function performCopyMoveWithConflicts(
     sourcePaths: string[],
     destinationPath: string,
@@ -88,6 +150,10 @@ export function useCopyMoveWithConflicts() {
   ): Promise<CopyMoveJobOutcome | null> {
     if (sourcePaths.length === 0) {
       return null;
+    }
+
+    if (isArchiveFolderPath(destinationPath) || sourcePaths.some(isArchiveEntryPath)) {
+      return transferWithArchive(sourcePaths, destinationPath, operation);
     }
 
     const isCopy = operation === 'copy';

@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
+import { canBrowseArchive } from '@/utils/archive-browse';
 
 export interface NavigableItemTarget {
   targetPath: string;
@@ -24,6 +25,13 @@ export async function resolveNavigableItemTarget(
   isFile: boolean,
 ): Promise<NavigableItemTarget> {
   if (!isFile) {
+    return {
+      targetPath: path,
+      opensAsFile: false,
+    };
+  }
+
+  if (await canBrowseArchive(path)) {
     return {
       targetPath: path,
       opensAsFile: false,

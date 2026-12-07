@@ -459,6 +459,7 @@ fn plan_listed(
             size: entry.size,
             archive_index,
             link_target: None,
+            modified: None,
         };
         plan.push(planned, sink)?;
     }
@@ -790,7 +791,7 @@ drwxr-xr-x  0 0      0           0 Jun 26  2011 testdir
             RarTool::new(path, ToolKind::Unrar)
         }
 
-        fn options(root_folder: RootFolder) -> ExtractOptions<'static> {
+        fn options(root_folder: RootFolder<'static>) -> ExtractOptions<'static> {
             ExtractOptions {
                 password: None,
                 encoding: None,

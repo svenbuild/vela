@@ -1256,7 +1256,9 @@
         "pathTooLong": "Das Archiv enthält einen Pfad, der zu lang oder zu tief verschachtelt ist, um ihn sicher zu entpacken.",
         "notEnoughSpace": "Es ist nicht genug freier Speicher vorhanden, um dieses Archiv zu entpacken.",
         "tooLarge": "Das Archiv würde mehr Daten entpacken, als Vela erlaubt.",
-        "encodingError": "Dateinamen konnten mit der gewählten Kodierung nicht dekodiert werden."
+        "encodingError": "Dateinamen konnten mit der gewählten Kodierung nicht dekodiert werden.",
+        "encrypted": "Dieses Archiv ist verschlüsselt. Mit „Entpacken“ und dem Passwort lässt es sich entpacken.",
+        "readOnly": "Dieses Archiv kann nicht geändert werden."
       },
       "optionsDialog": {
         "title": "Archiv-Entpackoptionen",
@@ -1276,6 +1278,13 @@
           "european": "Europa"
         },
         "extract": "Entpacken"
+      },
+      "updating": "Archiv wird aktualisiert",
+      "copyingOut": "Wird aus dem Archiv kopiert",
+      "readOnly": {
+        "rar": "Schreibgeschützt: RAR-Archive können nicht geändert werden",
+        "nested": "Schreibgeschützt: Archiv in einem Archiv",
+        "encrypted": "Schreibgeschützt: verschlüsseltes Archiv"
       }
     },
     "kind": "Typ",

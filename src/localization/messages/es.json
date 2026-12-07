@@ -1256,7 +1256,9 @@
         "pathTooLong": "El archivo contiene una ruta demasiado larga o profunda para extraerla de forma segura.",
         "notEnoughSpace": "No hay suficiente espacio libre para extraer este archivo.",
         "tooLarge": "El archivo se descomprimiría en más datos de los que Vela permite.",
-        "encodingError": "No se pudieron decodificar los nombres de archivo con la codificación seleccionada."
+        "encodingError": "No se pudieron decodificar los nombres de archivo con la codificación seleccionada.",
+        "encrypted": "Este archivo comprimido está cifrado. Usa Extraer para descomprimirlo con su contraseña.",
+        "readOnly": "Este archivo comprimido no se puede modificar."
       },
       "optionsDialog": {
         "title": "Opciones de extracción del archivo",
@@ -1276,6 +1278,13 @@
           "european": "Europa"
         },
         "extract": "Extraer"
+      },
+      "updating": "Actualizando archivo comprimido",
+      "copyingOut": "Copiando desde el archivo comprimido",
+      "readOnly": {
+        "rar": "Solo lectura: los archivos RAR no se pueden modificar",
+        "nested": "Solo lectura: archivo comprimido dentro de otro",
+        "encrypted": "Solo lectura: archivo comprimido cifrado"
       }
     },
     "kind": "Tipo",

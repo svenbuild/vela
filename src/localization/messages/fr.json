@@ -1256,7 +1256,9 @@
         "pathTooLong": "L'archive contient un chemin trop long ou trop profond pour être extrait en toute sécurité.",
         "notEnoughSpace": "L'espace libre est insuffisant pour extraire cette archive.",
         "tooLarge": "L'archive se décompresserait en plus de données que Vela n'en autorise.",
-        "encodingError": "Impossible de décoder les noms de fichiers avec l'encodage sélectionné."
+        "encodingError": "Impossible de décoder les noms de fichiers avec l'encodage sélectionné.",
+        "encrypted": "Cette archive est chiffrée. Utilisez Extraire pour la décompresser avec son mot de passe.",
+        "readOnly": "Cette archive ne peut pas être modifiée."
       },
       "optionsDialog": {
         "title": "Options d'extraction de l'archive",
@@ -1276,6 +1278,13 @@
           "european": "Europe"
         },
         "extract": "Extraire"
+      },
+      "updating": "Mise à jour de l'archive",
+      "copyingOut": "Copie depuis l'archive",
+      "readOnly": {
+        "rar": "Lecture seule : les archives RAR ne peuvent pas être modifiées",
+        "nested": "Lecture seule : archive dans une archive",
+        "encrypted": "Lecture seule : archive chiffrée"
       }
     },
     "kind": "Type",

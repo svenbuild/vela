@@ -510,6 +510,8 @@ pub fn run() {
             archive::jobs::check_extract_conflicts,
             archive::encoding::check_archive,
             archive::format::extract_folder_name,
+            archive::browse::prepare_paths_for_opening,
+            archive::browse::can_browse_archive,
             copy_move_job::start_copy_move_job,
             copy_move_job::cancel_copy_move_job,
             copy_move_job::pause_copy_move_job,
@@ -638,9 +640,10 @@ pub fn run() {
         .on_menu_event(system_tray::handle_menu_event)
         .build(context)
         .expect("error while building tauri application")
-        .run(|_app, _event| {
-            #[cfg(windows)]
-            if matches!(_event, tauri::RunEvent::Exit) {
+        .run(|_app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                archive::browse::end_session();
+                #[cfg(windows)]
                 windows_notifications::stop();
             }
         });
@@ -690,6 +693,9 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
             .clone(),
     );
     glyph_state::start_watcher(app.handle().clone());
+    if let Ok(cache_dir) = app_dirs::resolve(app.handle(), app_dirs::AppDir::Cache) {
+        archive::browse::start_session(&cache_dir);
+    }
 
     let raw_args: Vec<String> = std::env::args().collect();
 

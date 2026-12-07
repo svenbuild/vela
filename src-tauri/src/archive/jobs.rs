@@ -19,6 +19,7 @@ use super::extract::{
     extract_archive_to_directory_with_options, list_extract_conflicts, ExtractOptions, RootFolder,
 };
 use super::format::{archive_stem, with_format_suffix, ArchiveFormat};
+use super::{browse, rewrite};
 
 pub const ARCHIVE_JOB_CANCELLED: &str = "__ARCHIVE_JOB_CANCELLED__";
 pub const ARCHIVE_ERROR_DESTINATION_INSIDE_SELECTED_FOLDER: &str =
@@ -31,6 +32,9 @@ pub const ARCHIVE_ERROR_TOO_MANY_ENTRIES: &str = "__ARCHIVE_TOO_MANY_ENTRIES__";
 pub const ARCHIVE_ERROR_TOO_LARGE: &str = "__ARCHIVE_TOO_LARGE__";
 pub const ARCHIVE_ERROR_PATH_TOO_LONG: &str = "__ARCHIVE_PATH_TOO_LONG__";
 pub const ARCHIVE_ERROR_NOT_ENOUGH_SPACE: &str = "__ARCHIVE_NOT_ENOUGH_SPACE__";
+/// Entries of an encrypted archive are only unpacked by Extract, which asks for the password.
+pub const ARCHIVE_ERROR_ENCRYPTED: &str = "__ARCHIVE_ENCRYPTED__";
+pub const ARCHIVE_ERROR_READ_ONLY: &str = "__ARCHIVE_READ_ONLY__";
 
 #[derive(Debug, Deserialize)]
 #[serde(
@@ -57,6 +61,28 @@ pub enum ArchiveJobRequest {
         source_paths: Vec<String>,
         destination_path: String,
     },
+    /// Entries of one archive folder, copied out like an extraction.
+    ExtractEntries {
+        entry_paths: Vec<String>,
+        destination_dir: String,
+        per_path_resolutions: Option<Vec<PathResolution>>,
+    },
+    AddToArchive {
+        folder: String,
+        source_paths: Vec<String>,
+    },
+    DeleteFromArchive {
+        entry_paths: Vec<String>,
+    },
+    RenameInArchive {
+        entry_path: String,
+        new_name: String,
+    },
+    NewItemInArchive {
+        folder: String,
+        name: String,
+        is_directory: bool,
+    },
 }
 
 impl ArchiveJobRequest {
@@ -82,11 +108,23 @@ impl ArchiveJobRequest {
             Self::Compress {
                 source_paths,
                 destination_path,
+            }
+            | Self::AddToArchive {
+                source_paths,
+                folder: destination_path,
             } => source_paths
                 .iter()
                 .chain([destination_path])
                 .cloned()
                 .collect(),
+            Self::ExtractEntries {
+                entry_paths,
+                destination_dir,
+                ..
+            } => entry_paths.iter().chain([destination_dir]).cloned().collect(),
+            Self::DeleteFromArchive { entry_paths } => entry_paths.clone(),
+            Self::RenameInArchive { entry_path, .. } => vec![entry_path.clone()],
+            Self::NewItemInArchive { folder, .. } => vec![folder.clone()],
         }
     }
 }
@@ -126,6 +164,11 @@ impl ProgressSink {
 
     pub fn report(&self, percent: u32, detail: String) {
         let _ = self.tx.send((percent, detail));
+    }
+
+    /// A sink that cannot be cancelled and whose progress goes nowhere.
+    pub(super) fn detached() -> Self {
+        Self::registered(None)
     }
 
     /// A sink whose progress goes nowhere, cancelled through `cancel_archive_job(job_id)`.
@@ -212,24 +255,25 @@ pub async fn check_extract_conflicts(
     encoding: Option<String>,
     password: Option<String>,
     job_id: Option<String>,
+    entry_paths: Option<Vec<String>>,
 ) -> Result<Vec<ConflictItem>, String> {
     tokio::task::spawn_blocking(move || {
         let sink = ProgressSink::registered(job_id.as_deref());
         let archive = PathBuf::from(normalize_path(&archive_path));
-        let result = match destination_dir {
-            Some(path) => Ok((PathBuf::from(normalize_path(&path)), RootFolder::Keep)),
-            None => named_folder_destination(&archive).map(|path| (path, RootFolder::Strip)),
-        }
-        .and_then(|(destination, root_folder)| {
-            list_extract_conflicts(
-                &archive,
-                &destination,
-                encoding.as_deref(),
-                password.as_deref().map(str::as_bytes),
-                root_folder,
+        let result = match (&entry_paths, &destination_dir) {
+            (Some(entry_paths), Some(destination)) => browse::list_entry_conflicts(
+                entry_paths,
+                &PathBuf::from(normalize_path(destination)),
                 &sink,
-            )
-        });
+            ),
+            _ => list_archive_conflicts(
+                &archive,
+                destination_dir,
+                encoding.as_deref(),
+                password.as_deref(),
+                &sink,
+            ),
+        };
         if let (Some(job_id), Ok(mut guard)) = (job_id, ARCHIVE_JOBS.lock()) {
             guard.remove(&job_id);
         }
@@ -237,6 +281,28 @@ pub async fn check_extract_conflicts(
     })
     .await
     .map_err(|error| format!("Conflict check failed: {}", error))?
+}
+
+fn list_archive_conflicts(
+    archive: &Path,
+    destination_dir: Option<String>,
+    encoding: Option<&str>,
+    password: Option<&str>,
+    sink: &ProgressSink,
+) -> Result<Vec<ConflictItem>, String> {
+    let (destination, root_folder) = match destination_dir {
+        Some(path) => (PathBuf::from(normalize_path(&path)), RootFolder::Keep),
+        None => (named_folder_destination(archive)?, RootFolder::Strip),
+    };
+    list_extract_conflicts(
+        archive,
+        archive,
+        &destination,
+        encoding,
+        password.map(str::as_bytes),
+        root_folder,
+        sink,
+    )
 }
 
 fn run_archive_job_blocking(
@@ -321,6 +387,32 @@ fn run_archive_job_blocking(
             )?;
             Ok(Some(normalize_path(&destination.to_string_lossy())))
         }
+        ArchiveJobRequest::ExtractEntries {
+            entry_paths,
+            destination_dir,
+            per_path_resolutions,
+        } => {
+            let destination = PathBuf::from(normalize_path(&destination_dir));
+            let conflict_resolutions = per_path_resolutions.map(path_resolution_from_entries);
+            browse::extract_entries(&entry_paths, &destination, conflict_resolutions.as_ref(), sink)?;
+            Ok(Some(normalize_path(&destination.to_string_lossy())))
+        }
+        ArchiveJobRequest::AddToArchive {
+            folder,
+            source_paths,
+        } => rewrite::add(&folder, &source_paths, sink).map(Some),
+        ArchiveJobRequest::DeleteFromArchive { entry_paths } => {
+            rewrite::delete(&entry_paths, sink).map(Some)
+        }
+        ArchiveJobRequest::RenameInArchive {
+            entry_path,
+            new_name,
+        } => rewrite::rename(&entry_path, &new_name, sink).map(Some),
+        ArchiveJobRequest::NewItemInArchive {
+            folder,
+            name,
+            is_directory,
+        } => rewrite::new_item(&folder, &name, is_directory, sink).map(Some),
     }
 }
 

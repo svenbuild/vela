@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { preparePathsForOpening } from '@/utils/archive-browse';
 import { ref, computed, markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
@@ -143,7 +144,7 @@ async function handleChooseAnotherApp() {
       success: boolean;
       error: string | null;
     }>('open_native_open_with_dialog', {
-      filePath: firstEntry.value.path,
+      filePath: (await preparePathsForOpening([firstEntry.value.path]))[0],
     });
 
     if (!result.success) {

@@ -65,6 +65,23 @@ pub fn safe_unix_mode(mode: u32) -> u32 {
     mode & 0o777
 }
 
+/// ZIP stores local time without a zone.
+fn zip_time_to_system_time(time: zip::DateTime) -> Option<std::time::SystemTime> {
+    let local = jiff::civil::DateTime::new(
+        time.year() as i16,
+        time.month() as i8,
+        time.day() as i8,
+        time.hour() as i8,
+        time.minute() as i8,
+        time.second() as i8,
+        0,
+    )
+    .ok()?;
+    let timestamp = jiff::tz::TimeZone::system().to_timestamp(local).ok()?;
+    let seconds = u64::try_from(timestamp.as_second()).ok()?;
+    Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds))
+}
+
 fn is_zip_password_incorrect(error: &ZipError) -> bool {
     matches!(error, ZipError::InvalidPassword)
 }
@@ -177,16 +194,26 @@ pub fn extract_zip_to_directory(
     )
 }
 
+/// Some entries of an archive folder: `items` are paths inside the archive, each in `parent`.
+/// They are written without `parent` in front.
+#[derive(Debug, PartialEq, Eq)]
+pub struct EntrySelection {
+    pub parent: PathBuf,
+    pub items: Vec<PathBuf>,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum RootFolder {
+pub enum RootFolder<'a> {
     Keep,
     Strip,
+    /// Only the selected entries and what is inside them.
+    Select(&'a EntrySelection),
 }
 
 pub struct ExtractOptions<'a> {
     pub password: Option<&'a [u8]>,
     pub encoding: Option<&'a str>,
-    pub root_folder: RootFolder,
+    pub root_folder: RootFolder<'a>,
     pub conflict_resolutions: Option<&'a ConflictResolutions>,
     pub sink: Option<&'a ProgressSink>,
 }
@@ -214,6 +241,7 @@ fn plan_zip_entries<R: Read + Seek>(
             size: file.size(),
             archive_index,
             link_target: None,
+            modified: file.last_modified().and_then(zip_time_to_system_time),
         };
         plan.push(planned, sink)?;
     }
@@ -262,12 +290,12 @@ fn extract_zip(
 }
 
 /// Lists the entries that would be written, in archive order. Nothing is unpacked.
-fn plan_archive(
+pub(super) fn plan_archive(
     archive_path: &Path,
     format: ArchiveFormat,
     encoding: Option<&str>,
     password: Option<&[u8]>,
-    root_folder: RootFolder,
+    root_folder: RootFolder<'_>,
     sink: &ProgressSink,
 ) -> Result<Vec<PlannedEntry>, String> {
     let sink = Some(sink);
@@ -280,8 +308,11 @@ fn plan_archive(
     Ok(finish_plan(entries, root_folder))
 }
 
+/// `source_folder` is where the conflicts say the entries come from: the archive, or the
+/// archive folder of a selection.
 pub fn list_extract_conflicts(
     archive_path: &Path,
+    source_folder: &Path,
     dest_dir: &Path,
     encoding: Option<&str>,
     password: Option<&[u8]>,
@@ -295,7 +326,7 @@ pub fn list_extract_conflicts(
         .into_iter()
         .map(|conflict| {
             ConflictItem::for_archive_entry(
-                archive_path,
+                source_folder,
                 &conflict.relative_path,
                 conflict.source_is_dir,
                 conflict.source_size,
@@ -565,6 +596,7 @@ mod tests {
 
         let conflicts =
             list_extract_conflicts(
+                &zip_path,
                 &zip_path,
                 &extract_dir,
                 None,

@@ -38,6 +38,8 @@ import { openNativeProperties } from '@/utils/open-native-properties';
 import { removeDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { isValidFileName } from '@/utils/is-valid-file-name';
+import { isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
+import { createArchiveItem, deleteArchiveEntries } from '@/utils/archive-changes';
 
 export function useDirEntryActions() {
   const { t } = useI18n();
@@ -99,6 +101,12 @@ export function useDirEntryActions() {
   async function deleteItems(entries: DirEntry[], useTrash: boolean = true): Promise<boolean> {
     if (entries.length === 0) {
       return false;
+    }
+
+    // Archives have no trash; their entries are removed for good after asking.
+    if (entries.some(entry => isArchiveEntryPath(entry.path))) {
+      return await permanentDeleteConfirm.requestConfirm(entries)
+        && deleteArchiveEntries(entries.map(entry => entry.path));
     }
 
     const jobs = await planDeleteJobs({
@@ -163,6 +171,10 @@ export function useDirEntryActions() {
 
     if (!isValidFileName(trimmedName)) {
       return false;
+    }
+
+    if (targetPaths.length === 1 && isArchiveFolderPath(targetPaths[0])) {
+      return createArchiveItem(targetPaths[0], trimmedName, itemType === 'directory');
     }
 
     const createdPaths: string[] = [];

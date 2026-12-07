@@ -586,6 +586,37 @@ fn read_entry(path: &Path, options: ReadEntryOptions) -> Option<DirEntry> {
     })
 }
 
+/// An entry that is not on disk, such as one inside an archive. `path` uses `/`.
+pub fn listed_entry(
+    path: String,
+    is_dir: bool,
+    size: u64,
+    modified_time: u64,
+    item_count: Option<u32>,
+) -> DirEntry {
+    let name = path.rsplit('/').next().unwrap_or_default().to_string();
+    let ext = path_extension_lowercase(Path::new(&name));
+    DirEntry {
+        mime: if is_dir { None } else { get_mime_type(&ext) },
+        is_hidden: name.starts_with('.'),
+        name,
+        ext,
+        path,
+        size,
+        item_count,
+        modified_time,
+        accessed_time: 0,
+        created_time: 0,
+        is_file: !is_dir,
+        is_dir,
+        is_symlink: false,
+        link_type: None,
+        link_target: None,
+        link_status: None,
+        hard_link_count: None,
+    }
+}
+
 fn is_entry_hidden(entry: &DirEntry) -> bool {
     entry.is_hidden || entry.name.starts_with('.')
 }
@@ -931,6 +962,9 @@ pub fn get_dir_entry(path: String) -> Result<DirEntry, String> {
     match entry_path.try_exists() {
         Ok(true) => {}
         Ok(false) => {
+            if let Some(entry) = crate::archive::browse::read_entry(&path)? {
+                return Ok(entry);
+            }
             let is_link_without_target = fs::symlink_metadata(entry_path)
                 .map(|metadata| {
                     metadata.is_symlink()
@@ -945,6 +979,9 @@ pub fn get_dir_entry(path: String) -> Result<DirEntry, String> {
             }
         }
         Err(io_error) => {
+            if let Some(entry) = crate::archive::browse::read_entry(&path)? {
+                return Ok(entry);
+            }
             return Err(format!("Failed to access path: {}: {}", path, io_error));
         }
     }
@@ -1026,18 +1063,25 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
         .unwrap_or(false);
 
     let self_metadata = match fs::metadata(directory) {
-        Ok(metadata) => metadata,
-        Err(io_error) if io_error.kind() == std::io::ErrorKind::NotFound => {
-            return Err(format!("Path does not exist: {}", path));
-        }
-        Err(io_error) => {
-            return Err(format!("Failed to access path: {}: {}", path, io_error));
+        Ok(metadata) if metadata.is_dir() => metadata,
+        result => {
+            if let Some(mut contents) = crate::archive::browse::read_folder(&path)? {
+                if directories_only {
+                    contents.entries.retain(|entry| entry.is_dir);
+                    contents.file_count = 0;
+                    contents.total_count = contents.dir_count;
+                }
+                return Ok(contents);
+            }
+            return Err(match result {
+                Ok(_) => format!("Path is not a directory: {}", path),
+                Err(io_error) if io_error.kind() == std::io::ErrorKind::NotFound => {
+                    format!("Path does not exist: {}", path)
+                }
+                Err(io_error) => format!("Failed to access path: {}: {}", path, io_error),
+            });
         }
     };
-
-    if !self_metadata.is_dir() {
-        return Err(format!("Path is not a directory: {}", path));
-    }
 
     let (self_modified, self_accessed, self_created) = metadata_times_unix_ms(&self_metadata);
 
@@ -1077,6 +1121,7 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
             accessed_time: self_accessed,
             created_time: self_created,
         },
+        archive: None,
     })
 }
 

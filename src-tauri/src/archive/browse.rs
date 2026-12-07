@@ -1,0 +1,683 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+//! Archives opened like folders. In a path such as `/home/a/photos.zip/2024/x.jpg` the
+//! deepest part that exists on disk is the archive file and the rest is the path inside it.
+//! An archive inside an archive is unpacked into the session folder and read from there.
+//! Every entry is read with the same plan (names, limits) as an extraction.
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::dir_reader::{listed_entry, ArchiveFolder, DirContents, DirEntry, OpenedDirectoryTimes};
+use crate::file_operations::ConflictItem;
+use crate::utils::normalize_path;
+
+use super::encoding::check_archive_path;
+use super::extract::{
+    extract_archive_to_directory_with_options, list_extract_conflicts, plan_archive,
+    EntrySelection, ExtractOptions, RootFolder,
+};
+use super::extract_output::{path_key, ConflictResolutions};
+use super::format::ArchiveFormat;
+use super::jobs::{ProgressSink, ARCHIVE_ERROR_ENCRYPTED};
+use super::tar_archive::PlanKey;
+
+const MAX_CACHED_INDEXES: usize = 8;
+
+pub struct IndexEntry {
+    pub path: PathBuf,
+    pub is_dir: bool,
+    pub size: u64,
+    pub modified: Option<SystemTime>,
+}
+
+/// Every entry of one archive version, with the folders that are only implied by the paths
+/// of their entries.
+pub struct ArchiveIndex {
+    pub format: ArchiveFormat,
+    pub encrypted: bool,
+    pub encoding: Option<String>,
+    entries: Vec<IndexEntry>,
+    by_path: HashMap<PathBuf, usize>,
+    children: HashMap<PathBuf, Vec<usize>>,
+}
+
+impl ArchiveIndex {
+    fn build(file: &Path) -> Result<Self, String> {
+        let format = ArchiveFormat::detect(file)?;
+        let (encrypted, encoding) = match format {
+            ArchiveFormat::Zip | ArchiveFormat::SevenZip => {
+                let check = check_archive_path(&file.to_string_lossy())?;
+                (check.encrypted, check.detected_encoding)
+            }
+            _ => (false, None),
+        };
+        let planned = plan_archive(
+            file,
+            format,
+            encoding.as_deref(),
+            None,
+            RootFolder::Keep,
+            &ProgressSink::detached(),
+        )?;
+        let mut index = Self {
+            format,
+            encrypted,
+            encoding,
+            entries: Vec::with_capacity(planned.len()),
+            by_path: HashMap::with_capacity(planned.len()),
+            children: HashMap::new(),
+        };
+        for entry in planned {
+            index.insert(IndexEntry {
+                path: entry.relative_path,
+                is_dir: entry.is_dir,
+                size: entry.size,
+                modified: entry.modified,
+            });
+        }
+        Ok(index)
+    }
+
+    /// Adds `entry` and the folders it is in. A later entry with the same path wins, as in
+    /// an extraction.
+    fn insert(&mut self, entry: IndexEntry) {
+        let parent = entry.path.parent().unwrap_or(Path::new("")).to_path_buf();
+        if !parent.as_os_str().is_empty() && self.get(&parent).is_none() {
+            self.insert(IndexEntry {
+                path: parent.clone(),
+                is_dir: true,
+                size: 0,
+                modified: None,
+            });
+        }
+        let key = path_key(&entry.path).into_owned();
+        if let Some(&position) = self.by_path.get(&key) {
+            self.entries[position] = entry;
+            return;
+        }
+        let position = self.entries.len();
+        self.by_path.insert(key, position);
+        self.children
+            .entry(path_key(&parent).into_owned())
+            .or_default()
+            .push(position);
+        self.entries.push(entry);
+    }
+
+    pub fn get(&self, path: &Path) -> Option<&IndexEntry> {
+        self.by_path
+            .get(&*path_key(path))
+            .map(|&position| &self.entries[position])
+    }
+
+    pub fn children<'a>(&'a self, folder: &Path) -> impl Iterator<Item = &'a IndexEntry> + 'a {
+        self.children
+            .get(&*path_key(folder))
+            .into_iter()
+            .flatten()
+            .map(|&position| &self.entries[position])
+    }
+}
+
+/// The indexes read last, so moving around in a big archive does not read it again.
+static INDEXES: Mutex<Vec<(PlanKey, Arc<ArchiveIndex>)>> = Mutex::new(Vec::new());
+
+pub fn index_of(file: &Path) -> Result<Arc<ArchiveIndex>, String> {
+    let key = PlanKey::of(file).ok_or_else(|| format!("Failed to read {}", file.display()))?;
+    if let Ok(mut indexes) = INDEXES.lock() {
+        if let Some(position) = indexes.iter().position(|(cached, _)| *cached == key) {
+            let cached = indexes.remove(position);
+            let index = cached.1.clone();
+            indexes.push(cached);
+            return Ok(index);
+        }
+    }
+    let index = Arc::new(ArchiveIndex::build(file)?);
+    if let Ok(mut indexes) = INDEXES.lock() {
+        if indexes.len() >= MAX_CACHED_INDEXES {
+            indexes.remove(0);
+        }
+        indexes.push((key, index.clone()));
+    }
+    Ok(index)
+}
+
+/// Unpacked entries of this session live here; it is removed on exit and at the next start.
+static SESSION_FOLDER: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// Removes what earlier sessions left in `cache_dir` and starts a new session folder.
+pub fn start_session(cache_dir: &Path) {
+    let base = cache_dir.join("archive-entries");
+    let _ = fs::remove_dir_all(&base);
+    let folder = fs::create_dir_all(&base)
+        .and_then(|()| crate::sandbox::private_folder(&base, "session-"))
+        .map(tempfile::TempDir::keep);
+    match folder {
+        Ok(folder) => *SESSION_FOLDER.lock().unwrap_or_else(|error| error.into_inner()) = Some(folder),
+        Err(error) => log::warn!("Failed to create the archive session folder: {}", error),
+    }
+}
+
+pub fn end_session() {
+    if let Some(folder) = SESSION_FOLDER
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .take()
+    {
+        let _ = fs::remove_dir_all(folder);
+    }
+}
+
+/// The session folder; one in the system temp folder when the app did not start one.
+fn session_folder() -> Result<PathBuf, String> {
+    let mut folder = SESSION_FOLDER
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    if folder.as_ref().is_none_or(|path| !path.is_dir()) {
+        let created = crate::sandbox::private_folder(&std::env::temp_dir(), "vela-archive-entries-")
+            .map_err(|error| format!("Failed to create temporary folder: {}", error))?;
+        *folder = Some(created.keep());
+    }
+    Ok(folder.clone().unwrap_or_default())
+}
+
+/// A place inside an archive.
+pub struct Location {
+    /// The archive file on disk; for an archive inside an archive, its unpacked copy.
+    pub file: PathBuf,
+    /// The path of the archive as Vela shows it.
+    pub root: String,
+    /// The path inside the archive, empty for its top level.
+    pub inner: PathBuf,
+    pub index: Arc<ArchiveIndex>,
+    pub nested: bool,
+}
+
+impl Location {
+    /// The path Vela shows for `inner`.
+    pub fn path_of(&self, inner: &Path) -> String {
+        if inner.as_os_str().is_empty() {
+            self.root.clone()
+        } else {
+            format!("{}/{}", self.root, normalize_path(&inner.to_string_lossy()))
+        }
+    }
+
+    /// Why the archive cannot be changed, `None` when it can.
+    pub fn read_only_reason(&self) -> Option<&'static str> {
+        if self.index.format == ArchiveFormat::Rar {
+            Some("rar")
+        } else if self.nested {
+            Some("nested")
+        } else if self.index.encrypted {
+            Some("encrypted")
+        } else {
+            None
+        }
+    }
+
+    fn to_dir_entry(&self, entry: &IndexEntry) -> DirEntry {
+        let item_count = entry
+            .is_dir
+            .then(|| u32::try_from(self.index.children(&entry.path).count()).unwrap_or(u32::MAX));
+        listed_entry(
+            self.path_of(&entry.path),
+            entry.is_dir,
+            entry.size,
+            unix_ms(entry.modified),
+            item_count,
+        )
+    }
+}
+
+fn unix_ms(time: Option<SystemTime>) -> u64 {
+    time.and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |duration| duration.as_millis() as u64)
+}
+
+/// The archive file `path` starts with and the rest of the path. An archive file itself
+/// counts only with `include_archive`.
+fn split_at_archive_file(path: &Path, include_archive: bool) -> Option<(PathBuf, PathBuf)> {
+    let mut existing = path;
+    while fs::symlink_metadata(existing).is_err() {
+        existing = existing.parent()?;
+    }
+    if (existing == path && !include_archive) || !fs::metadata(existing).ok()?.is_file() {
+        return None;
+    }
+    ArchiveFormat::detect(existing).ok()?;
+    Some((
+        existing.to_path_buf(),
+        path.strip_prefix(existing).ok()?.to_path_buf(),
+    ))
+}
+
+/// Where `path` is inside an archive; `None` when it is not inside one. With `open_last`,
+/// a path that ends at an archive inside the archive is opened, so it can be listed.
+pub fn locate(path: &str, open_last: bool) -> Result<Option<Location>, String> {
+    let path = PathBuf::from(normalize_path(path));
+    let Some((file, inner)) = split_at_archive_file(&path, open_last) else {
+        return Ok(None);
+    };
+    let mut location = Location {
+        root: normalize_path(&file.to_string_lossy()),
+        index: index_of(&file)?,
+        file,
+        inner,
+        nested: false,
+    };
+    while let Some(archive_entry) = archive_on_the_way(&location, open_last) {
+        let file = unpacked(&location, &archive_entry)?;
+        location = Location {
+            root: location.path_of(&archive_entry),
+            inner: location
+                .inner
+                .strip_prefix(&archive_entry)
+                .unwrap_or(Path::new(""))
+                .to_path_buf(),
+            index: index_of(&file)?,
+            file,
+            nested: true,
+        };
+    }
+    Ok(Some(location))
+}
+
+/// The first file entry on the way to `location.inner` that has more of the path after it,
+/// or, with `open_last`, that ends it.
+fn archive_on_the_way(location: &Location, open_last: bool) -> Option<PathBuf> {
+    let mut prefix = PathBuf::new();
+    for component in location.inner.components() {
+        prefix.push(component);
+        let entry = location.index.get(&prefix)?;
+        if !entry.is_dir {
+            return (prefix != location.inner || open_last).then_some(prefix);
+        }
+    }
+    None
+}
+
+/// Unpacked entries, reused while their archive is unchanged.
+static UNPACKED: Mutex<Vec<(PlanKey, PathBuf, PathBuf)>> = Mutex::new(Vec::new());
+
+/// The entry `inner` unpacked into the session folder.
+pub fn unpacked(location: &Location, inner: &Path) -> Result<PathBuf, String> {
+    let name = inner.file_name().ok_or("Invalid archive entry")?;
+    if location.index.get(inner).is_none() {
+        return Err(format!("Path does not exist: {}", location.path_of(inner)));
+    }
+    if location.index.encrypted {
+        return Err(ARCHIVE_ERROR_ENCRYPTED.to_string());
+    }
+    let key = PlanKey::of(&location.file);
+    if let Ok(unpacked) = UNPACKED.lock() {
+        let found = unpacked.iter().find(|(cached_key, cached_inner, output)| {
+            Some(cached_key) == key.as_ref() && cached_inner == inner && output.exists()
+        });
+        if let Some((_, _, output)) = found {
+            return Ok(output.clone());
+        }
+    }
+
+    let folder = crate::sandbox::private_folder(&session_folder()?, "entry-")
+        .map_err(|error| format!("Failed to create temporary folder: {}", error))?
+        .keep();
+    let selection = EntrySelection {
+        parent: inner.parent().unwrap_or(Path::new("")).to_path_buf(),
+        items: vec![inner.to_path_buf()],
+    };
+    let extracted = extract_archive_to_directory_with_options(
+        &location.file,
+        &folder,
+        ExtractOptions {
+            password: None,
+            encoding: location.index.encoding.as_deref(),
+            root_folder: RootFolder::Select(&selection),
+            conflict_resolutions: None,
+            sink: None,
+        },
+    );
+    if let Err(error) = extracted {
+        let _ = fs::remove_dir_all(&folder);
+        return Err(error);
+    }
+    let output = folder.join(name);
+    if let (Some(key), Ok(mut unpacked)) = (key, UNPACKED.lock()) {
+        unpacked.push((key, inner.to_path_buf(), output.clone()));
+    }
+    Ok(output)
+}
+
+fn not_found(path: &str) -> String {
+    format!("Path does not exist: {}", path)
+}
+
+/// The folder `path` inside an archive; `None` when `path` is not inside one.
+pub fn read_folder(path: &str) -> Result<Option<DirContents>, String> {
+    let Some(location) = locate(path, true)? else {
+        return Ok(None);
+    };
+    let folder = if location.inner.as_os_str().is_empty() {
+        None
+    } else {
+        Some(
+            location
+                .index
+                .get(&location.inner)
+                .filter(|entry| entry.is_dir)
+                .ok_or_else(|| not_found(path))?,
+        )
+    };
+    let mut entries: Vec<DirEntry> = location
+        .index
+        .children(&location.inner)
+        .map(|entry| location.to_dir_entry(entry))
+        .collect();
+    entries.sort_by_cached_key(|entry| (!entry.is_dir, entry.name.to_lowercase()));
+    let dir_count = entries.iter().filter(|entry| entry.is_dir).count();
+    let modified_time = match folder {
+        Some(folder) => unix_ms(folder.modified),
+        None => unix_ms(fs::metadata(&location.file).and_then(|metadata| metadata.modified()).ok()),
+    };
+
+    Ok(Some(DirContents {
+        path: location.path_of(&location.inner),
+        total_count: entries.len(),
+        dir_count,
+        file_count: entries.len() - dir_count,
+        entries,
+        opened_directory_times: OpenedDirectoryTimes {
+            modified_time,
+            accessed_time: 0,
+            created_time: 0,
+        },
+        archive: Some(ArchiveFolder {
+            root: location.root.clone(),
+            read_only: location.read_only_reason().map(str::to_string),
+        }),
+    }))
+}
+
+/// The entry at `path` inside an archive; `None` when `path` is not inside one.
+pub fn read_entry(path: &str) -> Result<Option<DirEntry>, String> {
+    let Some(location) = locate(path, false)? else {
+        return Ok(None);
+    };
+    let entry = location
+        .index
+        .get(&location.inner)
+        .ok_or_else(|| not_found(path))?;
+    Ok(Some(location.to_dir_entry(entry)))
+}
+
+/// The archive and selection of `paths`, which must all be in the same archive folder.
+pub fn locate_selection(paths: &[String]) -> Result<(Location, EntrySelection), String> {
+    let mut first: Option<Location> = None;
+    let mut items = Vec::with_capacity(paths.len());
+    for path in paths {
+        let location = locate(path, false)?.ok_or_else(|| not_found(path))?;
+        if location.inner.as_os_str().is_empty() || location.index.get(&location.inner).is_none() {
+            return Err(not_found(path));
+        }
+        if let Some(first) = &first {
+            if first.file != location.file || first.inner.parent() != location.inner.parent() {
+                return Err("The items are not in the same archive folder".to_string());
+            }
+        }
+        items.push(location.inner.clone());
+        first.get_or_insert(location);
+    }
+    let location = first.ok_or("No items selected")?;
+    let parent = location.inner.parent().unwrap_or(Path::new("")).to_path_buf();
+    Ok((location, EntrySelection { parent, items }))
+}
+
+/// Unpacks the entries at `paths` into `destination` like an extraction.
+pub fn extract_entries(
+    paths: &[String],
+    destination: &Path,
+    conflict_resolutions: Option<&ConflictResolutions>,
+    sink: &ProgressSink,
+) -> Result<(), String> {
+    let (location, selection) = locate_selection(paths)?;
+    if location.index.encrypted {
+        return Err(ARCHIVE_ERROR_ENCRYPTED.to_string());
+    }
+    extract_archive_to_directory_with_options(
+        &location.file,
+        destination,
+        ExtractOptions {
+            password: None,
+            encoding: location.index.encoding.as_deref(),
+            root_folder: RootFolder::Select(&selection),
+            conflict_resolutions,
+            sink: Some(sink),
+        },
+    )
+}
+
+pub fn list_entry_conflicts(
+    paths: &[String],
+    destination: &Path,
+    sink: &ProgressSink,
+) -> Result<Vec<ConflictItem>, String> {
+    let (location, selection) = locate_selection(paths)?;
+    list_extract_conflicts(
+        &location.file,
+        Path::new(&location.path_of(&selection.parent)),
+        destination,
+        location.index.encoding.as_deref(),
+        None,
+        RootFolder::Select(&selection),
+        sink,
+    )
+}
+
+/// The paths other apps can open: entries inside archives are unpacked first.
+#[tauri::command]
+pub async fn prepare_paths_for_opening(paths: Vec<String>) -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(move || {
+        paths
+            .into_iter()
+            .map(|path| match locate(&path, false)? {
+                Some(location) => Ok(normalize_path(
+                    &unpacked(&location, &location.inner)?.to_string_lossy(),
+                )),
+                None => Ok(path),
+            })
+            .collect()
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Whether the file at `path` can be opened as a folder. Files on disk are checked by their
+/// content, entries inside archives by their name.
+#[tauri::command]
+pub async fn can_browse_archive(path: String) -> bool {
+    tokio::task::spawn_blocking(move || {
+        let normalized = PathBuf::from(normalize_path(&path));
+        if fs::symlink_metadata(&normalized).is_ok() {
+            return ArchiveFormat::detect(&normalized).is_ok();
+        }
+        let named_like_archive = normalized
+            .file_name()
+            .is_some_and(|name| ArchiveFormat::from_file_name(&name.to_string_lossy()).is_some());
+        named_like_archive && matches!(locate(&path, false), Ok(Some(_)))
+    })
+    .await
+    .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    pub(crate) fn write_zip(path: &Path, files: &[(&str, &[u8])]) {
+        let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        for (name, data) in files {
+            if name.ends_with('/') {
+                writer
+                    .add_directory(*name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+            } else {
+                writer
+                    .start_file(*name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                writer.write_all(data).unwrap();
+            }
+        }
+        writer.finish().unwrap();
+    }
+
+    fn names(contents: &DirContents) -> Vec<(&str, bool)> {
+        contents
+            .entries
+            .iter()
+            .map(|entry| (entry.name.as_str(), entry.is_dir))
+            .collect()
+    }
+
+    fn path_in(base: &Path, inner: &str) -> String {
+        format!("{}/{}", normalize_path(&base.to_string_lossy()), inner)
+    }
+
+    #[test]
+    fn lists_each_folder_level_with_implied_folders() {
+        let temp = tempfile::tempdir().unwrap();
+        let zip = temp.path().join("photos.zip");
+        write_zip(&zip, &[("readme.txt", b"hi"), ("2024/may/a.jpg", b"jpg"), ("empty/", b"")]);
+
+        let top = read_folder(&zip.to_string_lossy()).unwrap().unwrap();
+        assert_eq!(names(&top), [("2024", true), ("empty", true), ("readme.txt", false)]);
+        assert_eq!(top.archive.as_ref().unwrap().read_only, None);
+        assert_eq!(top.entries[0].item_count, Some(1));
+        assert_eq!(top.entries[2].size, 2);
+        assert_eq!(top.entries[2].path, path_in(&zip, "readme.txt"));
+        assert!(top.entries[2].modified_time > 0);
+
+        let may = read_folder(&path_in(&zip, "2024/may")).unwrap().unwrap();
+        assert_eq!(names(&may), [("a.jpg", false)]);
+        assert_eq!(may.path, path_in(&zip, "2024/may"));
+
+        assert!(read_folder(&path_in(&zip, "missing")).is_err());
+        assert!(read_folder(&path_in(&zip, "readme.txt")).is_err());
+        assert!(read_folder(&temp.path().join("nothing/here").to_string_lossy())
+            .unwrap()
+            .is_none());
+        assert!(read_folder(&temp.path().to_string_lossy()).unwrap().is_none());
+
+        let entry = read_entry(&path_in(&zip, "2024/may/a.jpg")).unwrap().unwrap();
+        assert!(entry.is_file);
+        assert_eq!(entry.ext.as_deref(), Some("jpg"));
+        assert!(read_entry(&zip.to_string_lossy()).unwrap().is_none());
+    }
+
+    #[test]
+    fn opens_entries_and_archives_inside_archives() {
+        let temp = tempfile::tempdir().unwrap();
+        let inner_zip = temp.path().join("inner.zip");
+        write_zip(&inner_zip, &[("deep/note.txt", b"deep note")]);
+        let outer = temp.path().join("outer.zip");
+        write_zip(
+            &outer,
+            &[("docs/inner.zip", &fs::read(&inner_zip).unwrap()), ("a.txt", b"alpha")],
+        );
+
+        let opened = block_on(prepare_paths_for_opening(vec![path_in(&outer, "a.txt")]));
+        let opened = opened.unwrap();
+        assert_eq!(fs::read(&opened[0]).unwrap(), b"alpha");
+        assert!(!opened[0].contains("outer.zip"));
+
+        let nested = read_folder(&path_in(&outer, "docs/inner.zip")).unwrap().unwrap();
+        assert_eq!(names(&nested), [("deep", true)]);
+        assert_eq!(nested.archive.unwrap().read_only.as_deref(), Some("nested"));
+        let deep = read_folder(&path_in(&outer, "docs/inner.zip/deep")).unwrap().unwrap();
+        assert_eq!(deep.entries[0].path, path_in(&outer, "docs/inner.zip/deep/note.txt"));
+
+        let note = read_entry(&path_in(&outer, "docs/inner.zip")).unwrap().unwrap();
+        assert!(note.is_file);
+    }
+
+    #[test]
+    fn copies_selected_entries_out_with_conflicts() {
+        let temp = tempfile::tempdir().unwrap();
+        let zip = temp.path().join("a.zip");
+        write_zip(&zip, &[("sub/x.txt", b"x"), ("sub/folder/y.txt", b"y"), ("sub/skip.txt", b"s")]);
+        let dest = temp.path().join("dest");
+        fs::create_dir(&dest).unwrap();
+        fs::write(dest.join("x.txt"), b"old").unwrap();
+        let paths = vec![path_in(&zip, "sub/x.txt"), path_in(&zip, "sub/folder")];
+        let sink = ProgressSink::detached();
+
+        let conflicts = list_entry_conflicts(&paths, &dest, &sink).unwrap();
+        assert_eq!(conflicts.len(), 1);
+        assert_eq!(normalize_path(&conflicts[0].source_path), path_in(&zip, "sub/x.txt"));
+
+        let resolutions = crate::file_operations::path_resolution_from_entries(vec![
+            crate::file_operations::PathResolution {
+                destination_path: dest.join("x.txt").to_string_lossy().to_string(),
+                resolution: "auto-rename".to_string(),
+            },
+        ]);
+        extract_entries(&paths, &dest, Some(&resolutions), &sink).unwrap();
+        assert_eq!(fs::read(dest.join("x.txt")).unwrap(), b"old");
+        assert_eq!(fs::read(dest.join("x (2).txt")).unwrap(), b"x");
+        assert_eq!(fs::read(dest.join("folder/y.txt")).unwrap(), b"y");
+        assert!(!dest.join("skip.txt").exists());
+
+        let mixed = vec![path_in(&zip, "sub/x.txt"), path_in(&zip, "sub/folder/y.txt")];
+        assert!(locate_selection(&mixed).is_err());
+    }
+
+    #[test]
+    fn encrypted_entries_are_not_unpacked_without_extract() {
+        use zip::unstable::write::FileOptionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let zip = temp.path().join("secret.zip");
+        let mut writer = zip::ZipWriter::new(fs::File::create(&zip).unwrap());
+        let options = zip::write::SimpleFileOptions::default()
+            .with_deprecated_encryption(b"password")
+            .unwrap();
+        writer.start_file("secret.txt", options).unwrap();
+        writer.write_all(b"hidden").unwrap();
+        writer.finish().unwrap();
+
+        let top = read_folder(&zip.to_string_lossy()).unwrap().unwrap();
+        assert_eq!(top.archive.unwrap().read_only.as_deref(), Some("encrypted"));
+        let error =
+            block_on(prepare_paths_for_opening(vec![path_in(&zip, "secret.txt")])).unwrap_err();
+        assert_eq!(error, ARCHIVE_ERROR_ENCRYPTED);
+    }
+
+    #[test]
+    fn listings_are_cached_per_archive_version() {
+        let temp = tempfile::tempdir().unwrap();
+        let zip = temp.path().join("a.zip");
+        write_zip(&zip, &[("one.txt", b"1")]);
+        let first = index_of(&zip).unwrap();
+        assert!(Arc::ptr_eq(&first, &index_of(&zip).unwrap()));
+
+        write_zip(&zip, &[("one.txt", b"1"), ("two.txt", b"22")]);
+        let file = fs::File::options().write(true).open(&zip).unwrap();
+        file.set_modified(SystemTime::now() + std::time::Duration::from_secs(5)).unwrap();
+        let second = index_of(&zip).unwrap();
+        assert!(!Arc::ptr_eq(&first, &second));
+        assert_eq!(second.children(Path::new("")).count(), 2);
+    }
+
+    fn block_on<T>(future: impl std::future::Future<Output = T>) -> T {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(future)
+    }
+}

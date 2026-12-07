@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { preparePathsForOpening } from '@/utils/archive-browse';
 import { invoke } from '@tauri-apps/api/core';
 import { shallowRef } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
@@ -85,7 +86,7 @@ export async function openWithProgram(paths: string[], program: string) {
     success: boolean;
     error: string | null;
   }>('open_with_program', {
-    filePaths: paths,
+    filePaths: await preparePathsForOpening(paths),
     programPath: program,
     arguments: [],
   });

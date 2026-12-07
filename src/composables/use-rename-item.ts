@@ -15,6 +15,8 @@ import { describeFileOperationError } from '@/utils/file-operation-error';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { getParentDirectory, joinPath } from '@/utils/normalize-path';
 import { getRenameConflictError } from '@/utils/rename-conflict';
+import { isArchiveEntryPath } from '@/utils/archive-browse';
+import { renameArchiveEntry } from '@/utils/archive-changes';
 
 export function useRenameItem() {
   const { t } = useI18n();
@@ -48,6 +50,10 @@ export function useRenameItem() {
 
     if (conflict) {
       return reportError(conflict);
+    }
+
+    if (isArchiveEntryPath(entry.path)) {
+      return await renameArchiveEntry(entry.path, newName) ? joinPath(parent, newName) : null;
     }
 
     try {

@@ -64,6 +64,12 @@ const ctx = useFileBrowserContext();
 const dirSizesStore = useDirSizesStore();
 
 const showItemsPopoverOpen = ref(false);
+
+// Why the open archive cannot be changed (RAR, inside another archive, encrypted).
+const archiveReadOnlyText = computed(() => {
+  const reason = props.dirContents?.archive?.read_only;
+  return reason ? t(`fileBrowser.archive.readOnly.${reason}`) : null;
+});
 const itemsFilterQuery = ref('');
 const selectedItemsMenuOpen = ref(false);
 const collapsedActionsMenuOpen = ref(false);
@@ -432,6 +438,12 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
           {{ t('fileBrowser.itemsTotal', { count: totalCount }) }}
         </span>
       </template>
+      <span
+        v-if="archiveReadOnlyText"
+        class="file-browser-status-bar__read-only"
+      >
+        {{ archiveReadOnlyText }}
+      </span>
     </div>
   </div>
 </template>
@@ -471,6 +483,12 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 
 .file-browser-status-bar__separator {
   color: var(--vela-grey);
+}
+
+.file-browser-status-bar__read-only {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .file-browser-status-bar__size-info {

@@ -323,7 +323,26 @@ pub fn unique_path_with_index(
     default_extension: Option<&str>,
     max_index_exclusive: Option<u32>,
 ) -> std::path::PathBuf {
-    if !path_entry_exists(path) {
+    unique_path_where(
+        path,
+        start_index,
+        default_stem,
+        default_extension,
+        max_index_exclusive,
+        path_entry_exists,
+    )
+}
+
+/// The same with `exists` deciding which names are taken.
+pub fn unique_path_where(
+    path: &Path,
+    start_index: u32,
+    default_stem: &str,
+    default_extension: Option<&str>,
+    max_index_exclusive: Option<u32>,
+    exists: impl Fn(&Path) -> bool,
+) -> std::path::PathBuf {
+    if !exists(path) {
         return path.to_path_buf();
     }
 
@@ -341,7 +360,7 @@ pub fn unique_path_with_index(
     if let Some(max_index) = max_index_exclusive {
         for index in start_index..max_index {
             let candidate = parent.join(format!("{} ({}){}", stem, index, extension));
-            if !path_entry_exists(&candidate) {
+            if !exists(&candidate) {
                 return candidate;
             }
         }
@@ -351,7 +370,7 @@ pub fn unique_path_with_index(
     let mut index = start_index;
     loop {
         let candidate = parent.join(format!("{} ({}){}", stem, index, extension));
-        if !path_entry_exists(&candidate) {
+        if !exists(&candidate) {
             return candidate;
         }
         index += 1;

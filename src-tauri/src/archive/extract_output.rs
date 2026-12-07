@@ -47,6 +47,7 @@ pub struct PlannedEntry {
     pub archive_index: usize,
     /// For a tar hard link, the archive index of the file it points to.
     pub link_target: Option<usize>,
+    pub modified: Option<std::time::SystemTime>,
 }
 
 pub struct OutputConflict {
@@ -767,8 +768,24 @@ pub fn path_key(path: &Path) -> Cow<'_, Path> {
     }
 }
 
-/// Strips the shared root folder if asked and drops entries that end up with an empty path.
+/// Strips the shared root folder or keeps only the selected entries if asked, and drops
+/// entries that end up with an empty path.
 pub fn finish_plan(mut entries: Vec<PlannedEntry>, root_folder: RootFolder) -> Vec<PlannedEntry> {
+    if let RootFolder::Select(selection) = root_folder {
+        entries.retain_mut(|entry| {
+            let key = path_key(&entry.relative_path).into_owned();
+            let selected = selection
+                .items
+                .iter()
+                .any(|item| key.starts_with(path_key(item)));
+            if let (true, Ok(relative_path)) =
+                (selected, entry.relative_path.strip_prefix(&selection.parent))
+            {
+                entry.relative_path = relative_path.to_path_buf();
+            }
+            selected
+        });
+    }
     if root_folder == RootFolder::Strip {
         let entry_paths: Vec<_> = entries
             .iter()
@@ -1083,6 +1100,7 @@ mod tests {
             size: 1,
             archive_index: index,
             link_target: None,
+            modified: None,
         }
     }
 

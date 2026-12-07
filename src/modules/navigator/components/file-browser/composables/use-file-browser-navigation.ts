@@ -56,6 +56,7 @@ import {
   type DirChangePayload,
 } from '@/modules/navigator/constants/dir-watcher';
 import { subscribeDirChange } from '@/modules/navigator/utils/dir-change-listener';
+import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
 
 const DIRECTORY_DWELL_TIME_MS = 3000;
 
@@ -728,7 +729,8 @@ export function useFileBrowserNavigation(
       isRefreshing.value = false;
       scheduleDirectoryIconPrefetch(result.entries);
 
-      if (!isVirtualDirectoryPath(result.path)) {
+      // Archive folders are not watched; Vela refreshes them after its own changes.
+      if (!isVirtualDirectoryPath(result.path) && !result.archive) {
         logDirWatcherDiag('readDir starting watcher after load', {
           path: result.path,
           entryCount: result.entries.length,
@@ -742,7 +744,7 @@ export function useFileBrowserNavigation(
       }
 
       const errorMessage = caughtError instanceof Error ? caughtError.message : String(caughtError);
-      error.value = errorMessage;
+      error.value = translateArchiveErrorMessage(errorMessage);
       console.error(caughtError);
     }
     finally {

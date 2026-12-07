@@ -17,6 +17,11 @@ export interface DirContents {
   dir_count: number;
   file_count: number;
   opened_directory_times: OpenedDirectoryTimes;
+  /** Set for a folder inside an archive; `read_only` says why it cannot be changed. */
+  archive?: {
+    root: string;
+    read_only: string | null;
+  };
 }
 
 export interface ReadDirOptions {

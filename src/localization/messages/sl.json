@@ -1288,7 +1288,9 @@
         "pathTooLong": "Arhiv vsebuje pot, ki je predolga ali pregloboka za varno razširjanje.",
         "notEnoughSpace": "Za razširjanje tega arhiva ni dovolj prostora.",
         "tooLarge": "Arhiv bi se razširil v več podatkov, kot jih Vela dovoli.",
-        "encodingError": "Imen datotek ni bilo mogoče dekodirati z izbranim kodiranjem."
+        "encodingError": "Imen datotek ni bilo mogoče dekodirati z izbranim kodiranjem.",
+        "encrypted": "Ta arhiv je šifriran. Uporabite Razširi, da ga razpakirate z geslom.",
+        "readOnly": "Tega arhiva ni mogoče spremeniti."
       },
       "optionsDialog": {
         "title": "Možnosti razširjanja arhiva",
@@ -1308,6 +1310,13 @@
           "european": "Evropa"
         },
         "extract": "Razširi"
+      },
+      "updating": "Posodabljanje arhiva",
+      "copyingOut": "Kopiranje iz arhiva",
+      "readOnly": {
+        "rar": "Samo za branje: arhivov RAR ni mogoče spremeniti",
+        "nested": "Samo za branje: arhiv v arhivu",
+        "encrypted": "Samo za branje: šifriran arhiv"
       }
     },
     "kind": "Tip",

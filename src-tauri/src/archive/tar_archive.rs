@@ -166,6 +166,11 @@ impl TarPlanner {
             size,
             archive_index,
             link_target,
+            modified: entry
+                .header()
+                .mtime()
+                .ok()
+                .map(|seconds| SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(seconds)),
         }))
     }
 
@@ -183,8 +188,8 @@ impl TarPlanner {
 }
 
 /// Identifies one version of an archive file.
-#[derive(PartialEq)]
-struct PlanKey {
+#[derive(Clone, PartialEq)]
+pub(super) struct PlanKey {
     path: PathBuf,
     length: u64,
     modified: Option<SystemTime>,
@@ -194,7 +199,7 @@ struct PlanKey {
 }
 
 impl PlanKey {
-    fn of(path: &Path) -> Option<Self> {
+    pub(super) fn of(path: &Path) -> Option<Self> {
         let metadata = fs::metadata(path).ok()?;
         Some(Self {
             path: path.to_path_buf(),
@@ -337,6 +342,44 @@ pub fn extract(
     }
 
     writer.commit()
+}
+
+/// Copies every entry that `new_path` keeps into `builder`, under its new path. Hard links
+/// follow their target.
+pub(super) fn copy_into(
+    path: &Path,
+    format: ArchiveFormat,
+    builder: &mut tar::Builder<TarEncoder>,
+    new_path: &dyn Fn(&Path) -> Option<PathBuf>,
+    sink: &ProgressSink,
+) -> Result<(), String> {
+    for_each_entry(path, format, Some(sink), |_, entry| {
+        let Some(target_path) = new_path(&entry_path(entry)?) else {
+            return Ok(());
+        };
+        let entry_type = entry.header().entry_type();
+        let mut header = entry.header().clone();
+        let written = if entry_type.is_hard_link() || entry_type.is_symlink() {
+            let mut link = entry
+                .link_name()
+                .map_err(|error| format!("Failed to read tar link: {}", error))?
+                .unwrap_or_default()
+                .into_owned();
+            if entry_type.is_hard_link() {
+                link = new_path(&safe_entry_path(&link)?)
+                    .ok_or("A hard link in the archive points to a removed entry")?;
+            }
+            builder.append_link(&mut header, &target_path, &link)
+        } else {
+            if entry_type.is_gnu_sparse() {
+                // The reader fills in the holes, so the copy is a plain file.
+                header.set_entry_type(tar::EntryType::Regular);
+                header.set_size(entry.size());
+            }
+            builder.append_data(&mut header, &target_path, entry)
+        };
+        written.map_err(|error| read_error(Some(sink), "tar entry", error))
+    })
 }
 
 pub enum TarEncoder {

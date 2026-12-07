@@ -19,6 +19,7 @@ import {
 } from '@/utils/file-operation-paths';
 import { getPathLeafName } from '@/utils/normalize-path';
 import { isDriveListVirtualPath } from '@/utils/virtual-locations';
+import { getArchiveReadOnlyReason, isArchiveFolderPath } from '@/utils/archive-browse';
 import { isTransientClipboardAccessError } from '@/utils/system-clipboard-errors';
 import {
   formatClipboardSourceAppName,
@@ -806,12 +807,12 @@ export const useClipboardStore = defineStore('clipboard', () => {
    * Checks if paste operation is allowed for the given destination
    */
   function canPasteTo(destinationPath: string): boolean {
-    if (isDriveListVirtualPath(destinationPath)) {
+    if (isDriveListVirtualPath(destinationPath) || getArchiveReadOnlyReason(destinationPath) !== null) {
       return false;
     }
 
     if (hasImageContent.value) {
-      return Boolean(destinationPath);
+      return Boolean(destinationPath) && !isArchiveFolderPath(destinationPath);
     }
 
     if (!hasItems.value || (!isCopyOperation.value && !isMoveOperation.value)) {
@@ -844,7 +845,8 @@ export const useClipboardStore = defineStore('clipboard', () => {
       copiedCount: 0,
     };
 
-    if (isOperationInProgress.value || isDriveListVirtualPath(destinationPath)) {
+    if (isOperationInProgress.value || isDriveListVirtualPath(destinationPath)
+      || getArchiveReadOnlyReason(destinationPath) !== null) {
       return noTransfer;
     }
 

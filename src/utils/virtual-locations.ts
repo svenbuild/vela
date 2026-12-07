@@ -30,6 +30,7 @@ import {
   WSL_HOST_VIRTUAL_PATH,
 } from '@/utils/virtual-path-constants';
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
+import { rememberArchiveFolder } from '@/utils/archive-browse';
 
 export {
   isDriveListVirtualPath,
@@ -240,10 +241,12 @@ export async function resolveDirectoryContents(
     return readWslHostDirectory();
   }
 
-  return invoke<DirContents>('read_dir', {
+  const contents = await invoke<DirContents>('read_dir', {
     path,
     options,
   });
+  rememberArchiveFolder(contents);
+  return contents;
 }
 
 export async function resolveDirEntry(

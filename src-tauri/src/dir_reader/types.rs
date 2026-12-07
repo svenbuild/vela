@@ -73,6 +73,17 @@ pub struct DirContents {
     pub dir_count: usize,
     pub file_count: usize,
     pub opened_directory_times: OpenedDirectoryTimes,
+    /// Set for a folder inside an archive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive: Option<ArchiveFolder>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ArchiveFolder {
+    /// The path of the archive.
+    pub root: String,
+    /// Why it cannot be changed: `rar`, `nested` or `encrypted`.
+    pub read_only: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

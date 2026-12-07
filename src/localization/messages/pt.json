@@ -1253,7 +1253,9 @@
         "pathTooLong": "O arquivo contém um caminho longo ou profundo demais para ser extraído com segurança.",
         "notEnoughSpace": "Não há espaço livre suficiente para extrair este arquivo.",
         "tooLarge": "O arquivo seria descompactado em mais dados do que o Vela permite.",
-        "encodingError": "Falha ao decodificar nomes de arquivo com a codificação selecionada."
+        "encodingError": "Falha ao decodificar nomes de arquivo com a codificação selecionada.",
+        "encrypted": "Este arquivo compactado está criptografado. Use Extrair para descompactá-lo com a senha.",
+        "readOnly": "Este arquivo compactado não pode ser alterado."
       },
       "optionsDialog": {
         "title": "Opções de extração do arquivo",
@@ -1273,6 +1275,13 @@
           "european": "Europa"
         },
         "extract": "Extrair"
+      },
+      "updating": "Atualizando arquivo compactado",
+      "copyingOut": "Copiando do arquivo compactado",
+      "readOnly": {
+        "rar": "Somente leitura: arquivos RAR não podem ser alterados",
+        "nested": "Somente leitura: arquivo compactado dentro de outro",
+        "encrypted": "Somente leitura: arquivo compactado criptografado"
       }
     },
     "kind": "Tipo",

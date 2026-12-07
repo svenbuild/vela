@@ -17,9 +17,11 @@ mod path_volume;
 mod read;
 mod types;
 
+pub use read::listed_entry;
 #[allow(unused_imports)]
 pub use types::{
-    DirContents, DirEntry, DriveInfo, DriveLists, MountableDevice, OpenedDirectoryTimes,
+    ArchiveFolder, DirContents, DirEntry, DriveInfo, DriveLists, MountableDevice,
+    OpenedDirectoryTimes,
 };
 
 pub use commands::*;
