@@ -82,7 +82,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Clipboard with other apps (Wayland, X11, Windows) | done | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
 | Windows clipboard change notifications | done | Clipboard format listener, with polling if registration fails. |
 | Drag and drop with other apps (Wayland, X11, Windows) | done | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
-| Default file manager (xdg-mime, FileManager1 DBus; Windows) | done | Linux: one setting sets and resets `inode/directory`, installs the user D-Bus activation file and claims FileManager1. Checked in a private session (own HOME, XDG dirs and `dbus-run-session`): ShowFolders, ShowItems and ShowItemProperties start and focus Vela, ShowItems opens in a split pane, turning it off restores the previous handler. Windows repairs the current launcher at startup; limits in [DECISIONS](DECISIONS.md). |
+| Default file manager (xdg-mime, FileManager1 DBus; Windows) | done | Linux: one setting sets and resets `inode/directory`, installs the user D-Bus activation file and claims FileManager1. Checked in a private session (own HOME, XDG dirs and `dbus-run-session`): ShowFolders, ShowItems and ShowItemProperties work in a running Vela and start it through D-Bus activation when it is closed, ShowItems selects the items, turning it off restores the previous handler and removes the activation file. Windows repairs the current launcher at startup; limits in [DECISIONS](DECISIONS.md). |
 | Windows shortcuts | todo | |
 | LAN sharing | todo | |
 
