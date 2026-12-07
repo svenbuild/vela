@@ -15,9 +15,11 @@ import {
 } from '@/modules/home/background-storage-keys';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
 import { isInfusionBlendMode, normalizeInfusionBlendMode } from '@/utils/infusion-blend';
+import { isNavigatorViewMode } from '@/types/user-settings';
+import { getViewModeFromLegacyLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
-export const USER_SETTINGS_SCHEMA_VERSION = 31;
+export const USER_SETTINGS_SCHEMA_VERSION = 32;
 
 export const DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS = [
   '/node_modules',
@@ -511,6 +513,10 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     }
   }
 
+  if (fromVersion === 31 && toVersion === 32) {
+    await migrateLayoutToViewMode(storage);
+  }
+
   if (fromVersion === 6 && toVersion === 7) {
     const appData = await appDataDir();
     const mediaDir = `${appData.replace(/\\/g, '/')}/user-data/media`.replace(/\/+/g, '/');
@@ -533,6 +539,55 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
   }
 
   void storage;
+}
+
+function getLegacyLayoutName(layout: unknown): unknown {
+  return isRecord(layout) && isRecord(layout.type) ? layout.type.name : undefined;
+}
+
+/**
+ * Sigma's list/grid layout becomes a view mode, globally and in every folder's saved options:
+ * list (and compact list) becomes Details, grid becomes Large icons. The old keys stay in the
+ * file, so an older build still finds its own layout.
+ */
+async function migrateLayoutToViewMode(storage: StorageAdapter) {
+  if (!isNavigatorViewMode(await storage.get<unknown>('navigator.viewMode'))) {
+    const storedType = await storage.get<unknown>('navigator.layout.type');
+    const legacyName = isRecord(storedType)
+      ? storedType.name
+      : getLegacyLayoutName(await storage.get<unknown>('navigator.layout'));
+
+    await storage.set('navigator.viewMode', getViewModeFromLegacyLayout(legacyName));
+  }
+
+  const folderSettings = await storage.get<unknown>('navigator.folderSettings');
+
+  if (!isRecord(folderSettings)) {
+    return;
+  }
+
+  let didChange = false;
+  const nextFolderSettings: Record<string, unknown> = {};
+
+  for (const [path, settings] of Object.entries(folderSettings)) {
+    if (!isRecord(settings) || !('layout' in settings)) {
+      nextFolderSettings[path] = settings;
+      continue;
+    }
+
+    const { layout, ...rest } = settings;
+    nextFolderSettings[path] = isNavigatorViewMode(rest.viewMode)
+      ? rest
+      : {
+          ...rest,
+          viewMode: getViewModeFromLegacyLayout(layout),
+        };
+    didChange = true;
+  }
+
+  if (didChange) {
+    await storage.set('navigator.folderSettings', nextFolderSettings);
+  }
 }
 
 const INFUSION_STORAGE_PAGE_KEYS = ['global', 'home', 'navigator', 'dashboard', 'settings'];

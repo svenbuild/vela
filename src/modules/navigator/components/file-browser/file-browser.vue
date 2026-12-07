@@ -7,6 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed, ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
+import type { NavigatorViewMode } from '@/types/user-settings';
 import { getScrollRestorationKey } from '@/stores/runtime/scroll-restoration';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useFileBrowser } from './composables/use-file-browser';
@@ -26,10 +27,12 @@ import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue'
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
 import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
+import { stepNavigatorViewMode } from './utils/file-browser-view-modes';
+import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 
 const props = withDefaults(defineProps<{
   tab?: Tab;
-  layout?: 'list' | 'grid';
+  viewMode?: NavigatorViewMode;
   externalEntries?: DirEntry[];
   basePath?: string;
   hideToolbar?: boolean;
@@ -44,7 +47,7 @@ const props = withDefaults(defineProps<{
   showFolderActions?: boolean;
 }>(), {
   tab: undefined,
-  layout: undefined,
+  viewMode: undefined,
   externalEntries: undefined,
   basePath: undefined,
   entryDescription: undefined,
@@ -72,7 +75,7 @@ function getScrollStateKey(): string | undefined {
 
 const fb = useFileBrowser({
   tab: () => props.tab,
-  layout: () => props.layout,
+  viewMode: () => props.viewMode,
   externalEntries: props.externalEntries ? () => props.externalEntries! : undefined,
   basePath: props.basePath !== undefined ? () => props.basePath! : undefined,
   onSelectedEntriesChange: entries => emit('update:selectedEntries', entries),
@@ -103,6 +106,36 @@ const footerStyle = computed(() => {
     ? { '--external-clipboard-footprint': `${footprintPx}px` }
     : undefined;
 });
+
+// Ctrl + mouse wheel steps through the view modes of this folder. Touchpads send many small
+// deltas, so one step needs a notch worth of scrolling in the same direction.
+const VIEW_MODE_WHEEL_STEP_DELTA = 50;
+let viewModeWheelDelta = 0;
+
+function handleContentWheel(event: WheelEvent) {
+  if (!event.ctrlKey || !props.viewMode || fb.isExternalMode || !fb.currentPath.value) {
+    return;
+  }
+
+  event.preventDefault();
+
+  if (Math.sign(event.deltaY) !== Math.sign(viewModeWheelDelta)) {
+    viewModeWheelDelta = 0;
+  }
+
+  viewModeWheelDelta += event.deltaY;
+
+  if (Math.abs(viewModeWheelDelta) < VIEW_MODE_WHEEL_STEP_DELTA) {
+    return;
+  }
+
+  const nextViewMode = stepNavigatorViewMode(props.viewMode, viewModeWheelDelta < 0 ? 'larger' : 'smaller');
+  viewModeWheelDelta = 0;
+
+  if (nextViewMode !== props.viewMode) {
+    void persistNavigatorOptions({ folder: fb.currentPath.value }, { viewMode: nextViewMode });
+  }
+}
 
 const permanentDeleteIsOpen = fb.permanentDeleteConfirm.isOpen;
 const permanentDeletePendingEntries = fb.permanentDeleteConfirm.pendingEntries;
@@ -184,7 +217,7 @@ provideFileBrowserContext({
   virtualOffsetY: fb.virtualOffsetY,
   virtualSpacerStyle: fb.virtualSpacerStyle,
   virtualWindowStyle: fb.virtualWindowStyle,
-  virtualGridColumnCount: fb.virtualGridColumnCount,
+  virtualGridMetrics: fb.virtualGridMetrics,
   onEntryMouseDown: fb.onEntryMouseDown,
   onEntryMouseUp: fb.onEntryMouseUp,
   handleEntriesContainerPointerDown: fb.handleEntriesContainerPointerDown,
@@ -290,8 +323,9 @@ defineExpose({
     />
 
     <FileBrowserContent
-      :layout="props.layout"
+      :view-mode="props.viewMode"
       :track-relative-time="props.trackRelativeTime"
+      @wheel="handleContentWheel"
     />
 
     <div

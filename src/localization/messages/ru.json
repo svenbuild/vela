@@ -1249,6 +1249,15 @@
       "huge": "Огромные (1 - 4 GB)",
       "gigantic": "Гигантские (> 4 GB)",
       "otherNames": "Другие"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Огромные значки",
+      "largeIcons": "Крупные значки",
+      "mediumIcons": "Обычные значки",
+      "smallIcons": "Мелкие значки",
+      "list": "Список",
+      "details": "Таблица",
+      "tiles": "Плитка"
     }
   },
   "openWith": {

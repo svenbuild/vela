@@ -1219,6 +1219,15 @@
       "huge": "Riesig (1 - 4 GB)",
       "gigantic": "Gigantisch (> 4 GB)",
       "otherNames": "Andere"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Extra große Symbole",
+      "largeIcons": "Große Symbole",
+      "mediumIcons": "Mittelgroße Symbole",
+      "smallIcons": "Kleine Symbole",
+      "list": "Liste",
+      "details": "Details",
+      "tiles": "Kacheln"
     }
   },
   "openWith": {

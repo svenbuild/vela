@@ -126,23 +126,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         customPath: '',
       },
       boldActiveTabTitle: false,
-      layout: {
-        type: {
-          title: 'listLayout',
-          name: 'list',
-        },
-        dirItemOptions: {
-          title: {
-            height: 32,
-          },
-          directory: {
-            height: 48,
-          },
-          file: {
-            height: 48,
-          },
-        },
-      },
+      viewMode: 'details',
       infoPanel: {
         show: true,
         dynamicSize: false,

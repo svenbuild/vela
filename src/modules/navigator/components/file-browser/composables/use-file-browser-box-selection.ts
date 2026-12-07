@@ -8,6 +8,7 @@ import {
   type Ref,
 } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
+import type { NavigatorViewMode } from '@/types/user-settings';
 import { UI_CONSTANTS } from '@/constants';
 import {
   buildBoxSelectionBox,
@@ -89,7 +90,7 @@ function applyEdgeAutoScroll(
 
 export function useFileBrowserBoxSelection(options: {
   enabled: ComputedRef<boolean>;
-  layout: () => 'list' | 'grid' | undefined;
+  viewMode: () => NavigatorViewMode | undefined;
   paneElementRef: Ref<HTMLElement | null>;
   scrollViewportRef: Ref<HTMLElement | null>;
   entriesContainerRef: Ref<HTMLElement | null>;
@@ -169,7 +170,7 @@ export function useFileBrowserBoxSelection(options: {
     const boxSelectionEntries = collectFileBrowserBoxSelectionEntries({
       rows: options.virtualRows.value,
       selectionBox,
-      layout: options.layout(),
+      viewMode: options.viewMode(),
       contentRect,
       viewportRect,
       contentWidth: options.viewportWidth.value,

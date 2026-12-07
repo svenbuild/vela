@@ -1249,6 +1249,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "סמלים גדולים במיוחד",
+      "largeIcons": "סמלים גדולים",
+      "mediumIcons": "סמלים בינוניים",
+      "smallIcons": "סמלים קטנים",
+      "list": "רשימה",
+      "details": "פרטים",
+      "tiles": "אריחים"
     }
   },
   "openWith": {

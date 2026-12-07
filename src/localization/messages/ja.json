@@ -1219,6 +1219,15 @@
       "huge": "特大 (1 - 4 GB)",
       "gigantic": "巨大 (> 4 GB)",
       "otherNames": "その他"
+    },
+    "viewModes": {
+      "extraLargeIcons": "特大アイコン",
+      "largeIcons": "大アイコン",
+      "mediumIcons": "中アイコン",
+      "smallIcons": "小アイコン",
+      "list": "一覧",
+      "details": "詳細",
+      "tiles": "並べて表示"
     }
   },
   "openWith": {

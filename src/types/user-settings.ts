@@ -168,7 +168,10 @@ export type ShortcutId
     | 'reloadCurrentDirectory'
     | 'uiZoomIncrease'
     | 'uiZoomDecrease'
-    | 'toggleFullscreen';
+    | 'toggleFullscreen'
+    | NavigatorViewModeShortcutId;
+
+export type NavigatorViewModeShortcutId = `viewMode${Capitalize<NavigatorViewMode>}`;
 
 export type UserShortcuts = Partial<Record<ShortcutId, UserShortcutStoredValue>>;
 
@@ -394,7 +397,22 @@ export type DefaultDirectorySettings = {
 
 export type SplitViewMode = 'split' | 'linked';
 
-export type NavigatorFolderLayoutName = 'list' | 'grid';
+/** View modes in the Windows View menu order; Ctrl+Shift+1 to 7 follow it. */
+export const NAVIGATOR_VIEW_MODES = [
+  'extraLargeIcons',
+  'largeIcons',
+  'mediumIcons',
+  'smallIcons',
+  'list',
+  'details',
+  'tiles',
+] as const;
+
+export type NavigatorViewMode = typeof NAVIGATOR_VIEW_MODES[number];
+
+export function isNavigatorViewMode(value: unknown): value is NavigatorViewMode {
+  return NAVIGATOR_VIEW_MODES.includes(value as NavigatorViewMode);
+}
 
 export const NAVIGATOR_GROUPINGS = ['none', 'kind', 'modified', 'size', 'name'] as const;
 
@@ -405,7 +423,7 @@ export function isNavigatorGrouping(value: unknown): value is NavigatorGrouping 
 }
 
 export type NavigatorFolderSettings = {
-  layout: NavigatorFolderLayoutName;
+  viewMode: NavigatorViewMode;
   listSortColumn: ListSortColumn | null;
   listSortDirection: ListSortDirection;
   gridSortColumn: ListSortColumn | null;
@@ -420,7 +438,7 @@ export type UserSettingsNavigator = {
   lastTabCloseBehavior: LastTabCloseBehavior;
   defaultDirectory: DefaultDirectorySettings;
   boldActiveTabTitle: boolean;
-  layout: NavigatorLayout;
+  viewMode: NavigatorViewMode;
   infoPanel: UserSettingsNavigatorInfoPanel;
   navigationPanel: UserSettingsNavigatorNavigationPanel;
   showHiddenFiles: boolean;
@@ -463,21 +481,3 @@ export type UserSettingsNavigatorInfoPanel = {
 export type InfoPanelPreviewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text';
 
 export type InfoPanelAutoPreviewFileTypes = Record<InfoPanelPreviewFileType, boolean>;
-
-export type NavigatorLayout = {
-  type: {
-    title: 'compactListLayout' | 'listLayout' | 'gridLayout';
-    name: 'compact-list' | 'list' | 'grid';
-  };
-  dirItemOptions: {
-    title: {
-      height: number;
-    };
-    directory: {
-      height: number;
-    };
-    file: {
-      height: number;
-    };
-  };
-};

@@ -5,10 +5,14 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { LayersIcon } from '@lucide/vue';
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useNavigatorFolderSettings } from '@/modules/navigator/composables/use-navigator-folder-settings';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
@@ -19,9 +23,15 @@ import {
   getResolvedNavigatorSortColumn,
   isListSortColumn,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
-import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
+import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
+import { NAVIGATOR_GROUPING_OPTIONS } from '@/modules/navigator/utils/navigator-grouping-options';
+import {
+  isNavigatorGrouping,
+  type ListSortColumn,
+  type ListSortDirection,
+} from '@/types/user-settings';
 
-/** The sort column and direction of a folder, shown in the Sort menu and the More menu. */
+/** The sort column, direction and grouping of a folder, shown in the Sort menu and the More menu. */
 const props = defineProps<{
   path: string;
 }>();
@@ -31,8 +41,9 @@ const SORT_COLUMNS: ListSortColumn[] = ['name', 'modified', 'kind', 'size', 'cre
 const { t } = useI18n();
 const { applied } = useNavigatorFolderSettings(() => props.path);
 
-const sortColumn = computed(() => getResolvedNavigatorSortColumn(applied.value, applied.value.layout) ?? 'name');
-const sortDirection = computed(() => getNavigatorSortSettingsForLayout(applied.value, applied.value.layout).direction);
+const layout = computed(() => getViewModeLayout(applied.value.viewMode));
+const sortColumn = computed(() => getResolvedNavigatorSortColumn(applied.value, layout.value) ?? 'name');
+const sortDirection = computed(() => getNavigatorSortSettingsForLayout(applied.value, layout.value).direction);
 
 async function setSortColumn(value: unknown) {
   if (typeof value !== 'string' || !isListSortColumn(value)) {
@@ -41,7 +52,7 @@ async function setSortColumn(value: unknown) {
 
   await persistNavigatorOptions(
     { folder: props.path },
-    getNavigatorSortColumnChangePatch(applied.value, applied.value.layout, value),
+    getNavigatorSortColumnChangePatch(applied.value, layout.value, value),
   );
 }
 
@@ -53,8 +64,16 @@ async function setSortDirection(value: unknown) {
   const direction: ListSortDirection = value;
   await persistNavigatorOptions(
     { folder: props.path },
-    applied.value.layout === 'grid' ? { gridSortDirection: direction } : { listSortDirection: direction },
+    layout.value === 'grid' ? { gridSortDirection: direction } : { listSortDirection: direction },
   );
+}
+
+async function setGrouping(value: unknown) {
+  if (!isNavigatorGrouping(value)) {
+    return;
+  }
+
+  await persistNavigatorOptions({ folder: props.path }, { grouping: value });
 }
 </script>
 
@@ -90,4 +109,26 @@ async function setSortDirection(value: unknown) {
       {{ t('settings.navigator.sortDescending') }}
     </DropdownMenuRadioItem>
   </DropdownMenuRadioGroup>
+  <DropdownMenuSeparator />
+  <DropdownMenuSub>
+    <DropdownMenuSubTrigger>
+      <LayersIcon class="vela-icon" />
+      {{ t('settings.navigator.grouping') }}
+    </DropdownMenuSubTrigger>
+    <DropdownMenuSubContent>
+      <DropdownMenuRadioGroup
+        :model-value="applied.grouping"
+        @update:model-value="setGrouping"
+      >
+        <DropdownMenuRadioItem
+          v-for="option in NAVIGATOR_GROUPING_OPTIONS"
+          :key="option.value"
+          :value="option.value"
+          @select.prevent
+        >
+          {{ t(option.labelKey) }}
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+    </DropdownMenuSubContent>
+  </DropdownMenuSub>
 </template>

@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+
+import { NAVIGATOR_VIEW_MODES, type NavigatorViewMode } from '@/types/user-settings';
+
+export type FileBrowserLayout = 'list' | 'grid';
+
+/** How a grid card is drawn: icon + name in one row, a tile with details, or an icon above its name. */
+export type FileBrowserGridCardShape = 'row' | 'tile' | 'icon';
+
+export type FileBrowserGridViewMode = Exclude<NavigatorViewMode, 'details'>;
+
+export interface FileBrowserViewModeSizes {
+  shape: FileBrowserGridCardShape;
+  iconSize: number;
+  minColumnWidth: number;
+  entryHeight: number;
+  columnGap: number;
+  rowGap: number;
+  /** `down` fills each column from top to bottom before the next one starts (List). */
+  flow: 'across' | 'down';
+}
+
+export interface FileBrowserGridMetrics extends FileBrowserViewModeSizes {
+  columnCount: number;
+  columnWidth: number;
+}
+
+/** Sizes from the design spec (docs/design/spec.html, section j). */
+const VIEW_MODE_SIZES: Record<FileBrowserGridViewMode, FileBrowserViewModeSizes> = {
+  extraLargeIcons: {
+    shape: 'icon',
+    iconSize: 192,
+    minColumnWidth: 232,
+    entryHeight: 240,
+    columnGap: 4,
+    rowGap: 4,
+    flow: 'across',
+  },
+  largeIcons: {
+    shape: 'icon',
+    iconSize: 96,
+    minColumnWidth: 136,
+    entryHeight: 140,
+    columnGap: 4,
+    rowGap: 4,
+    flow: 'across',
+  },
+  mediumIcons: {
+    shape: 'icon',
+    iconSize: 48,
+    minColumnWidth: 104,
+    entryHeight: 92,
+    columnGap: 4,
+    rowGap: 4,
+    flow: 'across',
+  },
+  smallIcons: {
+    shape: 'row',
+    iconSize: 16,
+    minColumnWidth: 200,
+    entryHeight: 26,
+    columnGap: 12,
+    rowGap: 0,
+    flow: 'across',
+  },
+  list: {
+    shape: 'row',
+    iconSize: 16,
+    minColumnWidth: 220,
+    entryHeight: 26,
+    columnGap: 12,
+    rowGap: 0,
+    flow: 'down',
+  },
+  tiles: {
+    shape: 'tile',
+    iconSize: 32,
+    minColumnWidth: 240,
+    entryHeight: 56,
+    columnGap: 8,
+    rowGap: 4,
+    flow: 'across',
+  },
+};
+
+const INCREASED_GAP_EXTRA = 8;
+
+/** Details is the list with columns; every other mode is a grid of cards. */
+export function getViewModeLayout(viewMode: NavigatorViewMode | undefined): FileBrowserLayout | undefined {
+  if (!viewMode) {
+    return undefined;
+  }
+
+  return viewMode === 'details' ? 'list' : 'grid';
+}
+
+export function getViewModeSizes(viewMode: NavigatorViewMode | undefined): FileBrowserViewModeSizes {
+  return VIEW_MODE_SIZES[!viewMode || viewMode === 'details' ? 'largeIcons' : viewMode];
+}
+
+export function getGridColumnCount(contentWidth: number, minColumnWidth: number, columnGap: number): number {
+  return Math.max(1, Math.floor((Math.max(0, contentWidth) + columnGap) / (minColumnWidth + columnGap)));
+}
+
+export function getFileBrowserGridMetrics(
+  contentWidth: number,
+  viewMode: NavigatorViewMode | undefined,
+  increaseGaps = false,
+): FileBrowserGridMetrics {
+  const sizes = getViewModeSizes(viewMode);
+  const extraGap = increaseGaps ? INCREASED_GAP_EXTRA : 0;
+  const columnGap = sizes.columnGap + extraGap;
+  const rowGap = sizes.rowGap + extraGap;
+  const availableWidth = Math.max(0, contentWidth);
+  const columnCount = getGridColumnCount(availableWidth, sizes.minColumnWidth, columnGap);
+
+  return {
+    ...sizes,
+    columnGap,
+    rowGap,
+    columnCount,
+    columnWidth: (availableWidth - (columnCount - 1) * columnGap) / columnCount,
+  };
+}
+
+/**
+ * Ctrl + mouse wheel: up makes the items larger, down smaller, like the Windows Explorer.
+ * The order is the View menu order; the ends do not wrap around.
+ */
+export function stepNavigatorViewMode(viewMode: NavigatorViewMode, direction: 'larger' | 'smaller'): NavigatorViewMode {
+  const index = NAVIGATOR_VIEW_MODES.indexOf(viewMode);
+  const nextIndex = direction === 'larger' ? index - 1 : index + 1;
+  return NAVIGATOR_VIEW_MODES[Math.min(Math.max(nextIndex, 0), NAVIGATOR_VIEW_MODES.length - 1)];
+}
+
+/** Sigma's list/grid layout becomes Details or Large icons (the old grid cards were about 170 px wide). */
+export function getViewModeFromLegacyLayout(layoutName: unknown): NavigatorViewMode {
+  return layoutName === 'grid' ? 'largeIcons' : 'details';
+}
+
+export const NAVIGATOR_VIEW_MODE_OPTIONS: readonly {
+  value: NavigatorViewMode;
+  labelKey: string;
+}[] = NAVIGATOR_VIEW_MODES.map(value => ({
+  value,
+  labelKey: `fileBrowser.viewModes.${value}`,
+}));

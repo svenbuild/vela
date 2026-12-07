@@ -12,7 +12,7 @@ import {
   type ComputedRef,
 } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
+import type { NavigatorGrouping, NavigatorViewMode } from '@/types/user-settings';
 import normalizePath from '@/utils/normalize-path';
 import { readTokenPx } from '@/modules/glyph-palette';
 import { computeVerticalVirtualRange } from '@/composables/use-vertical-virtual-list';
@@ -20,10 +20,13 @@ import {
   getFileBrowserEntrySections,
   type FileBrowserEntrySection,
 } from '../file-browser-entry-groups';
-import { getFileBrowserGridGap } from '../utils/file-browser-layout-gaps';
 import { getElementContentBoxWidth } from '../utils/file-browser-content-box';
 import {
-  getGridColumnCount,
+  getFileBrowserGridMetrics,
+  getViewModeLayout,
+  type FileBrowserGridMetrics,
+} from '../utils/file-browser-view-modes';
+import {
   type FileBrowserGridItemsVirtualRow,
   type FileBrowserGridSectionKey,
   type FileBrowserGridSectionVirtualRow,
@@ -40,15 +43,12 @@ export type {
   FileBrowserListVirtualRow,
   FileBrowserVirtualRow,
 } from '../utils/file-browser-virtual-rows';
-export { getGridColumnCount } from '../utils/file-browser-virtual-rows';
 
 const LIST_SECTION_HEADER_HEIGHT = 42;
 // Default of --vela-row; the description line adds a fixed height below the name.
 const LIST_ENTRY_HEIGHT = 26;
 const LIST_ENTRY_DESCRIPTION_HEIGHT = 14;
 const GRID_SECTION_HEADER_HEIGHT = 42;
-const GRID_DIR_ENTRY_HEIGHT = 52;
-const GRID_ENTRY_HEIGHT = 120;
 const VIRTUAL_OVERSCAN_PX = 420;
 const SCROLL_TO_PATH_DOM_SYNC_ATTEMPTS = 12;
 const STATUS_BAR_BORDER_CLEARANCE = 2;
@@ -67,7 +67,6 @@ interface GridSectionDefinition {
   icon: FileBrowserEntrySection['icon'];
   entries: DirEntry[];
   stickyIndex: number;
-  cardHeight: FileBrowserEntrySection['cardHeight'];
   headerPaddingTop: number;
   gridLeadingPaddingTop: number;
 }
@@ -219,56 +218,42 @@ function createListRows(
   return rows;
 }
 
-function appendGridItemRows(
-  rows: FileBrowserVirtualRow[],
-  section: GridSectionDefinition,
+/**
+ * The entries of each grid row. Across: row by row. Down (List): column by column, so row r holds
+ * entries r, r + rowCount, r + 2 * rowCount, ... and the sort order runs down each column.
+ */
+function getGridRowEntries(
   entries: readonly DirEntry[],
-  entryHeight: number,
-  columnCount: number,
-  offset: number,
-  gridGap: number,
-  rowIndexStart: number,
-  leadingPadding: number,
-): {
-  offset: number;
-  rowIndex: number;
-} {
-  let rowIndex = rowIndexStart;
-  let remainingLeadingPadding = leadingPadding;
+  metrics: FileBrowserGridMetrics,
+  minRowCount: number,
+): DirEntry[][] {
+  const { columnCount } = metrics;
 
-  for (let entryIndex = 0; entryIndex < entries.length; entryIndex += columnCount) {
-    const rowEntries = entries.slice(entryIndex, entryIndex + columnCount);
-    const contentPaddingTop = remainingLeadingPadding;
-    remainingLeadingPadding = 0;
-    const size = entryHeight + gridGap + contentPaddingTop;
+  if (metrics.flow === 'across') {
+    const rowEntries: DirEntry[][] = [];
 
-    rows.push({
-      type: 'grid-items',
-      key: `grid-items:${section.key}:${rowIndex}:${rowEntries.map(entry => entry.path).join('|')}`,
-      sectionKey: section.key,
-      contentPaddingTop,
-      stickyHeaderSize: section.showHeader ? GRID_SECTION_HEADER_HEIGHT + gridGap : 0,
-      cardHeight: section.cardHeight,
-      entries: rowEntries,
-      rowIndex,
-      start: offset,
-      size,
-    });
-    offset += size;
-    rowIndex += 1;
+    for (let index = 0; index < entries.length; index += columnCount) {
+      rowEntries.push(entries.slice(index, index + columnCount));
+    }
+
+    return rowEntries;
   }
 
-  return {
-    offset,
-    rowIndex,
-  };
+  const rowCount = Math.min(entries.length, Math.max(Math.ceil(entries.length / columnCount), minRowCount));
+  const rowEntries: DirEntry[][] = Array.from({ length: rowCount }, () => []);
+
+  for (let index = 0; index < entries.length; index += 1) {
+    rowEntries[index % rowCount].push(entries[index]);
+  }
+
+  return rowEntries;
 }
 
 function createGridSectionRows(
   section: GridSectionDefinition,
-  columnCount: number,
+  metrics: FileBrowserGridMetrics,
   offset: number,
-  gridGap: number,
+  minRowCount: number,
 ): {
   rows: FileBrowserVirtualRow[];
   offset: number;
@@ -281,9 +266,9 @@ function createGridSectionRows(
   }
 
   const rows: FileBrowserVirtualRow[] = [];
+  const stickyHeaderSize = section.showHeader ? GRID_SECTION_HEADER_HEIGHT + metrics.rowGap : 0;
 
   if (section.showHeader) {
-    const headerHeight = GRID_SECTION_HEADER_HEIGHT;
     rows.push({
       type: 'grid-section',
       key: `grid-section:${section.key}`,
@@ -295,61 +280,34 @@ function createGridSectionRows(
       count: section.entries.length,
       stickyIndex: section.stickyIndex,
       start: offset,
-      size: headerHeight + gridGap,
+      size: stickyHeaderSize,
     });
-    offset += headerHeight + gridGap;
+    offset += stickyHeaderSize;
   }
 
-  const leadingPadding = section.showHeader ? 0 : section.gridLeadingPaddingTop;
+  let contentPaddingTop = section.showHeader ? 0 : section.gridLeadingPaddingTop;
 
-  if (section.cardHeight === 'split') {
-    const directoryEntries = section.entries.filter(entry => entry.is_dir);
-    const fileEntries = section.entries.filter(entry => !entry.is_dir);
-    const directoryRows = appendGridItemRows(
-      rows,
-      section,
-      directoryEntries,
-      GRID_DIR_ENTRY_HEIGHT,
-      columnCount,
-      offset,
-      gridGap,
-      0,
-      leadingPadding,
-    );
-    const fileRows = appendGridItemRows(
-      rows,
-      section,
-      fileEntries,
-      GRID_ENTRY_HEIGHT,
-      columnCount,
-      directoryRows.offset,
-      gridGap,
-      directoryRows.rowIndex,
-      directoryEntries.length > 0 ? 0 : leadingPadding,
-    );
+  getGridRowEntries(section.entries, metrics, minRowCount).forEach((rowEntries, rowIndex) => {
+    const size = metrics.entryHeight + metrics.rowGap + contentPaddingTop;
 
-    return {
-      rows,
-      offset: fileRows.offset,
-    };
-  }
-
-  const entryHeight = section.cardHeight === 'dir' ? GRID_DIR_ENTRY_HEIGHT : GRID_ENTRY_HEIGHT;
-  const itemRows = appendGridItemRows(
-    rows,
-    section,
-    section.entries,
-    entryHeight,
-    columnCount,
-    offset,
-    gridGap,
-    0,
-    leadingPadding,
-  );
+    rows.push({
+      type: 'grid-items',
+      key: `grid-items:${section.key}:${rowIndex}:${rowEntries[0].path}`,
+      sectionKey: section.key,
+      contentPaddingTop,
+      stickyHeaderSize,
+      entries: rowEntries,
+      rowIndex,
+      start: offset,
+      size,
+    });
+    offset += size;
+    contentPaddingTop = 0;
+  });
 
   return {
     rows,
-    offset: itemRows.offset,
+    offset,
   };
 }
 
@@ -362,7 +320,6 @@ function toGridSectionDefinition(section: FileBrowserEntrySection, sectionIndex:
     icon: section.icon,
     entries: section.entries,
     stickyIndex: 10 + sectionIndex,
-    cardHeight: section.cardHeight,
     headerPaddingTop: section.headerPaddingTop,
     gridLeadingPaddingTop: section.gridLeadingPaddingTop,
   };
@@ -370,22 +327,21 @@ function toGridSectionDefinition(section: FileBrowserEntrySection, sectionIndex:
 
 function createGridRows(
   entries: readonly DirEntry[],
-  columnCount: number,
-  gridGap: number,
+  metrics: FileBrowserGridMetrics,
   grouping: NavigatorGrouping,
+  viewportHeight: number,
 ): FileBrowserVirtualRow[] {
   const sections = getFileBrowserEntrySections(entries, grouping).map(toGridSectionDefinition);
+  // Without groups, List fills the visible height before it starts the next column, like the Explorer.
+  const minRowCount = sections.length === 1 && !sections[0].showHeader
+    ? Math.floor((viewportHeight - sections[0].gridLeadingPaddingTop) / (metrics.entryHeight + metrics.rowGap))
+    : 0;
 
   let offset = 0;
   const rows: FileBrowserVirtualRow[] = [];
 
   for (const section of sections) {
-    const result = createGridSectionRows(
-      section,
-      columnCount,
-      offset,
-      gridGap,
-    );
+    const result = createGridSectionRows(section, metrics, offset, minRowCount);
 
     rows.push(...result.rows);
     offset = result.offset;
@@ -396,8 +352,9 @@ function createGridRows(
 
 export function createFileBrowserVirtualRows(options: {
   entries: readonly DirEntry[];
-  layout: 'list' | 'grid' | undefined;
+  viewMode: NavigatorViewMode | undefined;
   viewportWidth: number;
+  viewportHeight?: number;
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: boolean;
   grouping: NavigatorGrouping;
@@ -405,23 +362,25 @@ export function createFileBrowserVirtualRows(options: {
 }): FileBrowserVirtualRow[] {
   const grouping = options.grouping;
 
-  if (options.layout === 'grid') {
-    const gridGap = getFileBrowserGridGap(!!options.increaseFileViewGaps);
+  if (getViewModeLayout(options.viewMode) === 'grid') {
     return createGridRows(
       options.entries,
-      getGridColumnCount(options.viewportWidth, gridGap),
-      gridGap,
+      getFileBrowserGridMetrics(options.viewportWidth, options.viewMode, options.increaseFileViewGaps),
       grouping,
+      options.viewportHeight ?? 0,
     );
   }
 
   return createListRows(options.entries, grouping, options.listEntryHeight ?? LIST_ENTRY_HEIGHT, options.entryDescription);
 }
 
+export type FileBrowserGridDirection = 'up' | 'down' | 'left' | 'right';
+
+/** The grid neighbour of an entry: the same column in the next or previous row, or the next or previous column. */
 export function getFileBrowserGridNavigationEntry(
   rows: readonly FileBrowserVirtualRow[],
   path: string,
-  direction: 'up' | 'down',
+  direction: FileBrowserGridDirection,
 ): DirEntry | null {
   const currentRow = rows.find((row): row is FileBrowserGridItemsVirtualRow => {
     return row.type === 'grid-items' && row.entries.some(entry => entry.path === path);
@@ -432,6 +391,11 @@ export function getFileBrowserGridNavigationEntry(
   }
 
   const currentColumnIndex = currentRow.entries.findIndex(entry => entry.path === path);
+
+  if (direction === 'left' || direction === 'right') {
+    return currentRow.entries[currentColumnIndex + (direction === 'right' ? 1 : -1)] ?? null;
+  }
+
   const gridRows = rows.filter((row): row is FileBrowserGridItemsVirtualRow => row.type === 'grid-items');
   const currentGridRowIndex = gridRows.findIndex(row => row === currentRow);
   const targetGridRowIndex = direction === 'down' ? currentGridRowIndex + 1 : currentGridRowIndex - 1;
@@ -446,7 +410,7 @@ export function getFileBrowserGridNavigationEntry(
 
 export function useFileBrowserVirtualLayout(options: {
   entries: ComputedRef<DirEntry[]>;
-  layout: () => 'list' | 'grid' | undefined;
+  viewMode: () => NavigatorViewMode | undefined;
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: () => boolean;
   grouping: () => NavigatorGrouping;
@@ -459,16 +423,25 @@ export function useFileBrowserVirtualLayout(options: {
   const virtualContentOffset = ref(0);
   let viewportResizeObserver: ResizeObserver | null = null;
 
-  const gridGap = computed(() => getFileBrowserGridGap(!!options.increaseFileViewGaps?.()));
-  const gridColumnCount = computed(() => getGridColumnCount(viewportWidth.value, gridGap.value));
+  const layout = computed(() => getViewModeLayout(options.viewMode()));
+  const gridMetrics = computed(() => getFileBrowserGridMetrics(
+    viewportWidth.value,
+    options.viewMode(),
+    !!options.increaseFileViewGaps?.(),
+  ));
+  // Only List (columns flow down) depends on the height, so resizing does not rebuild other views
+  const rowViewportHeight = computed(() => layout.value === 'grid' && gridMetrics.value.flow === 'down'
+    ? viewportHeight.value
+    : 0);
   // The row height the CSS renders, so virtualization and hit testing use the same value
   const listEntryHeight = computed(() => readTokenPx('--vela-row', LIST_ENTRY_HEIGHT));
 
   const rows = computed<FileBrowserVirtualRow[]>(() => {
     return createFileBrowserVirtualRows({
       entries: options.entries.value,
-      layout: options.layout(),
+      viewMode: options.viewMode(),
       viewportWidth: viewportWidth.value,
+      viewportHeight: rowViewportHeight.value,
       entryDescription: options.entryDescription,
       increaseFileViewGaps: options.increaseFileViewGaps?.(),
       grouping: options.grouping(),
@@ -495,7 +468,7 @@ export function useFileBrowserVirtualLayout(options: {
   });
 
   const activeGridSectionRow = computed(() => {
-    if (options.layout() !== 'grid') {
+    if (layout.value !== 'grid') {
       return null;
     }
 
@@ -774,7 +747,7 @@ export function useFileBrowserVirtualLayout(options: {
     return scrollToPath(entry.path, align);
   }
 
-  function getGridNavigationEntry(path: string, direction: 'up' | 'down'): DirEntry | null {
+  function getGridNavigationEntry(path: string, direction: FileBrowserGridDirection): DirEntry | null {
     return getFileBrowserGridNavigationEntry(rows.value, path, direction);
   }
 
@@ -794,7 +767,7 @@ export function useFileBrowserVirtualLayout(options: {
     scheduleViewportSizeUpdate();
   });
 
-  watch(() => options.layout(), () => {
+  watch(() => options.viewMode(), () => {
     scheduleViewportSizeUpdate();
   });
 
@@ -812,8 +785,7 @@ export function useFileBrowserVirtualLayout(options: {
     viewportWidth,
     scrollTop,
     virtualContentOffset,
-    gridColumnCount,
-    gridGap,
+    gridMetrics,
     rows,
     visibleRows,
     activeGridSectionRow,

@@ -17,6 +17,8 @@ interface UseFileBrowserItemCountsOptions {
   directoryEntries: ComputedRef<DirEntry[]>;
   visibleRows: ComputedRef<FileBrowserVirtualRow[]>;
   layout: () => 'list' | 'grid' | undefined;
+  /** The view shows folder item counts itself (Tiles). */
+  viewShowsItemCounts: () => boolean;
 }
 
 const VISIBLE_ITEM_COUNT_REQUEST_DELAY_MS = 50;
@@ -40,7 +42,7 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
       options.layout(),
     ).column;
 
-    return options.layout() === 'grid'
+    return options.viewShowsItemCounts()
       || navigatorSettings.listColumnVisibility.items
       || activeSortColumn === 'items';
   });

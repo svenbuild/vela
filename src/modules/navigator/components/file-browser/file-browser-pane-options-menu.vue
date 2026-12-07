@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import {
   ArrowUpDownIcon,
@@ -44,11 +43,13 @@ import { useNavigatorFolderSettings } from '@/modules/navigator/composables/use-
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 import type { NavigatorFolderSettingsPatch } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import NavigatorLayoutSortControls from '@/modules/navigator/components/navigator-toolbar-actions/navigator-layout-sort-controls.vue';
-import { isNavigatorGrouping } from '@/types/user-settings';
+import { isNavigatorGrouping, isNavigatorViewMode } from '@/types/user-settings';
 import { NAVIGATOR_GROUPING_OPTIONS } from '@/modules/navigator/utils/navigator-grouping-options';
+import {
+  getViewModeLayout,
+  NAVIGATOR_VIEW_MODE_OPTIONS,
+} from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
 import { canonicalizePath } from '@/utils/normalize-path';
-
-type LayoutType = 'list' | 'grid';
 
 const props = defineProps<{
   path: string;
@@ -73,7 +74,12 @@ function handleCloseAutoFocus(event: Event) {
   }
 }
 
-const currentLayout = computed(() => applied.value.layout);
+const viewMode = computed(() => applied.value.viewMode);
+const currentLayout = computed(() => getViewModeLayout(viewMode.value) ?? 'list');
+const viewModeOptions = computed(() => NAVIGATOR_VIEW_MODE_OPTIONS.map(option => ({
+  value: option.value,
+  label: t(option.labelKey),
+})));
 const showHiddenFiles = computed(() => applied.value.showHiddenFiles);
 const grouping = computed(() => applied.value.grouping);
 const groupingOptions = computed(() => NAVIGATOR_GROUPING_OPTIONS.map(option => ({
@@ -118,16 +124,12 @@ async function persistFolderPatch(patch: NavigatorFolderSettingsPatch) {
   await persistNavigatorOptions({ folder: props.path }, patch);
 }
 
-async function handleLayoutChange(value: string | number) {
-  if (value !== 'list' && value !== 'grid') {
+async function handleViewModeChange(value: unknown) {
+  if (!isNavigatorViewMode(value)) {
     return;
   }
 
-  await setLayout(value);
-}
-
-async function setLayout(layoutName: LayoutType) {
-  await persistFolderPatch({ layout: layoutName });
+  await persistFolderPatch({ viewMode: value });
 }
 
 async function handleGroupingChange(value: unknown) {
@@ -220,20 +222,28 @@ async function handleUseGlobalSettings() {
                 />
                 {{ t('settings.navigator.navigatorViewLayout') }}
               </span>
-              <Tabs
-                :model-value="currentLayout"
-                class="navigator-settings-menu__choice-tabs"
-                @update:model-value="handleLayoutChange"
+              <Select
+                :model-value="viewMode"
+                @update:model-value="handleViewModeChange"
               >
-                <TabsList class="sigma-ui-tabs-list--page">
-                  <TabsTrigger value="list">
-                    {{ t('list') }}
-                  </TabsTrigger>
-                  <TabsTrigger value="grid">
-                    {{ t('grid') }}
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+                <SelectTrigger
+                  class="navigator-settings-menu__select"
+                  :aria-label="t('settings.navigator.navigatorViewLayout')"
+                >
+                  <SelectValue>
+                    {{ viewModeOptions.find(option => option.value === viewMode)?.label }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="option in viewModeOptions"
+                    :key="option.value"
+                    :value="option.value"
+                  >
+                    <SelectItemText>{{ option.label }}</SelectItemText>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </DropdownMenuItem>
             <DropdownMenuItem
               @select.prevent
@@ -268,7 +278,7 @@ async function handleUseGlobalSettings() {
                 @update:model-value="handleGroupingChange"
               >
                 <SelectTrigger
-                  class="navigator-settings-menu__grouping-select"
+                  class="navigator-settings-menu__select"
                   :aria-label="t('settings.navigator.grouping')"
                 >
                   <SelectValue>

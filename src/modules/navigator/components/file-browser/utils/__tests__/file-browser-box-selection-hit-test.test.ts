@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { createFileBrowserVirtualRows } from '../../composables/use-file-browser-virtual-layout';
+import { getFileBrowserGridMetrics } from '../file-browser-view-modes';
 import { collectFileBrowserBoxSelectionEntries } from '../file-browser-box-selection-hit-test';
 import { findVirtualRowRangeOverlappingContentSpan } from '../file-browser-virtual-rows';
 
@@ -35,7 +36,7 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
     ];
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'list',
+      viewMode: 'details',
       viewportWidth: 800,
       grouping: 'none',
     });
@@ -50,7 +51,7 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
         right: 900,
         bottom: 248,
       },
-      layout: 'list',
+      viewMode: 'details',
       contentRect,
       viewportRect,
       contentWidth: 800,
@@ -70,17 +71,15 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
     ];
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'grid',
+      viewMode: 'tiles',
       viewportWidth: 800,
       grouping: 'kind',
     });
     const contentOffset = 20;
     const contentRect = new DOMRect(100 + contentOffset, 200, 800, 600);
     const viewportRect = new DOMRect(100, 200, 840, 600);
-    const gridGap = 12;
-    const columnCount = 4;
-    const columnWidth = (800 - ((columnCount - 1) * gridGap)) / columnCount;
-    const sectionHeaderSize = 42 + gridGap;
+    const { columnGap: gridGap, columnWidth, rowGap } = getFileBrowserGridMetrics(800, 'tiles');
+    const sectionHeaderSize = 42 + rowGap;
     const rowTop = 200 + sectionHeaderSize;
     const columnOneLeft = contentRect.left + columnWidth + gridGap;
 
@@ -92,7 +91,7 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
         right: columnOneLeft + columnWidth - 2,
         bottom: rowTop + 40,
       },
-      layout: 'grid',
+      viewMode: 'tiles',
       contentRect,
       viewportRect,
       contentWidth: 800,
@@ -111,7 +110,7 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
         right: contentRect.left + (2 * columnWidth) + (2 * gridGap) - 1,
         bottom: rowTop + 40,
       },
-      layout: 'grid',
+      viewMode: 'tiles',
       contentRect,
       viewportRect,
       contentWidth: 800,
@@ -127,7 +126,7 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
     const entries = Array.from({ length: 200 }, (_, index) => createEntry(`/tmp/item-${index}`));
     const rows = createFileBrowserVirtualRows({
       entries,
-      layout: 'list',
+      viewMode: 'details',
       viewportWidth: 800,
       grouping: 'none',
     });
@@ -150,7 +149,7 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
     const selectedEntries = collectFileBrowserBoxSelectionEntries({
       rows,
       selectionBox,
-      layout: 'list',
+      viewMode: 'details',
       contentRect,
       viewportRect,
       contentWidth: 800,

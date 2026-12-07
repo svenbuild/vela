@@ -6,6 +6,7 @@ import { ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { useFileBrowserKeyboardNavigation } from '../use-file-browser-keyboard-navigation';
+import type { FileBrowserGridDirection } from '../use-file-browser-virtual-layout';
 import {
   applyRangeSelection,
   getEntriesInInclusiveRange,
@@ -39,7 +40,8 @@ function createKeyboardNavigationHarness(options: {
   layout?: () => 'list' | 'grid' | undefined;
   grouping?: () => NavigatorGrouping;
   initialSelection?: DirEntry;
-  getGridNavigationEntry?: (path: string, direction: 'up' | 'down') => DirEntry | null;
+  getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
+  columnsFlowDown?: boolean;
 }) {
   const layout = options.layout ?? (() => 'grid');
   const entries = ref(options.entries);
@@ -88,6 +90,7 @@ function createKeyboardNavigationHarness(options: {
     lastSelectedEntry,
     focusedEntry,
     layout,
+    columnsFlowDown: () => options.columnsFlowDown ?? false,
     grouping: options.grouping ?? (() => 'kind'),
     selectEntryByPath,
     selectRange,
@@ -183,6 +186,42 @@ describe('useFileBrowserKeyboardNavigation', () => {
 
     navigation.navigateRight();
     expect(selectedEntries.value.map(entry => entry.name)).toEqual(['beta.png']);
+  });
+
+  it('steps down the columns and jumps across them in the List view', () => {
+    const entries = ['a', 'b', 'c', 'd'].map(name => createEntry(name, { ext: 'txt' }));
+    // Two columns flowing down: rows [a, c] and [b, d]
+    const rows = [[entries[0], entries[2]], [entries[1], entries[3]]];
+
+    function getGridNavigationEntry(path: string, direction: FileBrowserGridDirection) {
+      const row = rows.find(rowEntries => rowEntries.some(entry => entry.path === path))!;
+      const column = row.findIndex(entry => entry.path === path);
+
+      return direction === 'right' || direction === 'left'
+        ? row[column + (direction === 'right' ? 1 : -1)] ?? null
+        : null;
+    }
+
+    const { navigation, selectedEntries } = createKeyboardNavigationHarness({
+      entries,
+      layout: () => 'grid',
+      columnsFlowDown: true,
+      grouping: () => 'none',
+      initialSelection: entries[0],
+      getGridNavigationEntry,
+    });
+
+    navigation.navigateDown();
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['b']);
+
+    navigation.navigateDown();
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['c']);
+
+    navigation.navigateLeft();
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['a']);
+
+    navigation.navigateRight();
+    expect(selectedEntries.value.map(entry => entry.name)).toEqual(['c']);
   });
 
   it('extends and shrinks list selection with shift plus arrow keys', () => {

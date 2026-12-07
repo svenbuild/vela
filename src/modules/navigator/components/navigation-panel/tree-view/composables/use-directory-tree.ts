@@ -22,6 +22,7 @@ import {
   type DirChangePayload,
 } from '@/modules/navigator/constants/dir-watcher';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
 import { arePathsEquivalent, normalizePathForComparison, remapDirEntry, replacePathPrefix } from '@/utils/file-operation-paths';
 import {
   getNavigableParentPath,
@@ -78,7 +79,7 @@ export function useDirectoryTree(options: {
 
   function getFolderSortSettings(path: string) {
     const folderSettings = resolveNavigatorFolderSettings(userSettingsStore.userSettings.navigator, path);
-    return getNavigatorSortSettingsForLayout(folderSettings, folderSettings.layout);
+    return getNavigatorSortSettingsForLayout(folderSettings, getViewModeLayout(folderSettings.viewMode));
   }
 
   function getDirectoryTreeOrder(path: string): DirectoryTreeOrder {

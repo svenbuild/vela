@@ -9,10 +9,7 @@ import type {
   NavigatorFolderSettingsPatch,
   NavigatorOptionsTarget,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
-import {
-  createNavigatorFolderSettingsOverrideSnapshot,
-  toNavigatorFolderLayoutType,
-} from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { createNavigatorFolderSettingsOverrideSnapshot } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 function getGlobalNavigatorOptionEntries(
   patch: NavigatorFolderSettingsPatch,
@@ -25,10 +22,10 @@ function getGlobalNavigatorOptionEntries(
     value: unknown;
   }> = [];
 
-  if (patch.layout !== undefined) {
+  if (patch.viewMode !== undefined) {
     entries.push({
-      key: 'navigator.layout.type',
-      value: toNavigatorFolderLayoutType(patch.layout),
+      key: 'navigator.viewMode',
+      value: patch.viewMode,
     });
   }
 

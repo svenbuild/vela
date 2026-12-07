@@ -3,10 +3,10 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import type { DirEntry } from '@/types/dir-entry';
-import { getFileBrowserGridGap } from './file-browser-layout-gaps';
+import type { NavigatorViewMode } from '@/types/user-settings';
+import { getFileBrowserGridMetrics, getViewModeLayout } from './file-browser-view-modes';
 import {
   findVirtualRowRangeOverlappingContentSpan,
-  getFileBrowserGridLayoutMetrics,
   type FileBrowserListVirtualRow,
   type FileBrowserVirtualRow,
 } from './file-browser-virtual-rows';
@@ -63,7 +63,7 @@ function getGridEntryBounds(
   rowTop: number,
   columnIndex: number,
   columnWidth: number,
-  gridGap: number,
+  columnGap: number,
   entryHeight: number,
   contentRect: DOMRect,
 ): {
@@ -72,7 +72,7 @@ function getGridEntryBounds(
   right: number;
   bottom: number;
 } {
-  const left = contentRect.left + columnIndex * (columnWidth + gridGap);
+  const left = contentRect.left + columnIndex * (columnWidth + columnGap);
   return {
     left,
     top: rowTop,
@@ -84,7 +84,7 @@ function getGridEntryBounds(
 export function collectFileBrowserBoxSelectionEntries(options: {
   rows: readonly FileBrowserVirtualRow[];
   selectionBox: FileBrowserBoxSelectionBox;
-  layout: 'list' | 'grid' | undefined;
+  viewMode: NavigatorViewMode | undefined;
   contentRect: DOMRect;
   viewportRect: DOMRect;
   contentWidth: number;
@@ -112,7 +112,7 @@ export function collectFileBrowserBoxSelectionEntries(options: {
     return options.viewportRect.top + rowStart + options.virtualContentOffset - options.scrollTop;
   }
 
-  if (options.layout !== 'grid') {
+  if (getViewModeLayout(options.viewMode) !== 'grid') {
     for (const row of candidateRows) {
       if (row.type !== 'list-entry') {
         continue;
@@ -147,23 +147,25 @@ export function collectFileBrowserBoxSelectionEntries(options: {
     return matchedEntries;
   }
 
-  const gridGap = getFileBrowserGridGap(options.increaseFileViewGaps);
-  const { columnWidth } = getFileBrowserGridLayoutMetrics(options.contentWidth, gridGap);
+  const { columnWidth, columnGap, entryHeight } = getFileBrowserGridMetrics(
+    options.contentWidth,
+    options.viewMode,
+    options.increaseFileViewGaps,
+  );
 
   for (const row of candidateRows) {
     if (row.type !== 'grid-items') {
       continue;
     }
 
-    const rowTop = getRowTop(row.start);
-    const entryHeight = row.size - gridGap;
+    const rowTop = getRowTop(row.start + row.contentPaddingTop);
 
     row.entries.forEach((entry, columnIndex) => {
       const bounds = getGridEntryBounds(
         rowTop,
         columnIndex,
         columnWidth,
-        gridGap,
+        columnGap,
         entryHeight,
         options.contentRect,
       );

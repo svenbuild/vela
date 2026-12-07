@@ -1219,6 +1219,15 @@
       "huge": "特大 (1 - 4 GB)",
       "gigantic": "巨大 (> 4 GB)",
       "otherNames": "其他"
+    },
+    "viewModes": {
+      "extraLargeIcons": "超大图标",
+      "largeIcons": "大图标",
+      "mediumIcons": "中等图标",
+      "smallIcons": "小图标",
+      "list": "列表",
+      "details": "详细信息",
+      "tiles": "平铺"
     }
   },
   "openWith": {

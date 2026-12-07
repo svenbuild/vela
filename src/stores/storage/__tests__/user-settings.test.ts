@@ -247,7 +247,7 @@ describe('user settings folder settings path lifecycle', () => {
     await userSettingsStore.init(createUserSettingsBootstrap('dark'));
 
     const folderSettings = {
-      layout: 'grid' as const,
+      viewMode: 'largeIcons' as const,
       listSortColumn: 'modified' as const,
       listSortDirection: 'desc' as const,
       gridSortColumn: 'name' as const,
@@ -274,7 +274,7 @@ describe('user settings folder settings path lifecycle', () => {
     await userSettingsStore.init(createUserSettingsBootstrap('dark'));
 
     const folderSettings = {
-      layout: 'list' as const,
+      viewMode: 'details' as const,
       listSortColumn: null,
       listSortDirection: 'asc' as const,
       gridSortColumn: 'name' as const,
@@ -300,10 +300,10 @@ describe('user settings folder settings path lifecycle', () => {
     await userSettingsStore.init(createUserSettingsBootstrap('dark'));
 
     const partialSettings = {
-      layout: 'list',
+      viewMode: 'details',
     };
     const fullSettings = {
-      layout: 'grid' as const,
+      viewMode: 'largeIcons' as const,
       listSortColumn: 'modified' as const,
       listSortDirection: 'desc' as const,
       gridSortColumn: 'name' as const,

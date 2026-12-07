@@ -1218,6 +1218,15 @@
       "huge": "Enorme (1 - 4 GB)",
       "gigantic": "Gigantesco (> 4 GB)",
       "otherNames": "Outros"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Ícones extra grandes",
+      "largeIcons": "Ícones grandes",
+      "mediumIcons": "Ícones médios",
+      "smallIcons": "Ícones pequenos",
+      "list": "Lista",
+      "details": "Detalhes",
+      "tiles": "Blocos"
     }
   },
   "openWith": {

@@ -1249,6 +1249,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "بہت بڑے آئیکن",
+      "largeIcons": "بڑے آئیکن",
+      "mediumIcons": "درمیانے آئیکن",
+      "smallIcons": "چھوٹے آئیکن",
+      "list": "فہرست",
+      "details": "تفصیلات",
+      "tiles": "ٹائلز"
     }
   },
   "openWith": {

@@ -6,6 +6,7 @@ import { nextTick, type Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { NavigatorGrouping } from '@/types/user-settings';
 import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
+import type { FileBrowserGridDirection } from './use-file-browser-virtual-layout';
 
 const ROW_TOLERANCE_PX = 30;
 const OVERLAP_TOLERANCE_PX = 2;
@@ -16,12 +17,14 @@ export function useFileBrowserKeyboardNavigation(options: {
   lastSelectedEntry: Ref<DirEntry | null>;
   focusedEntry: Ref<DirEntry | null>;
   layout: () => 'list' | 'grid' | undefined;
+  /** List view: entries run down the columns, so up and down step through them and left and right change column. */
+  columnsFlowDown: () => boolean;
   grouping: () => NavigatorGrouping;
   selectEntryByPath: (path: string) => boolean;
   selectRange: (fromEntry: DirEntry, toEntry: DirEntry, additive?: boolean) => void;
   scrollToPath?: (path: string, align?: ScrollLogicalPosition) => Promise<boolean>;
   getEntryElement?: (path: string) => HTMLElement | null;
-  getGridNavigationEntry?: (path: string, direction: 'up' | 'down') => DirEntry | null;
+  getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
   goBack: () => void;
   openEntries: (entries: DirEntry[]) => void;
   entriesContainerRef: Ref<HTMLElement | null>;
@@ -206,10 +209,26 @@ export function useFileBrowserKeyboardNavigation(options: {
     }
   }
 
-  function navigateUp(extendSelection = false) {
-    const layout = options.layout();
+  function isGridAcross(): boolean {
+    return options.layout() === 'grid' && !options.columnsFlowDown();
+  }
 
-    if (layout === 'grid') {
+  function navigateColumn(direction: 'left' | 'right', extendSelection: boolean) {
+    const focusedEntry = getFocusedEntry();
+    const targetEntry = focusedEntry
+      ? options.getGridNavigationEntry?.(focusedEntry.path, direction)
+      : null;
+
+    if (targetEntry) {
+      applyNavigationTarget(targetEntry, extendSelection);
+    }
+    else if (!focusedEntry) {
+      navigateFlat(direction === 'right' ? 'next' : 'previous', extendSelection);
+    }
+  }
+
+  function navigateUp(extendSelection = false) {
+    if (isGridAcross()) {
       navigateGridVertical('up', extendSelection);
     }
     else {
@@ -218,9 +237,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function navigateDown(extendSelection = false) {
-    const layout = options.layout();
-
-    if (layout === 'grid') {
+    if (isGridAcross()) {
       navigateGridVertical('down', extendSelection);
     }
     else {
@@ -229,11 +246,21 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function navigateLeft(extendSelection = false) {
-    navigateFlat('previous', extendSelection);
+    if (options.columnsFlowDown()) {
+      navigateColumn('left', extendSelection);
+    }
+    else {
+      navigateFlat('previous', extendSelection);
+    }
   }
 
   function navigateRight(extendSelection = false) {
-    navigateFlat('next', extendSelection);
+    if (options.columnsFlowDown()) {
+      navigateColumn('right', extendSelection);
+    }
+    else {
+      navigateFlat('next', extendSelection);
+    }
   }
 
   function openSelected() {

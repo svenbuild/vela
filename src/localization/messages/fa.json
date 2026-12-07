@@ -1214,6 +1214,15 @@
       "huge": "Huge (1 - 4 GB)",
       "gigantic": "Gigantic (> 4 GB)",
       "otherNames": "Other"
+    },
+    "viewModes": {
+      "extraLargeIcons": "نمادهای بسیار بزرگ",
+      "largeIcons": "نمادهای بزرگ",
+      "mediumIcons": "نمادهای متوسط",
+      "smallIcons": "نمادهای کوچک",
+      "list": "فهرست",
+      "details": "جزئیات",
+      "tiles": "کاشی‌ها"
     }
   },
   "openWith": {

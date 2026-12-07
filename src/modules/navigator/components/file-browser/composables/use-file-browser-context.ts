@@ -14,6 +14,7 @@ import type {
   FileBrowserGridSectionVirtualRow,
   FileBrowserVirtualRow,
 } from './use-file-browser-virtual-layout';
+import type { FileBrowserGridMetrics } from '../utils/file-browser-view-modes';
 
 export interface FileBrowserContext {
   grouping: ComputedRef<NavigatorGrouping>;
@@ -45,7 +46,7 @@ export interface FileBrowserContext {
   virtualOffsetY: ComputedRef<number>;
   virtualSpacerStyle: ComputedRef<Record<string, string>>;
   virtualWindowStyle: ComputedRef<Record<string, string>>;
-  virtualGridColumnCount: ComputedRef<number>;
+  virtualGridMetrics: ComputedRef<FileBrowserGridMetrics>;
 
   onEntryMouseDown: (entry: DirEntry, event: MouseEvent) => void;
   onEntryMouseUp: (entry: DirEntry, event: MouseEvent) => void;

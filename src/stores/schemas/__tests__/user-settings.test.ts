@@ -288,7 +288,15 @@ describe('migrateUserSettingsStorage', () => {
 
     await migrateUserSettingsStorage(storage);
 
-    expect(storage.values.get('navigator.folderSettings')).toEqual(folderSettings);
+    const { layout, ...documentsSettings } = folderSettings['C:/Users/aleks/Documents'];
+
+    expect(layout).toBe('grid');
+    expect(storage.values.get('navigator.folderSettings')).toEqual({
+      'C:/Users/aleks/Documents': {
+        ...documentsSettings,
+        viewMode: 'largeIcons',
+      },
+    });
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
   });
 
@@ -420,5 +428,79 @@ describe('migrateUserSettingsStorage', () => {
 
     expect(kindStorage.values.get('navigator.grouping')).toBe('none');
     expect(modifiedStorage.values.get('navigator.grouping')).toBe('modified');
+  });
+
+  it('turns the list and grid layouts into view modes at schema version 32', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'navigator.layout.type': {
+        title: 'gridLayout',
+        name: 'grid',
+      },
+      'navigator.folderSettings': {
+        'C:/Grid': {
+          layout: 'grid',
+          grouping: 'kind',
+        },
+        'C:/List': { layout: 'list' },
+        'C:/Compact': { layout: 'compact-list' },
+        'C:/Sorted': { listSortColumn: 'size' },
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('navigator.viewMode')).toBe('largeIcons');
+    expect(storage.values.get('navigator.folderSettings')).toEqual({
+      'C:/Grid': {
+        viewMode: 'largeIcons',
+        grouping: 'kind',
+      },
+      'C:/List': { viewMode: 'details' },
+      'C:/Compact': { viewMode: 'details' },
+      'C:/Sorted': { listSortColumn: 'size' },
+    });
+    // The old key stays for older builds
+    expect(storage.values.get('navigator.layout.type')).toEqual({
+      title: 'gridLayout',
+      name: 'grid',
+    });
+  });
+
+  it('starts in Details when no layout was saved or the whole layout object was stored', async () => {
+    const emptyStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+    });
+    const objectStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'navigator.layout': {
+        type: {
+          title: 'gridLayout',
+          name: 'grid',
+        },
+      },
+    });
+
+    await migrateUserSettingsStorage(emptyStorage);
+    await migrateUserSettingsStorage(objectStorage);
+
+    expect(emptyStorage.values.get('navigator.viewMode')).toBe('details');
+    expect(emptyStorage.values.has('navigator.folderSettings')).toBe(false);
+    expect(objectStorage.values.get('navigator.viewMode')).toBe('largeIcons');
+  });
+
+  it('keeps a view mode that is already saved', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
+      'navigator.viewMode': 'tiles',
+      'navigator.layout.type': {
+        title: 'listLayout',
+        name: 'list',
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('navigator.viewMode')).toBe('tiles');
   });
 });

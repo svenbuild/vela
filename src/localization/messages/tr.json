@@ -1219,6 +1219,15 @@
       "huge": "Çok büyük (1 - 4 GB)",
       "gigantic": "Devasa (> 4 GB)",
       "otherNames": "Diğer"
+    },
+    "viewModes": {
+      "extraLargeIcons": "Çok büyük simgeler",
+      "largeIcons": "Büyük simgeler",
+      "mediumIcons": "Orta boy simgeler",
+      "smallIcons": "Küçük simgeler",
+      "list": "Liste",
+      "details": "Ayrıntılar",
+      "tiles": "Döşemeler"
     }
   },
   "openWith": {

@@ -42,6 +42,8 @@ import {
   type NavigatorSortSource,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
+import type { NavigatorViewMode } from '@/types/user-settings';
 
 function createNavigatorSortSettingsComputed(
   getSource: () => NavigatorSortSource,
@@ -54,9 +56,13 @@ function shouldApplyNavigatorSort(layout: 'list' | 'grid' | undefined) {
   return layout === 'list' || layout === 'grid';
 }
 
+function getLayoutGetter(options: UseFileBrowserOptions) {
+  return () => getViewModeLayout(options.viewMode());
+}
+
 export interface UseFileBrowserOptions {
   tab: () => Tab | undefined;
-  layout: () => 'list' | 'grid' | undefined;
+  viewMode: () => NavigatorViewMode | undefined;
   externalEntries?: () => DirEntry[];
   basePath?: () => string;
   onSelectedEntriesChange: (entries: DirEntry[]) => void;
@@ -137,11 +143,11 @@ function setupNavigationDataSource(
   const showHiddenFiles = computed(() => appliedFolderSettings.value.showHiddenFiles);
   const sortSettings = createNavigatorSortSettingsComputed(
     () => appliedFolderSettings.value,
-    options.layout,
+    getLayoutGetter(options),
   );
   const sortColumn = computed(() => sortSettings.value.column);
   const sortDirection = computed(() => sortSettings.value.direction);
-  const applySort = computed(() => shouldApplyNavigatorSort(options.layout()));
+  const applySort = computed(() => shouldApplyNavigatorSort(getViewModeLayout(options.viewMode())));
   const {
     entries: filteredEntries,
     isDirectoryEmpty: filteredIsDirectoryEmpty,
@@ -217,11 +223,11 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
   const emptyFilterQuery = ref('');
   const sortSettings = createNavigatorSortSettingsComputed(
     () => userSettingsStore.userSettings.navigator,
-    options.layout,
+    getLayoutGetter(options),
   );
   const sortColumn = computed(() => sortSettings.value.column);
   const sortDirection = computed(() => sortSettings.value.direction);
-  const applySort = computed(() => shouldApplyNavigatorSort(options.layout()));
+  const applySort = computed(() => shouldApplyNavigatorSort(getViewModeLayout(options.viewMode())));
   const {
     entries: sortedEntries,
     isDirectoryEmpty,
@@ -282,6 +288,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   const increaseFileViewGaps = computed(
     () => userSettingsStore.userSettings.navigator.increaseFileViewGaps,
   );
+  const layout = getLayoutGetter(options);
 
   const dataSource = isExternalMode
     ? setupExternalDataSource(options)
@@ -346,7 +353,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
 
   const virtualLayout = useFileBrowserVirtualLayout({
     entries: visualEntries,
-    layout: options.layout,
+    viewMode: options.viewMode,
     entryDescription: options.entryDescription,
     increaseFileViewGaps: () => increaseFileViewGaps.value,
     grouping: () => grouping.value,
@@ -365,14 +372,15 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     currentPath: dataSource.currentPath,
     directoryEntries: computed(() => dataSource.dirContents.value?.entries ?? []),
     visibleRows: virtualLayout.visibleRows,
-    layout: options.layout,
+    layout,
   });
   useFileBrowserItemCounts({
     enabled: !isExternalMode,
     currentPath: dataSource.currentPath,
     directoryEntries: computed(() => dataSource.dirContents.value?.entries ?? []),
     visibleRows: virtualLayout.visibleRows,
-    layout: options.layout,
+    layout,
+    viewShowsItemCounts: () => options.viewMode() === 'tiles',
   });
   useFileBrowserDirSizes({
     enabled: !isExternalMode,
@@ -441,7 +449,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
 
   const boxSelection = useFileBrowserBoxSelection({
     enabled: enableBoxSelection,
-    layout: options.layout,
+    viewMode: options.viewMode,
     paneElementRef: options.componentRef,
     scrollViewportRef: virtualLayout.scrollViewportRef,
     entriesContainerRef,
@@ -489,7 +497,8 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selectedEntries: selection.selectedEntries,
     lastSelectedEntry: selection.lastSelectedEntry,
     focusedEntry: selection.focusedEntry,
-    layout: options.layout,
+    layout,
+    columnsFlowDown: () => layout() === 'grid' && virtualLayout.gridMetrics.value.flow === 'down',
     grouping: () => grouping.value,
     selectEntryByPath: selection.selectEntryByPath,
     selectRange: selection.selectRange,
@@ -705,7 +714,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     virtualOffsetY: virtualLayout.offsetY,
     virtualSpacerStyle: virtualLayout.spacerStyle,
     virtualWindowStyle: virtualLayout.windowStyle,
-    virtualGridColumnCount: virtualLayout.gridColumnCount,
+    virtualGridMetrics: virtualLayout.gridMetrics,
 
     openWithState: dialogs.openWithState,
     newItemDialogState: dialogs.newItemDialogState,
