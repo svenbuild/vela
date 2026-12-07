@@ -1472,12 +1472,6 @@
     "failedToSetDefault": "ڈیفالٹ ایپ سیٹ نہیں ہو سکی",
     "mimeappsSymlink": "~/.config/mimeapps.list کسی دوسرے ٹول کے زیرِ انتظام لنک ہے۔ ڈیفالٹ ایپس وہیں تبدیل کریں۔"
   },
-  "moreOptions": {
-    "loading": "لوڈ ہو رہا ہے…",
-    "shellExtensions": "شیل ایکسٹینشنز",
-    "noOptionsAvailable": "کوئی اضافی اختیار نہیں",
-    "failedToLoad": "اختیارات لوڈ نہیں ہو سکے"
-  },
   "changelog": {
     "title": "تبدیلیاں",
     "settingsTitle": "تبدیلیاں",

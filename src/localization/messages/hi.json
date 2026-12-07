@@ -1472,12 +1472,6 @@
     "failedToSetDefault": "डिफ़ॉल्ट ऐप सेट नहीं किया जा सका",
     "mimeappsSymlink": "~/.config/mimeapps.list किसी दूसरे टूल द्वारा प्रबंधित लिंक है। डिफ़ॉल्ट ऐप वहीं बदलें।"
   },
-  "moreOptions": {
-    "loading": "विकल्प लोड हो रहे हैं...",
-    "shellExtensions": "शैल एक्सटेंशन",
-    "noOptionsAvailable": "कोई अतिरिक्त विकल्प उपलब्ध नहीं है",
-    "failedToLoad": "विकल्प लोड करने में विफल"
-  },
   "changelog": {
     "title": "नया क्या है",
     "settingsTitle": "नया क्या है",

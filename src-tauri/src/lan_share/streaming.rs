@@ -90,129 +90,154 @@ pub(super) fn sanitize_upload_filename(raw_name: &str) -> Option<String> {
     Some(name)
 }
 
-fn parse_range_header(range_value: Option<&HeaderValue>, total_size: u64) -> Option<(u64, u64)> {
-    let range_str = range_value?.to_str().ok()?;
-    let byte_range = range_str.strip_prefix("bytes=")?;
-
-    if byte_range.contains(',') {
-        return None;
-    }
-
-    let mut parts = byte_range.splitn(2, '-');
-    let start_str = parts.next()?.trim();
-    let end_str = parts.next()?.trim();
-
-    if total_size == 0 {
-        return None;
-    }
-
-    if start_str.is_empty() {
-        let suffix_length: u64 = end_str.parse().ok()?;
-        if suffix_length == 0 {
-            return None;
-        }
-        let start = total_size.saturating_sub(suffix_length);
-        return Some((start, total_size - 1));
-    }
-
-    let start: u64 = start_str.parse().ok()?;
-    if start >= total_size {
-        return None;
-    }
-
-    let end = if end_str.is_empty() {
-        total_size - 1
-    } else {
-        end_str.parse::<u64>().ok()?.min(total_size - 1)
-    };
-
-    if start > end {
-        return None;
-    }
-
-    Some((start, end))
+#[derive(Debug, PartialEq)]
+enum RangeRequest {
+    Full,
+    Partial(u64, u64),
+    Unsatisfiable,
 }
 
-pub(super) async fn stream_file_response(path: &Path, request_headers: &HeaderMap) -> Response {
+fn parse_range_header(range_value: Option<&HeaderValue>, total_size: u64) -> RangeRequest {
+    let Some(byte_range) = range_value
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("bytes="))
+    else {
+        return RangeRequest::Full;
+    };
+    if byte_range.contains(',') {
+        return RangeRequest::Full;
+    }
+    let Some((start_str, end_str)) = byte_range.split_once('-') else {
+        return RangeRequest::Full;
+    };
+    let (start_str, end_str) = (start_str.trim(), end_str.trim());
+
+    if start_str.is_empty() {
+        let Ok(suffix_length) = end_str.parse::<u64>() else {
+            return RangeRequest::Full;
+        };
+        if suffix_length == 0 || total_size == 0 {
+            return RangeRequest::Unsatisfiable;
+        }
+        return RangeRequest::Partial(total_size.saturating_sub(suffix_length), total_size - 1);
+    }
+
+    let Ok(start) = start_str.parse::<u64>() else {
+        return RangeRequest::Full;
+    };
+    let end = if end_str.is_empty() {
+        u64::MAX
+    } else {
+        match end_str.parse::<u64>() {
+            Ok(end) if end >= start => end,
+            _ => return RangeRequest::Full,
+        }
+    };
+    if start >= total_size {
+        return RangeRequest::Unsatisfiable;
+    }
+    RangeRequest::Partial(start, end.min(total_size - 1))
+}
+
+fn internal_error(message: &'static str) -> Response {
+    (StatusCode::INTERNAL_SERVER_ERROR, message).into_response()
+}
+
+pub(crate) async fn stream_file_response(path: &Path, request_headers: &HeaderMap) -> Response {
+    match tokio::fs::File::open(path).await {
+        Ok(file) => stream_open_file(file, path, request_headers).await,
+        Err(_) => internal_error("Failed to read file"),
+    }
+}
+
+/// Streams an already opened file; `path` only gives the MIME type and file name.
+pub(crate) async fn stream_open_file(
+    mut file: tokio::fs::File,
+    path: &Path,
+    request_headers: &HeaderMap,
+) -> Response {
+    let Ok(metadata) = file.metadata().await else {
+        return internal_error("Failed to read file");
+    };
+    let total_size = metadata.len();
     let mime = mime_guess::from_path(path)
         .first_or_octet_stream()
         .to_string();
-
     let file_name = path
         .file_name()
         .unwrap_or_default()
         .to_string_lossy()
         .to_string();
+    let response = Response::builder()
+        .header(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap())
+        .header(header::ACCEPT_RANGES, "bytes")
+        .header(
+            header::CONTENT_DISPOSITION,
+            build_content_disposition(&file_name),
+        );
 
-    let file = match tokio::fs::File::open(path).await {
-        Ok(file) => file,
-        Err(_) => {
-            return (StatusCode::INTERNAL_SERVER_ERROR, "Failed to read file").into_response()
-        }
-    };
-
-    let metadata = match file.metadata().await {
-        Ok(metadata) => metadata,
-        Err(_) => {
-            return (StatusCode::INTERNAL_SERVER_ERROR, "Failed to read file").into_response()
-        }
-    };
-
-    let total_size = metadata.len();
-    let content_disposition = build_content_disposition(&file_name);
-    let content_type = HeaderValue::from_str(&mime).unwrap();
-
-    if let Some((range_start, range_end)) =
-        parse_range_header(request_headers.get(header::RANGE), total_size)
-    {
-        let length = range_end - range_start + 1;
-        let mut file = file;
-
-        if file
-            .seek(std::io::SeekFrom::Start(range_start))
-            .await
-            .is_err()
-        {
-            return (StatusCode::INTERNAL_SERVER_ERROR, "Failed to seek file").into_response();
-        }
-
-        let limited = file.take(length);
-        let stream = ReaderStream::new(limited);
-        let body = Body::from_stream(stream);
-        let content_range = format!("bytes {range_start}-{range_end}/{total_size}");
-
-        Response::builder()
-            .status(StatusCode::PARTIAL_CONTENT)
-            .header(header::CONTENT_TYPE, content_type)
-            .header(header::CONTENT_LENGTH, length.to_string())
-            .header(header::CONTENT_RANGE, content_range)
-            .header(header::ACCEPT_RANGES, "bytes")
-            .header(header::CONTENT_DISPOSITION, content_disposition)
-            .body(body)
-            .unwrap_or_else(|_| {
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Failed to build response",
-                )
-                    .into_response()
-            })
-    } else {
-        let stream = ReaderStream::new(file);
-        let body = Body::from_stream(stream);
-
-        Response::builder()
+    let response = match parse_range_header(request_headers.get(header::RANGE), total_size) {
+        RangeRequest::Full => response
             .status(StatusCode::OK)
-            .header(header::CONTENT_TYPE, content_type)
             .header(header::CONTENT_LENGTH, total_size.to_string())
-            .header(header::ACCEPT_RANGES, "bytes")
-            .header(header::CONTENT_DISPOSITION, content_disposition)
-            .body(body)
-            .unwrap_or_else(|_| {
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Failed to build response",
+            .body(Body::from_stream(ReaderStream::new(file))),
+        RangeRequest::Partial(range_start, range_end) => {
+            if file
+                .seek(std::io::SeekFrom::Start(range_start))
+                .await
+                .is_err()
+            {
+                return internal_error("Failed to seek file");
+            }
+            let length = range_end - range_start + 1;
+            response
+                .status(StatusCode::PARTIAL_CONTENT)
+                .header(header::CONTENT_LENGTH, length.to_string())
+                .header(
+                    header::CONTENT_RANGE,
+                    format!("bytes {range_start}-{range_end}/{total_size}"),
                 )
-                    .into_response()
-            })
+                .body(Body::from_stream(ReaderStream::new(file.take(length))))
+        }
+        RangeRequest::Unsatisfiable => response
+            .status(StatusCode::RANGE_NOT_SATISFIABLE)
+            .header(header::CONTENT_RANGE, format!("bytes */{total_size}"))
+            .body(Body::empty()),
+    };
+    response.unwrap_or_else(|_| internal_error("Failed to build response"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(value: &str, total_size: u64) -> RangeRequest {
+        parse_range_header(Some(&HeaderValue::from_str(value).unwrap()), total_size)
+    }
+
+    #[test]
+    fn parses_ranges() {
+        assert_eq!(parse_range_header(None, 10), RangeRequest::Full);
+        assert_eq!(parse("bytes=2-5", 10), RangeRequest::Partial(2, 5));
+        assert_eq!(parse("bytes=2-", 10), RangeRequest::Partial(2, 9));
+        assert_eq!(parse("bytes=4-99", 10), RangeRequest::Partial(4, 9));
+        assert_eq!(parse("bytes=-3", 10), RangeRequest::Partial(7, 9));
+        assert_eq!(parse("bytes=-30", 10), RangeRequest::Partial(0, 9));
+    }
+
+    #[test]
+    fn ranges_past_the_end_are_unsatisfiable() {
+        assert_eq!(parse("bytes=10-", 10), RangeRequest::Unsatisfiable);
+        assert_eq!(parse("bytes=50-60", 10), RangeRequest::Unsatisfiable);
+        assert_eq!(parse("bytes=-0", 10), RangeRequest::Unsatisfiable);
+        assert_eq!(parse("bytes=0-", 0), RangeRequest::Unsatisfiable);
+    }
+
+    #[test]
+    fn invalid_ranges_are_ignored() {
+        assert_eq!(parse("bytes=5-2", 10), RangeRequest::Full);
+        assert_eq!(parse("bytes=a-2", 10), RangeRequest::Full);
+        assert_eq!(parse("bytes=0-1,4-5", 10), RangeRequest::Full);
+        assert_eq!(parse("items=0-1", 10), RangeRequest::Full);
     }
 }

@@ -1472,12 +1472,6 @@
     "failedToSetDefault": "Չհաջողվեց սահմանել լռելյայն հավելվածը",
     "mimeappsSymlink": "~/.config/mimeapps.list-ը այլ գործիքի կողմից կառավարվող հղում է։ Փոխեք լռելյայն հավելվածները այնտեղ։"
   },
-  "moreOptions": {
-    "loading": "Տարներակների բեռնում...",
-    "shellExtensions": "Shell ընդլայնումներ",
-    "noOptionsAvailable": "Լրացուցիչ տարբերակներ հասանելի չեն",
-    "failedToLoad": "Չհաջողվեց բեռնել տարբերակները"
-  },
   "changelog": {
     "title": "Ի՞նչ նորություն կա",
     "settingsTitle": "Ի՞նչ նորություն կա",

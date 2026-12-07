@@ -1437,12 +1437,6 @@
     "failedToSetDefault": "Não foi possível definir o aplicativo padrão",
     "mimeappsSymlink": "~/.config/mimeapps.list é um link gerenciado por outra ferramenta. Altere os aplicativos padrão lá."
   },
-  "moreOptions": {
-    "loading": "Carregando opções...",
-    "shellExtensions": "Extensões do shell",
-    "noOptionsAvailable": "Nenhuma opção adicional disponível",
-    "failedToLoad": "Falha ao carregar opções"
-  },
   "changelog": {
     "title": "Novidades",
     "settingsTitle": "Novidades",

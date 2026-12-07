@@ -14,7 +14,6 @@ import {
   ScissorsIcon,
   ExternalLinkIcon,
   PanelRightOpenIcon,
-  EllipsisIcon,
   ClipboardPasteIcon,
   Trash2Icon,
   ShredderIcon,
@@ -46,7 +45,7 @@ import {
 } from 'vue';
 import FileBrowserNewSubmenu from './file-browser-new-submenu.vue';
 import FileBrowserOpenWithSubmenu from './file-browser-open-with-submenu.vue';
-import FileBrowserMoreOptionsSubmenu from './file-browser-more-options-submenu.vue';
+import FileBrowserShellExtensions from './file-browser-shell-extensions.vue';
 import FileBrowserArchiveSubmenu from './file-browser-archive-submenu.vue';
 import FileBrowserTerminalSubmenu from './file-browser-terminal-submenu.vue';
 import {
@@ -284,38 +283,42 @@ function handleQuickAction(action: ContextMenuAction) {
     :is="menuSeparatorComponent"
     v-if="visibleQuickActions.length > 0"
   />
-  <component
-    :is="menuItemComponent"
-    v-if="isActionVisible('share')"
-    @select="emitAction('share')"
-  >
-    <Share2Icon :size="16" />
-    <span>{{ t('fileBrowser.actions.share') }}</span>
-  </component>
-  <FileBrowserArchiveSubmenu
+  <template v-if="isBackgroundContext">
+    <FileBrowserOpenWithSubmenu
+      v-if="isActionVisible('open-with')"
+      :selected-entries="selectedEntries"
+      @open-custom-dialog="emit('openCustomDialog')"
+    />
+    <component
+      :is="menuItemComponent"
+      v-if="canOpenTab"
+      @select="emitAction('open-in-new-tab')"
+    >
+      <SquarePlusIcon :size="16" />
+      <span>{{ t('fileBrowser.actions.openInNewTab') }}</span>
+    </component>
+    <component
+      :is="menuItemComponent"
+      v-for="item in directoryActions"
+      :key="item.action"
+      @select="handleQuickAction(item.action)"
+    >
+      <component
+        :is="item.icon"
+        :size="16"
+      />
+      <span>{{ item.label }}</span>
+    </component>
+  </template>
+  <FileBrowserNewSubmenu
+    v-else-if="selectionStats.hasDirectories && !hasVirtualLocationSelection"
+    @action="emitAction"
+  />
+  <FileBrowserTerminalSubmenu
     v-if="!hasVirtualLocationSelection"
     :selected-entries="selectedEntries"
+    :is-shift-held="isShiftHeld"
   />
-  <component
-    :is="menuItemComponent"
-    v-if="isActionVisible('copy-path')"
-    @select="emitAction('copy-path')"
-  >
-    <CopyIcon :size="16" />
-    <span>{{ t('fileBrowser.actions.copyAsPath') }}</span>
-  </component>
-  <component
-    :is="menuItemComponent"
-    v-if="isActionVisible('properties')"
-    @select="emitAction('properties')"
-  >
-    <InfoIcon :size="16" />
-    <span>{{ t('fileBrowser.actions.properties') }}</span>
-    <ContextMenuShortcut v-if="shortcutsStore.getShortcutLabel('properties')">
-      {{ shortcutsStore.getShortcutLabel('properties') }}
-    </ContextMenuShortcut>
-  </component>
-  <component :is="menuSeparatorComponent" />
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('quick-view')"
@@ -337,6 +340,45 @@ function handleQuickAction(action: ContextMenuAction) {
     <ContextMenuShortcut v-if="shortcutsStore.getShortcutLabel('print')">
       {{ shortcutsStore.getShortcutLabel('print') }}
     </ContextMenuShortcut>
+  </component>
+  <ContextMenuSub v-if="isActionVisible('link') && linkCreationOptions.length > 0 && !hasVirtualLocationSelection">
+    <ContextMenuSubTrigger>
+      <LinkIcon :size="16" />
+      <span>{{ t('fileBrowser.actions.createLink') }}</span>
+    </ContextMenuSubTrigger>
+    <ContextMenuSubContent>
+      <ContextMenuItem
+        v-for="option in linkCreationOptions"
+        :key="option.kind"
+        @select="emit('createLink', option.kind)"
+      >
+        <component
+          :is="option.kind === 'shortcut' ? UnplugIcon : LinkIcon"
+          :size="16"
+        />
+        <span>{{ t(option.labelKey) }}</span>
+      </ContextMenuItem>
+    </ContextMenuSubContent>
+  </ContextMenuSub>
+  <FileBrowserArchiveSubmenu
+    v-if="!hasVirtualLocationSelection"
+    :selected-entries="selectedEntries"
+  />
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('copy-path')"
+    @select="emitAction('copy-path')"
+  >
+    <CopyIcon :size="16" />
+    <span>{{ t('fileBrowser.actions.copyAsPath') }}</span>
+  </component>
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('share')"
+    @select="emitAction('share')"
+  >
+    <Share2Icon :size="16" />
+    <span>{{ t('fileBrowser.actions.share') }}</span>
   </component>
   <component
     :is="menuItemComponent"
@@ -387,72 +429,23 @@ function handleQuickAction(action: ContextMenuAction) {
       @reorder-tags="setTags"
     />
   </div>
-  <ContextMenuSub v-if="!hasVirtualLocationSelection || $slots['quick-actions']">
-    <ContextMenuSubTrigger>
-      <EllipsisIcon :size="16" />
-      <span>{{ t('vela.commandBar.more') }}</span>
-    </ContextMenuSubTrigger>
-    <ContextMenuSubContent>
-      <template v-if="isBackgroundContext">
-        <FileBrowserOpenWithSubmenu
-          v-if="isActionVisible('open-with')"
-          :selected-entries="selectedEntries"
-          @open-custom-dialog="emit('openCustomDialog')"
-        />
-        <ContextMenuItem
-          v-if="canOpenTab"
-          @select="emitAction('open-in-new-tab')"
-        >
-          <SquarePlusIcon :size="16" />
-          <span>{{ t('fileBrowser.actions.openInNewTab') }}</span>
-        </ContextMenuItem>
-        <ContextMenuItem
-          v-for="item in directoryActions"
-          :key="item.action"
-          @select="handleQuickAction(item.action)"
-        >
-          <component
-            :is="item.icon"
-            :size="16"
-          />
-          <span>{{ item.label }}</span>
-        </ContextMenuItem>
-      </template>
-      <FileBrowserNewSubmenu
-        v-else-if="selectionStats.hasDirectories && !hasVirtualLocationSelection"
-        @action="emitAction"
-      />
-      <FileBrowserTerminalSubmenu
-        v-if="!hasVirtualLocationSelection"
-        :selected-entries="selectedEntries"
-        :is-shift-held="isShiftHeld"
-      />
-      <ContextMenuSub v-if="isActionVisible('link') && linkCreationOptions.length > 0">
-        <ContextMenuSubTrigger>
-          <LinkIcon :size="16" />
-          <span>{{ t('fileBrowser.actions.createLink') }}</span>
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent>
-          <ContextMenuItem
-            v-for="option in linkCreationOptions"
-            :key="option.kind"
-            @select="emit('createLink', option.kind)"
-          >
-            <component
-              :is="option.kind === 'shortcut' ? UnplugIcon : LinkIcon"
-              :size="16"
-            />
-            <span>{{ t(option.labelKey) }}</span>
-          </ContextMenuItem>
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-      <FileBrowserMoreOptionsSubmenu
-        v-if="!hasVirtualLocationSelection"
-        :selected-entries="selectedEntries"
-      />
-      <slot name="quick-actions" />
-    </ContextMenuSubContent>
-  </ContextMenuSub>
+  <slot name="quick-actions" />
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('properties')"
+    @select="emitAction('properties')"
+  >
+    <InfoIcon :size="16" />
+    <span>{{ t('fileBrowser.actions.properties') }}</span>
+    <ContextMenuShortcut v-if="shortcutsStore.getShortcutLabel('properties')">
+      {{ shortcutsStore.getShortcutLabel('properties') }}
+    </ContextMenuShortcut>
+  </component>
+  <slot />
+  <FileBrowserShellExtensions
+    v-if="platformStore.isWindows && !hasVirtualLocationSelection"
+    :selected-entries="selectedEntries"
+  />
 </template>
 
 <style>

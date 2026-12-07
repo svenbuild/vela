@@ -1472,12 +1472,6 @@
     "failedToSetDefault": "לא ניתן להגדיר את אפליקציית ברירת המחדל",
     "mimeappsSymlink": "‏~/.config/mimeapps.list הוא קישור שמנוהל על ידי כלי אחר. שנו שם את אפליקציות ברירת המחדל."
   },
-  "moreOptions": {
-    "loading": "טוען אפשרויות...",
-    "shellExtensions": "תוספי מעטפת",
-    "noOptionsAvailable": "אין אפשרויות נוספות זמינות",
-    "failedToLoad": "טעינת האפשרויות נכשלה"
-  },
   "changelog": {
     "title": "מה חדש",
     "settingsTitle": "מה חדש",

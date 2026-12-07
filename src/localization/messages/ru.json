@@ -1472,12 +1472,6 @@
     "failedToSetDefault": "Не удалось назначить приложение по умолчанию",
     "mimeappsSymlink": "~/.config/mimeapps.list является ссылкой, которой управляет другой инструмент. Измените приложения по умолчанию там."
   },
-  "moreOptions": {
-    "loading": "Загрузка опций...",
-    "shellExtensions": "Расширения оболочки",
-    "noOptionsAvailable": "Дополнительные опции недоступны",
-    "failedToLoad": "Не удалось загрузить опции"
-  },
   "changelog": {
     "title": "Что нового",
     "settingsTitle": "Что нового",

@@ -12,6 +12,8 @@ mod tls;
 mod types;
 
 pub use commands::*;
+#[cfg(target_os = "linux")]
+pub(crate) use streaming::stream_open_file;
 
 #[allow(unused_imports)]
 pub use types::LanShareResult;

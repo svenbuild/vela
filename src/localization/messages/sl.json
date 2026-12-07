@@ -1472,12 +1472,6 @@
     "failedToSetDefault": "Privzete aplikacije ni bilo mogoče nastaviti",
     "mimeappsSymlink": "~/.config/mimeapps.list je povezava, ki jo upravlja drugo orodje. Privzete aplikacije spremenite tam."
   },
-  "moreOptions": {
-    "loading": "Nalagam možnosti...",
-    "shellExtensions": "Razširitve lupine",
-    "noOptionsAvailable": "Ni dodatnih možnosti na voljo",
-    "failedToLoad": "Ni uspelo naložiti možnosti"
-  },
   "changelog": {
     "title": "Kaj je novega",
     "settingsTitle": "Kaj je novega",
