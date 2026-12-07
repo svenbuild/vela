@@ -27,6 +27,9 @@ export function isDialogOpened(): boolean {
 }
 
 // An open menu, select or popover closes itself on Escape, and a slider drag keeps going.
+// A tooltip does not count: it shows on keyboard focus without being opened.
 export function isEscapeTakenByOpenLayer(): boolean {
-  return document.querySelector('[data-dismissable-layer], [data-slider-impl]:active') !== null;
+  return document.querySelector(
+    '[data-dismissable-layer]:not(.vela-ui-tooltip-content), [data-slider-impl]:active',
+  ) !== null;
 }

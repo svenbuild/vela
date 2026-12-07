@@ -16,7 +16,8 @@ describe('isEscapeTakenByOpenLayer', () => {
   });
 
   it('is false on a page without open layers', () => {
-    document.body.innerHTML = '<input><div data-slider-impl></div>';
+    document.body.innerHTML = '<input><div data-slider-impl></div>'
+      + '<div data-dismissable-layer class="vela-ui-tooltip-content"></div>';
     expect(isEscapeTakenByOpenLayer()).toBe(false);
   });
 
