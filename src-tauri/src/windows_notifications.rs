@@ -32,8 +32,8 @@ use windows::{
                 DispatchMessageW, MsgWaitForMultipleObjectsEx, PeekMessageW, RegisterClassW,
                 RegisterWindowMessageW, UnregisterClassW, DBT_DEVICEARRIVAL,
                 DBT_DEVICEREMOVECOMPLETE, MSG, MSGFLT_ALLOW, MWMO_INPUTAVAILABLE, PM_REMOVE,
-                QS_ALLINPUT, WINDOW_STYLE, WM_APP, WM_CLIPBOARDUPDATE, WM_DEVICECHANGE, WM_QUIT,
-                WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+                QS_ALLINPUT, WINDOW_STYLE, WM_APP, WM_CLIPBOARDUPDATE, WM_CLOSE, WM_DEVICECHANGE,
+                WM_QUIT, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
             },
         },
     },
@@ -402,6 +402,8 @@ unsafe extern "system" fn window_proc(
         {
             DRIVES_CHANGED | BIN_CHANGED
         }
+        // taskkill sends WM_CLOSE to every top-level window; the main window decides.
+        WM_CLOSE => return LRESULT(0),
         message if message != 0 && message == TASKBAR_CREATED.get() => REBUILD,
         _ => return DefWindowProcW(hwnd, message, wparam, lparam),
     };

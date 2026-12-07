@@ -49,7 +49,12 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { matchesShortcut, useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { expandLeadingTilde } from '@/utils/expand-leading-tilde';
-import normalizePath, { canonicalizePath, getNetworkPathUrl, getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, {
+  canonicalizePath,
+  getNetworkPathUrl,
+  getPathDisplayName,
+  toNativePathSeparators,
+} from '@/utils/normalize-path';
 import {
   resolveDirEntry,
   resolveDirectoryContents,
@@ -438,11 +443,12 @@ function createSearchMatcher(searchQuery: string): (entry: DirEntry) => boolean 
 }
 
 async function applyEditorQueryWithoutDebouncedWatch(nextQueryExact: string): Promise<void> {
+  const nextQuery = toNativePathSeparators(nextQueryExact);
   suppressDebouncedSuggestionsOnQueryMutation.value = true;
-  query.value = nextQueryExact;
+  query.value = nextQuery;
   suppressDebouncedSuggestionsOnQueryMutation.value = false;
-  await moveAddressBarInputCaretToEndAfterPaint(nextQueryExact);
-  await refreshSuggestions(nextQueryExact);
+  await moveAddressBarInputCaretToEndAfterPaint(nextQuery);
+  await refreshSuggestions(nextQuery);
 }
 
 function addressBarHistoryStepListsDirectory(step: string): boolean {
@@ -814,7 +820,7 @@ watch(
     const syncedQuery = ensureAddressBarDirectoryQuery(props.currentPath);
     replaceEditorNavigationHistoryTipFromPaneSync(syncedQuery);
     suppressDebouncedSuggestionsOnQueryMutation.value = true;
-    query.value = syncedQuery;
+    query.value = toNativePathSeparators(syncedQuery);
     suppressDebouncedSuggestionsOnQueryMutation.value = false;
     await refreshSuggestions(query.value);
   },
@@ -1242,7 +1248,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
     ? getNetworkPathUrl(props.currentPath) ?? ensureAddressBarDirectoryQuery(props.currentPath)
     : '';
 
-  query.value = initialQuery;
+  query.value = toNativePathSeparators(initialQuery);
   suppressDebouncedSuggestionsOnQueryMutation.value = false;
 
   if (modeToOpen === 'path') {
@@ -1263,7 +1269,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
     directoryPath: null,
   };
 
-  await moveAddressBarInputCaretToEndAfterPaint(initialQuery);
+  await moveAddressBarInputCaretToEndAfterPaint(query.value);
   await refreshSuggestions(query.value);
 
   void hydrateStableDriveListSnapshotFromRust().then(async () => {

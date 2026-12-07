@@ -382,6 +382,10 @@ pub async fn start_archive_job(
     Ok(job_id)
 }
 
+pub(crate) fn has_running_jobs() -> bool {
+    ARCHIVE_JOBS.lock().is_ok_and(|jobs| !jobs.is_empty())
+}
+
 #[tauri::command]
 pub fn cancel_archive_job(job_id: String) -> bool {
     let Ok(guard) = ARCHIVE_JOBS.lock() else {

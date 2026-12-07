@@ -37,6 +37,11 @@ export function isFileBrowserFilterTypingKey(key: string): boolean {
   return FILTER_TYPING_KEY_PATTERN.test(key) || (key === ' ' && isFileBrowserFilterTypingInProgress());
 }
 
+/** Backspace goes back like the Explorer, except while it edits the open type-to-filter query. */
+export function isBackspaceForOpenFilter(event: KeyboardEvent | MouseEvent | undefined, pane: { isFilterOpen?: boolean } | null | undefined): boolean {
+  return event instanceof KeyboardEvent && event.key === 'Backspace' && Boolean(pane?.isFilterOpen);
+}
+
 export function useFileBrowserFilter(options: {
   dismissalLayerStore: DismissalLayerStore;
   globalSearchStore: GlobalSearchStore;

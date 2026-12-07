@@ -238,7 +238,17 @@ export function getPathDisplayName(path: string, translate?: (key: string) => st
   return leafName || normalizedPath;
 }
 
+/** Paths are kept with `/` inside Vela; Windows shows them with `\`. URLs stay as they are. */
+export function toNativePathSeparators(path: string): string {
+  const isWindows = isPlatformInfoInitialized() && getPlatformInfo().isWindows;
+  return isWindows && !path.includes('://') ? path.replace(/\//g, '\\') : path;
+}
+
 export function getPathDisplayValue(path: string): string {
+  return toNativePathSeparators(getNormalizedPathDisplayValue(path));
+}
+
+export function getNormalizedPathDisplayValue(path: string): string {
   const normalizedPath = normalizePath(path);
 
   if (!normalizedPath) {
