@@ -3,67 +3,72 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { onScopeDispose, ref } from 'vue';
 
 const IDLE_THRESHOLD_MS = 60 * 1000;
 const IDLE_CHECK_INTERVAL_MS = 10 * 1000;
+const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
 
 export const useAppStateStore = defineStore('appState', () => {
-  const lastActivityTime = ref(Date.now());
+  let lastActivityTime = Date.now();
   const isUserIdle = ref(false);
-  const idleCheckIntervalId = ref<ReturnType<typeof setInterval> | null>(null);
-  let onIdleIntervalTick: (() => void) | null = null;
+  let idleTimeout: ReturnType<typeof setTimeout> | undefined;
+  let idleCheckInterval: ReturnType<typeof setInterval> | undefined;
+  let isTrackingActivity = false;
 
   function recordActivity() {
-    lastActivityTime.value = Date.now();
+    lastActivityTime = Date.now();
     isUserIdle.value = false;
+    idleTimeout ??= setTimeout(updateIdleState, IDLE_THRESHOLD_MS);
   }
 
   function getIsUserIdle() {
-    return (Date.now() - lastActivityTime.value) > IDLE_THRESHOLD_MS;
+    return Date.now() - lastActivityTime >= IDLE_THRESHOLD_MS;
   }
 
-  function tickIdleState() {
-    isUserIdle.value = getIsUserIdle();
+  function updateIdleState() {
+    const remaining = lastActivityTime + IDLE_THRESHOLD_MS - Date.now();
+
+    if (remaining > 0) {
+      idleTimeout = setTimeout(updateIdleState, remaining);
+    }
+    else {
+      idleTimeout = undefined;
+      isUserIdle.value = true;
+    }
   }
 
   function startUserIdleDetection(onIntervalTick?: () => void) {
-    onIdleIntervalTick = onIntervalTick ?? null;
+    if (!isTrackingActivity) {
+      isTrackingActivity = true;
 
-    if (idleCheckIntervalId.value !== null) {
-      return;
+      for (const event of ACTIVITY_EVENTS) {
+        window.addEventListener(event, recordActivity, { passive: true });
+      }
+
+      recordActivity();
     }
 
-    const activityEvents = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
-    activityEvents.forEach((event) => {
-      window.addEventListener(event, recordActivity, { passive: true });
-    });
-
-    idleCheckIntervalId.value = setInterval(() => {
-      tickIdleState();
-      onIdleIntervalTick?.();
-    }, IDLE_CHECK_INTERVAL_MS);
+    clearInterval(idleCheckInterval);
+    idleCheckInterval = onIntervalTick
+      ? setInterval(onIntervalTick, IDLE_CHECK_INTERVAL_MS)
+      : undefined;
   }
 
-  function stopUserIdleDetection() {
-    if (idleCheckIntervalId.value !== null) {
-      clearInterval(idleCheckIntervalId.value);
-      idleCheckIntervalId.value = null;
+  onScopeDispose(() => {
+    clearTimeout(idleTimeout);
+    clearInterval(idleCheckInterval);
+
+    if (isTrackingActivity) {
+      for (const event of ACTIVITY_EVENTS) {
+        window.removeEventListener(event, recordActivity);
+      }
     }
-
-    onIdleIntervalTick = null;
-    isUserIdle.value = false;
-
-    const activityEvents = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
-    activityEvents.forEach((event) => {
-      window.removeEventListener(event, recordActivity);
-    });
-  }
+  });
 
   return {
     isUserIdle,
     getIsUserIdle,
     startUserIdleDetection,
-    stopUserIdleDetection,
   };
 });
