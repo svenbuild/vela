@@ -245,6 +245,27 @@ fn configure_webview_hide_pdf_more_settings(window: tauri::WebviewWindow) {
 static MAIN_WINDOW_LAUNCH_CONTEXT: std::sync::Mutex<Option<LaunchContext>> =
     std::sync::Mutex::new(None);
 
+const SAFE_MODE_FLAG: &str = "--safe-mode";
+const SAFE_MODE_EVENT: &str = "safe-mode";
+
+/// Set when a later launch asked for safe mode while Vela was already running.
+static SAFE_MODE_REQUESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Started with `--safe-mode`: the window opens without the custom CSS of the Appearance settings.
+#[tauri::command]
+fn is_safe_mode() -> bool {
+    SAFE_MODE_REQUESTED.load(std::sync::atomic::Ordering::Relaxed)
+        || std::env::args().any(|arg| arg == SAFE_MODE_FLAG)
+}
+
+/// `vela --safe-mode` while Vela runs: turn custom CSS off in every open window for this session.
+fn forward_safe_mode(app: &tauri::AppHandle, argv: &[String]) {
+    if argv.iter().any(|arg| arg == SAFE_MODE_FLAG) {
+        SAFE_MODE_REQUESTED.store(true, std::sync::atomic::Ordering::Relaxed);
+        let _ = app.emit(SAFE_MODE_EVENT, ());
+    }
+}
+
 #[tauri::command]
 fn get_launch_context() -> LaunchContext {
     #[cfg(windows)]
@@ -275,6 +296,8 @@ fn get_launch_context() -> LaunchContext {
 }
 
 fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String) {
+    forward_safe_mode(app, &argv);
+
     #[cfg(windows)]
     {
         // The dialog DLL started a second copy while this one was still opening its pipe.
@@ -405,6 +428,7 @@ pub fn run() {
             app_dirs::get_app_dirs,
             configure_webview_hide_pdf_more_settings,
             get_launch_context,
+            is_safe_mode,
             startup_storage_bootstrap::get_startup_storage_bootstrap,
             default_file_manager::default_file_manager_available,
             file_dialog::file_dialog_integration_status,

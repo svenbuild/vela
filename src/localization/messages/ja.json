@@ -354,22 +354,17 @@
         "title": "テーマ",
         "themeTypeRadio": {
           "dark": "暗い",
-          "light": "ライト（開発中）"
+          "light": "ライト"
         }
       }
     },
     "visualFilters": {
       "title": "スタイル設定",
       "contrast": "コントラスト: {n}%",
-      "brightness": "明るさ: {n}%",
-      "dialogOverlayBlur": "ダイアログの背景ぼかし: {n}px"
+      "brightness": "明るさ: {n}%"
     },
     "fonts": {
-      "fonts": "フォント",
-      "selectedFont": "選択したフォント",
-      "defaultFont": "デフォルトのフォント",
-      "reFetchSystemFonts": "システムフォントを再取得",
-      "resetFontToDefault": "フォントをデフォルトにリセット"
+      "reFetchSystemFonts": "システムフォントを再取得"
     },
     "dateTime": {
       "dateTime": "日付時刻",
@@ -548,7 +543,109 @@
         "launchAtStartupAction": "有効にする（推奨）"
       }
     },
-    "unavailableInPortableVersion": "ポータブル版では利用できません"
+    "unavailableInPortableVersion": "ポータブル版では利用できません",
+    "appearance": {
+      "resetSection": "初期設定に戻す",
+      "themeDescription": "ライトまたはダーク、Glyphパレットのライブ反映、用意されたカラーセット。",
+      "glyphPalette": "Glyphパレット",
+      "glyphLive": "オン: 色は glyph.json に追従します。",
+      "glyphMissing": "オンですが glyph.json が見つかりません。下のテーマを使用します。",
+      "glyphOff": "オフ: 下のテーマと独自の色を使用します。",
+      "lightOrDark": "ライトまたはダーク",
+      "glyphDecidesTheme": "Glyphパレットが有効な間は、これがテーマを決めます。",
+      "turnGlyphOff": "Glyphをオフにする",
+      "presets": "プリセット",
+      "colors": "独自の色",
+      "colorsDescription": "空欄はテーマの色のままです。",
+      "colorsOverGlyph": "独自の色はライブのGlyphパレットより優先されます。空欄はその色のままです。",
+      "useThemeColor": "テーマの色を使う",
+      "colorRoles": {
+        "bg": "ウィンドウの背景",
+        "s1": "パネルとメニュー",
+        "s2": "入力欄とホバー",
+        "s3": "浮き上がった面",
+        "fg": "テキスト",
+        "grey": "補助テキスト",
+        "mute": "無効",
+        "line": "線",
+        "selected": "選択",
+        "selected-ink": "選択中のテキスト",
+        "ink": "ピル上のテキスト",
+        "accent": "アクセント",
+        "on-accent": "アクセント上のテキスト",
+        "red": "警告",
+        "folder": "フォルダー"
+      },
+      "textAndDensity": "フォントと密度",
+      "fontRoles": {
+        "display": "表示用フォント",
+        "ui": "インターフェースフォント",
+        "mono": "ラベル用フォント"
+      },
+      "fontRoleHints": {
+        "display": "大きな数字と短い単語",
+        "ui": "すべての本文",
+        "mono": "ラベル、サイズ、日付"
+      },
+      "bundledFont": "{font}(内蔵)",
+      "textSize": "テキストサイズ: {n} px",
+      "density": "密度",
+      "densityHint": "行、タブ、バーの高さ",
+      "densities": {
+        "compact": "コンパクト",
+        "normal": "標準",
+        "comfortable": "ゆったり"
+      },
+      "shapeAndEffects": "形と効果",
+      "effectsDescription": "透明度とぼかしは動作が重くなるため、初期状態ではオフです。",
+      "corners": "角の丸み",
+      "gap": "パネルの間隔",
+      "transparency": "透明度",
+      "blur": "メニューとダイアログの背景のぼかし",
+      "borders": "枠線",
+      "borderStyles": {
+        "none": "なし",
+        "thin": "細い",
+        "thick": "太い"
+      },
+      "animations": "アニメーション",
+      "animationSpeed": "アニメーションの長さ",
+      "layout": "レイアウト",
+      "navPane": "ナビゲーションペイン",
+      "navPanePlacements": {
+        "left": "左",
+        "right": "右",
+        "hidden": "非表示"
+      },
+      "commandBar": "コマンドバー",
+      "statusBar": "ステータスバー",
+      "detailsPane": "詳細ペイン",
+      "iconStroke": "アイコンの線",
+      "iconStrokes": {
+        "thin": "細い",
+        "normal": "標準",
+        "bold": "太い"
+      },
+      "customCss": "カスタムCSS",
+      "customCssDescription": "他のすべてのスタイルの後に追加されます。インターネットからは何も読み込まれません。",
+      "themeFile": "テーマファイル",
+      "themeFileDescription": "色、フォント、サイズ、効果、カスタムCSSをJSONファイルにまとめます。レイアウトは含まれません。",
+      "importTheme": "インポート",
+      "exportTheme": "エクスポート",
+      "resetAll": "外観をすべてリセット",
+      "themeImported": "テーマをインポートしました",
+      "themeExported": "テーマをエクスポートしました",
+      "themeFileErrors": {
+        "tooLarge": "ファイルが256 KBを超えています。",
+        "invalidJson": "ファイルは有効なJSONではありません。",
+        "wrongFormat": "Velaのテーマファイルではありません。",
+        "newerVersion": "このテーマファイルにはより新しいVelaが必要です。",
+        "externalReference": "テーマがファイルまたはWebアドレスを読み込みます({'@'}import、url()、//、または \\ のエスケープ)。"
+      },
+      "customCssEnabled": "カスタムCSSを使う",
+      "safeModeHint": "CSSのせいでウィンドウが壊れた場合は、--safe-mode を付けてVelaを起動すると、カスタムCSSなしで開けます。",
+      "safeModeOn": "セーフモード: Velaは --safe-mode で起動されたため、カスタムCSSは使われません。"
+    }
   },
   "projectGithubButtons": {
     "projectPage": "プロジェクトページ",
@@ -597,7 +694,12 @@
     "defaultTerminal": "ターミナル, コンソール, シェル, コマンド, 既定, ターミナルで開く",
     "tabsWorkspaces": "タブ, ワークスペース, 閉じる, 最後のタブ, デフォルトタブ",
     "defaultDirectory": "ホーム, locations, このPC, コンピュータ, ドライブ, デフォルトフォルダー, デフォルトディレクトリ, 新しいタブ, カスタムパス",
-    "startupPage": "起動ページ, 起動, スタート, 起動時に開く, ホーム, ダッシュボード, ナビゲーター, 最後のページ, 復元, ページ"
+    "startupPage": "起動ページ, 起動, スタート, 起動時に開く, ホーム, ダッシュボード, ナビゲーター, 最後のページ, 復元, ページ",
+    "colors": "色, カラー, パレット, アクセント, 背景",
+    "shape": "角丸, 角, 間隔, 枠線, 透明度, ぼかし, アニメーション, 動き, 速度",
+    "layout": "レイアウト, ナビゲーションペイン, コマンドバー, ステータスバー, 詳細ペイン, アイコン",
+    "customCss": "css, スタイル, カスタム",
+    "themeFile": "テーマ, インポート, エクスポート, ファイル, リセット"
   },
   "drag": {
     "moveItems": "{count} 個のアイテムを移動",

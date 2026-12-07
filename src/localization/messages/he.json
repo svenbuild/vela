@@ -387,22 +387,17 @@
         "title": "ערכת נושא",
         "themeTypeRadio": {
           "dark": "כהה",
-          "light": "בהיר (בפיתוח)"
+          "light": "בהיר"
         }
       }
     },
     "visualFilters": {
       "title": "הגדרות סגנון",
       "contrast": "ניגודיות: {n}%",
-      "brightness": "בהירות: {n}%",
-      "dialogOverlayBlur": "טשטוש רקע של תיבת הדו-שיח: {n}px"
+      "brightness": "בהירות: {n}%"
     },
     "fonts": {
-      "fonts": "גופנים",
-      "selectedFont": "הגופן הנבחר",
-      "defaultFont": "גופן ברירת המחדל",
-      "reFetchSystemFonts": "טען מחדש את גופני המערכת",
-      "resetFontToDefault": "אפס את הגופן לברירת המחדל"
+      "reFetchSystemFonts": "טען מחדש את גופני המערכת"
     },
     "dateTime": {
       "dateTime": "תאריך / שעה",
@@ -581,7 +576,109 @@
         "launchAtStartupAction": "הפעלה (מומלץ)"
       }
     },
-    "unavailableInPortableVersion": "לא זמין בגרסה הניידת"
+    "unavailableInPortableVersion": "לא זמין בגרסה הניידת",
+    "appearance": {
+      "resetSection": "איפוס לברירת מחדל",
+      "themeDescription": "בהיר או כהה, לוח Glyph החי וערכות צבעים מוכנות.",
+      "glyphPalette": "לוח Glyph",
+      "glyphLive": "חי: הצבעים עוקבים אחרי glyph.json.",
+      "glyphMissing": "פעיל, אך glyph.json לא נמצא. נעשה שימוש בערכת הנושא שלהלן.",
+      "glyphOff": "כבוי: נעשה שימוש בערכת הנושא ובצבעים האישיים שלהלן.",
+      "lightOrDark": "בהיר או כהה",
+      "glyphDecidesTheme": "לוח Glyph קובע זאת כל עוד הוא חי.",
+      "turnGlyphOff": "כיבוי Glyph",
+      "presets": "קביעות מראש",
+      "colors": "צבעים אישיים",
+      "colorsDescription": "שדות ריקים שומרים על צבע ערכת הנושא.",
+      "colorsOverGlyph": "צבעים אישיים גוברים על לוח Glyph החי. שדות ריקים שומרים על הצבע שלו.",
+      "useThemeColor": "שימוש בצבע ערכת הנושא",
+      "colorRoles": {
+        "bg": "רקע החלון",
+        "s1": "לוחות ותפריטים",
+        "s2": "שדות והצבעה",
+        "s3": "משטחים מוגבהים",
+        "fg": "טקסט",
+        "grey": "טקסט משני",
+        "mute": "מושבת",
+        "line": "קווים",
+        "selected": "בחירה",
+        "selected-ink": "טקסט נבחר",
+        "ink": "טקסט על תוויות",
+        "accent": "הדגשה",
+        "on-accent": "טקסט על הדגשה",
+        "red": "התראה",
+        "folder": "תיקיות"
+      },
+      "textAndDensity": "גופנים וצפיפות",
+      "fontRoles": {
+        "display": "גופן תצוגה",
+        "ui": "גופן ממשק",
+        "mono": "גופן תוויות"
+      },
+      "fontRoleHints": {
+        "display": "מספרים גדולים ומילים קצרות",
+        "ui": "כל הטקסט הרגיל",
+        "mono": "תוויות, גדלים ותאריכים"
+      },
+      "bundledFont": "{font} (מובנה)",
+      "textSize": "גודל טקסט: {n} px",
+      "density": "צפיפות",
+      "densityHint": "גובה שורות, לשוניות וסרגלים",
+      "densities": {
+        "compact": "צפופה",
+        "normal": "רגילה",
+        "comfortable": "מרווחת"
+      },
+      "shapeAndEffects": "צורה ואפקטים",
+      "effectsDescription": "שקיפות וטשטוש מאטים את היישום וכבויים כברירת מחדל.",
+      "corners": "רדיוס פינות",
+      "gap": "רווח בין לוחות",
+      "transparency": "שקיפות",
+      "blur": "טשטוש מאחורי תפריטים ודיאלוגים",
+      "borders": "מסגרות",
+      "borderStyles": {
+        "none": "ללא",
+        "thin": "דקות",
+        "thick": "עבות"
+      },
+      "animations": "הנפשות",
+      "animationSpeed": "משך ההנפשה",
+      "layout": "פריסה",
+      "navPane": "חלונית ניווט",
+      "navPanePlacements": {
+        "left": "שמאל",
+        "right": "ימין",
+        "hidden": "מוסתר"
+      },
+      "commandBar": "סרגל פקודות",
+      "statusBar": "שורת מצב",
+      "detailsPane": "חלונית פרטים",
+      "iconStroke": "קווי סמלים",
+      "iconStrokes": {
+        "thin": "דקים",
+        "normal": "רגילים",
+        "bold": "מודגשים"
+      },
+      "customCss": "CSS מותאם אישית",
+      "customCssDescription": "מתווסף אחרי כל שאר הסגנונות. דבר אינו נטען מהאינטרנט.",
+      "themeFile": "קובץ ערכת נושא",
+      "themeFileDescription": "צבעים, גופנים, גדלים, אפקטים ו-CSS מותאם אישית כקובץ JSON. הפריסה אינה חלק ממנו.",
+      "importTheme": "ייבוא",
+      "exportTheme": "ייצוא",
+      "resetAll": "איפוס כל המראה",
+      "themeImported": "ערכת הנושא יובאה",
+      "themeExported": "ערכת הנושא יוצאה",
+      "themeFileErrors": {
+        "tooLarge": "הקובץ גדול מ-256 KB.",
+        "invalidJson": "הקובץ אינו JSON תקין.",
+        "wrongFormat": "זה אינו קובץ ערכת נושא של Vela.",
+        "newerVersion": "קובץ ערכת הנושא דורש גרסה חדשה יותר של Vela.",
+        "externalReference": "ערכת הנושא טוענת קבצים או כתובות אינטרנט ({'@'}import, url(), // או תו בריחה \\)."
+      },
+      "customCssEnabled": "שימוש ב-CSS מותאם אישית",
+      "safeModeHint": "אם ה-CSS שובר את החלון, הפעילו את Vela עם --safe-mode כדי לפתוח אותה בלי CSS מותאם אישית.",
+      "safeModeOn": "מצב בטוח: Vela הופעלה עם --safe-mode, ולכן CSS מותאם אישית לא בשימוש."
+    }
   },
   "projectGithubButtons": {
     "projectPage": "דף הפרויקט",
@@ -590,7 +687,7 @@
   },
   "settingsTabs": {
     "general": "כללי",
-    "uiAppearance": "מראה הממשק",
+    "uiAppearance": "מראה",
     "shortcuts": "קיצורי דרך",
     "tabsWorkspaces": "לשוניות",
     "search": "חיפוש",
@@ -630,7 +727,12 @@
     "defaultTerminal": "מסוף, קונסולה, מעטפת, פקודה, ברירת מחדל, פתיחה במסוף",
     "tabsWorkspaces": "לשוניות, סביבות עבודה, סגור, לשונית אחרונה, לשונית ברירת מחדל",
     "defaultDirectory": "בית, locations, המחשב הזה, כוננים, תיקיית ברירת מחדל, לשונית חדשה, נתיב מותאם",
-    "startupPage": "דף הפעלה, הפעלה, פתח בהפעלה, בית, לוח מחוונים, נווט, העמוד האחרון, שחזור, דף"
+    "startupPage": "דף הפעלה, הפעלה, פתח בהפעלה, בית, לוח מחוונים, נווט, העמוד האחרון, שחזור, דף",
+    "colors": "צבע,צבעים,לוח,הדגשה,רקע",
+    "shape": "צורה,רדיוס,פינות,רווח,מסגרת,שקיפות,טשטוש,הנפשה,תנועה,מהירות",
+    "layout": "פריסה,חלונית ניווט,סרגל פקודות,שורת מצב,חלונית פרטים,סמלים",
+    "customCss": "css,סגנון,מותאם אישית",
+    "themeFile": "ערכת נושא,ייבוא,ייצוא,קובץ,איפוס"
   },
   "drag": {
     "moveItems": "העבר {count} פריטים",

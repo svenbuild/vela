@@ -354,22 +354,17 @@
         "title": "主题",
         "themeTypeRadio": {
           "dark": "暗色",
-          "light": "亮色（开发中）"
+          "light": "亮色"
         }
       }
     },
     "visualFilters": {
       "title": "样式设置",
       "contrast": "对比度：{n}%",
-      "brightness": "亮度：{n}%",
-      "dialogOverlayBlur": "对话框背景模糊：{n}px"
+      "brightness": "亮度：{n}%"
     },
     "fonts": {
-      "fonts": "字体",
-      "selectedFont": "选择的字体",
-      "defaultFont": "默认字体",
-      "reFetchSystemFonts": "重新获取系统字体",
-      "resetFontToDefault": "将字体重置为默认值"
+      "reFetchSystemFonts": "重新获取系统字体"
     },
     "dateTime": {
       "dateTime": "日期时间",
@@ -548,7 +543,109 @@
         "launchAtStartupAction": "启用（推荐）"
       }
     },
-    "unavailableInPortableVersion": "便携版不可用"
+    "unavailableInPortableVersion": "便携版不可用",
+    "appearance": {
+      "resetSection": "恢复默认",
+      "themeDescription": "浅色或深色、实时 Glyph 调色板和现成的配色方案。",
+      "glyphPalette": "Glyph 调色板",
+      "glyphLive": "实时:颜色跟随 glyph.json。",
+      "glyphMissing": "已开启,但未找到 glyph.json。将使用下方的主题。",
+      "glyphOff": "已关闭:使用下方的主题和自定义颜色。",
+      "lightOrDark": "浅色或深色",
+      "glyphDecidesTheme": "Glyph 调色板实时生效时由它决定。",
+      "turnGlyphOff": "关闭 Glyph",
+      "presets": "预设",
+      "colors": "自定义颜色",
+      "colorsDescription": "留空的字段沿用主题的颜色。",
+      "colorsOverGlyph": "自定义颜色优先于实时 Glyph 调色板。留空的字段沿用其颜色。",
+      "useThemeColor": "使用主题颜色",
+      "colorRoles": {
+        "bg": "窗口背景",
+        "s1": "面板和菜单",
+        "s2": "输入框和悬停",
+        "s3": "凸起表面",
+        "fg": "文本",
+        "grey": "次要文本",
+        "mute": "已禁用",
+        "line": "线条",
+        "selected": "选中",
+        "selected-ink": "选中的文本",
+        "ink": "标签上的文本",
+        "accent": "强调色",
+        "on-accent": "强调色上的文本",
+        "red": "警告",
+        "folder": "文件夹"
+      },
+      "textAndDensity": "字体和密度",
+      "fontRoles": {
+        "display": "显示字体",
+        "ui": "界面字体",
+        "mono": "标签字体"
+      },
+      "fontRoleHints": {
+        "display": "大号数字和短词",
+        "ui": "所有正文",
+        "mono": "标签、大小和日期"
+      },
+      "bundledFont": "{font}(内置)",
+      "textSize": "文本大小:{n} px",
+      "density": "密度",
+      "densityHint": "行、标签页和栏的高度",
+      "densities": {
+        "compact": "紧凑",
+        "normal": "正常",
+        "comfortable": "宽松"
+      },
+      "shapeAndEffects": "形状和效果",
+      "effectsDescription": "透明和模糊会降低速度,默认关闭。",
+      "corners": "圆角半径",
+      "gap": "面板间距",
+      "transparency": "透明度",
+      "blur": "菜单和对话框背景模糊",
+      "borders": "边框",
+      "borderStyles": {
+        "none": "无",
+        "thin": "细",
+        "thick": "粗"
+      },
+      "animations": "动画",
+      "animationSpeed": "动画时长",
+      "layout": "布局",
+      "navPane": "导航窗格",
+      "navPanePlacements": {
+        "left": "左侧",
+        "right": "右侧",
+        "hidden": "隐藏"
+      },
+      "commandBar": "命令栏",
+      "statusBar": "状态栏",
+      "detailsPane": "详细信息窗格",
+      "iconStroke": "图标线条",
+      "iconStrokes": {
+        "thin": "细",
+        "normal": "正常",
+        "bold": "粗"
+      },
+      "customCss": "自定义 CSS",
+      "customCssDescription": "在所有其他样式之后添加。不会从互联网加载任何内容。",
+      "themeFile": "主题文件",
+      "themeFileDescription": "颜色、字体、大小、效果和自定义 CSS,保存为 JSON 文件。布局不包含在内。",
+      "importTheme": "导入",
+      "exportTheme": "导出",
+      "resetAll": "全部恢复默认外观",
+      "themeImported": "主题已导入",
+      "themeExported": "主题已导出",
+      "themeFileErrors": {
+        "tooLarge": "文件大于 256 KB。",
+        "invalidJson": "文件不是有效的 JSON。",
+        "wrongFormat": "这不是 Vela 主题文件。",
+        "newerVersion": "该主题文件需要更新版本的 Vela。",
+        "externalReference": "主题会加载文件或网址（{'@'}import、url()、// 或 \\ 转义）。"
+      },
+      "customCssEnabled": "使用自定义 CSS",
+      "safeModeHint": "如果 CSS 破坏了窗口,请使用 --safe-mode 启动 Vela,即可在不使用自定义 CSS 的情况下打开。",
+      "safeModeOn": "安全模式:Vela 以 --safe-mode 启动,因此不使用自定义 CSS。"
+    }
   },
   "projectGithubButtons": {
     "projectPage": "项目页面",
@@ -557,7 +654,7 @@
   },
   "settingsTabs": {
     "general": "常规",
-    "uiAppearance": "UI 外观",
+    "uiAppearance": "外观",
     "shortcuts": "快捷键",
     "tabsWorkspaces": "选项卡",
     "search": "搜索",
@@ -597,7 +694,12 @@
     "defaultTerminal": "终端, 控制台, shell, 命令, 默认, 在终端中打开",
     "tabsWorkspaces": "标签, 工作区, 关闭, 最后一个标签, 默认标签",
     "defaultDirectory": "主页, locations, 此电脑, 计算机, 驱动器, 默认文件夹, 默认目录, 新标签, 自定义路径",
-    "startupPage": "启动页, 启动, 启动时打开, 主页, 仪表板, 导航器, 上次打开的页面, 恢复, 页面"
+    "startupPage": "启动页, 启动, 启动时打开, 主页, 仪表板, 导航器, 上次打开的页面, 恢复, 页面",
+    "colors": "颜色,配色,调色板,强调色,背景,colour,color",
+    "shape": "形状,半径,圆角,间距,边框,透明,模糊,动画,速度",
+    "layout": "布局,导航窗格,命令栏,状态栏,详细信息窗格,图标",
+    "customCss": "css,样式,自定义",
+    "themeFile": "主题,导入,导出,文件,重置"
   },
   "drag": {
     "moveItems": "移动 {count} 个项目",

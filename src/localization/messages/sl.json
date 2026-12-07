@@ -387,22 +387,17 @@
         "title": "Tema",
         "themeTypeRadio": {
           "dark": "Temna",
-          "light": "Svetla (v razvoju)"
+          "light": "Svetla"
         }
       }
     },
     "visualFilters": {
       "title": "Nastavitve sloga",
       "contrast": "Kontrast: {n}%",
-      "brightness": "Svetlost: {n}%",
-      "dialogOverlayBlur": "Zameglitev ozadja pogovornega okna: {n}px"
+      "brightness": "Svetlost: {n}%"
     },
     "fonts": {
-      "fonts": "Pisave",
-      "selectedFont": "Izbrana pisava",
-      "defaultFont": "privzeta pisava",
-      "reFetchSystemFonts": "Ponovno pridobi sistemske pisave",
-      "resetFontToDefault": "Ponastavi pisavo na privzeto"
+      "reFetchSystemFonts": "Ponovno pridobi sistemske pisave"
     },
     "dateTime": {
       "dateTime": "Datum / čas",
@@ -581,7 +576,109 @@
         "launchAtStartupAction": "Omogoči (priporočeno)"
       }
     },
-    "unavailableInPortableVersion": "Ni na voljo v prenosni različici"
+    "unavailableInPortableVersion": "Ni na voljo v prenosni različici",
+    "appearance": {
+      "resetSection": "Ponastavi na privzeto",
+      "themeDescription": "Svetla ali temna, živa paleta Glyph in že pripravljeni barvni nabori.",
+      "glyphPalette": "Paleta Glyph",
+      "glyphLive": "V živo: barve sledijo datoteki glyph.json.",
+      "glyphMissing": "Vklopljeno, a glyph.json ni bil najden. Uporabljena je spodnja tema.",
+      "glyphOff": "Izklopljeno: uporabljeni sta spodnja tema in lastne barve.",
+      "lightOrDark": "Svetla ali temna",
+      "glyphDecidesTheme": "Dokler je paleta Glyph živa, o tem odloča ona.",
+      "turnGlyphOff": "Izklopi Glyph",
+      "presets": "Prednastavitve",
+      "colors": "Lastne barve",
+      "colorsDescription": "Prazna polja obdržijo barvo teme.",
+      "colorsOverGlyph": "Lastne barve imajo prednost pred živo paleto Glyph. Prazna polja obdržijo njeno barvo.",
+      "useThemeColor": "Uporabi barvo teme",
+      "colorRoles": {
+        "bg": "Ozadje okna",
+        "s1": "Plošče in meniji",
+        "s2": "Polja in lebdenje",
+        "s3": "Dvignjene površine",
+        "fg": "Besedilo",
+        "grey": "Sekundarno besedilo",
+        "mute": "Onemogočeno",
+        "line": "Črte",
+        "selected": "Izbor",
+        "selected-ink": "Izbrano besedilo",
+        "ink": "Besedilo na značkah",
+        "accent": "Poudarek",
+        "on-accent": "Besedilo na poudarku",
+        "red": "Alarm",
+        "folder": "Mape"
+      },
+      "textAndDensity": "Pisave in gostota",
+      "fontRoles": {
+        "display": "Pisava naslovov",
+        "ui": "Pisava vmesnika",
+        "mono": "Pisava oznak"
+      },
+      "fontRoleHints": {
+        "display": "Velika števila in kratke besede",
+        "ui": "Vse tekoče besedilo",
+        "mono": "Oznake, velikosti in datumi"
+      },
+      "bundledFont": "{font} (vgrajena)",
+      "textSize": "Velikost besedila: {n} px",
+      "density": "Gostota",
+      "densityHint": "Višina vrstic, zavihkov in vrstic orodij",
+      "densities": {
+        "compact": "Zgoščena",
+        "normal": "Običajna",
+        "comfortable": "Udobna"
+      },
+      "shapeAndEffects": "Oblika in učinki",
+      "effectsDescription": "Prosojnost in zameglitev upočasnita delovanje in sta privzeto izklopljeni.",
+      "corners": "Polmer vogalov",
+      "gap": "Razmik med ploščami",
+      "transparency": "Prosojnost",
+      "blur": "Zameglitev za meniji in pogovornimi okni",
+      "borders": "Obrobe",
+      "borderStyles": {
+        "none": "Brez",
+        "thin": "Tanke",
+        "thick": "Debele"
+      },
+      "animations": "Animacije",
+      "animationSpeed": "Trajanje animacije",
+      "layout": "Postavitev",
+      "navPane": "Podokno za krmarjenje",
+      "navPanePlacements": {
+        "left": "Levo",
+        "right": "Desno",
+        "hidden": "Skrito"
+      },
+      "commandBar": "Ukazna vrstica",
+      "statusBar": "Vrstica stanja",
+      "detailsPane": "Podokno s podrobnostmi",
+      "iconStroke": "Črte ikon",
+      "iconStrokes": {
+        "thin": "Tanke",
+        "normal": "Običajne",
+        "bold": "Krepke"
+      },
+      "customCss": "Lasten CSS",
+      "customCssDescription": "Dodano za vsemi drugimi slogi. Nič se ne naloži z interneta.",
+      "themeFile": "Datoteka teme",
+      "themeFileDescription": "Barve, pisave, velikosti, učinki in lasten CSS kot datoteka JSON. Postavitev ni del nje.",
+      "importTheme": "Uvozi",
+      "exportTheme": "Izvozi",
+      "resetAll": "Ponastavi ves videz",
+      "themeImported": "Tema uvožena",
+      "themeExported": "Tema izvožena",
+      "themeFileErrors": {
+        "tooLarge": "Datoteka je večja od 256 KB.",
+        "invalidJson": "Datoteka ni veljaven JSON.",
+        "wrongFormat": "To ni datoteka teme Vela.",
+        "newerVersion": "Datoteka teme potrebuje novejšo Velo.",
+        "externalReference": "Tema nalaga datoteke ali spletne naslove ({'@'}import, url(), // ali ubežni znak \\)."
+      },
+      "customCssEnabled": "Uporabi lasten CSS",
+      "safeModeHint": "Če CSS pokvari okno, zaženite Vela z --safe-mode, da se odpre brez lastnega CSS.",
+      "safeModeOn": "Varni način: Vela je bila zagnana z --safe-mode, zato lasten CSS ni uporabljen."
+    }
   },
   "projectGithubButtons": {
     "projectPage": "Stran projekta",
@@ -590,11 +687,11 @@
   },
   "settingsTabs": {
     "general": "Splošno",
-    "uiAppearance": "Videz UI",
+    "uiAppearance": "Videz",
     "shortcuts": "Bližnjice",
     "tabsWorkspaces": "Zavihki",
     "search": "Iskanje",
-    "dataStorage": "Podatki & shranjevanje",
+    "dataStorage": "Podatki",
     "stats": "Statistika",
     "experimental": "Eksperimentalno"
   },
@@ -630,7 +727,12 @@
     "defaultTerminal": "terminal, konzola, lupina, ukaz, privzeti, odpri v terminalu",
     "tabsWorkspaces": "zavihki, delovni prostori, zapri, zadnji zavihek, privzet zavihek",
     "defaultDirectory": "domov, locations, ta računalnik, pogoni, privzeta mapa, nov zavihek, pot po meri",
-    "startupPage": "stran ob zagonu, zagon, odpri ob zagonu, domača stran, nadzorna plošča, navigator, zadnja stran, obnovi, stran"
+    "startupPage": "stran ob zagonu, zagon, odpri ob zagonu, domača stran, nadzorna plošča, navigator, zadnja stran, obnovi, stran",
+    "colors": "barva, paleta, poudarek, ozadje",
+    "shape": "polmer, vogali, razmik, obroba, prosojnost, zameglitev, animacija, hitrost",
+    "layout": "postavitev, podokno za krmarjenje, ukazna vrstica, vrstica stanja, podokno s podrobnostmi, ikone",
+    "customCss": "css, slog, lasten",
+    "themeFile": "tema, uvoz, izvoz, datoteka, ponastavitev"
   },
   "drag": {
     "moveItems": "Premakni {count} element(ov)",

@@ -33,7 +33,10 @@ function handleClick() {
       v-if="isActive"
       class="vela-dot settings-nav-item__dot"
     />
-    <span class="vela-dot-text settings-nav-item__label">{{ props.label }}</span>
+    <span
+      class="vela-dot-text settings-nav-item__label"
+      :title="props.label"
+    >{{ props.label }}</span>
   </button>
 </template>
 
@@ -60,6 +63,13 @@ function handleClick() {
 .settings-nav-item--active,
 .settings-nav-item--active:hover {
   color: var(--vela-fg);
+}
+
+.settings-nav-item__label {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings-nav-item__dot {

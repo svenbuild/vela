@@ -354,22 +354,17 @@
         "title": "Chủ đề",
         "themeTypeRadio": {
           "dark": "Tối",
-          "light": "Ánh sáng (đang phát triển)"
+          "light": "Sáng"
         }
       }
     },
     "visualFilters": {
       "title": "Cài đặt phong cách",
       "contrast": "Độ tương phản: {n}%",
-      "brightness": "Độ sáng: {n}%",
-      "dialogOverlayBlur": "Độ mờ nền hộp thoại: {n}px"
+      "brightness": "Độ sáng: {n}%"
     },
     "fonts": {
-      "fonts": "Phông chữ",
-      "selectedFont": "Phông chữ đã chọn",
-      "defaultFont": "phông chữ mặc định",
-      "reFetchSystemFonts": "Tìm nạp lại phông chữ hệ thống",
-      "resetFontToDefault": "Đặt lại phông chữ về mặc định"
+      "reFetchSystemFonts": "Tìm nạp lại phông chữ hệ thống"
     },
     "dateTime": {
       "dateTime": "Ngày giờ",
@@ -548,7 +543,109 @@
         "launchAtStartupAction": "Bật (khuyến nghị)"
       }
     },
-    "unavailableInPortableVersion": "Không khả dụng trong phiên bản portable"
+    "unavailableInPortableVersion": "Không khả dụng trong phiên bản portable",
+    "appearance": {
+      "resetSection": "Đặt lại về mặc định",
+      "themeDescription": "Sáng hoặc tối, bảng màu Glyph trực tiếp và các bộ màu dựng sẵn.",
+      "glyphPalette": "Bảng màu Glyph",
+      "glyphLive": "Trực tiếp: màu sắc theo glyph.json.",
+      "glyphMissing": "Đang bật, nhưng không tìm thấy glyph.json. Đang dùng giao diện bên dưới.",
+      "glyphOff": "Tắt: dùng giao diện và màu riêng bên dưới.",
+      "lightOrDark": "Sáng hoặc tối",
+      "glyphDecidesTheme": "Khi bảng màu Glyph đang hoạt động, nó quyết định mục này.",
+      "turnGlyphOff": "Tắt Glyph",
+      "presets": "Cấu hình sẵn",
+      "colors": "Màu riêng",
+      "colorsDescription": "Ô trống giữ nguyên màu của giao diện.",
+      "colorsOverGlyph": "Màu riêng được ưu tiên hơn bảng màu Glyph trực tiếp. Ô trống giữ màu của bảng đó.",
+      "useThemeColor": "Dùng màu của giao diện",
+      "colorRoles": {
+        "bg": "Nền cửa sổ",
+        "s1": "Bảng và menu",
+        "s2": "Ô nhập và khi di chuột",
+        "s3": "Bề mặt nổi",
+        "fg": "Văn bản",
+        "grey": "Văn bản phụ",
+        "mute": "Bị vô hiệu hóa",
+        "line": "Đường kẻ",
+        "selected": "Lựa chọn",
+        "selected-ink": "Văn bản được chọn",
+        "ink": "Văn bản trên nhãn",
+        "accent": "Màu nhấn",
+        "on-accent": "Văn bản trên màu nhấn",
+        "red": "Báo động",
+        "folder": "Thư mục"
+      },
+      "textAndDensity": "Phông chữ và mật độ",
+      "fontRoles": {
+        "display": "Phông chữ tiêu đề",
+        "ui": "Phông chữ giao diện",
+        "mono": "Phông chữ nhãn"
+      },
+      "fontRoleHints": {
+        "display": "Số lớn và từ ngắn",
+        "ui": "Toàn bộ văn bản thường",
+        "mono": "Nhãn, kích thước và ngày"
+      },
+      "bundledFont": "{font} (tích hợp)",
+      "textSize": "Cỡ chữ: {n} px",
+      "density": "Mật độ",
+      "densityHint": "Chiều cao của hàng, tab và thanh",
+      "densities": {
+        "compact": "Gọn",
+        "normal": "Bình thường",
+        "comfortable": "Thoải mái"
+      },
+      "shapeAndEffects": "Hình dạng và hiệu ứng",
+      "effectsDescription": "Độ trong suốt và làm mờ làm chậm máy và mặc định đang tắt.",
+      "corners": "Bán kính góc",
+      "gap": "Khoảng cách giữa các bảng",
+      "transparency": "Độ trong suốt",
+      "blur": "Làm mờ phía sau menu và hộp thoại",
+      "borders": "Viền",
+      "borderStyles": {
+        "none": "Không",
+        "thin": "Mỏng",
+        "thick": "Dày"
+      },
+      "animations": "Hoạt ảnh",
+      "animationSpeed": "Thời lượng hoạt ảnh",
+      "layout": "Bố cục",
+      "navPane": "Ngăn điều hướng",
+      "navPanePlacements": {
+        "left": "Trái",
+        "right": "Phải",
+        "hidden": "Ẩn"
+      },
+      "commandBar": "Thanh lệnh",
+      "statusBar": "Thanh trạng thái",
+      "detailsPane": "Ngăn chi tiết",
+      "iconStroke": "Nét biểu tượng",
+      "iconStrokes": {
+        "thin": "Mỏng",
+        "normal": "Bình thường",
+        "bold": "Đậm"
+      },
+      "customCss": "CSS tùy chỉnh",
+      "customCssDescription": "Được thêm sau tất cả kiểu khác. Không có gì được tải từ internet.",
+      "themeFile": "Tệp giao diện",
+      "themeFileDescription": "Màu sắc, phông chữ, kích thước, hiệu ứng và CSS tùy chỉnh dưới dạng tệp JSON. Bố cục không nằm trong đó.",
+      "importTheme": "Nhập",
+      "exportTheme": "Xuất",
+      "resetAll": "Đặt lại toàn bộ giao diện",
+      "themeImported": "Đã nhập giao diện",
+      "themeExported": "Đã xuất giao diện",
+      "themeFileErrors": {
+        "tooLarge": "Tệp lớn hơn 256 KB.",
+        "invalidJson": "Tệp không phải JSON hợp lệ.",
+        "wrongFormat": "Đây không phải tệp giao diện Vela.",
+        "newerVersion": "Tệp giao diện cần phiên bản Vela mới hơn.",
+        "externalReference": "Chủ đề tải tệp hoặc địa chỉ web ({'@'}import, url(), // hoặc ký tự thoát \\)."
+      },
+      "customCssEnabled": "Dùng CSS tùy chỉnh",
+      "safeModeHint": "Nếu CSS làm hỏng cửa sổ, hãy khởi động Vela với --safe-mode để mở mà không có CSS tùy chỉnh.",
+      "safeModeOn": "Chế độ an toàn: Vela được khởi động với --safe-mode nên CSS tùy chỉnh không được dùng."
+    }
   },
   "projectGithubButtons": {
     "projectPage": "Trang dự án",
@@ -557,7 +654,7 @@
   },
   "settingsTabs": {
     "general": "Chung",
-    "uiAppearance": "giao diện người dùng",
+    "uiAppearance": "Giao diện",
     "shortcuts": "Lối tắt",
     "tabsWorkspaces": "Tab",
     "search": "Tìm kiếm",
@@ -597,7 +694,12 @@
     "defaultTerminal": "terminal, console, shell, lệnh, mặc định, mở trong terminal",
     "tabsWorkspaces": "tab, không gian làm việc, đóng, tab cuối, tab mặc định",
     "defaultDirectory": "home, locations, máy tính, ổ đĩa, thư mục mặc định, tab mới, đường dẫn tùy chỉnh",
-    "startupPage": "trang khởi động, khởi động, mở khi khởi động, trang chủ, bảng điều khiển, navigator, trang gần nhất, khôi phục, trang"
+    "startupPage": "trang khởi động, khởi động, mở khi khởi động, trang chủ, bảng điều khiển, navigator, trang gần nhất, khôi phục, trang",
+    "colors": "màu, bảng màu, màu nhấn, nền",
+    "shape": "bán kính, góc, khoảng cách, viền, độ trong suốt, làm mờ, hoạt ảnh, chuyển động, tốc độ",
+    "layout": "bố cục, ngăn điều hướng, thanh lệnh, thanh trạng thái, ngăn chi tiết, biểu tượng",
+    "customCss": "css, kiểu, tùy chỉnh",
+    "themeFile": "giao diện, nhập, xuất, tệp, đặt lại"
   },
   "drag": {
     "moveItems": "Di chuyển {count} mục",

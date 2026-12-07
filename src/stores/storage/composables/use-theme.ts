@@ -8,6 +8,13 @@ import {
 import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { applyVelaTheme, glyphPalette, startGlyphPaletteSync } from '@/modules/glyph-palette';
+import {
+  appearanceLook,
+  presetPalette,
+  resolveUserTokens,
+  safeMode,
+  setWindowBackgroundClear,
+} from '@/modules/appearance';
 
 export type ThemeTransitionOrigin = {
   x: number;
@@ -43,8 +50,60 @@ export function useTheme(
 
   function applyBaseTheme(theme: 'light' | 'dark') {
     const appearance = appearanceRef?.value;
-    const palette = appearance?.glyphPalette === false ? null : glyphPalette.value;
-    currentTheme.value = applyVelaTheme(theme, palette, appearance?.tokens, appearance?.customCss);
+
+    if (!appearance) {
+      currentTheme.value = applyVelaTheme(theme, glyphPalette.value);
+      return;
+    }
+
+    // Theme source: the live Glyph palette, else a scheme preset, else the built-in theme. Own colours go on top.
+    const glyph = appearance.glyphPalette ? glyphPalette.value : null;
+    currentTheme.value = applyVelaTheme(
+      theme,
+      glyph ?? presetPalette(appearance.preset),
+      resolveUserTokens(appearance),
+      appearance.customCssEnabled && !safeMode.value ? appearance.customCss : '',
+      {
+        transparency: appearance.transparency,
+        blur: appearance.blur > 0,
+        animations: appearance.animations,
+      },
+    );
+    void setWindowBackgroundClear(appearance.transparency > 0);
+  }
+
+  // Look changes (a slider drag fires many) are applied at most once per frame. A theme transition
+  // applies the whole look itself, so while one is waiting for its snapshot no frame apply runs:
+  // else the snapshot would already show the new look and the transition would snap.
+  let applyPending = false;
+  let applyFrame = 0;
+  let transitionApplyPending = false;
+
+  function scheduleApply() {
+    if (applyPending || transitionApplyPending) {
+      return;
+    }
+
+    applyPending = true;
+    const frame = requestAnimationFrame(() => {
+      applyPending = false;
+      applyTheme(themeSettingRef.value);
+    });
+
+    if (applyPending) {
+      applyFrame = frame;
+    }
+  }
+
+  function cancelScheduledApply() {
+    if (applyPending) {
+      cancelAnimationFrame(applyFrame);
+      applyPending = false;
+    }
+  }
+
+  function transitionsEnabled() {
+    return (transitionsEnabledRef?.value ?? true) && appearanceRef?.value.animations !== false;
   }
 
   function resolveBuiltinTheme(theme: 'light' | 'dark' | 'system'): 'light' | 'dark' {
@@ -77,7 +136,7 @@ export function useTheme(
         ],
       },
       {
-        duration: THEME_TRANSITION_DURATION_MS,
+        duration: THEME_TRANSITION_DURATION_MS * (appearanceRef?.value.animationSpeed ?? 100) / 100,
         easing: 'ease-in-out',
         pseudoElement: '::view-transition-new(root)',
       },
@@ -120,23 +179,42 @@ export function useTheme(
     }
 
     cancelActiveViewTransition();
+    cancelScheduledApply();
 
     const viewTransitionDocument = document as ViewTransitionDocument;
     const transitionId = activeViewTransitionId + 1;
     activeViewTransitionId = transitionId;
+    transitionApplyPending = true;
 
     try {
-      activeViewTransition = viewTransitionDocument.startViewTransition?.(applyThemeChange) ?? null;
+      activeViewTransition = viewTransitionDocument.startViewTransition?.(() => {
+        transitionApplyPending = false;
+        applyThemeChange();
+      }) ?? null;
     }
     catch {
       activeViewTransition = null;
+      transitionApplyPending = false;
       applyThemeChange();
       return;
     }
 
-    activeViewTransition?.ready
+    if (!activeViewTransition) {
+      transitionApplyPending = false;
+      applyThemeChange();
+      return;
+    }
+
+    activeViewTransition.ready
       .then(() => animateViewTransition(transitionId))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        // A skipped transition may never run its callback; look changes must not stay blocked
+        if (transitionApplyPending) {
+          transitionApplyPending = false;
+          scheduleApply();
+        }
+      });
   }
 
   function applyTheme(theme: Theme) {
@@ -148,7 +226,7 @@ export function useTheme(
       return;
     }
 
-    if ((transitionsEnabledRef?.value ?? true) && hasAppliedTheme && theme !== appliedTheme) {
+    if (transitionsEnabled() && hasAppliedTheme && theme !== appliedTheme) {
       runThemeTransition(() => applyTheme(theme));
     }
     else {
@@ -165,7 +243,7 @@ export function useTheme(
 
   function handleSystemThemeChange(event: MediaQueryListEvent) {
     if (themeSettingRef.value === 'system') {
-      if (transitionsEnabledRef?.value ?? true) {
+      if (transitionsEnabled()) {
         runThemeTransition(() => applyBaseTheme(event.matches ? 'dark' : 'light'));
       }
       else {
@@ -176,16 +254,15 @@ export function useTheme(
 
   function init() {
     setTheme(themeSettingRef.value);
-    // One apply per change: the theme selection, or the palette, tokens and custom CSS.
+    // One apply per change: the theme selection, or the palette and the look settings (not the layout).
     watch(themeSettingRef, setTheme);
     watch(
       [
         glyphPalette,
-        () => appearanceRef?.value.glyphPalette,
-        () => appearanceRef?.value.tokens,
-        () => appearanceRef?.value.customCss,
+        safeMode,
+        () => (appearanceRef ? appearanceLook(appearanceRef.value) : null),
       ],
-      () => applyTheme(themeSettingRef.value),
+      scheduleApply,
       { deep: true },
     );
     void startGlyphPaletteSync();
