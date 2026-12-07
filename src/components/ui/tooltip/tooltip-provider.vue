@@ -8,6 +8,9 @@ import { TooltipProvider, type TooltipProviderProps, useForwardProps } from 'rek
 
 const props = withDefaults(defineProps<TooltipProviderProps>(), {
   delayDuration: 0,
+  // Hoverable content waits for a pointermove outside the trigger before it closes. Windows sends
+  // none over app-region drag areas or outside the window, so the tooltip stayed open there.
+  disableHoverableContent: true,
   ignoreNonKeyboardFocus: true,
 });
 
