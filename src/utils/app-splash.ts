@@ -20,6 +20,7 @@ export function showModuleLoadRecoveryMessage(): void {
   }
 
   splashElement.textContent = '';
+  splashElement.style.backgroundColor = '#000000';
   const messageElement = document.createElement('div');
   messageElement.textContent = MODULE_LOAD_RECOVERY_MESSAGE;
   messageElement.style.maxWidth = '320px';

@@ -272,10 +272,9 @@ fn is_exe_within_appdir(current_exe: &Path, appdir: &Path) -> bool {
     if current_exe.starts_with(appdir) {
         return true;
     }
-    std::fs::canonicalize(appdir)
-        .is_ok_and(|canonical_appdir| {
-            canonical_appdir != Path::new("/") && current_exe.starts_with(&canonical_appdir)
-        })
+    std::fs::canonicalize(appdir).is_ok_and(|canonical_appdir| {
+        canonical_appdir != Path::new("/") && current_exe.starts_with(&canonical_appdir)
+    })
 }
 
 #[cfg(any(target_os = "linux", test))]
@@ -348,6 +347,17 @@ pub fn local_data_dir_without_app() -> Option<PathBuf> {
         return Some(mode.root.clone());
     }
     dirs::data_local_dir().map(|dir| dir.join(INSTALLED_IDENTIFIER))
+}
+
+/// Config folder for code that runs before an `AppHandle` exists.
+pub fn config_dir_without_app() -> Option<PathBuf> {
+    if let Some(root) = isolated_root() {
+        return Some(isolated_dir(&root, AppDir::Config));
+    }
+    if let Some(mode) = portable_mode() {
+        return Some(mode.root.clone());
+    }
+    dirs::config_dir().map(|dir| dir.join(INSTALLED_IDENTIFIER))
 }
 
 /// Absolute window-state file path when isolated; the plugin joins it onto
@@ -518,12 +528,8 @@ mod portable_tests {
     #[test]
     fn relative_override_resolves_next_to_the_app() {
         let app_dir = std::env::temp_dir().join("sfm-portable-app");
-        let mode = resolve_portable_mode(
-            Some(&root_override("./vela-data")),
-            &app_dir,
-            false,
-        )
-        .expect("portable mode");
+        let mode = resolve_portable_mode(Some(&root_override("./vela-data")), &app_dir, false)
+            .expect("portable mode");
 
         assert_eq!(mode.root, app_dir.join("vela-data"));
         assert_eq!(mode.app_dir, app_dir);
@@ -620,7 +626,10 @@ mod portable_tests {
             false
         )
         .is_err());
-        assert_eq!(resolve_portable_mode_for_startup(None, None, false), Ok(None));
+        assert_eq!(
+            resolve_portable_mode_for_startup(None, None, false),
+            Ok(None)
+        );
         assert_eq!(
             resolve_portable_mode_for_startup(Some(&root_override("$DOCUMENT/sfm")), None, false),
             Ok(None)

@@ -13,6 +13,7 @@ import {
   presetPalette,
   resolveUserTokens,
   safeMode,
+  rememberWindowBackground,
   setWindowBackgroundClear,
 } from '@/modules/appearance';
 
@@ -53,6 +54,7 @@ export function useTheme(
 
     if (!appearance) {
       currentTheme.value = applyVelaTheme(theme, glyphPalette.value);
+      rememberWindowBackground();
       return;
     }
 
@@ -70,6 +72,7 @@ export function useTheme(
       },
     );
     void setWindowBackgroundClear(appearance.transparency > 0);
+    rememberWindowBackground();
   }
 
   // Look changes (a slider drag fires many) are applied at most once per frame. A theme transition

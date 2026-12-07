@@ -36,7 +36,8 @@ defineProps<{
 
 .appearance-row__text {
   display: flex;
-  min-width: 0;
+  min-width: 8rem;
+  flex: 1 1 0;
   flex-direction: column;
   gap: var(--vela-space-1);
 }
