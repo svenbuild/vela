@@ -1428,12 +1428,6 @@
     "failedToSetDefault": "Varsayılan uygulama ayarlanamadı",
     "mimeappsSymlink": "~/.config/mimeapps.list başka bir aracın yönettiği bir bağlantıdır. Varsayılan uygulamaları orada değiştirin."
   },
-  "moreOptions": {
-    "loading": "Seçenekler yükleniyor...",
-    "shellExtensions": "Kabuk uzantıları",
-    "noOptionsAvailable": "Ek seçenek mevcut değil",
-    "failedToLoad": "Seçenekler yüklenemedi"
-  },
   "changelog": {
     "title": "Yenilikler",
     "settingsTitle": "Yenilikler",

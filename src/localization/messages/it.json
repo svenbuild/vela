@@ -1428,12 +1428,6 @@
     "failedToSetDefault": "Impossibile impostare l'app predefinita",
     "mimeappsSymlink": "~/.config/mimeapps.list è un collegamento gestito da un altro strumento. Modifica lì le app predefinite."
   },
-  "moreOptions": {
-    "loading": "Caricamento opzioni...",
-    "shellExtensions": "Estensioni della shell",
-    "noOptionsAvailable": "Nessuna opzione aggiuntiva disponibile",
-    "failedToLoad": "Impossibile caricare le opzioni"
-  },
   "changelog": {
     "title": "Novità",
     "settingsTitle": "Novità",

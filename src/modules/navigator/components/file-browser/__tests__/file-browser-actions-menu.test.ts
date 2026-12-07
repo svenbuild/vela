@@ -32,6 +32,13 @@ vi.mock('@/stores/storage/user-settings', () => ({
 vi.mock('@/stores/runtime/shortcuts', () => ({
   useShortcutsStore: () => ({ getShortcutLabel: () => '' }),
 }));
+const platform = vi.hoisted(() => ({ isWindows: false }));
+vi.mock('@/stores/runtime/platform', () => ({
+  usePlatformStore: () => ({
+    get isWindows() { return platform.isWindows; },
+    currentPlatform: 'linux',
+  }),
+}));
 
 const menuItem = defineComponent({ template: '<button type="button"><slot /></button>' });
 const separator = defineComponent({ template: '<hr>' });
@@ -69,6 +76,8 @@ function renderMenu(selectedEntry = entry, isBackgroundContext = false) {
         FileBrowserOpenWithSubmenu: { template: '<button type="button">Open with</button>' },
         FileBrowserArchiveSubmenu: { template: '<button type="button">Compress</button>' },
         FileBrowserNewSubmenu: { template: '<button type="button">New</button>' },
+        FileBrowserTerminalSubmenu: { template: '<button type="button">Terminal</button>' },
+        FileBrowserShellExtensions: { template: '<button type="button">Shell extensions</button>' },
         ContextMenuSub: { template: '<div><slot /></div>' },
         ContextMenuSubTrigger: { template: '<button type="button"><slot /></button>' },
         ContextMenuSubContent: true,
@@ -91,19 +100,32 @@ describe('file actions menu', () => {
     'fileBrowser.actions.delete',
   ];
 
-  it('puts the opening commands, icon row and common actions first', () => {
+  it('puts the opening commands, icon row and all other actions in one flat menu', () => {
     const menu = renderMenu();
-    expect(labels(menu).slice(0, 11)).toEqual([
+    expect(labels(menu)).toEqual([
       'fileBrowser.actions.open',
       'Open with',
       ...fileActions,
-      'fileBrowser.actions.share',
+      'Terminal',
+      'fileBrowser.actions.quickView',
+      'fileBrowser.actions.print',
+      'fileBrowser.actions.createLink',
       'Compress',
       'fileBrowser.actions.copyAsPath',
+      'fileBrowser.actions.share',
+      'fileBrowser.actions.addToFavorites',
       'fileBrowser.actions.properties',
     ]);
     expect(menu.find('[aria-label="fileBrowser.actions.paste"]').attributes()).toHaveProperty('disabled');
     menu.unmount();
+  });
+
+  it('ends with the shell extensions only on Windows', () => {
+    platform.isWindows = true;
+    const menu = renderMenu();
+    expect(labels(menu).at(-1)).toBe('Shell extensions');
+    menu.unmount();
+    platform.isWindows = false;
   });
 
   it('offers folder navigation before the icon row and starts background menus with New and Paste', () => {
@@ -124,7 +146,17 @@ describe('file actions menu', () => {
     menu.unmount();
 
     const background = renderMenu(folder, true);
-    expect(labels(background).slice(0, 2)).toEqual(['New', 'fileBrowser.actions.paste']);
+    expect(labels(background).slice(0, 8)).toEqual([
+      'New',
+      'fileBrowser.actions.paste',
+      'Open with',
+      'fileBrowser.actions.openInNewTab',
+      'vela.commandBar.cut',
+      'fileBrowser.actions.copy',
+      'fileBrowser.actions.rename',
+      'fileBrowser.actions.delete',
+    ]);
+    expect(labels(background)).toContain('Terminal');
     background.unmount();
   });
 });

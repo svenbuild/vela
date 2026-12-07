@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+// @vitest-environment jsdom
+
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import FileBrowserShellExtensions from '../file-browser-shell-extensions.vue';
+import type { DirEntry } from '@/types/dir-entry';
+
+const invoke = vi.hoisted(() => vi.fn());
+vi.mock('@tauri-apps/api/core', () => ({ invoke }));
+
+const entry = { path: 'C:\\photo.jpg' } as DirEntry;
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return {
+    promise,
+    resolve,
+  };
+}
+
+function renderSection() {
+  return mount(FileBrowserShellExtensions, {
+    props: { selectedEntries: [entry] },
+    global: {
+      stubs: {
+        DotLoader: { template: '<i class="loader" />' },
+        ContextMenuSeparator: { template: '<hr>' },
+        ContextMenuSub: { template: '<div class="sub"><slot /></div>' },
+        ContextMenuSubTrigger: { template: '<button type="button"><slot /></button>' },
+        ContextMenuSubContent: { template: '<div class="sub-content"><slot /></div>' },
+        ContextMenuItem: { template: '<button type="button"><slot /></button>' },
+      },
+    },
+  });
+}
+
+describe('shell extensions section', () => {
+  it('shows a loader at once, then the extensions with submenus kept', async () => {
+    const legacy = deferred<unknown>();
+    invoke.mockImplementation((command: string) => command === 'get_shell_context_menu'
+      ? legacy.promise
+      : Promise.resolve({
+          success: true,
+          items: [{
+            id: 5,
+            name: 'Scan with Defender',
+            verb: null,
+            icon: null,
+            children: null,
+          }],
+          error: null,
+        }));
+
+    const section = renderSection();
+    expect(section.find('.loader').exists()).toBe(true);
+    expect(section.findAll('hr')).toHaveLength(1);
+
+    legacy.resolve({
+      success: true,
+      items: [{
+        id: 0,
+        name: '7-Zip',
+        verb: null,
+        icon: null,
+        children: [{
+          id: 7,
+          name: 'Add to archive',
+          verb: null,
+          icon: null,
+          children: null,
+        }],
+      }],
+      error: null,
+    });
+    await flushPromises();
+
+    expect(section.find('.loader').exists()).toBe(false);
+    expect(section.findAll('hr')).toHaveLength(2);
+    expect(section.find('.sub').text()).toContain('7-Zip');
+    expect(section.find('.sub-content').text()).toBe('Add to archive');
+    expect(section.text()).toContain('Scan with Defender');
+  });
+
+  it('leaves no trace when nothing loads', async () => {
+    invoke.mockResolvedValue({
+      success: false,
+      items: [],
+      error: 'only on Windows',
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const section = renderSection();
+    await flushPromises();
+
+    expect(section.find('hr').exists()).toBe(false);
+    expect(section.text()).toBe('');
+  });
+});
