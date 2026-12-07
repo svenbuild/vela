@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use super::types::{GlobalSearchScanPhase, GlobalSearchStatus};
+use super::types::{GlobalSearchScanPhase, GlobalSearchSettings, GlobalSearchStatus};
 use once_cell::sync::Lazy;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, RwLock};
@@ -21,13 +21,18 @@ pub(super) struct GlobalSearchIndexFields {
     pub(super) size: Field,
 }
 
+#[cfg_attr(test, derive(Clone))]
 pub(super) struct GlobalSearchState {
     pub(super) status: GlobalSearchStatus,
     pub(super) index: Option<Index>,
     pub(super) reader: Option<IndexReader>,
     pub(super) fields: Option<GlobalSearchIndexFields>,
     pub(super) cancel_flag: Arc<AtomicBool>,
+    pub(super) pending_scan: Option<GlobalSearchSettings>,
 }
+
+#[cfg(test)]
+pub(super) static GLOBAL_SEARCH_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 pub(super) static GLOBAL_SEARCH_STATE: Lazy<Arc<RwLock<GlobalSearchState>>> = Lazy::new(|| {
     Arc::new(RwLock::new(GlobalSearchState {
@@ -60,6 +65,7 @@ pub(super) static GLOBAL_SEARCH_STATE: Lazy<Arc<RwLock<GlobalSearchState>>> = La
         reader: None,
         fields: None,
         cancel_flag: Arc::new(AtomicBool::new(false)),
+        pending_scan: None,
     }))
 });
 

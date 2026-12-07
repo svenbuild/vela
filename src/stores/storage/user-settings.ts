@@ -27,7 +27,7 @@ import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { i18n } from '@/localization';
+import { activateLocale, i18n } from '@/localization';
 import { getLanguage } from '@/localization/data';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -557,9 +557,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   async function setLanguage(newLanguage: LocalizationLanguage) {
     userSettings.value.language = newLanguage;
-    i18n.global.locale.value = newLanguage.locale as typeof i18n.global.locale.value;
-    applyTextDirection(newLanguage.locale);
-    await setUserSettingsStorage('language', newLanguage);
+    await Promise.all([initLanguage(), setUserSettingsStorage('language', newLanguage)]);
   }
 
   function initTheme() {
@@ -570,9 +568,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     themeTransitionOrigin.value = origin;
   }
 
-  function initLanguage() {
-    i18n.global.locale.value = userSettings.value.language.locale as typeof i18n.global.locale.value;
-    applyTextDirection(userSettings.value.language.locale);
+  async function initLanguage() {
+    await activateLocale(userSettings.value.language.locale);
+    applyTextDirection(i18n.global.locale.value);
   }
 
   async function initZoom() {
@@ -744,7 +742,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     themeTransitionsEnabled.value = !usePlatformStore().webviewCompositingDisabled;
     await ensureThemeChangeListener();
     await ensureInfoPanelShowChangeListener();
-    initLanguage();
+    await initLanguage();
     await initZoom();
   }
 

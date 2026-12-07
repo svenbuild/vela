@@ -82,6 +82,7 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   const registeredShortcuts = ref<Map<GlobalShortcutId, string>>(new Map());
   const registeredShortcutOwners = new Map<string, GlobalShortcutId>();
   const isInitialized = ref(false);
+  let pluginInit: Promise<void> | undefined;
 
   const userGlobalShortcuts = computed({
     get: () => userSettingsStore.userSettings.globalShortcuts ?? {},
@@ -159,13 +160,13 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     }
 
     try {
-      await unregister(shortcutString);
+      pluginInit ??= invoke<void>('init_global_shortcuts').catch((error: unknown) => {
+        pluginInit = undefined;
+        throw error;
+      });
+      await pluginInit;
+      await unregister(shortcutString).catch(() => {});
       clearShortcutOwner(shortcutString, owner);
-    }
-    catch {
-    }
-
-    try {
       await register(shortcutString, createGlobalShortcutCallback(handler));
       registeredShortcutOwners.set(shortcutString, owner);
       return true;
@@ -199,6 +200,7 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   }
 
   async function unregisterShortcut(globalShortcutId: GlobalShortcutId): Promise<void> {
+    if (!pluginInit) return;
     const fromMap = registeredShortcuts.value.get(globalShortcutId);
     const shortcutString = fromMap ?? getShortcutString(globalShortcutId);
     if (!shortcutString) return;
@@ -318,6 +320,8 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   }
 
   async function unregisterAllShortcuts(): Promise<void> {
+    if (!pluginInit) return;
+
     try {
       await unregisterAll();
       registeredShortcuts.value.clear();

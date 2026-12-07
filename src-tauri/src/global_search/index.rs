@@ -4,7 +4,7 @@
 
 use super::state::GlobalSearchIndexFields;
 use serde::{Deserialize, Serialize};
-use std::fs;
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tantivy::indexer::{IndexWriter, NoMergePolicy};
@@ -12,6 +12,14 @@ use tantivy::schema::{
     IndexRecordOption, Schema, TextFieldIndexing, TextOptions, FAST, STORED, STRING,
 };
 use tantivy::{Index, IndexReader, ReloadPolicy};
+use tokio::sync::{Mutex, MutexGuard};
+
+static INDEX_FILES_IN_PROCESS: Mutex<()> = Mutex::const_new(());
+
+pub(super) struct IndexFilesLock {
+    _file: File,
+    _process: MutexGuard<'static, ()>,
+}
 
 pub(super) fn build_schema() -> (Schema, GlobalSearchIndexFields) {
     let mut schema_builder = Schema::builder();
@@ -116,7 +124,7 @@ pub(super) struct GlobalSearchMeta {
 }
 
 pub(super) const SCHEMA_VERSION: u32 = 1;
-pub(super) const BULK_INDEX_MEMORY_BUDGET_BYTES: usize = 100_000_000;
+pub(super) const BULK_INDEX_MEMORY_BUDGET_BYTES: usize = 30_000_000;
 const INDEX_RENAME_MAX_ATTEMPTS: usize = 100;
 const INDEX_RENAME_RETRY_DELAY: Duration = Duration::from_millis(100);
 
@@ -147,6 +155,30 @@ pub(super) fn write_meta(base_dir: &Path, meta: &GlobalSearchMeta) -> Result<(),
 
 fn ensure_dir(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path).map_err(|error| error.to_string())
+}
+
+pub(super) fn try_lock_index_files(base_dir: &Path) -> Result<Option<IndexFilesLock>, String> {
+    let Ok(process) = INDEX_FILES_IN_PROCESS.try_lock() else {
+        return Ok(None);
+    };
+
+    let dir = global_search_dir(base_dir);
+    ensure_dir(&dir)?;
+    let lock = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(dir.join("sidecars.lock"))
+        .map_err(|error| error.to_string())?;
+    match lock.try_lock() {
+        Ok(()) => Ok(Some(IndexFilesLock {
+            _file: lock,
+            _process: process,
+        })),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 pub(super) fn cleanup_orphan_index_dirs(base_dir: &Path) {
@@ -290,6 +322,14 @@ pub(super) fn create_bulk_index_writer(index: &Index) -> Result<IndexWriter, Str
         .map_err(|error| error.to_string())?;
     writer.set_merge_policy(Box::new(NoMergePolicy));
     Ok(writer)
+}
+
+pub(super) fn trim_index_memory() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: malloc_trim takes no pointers and may be called from any thread.
+    unsafe {
+        libc::malloc_trim(0);
+    }
 }
 
 pub(super) fn open_or_create_index(
@@ -470,14 +510,26 @@ mod tests {
     }
 
     #[test]
-    fn cleanup_orphan_index_dirs_removes_staging_and_backup_dirs() {
+    fn orphan_cleanup_waits_until_the_scan_releases_the_sidecars() {
+        let _test_guard = super::super::state::GLOBAL_SEARCH_TEST_LOCK.lock().unwrap();
         let temp = TempDir::new().unwrap();
         let staging_path = staging_index_dir(temp.path());
         let backup_path = unique_index_sidecar_dir(temp.path(), "backup");
 
-        fs::create_dir_all(&staging_path).unwrap();
+        let lock = try_lock_index_files(temp.path()).unwrap().unwrap();
+        let (index, _) = create_fresh_index(&staging_path).unwrap();
+        let mut writer = create_bulk_index_writer(&index).unwrap();
         fs::create_dir_all(&backup_path).unwrap();
 
+        assert!(try_lock_index_files(temp.path()).unwrap().is_none());
+
+        assert!(staging_path.exists());
+        assert!(backup_path.exists());
+        writer.commit().unwrap();
+        drop(writer);
+        drop(index);
+        drop(lock);
+        let _lock = try_lock_index_files(temp.path()).unwrap().unwrap();
         cleanup_orphan_index_dirs(temp.path());
 
         assert!(!staging_path.exists());

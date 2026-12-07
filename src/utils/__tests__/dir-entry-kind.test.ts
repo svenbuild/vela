@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
-import { i18n } from '@/localization';
+import { activateLocale, i18n } from '@/localization';
 import {
   createDirEntryKindLabeler,
   getDirEntryKind,
@@ -78,8 +78,8 @@ describe('dir entry kind', () => {
     })).toBe('Symbolic link');
   });
 
-  it('translates kinds with the active locale', () => {
-    i18n.global.locale.value = 'de';
+  it('translates kinds with the active locale', async () => {
+    await activateLocale('de');
 
     try {
       expect(labelOf('Logo.png')).toBe('PNG-Bild');
@@ -90,7 +90,7 @@ describe('dir entry kind', () => {
       expect(labelOf('data.xyz')).toBe('XYZ-Datei');
     }
     finally {
-      i18n.global.locale.value = 'en';
+      await activateLocale('en');
     }
   });
 
