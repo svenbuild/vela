@@ -24,7 +24,7 @@ import { FILE_BROWSER_CONTEXT_KEY } from './composables/use-file-browser-context
 import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
-import normalizePath, { getParentPath } from '@/utils/normalize-path';
+import normalizePath, { getParentPath, getPathDisplayName, joinPath } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
 
 const props = defineProps<{
@@ -174,7 +174,13 @@ async function startArchiveJob(
           return;
         }
 
-        if (detail?.resultPath) workspacesStore.handleDirectoryContentsChanged([detail.resultPath]);
+        if (detail?.resultPath) {
+          const paths = [detail.resultPath];
+          const archiveParent = request.kind === 'extractToNamedFolder' ? getParentPath(request.archivePath) : null;
+
+          if (archiveParent) paths.push(joinPath(archiveParent, getPathDisplayName(detail.resultPath)));
+          workspacesStore.handleDirectoryContentsChanged(paths);
+        }
         afterArchiveComplete();
       },
     });
