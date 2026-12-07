@@ -106,7 +106,7 @@ function findUntranslatedKeys(englishMessages, locale) {
   const messages = readLocale(`${locale}.json`);
   const allowed = new Set([...sameInAllLocales, ...(sameInLocale[locale] ?? [])]);
   return Object.keys(englishMessages).filter(key =>
-    !allowed.has(key) && (!Object.hasOwn(messages, key) || messages[key] === englishMessages[key]),
+    !Object.hasOwn(messages, key) || (!allowed.has(key) && messages[key] === englishMessages[key]),
   );
 }
 
