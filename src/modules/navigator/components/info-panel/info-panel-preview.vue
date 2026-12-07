@@ -63,9 +63,10 @@ const {
   loadPreview,
 } = useInfoPanelPreviewGate(() => props.selectedEntry);
 
+// Same conditions as the <video> and <audio> branches below, so a file is served only once it shows.
 const playableMediaSrc = useMediaPreviewSrc(() => {
-  const isPlayable = infoPanelPreviewKind.value === 'video' || infoPanelPreviewKind.value === 'audio';
-  return isPlayable ? props.selectedEntry?.path : null;
+  const isPlayable = isVideoFile.value || infoPanelPreviewKind.value === 'audio';
+  return isPlayable && !previewBlockReason.value ? props.selectedEntry?.path : null;
 });
 
 const shortcutsStore = useShortcutsStore();

@@ -30,6 +30,7 @@ mod image_thumbnails;
 mod lan_share;
 mod link_operations;
 mod main_window;
+#[cfg(target_os = "linux")]
 mod media_preview_server;
 mod main_window_state;
 mod open_with;
@@ -592,6 +593,7 @@ pub fn run() {
             background_sources::copy_files_to_backgrounds,
             lan_share::start_lan_share,
             lan_share::stop_lan_share,
+            #[cfg(target_os = "linux")]
             media_preview_server::get_media_preview_url,
         ])
         .setup(setup_handler)
