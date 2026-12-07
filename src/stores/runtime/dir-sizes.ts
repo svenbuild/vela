@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
+import { ref, computed, shallowReactive } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { replacePathPrefix } from '@/utils/file-operation-paths';
@@ -59,7 +59,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   const directoryPins = new Map<string, number>();
   const batchRequestIds = new Map<string, Set<number>>();
   const explicitPaths = new Set<string>();
-  const explicitRequestIds = new Map<string, string>();
+  const explicitRequestIds = shallowReactive(new Map<string, string>());
   let quickScanGaveUpPaths = new Set<string>();
   let stalePaths = new Set<string>();
   let nextBatchRequestId = 1;
@@ -92,8 +92,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   }
 
   function isFullScanRunning(path: string): boolean {
-    return pendingPaths.value.has(path)
-      && (explicitRequestIds.has(path) || completionIntervals.value.has(path));
+    return explicitRequestIds.has(path) || completionIntervals.value.has(path);
   }
 
   function rememberRenamedPath(from: string, to: string) {
@@ -243,7 +242,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       const hasProgress = progress.size > 0
         || (explicitRequestIds.has(path) && !!(progress.file_count || progress.dir_count));
 
-      if (!isFullScanRunning(path) || !hasProgress) {
+      if (!isLoading(path) || !isFullScanRunning(path) || !hasProgress) {
         continue;
       }
 
@@ -935,13 +934,18 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         }
 
         clearInterval(checkInterval);
-        completionIntervals.value.delete(path);
         const result = await invoke<DirSizeResult[]>('get_dir_sizes_batch', {
           paths: [path],
           timeoutMs: 100,
           useCache: true,
           requirePin: false,
         }).then(results => results[0]);
+
+        if (completionIntervals.value.get(path) !== checkInterval) {
+          return;
+        }
+
+        completionIntervals.value.delete(path);
 
         if (result) {
           setSize(path, result, { includeEmptyPartial: true });

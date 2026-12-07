@@ -392,9 +392,15 @@ fn get_cached_size(path: &str) -> Option<CacheEntry> {
     Some(entry)
 }
 
-fn set_cached_size(path: &str, entry: CacheEntry) {
+fn set_cached_size(path: &str, entry: CacheEntry, cancel: &AtomicBool) -> bool {
     let normalized = canonical_cache_path(path);
-    lock_mutex(&SIZE_CACHE).put(normalized, entry);
+    let mut cache = lock_mutex(&SIZE_CACHE);
+    // Invalidation runs after cancellation and holds this same lock.
+    if cancel.load(Ordering::SeqCst) {
+        return false;
+    }
+    cache.put(normalized, entry);
+    true
 }
 
 fn cached_dir_size_result(path: &str, timeout: Option<Duration>) -> Option<DirSizeResult> {
@@ -833,7 +839,7 @@ fn calculate_work(
                 return cached;
             }
         }
-        walk::calculate_dir_size(Path::new(&path), timeout, &cancel, progress.as_ref())
+        walk::calculate_dir_size(Path::new(&path), timeout, cancel, progress.as_ref())
     }
 }
 

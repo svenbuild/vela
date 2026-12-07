@@ -64,7 +64,7 @@ export function showFileManagerProperties(paths: string[]) {
     return request?.paths.length === selection.size && request.paths.every(path => selection.has(path));
   }
 
-  if (!selection.size || matches(propertiesRequest.value) || matches(pendingPropertiesRequests.at(-1))) {
+  if (!selection.size || matches(propertiesRequest.value) || pendingPropertiesRequests.some(matches)) {
     return;
   }
 

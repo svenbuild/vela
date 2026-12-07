@@ -10,6 +10,8 @@ import {
   vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { effectScope } from 'vue';
+import { usePropertiesFolderSizes } from '@/modules/navigator/components/file-properties/use-properties-folder-sizes';
 import type { DirSizeResult } from '@/stores/runtime/dir-sizes';
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -574,9 +576,10 @@ describe('useDirSizesStore directory size watch', () => {
     expect(dirSizesStore.isLoading('/drive/huge')).toBe(false);
   });
 
-  it('cancels a queued quick scan when the user asks for the full size', async () => {
+  it('lets Properties join a full scan while it cancels a queued quick scan', async () => {
     const dirSizesStore = useDirSizesStore();
     const fullScan = deferred<DirSizeResult>();
+    const quickCancellation = deferred<boolean>();
     invokeMock.mockImplementation((command: string, args?: { paths?: string[] }) => {
       calls.push({
         command,
@@ -593,17 +596,28 @@ describe('useDirSizesStore directory size watch', () => {
         return fullScan.promise;
       }
 
+      if (command === 'cancel_dir_size') {
+        return quickCancellation.promise;
+      }
+
       return Promise.resolve(true);
     });
 
     const quickScan = dirSizesStore.requestSizesBatch(['/drive/huge']);
     await waitFor(() => batches.length === 1);
     const fullRequest = dirSizesStore.requestSizeFull('/drive/huge', { showInStatusCenter: false });
+    expect(dirSizesStore.isLoading('/drive/huge')).toBe(false);
+
+    const scope = effectScope();
+    const folders = scope.run(usePropertiesFolderSizes)!;
+    const sharedResult = folders.start(['/drive/huge']);
+    quickCancellation.resolve(true);
     await waitFor(() => calls.some(call => call.command === 'get_dir_size'));
 
     const commands = calls.map(call => call.command);
     expect(commands.indexOf('cancel_dir_size')).toBeGreaterThan(-1);
     expect(commands.indexOf('cancel_dir_size')).toBeLessThan(commands.indexOf('get_dir_size'));
+    expect(commands.filter(command => command === 'get_dir_size')).toHaveLength(1);
     expect(dirSizesStore.isFullScanRunning('/drive/huge')).toBe(true);
 
     batches[0]?.resolve([folderResult('/drive/huge', { status: 'Cancelled' })]);
@@ -612,10 +626,14 @@ describe('useDirSizesStore directory size watch', () => {
 
     fullScan.resolve(folderResult('/drive/huge', { size: 900 }));
     await fullRequest;
+    await sharedResult;
     expect(dirSizesStore.getSize('/drive/huge')).toMatchObject({
       status: 'Complete',
       size: 900,
     });
+    expect(folders.sizes.value.get('/drive/huge')).toEqual(dirSizesStore.getSize('/drive/huge'));
+    expect(folders.incomplete.value).toBe(false);
+    scope.stop();
   });
 
   it('shows progress events for a running full scan', async () => {

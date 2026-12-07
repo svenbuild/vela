@@ -29,8 +29,8 @@ export function usePropertiesFolderSizes() {
 
   function waitForActiveScan(path: string): Promise<DirSizeInfo | null> {
     return new Promise((resolve) => {
-      const unwatch = watch(() => store.isLoading(path), (loading) => {
-        if (!loading) {
+      const unwatch = watch(() => store.isFullScanRunning(path), (running) => {
+        if (!running) {
           stopWaiting = undefined;
           unwatch();
           resolve(store.getSize(path, true) ?? null);

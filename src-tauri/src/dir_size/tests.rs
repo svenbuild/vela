@@ -504,15 +504,18 @@ fn cancel_stops_the_in_flight_job_and_keeps_a_finished_cache_entry() {
     fs::write(&file_path, b"hello").expect("write file");
     let directory = temp_dir.path().to_string_lossy().to_string();
 
-    let cancel = AtomicBool::new(false);
-    let first = calculate_dir_size(temp_dir.path(), Some(Duration::from_secs(5)), &cancel, None);
+    let first = calculate_dir_size(
+        temp_dir.path(),
+        Some(Duration::from_secs(5)),
+        Arc::default(),
+        None,
+    );
     assert_eq!(first.status, SizeStatus::Complete);
     assert_eq!(first.size, 5);
-    let already_cancelled = AtomicBool::new(true);
     let cancelled_walk = calculate_dir_size(
         temp_dir.path(),
         Some(Duration::from_secs(5)),
-        &already_cancelled,
+        Arc::new(AtomicBool::new(true)),
         None,
     );
     assert_eq!(cancelled_walk.status, SizeStatus::Cancelled);
@@ -1010,6 +1013,20 @@ fn cache_entry() -> CacheEntry {
 }
 
 #[test]
+fn cancelled_totals_cannot_repopulate_an_invalidated_cache() {
+    let _lock = test_lock();
+    let path = unique_test_path("cancelled-publication");
+    let cancel = AtomicBool::new(false);
+    assert!(set_cached_size(&path, cache_entry(), &cancel));
+    let stale_totals = cache_entry();
+
+    cancel.store(true, Ordering::SeqCst);
+    invalidate_dir_size_cache(vec![path.clone()]);
+    assert!(!set_cached_size(&path, stale_totals, &cancel));
+    assert!(get_cached_size(&path).is_none());
+}
+
+#[test]
 fn remap_cached_path_keeps_sensitive_paths_distinct() {
     assert_eq!(
         remap_cached_path("/tmp/Notes/child", "/tmp/notes", "/tmp/Notes", false),
@@ -1046,8 +1063,8 @@ fn remap_dir_size_cache_moves_the_path_and_its_children() {
     let old_child = format!("{old_path}/child");
     let new_child = format!("{new_path}/child");
 
-    set_cached_size(&old_path, cache_entry());
-    set_cached_size(&old_child, cache_entry());
+    set_cached_size(&old_path, cache_entry(), &AtomicBool::new(false));
+    set_cached_size(&old_child, cache_entry(), &AtomicBool::new(false));
     remap_dir_size_cache(old_path.clone(), new_path.clone());
 
     assert!(get_cached_size(&old_path).is_none());
@@ -1087,6 +1104,7 @@ fn remap_dir_size_cache_lets_the_worker_finish_on_its_original_path() {
                     size: 7,
                     ..cache_entry()
                 },
+                &cancel,
             );
             dir_size_result(&worker_path, 7, SizeStatus::Complete, 1, 0, None)
         },
@@ -1123,12 +1141,7 @@ fn parent_walk_caches_each_child_folder_size() {
     fs::write(root.join("alpha/inner/y.txt"), b"4444").expect("write y");
     fs::write(root.join("beta/z.txt"), b"55555").expect("write z");
 
-    let result = calculate_dir_size(
-        root,
-        Some(Duration::from_secs(5)),
-        &AtomicBool::new(false),
-        None,
-    );
+    let result = calculate_dir_size(root, Some(Duration::from_secs(5)), Arc::default(), None);
     assert_eq!(result.status, SizeStatus::Complete);
     assert_eq!(result.size, 13);
     assert_eq!(result.file_count, 4);
@@ -1172,12 +1185,7 @@ fn timed_out_walk_is_reused_only_by_quick_requests() {
     fs::write(temp_dir.path().join("child/file.txt"), b"12345").expect("write file");
     let path = normalize_path(&temp_dir.path().to_string_lossy());
 
-    let result = calculate_dir_size(
-        temp_dir.path(),
-        Some(Duration::ZERO),
-        &AtomicBool::new(false),
-        None,
-    );
+    let result = calculate_dir_size(temp_dir.path(), Some(Duration::ZERO), Arc::default(), None);
     assert_eq!(result.status, SizeStatus::Partial);
 
     let quick = cached_dir_size_result(&path, Some(Duration::ZERO)).expect("partial cached");
@@ -1185,7 +1193,7 @@ fn timed_out_walk_is_reused_only_by_quick_requests() {
     assert!(cached_dir_size_result(&path, Some(Duration::from_secs(1))).is_none());
     assert!(cached_dir_size_result(&path, None).is_none());
 
-    let full = calculate_dir_size(temp_dir.path(), None, &AtomicBool::new(false), None);
+    let full = calculate_dir_size(temp_dir.path(), None, Arc::default(), None);
     assert_eq!(full.status, SizeStatus::Complete);
     assert_eq!(full.size, 5);
     assert_eq!(
@@ -1204,11 +1212,11 @@ fn missing_or_file_root_is_an_error_and_not_cached() {
     fs::write(&file_path, b"x").expect("write file");
     let missing_path = temp_dir.path().join("missing");
 
-    let missing = calculate_dir_size(&missing_path, None, &AtomicBool::new(false), None);
+    let missing = calculate_dir_size(&missing_path, None, Arc::default(), None);
     assert_eq!(missing.status, SizeStatus::Error);
     assert_eq!(missing.error.as_deref(), Some("Path does not exist"));
 
-    let file = calculate_dir_size(&file_path, None, &AtomicBool::new(false), None);
+    let file = calculate_dir_size(&file_path, None, Arc::default(), None);
     assert_eq!(file.status, SizeStatus::Error);
     assert!(get_cached_size(&normalize_path(&file_path.to_string_lossy())).is_none());
 }
@@ -1229,8 +1237,8 @@ fn unreadable_folders_are_counted_as_skipped() {
     fs::write(temp_dir.path().join("open.txt"), b"ab").expect("write open");
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).expect("lock folder");
 
-    let result = calculate_dir_size(temp_dir.path(), None, &AtomicBool::new(false), None);
-    let locked_result = calculate_dir_size(&locked, None, &AtomicBool::new(false), None);
+    let result = calculate_dir_size(temp_dir.path(), None, Arc::default(), None);
+    let locked_result = calculate_dir_size(&locked, None, Arc::default(), None);
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("unlock folder");
 
     assert_eq!(result.status, SizeStatus::Complete);

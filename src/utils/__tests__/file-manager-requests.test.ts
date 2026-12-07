@@ -19,6 +19,7 @@ it('normalizes the selection and queues further dialogs until the active one clo
   showFileManagerProperties(['/c/']);
   showFileManagerProperties(['/b', '/', '/a']);
   showFileManagerProperties(['/d']);
+  showFileManagerProperties(['/c/']);
   expect(propertiesRequest.value).toBe(first);
   dismissFileManagerProperties(first.id);
   expect(propertiesRequest.value?.paths).toEqual(['/c']);
