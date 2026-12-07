@@ -24,18 +24,18 @@ const forwarded = useForwardPropsEmits(props, emits);
     <DrawerOverlay />
     <DrawerContent
       v-bind="{ ...forwarded, ...$attrs }"
-      class="sigma-ui-drawer-content"
+      class="vela-ui-drawer-content"
       :class="$attrs.class"
       :style="$attrs.style"
     >
-      <div class="sigma-ui-drawer-content__handle" />
+      <div class="vela-ui-drawer-content__handle" />
       <slot />
     </DrawerContent>
   </DrawerPortal>
 </template>
 
 <style>
-.sigma-ui-drawer-content {
+.vela-ui-drawer-content {
   position: fixed;
   z-index: 50;
   bottom: 0;
@@ -50,7 +50,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   inset-inline: 0;
 }
 
-.sigma-ui-drawer-content__handle {
+.vela-ui-drawer-content__handle {
   width: 100px;
   height: 0.5rem;
   border-radius: var(--radius-full);

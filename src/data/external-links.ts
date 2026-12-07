@@ -9,7 +9,6 @@ const githubChangelogLink = `${githubRepoLink}/blob/${githubMainBranch}/CHANGELO
 const githubIssuesLink = `${githubRepoLink}/issues/`;
 const githubDiscussionsLink = `${githubRepoLink}/discussions/`;
 const githubAllReleases = `${githubRepoLink}/releases`;
-const sigmaFileManagerRepoLink = 'https://github.com/aleksey-hoffman/sigma-file-manager';
 
 export default {
   githubRepoLink,
@@ -18,5 +17,4 @@ export default {
   githubIssuesLink,
   githubDiscussionsLink,
   githubAllReleases,
-  sigmaFileManagerRepoLink,
 };

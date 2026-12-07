@@ -26,7 +26,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   <ContextMenuPortal>
     <ContextMenuContent
       v-bind="{ ...forwarded, ...$attrs }"
-      class="sigma-ui-context-menu-content"
+      class="vela-ui-context-menu-content"
       :class="$attrs.class"
     >
       <slot />
@@ -35,7 +35,7 @@ const forwarded = useForwardPropsEmits(props, emits);
 </template>
 
 <style>
-.sigma-ui-context-menu-content {
+.vela-ui-context-menu-content {
   z-index: 50;
   overflow: hidden auto;
   min-width: 8rem;
@@ -48,15 +48,15 @@ const forwarded = useForwardPropsEmits(props, emits);
   transform-origin: var(--reka-context-menu-content-transform-origin);
 }
 
-.sigma-ui-context-menu-content[data-state="open"] {
-  animation: sigma-ui-context-menu-fade-in var(--vela-dur) var(--vela-ease);
+.vela-ui-context-menu-content[data-state="open"] {
+  animation: vela-ui-context-menu-fade-in var(--vela-dur) var(--vela-ease);
 }
 
-.sigma-ui-context-menu-content[data-state="closed"] {
-  animation: sigma-ui-context-menu-fade-out var(--vela-dur) var(--vela-ease) forwards;
+.vela-ui-context-menu-content[data-state="closed"] {
+  animation: vela-ui-context-menu-fade-out var(--vela-dur) var(--vela-ease) forwards;
 }
 
-@keyframes sigma-ui-context-menu-fade-in {
+@keyframes vela-ui-context-menu-fade-in {
   from {
     opacity: 0;
     transform: translateY(calc(-1 * var(--vela-shift)));
@@ -68,7 +68,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   }
 }
 
-@keyframes sigma-ui-context-menu-fade-out {
+@keyframes vela-ui-context-menu-fade-out {
   from {
     opacity: 1;
     transform: none;

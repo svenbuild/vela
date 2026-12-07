@@ -240,7 +240,7 @@ watch(() => props.open, (isOpen) => {
 </template>
 
 <style>
-.sigma-ui-popover-content.external-clipboard-items-popover {
+.vela-ui-popover-content.external-clipboard-items-popover {
   --external-clipboard-accent: var(--warning);
 
   width: 380px;
@@ -249,7 +249,7 @@ watch(() => props.open, (isOpen) => {
   transition: opacity 0.15s ease;
 }
 
-.sigma-ui-popover-content.external-clipboard-items-popover--move {
+.vela-ui-popover-content.external-clipboard-items-popover--move {
   --external-clipboard-accent: var(--destructive);
 }
 
@@ -273,7 +273,7 @@ watch(() => props.open, (isOpen) => {
   pointer-events: none;
 }
 
-.external-clipboard-items-popover__filter-input.sigma-ui-input {
+.external-clipboard-items-popover__filter-input.vela-ui-input {
   width: 100%;
   height: 32px;
   border-color: hsl(var(--border) / 80%);
@@ -283,7 +283,7 @@ watch(() => props.open, (isOpen) => {
   padding-inline: 32px 30px;
 }
 
-.external-clipboard-items-popover__filter-input.sigma-ui-input:focus-visible {
+.external-clipboard-items-popover__filter-input.vela-ui-input:focus-visible {
   background-color: hsl(var(--background));
 }
 
@@ -298,7 +298,7 @@ watch(() => props.open, (isOpen) => {
   max-height: min(420px, 60vh);
 }
 
-.external-clipboard-items-popover__scroll-area .sigma-ui-scroll-area__viewport {
+.external-clipboard-items-popover__scroll-area .vela-ui-scroll-area__viewport {
   max-height: min(420px, 60vh);
 }
 

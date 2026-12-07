@@ -13,14 +13,14 @@ const props = defineProps<ComboboxSeparatorProps>();
 <template>
   <ComboboxSeparator
     v-bind="{ ...props, ...$attrs }"
-    :class="['sigma-ui-combobox-separator', $attrs.class]"
+    :class="['vela-ui-combobox-separator', $attrs.class]"
   >
     <slot />
   </ComboboxSeparator>
 </template>
 
 <style>
-.sigma-ui-combobox-separator {
+.vela-ui-combobox-separator {
   height: 1px;
   margin-right: -0.25rem;
   margin-left: -0.25rem;

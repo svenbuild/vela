@@ -46,8 +46,8 @@ function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {})
     },
     showHiddenFiles: false,
     folderSettings: {},
-    folderIconTheme: 'sigma',
-    fileIconTheme: 'sigma',
+    folderIconTheme: 'vela',
+    fileIconTheme: 'vela',
     listColumnVisibility: {
       kind: true,
       links: false,

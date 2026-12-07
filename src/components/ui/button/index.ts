@@ -8,24 +8,24 @@ export { default as Button } from './button.vue';
 export { default as ConfirmButton } from './confirm-button.vue';
 
 export const buttonVariants = cva(
-  'sigma-ui-button',
+  'vela-ui-button',
   {
     variants: {
       variant: {
-        default: 'sigma-ui-button--default',
-        destructive: 'sigma-ui-button--destructive',
-        outline: 'sigma-ui-button--outline',
-        secondary: 'sigma-ui-button--secondary',
-        tertiary: 'sigma-ui-button--tertiary',
-        ghost: 'sigma-ui-button--ghost',
-        link: 'sigma-ui-button--link',
+        default: 'vela-ui-button--default',
+        destructive: 'vela-ui-button--destructive',
+        outline: 'vela-ui-button--outline',
+        secondary: 'vela-ui-button--secondary',
+        tertiary: 'vela-ui-button--tertiary',
+        ghost: 'vela-ui-button--ghost',
+        link: 'vela-ui-button--link',
       },
       size: {
-        default: 'sigma-ui-button--size-default',
-        xs: 'sigma-ui-button--size-xs',
-        sm: 'sigma-ui-button--size-sm',
-        lg: 'sigma-ui-button--size-lg',
-        icon: 'sigma-ui-button--size-icon',
+        default: 'vela-ui-button--size-default',
+        xs: 'vela-ui-button--size-xs',
+        sm: 'vela-ui-button--size-sm',
+        lg: 'vela-ui-button--size-lg',
+        icon: 'vela-ui-button--size-icon',
       },
     },
     defaultVariants: {

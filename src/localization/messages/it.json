@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "è un'app di file manager libera, open source, avanzata e moderna, con licenza GNU GPLv3 o successiva.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Basato su {project} di Aleksey Hoffman."
+    "basedOn": "Basato su {project} di Aleksey Hoffman.",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "px"

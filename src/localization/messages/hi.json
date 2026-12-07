@@ -1,9 +1,10 @@
 {
   "app": {
     "name": "Vela",
-    "description": "एक मुफ़्त, खुला स्रोत, उन्नत, आधुनिक फ़ाइल प्रबंधक ऐप है, जो GNU GPLv3 या उसके बाद के संस्करण के तहत लाइसेंस प्राप्त है।",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
-    "basedOn": "Aleksey Hoffman के {project} पर आधारित।"
+    "basedOn": "Aleksey Hoffman के {project} पर आधारित।",
+    "legalNotices": "Legal notices",
+    "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
   "units": {
     "px": "पिक्सल"

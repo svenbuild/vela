@@ -1298,7 +1298,7 @@ function restoreAddressBarInputFocusAfterScrollbarPointerDown(event: PointerEven
 
   if (
     !(pointerTarget instanceof Element)
-    || !pointerTarget.closest('.sigma-ui-scroll-area-scrollbar')
+    || !pointerTarget.closest('.vela-ui-scroll-area-scrollbar')
   ) {
     return;
   }
@@ -1349,12 +1349,12 @@ defineExpose({
     <ScrollAreaRoot
       v-bind="pathEditorYieldMarkerBindings"
       type="auto"
-      class="sigma-ui-scroll-area address-bar-editor__scroll-root"
+      class="vela-ui-scroll-area address-bar-editor__scroll-root"
       @pointerdown.capture="restoreAddressBarInputFocusAfterScrollbarPointerDown"
     >
       <ScrollAreaViewport
         :ref="suggestionVirtualList.setScrollViewportRef"
-        class="sigma-ui-scroll-area__viewport address-bar-editor__viewport"
+        class="vela-ui-scroll-area__viewport address-bar-editor__viewport"
         @scroll.passive="suggestionVirtualList.handleScroll"
       >
         <div
@@ -1477,25 +1477,25 @@ defineExpose({
 </template>
 
 <style>
-.sigma-ui-dialog-overlay:has(+ .sigma-ui-command-dialog .address-bar-editor__scroll-root) {
+.vela-ui-dialog-overlay:has(+ .vela-ui-command-dialog .address-bar-editor__scroll-root) {
   backdrop-filter: none;
   background-color: transparent;
   pointer-events: none;
 }
 
-.sigma-ui-command-dialog:has(.address-bar-editor__scroll-root) {
+.vela-ui-command-dialog:has(.address-bar-editor__scroll-root) {
   width: 90vw;
   max-width: 860px;
   height: 86vh;
 }
 
 @media (width >= 900px) {
-  .sigma-ui-command-dialog:has(.address-bar-editor__scroll-root) {
+  .vela-ui-command-dialog:has(.address-bar-editor__scroll-root) {
     width: 65vw;
   }
 }
 
-.sigma-ui-command-dialog:has(.address-bar-editor__scroll-root) .sigma-ui-command-dialog__command {
+.vela-ui-command-dialog:has(.address-bar-editor__scroll-root) .vela-ui-command-dialog__command {
   min-height: 0;
 }
 

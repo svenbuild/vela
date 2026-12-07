@@ -86,7 +86,7 @@ function syncQuickViewStripViewportRef() {
   const instance = stripScrollAreaRef.value as unknown as ComponentPublicInstance | null;
   const rawElement = instance && '$el' in instance ? instance.$el : null;
   const root = rawElement instanceof HTMLElement ? rawElement : null;
-  stripScrollViewportRef.value = root?.querySelector<HTMLElement>('.sigma-ui-scroll-area__viewport') ?? null;
+  stripScrollViewportRef.value = root?.querySelector<HTMLElement>('.vela-ui-scroll-area__viewport') ?? null;
 }
 
 watch([stripScrollAreaRef, () => resolvedSiblingPaths.value.length], () => {
@@ -473,7 +473,7 @@ watch(
 );
 
 function getScrollViewportFromPane(pane: HTMLElement | null): HTMLElement | null {
-  return pane?.querySelector('.sigma-ui-scroll-area__viewport') ?? null;
+  return pane?.querySelector('.vela-ui-scroll-area__viewport') ?? null;
 }
 
 function getTextEditorScrollViewport(): HTMLElement | null {
@@ -1551,7 +1551,7 @@ onUnmounted(() => {
   flex: 1 1 0;
 }
 
-.quick-view__text-scroll :deep(.sigma-ui-scroll-area__viewport) {
+.quick-view__text-scroll :deep(.vela-ui-scroll-area__viewport) {
   max-height: 100%;
   overflow-anchor: none;
 }
@@ -1637,7 +1637,7 @@ onUnmounted(() => {
   height: 92px;
 }
 
-.quick-view__strip-scroll :deep(.sigma-ui-scroll-area__viewport > div) {
+.quick-view__strip-scroll :deep(.vela-ui-scroll-area__viewport > div) {
   width: max-content;
   max-width: none;
 }

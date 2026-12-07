@@ -430,7 +430,7 @@ describe('migrateUserSettingsStorage', () => {
     expect(modifiedStorage.values.get('navigator.grouping')).toBe('modified');
   });
 
-  it('moves the old Sigma font into the Appearance interface font at schema version 32', async () => {
+  it('moves the old single font into the Appearance interface font at schema version 32', async () => {
     const storage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 31,
       'text.font': 'Inter',
@@ -570,7 +570,7 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.values.get('navigator.viewMode')).toBe('tiles');
   });
 
-  it('maps Sigma list and grid layouts to Details and Large icons', () => {
+  it('maps the old list and grid layouts to Details and Large icons', () => {
     expect(getViewModeFromLegacyLayout('list')).toBe('details');
     expect(getViewModeFromLegacyLayout('compact-list')).toBe('details');
     expect(getViewModeFromLegacyLayout('grid')).toBe('largeIcons');
