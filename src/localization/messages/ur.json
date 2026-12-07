@@ -3,8 +3,8 @@
     "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Aleksey Hoffman کے {project} پر مبنی۔",
-    "legalNotices": "Legal notices",
-    "license": "Licensed under GNU GPLv3 or later, without any warranty."
+    "legalNotices": "قانونی اطلاعات",
+    "license": "GNU GPLv3 یا بعد کے ورژن کے تحت لائسنس یافتہ، بغیر کسی ضمانت کے۔"
   },
   "units": {
     "px": "px"
