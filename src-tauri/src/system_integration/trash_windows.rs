@@ -17,7 +17,7 @@ use trash::{os_limited, TrashItem};
 use windows::{
     core::{implement, HRESULT, HSTRING, PCWSTR},
     Win32::{
-        Foundation::{ERROR_NOT_READY, FVE_E_LOCKED_VOLUME, HWND, STATUS_FVE_LOCKED_VOLUME, S_OK},
+        Foundation::{ERROR_NOT_READY, FVE_E_LOCKED_VOLUME, HWND, STATUS_FVE_LOCKED_VOLUME},
         Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
         System::{
             Com::{
@@ -320,12 +320,12 @@ impl IFileOperationProgressSink_Impl for DeleteOutcome_Impl {
 fn queue_purge(
     operation: &IFileOperation,
     item: TrashItem,
-) -> Result<Arc<Mutex<Option<HRESULT>>>, String> {
+) -> Result<(Arc<Mutex<Option<HRESULT>>>, PathBuf), String> {
     let path = payload_path(&item).map_err(|error| error.to_string())?;
     if recycle_payload_name(&path).is_none() {
         return Err(ITEM_MISSING.into());
     }
-    fs::symlink_metadata(path).map_err(|error| {
+    fs::symlink_metadata(&path).map_err(|error| {
         if error.kind() == ErrorKind::NotFound {
             ITEM_MISSING.into()
         } else {
@@ -336,7 +336,7 @@ fn queue_purge(
     let status = Arc::new(Mutex::new(None));
     let sink: IFileOperationProgressSink = DeleteOutcome(Arc::clone(&status)).into();
     unsafe { operation.DeleteItem(&item, &sink) }.map_err(|error| error.to_string())?;
-    Ok(status)
+    Ok((status, path))
 }
 
 fn purge(
@@ -366,12 +366,15 @@ fn purge(
         .into_iter()
         .map(|(id, status)| {
             let message = match status {
-                Ok(status) => match *status.lock().unwrap() {
-                    Some(S_OK) => return TrashMutationResult::done(id, Vec::new()),
-                    Some(code) if code.is_err() => {
-                        windows::core::Error::from_hresult(code).to_string()
+                Ok((status, path)) => match *status.lock().unwrap() {
+                    // The Shell reports other success codes than S_OK for Recycle Bin items.
+                    Some(code) if code.is_ok() => return TrashMutationResult::done(id, Vec::new()),
+                    Some(code) => windows::core::Error::from_hresult(code).to_string(),
+                    // Without a per-item report, a finished batch whose payload is gone deleted it.
+                    None if batch_error.is_none() && fs::symlink_metadata(&path).is_err() => {
+                        return TrashMutationResult::done(id, Vec::new())
                     }
-                    _ => batch_error
+                    None => batch_error
                         .as_ref()
                         .map(ToString::to_string)
                         .unwrap_or_else(|| "The Recycle Bin item was not deleted".into()),
