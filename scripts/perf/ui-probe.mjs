@@ -15,8 +15,6 @@ const base = `http://127.0.0.1:${port}`;
 const nativeDriver = process.env.PERF_NATIVE_DRIVER || 'WebKitWebDriver';
 const tauriDriver = process.env.PERF_TAURI_DRIVER || path.join(os.homedir(), '.cargo/bin/tauri-driver');
 const only = process.env.PERF_ONLY ? process.env.PERF_ONLY.split(',') : null;
-// PERF_QUICK=1 runs only startup, the 10k folder, the media folders and the resource probes.
-const quick = process.env.PERF_QUICK === '1';
 
 function report(name, data) {
   console.log(JSON.stringify({ name, ...data }));
@@ -245,25 +243,10 @@ return crumbs && crumbs.getAttribute('data-e2e-current-path') === ${JSON.stringi
   && !document.querySelector('[data-e2e-root="file-browser-loading"]')
   && !!document.querySelector('${ENTRY}');`;
 
-async function openFolder(name, target, quietMs) {
+async function openFolder(name, target) {
   const selector = `${ENTRY}[data-entry-path="${target}"]`;
   await waitFor(`return !!document.querySelector(${JSON.stringify(selector)})`);
-  await measure(name, () => pointer(selector, 2), { condition: listed(target), quietMs });
-}
-
-// Photos scroll in large icons; Videos shows whether making the first video thumbnail
-// blocks the page (longest frame while the thumbnails load).
-async function mediaSuite(home) {
-  for (const [name, folder] of [['Photos', 'photos'], ['Videos', 'videos']]) {
-    const target = path.join(home, name);
-    // Without PERF_MEDIA the folders are missing or empty; an empty one never lists an entry.
-    if (!fs.existsSync(target) || fs.readdirSync(target).length === 0) continue;
-    await keys(KEY.ctrl, KEY.shift, '2');
-    await openFolder(`open ${folder}`, target, 6000);
-    if (folder === 'photos') await scroll(`scroll ${folder}`);
-    await measure(`up from ${folder}`, () => keys(KEY.alt, KEY.up), { condition: listed(home) });
-  }
-  await keys(KEY.ctrl, KEY.shift, '6');
+  await measure(name, () => pointer(selector, 2), { condition: listed(target) });
 }
 
 async function scroll(name) {
@@ -401,20 +384,8 @@ try {
   await keys(KEY.ctrl, KEY.shift, '6');
   await waitFor('return !!document.querySelector(".file-browser-list-view__entry")');
 
-  if (!quick) await everydaySuite(home);
+  await everydaySuite(home);
   await folderSuite('10k', path.join(home, 'fixture10k'));
-  await mediaSuite(home);
-  if (!quick) await fullSuite(home);
-  await resources();
-}
-finally {
-  if (session) {
-    await wd('DELETE', `/session/${session}`).catch(() => {});
-  }
-  driver.kill();
-}
-
-async function fullSuite(home) {
   await folderSuite('100k', path.join(home, 'fixture'));
 
   await measure('new tab', () => keys(KEY.ctrl, 't'));
@@ -456,9 +427,7 @@ const invoke = window.__TAURI_INTERNALS__.invoke;
       report(name, await runAsync(IPC, [command, args]));
     }
   }
-}
 
-async function resources() {
   // Resources after use: lists were scrolled, panes split and searches run.
   if (!only || only.includes('idle')) {
     const app = spawnSync('pgrep', ['-f', '-o', `^${bin}`], { encoding: 'utf8' }).stdout.trim();
@@ -471,6 +440,12 @@ async function resources() {
       report(`after use ${mode[0]}`, { total: lines.find(line => line.startsWith('TOTAL')) ?? output, detail: lines.slice(0, 16) });
     }
   }
+}
+finally {
+  if (session) {
+    await wd('DELETE', `/session/${session}`).catch(() => {});
+  }
+  driver.kill();
 }
 
 async function waitFor0() {

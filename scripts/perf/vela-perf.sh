@@ -53,15 +53,15 @@ start_xvfb() {
   printf '%s\n' "$fixture_home" >"$profile/home"
   printf '%s\n' "$display" >"$profile/display"
   trap 'stop "$profile"' EXIT
-  # No -displayfd: it can pick display :0 of the desktop session when that has a stale lock.
-  setsid Xvfb "$display" -screen 0 1600x1000x24 -noreset -nolisten tcp >"$profile/xvfb.log" 2>&1 &
+  setsid Xvfb "$display" -screen 0 1600x1000x24 -noreset -nolisten tcp -displayfd 3 \
+    3>"$profile/xvfb.ready" >"$profile/xvfb.log" 2>&1 &
   echo $! >"$profile/xvfb.pid"
   for _ in $(seq 100); do
-    [[ -S /tmp/.X11-unix/X${display#:} ]] && break
+    [[ -s "$profile/xvfb.ready" ]] && break
     kill -0 "$(cat "$profile/xvfb.pid")"
     sleep 0.05
   done
-  [[ -S /tmp/.X11-unix/X${display#:} ]]
+  [[ $(cat "$profile/xvfb.ready") = "${display#:}" ]]
 }
 
 case $1 in
