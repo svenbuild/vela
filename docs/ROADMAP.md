@@ -108,7 +108,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Windows installer | done | release workflow |
 | README with screenshots | done | screenshots and demo from an isolated X11 session |
 | All 17 languages complete | done | `npm run check-i18n` lists no untranslated keys |
-| Release 1.0 on GitHub | todo | |
+| Release 1.0 on GitHub | done | version 1.0.0, release workflow |
 | Vela as default file manager on the owner's PC | todo | |
 
 ## Performance
