@@ -60,6 +60,8 @@ const updateInfo = ref<UpdateInfo | null>(null);
 const lastCheckError = ref<string | null>(null);
 const currentVersion = ref<string>('');
 const isInitialized = ref(false);
+const isDownloading = ref(false);
+const installedVersion = ref<string | null>(null);
 
 let checkIntervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -169,9 +171,11 @@ export function useAppUpdater() {
   }
 
   async function runInstallerDownload(info: UpdateInfo, toastId: string) {
-    if (!info.installerDownloadUrl || !info.installerFileName) {
+    if (!info.installerDownloadUrl || !info.installerFileName || isDownloading.value) {
       return;
     }
+
+    isDownloading.value = true;
 
     let pendingPlaceholderProgress = 0;
     let downloadedBytes: number | null = null;
@@ -244,15 +248,30 @@ export function useAppUpdater() {
 
       unlistenProgress();
       clearInterval(placeholderInterval);
+      isDownloading.value = false;
+
+      if (downloaded.replacedRunningApp) {
+        installedVersion.value = info.latestVersion;
+      }
 
       showUpdateToast(info, { downloaded });
     }
     catch (error) {
       unlistenProgress();
       clearInterval(placeholderInterval);
+      isDownloading.value = false;
       const message = error instanceof Error ? error.message : String(error);
       toast.error(`${t('notifications.downloadInstallerFailed')}: ${message}`);
       showUpdateToast(info);
+    }
+  }
+
+  async function restartApp() {
+    try {
+      await invoke('restart_app');
+    }
+    catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -281,14 +300,7 @@ export function useAppUpdater() {
             title: `${t('notifications.updateInstalled')}: v${info.latestVersion}`,
             description: t('notifications.restartToFinishUpdate'),
             actionText: t('notifications.restartNow'),
-            onAction: async () => {
-              try {
-                await invoke('restart_app');
-              }
-              catch (error) {
-                toast.error(error instanceof Error ? error.message : String(error));
-              }
-            },
+            onAction: restartApp,
             onDismiss: dismissThisToast,
           },
         },
@@ -445,6 +457,9 @@ export function useAppUpdater() {
     lastCheckError,
     currentVersion,
     isCooldownActive,
+    isDownloading,
+    installedVersion,
+    restartApp,
     checkForUpdates,
     downloadReleaseInstaller,
     notifyUpdateAvailable: showUpdateToast,

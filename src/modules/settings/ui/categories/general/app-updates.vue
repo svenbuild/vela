@@ -28,6 +28,9 @@ const {
   updateInfo,
   lastCheckError,
   currentVersion,
+  isDownloading,
+  installedVersion,
+  restartApp,
   checkForUpdates,
   downloadReleaseInstaller,
   notifyUpdateAvailable,
@@ -159,8 +162,19 @@ async function handleUpdateAcquireAction() {
         </Button>
 
         <Button
-          v-if="updateAvailable && updateInfo"
+          v-if="updateInfo && installedVersion === updateInfo.latestVersion"
           variant="secondary"
+          size="xs"
+          @click="restartApp"
+        >
+          <ArrowUpCircleIcon :size="16" />
+          {{ t('notifications.restartNow') }}
+        </Button>
+
+        <Button
+          v-else-if="updateAvailable && updateInfo"
+          variant="secondary"
+          :disabled="isDownloading"
           size="xs"
           @click="handleUpdateAcquireAction"
         >

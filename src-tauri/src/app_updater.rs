@@ -7,6 +7,7 @@ use std::io::Write;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use crate::utils::unique_path_with_index;
@@ -513,6 +514,26 @@ fn running_appimage_to_replace() -> Option<PathBuf> {
     }
 }
 
+/// Only one update download at a time: two would share the `.part` file next to the target.
+static UPDATE_DOWNLOAD_RUNNING: AtomicBool = AtomicBool::new(false);
+
+struct UpdateDownloadSlot;
+
+impl UpdateDownloadSlot {
+    fn acquire() -> Result<Self, String> {
+        UPDATE_DOWNLOAD_RUNNING
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map(|_| UpdateDownloadSlot)
+            .map_err(|_| "An update download is already running".to_string())
+    }
+}
+
+impl Drop for UpdateDownloadSlot {
+    fn drop(&mut self) {
+        UPDATE_DOWNLOAD_RUNNING.store(false, Ordering::Release);
+    }
+}
+
 const MAX_RELEASE_REDIRECTS: usize = 10;
 
 fn should_follow_release_redirect(url: &str, previous_hops: usize) -> bool {
@@ -694,6 +715,7 @@ pub async fn download_release_installer(
         return Err("Installer download is not available for this distribution.".to_string());
     }
 
+    let _download_slot = UpdateDownloadSlot::acquire()?;
     let validated_url = validate_github_release_download_url(&download_url)?;
     let checksums_url = checksums_url
         .ok_or_else(|| format!("The release has no {} file", CHECKSUMS_ASSET_NAME))?;
@@ -1111,6 +1133,14 @@ mod tests {
         );
         assert_eq!(find_sha256_for_file(&sums, "Vela-1.0.0-linux.deb"), None);
         assert_eq!(find_sha256_for_file("xyz  Vela.AppImage", "Vela.AppImage"), None);
+    }
+
+    #[test]
+    fn only_one_update_download_runs_at_a_time() {
+        let slot = UpdateDownloadSlot::acquire().expect("first download");
+        assert!(UpdateDownloadSlot::acquire().is_err());
+        drop(slot);
+        assert!(UpdateDownloadSlot::acquire().is_ok());
     }
 
     #[test]
