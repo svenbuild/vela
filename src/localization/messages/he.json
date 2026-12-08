@@ -949,7 +949,11 @@
     "redoFailed": "לא ניתן לבצע שוב",
     "fileInUse": "הקובץ בשימוש או שהגישה נדחתה",
     "fileInUseNamed": "הקובץ בשימוש או שהגישה נדחתה: {name}",
-    "updateThroughPackageManager": "עדכנו את Vela דרך מנהל החבילות שלכם."
+    "updateThroughPackageManager": "עדכנו את Vela דרך מנהל החבילות שלכם.",
+    "updateInstalled": "העדכון הותקן",
+    "restartToFinishUpdate": "הפעילו מחדש את Vela כדי להשתמש בגרסה החדשה.",
+    "restartNow": "הפעלה מחדש עכשיו",
+    "appImageFolderNotWritable": "התיקייה של ה-AppImage הפועל אינה ניתנת לכתיבה, ולכן העדכון נשמר בהורדות. סגרו את Vela והחליפו את ה-AppImage הישן בקובץ זה."
   },
   "contextMenus": {
     "dirItem": {

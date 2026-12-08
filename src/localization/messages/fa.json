@@ -911,7 +911,11 @@
     "redoFailed": "انجام دوباره ممکن نشد",
     "fileInUse": "فایل در حال استفاده است یا دسترسی رد شد",
     "fileInUseNamed": "فایل در حال استفاده است یا دسترسی رد شد: {name}",
-    "updateThroughPackageManager": "Vela را از طریق مدیر بسته خود به‌روزرسانی کنید."
+    "updateThroughPackageManager": "Vela را از طریق مدیر بسته خود به‌روزرسانی کنید.",
+    "updateInstalled": "به‌روزرسانی نصب شد",
+    "restartToFinishUpdate": "برای استفاده از نسخهٔ جدید، Vela را دوباره راه‌اندازی کنید.",
+    "restartNow": "اکنون راه‌اندازی مجدد",
+    "appImageFolderNotWritable": "پوشهٔ AppImage در حال اجرا قابل نوشتن نیست، بنابراین به‌روزرسانی در دانلودها ذخیره شد. Vela را ببندید و AppImage قدیمی را با این فایل جایگزین کنید."
   },
   "contextMenus": {
     "dirItem": {

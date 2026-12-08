@@ -949,7 +949,11 @@
     "redoFailed": "دوبارہ نہیں کیا جا سکا",
     "fileInUse": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی",
     "fileInUseNamed": "فائل استعمال میں ہے یا رسائی مسترد کر دی گئی: {name}",
-    "updateThroughPackageManager": "Vela کو اپنے پیکیج مینیجر کے ذریعے اپ ڈیٹ کریں۔"
+    "updateThroughPackageManager": "Vela کو اپنے پیکیج مینیجر کے ذریعے اپ ڈیٹ کریں۔",
+    "updateInstalled": "اپ ڈیٹ انسٹال ہو گئی",
+    "restartToFinishUpdate": "نیا ورژن استعمال کرنے کے لیے Vela دوبارہ شروع کریں۔",
+    "restartNow": "ابھی دوبارہ شروع کریں",
+    "appImageFolderNotWritable": "چلنے والی AppImage کا فولڈر قابلِ تحریر نہیں ہے، اس لیے اپ ڈیٹ ڈاؤن لوڈز میں محفوظ کی گئی۔ Vela بند کریں اور پرانی AppImage کو اس فائل سے بدل دیں۔"
   },
   "contextMenus": {
     "dirItem": {

@@ -916,7 +916,11 @@
     "redoFailed": "Wiederholen nicht möglich",
     "fileInUse": "Die Datei wird verwendet oder der Zugriff wurde verweigert",
     "fileInUseNamed": "Die Datei wird verwendet oder der Zugriff wurde verweigert: {name}",
-    "updateThroughPackageManager": "Aktualisieren Sie Vela über Ihren Paketmanager."
+    "updateThroughPackageManager": "Aktualisieren Sie Vela über Ihren Paketmanager.",
+    "updateInstalled": "Update installiert",
+    "restartToFinishUpdate": "Starten Sie Vela neu, um die neue Version zu verwenden.",
+    "restartNow": "Jetzt neu starten",
+    "appImageFolderNotWritable": "Der Ordner des laufenden AppImage ist nicht beschreibbar, daher wurde das Update unter Downloads gespeichert. Beenden Sie Vela und ersetzen Sie das alte AppImage durch diese Datei."
   },
   "contextMenus": {
     "dirItem": {

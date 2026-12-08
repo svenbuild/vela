@@ -455,6 +455,7 @@ pub fn run() {
             default_file_manager::set_default_file_manager,
             app_updater::check_for_updates,
             app_updater::download_release_installer,
+            app_updater::restart_app,
             app_updater::app_updates_managed_externally,
             webview_compositing::webview_compositing_disabled,
             system_tray::update_tray_shortcut,

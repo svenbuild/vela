@@ -949,7 +949,11 @@
     "redoFailed": "Չհաջողվեց կրկնել",
     "fileInUse": "Ֆայլն օգտագործվում է կամ մուտքը մերժված է",
     "fileInUseNamed": "Ֆայլն օգտագործվում է կամ մուտքը մերժված է՝ {name}",
-    "updateThroughPackageManager": "Թարմացրեք Vela-ն ձեր փաթեթների կառավարչի միջոցով։"
+    "updateThroughPackageManager": "Թարմացրեք Vela-ն ձեր փաթեթների կառավարչի միջոցով։",
+    "updateInstalled": "Թարմացումը տեղադրված է",
+    "restartToFinishUpdate": "Վերագործարկեք Vela-ն՝ նոր տարբերակն օգտագործելու համար։",
+    "restartNow": "Վերագործարկել հիմա",
+    "appImageFolderNotWritable": "Աշխատող AppImage-ի թղթապանակը գրելի չէ, ուստի թարմացումը պահվեց Ներբեռնումներում։ Փակեք Vela-ն և հին AppImage-ը փոխարինեք այս ֆայլով։"
   },
   "contextMenus": {
     "dirItem": {

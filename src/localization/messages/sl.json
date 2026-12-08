@@ -949,7 +949,11 @@
     "redoFailed": "Uveljavitve ni bilo mogoče ponoviti",
     "fileInUse": "Datoteka je v uporabi ali pa je dostop zavrnjen",
     "fileInUseNamed": "Datoteka je v uporabi ali pa je dostop zavrnjen: {name}",
-    "updateThroughPackageManager": "Posodobite Vela prek upravitelja paketov."
+    "updateThroughPackageManager": "Posodobite Vela prek upravitelja paketov.",
+    "updateInstalled": "Posodobitev nameščena",
+    "restartToFinishUpdate": "Znova zaženite Vela za uporabo nove različice.",
+    "restartNow": "Znova zaženi zdaj",
+    "appImageFolderNotWritable": "Mapa zagnanega AppImage ni zapisljiva, zato je bila posodobitev shranjena v Prenose. Zaprite Vela in staro AppImage zamenjajte s to datoteko."
   },
   "contextMenus": {
     "dirItem": {

@@ -916,7 +916,11 @@
     "redoFailed": "Không thể làm lại",
     "fileInUse": "Tệp đang được sử dụng hoặc bị từ chối truy cập",
     "fileInUseNamed": "Tệp đang được sử dụng hoặc bị từ chối truy cập: {name}",
-    "updateThroughPackageManager": "Hãy cập nhật Vela qua trình quản lý gói của bạn."
+    "updateThroughPackageManager": "Hãy cập nhật Vela qua trình quản lý gói của bạn.",
+    "updateInstalled": "Đã cài đặt bản cập nhật",
+    "restartToFinishUpdate": "Khởi động lại Vela để dùng phiên bản mới.",
+    "restartNow": "Khởi động lại ngay",
+    "appImageFolderNotWritable": "Thư mục của AppImage đang chạy không ghi được, nên bản cập nhật đã được lưu vào Tải xuống. Hãy đóng Vela và thay AppImage cũ bằng tệp này."
   },
   "contextMenus": {
     "dirItem": {

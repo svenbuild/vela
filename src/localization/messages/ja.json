@@ -916,7 +916,11 @@
     "redoFailed": "やり直せませんでした",
     "fileInUse": "ファイルが使用中か、アクセスが拒否されました",
     "fileInUseNamed": "ファイルが使用中か、アクセスが拒否されました: {name}",
-    "updateThroughPackageManager": "パッケージマネージャーで Vela を更新してください。"
+    "updateThroughPackageManager": "パッケージマネージャーで Vela を更新してください。",
+    "updateInstalled": "アップデートをインストールしました",
+    "restartToFinishUpdate": "新しいバージョンを使うには Vela を再起動してください。",
+    "restartNow": "今すぐ再起動",
+    "appImageFolderNotWritable": "実行中の AppImage のフォルダーに書き込めないため、アップデートはダウンロードに保存しました。Vela を閉じて、古い AppImage をこのファイルに置き換えてください。"
   },
   "contextMenus": {
     "dirItem": {

@@ -916,7 +916,11 @@
     "redoFailed": "Impossible de rétablir",
     "fileInUse": "Le fichier est utilisé ou l'accès est refusé",
     "fileInUseNamed": "Le fichier est utilisé ou l'accès est refusé : {name}",
-    "updateThroughPackageManager": "Mettez à jour Vela avec votre gestionnaire de paquets."
+    "updateThroughPackageManager": "Mettez à jour Vela avec votre gestionnaire de paquets.",
+    "updateInstalled": "Mise à jour installée",
+    "restartToFinishUpdate": "Redémarrez Vela pour utiliser la nouvelle version.",
+    "restartNow": "Redémarrer maintenant",
+    "appImageFolderNotWritable": "Le dossier de l'AppImage en cours n'est pas accessible en écriture, la mise à jour a donc été enregistrée dans Téléchargements. Fermez Vela et remplacez l'ancienne AppImage par ce fichier."
   },
   "contextMenus": {
     "dirItem": {

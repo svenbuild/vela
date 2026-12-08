@@ -916,7 +916,11 @@
     "redoFailed": "Não foi possível refazer",
     "fileInUse": "O arquivo está em uso ou o acesso foi negado",
     "fileInUseNamed": "O arquivo está em uso ou o acesso foi negado: {name}",
-    "updateThroughPackageManager": "Atualize o Vela pelo seu gerenciador de pacotes."
+    "updateThroughPackageManager": "Atualize o Vela pelo seu gerenciador de pacotes.",
+    "updateInstalled": "Atualização instalada",
+    "restartToFinishUpdate": "Reinicie o Vela para usar a nova versão.",
+    "restartNow": "Reiniciar agora",
+    "appImageFolderNotWritable": "A pasta do AppImage em execução não permite gravação, então a atualização foi salva em Downloads. Feche o Vela e substitua o AppImage antigo por este arquivo."
   },
   "contextMenus": {
     "dirItem": {

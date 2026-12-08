@@ -37,6 +37,12 @@ interface UpdateCheckResult {
   releaseUrl: string;
   installerDownloadUrl: string | null;
   installerFileName: string | null;
+  checksumsDownloadUrl: string | null;
+}
+
+interface DownloadedUpdate {
+  path: string;
+  replacedRunningApp: boolean;
 }
 
 export interface UpdateInfo {
@@ -45,6 +51,7 @@ export interface UpdateInfo {
   releaseUrl: string;
   installerDownloadUrl: string | null;
   installerFileName: string | null;
+  checksumsDownloadUrl: string | null;
 }
 
 const isChecking = ref(false);
@@ -132,6 +139,7 @@ export function useAppUpdater() {
           releaseUrl: result.releaseUrl,
           installerDownloadUrl: result.installerDownloadUrl ?? null,
           installerFileName: result.installerFileName ?? null,
+          checksumsDownloadUrl: result.checksumsDownloadUrl ?? null,
         };
 
         updateAvailable.value = true;
@@ -227,16 +235,17 @@ export function useAppUpdater() {
     }, 200);
 
     try {
-      const downloadedPath = await invoke<string>('download_release_installer', {
+      const downloaded = await invoke<DownloadedUpdate>('download_release_installer', {
         downloadUrl: info.installerDownloadUrl,
         fileName: info.installerFileName,
+        checksumsUrl: info.checksumsDownloadUrl,
         progressEventId: toastId,
       });
 
       unlistenProgress();
       clearInterval(placeholderInterval);
 
-      showUpdateToast(info, { downloadedPath });
+      showUpdateToast(info, { downloaded });
     }
     catch (error) {
       unlistenProgress();
@@ -255,19 +264,48 @@ export function useAppUpdater() {
     toast.dismiss(toastIdForUpdateNotification(updateInfo.value.latestVersion));
   }
 
-  function showUpdateToast(info: UpdateInfo, options?: { downloadedPath?: string }) {
+  function showUpdateToast(info: UpdateInfo, options?: { downloaded?: DownloadedUpdate }) {
     const toastId = toastIdForUpdateNotification(info.latestVersion);
-    const downloadedPath = options?.downloadedPath;
+    const downloaded = options?.downloaded;
 
     function dismissThisToast() {
       toast.dismiss(toastId);
     }
 
-    if (downloadedPath) {
+    if (downloaded?.replacedRunningApp) {
+      toast.custom(markRaw(ToastStatic), {
+        id: toastId,
+        duration: Infinity,
+        componentProps: {
+          data: {
+            title: `${t('notifications.updateInstalled')}: v${info.latestVersion}`,
+            description: t('notifications.restartToFinishUpdate'),
+            actionText: t('notifications.restartNow'),
+            onAction: async () => {
+              try {
+                await invoke('restart_app');
+              }
+              catch (error) {
+                toast.error(error instanceof Error ? error.message : String(error));
+              }
+            },
+            onDismiss: dismissThisToast,
+          },
+        },
+      });
+      return;
+    }
+
+    if (downloaded) {
+      const downloadedPath = downloaded.path;
       const savedName = fileBaseNameFromPath(downloadedPath);
-      const portableUpdateHint = platformStore.isPortable
-        ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
-        : '';
+      // On Linux only an AppImage downloads updates, and it saves to Downloads
+      // only when its own folder is not writable.
+      const placementHint = platformStore.isLinux
+        ? `\n${t('notifications.appImageFolderNotWritable')}`
+        : platformStore.isPortable
+          ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
+          : '';
       toast.custom(markRaw(ToastStatic), {
         id: toastId,
         duration: Infinity,
@@ -278,7 +316,7 @@ export function useAppUpdater() {
             description:
               `${t('currentVersion')}: v${info.currentVersion}\n`
               + t('notifications.installerSavedAs', { name: savedName })
-              + portableUpdateHint,
+              + placementHint,
             actionText: t('openWith.open'),
             onAction: async () => {
               try {

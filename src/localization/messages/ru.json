@@ -949,7 +949,11 @@
     "redoFailed": "Не удалось повторить",
     "fileInUse": "Файл используется или доступ запрещён",
     "fileInUseNamed": "Файл используется или доступ запрещён: {name}",
-    "updateThroughPackageManager": "Обновите Vela через менеджер пакетов."
+    "updateThroughPackageManager": "Обновите Vela через менеджер пакетов.",
+    "updateInstalled": "Обновление установлено",
+    "restartToFinishUpdate": "Перезапустите Vela, чтобы использовать новую версию.",
+    "restartNow": "Перезапустить сейчас",
+    "appImageFolderNotWritable": "Папка запущенного AppImage недоступна для записи, поэтому обновление сохранено в «Загрузки». Закройте Vela и замените старый AppImage этим файлом."
   },
   "contextMenus": {
     "dirItem": {

@@ -13,11 +13,17 @@ use crate::utils::unique_path_with_index;
 use futures_util::StreamExt;
 use serde::Serialize;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use tauri::Emitter;
 
 const GITHUB_RELEASES_API_URL: &str =
     "https://api.github.com/repos/svenbuild/vela/releases?per_page=100";
 const MAX_INSTALLER_DOWNLOAD_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_CHECKSUMS_BYTES: u64 = 64 * 1024;
+const CHECKSUMS_ASSET_NAME: &str = "SHA256SUMS";
+/// Debug builds only: a fake release feed (GitHub API shaped JSON) for end to end update tests.
+#[cfg(debug_assertions)]
+const RELEASES_URL_OVERRIDE_ENV: &str = "VELA_DEBUG_RELEASES_URL";
 const CONNECT_TIMEOUT_SECS: u64 = 5;
 const UPDATE_CHECK_TIMEOUT_SECS: u64 = 10;
 #[cfg(any(target_os = "windows", test))]
@@ -35,6 +41,15 @@ pub struct UpdateCheckResult {
     pub release_url: String,
     pub installer_download_url: Option<String>,
     pub installer_file_name: Option<String>,
+    pub checksums_download_url: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadedUpdate {
+    pub path: String,
+    /// The running AppImage was replaced; a restart starts the new version.
+    pub replaced_running_app: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -189,9 +204,24 @@ fn is_private_ip_address(ip_address: &std::net::IpAddr) -> bool {
     }
 }
 
+fn releases_url_override() -> Option<reqwest::Url> {
+    #[cfg(debug_assertions)]
+    {
+        let value = std::env::var(RELEASES_URL_OVERRIDE_ENV).ok()?;
+        reqwest::Url::parse(&value).ok()
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        None
+    }
+}
+
 fn validate_github_release_download_url(url: &str) -> Result<reqwest::Url, String> {
     let parsed_url =
         reqwest::Url::parse(url).map_err(|error| format!("Invalid URL '{}': {}", url, error))?;
+    if releases_url_override().is_some_and(|feed| feed.origin() == parsed_url.origin()) {
+        return Ok(parsed_url);
+    }
     if parsed_url.scheme() != "https" {
         return Err("Only HTTPS GitHub release downloads are allowed".to_string());
     }
@@ -304,6 +334,7 @@ async fn write_stream_to_destination<StreamType, ChunkBytes, StreamError, OnProg
     mut stream: StreamType,
     dest_path: &Path,
     expected_total: Option<u64>,
+    expected_sha256: &str,
     mut on_progress: OnProgress,
 ) -> Result<u64, String>
 where
@@ -317,6 +348,7 @@ where
         .map_err(|error| format!("Failed to create {}: {}", part_path.display(), error))?;
     let mut downloaded: u64 = 0;
     let mut last_emit: u64 = 0;
+    let mut hasher = Sha256::new();
 
     while let Some(chunk_result) = stream.next().await {
         let chunk = match chunk_result {
@@ -337,6 +369,7 @@ where
             ));
         }
 
+        hasher.update(chunk_bytes);
         if let Err(error) = file.write_all(chunk_bytes) {
             discard_partial_download(file, &part_path);
             return Err(format!(
@@ -372,25 +405,16 @@ where
     }
     drop(file);
 
+    if !hex_digest(&hasher.finalize()).eq_ignore_ascii_case(expected_sha256) {
+        fs::remove_file(&part_path).ok();
+        return Err("Checksum mismatch: the download does not match SHA256SUMS".to_string());
+    }
+
+    // On Linux the update is always an AppImage, which must be executable.
     #[cfg(unix)]
-    {
-        let is_appimage = dest_path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(is_linux_appimage_download_name);
-        if is_appimage {
-            let mut permissions = fs::metadata(&part_path)
-                .map_err(|error| {
-                    fs::remove_file(&part_path).ok();
-                    format!("Failed to read installer permissions: {}", error)
-                })?
-                .permissions();
-            permissions.set_mode(0o755);
-            fs::set_permissions(&part_path, permissions).map_err(|error| {
-                fs::remove_file(&part_path).ok();
-                format!("Failed to set installer permissions: {}", error)
-            })?;
-        }
+    if let Err(error) = fs::set_permissions(&part_path, fs::Permissions::from_mode(0o755)) {
+        fs::remove_file(&part_path).ok();
+        return Err(format!("Failed to set installer permissions: {}", error));
     }
 
     if let Err(error) = fs::rename(&part_path, dest_path) {
@@ -405,6 +429,88 @@ where
     on_progress(downloaded);
 
     Ok(downloaded)
+}
+
+fn hex_digest(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// The SHA256 of `file_name` from a `sha256sum` style list.
+fn find_sha256_for_file(checksums: &str, file_name: &str) -> Option<String> {
+    checksums.lines().find_map(|line| {
+        let (digest, name) = line.trim().split_once(char::is_whitespace)?;
+        let name = name.trim_start().trim_start_matches('*');
+        let valid_digest = digest.len() == 64 && digest.chars().all(|ch| ch.is_ascii_hexdigit());
+        (valid_digest && name == file_name).then(|| digest.to_ascii_lowercase())
+    })
+}
+
+async fn fetch_expected_sha256(
+    client: &reqwest::Client,
+    checksums_url: &str,
+    file_name: &str,
+) -> Result<String, String> {
+    let validated_url = validate_github_release_download_url(checksums_url)?;
+    let response = client
+        .get(validated_url)
+        .header("User-Agent", "vela")
+        .send()
+        .await
+        .map_err(|error| format!("Failed to download {}: {}", CHECKSUMS_ASSET_NAME, error))?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "{} download failed with status: {}",
+            CHECKSUMS_ASSET_NAME,
+            response.status()
+        ));
+    }
+    if response.content_length().unwrap_or(0) > MAX_CHECKSUMS_BYTES {
+        return Err(format!("{} is too large", CHECKSUMS_ASSET_NAME));
+    }
+    let body = response
+        .text()
+        .await
+        .map_err(|error| format!("Failed to read {}: {}", CHECKSUMS_ASSET_NAME, error))?;
+    find_sha256_for_file(&body, file_name)
+        .ok_or_else(|| format!("{} has no entry for {}", CHECKSUMS_ASSET_NAME, file_name))
+}
+
+fn pick_checksums_asset_url(assets: &[Value]) -> Option<String> {
+    assets.iter().find_map(|asset| {
+        if asset.get("name")?.as_str()? != CHECKSUMS_ASSET_NAME {
+            return None;
+        }
+        Some(asset.get("browser_download_url")?.as_str()?.to_string())
+    })
+}
+
+fn is_dir_writable(directory: &Path) -> bool {
+    let probe = directory.join(format!(".vela-update-probe-{}", std::process::id()));
+    let writable = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .is_ok();
+    if writable {
+        fs::remove_file(&probe).ok();
+    }
+    writable
+}
+
+/// The running AppImage when its folder is writable, so the update can replace it in place.
+fn running_appimage_to_replace() -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        if !crate::app_dirs::running_as_appimage() {
+            return None;
+        }
+        let appimage = PathBuf::from(tauri::Env::default().appimage?);
+        is_dir_writable(appimage.parent()?).then_some(appimage)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
 }
 
 const MAX_RELEASE_REDIRECTS: usize = 10;
@@ -521,7 +627,11 @@ pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckRes
         .map_err(|error| format!("Failed to create HTTP client: {}", error))?;
 
     let response = client
-        .get(GITHUB_RELEASES_API_URL)
+        .get(
+            releases_url_override()
+                .map(String::from)
+                .unwrap_or_else(|| GITHUB_RELEASES_API_URL.to_string()),
+        )
         .header("Accept", "application/vnd.github+json")
         .header("User-Agent", "vela")
         .send()
@@ -554,11 +664,13 @@ pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckRes
             release_url: String::new(),
             installer_download_url: None,
             installer_file_name: None,
+            checksums_download_url: None,
         });
     };
 
     let latest_version = release.tag.trim_start_matches('v').to_string();
     let (installer_download_url, installer_file_name) = installer.unzip();
+    let checksums_download_url = pick_checksums_asset_url(&release.assets);
 
     Ok(UpdateCheckResult {
         update_available: true,
@@ -566,6 +678,7 @@ pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckRes
         release_url: release.url,
         installer_download_url,
         installer_file_name,
+        checksums_download_url,
     })
 }
 
@@ -574,31 +687,44 @@ pub async fn download_release_installer(
     app_handle: tauri::AppHandle,
     download_url: String,
     file_name: String,
+    checksums_url: Option<String>,
     progress_event_id: Option<String>,
-) -> Result<String, String> {
+) -> Result<DownloadedUpdate, String> {
     if is_managed_by_external_package_manager() {
         return Err("Installer download is not available for this distribution.".to_string());
     }
 
     let validated_url = validate_github_release_download_url(&download_url)?;
-    let portable_app_dir = crate::app_dirs::portable_mode().map(|mode| mode.app_dir.as_path());
+    let checksums_url = checksums_url
+        .ok_or_else(|| format!("The release has no {} file", CHECKSUMS_ASSET_NAME))?;
+    let running_appimage = running_appimage_to_replace();
+    let replaced_running_app = running_appimage.is_some();
+    // An AppImage whose folder is not writable falls back to Downloads, even when portable.
+    let portable_app_dir = crate::app_dirs::portable_mode()
+        .filter(|_| !cfg!(target_os = "linux"))
+        .map(|mode| mode.app_dir.as_path());
     let safe_file_name = validate_download_file_name(&file_name, portable_app_dir.is_some())?;
-    let download_dir = resolve_download_dir(portable_app_dir, dirs::download_dir())?;
 
-    if !download_dir.exists() {
-        fs::create_dir_all(&download_dir).map_err(|error| {
-            format!(
-                "Failed to create download folder {}: {}",
-                download_dir.display(),
-                error
-            )
-        })?;
-    }
-
-    let dest_path = make_unique_path_in_dir(&download_dir, &safe_file_name);
+    let dest_path = match running_appimage {
+        Some(appimage) => appimage,
+        None => {
+            let download_dir = resolve_download_dir(portable_app_dir, dirs::download_dir())?;
+            if !download_dir.exists() {
+                fs::create_dir_all(&download_dir).map_err(|error| {
+                    format!(
+                        "Failed to create download folder {}: {}",
+                        download_dir.display(),
+                        error
+                    )
+                })?;
+            }
+            make_unique_path_in_dir(&download_dir, &safe_file_name)
+        }
+    };
 
     let client = build_http_client(900)
         .map_err(|error| format!("Failed to create HTTP client: {}", error))?;
+    let expected_sha256 = fetch_expected_sha256(&client, &checksums_url, &safe_file_name).await?;
 
     let response = client
         .get(validated_url)
@@ -631,7 +757,7 @@ pub async fn download_release_installer(
         let _ = app_handle.emit("binary-download-progress", payload);
     }
 
-    write_stream_to_destination(response.bytes_stream(), &dest_path, total, |downloaded| {
+    let on_progress = |downloaded| {
         if let Some(ref progress_id) = progress_event_id {
             let payload = BinaryDownloadProgress {
                 progress_event_id: progress_id.clone(),
@@ -640,10 +766,26 @@ pub async fn download_release_installer(
             };
             let _ = app_handle.emit("binary-download-progress", payload);
         }
-    })
+    };
+    write_stream_to_destination(
+        response.bytes_stream(),
+        &dest_path,
+        total,
+        &expected_sha256,
+        on_progress,
+    )
     .await?;
 
-    Ok(dest_path.to_string_lossy().to_string())
+    Ok(DownloadedUpdate {
+        path: dest_path.to_string_lossy().to_string(),
+        replaced_running_app,
+    })
+}
+
+/// Starts the app again from its binary (for an AppImage: the replaced file) and quits.
+#[tauri::command]
+pub fn restart_app(app_handle: tauri::AppHandle) {
+    app_handle.restart();
 }
 
 #[cfg(test)]
@@ -916,6 +1058,73 @@ mod tests {
         assert!(resolve_download_dir(None, None).is_err());
     }
 
+    const HELLO_WORLD_SHA256: &str =
+        "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9";
+
+    #[tokio::test]
+    async fn write_stream_to_destination_rejects_checksum_mismatch() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let dest_path = temp.path().join("Vela-2.3.0-linux.AppImage");
+        fs::write(&dest_path, b"old app").expect("write old app");
+        let stream = futures_util::stream::iter(vec![Ok::<&[u8], &str>(b"hello world!")]);
+
+        let result =
+            write_stream_to_destination(stream, &dest_path, None, HELLO_WORLD_SHA256, |_| {})
+                .await;
+
+        assert!(result.is_err());
+        assert!(!part_path_for_destination(&dest_path).exists());
+        assert_eq!(fs::read(&dest_path).expect("old app kept"), b"old app");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn write_stream_to_destination_replaces_file_in_place_as_executable() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let dest_path = temp.path().join("Vela.AppImage");
+        fs::write(&dest_path, b"old app").expect("write old app");
+        let stream = futures_util::stream::iter(vec![Ok::<&[u8], &str>(b"hello world")]);
+
+        write_stream_to_destination(stream, &dest_path, Some(11), HELLO_WORLD_SHA256, |_| {})
+            .await
+            .expect("replace in place");
+
+        assert_eq!(fs::read(&dest_path).expect("read new app"), b"hello world");
+        let mode = fs::metadata(&dest_path).expect("metadata").permissions().mode();
+        assert_eq!(mode & 0o777, 0o755);
+    }
+
+    #[test]
+    fn find_sha256_for_file_reads_sha256sum_output() {
+        let sums = format!(
+            "{}  Vela-1.0.0-linux.AppImage\n{} *Vela-1.0.0-windows-setup.exe\n",
+            "A".repeat(64),
+            "b".repeat(64)
+        );
+        assert_eq!(
+            find_sha256_for_file(&sums, "Vela-1.0.0-linux.AppImage"),
+            Some("a".repeat(64))
+        );
+        assert_eq!(
+            find_sha256_for_file(&sums, "Vela-1.0.0-windows-setup.exe"),
+            Some("b".repeat(64))
+        );
+        assert_eq!(find_sha256_for_file(&sums, "Vela-1.0.0-linux.deb"), None);
+        assert_eq!(find_sha256_for_file("xyz  Vela.AppImage", "Vela.AppImage"), None);
+    }
+
+    #[test]
+    fn checksums_asset_url_is_picked_by_exact_name() {
+        let assets = vec![
+            serde_json::json!({"name": "SHA256SUMS.sig", "browser_download_url": "https://github.com/a"}),
+            serde_json::json!({"name": "SHA256SUMS", "browser_download_url": "https://github.com/b"}),
+        ];
+        assert_eq!(
+            pick_checksums_asset_url(&assets),
+            Some("https://github.com/b".to_string())
+        );
+    }
+
     #[tokio::test]
     async fn write_stream_to_destination_renames_part_file_on_complete_download() {
         let temp = tempfile::tempdir().expect("temp dir");
@@ -927,9 +1136,15 @@ mod tests {
         ]);
 
         let mut last_progress = 0;
-        let written = write_stream_to_destination(stream, &dest_path, Some(11), |downloaded| {
-            last_progress = downloaded;
-        })
+        let written = write_stream_to_destination(
+            stream,
+            &dest_path,
+            Some(11),
+            HELLO_WORLD_SHA256,
+            |downloaded| {
+                last_progress = downloaded;
+            },
+        )
         .await
         .expect("complete download");
 
@@ -946,7 +1161,8 @@ mod tests {
         let part_path = part_path_for_destination(&dest_path);
         let stream = futures_util::stream::iter(vec![Ok::<&[u8], &str>(b"part")]);
 
-        let result = write_stream_to_destination(stream, &dest_path, Some(10), |_| {}).await;
+        let result = write_stream_to_destination(stream, &dest_path, Some(10), HELLO_WORLD_SHA256, |_| {})
+                .await;
 
         assert!(result.is_err());
         assert!(!part_path.exists());
@@ -963,7 +1179,8 @@ mod tests {
             Err::<&[u8], &str>("connection reset"),
         ]);
 
-        let result = write_stream_to_destination(stream, &dest_path, Some(10), |_| {}).await;
+        let result = write_stream_to_destination(stream, &dest_path, Some(10), HELLO_WORLD_SHA256, |_| {})
+                .await;
 
         assert!(result.is_err());
         assert!(!part_path.exists());

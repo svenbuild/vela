@@ -33,6 +33,7 @@ const {
     platformStoreState: {
       appUpdatesManagedExternally: false,
       isPortable: false,
+      isLinux: false,
     },
     toastCustomMock: vi.fn(),
     toastDismissMock: vi.fn(),
@@ -102,6 +103,7 @@ describe('useAppUpdater external update management', () => {
     userSettingsStoreState.userSettings.appUpdates.lastCheckTimestamp = 0;
     platformStoreState.appUpdatesManagedExternally = false;
     platformStoreState.isPortable = false;
+    platformStoreState.isLinux = false;
   });
 
   it('shows a release-page action for an externally managed update', async () => {
@@ -171,11 +173,58 @@ describe('useAppUpdater external update management', () => {
       releaseUrl: 'https://example.com/release',
       installerDownloadUrl: 'https://example.com/installer.exe',
       installerFileName: 'vela-setup.exe',
+      checksumsDownloadUrl: 'https://example.com/SHA256SUMS',
     });
 
     expect(invokeMock).not.toHaveBeenCalled();
     expect(listenMock).not.toHaveBeenCalled();
     expect(toastCustomMock).not.toHaveBeenCalled();
     expect(toastErrorMock).not.toHaveBeenCalled();
+  });
+
+  const appImageUpdate = {
+    latestVersion: '2.1.0',
+    currentVersion: '2.0.0',
+    releaseUrl: 'https://example.com/release',
+    installerDownloadUrl: 'https://example.com/Vela-2.1.0-linux.AppImage',
+    installerFileName: 'Vela-2.1.0-linux.AppImage',
+    checksumsDownloadUrl: 'https://example.com/SHA256SUMS',
+  };
+
+  it('offers a restart after the running AppImage was replaced', async () => {
+    platformStoreState.isLinux = true;
+    invokeMock.mockResolvedValue({
+      path: '/apps/Vela.AppImage',
+      replacedRunningApp: true,
+    });
+
+    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+    await useAppUpdater().downloadReleaseInstaller(appImageUpdate);
+
+    expect(invokeMock).toHaveBeenCalledWith('download_release_installer', {
+      downloadUrl: appImageUpdate.installerDownloadUrl,
+      fileName: appImageUpdate.installerFileName,
+      checksumsUrl: appImageUpdate.checksumsDownloadUrl,
+      progressEventId: 'app-update-2.1.0',
+    });
+    const notice = toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data;
+    expect(notice.actionText).toBe('notifications.restartNow');
+    await notice.onAction();
+    expect(invokeMock).toHaveBeenLastCalledWith('restart_app');
+  });
+
+  it('says why an AppImage update was saved to Downloads', async () => {
+    platformStoreState.isLinux = true;
+    invokeMock.mockResolvedValue({
+      path: '/home/user/Downloads/Vela-2.1.0-linux.AppImage',
+      replacedRunningApp: false,
+    });
+
+    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+    await useAppUpdater().downloadReleaseInstaller(appImageUpdate);
+
+    const notice = toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data;
+    expect(notice.description).toContain('notifications.appImageFolderNotWritable');
+    expect(notice.actionText).toBe('openWith.open');
   });
 });
