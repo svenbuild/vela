@@ -12,7 +12,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Remove extensions/marketplace, macOS and CEF code | done | yes |
 | Updater points to `svenbuild/vela` | done | tests only, no release yet |
 | Updater offers the AppImage only to AppImage installs; deb, rpm and Nix get a package manager note | done | toast and Settings > App updates (isolated X11, stubbed release) |
-| AppImage updates replace the running file in place after a SHA256SUMS check, then offer Restart now; a read-only folder falls back to Downloads with a note | done | pending e2e |
+| AppImage updates replace the running file in place after a SHA256SUMS check, then offer Restart now; a read-only folder falls back to Downloads with a note | done | Linux e2e with the CI AppImage and a local fake release (isolated X11, appimage-run): rc.1 replaced itself with rc.2 and restarted into it; read-only folder saved to Downloads. Screens: `docs/design/screens/updater-appimage-*.png`. Windows setup.exe path: unit tests only |
 | CI: lint, types, unit tests, Rust tests, Linux and Windows builds | done | |
 | Settings choices update when the language changes | done | locale-switch regression test |
 
