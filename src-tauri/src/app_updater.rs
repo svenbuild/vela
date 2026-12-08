@@ -811,10 +811,16 @@ pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
     if let Some(appimage) = tauri::Env::default().appimage {
         // Through a shell that exits at once, so the new copy does not have this process as its
         // parent: launchers like appimage-run (bwrap --die-with-parent) would kill it with us.
+        // The new copy waits until this process is gone (at most 10 s), otherwise the
+        // single-instance check would hand the launch back to us and both would close.
         std::process::Command::new("/bin/sh")
             .arg("-c")
-            .arg("\"$0\" \"$@\" &")
+            .arg(
+                "( i=0; while kill -0 \"$1\" 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; \
+                 i=$((i+1)); done; shift; exec \"$0\" \"$@\" ) &",
+            )
             .arg(appimage)
+            .arg(std::process::id().to_string())
             .args(std::env::args_os().skip(1))
             .status()
             .map_err(|error| format!("Failed to start the updated app: {}", error))?;
