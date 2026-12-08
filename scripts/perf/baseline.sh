@@ -52,11 +52,13 @@ if not projects.exists():
 PY
 # PERF_MEDIA=<dir>: 600 copies of its JPEGs go to Photos, its MP4 files to Videos.
 if [[ -n ${PERF_MEDIA:-} && ! -d $home_dir/Photos ]]; then
-  mapfile -t photos < <(find "$PERF_MEDIA" -maxdepth 1 -iname '*.jpg' | sort)
+  mapfile -t photos < <(find "$PERF_MEDIA" -maxdepth 1 \( -iname '*.jpg' -o -iname '*.jpeg' \) | sort)
   mkdir -p "$home_dir/Photos-building" "$home_dir/Videos"
-  for i in $(seq 0 599); do
-    cp "${photos[i % ${#photos[@]}]}" "$(printf '%s/Photos-building/photo_%03d.jpg' "$home_dir" "$i")"
-  done
+  if (( ${#photos[@]} > 0 )); then
+    for i in $(seq 0 599); do
+      cp "${photos[i % ${#photos[@]}]}" "$(printf '%s/Photos-building/photo_%03d.jpg' "$home_dir" "$i")"
+    done
+  fi
   mv "$home_dir/Photos-building" "$home_dir/Photos"
   find "$PERF_MEDIA" -maxdepth 1 -iname '*.mp4' -exec cp {} "$home_dir/Videos/" \;
 fi
