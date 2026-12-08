@@ -32,6 +32,7 @@ mod link_operations;
 mod main_window;
 #[cfg(target_os = "linux")]
 mod media_preview_server;
+mod media_registry;
 mod main_window_state;
 mod open_with;
 mod process_runner;
@@ -381,6 +382,10 @@ async fn init_global_shortcuts(window: tauri::WebviewWindow) -> Result<(), Strin
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(target_os = "linux")]
+    if media_registry::run_if_requested() {
+        return;
+    }
+    #[cfg(target_os = "linux")]
     if system_integration::skip_unconfigured_activation() {
         return;
     }
@@ -535,6 +540,7 @@ pub fn run() {
             image_thumbnails::generate_image_thumbnail,
             image_thumbnails::generate_raw_image_view,
             image_thumbnails::get_cached_video_thumbnail,
+            media_registry::prepare_video_decoding,
             open_with::get_associated_programs,
             open_with::open_with_program,
             open_with::open_with_default,

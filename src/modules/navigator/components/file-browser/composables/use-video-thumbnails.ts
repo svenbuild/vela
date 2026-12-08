@@ -7,6 +7,8 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 
 const MAX_CONCURRENT_THUMBNAILS = 3;
+// A video that never loads or seeks gives up its slot after this time.
+const VIDEO_THUMBNAIL_TIMEOUT_MS = 10000;
 const VIDEO_THUMBNAIL_SIZE = {
   width: 384,
   height: 271,
@@ -71,6 +73,14 @@ function getCoverDrawRect(
   };
 }
 
+// The page freezes while WebKit builds the GStreamer plugin registry; the backend builds it first.
+let videoDecodingReady: Promise<unknown> | undefined;
+
+function prepareVideoDecoding() {
+  videoDecodingReady ??= invoke('prepare_video_decoding').catch(() => undefined);
+  return videoDecodingReady;
+}
+
 export function useVideoThumbnails() {
   const videoThumbnails = ref<Record<string, string>>({});
   const thumbnailQueue: VideoThumbnailRequest[] = [];
@@ -86,12 +96,14 @@ export function useVideoThumbnails() {
       const processingKey = getProcessingVideoThumbnailKey(request.thumbnailKey, request.generation);
       const video = document.createElement('video');
       let isResolved = false;
+      const timeout = setTimeout(() => resolveThumbnail(''), VIDEO_THUMBNAIL_TIMEOUT_MS);
       video.preload = 'metadata';
       video.muted = true;
       video.playsInline = true;
       video.crossOrigin = 'anonymous';
 
       function cleanup() {
+        clearTimeout(timeout);
         video.onloadeddata = null;
         video.onseeked = null;
         video.onerror = null;
@@ -201,6 +213,12 @@ export function useVideoThumbnails() {
 
         return;
       }
+
+      if (request.generation !== thumbnailGeneration || cancelledThumbnails.has(processingKey)) {
+        return;
+      }
+
+      await prepareVideoDecoding();
 
       if (request.generation !== thumbnailGeneration || cancelledThumbnails.has(processingKey)) {
         return;

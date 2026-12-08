@@ -56,6 +56,10 @@ function createVideoEntry(fileName: string): DirEntry {
   };
 }
 
+function invokedCommands(): unknown[] {
+  return mockInvoke.mock.calls.map(call => call[0]);
+}
+
 async function flushThumbnailWork(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
@@ -102,5 +106,37 @@ describe('useVideoThumbnails', () => {
 
     expect(mockInvoke).toHaveBeenCalledTimes(3);
     expect(invokedPaths).not.toContain(entries[3].path);
+  });
+
+  it('builds the media registry first and frees the slot of a video that never seeks', async () => {
+    vi.useFakeTimers();
+    // A video element that never loads, seeks or fails.
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        pause: () => {},
+        load: () => {},
+        remove: () => {},
+      }),
+    });
+    mockInvoke.mockResolvedValue(null);
+
+    const thumbnails = useVideoThumbnails();
+    const entries = ['a', 'b', 'c', 'd'].map(name => createVideoEntry(`stuck-${name}.mp4`));
+
+    for (const entry of entries) {
+      thumbnails.getVideoThumbnail(entry);
+    }
+
+    await flushThumbnailWork();
+
+    expect(invokedCommands().filter(command => command === 'prepare_video_decoding')).toHaveLength(1);
+    expect(invokedCommands().filter(command => command === 'get_cached_video_thumbnail')).toHaveLength(3);
+
+    await vi.advanceTimersByTimeAsync(10000);
+    await flushThumbnailWork();
+
+    expect(invokedCommands().filter(command => command === 'get_cached_video_thumbnail')).toHaveLength(4);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 });
