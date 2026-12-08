@@ -806,7 +806,21 @@ pub async fn download_release_installer(
 
 /// Starts the app again from its binary (for an AppImage: the replaced file) and quits.
 #[tauri::command]
-pub fn restart_app(app_handle: tauri::AppHandle) {
+pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if let Some(appimage) = tauri::Env::default().appimage {
+        // Through a shell that exits at once, so the new copy does not have this process as its
+        // parent: launchers like appimage-run (bwrap --die-with-parent) would kill it with us.
+        std::process::Command::new("/bin/sh")
+            .arg("-c")
+            .arg("\"$0\" \"$@\" &")
+            .arg(appimage)
+            .args(std::env::args_os().skip(1))
+            .status()
+            .map_err(|error| format!("Failed to start the updated app: {}", error))?;
+        app_handle.exit(0);
+        return Ok(());
+    }
     app_handle.restart();
 }
 
