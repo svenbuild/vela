@@ -256,7 +256,8 @@ async function openFolder(name, target, quietMs) {
 async function mediaSuite(home) {
   for (const [name, folder] of [['Photos', 'photos'], ['Videos', 'videos']]) {
     const target = path.join(home, name);
-    if (!fs.existsSync(target)) continue;
+    // Without PERF_MEDIA the folders are missing or empty; an empty one never lists an entry.
+    if (!fs.existsSync(target) || fs.readdirSync(target).length === 0) continue;
     await keys(KEY.ctrl, KEY.shift, '2');
     await openFolder(`open ${folder}`, target, 6000);
     if (folder === 'photos') await scroll(`scroll ${folder}`);
