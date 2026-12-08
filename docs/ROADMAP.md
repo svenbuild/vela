@@ -19,18 +19,18 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| Visual spec, tokens and rules (`docs/design/`) | done | renders |
-| Glyph design tokens, bundled fonts (Doto, Space Grotesk, Space Mono) | done | yes, `docs/design/screens/` |
+| Visual spec, tokens and rules (`docs/design/`) | done | `spec.html` |
+| Glyph design tokens, bundled fonts (Doto, Space Grotesk, Space Mono) | done | yes |
 | Live Glyph palette (`glyph.json`), fallback black/white/red | done | yes, real palette, fallback and a live change. A symlinked `glyph.json` whose target folder is renamed and recreated: watcher test |
 | Title bar with window controls | done | yes |
 | Command bar (New, Cut, Copy, Paste, Rename, Share, Delete, Sort, View, more) | done | yes |
 | Navigation pane (Home, Gallery, Quick access, This PC, drives, Network, Trash) | done | yes |
 | Details and preview pane | done | yes |
 | Status bar | done | yes |
-| More room for the file panes: tighter top and bottom rows, LAN share and status center on demand, details drawer on small windows | done | Linux (isolated X11), [screenshots](design/screens/) `more-room-*` |
+| More room for the file panes: tighter top and bottom rows, LAN share and status center on demand, details drawer on small windows | done | Linux (isolated X11) |
 | Animations (glide easing, 140 ms) | done | yes |
-| Dot loaders for folder loading, search, folder size and unknown transfers | done | Linux (isolated X11), dark and light, [screenshot](design/screens/dot-loaders.png) |
-| Appearance settings (themes, presets, own colours, theme files, fonts, density, shape, effects, layout, custom CSS) | done | yes, `docs/design/screens/appearance-*.png` |
+| Dot loaders for folder loading, search, folder size and unknown transfers | done | Linux (isolated X11), dark and light |
+| Appearance settings (themes, presets, own colours, theme files, fonts, density, shape, effects, layout, custom CSS) | done | yes |
 | Startup colour on Windows (window opens in the page colour of the last run) | done | Windows VM |
 
 ## M2 Tabs and split view
@@ -42,9 +42,9 @@ app with a screenshot (Linux; Windows where it applies).
 | Drag tabs between panes and to pane edges | done | yes |
 | Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | done | yes |
 | Focused pane drives command bar, info panel and the active tab mark | done | yes |
-| Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes, `docs/design/screens/split-*.png` |
+| Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes |
 | Reorder tabs by touch | done | Unit tests only, with synthetic touch and pointer events (hold then move drags, early move scrolls, second finger ignored). Not checked on a real touch screen: no touch hardware ([decision](DECISIONS.md)). |
-| Pane minimum 280 x 180 px, the split scrolls when the window is too small | done | yes, `docs/design/screens/split-pane-minimum.png` |
+| Pane minimum 280 x 180 px, the split scrolls when the window is too small | done | yes |
 
 ## M3 File views
 
@@ -58,13 +58,13 @@ app with a screenshot (Linux; Windows where it applies).
 | Sort: folders first, files first or mixed (per folder), natural name order, Kind names, Kind column sortable | done | Linux (isolated X11): Sort menu folder order, mixed sorting |
 | Default folder view in Settings (view, sort, folder order, grouping, hidden items, reset all folders) | done | Linux (isolated X11) |
 | Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |
-| Multi-select (click, Shift, Ctrl, box), box selection on by default | done | Linux (isolated X11) in Details, List, Icons and Tiles: click, Ctrl toggle, Shift range, Ctrl+A, box, Shift+arrows. [Screenshots](design/screens/) `select-*` |
-| Keyboard folder navigation: type to filter, Left/Right change folders in Details and List, going up selects the folder you came from, each folder of a tab keeps its selection and scroll | done | Linux (isolated X11) in Details, List and Icons: Right opens, Left and Alt+Up go up with the old folder selected, breadcrumb jumps select the child on the way, Back/Forward restore selection and scroll, typing filters and Enter opens the match, Icons keep Left/Right in the row. [Screenshots](design/screens/) `keyboard-*` |
+| Multi-select (click, Shift, Ctrl, box), box selection on by default | done | Linux (isolated X11) in Details, List, Icons and Tiles: click, Ctrl toggle, Shift range, Ctrl+A, box, Shift+arrows. |
+| Keyboard folder navigation: type to filter, Left/Right change folders in Details and List, going up selects the folder you came from, each folder of a tab keeps its selection and scroll | done | Linux (isolated X11) in Details, List and Icons: Right opens, Left and Alt+Up go up with the old folder selected, breadcrumb jumps select the child on the way, Back/Forward restore selection and scroll, typing filters and Enter opens the match, Icons keep Left/Right in the row. |
 | Context menu in Windows order, flat without More, shell extensions at the bottom (empty space with View, Sort by, Group by, Refresh) | done | Linux (isolated X11), Windows VM |
 | Home page (quick access, recent, favourites, banner) | done | Linux (isolated X11), visual check at 1280x800 and 760x600 |
 | Gallery page, live updates for changes in each source's top folder (subfolders need Refresh) | done | Linux (isolated X11), Windows VM |
-| Quick View, global search, tags | wip | Linux (private headless sway on the GPU, 2026-12-07): Quick View for image, PDF and text with Left/Right, global search finds a new file after a rescan (new files wait for the idle rescan, default 60 min, or Rescan drives), tags add (Enter in the tag search creates the typed tag) and filter on the Dashboard. Video and audio on Linux come from a loopback media server (WebKitGTK rejects `asset://` for media): MP4, WebM, MPG and MP3 load, play and seek with real frames in the details pane, and in Quick View MP4, WebM and MP3 show frames and seek. Untested: an MP4 with an audio track that starts by itself (Quick View, details pane autoplay) stops after the first frame in the test session, which has no sound server (MP4 without audio, WebM and MP3 play on); check on a desktop with sound. [Screenshots](design/screens/) `quickview-*`, `global-search-found`, `tags-*` |
-| Quick View image zoom (wheel, Ctrl+wheel and pinch toward the pointer, `+` `-` `0`, double click fit / 100 %, drag to pan) and focus back to the main window on close | done | Linux (private Xvfb with openbox, 2026-12-07): 6000x4000 JPEG, PNG and SVG zoom, pan stops at the edges, `0` fits, double click 100 %, `-`, Right switches file and resets the zoom, the % label fades. SVG stays sharp when zoomed. Focus: main build gave focus to an xterm after Quick View closed with Space, this build returns it to Vela. Not tried: touchpad pinch, Wayland focus, Windows, RAW previews. [Screenshots](design/screens/) `quickview-zoom-*` |
+| Quick View, global search, tags | wip | Linux (private headless sway on the GPU, 2026-12-07): Quick View for image, PDF and text with Left/Right, global search finds a new file after a rescan (new files wait for the idle rescan, default 60 min, or Rescan drives), tags add (Enter in the tag search creates the typed tag) and filter on the Dashboard. Video and audio on Linux come from a loopback media server (WebKitGTK rejects `asset://` for media): MP4, WebM, MPG and MP3 load, play and seek with real frames in the details pane, and in Quick View MP4, WebM and MP3 show frames and seek. Untested: an MP4 with an audio track that starts by itself (Quick View, details pane autoplay) stops after the first frame in the test session, which has no sound server (MP4 without audio, WebM and MP3 play on); check on a desktop with sound. |
+| Quick View image zoom (wheel, Ctrl+wheel and pinch toward the pointer, `+` `-` `0`, double click fit / 100 %, drag to pan) and focus back to the main window on close | done | Linux (private Xvfb with openbox, 2026-12-07): 6000x4000 JPEG, PNG and SVG zoom, pan stops at the edges, `0` fits, double click 100 %, `-`, Right switches file and resets the zoom, the % label fades. SVG stays sharp when zoomed. Focus: main build gave focus to an xterm after Quick View closed with Space, this build returns it to Vela. Not tried: touchpad pinch, Wayland focus, Windows, RAW previews. |
 | Command palette with the main commands and their keys | done | Linux (isolated X11): opens on every page, runs page switch and view mode commands, `command-palette` |
 
 ## M4 File operations
@@ -76,8 +76,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Trash: browse, restore, empty | done | Linux (isolated X11): selection, live changes, restore conflicts, and a 3,500-item bin. Windows VM pending. |
 | Windows Recycle Bin change notifications | done | Start on subscription. Retry missing drive watches and poll for contents if the Shell registration is unavailable. |
 | Rename, new file/folder, batch rename | done | yes (Linux) |
-| Open with, set default app | done | Linux (isolated X11) and Windows VM: menu, Choose another app, Always use, new default shown at once. [Screenshots](design/screens/) `open-with-*`. |
-| Properties with permissions and owner | done | Linux (isolated X11), [screenshots](design/screens/) |
+| Open with, set default app | done | Linux (isolated X11) and Windows VM: menu, Choose another app, Always use, new default shown at once. |
+| Properties with permissions and owner | done | Linux (isolated X11) |
 | Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | ZIP modified-time regression test |
 | Browse archives like folders, open and copy out entries; change zip, tar and 7z | review | Linux (isolated X11): browse zip, 7z and RAR with breadcrumbs, Back and Up; open a file from a zip; F2 rename, new folder and delete inside a zip; copy out of a 7z; RAR shows its read-only reason and New is off. Windows VM pending. Follow-ups: copied out entries keep their archive time, RAR entries show their time, archive folders get a size, own delete title, cut with Keep both leaves the clipboard (Linux, isolated X11). A 7z opens on double-click and Enter on Linux (7-Zip, p7zip, libarchive and Vela-made); the Windows case is not reproduced yet. |
 | Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers); JPEGs decoded at reduced size, jobs per CPU core | done | yes (Linux) |
@@ -86,8 +86,8 @@ app with a screenshot (Linux; Windows where it applies).
 
 | Feature | Status | Checked |
 | --- | --- | --- |
-| USB drives: mount, unmount, eject | done | Linux (isolated X11, loop device): unmounted list, plug-in event, mount on click, Unmount, Eject and busy errors. Linux (isolated X11, real USB stick, kept read-only): listed as not mounted, mount by clicking the Home card and the side panel entry, its folders listed, Unmount from the menu while a folder of it is open. Eject on Linux was not tried with the real stick, so it was not powered off. Windows VM (USB stick): Eject, also while the drive is open, and the busy error. Both: Eject is refused while a copy runs on the drive, and system disks have no Eject. [Screenshots](design/screens/). |
-| Drive tooltip: used, free, total, percent, file system and mount path after the normal tooltip delay, in the navigation pane and on the Home drive cards | done | Linux (private Xvfb): mounted root and a not mounted drive in both places. [Screenshots](design/screens/) `drive-tooltip-*` |
+| USB drives: mount, unmount, eject | done | Linux (isolated X11, loop device): unmounted list, plug-in event, mount on click, Unmount, Eject and busy errors. Linux (isolated X11, real USB stick, kept read-only): listed as not mounted, mount by clicking the Home card and the side panel entry, its folders listed, Unmount from the menu while a folder of it is open. Eject on Linux was not tried with the real stick, so it was not powered off. Windows VM (USB stick): Eject, also while the drive is open, and the busy error. Both: Eject is refused while a copy runs on the drive, and system disks have no Eject. |
+| Drive tooltip: used, free, total, percent, file system and mount path after the normal tooltip delay, in the navigation pane and on the Home drive cards | done | Linux (private Xvfb): mounted root and a not mounted drive in both places. |
 | Windows subst drives in the drive list | done | Windows VM: `subst X:` appears and `subst X: /D` disappears without Refresh, X: opens. Subst onto a network folder counts as subst. Kept out of automatic search roots. |
 | Network: SMB, SFTP, NFS | done | Linux GVfs with a Network view that offers saved locations and Add network location in the main pane, an SSHFS fallback with cancellation cleanup, and NFS entries from fstab. Mount roots are protected from file actions. Disconnect and cancelled connections check the live mount identity. Network capacity is fetched separately from the mount list. Windows SMB via UNC paths and mapped drives with native credential prompts. Windows VM (loopback share): mapped drive lists, opens, copy, move, rename, delete, Properties, Quick View, and typed `\\server\share` opens on Enter. A hung network drive no longer blocks the drive list (1.5 s per letter, late results update it). Network drives and mounts are kept out of automatic search roots, and the Linux search scan skips network mounts below a root without opening them. Windows shares connected without a drive letter appear under Connected with Disconnect, and drive letters come first (`H: homes$`, `C: Windows`, `D: Local Disk`), the server stays in the tooltip. Linux (local Samba and SFTP): connect, browse, copy, disconnect; unreachable hosts fail in about 3 s. `\\server` alone does not list its shares yet. |
 | Clipboard with other apps (Wayland, X11, Windows) | done | Hyprland with Thunar and isolated X11, copy and cut. Linux clipboard cleanup only updates selections Vela still owns. Clipboard content is not stored when Vela exits. |
@@ -95,8 +95,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Drag and drop with other apps (Wayland, X11, Windows) | done | Outgoing transfers currently offer copy only. Native pointer checks are pending. |
 | Default file manager (xdg-mime, FileManager1 DBus; Windows) | done | Linux: one setting sets and resets `inode/directory`, installs the user D-Bus activation file and claims FileManager1. Checked in a private session (own HOME, XDG dirs and `dbus-run-session`): ShowFolders, ShowItems and ShowItemProperties work in a running Vela and start it through D-Bus activation when it is closed, ShowItems selects the items, turning it off restores the previous handler and removes the activation file. Windows repairs the current launcher at startup; limits in [DECISIONS](DECISIONS.md). |
 | Windows shortcuts | done | Linux (isolated X11): Backspace, Alt+D, F4, Ctrl+E, F3, Alt+P. Other Explorer keys were already defaults. |
-| LAN sharing | done | Linux: shared a file, a folder (FTP and stream) and two files; curl fetched them; Stop closes both ports, also during a running download. Glyph look in the app and on the served page, `docs/design/screens/lan-share-*.png` |
-| Several LAN shares at once, readable link names, host name `explorer.local` in Settings, neutral share pages | done | Linux (isolated X11): two shares fetched with curl, unknown name 404, stop one keeps the other, Stop all frees the ports. [Screenshots](design/screens/) `lan-share-multi-*` |
+| LAN sharing | done | Linux: shared a file, a folder (FTP and stream) and two files; curl fetched them; Stop closes both ports, also during a running download. Glyph look in the app and on the served page |
+| Several LAN shares at once, readable link names, host name `explorer.local` in Settings, neutral share pages | done | Linux (isolated X11): two shares fetched with curl, unknown name 404, stop one keeps the other, Stop all frees the ports. |
 
 ## M6 Release
 
@@ -123,5 +123,5 @@ app with a screenshot (Linux; Windows where it applies).
 | Optimized release profile and reusable isolated resource probes | done | [PERFORMANCE.md](PERFORMANCE.md), [benchmark scripts](../scripts/perf/) |
 | Drive list follows OS events: Linux mount table and GVfs mounts, Windows device and Shell drive events; slow poll only without events | done | Linux: a mount and unmount in the app's namespace update the navigation pane; drive watcher idles at 0.1 wakeups/s. Subscription and mount watcher tests |
 | Faster filter, sort and views in large folders, faster details pane (150 ms slide) | done | Filter 100k `file_00` 2674 to 306 ms, sort 100k 104 to 75 ms ([numbers](PERFORMANCE.md)) |
-| Type filter matches only the name; theme change without GL no longer crashes the page | done | Linux (isolated X11, no GL): "m" keeps only names with m; Light, Dark, Light keep both tabs, the selection and the page. [Screenshots](design/screens/) `type-filter-name-only`, `theme-switch-keeps-tabs` |
-| A window whose web process dies reloads by itself and stays hidden in the tray; reopening shows the page, not a black window | done | Linux, NVIDIA in a private headless sway: web process killed while hidden, reopened through a second instance: black before, page after. [Screenshot](design/screens/) `crashed-page-reloads` (left before, right after) |
+| Type filter matches only the name; theme change without GL no longer crashes the page | done | Linux (isolated X11, no GL): "m" keeps only names with m; Light, Dark, Light keep both tabs, the selection and the page. |
+| A window whose web process dies reloads by itself and stays hidden in the tray; reopening shows the page, not a black window | done | Linux, NVIDIA in a private headless sway: web process killed while hidden, reopened through a second instance: black before, page after. |
