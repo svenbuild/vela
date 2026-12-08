@@ -106,6 +106,13 @@ jobs:
       - name: Check AppImage media plugins
         run: scripts/check-appimage-media.sh src-tauri/target/debug/bundle/appimage/*.AppDir
 
+      - name: Upload Linux debug AppImage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vela-linux-debug-appimage
+          path: src-tauri/target/debug/bundle/appimage/*.AppImage
+          retention-days: 7
+
   windows:
     name: Rust tests and Windows build
     runs-on: windows-2025
