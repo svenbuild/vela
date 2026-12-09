@@ -545,8 +545,34 @@ pub fn locate_selection(paths: &[String]) -> Result<(Location, EntrySelection), 
     Ok((location, EntrySelection { parent, items }))
 }
 
+/// Splits `paths` into groups that share a folder, in their first order. A subfolder search
+/// can select entries of several archive folders; each action runs once per folder.
+pub fn group_by_folder(paths: &[String]) -> Vec<Vec<String>> {
+    let mut groups: Vec<(Option<&Path>, Vec<String>)> = Vec::new();
+    for path in paths {
+        let parent = Path::new(path).parent();
+        match groups.iter_mut().find(|(folder, _)| *folder == parent) {
+            Some((_, group)) => group.push(path.clone()),
+            None => groups.push((parent, vec![path.clone()])),
+        }
+    }
+    groups.into_iter().map(|(_, group)| group).collect()
+}
+
 /// Unpacks the entries at `paths` into `destination` like an extraction.
 pub fn extract_entries(
+    paths: &[String],
+    destination: &Path,
+    conflict_resolutions: Option<&ConflictResolutions>,
+    sink: &ProgressSink,
+) -> Result<(), String> {
+    for group in group_by_folder(paths) {
+        extract_folder_entries(&group, destination, conflict_resolutions, sink)?;
+    }
+    Ok(())
+}
+
+fn extract_folder_entries(
     paths: &[String],
     destination: &Path,
     conflict_resolutions: Option<&ConflictResolutions>,
@@ -570,6 +596,18 @@ pub fn extract_entries(
 }
 
 pub fn list_entry_conflicts(
+    paths: &[String],
+    destination: &Path,
+    sink: &ProgressSink,
+) -> Result<Vec<ConflictItem>, String> {
+    let mut conflicts = Vec::new();
+    for group in group_by_folder(paths) {
+        conflicts.extend(list_folder_entry_conflicts(&group, destination, sink)?);
+    }
+    Ok(conflicts)
+}
+
+fn list_folder_entry_conflicts(
     paths: &[String],
     destination: &Path,
     sink: &ProgressSink,
