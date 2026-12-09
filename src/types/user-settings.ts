@@ -278,6 +278,7 @@ export type UserSettings = {
   transparentToolbars: boolean;
   dateTime: DateTime;
   navigator: UserSettingsNavigator;
+  navPane: UserSettingsNavPane;
   globalSearch: UserSettingsGlobalSearch;
   UIZoomLevel?: number;
   galleryFolders: string[];
@@ -515,6 +516,10 @@ export type UserSettingsNavigator = {
   increaseFileViewGaps: boolean;
   grouping: NavigatorGrouping;
   folderOrder: NavigatorFolderOrder;
+};
+
+export type UserSettingsNavPane = {
+  widthPx: number | null;
 };
 
 export type UserSettingsNavigatorNavigationPanel = {

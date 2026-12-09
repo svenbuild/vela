@@ -6,7 +6,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { NavPane, WindowToolbar } from '@/modules/shell';
+import { useI18n } from 'vue-i18n';
+import { NAV_PANE_WIDTH, NavPane, useNavPaneWidth, WindowToolbar } from '@/modules/shell';
+import { ResizableEdge } from '@/components/ui/resizable';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { InfusionWrapper } from '@/components/ui/infusion';
@@ -21,6 +23,12 @@ const route = useRoute();
 const navPanePlacement = computed(() => userSettingsStore.userSettings.appearance.layout.navPane);
 const shouldShowNavPane = computed(() => route.name !== 'settings' && navPanePlacement.value !== 'hidden');
 const { isRtl } = useTextDirection();
+const { t } = useI18n();
+const { navPaneWidthPx, setNavPaneWidthPx, persistNavPaneWidth } = useNavPaneWidth();
+
+function readNavPaneMaxWidthPx(): number {
+  return NAV_PANE_WIDTH.MAX_PX;
+}
 
 useListScrollDirectionReset(isRtl);
 </script>
@@ -36,8 +44,22 @@ useListScrollDirectionReset(isRtl);
       <div
         class="app-layout__main"
         :class="{ 'app-layout__main--nav-right': navPanePlacement === 'right' }"
+        :style="{ '--vela-nav-width': `${navPaneWidthPx}px` }"
       >
-        <NavPane v-if="shouldShowNavPane" />
+        <template v-if="shouldShowNavPane">
+          <NavPane />
+          <ResizableEdge
+            class="app-layout__nav-pane-edge"
+            :label="t('settings.appearance.navPane')"
+            :width-px="navPaneWidthPx"
+            :default-width-px="NAV_PANE_WIDTH.DEFAULT_PX"
+            :min-width-px="NAV_PANE_WIDTH.MIN_PX"
+            :read-max-width-px="readNavPaneMaxWidthPx"
+            :reversed="navPanePlacement === 'right'"
+            @resize="setNavPaneWidthPx"
+            @commit="persistNavPaneWidth"
+          />
+        </template>
         <div class="app-layout__content">
           <RouterView v-slot="{ Component }">
             <div
@@ -79,6 +101,13 @@ useListScrollDirectionReset(isRtl);
 
 .app-layout__main--nav-right {
   flex-direction: row-reverse;
+}
+
+/* Sits in the middle of the gap without making it wider */
+.app-layout__nav-pane-edge {
+  --resize-hit-width: calc(var(--vela-gap) + var(--vela-border));
+
+  margin-inline: calc(-0.5 * (var(--vela-gap) + var(--vela-border)));
 }
 
 .app-layout__content {

@@ -170,6 +170,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       grouping: 'none',
       folderOrder: 'foldersFirst',
     },
+    navPane: {
+      widthPx: null,
+    },
     globalSearch: {
       scanDepth: 7,
       autoScanPeriodMinutes: 60,
