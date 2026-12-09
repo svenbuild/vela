@@ -863,7 +863,9 @@
     "navigateLast": "Izberi zadnji element",
     "undo": "Razveljavi zadnjo operacijo z datotekami",
     "redo": "Ponovi zadnjo razveljavljeno operacijo",
-    "leaveSettings": "Zapusti nastavitve"
+    "leaveSettings": "Zapusti nastavitve",
+    "copyToOtherPane": "Kopiraj izbor v drugo podokno",
+    "moveToOtherPane": "Premakni izbor v drugo podokno"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

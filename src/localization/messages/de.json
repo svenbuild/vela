@@ -804,6 +804,8 @@
     "splitPaneRight": "Bereich rechts teilen",
     "splitPaneDown": "Bereich unten teilen",
     "closePane": "Bereich schließen",
+    "copyToOtherPane": "Auswahl in den anderen Bereich kopieren",
+    "moveToOtherPane": "Auswahl in den anderen Bereich verschieben",
     "focusUnfocusFilterField": "Fokus-/Unfokus-Filterfeld",
     "focusUnfocusSettingsSearch": "Einstellungssuche fokussieren/entfokussieren",
     "showHideGlobalSearch": "Globale Suche ein-/ausblenden",

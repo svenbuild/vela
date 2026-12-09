@@ -830,7 +830,9 @@
     "navigateLast": "Seleziona l’ultimo elemento",
     "undo": "Annulla l'ultima operazione sui file",
     "redo": "Ripeti l'ultima operazione annullata",
-    "leaveSettings": "Esci dalle impostazioni"
+    "leaveSettings": "Esci dalle impostazioni",
+    "copyToOtherPane": "Copia la selezione nell'altro riquadro",
+    "moveToOtherPane": "Sposta la selezione nell'altro riquadro"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

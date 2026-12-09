@@ -830,7 +830,9 @@
     "navigateLast": "Son öğeyi seç",
     "undo": "Son dosya işlemini geri al",
     "redo": "Geri alınan son dosya işlemini yinele",
-    "leaveSettings": "Ayarlardan çık"
+    "leaveSettings": "Ayarlardan çık",
+    "copyToOtherPane": "Seçimi diğer bölmeye kopyala",
+    "moveToOtherPane": "Seçimi diğer bölmeye taşı"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

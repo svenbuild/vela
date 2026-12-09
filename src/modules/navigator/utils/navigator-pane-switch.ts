@@ -11,6 +11,19 @@ export type NavigatorPaneSwitchTarget
       paneId: string;
     };
 
+// Copy or move to the other pane goes to the pane focused before the current one, else to the first other pane.
+export function getTransferTargetPaneId(
+  paneIds: string[],
+  focusedPaneId: string | null,
+  previousFocusedPaneId: string | null,
+): string | null {
+  if (previousFocusedPaneId && previousFocusedPaneId !== focusedPaneId && paneIds.includes(previousFocusedPaneId)) {
+    return previousFocusedPaneId;
+  }
+
+  return paneIds.find(paneId => paneId !== focusedPaneId) ?? null;
+}
+
 // targetPaneId is the nearest pane on that side of the focused pane, or null when there is none.
 export function getNavigatorPaneSwitchTarget(options: {
   side: PaneSide;

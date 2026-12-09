@@ -89,7 +89,7 @@ import {
   getLinkedPaneNavigationTarget,
   queueLinkedPaneNavigation,
 } from '@/modules/navigator/utils/linked-split-sync';
-import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
+import { getNavigatorPaneSwitchTarget, getTransferTargetPaneId } from '@/modules/navigator/utils/navigator-pane-switch';
 import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-paste-target';
 import { getPathDisplayName, toNativePathSeparators } from '@/utils/normalize-path';
 
@@ -306,6 +306,13 @@ const currentDirEntry = ref<DirEntry | null>(
 );
 
 const focusedPaneId = computed(() => workspacesStore.focusedPane?.id ?? null);
+const previousFocusedPaneId = ref<string | null>(null);
+
+watch(focusedPaneId, (_, previousPaneId) => {
+  if (previousPaneId) {
+    previousFocusedPaneId.value = previousPaneId;
+  }
+});
 
 // The latest folder entry of every pane, so the info panel keeps its metadata when a pane gets the focus.
 const paneDirEntries = new Map<string, DirEntry | null>();
@@ -838,6 +845,50 @@ async function handlePasteToPane(paneIndex: number) {
   await pane.pasteItems(tab.path);
 }
 
+function getTransferTarget() {
+  if (globalSearchStore.isOpen) {
+    return null;
+  }
+
+  const targetPaneId = getTransferTargetPaneId(
+    workspacesStore.panes.map(pane => pane.id),
+    focusedPaneId.value,
+    previousFocusedPaneId.value,
+  );
+  const targetTab = getActiveTab(workspacesStore.panes.find(pane => pane.id === targetPaneId));
+  const targetPane = targetPaneId ? paneRefsMap.value.get(targetPaneId) : undefined;
+
+  return targetTab?.type === 'directory' && targetPane
+    ? {
+        pane: targetPane,
+        path: targetTab.path,
+      }
+    : null;
+}
+
+// A held key repeats, so a running transfer blocks the next one.
+let isTransferToOtherPaneRunning = false;
+
+async function handleTransferToOtherPane(operation: 'copy' | 'move', event?: KeyboardEvent | MouseEvent) {
+  const target = getTransferTarget();
+  const entries = getActivePaneSelectedEntries();
+
+  if (!target || entries.length === 0 || isTransferToOtherPaneRunning || (event instanceof KeyboardEvent && event.repeat)) {
+    return false;
+  }
+
+  isTransferToOtherPaneRunning = true;
+
+  try {
+    await target.pane.transferItems(entries, target.path, operation);
+  }
+  finally {
+    isTransferToOtherPaneRunning = false;
+  }
+
+  return true;
+}
+
 function handleSelectAllShortcut() {
   const pane = getActivePaneRef();
 
@@ -1222,6 +1273,14 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('splitPaneRight', () => workspacesStore.splitPane('right'));
   shortcutsStore.registerHandler('splitPaneDown', () => workspacesStore.splitPane('bottom'));
   shortcutsStore.registerHandler('closePane', () => workspacesStore.closePane());
+  shortcutsStore.registerHandler('copyToOtherPane', event => handleTransferToOtherPane('copy', event), {
+    checkItemSelected: hasSelectedItems,
+    isAvailable: () => getTransferTarget() !== null,
+  });
+  shortcutsStore.registerHandler('moveToOtherPane', event => handleTransferToOtherPane('move', event), {
+    checkItemSelected: hasSelectedItems,
+    isAvailable: () => getTransferTarget() !== null,
+  });
   shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleDetails);
 

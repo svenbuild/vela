@@ -863,7 +863,9 @@
     "navigateLast": "آخری آئٹم منتخب کریں",
     "undo": "آخری فائل کارروائی کالعدم کریں",
     "redo": "کالعدم کی گئی آخری کارروائی دوبارہ کریں",
-    "leaveSettings": "ترتیبات سے باہر نکلیں"
+    "leaveSettings": "ترتیبات سے باہر نکلیں",
+    "copyToOtherPane": "انتخاب کو دوسرے پین میں کاپی کریں",
+    "moveToOtherPane": "انتخاب کو دوسرے پین میں منتقل کریں"
   },
   "dialogs": {
     "homeBannerPickerDialog": {

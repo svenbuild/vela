@@ -172,6 +172,8 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   splitPaneRight: PanelRightIcon,
   splitPaneDown: PanelBottomIcon,
   closePane: SquareXIcon,
+  copyToOtherPane: CopyIcon,
+  moveToOtherPane: FolderInputIcon,
   uiZoomIncrease: PlusIcon,
   uiZoomDecrease: MinusIcon,
   toggleFullscreen: FullscreenIcon,

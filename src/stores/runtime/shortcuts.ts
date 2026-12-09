@@ -1026,6 +1026,36 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'copyToOtherPane',
+    labelKey: 'shortcuts.copyToOtherPane',
+    defaultKeys: {
+      alt: true,
+      key: 'c',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+      dirItemIsSelected: true,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'moveToOtherPane',
+    labelKey: 'shortcuts.moveToOtherPane',
+    defaultKeys: {
+      alt: true,
+      key: 'x',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+      dirItemIsSelected: true,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'uiZoomIncrease',
     labelKey: 'shortcuts.uiZoomIncrease',
     defaultKeys: {

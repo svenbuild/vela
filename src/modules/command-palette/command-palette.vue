@@ -87,7 +87,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
   {
     titleKey: 'commandPalette.groups.panes',
-    ids: ['toggleSplitView', 'splitPaneRight', 'splitPaneDown', 'closePane'],
+    ids: ['toggleSplitView', 'splitPaneRight', 'splitPaneDown', 'closePane', 'copyToOtherPane', 'moveToOtherPane'],
   },
   {
     titleKey: 'commandPalette.groups.tabs',

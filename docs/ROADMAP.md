@@ -42,6 +42,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Up to 16 panes, horizontal and vertical splits, resizable | done | yes |
 | Drag tabs between panes and to pane edges | done | yes |
 | Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | done | yes |
+| Alt+C copies, Alt+X moves the selection to the other pane (with more panes: the pane focused before) | done | Not yet checked in the running app |
 | Focused pane drives command bar, info panel and the active tab mark | done | yes |
 | Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes |
 | Panes without focus show their files at 60 % brightness; tabs, address row and status line stay bright | done | Not yet checked in the running app |
@@ -111,6 +112,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Package the Linux desktop entry and FileManager1 D-Bus activation | done | deb, rpm and Nix share the desktop ID and opt-in [service template](../packaging/linux/README.md) |
 | Nix flake package | done | flake build and headless launch |
 | Windows installer | done | release workflow |
+| Windows portable zip in every release | done | release workflow |
 | README with screenshots | done | screenshots and demo from an isolated X11 session |
 | All 17 languages complete | done | `npm run check-i18n` lists no untranslated keys |
 | Release 1.0 on GitHub | done | version 1.0.0, release workflow |

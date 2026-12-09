@@ -825,7 +825,9 @@
     "navigateLast": "انتخاب آخرین مورد",
     "undo": "واگرد آخرین عملیات فایل",
     "redo": "انجام دوباره آخرین عملیات واگردشده",
-    "leaveSettings": "خروج از تنظیمات"
+    "leaveSettings": "خروج از تنظیمات",
+    "copyToOtherPane": "کپی انتخاب‌ها به پنل دیگر",
+    "moveToOtherPane": "انتقال انتخاب‌ها به پنل دیگر"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
