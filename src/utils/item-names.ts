@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
+import { normalizePathForComparison } from '@/utils/file-operation-paths';
+import { getParentDirectory } from '@/utils/normalize-path';
+import { getSiblingNames } from '@/utils/rename-conflict';
+
 /** Splits "photo.tar.gz" into "photo.tar" and ".gz"; folders and dot files keep the whole name. */
 export function splitExtension(name: string, isDirectory = false): {
   stem: string;
@@ -140,4 +144,48 @@ export function getBatchRenameProblems(
 
     return null;
   });
+}
+
+/**
+ * Like `getBatchRenameProblems`, but each item is checked against the items of its own folder:
+ * subfolder search results come from many folders. `listed` are the listed entries the
+ * names are checked against.
+ */
+export function getBatchRenameProblemsByFolder(
+  items: readonly {
+    name: string;
+    path: string;
+  }[],
+  newNames: string[],
+  listed: readonly {
+    name: string;
+    path: string;
+  }[],
+  options: {
+    foldCase: boolean;
+    isValidName: (name: string) => boolean;
+  },
+): BatchRenameProblem[] {
+  const indexesByFolder = new Map<string, number[]>();
+
+  items.forEach((item, index) => {
+    const folder = normalizePathForComparison(getParentDirectory(item.path));
+    indexesByFolder.set(folder, [...indexesByFolder.get(folder) ?? [], index]);
+  });
+
+  const problems: BatchRenameProblem[] = Array.from({ length: items.length }, () => null);
+
+  for (const indexes of indexesByFolder.values()) {
+    const folderProblems = getBatchRenameProblems(
+      indexes.map(index => items[index].name),
+      indexes.map(index => newNames[index]),
+      getSiblingNames(listed, items[indexes[0]].path),
+      options,
+    );
+    indexes.forEach((index, position) => {
+      problems[index] = folderProblems[position];
+    });
+  }
+
+  return problems;
 }

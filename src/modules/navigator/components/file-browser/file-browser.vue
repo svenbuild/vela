@@ -98,7 +98,8 @@ const fb = useFileBrowser({
   interceptFileOpen: props.interceptFileOpen,
 });
 
-const batchRenameFolderNames = computed(() => fb.dirContents.value?.entries.map(entry => entry.name) ?? []);
+// Subfolder search results are what the pane lists.
+const batchRenameFolderEntries = computed(() => (fb.folderSearch?.results.value ?? fb.dirContents.value)?.entries ?? []);
 const batchRenameFoldsCase = computed(() =>
   shouldFoldPathCaseForComparison(canonicalizePath(fb.currentPath.value)),
 );
@@ -424,7 +425,7 @@ defineExpose({
 
     <FileBrowserBatchRenameDialog
       :entries="fb.batchRenameEntries.value"
-      :folder-names="batchRenameFolderNames"
+      :folder-entries="batchRenameFolderEntries"
       :fold-case="batchRenameFoldsCase"
       @apply="fb.applyBatchRename"
       @cancel="fb.closeBatchRename"

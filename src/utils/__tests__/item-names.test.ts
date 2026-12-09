@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getBatchRenameNames,
   getBatchRenameProblems,
+  getBatchRenameProblemsByFolder,
   getUniqueItemName,
   splitExtension,
 } from '@/utils/item-names';
@@ -123,5 +124,36 @@ describe('getBatchRenameProblems', () => {
   it('allows names that items of the same batch give up', () => {
     expect(getBatchRenameProblems(['a.txt', 'b.txt'], ['b.txt', 'a.txt'], ['a.txt', 'b.txt'], options))
       .toEqual([null, null]);
+  });
+});
+
+describe('getBatchRenameProblemsByFolder', () => {
+  const options = {
+    foldCase: false,
+    isValidName: () => true,
+  };
+
+  it('checks each name only against its own folder', () => {
+    const items = [
+      {
+        name: 'report.txt',
+        path: '/docs/a/report.txt',
+      },
+      {
+        name: 'report.txt',
+        path: '/docs/b/report.txt',
+      },
+      {
+        name: 'notes.txt',
+        path: '/docs/b/notes.txt',
+      },
+    ];
+    const listed = [...items, {
+      name: 'summary.txt',
+      path: '/docs/c/summary.txt',
+    }];
+
+    expect(getBatchRenameProblemsByFolder(items, ['summary.txt', 'summary.txt', 'summary.txt'], listed, options))
+      .toEqual([null, 'duplicate', 'duplicate']);
   });
 });
