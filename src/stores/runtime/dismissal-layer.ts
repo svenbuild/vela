@@ -9,6 +9,7 @@ export type DismissalLayerType
   = | 'clipboard'
     | 'selection'
     | 'filter'
+    | 'typeahead'
     | 'drag'
     | 'custom';
 

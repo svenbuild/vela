@@ -284,6 +284,18 @@
         "increaseFileViewGaps": "增大文件视图间距",
         "increaseFileViewGapsDescription": "增加列表布局的左右内边距以及网格布局的间距，便于选择。"
       },
+      "typeahead": {
+        "title": "输入定位",
+        "mode": "输入名称",
+        "modeDescription": "跳转会把选择移到下一个包含所输入文字的名称。筛选只显示匹配的项目，类似 Ctrl+F。",
+        "modes": {
+          "jump": "跳转到匹配项",
+          "filter": "筛选列表"
+        },
+        "delay": "输入间隔",
+        "delayDescription": "最后一次按键后清除所输入文字的时间。有文字时，空格键输入空格，而不是打开快速查看。",
+        "delayOption": "{seconds} 秒"
+      },
       "defaultTerminal": {
         "title": "默认终端",
         "description": "选择“在终端中打开”时启动的终端。",
@@ -717,6 +729,7 @@
     "infoPanelPreview": "信息、面板、预览、图像、缩略图、内存、原图、全尺寸、快速查看、视频、静音、自动播放",
     "performance": "性能、内存、快速查看、打印、窗口、启动、预加载",
     "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距",
+    "typeahead": "输入定位, 跳转, 筛选, 键盘, 延迟, 间隔, 空格, 快速查看",
     "defaultTerminal": "终端, 控制台, shell, 命令, 默认, 在终端中打开",
     "tabsWorkspaces": "标签, 工作区, 关闭, 最后一个标签, 默认标签",
     "defaultDirectory": "主页, locations, 此电脑, 计算机, 驱动器, 默认文件夹, 默认目录, 新标签, 自定义路径",
@@ -1418,7 +1431,8 @@
       "reserved": "{name} 是保留名称。",
       "trailingDotOrSpace": "名称不能以点或空格结尾。",
       "tooLong": "名称太长。"
-    }
+    },
+    "typeaheadHint": "跳转到：{query}"
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",

@@ -317,6 +317,18 @@
         "increaseFileViewGaps": "Povečaj razmike v pogledu datotek",
         "increaseFileViewGapsDescription": "Doda stranski odmik v seznamu in poveča razmike v mreži za lažje ciljanje."
       },
+      "typeahead": {
+        "title": "Iskanje med tipkanjem",
+        "mode": "Tipkanje imena",
+        "modeDescription": "Skok premakne izbor na naslednje ime, ki vsebuje vtipkano besedilo. Filter prikaže samo ujemajoče se elemente, kot Ctrl+F.",
+        "modes": {
+          "jump": "Skoči na zadetek",
+          "filter": "Filtriraj seznam"
+        },
+        "delay": "Premor tipkanja",
+        "delayDescription": "Čas po zadnji tipki, dokler se vtipkano besedilo ne izbriše. Dokler je besedilo prisotno, preslednica vtipka presledek namesto odpiranja hitrega ogleda.",
+        "delayOption": "{seconds} s"
+      },
       "defaultTerminal": {
         "title": "Privzeti terminal",
         "description": "Izberite, kateri terminal se odpre z Odpri v terminalu.",
@@ -750,6 +762,7 @@
     "infoPanelPreview": "informacije, plošča, predogled, slika, sličica, pomnilnik, izvirnik, polna velikost, hitri pregled, video, utišaj, samodejno predvajanje",
     "performance": "zmogljivost, pomnilnik, hitri pregled, tiskanje, okno, zagon, prednalaganje",
     "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik",
+    "typeahead": "tipkanje, skok, filter, tipkovnica, zamik, premor, preslednica, hitri ogled",
     "defaultTerminal": "terminal, konzola, lupina, ukaz, privzeti, odpri v terminalu",
     "tabsWorkspaces": "zavihki, delovni prostori, zapri, zadnji zavihek, privzet zavihek",
     "defaultDirectory": "domov, locations, ta računalnik, pogoni, privzeta mapa, nov zavihek, pot po meri",
@@ -1452,7 +1465,8 @@
       "reserved": "{name} je rezervirano ime.",
       "trailingDotOrSpace": "Ime se ne sme končati s piko ali presledkom.",
       "tooLong": "Ime je predolgo."
-    }
+    },
+    "typeaheadHint": "Skoči na: {query}"
   },
   "openWith": {
     "loadingPrograms": "Nalagam programe...",

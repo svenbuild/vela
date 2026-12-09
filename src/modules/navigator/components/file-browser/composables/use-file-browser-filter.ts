@@ -5,6 +5,7 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import type { DismissalLayerType } from '@/stores/runtime/dismissal-layer';
+import { isFileListTypingBlocked, isKeyForFileList } from '../utils/file-browser-key-target';
 
 type DismissalLayerStore = {
   registerLayer: (type: DismissalLayerType, dismiss: () => void, priority?: number, customId?: string) => string;
@@ -19,8 +20,6 @@ type GlobalSearchStore = {
 
 const FILTER_OPENING_KEY_PATTERN = /^[\p{L}\p{N}._-]$/u;
 const FILTER_TYPING_KEY_PATTERN = /^[\p{L}\p{M}\p{N}\p{P}\p{S}]$/u;
-const FILTER_TYPING_PAUSE_MS = 1000;
-
 let lastFilterTypingTime = 0;
 
 export function isFileBrowserFilterOpeningKey(key: string): boolean {
@@ -28,18 +27,13 @@ export function isFileBrowserFilterOpeningKey(key: string): boolean {
 }
 
 // Space also opens quick view for the selected item, and the filter always selects its first
-// match, so a space belongs to the filter only while the user is still typing.
-export function isFileBrowserFilterTypingInProgress(): boolean {
-  return Date.now() - lastFilterTypingTime < FILTER_TYPING_PAUSE_MS;
+// match, so a space belongs to the filter only while the user is still typing (the typeahead pause).
+export function isFileBrowserFilterTypingInProgress(pauseMs: number): boolean {
+  return Date.now() - lastFilterTypingTime < pauseMs;
 }
 
-export function isFileBrowserFilterTypingKey(key: string): boolean {
-  return FILTER_TYPING_KEY_PATTERN.test(key) || (key === ' ' && isFileBrowserFilterTypingInProgress());
-}
-
-/** Backspace goes back like the Explorer, except while it edits the open type-to-filter query. */
-export function isBackspaceForOpenFilter(event: KeyboardEvent | MouseEvent | undefined, pane: { isFilterOpen?: boolean } | null | undefined): boolean {
-  return event instanceof KeyboardEvent && event.key === 'Backspace' && Boolean(pane?.isFilterOpen);
+export function isFileBrowserFilterTypingKey(key: string, pauseMs: number): boolean {
+  return FILTER_TYPING_KEY_PATTERN.test(key) || (key === ' ' && isFileBrowserFilterTypingInProgress(pauseMs));
 }
 
 export function useFileBrowserFilter(options: {
@@ -49,6 +43,9 @@ export function useFileBrowserFilter(options: {
   componentRef?: Ref<HTMLElement | null>;
   isDefaultPane?: boolean;
   isActivePane?: () => boolean;
+  /** The "Filter the list" typeahead setting: typing opens and edits this filter. */
+  isTypeToFilter: () => boolean;
+  typingPauseMs: () => number;
 }) {
   const filterQuery = ref('');
   const isFilterOpen = ref(false);
@@ -92,64 +89,18 @@ export function useFileBrowserFilter(options: {
     shouldFocusFilterInput.value = false;
   }
 
-  function isCursorInsideTextField(): boolean {
-    const activeElement = document.activeElement;
-
-    if (!activeElement) {
-      return false;
-    }
-
-    const tagName = activeElement.tagName.toLowerCase();
-    const isTextInput = tagName === 'input' || tagName === 'textarea';
-    const isContentEditable = (activeElement as HTMLElement).isContentEditable;
-
-    return isTextInput || isContentEditable;
-  }
-
-  function isActiveInThisFileBrowserPane(): boolean {
-    const rootEl = options.componentRef?.value;
-    const activeElement = document.activeElement;
-    const isActivePane = options.isActivePane?.() ?? (options.isDefaultPane ?? true);
-
-    if (!rootEl) {
-      return isActivePane;
-    }
-
-    if (activeElement && rootEl.contains(activeElement)) {
-      return true;
-    }
-
-    const focusInAnyPane = Array.from(document.querySelectorAll('.file-browser')).some(
-      paneEl => paneEl.contains(activeElement),
-    );
-
-    if (focusInAnyPane) {
-      return false;
-    }
-
-    return isActivePane;
-  }
-
-  function hasBlockingRekaDismissableLayers(): boolean {
-    const nodes = document.querySelectorAll('[data-dismissable-layer]');
-
-    for (const node of nodes) {
-      if (!node.closest('[data-file-browser-toolbar-filter-popover]')) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   function hasBlockingDismissalLayers(): boolean {
     for (const layer of options.dismissalLayerStore.layers.values()) {
-      if (layer.type !== 'filter') {
+      if (layer.type !== 'filter' && layer.type !== 'typeahead') {
         return true;
       }
     }
 
     return false;
+  }
+
+  function isKeyForThisPane(): boolean {
+    return isKeyForFileList(options.componentRef?.value, options.isActivePane?.() ?? (options.isDefaultPane ?? true));
   }
 
   function shouldApplyKeyToFilterQuery(event: KeyboardEvent): boolean {
@@ -162,7 +113,7 @@ export function useFileBrowserFilter(options: {
     }
 
     return isFilterOpen.value
-      ? isFileBrowserFilterTypingKey(event.key)
+      ? isFileBrowserFilterTypingKey(event.key, options.typingPauseMs())
       : isFileBrowserFilterOpeningKey(event.key);
   }
 
@@ -183,7 +134,7 @@ export function useFileBrowserFilter(options: {
   }
 
   function handleKeydownForFilter(event: KeyboardEvent) {
-    if (isCursorInsideTextField()) {
+    if (!options.isTypeToFilter() || isFileListTypingBlocked()) {
       return;
     }
 
@@ -194,11 +145,7 @@ export function useFileBrowserFilter(options: {
     const extendOpenFilter = isFilterOpen.value && shouldApplyKeyToFilterQuery(event);
 
     if (extendOpenFilter) {
-      if (hasBlockingRekaDismissableLayers()) {
-        return;
-      }
-
-      if (!isActiveInThisFileBrowserPane()) {
+      if (!isKeyForThisPane()) {
         return;
       }
 
@@ -210,12 +157,8 @@ export function useFileBrowserFilter(options: {
       return;
     }
 
-    if (hasBlockingRekaDismissableLayers()) {
-      return;
-    }
-
     if (shouldApplyKeyToFilterQuery(event)) {
-      if (!isActiveInThisFileBrowserPane()) {
+      if (!isKeyForThisPane()) {
         return;
       }
 

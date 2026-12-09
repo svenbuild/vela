@@ -69,6 +69,8 @@ function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {})
     increaseFileViewGaps: false,
     grouping: 'kind',
     folderOrder: 'foldersFirst',
+    typeaheadMode: 'jump',
+    typeaheadResetDelayMs: 1500,
     ...overrides,
   };
 }

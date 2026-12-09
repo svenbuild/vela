@@ -289,6 +289,18 @@
         "increaseFileViewGaps": "Abstände in der Dateiansicht vergrößern",
         "increaseFileViewGapsDescription": "Fügt Seitenabstände in der Listenansicht hinzu und vergrößert die Abstände in der Rasteransicht für einfachere Auswahl."
       },
+      "typeahead": {
+        "title": "Typeahead",
+        "mode": "Namen tippen",
+        "modeDescription": "Springen setzt die Auswahl auf den nächsten Namen, der den getippten Text enthält. Filtern zeigt nur passende Einträge, wie Strg+F.",
+        "modes": {
+          "jump": "Zum Treffer springen",
+          "filter": "Liste filtern"
+        },
+        "delay": "Tipp-Pause",
+        "delayDescription": "Zeit nach der letzten Taste, bis der getippte Text gelöscht wird. Solange Text da ist, tippt die Leertaste ein Leerzeichen, statt Quick View zu öffnen.",
+        "delayOption": "{seconds} s"
+      },
       "defaultTerminal": {
         "title": "Standardterminal",
         "description": "Legt fest, welches Terminal bei \"Im Terminal öffnen\" gestartet wird.",
@@ -720,6 +732,7 @@
     "infoPanelPreview": "Info, Bereich, Vorschau, Bild, Miniatur, Speicher, Original, Vollansicht, Schnellansicht, Video, Stumm, Autoplay",
     "performance": "Leistung, Speicher, Schnellansicht, Drucken, Fenster, Start, Vorladen",
     "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung",
+    "typeahead": "typeahead, tippen, springen, filtern, tastatur, pause, verzögerung, leertaste, quick view",
     "defaultTerminal": "terminal, konsole, shell, befehl, eingabeaufforderung, standard, im terminal öffnen",
     "colors": "Farbe, Palette, Akzent, Hintergrund, colour",
     "shape": "Radius, Ecken, Abstand, Rahmen, Transparenz, Unschärfe, Animation, Geschwindigkeit",
@@ -1418,7 +1431,8 @@
       "reserved": "{name} ist ein reservierter Name.",
       "trailingDotOrSpace": "Ein Name darf nicht mit einem Punkt oder Leerzeichen enden.",
       "tooLong": "Der Name ist zu lang."
-    }
+    },
+    "typeaheadHint": "Springen zu: {query}"
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",

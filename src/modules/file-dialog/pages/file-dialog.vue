@@ -35,7 +35,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { FileBrowser } from '@/modules/navigator/components/file-browser';
-import { isBackspaceForOpenFilter } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
 import {
   navigationPanelLayoutKey,
@@ -49,9 +48,11 @@ import {
   isExtendSelectionShortcutEvent,
   isNavigatorNavigationControlFocused,
 } from '@/modules/navigator/utils/navigator-shortcut-guards';
+import { isFileListTypingBlocked } from '@/modules/navigator/components/file-browser/utils/file-browser-key-target';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { whenAppInitialized } from '@/composables/use-init';
 import { getPathDisplayValue, getPathLeafName, getParentPath } from '@/utils/normalize-path';
 import {
@@ -67,6 +68,7 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
 const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
+const dismissalLayerStore = useDismissalLayerStore();
 const shortcutsStore = useShortcutsStore();
 const currentWindow = getCurrentWebviewWindow();
 
@@ -185,6 +187,16 @@ function navigatePane(
 }
 
 function handleEscape(): boolean {
+  // The typed typeahead text goes first, also before the folder filter popover, but not during a
+  // drag or while a text field or menu takes the key.
+  if (
+    !dismissalLayerStore.hasLayerOfType('drag')
+    && !isFileListTypingBlocked()
+    && dismissalLayerStore.dismissLayerOfType('typeahead')
+  ) {
+    return true;
+  }
+
   if (document.querySelectorAll('[data-dismissable-layer]').length > 0) {
     return false;
   }
@@ -232,11 +244,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('navigateFirst', event => navigatePane('navigateFirst', event));
   shortcutsStore.registerHandler('navigateLast', event => navigatePane('navigateLast', event));
   shortcutsStore.registerHandler('openSelected', () => callPane(pane => pane.openSelected()));
-  shortcutsStore.registerHandler('navigateHistoryBack', (event) => {
-    if (isBackspaceForOpenFilter(event, fileBrowserRef.value)) return false;
-
-    return callPane(pane => pane.goBack());
-  });
+  shortcutsStore.registerHandler('navigateHistoryBack', () => callPane(pane => pane.goBack()));
   shortcutsStore.registerHandler('navigateHistoryForward', () => callPane(pane => pane.goForward()));
   shortcutsStore.registerHandler('goUpDirectory', () => callPane(pane => pane.navigateToParent()));
   shortcutsStore.registerHandler('selectAll', () => callPane(pane => pane.selectAll()));

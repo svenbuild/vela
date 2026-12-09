@@ -582,8 +582,26 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   },
   {
     id: 'quickView',
+    bindingSlot: 0,
     labelKey: 'shortcuts.openCloseSelectedFileInQuickView',
     defaultKeys: {
+      key: ' ',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+      dirItemIsSelected: true,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'quickView',
+    bindingSlot: 1,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.openCloseSelectedFileInQuickView',
+    defaultKeys: {
+      ctrl: true,
       key: ' ',
     },
     scope: 'navigator',
@@ -857,21 +875,6 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     labelKey: 'shortcuts.navigateHistoryBack',
     defaultKeys: {
       key: 'MouseButton4',
-    },
-    scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
-    isReadOnly: false,
-  },
-  {
-    id: 'navigateHistoryBack',
-    bindingSlot: 2,
-    alternateChordRow: true,
-    labelKey: 'shortcuts.navigateHistoryBack',
-    defaultKeys: {
-      key: 'Backspace',
     },
     scope: 'navigator',
     conditions: {

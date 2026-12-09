@@ -284,6 +284,18 @@
         "increaseFileViewGaps": "Aumenta gli spazi nella vista file",
         "increaseFileViewGapsDescription": "Aggiunge padding laterale nella vista elenco e aumenta le distanze nella vista griglia per una selezione più facile."
       },
+      "typeahead": {
+        "title": "Ricerca durante la digitazione",
+        "mode": "Digitare un nome",
+        "modeDescription": "Vai a sposta la selezione al nome successivo che contiene il testo digitato. Filtra mostra solo gli elementi corrispondenti, come Ctrl+F.",
+        "modes": {
+          "jump": "Vai alla corrispondenza",
+          "filter": "Filtra l'elenco"
+        },
+        "delay": "Pausa di digitazione",
+        "delayDescription": "Tempo dopo l'ultimo tasto prima che il testo digitato venga cancellato. Finché c'è testo, Spazio digita uno spazio invece di aprire Anteprima rapida.",
+        "delayOption": "{seconds} s"
+      },
       "defaultTerminal": {
         "title": "Terminale predefinito",
         "description": "Scegli quale terminale si apre con Apri nel terminale.",
@@ -717,6 +729,7 @@
     "infoPanelPreview": "info, pannello, anteprima, immagine, miniatura, memoria, originale, dimensione intera, anteprima rapida, video, muto, riproduzione automatica",
     "performance": "prestazioni, memoria, anteprima rapida, stampa, finestra, avvio, precaricamento",
     "fileView": "vista file, riquadro, selezione, trascinamento, elenco, griglia, spazi, padding",
+    "typeahead": "digitazione, vai a, filtra, tastiera, ritardo, pausa, spazio, anteprima rapida",
     "defaultTerminal": "terminale, console, shell, comando, predefinito, apri nel terminale",
     "tabsWorkspaces": "schede, spazi di lavoro, chiudi, ultima scheda, scheda predefinita",
     "defaultDirectory": "home, locations, questo PC, computer, unità, cartella predefinita, nuova scheda, percorso personalizzato",
@@ -1418,7 +1431,8 @@
       "reserved": "{name} è un nome riservato.",
       "trailingDotOrSpace": "Un nome non può terminare con un punto o uno spazio.",
       "tooLong": "Il nome è troppo lungo."
-    }
+    },
+    "typeaheadHint": "Vai a: {query}"
   },
   "openWith": {
     "loadingPrograms": "Caricamento programmi...",

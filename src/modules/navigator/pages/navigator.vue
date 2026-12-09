@@ -50,7 +50,6 @@ import {
   type DragOperationType,
 } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
 import { provideFileBrowserInternalDropHandler } from '@/modules/navigator/components/file-browser/composables/use-file-browser-internal-drop';
-import { isBackspaceForOpenFilter } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { InfoPanel, InfoPanelDrawer } from '@/modules/navigator/components/info-panel';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
@@ -82,6 +81,7 @@ import {
   isExtendSelectionShortcutEvent,
   isNavigatorNavigationControlFocused,
 } from '@/modules/navigator/utils/navigator-shortcut-guards';
+import { isFileListTypingBlocked } from '@/modules/navigator/components/file-browser/utils/file-browser-key-target';
 import { arePathsEquivalent, getParentPath } from '@/utils/file-operation-paths';
 import {
   createLinkedPaneSyncQueueState,
@@ -927,6 +927,16 @@ function clearAllSelections() {
 }
 
 function handleEscapeKey(): boolean {
+  // The typed typeahead text goes first, also before the folder filter popover, but not during a
+  // drag or while a text field or menu takes the key.
+  if (
+    !dismissalLayerStore.hasLayerOfType('drag')
+    && !isFileListTypingBlocked()
+    && dismissalLayerStore.dismissLayerOfType('typeahead')
+  ) {
+    return true;
+  }
+
   const hasRekaDismissableLayers = document.querySelectorAll('[data-dismissable-layer]').length > 0;
 
   if (hasRekaDismissableLayers) {
@@ -964,15 +974,22 @@ async function handleQuickViewShortcut(event?: KeyboardEvent | MouseEvent) {
     return false;
   }
 
+  const pane = getActivePaneRef();
+
+  // A plain space belongs to the active pane's typed typeahead text or to its type-to-filter
+  // query that is still being typed.
   if (
     event instanceof KeyboardEvent
     && event.key === ' '
-    && isFileBrowserFilterTypingInProgress()
+    && !event.ctrlKey
+    && (
+      pane?.typeaheadQuery
+      || (pane?.isFilterOpen && isFileBrowserFilterTypingInProgress(userSettingsStore.userSettings.navigator.typeaheadResetDelayMs))
+    )
   ) {
     return false;
   }
 
-  const pane = getActivePaneRef();
   const activePaneSelection = getActivePaneSelectedEntries();
 
   if (pane && activePaneSelection.length > 0) {
@@ -1182,9 +1199,7 @@ function handleOpenSelectedShortcut(): boolean {
   return callActivePaneMethod('openSelected');
 }
 
-function handleNavigateHistoryBackShortcut(event?: KeyboardEvent | MouseEvent): boolean {
-  if (isBackspaceForOpenFilter(event, getActivePaneRef())) return false;
-
+function handleNavigateHistoryBackShortcut(): boolean {
   return callActivePaneMethod('goBack');
 }
 

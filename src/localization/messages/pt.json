@@ -284,6 +284,18 @@
         "increaseFileViewGaps": "Aumentar espaços na visualização de arquivos",
         "increaseFileViewGapsDescription": "Adiciona preenchimento lateral na lista e aumenta os espaços na grade para facilitar a seleção."
       },
+      "typeahead": {
+        "title": "Pesquisa ao digitar",
+        "mode": "Digitar um nome",
+        "modeDescription": "Ir para move a seleção para o próximo nome que contém o texto digitado. Filtrar mostra apenas os itens correspondentes, como Ctrl+F.",
+        "modes": {
+          "jump": "Ir para a correspondência",
+          "filter": "Filtrar a lista"
+        },
+        "delay": "Pausa de digitação",
+        "delayDescription": "Tempo após a última tecla até o texto digitado ser apagado. Enquanto houver texto, Espaço digita um espaço em vez de abrir a Visualização rápida.",
+        "delayOption": "{seconds} s"
+      },
       "defaultTerminal": {
         "title": "Terminal padrão",
         "description": "Escolha qual terminal abre em Abrir no terminal.",
@@ -717,6 +729,7 @@
     "infoPanelPreview": "info, painel, visualização, imagem, miniatura, memória, original, tamanho real, visualização rápida, vídeo, silenciar, reprodução automática",
     "performance": "desempenho, memória, visualização rápida, imprimir, janela, inicialização, pré-carregamento",
     "fileView": "visualização arquivos, caixa, seleção, arrastar, lista, grade, espaços, preenchimento",
+    "typeahead": "digitar, ir para, filtrar, teclado, atraso, pausa, espaço, visualização rápida",
     "defaultTerminal": "terminal, console, shell, comando, padrão, abrir no terminal",
     "tabsWorkspaces": "abas, espaços de trabalho, fechar, última aba, aba padrão",
     "defaultDirectory": "início, locations, este computador, unidades, pasta padrão, diretório padrão, nova aba, caminho personalizado",
@@ -1417,7 +1430,8 @@
       "reserved": "{name} é um nome reservado.",
       "trailingDotOrSpace": "Um nome não pode terminar com ponto ou espaço.",
       "tooLong": "O nome é longo demais."
-    }
+    },
+    "typeaheadHint": "Ir para: {query}"
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",

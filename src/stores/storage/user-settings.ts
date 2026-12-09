@@ -169,6 +169,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       increaseFileViewGaps: false,
       grouping: 'none',
       folderOrder: 'foldersFirst',
+      typeaheadMode: 'jump',
+      typeaheadResetDelayMs: 1500,
     },
     globalSearch: {
       scanDepth: 7,

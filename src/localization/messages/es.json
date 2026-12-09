@@ -289,6 +289,18 @@
         "increaseFileViewGaps": "Aumentar espacios en la vista de archivos",
         "increaseFileViewGapsDescription": "Añade relleno lateral en la vista de lista y aumenta los espacios en la vista de cuadrícula para facilitar la selección."
       },
+      "typeahead": {
+        "title": "Búsqueda al escribir",
+        "mode": "Escribir un nombre",
+        "modeDescription": "Saltar mueve la selección al siguiente nombre que contiene el texto escrito. Filtrar muestra solo los elementos que coinciden, como Ctrl+F.",
+        "modes": {
+          "jump": "Saltar a la coincidencia",
+          "filter": "Filtrar la lista"
+        },
+        "delay": "Pausa de escritura",
+        "delayDescription": "Tiempo tras la última tecla hasta que se borra el texto escrito. Mientras haya texto, Espacio escribe un espacio en lugar de abrir Vista rápida.",
+        "delayOption": "{seconds} s"
+      },
       "defaultTerminal": {
         "title": "Terminal predeterminada",
         "description": "Elige qué terminal se abre con Abrir en la terminal.",
@@ -720,6 +732,7 @@
     "infoPanelPreview": "info, panel, vista previa, imagen, miniatura, memoria, original, tamaño completo, vista rápida, video, silenciar, reproducción automática",
     "performance": "rendimiento, memoria, vista rápida, imprimir, ventana, inicio, precarga",
     "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno",
+    "typeahead": "escribir, saltar, filtrar, teclado, retraso, pausa, espacio, vista rápida",
     "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal",
     "colors": "color, colores, paleta, acento, fondo",
     "shape": "forma, radio, esquinas, espacio, borde, transparencia, desenfoque, animación, movimiento, velocidad",
@@ -1418,7 +1431,8 @@
       "reserved": "{name} es un nombre reservado.",
       "trailingDotOrSpace": "Un nombre no puede terminar en punto o espacio.",
       "tooLong": "El nombre es demasiado largo."
-    }
+    },
+    "typeaheadHint": "Saltar a: {query}"
   },
   "openWith": {
     "loadingPrograms": "Cargando programas...",

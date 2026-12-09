@@ -488,6 +488,9 @@ export type NavigatorFolderSettings = {
   folderOrder: NavigatorFolderOrder;
 };
 
+/** What typing a name in a file list does: move the selection to a match, or filter the list. */
+export type NavigatorTypeaheadMode = 'jump' | 'filter';
+
 export type NavigatorFolderSettingsMap = Record<string, NavigatorFolderSettings>;
 
 export type UserSettingsNavigator = {
@@ -515,6 +518,8 @@ export type UserSettingsNavigator = {
   increaseFileViewGaps: boolean;
   grouping: NavigatorGrouping;
   folderOrder: NavigatorFolderOrder;
+  typeaheadMode: NavigatorTypeaheadMode;
+  typeaheadResetDelayMs: number;
 };
 
 export type UserSettingsNavigatorNavigationPanel = {
