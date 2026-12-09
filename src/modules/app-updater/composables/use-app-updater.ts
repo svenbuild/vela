@@ -46,6 +46,11 @@ interface DownloadedUpdate {
   replacedRunningApp: boolean;
 }
 
+// An AppImage restarts into the update, wherever it was saved; Windows has to run the installer.
+function restartsIntoUpdate(downloaded: DownloadedUpdate, isLinux: boolean): boolean {
+  return downloaded.replacedRunningApp || isLinux;
+}
+
 export interface UpdateInfo {
   latestVersion: string;
   currentVersion: string;
@@ -252,7 +257,7 @@ export function useAppUpdater() {
       clearInterval(placeholderInterval);
       isDownloading.value = false;
 
-      if (downloaded.replacedRunningApp) {
+      if (restartsIntoUpdate(downloaded, platformStore.isLinux)) {
         installedVersion.value = info.latestVersion;
       }
 
@@ -293,14 +298,18 @@ export function useAppUpdater() {
       toast.dismiss(toastId);
     }
 
-    if (downloaded?.replacedRunningApp) {
+    if (downloaded && restartsIntoUpdate(downloaded, platformStore.isLinux)) {
+      // The folder of the running AppImage was not writable, so the update went to Downloads.
+      const savedToDownloadsHint = downloaded.replacedRunningApp
+        ? ''
+        : `\n${t('notifications.appImageFolderNotWritable', { name: fileBaseNameFromPath(downloaded.path) })}`;
       toast.custom(markRaw(ToastStatic), {
         id: toastId,
         duration: Infinity,
         componentProps: {
           data: {
             title: `${t('notifications.updateInstalled')}: v${info.latestVersion}`,
-            description: t('notifications.restartToFinishUpdate'),
+            description: t('notifications.restartToFinishUpdate') + savedToDownloadsHint,
             actionText: t('notifications.restartNow'),
             onAction: restartApp,
             onDismiss: dismissThisToast,
@@ -313,11 +322,7 @@ export function useAppUpdater() {
     if (downloaded) {
       const downloadedPath = downloaded.path;
       const savedName = fileBaseNameFromPath(downloadedPath);
-      // On Linux only an AppImage downloads updates, and it saves to Downloads
-      // only when its own folder is not writable.
-      const placementHint = platformStore.isLinux
-        ? `\n${t('notifications.appImageFolderNotWritable')}`
-        : platformStore.isPortable
+      const placementHint = platformStore.isPortable
           ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
           : '';
       toast.custom(markRaw(ToastStatic), {

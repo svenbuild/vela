@@ -213,7 +213,7 @@ describe('useAppUpdater external update management', () => {
     expect(invokeMock).toHaveBeenLastCalledWith('restart_app');
   });
 
-  it('says why an AppImage update was saved to Downloads', async () => {
+  it('restarts into an AppImage update saved to Downloads and says why it went there', async () => {
     platformStoreState.isLinux = true;
     invokeMock.mockResolvedValue({
       path: '/home/user/Downloads/Vela-2.1.0-linux.AppImage',
@@ -225,6 +225,8 @@ describe('useAppUpdater external update management', () => {
 
     const notice = toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data;
     expect(notice.description).toContain('notifications.appImageFolderNotWritable');
-    expect(notice.actionText).toBe('openWith.open');
+    expect(notice.actionText).toBe('notifications.restartNow');
+    await notice.onAction();
+    expect(invokeMock).toHaveBeenLastCalledWith('restart_app');
   });
 });

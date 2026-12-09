@@ -956,7 +956,7 @@
     "updateInstalled": "Posodobitev nameščena",
     "restartToFinishUpdate": "Znova zaženite Vela za uporabo nove različice.",
     "restartNow": "Znova zaženi zdaj",
-    "appImageFolderNotWritable": "Mapa zagnanega AppImage ni zapisljiva, zato je bila posodobitev shranjena v Prenose. Zaprite Vela in staro AppImage zamenjajte s to datoteko."
+    "appImageFolderNotWritable": "Mapa zagnanega AppImage ni zapisljiva, zato je bila posodobitev shranjena v Prenose kot {name}. Ponovni zagon jo zažene od tam."
   },
   "contextMenus": {
     "dirItem": {

@@ -138,6 +138,12 @@ const pathsTitle = computed(() => {
   flex: 1;
 }
 
+/* The toaster is at most 420 px wide; with two buttons the title has to wrap, not cut off. */
+.vela-ui-toast-static__header .vela-ui-toast-header__title-prefix {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .vela-ui-toast-static__action,
 .vela-ui-toast-static__close {
   flex-shrink: 0;
