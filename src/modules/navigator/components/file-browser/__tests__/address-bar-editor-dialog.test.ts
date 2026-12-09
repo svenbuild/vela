@@ -550,16 +550,17 @@ describe('address bar editor dialog', () => {
 
     const inputElement = wrapper.get('input').element as HTMLInputElement;
     expect(inputElement.value).toBe('C:/Folder/');
-    expect(inputElement.selectionStart).toBe(inputElement.value.length);
+    expect(inputElement.selectionStart).toBe(0);
+    expect(inputElement.selectionEnd).toBe(inputElement.value.length);
 
-    inputElement.setSelectionRange(0, inputElement.value.length);
+    inputElement.setSelectionRange(3, 3);
     finishPathLookup(true);
     await opening;
     await flushPromises();
     await waitForAnimationFrame();
 
-    expect(inputElement.selectionStart).toBe(0);
-    expect(inputElement.selectionEnd).toBe(inputElement.value.length);
+    expect(inputElement.selectionStart).toBe(3);
+    expect(inputElement.selectionEnd).toBe(3);
     wrapper.unmount();
   });
 

@@ -3,6 +3,15 @@
 All notable changes to Vela are listed here. Each release gets a section with
 the heading format `## [version] - date`.
 
+## [1.0.3] - 2026-12-09
+
+- Alt+C copies and Alt+X moves the selected items to the other pane. With more
+  than two panes they go to the pane that had the focus before.
+- Opening the address bar (Ctrl+L, Alt+D, F4 or a click) selects the whole
+  path, so typing replaces it.
+- Every release now also has a Windows portable zip. Unpack it and run
+  `vela.exe`; settings stay in `vela-data` next to it.
+
 ## [1.0.2] - 2026-12-08
 
 - LAN share links use the address of the network card with the default route.

@@ -61,6 +61,8 @@ mod windows_installation;
 #[cfg(windows)]
 mod windows_notifications;
 #[cfg(windows)]
+mod windows_pdf_thumbnail;
+#[cfg(windows)]
 mod windows_print_view_webview;
 
 use serde::Serialize;

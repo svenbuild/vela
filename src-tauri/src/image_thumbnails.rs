@@ -624,6 +624,19 @@ fn fit_within(image: DynamicImage, max_dimension: u32) -> DynamicImage {
     image.resize(max_dimension, max_dimension, IMAGE_THUMBNAIL_RESIZE_FILTER)
 }
 
+/// Page 1 of a PDF, rendered by Windows. Linux asks the system thumbnailers instead.
+#[cfg(windows)]
+fn render_pdf_thumbnail(path: &Path, max_dimension: u32) -> Option<Result<DynamicImage, String>> {
+    path.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
+        .then(|| crate::windows_pdf_thumbnail::render_first_page(path, max_dimension))
+}
+
+#[cfg(not(windows))]
+fn render_pdf_thumbnail(_path: &Path, _max_dimension: u32) -> Option<Result<DynamicImage, String>> {
+    None
+}
+
 fn decode_oriented_raw_image(
     source_path: &Path,
     max_dimension: u32,
@@ -769,6 +782,8 @@ fn generate_image_thumbnail_file(
 
     let thumbnail = if is_raw_image_path(source_path) {
         decode_oriented_raw_image(source_path, decode_dimension)?
+    } else if let Some(page) = render_pdf_thumbnail(source_path, decode_dimension) {
+        page?
     } else {
         let (source_width, source_height) = match image_dimensions(source_path) {
             Ok(dimensions) => dimensions,

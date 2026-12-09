@@ -43,11 +43,18 @@ const props = defineProps<{
 }>();
 
 const {
+  previewFileType: infoPanelPreviewKind,
+  previewBlockReason,
+  isPreviewReady,
+  loadPreview,
+} = useInfoPanelPreviewGate(() => props.selectedEntry);
+
+const {
   previewRef,
   isImageFile,
-  mediaSrc,
   imagePreviewSrc,
-} = useInfoPanelImagePreview(() => props.selectedEntry);
+  pdfPreviewSrc,
+} = useInfoPanelImagePreview(() => props.selectedEntry, { pdfPreviewReady: isPreviewReady });
 
 const {
   videoPreviewRef,
@@ -55,13 +62,6 @@ const {
   muteVideoPreviewByDefault,
   autoplayVideoPreview,
 } = useInfoPanelVideoPreview(() => props.selectedEntry);
-
-const {
-  previewFileType: infoPanelPreviewKind,
-  previewBlockReason,
-  isPreviewReady,
-  loadPreview,
-} = useInfoPanelPreviewGate(() => props.selectedEntry);
 
 // Same conditions as the <video> and <audio> branches below, so a file is served only once it shows.
 const playableMediaSrc = useMediaPreviewSrc(() => {
@@ -245,14 +245,15 @@ watch(
     </div>
     <div
       v-else-if="infoPanelPreviewKind === 'pdf'"
-      class="info-panel-preview__media-container"
+      ref="previewRef"
+      class="info-panel-preview__media-container info-panel-preview__media-container--page"
     >
-      <iframe
-        v-if="isPreviewReady"
-        :src="mediaSrc"
-        :title="t('fileBrowser.pdfPreviewFrameTitle')"
-        class="info-panel-preview__pdf animate-fade-in-x2"
-      />
+      <img
+        v-if="pdfPreviewSrc"
+        :src="pdfPreviewSrc"
+        :alt="selectedEntry.name"
+        class="info-panel-preview__page animate-fade-in-x2"
+      >
       <FileTextIcon
         v-else
         :size="48"
@@ -385,12 +386,17 @@ watch(
   width: 100%;
 }
 
-.info-panel-preview__pdf {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background-color: hsl(var(--background));
+/* The whole page stays visible, like a sheet on the tile */
+.info-panel-preview__media-container--page {
+  box-sizing: border-box;
+  padding: var(--vela-space-4);
+}
+
+.info-panel-preview__page {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: calc(var(--radius-sm) - 2px);
+  object-fit: contain;
 }
 
 .info-panel-preview__text-shell {

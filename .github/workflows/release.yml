@@ -203,6 +203,11 @@ jobs:
       - name: Build bundles
         run: npm run tauri:build -- --bundles ${{ matrix.bundles }}
 
+      # After the setup: this build replaces vela.exe with the portable one.
+      - name: Build portable
+        if: matrix.platform == 'windows'
+        run: npm run tauri:build:portable
+
       - name: Build AppImage
         if: matrix.platform == 'linux'
         run: npm run tauri:build:appimage
@@ -223,6 +228,7 @@ jobs:
           if [[ "$PLATFORM" == windows ]]; then
             bundles=("$bundle_dir"/nsis/*.exe)
             expected_count=1
+            7z a -tzip "staged/Vela-${VERSION}-windows-portable.zip" ./src-tauri/target/release/vela.exe > /dev/null
           else
             bundles=("$bundle_dir"/appimage/*.AppImage "$bundle_dir"/deb/*.deb "$bundle_dir"/rpm/*.rpm)
             expected_count=3
@@ -283,6 +289,7 @@ jobs:
             "Vela-${VERSION}-linux.deb"
             "Vela-${VERSION}-linux.rpm"
             "Vela-${VERSION}-windows-setup.exe"
+            "Vela-${VERSION}-windows-portable.zip"
           )
 
           sha256sum "${bundles[@]}" > SHA256SUMS

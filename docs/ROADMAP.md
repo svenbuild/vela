@@ -42,6 +42,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Up to 16 panes, horizontal and vertical splits, resizable | done | yes |
 | Drag tabs between panes and to pane edges | done | yes |
 | Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | done | yes |
+| Alt+C copies, Alt+X moves the selection to the other pane (with more panes: the pane focused before) | done | Not yet checked in the running app |
 | Focused pane drives command bar, info panel and the active tab mark | done | yes |
 | Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes |
 | Panes without focus show their files at 60 % brightness; tabs, address row and status line stay bright | done | Not yet checked in the running app |
@@ -85,7 +86,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Properties with permissions and owner | done | Linux (isolated X11) |
 | Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | ZIP modified-time regression test |
 | Browse archives like folders, open and copy out entries; change zip, tar and 7z | review | Linux (isolated X11): browse zip, 7z and RAR with breadcrumbs, Back and Up; open a file from a zip; F2 rename, new folder and delete inside a zip; copy out of a 7z; RAR shows its read-only reason and New is off. Windows VM pending. Follow-ups: copied out entries keep their archive time, RAR entries show their time, archive folders get a size, own delete title, cut with Keep both leaves the clipboard (Linux, isolated X11). A 7z opens on double-click and Enter on Linux (7-Zip, p7zip, libarchive and Vela-made); the Windows case is not reproduced yet. |
-| Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers); JPEGs decoded at reduced size, jobs per CPU core | done | yes (Linux) |
+| Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers; Windows: PDF page 1 from `Windows.Data.Pdf`, also in the details pane instead of the embedded viewer); JPEGs decoded at reduced size, jobs per CPU core | done | yes (Linux); PDF on Windows 11 (2026-12-09): details pane and Large icons show page 1 of a form PDF, nothing editable |
 
 ## M5 System integration
 
@@ -111,6 +112,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Package the Linux desktop entry and FileManager1 D-Bus activation | done | deb, rpm and Nix share the desktop ID and opt-in [service template](../packaging/linux/README.md) |
 | Nix flake package | done | flake build and headless launch |
 | Windows installer | done | release workflow |
+| Windows portable zip in every release | done | release workflow |
 | README with screenshots | done | screenshots and demo from an isolated X11 session |
 | All 17 languages complete | done | `npm run check-i18n` lists no untranslated keys |
 | Release 1.0 on GitHub | done | version 1.0.0, release workflow |

@@ -463,7 +463,7 @@
         "text": "टेक्स्ट"
       },
       "autoPreviewMaxSize": "बड़ी फ़ाइल की सीमा",
-      "autoPreviewMaxSizeDescription": "इससे बड़ी PDF और पूरे आकार में दिखाई जाने वाली छवियाँ लोड होने के बजाय \"पूर्वावलोकन लोड करें\" बटन दिखाती हैं, ताकि नाम बदलने या ले जाने के लिए चुनना तेज़ रहे।",
+      "autoPreviewMaxSizeDescription": "इससे बड़ी, पूरे आकार में दिखाई जाने वाली छवियाँ लोड होने के बजाय \"पूर्वावलोकन लोड करें\" बटन दिखाती हैं, ताकि नाम बदलने या ले जाने के लिए चुनना तेज़ रहे।",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "कोई सीमा नहीं"
     },
@@ -863,7 +863,9 @@
     "navigateLast": "आखिरी आइटम चुनें",
     "undo": "पिछली फ़ाइल कार्रवाई पूर्ववत करें",
     "redo": "पूर्ववत की गई पिछली कार्रवाई फिर से करें",
-    "leaveSettings": "सेटिंग्स से बाहर निकलें"
+    "leaveSettings": "सेटिंग्स से बाहर निकलें",
+    "copyToOtherPane": "चयन को दूसरे पैन में कॉपी करें",
+    "moveToOtherPane": "चयन को दूसरे पैन में ले जाएँ"
   },
   "dialogs": {
     "homeBannerPickerDialog": {
@@ -1210,7 +1212,6 @@
     "columns": "कॉलम",
     "tags": "टैग",
     "folders": "फ़ोल्डर",
-    "pdfPreviewFrameTitle": "PDF पूर्वावलोकन",
     "infoPanelLoadPreview": "पूर्वावलोकन लोड करें",
     "infoPanelPreviewDisabled": "इस फ़ाइल प्रकार के लिए स्वचालित पूर्वावलोकन बंद है",
     "infoPanelPreviewTooLarge": "बड़ी फ़ाइल ({size})। पूर्वावलोकन अपने आप लोड नहीं होता",

@@ -468,7 +468,7 @@
         "text": "Text"
       },
       "autoPreviewMaxSize": "Large file limit",
-      "autoPreviewMaxSizeDescription": "PDFs and full-size images larger than this show a \"Load preview\" button instead of loading, so selecting them to rename or move stays fast.",
+      "autoPreviewMaxSizeDescription": "Full-size images larger than this show a \"Load preview\" button instead of loading, so selecting them to rename or move stays fast.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "No limit"
     },
@@ -845,6 +845,8 @@
     "splitPaneRight": "Split pane right",
     "splitPaneDown": "Split pane down",
     "closePane": "Close pane",
+    "copyToOtherPane": "Copy selection to the other pane",
+    "moveToOtherPane": "Move selection to the other pane",
     "focusUnfocusFilterField": "Focus / unfocus filter field",
     "focusUnfocusSettingsSearch": "Focus / unfocus settings search",
     "showHideGlobalSearch": "Show / hide global search",
@@ -1221,7 +1223,6 @@
     "setMinimumColumnWidths": "Set minimum widths",
     "tags": "Tags",
     "folders": "Folders",
-    "pdfPreviewFrameTitle": "PDF preview",
     "infoPanelLoadPreview": "Load preview",
     "infoPanelPreviewDisabled": "Automatic preview is off for this file type",
     "infoPanelPreviewTooLarge": "Large file ({size}). The preview is not loaded automatically",

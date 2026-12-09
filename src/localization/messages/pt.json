@@ -430,7 +430,7 @@
         "text": "Texto"
       },
       "autoPreviewMaxSize": "Limite para arquivos grandes",
-      "autoPreviewMaxSizeDescription": "PDFs e imagens em tamanho original maiores mostram o botão \"Carregar pré-visualização\" em vez de carregar, para que selecioná-los para renomear ou mover continue rápido.",
+      "autoPreviewMaxSizeDescription": "Imagens em tamanho original maiores mostram o botão \"Carregar pré-visualização\" em vez de carregar, para que selecioná-las para renomear ou mover continue rápido.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Sem limite"
     },
@@ -830,7 +830,9 @@
     "navigateLast": "Selecionar o último item",
     "undo": "Desfazer a última operação de arquivos",
     "redo": "Refazer a última operação desfeita",
-    "leaveSettings": "Sair das configurações"
+    "leaveSettings": "Sair das configurações",
+    "copyToOtherPane": "Copiar a seleção para o outro painel",
+    "moveToOtherPane": "Mover a seleção para o outro painel"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1175,7 +1177,6 @@
     "columns": "Colunas",
     "tags": "Tags",
     "folders": "Pastas",
-    "pdfPreviewFrameTitle": "Pré-visualização de PDF",
     "infoPanelLoadPreview": "Carregar pré-visualização",
     "infoPanelPreviewDisabled": "A pré-visualização automática está desativada para este tipo de arquivo",
     "infoPanelPreviewTooLarge": "Arquivo grande ({size}). A pré-visualização não é carregada automaticamente",

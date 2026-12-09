@@ -169,6 +169,8 @@ export type ShortcutId
     | 'splitPaneRight'
     | 'splitPaneDown'
     | 'closePane'
+    | 'copyToOtherPane'
+    | 'moveToOtherPane'
     | 'reloadCurrentDirectory'
     | 'uiZoomIncrease'
     | 'uiZoomDecrease'

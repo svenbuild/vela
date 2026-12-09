@@ -1,7 +1,7 @@
 [package]
 name = "vela"
 description = "Vela file manager"
-version = "1.0.2"
+version = "1.0.3"
 license = "GPL-3.0-or-later"
 authors = ["Vela contributors"]
 repository = "https://github.com/svenbuild/vela"
@@ -128,6 +128,9 @@ webview2-com = "0.39.1"
 windows-core = "0.58"
 windows = { version = "0.58", features = [
     "implement",
+    "Data_Pdf",
+    "Foundation",
+    "Storage_Streams",
     "Win32_Storage_Packaging_Appx",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",

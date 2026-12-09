@@ -425,7 +425,7 @@
         "text": "متن"
       },
       "autoPreviewMaxSize": "محدودیت فایل بزرگ",
-      "autoPreviewMaxSizeDescription": "فایل‌های PDF و تصاویر با اندازه کامل که بزرگ‌تر از این هستند، به جای بارگذاری، دکمه \"بارگذاری پیش‌نمایش\" را نشان می‌دهند تا انتخاب آن‌ها برای تغییر نام یا جابه‌جایی سریع بماند.",
+      "autoPreviewMaxSizeDescription": "تصاویر با اندازه کامل که بزرگ‌تر از این هستند، به جای بارگذاری، دکمه \"بارگذاری پیش‌نمایش\" را نشان می‌دهند تا انتخاب آن‌ها برای تغییر نام یا جابه‌جایی سریع بماند.",
       "autoPreviewSizeOption": "{size} مگابایت",
       "autoPreviewNoLimit": "بدون محدودیت"
     },
@@ -825,7 +825,9 @@
     "navigateLast": "انتخاب آخرین مورد",
     "undo": "واگرد آخرین عملیات فایل",
     "redo": "انجام دوباره آخرین عملیات واگردشده",
-    "leaveSettings": "خروج از تنظیمات"
+    "leaveSettings": "خروج از تنظیمات",
+    "copyToOtherPane": "کپی انتخاب‌ها به پنل دیگر",
+    "moveToOtherPane": "انتقال انتخاب‌ها به پنل دیگر"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1171,7 +1173,6 @@
     "columns": "ستون‌ها",
     "tags": "برچسب‌ها",
     "folders": "پوشه‌ها",
-    "pdfPreviewFrameTitle": "پیش‌نمایش PDF",
     "infoPanelLoadPreview": "بارگذاری پیش‌نمایش",
     "infoPanelPreviewDisabled": "پیش‌نمایش خودکار برای این نوع فایل خاموش است",
     "infoPanelPreviewTooLarge": "فایل بزرگ ({size}). پیش‌نمایش به‌طور خودکار بارگذاری نمی‌شود",

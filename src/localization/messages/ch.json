@@ -430,7 +430,7 @@
         "text": "文本"
       },
       "autoPreviewMaxSize": "大文件限制",
-      "autoPreviewMaxSizeDescription": "超过此大小的 PDF 和以原始尺寸显示的图片会显示\"加载预览\"按钮，而不是直接加载，这样选中文件进行重命名或移动时依然流畅。",
+      "autoPreviewMaxSizeDescription": "超过此大小且以原始尺寸显示的图片会显示\"加载预览\"按钮，而不是直接加载，这样选中文件进行重命名或移动时依然流畅。",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "无限制"
     },
@@ -830,7 +830,9 @@
     "navigateLast": "选择最后一项",
     "undo": "撤销上一次文件操作",
     "redo": "重做上一次撤销的文件操作",
-    "leaveSettings": "退出设置"
+    "leaveSettings": "退出设置",
+    "copyToOtherPane": "将所选项复制到另一个窗格",
+    "moveToOtherPane": "将所选项移动到另一个窗格"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1176,7 +1178,6 @@
     "columns": "列",
     "tags": "标签",
     "folders": "文件夹",
-    "pdfPreviewFrameTitle": "PDF 预览",
     "infoPanelLoadPreview": "加载预览",
     "infoPanelPreviewDisabled": "此文件类型的自动预览已关闭",
     "infoPanelPreviewTooLarge": "大文件 ({size})，不会自动加载预览",

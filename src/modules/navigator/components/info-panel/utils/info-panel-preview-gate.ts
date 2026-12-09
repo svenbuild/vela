@@ -31,8 +31,8 @@ export function resolveInfoPanelPreviewBlockReason(params: {
     return 'disabled';
   }
 
-  const loadsWholeFile = params.fileType === 'pdf'
-    || (params.fileType === 'image' && params.imageUsesOriginalFile);
+  // PDFs show a rendered page and thumbnailed images a small copy; only original images load the whole file.
+  const loadsWholeFile = params.fileType === 'image' && params.imageUsesOriginalFile;
 
   if (
     loadsWholeFile

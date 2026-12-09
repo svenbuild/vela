@@ -430,7 +430,7 @@
         "text": "テキスト"
       },
       "autoPreviewMaxSize": "大きなファイルの上限",
-      "autoPreviewMaxSizeDescription": "これより大きな PDF と原寸表示の画像はすぐに読み込まず「プレビューを読み込む」ボタンを表示するため、名前の変更や移動のための選択が速いままです。",
+      "autoPreviewMaxSizeDescription": "これより大きな原寸表示の画像はすぐに読み込まず「プレビューを読み込む」ボタンを表示するため、名前の変更や移動のための選択が速いままです。",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "上限なし"
     },
@@ -830,7 +830,9 @@
     "navigateLast": "最後の項目を選択",
     "undo": "最後のファイル操作を元に戻す",
     "redo": "元に戻したファイル操作をやり直す",
-    "leaveSettings": "設定を閉じる"
+    "leaveSettings": "設定を閉じる",
+    "copyToOtherPane": "選択項目をもう一方のペインにコピー",
+    "moveToOtherPane": "選択項目をもう一方のペインに移動"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1176,7 +1178,6 @@
     "columns": "列",
     "tags": "タグ",
     "folders": "フォルダー",
-    "pdfPreviewFrameTitle": "PDFプレビュー",
     "infoPanelLoadPreview": "プレビューを読み込む",
     "infoPanelPreviewDisabled": "このファイル形式の自動プレビューはオフです",
     "infoPanelPreviewTooLarge": "大きなファイル ({size})。プレビューは自動では読み込まれません",

@@ -130,13 +130,22 @@ describe('useInfoPanelPreviewGate', () => {
     expect(gate.isPreviewReady.value).toBe(false);
   });
 
-  it('blocks a PDF over the size limit until the user loads it, then resets on the next file', async () => {
-    const largePdf = createFileEntry('scan.pdf', 300 * MEGABYTE);
-    const selectedEntry = ref<DirEntry | null>(largePdf);
-    const gate = mountPreviewGate(selectedEntry);
+  it('shows a large PDF once the selection settles: only page 1 is rendered', async () => {
+    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('scan.pdf', 300 * MEGABYTE)));
+
+    expect(gate.previewBlockReason.value).toBeNull();
+    expect(gate.isPreviewReady.value).toBe(false);
 
     vi.advanceTimersByTime(INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS);
     await nextTick();
+
+    expect(gate.isPreviewReady.value).toBe(true);
+  });
+
+  it('blocks a full-size image over the size limit until the user loads it, then resets on the next file', async () => {
+    useUserSettingsStore().userSettings.navigator.infoPanel.showFullSizeImagePreview = true;
+    const selectedEntry = ref<DirEntry | null>(createFileEntry('scan.png', 300 * MEGABYTE));
+    const gate = mountPreviewGate(selectedEntry);
 
     expect(gate.previewBlockReason.value).toBe('tooLarge');
     expect(gate.isPreviewReady.value).toBe(false);
@@ -147,15 +156,17 @@ describe('useInfoPanelPreviewGate', () => {
     expect(gate.previewBlockReason.value).toBeNull();
     expect(gate.isPreviewReady.value).toBe(true);
 
-    selectedEntry.value = createFileEntry('other-scan.pdf', 300 * MEGABYTE);
+    selectedEntry.value = createFileEntry('other-scan.png', 300 * MEGABYTE);
     await nextTick();
 
     expect(gate.previewBlockReason.value).toBe('tooLarge');
   });
 
   it('treats a zero size limit as no limit', async () => {
-    useUserSettingsStore().userSettings.navigator.infoPanel.autoPreviewMaxSizeMb = 0;
-    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('scan.pdf', 300 * MEGABYTE)));
+    const infoPanelSettings = useUserSettingsStore().userSettings.navigator.infoPanel;
+    infoPanelSettings.showFullSizeImagePreview = true;
+    infoPanelSettings.autoPreviewMaxSizeMb = 0;
+    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('scan.png', 300 * MEGABYTE)));
 
     expect(gate.previewBlockReason.value).toBeNull();
   });
