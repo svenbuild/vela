@@ -174,6 +174,15 @@ export function useCopyMoveWithConflicts() {
       return null;
     }
 
+    // Results of several folders land side by side: two with one name would collide in the
+    // destination, so nothing starts.
+    const destinations = sourcePaths.map(path => joinPath(destinationPath, getPathDisplayName(path)));
+
+    if (destinations.some((destination, index) => destinations.slice(0, index).some(other => arePathsEquivalent(other, destination)))) {
+      toast.error(t('fileBrowser.archive.errors.sameNameSelected'));
+      return null;
+    }
+
     if (isArchiveFolderPath(destinationPath) || sourcePaths.some(isArchiveEntryPath)) {
       return transferWithArchive(sourcePaths, destinationPath, operation);
     }

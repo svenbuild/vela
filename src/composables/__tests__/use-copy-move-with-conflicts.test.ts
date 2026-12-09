@@ -180,6 +180,14 @@ describe('copy and move with archives', () => {
     expect(mocks.recordMovedPaths).toHaveBeenCalledWith(movedPaths);
   });
 
+  it('starts nothing when two selected items have the same name', async () => {
+    const outcome = await useCopyMoveWithConflicts().performCopyMoveWithConflicts(['/docs/a/report.txt', '/docs/b/report.txt'], '/out', 'move');
+
+    expect(outcome).toBeNull();
+    expect(mocks.startJob).not.toHaveBeenCalled();
+    expect(mocks.extractArchiveEntries).not.toHaveBeenCalled();
+  });
+
   it('reports a cut entry inside a cut folder as moving with that folder', async () => {
     const nested = ['/d/a.zip/reports', '/d/a.zip/reports/sub'];
     const outcome = await useCopyMoveWithConflicts().performCopyMoveWithConflicts(nested, '/out', 'move');
