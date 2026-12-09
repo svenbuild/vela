@@ -2,13 +2,17 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-#[cfg(target_os = "windows")]
 use std::path::{Path, PathBuf};
-#[cfg(target_os = "windows")]
 use std::process::Command;
 
 fn main() {
-    #[cfg(target_os = "windows")]
+    // The build script runs on the host: ask Cargo for the OS of the build target.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    for shared_input in ["../Cargo.toml", "../Cargo.lock", "../../.cargo/config.toml"] {
+        println!("cargo:rerun-if-changed={shared_input}");
+    }
     std::thread::scope(|scope| {
         scope.spawn(|| {
             build_helper_artifact(&HelperArtifact {
@@ -34,6 +38,7 @@ fn main() {
                     "../file-dialog-common/src",
                     "../file-dialog-common/Cargo.toml",
                     "../file-dialog-dll/src",
+                    "../file-dialog-dll/build.rs",
                     "../file-dialog-dll/Cargo.toml",
                 ],
             })
@@ -43,7 +48,6 @@ fn main() {
 
 /// A program of its own that the app embeds and writes out at runtime. It is built into a
 /// separate target directory: building it into the app's own would deadlock on the build lock.
-#[cfg(target_os = "windows")]
 struct HelperArtifact {
     package: &'static str,
     target_subdirectory: &'static str,
@@ -54,7 +58,6 @@ struct HelperArtifact {
     watched_paths: &'static [&'static str],
 }
 
-#[cfg(target_os = "windows")]
 fn build_helper_artifact(artifact: &HelperArtifact) {
     let manifest_dir =
         PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
@@ -72,14 +75,20 @@ fn build_helper_artifact(artifact: &HelperArtifact) {
     for watched_path in artifact.watched_paths {
         println!("cargo:rerun-if-changed={watched_path}");
     }
-    println!("cargo:rerun-if-changed=../Cargo.lock");
 
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let mut command = Command::new(cargo);
     command
         .current_dir(workspace_dir)
         .env("CARGO_TARGET_DIR", &target_dir)
-        .args(["build", "-p", artifact.package, "--target", target.as_str()]);
+        .args([
+            "build",
+            "--locked",
+            "-p",
+            artifact.package,
+            "--target",
+            target.as_str(),
+        ]);
 
     if artifact.static_crt {
         let mut rustflags = std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
@@ -126,7 +135,6 @@ fn build_helper_artifact(artifact: &HelperArtifact) {
     });
 }
 
-#[cfg(target_os = "windows")]
 fn helper_target_directory(workspace_dir: &Path, subdirectory: &str) -> PathBuf {
     workspace_dir.join("target").join(subdirectory)
 }

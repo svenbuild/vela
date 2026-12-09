@@ -66,7 +66,7 @@ futures-util = "0.3"
 zip = "9.8"
 jiff = { version = "1", default-features = false, features = ["tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
 tar = "0.4"
-lzma-rust2 = "0.26"
+xz2 = "0.1"
 flate2 = "1.1"
 sha2 = "0.11"
 tauri-plugin-clipboard-manager = "2.3.2"
