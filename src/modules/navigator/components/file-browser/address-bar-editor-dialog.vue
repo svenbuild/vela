@@ -448,7 +448,7 @@ async function applyEditorQueryWithoutDebouncedWatch(nextQueryExact: string): Pr
   suppressDebouncedSuggestionsOnQueryMutation.value = true;
   query.value = nextQuery;
   suppressDebouncedSuggestionsOnQueryMutation.value = false;
-  await moveAddressBarInputCaretToEndAfterPaint(nextQuery);
+  await placeAddressBarCaretAfterPaint(nextQuery);
   await refreshSuggestions(nextQuery);
 }
 
@@ -1281,7 +1281,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
   };
 
   // The whole path is selected, so typing replaces it.
-  await moveAddressBarInputCaretToEndAfterPaint(query.value, true);
+  await placeAddressBarCaretAfterPaint(query.value, true);
   await refreshSuggestions(query.value);
 
   void hydrateStableDriveListSnapshotFromRust().then(async () => {
@@ -1293,7 +1293,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
   });
 }
 
-async function moveAddressBarInputCaretToEndAfterPaint(expectedQuery: string, selectAll = false): Promise<void> {
+async function placeAddressBarCaretAfterPaint(expectedQuery: string, selectAll = false): Promise<void> {
   await nextTick();
   requestAnimationFrame(() => {
     const inputElement = getAddressBarInputElement();

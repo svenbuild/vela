@@ -845,9 +845,9 @@ async function handlePasteToPane(paneIndex: number) {
   await pane.pasteItems(tab.path);
 }
 
-async function handleTransferToOtherPane(operation: 'copy' | 'move') {
+function getTransferTarget() {
   if (globalSearchStore.isOpen) {
-    return;
+    return null;
   }
 
   const targetPaneId = getTransferTargetPaneId(
@@ -857,13 +857,36 @@ async function handleTransferToOtherPane(operation: 'copy' | 'move') {
   );
   const targetTab = getActiveTab(workspacesStore.panes.find(pane => pane.id === targetPaneId));
   const targetPane = targetPaneId ? paneRefsMap.value.get(targetPaneId) : undefined;
+
+  return targetTab?.type === 'directory' && targetPane
+    ? {
+        pane: targetPane,
+        path: targetTab.path,
+      }
+    : null;
+}
+
+// A held key repeats, so a running transfer blocks the next one.
+let isTransferToOtherPaneRunning = false;
+
+async function handleTransferToOtherPane(operation: 'copy' | 'move', event?: KeyboardEvent | MouseEvent) {
+  const target = getTransferTarget();
   const entries = getActivePaneSelectedEntries();
 
-  if (targetTab?.type !== 'directory' || !targetPane || entries.length === 0) {
-    return;
+  if (!target || entries.length === 0 || isTransferToOtherPaneRunning || (event instanceof KeyboardEvent && event.repeat)) {
+    return false;
   }
 
-  await targetPane.transferItems(entries.map(entry => entry.path), targetTab.path, operation);
+  isTransferToOtherPaneRunning = true;
+
+  try {
+    await target.pane.transferItems(entries.map(entry => entry.path), target.path, operation);
+  }
+  finally {
+    isTransferToOtherPaneRunning = false;
+  }
+
+  return true;
 }
 
 function handleSelectAllShortcut() {
@@ -1250,8 +1273,14 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('splitPaneRight', () => workspacesStore.splitPane('right'));
   shortcutsStore.registerHandler('splitPaneDown', () => workspacesStore.splitPane('bottom'));
   shortcutsStore.registerHandler('closePane', () => workspacesStore.closePane());
-  shortcutsStore.registerHandler('copyToOtherPane', () => handleTransferToOtherPane('copy'), { checkItemSelected: hasSelectedItems });
-  shortcutsStore.registerHandler('moveToOtherPane', () => handleTransferToOtherPane('move'), { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('copyToOtherPane', event => handleTransferToOtherPane('copy', event), {
+    checkItemSelected: hasSelectedItems,
+    isAvailable: () => getTransferTarget() !== null,
+  });
+  shortcutsStore.registerHandler('moveToOtherPane', event => handleTransferToOtherPane('move', event), {
+    checkItemSelected: hasSelectedItems,
+    isAvailable: () => getTransferTarget() !== null,
+  });
   shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleDetails);
 
