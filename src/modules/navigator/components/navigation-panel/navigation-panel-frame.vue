@@ -163,6 +163,15 @@ function persistKeyboardResize() {
   persistNavigationPanelWidth();
 }
 
+function resetWidth() {
+  if (!canResize()) {
+    return;
+  }
+
+  setNavigationPanelWidthPx(NAVIGATION_PANEL_LAYOUT.DEFAULT_WIDTH_PX);
+  persistNavigationPanelWidth();
+}
+
 function handleResizeKeyUp(event: KeyboardEvent) {
   if (getKeyboardResizeStep(event.key) !== 0) {
     persistKeyboardResize();
@@ -233,7 +242,9 @@ defineExpose({
       :aria-valuenow="Math.round(navigationPanelWidthPx)"
       :aria-valuemax="readMaxWidthPx()"
       :tabindex="isNavigationPanelHandleCollapsed ? -1 : 0"
+      :data-state="isResizing ? 'drag' : undefined"
       @pointerdown="handleResizePointerDown"
+      @dblclick="resetWidth"
       @keydown="handleResizeKeyDown"
       @keyup="handleResizeKeyUp"
       @blur="persistKeyboardResize"
@@ -300,6 +311,8 @@ defineExpose({
 }
 
 .navigation-panel-frame__handle {
+  --resize-hit-width: calc(2 * var(--navigator-workspace-gap) + var(--vela-border));
+
   overflow: visible;
   min-width: 0;
   max-width: 16px;

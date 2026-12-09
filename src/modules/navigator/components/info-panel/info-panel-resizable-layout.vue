@@ -46,7 +46,10 @@ const {
         :is-current-dir="isCurrentDir"
       />
     </ResizablePanel>
-    <ResizableHandle @dragging="handlePreviewHeightHandleDragging" />
+    <ResizableHandle
+      @dragging="handlePreviewHeightHandleDragging"
+      @dblclick="resetLayout"
+    />
     <ResizablePanel>
       <div class="info-panel-resizable-layout__details">
         <InfoPanelHeader

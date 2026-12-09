@@ -62,20 +62,16 @@ async function resolveNavigatorLaunchTarget(rawPath: string): Promise<LaunchTarg
   );
 }
 
-async function applyLaunchTarget(
-  router: Router,
-  launchTarget: LaunchTarget,
-  openedNewTab: { value: boolean },
-  newTab = false,
-): Promise<void> {
+// A folder opened from Home, the sidebar or another page replaces the current tab, like the
+// Explorer. Only an explicit new tab (middle click) adds one.
+async function applyLaunchTarget(launchTarget: LaunchTarget, newTab = false): Promise<void> {
   const workspacesStore = useWorkspacesStore();
 
-  if (!newTab && (isNavigatorRoute(router) || openedNewTab.value)) {
-    await workspacesStore.openPathInCurrentTab(launchTarget.directoryPath);
+  if (newTab) {
+    await workspacesStore.openNewTab(launchTarget.directoryPath);
   }
   else {
-    await workspacesStore.openNewTab(launchTarget.directoryPath);
-    openedNewTab.value = true;
+    await workspacesStore.openPathInCurrentTab(launchTarget.directoryPath);
   }
 
   if (launchTarget.focusPath) {
@@ -115,14 +111,12 @@ export function openNavigatorPath(
     const optimisticTarget = createOptimisticLaunchTarget(path);
 
     runNavigatorOpenTask(async () => {
-      const openedNewTab = { value: false };
-
-      await applyLaunchTarget(router, optimisticTarget, openedNewTab);
+      await applyLaunchTarget(optimisticTarget);
 
       const resolvedTarget = await resolveNavigatorLaunchTarget(path);
 
       if (resolvedTarget && needsLaunchTargetCorrection(optimisticTarget, resolvedTarget)) {
-        await applyLaunchTarget(router, resolvedTarget, openedNewTab);
+        await applyLaunchTarget(resolvedTarget);
       }
     });
 
@@ -130,8 +124,7 @@ export function openNavigatorPath(
   }
 
   runNavigatorOpenTask(async () => {
-    const openedNewTab = { value: false };
-    await applyLaunchTarget(router, createOptimisticLaunchTarget(path), openedNewTab);
+    await applyLaunchTarget(createOptimisticLaunchTarget(path));
   });
 }
 
@@ -145,11 +138,10 @@ export function openNavigatorContainingDirectory(router: Router, itemPath: strin
   ensureNavigatorRoute(router);
 
   runNavigatorOpenTask(async () => {
-    const openedNewTab = { value: false };
-    await applyLaunchTarget(router, {
+    await applyLaunchTarget({
       directoryPath: parentPath,
       focusPath: itemPath,
-    }, openedNewTab);
+    });
   });
 }
 
@@ -170,6 +162,6 @@ export function openNavigatorNavigablePath(
         }
       : createOptimisticLaunchTarget(targetPath);
 
-    await applyLaunchTarget(router, launchTarget, { value: false }, newTab);
+    await applyLaunchTarget(launchTarget, newTab);
   });
 }

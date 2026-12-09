@@ -71,7 +71,7 @@ describe('openNavigatorPath', () => {
     vi.mocked(loadNavigatorRoute).mockClear();
   });
 
-  it('navigates immediately and opens the tab without waiting for path resolution', async () => {
+  it('navigates immediately and opens the folder in the current tab without waiting for path resolution', async () => {
     let resolveDirEntry: ((value: DirEntry | null) => void) | undefined;
     getDirEntryMock.mockReturnValue(new Promise((resolve) => {
       resolveDirEntry = resolve;
@@ -82,7 +82,8 @@ describe('openNavigatorPath', () => {
     openNavigatorPath(router, 'C:/Users/aleks/Downloads', { resolvePath: true });
 
     expect(router.push).toHaveBeenCalledWith({ name: 'navigator' });
-    expect(openNewTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
+    expect(openPathInCurrentTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
+    expect(openNewTabMock).not.toHaveBeenCalled();
 
     resolveDirEntry?.(createEntry({
       path: 'C:/Users/aleks/Downloads',
@@ -107,11 +108,11 @@ describe('openNavigatorPath', () => {
     openNavigatorPath(router, 'C:/Users/aleks/Downloads', { resolvePath: true });
 
     await vi.waitFor(() => {
-      expect(openNewTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
+      expect(openPathInCurrentTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
       expect(openPathInCurrentTabMock).toHaveBeenCalledWith('D:/Resolved/Downloads');
     });
 
-    expect(openNewTabMock).toHaveBeenCalledTimes(1);
+    expect(openNewTabMock).not.toHaveBeenCalled();
   });
 
   it('reveals files after resolving a file path', async () => {
@@ -150,7 +151,7 @@ describe('openNavigatorContainingDirectory', () => {
     expect(router.push).toHaveBeenCalledWith({ name: 'navigator' });
 
     await vi.waitFor(() => {
-      expect(openNewTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
+      expect(openPathInCurrentTabMock).toHaveBeenCalledWith('C:/Users/aleks/Downloads');
       expect(setPendingLaunchRevealMock).toHaveBeenCalledWith(
         'C:/Users/aleks/Downloads',
         'C:/Users/aleks/Downloads/report.pdf',

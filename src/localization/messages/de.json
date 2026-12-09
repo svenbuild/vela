@@ -1515,6 +1515,7 @@
     "navPane": {
       "home": "Start",
       "gallery": "Galerie",
+      "folders": "Ordner",
       "thisPc": "Dieser PC",
       "network": "Netzwerk",
       "trash": "Papierkorb"
