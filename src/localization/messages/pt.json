@@ -830,7 +830,9 @@
     "navigateLast": "Selecionar o último item",
     "undo": "Desfazer a última operação de arquivos",
     "redo": "Refazer a última operação desfeita",
-    "leaveSettings": "Sair das configurações"
+    "leaveSettings": "Sair das configurações",
+    "copyToOtherPane": "Copiar a seleção para o outro painel",
+    "moveToOtherPane": "Mover a seleção para o outro painel"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

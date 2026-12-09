@@ -863,7 +863,9 @@
     "navigateLast": "आखिरी आइटम चुनें",
     "undo": "पिछली फ़ाइल कार्रवाई पूर्ववत करें",
     "redo": "पूर्ववत की गई पिछली कार्रवाई फिर से करें",
-    "leaveSettings": "सेटिंग्स से बाहर निकलें"
+    "leaveSettings": "सेटिंग्स से बाहर निकलें",
+    "copyToOtherPane": "चयन को दूसरे पैन में कॉपी करें",
+    "moveToOtherPane": "चयन को दूसरे पैन में ले जाएँ"
   },
   "dialogs": {
     "homeBannerPickerDialog": {

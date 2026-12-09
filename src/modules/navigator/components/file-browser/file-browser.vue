@@ -296,6 +296,7 @@ defineExpose({
   copyItems: fb.copyItems,
   cutItems: fb.cutItems,
   pasteItems: fb.pasteItems,
+  transferItems: fb.transferItems,
   deleteItems: fb.deleteItems,
   startRename: fb.startRename,
   startBatchRename: fb.startBatchRename,

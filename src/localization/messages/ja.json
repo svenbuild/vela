@@ -830,7 +830,9 @@
     "navigateLast": "最後の項目を選択",
     "undo": "最後のファイル操作を元に戻す",
     "redo": "元に戻したファイル操作をやり直す",
-    "leaveSettings": "設定を閉じる"
+    "leaveSettings": "設定を閉じる",
+    "copyToOtherPane": "選択項目をもう一方のペインにコピー",
+    "moveToOtherPane": "選択項目をもう一方のペインに移動"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

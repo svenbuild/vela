@@ -106,6 +106,9 @@ For a tagged version, append `/v<version>` to the flake URL.
 <summary><b>Windows</b></summary>
 
 Run `Vela-<version>-windows-setup.exe`. Vela offers new versions from inside the app.
+
+Portable: unpack `Vela-<version>-windows-portable.zip` into a folder you can write to and run `vela.exe`.
+Settings and data stay in `vela-data` next to it.
 </details>
 
 ## Build from source

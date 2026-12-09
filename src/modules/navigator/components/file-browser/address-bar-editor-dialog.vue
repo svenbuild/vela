@@ -1280,7 +1280,8 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
     directoryPath: null,
   };
 
-  await moveAddressBarInputCaretToEndAfterPaint(query.value);
+  // The whole path is selected, so typing replaces it.
+  await moveAddressBarInputCaretToEndAfterPaint(query.value, true);
   await refreshSuggestions(query.value);
 
   void hydrateStableDriveListSnapshotFromRust().then(async () => {
@@ -1292,7 +1293,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
   });
 }
 
-async function moveAddressBarInputCaretToEndAfterPaint(expectedQuery: string): Promise<void> {
+async function moveAddressBarInputCaretToEndAfterPaint(expectedQuery: string, selectAll = false): Promise<void> {
   await nextTick();
   requestAnimationFrame(() => {
     const inputElement = getAddressBarInputElement();
@@ -1302,7 +1303,7 @@ async function moveAddressBarInputCaretToEndAfterPaint(expectedQuery: string): P
     }
 
     const length = inputElement.value.length;
-    inputElement.setSelectionRange(length, length);
+    inputElement.setSelectionRange(selectAll ? 0 : length, length);
   });
 }
 

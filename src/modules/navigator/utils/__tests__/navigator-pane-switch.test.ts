@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
+import { getNavigatorPaneSwitchTarget, getTransferTargetPaneId } from '@/modules/navigator/utils/navigator-pane-switch';
 
 type SwitchOptions = Parameters<typeof getNavigatorPaneSwitchTarget>[0];
 
@@ -53,5 +53,21 @@ describe('getNavigatorPaneSwitchTarget', () => {
     expect(getTarget({ side: 'right' })).toBeNull();
     expect(getTarget({ side: 'top' })).toBeNull();
     expect(getTarget({ isNavigationPanelOpen: false })).toBeNull();
+  });
+});
+
+describe('getTransferTargetPaneId', () => {
+  it('sends to the pane focused before the current one', () => {
+    expect(getTransferTargetPaneId(['a', 'b', 'c'], 'c', 'a')).toBe('a');
+  });
+
+  it('falls back to the first other pane', () => {
+    expect(getTransferTargetPaneId(['a', 'b'], 'a', null)).toBe('b');
+    expect(getTransferTargetPaneId(['a', 'b', 'c'], 'a', 'gone')).toBe('b');
+    expect(getTransferTargetPaneId(['a', 'b'], 'b', 'b')).toBe('a');
+  });
+
+  it('has no target with a single pane', () => {
+    expect(getTransferTargetPaneId(['a'], 'a', null)).toBeNull();
   });
 });

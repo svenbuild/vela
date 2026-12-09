@@ -830,7 +830,9 @@
     "navigateLast": "选择最后一项",
     "undo": "撤销上一次文件操作",
     "redo": "重做上一次撤销的文件操作",
-    "leaveSettings": "退出设置"
+    "leaveSettings": "退出设置",
+    "copyToOtherPane": "将所选项复制到另一个窗格",
+    "moveToOtherPane": "将所选项移动到另一个窗格"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

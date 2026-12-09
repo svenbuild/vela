@@ -863,7 +863,9 @@
     "navigateLast": "בחירת הפריט האחרון",
     "undo": "בטל את פעולת הקבצים האחרונה",
     "redo": "בצע שוב את הפעולה האחרונה שבוטלה",
-    "leaveSettings": "יציאה מההגדרות"
+    "leaveSettings": "יציאה מההגדרות",
+    "copyToOtherPane": "העתקת הבחירה לחלונית השנייה",
+    "moveToOtherPane": "העברת הבחירה לחלונית השנייה"
   },
   "dialogs": {
     "homeBannerPickerDialog": {

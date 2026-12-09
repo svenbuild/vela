@@ -830,7 +830,9 @@
     "navigateLast": "Chọn mục cuối cùng",
     "undo": "Hoàn tác thao tác tệp gần nhất",
     "redo": "Làm lại thao tác tệp vừa hoàn tác",
-    "leaveSettings": "Thoát cài đặt"
+    "leaveSettings": "Thoát cài đặt",
+    "copyToOtherPane": "Sao chép mục đã chọn sang ngăn kia",
+    "moveToOtherPane": "Di chuyển mục đã chọn sang ngăn kia"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

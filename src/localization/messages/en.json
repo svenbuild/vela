@@ -845,6 +845,8 @@
     "splitPaneRight": "Split pane right",
     "splitPaneDown": "Split pane down",
     "closePane": "Close pane",
+    "copyToOtherPane": "Copy selection to the other pane",
+    "moveToOtherPane": "Move selection to the other pane",
     "focusUnfocusFilterField": "Focus / unfocus filter field",
     "focusUnfocusSettingsSearch": "Focus / unfocus settings search",
     "showHideGlobalSearch": "Show / hide global search",

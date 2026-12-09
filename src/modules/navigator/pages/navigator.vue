@@ -89,7 +89,7 @@ import {
   getLinkedPaneNavigationTarget,
   queueLinkedPaneNavigation,
 } from '@/modules/navigator/utils/linked-split-sync';
-import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
+import { getNavigatorPaneSwitchTarget, getTransferTargetPaneId } from '@/modules/navigator/utils/navigator-pane-switch';
 import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-paste-target';
 import { getPathDisplayName, toNativePathSeparators } from '@/utils/normalize-path';
 
@@ -306,6 +306,13 @@ const currentDirEntry = ref<DirEntry | null>(
 );
 
 const focusedPaneId = computed(() => workspacesStore.focusedPane?.id ?? null);
+const previousFocusedPaneId = ref<string | null>(null);
+
+watch(focusedPaneId, (_, previousPaneId) => {
+  if (previousPaneId) {
+    previousFocusedPaneId.value = previousPaneId;
+  }
+});
 
 // The latest folder entry of every pane, so the info panel keeps its metadata when a pane gets the focus.
 const paneDirEntries = new Map<string, DirEntry | null>();
@@ -838,6 +845,27 @@ async function handlePasteToPane(paneIndex: number) {
   await pane.pasteItems(tab.path);
 }
 
+async function handleTransferToOtherPane(operation: 'copy' | 'move') {
+  if (globalSearchStore.isOpen) {
+    return;
+  }
+
+  const targetPaneId = getTransferTargetPaneId(
+    workspacesStore.panes.map(pane => pane.id),
+    focusedPaneId.value,
+    previousFocusedPaneId.value,
+  );
+  const targetTab = getActiveTab(workspacesStore.panes.find(pane => pane.id === targetPaneId));
+  const targetPane = targetPaneId ? paneRefsMap.value.get(targetPaneId) : undefined;
+  const entries = getActivePaneSelectedEntries();
+
+  if (targetTab?.type !== 'directory' || !targetPane || entries.length === 0) {
+    return;
+  }
+
+  await targetPane.transferItems(entries.map(entry => entry.path), targetTab.path, operation);
+}
+
 function handleSelectAllShortcut() {
   const pane = getActivePaneRef();
 
@@ -1222,6 +1250,8 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('splitPaneRight', () => workspacesStore.splitPane('right'));
   shortcutsStore.registerHandler('splitPaneDown', () => workspacesStore.splitPane('bottom'));
   shortcutsStore.registerHandler('closePane', () => workspacesStore.closePane());
+  shortcutsStore.registerHandler('copyToOtherPane', () => handleTransferToOtherPane('copy'), { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('moveToOtherPane', () => handleTransferToOtherPane('move'), { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleDetails);
 
