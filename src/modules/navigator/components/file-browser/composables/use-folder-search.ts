@@ -8,6 +8,9 @@ import {
 import type { DirEntry } from '@/types/dir-entry';
 import uniqueId from '@/utils/unique-id';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { createMovedPathResolver, remapDirEntries, remapDirEntry } from '@/utils/file-operation-paths';
+import { isSameOrDescendantPath } from '@/utils/normalize-path';
 import { parseQuickSearchQuery } from '../utils/file-browser-quick-search-query';
 import { createFileBrowserQuickSearchMatcher } from '../utils/file-browser-entry-quick-search';
 
@@ -41,6 +44,7 @@ export function useFolderSearch(options: {
   enabled: Ref<boolean>;
 }) {
   const dirSizesStore = useDirSizesStore();
+  const workspacesStore = useWorkspacesStore();
   const searchId = uniqueId();
   const results = shallowRef<{ entries: DirEntry[] } | null>(null);
   const state = ref<FolderSearchState>('idle');
@@ -89,6 +93,43 @@ export function useFolderSearch(options: {
     }
   }
 
+  // Renames, moves and deletes made in Vela update the results, so no result points to an old path.
+  function updateFound(entries: DirEntry[] | null) {
+    if (entries && results.value) {
+      found = entries;
+      results.value = { entries: found.length > resultLimit ? found.slice(0, resultLimit) : found };
+    }
+  }
+
+  watch(() => workspacesStore.lastRenamedPath, (renamed) => {
+    if (renamed) {
+      updateFound(remapDirEntries(found, renamed.oldPath, renamed.newPath));
+    }
+  });
+
+  watch(() => workspacesStore.lastMovedPaths, (movedPaths) => {
+    if (!movedPaths) {
+      return;
+    }
+
+    const resolve = createMovedPathResolver(movedPaths);
+    updateFound(found.flatMap((entry) => {
+      const newPath = resolve(entry.path);
+
+      if (!newPath) {
+        return [entry];
+      }
+
+      return isSameOrDescendantPath(newPath, options.root.value) ? [remapDirEntry(entry, entry.path, newPath)] : [];
+    }));
+  });
+
+  watch(() => workspacesStore.lastDeletedPaths, (deletedPaths) => {
+    if (deletedPaths) {
+      updateFound(found.filter(entry => !deletedPaths.some(deleted => isSameOrDescendantPath(entry.path, deleted))));
+    }
+  });
+
   // Starting under the same id cancels the previous walk in Rust, so no cancel call is sent
   // here: it could arrive after the start and cancel the new search.
   function start() {
@@ -129,6 +170,8 @@ export function useFolderSearch(options: {
       searchId,
       root: options.root.value,
       query: nameQuery,
+      // An items: filter needs the item count of each folder before it can match.
+      itemCounts: parsed.property === 'items',
       onBatch,
     }).catch(() => {
       if (thisGeneration === generation) {

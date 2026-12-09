@@ -128,11 +128,13 @@ fn add_entry<F: FnMut(FolderSearchBatch) -> bool>(
 }
 
 /// Walks everything below `root` that `keep` lets through and sends the entries whose name
-/// contains `query` (all entries without a query). Inside an archive the archive's own index
+/// contains `query` (all entries without a query). `item_counts` adds the item count of each
+/// folder found (for an `items:` filter). Inside an archive the archive's own index
 /// is walked; archives met on the way are matched by name only, never opened.
 pub(crate) fn run_search(
     root: &str,
     query: Option<&str>,
+    item_counts: bool,
     keep: impl Fn(&Path) -> bool + Sync,
     search: &Search,
     send: impl FnMut(FolderSearchBatch) -> bool + Send,
@@ -159,7 +161,7 @@ pub(crate) fn run_search(
             keep,
             |path| {
                 let name = path.file_name().unwrap_or_default().to_string_lossy();
-                add_entry(&batcher, &name, || read_basic_entry(path));
+                add_entry(&batcher, &name, || read_basic_entry(path, item_counts));
             },
         );
     }
@@ -199,6 +201,7 @@ pub fn start_folder_search(
     search_id: String,
     root: String,
     query: Option<String>,
+    item_counts: bool,
     on_batch: Channel<FolderSearchBatch>,
 ) {
     let search = register(&search_id);
@@ -206,6 +209,7 @@ pub fn start_folder_search(
         run_search(
             &root,
             query.as_deref(),
+            item_counts,
             |_| true,
             &search,
             |batch| on_batch.send(batch).is_ok(),
@@ -254,11 +258,12 @@ mod tests {
         names
     }
 
-    fn search_all(root: &Path, query: Option<&str>) -> Vec<FolderSearchBatch> {
+    fn search_with(root: &Path, query: Option<&str>, item_counts: bool) -> Vec<FolderSearchBatch> {
         let mut batches = Vec::new();
         run_search(
             &root.to_string_lossy(),
             query,
+            item_counts,
             |_| true,
             &Search::default(),
             |batch| {
@@ -267,6 +272,35 @@ mod tests {
             },
         );
         batches
+    }
+
+    fn search_all(root: &Path, query: Option<&str>) -> Vec<FolderSearchBatch> {
+        search_with(root, query, false)
+    }
+
+    #[test]
+    fn item_counts_only_when_asked() {
+        let temp = TempDir::new().unwrap();
+        fs::create_dir(temp.path().join("reports")).unwrap();
+        fs::write(temp.path().join("reports").join("a.txt"), "").unwrap();
+        fs::write(temp.path().join("reports").join("b.txt"), "").unwrap();
+        let folder_count = |batches: &[FolderSearchBatch]| {
+            batches
+                .iter()
+                .flat_map(|batch| &batch.entries)
+                .find(|entry| entry.name == "reports")
+                .unwrap()
+                .item_count
+        };
+
+        assert_eq!(
+            folder_count(&search_with(temp.path(), Some("reports"), true)),
+            Some(2)
+        );
+        assert_eq!(
+            folder_count(&search_with(temp.path(), Some("reports"), false)),
+            None
+        );
     }
 
     #[test]
@@ -354,6 +388,7 @@ mod tests {
         run_search(
             &temp.path().to_string_lossy(),
             None,
+            false,
             |_| true,
             &search,
             |batch| {
@@ -381,6 +416,7 @@ mod tests {
                 run_search(
                     &root,
                     None,
+                    false,
                     |_| true,
                     &search,
                     |batch| sender.send(batch).is_ok(),

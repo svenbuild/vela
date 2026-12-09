@@ -33,6 +33,23 @@ vi.mock('@/stores/runtime/dir-sizes', () => ({
   useDirSizesStore: () => ({ getSize: () => undefined }),
 }));
 
+vi.mock('@/stores/storage/workspaces', async () => {
+  const { reactive } = await import('vue');
+  const store = reactive({
+    lastRenamedPath: null as {
+      oldPath: string;
+      newPath: string;
+    } | null,
+    lastMovedPaths: null as Array<{
+      from: string;
+      to: string;
+    }> | null,
+    lastDeletedPaths: null as string[] | null,
+  });
+  return { useWorkspacesStore: () => store };
+});
+
+const workspacesStore = (await import('@/stores/storage/workspaces')).useWorkspacesStore();
 const { FOLDER_SEARCH_DELAY_MS, FOLDER_SEARCH_PAGE_SIZE, getFolderSearchResultFolder, useFolderSearch } = await import('../use-folder-search');
 
 function file(name: string, size = 0): DirEntry {
@@ -196,6 +213,51 @@ describe('useFolderSearch', () => {
 
     expect(search.state.value).toBe('done');
     expect(search.results.value?.entries).toHaveLength(FOLDER_SEARCH_PAGE_SIZE + 10);
+  });
+
+  it('asks for item counts only for an items: filter', async () => {
+    const { text } = setup();
+    await typeAndWait(text, 'items:>0');
+    await typeAndWait(text, 'report');
+
+    expect(startCalls()[0][1]).toMatchObject({
+      query: null,
+      itemCounts: true,
+    });
+    expect(startCalls()[1][1]).toMatchObject({
+      query: 'report',
+      itemCounts: false,
+    });
+  });
+
+  it('follows renames, moves and deletes of results', async () => {
+    const { text, search } = setup();
+    await typeAndWait(text, 'a');
+    channels[0].onmessage({
+      entries: [file('a1'), file('a2'), file('a3')],
+      scanned: 3,
+      done: true,
+    });
+
+    workspacesStore.lastRenamedPath = {
+      oldPath: '/docs/sub/a1',
+      newPath: '/docs/sub/b1',
+    };
+    await nextTick();
+    expect(search.results.value?.entries.map(entry => entry.name)).toEqual(['b1', 'a2', 'a3']);
+
+    // Moved out of the searched folder: no longer a result.
+    workspacesStore.lastMovedPaths = [{
+      from: '/docs/sub/a2',
+      to: '/elsewhere/a2',
+    }];
+    await nextTick();
+    expect(search.results.value?.entries.map(entry => entry.path)).toEqual(['/docs/sub/b1', '/docs/sub/a3']);
+
+    workspacesStore.lastDeletedPaths = ['/docs/sub'];
+    await nextTick();
+
+    expect(search.results.value?.entries.map(entry => entry.path)).toEqual([]);
   });
 
   it('sends a column filter as no name query and filters the entries itself', async () => {
