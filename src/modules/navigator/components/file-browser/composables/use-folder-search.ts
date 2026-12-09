@@ -31,6 +31,11 @@ export function getFolderSearchResultFolder(root: string, path: string): string 
   return slash > 0 ? toNativePathSeparators(relative.slice(0, slash)) : undefined;
 }
 
+/** A column prefix without a value, like `size:` from the column buttons, searches nothing yet. */
+function hasSearchText(query: string): boolean {
+  return parseQuickSearchQuery(query).value.trim() !== '';
+}
+
 export type FolderSearchState = 'idle' | 'searching' | 'paused' | 'stopped' | 'done';
 
 /**
@@ -226,7 +231,7 @@ export function useFolderSearch(options: {
   watch(
     () => [options.enabled.value, options.root.value, options.query.value.trim()] as const,
     ([enabled, , query]) => {
-      if (enabled && query) {
+      if (enabled && hasSearchText(query)) {
         scheduleStart();
       }
       else {

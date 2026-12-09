@@ -215,6 +215,18 @@ describe('useFolderSearch', () => {
     expect(search.results.value?.entries).toHaveLength(FOLDER_SEARCH_PAGE_SIZE + 10);
   });
 
+  it('starts no search for a column prefix without a value', async () => {
+    const { text, search } = setup();
+    await typeAndWait(text, 'size:');
+    await typeAndWait(text, 'name: ');
+
+    expect(startCalls()).toHaveLength(0);
+    expect(search.isActive.value).toBe(false);
+
+    await typeAndWait(text, 'name:rep');
+    expect(startCalls()).toHaveLength(1);
+  });
+
   it('asks for item counts only for an items: filter', async () => {
     const { text } = setup();
     await typeAndWait(text, 'items:>0');

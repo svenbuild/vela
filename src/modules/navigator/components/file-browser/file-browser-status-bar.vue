@@ -263,13 +263,19 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 <template>
   <div class="file-browser-status-bar">
     <div class="file-browser-status-bar__main">
-      <template v-if="folderSearch">
+      <span
+        v-if="folderSearch"
+        class="file-browser-status-bar__search"
+      >
         <span>
           {{ folderSearch.state === 'paused'
             ? t('fileBrowser.folderSearch.moreResults', { count: filteredCount })
             : t('fileBrowser.folderSearch.results', { count: filteredCount }) }}
         </span>
-        <span v-if="folderSearch.state === 'searching'">
+        <span
+          v-if="folderSearch.state === 'searching'"
+          class="file-browser-status-bar__search-progress"
+        >
           <span class="file-browser-status-bar__separator">·</span>
           {{ t('fileBrowser.folderSearch.searching', { count: folderSearch.scanned.toLocaleString() }) }}
         </span>
@@ -290,7 +296,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
           v-if="hasSelection"
           class="file-browser-status-bar__separator"
         >·</span>
-      </template>
+      </span>
       <template v-if="hasSelection">
         <span class="file-browser-status-bar__selected-count">
           {{ t('fileBrowser.selectedItems', { count: selectedCount }) }}
@@ -525,6 +531,26 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--vela-space-2);
+}
+
+.file-browser-status-bar__search {
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  align-items: center;
+  gap: var(--vela-space-2);
+}
+
+.file-browser-status-bar__search > * {
+  flex-shrink: 0;
+}
+
+/* "searching, 151,895 checked" gives way first when the bar is narrow. */
+.file-browser-status-bar__search > .file-browser-status-bar__search-progress {
+  overflow: hidden;
+  min-width: 0;
+  flex-shrink: 1;
+  text-overflow: ellipsis;
 }
 
 .file-browser-status-bar__separator {

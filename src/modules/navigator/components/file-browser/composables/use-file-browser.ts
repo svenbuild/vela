@@ -95,7 +95,7 @@ interface DataSource {
   isRefreshing: Ref<boolean>;
   error: Ref<string | null>;
   pathInput: Ref<string>;
-  canGoBack: Ref<boolean>;
+  canGoBack: Ref<boolean> | ComputedRef<boolean>;
   canGoForward: Ref<boolean>;
   parentPath: ComputedRef<string | null> | Ref<string | null>;
   navigateToPath: (path: string) => Promise<void>;
@@ -208,14 +208,22 @@ function setupNavigationDataSource(
     isRefreshing: navigation.isRefreshing,
     error: navigation.error,
     pathInput: navigation.pathInput,
-    canGoBack: navigation.canGoBack,
+    // Back first ends a subfolder search and shows the folder again.
+    canGoBack: computed(() => folderSearch.isActive.value || navigation.canGoBack.value),
     canGoForward: navigation.canGoForward,
     parentPath: navigation.parentPath,
     navigateToPath: navigation.navigateToPath,
     navigateToEntry: navigation.navigateToEntry,
     navigateToParent: navigation.navigateToParent,
     navigateToHome: navigation.navigateToHome,
-    goBack: navigation.goBack,
+    goBack: () => {
+      if (folderSearch.isActive.value) {
+        filter.closeFilter();
+      }
+      else {
+        navigation.goBack();
+      }
+    },
     goForward: navigation.goForward,
     refresh: () => folderSearch.isActive.value ? folderSearch.restart() : navigation.refresh(),
     handlePathSubmit: navigation.handlePathSubmit,
