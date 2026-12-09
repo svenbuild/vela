@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "पुनर्स्थापित करने के लिए कोई बंद टैब नहीं",
     "splitRight": "दाईं ओर विभाजित करें",
     "splitDown": "नीचे विभाजित करें",
-    "closePane": "पैन बंद करें",
-    "lastTabKeptDuringSearch": "खोज खुली रहने तक पैन का अंतिम टैब खुला रहता है"
+    "closePane": "पैन बंद करें"
   },
   "splitView": "भाजित दृश्य",
   "splitViewModeSplit": "भाजित",
@@ -161,52 +160,8 @@
     "resume": "फिर शुरू करें",
     "timeLeft": "{time} बाकी"
   },
-  "globalSearch": {
-    "globalSearch": "वैश्विक खोज",
-    "driveScanInProgress": "ड्राइव अनुक्रमण प्रगति पर है",
-    "searchDataIncomplete": "खोज डेटा अधूरा है",
-    "clearSearchField": "खोज फ़ील्ड साफ़ करें",
-    "scanDepth": "स्कैन गहराई",
-    "searchResults": "खोज के परिणाम",
-    "selectDrives": "इंडेक्स करने के लिए ड्राइव का चयन करें",
-    "showDirectories": "निर्देशिकाएँ दिखाएँ",
-    "showFiles": "फ़ाइलें दिखाएँ",
-    "exactMatch": "बिल्कुल मेल",
-    "typoTolerance": "टाइपो सहनशीलता",
-    "noDrivesSelected": "कोई ड्राइव चयनित नहीं",
-    "lastScan": "अंतिम स्कैन",
-    "indexedItems": "अनुक्रमित आइटम",
-    "driveIndexStatus": {
-      "indexed": "अनुक्रमित",
-      "notIndexed": "अनुक्रमित नहीं"
-    },
-    "indexSize": "सूचकांक आकार",
-    "scanning": "इंडेक्सिंग",
-    "scanningInParallel": "सभी ड्राइव को समानांतर में अनुक्रमित करना",
-    "indexStatus": {
-      "ready": "तैयार",
-      "scanning": "इंडेक्सिंग",
-      "committing": "बचत सूचकांक",
-      "outdated": "रगड़ा हुआ",
-      "empty": "कोई डेटा नहीं",
-      "error": "गलती"
-    },
-    "relativeTime": {
-      "justNow": "बस अब",
-      "minutesAgo": "0 मिनट पहले | 1 मिनट पहले | {n} मिनट पहले | {n} मिनट पहले",
-      "hoursAgo": "0 घंटे पहले | 1 घंटा पहले | {n} घंटे पहले | {n} घंटे पहले",
-      "daysAgo": "0 दिन पहले | 1 दिन पहले | {n} दिन पहले | {n} दिन पहले"
-    },
-    "searchStats": {
-      "foundOnDrives": "{drives} पर {items} मिले",
-      "driveCount": "{count} ड्राइव",
-      "searched": "{n} आइटम अनुक्रमित",
-      "searchingLevelsDeep": "{n} स्तर गहरा",
-      "indexed": "अनुक्रमित {time}",
-      "nothingFound": "कुछ न मिला"
-    },
-    "showSearchSettings": "खोज सेटिंग दिखाएं"
-  },
+  "clearSearchField": "खोज फ़ील्ड साफ़ करें",
+  "searchResults": "खोज के परिणाम",
   "home": {
     "mediaBannerOptions": "मीडिया बैनर विकल्प",
     "backgroundManager": "पृष्ठभूमि प्रबंधक",
@@ -356,7 +311,6 @@
       "openAppDataDirectory": "ऐप डेटा निर्देशिका खोलें",
       "openAppConfigDirectory": "ऐप कॉन्फिग डायरेक्टरी खोलें",
       "openAppLogDirectory": "ऐप लॉग निर्देशिका खोलें",
-      "openGlobalSearchIndexDirectory": "वैश्विक खोज सूचकांक निर्देशिका खोलें",
       "changelog": "बदलाव का",
       "allReleases": "सभी रिलीज़"
     },
@@ -554,28 +508,6 @@
         "customPath": "फ़ोल्डर पथ"
       }
     },
-    "globalSearch": {
-      "title": "वैश्विक खोज",
-      "reScanDrives": "ड्राइव को पुनः स्कैन करें",
-      "parallelScanning": "समानांतर स्कैनिंग",
-      "parallelScanningDescription": "एक साथ कई ड्राइव्स को स्कैन करें। तेज़ लेकिन अधिक CPU और डिस्क संसाधनों का उपयोग करता है।",
-      "autoReindexWhenIdle": "निष्क्रिय होने पर ऑटो रीइंडेक्स",
-      "autoReindexWhenIdleDescription": "जब ऐप निष्क्रिय हो और इंडेक्स निर्दिष्ट अवधि से पुराना हो तो स्वचालित रूप से रीइंडेक्स ड्राइव।",
-      "resultLimit": "परिणाम सीमा",
-      "resultLimitDescription": "प्रदर्शित करने के लिए सर्वोत्तम-मिलान परिणामों की अधिकतम संख्या।",
-      "searchData": "खोज अनुक्रमण",
-      "searchIndexingDescription": "इंडेक्सिंग से ऐप को आपकी फ़ाइलें और निर्देशिकाएं तुरंत ढूंढने में मदद मिलती है।",
-      "scanDepth": "स्कैन गहराई",
-      "higherDepthScansWillIncrease": "अधिक गहराई वाले स्कैन से स्कैन और खोज समय दोनों बढ़ जाएंगे, लेकिन आपको अधिक गहराई से नेस्टेड निर्देशिकाओं में स्थित फ़ाइलों को ढूंढने की अनुमति मिल जाएगी।",
-      "ignoredPaths": "उपेक्षित पथ",
-      "enterPathToAddToIgnored": "उपेक्षित सूची में जोड़ने के लिए पथ दर्ज करें और Enter दबाएँ।",
-      "ignoredPathsHelpNodeModules": "कहीं भी node_modules नाम वाले फ़ोल्डर छोड़ता है।",
-      "ignoredPathsHelpThumbsDb": "कहीं भी किसी फ़ाइल या फ़ोल्डर नाम को छोड़ता है।",
-      "ignoredPathsHelpDownloads": "उस पथ उपसर्ग को छोड़ता है।",
-      "ignoredPathsHelpTestFolder": "कहीं भी test नाम वाले फ़ोल्डर और उनकी सामग्री छोड़ता है।",
-      "ignoredPathsHelpExtensionMask": "कहीं भी .log एक्सटेंशन वाली फ़ाइलें छोड़ता है।",
-      "ignoredPathsHelpNestedExtensionMask": "किसी भी फ़ोल्डर में .tmp एक्सटेंशन वाली फ़ाइलें छोड़ता है।"
-    },
     "drives": {
       "driveDetection": "ड्राइव का पता लगाना",
       "focusAppWhenDriveConnected": "जब कोई ड्राइव कनेक्ट हो तो ऐप पर फोकस करें",
@@ -728,7 +660,6 @@
     "uiAppearance": "रूप",
     "shortcuts": "शॉर्टकट",
     "tabsWorkspaces": "टैब",
-    "search": "खोज",
     "dataStorage": "डेटा",
     "stats": "आँकड़े",
     "experimental": "प्रयोगात्मक"
@@ -752,7 +683,6 @@
     "navigator": "डिज़ाइन, यूआई, नेविगेटर, डिवाइडर, शीर्षक, सॉर्टिंग, दृश्य, लेआउट, सूची, ग्रिड, आइटम, फ़ाइल, निर्देशिका, होवर, स्केल, हाइलाइट, ओसीडी",
     "shortcuts": "शॉर्टकट",
     "tabAppearance": "टैब, सक्रिय टैब, बोल्ड, टेक्स्ट",
-    "globalSearch": "वैश्विक, खोजें, ढूंढें, देखें, फ़िल्टर करें, स्कैन करें",
     "stats": "आँकड़े, डेटा, उपयोगकर्ता, पसंदीदा, टैग, इतिहास, हालिया, डैशबोर्ड, भंडारण",
     "driveDetection": "ड्राइव, यूएसबी, स्टोरेज, डिस्क, डिवाइस, डिटेक्शन, कनेक्शन",
     "autoplay": "ऑटोप्ले, एक्सप्लोरर, विंडोज़, ड्राइव, यूएसबी, स्वचालित, ओपन, फ़ोल्डर",
@@ -853,7 +783,6 @@
     "focusUnfocusFilterField": "फ़ोकस / अनफ़ोकस फ़िल्टर फ़ील्ड",
     "searchSubfolders": "सबफ़ोल्डर में खोजें",
     "focusUnfocusSettingsSearch": "सेटिंग्स खोज पर फ़ोकस करें / फ़ोकस हटाएँ",
-    "showHideGlobalSearch": "वैश्विक खोज दिखाएँ/छिपाएँ",
     "toggleCommandPalette": "कमांड पैलेट खोलें/बंद करें",
     "toggleSplitView": "विभाजित दृश्य दिखाएँ/छिपाएँ",
     "toggleNavigationPanel": "नेविगेशन पैनल दिखाएँ/छिपाएँ",
@@ -879,7 +808,8 @@
     "redo": "पूर्ववत की गई पिछली कार्रवाई फिर से करें",
     "leaveSettings": "सेटिंग्स से बाहर निकलें",
     "copyToOtherPane": "चयन को दूसरे पैन में कॉपी करें",
-    "moveToOtherPane": "चयन को दूसरे पैन में ले जाएँ"
+    "moveToOtherPane": "चयन को दूसरे पैन में ले जाएँ",
+    "searchThisPc": "इस पीसी पर खोजें"
   },
   "dialogs": {
     "homeBannerPickerDialog": {
@@ -1476,7 +1406,9 @@
       "trailingDotOrSpace": "नाम बिंदु या रिक्त स्थान पर समाप्त नहीं हो सकता।",
       "tooLong": "नाम बहुत लंबा है।"
     },
-    "typeaheadHint": "यहाँ जाएँ: {query}"
+    "typeaheadHint": "यहाँ जाएँ: {query}",
+    "filterThisPc": "पूरे सिस्टम ड्राइव में खोजें",
+    "searchThisPc": "इस पीसी पर खोजें"
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",

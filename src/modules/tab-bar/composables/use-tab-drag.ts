@@ -66,13 +66,10 @@ export function resolveTabDropTarget(element: Element | null, clientX: number, c
 
   const bodyElement = paneElement.querySelector('[data-pane-body]') ?? paneElement;
 
-  // While the layout is locked a tab cannot open a new split, so the edges act like the middle.
   return {
     kind: 'pane',
     paneId,
-    zone: useWorkspacesStore().isLayoutLocked
-      ? 'center'
-      : getPaneDropZone(bodyElement.getBoundingClientRect(), clientX, clientY),
+    zone: getPaneDropZone(bodyElement.getBoundingClientRect(), clientX, clientY),
   };
 }
 

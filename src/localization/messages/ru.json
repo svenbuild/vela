@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "Нет закрытых вкладок для восстановления",
     "splitRight": "Разделить вправо",
     "splitDown": "Разделить вниз",
-    "closePane": "Закрыть панель",
-    "lastTabKeptDuringSearch": "Последняя вкладка панели остаётся открытой, пока открыт поиск"
+    "closePane": "Закрыть панель"
   },
   "splitView": "Разделённый вид",
   "splitViewModeSplit": "Разделённый",
@@ -161,52 +160,8 @@
     "resume": "Продолжить",
     "timeLeft": "осталось {time}"
   },
-  "globalSearch": {
-    "globalSearch": "Глобальный поиск",
-    "driveScanInProgress": "Индексация диска выполняется",
-    "searchDataIncomplete": "Данные поиска неполные",
-    "clearSearchField": "Очистить поле поиска",
-    "scanDepth": "Глубина сканирования",
-    "searchResults": "Результаты поиска",
-    "selectDrives": "Выбрать диски для индексации",
-    "showDirectories": "Показать папки",
-    "showFiles": "Показать файлы",
-    "exactMatch": "Точное совпадение",
-    "typoTolerance": "Допуск опечаток",
-    "noDrivesSelected": "Диски не выбраны",
-    "lastScan": "Последнее сканирование",
-    "indexedItems": "Индексировано",
-    "driveIndexStatus": {
-      "indexed": "Проиндексирован",
-      "notIndexed": "Не проиндексирован"
-    },
-    "indexSize": "Размер индекса",
-    "scanning": "Индексация",
-    "scanningInParallel": "Индексация всех дисков параллельно",
-    "indexStatus": {
-      "ready": "Готов",
-      "scanning": "Индексация",
-      "committing": "Сохранение индекса",
-      "outdated": "Устарел",
-      "empty": "Нет данных",
-      "error": "Ошибка"
-    },
-    "relativeTime": {
-      "justNow": "Только что",
-      "minutesAgo": "0 мин. назад | 1 мин. назад | {n} мин. назад | {n} мин. назад",
-      "hoursAgo": "0 ч. назад | 1 ч. назад | {n} ч. назад | {n} ч. назад",
-      "daysAgo": "0 дн. назад | 1 день назад | {n} дн. назад | {n} дн. назад"
-    },
-    "searchStats": {
-      "foundOnDrives": "Найдено {items} на {drives}",
-      "driveCount": "{count} дисках | {count} диске | {count} дисках | {count} дисках",
-      "searched": "{n} элементов проиндексировано",
-      "searchingLevelsDeep": "{n} уровней глубины",
-      "indexed": "Индексировано {time}",
-      "nothingFound": "Ничего не найдено"
-    },
-    "showSearchSettings": "Показать настройки поиска"
-  },
+  "clearSearchField": "Очистить поле поиска",
+  "searchResults": "Результаты поиска",
   "home": {
     "mediaBannerOptions": "Параметры медиабаннера",
     "backgroundManager": "Менеджер фона",
@@ -356,7 +311,6 @@
       "openAppDataDirectory": "Открыть директорию данных приложения",
       "openAppConfigDirectory": "Открыть директорию конфигурации приложения",
       "openAppLogDirectory": "Открыть директорию логов приложения",
-      "openGlobalSearchIndexDirectory": "Открыть директорию индекса глобального поиска",
       "changelog": "История изменений",
       "allReleases": "Все релизы"
     },
@@ -554,28 +508,6 @@
         "boldActiveTabTitle": "Жирный текст активной вкладки"
       }
     },
-    "globalSearch": {
-      "title": "Глобальный поиск",
-      "reScanDrives": "Повторное сканирование дисков",
-      "parallelScanning": "Параллельное сканирование",
-      "parallelScanningDescription": "Сканировать несколько дисков одновременно. Быстрее, но использует больше ресурсов процессора и диска.",
-      "autoReindexWhenIdle": "Автоматическая переиндексация в простое",
-      "autoReindexWhenIdleDescription": "Автоматически переиндексировать диски, когда приложение неактивно и индекс старше указанного периода.",
-      "resultLimit": "Лимит результатов",
-      "resultLimitDescription": "Максимальное количество наиболее подходящих результатов для отображения.",
-      "searchData": "Индексация поиска",
-      "searchIndexingDescription": "Индексация позволяет приложению быстро находить ваши файлы и папки.",
-      "scanDepth": "Глубина сканирования",
-      "higherDepthScansWillIncrease": "Сканирование с большей глубиной увеличит как время сканирования, так и время поиска, но позволит вам найти файлы, расположенные в более глубоко вложенных папок.",
-      "ignoredPaths": "Игнорируемые пути",
-      "enterPathToAddToIgnored": "Введите путь для добавления в список игнорируемых и нажмите Enter.",
-      "ignoredPathsHelpNodeModules": "Пропускает папки с именем node_modules в любом месте.",
-      "ignoredPathsHelpThumbsDb": "Пропускает имя файла или папки в любом месте.",
-      "ignoredPathsHelpDownloads": "Пропускает этот префикс пути.",
-      "ignoredPathsHelpTestFolder": "Пропускает папки с именем test и их содержимое в любом месте.",
-      "ignoredPathsHelpExtensionMask": "Пропускает файлы с расширением .log в любом месте.",
-      "ignoredPathsHelpNestedExtensionMask": "Пропускает файлы с расширением .tmp в любой папке."
-    },
     "drives": {
       "driveDetection": "Обнаружение диска",
       "focusAppWhenDriveConnected": "Фокусировать приложение, когда диск подключен",
@@ -728,7 +660,6 @@
     "uiAppearance": "Внешний вид",
     "shortcuts": "Шорткаты",
     "tabsWorkspaces": "Вкладки",
-    "search": "Поиск",
     "dataStorage": "Хранилище данных",
     "stats": "Статистика",
     "experimental": "Экспериментальные"
@@ -755,7 +686,6 @@
     "tabsWorkspaces": "вкладки, рабочие области, закрыть, последняя вкладка, вкладка по умолчанию",
     "defaultDirectory": "дом, locations, этот компьютер, компьютер, диски, папка по умолчанию, новая вкладка, свой путь",
     "startupPage": "стартовая страница, запуск, открывать при запуске, домашняя, дашборд, навигатор, последняя страница, восстановить, страница",
-    "globalSearch": "глобальный, поиск, поиск, просмотр, фильтрация, сканирование",
     "stats": "статистика, данные, пользователь, избранное, теги, история, недавние, панель, хранилище",
     "driveDetection": "диск, usb, хранилище, диск, устройство, обнаружение, подключение",
     "autoplay": "автозапуск, проводник, windows, диск, usb, автоматический, открыть, папка",
@@ -853,7 +783,6 @@
     "focusUnfocusFilterField": "Фокусировать/расфокусировать поле фильтра",
     "searchSubfolders": "Искать во вложенных папках",
     "focusUnfocusSettingsSearch": "Фокусировать/расфокусировать поиск настроек",
-    "showHideGlobalSearch": "Показать/скрыть глобальный поиск",
     "toggleSplitView": "Включить / выключить разделённый вид",
     "toggleNavigationPanel": "Показать / скрыть панель навигации",
     "toggleInfoPanel": "Показать / скрыть панель сведений",
@@ -879,7 +808,8 @@
     "redo": "Повторить последнюю отменённую операцию",
     "leaveSettings": "Выйти из настроек",
     "copyToOtherPane": "Копировать выделенное в другую панель",
-    "moveToOtherPane": "Переместить выделенное в другую панель"
+    "moveToOtherPane": "Переместить выделенное в другую панель",
+    "searchThisPc": "Поиск на этом компьютере"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1476,7 +1406,9 @@
       "trailingDotOrSpace": "Имя не может заканчиваться точкой или пробелом.",
       "tooLong": "Имя слишком длинное."
     },
-    "typeaheadHint": "Перейти к: {query}"
+    "typeaheadHint": "Перейти к: {query}",
+    "filterThisPc": "Искать по всему системному диску",
+    "searchThisPc": "Поиск на этом компьютере"
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",

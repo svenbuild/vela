@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "Փակված թաբ չկա վերաբացելու համար",
     "splitRight": "Բաժանել աջ",
     "splitDown": "Բաժանել ներքև",
-    "closePane": "Փակել վահանակը",
-    "lastTabKeptDuringSearch": "Վահանակի վերջին ներդիրը բաց է մնում, քանի դեռ որոնումը բաց է"
+    "closePane": "Փակել վահանակը"
   },
   "splitView": "Կիսված տեսք",
   "splitViewModeSplit": "Կիսել",
@@ -161,52 +160,8 @@
     "resume": "Շարունակել",
     "timeLeft": "մնաց {time}"
   },
-  "globalSearch": {
-    "globalSearch": "Գլոբալ որոնում",
-    "driveScanInProgress": "Դրայվի ինդեքսավորումը ընթացքի մեջ է",
-    "searchDataIncomplete": "Որոնման տվյալները թերի են",
-    "clearSearchField": "Մաքրել որոնման դաշտը",
-    "scanDepth": "Սկանավորման խորություն",
-    "searchResults": "Որոնման արդյունքներ",
-    "selectDrives": "Ընտրեք ինդեքսավորվող սկառավառկները",
-    "showDirectories": "Ցուցադրել պանակները",
-    "showFiles": "Ցուցադրել ֆայլերը",
-    "exactMatch": "Ճշգրիտ համընկնում",
-    "typoTolerance": "Տպագրական սխալների թույլտվություն",
-    "noDrivesSelected": "Սկավառակներ չեն ընտրվել",
-    "lastScan": "Վերջին սկանավորումը",
-    "indexedItems": "Ինդեքսված իրեր",
-    "driveIndexStatus": {
-      "indexed": "Ինդեքսավորված",
-      "notIndexed": "Չինդեքսավորված"
-    },
-    "indexSize": "Ինդեքսի չափը",
-    "scanning": "Ինդեքսավորում",
-    "scanningInParallel": "Բոլոր սկավառակների զուգահեռ ինդեքսավորում",
-    "indexStatus": {
-      "ready": "Պատրաստ է",
-      "scanning": "Ինդեքսավորում",
-      "committing": "Ինդեքս պահում",
-      "outdated": "Հնացած",
-      "empty": "Տվյալներ չկան",
-      "error": "Սխալ"
-    },
-    "relativeTime": {
-      "justNow": "Հենց նոր",
-      "minutesAgo": "0 րոպե առաջ | 1 րոպե առաջ | {n} րոպե առաջ | {n} րոպե առաջ",
-      "hoursAgo": "0 ժամ առաջ | 1 ժամ առաջ | {n} ժամ առաջ | {n} ժամ առաջ",
-      "daysAgo": "0 օր առաջ | 1 օր առաջ | {n} օր առաջ | {n} օր առաջ"
-    },
-    "searchStats": {
-      "foundOnDrives": "Գտնվել է {items} {drives} վրա",
-      "driveCount": "{count} սկավառակների",
-      "searched": "{n} իր ինդեքսավորվել է",
-      "searchingLevelsDeep": "{n} խորության մակարդակ",
-      "indexed": "Ինդեքսավորված {time}",
-      "nothingFound": "Ոչինչ չի գտնվել"
-    },
-    "showSearchSettings": "Ցուցադրել որոնման կարգավորումները"
-  },
+  "clearSearchField": "Մաքրել որոնման դաշտը",
+  "searchResults": "Որոնման արդյունքներ",
   "home": {
     "mediaBannerOptions": "Ֆոնի փոփոխում",
     "backgroundManager": "Փոխել ֆոնը",
@@ -356,7 +311,6 @@
       "openAppDataDirectory": "Բացել ծրագրի տվյլաների պանակը",
       "openAppConfigDirectory": "Բացել ծրագրի կարգավորման պանակը",
       "openAppLogDirectory": "Բացել ծրագրի լոգերի պանակը",
-      "openGlobalSearchIndexDirectory": "Բացել գլոբալ որոնման ինդեքսի պանակը",
       "changelog": "Փոփոխությունների ցանկ",
       "allReleases": "Բոլոր թողարկումները"
     },
@@ -554,28 +508,6 @@
         "customPath": "Պանակի ուղի"
       }
     },
-    "globalSearch": {
-      "title": "Գլոբալ որոնում",
-      "reScanDrives": "Կրկին սկանավորել սկավառակները",
-      "parallelScanning": "Զուգահեռ սկանավորում",
-      "parallelScanningDescription": "Սկանավորել միանգամից մի քանի սկավառակ։ Արագ է, բայց շատ ռեսուրս է ուտում։",
-      "autoReindexWhenIdle": "Ավտոմատ վերաինդեքսավորում ոչ ակտիվ վիճակում",
-      "autoReindexWhenIdleDescription": "Ավտոմատ վերինդեքսավորում է սկավառակները, երբ ծրագիրը ոչ ակտիվ է, և ինդեքսը նշված ժամանակահատվածից հին է։",
-      "resultLimit": "Արդյունքի լիմիտներ",
-      "resultLimitDescription": "Մաքսիմալ քանակը ամենահամընկնող արդյունքների ցուցադրման։",
-      "searchData": "Որոնման ինդեքսավորում",
-      "searchIndexingDescription": "Ինդեքսավորումը օգնում է ծրագրին գտնել ֆայլերը և պանակները արագ։",
-      "scanDepth": "Սկանավորման խորություն",
-      "higherDepthScansWillIncrease": "Սկանավորման խորության մեծացումը կերկարացնի որոնման և սկանավորման ժամանակը, բայց կօգնի գտնել ֆայլեր համակարգի ավելի խորը հատվածում։",
-      "ignoredPaths": "Անտեսվող ուղիներ",
-      "enterPathToAddToIgnored": "Գրեք ուղին՝ անտեսվածների ցուցակում ավելացնելու համար և սեղմեք Enter։",
-      "ignoredPathsHelpNodeModules": "Բաց է թողնում node_modules անունով պանակ ցանկացած տեղ։",
-      "ignoredPathsHelpThumbsDb": "Բաց է թողնում ֆայլի կամ պանակի անունը ամեն տեղ։",
-      "ignoredPathsHelpDownloads": "Բաց է թողնում այդ ուղու նախածանցը։",
-      "ignoredPathsHelpTestFolder": "Բաց է թողնում test անունով պանակները և դրանց պարունակությունը ցանկացած տեղում։",
-      "ignoredPathsHelpExtensionMask": "Բաց է թողնում .log ընդլայնմամբ ֆայլերը ցանկացած տեղում։",
-      "ignoredPathsHelpNestedExtensionMask": "Բաց է թողնում ֆայլերը .tmp ընդլայնումով ցանկացած պանակում։"
-    },
     "drives": {
       "driveDetection": "Սկավառակի հայտնաբերում",
       "focusAppWhenDriveConnected": "Կենտրոնացնել ծրագիրը, երբ սկավառակը միացված է",
@@ -728,7 +660,6 @@
     "uiAppearance": "Տեսք",
     "shortcuts": "Կարճուղիներ",
     "tabsWorkspaces": "Թաբեր",
-    "search": "Որոնում",
     "dataStorage": "Տվյալ և հիշողություն",
     "stats": "Վիճակագրություն",
     "experimental": "Փորձնական"
@@ -753,7 +684,6 @@
     "navigator": "դիզայն, ui, նավիգացիա, բաժանիչներ, դասավորում, տեսք, դասավորություն, ցուցակ, ցանց, իր, ֆայլ, պանակ, վրան պահել, մասշտաբ, ընդգծում, OCD",
     "shortcuts": "կարճուղիներ",
     "tabAppearance": "թաբեր, ակտիվ թաբ, հաստ, տեքստ",
-    "globalSearch": "գլոբալ որոնում, գտնել, տեսնել, ֆիլտրացում, սկանավորում",
     "stats": "վիճակագրություն, տվյալ, օգտատեր, սիրվածներ, թեգր, պատմություն, վերջիններ, վահանակ, հիշողություն",
     "driveDetection": "սկավառակ, usb, հիշողություն, սկավառակ, սարք, հայտնաբերում, միացում",
     "autoplay": "ավտոնվագարկում, ֆայլային մենեջեր, windows, սկավառակ, usb, ավտոմատ, բացել, պանակ",
@@ -853,7 +783,6 @@
     "focusUnfocusFilterField": "Ֆոկուսացնել/ապաֆոկուսացնել ֆիլտրի դաշտը",
     "searchSubfolders": "Որոնել ենթաթղթապանակներում",
     "focusUnfocusSettingsSearch": "Ֆոկուսացնել / ապաֆոկուսացնել կարգավորումների որոնումը",
-    "showHideGlobalSearch": "Ցուցադրել / թաքցնել գլոբալ որոնումը",
     "toggleCommandPalette": "Բացել/փակել հրամանների պալիտրան",
     "toggleSplitView": "Միացնել/անջատել կիսված տեսքը",
     "toggleNavigationPanel": "Ցուցադրել / թաքցնել նավիգացիայի վահանակը",
@@ -879,7 +808,8 @@
     "redo": "Կրկնել վերջին հետարկված գործողությունը",
     "leaveSettings": "Դուրս գալ կարգավորումներից",
     "copyToOtherPane": "Պատճենել ընտրվածը մյուս վահանակ",
-    "moveToOtherPane": "Տեղափոխել ընտրվածը մյուս վահանակ"
+    "moveToOtherPane": "Տեղափոխել ընտրվածը մյուս վահանակ",
+    "searchThisPc": "Որոնել այս համակարգչում"
   },
   "dialogs": {
     "homeBannerPickerDialog": {
@@ -1476,7 +1406,9 @@
       "trailingDotOrSpace": "Անունը չի կարող ավարտվել կետով կամ բացատով։",
       "tooLong": "Անունը չափազանց երկար է։"
     },
-    "typeaheadHint": "Անցնել՝ {query}"
+    "typeaheadHint": "Անցնել՝ {query}",
+    "filterThisPc": "Որոնել ամբողջ համակարգային սկավառակում",
+    "searchThisPc": "Որոնել այս համակարգչում"
   },
   "openWith": {
     "loadingPrograms": "Ծրագրերը բեռնվում են...",

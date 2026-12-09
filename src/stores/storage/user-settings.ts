@@ -33,13 +33,11 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import {
   buildAllowedUserSettingsStorageKeys,
-  DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS,
   DEFAULT_TOOLTIP_DELAY_MS,
   migrateUserSettingsStorage,
   USER_SETTINGS_SCHEMA_VERSION_KEY,
   USER_SETTINGS_SCHEMA_VERSION,
 } from '@/stores/schemas/user-settings';
-import { SEARCH_CONSTANTS } from '@/constants';
 import { DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB } from '@/modules/navigator/components/info-panel/utils/info-panel-preview-gate';
 import {
   DEFAULT_INFUSION_BLEND_MODE,
@@ -171,20 +169,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       folderOrder: 'foldersFirst',
       typeaheadMode: 'jump',
       typeaheadResetDelayMs: 1500,
-    },
-    globalSearch: {
-      scanDepth: 7,
-      autoScanPeriodMinutes: 60,
-      autoReindexWhenIdle: true,
-      ignoredPaths: [...DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS],
-      selectedDriveRoots: [],
-      parallelScan: false,
-      resultLimit: SEARCH_CONSTANTS.DEFAULT_RESULT_LIMIT,
-      includeFiles: true,
-      includeDirectories: true,
-      exactMatch: false,
-      typoTolerance: true,
-      lastManualCancelTime: null,
     },
     UIZoomLevel: 1.0,
     galleryFolders: [],

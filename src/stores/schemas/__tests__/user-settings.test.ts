@@ -117,23 +117,6 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.save).toHaveBeenCalledOnce();
   });
 
-  it('adds editable global search ignored path defaults when migrating', async () => {
-    const storage = createStorageAdapter({
-      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 11,
-      'globalSearch.ignoredPaths': ['/node_modules'],
-    });
-
-    await migrateUserSettingsStorage(storage);
-
-    expect(storage.values.get('globalSearch.ignoredPaths')).toEqual([
-      '/node_modules',
-      '/ProgramData/Microsoft',
-      '/Windows/WinSxS',
-    ]);
-    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
-    expect(storage.save).toHaveBeenCalledOnce();
-  });
-
   it('defaults increased file view gaps when migrating from schema version 21', async () => {
     const storage = createStorageAdapter({
       [USER_SETTINGS_SCHEMA_VERSION_KEY]: 21,
@@ -337,6 +320,23 @@ describe('migrateUserSettingsStorage', () => {
       display: '',
       ui: 'system-ui',
       mono: '',
+    });
+  });
+
+  it('keeps the global search keys for the This PC search at schema version 36', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 35,
+      shortcuts: {
+        toggleGlobalSearch: ['Ctrl+Alt+F'],
+        refresh: ['F5'],
+      },
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('shortcuts')).toEqual({
+      searchThisPc: ['Ctrl+Alt+F'],
+      refresh: ['F5'],
     });
   });
 

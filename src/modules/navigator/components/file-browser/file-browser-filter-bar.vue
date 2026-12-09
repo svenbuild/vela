@@ -15,7 +15,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
-import { XIcon, ChevronDownIcon, FolderTreeIcon } from '@lucide/vue';
+import { XIcon, ChevronDownIcon, FolderTreeIcon, MonitorIcon } from '@lucide/vue';
 import {
   QUICK_SEARCH_PROPERTY_KEYS,
   parseQuickSearchQuery,
@@ -26,6 +26,9 @@ import {
 const props = defineProps<{
   filterQuery: string;
   includeSubfolders: boolean;
+  searchThisPc: boolean;
+  /** False in the drive list, which has no folder of its own to search below. */
+  canIncludeSubfolders: boolean;
   focusInput: boolean;
   folderName?: string;
 }>();
@@ -33,6 +36,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'update:filterQuery', value: string): void;
   (event: 'update:includeSubfolders', value: boolean): void;
+  (event: 'update:searchThisPc', value: boolean): void;
   (event: 'close'): void;
   (event: 'focusList'): void;
   (event: 'filterInputFocused'): void;
@@ -110,6 +114,11 @@ function toggleSubfolders() {
   refocusInput();
 }
 
+function toggleThisPc() {
+  emit('update:searchThisPc', !props.searchThisPc);
+  refocusInput();
+}
+
 function togglePropertyPanel() {
   isPropertyPanelOpen.value = !isPropertyPanelOpen.value;
   refocusInput();
@@ -132,7 +141,9 @@ function selectProperty(property: QuickSearchProperty) {
       <Input
         ref="inputRef"
         :model-value="filterQuery"
-        :placeholder="t('fileBrowser.filterFolder', { name: folderName || '' })"
+        :placeholder="searchThisPc
+          ? t('fileBrowser.searchThisPc')
+          : t('fileBrowser.filterFolder', { name: folderName || '' })"
         class="file-browser-filter-bar__input"
         @update:model-value="emit('update:filterQuery', String($event ?? ''))"
         @keydown="handleInputKeydown"
@@ -144,9 +155,10 @@ function selectProperty(property: QuickSearchProperty) {
             variant="ghost"
             size="icon"
             class="file-browser-filter-bar__button"
-            :class="{ 'file-browser-filter-bar__button--active': includeSubfolders }"
-            :aria-pressed="includeSubfolders"
+            :class="{ 'file-browser-filter-bar__button--active': includeSubfolders || searchThisPc }"
+            :aria-pressed="includeSubfolders || searchThisPc"
             :aria-label="t('fileBrowser.filterIncludeSubfolders')"
+            :disabled="searchThisPc || !canIncludeSubfolders"
             @click="toggleSubfolders"
           >
             <FolderTreeIcon :size="16" />
@@ -154,6 +166,25 @@ function selectProperty(property: QuickSearchProperty) {
         </TooltipTrigger>
         <TooltipContent>
           {{ t('fileBrowser.filterIncludeSubfolders') }}
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            class="file-browser-filter-bar__button"
+            :class="{ 'file-browser-filter-bar__button--active': searchThisPc }"
+            :aria-pressed="searchThisPc"
+            :aria-label="t('fileBrowser.filterThisPc')"
+            @click="toggleThisPc"
+          >
+            <MonitorIcon :size="16" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {{ t('fileBrowser.filterThisPc') }}
         </TooltipContent>
       </Tooltip>
       <Tooltip>

@@ -55,10 +55,6 @@ const settingsTabs: SettingsTab[] = [
     labelKey: 'settingsTabs.tabsWorkspaces',
   },
   {
-    name: 'search',
-    labelKey: 'settingsTabs.search',
-  },
-  {
     name: 'storage',
     labelKey: 'settingsTabs.dataStorage',
   },
@@ -164,7 +160,6 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: TooltipsSection },
       { default: ClipboardSection },
       { default: InfoPanelSection },
-      { default: GlobalSearchSection },
       { default: ShortcutsSection },
       { default: UserDataSection },
       { default: DriveDetectionSection },
@@ -204,7 +199,6 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/appearance/tooltips.vue'),
       import('@/modules/settings/ui/categories/appearance/clipboard.vue'),
       import('@/modules/settings/ui/categories/appearance/info-panel.vue'),
-      import('@/modules/settings/ui/categories/search/global-search.vue'),
       import('@/modules/settings/ui/categories/shortcuts/shortcuts.vue'),
       import('@/modules/settings/ui/categories/stats/user-data.vue'),
       import('@/modules/settings/ui/categories/storage/drive-detection.vue'),
@@ -420,13 +414,6 @@ export const useSettingsStore = defineStore('settings', () => {
         tags: 'settingsTags.infoPanelPreview',
         component: markRaw(InfoPanelSection),
         category: 'appearance',
-      },
-      {
-        key: 'globalSearch',
-        titleKey: 'settings.globalSearch.title',
-        tags: 'settingsTags.globalSearch',
-        component: markRaw(GlobalSearchSection),
-        category: 'search',
       },
       {
         key: 'shortcuts',

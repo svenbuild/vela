@@ -20,7 +20,6 @@ import NavigatorPaneLayout from './navigator-pane-layout.vue';
 
 const props = defineProps<{
   layout: PaneLayoutNode;
-  trackRelativeTime: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -98,7 +97,6 @@ function getPaneDropZone(paneId: string) {
               :tab="getActiveTab(getPane(paneId))!"
               :is-bottom-left-pane="paneId === bottomLeftPaneId"
               :view-mode="getViewModeForPath(getActiveTab(getPane(paneId))!.path)"
-              :track-relative-time="trackRelativeTime"
               :is-active-pane="paneId === workspacesStore.focusedPane?.id"
               :is-split-view="isSplitView"
               class="navigator-panes__file-browser"

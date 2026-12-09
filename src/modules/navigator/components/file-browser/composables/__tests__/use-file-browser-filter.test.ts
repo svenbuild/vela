@@ -33,18 +33,15 @@ function createDismissalLayerStore() {
   };
 }
 
-function createFilterHarness(isTypeToFilter = true) {
+function createFilterHarness(isTypeToFilter = true, currentPath = ref('/home/user')) {
   const dismissalLayerStore = createDismissalLayerStore();
-  const globalSearchStore = {
-    isOpen: false,
-  };
   let filter = {} as ReturnType<typeof useFileBrowserFilter>;
 
   const wrapper = mount(defineComponent({
     setup() {
       filter = useFileBrowserFilter({
         dismissalLayerStore,
-        globalSearchStore,
+        currentPath,
         isDefaultPane: true,
         isTypeToFilter: () => isTypeToFilter,
         typingPauseMs: () => 1000,
@@ -152,6 +149,50 @@ describe('useFileBrowserFilter', () => {
 
     expect(filter.isFilterOpen.value).toBe(false);
     expect(filter.filterQuery.value).toBe('');
+  });
+
+  it('opens the search on This PC and switches it off again on close', async () => {
+    const { wrapper, filter } = createFilterHarness();
+    mountedWrapper = wrapper;
+
+    filter.focusThisPcSearch();
+    await nextTick();
+
+    expect(filter.isFilterOpen.value).toBe(true);
+    expect(filter.searchThisPc.value).toBe(true);
+
+    filter.closeFilter();
+    await nextTick();
+
+    expect(filter.searchThisPc.value).toBe(false);
+  });
+
+  it('starts the search on This PC in the drive list', async () => {
+    const { wrapper, filter } = createFilterHarness(true, ref('vela://locations'));
+    mountedWrapper = wrapper;
+
+    pressKey('r');
+    await nextTick();
+
+    expect(filter.isFilterOpen.value).toBe(true);
+    expect(filter.searchThisPc.value).toBe(true);
+  });
+
+  it('stays open while a new pane loads its first folder', async () => {
+    const currentPath = ref('');
+    const { wrapper, filter } = createFilterHarness(true, currentPath);
+    mountedWrapper = wrapper;
+
+    filter.focusThisPcSearch();
+    currentPath.value = '/home/user';
+    await nextTick();
+
+    expect(filter.isFilterOpen.value).toBe(true);
+
+    currentPath.value = '/home/user/Documents';
+    await nextTick();
+
+    expect(filter.isFilterOpen.value).toBe(false);
   });
 });
 

@@ -45,7 +45,7 @@ Explorer-style layout, split panes and tabs, a dotted monochrome look.</p>
 - Details, list, tiles and four icon sizes, with sorting and grouping
 - Copy and move with progress, conflict handling and undo
 - Archives: zip, tar, 7z, and RAR extraction
-- Global search, tags, trash, batch rename, properties with permissions
+- Search in subfolders and on This PC, tags, trash, batch rename, properties with permissions
 - SMB, SFTP and NFS network locations, USB drives, sharing on the local network
 - Works with the clipboard and drag and drop of other apps
 - Can be set as the default file manager

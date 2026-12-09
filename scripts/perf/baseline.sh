@@ -13,8 +13,6 @@ bin="$run_dir/vela-perf-${run_dir##*.}"
 cp "$1" "$bin"
 
 home_dir="$work_dir/tree/home"
-settings=data/io.github.svenbuild.Vela/user-data/user-settings.json
-status=data/io.github.svenbuild.Vela/global-search/status.json
 fresh="$run_dir/fresh"
 existing="$run_dir/existing"
 profile=
@@ -51,16 +49,6 @@ if not projects.exists():
     temporary.rename(projects)
 PY
 
-# Seed only the scan boundary. Each other setting uses the app's defaults.
-mkdir -p "$(dirname "$fresh/$settings")"
-python3 - "$fresh/$settings" "$home_dir" <<'PY'
-import json
-import sys
-
-with open(sys.argv[1], "w") as settings:
-    json.dump({"globalSearch.selectedDriveRoots": [sys.argv[2]]}, settings)
-PY
-
 echo "Results in $run_dir"
 echo "== Fresh profile"
 profile=$fresh
@@ -68,37 +56,7 @@ profile=$fresh
 app=$(cat "$profile/app.pid")
 "${STAT[@]}" startup "$app" 60
 echo "First paint: $(cat "$profile/paint.txt") s"
-if ! python3 - "$fresh/$status" "$home_dir" <<'PY'
-import json
-from pathlib import Path
-import sys
-import time
-
-status = Path(sys.argv[1])
-expected_roots = [sys.argv[2]]
-deadline = time.monotonic() + 40
-previous = {}
-while time.monotonic() < deadline:
-    if status.exists():
-        data = json.loads(status.read_text())
-        if data != previous:
-            print(json.dumps(data), flush=True)
-            previous = data
-        roots = data["indexed_drive_roots"]
-        if roots and roots != expected_roots:
-            sys.exit("Index contains an unexpected root")
-        if roots == expected_roots and data["last_scan_outcome"] == "completed":
-            break
-    time.sleep(1)
-else:
-    sys.exit("No completed scan of the test root")
-PY
-then
-    "$PERF" stop "$profile"
-    profile=
-    rm -rf "$fresh"
-    exit 1
-fi
+sleep 10
 "$PERF" stop "$profile"
 
 echo "== Existing profile, open Documents"

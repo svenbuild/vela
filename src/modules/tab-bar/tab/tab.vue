@@ -368,10 +368,7 @@ onBeforeUnmount(() => {
           />
           {{ t('tabs.closeOtherTabs') }}
         </DropdownMenuItem>
-        <DropdownMenuItem
-          :disabled="!workspacesStore.canCloseAllTabs"
-          @select="closeAllTabs"
-        >
+        <DropdownMenuItem @select="closeAllTabs">
           <XIcon
             class="tab__menu-button-icon"
             :size="14"

@@ -37,7 +37,6 @@ import type { SplitViewMode } from '@/types/user-settings';
 const props = defineProps<{
   isSplitView: boolean;
   showInfoPanel: boolean;
-  isGlobalSearchOpen: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -57,10 +56,6 @@ const splitViewMode = computed(() => (
 ));
 
 async function setSplitViewMode(mode: SplitViewMode) {
-  if (props.isGlobalSearchOpen) {
-    return;
-  }
-
   await userSettingsStore.set('navigator.splitViewMode', mode);
 }
 
@@ -127,10 +122,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                     <TabsList class="vela-ui-tabs-list--page">
                       <Tooltip>
                         <TooltipTrigger as-child>
-                          <TabsTrigger
-                            value="split"
-                            :disabled="isGlobalSearchOpen"
-                          >
+                          <TabsTrigger value="split">
                             {{ t('splitViewModeSplit') }}
                           </TabsTrigger>
                         </TooltipTrigger>
@@ -140,10 +132,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger as-child>
-                          <TabsTrigger
-                            value="linked"
-                            :disabled="isGlobalSearchOpen"
-                          >
+                          <TabsTrigger value="linked">
                             {{ t('splitViewModeLinked') }}
                           </TabsTrigger>
                         </TooltipTrigger>
@@ -207,7 +196,6 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             size="icon"
             class="navigator-toolbar-actions__toggle"
             :class="{ 'navigator-toolbar-actions__button--active': props.isSplitView }"
-            :disabled="props.isGlobalSearchOpen"
             @click="emit('toggle-split-view')"
           >
             <PanelLeftRightDashedIcon

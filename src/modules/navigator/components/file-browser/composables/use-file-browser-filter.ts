@@ -7,16 +7,13 @@ import type { Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { DismissalLayerType } from '@/stores/runtime/dismissal-layer';
 import { isFileListTypingBlocked, isKeyForFileList } from '../utils/file-browser-key-target';
+import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 
 type DismissalLayerStore = {
   registerLayer: (type: DismissalLayerType, dismiss: () => void, priority?: number, customId?: string) => string;
   unregisterLayer: (id: string) => void;
   layers: Map<string, { type: DismissalLayerType }>;
   hasLayerOfType: (type: DismissalLayerType) => boolean;
-};
-
-type GlobalSearchStore = {
-  isOpen: boolean;
 };
 
 const FILTER_OPENING_KEY_PATTERN = /^[\p{L}\p{N}._-]$/u;
@@ -64,7 +61,6 @@ export function watchFilterFirstMatch(options: {
 
 export function useFileBrowserFilter(options: {
   dismissalLayerStore: DismissalLayerStore;
-  globalSearchStore: GlobalSearchStore;
   currentPath?: Ref<string>;
   componentRef?: Ref<HTMLElement | null>;
   isDefaultPane?: boolean;
@@ -76,8 +72,9 @@ export function useFileBrowserFilter(options: {
   onEscape?: () => boolean;
 }) {
   const filterQuery = ref('');
-  // "Include subfolders" in the filter bar; the search behind it reads this flag.
+  // "Include subfolders" and "This PC" in the filter bar; the search behind them reads these flags.
   const includeSubfolders = ref(false);
+  const searchThisPc = ref(false);
   const isFilterOpen = ref(false);
   const shouldFocusFilterInput = ref(false);
   const filterDismissalLayerId = ref<string | null>(null);
@@ -90,27 +87,15 @@ export function useFileBrowserFilter(options: {
   }
 
   function toggleFilter() {
-    if (options.globalSearchStore.isOpen) {
-      return;
-    }
-
     isFilterOpen.value = !isFilterOpen.value;
   }
 
   function openFilter() {
-    if (options.globalSearchStore.isOpen) {
-      return;
-    }
-
     shouldFocusFilterInput.value = false;
     isFilterOpen.value = true;
   }
 
   function focusFilter() {
-    if (options.globalSearchStore.isOpen) {
-      return;
-    }
-
     shouldFocusFilterInput.value = true;
     isFilterOpen.value = true;
   }
@@ -119,6 +104,12 @@ export function useFileBrowserFilter(options: {
   function focusSubfolderSearch() {
     focusFilter();
     includeSubfolders.value = isFilterOpen.value;
+  }
+
+  /** Ctrl+Shift+F: the filter bar with "This PC" on. */
+  function focusThisPcSearch() {
+    focusFilter();
+    searchThisPc.value = isFilterOpen.value;
   }
 
   function clearFilterInputFocusRequest() {
@@ -205,6 +196,11 @@ export function useFileBrowserFilter(options: {
 
   watch(isFilterOpen, (isOpen) => {
     if (isOpen) {
+      // The drive list has no folder to search, so search there starts on This PC.
+      if (options.currentPath && isDriveListVirtualPath(options.currentPath.value)) {
+        searchThisPc.value = true;
+      }
+
       filterDismissalLayerId.value = options.dismissalLayerStore.registerLayer(
         'filter',
         () => {
@@ -224,18 +220,14 @@ export function useFileBrowserFilter(options: {
       shouldFocusFilterInput.value = false;
       filterQuery.value = '';
       includeSubfolders.value = false;
-    }
-  });
-
-  watch(() => options.globalSearchStore.isOpen, (isGlobalSearchOpen) => {
-    if (isGlobalSearchOpen && isFilterOpen.value) {
-      closeFilter();
+      searchThisPc.value = false;
     }
   });
 
   if (options.currentPath) {
+    // The first folder of a new pane is no folder change, so a bar opened meanwhile stays.
     watch(options.currentPath, (newPath, oldPath) => {
-      if (oldPath !== undefined && newPath !== oldPath) {
+      if (oldPath && newPath !== oldPath) {
         closeFilter();
       }
     });
@@ -256,12 +248,14 @@ export function useFileBrowserFilter(options: {
   return {
     filterQuery,
     includeSubfolders,
+    searchThisPc,
     isFilterOpen,
     shouldFocusFilterInput,
     toggleFilter,
     openFilter,
     focusFilter,
     focusSubfolderSearch,
+    focusThisPcSearch,
     clearFilterInputFocusRequest,
     closeFilter,
   };

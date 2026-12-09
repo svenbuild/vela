@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "بحال کرنے کے لیے کوئی بند ٹیب نہیں",
     "splitRight": "دائیں تقسیم کریں",
     "splitDown": "نیچے تقسیم کریں",
-    "closePane": "پین بند کریں",
-    "lastTabKeptDuringSearch": "جب تک تلاش کھلی ہے، پین کا آخری ٹیب کھلا رہتا ہے"
+    "closePane": "پین بند کریں"
   },
   "splitView": "تقسیم شدہ منظر",
   "splitViewModeSplit": "تقسیم شدہ",
@@ -161,52 +160,8 @@
     "resume": "جاری رکھیں",
     "timeLeft": "{time} باقی"
   },
-  "globalSearch": {
-    "globalSearch": "عالمی تلاش",
-    "driveScanInProgress": "ڈرائیو انڈیکسنگ جاری ہے",
-    "searchDataIncomplete": "تلاش کا ڈیٹا نامکمل ہے",
-    "clearSearchField": "تلاش خانہ صاف کریں",
-    "scanDepth": "اسکین گہرائی",
-    "searchResults": "تلاش کے نتائج",
-    "selectDrives": "انڈیکس کے لیے ڈرائیوز منتخب کریں",
-    "showDirectories": "فولڈر دکھائیں",
-    "showFiles": "فائلیں دکھائیں",
-    "exactMatch": "بالکل میل",
-    "typoTolerance": "ٹائپو برداشت",
-    "noDrivesSelected": "کوئی ڈرائیو منتخب نہیں",
-    "lastScan": "آخری اسکین",
-    "indexedItems": "انڈیکس شدہ اشیاء",
-    "driveIndexStatus": {
-      "indexed": "انڈیکس شدہ",
-      "notIndexed": "انڈیکس نہیں ہوا"
-    },
-    "indexSize": "انڈیکس سائز",
-    "scanning": "انڈیکسنگ",
-    "scanningInParallel": "تمام ڈرائیوز متوازی انڈیکس ہو رہی ہیں",
-    "indexStatus": {
-      "ready": "تیار",
-      "scanning": "انڈیکسنگ",
-      "committing": "انڈیکس محفوظ ہو رہا ہے",
-      "outdated": "پرانا",
-      "empty": "کوئی ڈیٹا نہیں",
-      "error": "خرابی"
-    },
-    "relativeTime": {
-      "justNow": "ابھی ابھی",
-      "minutesAgo": "0 من پہلے | 1 من پہلے | {n} من پہلے | {n} من پہلے",
-      "hoursAgo": "0 گھنٹے پہلے | 1 گھنٹہ پہلے | {n} گھنٹے پہلے | {n} گھنٹے پہلے",
-      "daysAgo": "0 دن پہلے | 1 دن پہلے | {n} دن پہلے | {n} دن پہلے"
-    },
-    "searchStats": {
-      "foundOnDrives": "{drives} پر {items} ملیں",
-      "driveCount": "{count} ڈرائیوز | {count} ڈرائیو | {count} ڈرائیوز | {count} ڈرائیوز",
-      "searched": "{n} اشیاء انڈیکس ہوئیں",
-      "searchingLevelsDeep": "{n} سطح تک گہرائی",
-      "indexed": "انڈیکس {time}",
-      "nothingFound": "کچھ نہیں ملا"
-    },
-    "showSearchSettings": "تلاش کی ترتیبات دکھائیں"
-  },
+  "clearSearchField": "تلاش خانہ صاف کریں",
+  "searchResults": "تلاش کے نتائج",
   "home": {
     "mediaBannerOptions": "میڈیا بینر اختیارات",
     "backgroundManager": "پس منظر منیجر",
@@ -356,7 +311,6 @@
       "openAppDataDirectory": "ایپ ڈیٹا فولڈر کھولیں",
       "openAppConfigDirectory": "ایپ کنفیگ فولڈر کھولیں",
       "openAppLogDirectory": "ایپ لاگ فولڈر کھولیں",
-      "openGlobalSearchIndexDirectory": "عالمی تلاش انڈیکس فولڈر کھولیں",
       "changelog": "تبدیلیوں کی فہرست",
       "allReleases": "تمام ریلیز"
     },
@@ -554,28 +508,6 @@
         "customPath": "فولڈر کا راستہ"
       }
     },
-    "globalSearch": {
-      "title": "عالمی تلاش",
-      "reScanDrives": "ڈرائیوز دوبارہ اسکین کریں",
-      "parallelScanning": "متوازی اسکین",
-      "parallelScanningDescription": "کئی ڈرائیوز ایک ساتھ اسکین کریں۔ تیز مگر زیادہ CPU اور ڈسک۔",
-      "autoReindexWhenIdle": "غیر فعال ہونے پر دوبارہ انڈیکس",
-      "autoReindexWhenIdleDescription": "ایپ غیر فعال اور انڈیکس پرانا ہونے پر ڈرائیو دوبارہ انڈیکس کریں۔",
-      "resultLimit": "نتائج کی حد",
-      "resultLimitDescription": "دکھانے کے لیے بہترین میل کی زیادہ سے زیادہ تعداد۔",
-      "searchData": "تلاش انڈیکسنگ",
-      "searchIndexingDescription": "انڈیکسنگ سے ایپ فائلیں اور فولڈر جلدی ڈھونڈتا ہے۔",
-      "scanDepth": "اسکین گہرائی",
-      "higherDepthScansWillIncrease": "زیادہ گہرائی سے اسکین اور تلاش دونوں میں وقت بڑھتا ہے، مگر گہرے نیسٹڈ فائلیں ملتی ہیں۔",
-      "ignoredPaths": "نظر انداز راستے",
-      "enterPathToAddToIgnored": "نظر انداز فہرست میں شامل کرنے کے لیے راستہ درج کریں اور Enter دبائیں۔",
-      "ignoredPathsHelpNodeModules": "ہر جگہ node_modules نام والے فولڈرز چھوڑتا ہے۔",
-      "ignoredPathsHelpThumbsDb": "ہر جگہ کسی فائل یا فولڈر کے نام کو چھوڑتا ہے۔",
-      "ignoredPathsHelpDownloads": "اس راستے کے سابقے کو چھوڑتا ہے۔",
-      "ignoredPathsHelpTestFolder": "ہر جگہ test نام والے فولڈرز اور ان کے مواد کو چھوڑتا ہے۔",
-      "ignoredPathsHelpExtensionMask": "ہر جگہ .log ایکسٹینشن والی فائلز چھوڑتا ہے۔",
-      "ignoredPathsHelpNestedExtensionMask": "کسی بھی فولڈر میں .tmp ایکسٹینشن والی فائلز چھوڑتا ہے۔"
-    },
     "drives": {
       "driveDetection": "ڈرائیو پہچان",
       "focusAppWhenDriveConnected": "ڈرائیو لگنے پر ایپ پر فوکس کریں",
@@ -728,7 +660,6 @@
     "uiAppearance": "ظاہری شکل",
     "shortcuts": "شارٹ کٹس",
     "tabsWorkspaces": "ٹیب",
-    "search": "تلاش",
     "dataStorage": "ڈیٹا اور اسٹوریج",
     "stats": "اعداد و شمار",
     "experimental": "تجرباتی"
@@ -752,7 +683,6 @@
     "navigator": "نیویگیٹر, لے آؤٹ, فہرست, گرڈ, ترتیب",
     "shortcuts": "شارٹ کٹس",
     "tabAppearance": "ٹیب, فعال ٹیب, بولڈ, متن",
-    "globalSearch": "عالمی تلاش, تلاش, اسکین",
     "stats": "اعداد و شمار, پسندیدہ, ٹیگ, سابقات",
     "driveDetection": "ڈرائیو, usb, ڈسک, کنکشن",
     "autoplay": "آٹو پلے, explorer, windows",
@@ -853,7 +783,6 @@
     "focusUnfocusFilterField": "فلٹر فیلڈ فوکس / ان فوکس کریں",
     "searchSubfolders": "ذیلی فولڈرز میں تلاش کریں",
     "focusUnfocusSettingsSearch": "ترتیبات تلاش فوکس / ان فوکس کریں",
-    "showHideGlobalSearch": "عالمی تلاش دکھائیں / چھپائیں",
     "toggleCommandPalette": "کمانڈ پلیٹ کھولیں / بند کریں",
     "toggleSplitView": "تقسیم شدہ منظر دکھائیں / چھپائیں",
     "toggleNavigationPanel": "نیویگیشن پینل دکھائیں / چھپائیں",
@@ -879,7 +808,8 @@
     "redo": "کالعدم کی گئی آخری کارروائی دوبارہ کریں",
     "leaveSettings": "ترتیبات سے باہر نکلیں",
     "copyToOtherPane": "انتخاب کو دوسرے پین میں کاپی کریں",
-    "moveToOtherPane": "انتخاب کو دوسرے پین میں منتقل کریں"
+    "moveToOtherPane": "انتخاب کو دوسرے پین میں منتقل کریں",
+    "searchThisPc": "اس پی سی میں تلاش کریں"
   },
   "dialogs": {
     "homeBannerPickerDialog": {
@@ -1476,7 +1406,9 @@
       "trailingDotOrSpace": "نام نقطے یا خالی جگہ پر ختم نہیں ہو سکتا۔",
       "tooLong": "نام بہت لمبا ہے۔"
     },
-    "typeaheadHint": "یہاں جائیں: {query}"
+    "typeaheadHint": "یہاں جائیں: {query}",
+    "filterThisPc": "پوری سسٹم ڈرائیو میں تلاش کریں",
+    "searchThisPc": "اس پی سی میں تلاش کریں"
   },
   "openWith": {
     "loadingPrograms": "پروگرامز لوڈ ہو رہے ہیں…",

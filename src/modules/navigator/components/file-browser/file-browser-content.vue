@@ -25,10 +25,8 @@ import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
 const props = withDefaults(defineProps<{
   viewMode?: NavigatorViewMode;
-  trackRelativeTime?: boolean;
 }>(), {
   viewMode: undefined,
-  trackRelativeTime: true,
 });
 
 const layout = computed(() => getViewModeLayout(props.viewMode));
@@ -115,7 +113,6 @@ function handleViewportScroll(event: Event) {
         >
           <FileBrowserContentBody
             :layout="layout"
-            :track-relative-time="props.trackRelativeTime"
           />
         </div>
       </ScrollAreaViewport>

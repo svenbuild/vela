@@ -17,7 +17,6 @@ import { resetSettingsItemStaggerIndex } from '@/utils/settings-item-stagger';
 import AppearanceCategory from './categories/appearance/index.vue';
 import ExperimentalCategory from './categories/experimental/index.vue';
 import GeneralCategory from './categories/general/index.vue';
-import SearchCategory from './categories/search/index.vue';
 import ShortcutsCategory from './categories/shortcuts/index.vue';
 import StatsCategory from './categories/stats/index.vue';
 import StorageCategory from './categories/storage/index.vue';
@@ -51,7 +50,6 @@ const categoryComponentMap: Record<string, unknown> = {
   general: GeneralCategory,
   appearance: AppearanceCategory,
   experimental: ExperimentalCategory,
-  search: SearchCategory,
   shortcuts: ShortcutsCategory,
   tabs: TabsCategory,
   stats: StatsCategory,
@@ -79,7 +77,7 @@ watch(
       <div class="settings-view__title-section">
         <div>
           <h2 class="settings-view__title">
-            {{ settingsStore.search ? t('globalSearch.searchResults') : currentTabLabel }}
+            {{ settingsStore.search ? t('searchResults') : currentTabLabel }}
           </h2>
         </div>
         <Button
@@ -88,7 +86,7 @@ watch(
           class="settings-view__clear-search"
           @click="settingsStore.clearSearch"
         >
-          {{ t('globalSearch.clearSearchField') }}
+          {{ t('clearSearchField') }}
           <DeleteIcon :size="18" />
         </Button>
       </div>

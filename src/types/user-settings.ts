@@ -111,7 +111,7 @@ export type ShortcutKeys = {
 export type UserShortcutStoredValue = ShortcutKeys | Array<ShortcutKeys | null>;
 
 export type ShortcutId
-  = 'toggleGlobalSearch'
+  = 'searchThisPc'
     | 'switchToHomePage'
     | 'switchToNavigatorPage'
     | 'switchToDashboardPage'
@@ -279,7 +279,6 @@ export type UserSettings = {
   transparentToolbars: boolean;
   dateTime: DateTime;
   navigator: UserSettingsNavigator;
-  globalSearch: UserSettingsGlobalSearch;
   UIZoomLevel?: number;
   galleryFolders: string[];
   showHomeBanner: boolean;
@@ -319,21 +318,6 @@ export type LanShareSettings = {
   hostName: string;
   /** Announces `hostName.local` in the network while a share runs. */
   mdns: boolean;
-};
-
-export type UserSettingsGlobalSearch = {
-  scanDepth: number;
-  autoScanPeriodMinutes: number;
-  autoReindexWhenIdle: boolean;
-  ignoredPaths: string[];
-  selectedDriveRoots: string[];
-  parallelScan: boolean;
-  resultLimit: number;
-  includeFiles: boolean;
-  includeDirectories: boolean;
-  exactMatch: boolean;
-  typoTolerance: boolean;
-  lastManualCancelTime: number | null;
 };
 
 export type DriveSpaceIndicatorStyle = 'linearVertical' | 'linearHorizontal' | 'linearHorizontalCentered' | 'circular';

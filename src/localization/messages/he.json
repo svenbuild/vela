@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "אין לשוניות סגורות לשחזור",
     "splitRight": "פיצול ימינה",
     "splitDown": "פיצול למטה",
-    "closePane": "סגירת חלונית",
-    "lastTabKeptDuringSearch": "הכרטיסייה האחרונה של חלונית נשארת פתוחה כל עוד החיפוש פתוח"
+    "closePane": "סגירת חלונית"
   },
   "splitView": "תצוגה מפוצלת",
   "splitViewModeSplit": "מפוצל",
@@ -161,52 +160,8 @@
     "resume": "המשך",
     "timeLeft": "נותרו {time}"
   },
-  "globalSearch": {
-    "globalSearch": "חיפוש גלובלי",
-    "driveScanInProgress": "מתבצע אינדוקס של הכונן",
-    "searchDataIncomplete": "נתוני החיפוש אינם שלמים",
-    "clearSearchField": "נקה את שדה החיפוש",
-    "scanDepth": "עומק הסריקה",
-    "searchResults": "תוצאות החיפוש",
-    "selectDrives": "בחר כוננים לאינדוקס",
-    "showDirectories": "הצג תיקיות",
-    "showFiles": "הצג קבצים",
-    "exactMatch": "התאמה מדויקת",
-    "typoTolerance": "סובלנות לשגיאות הקלדה",
-    "noDrivesSelected": "לא נבחרו כוננים",
-    "lastScan": "סריקה אחרונה",
-    "indexedItems": "פריטים באינדקס",
-    "driveIndexStatus": {
-      "indexed": "באינדקס",
-      "notIndexed": "לא באינדקס"
-    },
-    "indexSize": "גודל האינדקס",
-    "scanning": "יוצר אינדקס",
-    "scanningInParallel": "יוצר אינדקס לכל הכוננים במקביל",
-    "indexStatus": {
-      "ready": "מוכן",
-      "scanning": "יוצר אינדקס",
-      "committing": "שומר את האינדקס",
-      "outdated": "לא מעודכן",
-      "empty": "אין נתונים",
-      "error": "שגיאה"
-    },
-    "relativeTime": {
-      "justNow": "הרגע",
-      "minutesAgo": "לפני 0 דק׳ | לפני דקה | לפני {n} דק׳ | לפני {n} דק׳",
-      "hoursAgo": "לפני 0 שעות | לפני שעה | לפני {n} שעות | לפני {n} שעות",
-      "daysAgo": "לפני 0 ימים | לפני יום | לפני {n} ימים | לפני {n} ימים"
-    },
-    "searchStats": {
-      "foundOnDrives": "נמצאו {items} ב-{drives}",
-      "driveCount": "{count} כוננים | כונן אחד | {count} כוננים | {count} כוננים",
-      "searched": "{n} פריטים באינדקס",
-      "searchingLevelsDeep": "{n} רמות עומק",
-      "indexed": "נוסף לאינדקס {time}",
-      "nothingFound": "לא נמצא דבר"
-    },
-    "showSearchSettings": "הצג הגדרות חיפוש"
-  },
+  "clearSearchField": "נקה את שדה החיפוש",
+  "searchResults": "תוצאות החיפוש",
   "home": {
     "mediaBannerOptions": "אפשרויות באנר המדיה",
     "backgroundManager": "מנהל הרקעים",
@@ -356,7 +311,6 @@
       "openAppDataDirectory": "פתח את תיקיית נתוני היישום",
       "openAppConfigDirectory": "פתח את תיקיית התצורה של היישום",
       "openAppLogDirectory": "פתח את תיקיית יומני היישום",
-      "openGlobalSearchIndexDirectory": "פתח את תיקיית האינדקס של החיפוש הגלובלי",
       "changelog": "יומן שינויים",
       "allReleases": "כל הגרסאות"
     },
@@ -554,28 +508,6 @@
         "customPath": "נתיב התיקייה"
       }
     },
-    "globalSearch": {
-      "title": "חיפוש גלובלי",
-      "reScanDrives": "סרוק כוננים מחדש",
-      "parallelScanning": "סריקה מקבילה",
-      "parallelScanningDescription": "סרוק כוננים מרובים בו-זמנית. מהיר יותר אך צורך יותר משאבי מעבד ודיסק.",
-      "autoReindexWhenIdle": "אינדוקס מחדש אוטומטי במנוחה",
-      "autoReindexWhenIdleDescription": "צור אינדקס לכוננים מחדש באופן אוטומטי כשהיישום במנוחה והאינדקס ישן מהתקופה שצוינה.",
-      "resultLimit": "הגבלת תוצאות",
-      "resultLimitDescription": "המספר המרבי של התוצאות התואמות ביותר להצגה.",
-      "searchData": "אינדוקס החיפוש",
-      "searchIndexingDescription": "האינדוקס מאפשר ליישום למצוא את הקבצים והתיקיות שלך במהירות.",
-      "scanDepth": "עומק הסריקה",
-      "higherDepthScansWillIncrease": "סריקות בעומק גבוה יותר יגדילו את זמן הסריקה ואת זמן החיפוש, אך יאפשרו לך למצוא קבצים הממוקמים בתיקיות מקוננות עמוק יותר.",
-      "ignoredPaths": "נתיבים שיש להתעלם מהם",
-      "enterPathToAddToIgnored": "הזן נתיב כדי להוסיפו לרשימת ההתעלמות, ולאחר מכן הקש Enter.",
-      "ignoredPathsHelpNodeModules": "מדלג על תיקיות בשם node_modules בכל מקום.",
-      "ignoredPathsHelpThumbsDb": "מדלג על שם קובץ או תיקייה בכל מקום.",
-      "ignoredPathsHelpDownloads": "מדלג על קידומת הנתיב הזו.",
-      "ignoredPathsHelpTestFolder": "מדלג על תיקיות בשם test ועל תוכנן בכל מקום.",
-      "ignoredPathsHelpExtensionMask": "מדלג על קבצים בעלי הסיומת .log בכל מקום.",
-      "ignoredPathsHelpNestedExtensionMask": "מדלג על קבצים בעלי הסיומת .tmp בכל תיקייה."
-    },
     "drives": {
       "driveDetection": "זיהוי כוננים",
       "focusAppWhenDriveConnected": "מקד את היישום כאשר כונן מתחבר",
@@ -728,7 +660,6 @@
     "uiAppearance": "מראה",
     "shortcuts": "קיצורי דרך",
     "tabsWorkspaces": "לשוניות",
-    "search": "חיפוש",
     "dataStorage": "נתונים ואחסון",
     "stats": "סטטיסטיקה",
     "experimental": "ניסיוני"
@@ -752,7 +683,6 @@
     "navigator": "עיצוב, ממשק, ניווט, מפרידים, כותרות, מיון, תצוגה, פריסה, רשימה, רשת, פריט, קובץ, תיקייה, ריחוף, הדגשה",
     "shortcuts": "קיצורי דרך",
     "tabAppearance": "לשוניות, לשונית פעילה, מודגש, טקסט",
-    "globalSearch": "גלובלי, חיפוש, מצא, סינון, סריקה",
     "stats": "סטטיסטיקה, נתונים, משתמש, מועדפים, תגיות, היסטוריה, אחרונים, לוח מחוונים, אחסון",
     "driveDetection": "כונן, usb, אחסון, דיסק, התקן, זיהוי, חיבור",
     "autoplay": "הפעלה אוטומטית, סייר, windows, כונן, usb, אוטומטי, פתיחה, תיקייה",
@@ -853,7 +783,6 @@
     "focusUnfocusFilterField": "מקד / בטל מיקוד של שדה הסינון",
     "searchSubfolders": "חיפוש בתיקיות משנה",
     "focusUnfocusSettingsSearch": "מקד / בטל מיקוד של חיפוש ההגדרות",
-    "showHideGlobalSearch": "הצג / הסתר חיפוש גלובלי",
     "toggleCommandPalette": "פתח / סגור את לוח הפקודות",
     "toggleSplitView": "החלף תצוגה מפוצלת",
     "toggleNavigationPanel": "הצג / הסתר חלונית ניווט",
@@ -879,7 +808,8 @@
     "redo": "בצע שוב את הפעולה האחרונה שבוטלה",
     "leaveSettings": "יציאה מההגדרות",
     "copyToOtherPane": "העתקת הבחירה לחלונית השנייה",
-    "moveToOtherPane": "העברת הבחירה לחלונית השנייה"
+    "moveToOtherPane": "העברת הבחירה לחלונית השנייה",
+    "searchThisPc": "חיפוש במחשב זה"
   },
   "dialogs": {
     "homeBannerPickerDialog": {
@@ -1476,7 +1406,9 @@
       "trailingDotOrSpace": "שם לא יכול להסתיים בנקודה או ברווח.",
       "tooLong": "השם ארוך מדי."
     },
-    "typeaheadHint": "קפיצה אל: {query}"
+    "typeaheadHint": "קפיצה אל: {query}",
+    "filterThisPc": "חיפוש בכל כונן המערכת",
+    "searchThisPc": "חיפוש במחשב זה"
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",

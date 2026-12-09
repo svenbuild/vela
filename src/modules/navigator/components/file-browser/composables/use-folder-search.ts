@@ -23,8 +23,16 @@ type FolderSearchBatch = {
   done: boolean;
 };
 
-/** The folder of a result below `root`, like `Firma/2026` (`Firma\2026` on Windows); none for a result directly in `root`. */
-export function getFolderSearchResultFolder(root: string, path: string): string | undefined {
+/**
+ * The folder of a result below `root`, like `Firma/2026`; none for a result directly in `root`.
+ * A This PC result (no `root`) shows its whole folder, like `/etc` or `C:/Windows`.
+ */
+export function getFolderSearchResultFolder(root: string | null, path: string): string | undefined {
+  if (root === null) {
+    const folder = path.slice(0, path.lastIndexOf('/'));
+    return toNativePathSeparators(folder === '' || folder.endsWith(':') ? `${folder}/` : folder);
+  }
+
   const base = root.endsWith('/') ? root : `${root}/`;
   const relative = path.startsWith(base) ? path.slice(base.length) : path;
   const slash = relative.lastIndexOf('/');
@@ -44,13 +52,14 @@ export type FolderSearchState = 'idle' | 'searching' | 'paused' | 'stopped' | 'd
 
 /**
  * "Include subfolders" in the filter bar: searches `root` and everything below it while the
- * query is set. Each change cancels the running search and starts a new one after a short pause.
+ * query is set; with "This PC", the whole system drive instead. Each change cancels the running search and starts a new one after a short pause.
  * The Rust walker sends matches in batches; at every 10,000 results it pauses until Load more.
  */
 export function useFolderSearch(options: {
   root: Ref<string>;
   query: Ref<string>;
   enabled: Ref<boolean>;
+  thisPc: Ref<boolean>;
 }) {
   const dirSizesStore = useDirSizesStore();
   const workspacesStore = useWorkspacesStore();
@@ -129,7 +138,8 @@ export function useFolderSearch(options: {
         return [entry];
       }
 
-      return isSameOrDescendantPath(newPath, options.root.value) ? [remapDirEntry(entry, entry.path, newPath)] : [];
+      const staysInSearch = options.thisPc.value || isSameOrDescendantPath(newPath, options.root.value);
+      return staysInSearch ? [remapDirEntry(entry, entry.path, newPath)] : [];
     }));
   });
 
@@ -183,6 +193,7 @@ export function useFolderSearch(options: {
       query: nameQuery,
       // An items: filter needs the item count of each folder before it can match.
       itemCounts: parsed.property === 'items',
+      thisPc: options.thisPc.value,
       onBatch,
     }).catch(() => {
       if (thisGeneration === generation) {
@@ -233,8 +244,8 @@ export function useFolderSearch(options: {
   }
 
   watch(
-    () => [options.enabled.value, options.root.value, options.query.value.trim()] as const,
-    ([enabled, , query]) => {
+    () => [options.enabled.value, options.thisPc.value, options.root.value, options.query.value.trim()] as const,
+    ([enabled, , , query]) => {
       if (enabled && hasSearchText(query)) {
         scheduleStart();
       }
