@@ -900,7 +900,7 @@
     "updateInstalled": "अपडेट इंस्टॉल हो गया",
     "restartToFinishUpdate": "नया संस्करण उपयोग करने के लिए Vela को फिर से शुरू करें।",
     "restartNow": "अभी फिर से शुरू करें",
-    "appImageFolderNotWritable": "चल रहे AppImage का फ़ोल्डर लिखने योग्य नहीं है, इसलिए अपडेट Downloads में {name} नाम से सहेजा गया। अभी पुनः आरंभ करें उसे वहीं से चलाएगा।"
+    "appImageFolderNotWritable": "चल रहे AppImage का फ़ोल्डर लिखने योग्य नहीं है, इसलिए अपडेट Downloads में {name} नाम से सहेजा गया। अभी पुनः आरंभ करें उसे वहीं से चलाएगा। इसे बनाए रखने के लिए पुराने AppImage को इस फ़ाइल से बदलें।"
   },
   "contextMenus": {
     "dirItem": {

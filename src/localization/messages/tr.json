@@ -867,7 +867,7 @@
     "updateInstalled": "Güncelleme yüklendi",
     "restartToFinishUpdate": "Yeni sürümü kullanmak için Vela'yı yeniden başlatın.",
     "restartNow": "Şimdi yeniden başlat",
-    "appImageFolderNotWritable": "Çalışan AppImage klasörü yazılabilir değil, bu nedenle güncelleme İndirilenler klasörüne {name} olarak kaydedildi. Şimdi yeniden başlat onu oradan başlatır."
+    "appImageFolderNotWritable": "Çalışan AppImage klasörü yazılabilir değil, bu nedenle güncelleme İndirilenler klasörüne {name} olarak kaydedildi. Şimdi yeniden başlat onu oradan başlatır. Kalıcı olması için eski AppImage dosyasını bu dosyayla değiştirin."
   },
   "contextMenus": {
     "dirItem": {

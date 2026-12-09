@@ -893,7 +893,7 @@
     "updateInstalled": "Update installed",
     "restartToFinishUpdate": "Restart Vela to use the new version.",
     "restartNow": "Restart now",
-    "appImageFolderNotWritable": "The folder of the running AppImage is not writable, so the update was saved to Downloads as {name}. Restart now starts it from there.",
+    "appImageFolderNotWritable": "The folder of the running AppImage is not writable, so the update was saved to Downloads as {name}. Restart now starts it from there. To keep it, replace the old AppImage with this file.",
     "quickViewFileIsNotSupported": "Quick view: file is not supported",
     "printViewFileIsNotSupported": "Print: file is not supported",
     "createdNLinks": "Created 0 links | Created 1 link | Created {n} links | Created {n} links",

@@ -867,7 +867,7 @@
     "updateInstalled": "アップデートをインストールしました",
     "restartToFinishUpdate": "新しいバージョンを使うには Vela を再起動してください。",
     "restartNow": "今すぐ再起動",
-    "appImageFolderNotWritable": "実行中の AppImage のフォルダーに書き込めないため、更新はダウンロードに {name} として保存されました。「今すぐ再起動」でそこから起動します。"
+    "appImageFolderNotWritable": "実行中の AppImage のフォルダーに書き込めないため、更新はダウンロードに {name} として保存されました。「今すぐ再起動」でそこから起動します。使い続けるには、古い AppImage をこのファイルに置き換えてください。"
   },
   "contextMenus": {
     "dirItem": {

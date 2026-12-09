@@ -867,7 +867,7 @@
     "updateInstalled": "Actualización instalada",
     "restartToFinishUpdate": "Reinicia Vela para usar la nueva versión.",
     "restartNow": "Reiniciar ahora",
-    "appImageFolderNotWritable": "La carpeta del AppImage en ejecución no tiene permiso de escritura, así que la actualización se guardó en Descargas como {name}. Reiniciar ahora la inicia desde allí."
+    "appImageFolderNotWritable": "La carpeta del AppImage en ejecución no tiene permiso de escritura, así que la actualización se guardó en Descargas como {name}. Reiniciar ahora la inicia desde allí. Para conservarla, reemplace el AppImage antiguo por este archivo."
   },
   "contextMenus": {
     "dirItem": {

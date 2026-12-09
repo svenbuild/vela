@@ -867,7 +867,7 @@
     "updateInstalled": "Atualização instalada",
     "restartToFinishUpdate": "Reinicie o Vela para usar a nova versão.",
     "restartNow": "Reiniciar agora",
-    "appImageFolderNotWritable": "A pasta do AppImage em execução não permite gravação, por isso a atualização foi salva em Downloads como {name}. Reiniciar agora a inicia a partir de lá."
+    "appImageFolderNotWritable": "A pasta do AppImage em execução não permite gravação, por isso a atualização foi salva em Downloads como {name}. Reiniciar agora a inicia a partir de lá. Para mantê-la, substitua o AppImage antigo por este arquivo."
   },
   "contextMenus": {
     "dirItem": {

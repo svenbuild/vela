@@ -867,7 +867,7 @@
     "updateInstalled": "Đã cài đặt bản cập nhật",
     "restartToFinishUpdate": "Khởi động lại Vela để dùng phiên bản mới.",
     "restartNow": "Khởi động lại ngay",
-    "appImageFolderNotWritable": "Thư mục của AppImage đang chạy không thể ghi, nên bản cập nhật đã được lưu vào Downloads với tên {name}. Khởi động lại ngay sẽ chạy nó từ đó."
+    "appImageFolderNotWritable": "Thư mục của AppImage đang chạy không thể ghi, nên bản cập nhật đã được lưu vào Downloads với tên {name}. Khởi động lại ngay sẽ chạy nó từ đó. Để giữ lại, hãy thay AppImage cũ bằng tệp này."
   },
   "contextMenus": {
     "dirItem": {
