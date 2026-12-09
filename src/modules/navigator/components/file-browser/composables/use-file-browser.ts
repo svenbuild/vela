@@ -727,12 +727,15 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selectFirstMatch: applyFilteredFirstEntrySelection,
   });
 
-  // Subfolder results arrive after the query changed: the first batch of a new query selects
-  // the first result once; later batches and file operations never move the selection.
+  // Subfolder results stream in: the first batch of a new search selects the first result once;
+  // later batches and file operations never move the selection.
   let isFirstResultPending = false;
 
-  watch(dataSource.filterQuery, () => {
-    isFirstResultPending = true;
+  // A new search starts with an empty result list.
+  watch(() => dataSource.folderSearch?.results.value, (results) => {
+    if (results?.entries.length === 0) {
+      isFirstResultPending = true;
+    }
   });
 
   watch(visualEntries, (entries, _oldEntries, onCleanup) => {
