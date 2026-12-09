@@ -261,7 +261,10 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 </script>
 
 <template>
-  <div class="file-browser-status-bar">
+  <div
+    class="file-browser-status-bar"
+    :class="{ 'file-browser-status-bar--searching': folderSearch }"
+  >
     <div class="file-browser-status-bar__main">
       <span
         v-if="folderSearch"
@@ -605,6 +608,11 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   .file-browser-status-bar__button-text {
     display: inline;
   }
+}
+
+/* The search status needs the room: the actions keep only their icons (and their titles). */
+.file-browser-status-bar--searching .file-browser-status-bar__actions .file-browser-status-bar__button-text {
+  display: none;
 }
 
 @container (width < 400px) {

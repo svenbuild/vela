@@ -219,6 +219,8 @@ describe('useFolderSearch', () => {
     const { text, search } = setup();
     await typeAndWait(text, 'size:');
     await typeAndWait(text, 'name: ');
+    await typeAndWait(text, 'size:>');
+    await typeAndWait(text, 'size: >= ');
 
     expect(startCalls()).toHaveLength(0);
     expect(search.isActive.value).toBe(false);

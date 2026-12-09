@@ -391,7 +391,9 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     () => grouping.value,
   );
 
-  watch(dataSource.dirContents, (contents) => {
+  // The selection keeps only what the pane lists: the folder, or the subfolder search results
+  // while a search runs. Starting or ending a search drops what the other list showed.
+  watch(() => dataSource.folderSearch?.results.value ?? dataSource.dirContents.value, (contents) => {
     if (contents) {
       selection.keepListedSelection(contents.entries);
     }
