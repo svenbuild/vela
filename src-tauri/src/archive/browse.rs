@@ -559,6 +559,22 @@ pub fn group_by_folder(paths: &[String]) -> Vec<Vec<String>> {
     groups.into_iter().map(|(_, group)| group).collect()
 }
 
+/// Entries of several folders land side by side in one destination, so two of them must not
+/// share a name. Checked before anything is written, so a move never stops half done.
+pub fn ensure_unique_names(paths: &[String]) -> Result<(), String> {
+    let mut names = std::collections::HashSet::new();
+    for path in paths {
+        let name = Path::new(path).file_name().unwrap_or_default();
+        if !names.insert(name) {
+            return Err(format!(
+                "Two selected items are named \"{}\"",
+                name.to_string_lossy()
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Unpacks the entries at `paths` into `destination` like an extraction.
 pub fn extract_entries(
     paths: &[String],
@@ -566,6 +582,7 @@ pub fn extract_entries(
     conflict_resolutions: Option<&ConflictResolutions>,
     sink: &ProgressSink,
 ) -> Result<(), String> {
+    ensure_unique_names(paths)?;
     for group in group_by_folder(paths) {
         extract_folder_entries(&group, destination, conflict_resolutions, sink)?;
     }
@@ -600,6 +617,7 @@ pub fn list_entry_conflicts(
     destination: &Path,
     sink: &ProgressSink,
 ) -> Result<Vec<ConflictItem>, String> {
+    ensure_unique_names(paths)?;
     let mut conflicts = Vec::new();
     for group in group_by_folder(paths) {
         conflicts.extend(list_folder_entry_conflicts(&group, destination, sink)?);

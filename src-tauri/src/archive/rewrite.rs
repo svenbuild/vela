@@ -15,7 +15,8 @@ use std::sync::Mutex;
 use crate::utils::{normalize_path, unique_path_where};
 
 use super::browse::{
-    extract_entries, group_by_folder, index_of, locate, locate_selection, ArchiveIndex, Location,
+    ensure_unique_names, extract_entries, group_by_folder, index_of, locate, locate_selection,
+    ArchiveIndex, Location,
 };
 use super::compress::{
     build_named_entries, sevenz_writer, tar_builder, write_entries, ArchiveBuilder,
@@ -364,6 +365,7 @@ pub fn move_out(
     remove: bool,
     sink: &ProgressSink,
 ) -> Result<String, String> {
+    ensure_unique_names(paths)?;
     for group in group_by_folder(paths) {
         move_folder_out(&group, destination, conflict_resolutions, remove, sink)?;
     }
@@ -946,6 +948,31 @@ mod tests {
             .map(|(name, _)| name)
             .collect();
         assert_eq!(files, ["x/keep.txt"]);
+    }
+
+    #[test]
+    fn moving_out_two_entries_with_the_same_name_changes_nothing() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        super::super::browse::tests::write_zip(
+            &archive,
+            &[("x/report.txt", b"1"), ("y/report.txt", b"2")],
+        );
+        let inner = |name: &str| format!("{}/{}", normalize_path(&archive.to_string_lossy()), name);
+        let dest = temp.path().join("dest");
+        fs::create_dir(&dest).unwrap();
+
+        let result = move_out(
+            &[inner("x/report.txt"), inner("y/report.txt")],
+            &dest,
+            None,
+            true,
+            &sink(),
+        );
+
+        assert!(result.unwrap_err().contains("report.txt"));
+        assert!(!dest.join("report.txt").exists());
+        assert_eq!(contents(&archive).len(), 4);
     }
 
     #[test]
