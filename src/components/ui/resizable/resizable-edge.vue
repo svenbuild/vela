@@ -3,7 +3,7 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 -->
 
 <script setup lang="ts">
-import { onUnmounted } from 'vue';
+import { onBeforeUnmount } from 'vue';
 import { GripVerticalIcon } from '@lucide/vue';
 
 const props = withDefaults(defineProps<{
@@ -62,7 +62,7 @@ function stopResize() {
 function handlePointerDown(event: PointerEvent) {
   const handle = event.currentTarget;
 
-  if (event.button !== 0 || props.disabled || !(handle instanceof HTMLElement)) {
+  if (event.button !== 0 || props.disabled || isResizing.value || !(handle instanceof HTMLElement)) {
     return;
   }
 
@@ -146,8 +146,9 @@ function resetWidth() {
   emit('commit');
 }
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
   stopResize();
+  commitKeyboardResize();
 });
 </script>
 
