@@ -88,6 +88,7 @@ describe('filter bar', () => {
     await bar.find('[aria-pressed]').trigger('click');
 
     expect(bar.emitted('update:includeSubfolders')).toEqual([[true]]);
+    expect(document.activeElement).toBe(bar.find('input').element);
     bar.unmount();
   });
 });

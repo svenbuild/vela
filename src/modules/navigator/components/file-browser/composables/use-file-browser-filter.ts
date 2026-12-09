@@ -4,6 +4,7 @@
 
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Ref } from 'vue';
+import type { DirEntry } from '@/types/dir-entry';
 import type { DismissalLayerType } from '@/stores/runtime/dismissal-layer';
 import { isFileListTypingBlocked, isKeyForFileList } from '../utils/file-browser-key-target';
 
@@ -34,6 +35,31 @@ export function isFileBrowserFilterTypingInProgress(pauseMs: number): boolean {
 
 export function isFileBrowserFilterTypingKey(key: string, pauseMs: number): boolean {
   return FILTER_TYPING_KEY_PATTERN.test(key) || (key === ' ' && isFileBrowserFilterTypingInProgress(pauseMs));
+}
+
+/**
+ * Selects the first match when the filter text changes. A list that changes under the same text
+ * (a rename, a file added elsewhere) keeps the selection, so F2 or Delete act on the chosen item.
+ */
+export function watchFilterFirstMatch(options: {
+  filterQuery: Ref<string>;
+  entries: Ref<DirEntry[]>;
+  hasPendingFocusRequest: () => boolean;
+  selectFirstMatch: (entries: DirEntry[], isCancelled: () => boolean) => void;
+}) {
+  watch([options.filterQuery, options.entries], ([filterQuery, entries], [oldFilterQuery], onCleanup) => {
+    let isCancelled = false;
+
+    onCleanup(() => {
+      isCancelled = true;
+    });
+
+    if (!filterQuery.trim() || filterQuery === oldFilterQuery || options.hasPendingFocusRequest()) {
+      return;
+    }
+
+    options.selectFirstMatch(entries, () => isCancelled);
+  });
 }
 
 export function useFileBrowserFilter(options: {

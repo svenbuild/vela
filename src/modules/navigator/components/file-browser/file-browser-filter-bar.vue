@@ -95,9 +95,24 @@ function clearFilter() {
   emit('close');
 }
 
+function refocusInput() {
+  inputRef.value?.$el?.focus();
+}
+
+// Buttons in the bar hand the focus back to the input, so typing goes on into the filter.
+function toggleSubfolders() {
+  emit('update:includeSubfolders', !props.includeSubfolders);
+  refocusInput();
+}
+
+function togglePropertyPanel() {
+  isPropertyPanelOpen.value = !isPropertyPanelOpen.value;
+  refocusInput();
+}
+
 function selectProperty(property: QuickSearchProperty) {
   emit('update:filterQuery', toggleQuickSearchPropertyInQuery(props.filterQuery, property));
-  inputRef.value?.$el?.focus();
+  refocusInput();
 }
 </script>
 
@@ -127,7 +142,7 @@ function selectProperty(property: QuickSearchProperty) {
             :class="{ 'file-browser-filter-bar__button--active': includeSubfolders }"
             :aria-pressed="includeSubfolders"
             :aria-label="t('fileBrowser.filterIncludeSubfolders')"
-            @click="emit('update:includeSubfolders', !includeSubfolders)"
+            @click="toggleSubfolders"
           >
             <FolderTreeIcon :size="16" />
           </Button>
@@ -146,7 +161,7 @@ function selectProperty(property: QuickSearchProperty) {
             :class="{ 'file-browser-filter-bar__button--active': isPropertyPanelOpen }"
             :aria-expanded="isPropertyPanelOpen"
             :aria-label="t('fileBrowser.quickSearchFilterByColumn')"
-            @click="isPropertyPanelOpen = !isPropertyPanelOpen"
+            @click="togglePropertyPanel"
           >
             <ChevronDownIcon
               class="file-browser-filter-bar__chevron"
