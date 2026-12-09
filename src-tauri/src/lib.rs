@@ -22,6 +22,7 @@ mod file_dialog;
 mod file_drop;
 mod file_io;
 mod file_operations;
+mod folder_search;
 #[cfg(target_os = "linux")]
 mod freedesktop_thumbnails;
 mod global_search;
@@ -46,6 +47,7 @@ mod system_tray;
 mod terminal;
 #[cfg(any(windows, test))]
 mod trash_retry;
+mod tree_walk;
 #[cfg(windows)]
 mod url_drop;
 mod user_storage_files_config;
@@ -591,6 +593,9 @@ pub fn run() {
             global_search::global_search_cancel_scan,
             global_search::global_search_query,
             global_search::global_search_query_paths,
+            folder_search::start_folder_search,
+            folder_search::cancel_folder_search,
+            folder_search::set_folder_search_paused,
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
             image_thumbnails::generate_raw_image_view,

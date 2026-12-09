@@ -17,7 +17,7 @@ mod path_volume;
 mod read;
 mod types;
 
-pub use read::listed_entry;
+pub use read::{listed_entry, read_basic_entry};
 #[allow(unused_imports)]
 pub use types::{
     ArchiveFolder, DirContents, DirEntry, DriveInfo, DriveLists, MountableDevice,

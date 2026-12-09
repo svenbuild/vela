@@ -7,9 +7,10 @@
 //! An archive inside an archive is unpacked into the session folder and read from there.
 //! Every entry is read with the same plan (names, limits) as an extraction.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -491,6 +492,31 @@ pub fn folder_totals(path: &str) -> Result<Option<FolderTotals>, String> {
         }
     }
     Ok(Some(totals))
+}
+
+/// Visits everything below the archive folder `path`, level by level, until `cancel_flag`
+/// is set. Returns `false` when `path` is not inside an archive.
+pub fn walk_folder(
+    path: &str,
+    cancel_flag: &AtomicBool,
+    mut visit: impl FnMut(DirEntry),
+) -> Result<bool, String> {
+    let Some(location) = locate(path, true)? else {
+        return Ok(false);
+    };
+    let mut folders = VecDeque::from([location.inner.clone()]);
+    while let Some(folder) = folders.pop_front() {
+        for entry in location.index.children(&folder) {
+            if cancel_flag.load(Ordering::SeqCst) {
+                return Ok(true);
+            }
+            if entry.is_dir {
+                folders.push_back(entry.path.clone());
+            }
+            visit(location.to_dir_entry(entry));
+        }
+    }
+    Ok(true)
 }
 
 /// The archive and selection of `paths`, which must all be in the same archive folder.
