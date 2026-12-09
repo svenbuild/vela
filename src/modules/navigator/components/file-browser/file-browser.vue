@@ -258,7 +258,7 @@ provideFileBrowserContext({
   navigateToPath: fb.navigateToPath,
   refresh: fb.refresh,
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
-  entryDescription: props.entryDescription,
+  entryDescription: fb.entryDescription,
   requestArchiveOptions,
   requestConflictResolution: (loadConflicts, describeError) =>
     fb.showConflictDialog('copy', loadConflicts, describeError),
@@ -288,6 +288,7 @@ defineExpose({
   selectedEntries: fb.selectedEntries,
   toggleFilter: fb.toggleFilter,
   focusFilter: fb.focusFilter,
+  focusSubfolderSearch: fb.focusSubfolderSearch,
   openFilter: fb.openFilter,
   closeFilter: fb.closeFilter,
   navigateToPath: fb.navigateToPath,
@@ -340,6 +341,7 @@ defineExpose({
       :can-go-forward="fb.canGoForward.value"
       :can-go-up="!!fb.parentPath.value"
       :is-loading="fb.isLoading.value || fb.isRefreshing.value"
+      :is-searching="fb.folderSearch?.isRunning.value"
       :is-split-view="props.isSplitView"
       :folder-actions-path="props.showFolderActions ? fb.currentPath.value : undefined"
       @go-back="fb.goBack"
@@ -347,6 +349,7 @@ defineExpose({
       @go-up="fb.navigateToParent"
       @go-home="fb.navigateToHome"
       @refresh="fb.refresh"
+      @stop-search="fb.folderSearch?.stop()"
       @submit-path="fb.handlePathSubmit"
       @navigate-to="fb.navigateToPath"
       @open-file="fb.openFile"
@@ -401,10 +404,14 @@ defineExpose({
         :is-active-pane="props.isActivePane ?? true"
         :typeahead-query="fb.typeaheadQuery.value"
         :typeahead-miss="fb.typeaheadMiss.value"
+        :folder-search="fb.folderSearch?.isActive.value
+          ? { state: fb.folderSearch.state.value, scanned: fb.folderSearch.scanned.value }
+          : undefined"
         class="file-browser__status-bar"
         @select-all="fb.selectAll"
         @deselect-all="fb.clearSelection"
         @remove-from-selection="fb.removeFromSelection"
+        @load-more-results="fb.folderSearch?.loadMore()"
       />
     </div>
 

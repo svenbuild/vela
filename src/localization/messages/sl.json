@@ -851,6 +851,7 @@
     "splitPaneDown": "Razdeli podokno navzdol",
     "closePane": "Zapri podokno",
     "focusUnfocusFilterField": "Fokusiraj / odstraniti fokus iz polja filtra",
+    "searchSubfolders": "Išči v podmapah",
     "focusUnfocusSettingsSearch": "Fokusiraj / odstraniti fokus iz iskanja nastavitev",
     "showHideGlobalSearch": "Pokaži / skrij globalno iskanje",
     "toggleSplitView": "Preklopi razdeljen pogled",
@@ -1243,6 +1244,14 @@
     "showingNOfItems": "{total} predmetov ({hidden} skritih)",
     "matchedNOfItems": "Ujemajo {matched} od {total} predmetov",
     "noMatchingItems": "Ni ujemajočih se predmetov",
+    "folderSearch": {
+      "results": "{count} zadetkov | {count} zadetek | {count} zadetki | {count} zadetkov",
+      "moreResults": "Več kot {count} zadetkov",
+      "searching": "iskanje, preverjenih {count}",
+      "stopped": "iskanje ustavljeno",
+      "loadMore": "Naloži več",
+      "stop": "Ustavi iskanje"
+    },
     "directoryIsEmpty": "Ta mapa je prazna",
     "directoryIsEmptyDescription": "V tej mapi ni datotek ali map",
     "directoryAccessErrorTitle": "Te mape ni mogoče odpreti",

@@ -851,6 +851,7 @@
     "splitPaneDown": "פיצול חלונית למטה",
     "closePane": "סגירת חלונית",
     "focusUnfocusFilterField": "מקד / בטל מיקוד של שדה הסינון",
+    "searchSubfolders": "חיפוש בתיקיות משנה",
     "focusUnfocusSettingsSearch": "מקד / בטל מיקוד של חיפוש ההגדרות",
     "showHideGlobalSearch": "הצג / הסתר חיפוש גלובלי",
     "toggleCommandPalette": "פתח / סגור את לוח הפקודות",
@@ -1245,6 +1246,14 @@
     "showingNOfItems": "{total} פריטים ({hidden} מוסתרים)",
     "matchedNOfItems": "הותאמו {matched} מתוך {total} פריטים",
     "noMatchingItems": "אין פריטים תואמים",
+    "folderSearch": {
+      "results": "{count} תוצאות | תוצאה אחת | {count} תוצאות | {count} תוצאות",
+      "moreResults": "יותר מ-{count} תוצאות",
+      "searching": "מחפש, {count} נבדקו",
+      "stopped": "החיפוש הופסק",
+      "loadMore": "טען עוד",
+      "stop": "עצור חיפוש"
+    },
     "directoryIsEmpty": "תיקייה זו ריקה",
     "directoryIsEmptyDescription": "אין קבצים או תיקיות בתיקייה זו",
     "directoryAccessErrorTitle": "לא ניתן לפתוח תיקייה זו",

@@ -23,6 +23,7 @@ import { useFileBrowserNavigation } from './use-file-browser-navigation';
 import { useFileBrowserSelection } from './use-file-browser-selection';
 import { useFileBrowserEntries } from './use-file-browser-entries';
 import { useFileBrowserFilter, watchFilterFirstMatch } from './use-file-browser-filter';
+import { getFolderSearchResultFolder, useFolderSearch, type FolderSearch } from './use-folder-search';
 import { useFileBrowserTypeahead } from './use-file-browser-typeahead';
 import { useFileBrowserFocus } from './use-file-browser-focus';
 import { useFileBrowserDialogs } from './use-file-browser-dialogs';
@@ -110,11 +111,14 @@ interface DataSource {
   silentRefresh: (directorySignalBefore?: readonly string[] | null) => void;
   filterQuery: Ref<string>;
   includeSubfolders: Ref<boolean>;
+  /** The search behind "Include subfolders"; none in external mode. */
+  folderSearch: FolderSearch | null;
   isFilterOpen: Ref<boolean>;
   shouldFocusFilterInput: Ref<boolean>;
   toggleFilter: () => void;
   openFilter: () => void;
   focusFilter: () => void;
+  focusSubfolderSearch: () => void;
   clearFilterInputFocusRequest: () => void;
   closeFilter: () => void;
 }
@@ -143,14 +147,22 @@ function setupNavigationDataSource(
     isActivePane: options.isActivePane,
     isTypeToFilter: () => userSettingsStore.userSettings.navigator.typeaheadMode === 'filter',
     typingPauseMs: () => userSettingsStore.userSettings.navigator.typeaheadResetDelayMs,
+    onEscape: () => folderSearch.stop(),
   });
+  const folderSearch = useFolderSearch({
+    root: navigation.currentPath,
+    query: filter.filterQuery,
+    enabled: computed(() => filter.isFilterOpen.value && filter.includeSubfolders.value),
+  });
+  const listedContents = computed(() => folderSearch.results.value ?? navigation.dirContents.value);
 
   const appliedFolderSettings = computed(() => resolveNavigatorFolderSettings(
     userSettingsStore.userSettings.navigator,
     navigation.currentPath.value,
   ));
   const grouping = computed(() => appliedFolderSettings.value.grouping);
-  const showHiddenFiles = computed(() => appliedFolderSettings.value.showHiddenFiles);
+  // The subfolder search always shows hidden entries.
+  const showHiddenFiles = computed(() => folderSearch.isActive.value || appliedFolderSettings.value.showHiddenFiles);
   const layout = getLayoutGetter(options);
   const sortSettings = createNavigatorSortSettingsComputed(
     () => appliedFolderSettings.value,
@@ -164,7 +176,7 @@ function setupNavigationDataSource(
     entries: filteredEntries,
     isDirectoryEmpty: filteredIsDirectoryEmpty,
   } = useFileBrowserEntries(
-    navigation.dirContents,
+    listedContents,
     filter.filterQuery,
     showHiddenFiles,
     sortColumn,
@@ -190,7 +202,7 @@ function setupNavigationDataSource(
     }),
     grouping,
     currentPath: computed(() => navigation.currentPath.value),
-    isDirectoryEmpty: computed(() => filteredIsDirectoryEmpty.value),
+    isDirectoryEmpty: computed(() => !folderSearch.isActive.value && filteredIsDirectoryEmpty.value),
     dirContents: navigation.dirContents,
     isLoading: navigation.isLoading,
     isRefreshing: navigation.isRefreshing,
@@ -205,18 +217,20 @@ function setupNavigationDataSource(
     navigateToHome: navigation.navigateToHome,
     goBack: navigation.goBack,
     goForward: navigation.goForward,
-    refresh: navigation.refresh,
+    refresh: () => folderSearch.isActive.value ? folderSearch.restart() : navigation.refresh(),
     handlePathSubmit: navigation.handlePathSubmit,
     openFile: navigation.openFile,
     openFiles: navigation.openFiles,
     silentRefresh: navigation.silentRefresh,
     filterQuery: filter.filterQuery,
     includeSubfolders: filter.includeSubfolders,
+    folderSearch,
     isFilterOpen: filter.isFilterOpen,
     shouldFocusFilterInput: filter.shouldFocusFilterInput,
     toggleFilter: filter.toggleFilter,
     openFilter: filter.openFilter,
     focusFilter: filter.focusFilter,
+    focusSubfolderSearch: filter.focusSubfolderSearch,
     clearFilterInputFocusRequest: filter.clearFilterInputFocusRequest,
     closeFilter: filter.closeFilter,
   };
@@ -285,11 +299,13 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
     },
     filterQuery: ref(''),
     includeSubfolders: ref(false),
+    folderSearch: null,
     isFilterOpen: ref(false),
     shouldFocusFilterInput: ref(false),
     toggleFilter: () => {},
     openFilter: () => {},
     focusFilter: () => {},
+    focusSubfolderSearch: () => {},
     clearFilterInputFocusRequest: () => {},
     closeFilter: () => {},
   };
@@ -374,10 +390,19 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   const { isRtl } = useTextDirection();
+
+  // Subfolder results show the folder they are in under the name.
+  function entryDescription(entry: DirEntry): string | undefined {
+    return options.entryDescription?.(entry)
+      ?? (dataSource.folderSearch?.isActive.value
+        ? getFolderSearchResultFolder(dataSource.currentPath.value, entry.path)
+        : undefined);
+  }
+
   const virtualLayout = useFileBrowserVirtualLayout({
     entries: visualEntries,
     viewMode: options.viewMode,
-    entryDescription: options.entryDescription,
+    entryDescription,
     increaseFileViewGaps: () => increaseFileViewGaps.value,
     grouping: () => grouping.value,
     isRtl: () => isRtl.value,
@@ -701,6 +726,30 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selectFirstMatch: applyFilteredFirstEntrySelection,
   });
 
+  // Subfolder results arrive after the query changed: the first batch of a new query selects
+  // the first result once; later batches and file operations never move the selection.
+  let isFirstResultPending = false;
+
+  watch(dataSource.filterQuery, () => {
+    isFirstResultPending = true;
+  });
+
+  watch(visualEntries, (entries, _oldEntries, onCleanup) => {
+    let isCancelled = false;
+
+    onCleanup(() => {
+      isCancelled = true;
+    });
+
+    if (!isFirstResultPending || !dataSource.folderSearch?.isActive.value || entries.length === 0
+      || selection.pendingFocusRequest.value != null) {
+      return;
+    }
+
+    isFirstResultPending = false;
+    applyFilteredFirstEntrySelection(entries, () => isCancelled);
+  });
+
   if (!isExternalMode) {
     onUnmounted(() => {
       imageThumbnails.clearThumbnails();
@@ -741,11 +790,14 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
 
     filterQuery: dataSource.filterQuery,
     includeSubfolders: dataSource.includeSubfolders,
+    folderSearch: dataSource.folderSearch,
+    entryDescription,
     isFilterOpen: dataSource.isFilterOpen,
     shouldFocusFilterInput: dataSource.shouldFocusFilterInput,
     toggleFilter: dataSource.toggleFilter,
     openFilter: dataSource.openFilter,
     focusFilter: dataSource.focusFilter,
+    focusSubfolderSearch: dataSource.focusSubfolderSearch,
     clearFilterInputFocusRequest: dataSource.clearFilterInputFocusRequest,
     closeFilter: dataSource.closeFilter,
 

@@ -813,6 +813,7 @@
     "splitPaneDown": "تقسیم پنل به پایین",
     "closePane": "بستن پنل",
     "focusUnfocusFilterField": "فیلد فیلتر فوکوس / عدم تمرکز",
+    "searchSubfolders": "جستجو در زیرپوشه‌ها",
     "focusUnfocusSettingsSearch": "فوکوس / عدم تمرکز جستجوی تنظیمات",
     "showHideGlobalSearch": "نمایش / پنهان کردن جستجوی جهانی",
     "toggleSplitView": "نمایش / پنهان کردن نمای تقسیم‌شده",
@@ -1204,6 +1205,14 @@
     "showingNOfItems": "{total} مورد ({hidden} پنهان)",
     "matchedNOfItems": "مطابقت {matched} از {total} مورد",
     "noMatchingItems": "هیچ موردی مطابقت ندارد",
+    "folderSearch": {
+      "results": "{count} نتیجه",
+      "moreResults": "بیش از {count} نتیجه",
+      "searching": "در حال جستجو، {count} بررسی شد",
+      "stopped": "جستجو متوقف شد",
+      "loadMore": "بارگذاری بیشتر",
+      "stop": "توقف جستجو"
+    },
     "directoryIsEmpty": "این پوشه خالی است",
     "directoryIsEmptyDescription": "هیچ فایل یا پوشه‌ای در این پوشه وجود ندارد",
     "directoryAccessErrorTitle": "این پوشه باز نمی‌شود",

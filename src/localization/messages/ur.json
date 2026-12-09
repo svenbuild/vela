@@ -851,6 +851,7 @@
     "splitPaneDown": "پین کو نیچے تقسیم کریں",
     "closePane": "پین بند کریں",
     "focusUnfocusFilterField": "فلٹر فیلڈ فوکس / ان فوکس کریں",
+    "searchSubfolders": "ذیلی فولڈرز میں تلاش کریں",
     "focusUnfocusSettingsSearch": "ترتیبات تلاش فوکس / ان فوکس کریں",
     "showHideGlobalSearch": "عالمی تلاش دکھائیں / چھپائیں",
     "toggleCommandPalette": "کمانڈ پلیٹ کھولیں / بند کریں",
@@ -1243,6 +1244,14 @@
     "showingNOfItems": "{total} اشیاء ({hidden} چھپے)",
     "matchedNOfItems": "{matched} / {total} میل",
     "noMatchingItems": "کوئی میل نہیں",
+    "folderSearch": {
+      "results": "{count} نتائج | {count} نتیجہ | {count} نتائج | {count} نتائج",
+      "moreResults": "{count} سے زیادہ نتائج",
+      "searching": "تلاش جاری، {count} جانچے گئے",
+      "stopped": "تلاش روک دی گئی",
+      "loadMore": "مزید لوڈ کریں",
+      "stop": "تلاش روکیں"
+    },
     "directoryIsEmpty": "یہ فولڈر خالی ہے",
     "directoryIsEmptyDescription": "اس فولڈر میں کوئی فائل یا فولڈر نہیں",
     "directoryAccessErrorTitle": "یہ فولڈر نہیں کھل سکتا",

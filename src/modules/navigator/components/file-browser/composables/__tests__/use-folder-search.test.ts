@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+
+// @vitest-environment jsdom
+
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from 'vitest';
+import { effectScope, nextTick, ref } from 'vue';
+import type { DirEntry } from '@/types/dir-entry';
+
+type Batch = {
+  entries: DirEntry[];
+  scanned: number;
+  done: boolean;
+};
+
+const invokeMock = vi.hoisted(() => vi.fn());
+const channels = vi.hoisted(() => [] as Array<{ onmessage: (batch: Batch) => void }>);
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: invokeMock,
+  Channel: class {
+    onmessage: (batch: Batch) => void = () => {};
+
+    constructor() {
+      channels.push(this);
+    }
+  },
+}));
+
+vi.mock('@/stores/runtime/dir-sizes', () => ({
+  useDirSizesStore: () => ({ getSize: () => undefined }),
+}));
+
+const { FOLDER_SEARCH_DELAY_MS, FOLDER_SEARCH_PAGE_SIZE, getFolderSearchResultFolder, useFolderSearch } = await import('../use-folder-search');
+
+function file(name: string, size = 0): DirEntry {
+  return {
+    name,
+    ext: null,
+    path: `/docs/sub/${name}`,
+    size,
+    item_count: null,
+    modified_time: 0,
+    accessed_time: 0,
+    created_time: 0,
+    mime: null,
+    is_file: true,
+    is_dir: false,
+    is_symlink: false,
+    is_hidden: false,
+  };
+}
+
+function setup(query = '') {
+  const root = ref('/docs');
+  const text = ref(query);
+  const enabled = ref(true);
+  const scope = effectScope();
+  const search = scope.run(() => useFolderSearch({
+    root,
+    query: text,
+    enabled,
+  }))!;
+  return {
+    root,
+    text,
+    enabled,
+    scope,
+    search,
+  };
+}
+
+function startCalls() {
+  return invokeMock.mock.calls.filter(([command]) => command === 'start_folder_search');
+}
+
+async function typeAndWait(text: { value: string }, value: string) {
+  text.value = value;
+  await nextTick();
+  vi.advanceTimersByTime(FOLDER_SEARCH_DELAY_MS);
+}
+
+describe('useFolderSearch', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(undefined);
+    channels.length = 0;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('starts one search after typing pauses, however fast the keys come', async () => {
+    const { text, search } = setup();
+
+    for (const value of ['r', 're', 'rep', 'repo', 'repor', 'report']) {
+      text.value = value;
+      await nextTick();
+      vi.advanceTimersByTime(FOLDER_SEARCH_DELAY_MS - 50);
+    }
+
+    expect(startCalls()).toHaveLength(0);
+    vi.advanceTimersByTime(50);
+
+    expect(startCalls()).toHaveLength(1);
+    expect(startCalls()[0][1]).toMatchObject({
+      root: '/docs',
+      query: 'report',
+    });
+    expect(search.state.value).toBe('searching');
+  });
+
+  it('cancels the running search on the next key and ignores its late batches', async () => {
+    const { text, search } = setup();
+    await typeAndWait(text, 'rep');
+    const first = channels[0];
+
+    text.value = 'repo';
+    await nextTick();
+    expect(invokeMock).toHaveBeenCalledWith('cancel_folder_search', expect.any(Object));
+
+    vi.advanceTimersByTime(FOLDER_SEARCH_DELAY_MS);
+    first.onmessage({
+      entries: [file('rep.txt')],
+      scanned: 1,
+      done: false,
+    });
+    channels[1].onmessage({
+      entries: [file('repo.txt')],
+      scanned: 1,
+      done: true,
+    });
+
+    expect(search.results.value?.entries.map(entry => entry.name)).toEqual(['repo.txt']);
+    expect(search.state.value).toBe('done');
+  });
+
+  it('keeps the results found so far when stopped', async () => {
+    const { text, search } = setup();
+    await typeAndWait(text, 'rep');
+    channels[0].onmessage({
+      entries: [file('report.pdf')],
+      scanned: 10,
+      done: false,
+    });
+
+    expect(search.stop()).toBe(true);
+
+    expect(search.state.value).toBe('stopped');
+    expect(search.results.value?.entries).toHaveLength(1);
+    expect(search.stop()).toBe(false);
+  });
+
+  it('pauses at 10,000 results and goes on with Load more', async () => {
+    const { text, search } = setup();
+    await typeAndWait(text, 'a');
+    const many = Array.from({ length: FOLDER_SEARCH_PAGE_SIZE }, (_value, index) => file(`a${index}`));
+
+    channels[0].onmessage({
+      entries: many,
+      scanned: many.length,
+      done: false,
+    });
+
+    expect(search.state.value).toBe('paused');
+    expect(invokeMock).toHaveBeenCalledWith('set_folder_search_paused', expect.objectContaining({ paused: true }));
+
+    search.loadMore();
+
+    expect(search.state.value).toBe('searching');
+    expect(invokeMock).toHaveBeenCalledWith('set_folder_search_paused', expect.objectContaining({ paused: false }));
+  });
+
+  it('sends a column filter as no name query and filters the entries itself', async () => {
+    const { text, search } = setup();
+    await typeAndWait(text, 'size:>1kb');
+
+    expect(startCalls()[0][1]).toMatchObject({ query: null });
+    channels[0].onmessage({
+      entries: [file('small', 10), file('big', 5000)],
+      scanned: 2,
+      done: true,
+    });
+
+    expect(search.results.value?.entries.map(entry => entry.name)).toEqual(['big']);
+  });
+
+  it('ends and clears the results when the toggle goes off or the text is cleared', async () => {
+    const { text, enabled, search } = setup();
+    await typeAndWait(text, 'rep');
+
+    enabled.value = false;
+    await nextTick();
+
+    expect(search.results.value).toBeNull();
+    expect(search.state.value).toBe('idle');
+    expect(invokeMock).toHaveBeenCalledWith('cancel_folder_search', expect.any(Object));
+  });
+});
+
+describe('getFolderSearchResultFolder', () => {
+  it('shows the folder below the root, and nothing for a result directly in it', () => {
+    expect(getFolderSearchResultFolder('/docs', '/docs/a/b/report.pdf')).toBe('a/b');
+    expect(getFolderSearchResultFolder('/docs', '/docs/report.pdf')).toBeUndefined();
+    expect(getFolderSearchResultFolder('C:/', 'C:/Users/report.pdf')).toBe('Users');
+  });
+});

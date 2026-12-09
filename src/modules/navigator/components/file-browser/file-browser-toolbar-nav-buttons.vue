@@ -31,15 +31,20 @@ import {
   FolderPlusIcon,
   HomeIcon,
   RefreshCwIcon,
+  XIcon,
 } from '@lucide/vue';
 import { useTextDirection } from '@/composables/use-text-direction';
 
-defineProps<{
+withDefaults(defineProps<{
   canGoBack: boolean;
   canGoForward: boolean;
   canGoUp: boolean;
   isLoading: boolean;
-}>();
+  /** A subfolder search runs: Refresh becomes Stop. */
+  isSearching?: boolean;
+}>(), {
+  isSearching: false,
+});
 
 const emit = defineEmits<{
   (event: 'goBack'): void;
@@ -47,6 +52,7 @@ const emit = defineEmits<{
   (event: 'goUp'): void;
   (event: 'goHome'): void;
   (event: 'refresh'): void;
+  (event: 'stopSearch'): void;
   (event: 'createNewDirectory'): void;
   (event: 'createNewFile'): void;
 }>();
@@ -136,7 +142,21 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
       </TooltipTrigger>
       <TooltipContent>{{ t('fileBrowser.goHome') }}</TooltipContent>
     </Tooltip>
-    <Tooltip>
+    <Tooltip v-if="isSearching">
+      <TooltipTrigger as-child>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="file-browser-toolbar-nav-buttons__button"
+          :aria-label="t('fileBrowser.folderSearch.stop')"
+          @click="emit('stopSearch')"
+        >
+          <XIcon class="file-browser-toolbar-nav-buttons__icon" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{{ t('fileBrowser.folderSearch.stop') }}</TooltipContent>
+    </Tooltip>
+    <Tooltip v-else>
       <TooltipTrigger as-child>
         <Button
           variant="ghost"
@@ -214,6 +234,14 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           {{ t('fileBrowser.goHome') }}
         </DropdownMenuItem>
         <DropdownMenuItem
+          v-if="isSearching"
+          @click="emit('stopSearch')"
+        >
+          <XIcon :size="14" />
+          {{ t('fileBrowser.folderSearch.stop') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-else
           :disabled="isLoading"
           @click="emit('refresh')"
         >

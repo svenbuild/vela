@@ -818,6 +818,7 @@
     "splitPaneDown": "Chia ngăn xuống dưới",
     "closePane": "Đóng ngăn",
     "focusUnfocusFilterField": "Trường bộ lọc lấy nét/không lấy nét",
+    "searchSubfolders": "Tìm trong thư mục con",
     "focusUnfocusSettingsSearch": "Lấy nét / không lấy nét tìm kiếm cài đặt",
     "showHideGlobalSearch": "Hiển thị / ẩn tìm kiếm toàn cầu",
     "toggleSplitView": "Bật / tắt chế độ chia màn hình",
@@ -1209,6 +1210,14 @@
     "showingNOfItems": "{total} mục ({hidden} ẩn)",
     "matchedNOfItems": "Đã khớp {matched} của {total} mục",
     "noMatchingItems": "Không có mục phù hợp",
+    "folderSearch": {
+      "results": "{count} kết quả",
+      "moreResults": "Hơn {count} kết quả",
+      "searching": "đang tìm, đã kiểm tra {count}",
+      "stopped": "đã dừng tìm kiếm",
+      "loadMore": "Tải thêm",
+      "stop": "Dừng tìm kiếm"
+    },
     "directoryIsEmpty": "Thư mục này trống",
     "directoryIsEmptyDescription": "Không có tệp hoặc thư mục nào trong thư mục này",
     "directoryAccessErrorTitle": "Không thể mở thư mục này",

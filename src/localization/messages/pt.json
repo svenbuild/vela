@@ -818,6 +818,7 @@
     "splitPaneDown": "Dividir painel abaixo",
     "closePane": "Fechar painel",
     "focusUnfocusFilterField": "Campo de filtro de foco/desfoco",
+    "searchSubfolders": "Pesquisar em subpastas",
     "focusUnfocusSettingsSearch": "Foco/desfoco pesquisa de configurações",
     "showHideGlobalSearch": "Mostrar/Ocultar pesquisa global",
     "toggleSplitView": "Mostrar / ocultar visualização dividida",
@@ -1208,6 +1209,14 @@
     "showingNOfItems": "{total} itens ({hidden} ocultos)",
     "matchedNOfItems": "Correspondência de {matched} de {total} itens",
     "noMatchingItems": "Nenhum item correspondente",
+    "folderSearch": {
+      "results": "{count} resultados | {count} resultado | {count} resultados | {count} resultados",
+      "moreResults": "Mais de {count} resultados",
+      "searching": "pesquisando, {count} verificados",
+      "stopped": "pesquisa parada",
+      "loadMore": "Carregar mais",
+      "stop": "Parar pesquisa"
+    },
     "directoryIsEmpty": "Este diretório está vazio",
     "directoryIsEmptyDescription": "Não há arquivos ou pastas neste diretório",
     "directoryAccessErrorTitle": "Não é possível abrir esta pasta",

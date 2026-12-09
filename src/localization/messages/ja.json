@@ -818,6 +818,7 @@
     "splitPaneDown": "ペインを下に分割",
     "closePane": "ペインを閉じる",
     "focusUnfocusFilterField": "フォーカス/フォーカス解除フィルタ フィールド",
+    "searchSubfolders": "サブフォルダーを検索",
     "focusUnfocusSettingsSearch": "設定検索のフォーカス/フォーカス解除",
     "showHideGlobalSearch": "グローバル検索の表示/非表示",
     "toggleSplitView": "分割表示の切り替え",
@@ -1209,6 +1210,14 @@
     "showingNOfItems": "{total} 個のアイテム（{hidden} 個非表示）",
     "matchedNOfItems": "{total} 個のアイテムの {matched} 個が一致しました",
     "noMatchingItems": "一致するアイテムがありません",
+    "folderSearch": {
+      "results": "{count} 件の結果",
+      "moreResults": "{count} 件以上の結果",
+      "searching": "検索中、{count} 件を確認",
+      "stopped": "検索を停止しました",
+      "loadMore": "さらに読み込む",
+      "stop": "検索を停止"
+    },
     "directoryIsEmpty": "このディレクトリは空です",
     "directoryIsEmptyDescription": "このディレクトリにはファイルやフォルダがありません",
     "directoryAccessErrorTitle": "このフォルダを開けません",

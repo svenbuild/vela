@@ -820,6 +820,7 @@
     "copyToOtherPane": "Auswahl in den anderen Bereich kopieren",
     "moveToOtherPane": "Auswahl in den anderen Bereich verschieben",
     "focusUnfocusFilterField": "Fokus-/Unfokus-Filterfeld",
+    "searchSubfolders": "In Unterordnern suchen",
     "focusUnfocusSettingsSearch": "Einstellungssuche fokussieren/entfokussieren",
     "showHideGlobalSearch": "Globale Suche ein-/ausblenden",
     "toggleSplitView": "Geteilte Ansicht ein-/ausblenden",
@@ -1211,6 +1212,14 @@
     "showingNOfItems": "{total} Elemente ({hidden} ausgeblendet)",
     "matchedNOfItems": "Übereinstimmung mit {matched} von {total} Elementen",
     "noMatchingItems": "Keine übereinstimmenden Elemente",
+    "folderSearch": {
+      "results": "{count} Treffer | {count} Treffer | {count} Treffer | {count} Treffer",
+      "moreResults": "Mehr als {count} Treffer",
+      "searching": "sucht, {count} geprüft",
+      "stopped": "Suche gestoppt",
+      "loadMore": "Mehr laden",
+      "stop": "Suche stoppen"
+    },
     "directoryIsEmpty": "Dieses Verzeichnis ist leer",
     "directoryIsEmptyDescription": "Es gibt keine Dateien oder Ordner in diesem Verzeichnis",
     "directoryAccessErrorTitle": "Dieser Ordner kann nicht geöffnet werden",

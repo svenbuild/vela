@@ -851,6 +851,7 @@
     "splitPaneDown": "पैन को नीचे विभाजित करें",
     "closePane": "पैन बंद करें",
     "focusUnfocusFilterField": "फ़ोकस / अनफ़ोकस फ़िल्टर फ़ील्ड",
+    "searchSubfolders": "सबफ़ोल्डर में खोजें",
     "focusUnfocusSettingsSearch": "सेटिंग्स खोज पर फ़ोकस करें / फ़ोकस हटाएँ",
     "showHideGlobalSearch": "वैश्विक खोज दिखाएँ/छिपाएँ",
     "toggleCommandPalette": "कमांड पैलेट खोलें/बंद करें",
@@ -1243,6 +1244,14 @@
     "showingNOfItems": "{total} आइटम ({hidden} छिपा हुआ)",
     "matchedNOfItems": "{total} आइटमों में से {matched} का मिलान हुआ",
     "noMatchingItems": "कोई मेल खाने वाला आइटम नहीं",
+    "folderSearch": {
+      "results": "{count} परिणाम",
+      "moreResults": "{count} से अधिक परिणाम",
+      "searching": "खोज जारी, {count} जाँचे गए",
+      "stopped": "खोज रोकी गई",
+      "loadMore": "और लोड करें",
+      "stop": "खोज रोकें"
+    },
     "directoryIsEmpty": "यह निर्देशिका खाली है",
     "directoryIsEmptyDescription": "इस निर्देशिका में कोई फ़ाइल या फ़ोल्डर नहीं हैं",
     "directoryAccessErrorTitle": "यह फ़ोल्डर खोला नहीं जा सकता",

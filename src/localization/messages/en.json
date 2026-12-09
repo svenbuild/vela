@@ -861,6 +861,7 @@
     "copyToOtherPane": "Copy selection to the other pane",
     "moveToOtherPane": "Move selection to the other pane",
     "focusUnfocusFilterField": "Focus / unfocus filter field",
+    "searchSubfolders": "Search in subfolders",
     "focusUnfocusSettingsSearch": "Focus / unfocus settings search",
     "showHideGlobalSearch": "Show / hide global search",
     "toggleCommandPalette": "Open / close command palette",
@@ -1254,6 +1255,14 @@
     "showingNOfItems": "{total} items ({hidden} hidden)",
     "matchedNOfItems": "Matched {matched} of {total} items",
     "noMatchingItems": "No matching items",
+    "folderSearch": {
+      "results": "{count} results | {count} result | {count} results | {count} results",
+      "moreResults": "More than {count} results",
+      "searching": "searching, {count} checked",
+      "stopped": "search stopped",
+      "loadMore": "Load more",
+      "stop": "Stop search"
+    },
     "directoryIsEmpty": "This directory is empty",
     "directoryIsEmptyDescription": "There are no files or folders in this directory",
     "directoryAccessErrorTitle": "This folder can't be opened",

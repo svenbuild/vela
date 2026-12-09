@@ -851,6 +851,7 @@
     "splitPaneDown": "Բաժանել վահանակը ներքև",
     "closePane": "Փակել վահանակը",
     "focusUnfocusFilterField": "Ֆոկուսացնել/ապաֆոկուսացնել ֆիլտրի դաշտը",
+    "searchSubfolders": "Որոնել ենթաթղթապանակներում",
     "focusUnfocusSettingsSearch": "Ֆոկուսացնել / ապաֆոկուսացնել կարգավորումների որոնումը",
     "showHideGlobalSearch": "Ցուցադրել / թաքցնել գլոբալ որոնումը",
     "toggleCommandPalette": "Բացել/փակել հրամանների պալիտրան",
@@ -1245,6 +1246,14 @@
     "showingNOfItems": "{total} իր ({hidden} թաքնված է)",
     "matchedNOfItems": "Համընկեց {matched}/{total}",
     "noMatchingItems": "Համապատասխան իրեր չկան",
+    "folderSearch": {
+      "results": "{count} արդյունք",
+      "moreResults": "Ավելի քան {count} արդյունք",
+      "searching": "որոնում, {count} ստուգված",
+      "stopped": "որոնումը դադարեցվեց",
+      "loadMore": "Բեռնել ավելին",
+      "stop": "Դադարեցնել որոնումը"
+    },
     "directoryIsEmpty": "Այս պանակը դատարկ է",
     "directoryIsEmptyDescription": "Այստեղ որևէ պանակ կամ ֆայլ չկա",
     "directoryAccessErrorTitle": "Չհաջողվեց բացել այս պանակը",

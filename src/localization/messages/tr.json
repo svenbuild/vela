@@ -818,6 +818,7 @@
     "splitPaneDown": "Bölmeyi aşağı böl",
     "closePane": "Bölmeyi kapat",
     "focusUnfocusFilterField": "Odak / odak dışı filtre alanı",
+    "searchSubfolders": "Alt klasörlerde ara",
     "focusUnfocusSettingsSearch": "Ayar aramasını odakla / odaktan çıkar",
     "showHideGlobalSearch": "Global aramayı göster / gizle",
     "toggleSplitView": "Bölünmüş görünümü aç / kapat",
@@ -1209,6 +1210,14 @@
     "showingNOfItems": "{total} öğe ({hidden} gizli)",
     "matchedNOfItems": "{total} öğeden {matched} ile eşleşti",
     "noMatchingItems": "Eşleşen öğe yok",
+    "folderSearch": {
+      "results": "{count} sonuç",
+      "moreResults": "{count} sonuçtan fazla",
+      "searching": "aranıyor, {count} kontrol edildi",
+      "stopped": "arama durduruldu",
+      "loadMore": "Daha fazla yükle",
+      "stop": "Aramayı durdur"
+    },
     "directoryIsEmpty": "Bu dizin boş",
     "directoryIsEmptyDescription": "Bu dizinde dosya veya klasör bulunmuyor",
     "directoryAccessErrorTitle": "Bu klasör açılamıyor",

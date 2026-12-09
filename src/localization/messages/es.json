@@ -818,6 +818,7 @@
     "splitPaneDown": "Dividir panel abajo",
     "closePane": "Cerrar panel",
     "focusUnfocusFilterField": "Campo de filtro de enfoque/desenfoque",
+    "searchSubfolders": "Buscar en subcarpetas",
     "focusUnfocusSettingsSearch": "Enfocar/desenfocar búsqueda de configuración",
     "showHideGlobalSearch": "Mostrar/ocultar búsqueda global",
     "toggleSplitView": "Mostrar / ocultar vista dividida",
@@ -1211,6 +1212,14 @@
     "showingNOfItems": "{total} elementos ({hidden} ocultos)",
     "matchedNOfItems": "Coincidió {matched} de {total} elementos",
     "noMatchingItems": "No hay elementos coincidentes",
+    "folderSearch": {
+      "results": "{count} resultados | {count} resultado | {count} resultados | {count} resultados",
+      "moreResults": "Más de {count} resultados",
+      "searching": "buscando, {count} revisados",
+      "stopped": "búsqueda detenida",
+      "loadMore": "Cargar más",
+      "stop": "Detener búsqueda"
+    },
     "directoryIsEmpty": "Este directorio está vacío",
     "directoryIsEmptyDescription": "No hay archivos ni carpetas en este directorio",
     "directoryAccessErrorTitle": "No se puede abrir esta carpeta",

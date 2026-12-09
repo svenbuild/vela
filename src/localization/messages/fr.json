@@ -818,6 +818,7 @@
     "splitPaneDown": "Diviser le volet en bas",
     "closePane": "Fermer le volet",
     "focusUnfocusFilterField": "Champ de filtre Focus / Unfocus",
+    "searchSubfolders": "Rechercher dans les sous-dossiers",
     "focusUnfocusSettingsSearch": "Focus / Unfocus recherche des paramètres",
     "showHideGlobalSearch": "Afficher / masquer la recherche globale",
     "toggleSplitView": "Activer / désactiver la vue partagée",
@@ -1211,6 +1212,14 @@
     "showingNOfItems": "{total} éléments ({hidden} masqués)",
     "matchedNOfItems": "Correspond à {matched} articles sur {total}",
     "noMatchingItems": "Aucun élément correspondant",
+    "folderSearch": {
+      "results": "{count} résultat | {count} résultat | {count} résultats | {count} résultats",
+      "moreResults": "Plus de {count} résultats",
+      "searching": "recherche, {count} vérifiés",
+      "stopped": "recherche arrêtée",
+      "loadMore": "Charger plus",
+      "stop": "Arrêter la recherche"
+    },
     "directoryIsEmpty": "Ce répertoire est vide",
     "directoryIsEmptyDescription": "Il n'y a aucun fichier ou dossier dans ce répertoire",
     "directoryAccessErrorTitle": "Impossible d'ouvrir ce dossier",

@@ -818,6 +818,7 @@
     "splitPaneDown": "向下拆分窗格",
     "closePane": "关闭窗格",
     "focusUnfocusFilterField": "聚焦/不聚焦过滤字段",
+    "searchSubfolders": "在子文件夹中搜索",
     "focusUnfocusSettingsSearch": "聚焦/取消聚焦设置搜索",
     "showHideGlobalSearch": "显示/隐藏全局搜索",
     "toggleSplitView": "切换分屏视图",
@@ -1209,6 +1210,14 @@
     "showingNOfItems": "{total} 个项目（隐藏 {hidden} 个）",
     "matchedNOfItems": "匹配了 {matched} 个项目，共 {total} 个项目",
     "noMatchingItems": "没有匹配的项目",
+    "folderSearch": {
+      "results": "{count} 个结果",
+      "moreResults": "超过 {count} 个结果",
+      "searching": "正在搜索，已检查 {count} 项",
+      "stopped": "搜索已停止",
+      "loadMore": "加载更多",
+      "stop": "停止搜索"
+    },
     "directoryIsEmpty": "此目录为空",
     "directoryIsEmptyDescription": "此目录中没有文件或文件夹",
     "directoryAccessErrorTitle": "无法打开此文件夹",

@@ -102,7 +102,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
   {
     titleKey: 'commandPalette.groups.search',
-    ids: ['toggleGlobalSearch', 'toggleFilter'],
+    ids: ['toggleGlobalSearch', 'toggleFilter', 'searchSubfolders'],
   },
 ];
 

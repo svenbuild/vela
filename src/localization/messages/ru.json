@@ -851,6 +851,7 @@
     "splitPaneDown": "Разделить панель вниз",
     "closePane": "Закрыть панель",
     "focusUnfocusFilterField": "Фокусировать/расфокусировать поле фильтра",
+    "searchSubfolders": "Искать во вложенных папках",
     "focusUnfocusSettingsSearch": "Фокусировать/расфокусировать поиск настроек",
     "showHideGlobalSearch": "Показать/скрыть глобальный поиск",
     "toggleSplitView": "Включить / выключить разделённый вид",
@@ -1243,6 +1244,14 @@
     "showingNOfItems": "{total} элементов ({hidden} скрытых)",
     "matchedNOfItems": "Сопоставлено {matched} из {total} элементов",
     "noMatchingItems": "Нет совпадающих элементов",
+    "folderSearch": {
+      "results": "{count} результатов | {count} результат | {count} результата | {count} результатов",
+      "moreResults": "Более {count} результатов",
+      "searching": "поиск, проверено {count}",
+      "stopped": "поиск остановлен",
+      "loadMore": "Загрузить ещё",
+      "stop": "Остановить поиск"
+    },
     "directoryIsEmpty": "Эта директория пуста",
     "directoryIsEmptyDescription": "В этой директории нет файлов или папок",
     "directoryAccessErrorTitle": "Не удаётся открыть эту папку",
