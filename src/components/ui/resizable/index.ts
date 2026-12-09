@@ -5,3 +5,4 @@
 export { default as ResizablePanelGroup } from './resizable-panel-group.vue';
 export { default as ResizableHandle } from './resizable-handle.vue';
 export { SplitterPanel as ResizablePanel } from 'reka-ui';
+export { default as ResizableEdge } from './resizable-edge.vue';

@@ -281,6 +281,7 @@ export type UserSettings = {
   navigator: UserSettingsNavigator;
   UIZoomLevel?: number;
   galleryFolders: string[];
+  navPane: UserSettingsNavPane;
   showHomeBanner: boolean;
   homeBannerIndex: number;
   homeBannerMediaId: string;
@@ -505,6 +506,10 @@ export type UserSettingsNavigator = {
   folderOrder: NavigatorFolderOrder;
   typeaheadMode: NavigatorTypeaheadMode;
   typeaheadResetDelayMs: number;
+};
+
+export type UserSettingsNavPane = {
+  widthPx: number | null;
 };
 
 export type UserSettingsNavigatorNavigationPanel = {

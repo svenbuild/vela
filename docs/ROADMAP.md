@@ -44,7 +44,8 @@ app with a screenshot (Linux; Windows where it applies).
 | Drag files between panes (move, Ctrl copy, Shift move, Ctrl+Shift link) | done | yes |
 | Alt+C copies, Alt+X moves the selection to the other pane (with more panes: the pane focused before) | done | Not yet checked in the running app |
 | A folder opened from Home, Gallery or the navigation pane replaces the current tab; only middle click opens a new tab. "Folders" at the top of the navigation pane returns to the folder view | done | yes |
-| Resize handles: a white line over the whole gap, double click resets navigation pane, details pane, preview and pane splits to their default size | done | yes |
+| Resize handles: a white line over the whole gap, double click resets folder tree, details pane, preview and pane splits to their default size | done | yes |
+| The navigation pane (Home, Gallery, This PC ...) can be resized between 160 and 400 px, with mouse or arrow keys, left or right placement; double click resets to 208 px; the width is kept after a restart | done | yes |
 | Focused pane drives command bar, info panel and the active tab mark | done | yes |
 | Glyph look for panes: floating panels, pill tab strips, dot on the focused pane, 6 px gutters, drop zones | done | yes |
 | Panes without focus show their files at 60 % brightness; tabs, address row and status line stay bright | done | Not yet checked in the running app |
