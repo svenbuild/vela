@@ -224,6 +224,7 @@ const {
   layoutSizingKey: infoPanelLayoutSizingKey,
   setInfoPanelWidthPanelRef,
   handleInfoPanelWidthHandleDragging,
+  resetLayout: resetInfoPanelLayout,
   showInfoPanelAnimated,
   hideInfoPanelAnimated,
   isInfoPanelVisibilityAnimating,
@@ -1431,6 +1432,7 @@ onUnmounted(() => {
             :class="{ 'navigator-page__info-panel-handle--collapsed': isInfoPanelHandleCollapsed }"
             with-handle
             @dragging="handleInfoPanelWidthHandleDragging"
+            @dblclick="resetInfoPanelLayout"
           />
           <ResizablePanel
             :ref="setInfoPanelWidthPanelRef"
@@ -1570,6 +1572,8 @@ onUnmounted(() => {
 }
 
 .navigator-page__main-resizable :deep(.navigator-page__info-panel-handle) {
+  --resize-hit-width: calc(2 * var(--navigator-workspace-gap) + var(--vela-border));
+
   overflow: visible;
   min-width: 0;
   max-width: 16px;

@@ -412,7 +412,11 @@ export function useInfoPanelLayout() {
     }
   }
 
+  let pendingFreeze: Promise<void> | null = null;
+
   async function resetLayout() {
+    // The clicks of a double click end a drag each, which saves the current size; wait for it.
+    await pendingFreeze;
     const animationGeneration = beginLayoutAnimation();
 
     try {
@@ -455,7 +459,7 @@ export function useInfoPanelLayout() {
       return;
     }
 
-    void freezeLayoutAsStatic();
+    pendingFreeze = freezeLayoutAsStatic();
   }
 
   function handlePreviewHeightHandleDragging(isDragging: boolean) {
@@ -463,7 +467,7 @@ export function useInfoPanelLayout() {
       return;
     }
 
-    void freezeLayoutAsStatic();
+    pendingFreeze = freezeLayoutAsStatic();
   }
 
   function setInfoPanelWidthPanelRef(instance: unknown) {

@@ -1559,6 +1559,7 @@
     "navPane": {
       "home": "主页",
       "gallery": "图库",
+      "folders": "文件夹",
       "thisPc": "此电脑",
       "network": "网络",
       "trash": "回收站"

@@ -9,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   FileIcon,
   FolderIcon,
+  FolderOpenIcon,
   GaugeIcon,
   GlobeIcon,
   HouseIcon,
@@ -77,6 +78,13 @@ const topItems = computed<NavPaneItem[]>(() => [
     label: t('vela.navPane.gallery'),
     icon: ImagesIcon,
     route: 'gallery',
+  },
+  // Back to the folder view with its tabs as they were left.
+  {
+    key: 'folders',
+    label: t('vela.navPane.folders'),
+    icon: FolderOpenIcon,
+    route: 'navigator',
   },
 ]);
 
@@ -199,12 +207,23 @@ const sections = computed(() => [
   },
 ]);
 
+function isPathActive(item: NavPaneItem) {
+  return Boolean(item.path && currentPath.value && arePathsEquivalent(item.path, currentPath.value));
+}
+
+// "Folders" is marked only while no listed folder or drive is, so one row is marked at a time.
+const hasActivePathItem = computed(() => sections.value.some(section => section.items.some(isPathActive)));
+
 function isActive(item: NavPaneItem) {
+  if (item.route === 'navigator') {
+    return route.name === 'navigator' && !hasActivePathItem.value;
+  }
+
   if (item.route) {
     return route.name === item.route;
   }
 
-  return Boolean(item.path && currentPath.value && arePathsEquivalent(item.path, currentPath.value));
+  return isPathActive(item);
 }
 
 // Favorites only store a path, so their type is looked up before opening; the guess is the fallback.

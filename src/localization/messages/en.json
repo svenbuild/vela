@@ -1568,6 +1568,7 @@
     "navPane": {
       "home": "Home",
       "gallery": "Gallery",
+      "folders": "Folders",
       "thisPc": "This PC",
       "network": "Network",
       "trash": "Trash"

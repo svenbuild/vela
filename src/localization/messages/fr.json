@@ -1559,6 +1559,7 @@
     "navPane": {
       "home": "Accueil",
       "gallery": "Galerie",
+      "folders": "Dossiers",
       "thisPc": "Ce PC",
       "network": "Réseau",
       "trash": "Corbeille"

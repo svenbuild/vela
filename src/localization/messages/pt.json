@@ -1559,6 +1559,7 @@
     "navPane": {
       "home": "Início",
       "gallery": "Galeria",
+      "folders": "Pastas",
       "thisPc": "Este computador",
       "network": "Rede",
       "trash": "Lixeira"
