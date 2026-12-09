@@ -880,7 +880,7 @@ async function handleTransferToOtherPane(operation: 'copy' | 'move', event?: Key
   isTransferToOtherPaneRunning = true;
 
   try {
-    await target.pane.transferItems(entries.map(entry => entry.path), target.path, operation);
+    await target.pane.transferItems(entries, target.path, operation);
   }
   finally {
     isTransferToOtherPaneRunning = false;

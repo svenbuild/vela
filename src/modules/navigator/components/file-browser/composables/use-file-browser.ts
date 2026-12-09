@@ -749,7 +749,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     cutItems: selection.cutItems,
     createLinksForEntries: selection.createLinksForEntries,
     pasteItems: selection.pasteItems,
-    transferItems: selection.handleExternalDrop,
+    transferItems: selection.transferItems,
     deleteItems: selection.deleteItems,
     startRename: selection.startRename,
     cancelRename: selection.cancelRename,

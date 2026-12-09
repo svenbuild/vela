@@ -607,6 +607,15 @@ export function useFileBrowserSelection(
     return false;
   }
 
+  // Copy or move to another pane, with the same entry rules as Copy and Cut.
+  async function transferItems(entries: DirEntry[], targetPath: string, operation: 'copy' | 'move'): Promise<boolean> {
+    if (!canPerformAction(operation === 'copy' ? 'copy' : 'cut', entries)) {
+      return false;
+    }
+
+    return await handleExternalDrop(entries.map(entry => entry.path), targetPath, operation);
+  }
+
   async function handleExternalUrlDrop(urls: string[], targetPath: string): Promise<boolean> {
     if (urls.length === 0 || isArchiveFolderPath(targetPath)) {
       return false;
@@ -1267,6 +1276,7 @@ export function useFileBrowserSelection(
     createLinksForEntries,
     pasteItems,
     handleExternalDrop,
+    transferItems,
     handleExternalUrlDrop,
     deleteItems,
     startRename,
