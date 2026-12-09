@@ -57,34 +57,36 @@ const pathsTitle = computed(() => {
         :subtitle="props.data.subtitle"
         :item-count="props.data.itemCount"
       />
-      <Button
-        v-if="props.data.secondaryActionText"
-        size="xs"
-        variant="secondary"
-        class="vela-ui-toast-static__action"
-        @click="props.data.onSecondaryAction?.()"
-      >
-        {{ props.data.secondaryActionText }}
-      </Button>
-      <Button
-        v-if="props.data.actionText"
-        size="xs"
-        class="vela-ui-toast-static__action"
-        @click="props.data.onAction?.()"
-      >
-        {{ props.data.actionText }}
-      </Button>
-      <Button
-        v-if="props.data.onDismiss"
-        variant="ghost"
-        size="xs"
-        class="vela-ui-toast-static__close"
-        type="button"
-        :aria-label="t('notifications.hideNotification')"
-        @click="props.data.onDismiss()"
-      >
-        <XIcon :size="16" />
-      </Button>
+      <div class="vela-ui-toast-static__actions">
+        <Button
+          v-if="props.data.secondaryActionText"
+          size="xs"
+          variant="secondary"
+          class="vela-ui-toast-static__action"
+          @click="props.data.onSecondaryAction?.()"
+        >
+          {{ props.data.secondaryActionText }}
+        </Button>
+        <Button
+          v-if="props.data.actionText"
+          size="xs"
+          class="vela-ui-toast-static__action"
+          @click="props.data.onAction?.()"
+        >
+          {{ props.data.actionText }}
+        </Button>
+        <Button
+          v-if="props.data.onDismiss"
+          variant="ghost"
+          size="xs"
+          class="vela-ui-toast-static__close"
+          type="button"
+          :aria-label="t('notifications.hideNotification')"
+          @click="props.data.onDismiss()"
+        >
+          <XIcon :size="16" />
+        </Button>
+      </div>
     </div>
     <div
       v-if="props.data.paths"
@@ -146,9 +148,12 @@ const pathsTitle = computed(() => {
   white-space: normal;
 }
 
-.vela-ui-toast-static__action,
-.vela-ui-toast-static__close {
+.vela-ui-toast-static__actions {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  margin-left: auto;
+  gap: var(--vela-space-4);
 }
 
 .vela-ui-toast-static__description-scroll {
