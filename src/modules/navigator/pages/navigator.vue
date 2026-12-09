@@ -927,8 +927,8 @@ function clearAllSelections() {
 }
 
 function handleEscapeKey(): boolean {
-  // The typed typeahead text goes first, also before the folder filter popover, but not before a
-  // drag, a text field or an open menu.
+  // The typed typeahead text goes first, also before the folder filter popover, but not during a
+  // drag or while a text field or menu takes the key.
   if (
     !dismissalLayerStore.hasLayerOfType('drag')
     && !isFileListTypingBlocked()
@@ -976,14 +976,14 @@ async function handleQuickViewShortcut(event?: KeyboardEvent | MouseEvent) {
 
   const pane = getActivePaneRef();
 
-  // A plain space belongs to a typed typeahead text (only one list keeps one) or to the active
-  // pane's type-to-filter query that is still being typed.
+  // A plain space belongs to the active pane's typed typeahead text or to its type-to-filter
+  // query that is still being typed.
   if (
     event instanceof KeyboardEvent
     && event.key === ' '
     && !event.ctrlKey
     && (
-      dismissalLayerStore.hasLayerOfType('typeahead')
+      pane?.typeaheadQuery
       || (pane?.isFilterOpen && isFileBrowserFilterTypingInProgress(userSettingsStore.userSettings.navigator.typeaheadResetDelayMs))
     )
   ) {

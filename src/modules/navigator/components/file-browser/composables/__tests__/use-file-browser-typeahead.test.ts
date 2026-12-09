@@ -34,6 +34,7 @@ function createHarness(options: {
 } = {}) {
   const currentPath = ref('/folder');
   const ownsKeys = ref(true);
+  const root = document.createElement('div');
   let selected: DirEntry | null = options.selected ? ENTRIES.find(item => item.name === options.selected)! : null;
   const layers = new Map<string, () => void>();
   const dismissalLayerStore = {
@@ -57,7 +58,7 @@ function createHarness(options: {
           selected = match;
         },
         isKeyForThisList: () => ownsKeys.value,
-        rootElement: () => null,
+        rootElement: () => root,
         currentPath,
         dismissalLayerStore,
       });
@@ -73,6 +74,7 @@ function createHarness(options: {
     currentPath,
     layers,
     ownsKeys,
+    root,
     selectedName: () => selected?.name ?? null,
   };
 }
@@ -250,12 +252,19 @@ describe('useFileBrowserTypeahead', () => {
     expect(harness.typeahead.typeaheadQuery.value).toBe('a@');
   });
 
-  it('clears its text on a click outside the list', () => {
+  it('keeps its text on a click inside the list and clears it on a click outside', () => {
     const harness = createHarness({ selected: 'alpha.txt' });
     mountedWrapper = harness.wrapper;
+    const inner = document.createElement('span');
+    harness.root.appendChild(inner);
+    document.body.appendChild(harness.root);
 
     type(['r']);
-    window.dispatchEvent(new Event('pointerdown'));
+    inner.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(harness.typeahead.typeaheadQuery.value).toBe('r');
+
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    harness.root.remove();
 
     expect(harness.typeahead.typeaheadQuery.value).toBe('');
   });

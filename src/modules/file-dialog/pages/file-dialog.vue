@@ -187,8 +187,8 @@ function navigatePane(
 }
 
 function handleEscape(): boolean {
-  // The typed typeahead text goes first, also before the folder filter popover, but not before a
-  // drag, a text field or an open menu.
+  // The typed typeahead text goes first, also before the folder filter popover, but not during a
+  // drag or while a text field or menu takes the key.
   if (
     !dismissalLayerStore.hasLayerOfType('drag')
     && !isFileListTypingBlocked()
