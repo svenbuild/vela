@@ -430,7 +430,7 @@
         "text": "テキスト"
       },
       "autoPreviewMaxSize": "大きなファイルの上限",
-      "autoPreviewMaxSizeDescription": "これより大きな PDF と原寸表示の画像はすぐに読み込まず「プレビューを読み込む」ボタンを表示するため、名前の変更や移動のための選択が速いままです。",
+      "autoPreviewMaxSizeDescription": "これより大きな原寸表示の画像はすぐに読み込まず「プレビューを読み込む」ボタンを表示するため、名前の変更や移動のための選択が速いままです。",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "上限なし"
     },
@@ -1176,7 +1176,6 @@
     "columns": "列",
     "tags": "タグ",
     "folders": "フォルダー",
-    "pdfPreviewFrameTitle": "PDFプレビュー",
     "infoPanelLoadPreview": "プレビューを読み込む",
     "infoPanelPreviewDisabled": "このファイル形式の自動プレビューはオフです",
     "infoPanelPreviewTooLarge": "大きなファイル ({size})。プレビューは自動では読み込まれません",

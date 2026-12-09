@@ -16,6 +16,7 @@ import {
   resolveImageDisplaySrc,
   shouldUseImageThumbnail,
 } from '@/modules/navigator/utils/resolve-image-display-src';
+import { determineFileType } from '@/stores/runtime/quick-view';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DirEntry } from '@/types/dir-entry';
 
@@ -24,7 +25,13 @@ const DEFAULT_INFO_PANEL_THUMBNAIL_SIZE = {
   height: 360,
 };
 
-export function useInfoPanelImagePreview(selectedEntry: MaybeRefOrGetter<DirEntry | null>) {
+export function useInfoPanelImagePreview(
+  selectedEntry: MaybeRefOrGetter<DirEntry | null>,
+  options: {
+    // A PDF page is rendered only once this is true, so arrowing past PDFs renders nothing.
+    pdfPreviewReady?: MaybeRefOrGetter<boolean>;
+  } = {},
+) {
   const { getImageThumbnail } = useNavigatorImageThumbnails();
   const userSettingsStore = useUserSettingsStore();
 
@@ -36,6 +43,12 @@ export function useInfoPanelImagePreview(selectedEntry: MaybeRefOrGetter<DirEntr
     }
 
     return checkIsImage(entry);
+  });
+
+  const isPdfFile = computed(() => {
+    const entry = toValue(selectedEntry);
+
+    return Boolean(entry?.path && !entry.is_dir && determineFileType(entry.path) === 'pdf');
   });
 
   const showFullSizeImagePreview = computed(
@@ -57,7 +70,7 @@ export function useInfoPanelImagePreview(selectedEntry: MaybeRefOrGetter<DirEntr
   const { previewSize } = useDevicePixelPreviewSize({
     previewRef,
     defaultSize: DEFAULT_INFO_PANEL_THUMBNAIL_SIZE,
-    enabled: usesThumbnailImagePreview,
+    enabled: () => usesThumbnailImagePreview.value || isPdfFile.value,
   });
 
   const mediaSrc = computed(() => {
@@ -90,11 +103,23 @@ export function useInfoPanelImagePreview(selectedEntry: MaybeRefOrGetter<DirEntr
     }) ?? '';
   });
 
+  // Page 1 as a picture from the thumbnail service: it cannot be edited and loads no PDF viewer.
+  const pdfPreviewSrc = computed(() => {
+    const entry = toValue(selectedEntry);
+
+    if (!entry || !isPdfFile.value || toValue(options.pdfPreviewReady) === false) {
+      return '';
+    }
+
+    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
+  });
+
   return {
     previewRef,
     isImageFile,
-    mediaSrc,
+    isPdfFile,
     imagePreviewSrc,
+    pdfPreviewSrc,
     usesThumbnailImagePreview,
   };
 }

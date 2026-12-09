@@ -430,7 +430,7 @@
         "text": "Text"
       },
       "autoPreviewMaxSize": "Grenze für große Dateien",
-      "autoPreviewMaxSizeDescription": "Größere PDFs und in voller Größe angezeigte Bilder zeigen die Schaltfläche \"Vorschau laden\", statt sofort zu laden. So bleibt das Auswählen zum Umbenennen oder Verschieben schnell.",
+      "autoPreviewMaxSizeDescription": "Größere Bilder in voller Größe zeigen die Schaltfläche \"Vorschau laden\", statt sofort zu laden. So bleibt das Auswählen zum Umbenennen oder Verschieben schnell.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Keine Grenze"
     },
@@ -1178,7 +1178,6 @@
     "setMinimumColumnWidths": "Minimale Breiten festlegen",
     "tags": "Tags",
     "folders": "Ordner",
-    "pdfPreviewFrameTitle": "PDF-Vorschau",
     "infoPanelLoadPreview": "Vorschau laden",
     "infoPanelPreviewDisabled": "Automatische Vorschau ist für diesen Dateityp deaktiviert",
     "infoPanelPreviewTooLarge": "Große Datei ({size}). Die Vorschau wird nicht automatisch geladen",

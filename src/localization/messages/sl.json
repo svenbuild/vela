@@ -463,7 +463,7 @@
         "text": "Besedilo"
       },
       "autoPreviewMaxSize": "Omejitev za velike datoteke",
-      "autoPreviewMaxSizeDescription": "Večji PDF-ji in slike v polni velikosti prikažejo gumb \"Naloži predogled\", namesto da se naložijo, zato izbira za preimenovanje ali premik ostane hitra.",
+      "autoPreviewMaxSizeDescription": "Večje slike v polni velikosti prikažejo gumb \"Naloži predogled\", namesto da se naložijo, zato izbira za preimenovanje ali premik ostane hitra.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Brez omejitve"
     },
@@ -1210,7 +1210,6 @@
     "columns": "Stolpci",
     "tags": "Oznake",
     "folders": "Mape",
-    "pdfPreviewFrameTitle": "Predogled PDF",
     "infoPanelLoadPreview": "Naloži predogled",
     "infoPanelPreviewDisabled": "Samodejni predogled je za to vrsto datoteke izklopljen",
     "infoPanelPreviewTooLarge": "Velika datoteka ({size}). Predogled se ne naloži samodejno",

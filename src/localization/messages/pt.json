@@ -430,7 +430,7 @@
         "text": "Texto"
       },
       "autoPreviewMaxSize": "Limite para arquivos grandes",
-      "autoPreviewMaxSizeDescription": "PDFs e imagens em tamanho original maiores mostram o botão \"Carregar pré-visualização\" em vez de carregar, para que selecioná-los para renomear ou mover continue rápido.",
+      "autoPreviewMaxSizeDescription": "Imagens em tamanho original maiores mostram o botão \"Carregar pré-visualização\" em vez de carregar, para que selecioná-las para renomear ou mover continue rápido.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Sem limite"
     },
@@ -1175,7 +1175,6 @@
     "columns": "Colunas",
     "tags": "Tags",
     "folders": "Pastas",
-    "pdfPreviewFrameTitle": "Pré-visualização de PDF",
     "infoPanelLoadPreview": "Carregar pré-visualização",
     "infoPanelPreviewDisabled": "A pré-visualização automática está desativada para este tipo de arquivo",
     "infoPanelPreviewTooLarge": "Arquivo grande ({size}). A pré-visualização não é carregada automaticamente",

@@ -430,7 +430,7 @@
         "text": "Văn bản"
       },
       "autoPreviewMaxSize": "Giới hạn tệp lớn",
-      "autoPreviewMaxSizeDescription": "Các tệp PDF và hình ảnh kích thước đầy đủ lớn hơn sẽ hiển thị nút \"Tải bản xem trước\" thay vì tải ngay, để việc chọn tệp để đổi tên hoặc di chuyển vẫn nhanh.",
+      "autoPreviewMaxSizeDescription": "Hình ảnh kích thước đầy đủ lớn hơn sẽ hiển thị nút \"Tải bản xem trước\" thay vì tải ngay, để việc chọn tệp để đổi tên hoặc di chuyển vẫn nhanh.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Không giới hạn"
     },
@@ -1176,7 +1176,6 @@
     "columns": "Cột",
     "tags": "Thẻ",
     "folders": "Thư mục",
-    "pdfPreviewFrameTitle": "Xem trước PDF",
     "infoPanelLoadPreview": "Tải bản xem trước",
     "infoPanelPreviewDisabled": "Xem trước tự động đã tắt cho loại tệp này",
     "infoPanelPreviewTooLarge": "Tệp lớn ({size}). Bản xem trước không tự động tải",

@@ -90,12 +90,15 @@ function createImageEntry(extension: string, pathSuffix = extension): DirEntry {
   };
 }
 
-function mountInfoPanelImagePreview(selectedEntry = ref<DirEntry | null>(null)) {
+function mountInfoPanelImagePreview(
+  selectedEntry = ref<DirEntry | null>(null),
+  pdfPreviewReady = ref(true),
+) {
   let composable!: ReturnType<typeof useInfoPanelImagePreview>;
 
   mount(defineComponent({
     setup() {
-      composable = useInfoPanelImagePreview(selectedEntry);
+      composable = useInfoPanelImagePreview(selectedEntry, { pdfPreviewReady });
       return {};
     },
     template: '<div />',
@@ -164,5 +167,35 @@ describe('useInfoPanelImagePreview', () => {
     await nextTick();
 
     expect(mockClearThumbnails).not.toHaveBeenCalled();
+  });
+
+  it('shows page 1 of a PDF as a thumbnail once the preview is ready', async () => {
+    const pdfEntry = {
+      ...createImageEntry('pdf'),
+      name: 'report.pdf',
+      mime: 'application/pdf',
+    };
+    const pdfPreviewReady = ref(false);
+    const preview = mountInfoPanelImagePreview(ref<DirEntry | null>(pdfEntry), pdfPreviewReady);
+    await nextTick();
+
+    expect(preview.isPdfFile.value).toBe(true);
+    expect(preview.isImageFile.value).toBe(false);
+    expect(preview.pdfPreviewSrc.value).toBe('');
+    expect(mockGetImageThumbnail).not.toHaveBeenCalled();
+
+    pdfPreviewReady.value = true;
+    await nextTick();
+
+    expect(preview.pdfPreviewSrc.value).toBe('asset://thumb');
+    expect(mockGetImageThumbnail).toHaveBeenCalledWith(pdfEntry, expect.any(Number));
+  });
+
+  it('asks for no PDF page for other files', async () => {
+    const preview = mountInfoPanelImagePreview(ref<DirEntry | null>(createImageEntry('png')));
+    await nextTick();
+
+    expect(preview.isPdfFile.value).toBe(false);
+    expect(preview.pdfPreviewSrc.value).toBe('');
   });
 });

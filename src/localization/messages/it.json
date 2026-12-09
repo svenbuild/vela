@@ -430,7 +430,7 @@
         "text": "Testo"
       },
       "autoPreviewMaxSize": "Limite per file grandi",
-      "autoPreviewMaxSizeDescription": "I PDF e le immagini a dimensione piena più grandi mostrano il pulsante \"Carica anteprima\" invece di caricarsi, così selezionarli per rinominarli o spostarli resta veloce.",
+      "autoPreviewMaxSizeDescription": "Le immagini a dimensione piena più grandi mostrano il pulsante \"Carica anteprima\" invece di caricarsi, così selezionarle per rinominarle o spostarle resta veloce.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Nessun limite"
     },
@@ -1176,7 +1176,6 @@
     "columns": "Colonne",
     "tags": "Tag",
     "folders": "Cartelle",
-    "pdfPreviewFrameTitle": "Anteprima PDF",
     "infoPanelLoadPreview": "Carica anteprima",
     "infoPanelPreviewDisabled": "L'anteprima automatica è disattivata per questo tipo di file",
     "infoPanelPreviewTooLarge": "File grande ({size}). L'anteprima non viene caricata automaticamente",

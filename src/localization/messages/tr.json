@@ -430,7 +430,7 @@
         "text": "Metin"
       },
       "autoPreviewMaxSize": "Büyük dosya sınırı",
-      "autoPreviewMaxSizeDescription": "Daha büyük PDF'ler ve tam boyutlu görseller yüklenmek yerine \"Önizlemeyi yükle\" düğmesini gösterir, böylece yeniden adlandırmak veya taşımak için seçmek hızlı kalır.",
+      "autoPreviewMaxSizeDescription": "Daha büyük tam boyutlu görseller yüklenmek yerine \"Önizlemeyi yükle\" düğmesini gösterir, böylece yeniden adlandırmak veya taşımak için seçmek hızlı kalır.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Sınır yok"
     },
@@ -1176,7 +1176,6 @@
     "columns": "Sütunlar",
     "tags": "Etiketler",
     "folders": "Klasörler",
-    "pdfPreviewFrameTitle": "PDF önizlemesi",
     "infoPanelLoadPreview": "Önizlemeyi yükle",
     "infoPanelPreviewDisabled": "Bu dosya türü için otomatik önizleme kapalı",
     "infoPanelPreviewTooLarge": "Büyük dosya ({size}). Önizleme otomatik olarak yüklenmez",

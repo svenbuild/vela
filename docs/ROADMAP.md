@@ -85,7 +85,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Properties with permissions and owner | done | Linux (isolated X11) |
 | Archives: zip, tar (.gz/.xz/.zst/.bz2), 7z; RAR extract only | done | ZIP modified-time regression test |
 | Browse archives like folders, open and copy out entries; change zip, tar and 7z | review | Linux (isolated X11): browse zip, 7z and RAR with breadcrumbs, Back and Up; open a file from a zip; F2 rename, new folder and delete inside a zip; copy out of a 7z; RAR shows its read-only reason and New is off. Windows VM pending. Follow-ups: copied out entries keep their archive time, RAR entries show their time, archive folders get a size, own delete title, cut with Keep both leaves the clipboard (Linux, isolated X11). A 7z opens on double-click and Enter on Linux (7-Zip, p7zip, libarchive and Vela-made); the Windows case is not reproduced yet. |
-| Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers); JPEGs decoded at reduced size, jobs per CPU core | done | yes (Linux) |
+| Thumbnails: images, RAW, video, PDF (Linux: freedesktop cache and thumbnailers; Windows: PDF page 1 from `Windows.Data.Pdf`, also in the details pane instead of the embedded viewer); JPEGs decoded at reduced size, jobs per CPU core | done | yes (Linux); PDF on Windows 11 (2026-12-09): details pane and Large icons show page 1 of a form PDF, nothing editable |
 
 ## M5 System integration
 

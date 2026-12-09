@@ -430,7 +430,7 @@
         "text": "Texte"
       },
       "autoPreviewMaxSize": "Limite pour les fichiers volumineux",
-      "autoPreviewMaxSizeDescription": "Les PDF et les images en taille réelle plus volumineux affichent un bouton \"Charger l'aperçu\" au lieu de se charger, pour que la sélection afin de renommer ou déplacer reste rapide.",
+      "autoPreviewMaxSizeDescription": "Les images en taille réelle plus volumineuses affichent un bouton \"Charger l'aperçu\" au lieu de se charger, pour que la sélection afin de renommer ou déplacer reste rapide.",
       "autoPreviewSizeOption": "{size} Mo",
       "autoPreviewNoLimit": "Aucune limite"
     },
@@ -1178,7 +1178,6 @@
     "setMinimumColumnWidths": "Définir les largeurs minimales",
     "tags": "Tags",
     "folders": "Dossiers",
-    "pdfPreviewFrameTitle": "Aperçu PDF",
     "infoPanelLoadPreview": "Charger l'aperçu",
     "infoPanelPreviewDisabled": "L'aperçu automatique est désactivé pour ce type de fichier",
     "infoPanelPreviewTooLarge": "Fichier volumineux ({size}). L'aperçu n'est pas chargé automatiquement",

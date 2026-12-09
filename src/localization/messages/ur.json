@@ -463,7 +463,7 @@
         "text": "متن"
       },
       "autoPreviewMaxSize": "بڑی فائل کی حد",
-      "autoPreviewMaxSizeDescription": "اس سے بڑی PDF فائلیں اور پورے سائز کی تصاویر لوڈ ہونے کے بجائے \"پیش نظارہ لوڈ کریں\" بٹن دکھاتی ہیں، تاکہ نام بدلنے یا منتقل کرنے کے لیے منتخب کرنا تیز رہے۔",
+      "autoPreviewMaxSizeDescription": "اس سے بڑی پورے سائز کی تصاویر لوڈ ہونے کے بجائے \"پیش نظارہ لوڈ کریں\" بٹن دکھاتی ہیں، تاکہ نام بدلنے یا منتقل کرنے کے لیے منتخب کرنا تیز رہے۔",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "کوئی حد نہیں"
     },
@@ -1210,7 +1210,6 @@
     "columns": "کالم",
     "tags": "ٹیگز",
     "folders": "فولڈرز",
-    "pdfPreviewFrameTitle": "PDF پیش نظارہ",
     "infoPanelLoadPreview": "پیش نظارہ لوڈ کریں",
     "infoPanelPreviewDisabled": "اس فائل کی قسم کے لیے خودکار پیش نظارہ بند ہے",
     "infoPanelPreviewTooLarge": "بڑی فائل ({size})۔ پیش نظارہ خود بخود لوڈ نہیں ہوتا",

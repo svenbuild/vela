@@ -430,7 +430,7 @@
         "text": "Texto"
       },
       "autoPreviewMaxSize": "Límite para archivos grandes",
-      "autoPreviewMaxSizeDescription": "Los PDF y las imágenes a tamaño completo más grandes muestran el botón \"Cargar vista previa\" en lugar de cargarse, así seleccionarlos para renombrar o mover sigue siendo rápido.",
+      "autoPreviewMaxSizeDescription": "Las imágenes a tamaño completo más grandes muestran el botón \"Cargar vista previa\" en lugar de cargarse, así seleccionarlas para renombrar o mover sigue siendo rápido.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Sin límite"
     },
@@ -1178,7 +1178,6 @@
     "setMinimumColumnWidths": "Establecer anchos mínimos",
     "tags": "Etiquetas",
     "folders": "Carpetas",
-    "pdfPreviewFrameTitle": "Vista previa del PDF",
     "infoPanelLoadPreview": "Cargar vista previa",
     "infoPanelPreviewDisabled": "La vista previa automática está desactivada para este tipo de archivo",
     "infoPanelPreviewTooLarge": "Archivo grande ({size}). La vista previa no se carga automáticamente",

@@ -85,11 +85,11 @@ const entry = {
   mime: 'image/png',
 } as DirEntry;
 
-function mountCard(iconSize: number) {
+function mountCard(iconSize: number, cardEntry: DirEntry = entry, variant: 'image' | 'other' = 'image') {
   return mount(FileBrowserGridCard, {
     props: {
-      entry,
-      variant: 'image',
+      entry: cardEntry,
+      variant,
       shape: 'icon',
       iconSize,
     },
@@ -118,5 +118,33 @@ describe('FileBrowserGridCard thumbnails', () => {
     expect(ctx.cancelImageThumbnail).toHaveBeenCalledTimes(1);
     expect(ctx.cancelImageThumbnail).toHaveBeenCalledWith(entry, 256);
     wrapper.unmount();
+  });
+
+  it('asks for a page thumbnail of a PDF outside Linux, but not for other files', async () => {
+    const pdfEntry = {
+      ...entry,
+      name: 'report.pdf',
+      path: '/report.pdf',
+      ext: 'pdf',
+      mime: 'application/pdf',
+    };
+    const zipEntry = {
+      ...entry,
+      name: 'backup.zip',
+      path: '/backup.zip',
+      ext: 'zip',
+      mime: 'application/zip',
+    };
+
+    const pdfCard = mountCard(96, pdfEntry, 'other');
+    await nextTick();
+    expect(ctx.getImageThumbnail).toHaveBeenCalledWith(pdfEntry, 256);
+    pdfCard.unmount();
+
+    vi.clearAllMocks();
+    const zipCard = mountCard(96, zipEntry, 'other');
+    await nextTick();
+    expect(ctx.getImageThumbnail).not.toHaveBeenCalled();
+    zipCard.unmount();
   });
 });
