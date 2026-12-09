@@ -229,6 +229,26 @@ describe('useAppUpdater external update management', () => {
     expect(notice.actionText).toBe('notifications.restartNow');
   });
 
+  it('offers the Windows installer download again when the same version is found again', async () => {
+    invokeMock.mockResolvedValue({
+      path: 'C:\\Users\\user\\Downloads\\Vela-2.1.0-windows-setup.exe',
+      replacedRunningApp: false,
+    });
+    const setupUpdate = {
+      ...appImageUpdate,
+      installerDownloadUrl: 'https://example.com/Vela-2.1.0-windows-setup.exe',
+      installerFileName: 'Vela-2.1.0-windows-setup.exe',
+    };
+
+    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+    const updater = useAppUpdater();
+    await updater.downloadReleaseInstaller(setupUpdate);
+    expect(toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data.actionText).toBe('openWith.open');
+
+    updater.notifyUpdateAvailable(setupUpdate);
+    expect(toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data.actionText).toBe('download');
+  });
+
   it('restarts into an AppImage update saved to Downloads and says why it went there', async () => {
     platformStoreState.isLinux = true;
     invokeMock.mockResolvedValue({
