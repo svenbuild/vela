@@ -129,15 +129,15 @@ const pathsTitle = computed(() => {
   display: flex;
   width: 100%;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--vela-space-4);
 }
 
+/* Without room for about 10em of title, the buttons move to a second row. */
 .vela-ui-toast-static__header {
   min-width: 0;
-
-  /* Auto basis: the fit-content toast counts the whole title and grows before the title wraps. */
-  flex: 1 1 auto;
+  flex: 1 1 10em;
 }
 
 /* The toaster is at most 420 px wide; with two buttons the title has to wrap, not cut off. */
