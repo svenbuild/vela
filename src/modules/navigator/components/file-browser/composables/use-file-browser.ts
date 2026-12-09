@@ -109,6 +109,7 @@ interface DataSource {
   openFiles: (paths: string[]) => Promise<void>;
   silentRefresh: (directorySignalBefore?: readonly string[] | null) => void;
   filterQuery: Ref<string>;
+  includeSubfolders: Ref<boolean>;
   isFilterOpen: Ref<boolean>;
   shouldFocusFilterInput: Ref<boolean>;
   toggleFilter: () => void;
@@ -210,6 +211,7 @@ function setupNavigationDataSource(
     openFiles: navigation.openFiles,
     silentRefresh: navigation.silentRefresh,
     filterQuery: filter.filterQuery,
+    includeSubfolders: filter.includeSubfolders,
     isFilterOpen: filter.isFilterOpen,
     shouldFocusFilterInput: filter.shouldFocusFilterInput,
     toggleFilter: filter.toggleFilter,
@@ -282,6 +284,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
       globalSearchStore.search();
     },
     filterQuery: ref(''),
+    includeSubfolders: ref(false),
     isFilterOpen: ref(false),
     shouldFocusFilterInput: ref(false),
     toggleFilter: () => {},
@@ -748,6 +751,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     openFile: dataSource.openFile,
 
     filterQuery: dataSource.filterQuery,
+    includeSubfolders: dataSource.includeSubfolders,
     isFilterOpen: dataSource.isFilterOpen,
     shouldFocusFilterInput: dataSource.shouldFocusFilterInput,
     toggleFilter: dataSource.toggleFilter,

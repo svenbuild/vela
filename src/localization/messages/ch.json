@@ -1168,8 +1168,8 @@
     "goUp": "向上",
     "goHome": "主页",
     "refresh": "刷新",
-    "quickSearch": "快速搜索",
-    "searchThisDirectory": "搜索此目录...",
+    "filterFolder": "筛选 {name}",
+    "filterIncludeSubfolders": "包括子文件夹",
     "quickSearchFilterByColumn": "在列中搜索",
     "quickSearchPropertyTooltip": {
       "name": "仅在名称和扩展名中搜索（不包括文件夹路径）。",
@@ -1577,7 +1577,6 @@
       "network": "网络",
       "trash": "回收站"
     },
-    "searchFolder": "搜索 {name}",
     "details": "详细信息",
     "home": {
       "recentFiles": "最近使用的文件",

@@ -48,6 +48,8 @@ export function useFileBrowserFilter(options: {
   typingPauseMs: () => number;
 }) {
   const filterQuery = ref('');
+  // "Include subfolders" in the filter bar; the search behind it reads this flag.
+  const includeSubfolders = ref(false);
   const isFilterOpen = ref(false);
   const shouldFocusFilterInput = ref(false);
   const filterDismissalLayerId = ref<string | null>(null);
@@ -183,6 +185,7 @@ export function useFileBrowserFilter(options: {
 
       shouldFocusFilterInput.value = false;
       filterQuery.value = '';
+      includeSubfolders.value = false;
     }
   });
 
@@ -214,6 +217,7 @@ export function useFileBrowserFilter(options: {
 
   return {
     filterQuery,
+    includeSubfolders,
     isFilterOpen,
     shouldFocusFilterInput,
     toggleFilter,

@@ -1202,8 +1202,8 @@
     "goUp": "اوپر",
     "goHome": "ہوم",
     "refresh": "تازہ کریں",
-    "quickSearch": "فوری تلاش",
-    "searchThisDirectory": "اس فولڈر میں تلاش…",
+    "filterFolder": "{name} فلٹر کریں",
+    "filterIncludeSubfolders": "ذیلی فولڈرز شامل کریں",
     "quickSearchFilterByColumn": "کالم میں تلاش",
     "quickSearchPropertyTooltip": {
       "name": "صرف نام اور توسیع میں تلاش کریں (فولڈر کے راستے میں نہیں)۔",
@@ -1577,7 +1577,6 @@
       "network": "نیٹ ورک",
       "trash": "ردی کی ٹوکری"
     },
-    "searchFolder": "{name} میں تلاش کریں",
     "details": "تفصیلات",
     "home": {
       "recentFiles": "حالیہ فائلیں",

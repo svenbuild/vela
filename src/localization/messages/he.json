@@ -1202,8 +1202,8 @@
     "goUp": "עלה למעלה",
     "goHome": "עבור לבית",
     "refresh": "רענן",
-    "quickSearch": "חיפוש מהיר",
-    "searchThisDirectory": "חפש בתיקייה זו...",
+    "filterFolder": "סינון {name}",
+    "filterIncludeSubfolders": "כולל תיקיות משנה",
     "quickSearchFilterByColumn": "חפש בעמודה",
     "quickSearchPropertyTooltip": {
       "name": "חפש רק בשם ובסיומת (לא בנתיב התיקייה).",
@@ -1577,7 +1577,6 @@
       "network": "רשת",
       "trash": "אשפה"
     },
-    "searchFolder": "חיפוש ב-{name}",
     "details": "פרטים",
     "home": {
       "recentFiles": "קבצים אחרונים",

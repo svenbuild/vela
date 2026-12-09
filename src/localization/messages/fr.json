@@ -1168,8 +1168,8 @@
     "goUp": "Remonter",
     "goHome": "Accueil",
     "refresh": "Actualiser",
-    "quickSearch": "Recherche rapide",
-    "searchThisDirectory": "Rechercher dans ce répertoire...",
+    "filterFolder": "Filtrer {name}",
+    "filterIncludeSubfolders": "Inclure les sous-dossiers",
     "quickSearchFilterByColumn": "Rechercher dans la colonne",
     "quickSearchPropertyTooltip": {
       "name": "Rechercher uniquement dans le nom et l’extension (pas le chemin du dossier).",
@@ -1577,7 +1577,6 @@
       "network": "Réseau",
       "trash": "Corbeille"
     },
-    "searchFolder": "Rechercher dans {name}",
     "details": "Détails",
     "home": {
       "recentFiles": "Fichiers récents",

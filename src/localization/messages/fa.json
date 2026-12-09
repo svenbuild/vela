@@ -1163,8 +1163,8 @@
     "goUp": "بالا",
     "goHome": "خانه",
     "refresh": "بازخوانی",
-    "quickSearch": "جستجوی سریع",
-    "searchThisDirectory": "جستجو در این پوشه...",
+    "filterFolder": "فیلتر {name}",
+    "filterIncludeSubfolders": "شامل زیرپوشه‌ها",
     "quickSearchFilterByColumn": "جستجو در ستون",
     "quickSearchPropertyTooltip": {
       "name": "فقط در نام و پسوند جستجو کنید (نه در مسیر پوشه).",
@@ -1577,7 +1577,6 @@
       "network": "شبکه",
       "trash": "سطل زباله"
     },
-    "searchFolder": "جستجو در {name}",
     "details": "جزئیات",
     "home": {
       "recentFiles": "پرونده‌های اخیر",

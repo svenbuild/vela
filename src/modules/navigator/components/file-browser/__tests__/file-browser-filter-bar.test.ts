@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+
+// @vitest-environment jsdom
+
+import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
+import { describe, expect, it, vi } from 'vitest';
+import FileBrowserFilterBar from '../file-browser-filter-bar.vue';
+
+vi.mock('vue-i18n', async original => ({
+  ...await original<typeof import('vue-i18n')>(),
+  useI18n: () => ({ t: (key: string) => key }),
+}));
+
+function mountBar(filterQuery: string) {
+  return mount(FileBrowserFilterBar, {
+    props: {
+      filterQuery,
+      includeSubfolders: false,
+      focusInput: true,
+      folderName: 'Docs',
+    },
+    attachTo: document.body,
+    global: {
+      stubs: {
+        Tooltip: { template: '<div><slot /></div>' },
+        TooltipTrigger: { template: '<slot />' },
+        TooltipContent: true,
+      },
+    },
+  });
+}
+
+describe('filter bar', () => {
+  it('focuses its input when opened with a focus request', async () => {
+    const bar = mountBar('');
+    await nextTick();
+    await nextTick();
+
+    expect(document.activeElement).toBe(bar.find('input').element);
+    expect(bar.emitted('filterInputFocused')).toHaveLength(1);
+    bar.unmount();
+  });
+
+  it('closes when an empty filter loses focus, but stays open with text', async () => {
+    const empty = mountBar('');
+    await empty.find('input').trigger('focusout', { relatedTarget: document.body });
+    expect(empty.emitted('close')).toHaveLength(1);
+    empty.unmount();
+
+    const typed = mountBar('rep');
+    await typed.find('input').trigger('focusout', { relatedTarget: document.body });
+    expect(typed.emitted('close')).toBeUndefined();
+    typed.unmount();
+  });
+
+  it('stays open while focus moves inside the bar', async () => {
+    const bar = mountBar('');
+    const button = bar.find('button').element;
+    await bar.find('input').trigger('focusout', { relatedTarget: button });
+
+    expect(bar.emitted('close')).toBeUndefined();
+    bar.unmount();
+  });
+
+  it('hands the keyboard to the list on Down and Enter', async () => {
+    const bar = mountBar('rep');
+    await bar.find('input').trigger('keydown', { key: 'ArrowDown' });
+    await bar.find('input').trigger('keydown', { key: 'Enter' });
+
+    expect(bar.emitted('focusList')).toHaveLength(2);
+    bar.unmount();
+  });
+
+  it('adds a column prefix from the column buttons', async () => {
+    const bar = mountBar('rep');
+    await bar.find('[aria-expanded]').trigger('click');
+    const sizeButton = bar.findAll('button').find(button => button.text() === 'fileBrowser.size')!;
+    await sizeButton.trigger('click');
+
+    expect(bar.emitted('update:filterQuery')?.at(-1)).toEqual(['size: rep']);
+    bar.unmount();
+  });
+
+  it('switches the subfolder toggle', async () => {
+    const bar = mountBar('rep');
+    await bar.find('[aria-pressed]').trigger('click');
+
+    expect(bar.emitted('update:includeSubfolders')).toEqual([[true]]);
+    bar.unmount();
+  });
+});

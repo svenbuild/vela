@@ -1168,8 +1168,8 @@
     "goUp": "Yukarı",
     "goHome": "Ana Sayfa",
     "refresh": "Yenile",
-    "quickSearch": "Hızlı arama",
-    "searchThisDirectory": "Bu dizinde ara...",
+    "filterFolder": "{name} filtrele",
+    "filterIncludeSubfolders": "Alt klasörleri dahil et",
     "quickSearchFilterByColumn": "Sütunda ara",
     "quickSearchPropertyTooltip": {
       "name": "Yalnızca ad ve uzantıda ara (klasör yolunda değil).",
@@ -1577,7 +1577,6 @@
       "network": "Ağ",
       "trash": "Çöp kutusu"
     },
-    "searchFolder": "{name} içinde ara",
     "details": "Ayrıntılar",
     "home": {
       "recentFiles": "Son kullanılan dosyalar",

@@ -1202,8 +1202,8 @@
     "goUp": "ऊपर जाना",
     "goHome": "घर जाओ",
     "refresh": "रीफ़्रेश करें",
-    "quickSearch": "त्वरित खोज",
-    "searchThisDirectory": "यह निर्देशिका खोजें...",
+    "filterFolder": "{name} फ़िल्टर करें",
+    "filterIncludeSubfolders": "सबफ़ोल्डर शामिल करें",
     "quickSearchFilterByColumn": "कॉलम में खोजें",
     "quickSearchPropertyTooltip": {
       "name": "केवल नाम और एक्सटेंशन में खोजें (फ़ोल्डर पथ में नहीं)।",
@@ -1577,7 +1577,6 @@
       "network": "नेटवर्क",
       "trash": "कचरा"
     },
-    "searchFolder": "{name} में खोजें",
     "details": "विवरण",
     "home": {
       "recentFiles": "हाल की फ़ाइलें",

@@ -1202,8 +1202,8 @@
     "goUp": "Navzgor",
     "goHome": "Domov",
     "refresh": "Osveži",
-    "quickSearch": "Hitro iskanje",
-    "searchThisDirectory": "Išči v tej mapi...",
+    "filterFolder": "Filtriraj {name}",
+    "filterIncludeSubfolders": "Vključi podmape",
     "quickSearchFilterByColumn": "Iskanje v stolpcu",
     "quickSearchPropertyTooltip": {
       "name": "Išči samo v imenu in priponi (ne v poti mape).",
@@ -1577,7 +1577,6 @@
       "network": "Omrežje",
       "trash": "Koš"
     },
-    "searchFolder": "Išči v {name}",
     "details": "Podrobnosti",
     "home": {
       "recentFiles": "Nedavne datoteke",
