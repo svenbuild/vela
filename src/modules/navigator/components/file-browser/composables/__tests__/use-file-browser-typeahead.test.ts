@@ -33,6 +33,7 @@ function createHarness(options: {
   selected?: string;
 } = {}) {
   const currentPath = ref('/folder');
+  const ownsKeys = ref(true);
   let selected: DirEntry | null = options.selected ? ENTRIES.find(item => item.name === options.selected)! : null;
   const layers = new Map<string, () => void>();
   const dismissalLayerStore = {
@@ -55,7 +56,7 @@ function createHarness(options: {
         selectEntry: (match) => {
           selected = match;
         },
-        isKeyForThisList: () => true,
+        isKeyForThisList: () => ownsKeys.value,
         currentPath,
         dismissalLayerStore,
       });
@@ -70,6 +71,7 @@ function createHarness(options: {
     typeahead,
     currentPath,
     layers,
+    ownsKeys,
     selectedName: () => selected?.name ?? null,
   };
 }
@@ -216,5 +218,34 @@ describe('useFileBrowserTypeahead', () => {
       ctrlKey: true,
     }));
     expect(harness.typeahead.typeaheadQuery.value).toBe('');
+  });
+
+  it('clears its text when another list takes the next key', () => {
+    const harness = createHarness({ selected: 'alpha.txt' });
+    mountedWrapper = harness.wrapper;
+
+    type(['r']);
+    harness.ownsKeys.value = false;
+    const [key] = type(['e']);
+
+    expect(key.defaultPrevented).toBe(false);
+    expect(harness.typeahead.typeaheadQuery.value).toBe('');
+  });
+
+  it('removes a whole character with Backspace and accepts AltGr characters', () => {
+    const harness = createHarness({ selected: 'alpha.txt' });
+    mountedWrapper = harness.wrapper;
+
+    type(['a', '🙂', 'Backspace']);
+    expect(harness.typeahead.typeaheadQuery.value).toBe('a');
+
+    const altGr = new KeyboardEvent('keydown', {
+      key: '@',
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+    } as KeyboardEventInit);
+    window.dispatchEvent(altGr);
+    expect(harness.typeahead.typeaheadQuery.value).toBe('a@');
   });
 });

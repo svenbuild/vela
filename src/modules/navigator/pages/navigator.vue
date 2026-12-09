@@ -96,7 +96,6 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   rootElement?: HTMLElement | null;
   filterQuery?: string;
   isFilterOpen?: boolean;
-  typeaheadQuery?: string;
   currentPath?: string;
   selectedEntries?: Ref<DirEntry[]> | DirEntry[];
   focusFilter?: () => void;
@@ -927,6 +926,11 @@ function clearAllSelections() {
 }
 
 function handleEscapeKey(): boolean {
+  // The typed typeahead text goes first, also before the folder filter popover.
+  if (!hasBlockingRekaDismissableLayersForNavigatorShortcuts() && dismissalLayerStore.dismissLayerOfType('typeahead')) {
+    return true;
+  }
+
   const hasRekaDismissableLayers = document.querySelectorAll('[data-dismissable-layer]').length > 0;
 
   if (hasRekaDismissableLayers) {
@@ -966,12 +970,16 @@ async function handleQuickViewShortcut(event?: KeyboardEvent | MouseEvent) {
 
   const pane = getActivePaneRef();
 
-  // A plain space belongs to a typeahead buffer or a type-to-filter query that is still being typed.
+  // A plain space belongs to a typed typeahead text (only one list keeps one) or to the active
+  // pane's type-to-filter query that is still being typed.
   if (
     event instanceof KeyboardEvent
     && event.key === ' '
     && !event.ctrlKey
-    && (pane?.typeaheadQuery || isFileBrowserFilterTypingInProgress(userSettingsStore.userSettings.navigator.typeaheadResetDelayMs))
+    && (
+      dismissalLayerStore.hasLayerOfType('typeahead')
+      || (pane?.isFilterOpen && isFileBrowserFilterTypingInProgress(userSettingsStore.userSettings.navigator.typeaheadResetDelayMs))
+    )
   ) {
     return false;
   }

@@ -652,7 +652,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     // Search results have no folder filter, so they always jump.
     isEnabled: () => isExternalMode || userSettingsStore.userSettings.navigator.typeaheadMode === 'jump',
     resetDelayMs: () => userSettingsStore.userSettings.navigator.typeaheadResetDelayMs,
-    orderedEntries: () => getFileBrowserEntryOrder(visualEntries.value, grouping.value),
+    orderedEntries: () => selection.orderedEntries.value,
     currentEntry: keyboardNav.getFocusedEntry,
     selectEntry: entry => void selectAndRevealEntry(entry),
     // Search results have no active pane either: only focus inside the list counts there.

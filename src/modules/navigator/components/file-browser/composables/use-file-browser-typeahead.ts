@@ -92,7 +92,10 @@ export function useFileBrowserTypeahead(options: {
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (!options.isEnabled() || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) {
+    // AltGr arrives as Ctrl+Alt on Windows and types characters such as @ or \.
+    const hasCommandModifier = (event.ctrlKey || event.altKey || event.metaKey) && !event.getModifierState('AltGraph');
+
+    if (!options.isEnabled() || hasCommandModifier || event.isComposing) {
       return;
     }
 
@@ -107,14 +110,20 @@ export function useFileBrowserTypeahead(options: {
       return;
     }
 
-    if (options.dismissalLayerStore.hasLayerOfType('drag') || isFileListTypingBlocked() || !options.isKeyForThisList()) {
+    if (options.dismissalLayerStore.hasLayerOfType('drag') || isFileListTypingBlocked()) {
+      return;
+    }
+
+    // Another list takes this key, so only one list keeps a typed text and its hint.
+    if (!options.isKeyForThisList()) {
+      clearTypeahead();
       return;
     }
 
     event.preventDefault();
 
     const isNewBuffer = !typeaheadQuery.value;
-    typeaheadQuery.value = isBackspace ? typeaheadQuery.value.slice(0, -1) : typeaheadQuery.value + event.key;
+    typeaheadQuery.value = isBackspace ? Array.from(typeaheadQuery.value).slice(0, -1).join('') : typeaheadQuery.value + event.key;
 
     if (!typeaheadQuery.value) {
       clearTypeahead();

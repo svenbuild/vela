@@ -186,12 +186,13 @@ function navigatePane(
 }
 
 function handleEscape(): boolean {
-  if (document.querySelectorAll('[data-dismissable-layer]').length > 0) {
-    return false;
+  // The typed typeahead text goes first, also before the folder filter popover.
+  if (!hasBlockingRekaDismissableLayersForNavigatorShortcuts() && dismissalLayerStore.dismissLayerOfType('typeahead')) {
+    return true;
   }
 
-  if (dismissalLayerStore.dismissLayerOfType('typeahead')) {
-    return true;
+  if (document.querySelectorAll('[data-dismissable-layer]').length > 0) {
+    return false;
   }
 
   if (fileBrowserRef.value?.isFilterOpen) {

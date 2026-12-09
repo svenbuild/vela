@@ -89,10 +89,6 @@ export function useFileBrowserFilter(options: {
     shouldFocusFilterInput.value = false;
   }
 
-  function isKeyForThisPane(): boolean {
-    return isKeyForFileList(options.componentRef?.value, options.isActivePane?.() ?? (options.isDefaultPane ?? true));
-  }
-
   function hasBlockingDismissalLayers(): boolean {
     for (const layer of options.dismissalLayerStore.layers.values()) {
       if (layer.type !== 'filter') {
@@ -101,6 +97,10 @@ export function useFileBrowserFilter(options: {
     }
 
     return false;
+  }
+
+  function isKeyForThisPane(): boolean {
+    return isKeyForFileList(options.componentRef?.value, options.isActivePane?.() ?? (options.isDefaultPane ?? true));
   }
 
   function shouldApplyKeyToFilterQuery(event: KeyboardEvent): boolean {
