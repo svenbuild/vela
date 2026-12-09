@@ -956,7 +956,7 @@
     "updateInstalled": "העדכון הותקן",
     "restartToFinishUpdate": "הפעילו מחדש את Vela כדי להשתמש בגרסה החדשה.",
     "restartNow": "הפעלה מחדש עכשיו",
-    "appImageFolderNotWritable": "התיקייה של ה-AppImage הפועל אינה ניתנת לכתיבה, לכן העדכון נשמר בהורדות בשם {name}. הפעלה מחדש עכשיו תפעיל אותו משם."
+    "appImageFolderNotWritable": "התיקייה של ה-AppImage הפועל אינה ניתנת לכתיבה, לכן העדכון נשמר בהורדות בשם {name}. הפעלה מחדש עכשיו תפעיל אותו משם. כדי לשמור אותו, החליפו את ה-AppImage הישן בקובץ הזה."
   },
   "contextMenus": {
     "dirItem": {

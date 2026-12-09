@@ -923,7 +923,7 @@
     "updateInstalled": "Aggiornamento installato",
     "restartToFinishUpdate": "Riavvia Vela per usare la nuova versione.",
     "restartNow": "Riavvia ora",
-    "appImageFolderNotWritable": "La cartella dell'AppImage in esecuzione non è scrivibile, quindi l'aggiornamento è stato salvato in Download come {name}. Riavvia ora lo avvia da lì."
+    "appImageFolderNotWritable": "La cartella dell'AppImage in esecuzione non è scrivibile, quindi l'aggiornamento è stato salvato in Download come {name}. Riavvia ora lo avvia da lì. Per mantenerlo, sostituisci il vecchio AppImage con questo file."
   },
   "contextMenus": {
     "dirItem": {

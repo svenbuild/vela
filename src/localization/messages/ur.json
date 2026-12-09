@@ -956,7 +956,7 @@
     "updateInstalled": "اپ ڈیٹ انسٹال ہو گئی",
     "restartToFinishUpdate": "نیا ورژن استعمال کرنے کے لیے Vela دوبارہ شروع کریں۔",
     "restartNow": "ابھی دوبارہ شروع کریں",
-    "appImageFolderNotWritable": "چلنے والی AppImage کا فولڈر قابلِ تحریر نہیں ہے، اس لیے اپ ڈیٹ Downloads میں {name} کے نام سے محفوظ کی گئی۔ ابھی دوبارہ شروع کریں اسے وہیں سے چلائے گا۔"
+    "appImageFolderNotWritable": "چلنے والی AppImage کا فولڈر قابلِ تحریر نہیں ہے، اس لیے اپ ڈیٹ Downloads میں {name} کے نام سے محفوظ کی گئی۔ ابھی دوبارہ شروع کریں اسے وہیں سے چلائے گا۔ اسے برقرار رکھنے کے لیے پرانی AppImage کو اس فائل سے بدل دیں۔"
   },
   "contextMenus": {
     "dirItem": {

@@ -213,6 +213,22 @@ describe('useAppUpdater external update management', () => {
     expect(invokeMock).toHaveBeenLastCalledWith('restart_app');
   });
 
+  it('shows the finished download again when the same version is found again', async () => {
+    platformStoreState.isLinux = true;
+    invokeMock.mockResolvedValue({
+      path: '/apps/Vela.AppImage',
+      replacedRunningApp: true,
+    });
+
+    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+    const updater = useAppUpdater();
+    await updater.downloadReleaseInstaller(appImageUpdate);
+    updater.notifyUpdateAvailable(appImageUpdate);
+
+    const notice = toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data;
+    expect(notice.actionText).toBe('notifications.restartNow');
+  });
+
   it('restarts into an AppImage update saved to Downloads and says why it went there', async () => {
     platformStoreState.isLinux = true;
     invokeMock.mockResolvedValue({

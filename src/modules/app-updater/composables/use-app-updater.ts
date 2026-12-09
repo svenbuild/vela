@@ -68,6 +68,11 @@ const currentVersion = ref<string>('');
 const isInitialized = ref(false);
 const isDownloading = ref(false);
 const installedVersion = ref<string | null>(null);
+// A later check for the same version shows this download again instead of offering it anew.
+let lastDownload: {
+  version: string;
+  downloaded: DownloadedUpdate;
+} | null = null;
 
 let checkIntervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -256,6 +261,10 @@ export function useAppUpdater() {
       unlistenProgress();
       clearInterval(placeholderInterval);
       isDownloading.value = false;
+      lastDownload = {
+        version: info.latestVersion,
+        downloaded,
+      };
 
       if (restartsIntoUpdate(downloaded, platformStore.isLinux)) {
         installedVersion.value = info.latestVersion;
@@ -292,16 +301,17 @@ export function useAppUpdater() {
 
   function showUpdateToast(info: UpdateInfo, options?: { downloaded?: DownloadedUpdate }) {
     const toastId = toastIdForUpdateNotification(info.latestVersion);
-    const downloaded = options?.downloaded;
+    const downloaded = options?.downloaded
+      ?? (lastDownload?.version === info.latestVersion ? lastDownload.downloaded : undefined);
 
     function dismissThisToast() {
       toast.dismiss(toastId);
     }
 
     if (downloaded && restartsIntoUpdate(downloaded, platformStore.isLinux)) {
-      // The folder of the running AppImage was not writable, so the update went to Downloads.
       const savedToDownloadsHint = downloaded.replacedRunningApp
         ? ''
+        // The folder of the running AppImage was not writable, so the update went to Downloads.
         : `\n${t('notifications.appImageFolderNotWritable', { name: fileBaseNameFromPath(downloaded.path) })}`;
       toast.custom(markRaw(ToastStatic), {
         id: toastId,

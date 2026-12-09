@@ -819,7 +819,7 @@ pub async fn download_release_installer(
 }
 
 /// Starts the app again and quits. An AppImage starts the downloaded update (the replaced file or
-/// the copy in Downloads), else itself.
+/// the copy in Downloads) while that file exists, else itself.
 #[tauri::command]
 pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
     #[cfg(target_os = "linux")]
@@ -827,8 +827,9 @@ pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
         .lock()
         .ok()
         .and_then(|downloaded| downloaded.clone())
+        .filter(|downloaded| downloaded.is_file())
         .map(std::ffi::OsString::from)
-        .or(tauri::Env::default().appimage)
+        .or_else(|| tauri::Env::default().appimage)
     {
         // Through a shell that exits at once, so the new copy does not have this process as its
         // parent: launchers like appimage-run (bwrap --die-with-parent) would kill it with us.
