@@ -1664,7 +1664,8 @@
     "problems": {
       "invalid": "名称无效",
       "duplicate": "重复使用",
-      "exists": "名称已被占用"
+      "exists": "名称已被占用",
+      "nested": "位于另一个要重命名的文件夹中"
     },
     "problemCount": "{n} 个问题 | {n} 个问题",
     "moreRows": "另有 {n} 个项目未显示 | 另有 {n} 个项目未显示",

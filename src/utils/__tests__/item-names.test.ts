@@ -156,4 +156,26 @@ describe('getBatchRenameProblemsByFolder', () => {
     expect(getBatchRenameProblemsByFolder(items, ['summary.txt', 'summary.txt', 'summary.txt'], listed, options))
       .toEqual([null, 'duplicate', 'duplicate']);
   });
+
+  it('flags a renamed item inside a renamed folder of the batch', () => {
+    const items = [
+      {
+        name: 'report',
+        path: '/docs/report',
+      },
+      {
+        name: 'report.txt',
+        path: '/docs/report/report.txt',
+      },
+      {
+        name: 'report.md',
+        path: '/docs/other/report.md',
+      },
+    ];
+
+    expect(getBatchRenameProblemsByFolder(items, ['summary', 'summary.txt', 'summary.md'], items, options))
+      .toEqual([null, 'nested', null]);
+    expect(getBatchRenameProblemsByFolder(items, ['report', 'summary.txt', 'summary.md'], items, options))
+      .toEqual([null, null, null]);
+  });
 });

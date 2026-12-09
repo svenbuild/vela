@@ -1673,7 +1673,8 @@
     "problems": {
       "invalid": "Not a valid name",
       "duplicate": "Used twice",
-      "exists": "Name already taken"
+      "exists": "Name already taken",
+      "nested": "Inside another renamed folder"
     },
     "problemCount": "{n} problem | {n} problems",
     "moreRows": "{n} more item not shown | {n} more items not shown",

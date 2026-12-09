@@ -1664,7 +1664,8 @@
     "problems": {
       "invalid": "Geçerli bir ad değil",
       "duplicate": "İki kez kullanıldı",
-      "exists": "Ad zaten kullanılıyor"
+      "exists": "Ad zaten kullanılıyor",
+      "nested": "Yeniden adlandırılan başka bir klasörün içinde"
     },
     "problemCount": "{n} sorun | {n} sorun",
     "moreRows": "{n} öğe daha gösterilmiyor | {n} öğe daha gösterilmiyor",

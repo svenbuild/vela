@@ -1664,7 +1664,8 @@
     "problems": {
       "invalid": "Nom non valide",
       "duplicate": "Utilisé deux fois",
-      "exists": "Nom déjà pris"
+      "exists": "Nom déjà pris",
+      "nested": "Dans un autre dossier renommé"
     },
     "problemCount": "{n} problème | {n} problèmes",
     "moreRows": "{n} autre élément non affiché | {n} autres éléments non affichés",

@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
-import { getParentDirectory } from '@/utils/normalize-path';
+import { getParentDirectory, isSameOrDescendantPath } from '@/utils/normalize-path';
 import { getSiblingNames } from '@/utils/rename-conflict';
 
 /** Splits "photo.tar.gz" into "photo.tar" and ".gz"; folders and dot files keep the whole name. */
@@ -102,7 +102,7 @@ export function getBatchRenameNames(items: BatchRenameItem[], options: BatchRena
   });
 }
 
-export type BatchRenameProblem = 'invalid' | 'duplicate' | 'exists' | null;
+export type BatchRenameProblem = 'invalid' | 'duplicate' | 'exists' | 'nested' | null;
 
 /**
  * Problems per new name: invalid, used twice in the batch, or taken by another
@@ -149,7 +149,8 @@ export function getBatchRenameProblems(
 /**
  * Like `getBatchRenameProblems`, but each item is checked against the items of its own folder:
  * subfolder search results come from many folders. `listed` are the listed entries the
- * names are checked against.
+ * names are checked against. A renamed item inside another renamed item of the batch is
+ * 'nested'.
  */
 export function getBatchRenameProblemsByFolder(
   items: readonly {
@@ -187,5 +188,14 @@ export function getBatchRenameProblemsByFolder(
     });
   }
 
-  return problems;
+  // A renamed item inside a renamed selected folder would lose its path halfway through.
+  function isRenamed(index: number) {
+    return newNames[index] !== items[index].name;
+  }
+
+  return problems.map((problem, index) => {
+    const isInsideRenamedFolder = isRenamed(index) && items.some((other, otherIndex) =>
+      otherIndex !== index && isRenamed(otherIndex) && isSameOrDescendantPath(items[index].path, other.path));
+    return problem ?? (isInsideRenamedFolder ? 'nested' : null);
+  });
 }

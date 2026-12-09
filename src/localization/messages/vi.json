@@ -1664,7 +1664,8 @@
     "problems": {
       "invalid": "Tên không hợp lệ",
       "duplicate": "Bị dùng hai lần",
-      "exists": "Tên đã được dùng"
+      "exists": "Tên đã được dùng",
+      "nested": "Nằm trong một thư mục khác đang được đổi tên"
     },
     "problemCount": "{n} vấn đề | {n} vấn đề",
     "moreRows": "Còn {n} mục không được hiển thị | Còn {n} mục không được hiển thị",

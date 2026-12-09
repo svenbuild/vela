@@ -1664,7 +1664,8 @@
     "problems": {
       "invalid": "Kein gültiger Name",
       "duplicate": "Doppelt vergeben",
-      "exists": "Name bereits vergeben"
+      "exists": "Name bereits vergeben",
+      "nested": "Liegt in einem anderen umbenannten Ordner"
     },
     "problemCount": "{n} Problem | {n} Probleme",
     "moreRows": "{n} weiteres Element nicht gezeigt | {n} weitere Elemente nicht gezeigt",
