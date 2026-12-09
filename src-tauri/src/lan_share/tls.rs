@@ -29,7 +29,7 @@ pub(super) async fn generate_self_signed_tls(
     ip: Ipv4Addr,
     host_name: &str,
 ) -> Result<RustlsConfig, String> {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    crate::install_tls_crypto_provider();
     let (cert, key) = self_signed_der(ip, host_name)?;
     RustlsConfig::from_der(cert, key)
         .await

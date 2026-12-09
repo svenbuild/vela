@@ -1,0 +1,7 @@
+[package]
+name = "vela-helper-artifacts"
+description = "Builds the Windows helper programs that Vela embeds"
+version = "1.0.2"
+license = "GPL-3.0-or-later"
+edition = "2021"
+publish = false

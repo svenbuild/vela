@@ -32,14 +32,11 @@ pub(super) fn decompressed<R: Read + 'static>(
     Ok(match format {
         ArchiveFormat::Tar => Box::new(reader),
         ArchiveFormat::TarGz => Box::new(flate2::bufread::MultiGzDecoder::new(reader)),
-        ArchiveFormat::TarXz => {
-            let stream = xz2::stream::Stream::new_auto_decoder(
-                MAX_DECODER_MEMORY_KB as u64 * 1024,
-                xz2::stream::CONCATENATED,
-            )
-            .map_err(|error| format!("Failed to read xz stream: {}", error))?;
-            Box::new(xz2::bufread::XzDecoder::new_stream(reader, stream))
-        }
+        ArchiveFormat::TarXz => Box::new(lzma_rust2::XzReader::new_mem_limit(
+            reader,
+            true,
+            MAX_DECODER_MEMORY_KB as u32,
+        )),
         ArchiveFormat::TarZst => Box::new(
             zstd::stream::read::Decoder::with_buffer(reader)
                 .map_err(|error| format!("Failed to read zstd stream: {}", error))?,
@@ -445,7 +442,7 @@ fn kept_pax_records(entry: &mut tar::Entry<'_, TarReader<'_>>) -> Result<Vec<u8>
 pub enum TarEncoder {
     Plain(fs::File),
     Gz(flate2::write::GzEncoder<fs::File>),
-    Xz(xz2::write::XzEncoder<fs::File>),
+    Xz(lzma_rust2::XzWriter<fs::File>),
     Zst(zstd::stream::write::Encoder<'static, fs::File>),
     Bz2(bzip2::write::BzEncoder<fs::File>),
 }
@@ -458,7 +455,10 @@ impl TarEncoder {
                 file,
                 flate2::Compression::default(),
             )),
-            ArchiveFormat::TarXz => Self::Xz(xz2::write::XzEncoder::new(file, 6)),
+            ArchiveFormat::TarXz => Self::Xz(
+                lzma_rust2::XzWriter::new(file, lzma_rust2::XzOptions::with_preset(6))
+                    .map_err(|error| format!("Failed to start xz stream: {}", error))?,
+            ),
             ArchiveFormat::TarZst => Self::Zst(
                 zstd::stream::write::Encoder::new(file, 0)
                     .map_err(|error| format!("Failed to start zstd stream: {}", error))?,

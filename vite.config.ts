@@ -15,18 +15,22 @@ export default defineConfig({
     vueDevTools(),
     rejectTestModulesInProductionBuild(),
     rekaPatches(),
-    run([
-      {
-        name: 'Sync License Headers',
-        run: ['npm', 'run', 'sync-license'],
-        pattern: ['src/**/*.{vue,ts,js}', 'src-tauri/src/**/*.rs'],
-      },
-      {
-        name: 'Sync i18n Files',
-        run: ['npm', 'run', 'sync-i18n'],
-        pattern: ['src/localization/messages/en.json'],
-      },
-    ]),
+    {
+      ...run([
+        {
+          name: 'Sync License Headers',
+          run: ['npm', 'run', 'sync-license'],
+          pattern: ['src/**/*.{vue,ts,js}', 'src-tauri/src/**/*.rs'],
+        },
+        {
+          name: 'Sync i18n Files',
+          run: ['npm', 'run', 'sync-i18n'],
+          pattern: ['src/localization/messages/en.json'],
+        },
+      ]),
+      // Dev server only: a build must not rewrite source files.
+      apply: 'serve',
+    },
   ],
   resolve: {
     alias: {
@@ -52,6 +56,7 @@ export default defineConfig({
     },
   },
   build: {
+    reportCompressedSize: false,
     rollupOptions: {
       onwarn(warning, defaultHandler) {
         if (
