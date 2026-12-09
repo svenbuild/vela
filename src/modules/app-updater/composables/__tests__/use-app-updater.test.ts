@@ -216,8 +216,8 @@ describe('useAppUpdater external update management', () => {
   it('shows the finished download again when the same version is found again', async () => {
     platformStoreState.isLinux = true;
     invokeMock.mockResolvedValue({
-      path: '/apps/Vela.AppImage',
-      replacedRunningApp: true,
+      path: '/home/user/Downloads/Vela-2.1.0-linux.AppImage',
+      replacedRunningApp: false,
     });
 
     const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
