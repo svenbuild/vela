@@ -71,6 +71,11 @@ onMounted(focusInputIfRequested);
 watch(() => props.focusInput, focusInputIfRequested);
 
 function handleInputKeydown(event: KeyboardEvent) {
+  // While an IME composes, Down and Enter pick and confirm its candidates.
+  if (event.isComposing) {
+    return;
+  }
+
   if (event.key === 'ArrowDown' || event.key === 'Enter') {
     event.preventDefault();
     emit('focusList');

@@ -69,6 +69,11 @@ describe('filter bar', () => {
     await bar.find('input').trigger('keydown', { key: 'ArrowDown' });
     await bar.find('input').trigger('keydown', { key: 'Enter' });
 
+    await bar.find('input').trigger('keydown', {
+      key: 'Enter',
+      isComposing: true,
+    });
+
     expect(bar.emitted('focusList')).toHaveLength(2);
     bar.unmount();
   });
