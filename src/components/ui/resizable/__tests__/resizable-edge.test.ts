@@ -3,7 +3,7 @@
 
 // @vitest-environment jsdom
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import ResizableEdge from '../resizable-edge.vue';
 
@@ -64,5 +64,15 @@ describe('ResizableEdge', () => {
 
     expect(wrapper.emitted('resize')).toBeUndefined();
     expect(wrapper.attributes('tabindex')).toBe('-1');
+  });
+
+  it('saves a keyboard change when the edge goes away before key up', async () => {
+    const onCommit = vi.fn();
+    const wrapper = mountEdge({ onCommit });
+
+    await wrapper.trigger('keydown', { key: 'ArrowRight' });
+    wrapper.unmount();
+
+    expect(onCommit).toHaveBeenCalledTimes(1);
   });
 });

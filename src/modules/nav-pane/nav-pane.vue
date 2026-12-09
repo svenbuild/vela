@@ -376,6 +376,7 @@ function handleMouseDown(event: MouseEvent, item: NavPaneItem) {
 .nav-pane {
   display: flex;
   width: var(--vela-nav-width);
+  max-width: 50%;
   flex: none;
   flex-direction: column;
   padding: var(--vela-space-4) var(--vela-space-3);
