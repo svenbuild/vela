@@ -47,6 +47,14 @@ describe('ResizableEdge', () => {
     expect(wrapper.emitted('resize')).toEqual([[160]]);
   });
 
+  it('does not report a change when a step hits the limit it is already at', async () => {
+    const wrapper = mountEdge({ widthPx: 400 });
+
+    await wrapper.trigger('keydown', { key: 'ArrowRight' });
+
+    expect(wrapper.emitted('resize')).toBeUndefined();
+  });
+
   it('resets to the default width on double click', async () => {
     const wrapper = mountEdge();
 
