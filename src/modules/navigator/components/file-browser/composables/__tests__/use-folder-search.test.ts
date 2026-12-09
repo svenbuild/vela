@@ -158,7 +158,8 @@ describe('useFolderSearch', () => {
   it('pauses at 10,000 results and goes on with Load more', async () => {
     const { text, search } = setup();
     await typeAndWait(text, 'a');
-    const many = Array.from({ length: FOLDER_SEARCH_PAGE_SIZE }, (_value, index) => file(`a${index}`));
+    // The walker sends 500 more before the pause reaches it.
+    const many = Array.from({ length: FOLDER_SEARCH_PAGE_SIZE + 500 }, (_value, index) => file(`a${index}`));
 
     channels[0].onmessage({
       entries: many,
@@ -167,12 +168,34 @@ describe('useFolderSearch', () => {
     });
 
     expect(search.state.value).toBe('paused');
+    expect(search.results.value?.entries).toHaveLength(FOLDER_SEARCH_PAGE_SIZE);
     expect(invokeMock).toHaveBeenCalledWith('set_folder_search_paused', expect.objectContaining({ paused: true }));
 
     search.loadMore();
 
     expect(search.state.value).toBe('searching');
+    expect(search.results.value?.entries).toHaveLength(FOLDER_SEARCH_PAGE_SIZE + 500);
     expect(invokeMock).toHaveBeenCalledWith('set_folder_search_paused', expect.objectContaining({ paused: false }));
+  });
+
+  it('a walk that ends while paused offers Load more for the rest, then is done', async () => {
+    const { text, search } = setup();
+    await typeAndWait(text, 'a');
+    const many = Array.from({ length: FOLDER_SEARCH_PAGE_SIZE + 10 }, (_value, index) => file(`a${index}`));
+
+    channels[0].onmessage({
+      entries: many,
+      scanned: many.length,
+      done: true,
+    });
+
+    expect(search.state.value).toBe('paused');
+    expect(search.results.value?.entries).toHaveLength(FOLDER_SEARCH_PAGE_SIZE);
+
+    search.loadMore();
+
+    expect(search.state.value).toBe('done');
+    expect(search.results.value?.entries).toHaveLength(FOLDER_SEARCH_PAGE_SIZE + 10);
   });
 
   it('sends a column filter as no name query and filters the entries itself', async () => {

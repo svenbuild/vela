@@ -47,6 +47,8 @@ export function useFolderSearch(options: {
   const scanned = ref(0);
   let generation = 0;
   let resultLimit = FOLDER_SEARCH_PAGE_SIZE;
+  let found: DirEntry[] = [];
+  let walkDone = false;
   let startTimer: ReturnType<typeof setTimeout> | undefined;
 
   const isActive = computed(() => results.value !== null);
@@ -67,6 +69,26 @@ export function useFolderSearch(options: {
     }
   }
 
+  // The walker sends a few batches more before the pause reaches it; the list shows only up to
+  // the limit and keeps the rest for Load more.
+  function showFound() {
+    results.value = { entries: found.length > resultLimit ? found.slice(0, resultLimit) : found };
+
+    if (walkDone && found.length <= resultLimit) {
+      state.value = 'done';
+    }
+    else if (found.length >= resultLimit) {
+      if (state.value === 'searching' && !walkDone) {
+        void invoke('set_folder_search_paused', {
+          searchId,
+          paused: true,
+        });
+      }
+
+      state.value = 'paused';
+    }
+  }
+
   // Starting under the same id cancels the previous walk in Rust, so no cancel call is sent
   // here: it could arrive after the start and cancel the new search.
   function start() {
@@ -78,8 +100,8 @@ export function useFolderSearch(options: {
     // of the folder view picks the matches here. A name only needs the text.
     const nameQuery = parsed.property === null ? trimmed : parsed.property === 'name' ? parsed.value.trim() : null;
     const matches = nameQuery === null ? createFileBrowserQuickSearchMatcher(trimmed, dirSizesStore) : null;
-    const found: DirEntry[] = [];
-
+    found = [];
+    walkDone = false;
     results.value = { entries: found };
     scanned.value = 0;
     state.value = 'searching';
@@ -99,18 +121,8 @@ export function useFolderSearch(options: {
       }
 
       scanned.value = batch.scanned;
-      results.value = { entries: found };
-
-      if (batch.done) {
-        state.value = 'done';
-      }
-      else if (found.length >= resultLimit && state.value === 'searching') {
-        state.value = 'paused';
-        void invoke('set_folder_search_paused', {
-          searchId,
-          paused: true,
-        });
-      }
+      walkDone = batch.done;
+      showFound();
     };
 
     void invoke('start_folder_search', {
@@ -147,11 +159,16 @@ export function useFolderSearch(options: {
     }
 
     resultLimit += FOLDER_SEARCH_PAGE_SIZE;
-    state.value = 'searching';
-    void invoke('set_folder_search_paused', {
-      searchId,
-      paused: false,
-    });
+
+    if (!walkDone) {
+      state.value = 'searching';
+      void invoke('set_folder_search_paused', {
+        searchId,
+        paused: false,
+      });
+    }
+
+    showFound();
   }
 
   function end() {

@@ -263,6 +263,34 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 <template>
   <div class="file-browser-status-bar">
     <div class="file-browser-status-bar__main">
+      <template v-if="folderSearch">
+        <span>
+          {{ folderSearch.state === 'paused'
+            ? t('fileBrowser.folderSearch.moreResults', { count: filteredCount })
+            : t('fileBrowser.folderSearch.results', { count: filteredCount }) }}
+        </span>
+        <span v-if="folderSearch.state === 'searching'">
+          <span class="file-browser-status-bar__separator">·</span>
+          {{ t('fileBrowser.folderSearch.searching', { count: folderSearch.scanned.toLocaleString() }) }}
+        </span>
+        <span v-else-if="folderSearch.state === 'stopped'">
+          <span class="file-browser-status-bar__separator">·</span>
+          {{ t('fileBrowser.folderSearch.stopped') }}
+        </span>
+        <Button
+          v-if="folderSearch.state === 'paused'"
+          variant="ghost"
+          size="sm"
+          class="file-browser-status-bar__button"
+          @click="emit('loadMoreResults')"
+        >
+          {{ t('fileBrowser.folderSearch.loadMore') }}
+        </Button>
+        <span
+          v-if="hasSelection"
+          class="file-browser-status-bar__separator"
+        >·</span>
+      </template>
       <template v-if="hasSelection">
         <span class="file-browser-status-bar__selected-count">
           {{ t('fileBrowser.selectedItems', { count: selectedCount }) }}
@@ -443,31 +471,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
           </PopoverContent>
         </Popover>
       </template>
-      <template v-else-if="folderSearch">
-        <span>
-          {{ folderSearch.state === 'paused'
-            ? t('fileBrowser.folderSearch.moreResults', { count: filteredCount })
-            : t('fileBrowser.folderSearch.results', { count: filteredCount }) }}
-        </span>
-        <span v-if="folderSearch.state === 'searching'">
-          <span class="file-browser-status-bar__separator">·</span>
-          {{ t('fileBrowser.folderSearch.searching', { count: folderSearch.scanned.toLocaleString() }) }}
-        </span>
-        <span v-else-if="folderSearch.state === 'stopped'">
-          <span class="file-browser-status-bar__separator">·</span>
-          {{ t('fileBrowser.folderSearch.stopped') }}
-        </span>
-        <Button
-          v-if="folderSearch.state === 'paused'"
-          variant="ghost"
-          size="sm"
-          class="file-browser-status-bar__button"
-          @click="emit('loadMoreResults')"
-        >
-          {{ t('fileBrowser.folderSearch.loadMore') }}
-        </Button>
-      </template>
-      <template v-else>
+      <template v-else-if="!folderSearch">
         <span v-if="isFiltered">
           {{ t('fileBrowser.showingFiltered', { hidden: hiddenCount, total: totalCount }) }}
         </span>
