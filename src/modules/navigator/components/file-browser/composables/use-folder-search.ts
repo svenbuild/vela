@@ -156,7 +156,9 @@ export function useFolderSearch(options: {
       }
 
       for (const entry of batch.entries) {
-        if (!matches || matches(entry)) {
+        // A folder size may still be calculated: the folder stays, and the list filter, which
+        // updates with the sizes, decides whether it shows.
+        if (!matches || matches(entry) || (entry.is_dir && parsed.property === 'size')) {
           found.push(entry);
         }
       }

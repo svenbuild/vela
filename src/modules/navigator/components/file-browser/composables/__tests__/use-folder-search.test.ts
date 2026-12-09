@@ -266,12 +266,17 @@ describe('useFolderSearch', () => {
 
     expect(startCalls()[0][1]).toMatchObject({ query: null });
     channels[0].onmessage({
-      entries: [file('small', 10), file('big', 5000)],
-      scanned: 2,
+      entries: [file('small', 10), file('big', 5000), {
+        ...file('folder'),
+        is_file: false,
+        is_dir: true,
+      }],
+      scanned: 3,
       done: true,
     });
 
-    expect(search.results.value?.entries.map(entry => entry.name)).toEqual(['big']);
+    // A folder's size may come later; the list filter decides then.
+    expect(search.results.value?.entries.map(entry => entry.name)).toEqual(['big', 'folder']);
   });
 
   it('ends and clears the results when the toggle goes off or the text is cleared', async () => {
