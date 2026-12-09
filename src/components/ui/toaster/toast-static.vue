@@ -135,6 +135,7 @@ const pathsTitle = computed(() => {
 
 .vela-ui-toast-static__header {
   min-width: 0;
+
   /* Auto basis: the fit-content toast counts the whole title and grows before the title wraps. */
   flex: 1 1 auto;
 }
