@@ -1167,8 +1167,8 @@
     "goUp": "Subir",
     "goHome": "Início",
     "refresh": "Atualizar",
-    "quickSearch": "Pesquisa rápida",
-    "searchThisDirectory": "Pesquisar neste diretório...",
+    "filterFolder": "Filtrar {name}",
+    "filterIncludeSubfolders": "Incluir subpastas",
     "quickSearchFilterByColumn": "Pesquisar na coluna",
     "quickSearchPropertyTooltip": {
       "name": "Pesquisar apenas no nome e na extensão (não no caminho da pasta).",
@@ -1577,7 +1577,6 @@
       "network": "Rede",
       "trash": "Lixeira"
     },
-    "searchFolder": "Pesquisar em {name}",
     "details": "Detalhes",
     "home": {
       "recentFiles": "Arquivos recentes",

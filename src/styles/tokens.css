@@ -159,8 +159,6 @@
   --vela-grid-dot: 1px;            /* dot radius of that grid */
   --vela-select-indent: 2rem;      /* room for the check mark in menu items */
   --vela-toolbar-address-min: 140px;
-  --vela-toolbar-actions-min: 120px;
-  --vela-toolbar-actions-width: 200px;
   --vela-page-gutter: 64px;        /* side padding of placeholder pages */
   --vela-preview-height: 220px;    /* preview in the details pane */
   --vela-properties-min-width: 200px;

@@ -8,7 +8,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { defineComponent, nextTick } from 'vue';
+import { defineComponent, nextTick, ref } from 'vue';
 import {
   afterEach,
   describe,
@@ -20,7 +20,9 @@ import {
   isFileBrowserFilterOpeningKey,
   isFileBrowserFilterTypingInProgress,
   useFileBrowserFilter,
+  watchFilterFirstMatch,
 } from '../use-file-browser-filter';
+import type { DirEntry } from '@/types/dir-entry';
 
 function createDismissalLayerStore() {
   return {
@@ -150,5 +152,51 @@ describe('useFileBrowserFilter', () => {
 
     expect(filter.isFilterOpen.value).toBe(false);
     expect(filter.filterQuery.value).toBe('');
+  });
+});
+
+describe('watchFilterFirstMatch', () => {
+  function entry(name: string) {
+    return {
+      name,
+      path: `/d/${name}`,
+    } as DirEntry;
+  }
+
+  function createHarness() {
+    const filterQuery = ref('');
+    const entries = ref<DirEntry[]>([entry('Bilder'), entry('cherry')]);
+    const selectFirstMatch = vi.fn();
+    watchFilterFirstMatch({
+      filterQuery,
+      entries,
+      hasPendingFocusRequest: () => false,
+      selectFirstMatch,
+    });
+    return {
+      filterQuery,
+      entries,
+      selectFirstMatch,
+    };
+  }
+
+  it('selects the first match when the filter text changes', async () => {
+    const { filterQuery, selectFirstMatch } = createHarness();
+    filterQuery.value = 'e';
+    await nextTick();
+
+    expect(selectFirstMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the selection when the list changes under the same text', async () => {
+    const { filterQuery, entries, selectFirstMatch } = createHarness();
+    filterQuery.value = 'e';
+    await nextTick();
+
+    // A rename (cherry -> cherry2) or a file added outside the app changes the list.
+    entries.value = [entry('Bilder'), entry('cherry2'), entry('elderberry')];
+    await nextTick();
+
+    expect(selectFirstMatch).toHaveBeenCalledTimes(1);
   });
 });

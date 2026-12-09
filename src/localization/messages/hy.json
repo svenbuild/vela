@@ -1202,8 +1202,8 @@
     "goUp": "Գնալ վերև",
     "goHome": "Գնալ գլխավոր էջ",
     "refresh": "Թարմացնել",
-    "quickSearch": "Արագ որոնում",
-    "searchThisDirectory": "Որոնել այս պանակում․․․",
+    "filterFolder": "Զտել {name}",
+    "filterIncludeSubfolders": "Ներառել ենթաթղթապանակները",
     "quickSearchFilterByColumn": "Որոնել սյունակում",
     "quickSearchPropertyTooltip": {
       "name": "Որոնել միայն անունով և ընդլայնմամբ (ոչ թե պանակի ուղով):",
@@ -1577,7 +1577,6 @@
       "network": "Ցանց",
       "trash": "Աղբարկղ"
     },
-    "searchFolder": "Որոնել {name}-ում",
     "details": "Մանրամասներ",
     "home": {
       "recentFiles": "Վերջին ֆայլերը",

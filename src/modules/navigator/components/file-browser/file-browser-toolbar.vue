@@ -4,7 +4,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { getPathDisplayName } from '@/utils/normalize-path';
 import FileBrowserToolbarAddressBar from './file-browser-toolbar-address-bar.vue';
 import FileBrowserToolbarNavButtons from './file-browser-toolbar-nav-buttons.vue';
 import FileBrowserToolbarFilter from './file-browser-toolbar-filter.vue';
@@ -13,13 +12,11 @@ import FileBrowserPaneOptionsMenu from './file-browser-pane-options-menu.vue';
 
 withDefaults(defineProps<{
   pathInput: string;
-  filterQuery: string;
   canGoBack: boolean;
   canGoForward: boolean;
   canGoUp: boolean;
   isLoading: boolean;
   isFilterOpen: boolean;
-  focusFilterInput: boolean;
   isSplitView?: boolean;
   folderActionsPath?: string;
 }>(), {
@@ -29,8 +26,7 @@ withDefaults(defineProps<{
 
 const emit = defineEmits<{
   (event: 'update:pathInput', value: string): void;
-  (event: 'update:filterQuery', value: string): void;
-  (event: 'update:isFilterOpen', value: boolean): void;
+  (event: 'openFilter'): void;
   (event: 'goBack'): void;
   (event: 'goForward'): void;
   (event: 'goUp'): void;
@@ -42,7 +38,6 @@ const emit = defineEmits<{
   (event: 'openAddressEditor'): void;
   (event: 'createNewDirectory'): void;
   (event: 'createNewFile'): void;
-  (event: 'filterInputFocused'): void;
 }>();
 
 function handleAddressBarNavigate(path: string) {
@@ -87,13 +82,8 @@ function handleAddressBarNavigate(path: string) {
           @create-new-file="emit('createNewFile')"
         />
         <FileBrowserToolbarFilter
-          :filter-query="filterQuery"
           :is-filter-open="isFilterOpen"
-          :focus-input="focusFilterInput"
-          :folder-name="getPathDisplayName(pathInput) || pathInput"
-          @update:filter-query="emit('update:filterQuery', $event)"
-          @update:is-filter-open="emit('update:isFilterOpen', $event)"
-          @filter-input-focused="emit('filterInputFocused')"
+          @open-filter="emit('openFilter')"
         />
         <FileBrowserPaneOptionsMenu
           v-if="folderActionsPath !== undefined"
@@ -127,8 +117,7 @@ function handleAddressBarNavigate(path: string) {
 
 .file-browser-toolbar__actions {
   display: flex;
-  min-width: var(--vela-toolbar-actions-min);
-  flex: 0 1 var(--vela-toolbar-actions-width);
+  flex: 0 0 auto;
   align-items: center;
   margin-inline-start: var(--vela-space-2);
 }

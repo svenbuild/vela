@@ -1168,8 +1168,8 @@
     "goUp": "Lên trên",
     "goHome": "Trang chủ",
     "refresh": "Làm mới",
-    "quickSearch": "Tìm kiếm nhanh",
-    "searchThisDirectory": "Tìm trong thư mục này...",
+    "filterFolder": "Lọc {name}",
+    "filterIncludeSubfolders": "Bao gồm thư mục con",
     "quickSearchFilterByColumn": "Tìm trong cột",
     "quickSearchPropertyTooltip": {
       "name": "Chỉ tìm trong tên và phần mở rộng (không phải đường dẫn thư mục).",
@@ -1577,7 +1577,6 @@
       "network": "Mạng",
       "trash": "Thùng rác"
     },
-    "searchFolder": "Tìm trong {name}",
     "details": "Chi tiết",
     "home": {
       "recentFiles": "Tệp gần đây",

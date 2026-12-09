@@ -1168,8 +1168,8 @@
     "goUp": "上へ",
     "goHome": "ホーム",
     "refresh": "更新",
-    "quickSearch": "クイック検索",
-    "searchThisDirectory": "このディレクトリを検索...",
+    "filterFolder": "{name} を絞り込む",
+    "filterIncludeSubfolders": "サブフォルダーを含める",
     "quickSearchFilterByColumn": "列で検索",
     "quickSearchPropertyTooltip": {
       "name": "名前と拡張子のみを検索します（フォルダーのパスは含みません）。",
@@ -1577,7 +1577,6 @@
       "network": "ネットワーク",
       "trash": "ごみ箱"
     },
-    "searchFolder": "{name} を検索",
     "details": "詳細",
     "home": {
       "recentFiles": "最近使ったファイル",

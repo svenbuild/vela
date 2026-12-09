@@ -1211,8 +1211,8 @@
     "goUp": "Go up",
     "goHome": "Go home",
     "refresh": "Refresh",
-    "quickSearch": "Quick search",
-    "searchThisDirectory": "Search this directory...",
+    "filterFolder": "Filter {name}",
+    "filterIncludeSubfolders": "Include subfolders",
     "quickSearchFilterByColumn": "Search in column",
     "quickSearchPropertyTooltip": {
       "name": "Search only in the name and extension (not the folder path).",
@@ -1586,7 +1586,6 @@
       "network": "Network",
       "trash": "Trash"
     },
-    "searchFolder": "Search {name}",
     "details": "Details",
     "home": {
       "recentFiles": "Recent files",

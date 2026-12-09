@@ -16,12 +16,12 @@ export function hasBlockingDismissalLayersForNavigatorShortcuts(): boolean {
   return false;
 }
 
-// The folder filter popover and tooltips (also dismissable layers in Reka) do not block keys.
+// Tooltips (also dismissable layers in Reka) do not block keys.
 export function hasBlockingRekaDismissableLayersForNavigatorShortcuts(): boolean {
   const nodes = document.querySelectorAll('[data-dismissable-layer]');
 
   for (const node of nodes) {
-    if (!node.closest('[data-file-browser-toolbar-filter-popover]') && !node.querySelector('[role="tooltip"]')) {
+    if (!node.querySelector('[role="tooltip"]')) {
       return true;
     }
   }

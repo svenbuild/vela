@@ -22,7 +22,7 @@ import type { Tab } from '@/types/workspaces';
 import { useFileBrowserNavigation } from './use-file-browser-navigation';
 import { useFileBrowserSelection } from './use-file-browser-selection';
 import { useFileBrowserEntries } from './use-file-browser-entries';
-import { useFileBrowserFilter } from './use-file-browser-filter';
+import { useFileBrowserFilter, watchFilterFirstMatch } from './use-file-browser-filter';
 import { useFileBrowserTypeahead } from './use-file-browser-typeahead';
 import { useFileBrowserFocus } from './use-file-browser-focus';
 import { useFileBrowserDialogs } from './use-file-browser-dialogs';
@@ -109,6 +109,7 @@ interface DataSource {
   openFiles: (paths: string[]) => Promise<void>;
   silentRefresh: (directorySignalBefore?: readonly string[] | null) => void;
   filterQuery: Ref<string>;
+  includeSubfolders: Ref<boolean>;
   isFilterOpen: Ref<boolean>;
   shouldFocusFilterInput: Ref<boolean>;
   toggleFilter: () => void;
@@ -210,6 +211,7 @@ function setupNavigationDataSource(
     openFiles: navigation.openFiles,
     silentRefresh: navigation.silentRefresh,
     filterQuery: filter.filterQuery,
+    includeSubfolders: filter.includeSubfolders,
     isFilterOpen: filter.isFilterOpen,
     shouldFocusFilterInput: filter.shouldFocusFilterInput,
     toggleFilter: filter.toggleFilter,
@@ -282,6 +284,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
       globalSearchStore.search();
     },
     filterQuery: ref(''),
+    includeSubfolders: ref(false),
     isFilterOpen: ref(false),
     shouldFocusFilterInput: ref(false),
     toggleFilter: () => {},
@@ -691,22 +694,11 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     await virtualLayout.scrollToPath(firstEntry.path);
   }
 
-  watch([dataSource.filterQuery, visualEntries], ([filterQuery, entries], _oldValue, onCleanup) => {
-    let isCancelled = false;
-
-    onCleanup(() => {
-      isCancelled = true;
-    });
-
-    if (!filterQuery.trim()) {
-      return;
-    }
-
-    if (selection.pendingFocusRequest.value != null) {
-      return;
-    }
-
-    applyFilteredFirstEntrySelection(entries, () => isCancelled);
+  watchFilterFirstMatch({
+    filterQuery: dataSource.filterQuery,
+    entries: visualEntries,
+    hasPendingFocusRequest: () => selection.pendingFocusRequest.value != null,
+    selectFirstMatch: applyFilteredFirstEntrySelection,
   });
 
   if (!isExternalMode) {
@@ -748,6 +740,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     openFile: dataSource.openFile,
 
     filterQuery: dataSource.filterQuery,
+    includeSubfolders: dataSource.includeSubfolders,
     isFilterOpen: dataSource.isFilterOpen,
     shouldFocusFilterInput: dataSource.shouldFocusFilterInput,
     toggleFilter: dataSource.toggleFilter,

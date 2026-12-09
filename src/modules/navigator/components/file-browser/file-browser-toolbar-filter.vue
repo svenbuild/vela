@@ -4,350 +4,62 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
-import type { ComponentPublicInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip';
 import { ContextMenuShortcut } from '@/components/ui/context-menu';
-import { SearchIcon, XIcon, ChevronDownIcon } from '@lucide/vue';
+import { SearchIcon } from '@lucide/vue';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
-import {
-  QUICK_SEARCH_PROPERTY_KEYS,
-  parseQuickSearchQuery,
-  toggleQuickSearchPropertyInQuery,
-  type QuickSearchProperty,
-} from '@/modules/navigator/components/file-browser/utils/file-browser-quick-search-query';
-import { useIsSmallScreen } from '@/composables/use-responsive-query';
 
-const props = defineProps<{
-  filterQuery: string;
+defineProps<{
   isFilterOpen: boolean;
-  focusInput: boolean;
-  folderName?: string;
 }>();
 
 const emit = defineEmits<{
-  (event: 'update:filterQuery', value: string): void;
-  (event: 'update:isFilterOpen', value: boolean): void;
-  (event: 'filterInputFocused'): void;
+  (event: 'openFilter'): void;
 }>();
 
 const { t } = useI18n();
 const shortcutsStore = useShortcutsStore();
-
-const filterInputRef = ref<InstanceType<typeof Input> | null>(null);
-const filterTriggerRef = ref<HTMLElement | ComponentPublicInstance | null>(null);
-const isPropertyPanelOpen = ref(false);
-const shouldFocusOnButtonOpen = ref(false);
-const isSmallScreen = useIsSmallScreen();
-
-const activeProperty = computed(() => parseQuickSearchQuery(props.filterQuery.trim()).property);
-const quickSearchPopoverSide = computed<'bottom' | 'left'>(() => isSmallScreen.value ? 'bottom' : 'left');
-
-watch(() => [props.isFilterOpen, props.focusInput] as const, async ([open, focusInput]) => {
-  if (!open) {
-    isPropertyPanelOpen.value = false;
-    shouldFocusOnButtonOpen.value = false;
-    return;
-  }
-
-  if (focusInput || shouldFocusOnButtonOpen.value) {
-    await nextTick();
-    filterInputRef.value?.$el?.focus();
-    shouldFocusOnButtonOpen.value = false;
-    emit('filterInputFocused');
-  }
-});
-
-const propertyLabelKeys: Record<QuickSearchProperty, string> = {
-  name: 'fileBrowser.name',
-  size: 'fileBrowser.size',
-  items: 'fileBrowser.items',
-  modified: 'fileBrowser.modified',
-  created: 'created',
-  accessed: 'accessed',
-  path: 'path',
-  mime: 'type',
-};
-
-function labelForProperty(property: QuickSearchProperty): string {
-  return t(propertyLabelKeys[property]);
-}
-
-function tooltipForProperty(property: QuickSearchProperty): string {
-  return t(`fileBrowser.quickSearchPropertyTooltip.${property}`);
-}
-
-function handleFilterAutoFocus(event: Event) {
-  event.preventDefault();
-}
-
-function clearFilter() {
-  emit('update:filterQuery', '');
-  isPropertyPanelOpen.value = false;
-}
-
-function handleFilterQueryUpdate(value: string | number | undefined) {
-  emit('update:filterQuery', String(value ?? ''));
-}
-
-function handleFilterButtonClick() {
-  if (!props.isFilterOpen) {
-    shouldFocusOnButtonOpen.value = true;
-  }
-}
-
-function getFilterTriggerElement(): HTMLElement | null {
-  const refValue = filterTriggerRef.value;
-  if (!refValue) return null;
-  if (refValue instanceof HTMLElement) return refValue;
-  return (refValue as ComponentPublicInstance).$el as HTMLElement;
-}
-
-function handleFilterInteractOutside(event: Event) {
-  const customEvent = event as CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>;
-  const target = customEvent.detail?.originalEvent?.target as Node | undefined;
-  const triggerEl = getFilterTriggerElement();
-  const isTriggerClick = triggerEl && target && triggerEl.contains(target);
-
-  if (isTriggerClick) {
-    event.preventDefault();
-    return;
-  }
-
-  if (!props.filterQuery) {
-    emit('update:isFilterOpen', false);
-  }
-  else {
-    event.preventDefault();
-  }
-}
-
-function togglePropertyPanel() {
-  isPropertyPanelOpen.value = !isPropertyPanelOpen.value;
-}
-
-function selectProperty(property: QuickSearchProperty) {
-  emit('update:filterQuery', toggleQuickSearchPropertyInQuery(props.filterQuery, property));
-}
 </script>
 
 <template>
   <Tooltip>
-    <Popover
-      :open="isFilterOpen"
-      :modal="false"
-      @update:open="emit('update:isFilterOpen', $event)"
-    >
-      <TooltipTrigger as-child>
-        <PopoverTrigger as-child>
-          <button
-            ref="filterTriggerRef"
-            type="button"
-            class="file-browser-toolbar-filter__button"
-            :class="{ 'file-browser-toolbar-filter__button--active': filterQuery }"
-            @click="handleFilterButtonClick"
-          >
-            <SearchIcon class="vela-icon" />
-            <span class="file-browser-toolbar-filter__label">
-              {{ filterQuery || t('vela.searchFolder', { name: props.folderName || '' }) }}
-            </span>
-          </button>
-        </PopoverTrigger>
-      </TooltipTrigger>
-      <TooltipContent>
-        <div class="file-browser-toolbar-filter__tooltip-row">
-          {{ t('fileBrowser.quickSearch') }}
-          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('toggleFilter') }}</ContextMenuShortcut>
-        </div>
-      </TooltipContent>
-      <PopoverContent
-        data-file-browser-toolbar-filter-popover
-        :side="quickSearchPopoverSide"
-        :align="'center'"
-        class="file-browser-toolbar-filter__popover"
-        @open-auto-focus="handleFilterAutoFocus"
-        @close-auto-focus.prevent
-        @interact-outside="handleFilterInteractOutside"
+    <TooltipTrigger as-child>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="file-browser-toolbar-filter"
+        :class="{ 'file-browser-toolbar-filter--active': isFilterOpen }"
+        :aria-label="t('filter.filter')"
+        @click="emit('openFilter')"
       >
-        <div class="file-browser-toolbar-filter__field-row">
-          <Input
-            ref="filterInputRef"
-            :model-value="filterQuery"
-            :placeholder="t('fileBrowser.searchThisDirectory')"
-            class="file-browser-toolbar-filter__input"
-            @update:model-value="handleFilterQueryUpdate"
-          />
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                class="file-browser-toolbar-filter__suffix-btn"
-                :class="{
-                  'file-browser-toolbar-filter__suffix-btn--active': isPropertyPanelOpen,
-                }"
-                :aria-expanded="isPropertyPanelOpen"
-                :aria-label="t('fileBrowser.quickSearchFilterByColumn')"
-                @click="togglePropertyPanel"
-              >
-                <ChevronDownIcon
-                  class="file-browser-toolbar-filter__chevron"
-                  :class="{ 'file-browser-toolbar-filter__chevron--open': isPropertyPanelOpen }"
-                  :size="16"
-                />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {{ t('fileBrowser.quickSearchFilterByColumn') }}
-            </TooltipContent>
-          </Tooltip>
-          <Button
-            v-if="filterQuery"
-            variant="ghost"
-            size="icon"
-            class="file-browser-toolbar-filter__suffix-btn"
-            @click="clearFilter"
-          >
-            <XIcon :size="14" />
-          </Button>
-        </div>
-        <div
-          v-show="isPropertyPanelOpen"
-          class="file-browser-toolbar-filter__property-panel"
-          role="group"
-          :aria-label="t('fileBrowser.quickSearchFilterByColumn')"
-        >
-          <div class="file-browser-toolbar-filter__property-panel-title">
-            {{ t('fileBrowser.quickSearchFilterByColumn') }}
-          </div>
-          <div class="file-browser-toolbar-filter__property-toggles">
-            <Tooltip
-              v-for="property in QUICK_SEARCH_PROPERTY_KEYS"
-              :key="property"
-            >
-              <TooltipTrigger as-child>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  :class="[
-                    'file-browser-toolbar-filter__property-toggle',
-                    { 'file-browser-toolbar-filter__property-toggle--active': activeProperty === property },
-                  ]"
-                  @click="selectProperty(property)"
-                >
-                  {{ labelForProperty(property) }}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent
-                side="top"
-                class="file-browser-toolbar-filter__property-tooltip"
-              >
-                {{ tooltipForProperty(property) }}
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        </div>
-      </PopoverContent>
-    </Popover>
+        <SearchIcon class="vela-icon" />
+      </Button>
+    </TooltipTrigger>
+    <TooltipContent>
+      <div class="file-browser-toolbar-filter__tooltip-row">
+        {{ t('filter.filter') }}
+        <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('toggleFilter') }}</ContextMenuShortcut>
+      </div>
+    </TooltipContent>
   </Tooltip>
 </template>
 
 <style scoped>
-.file-browser-toolbar-filter__button {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  height: var(--vela-control);
-  align-items: center;
-  padding: 0 var(--vela-space-5);
-  border: none;
-  border-radius: var(--vela-r-pill);
-  background-color: var(--vela-s2);
-  color: var(--vela-grey);
-  font-size: var(--vela-text-md);
-  gap: var(--vela-space-4);
-}
-
-.file-browser-toolbar-filter__button:hover,
-.file-browser-toolbar-filter__button[data-state="open"] {
-  background-color: var(--vela-s3);
-}
-
-.file-browser-toolbar-filter__button--active {
-  color: var(--vela-fg);
-}
-
-.file-browser-toolbar-filter__label {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-browser-toolbar-filter__field-row {
-  display: flex;
-  align-items: center;
-  gap: var(--vela-space-3);
-}
-
-.file-browser-toolbar-filter__input {
-  min-width: 0;
-  height: var(--vela-control);
-  flex: 1 1 auto;
-}
-
-.file-browser-toolbar-filter__suffix-btn {
+.file-browser-toolbar-filter {
   width: var(--vela-control);
   height: var(--vela-control);
   flex-shrink: 0;
 }
 
-.file-browser-toolbar-filter__suffix-btn--active {
+.file-browser-toolbar-filter--active {
   background-color: var(--vela-s2);
-}
-
-.file-browser-toolbar-filter__chevron {
-  transition: transform var(--vela-dur) var(--vela-ease);
-}
-
-.file-browser-toolbar-filter__chevron--open {
-  transform: rotate(180deg);
-}
-
-.file-browser-toolbar-filter__property-panel {
-  padding: var(--vela-space-2);
-  border-top: var(--vela-border) solid var(--vela-line);
-  margin-top: var(--vela-space-2);
-}
-
-.file-browser-toolbar-filter__property-panel-title {
-  margin-bottom: var(--vela-space-4);
-  color: var(--vela-grey);
-  font: var(--vela-label) var(--vela-font-mono);
-  letter-spacing: var(--vela-label-track);
-  text-transform: uppercase;
-}
-
-.file-browser-toolbar-filter__property-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--vela-space-3);
-}
-
-.file-browser-toolbar-filter__property-toggle--active,
-.file-browser-toolbar-filter__property-toggle--active:hover {
-  background-color: var(--vela-fg);
-  color: var(--vela-ink);
 }
 
 .file-browser-toolbar-filter__tooltip-row {
@@ -355,17 +67,5 @@ function selectProperty(property: QuickSearchProperty) {
   align-items: center;
   justify-content: space-between;
   gap: var(--vela-space-5);
-}
-</style>
-
-<style>
-.file-browser-toolbar-filter__popover.vela-ui-popover-content {
-  width: min(340px, calc(100vw - 32px));
-  padding: var(--vela-space-3);
-}
-
-.file-browser-toolbar-filter__property-tooltip.vela-ui-tooltip-content {
-  max-width: 18rem;
-  line-height: 1.35;
 }
 </style>

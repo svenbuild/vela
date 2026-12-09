@@ -10,13 +10,14 @@ import type { Tab } from '@/types/workspaces';
 import type { NavigatorViewMode } from '@/types/user-settings';
 import { getScrollRestorationKey } from '@/stores/runtime/scroll-restoration';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { canonicalizePath } from '@/utils/normalize-path';
+import { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
 import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
 import { useFileBrowser } from './composables/use-file-browser';
 import { useOpenCopiedPath } from './composables/use-open-copied-path';
 import { provideFileBrowserContext } from './composables/use-file-browser-context';
 import FileBrowserContent from './file-browser-content.vue';
 import FileBrowserToolbar from './file-browser-toolbar.vue';
+import FileBrowserFilterBar from './file-browser-filter-bar.vue';
 import FileBrowserStatusBar from './file-browser-status-bar.vue';
 import FileBrowserTypeaheadHint from './file-browser-typeahead-hint.vue';
 import { useExternalClipboardContext } from '@/modules/navigator/components/clipboard-toolbar/external-clipboard-context';
@@ -263,10 +264,25 @@ provideFileBrowserContext({
     fb.showConflictDialog('copy', loadConflicts, describeError),
 });
 
+// Hands the keyboard from the filter bar to the list: the selected entry, else the first one.
+function focusSelectedEntry() {
+  const root = fileBrowserRef.value;
+  const entry = root?.querySelector<HTMLElement>('[data-entry-path][data-selected]')
+    ?? root?.querySelector<HTMLElement>('[data-entry-path]');
+
+  if (entry) {
+    entry.focus({ preventScroll: true });
+  }
+  else {
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+}
+
 defineExpose({
   rootElement: fileBrowserRef,
   isFilterOpen: fb.isFilterOpen,
   filterQuery: fb.filterQuery,
+  includeSubfolders: fb.includeSubfolders,
   typeaheadQuery: fb.typeaheadQuery,
   currentPath: fb.currentPath,
   selectedEntries: fb.selectedEntries,
@@ -319,9 +335,7 @@ defineExpose({
     <FileBrowserToolbar
       v-if="!hideToolbar"
       v-model:path-input="fb.pathInput.value"
-      v-model:filter-query="fb.filterQuery.value"
-      v-model:is-filter-open="fb.isFilterOpen.value"
-      :focus-filter-input="fb.shouldFocusFilterInput.value"
+      :is-filter-open="fb.isFilterOpen.value"
       :can-go-back="fb.canGoBack.value"
       :can-go-forward="fb.canGoForward.value"
       :can-go-up="!!fb.parentPath.value"
@@ -339,6 +353,16 @@ defineExpose({
       @open-address-editor="openAddressBarEditor('path')"
       @create-new-directory="fb.openNewItemDialog('directory')"
       @create-new-file="fb.openNewItemDialog('file')"
+      @open-filter="fb.focusFilter"
+    />
+    <FileBrowserFilterBar
+      v-if="fb.isFilterOpen.value"
+      v-model:filter-query="fb.filterQuery.value"
+      v-model:include-subfolders="fb.includeSubfolders.value"
+      :focus-input="fb.shouldFocusFilterInput.value"
+      :folder-name="getPathDisplayName(fb.currentPath.value) || fb.currentPath.value"
+      @close="fb.closeFilter"
+      @focus-list="focusSelectedEntry"
       @filter-input-focused="fb.clearFilterInputFocusRequest"
     />
     <AddressBarEditorDialog
