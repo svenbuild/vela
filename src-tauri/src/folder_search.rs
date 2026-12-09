@@ -70,26 +70,21 @@ static SEARCHES: LazyLock<Mutex<HashMap<String, Arc<Search>>>> =
 /// matches, so the frontend sees progress on long stretches without results.
 struct Batcher<'a, F: FnMut(FolderSearchBatch) -> bool> {
     search: &'a Search,
-    /// The lowercase text a name must contain; `None` sends every entry.
-    query: Option<String>,
     send: F,
     entries: Vec<DirEntry>,
     scanned: u64,
     last_sent: Instant,
+    /// Whether a match went out already; the first one is sent at once.
+    sent_entries: bool,
 }
 
 impl<F: FnMut(FolderSearchBatch) -> bool> Batcher<'_, F> {
-    fn matches(&self, name: &str) -> bool {
-        self.query
-            .as_ref()
-            .is_none_or(|query| name.to_lowercase().contains(query.as_str()))
-    }
-
     /// Counts one entry and sends what is due; on pause everything found so far goes out.
     fn add(&mut self, entry: Option<DirEntry>) {
         self.scanned += 1;
         self.entries.extend(entry);
         if self.entries.len() >= BATCH_SIZE
+            || (self.entries.len() == 1 && !self.sent_entries)
             || self.last_sent.elapsed() >= BATCH_INTERVAL
             || self.search.paused.load(Ordering::SeqCst)
         {
@@ -99,6 +94,7 @@ impl<F: FnMut(FolderSearchBatch) -> bool> Batcher<'_, F> {
 
     fn flush(&mut self, done: bool) {
         self.last_sent = Instant::now();
+        self.sent_entries |= !self.entries.is_empty();
         let batch = FolderSearchBatch {
             entries: std::mem::take(&mut self.entries),
             scanned: self.scanned,
@@ -114,13 +110,15 @@ impl<F: FnMut(FolderSearchBatch) -> bool> Batcher<'_, F> {
 /// before a pause, so a paused worker never blocks the others or a cancel.
 fn add_entry<F: FnMut(FolderSearchBatch) -> bool>(
     batcher: &Mutex<Batcher<'_, F>>,
+    query: Option<&str>,
     name: &str,
     entry: impl FnOnce() -> Option<DirEntry>,
 ) {
+    let matches = query.is_none_or(|query| name.to_lowercase().contains(query));
+    let matched = if matches { entry() } else { None };
     let Ok(mut locked) = batcher.lock() else {
         return;
     };
-    let matched = if locked.matches(name) { entry() } else { None };
     locked.add(matched);
     let search = locked.search;
     drop(locked);
@@ -139,17 +137,19 @@ pub(crate) fn run_search(
     search: &Search,
     send: impl FnMut(FolderSearchBatch) -> bool + Send,
 ) {
+    let query = query.map(str::to_lowercase);
+    let query = query.as_deref();
     let batcher = Mutex::new(Batcher {
         search,
-        query: query.map(str::to_lowercase),
         send,
         entries: Vec::new(),
         scanned: 0,
         last_sent: Instant::now(),
+        sent_entries: false,
     });
     let in_archive = crate::archive::browse::walk_folder(root, &search.cancelled, |entry| {
         let name = entry.name.clone();
-        add_entry(&batcher, &name, || Some(entry));
+        add_entry(&batcher, query, &name, || Some(entry));
     })
     .unwrap_or(false);
 
@@ -161,7 +161,9 @@ pub(crate) fn run_search(
             keep,
             |path| {
                 let name = path.file_name().unwrap_or_default().to_string_lossy();
-                add_entry(&batcher, &name, || read_basic_entry(path, item_counts));
+                add_entry(&batcher, query, &name, || {
+                    read_basic_entry(path, item_counts)
+                });
             },
         );
     }
