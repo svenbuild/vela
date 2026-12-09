@@ -102,6 +102,16 @@ describe('filter bar', () => {
     bar.unmount();
   });
 
+  it('hands the focus back to the input after a click on This PC', async () => {
+    const bar = mountBar('hosts');
+    const button = bar.find('[aria-label="fileBrowser.filterThisPc"]');
+    (button.element as HTMLElement).focus();
+    await button.trigger('click');
+
+    expect(document.activeElement).toBe(bar.find('input').element);
+    bar.unmount();
+  });
+
   it('switches This PC, which includes the subfolders', async () => {
     const bar = mountBar('rep');
     await bar.find('[aria-label="fileBrowser.filterThisPc"]').trigger('click');
