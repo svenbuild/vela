@@ -436,7 +436,8 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   const linkMetadata = useFileBrowserLinkMetadata({
     enabled: !isExternalMode,
     currentPath: dataSource.currentPath,
-    directoryEntries: computed(() => dataSource.dirContents.value?.entries ?? []),
+    // Sorting by count also covers subfolder search results.
+    directoryEntries: computed(() => (dataSource.folderSearch?.results.value ?? dataSource.dirContents.value)?.entries ?? []),
     visibleRows: virtualLayout.visibleRows,
     layout,
   });

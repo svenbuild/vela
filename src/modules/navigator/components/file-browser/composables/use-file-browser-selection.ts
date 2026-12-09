@@ -51,7 +51,7 @@ import {
   normalizePathForComparison,
   remapDirEntry,
 } from '@/utils/file-operation-paths';
-import { getRenameConflictError } from '@/utils/rename-conflict';
+import { getRenameConflictError, getSiblingNames } from '@/utils/rename-conflict';
 import { useFileBrowserClickSelection } from '@/modules/navigator/components/file-browser/composables/use-file-browser-click-selection';
 import { blurFocusedDirEntry } from '@/modules/navigator/utils/blur-focused-dir-entry';
 import { createIndexedFileName, safeFileNameFromUrl } from '@/utils/remote-file';
@@ -776,10 +776,10 @@ export function useFileBrowserSelection(
     }
 
     const conflictError = getRenameConflictError(
-      entriesRef.value.map(directoryEntry => directoryEntry.name),
+      getSiblingNames(entriesRef.value, entry.path),
       entry.name,
       trimmedName,
-      currentPathRef.value,
+      getParentDirectory(entry.path),
     );
 
     if (conflictError) {
