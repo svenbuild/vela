@@ -57,6 +57,7 @@ function createHarness(options: {
           selected = match;
         },
         isKeyForThisList: () => ownsKeys.value,
+        rootElement: () => null,
         currentPath,
         dismissalLayerStore,
       });
@@ -247,5 +248,15 @@ describe('useFileBrowserTypeahead', () => {
     } as KeyboardEventInit);
     window.dispatchEvent(altGr);
     expect(harness.typeahead.typeaheadQuery.value).toBe('a@');
+  });
+
+  it('clears its text on a click outside the list', () => {
+    const harness = createHarness({ selected: 'alpha.txt' });
+    mountedWrapper = harness.wrapper;
+
+    type(['r']);
+    window.dispatchEvent(new Event('pointerdown'));
+
+    expect(harness.typeahead.typeaheadQuery.value).toBe('');
   });
 });

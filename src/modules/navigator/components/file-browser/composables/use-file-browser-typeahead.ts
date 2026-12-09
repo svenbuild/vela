@@ -50,6 +50,7 @@ export function useFileBrowserTypeahead(options: {
   currentEntry: () => DirEntry | null;
   selectEntry: (entry: DirEntry) => void;
   isKeyForThisList: () => boolean;
+  rootElement: () => HTMLElement | null;
   currentPath: Ref<string>;
   dismissalLayerStore: DismissalLayerStore;
 }) {
@@ -147,12 +148,22 @@ export function useFileBrowserTypeahead(options: {
   watch(options.currentPath, clearTypeahead);
   watch(options.isEnabled, clearTypeahead);
 
+  // A click elsewhere (another pane, a control) ends the typed text, so the next Space or key
+  // goes where the user now is.
+  function handlePointerDown(event: PointerEvent) {
+    if (typeaheadQuery.value && !options.rootElement()?.contains(event.target as Node)) {
+      clearTypeahead();
+    }
+  }
+
   onMounted(() => {
     window.addEventListener('keydown', handleKeydown);
+    window.addEventListener('pointerdown', handlePointerDown, true);
   });
 
   onUnmounted(() => {
     window.removeEventListener('keydown', handleKeydown);
+    window.removeEventListener('pointerdown', handlePointerDown, true);
     clearTypeahead();
 
     if (dismissalLayerId) {

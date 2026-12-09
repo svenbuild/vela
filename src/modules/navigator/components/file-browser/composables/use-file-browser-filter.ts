@@ -91,7 +91,7 @@ export function useFileBrowserFilter(options: {
 
   function hasBlockingDismissalLayers(): boolean {
     for (const layer of options.dismissalLayerStore.layers.values()) {
-      if (layer.type !== 'filter') {
+      if (layer.type !== 'filter' && layer.type !== 'typeahead') {
         return true;
       }
     }

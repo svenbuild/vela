@@ -660,6 +660,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
       options.componentRef.value,
       !isExternalMode && (options.isActivePane?.() ?? (options.isDefaultPane ?? true)),
     ),
+    rootElement: () => options.componentRef.value,
     currentPath: dataSource.currentPath,
     dismissalLayerStore: useDismissalLayerStore(),
   });

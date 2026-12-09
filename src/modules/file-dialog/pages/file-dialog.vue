@@ -48,6 +48,7 @@ import {
   isExtendSelectionShortcutEvent,
   isNavigatorNavigationControlFocused,
 } from '@/modules/navigator/utils/navigator-shortcut-guards';
+import { isFileListTypingBlocked } from '@/modules/navigator/components/file-browser/utils/file-browser-key-target';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -186,8 +187,13 @@ function navigatePane(
 }
 
 function handleEscape(): boolean {
-  // The typed typeahead text goes first, also before the folder filter popover.
-  if (!hasBlockingRekaDismissableLayersForNavigatorShortcuts() && dismissalLayerStore.dismissLayerOfType('typeahead')) {
+  // The typed typeahead text goes first, also before the folder filter popover, but not before a
+  // drag, a text field or an open menu.
+  if (
+    !dismissalLayerStore.hasLayerOfType('drag')
+    && !isFileListTypingBlocked()
+    && dismissalLayerStore.dismissLayerOfType('typeahead')
+  ) {
     return true;
   }
 
