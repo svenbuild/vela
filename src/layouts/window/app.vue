@@ -30,7 +30,12 @@ const mainRef = ref<HTMLElement | null>(null);
 
 // Small windows keep half of the space for the content, like the folder tree
 function readNavPaneMaxWidthPx(): number {
-  const halfWidth = Math.floor((mainRef.value?.clientWidth ?? Infinity) / 2);
+  const main = mainRef.value;
+  const style = main ? getComputedStyle(main) : null;
+  const contentWidth = main && style
+    ? main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    : Infinity;
+  const halfWidth = Math.floor(contentWidth / 2);
   return Math.max(NAV_PANE_WIDTH.MIN_PX, Math.min(NAV_PANE_WIDTH.MAX_PX, halfWidth));
 }
 

@@ -170,9 +170,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       grouping: 'none',
       folderOrder: 'foldersFirst',
     },
-    navPane: {
-      widthPx: null,
-    },
     globalSearch: {
       scanDepth: 7,
       autoScanPeriodMinutes: 60,
@@ -189,6 +186,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     },
     UIZoomLevel: 1.0,
     galleryFolders: [],
+    navPane: {
+      widthPx: null,
+    },
     showHomeBanner: true,
     homeBannerIndex: 0,
     homeBannerMediaId: DEFAULT_BACKGROUND_FILE_NAME,

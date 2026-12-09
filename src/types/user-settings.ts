@@ -278,10 +278,10 @@ export type UserSettings = {
   transparentToolbars: boolean;
   dateTime: DateTime;
   navigator: UserSettingsNavigator;
-  navPane: UserSettingsNavPane;
   globalSearch: UserSettingsGlobalSearch;
   UIZoomLevel?: number;
   galleryFolders: string[];
+  navPane: UserSettingsNavPane;
   showHomeBanner: boolean;
   homeBannerIndex: number;
   homeBannerMediaId: string;

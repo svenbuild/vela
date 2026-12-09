@@ -43,8 +43,13 @@ function getResizeDirectionSign(handle: HTMLElement): number {
   return props.reversed ? -rtlSign : rtlSign;
 }
 
+// A step against a limit changes nothing, so the saved width is not overwritten with the limit
 function resizeTo(widthPx: number) {
-  emit('resize', Math.min(props.readMaxWidthPx(), Math.max(props.minWidthPx, widthPx)));
+  const nextWidthPx = Math.min(props.readMaxWidthPx(), Math.max(props.minWidthPx, widthPx));
+
+  if (Math.abs(nextWidthPx - readCurrentWidthPx()) >= 0.5) {
+    emit('resize', nextWidthPx);
+  }
 }
 
 function stopResize() {
@@ -160,7 +165,7 @@ onBeforeUnmount(() => {
     :aria-label="label"
     :aria-hidden="disabled || undefined"
     :aria-valuemin="minWidthPx"
-    :aria-valuenow="Math.round(widthPx)"
+    :aria-valuenow="Math.round(Math.min(widthPx, readMaxWidthPx()))"
     :aria-valuemax="readMaxWidthPx()"
     :tabindex="disabled ? -1 : 0"
     :data-state="isResizing ? 'drag' : undefined"
