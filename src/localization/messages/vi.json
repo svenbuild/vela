@@ -284,6 +284,18 @@
         "increaseFileViewGaps": "Tăng khoảng cách trong chế độ xem tệp",
         "increaseFileViewGapsDescription": "Thêm khoảng đệm hai bên trong chế độ danh sách và tăng khoảng cách trong chế độ lưới để dễ chọn hơn."
       },
+      "typeahead": {
+        "title": "Tìm khi gõ",
+        "mode": "Gõ tên",
+        "modeDescription": "Chuyển đến di chuyển vùng chọn tới tên tiếp theo chứa văn bản đã gõ. Lọc chỉ hiển thị các mục khớp, giống Ctrl+F.",
+        "modes": {
+          "jump": "Chuyển đến kết quả khớp",
+          "filter": "Lọc danh sách"
+        },
+        "delay": "Khoảng dừng gõ",
+        "delayDescription": "Thời gian sau phím cuối cùng cho đến khi văn bản đã gõ bị xóa. Khi còn văn bản, phím Cách gõ một dấu cách thay vì mở Xem nhanh.",
+        "delayOption": "{seconds} giây"
+      },
       "defaultTerminal": {
         "title": "Terminal mặc định",
         "description": "Chọn terminal được mở bằng Mở trong terminal.",
@@ -717,6 +729,7 @@
     "infoPanelPreview": "thông tin, bảng, xem trước, hình ảnh, hình thu nhỏ, bộ nhớ, bản gốc, kích thước đầy đủ, xem nhanh, video, tắt tiếng, tự động phát",
     "performance": "hiệu năng, bộ nhớ, xem nhanh, in, cửa sổ, khởi chạy, tải trước",
     "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm",
+    "typeahead": "gõ, chuyển đến, lọc, bàn phím, độ trễ, khoảng dừng, phím cách, xem nhanh",
     "defaultTerminal": "terminal, console, shell, lệnh, mặc định, mở trong terminal",
     "tabsWorkspaces": "tab, không gian làm việc, đóng, tab cuối, tab mặc định",
     "defaultDirectory": "home, locations, máy tính, ổ đĩa, thư mục mặc định, tab mới, đường dẫn tùy chỉnh",
@@ -1418,7 +1431,8 @@
       "reserved": "{name} là tên dành riêng.",
       "trailingDotOrSpace": "Tên không được kết thúc bằng dấu chấm hoặc dấu cách.",
       "tooLong": "Tên quá dài."
-    }
+    },
+    "typeaheadHint": "Chuyển đến: {query}"
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",

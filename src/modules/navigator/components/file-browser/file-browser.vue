@@ -18,6 +18,7 @@ import { provideFileBrowserContext } from './composables/use-file-browser-contex
 import FileBrowserContent from './file-browser-content.vue';
 import FileBrowserToolbar from './file-browser-toolbar.vue';
 import FileBrowserStatusBar from './file-browser-status-bar.vue';
+import FileBrowserTypeaheadHint from './file-browser-typeahead-hint.vue';
 import { useExternalClipboardContext } from '@/modules/navigator/components/clipboard-toolbar/external-clipboard-context';
 import FileBrowserInlineRename from './file-browser-inline-rename.vue';
 import FileBrowserBatchRenameDialog from './file-browser-batch-rename-dialog.vue';
@@ -266,6 +267,7 @@ defineExpose({
   rootElement: fileBrowserRef,
   isFilterOpen: fb.isFilterOpen,
   filterQuery: fb.filterQuery,
+  typeaheadQuery: fb.typeaheadQuery,
   currentPath: fb.currentPath,
   selectedEntries: fb.selectedEntries,
   toggleFilter: fb.toggleFilter,
@@ -354,6 +356,13 @@ defineExpose({
       @wheel="handleContentWheel"
     />
 
+    <FileBrowserTypeaheadHint
+      v-if="!showStatusBar && fb.typeaheadQuery.value"
+      class="file-browser__typeahead-hint"
+      :query="fb.typeaheadQuery.value"
+      :miss="fb.typeaheadMiss.value"
+    />
+
     <div
       v-if="showStatusBar"
       class="file-browser__footer"
@@ -366,6 +375,8 @@ defineExpose({
         :selected-entries="fb.selectedEntries.value"
         :is-split-view="props.isSplitView"
         :is-active-pane="props.isActivePane ?? true"
+        :typeahead-query="fb.typeaheadQuery.value"
+        :typeahead-miss="fb.typeaheadMiss.value"
         class="file-browser__status-bar"
         @select-all="fb.selectAll"
         @deselect-all="fb.clearSelection"
@@ -450,6 +461,21 @@ defineExpose({
   overflow: hidden;
   height: 100%;
   flex-direction: column;
+}
+
+/* Lists without a status line show the typeahead hint in their bottom left corner. */
+.file-browser__typeahead-hint {
+  position: absolute;
+  z-index: 5;
+  bottom: var(--vela-space-4);
+  left: var(--vela-space-4);
+  padding: 2px var(--vela-space-4);
+  border: var(--vela-border) solid currentcolor;
+  background: var(--vela-bg);
+  font: var(--vela-label)/1.4 var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  pointer-events: none;
+  text-transform: uppercase;
 }
 
 /* Selection in a pane without focus turns from the white pill into an s3 pill */

@@ -284,6 +284,18 @@
         "increaseFileViewGaps": "Dosya görünümü boşluklarını artır",
         "increaseFileViewGapsDescription": "Liste düzeninde yan dolgu ekler ve ızgara düzenindeki boşlukları artırarak hedeflemeyi kolaylaştırır."
       },
+      "typeahead": {
+        "title": "Yazarken bul",
+        "mode": "Ad yazma",
+        "modeDescription": "Atla, seçimi yazılan metni içeren bir sonraki ada taşır. Filtrele, Ctrl+F gibi yalnızca eşleşen öğeleri gösterir.",
+        "modes": {
+          "jump": "Eşleşmeye atla",
+          "filter": "Listeyi filtrele"
+        },
+        "delay": "Yazma duraklaması",
+        "delayDescription": "Son tuştan sonra yazılan metnin silinmesine kadar geçen süre. Metin varken Boşluk, Hızlı Görünüm'ü açmak yerine boşluk yazar.",
+        "delayOption": "{seconds} sn"
+      },
       "defaultTerminal": {
         "title": "Varsayılan terminal",
         "description": "Terminalde aç için hangi terminalin açılacağını seçin.",
@@ -717,6 +729,7 @@
     "infoPanelPreview": "bilgi, panel, önizleme, görüntü, küçük resim, bellek, orijinal, tam boyut, hızlı görünüm, video, sessiz, otomatik oynatma",
     "performance": "performans, bellek, hızlı görünüm, yazdır, pencere, başlatma, ön yükleme",
     "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu",
+    "typeahead": "yazarken bul, atla, filtrele, klavye, gecikme, duraklama, boşluk, hızlı görünüm",
     "defaultTerminal": "terminal, konsol, kabuk, komut, varsayılan, terminalde aç",
     "tabsWorkspaces": "sekmeler, çalışma alanları, kapat, son sekme, varsayılan sekme",
     "defaultDirectory": "ana sayfa, locations, bu bilgisayar, sürücüler, varsayılan klasör, varsayılan dizin, yeni sekme, özel yol",
@@ -1418,7 +1431,8 @@
       "reserved": "{name} ayrılmış bir addır.",
       "trailingDotOrSpace": "Ad nokta veya boşlukla bitemez.",
       "tooLong": "Ad çok uzun."
-    }
+    },
+    "typeaheadHint": "Atla: {query}"
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",

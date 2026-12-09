@@ -23,6 +23,7 @@ import { useFileBrowserNavigation } from './use-file-browser-navigation';
 import { useFileBrowserSelection } from './use-file-browser-selection';
 import { useFileBrowserEntries } from './use-file-browser-entries';
 import { useFileBrowserFilter } from './use-file-browser-filter';
+import { useFileBrowserTypeahead } from './use-file-browser-typeahead';
 import { useFileBrowserFocus } from './use-file-browser-focus';
 import { useFileBrowserDialogs } from './use-file-browser-dialogs';
 import { useFileBrowserActions } from './use-file-browser-actions';
@@ -41,6 +42,7 @@ import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use
 import { useVideoThumbnails } from './use-video-thumbnails';
 import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
 import { findNearestRectIndex } from '../utils/nearest-rect';
+import { isKeyForFileList } from '../utils/file-browser-key-target';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import {
   getNavigatorSortSettingsForLayout,
@@ -138,6 +140,8 @@ function setupNavigationDataSource(
     componentRef: options.componentRef,
     isDefaultPane: options.isDefaultPane ?? true,
     isActivePane: options.isActivePane,
+    isTypeToFilter: () => userSettingsStore.userSettings.navigator.typeaheadMode === 'filter',
+    typingPauseMs: () => userSettingsStore.userSettings.navigator.typeaheadResetDelayMs,
   });
 
   const appliedFolderSettings = computed(() => resolveNavigatorFolderSettings(
@@ -631,14 +635,34 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   async function selectEntryNearestTo(sourceRect: DOMRect | null) {
     const entry = getEntryNearestTo(sourceRect);
 
-    if (!entry) return;
+    if (entry) {
+      await selectAndRevealEntry(entry);
+    }
+  }
 
+  async function selectAndRevealEntry(entry: DirEntry) {
     keyboardNav.cancelPendingNavigation();
     selection.selectEntryByPath(entry.path);
     await virtualLayout.scrollToPath(entry.path, 'nearest', (element) => {
       element.focus({ preventScroll: true });
     });
   }
+
+  const typeahead = useFileBrowserTypeahead({
+    // Search results have no folder filter, so they always jump.
+    isEnabled: () => isExternalMode || userSettingsStore.userSettings.navigator.typeaheadMode === 'jump',
+    resetDelayMs: () => userSettingsStore.userSettings.navigator.typeaheadResetDelayMs,
+    orderedEntries: () => getFileBrowserEntryOrder(visualEntries.value, grouping.value),
+    currentEntry: keyboardNav.getFocusedEntry,
+    selectEntry: entry => void selectAndRevealEntry(entry),
+    // Search results have no active pane either: only focus inside the list counts there.
+    isKeyForThisList: () => isKeyForFileList(
+      options.componentRef.value,
+      !isExternalMode && (options.isActivePane?.() ?? (options.isDefaultPane ?? true)),
+    ),
+    currentPath: dataSource.currentPath,
+    dismissalLayerStore: useDismissalLayerStore(),
+  });
 
   function handleVirtualScroll(event: Event) {
     virtualLayout.handleScroll(event);
@@ -730,6 +754,9 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     focusFilter: dataSource.focusFilter,
     clearFilterInputFocusRequest: dataSource.clearFilterInputFocusRequest,
     closeFilter: dataSource.closeFilter,
+
+    typeaheadQuery: typeahead.typeaheadQuery,
+    typeaheadMiss: typeahead.typeaheadMiss,
 
     selectedEntries: selection.selectedEntries,
     contextMenu: selection.contextMenu,

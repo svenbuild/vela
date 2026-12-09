@@ -35,7 +35,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { FileBrowser } from '@/modules/navigator/components/file-browser';
-import { isBackspaceForOpenFilter } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
 import {
   navigationPanelLayoutKey,
@@ -52,6 +51,7 @@ import {
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { whenAppInitialized } from '@/composables/use-init';
 import { getPathDisplayValue, getPathLeafName, getParentPath } from '@/utils/normalize-path';
 import {
@@ -67,6 +67,7 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
 const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
+const dismissalLayerStore = useDismissalLayerStore();
 const shortcutsStore = useShortcutsStore();
 const currentWindow = getCurrentWebviewWindow();
 
@@ -189,6 +190,10 @@ function handleEscape(): boolean {
     return false;
   }
 
+  if (dismissalLayerStore.dismissLayerOfType('typeahead')) {
+    return true;
+  }
+
   if (fileBrowserRef.value?.isFilterOpen) {
     fileBrowserRef.value.closeFilter();
     return true;
@@ -232,11 +237,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('navigateFirst', event => navigatePane('navigateFirst', event));
   shortcutsStore.registerHandler('navigateLast', event => navigatePane('navigateLast', event));
   shortcutsStore.registerHandler('openSelected', () => callPane(pane => pane.openSelected()));
-  shortcutsStore.registerHandler('navigateHistoryBack', (event) => {
-    if (isBackspaceForOpenFilter(event, fileBrowserRef.value)) return false;
-
-    return callPane(pane => pane.goBack());
-  });
+  shortcutsStore.registerHandler('navigateHistoryBack', () => callPane(pane => pane.goBack()));
   shortcutsStore.registerHandler('navigateHistoryForward', () => callPane(pane => pane.goForward()));
   shortcutsStore.registerHandler('goUpDirectory', () => callPane(pane => pane.navigateToParent()));
   shortcutsStore.registerHandler('selectAll', () => callPane(pane => pane.selectAll()));

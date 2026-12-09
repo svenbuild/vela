@@ -32,6 +32,7 @@ import {
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from './types';
 import FileBrowserActionsMenu from './file-browser-actions-menu.vue';
+import FileBrowserTypeaheadHint from './file-browser-typeahead-hint.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes } from './utils';
 import type { LinkCreationKind } from '@/utils/link-operations';
@@ -45,11 +46,15 @@ const props = withDefaults(defineProps<{
   selectedEntries?: DirEntry[];
   isSplitView?: boolean;
   isActivePane?: boolean;
+  typeaheadQuery?: string;
+  typeaheadMiss?: boolean;
 }>(), {
   selectedCount: undefined,
   selectedEntries: undefined,
   isSplitView: false,
   isActivePane: false,
+  typeaheadQuery: '',
+  typeaheadMiss: false,
 });
 
 const emit = defineEmits<{
@@ -438,6 +443,11 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
           {{ t('fileBrowser.itemsTotal', { count: totalCount }) }}
         </span>
       </template>
+      <FileBrowserTypeaheadHint
+        v-if="typeaheadQuery"
+        :query="typeaheadQuery"
+        :miss="typeaheadMiss"
+      />
       <span
         v-if="archiveReadOnlyText"
         class="file-browser-status-bar__read-only"

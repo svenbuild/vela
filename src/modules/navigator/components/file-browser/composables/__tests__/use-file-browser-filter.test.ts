@@ -17,7 +17,6 @@ import {
   vi,
 } from 'vitest';
 import {
-  isBackspaceForOpenFilter,
   isFileBrowserFilterOpeningKey,
   isFileBrowserFilterTypingInProgress,
   useFileBrowserFilter,
@@ -32,7 +31,7 @@ function createDismissalLayerStore() {
   };
 }
 
-function createFilterHarness() {
+function createFilterHarness(isTypeToFilter = true) {
   const dismissalLayerStore = createDismissalLayerStore();
   const globalSearchStore = {
     isOpen: false,
@@ -45,6 +44,8 @@ function createFilterHarness() {
         dismissalLayerStore,
         globalSearchStore,
         isDefaultPane: true,
+        isTypeToFilter: () => isTypeToFilter,
+        typingPauseMs: () => 1000,
       });
 
       return {};
@@ -111,11 +112,11 @@ describe('useFileBrowserFilter', () => {
     const { wrapper, filter } = createFilterHarness();
     mountedWrapper = wrapper;
     pressKey('a');
-    expect(isFileBrowserFilterTypingInProgress()).toBe(true);
+    expect(isFileBrowserFilterTypingInProgress(1000)).toBe(true);
 
     vi.advanceTimersByTime(1500);
 
-    expect(isFileBrowserFilterTypingInProgress()).toBe(false);
+    expect(isFileBrowserFilterTypingInProgress(1000)).toBe(false);
     expect(pressKey(' ').defaultPrevented).toBe(false);
     expect(filter.filterQuery.value).toBe('a');
   });
@@ -139,21 +140,15 @@ describe('useFileBrowserFilter', () => {
     expect(filter.isFilterOpen.value).toBe(true);
     expect(filter.filterQuery.value).toBe('ф');
   });
-});
 
-describe('isBackspaceForOpenFilter', () => {
-  const backspace = new KeyboardEvent('keydown', { key: 'Backspace' });
+  it('leaves typing to the typeahead unless the typeahead setting is "Filter the list"', async () => {
+    const { wrapper, filter } = createFilterHarness(false);
+    mountedWrapper = wrapper;
 
-  it('leaves Backspace to the open filter query', () => {
-    expect(isBackspaceForOpenFilter(backspace, { isFilterOpen: true })).toBe(true);
-  });
+    expect(pressKey('r').defaultPrevented).toBe(false);
+    await nextTick();
 
-  it('lets Backspace go back while the filter is closed or for other keys', () => {
-    expect(isBackspaceForOpenFilter(backspace, { isFilterOpen: false })).toBe(false);
-    expect(isBackspaceForOpenFilter(new KeyboardEvent('keydown', {
-      key: 'ArrowLeft',
-      altKey: true,
-    }), { isFilterOpen: true })).toBe(false);
-    expect(isBackspaceForOpenFilter(undefined, { isFilterOpen: true })).toBe(false);
+    expect(filter.isFilterOpen.value).toBe(false);
+    expect(filter.filterQuery.value).toBe('');
   });
 });

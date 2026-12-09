@@ -50,7 +50,6 @@ import {
   type DragOperationType,
 } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
 import { provideFileBrowserInternalDropHandler } from '@/modules/navigator/components/file-browser/composables/use-file-browser-internal-drop';
-import { isBackspaceForOpenFilter } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { InfoPanel, InfoPanelDrawer } from '@/modules/navigator/components/info-panel';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
@@ -97,6 +96,7 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   rootElement?: HTMLElement | null;
   filterQuery?: string;
   isFilterOpen?: boolean;
+  typeaheadQuery?: string;
   currentPath?: string;
   selectedEntries?: Ref<DirEntry[]> | DirEntry[];
   focusFilter?: () => void;
@@ -964,15 +964,18 @@ async function handleQuickViewShortcut(event?: KeyboardEvent | MouseEvent) {
     return false;
   }
 
+  const pane = getActivePaneRef();
+
+  // A plain space belongs to a typeahead buffer or a type-to-filter query that is still being typed.
   if (
     event instanceof KeyboardEvent
     && event.key === ' '
-    && isFileBrowserFilterTypingInProgress()
+    && !event.ctrlKey
+    && (pane?.typeaheadQuery || isFileBrowserFilterTypingInProgress(userSettingsStore.userSettings.navigator.typeaheadResetDelayMs))
   ) {
     return false;
   }
 
-  const pane = getActivePaneRef();
   const activePaneSelection = getActivePaneSelectedEntries();
 
   if (pane && activePaneSelection.length > 0) {
@@ -1182,9 +1185,7 @@ function handleOpenSelectedShortcut(): boolean {
   return callActivePaneMethod('openSelected');
 }
 
-function handleNavigateHistoryBackShortcut(event?: KeyboardEvent | MouseEvent): boolean {
-  if (isBackspaceForOpenFilter(event, getActivePaneRef())) return false;
-
+function handleNavigateHistoryBackShortcut(): boolean {
   return callActivePaneMethod('goBack');
 }
 

@@ -289,6 +289,18 @@
         "increaseFileViewGaps": "Augmenter les espacements de la vue fichiers",
         "increaseFileViewGapsDescription": "Ajoute un remplissage latéral en liste et augmente les espacements en grille pour faciliter le ciblage."
       },
+      "typeahead": {
+        "title": "Saisie rapide",
+        "mode": "Taper un nom",
+        "modeDescription": "Aller à déplace la sélection vers le nom suivant qui contient le texte tapé. Filtrer n'affiche que les éléments correspondants, comme Ctrl+F.",
+        "modes": {
+          "jump": "Aller à la correspondance",
+          "filter": "Filtrer la liste"
+        },
+        "delay": "Pause de saisie",
+        "delayDescription": "Délai après la dernière touche avant que le texte tapé soit effacé. Tant que du texte est là, Espace tape une espace au lieu d'ouvrir l'aperçu rapide.",
+        "delayOption": "{seconds} s"
+      },
       "defaultTerminal": {
         "title": "Terminal par défaut",
         "description": "Choisissez le terminal ouvert par Ouvrir dans un terminal.",
@@ -720,6 +732,7 @@
     "infoPanelPreview": "info, panneau, aperçu, image, miniature, mémoire, original, taille réelle, aperçu rapide, vidéo, muet, lecture automatique",
     "performance": "performances, mémoire, aperçu rapide, imprimer, fenêtre, lancement, préchargement",
     "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage",
+    "typeahead": "saisie, aller à, filtrer, clavier, délai, pause, espace, aperçu rapide",
     "defaultTerminal": "terminal, console, shell, commande, défaut, ouvrir dans un terminal",
     "colors": "couleur, couleurs, palette, accent, arrière-plan",
     "shape": "forme, rayon, coins, espace, bordure, transparence, flou, animation, mouvement, vitesse",
@@ -1418,7 +1431,8 @@
       "reserved": "{name} est un nom réservé.",
       "trailingDotOrSpace": "Un nom ne peut pas se terminer par un point ou une espace.",
       "tooLong": "Le nom est trop long."
-    }
+    },
+    "typeaheadHint": "Aller à : {query}"
   },
   "openWith": {
     "loadingPrograms": "Chargement des programmes...",

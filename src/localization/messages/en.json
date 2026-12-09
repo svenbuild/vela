@@ -327,6 +327,18 @@
         "increaseFileViewGaps": "Increase file view gaps",
         "increaseFileViewGapsDescription": "Adds side padding in list layout and increases gaps in grid layout for easier targeting."
       },
+      "typeahead": {
+        "title": "Typeahead",
+        "mode": "Typing a name",
+        "modeDescription": "Jump moves the selection to the next name that contains the typed text. Filter shows only the matching items, like Ctrl+F.",
+        "modes": {
+          "jump": "Jump to match",
+          "filter": "Filter the list"
+        },
+        "delay": "Typing pause",
+        "delayDescription": "Time after the last key until the typed text is cleared. While text is there, Space types a space instead of opening Quick View.",
+        "delayOption": "{seconds} s"
+      },
       "defaultTerminal": {
         "title": "Default terminal",
         "description": "Choose which terminal opens for Open in terminal.",
@@ -758,6 +770,7 @@
     "autostart": "autostart, startup, boot, login, launch, system, wake",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing",
+    "typeahead": "typeahead, type to jump, type to filter, find as you type, keyboard, delay, pause, space, quick view",
     "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
     "colors": "colour, color, palette, accent, background",
     "shape": "radius, corners, gap, border, transparency, blur, animation, motion, speed",
@@ -1461,7 +1474,8 @@
       "reserved": "{name} is a reserved name.",
       "trailingDotOrSpace": "A name can't end with a dot or a space.",
       "tooLong": "The name is too long."
-    }
+    },
+    "typeaheadHint": "Jump to: {query}"
   },
   "openWith": {
     "loadingPrograms": "Loading programs...",
