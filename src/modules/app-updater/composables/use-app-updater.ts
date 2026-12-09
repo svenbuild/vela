@@ -323,8 +323,8 @@ export function useAppUpdater() {
       const downloadedPath = downloaded.path;
       const savedName = fileBaseNameFromPath(downloadedPath);
       const placementHint = platformStore.isPortable
-          ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
-          : '';
+        ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
+        : '';
       toast.custom(markRaw(ToastStatic), {
         id: toastId,
         duration: Infinity,
