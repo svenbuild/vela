@@ -545,11 +545,25 @@ pub fn locate_selection(paths: &[String]) -> Result<(Location, EntrySelection), 
     Ok((location, EntrySelection { parent, items }))
 }
 
-/// Splits `paths` into groups that share a folder, in their first order. A subfolder search
-/// can select entries of several archive folders; each action runs once per folder.
+/// The selected paths without those inside another selected folder: a subfolder search can
+/// list a folder and its own contents, and the folder already brings them along.
+fn top_level(paths: &[String]) -> Vec<&String> {
+    paths
+        .iter()
+        .filter(|path| {
+            !paths
+                .iter()
+                .any(|other| Path::new(path.as_str()).starts_with(other) && other != *path)
+        })
+        .collect()
+}
+
+/// Splits the top-level `paths` into groups that share a folder, in their first order. A
+/// subfolder search can select entries of several archive folders; each action runs once per
+/// folder.
 pub fn group_by_folder(paths: &[String]) -> Vec<Vec<String>> {
     let mut groups: Vec<(Option<&Path>, Vec<String>)> = Vec::new();
-    for path in paths {
+    for path in top_level(paths) {
         let parent = Path::new(path).parent();
         match groups.iter_mut().find(|(folder, _)| *folder == parent) {
             Some((_, group)) => group.push(path.clone()),
@@ -563,7 +577,7 @@ pub fn group_by_folder(paths: &[String]) -> Vec<Vec<String>> {
 /// share a name. Checked before anything is written, so a move never stops half done.
 pub fn ensure_unique_names(paths: &[String]) -> Result<(), String> {
     let mut names = std::collections::HashSet::new();
-    for path in paths {
+    for path in top_level(paths) {
         let name = Path::new(path).file_name().unwrap_or_default();
         if !names.insert(name) {
             return Err(format!(
@@ -826,6 +840,23 @@ pub(crate) mod tests {
             .unwrap()
             .unwrap();
         assert!(note.is_file);
+    }
+
+    #[test]
+    fn grouping_drops_entries_inside_a_selected_folder() {
+        let paths = [
+            "/a.zip/x",
+            "/a.zip/x/report.txt",
+            "/a.zip/y/report.txt",
+            "/a.zip/xy",
+        ]
+        .map(String::from);
+
+        assert_eq!(
+            group_by_folder(&paths),
+            [vec!["/a.zip/x", "/a.zip/xy"], vec!["/a.zip/y/report.txt"]]
+        );
+        assert!(ensure_unique_names(&paths).is_ok());
     }
 
     #[test]
