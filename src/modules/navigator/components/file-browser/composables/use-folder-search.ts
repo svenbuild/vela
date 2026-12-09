@@ -10,7 +10,7 @@ import uniqueId from '@/utils/unique-id';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { createMovedPathResolver, remapDirEntries, remapDirEntry } from '@/utils/file-operation-paths';
-import { isSameOrDescendantPath } from '@/utils/normalize-path';
+import { isSameOrDescendantPath, toNativePathSeparators } from '@/utils/normalize-path';
 import { parseQuickSearchQuery } from '../utils/file-browser-quick-search-query';
 import { createFileBrowserQuickSearchMatcher } from '../utils/file-browser-entry-quick-search';
 
@@ -23,12 +23,12 @@ type FolderSearchBatch = {
   done: boolean;
 };
 
-/** The folder of a result below `root`, like `Firma/2026`; none for a result directly in `root`. */
+/** The folder of a result below `root`, like `Firma/2026` (`Firma\2026` on Windows); none for a result directly in `root`. */
 export function getFolderSearchResultFolder(root: string, path: string): string | undefined {
   const base = root.endsWith('/') ? root : `${root}/`;
   const relative = path.startsWith(base) ? path.slice(base.length) : path;
   const slash = relative.lastIndexOf('/');
-  return slash > 0 ? relative.slice(0, slash) : undefined;
+  return slash > 0 ? toNativePathSeparators(relative.slice(0, slash)) : undefined;
 }
 
 export type FolderSearchState = 'idle' | 'searching' | 'paused' | 'stopped' | 'done';
