@@ -14,6 +14,7 @@ import {
   remapDirEntries,
   remapDirEntry,
   replacePathPrefix,
+  removeNestedPaths,
 } from '@/utils/file-operation-paths';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
@@ -215,5 +216,12 @@ describe('remapDirEntries', () => {
     expect(remapped?.[0]).toBe(first);
     expect(remapped?.[1]).toMatchObject({ name: 'c.txt' });
     expect(entries[1]).toBe(second);
+  });
+});
+
+describe('removeNestedPaths', () => {
+  it('drops paths inside another selected folder, whatever their order', () => {
+    expect(removeNestedPaths(['/docs/reports/a.txt', '/docs/reports', '/docs/reports-old', '/docs/b.txt']))
+      .toEqual(['/docs/reports', '/docs/reports-old', '/docs/b.txt']);
   });
 });

@@ -29,6 +29,7 @@ import {
   arePathsEquivalent,
   getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
+  removeNestedPaths,
 } from '@/utils/file-operation-paths';
 import {
   getTopLevelNameConflicts,
@@ -42,7 +43,7 @@ import {
 import { isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
 import { addToArchive, extractArchiveEntries } from '@/utils/archive-changes';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
-import { getPathDisplayName, isSameOrDescendantPath, joinPath } from '@/utils/normalize-path';
+import { getPathDisplayName, joinPath } from '@/utils/normalize-path';
 
 function copyHistoryEntry(copiedPaths: MovedPathPair[], statesAfter?: Promise<PathState[]>) {
   return createCreatedItemsEntry(copiedPaths.map(copiedPath => copiedPath.to), statesAfter);
@@ -149,9 +150,7 @@ export function useCopyMoveWithConflicts() {
     const renamedPaths = new Set(perPathResolutions
       ?.filter(entry => entry.resolution === 'auto-rename')
       .map(entry => entry.destination_path));
-    // An entry inside another selected folder moves with that folder (Rust skips it too).
-    const topLevelSources = sourcePaths.filter(path => !sourcePaths.some(other => other !== path && isSameOrDescendantPath(path, other)));
-    const transferred = topLevelSources.map(from => ({
+    const transferred = sourcePaths.map(from => ({
       from,
       to: joinPath(destinationPath, getPathDisplayName(from)),
     }));
@@ -164,10 +163,13 @@ export function useCopyMoveWithConflicts() {
   }
 
   async function performCopyMoveWithConflicts(
-    sourcePaths: string[],
+    selectedPaths: string[],
     destinationPath: string,
     operation: CopyMoveOperationType,
   ): Promise<CopyMoveJobOutcome | null> {
+    // A subfolder search can list a folder and its contents; the folder brings them along.
+    const sourcePaths = removeNestedPaths(selectedPaths);
+
     if (sourcePaths.length === 0) {
       return null;
     }

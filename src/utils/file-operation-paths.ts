@@ -128,6 +128,11 @@ export function remapDirEntries(entries: DirEntry[], oldPath: string, newPath: s
   return remappedEntries;
 }
 
+/** The paths without those inside another of the paths. */
+export function removeNestedPaths(paths: string[]): string[] {
+  return paths.filter(path => !paths.some(other => other !== path && isSameOrDescendantPath(path, other)));
+}
+
 export function getParentPath(path: string): string {
   return getParentDirectory(path);
 }
