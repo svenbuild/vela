@@ -7,6 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useElementSize } from '@vueuse/core';
 import { NAV_PANE_WIDTH, NavPane, useNavPaneWidth, WindowToolbar } from '@/modules/shell';
 import { ResizableEdge } from '@/components/ui/resizable';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -27,15 +28,11 @@ const { t } = useI18n();
 const { navPaneWidthPx, setNavPaneWidthPx, persistNavPaneWidth } = useNavPaneWidth();
 
 const mainRef = ref<HTMLElement | null>(null);
+const { width: mainContentWidthPx } = useElementSize(mainRef);
 
 // Small windows keep half of the space for the content, like the folder tree
 function readNavPaneMaxWidthPx(): number {
-  const main = mainRef.value;
-  const style = main ? getComputedStyle(main) : null;
-  const contentWidth = main && style
-    ? main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    : Infinity;
-  const halfWidth = Math.floor(contentWidth / 2);
+  const halfWidth = mainContentWidthPx.value > 0 ? Math.floor(mainContentWidthPx.value / 2) : Infinity;
   return Math.max(NAV_PANE_WIDTH.MIN_PX, Math.min(NAV_PANE_WIDTH.MAX_PX, halfWidth));
 }
 

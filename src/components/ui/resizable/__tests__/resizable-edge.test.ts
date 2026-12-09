@@ -55,6 +55,19 @@ describe('ResizableEdge', () => {
     expect(wrapper.emitted('resize')).toBeUndefined();
   });
 
+  it('keeps a saved width above a smaller limit when stepping outward', async () => {
+    const wrapper = mountEdge({
+      widthPx: 380,
+      readWidthPx: () => 320,
+      readMaxWidthPx: () => 320,
+    });
+
+    await wrapper.trigger('keydown', { key: 'ArrowRight' });
+
+    expect(wrapper.emitted('resize')).toBeUndefined();
+    expect(wrapper.attributes('aria-valuenow')).toBe('320');
+  });
+
   it('resets to the default width on double click', async () => {
     const wrapper = mountEdge();
 
