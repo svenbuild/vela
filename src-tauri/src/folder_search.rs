@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
-//! Live search below a folder: one walker per search, results sent in batches, cancel and pause
-//! at any entry. Works the same on local folders, network shares and inside archives.
+//! Live search below a folder: parallel low-priority workers per search, results sent in
+//! batches, cancel and pause at any entry. Works the same on local folders, network shares and
+//! inside archives.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -14,7 +15,7 @@ use serde::Serialize;
 use tauri::ipc::Channel;
 
 use crate::dir_reader::{read_basic_entry, DirEntry};
-use crate::tree_walk::walk_tree;
+use crate::tree_walk::{walk_tree_parallel, walker_threads};
 
 const BATCH_INTERVAL: Duration = Duration::from_millis(100);
 const BATCH_SIZE: usize = 500;
@@ -29,7 +30,7 @@ pub struct FolderSearchBatch {
 }
 
 #[derive(Default)]
-struct Search {
+pub(crate) struct Search {
     cancelled: AtomicBool,
     paused: AtomicBool,
     lock: Mutex<()>,
@@ -84,15 +85,15 @@ impl<F: FnMut(FolderSearchBatch) -> bool> Batcher<'_, F> {
             .is_none_or(|query| name.to_lowercase().contains(query.as_str()))
     }
 
+    /// Counts one entry and sends what is due; on pause everything found so far goes out.
     fn add(&mut self, entry: Option<DirEntry>) {
         self.scanned += 1;
         self.entries.extend(entry);
-        if self.entries.len() >= BATCH_SIZE || self.last_sent.elapsed() >= BATCH_INTERVAL {
+        if self.entries.len() >= BATCH_SIZE
+            || self.last_sent.elapsed() >= BATCH_INTERVAL
+            || self.search.paused.load(Ordering::SeqCst)
+        {
             self.flush(false);
-        }
-        if self.search.paused.load(Ordering::SeqCst) {
-            self.flush(false);
-            self.search.wait_while_paused();
         }
     }
 
@@ -109,47 +110,64 @@ impl<F: FnMut(FolderSearchBatch) -> bool> Batcher<'_, F> {
     }
 }
 
-fn run_search(
+/// Counts one entry and reads its details only when the name matches. The lock is released
+/// before a pause, so a paused worker never blocks the others or a cancel.
+fn add_entry<F: FnMut(FolderSearchBatch) -> bool>(
+    batcher: &Mutex<Batcher<'_, F>>,
+    name: &str,
+    entry: impl FnOnce() -> Option<DirEntry>,
+) {
+    let Ok(mut locked) = batcher.lock() else {
+        return;
+    };
+    let matched = if locked.matches(name) { entry() } else { None };
+    locked.add(matched);
+    let search = locked.search;
+    drop(locked);
+    search.wait_while_paused();
+}
+
+/// Walks everything below `root` that `keep` lets through and sends the entries whose name
+/// contains `query` (all entries without a query). Inside an archive the archive's own index
+/// is walked; archives met on the way are matched by name only, never opened.
+pub(crate) fn run_search(
     root: &str,
     query: Option<&str>,
+    keep: impl Fn(&Path) -> bool + Sync,
     search: &Search,
-    send: impl FnMut(FolderSearchBatch) -> bool,
+    send: impl FnMut(FolderSearchBatch) -> bool + Send,
 ) {
-    let mut batcher = Batcher {
+    let batcher = Mutex::new(Batcher {
         search,
         query: query.map(str::to_lowercase),
         send,
         entries: Vec::new(),
         scanned: 0,
         last_sent: Instant::now(),
-    };
-
+    });
     let in_archive = crate::archive::browse::walk_folder(root, &search.cancelled, |entry| {
-        let matched = batcher.matches(&entry.name).then_some(entry);
-        batcher.add(matched);
+        let name = entry.name.clone();
+        add_entry(&batcher, &name, || Some(entry));
     })
     .unwrap_or(false);
 
     if !in_archive {
-        walk_tree(
+        walk_tree_parallel(
             Path::new(root),
-            usize::MAX,
+            walker_threads(),
             &search.cancelled,
-            |_| true,
+            keep,
             |path| {
                 let name = path.file_name().unwrap_or_default().to_string_lossy();
-                let matched = if batcher.matches(&name) {
-                    read_basic_entry(path)
-                } else {
-                    None
-                };
-                batcher.add(matched);
+                add_entry(&batcher, &name, || read_basic_entry(path));
             },
         );
     }
 
     if !search.cancelled.load(Ordering::SeqCst) {
-        batcher.flush(true);
+        if let Ok(mut batcher) = batcher.lock() {
+            batcher.flush(true);
+        }
     }
 }
 
@@ -185,9 +203,13 @@ pub fn start_folder_search(
 ) {
     let search = register(&search_id);
     std::thread::spawn(move || {
-        run_search(&root, query.as_deref(), &search, |batch| {
-            on_batch.send(batch).is_ok()
-        });
+        run_search(
+            &root,
+            query.as_deref(),
+            |_| true,
+            &search,
+            |batch| on_batch.send(batch).is_ok(),
+        );
         if let Ok(mut searches) = SEARCHES.lock() {
             if searches
                 .get(&search_id)
@@ -237,6 +259,7 @@ mod tests {
         run_search(
             &root.to_string_lossy(),
             query,
+            |_| true,
             &Search::default(),
             |batch| {
                 batches.push(batch);
@@ -276,7 +299,10 @@ mod tests {
 
         let batches = search_all(temp.path(), Some("REPORT"));
 
-        assert_eq!(names(&batches), [".report", "report.md", "report.md", "report.md"]);
+        assert_eq!(
+            names(&batches),
+            [".report", "report.md", "report.md", "report.md"]
+        );
     }
 
     #[test]
@@ -325,10 +351,16 @@ mod tests {
         search.cancel();
         let mut batches = Vec::new();
 
-        run_search(&temp.path().to_string_lossy(), None, &search, |batch| {
-            batches.push(batch);
-            true
-        });
+        run_search(
+            &temp.path().to_string_lossy(),
+            None,
+            |_| true,
+            &search,
+            |batch| {
+                batches.push(batch);
+                true
+            },
+        );
 
         assert!(batches.is_empty());
     }
@@ -346,7 +378,13 @@ mod tests {
         let walker = {
             let search = search.clone();
             std::thread::spawn(move || {
-                run_search(&root, None, &search, |batch| sender.send(batch).is_ok());
+                run_search(
+                    &root,
+                    None,
+                    |_| true,
+                    &search,
+                    |batch| sender.send(batch).is_ok(),
+                );
             })
         };
 

@@ -11,7 +11,6 @@ use std::sync::Arc;
 use std::time::Duration;
 use tantivy::{doc, Index, IndexReader, IndexWriter};
 
-use crate::tree_walk::walk_tree;
 use super::ignore::{builtin_ignored_paths, normalize_case, IgnoredPathMatcher};
 use super::index::{
     calculate_dir_size, cleanup_orphan_index_dirs, clear_index, create_bulk_index_writer,
@@ -24,6 +23,7 @@ use super::types::{
     GlobalSearchDriveScanError, GlobalSearchScanOutcome, GlobalSearchScanPhase,
     GlobalSearchSettings, GlobalSearchStatus,
 };
+use crate::tree_walk::walk_tree;
 
 const STATUS_UPDATE_INTERVAL: u64 = 500;
 const INDEX_LOCK_RETRY_DELAY: Duration = Duration::from_millis(300);
