@@ -285,6 +285,7 @@ mod tests {
         let url = get_media_preview_url(file.to_string_lossy().into_owned())
             .await
             .unwrap();
+        crate::install_tls_crypto_provider();
         let client = reqwest::Client::new();
         let response = client
             .get(&url)

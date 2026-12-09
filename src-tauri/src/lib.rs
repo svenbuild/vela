@@ -426,8 +426,14 @@ async fn init_global_shortcuts(window: tauri::WebviewWindow) -> Result<(), Strin
     receive.await.map_err(|error| error.to_string())?
 }
 
+/// reqwest panics when it builds a client before a TLS crypto provider is installed.
+pub(crate) fn install_tls_crypto_provider() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    install_tls_crypto_provider();
     #[cfg(target_os = "linux")]
     if media_registry::run_if_requested() {
         return;

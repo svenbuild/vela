@@ -8,8 +8,7 @@ use std::path::Path;
 
 use crate::windows_installation;
 
-const LAUNCHER_EXECUTABLE_BYTES: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/vela-launcher.exe"));
+use vela_helper_artifacts::LAUNCHER_EXECUTABLE_BYTES;
 
 pub fn application_launch_target() -> Result<String, String> {
     std::env::current_exe()

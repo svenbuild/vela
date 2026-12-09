@@ -24,7 +24,7 @@ use winreg::RegKey;
 use super::{IntegrationStatus, UnavailableReason};
 use crate::windows_installation;
 
-const DIALOG_DLL_BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/vela_dialog.dll"));
+use vela_helper_artifacts::DIALOG_DLL_BYTES;
 
 pub fn data_directory() -> Option<PathBuf> {
     windows_installation::default_file_manager_data_dir()
