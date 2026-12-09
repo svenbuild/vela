@@ -8,6 +8,8 @@ use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(target_os = "linux")]
+use std::sync::Mutex;
 use std::time::Duration;
 
 use crate::utils::unique_path_with_index;
@@ -516,6 +518,11 @@ fn running_appimage_to_replace() -> Option<PathBuf> {
     }
 }
 
+/// The downloaded AppImage that `restart_app` starts: the replaced running file, or the copy in
+/// Downloads when the folder of the running AppImage is not writable.
+#[cfg(target_os = "linux")]
+static DOWNLOADED_APPIMAGE: Mutex<Option<PathBuf>> = Mutex::new(None);
+
 /// Only one update download at a time: two would share the `.part` file next to the target.
 static UPDATE_DOWNLOAD_RUNNING: AtomicBool = AtomicBool::new(false);
 
@@ -800,17 +807,29 @@ pub async fn download_release_installer(
     )
     .await?;
 
+    #[cfg(target_os = "linux")]
+    if let Ok(mut downloaded_appimage) = DOWNLOADED_APPIMAGE.lock() {
+        *downloaded_appimage = Some(dest_path.clone());
+    }
+
     Ok(DownloadedUpdate {
         path: dest_path.to_string_lossy().to_string(),
         replaced_running_app,
     })
 }
 
-/// Starts the app again from its binary (for an AppImage: the replaced file) and quits.
+/// Starts the app again and quits. An AppImage starts the downloaded update (the replaced file or
+/// the copy in Downloads), else itself.
 #[tauri::command]
 pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
     #[cfg(target_os = "linux")]
-    if let Some(appimage) = tauri::Env::default().appimage {
+    if let Some(appimage) = DOWNLOADED_APPIMAGE
+        .lock()
+        .ok()
+        .and_then(|downloaded| downloaded.clone())
+        .map(std::ffi::OsString::from)
+        .or(tauri::Env::default().appimage)
+    {
         // Through a shell that exits at once, so the new copy does not have this process as its
         // parent: launchers like appimage-run (bwrap --die-with-parent) would kill it with us.
         // The new copy waits until this process is gone (at most 10 s), otherwise the

@@ -867,7 +867,7 @@
     "updateInstalled": "Update installiert",
     "restartToFinishUpdate": "Starten Sie Vela neu, um die neue Version zu verwenden.",
     "restartNow": "Jetzt neu starten",
-    "appImageFolderNotWritable": "Der Ordner des laufenden AppImage ist nicht beschreibbar, daher wurde das Update unter Downloads gespeichert. Beenden Sie Vela und ersetzen Sie das alte AppImage durch diese Datei."
+    "appImageFolderNotWritable": "Der Ordner des laufenden AppImage ist nicht beschreibbar, daher wurde das Update unter Downloads als {name} gespeichert. Jetzt neu starten startet es von dort."
   },
   "contextMenus": {
     "dirItem": {

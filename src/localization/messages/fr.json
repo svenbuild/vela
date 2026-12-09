@@ -867,7 +867,7 @@
     "updateInstalled": "Mise à jour installée",
     "restartToFinishUpdate": "Redémarrez Vela pour utiliser la nouvelle version.",
     "restartNow": "Redémarrer maintenant",
-    "appImageFolderNotWritable": "Le dossier de l'AppImage en cours n'est pas accessible en écriture, la mise à jour a donc été enregistrée dans Téléchargements. Fermez Vela et remplacez l'ancienne AppImage par ce fichier."
+    "appImageFolderNotWritable": "Le dossier de l'AppImage en cours d'exécution n'est pas accessible en écriture, la mise à jour a donc été enregistrée dans Téléchargements sous le nom {name}. Redémarrer maintenant la lance depuis cet emplacement."
   },
   "contextMenus": {
     "dirItem": {
