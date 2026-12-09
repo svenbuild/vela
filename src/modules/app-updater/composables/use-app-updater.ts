@@ -68,7 +68,7 @@ const currentVersion = ref<string>('');
 const isInitialized = ref(false);
 const isDownloading = ref(false);
 const installedVersion = ref<string | null>(null);
-// A later check for the same version shows this download again instead of offering it anew.
+// A later check for an update that a restart starts shows it again instead of offering it anew.
 let lastDownload: {
   version: string;
   downloaded: DownloadedUpdate;
@@ -261,13 +261,13 @@ export function useAppUpdater() {
       unlistenProgress();
       clearInterval(placeholderInterval);
       isDownloading.value = false;
-      lastDownload = {
-        version: info.latestVersion,
-        downloaded,
-      };
 
       if (restartsIntoUpdate(downloaded, platformStore.isLinux)) {
         installedVersion.value = info.latestVersion;
+        lastDownload = {
+          version: info.latestVersion,
+          downloaded,
+        };
       }
 
       showUpdateToast(info, { downloaded });
