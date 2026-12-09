@@ -4,4 +4,3 @@
 
 export * from './nav-pane';
 export * from './window-toolbar';
-export * from './global-search';

@@ -17,7 +17,6 @@ import {
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 interface UseFileBrowserLinkMetadataOptions {
-  enabled: boolean;
   currentPath: ComputedRef<string>;
   directoryEntries: ComputedRef<DirEntry[]>;
   visibleRows: ComputedRef<FileBrowserVirtualRow[]>;
@@ -78,147 +77,145 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
       : false;
   });
 
-  if (options.enabled) {
-    watch(
-      [
-        options.visibleRows,
-        metadataOptions,
-        shouldLoadVisibleMetadata,
-        options.currentPath,
-      ],
-      ([visibleRows, requestOptions, shouldLoad], _previousValue, onCleanup) => {
-        if (!shouldLoad || !options.currentPath.value) {
-          return;
-        }
+  watch(
+    [
+      options.visibleRows,
+      metadataOptions,
+      shouldLoadVisibleMetadata,
+      options.currentPath,
+    ],
+    ([visibleRows, requestOptions, shouldLoad], _previousValue, onCleanup) => {
+      if (!shouldLoad || !options.currentPath.value) {
+        return;
+      }
 
-        const visiblePaths = getVirtualRowEntries(visibleRows)
-          .map(entry => entry.path);
+      const visiblePaths = getVirtualRowEntries(visibleRows)
+        .map(entry => entry.path);
 
-        if (visiblePaths.length === 0) {
-          return;
-        }
+      if (visiblePaths.length === 0) {
+        return;
+      }
 
-        const timer = setTimeout(() => {
-          linkMetadataStore.requestMetadataBatch(visiblePaths, requestOptions, {
-            showSkeleton: true,
-            updateDisplayRevision: true,
-            updateSortRevision: false,
-          });
-        }, VISIBLE_METADATA_REQUEST_DELAY_MS);
-
-        onCleanup(() => {
-          clearTimeout(timer);
+      const timer = setTimeout(() => {
+        linkMetadataStore.requestMetadataBatch(visiblePaths, requestOptions, {
+          showSkeleton: true,
+          updateDisplayRevision: true,
+          updateSortRevision: false,
         });
-      },
-      { immediate: true },
-    );
+      }, VISIBLE_METADATA_REQUEST_DELAY_MS);
 
-    watch(
-      [
-        options.directoryEntries,
-        metadataOptions,
-        shouldHydrateDirectoryMetadata,
-        options.currentPath,
-      ],
-      ([entries, requestOptions, shouldHydrate], _previousValue, onCleanup) => {
-        const generation = ++hydrationGeneration;
-        isHydratingDirectoryLinkMetadata.value = false;
+      onCleanup(() => {
+        clearTimeout(timer);
+      });
+    },
+    { immediate: true },
+  );
 
-        if (!shouldHydrate || !options.currentPath.value || entries.length === 0) {
-          linkMetadataStore.setSortMetadataScope([]);
+  watch(
+    [
+      options.directoryEntries,
+      metadataOptions,
+      shouldHydrateDirectoryMetadata,
+      options.currentPath,
+    ],
+    ([entries, requestOptions, shouldHydrate], _previousValue, onCleanup) => {
+      const generation = ++hydrationGeneration;
+      isHydratingDirectoryLinkMetadata.value = false;
+
+      if (!shouldHydrate || !options.currentPath.value || entries.length === 0) {
+        linkMetadataStore.setSortMetadataScope([]);
+        return;
+      }
+
+      let isCancelled = false;
+      let sortRevisionTimer: ReturnType<typeof setTimeout> | null = null;
+
+      function scheduleSortRevision() {
+        if (sortRevisionTimer) {
           return;
         }
 
-        let isCancelled = false;
-        let sortRevisionTimer: ReturnType<typeof setTimeout> | null = null;
-
-        function scheduleSortRevision() {
-          if (sortRevisionTimer) {
-            return;
-          }
-
-          sortRevisionTimer = setTimeout(() => {
-            sortRevisionTimer = null;
-
-            if (!isCancelled && generation === hydrationGeneration) {
-              linkMetadataStore.refreshSortRevision();
-            }
-          }, SORT_METADATA_REVISION_DEBOUNCE_MS);
-        }
-
-        function flushSortRevision() {
-          if (sortRevisionTimer) {
-            clearTimeout(sortRevisionTimer);
-            sortRevisionTimer = null;
-          }
+        sortRevisionTimer = setTimeout(() => {
+          sortRevisionTimer = null;
 
           if (!isCancelled && generation === hydrationGeneration) {
             linkMetadataStore.refreshSortRevision();
           }
+        }, SORT_METADATA_REVISION_DEBOUNCE_MS);
+      }
+
+      function flushSortRevision() {
+        if (sortRevisionTimer) {
+          clearTimeout(sortRevisionTimer);
+          sortRevisionTimer = null;
         }
 
-        const timer = setTimeout(async () => {
-          isHydratingDirectoryLinkMetadata.value = true;
-          const paths = entries.map(entry => entry.path);
-          linkMetadataStore.setSortMetadataScope(paths);
-          const pathsNeedingMetadata = getPrioritizedLinkMetadataPaths(
-            paths,
-            getVirtualRowEntries(options.visibleRows.value).map(entry => entry.path),
-            path => linkMetadataStore.hasSufficientMetadata(path, requestOptions),
-          );
+        if (!isCancelled && generation === hydrationGeneration) {
+          linkMetadataStore.refreshSortRevision();
+        }
+      }
 
-          try {
-            for (
-              let startIndex = 0;
-              startIndex < pathsNeedingMetadata.length;
-              startIndex += DIRECTORY_METADATA_BATCH_SIZE
-            ) {
-              if (isCancelled || generation !== hydrationGeneration) {
-                return;
-              }
+      const timer = setTimeout(async () => {
+        isHydratingDirectoryLinkMetadata.value = true;
+        const paths = entries.map(entry => entry.path);
+        linkMetadataStore.setSortMetadataScope(paths);
+        const pathsNeedingMetadata = getPrioritizedLinkMetadataPaths(
+          paths,
+          getVirtualRowEntries(options.visibleRows.value).map(entry => entry.path),
+          path => linkMetadataStore.hasSufficientMetadata(path, requestOptions),
+        );
 
-              const didUpdateMetadata = await linkMetadataStore.requestMetadataBatch(
-                pathsNeedingMetadata.slice(startIndex, startIndex + DIRECTORY_METADATA_BATCH_SIZE),
-                requestOptions,
-                {
-                  showSkeleton: false,
-                  updateDisplayRevision: true,
-                  updateSortRevision: false,
-                },
-              );
-
-              if (didUpdateMetadata) {
-                scheduleSortRevision();
-              }
-
-              await nextTick();
+        try {
+          for (
+            let startIndex = 0;
+            startIndex < pathsNeedingMetadata.length;
+            startIndex += DIRECTORY_METADATA_BATCH_SIZE
+          ) {
+            if (isCancelled || generation !== hydrationGeneration) {
+              return;
             }
-          }
-          finally {
-            if (!isCancelled && generation === hydrationGeneration) {
-              flushSortRevision();
-              isHydratingDirectoryLinkMetadata.value = false;
+
+            const didUpdateMetadata = await linkMetadataStore.requestMetadataBatch(
+              pathsNeedingMetadata.slice(startIndex, startIndex + DIRECTORY_METADATA_BATCH_SIZE),
+              requestOptions,
+              {
+                showSkeleton: false,
+                updateDisplayRevision: true,
+                updateSortRevision: false,
+              },
+            );
+
+            if (didUpdateMetadata) {
+              scheduleSortRevision();
             }
+
+            await nextTick();
           }
-        }, DIRECTORY_METADATA_REQUEST_DELAY_MS);
-
-        onCleanup(() => {
-          isCancelled = true;
-          clearTimeout(timer);
-
-          if (sortRevisionTimer) {
-            clearTimeout(sortRevisionTimer);
-            sortRevisionTimer = null;
-          }
-
-          if (generation === hydrationGeneration) {
+        }
+        finally {
+          if (!isCancelled && generation === hydrationGeneration) {
+            flushSortRevision();
             isHydratingDirectoryLinkMetadata.value = false;
           }
-        });
-      },
-      { immediate: true },
-    );
-  }
+        }
+      }, DIRECTORY_METADATA_REQUEST_DELAY_MS);
+
+      onCleanup(() => {
+        isCancelled = true;
+        clearTimeout(timer);
+
+        if (sortRevisionTimer) {
+          clearTimeout(sortRevisionTimer);
+          sortRevisionTimer = null;
+        }
+
+        if (generation === hydrationGeneration) {
+          isHydratingDirectoryLinkMetadata.value = false;
+        }
+      });
+    },
+    { immediate: true },
+  );
 
   return {
     isLinkMetadataLoading: computed(() => isHydratingDirectoryLinkMetadata.value),

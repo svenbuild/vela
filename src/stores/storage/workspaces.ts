@@ -22,7 +22,6 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import { useNavigatorStore } from '@/stores/runtime/navigator';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { UI_CONSTANTS } from '@/constants';
 import clone from '@/utils/clone';
 import {
@@ -136,16 +135,11 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   const paneCount: ComputedRef<number> = computed(() => currentWorkspace.value?.panes.length ?? 0);
 
-  // While global search is open only the focused pane is shown, so the layout stays as it is.
-  const isLayoutLocked: ComputedRef<boolean> = computed(() => useGlobalSearchStore().isOpen);
-
   const canSplitPane: ComputedRef<boolean> = computed(() => (
-    !!currentWorkspace.value && canAddPane(currentWorkspace.value) && !isLayoutLocked.value
+    !!currentWorkspace.value && canAddPane(currentWorkspace.value)
   ));
 
-  const canClosePane: ComputedRef<boolean> = computed(() => paneCount.value > 1 && !isLayoutLocked.value);
-  // "Close all tabs" removes every pane, so it waits while search keeps the split layout.
-  const canCloseAllTabs: ComputedRef<boolean> = computed(() => paneCount.value <= 1 || !isLayoutLocked.value);
+  const canClosePane: ComputedRef<boolean> = computed(() => paneCount.value > 1);
 
   const focusedPane: ComputedRef<Pane | null> = computed(() => {
     const workspace = currentWorkspace.value;
@@ -368,12 +362,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       return;
     }
 
-    // While the layout is locked, the last tab of a pane stays so the pane is not removed.
-    if (isLayoutLocked.value && pane.tabs.length === 1) {
-      showToast(t('tabs.lastTabKeptDuringSearch'));
-      return;
-    }
-
     if (tabs.value.length <= 1) {
       await closeAllTabs();
       return;
@@ -387,7 +375,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   async function closeAllTabs() {
     const workspace = currentWorkspace.value;
 
-    if (!workspace || !canCloseAllTabs.value) {
+    if (!workspace) {
       return;
     }
 
@@ -714,7 +702,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     const sourcePane = workspace ? findPane(workspace, paneId ?? workspace.focusedPaneId) : null;
     const sourceTab = tab ?? getActiveTab(sourcePane);
 
-    if (!workspace || !sourcePane || !sourceTab || isLayoutLocked.value) {
+    if (!workspace || !sourcePane || !sourceTab) {
       return false;
     }
 
@@ -731,14 +719,13 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
     const tab = await createNewTab(path);
     return currentWorkspace.value === workspace
-      && !isLayoutLocked.value
       && addPaneSplit(workspace, pane.id, 'right', createPane([tab]));
   }
 
   function closePane(paneId?: string): boolean {
     const workspace = currentWorkspace.value;
 
-    if (!workspace || isLayoutLocked.value) {
+    if (!workspace) {
       return false;
     }
 
@@ -749,7 +736,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   function toggleSplitView(): boolean {
     const workspace = currentWorkspace.value;
 
-    if (!workspace || isLayoutLocked.value) {
+    if (!workspace) {
       return false;
     }
 
@@ -760,21 +747,14 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return splitPane('right');
   }
 
-  // While the layout is locked, a move that would empty and so remove a pane is refused.
   function moveTab(tabId: string, targetPaneId: string, index: number): boolean {
     const workspace = currentWorkspace.value;
-    const sourcePane = workspace ? findPaneOfTab(workspace, tabId) : null;
-
-    if (!workspace || (isLayoutLocked.value && sourcePane?.id !== targetPaneId && sourcePane?.tabs.length === 1)) {
-      return false;
-    }
-
-    return moveTabInWorkspace(workspace, tabId, targetPaneId, index);
+    return workspace ? moveTabInWorkspace(workspace, tabId, targetPaneId, index) : false;
   }
 
   function moveTabToSplit(tabId: string, targetPaneId: string, side: PaneSide): boolean {
     const workspace = currentWorkspace.value;
-    return workspace && !isLayoutLocked.value ? moveTabToSplitInWorkspace(workspace, tabId, targetPaneId, side) : false;
+    return workspace ? moveTabToSplitInWorkspace(workspace, tabId, targetPaneId, side) : false;
   }
 
   function setSplitSizes(splitId: string, childIds: string[], sizes: number[]) {
@@ -962,10 +942,8 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     currentWorkspace,
     panes,
     paneCount,
-    isLayoutLocked,
     canSplitPane,
     canClosePane,
-    canCloseAllTabs,
     focusedPane,
     tabs,
     currentTab,

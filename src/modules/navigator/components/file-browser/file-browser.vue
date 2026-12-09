@@ -11,6 +11,7 @@ import type { NavigatorViewMode } from '@/types/user-settings';
 import { getScrollRestorationKey } from '@/stores/runtime/scroll-restoration';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
+import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
 import { useFileBrowser } from './composables/use-file-browser';
 import { useOpenCopiedPath } from './composables/use-open-copied-path';
@@ -42,12 +43,9 @@ import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navig
 const props = withDefaults(defineProps<{
   tab?: Tab;
   viewMode?: NavigatorViewMode;
-  externalEntries?: DirEntry[];
-  basePath?: string;
   hideToolbar?: boolean;
   hideStatusBar?: boolean;
   entryDescription?: (entry: DirEntry) => string | undefined;
-  trackRelativeTime?: boolean;
   isActivePane?: boolean;
   isSplitView?: boolean;
   isBottomLeftPane?: boolean;
@@ -57,10 +55,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   tab: undefined,
   viewMode: undefined,
-  externalEntries: undefined,
-  basePath: undefined,
   entryDescription: undefined,
-  trackRelativeTime: true,
   isActivePane: undefined,
   isSplitView: false,
   isBottomLeftPane: true,
@@ -85,8 +80,6 @@ function getScrollStateKey(): string | undefined {
 const fb = useFileBrowser({
   tab: () => props.tab,
   viewMode: () => props.viewMode,
-  externalEntries: props.externalEntries ? () => props.externalEntries! : undefined,
-  basePath: props.basePath !== undefined ? () => props.basePath! : undefined,
   onSelectedEntriesChange: entries => emit('update:selectedEntries', entries),
   onCurrentDirEntryChange: entry => emit('update:currentDirEntry', entry),
   onOpenEntry: entry => emit('openEntry', entry),
@@ -108,8 +101,7 @@ const externalClipboardContext = useExternalClipboardContext();
 const userSettingsStore = useUserSettingsStore();
 const showStatusBar = computed(() => !props.hideStatusBar && userSettingsStore.userSettings.appearance.layout.statusBar);
 
-const reserveExternalClipboardFootprint = computed(() => !fb.isExternalMode
-  && showStatusBar.value
+const reserveExternalClipboardFootprint = computed(() => showStatusBar.value
   && props.isBottomLeftPane);
 
 const footerStyle = computed(() => {
@@ -137,7 +129,7 @@ function handleContentWheel(event: WheelEvent) {
     return;
   }
 
-  if (!props.viewMode || fb.isExternalMode || !fb.currentPath.value) {
+  if (!props.viewMode || !fb.currentPath.value) {
     return;
   }
 
@@ -290,6 +282,7 @@ defineExpose({
   toggleFilter: fb.toggleFilter,
   focusFilter: fb.focusFilter,
   focusSubfolderSearch: fb.focusSubfolderSearch,
+  focusThisPcSearch: fb.focusThisPcSearch,
   openFilter: fb.openFilter,
   closeFilter: fb.closeFilter,
   navigateToPath: fb.navigateToPath,
@@ -363,6 +356,8 @@ defineExpose({
       v-if="fb.isFilterOpen.value"
       v-model:filter-query="fb.filterQuery.value"
       v-model:include-subfolders="fb.includeSubfolders.value"
+      v-model:search-this-pc="fb.searchThisPc.value"
+      :can-include-subfolders="!isDriveListVirtualPath(fb.currentPath.value)"
       :focus-input="fb.shouldFocusFilterInput.value"
       :folder-name="getPathDisplayName(fb.currentPath.value) || fb.currentPath.value"
       @close="fb.closeFilter"
@@ -380,7 +375,6 @@ defineExpose({
 
     <FileBrowserContent
       :view-mode="props.viewMode"
-      :track-relative-time="props.trackRelativeTime"
       @wheel="handleContentWheel"
     />
 
@@ -439,13 +433,12 @@ defineExpose({
 
     <Transition name="cross-pane-drop-overlay">
       <div
-        v-if="fb.isCrossPaneTarget.value && !fb.isExternalMode"
+        v-if="fb.isCrossPaneTarget.value"
         class="cross-pane-drop-overlay"
       />
     </Transition>
 
     <FileBrowserInboundDragOverlay
-      v-if="!fb.isExternalMode"
       :is-active="fb.isExternalDragActive.value"
       :item-count="fb.externalDragItemCount.value"
       :operation-type="fb.externalDragOperationType.value"

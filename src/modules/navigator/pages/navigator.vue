@@ -22,7 +22,6 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
-import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useShortcutsStore, getSelectedTextForCopy, getViewModeShortcutId } from '@/stores/runtime/shortcuts';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 import { NAVIGATOR_VIEW_MODES, type NavigatorViewMode } from '@/types/user-settings';
@@ -68,7 +67,6 @@ import {
   type ExternalClipboardPasteTarget,
 } from '@/modules/navigator/components/clipboard-toolbar';
 import { isFileBrowserFilterTypingInProgress } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
-import { GlobalSearchView } from '@/modules/global-search';
 import type { DirEntry } from '@/types/dir-entry';
 import type { PaneLayoutNode, PaneSide, Tab } from '@/types/workspaces';
 
@@ -91,6 +89,7 @@ import {
 } from '@/modules/navigator/utils/linked-split-sync';
 import { getNavigatorPaneSwitchTarget, getTransferTargetPaneId } from '@/modules/navigator/utils/navigator-pane-switch';
 import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-paste-target';
+import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-search-request';
 import { getPathDisplayName, toNativePathSeparators } from '@/utils/normalize-path';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
@@ -124,16 +123,10 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   performSelectionAction?: (action: ContextMenuAction) => void;
 };
 
-type GlobalSearchViewInstance = InstanceType<typeof GlobalSearchView> & {
-  getActiveFileBrowser?: () => FileBrowserInstance | undefined;
-  clearSelections?: () => void;
-};
-
 const workspacesStore = useWorkspacesStore();
 const userSettingsStore = useUserSettingsStore();
 const clipboardStore = useClipboardStore();
 const dismissalLayerStore = useDismissalLayerStore();
-const globalSearchStore = useGlobalSearchStore();
 const shortcutsStore = useShortcutsStore();
 const undoHistoryStore = useUndoHistoryStore();
 const terminalsStore = useTerminalsStore();
@@ -218,8 +211,6 @@ function getDirectoryDirEntryFromTab(tab: Tab | null | undefined): DirEntry | nu
 }
 
 const paneRefsMap = ref<Map<string, FileBrowserInstance>>(new Map());
-const globalSearchViewRef = ref<GlobalSearchViewInstance | null>(null);
-const isSearchSelectionActive = ref(false);
 const {
   layoutSizingKey: infoPanelLayoutSizingKey,
   setInfoPanelWidthPanelRef,
@@ -359,26 +350,12 @@ const infoPanelEntry = computed(() => {
 
 const isSplitView = computed(() => workspacesStore.paneCount > 1);
 
-// Global search shows next to the focused pane only; the layout itself stays untouched.
-const visibleLayout = computed<PaneLayoutNode | null>(() => {
-  const layout = workspacesStore.currentWorkspace?.layout ?? null;
-
-  if (globalSearchStore.isOpen && focusedPaneId.value) {
-    return {
-      type: 'pane',
-      paneId: focusedPaneId.value,
-    };
-  }
-
-  return layout;
-});
+const visibleLayout = computed<PaneLayoutNode | null>(() => workspacesStore.currentWorkspace?.layout ?? null);
 
 const navigationPanelPath = computed(() => {
   const tab = workspacesStore.currentTab;
   return tab?.type === 'directory' ? tab.path : '';
 });
-
-const trackNavigatorRelativeTime = computed(() => !globalSearchStore.isOpen);
 
 const currentActivePath = computed(() => {
   return currentDirEntry.value?.path;
@@ -388,13 +365,12 @@ const currentActivePath = computed(() => {
 const singlePanePastePath = computed(() => getFocusedPanePastePath(
   currentActivePath.value,
   selectedEntries.value,
-  isSearchSelectionActive.value,
 ));
 
-// Paste to a given pane is offered for a two-pane split. With more panes, or while
-// global search hides the other pane, paste goes to the focused pane.
+// Paste to a given pane is offered for a two-pane split. With more panes, paste goes to the
+// focused pane.
 const panePasteTargets = computed(() => {
-  if (workspacesStore.paneCount !== 2 || globalSearchStore.isOpen) {
+  if (workspacesStore.paneCount !== 2) {
     return [];
   }
 
@@ -438,13 +414,6 @@ provideExternalClipboardContext({
   pasteClipboard: paneIndex => paneIndex === null ? handlePasteShortcut() : handlePasteToPane(paneIndex),
   transferEntriesTo: (entries, destinationPath, operation) => handleInternalDrop(entries, destinationPath, operation),
   copyClipboardImageTo,
-});
-
-watch(() => globalSearchStore.isOpen, (isOpen) => {
-  if (!isOpen && isSearchSelectionActive.value) {
-    isSearchSelectionActive.value = false;
-    selectedEntries.value = [];
-  }
 });
 
 // A ShowItems or launch reveal is applied by the focused pane once it shows the parent folder.
@@ -511,8 +480,6 @@ function handleSelectionChange(entries: DirEntry[], paneId: string) {
   }
 
   if (entries.length > 0) {
-    isSearchSelectionActive.value = false;
-    globalSearchViewRef.value?.clearSelections?.();
     workspacesStore.focusPane(paneId);
     selectedEntries.value = entries;
 
@@ -522,20 +489,7 @@ function handleSelectionChange(entries: DirEntry[], paneId: string) {
       }
     });
   }
-  else if (!isSearchSelectionActive.value && paneId === focusedPaneId.value) {
-    selectedEntries.value = [];
-  }
-}
-
-function handleSearchSelectionChange(entries: DirEntry[]) {
-  if (entries.length > 0) {
-    isSearchSelectionActive.value = true;
-    selectedEntries.value = entries;
-
-    paneRefsMap.value.forEach(pane => pane.clearSelection());
-  }
-  else {
-    isSearchSelectionActive.value = false;
+  else if (paneId === focusedPaneId.value) {
     selectedEntries.value = [];
   }
 }
@@ -625,14 +579,6 @@ function applyPendingLaunchReveal() {
 }
 
 function getActivePaneRef(): FileBrowserInstance | undefined {
-  if (isSearchSelectionActive.value && globalSearchStore.isOpen) {
-    const searchFileBrowser = globalSearchViewRef.value?.getActiveFileBrowser?.();
-
-    if (searchFileBrowser) {
-      return searchFileBrowser;
-    }
-  }
-
   return getNavigatorPaneRef();
 }
 
@@ -681,18 +627,6 @@ function getActiveCurrentPath(): string | undefined {
   return getFocusedTabFallbackPath();
 }
 
-async function handleGlobalSearchOpenEntry(entry: DirEntry) {
-  const pane = getNavigatorPaneRef();
-  if (!pane) return;
-
-  if (entry.is_dir && pane.navigateToPath) {
-    await pane.navigateToPath(entry.path);
-  }
-  else if (entry.is_file && pane.openFile) {
-    await pane.openFile(entry.path);
-  }
-}
-
 function handleFilterShortcut() {
   getActivePaneRef()?.focusFilter?.();
 }
@@ -700,6 +634,21 @@ function handleFilterShortcut() {
 function handleSubfolderSearchShortcut() {
   getActivePaneRef()?.focusSubfolderSearch?.();
 }
+
+// Ctrl+Shift+F, also from another page: the active pane opens its filter bar with This PC on.
+watch(
+  () => isThisPcSearchRequested.value && getActivePaneRef(),
+  (pane) => {
+    if (pane) {
+      isThisPcSearchRequested.value = false;
+      pane.focusThisPcSearch();
+    }
+  },
+  {
+    immediate: true,
+    flush: 'post',
+  },
+);
 
 function openAddressBarEditor(mode: AddressBarEditorMode): boolean {
   const pane = getNavigatorPaneRef();
@@ -846,10 +795,6 @@ async function handlePasteToPane(paneIndex: number) {
 }
 
 function getTransferTarget() {
-  if (globalSearchStore.isOpen) {
-    return null;
-  }
-
   const targetPaneId = getTransferTargetPaneId(
     workspacesStore.panes.map(pane => pane.id),
     focusedPaneId.value,
@@ -954,11 +899,6 @@ function handleEscapeKey(): boolean {
 
   if (selectedEntries.value.length > 0) {
     clearAllSelections();
-    return true;
-  }
-
-  if (globalSearchStore.isOpen) {
-    globalSearchStore.close();
     return true;
   }
 
@@ -1214,8 +1154,7 @@ function handleGoUpDirectoryShortcut(): boolean {
 // The layer guards only apply to the keyboard. The command bar's New menu calls this without an
 // event while its own dropdown is still open.
 function handleCreateNewItemShortcut(type: 'file' | 'directory', event?: KeyboardEvent | MouseEvent): boolean {
-  if (event && (globalSearchStore.isOpen
-    || hasBlockingDismissalLayersForNavigatorShortcuts()
+  if (event && (hasBlockingDismissalLayersForNavigatorShortcuts()
     || hasBlockingRekaDismissableLayersForNavigatorShortcuts())) {
     return false;
   }
@@ -1302,21 +1241,14 @@ function registerShortcutHandlers() {
 
   for (const viewMode of NAVIGATOR_VIEW_MODES) {
     shortcutsStore.registerHandler(getViewModeShortcutId(viewMode), () => setCurrentFolderViewMode(viewMode), {
-      isAvailable: canSetViewMode,
     });
   }
-}
-
-// Search results have no folder view mode.
-function canSetViewMode(): boolean {
-  return !globalSearchStore.isOpen;
 }
 
 // Same guards as the other pane shortcuts: not while search results, a menu or a dialog has the keys.
 function setCurrentFolderViewMode(viewMode: NavigatorViewMode): boolean {
   if (
-    !canSetViewMode()
-    || hasBlockingDismissalLayersForNavigatorShortcuts()
+    hasBlockingDismissalLayersForNavigatorShortcuts()
     || hasBlockingRekaDismissableLayersForNavigatorShortcuts()
   ) {
     return false;
@@ -1349,7 +1281,6 @@ onUnmounted(() => {
   <NavigatorToolbarActions
     :is-split-view="isSplitView"
     :show-info-panel="isDetailsShown"
-    :is-global-search-open="globalSearchStore.isOpen"
     @toggle-split-view="workspacesStore.toggleSplitView()"
     @toggle-info-panel="handleToggleDetails"
   />
@@ -1389,25 +1320,16 @@ onUnmounted(() => {
           >
             <div class="navigator-page__panes-wrapper">
               <div class="navigator-page__panes-container">
-                <GlobalSearchView
-                  ref="globalSearchViewRef"
-                  v-show="globalSearchStore.isOpen"
-                  class="navigator-page__search-panel"
-                  @close="globalSearchStore.close()"
-                  @open-entry="handleGlobalSearchOpenEntry"
-                  @update:selected-entries="handleSearchSelectionChange"
-                />
                 <NavigatorPanes
                   v-if="visibleLayout"
                   :layout="visibleLayout"
-                  :track-relative-time="trackNavigatorRelativeTime"
                   @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
                   @pane-focus="handlePaneFocus"
                   @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
                   @update:selected-entries="handleSelectionChange"
                   @update:current-dir-entry="handleCurrentDirChange"
                 />
-                <ExternalClipboardWidget v-if="!globalSearchStore.isOpen" />
+                <ExternalClipboardWidget />
               </div>
               <ClipboardToolbar
                 :current-path="singlePanePastePath"
@@ -1486,25 +1408,16 @@ onUnmounted(() => {
           @navigate="handleNavigationPanelNavigate"
         />
         <div class="navigator-page__panes-container">
-          <GlobalSearchView
-            ref="globalSearchViewRef"
-            v-show="globalSearchStore.isOpen"
-            class="navigator-page__search-panel"
-            @close="globalSearchStore.close()"
-            @open-entry="handleGlobalSearchOpenEntry"
-            @update:selected-entries="handleSearchSelectionChange"
-          />
           <NavigatorPanes
             v-if="visibleLayout"
             :layout="visibleLayout"
-            :track-relative-time="trackNavigatorRelativeTime"
             @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
             @pane-focus="handlePaneFocus"
             @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
             @update:selected-entries="handleSelectionChange"
             @update:current-dir-entry="handleCurrentDirChange"
           />
-          <ExternalClipboardWidget v-if="!globalSearchStore.isOpen" />
+          <ExternalClipboardWidget />
         </div>
         <ClipboardToolbar
           :current-path="singlePanePastePath"
@@ -1648,10 +1561,5 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   gap: var(--vela-gap);
-}
-
-.navigator-page__search-panel {
-  min-width: var(--vela-pane-min-width);
-  flex: 1;
 }
 </style>

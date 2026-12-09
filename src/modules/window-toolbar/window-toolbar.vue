@@ -11,7 +11,6 @@ import { ArrowLeftIcon } from '@lucide/vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import Spacer from './spacer.vue';
 import WindowActions from './window-actions.vue';
-import { GlobalSearchToolbarButton } from '@/modules/global-search';
 import { LanShareToolbarButton } from '@/modules/lan-share';
 import { StatusCenterToolbarButton } from '@/modules/status-center';
 import { CommandBar, VelaMark } from '@/modules/command-bar';
@@ -48,10 +47,6 @@ let toolbarClickSuppressionTimeout: number | undefined;
 const isSettingsPage = computed(() => route.name === 'settings');
 const isTrashPage = computed(() => route.name === 'trash');
 const shouldShowCommandBar = computed(() => !isSettingsPage.value && !isTrashPage.value && userSettingsStore.userSettings.appearance.layout.commandBar);
-
-const shouldShowGlobalSearchButton = computed(() => {
-  return route.name === 'home' || route.name === 'navigator';
-});
 
 // LAN share and the status center take room only while they have something to show.
 // Otherwise they open from the More menu of the command bar or the command palette.
@@ -221,7 +216,6 @@ onBeforeUnmount(() => {
       <div class="window-toolbar-tertiary">
         <LanShareToolbarButton v-if="shouldShowLanShareButton" />
         <StatusCenterToolbarButton v-if="shouldShowStatusCenterButton" />
-        <GlobalSearchToolbarButton v-if="shouldShowGlobalSearchButton" />
       </div>
       <span class="vela-vsep" />
       <WindowActions />

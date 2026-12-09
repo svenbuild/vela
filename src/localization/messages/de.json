@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "Keine geschlossenen Tabs zum Wiederherstellen",
     "splitRight": "Rechts teilen",
     "splitDown": "Unten teilen",
-    "closePane": "Bereich schließen",
-    "lastTabKeptDuringSearch": "Der letzte Tab eines Bereichs bleibt offen, solange die Suche offen ist"
+    "closePane": "Bereich schließen"
   },
   "splitView": "Geteilte Ansicht",
   "splitViewModeSplit": "Geteilt",
@@ -128,52 +127,8 @@
       "settingTags": "Tags setzen"
     }
   },
-  "globalSearch": {
-    "globalSearch": "Globale Suche",
-    "driveScanInProgress": "Laufwerk-Indexierung läuft",
-    "searchDataIncomplete": "Suchdaten sind unvollständig",
-    "clearSearchField": "Suchfeld leeren",
-    "scanDepth": "Scantiefe",
-    "searchResults": "Suchergebnisse",
-    "selectDrives": "Laufwerke zum Indizieren auswählen",
-    "showDirectories": "Verzeichnisse anzeigen",
-    "showFiles": "Zeige Dateien",
-    "exactMatch": "Genaue Übereinstimmung",
-    "typoTolerance": "Tippfehlertoleranz",
-    "noDrivesSelected": "Keine Laufwerke ausgewählt",
-    "lastScan": "Letzter Scan",
-    "indexedItems": "Indizierte Elemente",
-    "driveIndexStatus": {
-      "indexed": "Indiziert",
-      "notIndexed": "Nicht indiziert"
-    },
-    "indexSize": "Indexgröße",
-    "scanning": "Indexierung",
-    "scanningInParallel": "Alle Laufwerke parallel indexieren",
-    "indexStatus": {
-      "ready": "Bereit",
-      "scanning": "Indexierung",
-      "committing": "Index wird gespeichert",
-      "outdated": "Veraltet",
-      "empty": "Keine Daten",
-      "error": "Fehler"
-    },
-    "relativeTime": {
-      "justNow": "Gerade eben",
-      "minutesAgo": "0 Min. | 1 Min. | {n} Min. | {n} Min.",
-      "hoursAgo": "0 Std. | 1 Std. | {n} Std. | {n} Std.",
-      "daysAgo": "0 Tage | 1 Tag | {n} Tage | {n} Tage"
-    },
-    "searchStats": {
-      "foundOnDrives": "{items} auf {drives} gefunden",
-      "driveCount": "{count} Laufwerken | {count} Laufwerk | {count} Laufwerken | {count} Laufwerken",
-      "searched": "{n} Elemente indexiert",
-      "searchingLevelsDeep": "{n} Ebenen tief",
-      "indexed": "Indexiert {time}",
-      "nothingFound": "Es wurde nichts gefunden"
-    },
-    "showSearchSettings": "Sucheinstellungen anzeigen"
-  },
+  "clearSearchField": "Suchfeld leeren",
+  "searchResults": "Suchergebnisse",
   "home": {
     "mediaBannerOptions": "Optionen für Medienbanner",
     "backgroundManager": "Hintergrundmanager",
@@ -323,7 +278,6 @@
       "openAppDataDirectory": "App-Datenverzeichnis öffnen",
       "openAppConfigDirectory": "App-Konfigurationsverzeichnis öffnen",
       "openAppLogDirectory": "App-Protokollverzeichnis öffnen",
-      "openGlobalSearchIndexDirectory": "Globales Suchindex-Verzeichnis öffnen",
       "changelog": "Änderungsprotokoll",
       "allReleases": "Alle Versionen"
     },
@@ -521,28 +475,6 @@
         "boldActiveTabTitle": "Aktiven Tab-Text fett darstellen"
       }
     },
-    "globalSearch": {
-      "title": "Globale Suche",
-      "reScanDrives": "Laufwerke erneut scannen",
-      "parallelScanning": "Paralleles Scannen",
-      "parallelScanningDescription": "Mehrere Laufwerke gleichzeitig scannen. Schneller, aber nutzt mehr CPU und Festplattenressourcen.",
-      "autoReindexWhenIdle": "Automatische Neuindizierung im Leerlauf",
-      "autoReindexWhenIdleDescription": "Laufwerke automatisch neu indizieren, wenn die App inaktiv ist und der Index älter als der angegebene Zeitraum ist.",
-      "resultLimit": "Ergebnislimit",
-      "resultLimitDescription": "Maximale Anzahl der am besten passenden Ergebnisse.",
-      "searchData": "Suchindexierung",
-      "searchIndexingDescription": "Die Indexierung ermöglicht der App, Dateien und Ordner schnell zu finden.",
-      "scanDepth": "Scantiefe",
-      "higherDepthScansWillIncrease": "Scans mit höherer Tiefe verlängern sowohl die Scan- als auch die Suchzeit, ermöglichen Ihnen jedoch, Dateien zu finden, die sich in tiefer verschachtelten Verzeichnissen befinden.",
-      "ignoredPaths": "Ignorierte Pfade",
-      "enterPathToAddToIgnored": "Geben Sie einen Pfad ein, der der ignorierten Liste hinzugefügt werden soll, und drücken Sie Enter.",
-      "ignoredPathsHelpNodeModules": "Überspringt Ordner mit dem Namen node_modules überall.",
-      "ignoredPathsHelpThumbsDb": "Überspringt einen Datei- oder Ordnernamen überall.",
-      "ignoredPathsHelpDownloads": "Überspringt diesen Pfadpräfix.",
-      "ignoredPathsHelpTestFolder": "Überspringt Ordner mit dem Namen test und ihre Inhalte überall.",
-      "ignoredPathsHelpExtensionMask": "Überspringt Dateien mit der Erweiterung .log überall.",
-      "ignoredPathsHelpNestedExtensionMask": "Überspringt Dateien mit der Erweiterung .tmp in jedem Ordner."
-    },
     "drives": {
       "driveDetection": "Laufwerkserkennung",
       "focusAppWhenDriveConnected": "Fokussieren Sie die App, wenn ein Laufwerk verbunden ist",
@@ -695,7 +627,6 @@
     "uiAppearance": "Darstellung",
     "shortcuts": "Tastenkürzel",
     "tabsWorkspaces": "Registerkarten",
-    "search": "Suche",
     "dataStorage": "Datenspeicher",
     "stats": "Statistiken",
     "experimental": "Experimentell"
@@ -722,7 +653,6 @@
     "tabsWorkspaces": "Tabs, Arbeitsbereiche, schließen, letzter Tab, Standard-Tab",
     "defaultDirectory": "Home, Locations, Arbeitsplatz, Computer, Laufwerke, Standardordner, Standardverzeichnis, neuer Tab, benutzerdefinierter Pfad",
     "startupPage": "Seite beim Start, Start, Startseite, Dashboard, Navigator, letzte Seite, wiederherstellen, Seite",
-    "globalSearch": "global, suchen, finden, suchen, filtern, scannen",
     "stats": "Statistiken, Daten, Benutzer, Favoriten, Tags, Verlauf, kürzlich, Dashboard, Speicher",
     "driveDetection": "Laufwerk, USB, Speicher, Festplatte, Gerät, Erkennung, Verbindung",
     "autoplay": "autoplay, explorer, windows, laufwerk, usb, automatisch, öffnen, ordner",
@@ -821,8 +751,8 @@
     "moveToOtherPane": "Auswahl in den anderen Bereich verschieben",
     "focusUnfocusFilterField": "Fokus-/Unfokus-Filterfeld",
     "searchSubfolders": "In Unterordnern suchen",
+    "searchThisPc": "Auf diesem PC suchen",
     "focusUnfocusSettingsSearch": "Einstellungssuche fokussieren/entfokussieren",
-    "showHideGlobalSearch": "Globale Suche ein-/ausblenden",
     "toggleSplitView": "Geteilte Ansicht ein-/ausblenden",
     "toggleNavigationPanel": "Navigationsbereich ein-/ausblenden",
     "toggleInfoPanel": "Detailbereich ein-/ausblenden",
@@ -1171,6 +1101,8 @@
     "refresh": "Aktualisieren",
     "filterFolder": "{name} filtern",
     "filterIncludeSubfolders": "Unterordner einbeziehen",
+    "filterThisPc": "Ganzes Systemlaufwerk durchsuchen",
+    "searchThisPc": "Auf diesem PC suchen",
     "quickSearchFilterByColumn": "In Spalte suchen",
     "quickSearchPropertyTooltip": {
       "name": "Nur in Name und Erweiterung suchen (nicht im Ordnerpfad).",

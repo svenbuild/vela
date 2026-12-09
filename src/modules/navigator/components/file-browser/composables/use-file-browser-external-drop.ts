@@ -34,7 +34,6 @@ export function useFileBrowserExternalDrop(options: {
   entriesContainerRef: Ref<Element | null>;
   onDrop: (sourcePaths: string[], targetPath: string, operation: DragOperationType) => unknown;
   onUrlDrop: (urls: string[], targetPath: string) => void;
-  disableBackgroundDrop?: boolean;
 }) {
   const dismissalLayerStore = useDismissalLayerStore();
   const dropOverlayStore = useDropOverlayStore();
@@ -187,10 +186,6 @@ export function useFileBrowserExternalDrop(options: {
   }
 
   function resolveDropTargetPath(): string {
-    if (options.disableBackgroundDrop) {
-      return currentDropTargetPath;
-    }
-
     return currentDropTargetPath || options.currentPath.value;
   }
 

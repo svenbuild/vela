@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "برگه بسته‌شده‌ای برای بازیابی وجود ندارد",
     "splitRight": "تقسیم به راست",
     "splitDown": "تقسیم به پایین",
-    "closePane": "بستن پنل",
-    "lastTabKeptDuringSearch": "تا زمانی که جستجو باز است، آخرین زبانه یک پنل باز می‌ماند"
+    "closePane": "بستن پنل"
   },
   "filter": {
     "filter": "فیلتر",
@@ -123,52 +122,8 @@
       "settingTags": "تنظیم برچسب ها"
     }
   },
-  "globalSearch": {
-    "globalSearch": "جستجوی جهانی",
-    "driveScanInProgress": "فهرست‌بندی درایو در حال انجام است",
-    "searchDataIncomplete": "داده های جستجو ناقص است",
-    "clearSearchField": "پاک کردن فیلد جستجو",
-    "scanDepth": "عمق اسکن",
-    "searchResults": "نتایج جستجو",
-    "selectDrives": "انتخاب درایوها برای ایندکس‌گذاری",
-    "showDirectories": "نمایش دایرکتوری ها",
-    "showFiles": "نمایش فایل ها",
-    "exactMatch": "تطابق دقیق",
-    "typoTolerance": "تحمل اشتباه تایپی",
-    "noDrivesSelected": "هیچ درایوی انتخاب نشده است",
-    "lastScan": "آخرین اسکن",
-    "indexedItems": "موارد ایندکس شده",
-    "driveIndexStatus": {
-      "indexed": "ایندکس شده",
-      "notIndexed": "ایندکس نشده"
-    },
-    "indexSize": "اندازه شاخص",
-    "scanning": "فهرست‌بندی",
-    "scanningInParallel": "فهرست‌بندی همزمان همه درایوها",
-    "indexStatus": {
-      "ready": "آماده",
-      "scanning": "فهرست‌بندی",
-      "committing": "در حال ذخیره شاخص",
-      "outdated": "منسوخ شده",
-      "empty": "بدون داده",
-      "error": "خطا"
-    },
-    "relativeTime": {
-      "justNow": "همین الان",
-      "minutesAgo": "0 دقیقه پیش | 1 دقیقه پیش | {n} دقیقه پیش | {n} دقیقه پیش",
-      "hoursAgo": "0 ساعت پیش | 1 ساعت پیش | {n} ساعت پیش | {n} ساعت پیش",
-      "daysAgo": "0 روز پیش | 1 روز پیش | {n} روز پیش | {n} روز پیش"
-    },
-    "searchStats": {
-      "foundOnDrives": "{items} در {drives} یافت شد",
-      "driveCount": "{count} درایو",
-      "searched": "{n} مورد فهرست‌بندی شده",
-      "searchingLevelsDeep": "{n} سطح عمق",
-      "indexed": "شاخص‌گذاری شده {time}",
-      "nothingFound": "هیچ چیزی پیدا نشد"
-    },
-    "showSearchSettings": "نمایش تنظیمات جستجو"
-  },
+  "clearSearchField": "پاک کردن فیلد جستجو",
+  "searchResults": "نتایج جستجو",
   "home": {
     "mediaBannerOptions": "گزینه های بنر رسانه",
     "backgroundManager": "مدیر پیشینه",
@@ -318,7 +273,6 @@
       "openAppDataDirectory": "باز کردن پوشه داده‌های برنامه",
       "openAppConfigDirectory": "باز کردن پوشه تنظیمات برنامه",
       "openAppLogDirectory": "باز کردن پوشه گزارش‌های برنامه",
-      "openGlobalSearchIndexDirectory": "باز کردن پوشه شاخص جستجوی جهانی",
       "changelog": "تاریخچه تغییرات",
       "allReleases": "همه نسخه‌ها"
     },
@@ -516,28 +470,6 @@
         "customPath": "مسیر پوشه"
       }
     },
-    "globalSearch": {
-      "title": "جستجوی جهانی",
-      "reScanDrives": "اسکن مجدد درایوها",
-      "parallelScanning": "اسکن موازی",
-      "parallelScanningDescription": "اسکن چندین درایو به طور همزمان. سریعتر اما از منابع پردازنده و دیسک بیشتری استفاده می کند.",
-      "autoReindexWhenIdle": "بازسازی خودکار شاخص در حالت بیکاری",
-      "autoReindexWhenIdleDescription": "بازسازی خودکار شاخص درایوها زمانی که برنامه بیکار است و شاخص قدیمی‌تر از دوره مشخص شده است.",
-      "resultLimit": "محدودیت نتایج",
-      "resultLimitDescription": "حداکثر تعداد نتایج با بهترین تطابق برای نمایش.",
-      "searchData": "نمایه‌سازی جستجو",
-      "searchIndexingDescription": "نمایه‌سازی به برنامه کمک می‌کند فایل‌ها و پوشه‌های شما را سریع پیدا کند.",
-      "scanDepth": "عمق اسکن",
-      "higherDepthScansWillIncrease": "اسکن‌های عمیق‌تر هم زمان اسکن و هم زمان جستجو را افزایش می‌دهد، اما به شما امکان می‌دهد فایل‌هایی را که در دایرکتوری‌های عمیق‌تر تودرتو قرار دارند پیدا کنید.",
-      "ignoredPaths": "مسیرهای نادیده گرفته شده",
-      "enterPathToAddToIgnored": "مسیری را برای افزودن به لیست نادیده گرفته شده وارد کنید و Enter را فشار دهید.",
-      "ignoredPathsHelpNodeModules": "پوشه‌هایی با نام node_modules را در هرجا رد می‌کند.",
-      "ignoredPathsHelpThumbsDb": "نام یک فایل یا پوشه را در هرجا رد می‌کند.",
-      "ignoredPathsHelpDownloads": "این پیشوند مسیر را رد می‌کند.",
-      "ignoredPathsHelpTestFolder": "پوشه‌هایی با نام test و محتوای آن‌ها را در هرجا رد می‌کند.",
-      "ignoredPathsHelpExtensionMask": "فایل‌های دارای پسوند .log را در هرجا رد می‌کند.",
-      "ignoredPathsHelpNestedExtensionMask": "فایل‌های دارای پسوند .tmp را در هر پوشه‌ای رد می‌کند."
-    },
     "drives": {
       "driveDetection": "تشخیص درایو",
       "focusAppWhenDriveConnected": "هنگامی که درایو متصل است، برنامه را فوکوس کنید",
@@ -690,7 +622,6 @@
     "uiAppearance": "ظاهر",
     "shortcuts": "میانبرها",
     "tabsWorkspaces": "برگه ها",
-    "search": "جستجو کردن",
     "dataStorage": "داده ها و ذخیره سازی",
     "stats": "آمار",
     "experimental": "آزمایشی"
@@ -714,7 +645,6 @@
     "navigator": "طراحی، رابط کاربری، ناوبر، تقسیم‌کننده‌ها، عنوان‌ها، مرتب‌سازی، نمایش، طرح‌بندی، فهرست، شبکه، آیتم، فایل، فهرست، شناور، مقیاس، برجسته‌سازی، OCD",
     "shortcuts": "میانبرها",
     "tabAppearance": "برگه‌ها، برگه فعال، پررنگ، متن",
-    "globalSearch": "جهانی، جستجو، یافتن، جستجو، فیلتر، اسکن",
     "stats": "آمار، داده، کاربر، موارد دلخواه، برچسب ها، تاریخچه، اخیر، داشبورد، ذخیره سازی",
     "driveDetection": "درایو، usb، ذخیره سازی، دیسک، دستگاه، تشخیص، اتصال",
     "autoplay": "پخش خودکار، اکسپلورر، ویندوز، درایو، usb، خودکار، باز کردن، پوشه",
@@ -815,7 +745,6 @@
     "focusUnfocusFilterField": "فیلد فیلتر فوکوس / عدم تمرکز",
     "searchSubfolders": "جستجو در زیرپوشه‌ها",
     "focusUnfocusSettingsSearch": "فوکوس / عدم تمرکز جستجوی تنظیمات",
-    "showHideGlobalSearch": "نمایش / پنهان کردن جستجوی جهانی",
     "toggleSplitView": "نمایش / پنهان کردن نمای تقسیم‌شده",
     "toggleNavigationPanel": "نمایش / پنهان کردن پانل ناوبری",
     "toggleInfoPanel": "نمایش / پنهان کردن پنل جزئیات",
@@ -841,7 +770,8 @@
     "redo": "انجام دوباره آخرین عملیات واگردشده",
     "leaveSettings": "خروج از تنظیمات",
     "copyToOtherPane": "کپی انتخاب‌ها به پنل دیگر",
-    "moveToOtherPane": "انتقال انتخاب‌ها به پنل دیگر"
+    "moveToOtherPane": "انتقال انتخاب‌ها به پنل دیگر",
+    "searchThisPc": "جستجو در این رایانه"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1437,7 +1367,9 @@
       "trailingDotOrSpace": "نام نمی‌تواند با نقطه یا فاصله تمام شود.",
       "tooLong": "نام بیش از حد طولانی است."
     },
-    "typeaheadHint": "پرش به: {query}"
+    "typeaheadHint": "پرش به: {query}",
+    "filterThisPc": "جستجو در کل درایو سیستم",
+    "searchThisPc": "جستجو در این رایانه"
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",

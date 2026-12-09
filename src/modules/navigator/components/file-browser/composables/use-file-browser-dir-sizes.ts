@@ -13,7 +13,6 @@ import type { FileBrowserVirtualRow } from './use-file-browser-virtual-layout';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 
 interface UseFileBrowserDirSizesOptions {
-  enabled: boolean;
   /** The view shows or sorts by folder sizes; otherwise no folder is walked. */
   active: () => boolean;
   currentPath: ComputedRef<string>;
@@ -49,10 +48,6 @@ export function getPrioritizedDirSizeEntries(
 }
 
 export function useFileBrowserDirSizes(options: UseFileBrowserDirSizesOptions): void {
-  if (!options.enabled) {
-    return;
-  }
-
   const dirSizesStore = useDirSizesStore();
   const statusCenterStore = useStatusCenterStore();
   const directorySizeWatch = dirSizesStore.createDirectorySizeWatch();

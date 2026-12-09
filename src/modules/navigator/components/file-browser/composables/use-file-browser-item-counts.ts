@@ -12,7 +12,6 @@ import { getNavigatorSortSettingsForLayout } from '@/modules/navigator/component
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 interface UseFileBrowserItemCountsOptions {
-  enabled: boolean;
   currentPath: ComputedRef<string>;
   directoryEntries: ComputedRef<DirEntry[]>;
   visibleRows: ComputedRef<FileBrowserVirtualRow[]>;
@@ -54,10 +53,6 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
   const itemCountRequestOptions = computed(() => ({
     includeHiddenFiles: showHiddenFiles.value,
   }));
-
-  if (!options.enabled) {
-    return;
-  }
 
   watch(
     [

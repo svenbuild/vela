@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const [bin, home, profile] = process.argv.slice(2);
+const [bin, home] = process.argv.slice(2);
 const port = Number(process.env.PERF_WD_PORT || 4744);
 const base = `http://127.0.0.1:${port}`;
 const nativeDriver = process.env.PERF_NATIVE_DRIVER || 'WebKitWebDriver';
@@ -352,20 +352,6 @@ return {
   return { processToPage: Math.round(page.origin - processStart), ...page, origin: undefined };
 }
 
-function waitForIndex() {
-  const status = path.join(profile, 'data/io.github.svenbuild.Vela/global-search/status.json');
-  const end = Date.now() + 120000;
-  while (Date.now() < end) {
-    try {
-      const data = JSON.parse(fs.readFileSync(status, 'utf8'));
-      if (data.last_scan_outcome === 'completed') return;
-    }
-    catch { /* not written yet */ }
-    spawnSync('sleep', ['0.5']);
-  }
-  throw new Error('Index did not complete');
-}
-
 const driver = spawn(tauriDriver, ['--port', String(port), '--native-port', String(port + 1), '--native-driver', nativeDriver], {
   stdio: 'ignore',
 });
@@ -392,12 +378,13 @@ try {
   await measure('close tab', () => keys(KEY.ctrl, 'w'));
   await measure('split right', () => keys(KEY.ctrl, KEY.shift, 's'));
 
-  waitForIndex();
-  await measure('global search open', () => keys(KEY.ctrl, KEY.shift, 'f'));
+  // Subfolder search in the current folder: each key until the results settle.
+  await keys(KEY.ctrl, 'e');
   const query = 'file_05555';
   for (let i = 0; i < query.length; i++) {
     await measure(`search '${query.slice(0, i + 1)}'`, () => typeChar(query[i]), { quietMs: 500 });
   }
+  await keys(KEY.escape);
   await keys(KEY.escape);
 
   // Backend round trips without rendering: median of 5 calls from the page.
@@ -416,12 +403,9 @@ const invoke = window.__TAURI_INTERNALS__.invoke;
   times.sort((a, b) => a - b);
   done({ latency: Math.round(times[2]), kb: Math.round(size / 1024) });
 })();`;
-  const searchOptions = { limit: 500, include_files: true, include_directories: true, exact_match: false, typo_tolerance: true, min_score_threshold: null };
   for (const [name, command, args] of [
     ['ipc read_dir 10k', 'read_dir', { path: path.join(home, 'fixture10k') }],
     ['ipc read_dir 100k', 'read_dir', { path: path.join(home, 'fixture') }],
-    ['ipc search \'file_0\'', 'global_search_query', { query: 'file_0', options: searchOptions }],
-    ['ipc search \'file_05555\'', 'global_search_query', { query: 'file_05555', options: searchOptions }],
   ]) {
     if (!only || only.some(prefix => name.startsWith(prefix))) {
       report(name, await runAsync(IPC, [command, args]));

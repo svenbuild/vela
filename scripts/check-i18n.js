@@ -41,7 +41,7 @@ const sameInLocale = {
     'commandPalette.groups.navigation', 'commandPalette.groups.tabs',
   ],
   es: [
-    'statusCenter.operationStatusShort.error', 'globalSearch.indexStatus.error', 'error',
+    'statusCenter.operationStatusShort.error', 'error',
     'home.backgroundZoom', 'settings.visualEffects.mixBlendMode.normal',
     'settings.visualEffects.mixBlendMode.color', 'settings.uiElements.circular',
     'settings.infoPanel.previewFileTypes.video', 'settings.infoPanel.previewFileTypes.audio',

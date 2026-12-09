@@ -22,7 +22,7 @@ export function isFileListTypingBlocked(): boolean {
 
 /**
  * True when a key typed now belongs to this file list: focus is inside it, or focus is in no
- * file list, not in the navigation pane and not in the search results, and this is the active pane.
+ * file list and not in the navigation pane, and this is the active pane.
  */
 export function isKeyForFileList(rootEl: HTMLElement | null | undefined, isActivePane: boolean): boolean {
   const activeElement = document.activeElement;
@@ -31,7 +31,7 @@ export function isKeyForFileList(rootEl: HTMLElement | null | undefined, isActiv
     return true;
   }
 
-  if (activeElement?.closest('.file-browser, .navigation-panel, .global-search-view')) {
+  if (activeElement?.closest('.file-browser, .navigation-panel')) {
     return false;
   }
 

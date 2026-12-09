@@ -9,7 +9,6 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import {
   BUILTIN_NAVIGATION_PAGE_SHORTCUTS,
@@ -56,6 +55,7 @@ import {
 import { showStartupStorageRecoveryNotice } from '@/stores/storage/utils/startup-storage-recovery-notice';
 import { isFileDialogWindowLabel, prelaunchFileDialogWindow } from '@/modules/file-dialog/api';
 import { listenForMainWindowCloseRequests } from '@/utils/main-window-close';
+import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-search-request';
 
 const APP_LAUNCH_ARGS_EVENT = 'app-launch-args';
 const STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS = 1500;
@@ -99,7 +99,6 @@ export function useInit() {
   const workspacesStore = useWorkspacesStore();
   const userPathsStore = useUserPathsStore();
   const platformStore = usePlatformStore();
-  const globalSearchStore = useGlobalSearchStore();
   const appWindowStore = useAppWindowStore();
   const shortcutsStore = useShortcutsStore();
   const globalShortcutsStore = useGlobalShortcutsStore();
@@ -123,13 +122,11 @@ export function useInit() {
   }
 
   function registerShortcutHandlers() {
-    shortcutsStore.registerHandler('toggleGlobalSearch', () => {
-      if (!globalSearchStore.isOpen) {
-        router.push({ name: 'navigator' });
-        globalSearchStore.open();
-      }
-      else {
-        globalSearchStore.close();
+    shortcutsStore.registerHandler('searchThisPc', () => {
+      isThisPcSearchRequested.value = true;
+
+      if (router.currentRoute.value.name !== 'navigator') {
+        void router.push({ name: 'navigator' });
       }
     });
 
@@ -165,7 +162,7 @@ export function useInit() {
   }
 
   function unregisterShortcutHandlers() {
-    shortcutsStore.unregisterHandler('toggleGlobalSearch');
+    shortcutsStore.unregisterHandler('searchThisPc');
 
     for (const shortcut of BUILTIN_NAVIGATION_PAGE_SHORTCUTS) {
       shortcutsStore.unregisterHandler(shortcut.id);
@@ -492,10 +489,6 @@ export function useInit() {
             return;
           }
 
-          if (globalSearchStore.isOpen) {
-            globalSearchStore.close();
-          }
-
           await openLaunchTargets(request.targets);
         });
       }
@@ -522,11 +515,6 @@ export function useInit() {
         'background:userStats.runDeferredMaintenance',
         () => userStatsStore.runDeferredMaintenance(),
         'Failed to run deferred user stats maintenance:',
-      );
-      runInBackgroundWithTrace(
-        'background:globalSearch.initOnLaunch',
-        () => globalSearchStore.initOnLaunch(),
-        'Failed to initialize global search on launch:',
       );
       runInBackgroundWithTrace(
         'background:terminals.init',

@@ -22,12 +22,6 @@ export const DIR_SIZE_CONSTANTS = {
   BATCH_LIMIT: 50,
 } as const;
 
-export const SEARCH_CONSTANTS = {
-  DEFAULT_RESULT_LIMIT: 50,
-  MIN_RESULT_LIMIT: 10,
-  MAX_RESULT_LIMIT: 500,
-} as const;
-
 export const RAW_IMAGE_EXTENSIONS: readonly string[] = [
   '3fr', 'arw', 'cr2', 'cr3', 'dng', 'erf', 'kdc', 'mef', 'mos', 'nef', 'nrw', 'orf', 'raf',
   'rw2', 'rwl', 'sr2', 'srf', 'srw',

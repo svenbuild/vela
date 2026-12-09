@@ -25,7 +25,6 @@ mod file_operations;
 mod folder_search;
 #[cfg(target_os = "linux")]
 mod freedesktop_thumbnails;
-mod global_search;
 mod glyph_state;
 mod image_thumbnails;
 mod lan_share;
@@ -587,12 +586,6 @@ pub fn run() {
             delete_job::restore_trashed_items,
             delete_job::start_delete_job,
             delete_job::cancel_delete_job,
-            global_search::global_search_init,
-            global_search::global_search_get_status,
-            global_search::global_search_start_scan,
-            global_search::global_search_cancel_scan,
-            global_search::global_search_query,
-            global_search::global_search_query_paths,
             folder_search::start_folder_search,
             folder_search::cancel_folder_search,
             folder_search::set_folder_search_paused,
@@ -776,6 +769,12 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     glyph_state::start_watcher(app.handle().clone());
     if let Ok(cache_dir) = app_dirs::resolve(app.handle(), app_dirs::AppDir::Cache) {
         archive::browse::start_session(&cache_dir);
+    }
+    // The search index of older versions; search now reads the disk live.
+    if let Ok(data_dir) = app_dirs::app_data_dir(app.handle()) {
+        std::thread::spawn(move || {
+            let _ = std::fs::remove_dir_all(data_dir.join("global-search"));
+        });
     }
 
     let raw_args: Vec<String> = std::env::args().collect();

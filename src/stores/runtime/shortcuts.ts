@@ -93,8 +93,8 @@ export const BUILTIN_NAVIGATION_PAGE_SHORTCUTS: BuiltinNavigationPageShortcut[] 
 
 const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   {
-    id: 'toggleGlobalSearch',
-    labelKey: 'shortcuts.showHideGlobalSearch',
+    id: 'searchThisPc',
+    labelKey: 'shortcuts.searchThisPc',
     defaultKeys: {
       ctrl: true,
       shift: true,
