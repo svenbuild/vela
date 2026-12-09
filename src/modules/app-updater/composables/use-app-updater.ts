@@ -169,6 +169,13 @@ export function useAppUpdater() {
     }
     catch (error) {
       lastCheckError.value = error instanceof Error ? error.message : String(error);
+
+      // An older result is stale now, unless its update is already downloaded and waits for a restart.
+      if (updateInfo.value?.latestVersion !== installedVersion.value) {
+        updateAvailable.value = false;
+        updateInfo.value = null;
+      }
+
       isChecking.value = false;
       return null;
     }

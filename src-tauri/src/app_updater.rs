@@ -308,6 +308,14 @@ fn validate_download_file_name(name: &str, portable: bool) -> Result<String, Str
     Ok(safe_name)
 }
 
+/// The XDG Downloads folder, or `~/Downloads` when `user-dirs.dirs` does not name one.
+fn default_download_dir(
+    xdg_download_dir: Option<PathBuf>,
+    home_dir: Option<PathBuf>,
+) -> Option<PathBuf> {
+    xdg_download_dir.or_else(|| home_dir.map(|home| home.join("Downloads")))
+}
+
 fn resolve_download_dir(
     portable_app_dir: Option<&Path>,
     default_download_dir: Option<PathBuf>,
@@ -739,7 +747,10 @@ pub async fn download_release_installer(
     let dest_path = match running_appimage {
         Some(appimage) => appimage,
         None => {
-            let download_dir = resolve_download_dir(portable_app_dir, dirs::download_dir())?;
+            let download_dir = resolve_download_dir(
+                portable_app_dir,
+                default_download_dir(dirs::download_dir(), dirs::home_dir()),
+            )?;
             if !download_dir.exists() {
                 fs::create_dir_all(&download_dir).map_err(|error| {
                     format!(
@@ -1119,6 +1130,22 @@ mod tests {
             downloads_dir
         );
         assert!(resolve_download_dir(None, None).is_err());
+    }
+
+    #[test]
+    fn default_download_dir_falls_back_to_home_downloads() {
+        let xdg = PathBuf::from("/home/user/Downloads-xdg");
+        let home = PathBuf::from("/home/user");
+
+        assert_eq!(
+            default_download_dir(Some(xdg.clone()), Some(home.clone())),
+            Some(xdg)
+        );
+        assert_eq!(
+            default_download_dir(None, Some(home)),
+            Some(PathBuf::from("/home/user/Downloads"))
+        );
+        assert_eq!(default_download_dir(None, None), None);
     }
 
     const HELLO_WORLD_SHA256: &str =

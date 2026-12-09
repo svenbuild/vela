@@ -131,6 +131,28 @@ describe('useAppUpdater external update management', () => {
     await onAutoCheckSettingChanged(false);
   });
 
+  it('drops an earlier update result when a later check fails', async () => {
+    invokeMock
+      .mockResolvedValueOnce({
+        updateAvailable: true,
+        latestVersion: '2.1.0',
+        releaseUrl: 'https://example.com/release',
+        installerDownloadUrl: null,
+        installerFileName: null,
+      })
+      .mockRejectedValueOnce(new Error('GitHub returned status 503'));
+
+    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+    const updater = useAppUpdater();
+    await updater.checkForUpdates();
+    expect(updater.updateAvailable.value).toBe(true);
+
+    await updater.checkForUpdates();
+    expect(updater.lastCheckError.value).toBe('GitHub returned status 503');
+    expect(updater.updateAvailable.value).toBe(false);
+    expect(updater.updateInfo.value).toBeNull();
+  });
+
   it('does not auto-check or show toast when automatic updates are disabled', async () => {
     userSettingsStoreState.userSettings.appUpdates.autoCheck = false;
 

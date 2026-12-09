@@ -135,7 +135,8 @@ const pathsTitle = computed(() => {
 
 .vela-ui-toast-static__header {
   min-width: 0;
-  flex: 1;
+  /* Auto basis: the fit-content toast counts the whole title and grows before the title wraps. */
+  flex: 1 1 auto;
 }
 
 /* The toaster is at most 420 px wide; with two buttons the title has to wrap, not cut off. */
