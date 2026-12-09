@@ -180,6 +180,16 @@ describe('copy and move with archives', () => {
     expect(mocks.recordMovedPaths).toHaveBeenCalledWith(movedPaths);
   });
 
+  it('reports a cut entry inside a cut folder as moving with that folder', async () => {
+    const nested = ['/d/a.zip/reports', '/d/a.zip/reports/sub'];
+    const outcome = await useCopyMoveWithConflicts().performCopyMoveWithConflicts(nested, '/out', 'move');
+
+    expect(outcome?.movedPaths).toEqual([{
+      from: '/d/a.zip/reports',
+      to: '/out/reports',
+    }]);
+  });
+
   it('records no move for cut entries kept with a new name', async () => {
     mocks.invoke.mockImplementation(async (command: string, args: { paths?: string[] }) => {
       if (command === 'paths_are_directories') {

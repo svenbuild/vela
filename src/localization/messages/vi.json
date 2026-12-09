@@ -1305,7 +1305,8 @@
         "encrypted": "Tệp nén này được mã hóa. Dùng Giải nén để mở bằng mật khẩu của nó.",
         "readOnly": "Không thể thay đổi tệp nén này.",
         "moveInexact": "Lựa chọn có liên kết hoặc tệp đặc biệt, không thể di chuyển ra khỏi kho lưu trữ. Các mục đã được sao chép và kho lưu trữ không thay đổi.",
-        "renameChain": "Trong tệp nén, tên mới không được trùng với tên cũ của một mục đã chọn khác. Không có gì được đổi tên."
+        "renameChain": "Trong tệp nén, tên mới không được trùng với tên cũ của một mục đã chọn khác. Không có gì được đổi tên.",
+        "sameNameSelected": "Hai mục đã chọn có cùng tên và sẽ nằm trong cùng một thư mục. Không có gì thay đổi."
       },
       "optionsDialog": {
         "title": "Tùy chọn giải nén tệp nén",

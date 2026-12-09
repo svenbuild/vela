@@ -1305,7 +1305,8 @@
         "encrypted": "Bu arşiv şifreli. Parolasıyla açmak için Ayıkla'yı kullanın.",
         "readOnly": "Bu arşiv değiştirilemez.",
         "moveInexact": "Seçim, arşivden dışarı taşınamayan bağlantılar veya özel dosyalar içeriyor. Öğeler kopyalandı ve arşiv değişmedi.",
-        "renameChain": "Bir arşivin içinde yeni ad, seçilen başka bir öğenin eski adı olamaz. Hiçbir şey yeniden adlandırılmadı."
+        "renameChain": "Bir arşivin içinde yeni ad, seçilen başka bir öğenin eski adı olamaz. Hiçbir şey yeniden adlandırılmadı.",
+        "sameNameSelected": "Seçilen iki öğe aynı ada sahip ve aynı klasöre düşecek. Hiçbir şey değiştirilmedi."
       },
       "optionsDialog": {
         "title": "Arşiv çıkarma seçenekleri",

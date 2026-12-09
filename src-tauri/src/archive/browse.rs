@@ -580,10 +580,7 @@ pub fn ensure_unique_names(paths: &[String]) -> Result<(), String> {
     for path in top_level(paths) {
         let name = Path::new(path).file_name().unwrap_or_default();
         if !names.insert(name) {
-            return Err(format!(
-                "Two selected items are named \"{}\"",
-                name.to_string_lossy()
-            ));
+            return Err(super::jobs::ARCHIVE_ERROR_SAME_NAME_SELECTED.to_string());
         }
     }
     Ok(())

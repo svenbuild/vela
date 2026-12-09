@@ -970,7 +970,10 @@ mod tests {
             &sink(),
         );
 
-        assert!(result.unwrap_err().contains("report.txt"));
+        assert_eq!(
+            result.unwrap_err(),
+            super::super::jobs::ARCHIVE_ERROR_SAME_NAME_SELECTED
+        );
         assert!(!dest.join("report.txt").exists());
         assert_eq!(contents(&archive).len(), 4);
     }

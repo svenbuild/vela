@@ -1307,7 +1307,8 @@
         "encrypted": "Este archivo comprimido está cifrado. Usa Extraer para descomprimirlo con su contraseña.",
         "readOnly": "Este archivo comprimido no se puede modificar.",
         "moveInexact": "La selección contiene enlaces o archivos especiales, que no se pueden mover fuera de un archivo comprimido. Los elementos se copiaron y el archivo comprimido no cambia.",
-        "renameChain": "Dentro de un archivo comprimido, un nombre nuevo no puede ser el nombre anterior de otro elemento seleccionado. No se renombró nada."
+        "renameChain": "Dentro de un archivo comprimido, un nombre nuevo no puede ser el nombre anterior de otro elemento seleccionado. No se renombró nada.",
+        "sameNameSelected": "Dos elementos seleccionados tienen el mismo nombre y acabarían en la misma carpeta. No se cambió nada."
       },
       "optionsDialog": {
         "title": "Opciones de extracción del archivo",

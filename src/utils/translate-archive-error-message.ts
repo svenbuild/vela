@@ -28,6 +28,8 @@ export const ARCHIVE_ERROR_CODE_READ_ONLY
   = '__ARCHIVE_READ_ONLY__';
 export const ARCHIVE_ERROR_CODE_MOVE_INEXACT
   = '__ARCHIVE_MOVE_INEXACT__';
+export const ARCHIVE_ERROR_CODE_SAME_NAME_SELECTED
+  = '__ARCHIVE_SAME_NAME_SELECTED__';
 
 const LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
   = 'Destination archive is inside a selected folder';
@@ -72,6 +74,10 @@ export function translateArchiveErrorMessage(raw: string): string {
 
   if (trimmed === ARCHIVE_ERROR_CODE_NOT_ENOUGH_SPACE) {
     return i18n.global.t('fileBrowser.archive.errors.notEnoughSpace');
+  }
+
+  if (trimmed === ARCHIVE_ERROR_CODE_SAME_NAME_SELECTED) {
+    return i18n.global.t('fileBrowser.archive.errors.sameNameSelected');
   }
 
   if (trimmed === ARCHIVE_ERROR_CODE_ENCRYPTED) {
