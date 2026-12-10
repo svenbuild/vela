@@ -1515,6 +1515,7 @@
     "navPane": {
       "home": "Home",
       "gallery": "Galleria",
+      "folders": "Cartelle",
       "thisPc": "Questo PC",
       "network": "Rete",
       "trash": "Cestino"
