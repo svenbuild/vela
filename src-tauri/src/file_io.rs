@@ -20,6 +20,7 @@ pub struct PlatformInfo {
 }
 
 const MAX_TEXT_PREVIEW_BYTES: u64 = 16 * 1024 * 1024;
+const TEXT_SNIFF_BYTES: u64 = 8 * 1024;
 
 fn absolute_path(path: &str) -> Result<PathBuf, String> {
     let resolved_path = PathBuf::from(path);
@@ -71,6 +72,25 @@ pub async fn read_text_preview(
         bytes: buffer,
         truncated,
     })
+}
+
+fn looks_like_text(bytes: &[u8]) -> bool {
+    if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
+        return true;
+    }
+
+    let control_bytes = bytes
+        .iter()
+        .filter(|&&byte| byte < 0x20 && !matches!(byte, b'\t' | b'\n' | b'\r' | 0x0C | 0x1A | 0x1B))
+        .count();
+
+    !bytes.contains(&0) && control_bytes * 100 <= bytes.len()
+}
+
+#[tauri::command]
+pub async fn is_text_file(path: String) -> Result<bool, String> {
+    let preview = read_text_preview(path, TEXT_SNIFF_BYTES).await?;
+    Ok(looks_like_text(&preview.bytes))
 }
 
 #[tauri::command]
@@ -126,6 +146,35 @@ mod tests {
         let full = read_text_preview(path, 64).await.unwrap();
         assert_eq!(full.bytes, b"hello world");
         assert!(!full.truncated);
+    }
+
+    #[test]
+    fn text_sniff_accepts_text_and_rejects_binary() {
+        assert!(looks_like_text(b"PROGRAM TEST\r\n\tVALUE=1\r\n"));
+        assert!(looks_like_text("Grösse für Länge".as_bytes()));
+        assert!(looks_like_text(&[b'G', b'r', 0xF6, b's', b's', b'e']));
+        assert!(looks_like_text(&[0xFF, 0xFE, b'A', 0, b'B', 0]));
+        assert!(looks_like_text(b""));
+        assert!(!looks_like_text(&[0x4D, 0x5A, 0x90, 0x00, 0x03]));
+        assert!(!looks_like_text(&[0x01, 0x02, 0x03, 0x04, b'a']));
+    }
+
+    #[tokio::test]
+    async fn is_text_file_reads_only_the_start() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let text_path = temp_dir.path().join("program.TUI");
+        let mut content = vec![b'a'; TEXT_SNIFF_BYTES as usize];
+        content.push(0);
+        fs::write(&text_path, &content).unwrap();
+        let binary_path = temp_dir.path().join("data.bin");
+        fs::write(&binary_path, [0x00u8, 0x01, 0x02]).unwrap();
+
+        assert!(is_text_file(text_path.to_string_lossy().to_string())
+            .await
+            .unwrap());
+        assert!(!is_text_file(binary_path.to_string_lossy().to_string())
+            .await
+            .unwrap());
     }
 
     #[tokio::test]

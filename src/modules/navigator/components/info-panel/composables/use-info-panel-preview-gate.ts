@@ -10,7 +10,7 @@ import {
   watch,
   type MaybeRefOrGetter,
 } from 'vue';
-import { determineFileType } from '@/stores/runtime/quick-view';
+import { detectFileType, determineFileType } from '@/stores/runtime/quick-view';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB,
@@ -109,6 +109,10 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
 
       if (manuallyLoadedPath.value !== path) {
         manuallyLoadedPath.value = null;
+      }
+
+      if (path && !toValue(selectedEntry)?.is_dir && !previewFileType.value) {
+        void detectFileType(path);
       }
 
       if (!path || previewFileType.value !== 'pdf') {

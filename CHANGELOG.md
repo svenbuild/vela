@@ -7,6 +7,9 @@ the heading format `## [version] - date`.
 
 - With two panes open, changing the folder in one pane no longer reloads the
   thumbnails in the other pane.
+- Quick View and the details pane open files with an unknown extension (for
+  example `.TUI`) as text when they contain plain text. Vela reads only the
+  first 8 KB of the shown file to decide; binary files stay unsupported.
 
 ## [1.0.5] - 2026-12-10
 

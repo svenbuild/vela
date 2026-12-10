@@ -37,6 +37,13 @@ vi.mock('@tauri-apps/plugin-store', () => ({
   },
 }));
 
+const invokeMock = vi.hoisted(() => vi.fn());
+
+vi.mock('@tauri-apps/api/core', () => ({
+  convertFileSrc: (path: string) => path,
+  invoke: invokeMock,
+}));
+
 vi.mock('@tauri-apps/api/event', () => ({
   emit: vi.fn(),
   listen: vi.fn(async () => vi.fn()),
@@ -169,6 +176,16 @@ describe('useInfoPanelPreviewGate', () => {
     const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('scan.png', 300 * MEGABYTE)));
 
     expect(gate.previewBlockReason.value).toBeNull();
+  });
+
+  it('shows the text preview for an unknown extension once the file is found to be plain text', async () => {
+    invokeMock.mockResolvedValue(true);
+    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('program.TUI', 100)));
+
+    expect(gate.previewFileType.value).toBeNull();
+    await vi.waitFor(() => expect(gate.previewFileType.value).toBe('text'));
+    expect(gate.isPreviewReady.value).toBe(true);
+    expect(invokeMock).toHaveBeenCalledWith('is_text_file', { path: 'C:/docs/program.TUI' });
   });
 
   it('blocks file types the user turned off', () => {

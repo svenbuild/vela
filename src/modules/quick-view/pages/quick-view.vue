@@ -26,6 +26,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toaster';
 import {
+  detectFileType,
   determineFileType,
   getFileName,
   getFileExtension,
@@ -751,8 +752,17 @@ function removePendingEditForPath(path: string) {
   pendingTextEdits.value = next;
 }
 
+let selectPathRequestId = 0;
+
 async function selectPath(path: string) {
   if (path === currentFilePath.value) {
+    return;
+  }
+
+  const requestId = ++selectPathRequestId;
+  await detectFileType(path);
+
+  if (requestId !== selectPathRequestId) {
     return;
   }
 
@@ -900,24 +910,7 @@ async function goToSibling(offset: number) {
     return;
   }
 
-  const nextPath = paths[nextIndex];
-
-  if (nextPath === currentFilePath.value) {
-    return;
-  }
-
-  stashCurrentTextIfDirty();
-
-  currentFilePath.value = nextPath;
-  await setQuickViewWindowTitle(nextPath);
-  void emitTo(
-    {
-      kind: 'WebviewWindow',
-      label: 'main',
-    },
-    QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
-    { path: nextPath },
-  );
+  await selectPath(paths[nextIndex]);
 }
 
 function scrollActiveThumbIntoView() {
@@ -1017,6 +1010,8 @@ async function setupEventListeners() {
   }>(
     QUICK_VIEW_LOAD_FILE_EVENT,
     async (event) => {
+      ++selectPathRequestId;
+      await detectFileType(event.payload.path);
       stashCurrentTextIfDirty();
       currentFilePath.value = event.payload.path;
       resolvedSiblingPaths.value = uniqueSiblingPaths(event.payload.siblingPaths ?? []);
@@ -1034,12 +1029,6 @@ async function setupEventListeners() {
     await closeWindow();
   });
 }
-
-watch(fileType, (newType) => {
-  if (newType === 'unsupported' && currentFilePath.value) {
-    closeWindow();
-  }
-});
 
 watch(
   [isMarkdownQuickView, textPreviewLoading],

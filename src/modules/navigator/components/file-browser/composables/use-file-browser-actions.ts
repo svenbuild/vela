@@ -83,7 +83,7 @@ export function useFileBrowserActions(options: {
     }
 
     if (targetEntry.is_file) {
-      const siblingPaths = quickViewSupportedPathsFromVisibleEntries(options.visibleEntries.value);
+      const siblingPaths = quickViewSupportedPathsFromVisibleEntries(options.visibleEntries.value, targetEntry.path);
       await options.quickViewStore.toggleQuickView(targetEntry.path, siblingPaths);
     }
   }

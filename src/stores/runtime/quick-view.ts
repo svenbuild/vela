@@ -3,7 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref, computed, markRaw, shallowRef } from 'vue';
+import {
+  ref, computed, markRaw, reactive, shallowRef,
+} from 'vue';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
@@ -65,7 +67,9 @@ export function getFileName(path: string): string {
   return parts[parts.length - 1] || '';
 }
 
-export function determineFileType(path: string): QuickViewFileType {
+const sniffedTextFiles = reactive(new Map<string, boolean>());
+
+function determineFileTypeByExtension(path: string): QuickViewFileType {
   const extension = getFileExtension(path);
 
   if (QUICK_VIEW_IMAGE_EXTENSIONS.includes(extension)) return 'image';
@@ -77,8 +81,46 @@ export function determineFileType(path: string): QuickViewFileType {
   return 'unsupported';
 }
 
+export function determineFileType(path: string): QuickViewFileType {
+  const type = determineFileTypeByExtension(path);
+
+  if (type === 'unsupported' && sniffedTextFiles.get(path)) {
+    return 'text';
+  }
+
+  return type;
+}
+
+/** Like determineFileType, but reads the start of a file with an unknown extension to find plain text. */
+export async function detectFileType(path: string): Promise<QuickViewFileType> {
+  const type = determineFileType(path);
+
+  if (type !== 'unsupported' || isHttpOrHttpsUrl(path) || sniffedTextFiles.has(path)) {
+    return type;
+  }
+
+  try {
+    sniffedTextFiles.set(path, await invoke<boolean>('is_text_file', { path }));
+  }
+  catch {
+    return type;
+  }
+
+  return determineFileType(path);
+}
+
 export function isQuickViewSupported(path: string): boolean {
   return determineFileType(path) !== 'unsupported';
+}
+
+function isQuickViewSibling(path: string, targetPath?: string): boolean {
+  if (isQuickViewSupported(path)) {
+    return true;
+  }
+
+  return targetPath !== undefined
+    && determineFileTypeByExtension(targetPath) === 'unsupported'
+    && getFileExtension(path) === getFileExtension(targetPath);
 }
 
 export function quickViewSupportedPathsFromVisibleEntries(
@@ -86,11 +128,12 @@ export function quickViewSupportedPathsFromVisibleEntries(
     path: string;
     is_file: boolean;
   }[],
+  targetPath?: string,
 ): string[] {
   const paths: string[] = [];
 
   for (const entry of entries) {
-    if (entry.is_file && isQuickViewSupported(entry.path)) {
+    if (entry.is_file && isQuickViewSibling(entry.path, targetPath)) {
       paths.push(entry.path);
     }
   }
@@ -112,7 +155,7 @@ export async function fetchQuickViewSiblingPathsFromDisk(filePath: string): Prom
   try {
     const contents = await invoke<DirContents>('read_dir', { path: parentDir });
     const paths = contents.entries
-      .filter(entry => entry.is_file && isQuickViewSupported(entry.path))
+      .filter(entry => entry.is_file && isQuickViewSibling(entry.path, filePath))
       .map(entry => entry.path)
       .sort((pathA, pathB) =>
         getFileName(pathA).localeCompare(getFileName(pathB), undefined, { sensitivity: 'base' }),
@@ -224,7 +267,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
     path: string,
     siblingPaths?: string[] | null,
   ): Promise<boolean> {
-    const type = determineFileType(path);
+    const type = await detectFileType(path);
 
     if (type === 'unsupported') {
       showUnsupportedFileToast(getFileName(path), 'quickView');
