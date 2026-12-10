@@ -5,7 +5,7 @@
 
 use image::{imageops::FilterType, DynamicImage, GrayImage, Luma};
 
-pub type Point = [f64; 3];
+use super::geometry::{cross, dot, Budget, Point};
 
 pub enum Model {
     /// Edges as polylines (STEP, IGES, DXF).
@@ -28,21 +28,11 @@ const FOREGROUND: f32 = 242.0;
 const PADDING: f64 = 0.06;
 // Meshes are drawn at twice the size and scaled down, which smooths their outline.
 const MESH_SUPERSAMPLING: u32 = 2;
-
-fn dot(a: Point, b: Point) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
+// Pixels visited per picture; a crafted file with huge overlapping shapes stops here.
+const PIXEL_BUDGET: usize = 150_000_000;
 
 fn sub(a: Point, b: Point) -> Point {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-fn cross(a: Point, b: Point) -> Point {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
 }
 
 /// Screen right, screen up and toward the viewer, for a view from the front right top.
@@ -162,10 +152,15 @@ fn draw_lines(lines: &[Vec<Point>], up: Up, size: u32) -> Option<GrayImage> {
     // Many edges on a small picture turn into a white blot; thin them out.
     let segment_count: usize = lines.iter().map(|line| line.len().saturating_sub(1)).sum();
     let strength = (f64::from(size * size) / 4.0 / segment_count.max(1) as f64).clamp(0.45, 0.95);
+    let mut budget = Budget::new(PIXEL_BUDGET);
     for line in lines {
         for pair in line.windows(2) {
             let from = projection.project(pair[0]);
             let to = projection.project(pair[1]);
+            let pixels = (to[0] - from[0]).abs().max((to[1] - from[1]).abs()) as usize + 1;
+            if !budget.spend(pixels) {
+                break;
+            }
             if from.iter().chain(&to).all(|value| value.is_finite()) {
                 draw_line(
                     &mut coverage,
@@ -192,6 +187,7 @@ fn draw_triangles(triangles: &[[Point; 3]], up: Up, size: u32) -> Option<GrayIma
     };
     let mut depth = vec![f64::NEG_INFINITY; (large * large) as usize];
     let mut coverage = vec![0.0f32; (large * large) as usize];
+    let mut budget = Budget::new(PIXEL_BUDGET);
 
     for triangle in triangles {
         let normal = cross(sub(triangle[1], triangle[0]), sub(triangle[2], triangle[0]));
@@ -216,6 +212,11 @@ fn draw_triangles(triangles: &[[Point; 3]], up: Up, size: u32) -> Option<GrayIma
         let max_x = a[0].max(b[0]).max(c[0]).ceil().min(f64::from(large - 1)) as u32;
         let min_y = a[1].min(b[1]).min(c[1]).floor().max(0.0) as u32;
         let max_y = a[1].max(b[1]).max(c[1]).ceil().min(f64::from(large - 1)) as u32;
+        let pixels =
+            (max_x.saturating_sub(min_x) as usize + 1) * (max_y.saturating_sub(min_y) as usize + 1);
+        if !budget.spend(pixels) {
+            break;
+        }
         for y in min_y..=max_y {
             for x in min_x..=max_x {
                 let (px, py) = (f64::from(x) + 0.5, f64::from(y) + 0.5);

@@ -8,14 +8,20 @@ use flate2::read::DeflateDecoder;
 use image::DynamicImage;
 
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
-const OLE_SIGNATURE: &[u8] = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
+const OLE_SIGNATURE: [u8; 8] = *b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
 // Each section of a SolidWorks 2015+ file starts with this marker.
 const SOLIDWORKS_SECTION: &[u8] = b"\x14\x00\x06\x00\x08\x00";
 const SOLIDWORKS_PREVIEW: &[u8] = b"PreviewPNG";
 const MAX_PREVIEW_BYTES: usize = 16 * 1024 * 1024;
 
-fn decode_png(bytes: &[u8]) -> Result<DynamicImage, String> {
-    image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
+/// A stored preview picture, decoded with the same size limits as other thumbnail sources.
+pub fn decode_picture(bytes: &[u8]) -> Result<DynamicImage, String> {
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|error| format!("Failed to read CAD preview: {error}"))?;
+    reader.limits(crate::image_thumbnails::thumbnail_decode_limits());
+    reader
+        .decode()
         .map_err(|error| format!("Failed to decode CAD preview: {error}"))
 }
 
@@ -93,12 +99,16 @@ fn solidworks_ole_preview(path: &Path) -> Result<Vec<u8>, String> {
 }
 
 pub fn solidworks_preview(path: &Path) -> Result<DynamicImage, String> {
-    let bytes =
-        fs::read(path).map_err(|error| format!("Failed to read SolidWorks file: {error}"))?;
-    if bytes.starts_with(OLE_SIGNATURE) {
-        return decode_png(&solidworks_ole_preview(path)?);
+    let read_error = |error| format!("Failed to read SolidWorks file: {error}");
+    let mut signature = [0u8; 8];
+    let is_ole = fs::File::open(path)
+        .and_then(|mut file| file.read_exact(&mut signature))
+        .is_ok_and(|()| signature == OLE_SIGNATURE);
+    if is_ole {
+        return decode_picture(&solidworks_ole_preview(path)?);
     }
-    decode_png(&solidworks_sections_preview(&bytes).ok_or("SolidWorks file has no preview")?)
+    let bytes = fs::read(path).map_err(read_error)?;
+    decode_picture(&solidworks_sections_preview(&bytes).ok_or("SolidWorks file has no preview")?)
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
@@ -133,8 +143,7 @@ fn decode_dib(dib: &[u8]) -> Result<DynamicImage, String> {
     file.extend_from_slice(&[0; 4]);
     file.extend_from_slice(&(pixel_offset as u32).to_le_bytes());
     file.extend_from_slice(dib);
-    image::load_from_memory_with_format(&file, image::ImageFormat::Bmp)
-        .map_err(|error| format!("Failed to decode DWG preview: {error}"))
+    decode_picture(&file)
 }
 
 /// DWG (R13 and later): offset 0x0D points to an image section with a list of pictures:
@@ -161,7 +170,7 @@ pub fn dwg_preview(path: &Path) -> Result<DynamicImage, String> {
             continue;
         };
         match code {
-            6 => return decode_png(data),
+            6 => return decode_picture(data),
             2 => bitmap = Some(data),
             _ => {}
         }

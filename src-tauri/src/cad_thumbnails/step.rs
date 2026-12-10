@@ -4,17 +4,19 @@
 //! Lines, circles, ellipses and B-splines are drawn; surfaces are not tessellated.
 
 use std::{
-    cell::RefCell,
     collections::{HashMap, HashSet},
-    f64::consts::TAU,
     rc::Rc,
 };
 
-use super::render::Point;
+use super::geometry::{
+    apply, arc, cross, dot, evaluate_bspline, invert, multiply, normalize, Budget, Matrix, Point,
+    IDENTITY,
+};
 
-const MAX_POINTS: usize = 2_000_000;
+// One unit per drawn instance and per point.
+const WORK_BUDGET: usize = 4_000_000;
 const MAX_ASSEMBLY_DEPTH: usize = 32;
-const ARC_STEP: f64 = TAU / 48.0;
+const MAX_NESTING: usize = 64;
 
 #[derive(Debug, Clone)]
 enum Value {
@@ -76,10 +78,11 @@ impl Entity {
 struct Parser<'a> {
     text: &'a [u8],
     position: usize,
+    depth: usize,
 }
 
 impl Parser<'_> {
-    fn skip_space(&mut self) {
+    fn peek(&mut self) -> Option<u8> {
         while self
             .text
             .get(self.position)
@@ -87,10 +90,6 @@ impl Parser<'_> {
         {
             self.position += 1;
         }
-    }
-
-    fn peek(&mut self) -> Option<u8> {
-        self.skip_space();
         self.text.get(self.position).copied()
     }
 
@@ -107,15 +106,17 @@ impl Parser<'_> {
     }
 
     fn arguments(&mut self) -> Option<Vec<Value>> {
-        if self.peek()? != b'(' {
+        if self.peek()? != b'(' || self.depth >= MAX_NESTING {
             return None;
         }
         self.position += 1;
+        self.depth += 1;
         let mut values = Vec::new();
         loop {
             match self.peek()? {
                 b')' => {
                     self.position += 1;
+                    self.depth -= 1;
                     return Some(values);
                 }
                 b',' => self.position += 1,
@@ -147,6 +148,9 @@ impl Parser<'_> {
             }
             _ => {
                 let word = self.word().to_string();
+                if word.is_empty() {
+                    return None;
+                }
                 if self.peek() == Some(b'(') {
                     // A typed value such as LENGTH_MEASURE(1.0); not needed for edges.
                     self.arguments()?;
@@ -172,7 +176,7 @@ impl Parser<'_> {
             let name = self.word().to_string();
             parts.push((name, self.arguments()?));
         }
-        Some(Entity { parts })
+        (!parts.is_empty()).then_some(Entity { parts })
     }
 }
 
@@ -238,80 +242,34 @@ fn index_entities(text: &[u8]) -> HashMap<u32, (usize, usize)> {
     entities
 }
 
-type Matrix = [[f64; 4]; 3];
-
-const IDENTITY: Matrix = [
-    [1.0, 0.0, 0.0, 0.0],
-    [0.0, 1.0, 0.0, 0.0],
-    [0.0, 0.0, 1.0, 0.0],
-];
-
-fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
-    std::array::from_fn(|row| {
-        std::array::from_fn(|column| {
-            (0..3).map(|k| a[row][k] * b[k][column]).sum::<f64>()
-                + if column == 3 { a[row][3] } else { 0.0 }
-        })
-    })
-}
-
-fn invert(m: &Matrix) -> Matrix {
-    let rotation: [[f64; 3]; 3] =
-        std::array::from_fn(|row| std::array::from_fn(|column| m[column][row]));
-    std::array::from_fn(|row| {
-        let shift = -(0..3).map(|k| rotation[row][k] * m[k][3]).sum::<f64>();
-        [rotation[row][0], rotation[row][1], rotation[row][2], shift]
-    })
-}
-
-fn apply(m: &Matrix, p: Point) -> Point {
-    std::array::from_fn(|row| m[row][0] * p[0] + m[row][1] * p[1] + m[row][2] * p[2] + m[row][3])
-}
-
-fn normalize(v: Point) -> Option<Point> {
-    let length = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-    (length > f64::EPSILON).then(|| v.map(|value| value / length))
-}
-
-fn cross(a: Point, b: Point) -> Point {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-fn dot(a: Point, b: Point) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-/// Origin and x, y, z axes of a placement.
-struct Placement {
-    origin: Point,
-    axes: [Point; 3],
-}
-
 struct Step<'a> {
     text: &'a [u8],
     index: HashMap<u32, (usize, usize)>,
-    cache: RefCell<HashMap<u32, Option<Rc<Entity>>>>,
 }
 
 impl Step<'_> {
-    fn get(&self, id: u32) -> Option<Rc<Entity>> {
-        if let Some(entity) = self.cache.borrow().get(&id) {
-            return entity.clone();
+    fn body(&self, id: u32) -> Option<&[u8]> {
+        let &(start, end) = self.index.get(&id)?;
+        self.text.get(start..end)
+    }
+
+    /// The type name read from the raw text, without parsing; empty for complex entities.
+    fn kind(&self, id: u32) -> &str {
+        let body = self.body(id).unwrap_or_default();
+        let body = body.trim_ascii_start();
+        let end = body
+            .iter()
+            .position(|byte| *byte == b'(' || byte.is_ascii_whitespace());
+        std::str::from_utf8(&body[..end.unwrap_or(0)]).unwrap_or_default()
+    }
+
+    fn get(&self, id: u32) -> Option<Entity> {
+        Parser {
+            text: self.body(id)?,
+            position: 0,
+            depth: 0,
         }
-        let entity = self.index.get(&id).and_then(|&(start, end)| {
-            Parser {
-                text: &self.text[start..end],
-                position: 0,
-            }
-            .entity()
-            .map(Rc::new)
-        });
-        self.cache.borrow_mut().insert(id, entity.clone());
-        entity
+        .entity()
     }
 
     /// The three numbers of a CARTESIAN_POINT or DIRECTION.
@@ -325,8 +283,8 @@ impl Step<'_> {
             .filter_map(Value::number)
             .collect();
         Some([
-            numbers.first().copied()?,
-            numbers.get(1).copied()?,
+            *numbers.first()?,
+            *numbers.get(1)?,
             numbers.get(2).copied().unwrap_or(0.0),
         ])
     }
@@ -335,12 +293,15 @@ impl Step<'_> {
         self.triple(self.get(value.reference()?)?.args().get(1)?)
     }
 
-    fn placement(&self, value: &Value) -> Option<Placement> {
-        let entity = self.get(value.reference()?)?;
-        let args = entity.args();
-        let origin = self.triple(args.get(1)?)?;
-        let z = args
-            .get(2)
+    /// Origin and x, y axes of a placement or transformation operator.
+    fn frame(
+        &self,
+        origin: &Value,
+        z: Option<&Value>,
+        x: Option<&Value>,
+    ) -> Option<(Point, [Point; 3])> {
+        let origin = self.triple(origin)?;
+        let z = z
             .and_then(|axis| self.triple(axis))
             .and_then(normalize)
             .unwrap_or([0.0, 0.0, 1.0]);
@@ -349,24 +310,28 @@ impl Step<'_> {
         } else {
             [0.0, 1.0, 0.0]
         };
-        let reference = args
-            .get(3)
+        let along_z = |v: Point| normalize(std::array::from_fn(|i| v[i] - dot(v, z) * z[i]));
+        let x = x
             .and_then(|axis| self.triple(axis))
-            .unwrap_or(guess);
-        let along = dot(reference, z);
-        let x = normalize(std::array::from_fn(|i| reference[i] - along * z[i]))
-            .or_else(|| normalize(std::array::from_fn(|i| guess[i] - dot(guess, z) * z[i])))?;
-        Some(Placement {
-            origin,
-            axes: [x, cross(z, x), z],
-        })
+            .and_then(along_z)
+            .or_else(|| along_z(guess))?;
+        Some((origin, [x, cross(z, x), z]))
+    }
+
+    fn placement(&self, value: &Value) -> Option<(Point, [Point; 3])> {
+        let entity = self.get(value.reference()?)?;
+        let args = entity.args();
+        match entity.name() {
+            // name, description, axis1 (x), axis2 (y), local origin, scale, axis3 (z)
+            "CARTESIAN_TRANSFORMATION_OPERATOR_3D" => {
+                self.frame(args.get(4)?, args.get(6), args.get(2))
+            }
+            _ => self.frame(args.get(1)?, args.get(2), args.get(3)),
+        }
     }
 
     fn placement_matrix(&self, value: &Value) -> Option<Matrix> {
-        let Placement {
-            origin,
-            axes: [x, y, z],
-        } = self.placement(value)?;
+        let (origin, [x, y, z]) = self.placement(value)?;
         Some(std::array::from_fn(|row| {
             [x[row], y[row], z[row], origin[row]]
         }))
@@ -380,10 +345,7 @@ impl Step<'_> {
         same_sense: bool,
     ) -> Option<Vec<Point>> {
         let args = curve.args();
-        let Placement {
-            origin,
-            axes: [x, y, _],
-        } = self.placement(args.get(1)?)?;
+        let (origin, [x, y, _]) = self.placement(args.get(1)?)?;
         let radius_x = args.get(2)?.number()?;
         let radius_y = if curve.name() == "ELLIPSE" {
             args.get(3)?.number()?
@@ -394,24 +356,18 @@ impl Step<'_> {
             let offset: Point = std::array::from_fn(|i| point[i] - origin[i]);
             (dot(offset, y) / radius_y).atan2(dot(offset, x) / radius_x)
         };
-        let (mut from, mut to) = (angle(start), angle(end));
-        if !same_sense {
-            std::mem::swap(&mut from, &mut to);
-        }
-        if to <= from + 1e-9 {
-            to += TAU;
-        }
-        let steps = (((to - from) / ARC_STEP).ceil() as usize).clamp(4, 96);
-        Some(
-            (0..=steps)
-                .map(|step| {
-                    let t = from + (to - from) * step as f64 / steps as f64;
-                    std::array::from_fn(|i| {
-                        origin[i] + radius_x * t.cos() * x[i] + radius_y * t.sin() * y[i]
-                    })
-                })
-                .collect(),
-        )
+        let (from, to) = if same_sense {
+            (angle(start), angle(end))
+        } else {
+            (angle(end), angle(start))
+        };
+        Some(arc(
+            origin,
+            x.map(|v| v * radius_x),
+            y.map(|v| v * radius_y),
+            from,
+            to,
+        ))
     }
 
     fn bspline(&self, curve: &Entity) -> Option<Vec<Point>> {
@@ -444,12 +400,15 @@ impl Step<'_> {
             Some(weights) => weights.list().iter().filter_map(Value::number).collect(),
             None => vec![1.0; points.len()],
         };
-        let mut knot_vector = Vec::new();
+        let expected = points.len().checked_add(degree)?.checked_add(1)?;
+        let mut knot_vector = Vec::with_capacity(expected);
         for (count, knot) in multiplicities.list().iter().zip(knots.list()) {
-            knot_vector.extend(std::iter::repeat_n(
-                knot.number()?,
-                count.number()? as usize,
-            ));
+            let count = count.number()?;
+            // Checked before the knots are repeated, so a huge multiplicity allocates nothing.
+            if !(0.0..=(expected - knot_vector.len()) as f64).contains(&count) {
+                return None;
+            }
+            knot_vector.extend(std::iter::repeat_n(knot.number()?, count as usize));
         }
         evaluate_bspline(degree, &points, &weights, &knot_vector)
     }
@@ -488,18 +447,21 @@ impl Step<'_> {
             if !seen.insert(id) {
                 continue;
             }
-            let Some(entity) = self.get(id) else { continue };
-            match entity.name() {
-                "EDGE_CURVE" => edges.push(id),
-                "CARTESIAN_POINT" | "DIRECTION" | "VERTEX_POINT" | "AXIS2_PLACEMENT_3D" => {}
-                "ADVANCED_FACE" | "FACE_SURFACE" => {
-                    collect_references(entity.args().get(1).unwrap_or(&Value::Typed), &mut stack);
+            match self.kind(id) {
+                "EDGE_CURVE" => {
+                    edges.push(id);
+                    continue;
                 }
-                _ => {
-                    for (_, args) in &entity.parts {
-                        args.iter()
-                            .for_each(|value| collect_references(value, &mut stack));
-                    }
+                "CARTESIAN_POINT" | "DIRECTION" | "VERTEX_POINT" | "AXIS2_PLACEMENT_3D" => continue,
+                _ => {}
+            }
+            let Some(entity) = self.get(id) else { continue };
+            if matches!(entity.name(), "ADVANCED_FACE" | "FACE_SURFACE") {
+                collect_references(entity.args().get(1).unwrap_or(&Value::Typed), &mut stack);
+            } else {
+                for (_, args) in &entity.parts {
+                    args.iter()
+                        .for_each(|value| collect_references(value, &mut stack));
                 }
             }
         }
@@ -515,62 +477,6 @@ fn collect_references(value: &Value, out: &mut Vec<u32>) {
     }
 }
 
-/// Samples a (rational) B-spline curve with de Boor's algorithm.
-pub(super) fn evaluate_bspline(
-    degree: usize,
-    points: &[Point],
-    weights: &[f64],
-    knots: &[f64],
-) -> Option<Vec<Point>> {
-    if degree == 0
-        || points.len() <= degree
-        || weights.len() != points.len()
-        || knots.len() != points.len() + degree + 1
-    {
-        return None;
-    }
-    let last = points.len() - 1;
-    let (first_knot, last_knot) = (knots[degree], knots[last + 1]);
-    let samples = (points.len() * 4).clamp(8, 200);
-    let point_at = |u: f64| -> Point {
-        let span = (degree..=last)
-            .rev()
-            .find(|&span| knots[span] <= u)
-            .unwrap_or(degree);
-        let mut d: Vec<[f64; 4]> = (span - degree..=span)
-            .map(|j| {
-                let w = weights[j];
-                [points[j][0] * w, points[j][1] * w, points[j][2] * w, w]
-            })
-            .collect();
-        for r in 1..=degree {
-            for j in (r..=degree).rev() {
-                let i = j + span - degree;
-                let denominator = knots[i + degree + 1 - r] - knots[i];
-                let alpha = if denominator == 0.0 {
-                    0.0
-                } else {
-                    (u - knots[i]) / denominator
-                };
-                d[j] = std::array::from_fn(|k| (1.0 - alpha) * d[j - 1][k] + alpha * d[j][k]);
-            }
-        }
-        let w = if d[degree][3] == 0.0 {
-            1.0
-        } else {
-            d[degree][3]
-        };
-        [d[degree][0] / w, d[degree][1] / w, d[degree][2] / w]
-    };
-    Some(
-        (0..=samples)
-            .map(|step| {
-                point_at(first_knot + (last_knot - first_knot) * step as f64 / samples as f64)
-            })
-            .collect(),
-    )
-}
-
 const SOLIDS: [&str; 4] = [
     "MANIFOLD_SOLID_BREP",
     "BREP_WITH_VOIDS",
@@ -580,16 +486,40 @@ const SOLIDS: [&str; 4] = [
 
 struct Drawing<'a, 'b> {
     step: &'b Step<'a>,
-    representations: HashMap<u32, Vec<Value>>,
+    representations: HashMap<u32, Vec<u32>>,
     children: HashMap<u32, Vec<(u32, Matrix)>>,
-    edge_cache: HashMap<u32, Option<Rc<Vec<Point>>>>,
+    solid_edges: HashMap<u32, Rc<Vec<u32>>>,
+    edge_points: HashMap<u32, Option<Rc<Vec<Point>>>>,
     lines: Vec<Vec<Point>>,
-    point_count: usize,
+    budget: Budget,
 }
 
 impl Drawing<'_, '_> {
+    fn draw_solid(&mut self, solid: u32, matrix: &Matrix) {
+        let step = self.step;
+        let edges = self
+            .solid_edges
+            .entry(solid)
+            .or_insert_with(|| Rc::new(step.edges_of(solid)))
+            .clone();
+        for &edge in edges.iter() {
+            let points = self
+                .edge_points
+                .entry(edge)
+                .or_insert_with(|| step.edge(edge).map(Rc::new))
+                .clone();
+            if let Some(points) = points {
+                if !self.budget.spend(points.len()) {
+                    return;
+                }
+                self.lines
+                    .push(points.iter().map(|point| apply(matrix, *point)).collect());
+            }
+        }
+    }
+
     fn draw(&mut self, representation: u32, matrix: &Matrix, depth: usize) {
-        if depth > MAX_ASSEMBLY_DEPTH || self.point_count > MAX_POINTS {
+        if depth > MAX_ASSEMBLY_DEPTH || !self.budget.spend(1) {
             return;
         }
         let items = self
@@ -597,30 +527,17 @@ impl Drawing<'_, '_> {
             .get(&representation)
             .cloned()
             .unwrap_or_default();
-        for item in items.iter().filter_map(Value::reference) {
-            let Some(entity) = self.step.get(item) else {
-                continue;
-            };
-            if SOLIDS.contains(&entity.name()) {
-                for edge in self.step.edges_of(item) {
-                    let step = self.step;
-                    let points = self
-                        .edge_cache
-                        .entry(edge)
-                        .or_insert_with(|| step.edge(edge).map(Rc::new));
-                    if let Some(points) = points.clone() {
-                        self.point_count += points.len();
-                        self.lines
-                            .push(points.iter().map(|point| apply(matrix, *point)).collect());
-                    }
-                }
-            } else if entity.name() == "MAPPED_ITEM" {
+        for item in items {
+            let kind = self.step.kind(item);
+            if SOLIDS.contains(&kind) {
+                self.draw_solid(item, matrix);
+            } else if kind == "MAPPED_ITEM" {
                 // An instance of another representation, moved from the map origin to the target.
-                let args = entity.args();
                 let placed = (|| {
-                    let map = self.step.get(args.get(1)?.reference()?)?;
+                    let entity = self.step.get(item)?;
+                    let map = self.step.get(entity.args().get(1)?.reference()?)?;
                     let origin = self.step.placement_matrix(map.args().first()?)?;
-                    let target = self.step.placement_matrix(args.get(2)?)?;
+                    let target = self.step.placement_matrix(entity.args().get(2)?)?;
                     Some((
                         map.args().get(1)?.reference()?,
                         multiply(&target, &invert(&origin)),
@@ -647,24 +564,32 @@ pub fn read_step(text: &[u8]) -> Vec<Vec<Point>> {
     let step = Step {
         text,
         index: index_entities(text),
-        cache: RefCell::new(HashMap::new()),
     };
     let mut representations = HashMap::new();
     let mut children: HashMap<u32, Vec<(u32, Matrix)>> = HashMap::new();
+    let mut used = HashSet::new();
 
     for &id in step.index.keys() {
-        let Some(entity) = step.get(id) else { continue };
-        let name = entity.name();
-        if name.ends_with("SHAPE_REPRESENTATION") {
-            if let Some(items) = entity.args().get(1) {
-                representations.insert(id, items.list().to_vec());
-            }
-        } else if name == "SHAPE_REPRESENTATION_RELATIONSHIP" {
-            let args = entity.args();
-            if let (Some(parent), Some(child)) = (
-                args.get(2).and_then(Value::reference),
-                args.get(3).and_then(Value::reference),
-            ) {
+        let kind = step.kind(id);
+        let relevant = kind.is_empty()
+            || kind.ends_with("SHAPE_REPRESENTATION")
+            || matches!(
+                kind,
+                "SHAPE_REPRESENTATION_RELATIONSHIP" | "REPRESENTATION_MAP"
+            );
+        let Some(entity) = relevant.then(|| step.get(id)).flatten() else {
+            continue;
+        };
+        let args = entity.args();
+        let reference = |index: usize| args.get(index).and_then(Value::reference);
+        if kind.ends_with("SHAPE_REPRESENTATION") {
+            let items = args.get(1).map(Value::list).unwrap_or_default();
+            representations.insert(id, items.iter().filter_map(Value::reference).collect());
+        } else if kind == "REPRESENTATION_MAP" {
+            // Drawn through its MAPPED_ITEMs only.
+            used.extend(reference(1));
+        } else if kind == "SHAPE_REPRESENTATION_RELATIONSHIP" {
+            if let (Some(parent), Some(child)) = (reference(2), reference(3)) {
                 children.entry(parent).or_default().push((child, IDENTITY));
             }
         } else if let Some(relation) = entity.part("REPRESENTATION_RELATIONSHIP") {
@@ -689,11 +614,7 @@ pub fn read_step(text: &[u8]) -> Vec<Vec<Point>> {
     }
 
     // Only representations no other one uses are drawn directly; the rest through their parents.
-    let used: HashSet<u32> = children
-        .values()
-        .flatten()
-        .map(|(child, _)| *child)
-        .collect();
+    used.extend(children.values().flatten().map(|(child, _)| *child));
     let mut roots: Vec<u32> = representations
         .keys()
         .copied()
@@ -704,9 +625,10 @@ pub fn read_step(text: &[u8]) -> Vec<Vec<Point>> {
         step: &step,
         representations,
         children,
-        edge_cache: HashMap::new(),
+        solid_edges: HashMap::new(),
+        edge_points: HashMap::new(),
         lines: Vec::new(),
-        point_count: 0,
+        budget: Budget::new(WORK_BUDGET),
     };
     for root in roots {
         drawing.draw(root, &IDENTITY, 0);
@@ -718,7 +640,7 @@ pub fn read_step(text: &[u8]) -> Vec<Vec<Point>> {
 mod tests {
     use super::*;
 
-    /// A unit square face with one straight and one circular edge, placed twice by an assembly.
+    /// A straight edge, placed by an assembly 5 units up.
     const ASSEMBLY: &str = "ISO-10303-21;\nHEADER;\nFILE_NAME('a;b','',(''),(''),'','','');\nENDSEC;\nDATA;
 #1=CARTESIAN_POINT('',(0.,0.,0.));
 #2=CARTESIAN_POINT('',(1.,0.,0.));
@@ -755,6 +677,20 @@ ENDSEC;\nEND-ISO-10303-21;\n";
     }
 
     #[test]
+    fn a_mapped_item_draws_its_representation_only_where_it_is_placed() {
+        let text = ASSEMBLY.replace(
+            "#30=PLANE",
+            "#40=REPRESENTATION_MAP(#20,#15);\n#41=MAPPED_ITEM('',#40,#21);\n#42=SHAPE_REPRESENTATION('',(#41),#99);\n#30=PLANE",
+        );
+
+        let lines = read_step(text.as_bytes());
+
+        // Once through the assembly and once through the mapped item, both 5 units up.
+        assert_eq!(lines.len(), 2);
+        assert!(lines.iter().all(|line| line[0] == [0.0, 0.0, 5.0]));
+    }
+
+    #[test]
     fn a_full_circle_edge_closes() {
         let text = "DATA;
 #1=CARTESIAN_POINT('',(2.,0.,0.));
@@ -777,14 +713,37 @@ ENDSEC;";
     }
 
     #[test]
-    fn a_rational_bspline_quarter_circle_stays_on_the_circle() {
-        let w = std::f64::consts::FRAC_1_SQRT_2;
-        let points = [[1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]];
-        let samples =
-            evaluate_bspline(2, &points, &[1.0, w, 1.0], &[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]).unwrap();
+    fn broken_files_stop_quickly() {
+        let nested = format!(
+            "DATA;\n#1=SHAPE_REPRESENTATION('',{}0{},#2);\n#3=();\nENDSEC;",
+            "(".repeat(200_000),
+            ")".repeat(200_000)
+        );
+        assert!(read_step(nested.as_bytes()).is_empty());
 
-        for point in samples {
-            assert!(((point[0] * point[0] + point[1] * point[1]).sqrt() - 1.0).abs() < 1e-9);
+        let huge_knots = "DATA;
+#1=CARTESIAN_POINT('',(0.,0.,0.));
+#2=VERTEX_POINT('',#1);
+#3=B_SPLINE_CURVE_WITH_KNOTS('',1,(#1,#1),.UNSPECIFIED.,.F.,.F.,(2000000000000,2),(0.,1.),.UNSPECIFIED.);
+#4=EDGE_CURVE('',#2,#2,#3,.T.);
+#5=MANIFOLD_SOLID_BREP('',#4);
+#6=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#5),#9);
+ENDSEC;";
+        assert_eq!(read_step(huge_knots.as_bytes()).len(), 1);
+
+        // 40 levels, each using the next one twice: 2^40 visits without a budget.
+        let mut fan_out = String::from("DATA;\n");
+        for level in 0..40 {
+            let (parent, child) = (100 + level, 101 + level);
+            fan_out += &format!("#{parent}=SHAPE_REPRESENTATION('',(),#9);\n");
+            for copy in 0..2 {
+                fan_out += &format!(
+                    "#{}=SHAPE_REPRESENTATION_RELATIONSHIP('','',#{parent},#{child});\n",
+                    1000 + level * 2 + copy
+                );
+            }
         }
+        fan_out += "ENDSEC;";
+        assert!(read_step(fan_out.as_bytes()).is_empty());
     }
 }

@@ -273,7 +273,7 @@ fn temporary_thumbnail_path(thumbnail_path: &Path) -> PathBuf {
     thumbnail_path.with_extension(format!("tmp-{temporary_id}"))
 }
 
-fn thumbnail_decode_limits() -> Limits {
+pub(crate) fn thumbnail_decode_limits() -> Limits {
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_THUMBNAIL_SOURCE_DIMENSION);
     limits.max_image_height = Some(MAX_THUMBNAIL_SOURCE_DIMENSION);
@@ -781,6 +781,18 @@ fn generate_image_thumbnail_file(
         return Ok(cached_path);
     }
 
+    // Videos, PDFs, CAD files Vela cannot draw and other files: an installed thumbnailer
+    // may know them (Linux only).
+    let from_system = |error: String| -> Result<String, String> {
+        #[cfg(target_os = "linux")]
+        if let Some((root, source)) = &shared {
+            return crate::freedesktop_thumbnails::thumbnail_from_system(root, source, max_dimension)
+                .map(|thumbnail| path_to_string(&thumbnail))
+                .map_err(|_| error);
+        }
+        Err(error)
+    };
+
     let thumbnail = if is_raw_image_path(source_path) {
         decode_oriented_raw_image(source_path, decode_dimension)?
     } else if let Some(page) = render_pdf_thumbnail(source_path, decode_dimension) {
@@ -788,26 +800,14 @@ fn generate_image_thumbnail_file(
     } else if let Some(model) =
         crate::cad_thumbnails::render_thumbnail(source_path, decode_dimension)
     {
-        fit_within(model?, decode_dimension)
+        match model {
+            Ok(model) => fit_within(model, decode_dimension),
+            Err(error) => return from_system(error),
+        }
     } else {
         let (source_width, source_height) = match image_dimensions(source_path) {
             Ok(dimensions) => dimensions,
-            // Videos, PDFs and other files: an installed thumbnailer may know them.
-            #[cfg(target_os = "linux")]
-            Err(error) => {
-                return match &shared {
-                    Some((root, source)) => crate::freedesktop_thumbnails::thumbnail_from_system(
-                        root,
-                        source,
-                        max_dimension,
-                    )
-                    .map(|thumbnail| path_to_string(&thumbnail))
-                    .map_err(|_| error),
-                    None => Err(error),
-                }
-            }
-            #[cfg(not(target_os = "linux"))]
-            Err(error) => return Err(error),
+            Err(error) => return from_system(error),
         };
         validate_image_thumbnail_source(source_metadata.len(), source_width, source_height)?;
 

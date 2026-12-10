@@ -6,9 +6,12 @@ use std::{fs, io::Read, path::Path};
 
 use image::DynamicImage;
 
-use super::render::Point;
+use super::{embedded::decode_picture, geometry::Point};
 
 type Triangles = Vec<[Point; 3]>;
+
+// More triangles add nothing to a small picture; this keeps memory below about 200 MB.
+const MAX_TRIANGLES: usize = 3_000_000;
 
 fn number(text: &str) -> Option<f64> {
     text.trim()
@@ -29,7 +32,7 @@ pub fn read_stl(path: &Path) -> Result<Triangles, String> {
                 bytes[offset..offset + 4].try_into().unwrap(),
             ))
         };
-        return Ok((0..count as usize)
+        return Ok((0..(count as usize).min(MAX_TRIANGLES))
             .map(|index| {
                 let base = 84 + index * 50 + 12;
                 std::array::from_fn(|corner| {
@@ -43,6 +46,9 @@ pub fn read_stl(path: &Path) -> Result<Triangles, String> {
     let mut corners = Vec::new();
     for line in text.lines() {
         let mut words = line.split_whitespace();
+        if corners.len() >= MAX_TRIANGLES * 3 {
+            break;
+        }
         if words.next() == Some("vertex") {
             let values: Vec<f64> = words.filter_map(number).collect();
             if values.len() == 3 {
@@ -59,6 +65,9 @@ pub fn read_obj(path: &Path) -> Result<Triangles, String> {
     let mut vertices: Vec<Point> = Vec::new();
     let mut triangles = Vec::new();
     for line in text.lines() {
+        if triangles.len() >= MAX_TRIANGLES {
+            break;
+        }
         let mut words = line.split_whitespace();
         match words.next() {
             Some("v") => {
@@ -101,7 +110,7 @@ fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
             if let Some(value) = after.strip_prefix('=') {
                 let value = value.trim_start();
                 let quote = value.chars().next()?;
-                let value = &value[1..];
+                let value = &value[quote.len_utf8()..];
                 return value.find(quote).map(|end| &value[..end]);
             }
         }
@@ -111,10 +120,12 @@ fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
 
 /// The meshes of a 3MF model file, each object with its own vertex list. Object transforms
 /// are not applied.
-fn model_triangles(xml: &str) -> Triangles {
+fn model_triangles(xml: &str, triangles: &mut Triangles) {
     let mut vertices: Vec<Point> = Vec::new();
-    let mut triangles = Vec::new();
     for tag in xml.split('<').skip(1) {
+        if triangles.len() >= MAX_TRIANGLES {
+            return;
+        }
         let tag = tag.split('>').next().unwrap_or_default();
         let name = tag.split_whitespace().next().unwrap_or_default();
         let name = name
@@ -148,7 +159,6 @@ fn model_triangles(xml: &str) -> Triangles {
             _ => {}
         }
     }
-    triangles
 }
 
 pub enum ThreeMf {
@@ -165,24 +175,41 @@ pub fn read_3mf(path: &Path, max_bytes: u64) -> Result<ThreeMf, String> {
         .file_names()
         .filter_map(|name| Some(name.ok()?.into_owned()))
         .collect();
+    // One budget for all entries, so many large entries cannot add up.
+    let mut bytes_left = max_bytes;
     let mut read = |name: &str| -> Result<Vec<u8>, String> {
         let mut bytes = Vec::new();
         archive
             .by_name(name)
             .map_err(|error| format!("Failed to read 3MF entry: {error}"))?
-            .take(max_bytes)
+            .take(bytes_left)
             .read_to_end(&mut bytes)
             .map_err(|error| format!("Failed to read 3MF entry: {error}"))?;
+        bytes_left -= bytes.len() as u64;
         Ok(bytes)
     };
 
-    let thumbnail = names.iter().find(|name| {
-        let lower = name.to_ascii_lowercase();
-        lower.starts_with("metadata/") && (lower.ends_with(".png") || lower.ends_with(".jpg"))
+    // The package relationships name the thumbnail; Metadata/thumbnail.png is the usual place.
+    let relationships =
+        read("_rels/.rels").map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
+    let named = relationships.ok().and_then(|xml| {
+        xml.split('<')
+            .filter(|tag| attribute(tag, "Type").is_some_and(|kind| kind.ends_with("/thumbnail")))
+            .find_map(|tag| {
+                Some(
+                    attribute(tag, "Target")?
+                        .trim_start_matches('/')
+                        .to_string(),
+                )
+            })
     });
-    if let Some(picture) =
-        thumbnail.and_then(|name| image::load_from_memory(&read(name).ok()?).ok())
-    {
+    let thumbnail = named.or_else(|| {
+        names
+            .iter()
+            .find(|name| name.eq_ignore_ascii_case("Metadata/thumbnail.png"))
+            .cloned()
+    });
+    if let Some(picture) = thumbnail.and_then(|name| decode_picture(&read(&name).ok()?).ok()) {
         return Ok(ThreeMf::Picture(picture));
     }
 
@@ -191,7 +218,7 @@ pub fn read_3mf(path: &Path, max_bytes: u64) -> Result<ThreeMf, String> {
         .iter()
         .filter(|name| name.to_ascii_lowercase().ends_with(".model"))
     {
-        triangles.extend(model_triangles(&String::from_utf8_lossy(&read(name)?)));
+        model_triangles(&String::from_utf8_lossy(&read(name)?), &mut triangles);
     }
     Ok(ThreeMf::Mesh(triangles))
 }
@@ -248,9 +275,13 @@ mod tests {
             <vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/>
             </vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources></model>"#;
 
+        let mut triangles = Vec::new();
+        model_triangles(xml, &mut triangles);
+
         assert_eq!(
-            model_triangles(xml),
+            triangles,
             vec![[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]]
         );
+        assert_eq!(attribute("vertex x=\u{e9}1\u{e9}", "x"), Some("1"));
     }
 }

@@ -5,6 +5,7 @@
 
 mod dxf;
 mod embedded;
+mod geometry;
 mod iges;
 mod mesh;
 mod render;

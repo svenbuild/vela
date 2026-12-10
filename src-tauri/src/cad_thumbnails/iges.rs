@@ -3,19 +3,11 @@
 //! The curves of an IGES file: lines (110), circular arcs (100), polylines (106) and
 //! B-splines (126), each moved by its transformation matrix (124).
 
-use std::{collections::HashMap, f64::consts::TAU};
+use std::collections::HashMap;
 
-use super::{render::Point, step::evaluate_bspline};
+use super::geometry::{apply, arc, evaluate_bspline, multiply, Matrix, Point, IDENTITY};
 
 const MAX_TRANSFORM_CHAIN: usize = 16;
-
-type Matrix = [[f64; 4]; 3];
-
-const IDENTITY: Matrix = [
-    [1.0, 0.0, 0.0, 0.0],
-    [0.0, 1.0, 0.0, 0.0],
-    [0.0, 0.0, 1.0, 0.0],
-];
 
 struct DirectoryEntry {
     entity_type: u32,
@@ -42,9 +34,7 @@ fn split_parameters(text: &str, delimiter: char, end: char) -> Vec<String> {
         if c == 'H' && !current.is_empty() && current.trim().chars().all(|d| d.is_ascii_digit()) {
             let length: usize = current.trim().parse().unwrap_or(0);
             current.clear();
-            for _ in 0..length {
-                chars.next();
-            }
+            chars.by_ref().take(length).for_each(drop);
             continue;
         }
         if c == delimiter || c == end {
@@ -65,19 +55,6 @@ fn number(value: &str) -> Option<f64> {
         .parse::<f64>()
         .ok()
         .filter(|value| value.is_finite())
-}
-
-fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
-    std::array::from_fn(|row| {
-        std::array::from_fn(|column| {
-            (0..3).map(|k| a[row][k] * b[k][column]).sum::<f64>()
-                + if column == 3 { a[row][3] } else { 0.0 }
-        })
-    })
-}
-
-fn apply(m: &Matrix, p: Point) -> Point {
-    std::array::from_fn(|row| m[row][0] * p[0] + m[row][1] * p[1] + m[row][2] * p[2] + m[row][3])
 }
 
 struct Iges {
@@ -121,23 +98,18 @@ impl Iges {
             100 => {
                 let (z, cx, cy) = (value(0)?, value(1)?, value(2)?);
                 let start = (value(4)? - cy).atan2(value(3)? - cx);
-                let mut end = (value(6)? - cy).atan2(value(5)? - cx);
+                let end = (value(6)? - cy).atan2(value(5)? - cx);
                 let radius = (value(3)? - cx).hypot(value(4)? - cy);
-                if end <= start + 1e-9 {
-                    end += TAU;
-                }
-                let steps = (((end - start) / (TAU / 48.0)).ceil() as usize).clamp(4, 96);
-                Some(
-                    (0..=steps)
-                        .map(|step| {
-                            let angle = start + (end - start) * step as f64 / steps as f64;
-                            [cx + radius * angle.cos(), cy + radius * angle.sin(), z]
-                        })
-                        .collect(),
-                )
+                Some(arc(
+                    [cx, cy, z],
+                    [radius, 0.0, 0.0],
+                    [0.0, radius, 0.0],
+                    start,
+                    end,
+                ))
             }
             106 if matches!(entry.form, 11 | 12 | 63) => {
-                let count = value(1)? as usize;
+                let count = (value(1)? as usize).min(values.len());
                 if entry.form == 12 {
                     (0..count)
                         .map(|i| Some([value(2 + i * 3)?, value(3 + i * 3)?, value(4 + i * 3)?]))
@@ -150,12 +122,12 @@ impl Iges {
                 }
             }
             126 => {
-                let last = value(0)? as usize;
-                let degree = value(1)? as usize;
+                // Counts come from the file; anything past the values read is rejected.
+                let last = (value(0)? as usize).min(values.len());
+                let degree = (value(1)? as usize).min(values.len());
                 let count = last + 1;
                 let knots_start = 6;
-                let knot_count = last + degree + 2;
-                let weights_start = knots_start + knot_count;
+                let weights_start = knots_start + last + degree + 2;
                 let points_start = weights_start + count;
                 let knots = values.get(knots_start..weights_start)?;
                 let weights = values.get(weights_start..points_start)?;
@@ -213,8 +185,8 @@ pub fn read_iges(text: &str) -> Vec<Vec<Point>> {
                 entity_type: field(lines[0], 0).parse().unwrap_or(0),
                 transform: field(lines[0], 6).parse().unwrap_or(0),
                 form: field(lines[1], 4).parse().unwrap_or(0),
-                blanked: &status[0..2] == "01",
-                parametric: &status[4..6] == "05",
+                blanked: status.as_bytes().get(0..2) == Some(b"01"),
+                parametric: status.as_bytes().get(4..6) == Some(b"05"),
             },
         );
     }
@@ -308,5 +280,9 @@ mod tests {
     #[test]
     fn hollerith_strings_stay_one_value() {
         assert_eq!(split_parameters("3Ha,b,1.;", ',', ';'), vec!["", "1."]);
+        assert_eq!(
+            split_parameters("99999999999999H,1.;", ',', ';'),
+            Vec::<String>::new()
+        );
     }
 }

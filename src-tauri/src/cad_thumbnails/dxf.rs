@@ -5,10 +5,11 @@
 
 use std::{collections::HashMap, f64::consts::TAU};
 
-use super::{render::Point, step::evaluate_bspline};
+use super::geometry::{apply, arc, evaluate_bspline, multiply, Budget, Matrix, Point, IDENTITY};
 
 const MAX_INSERT_DEPTH: usize = 8;
-const MAX_POINTS: usize = 2_000_000;
+// One unit per drawn entity and per point.
+const WORK_BUDGET: usize = 4_000_000;
 
 /// One entity: its type and its group codes in file order.
 struct Entity<'a> {
@@ -48,42 +49,6 @@ impl<'a> Entity<'a> {
     }
 }
 
-/// A 2D affine transform: x' = a*x + b*y + c, y' = d*x + e*y + f.
-type Transform = [f64; 6];
-
-const IDENTITY: Transform = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-
-fn apply(t: &Transform, p: Point) -> Point {
-    [
-        t[0] * p[0] + t[1] * p[1] + t[2],
-        t[3] * p[0] + t[4] * p[1] + t[5],
-        0.0,
-    ]
-}
-
-fn combine(outer: &Transform, inner: &Transform) -> Transform {
-    [
-        outer[0] * inner[0] + outer[1] * inner[3],
-        outer[0] * inner[1] + outer[1] * inner[4],
-        outer[0] * inner[2] + outer[1] * inner[5] + outer[2],
-        outer[3] * inner[0] + outer[4] * inner[3],
-        outer[3] * inner[1] + outer[4] * inner[4],
-        outer[3] * inner[2] + outer[4] * inner[5] + outer[5],
-    ]
-}
-
-fn arc(center: Point, radius_x: Point, ratio: f64, from: f64, to: f64) -> Vec<Point> {
-    let to = if to <= from + 1e-9 { to + TAU } else { to };
-    let steps = (((to - from) / (TAU / 48.0)).ceil() as usize).clamp(4, 96);
-    let radius_y = [-radius_x[1] * ratio, radius_x[0] * ratio, 0.0];
-    (0..=steps)
-        .map(|step| {
-            let t = from + (to - from) * step as f64 / steps as f64;
-            std::array::from_fn(|i| center[i] + radius_x[i] * t.cos() + radius_y[i] * t.sin())
-        })
-        .collect()
-}
-
 fn closed(mut points: Vec<Point>, is_closed: bool) -> Vec<Point> {
     if is_closed {
         if let Some(&first) = points.first() {
@@ -93,10 +58,71 @@ fn closed(mut points: Vec<Point>, is_closed: bool) -> Vec<Point> {
     points
 }
 
+/// A light-weight polyline; a vertex with a bulge (code 42) starts an arc to the next one.
+fn lightweight_polyline(entity: &Entity) -> Vec<Point> {
+    let mut vertices: Vec<(Point, f64)> = Vec::new();
+    for (code, value) in &entity.codes {
+        let Ok(value) = value.trim().parse::<f64>() else {
+            continue;
+        };
+        match code {
+            10 => vertices.push(([value, 0.0, 0.0], 0.0)),
+            20 => vertices
+                .last_mut()
+                .into_iter()
+                .for_each(|vertex| vertex.0[1] = value),
+            42 => vertices
+                .last_mut()
+                .into_iter()
+                .for_each(|vertex| vertex.1 = value),
+            _ => {}
+        }
+    }
+    let is_closed = entity.flag(70) & 1 == 1;
+    let segments = if is_closed {
+        vertices.len()
+    } else {
+        vertices.len().saturating_sub(1)
+    };
+    let mut points: Vec<Point> = vertices
+        .first()
+        .map(|vertex| vec![vertex.0])
+        .unwrap_or_default();
+    for index in 0..segments {
+        let (from, bulge) = vertices[index];
+        let to = vertices[(index + 1) % vertices.len()].0;
+        let chord = (to[0] - from[0]).hypot(to[1] - from[1]);
+        if bulge == 0.0 || chord == 0.0 || !bulge.is_finite() {
+            points.push(to);
+            continue;
+        }
+        // The arc turns by 4 atan(bulge), counter-clockwise for a positive bulge.
+        let turn = 4.0 * bulge.atan();
+        let offset = chord / 2.0 / (turn / 2.0).tan();
+        let center = [
+            (from[0] + to[0]) / 2.0 - (to[1] - from[1]) / chord * offset,
+            (from[1] + to[1]) / 2.0 + (to[0] - from[0]) / chord * offset,
+            0.0,
+        ];
+        let radius = (from[0] - center[0]).hypot(from[1] - center[1]);
+        let start = (from[1] - center[1]).atan2(from[0] - center[0]);
+        let steps = ((turn.abs() / (TAU / 48.0)).ceil() as usize).clamp(2, 96);
+        points.extend((1..=steps).map(|step| {
+            let angle = start + turn * step as f64 / steps as f64;
+            [
+                center[0] + radius * angle.cos(),
+                center[1] + radius * angle.sin(),
+                0.0,
+            ]
+        }));
+    }
+    points
+}
+
 /// The shape of one entity in its own coordinates; INSERT and POLYLINE are handled by the caller.
 fn shape(entity: &Entity) -> Option<Vec<Point>> {
-    match entity.kind {
-        "LINE" => Some(vec![entity.point(10)?, entity.point(11)?]),
+    let points = match entity.kind {
+        "LINE" => vec![entity.point(10)?, entity.point(11)?],
         "CIRCLE" | "ARC" => {
             let radius = entity.value(40)?;
             let (from, to) = match entity.kind {
@@ -106,24 +132,25 @@ fn shape(entity: &Entity) -> Option<Vec<Point>> {
                 ),
                 _ => (0.0, TAU),
             };
-            Some(arc(entity.point(10)?, [radius, 0.0, 0.0], 1.0, from, to))
+            arc(
+                entity.point(10)?,
+                [radius, 0.0, 0.0],
+                [0.0, radius, 0.0],
+                from,
+                to,
+            )
         }
-        "ELLIPSE" => Some(arc(
-            entity.point(10)?,
-            entity.point(11)?,
-            entity.value(40)?,
-            entity.value(41).unwrap_or(0.0),
-            entity.value(42).unwrap_or(TAU),
-        )),
-        "LWPOLYLINE" => {
-            let points = entity
-                .values(10)
-                .into_iter()
-                .zip(entity.values(20))
-                .map(|(x, y)| [x, y, 0.0])
-                .collect();
-            Some(closed(points, entity.flag(70) & 1 == 1))
+        "ELLIPSE" => {
+            let major = entity.point(11)?;
+            let ratio = entity.value(40)?;
+            let minor = [-major[1] * ratio, major[0] * ratio, 0.0];
+            let (from, to) = (
+                entity.value(41).unwrap_or(0.0),
+                entity.value(42).unwrap_or(TAU),
+            );
+            arc(entity.point(10)?, major, minor, from, to)
         }
+        "LWPOLYLINE" => lightweight_polyline(entity),
         "SPLINE" => {
             let points: Vec<Point> = entity
                 .values(10)
@@ -136,22 +163,30 @@ fn shape(entity: &Entity) -> Option<Vec<Point>> {
                 weights = vec![1.0; points.len()];
             }
             let degree = entity.value(71).unwrap_or(3.0) as usize;
-            evaluate_bspline(degree, &points, &weights, &entity.values(40)).or(Some(points))
+            evaluate_bspline(degree, &points, &weights, &entity.values(40)).unwrap_or(points)
         }
-        _ => None,
-    }
+        _ => return None,
+    };
+    // Circles, arcs and light-weight polylines lie in their own plane; one seen from below
+    // (extrusion direction 0, 0, -1) is mirrored left to right.
+    let from_below = matches!(entity.kind, "CIRCLE" | "ARC" | "LWPOLYLINE")
+        && entity.value(230).is_some_and(|z| z < 0.0);
+    Some(if from_below {
+        points.into_iter().map(|p| [-p[0], p[1], p[2]]).collect()
+    } else {
+        points
+    })
 }
 
 struct Drawing<'a> {
     blocks: HashMap<&'a str, (Point, Vec<Entity<'a>>)>,
     lines: Vec<Vec<Point>>,
-    point_count: usize,
+    budget: Budget,
 }
 
 impl Drawing<'_> {
-    fn add(&mut self, points: Vec<Point>, transform: &Transform) {
-        if points.len() >= 2 && self.point_count < MAX_POINTS {
-            self.point_count += points.len();
+    fn add(&mut self, points: Vec<Point>, transform: &Matrix) {
+        if points.len() >= 2 && self.budget.spend(points.len()) {
             self.lines.push(
                 points
                     .into_iter()
@@ -161,9 +196,12 @@ impl Drawing<'_> {
         }
     }
 
-    fn draw(&mut self, entities: &[Entity], transform: &Transform, depth: usize) {
+    fn draw(&mut self, entities: &[Entity], transform: &Matrix, depth: usize) {
         let mut polyline: Option<(Vec<Point>, bool)> = None;
         for entity in entities {
+            if !self.budget.spend(1) {
+                return;
+            }
             if entity.flag(67) == 1 {
                 continue; // paper space
             }
@@ -190,7 +228,7 @@ impl Drawing<'_> {
         }
     }
 
-    fn insert(&mut self, entity: &Entity, transform: &Transform, depth: usize) {
+    fn insert(&mut self, entity: &Entity, transform: &Matrix, depth: usize) {
         let Some(name) = entity.text(2) else { return };
         let Some((key, (base, block))) = self.blocks.remove_entry(name) else {
             return;
@@ -201,16 +239,23 @@ impl Drawing<'_> {
             entity.value(42).unwrap_or(1.0),
         );
         let (sin, cos) = entity.value(50).unwrap_or(0.0).to_radians().sin_cos();
-        let local = [
-            cos * scale_x,
-            -sin * scale_y,
-            position[0] - (cos * scale_x * base[0] - sin * scale_y * base[1]),
-            sin * scale_x,
-            cos * scale_y,
-            position[1] - (sin * scale_x * base[0] + cos * scale_y * base[1]),
+        let local: Matrix = [
+            [
+                cos * scale_x,
+                -sin * scale_y,
+                0.0,
+                position[0] - (cos * scale_x * base[0] - sin * scale_y * base[1]),
+            ],
+            [
+                sin * scale_x,
+                cos * scale_y,
+                0.0,
+                position[1] - (sin * scale_x * base[0] + cos * scale_y * base[1]),
+            ],
+            [0.0, 0.0, 1.0, 0.0],
         ];
         // The block is taken out while it draws, so a block that inserts itself stops.
-        self.draw(&block, &combine(transform, &local), depth + 1);
+        self.draw(&block, &multiply(transform, &local), depth + 1);
         self.blocks.insert(key, (base, block));
     }
 }
@@ -265,7 +310,7 @@ pub fn read_dxf(text: &str) -> Vec<Vec<Point>> {
     let mut drawing = Drawing {
         blocks,
         lines: Vec::new(),
-        point_count: 0,
+        budget: Budget::new(WORK_BUDGET),
     };
     drawing.draw(&model, &IDENTITY, 0);
     drawing.lines
@@ -325,5 +370,69 @@ mod tests {
         let rotated = &lines[1];
         assert!((rotated[0][0] - 10.0).abs() < 1e-9 && (rotated[0][1] - 10.0).abs() < 1e-9);
         assert!((rotated[1][0] - 10.0).abs() < 1e-9 && (rotated[1][1] - 11.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_bulge_draws_a_half_circle() {
+        let text = dxf(&[
+            (0, "SECTION"),
+            (2, "ENTITIES"),
+            (0, "LWPOLYLINE"),
+            (90, "2"),
+            (70, "0"),
+            (10, "0"),
+            (20, "0"),
+            (42, "1"),
+            (10, "2"),
+            (20, "0"),
+            (0, "ENDSEC"),
+            (0, "EOF"),
+        ]);
+
+        let line = &read_dxf(&text)[0];
+
+        let lowest = line.iter().map(|point| point[1]).fold(f64::MAX, f64::min);
+        assert!(
+            (lowest + 1.0).abs() < 1e-6,
+            "a positive bulge from left to right goes below"
+        );
+        assert!((line[line.len() - 1][0] - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn many_nested_inserts_stop_at_the_budget() {
+        let mut pairs = vec![(0, "SECTION"), (2, "BLOCKS")];
+        let names: Vec<String> = (0..8).map(|level| format!("B{level}")).collect();
+        for level in 0..7 {
+            pairs.extend([(0, "BLOCK"), (2, names[level].as_str())]);
+            for _ in 0..60 {
+                pairs.extend([(0, "INSERT"), (2, names[level + 1].as_str())]);
+            }
+            pairs.push((0, "ENDBLK"));
+        }
+        pairs.extend([
+            (0, "BLOCK"),
+            (2, "B7"),
+            (0, "LINE"),
+            (10, "0"),
+            (20, "0"),
+            (11, "1"),
+            (21, "0"),
+            (0, "ENDBLK"),
+        ]);
+        pairs.extend([
+            (0, "ENDSEC"),
+            (0, "SECTION"),
+            (2, "ENTITIES"),
+            (0, "INSERT"),
+            (2, "B0"),
+            (0, "ENDSEC"),
+        ]);
+
+        let started = std::time::Instant::now();
+        let lines = read_dxf(&dxf(&pairs));
+
+        assert!(!lines.is_empty());
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
     }
 }
