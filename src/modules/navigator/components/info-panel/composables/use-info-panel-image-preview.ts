@@ -38,7 +38,7 @@ export function useInfoPanelImagePreview(
   } = {},
 ) {
   // Its own queue: the file the user looks at must not wait for the grid tiles.
-  const { getImageThumbnail, clearFailedThumbnails, findLoadedThumbnail } = useImageThumbnails();
+  const { getImageThumbnail, clearFailedThumbnails, findLoadedThumbnail } = useImageThumbnails({ first: true });
   // The grid's thumbnails: shown at once while the sharp preview of the file loads.
   const gridThumbnails = useNavigatorImageThumbnails();
   const userSettingsStore = useUserSettingsStore();

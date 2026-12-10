@@ -15,16 +15,22 @@ import {
   it,
   vi,
 } from 'vitest';
+import { nextTick } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 
 const mockConvertFileSrc = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
 const mockInvoke = vi.hoisted(() => vi.fn());
-const mockNavigatorSettings = vi.hoisted(() => ({ officePreviews: true }));
+const mockNavigatorSettings = await vi.hoisted(async () => {
+  const { reactive } = await import('vue');
+  return reactive({ officePreviews: true });
+});
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => mockConvertFileSrc(path),
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
+
+vi.mock('@/stores/runtime/platform', () => ({ usePlatformStore: () => ({ isWindows: true }) }));
 
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({ userSettings: { navigator: mockNavigatorSettings } }),
@@ -34,6 +40,7 @@ import {
   IMAGE_THUMBNAIL_LARGEST_DIMENSION,
   normalizeImageThumbnailMaxDimension,
   useImageThumbnails,
+  warmUpOfficePreviews,
 } from '../use-image-thumbnails';
 
 interface Deferred<T> {
@@ -128,7 +135,63 @@ describe('useImageThumbnails', () => {
     expect(mockInvoke).toHaveBeenCalledWith('generate_image_thumbnail', expect.objectContaining({
       path: 'C:/media/report.docx',
       officePreviews: false,
+      first: false,
     }));
+  });
+
+  it('asks Office to render first for the details pane', async () => {
+    mockInvoke.mockResolvedValue('/cache/report.png');
+
+    useImageThumbnails({ first: true }).getImageThumbnail({
+      ...createImageEntry('report.docx'),
+      ext: 'docx',
+    });
+    await flushThumbnailWork();
+
+    expect(mockInvoke).toHaveBeenCalledWith('generate_image_thumbnail', expect.objectContaining({ first: true }));
+  });
+
+  it('starts Office for a folder with Office files while Office previews are on', () => {
+    mockInvoke.mockResolvedValue(undefined);
+    const entries = [
+      createImageEntry('photo.jpg'),
+      {
+        ...createImageEntry('report.docx'),
+        ext: 'docx',
+      },
+    ];
+
+    warmUpOfficePreviews(entries);
+    mockNavigatorSettings.officePreviews = false;
+    warmUpOfficePreviews(entries);
+
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    expect(mockInvoke).toHaveBeenCalledWith('warm_up_office_previews', {
+      files: [{
+        path: 'C:/media/report.docx',
+        modifiedTime: 123,
+        size: 1024,
+      }],
+    });
+  });
+
+  it('tries failed files again when Office previews are turned on', async () => {
+    mockInvoke.mockRejectedValue('No thumbnail');
+    mockNavigatorSettings.officePreviews = false;
+    const report = {
+      ...createImageEntry('report.docx'),
+      ext: 'docx',
+    };
+
+    const thumbnails = useImageThumbnails();
+    thumbnails.getImageThumbnail(report);
+    await flushThumbnailWork();
+    expect(thumbnails.shouldShowImageThumbnailFallback(report)).toBe(true);
+
+    mockNavigatorSettings.officePreviews = true;
+    await nextTick();
+
+    expect(thumbnails.shouldShowImageThumbnailFallback(report)).toBe(false);
   });
 
   it('lets images pass slow thumbnails of other files', async () => {

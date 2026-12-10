@@ -42,6 +42,7 @@ vi.mock('@/stores/storage/user-settings', () => ({
         showToolbarForExternalImages: true,
         showToolbarForExternalPaths: true,
       },
+      navigator: { officePreviews: false },
     },
   }),
 }));

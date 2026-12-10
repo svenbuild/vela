@@ -2,11 +2,12 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
-import { FILE_EXTENSIONS } from '@/constants';
+import { FILE_EXTENSIONS, FILE_TYPE_EXTENSIONS } from '@/constants';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { usePlatformStore } from '@/stores/runtime/platform';
 
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
 // Largest size the backend makes; only callers that pass it as the limit get more than 384 px.
@@ -17,6 +18,13 @@ const MAX_CONCURRENT_IMAGE_THUMBNAILS = Math.min(6, Math.max(3, (globalThis.navi
 // the slots but always leave one for images, and images go first.
 const MAX_CONCURRENT_OTHER_THUMBNAILS = Math.min(3, MAX_CONCURRENT_IMAGE_THUMBNAILS - 1);
 const UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS = new Set(['svg']);
+const OFFICE_EXTENSIONS = new Set([
+  ...FILE_TYPE_EXTENSIONS.document,
+  ...FILE_TYPE_EXTENSIONS.spreadsheet,
+  ...FILE_TYPE_EXTENSIONS.presentation,
+]);
+// The backend stops at the first file per Office app that needs Office.
+const MAX_OFFICE_WARM_UP_FILES = 60;
 
 interface ImageThumbnailRequest {
   entry: DirEntry;
@@ -47,6 +55,26 @@ export function getImageThumbnailKey(entry: DirEntry, maxDimension: number): str
   return `${entry.path}|${entry.modified_time}|${entry.size}|${maxDimension}`;
 }
 
+/** Starts Office in the background for a folder with Office files, so that their first preview is quick. */
+export function warmUpOfficePreviews(entries: DirEntry[]): void {
+  if (!usePlatformStore().isWindows || !useUserSettingsStore().userSettings.navigator.officePreviews) {
+    return;
+  }
+
+  const files = entries
+    .filter(entry => entry.is_file && OFFICE_EXTENSIONS.has(entry.ext?.toLowerCase() ?? ''))
+    .slice(0, MAX_OFFICE_WARM_UP_FILES)
+    .map(entry => ({
+      path: entry.path,
+      modifiedTime: entry.modified_time,
+      size: entry.size,
+    }));
+
+  if (files.length > 0) {
+    invoke('warm_up_office_previews', { files }).catch(() => {});
+  }
+}
+
 function canGenerateImageThumbnail(entry: DirEntry): boolean {
   const extension = entry.ext?.toLowerCase();
 
@@ -57,7 +85,12 @@ function isImageEntry(entry: DirEntry): boolean {
   return FILE_EXTENSIONS.IMAGE.includes(entry.ext?.toLowerCase() ?? '');
 }
 
-export function useImageThumbnails() {
+interface ImageThumbnailOptions {
+  /** Someone waits for these previews (details pane): Office renders them before the others. */
+  first?: boolean;
+}
+
+export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
   const userSettingsStore = useUserSettingsStore();
   const imageThumbnails = ref<Record<string, string>>({});
   const thumbnailQueue: ImageThumbnailRequest[] = [];
@@ -122,6 +155,7 @@ export function useImageThumbnails() {
         size: request.entry.size,
         maxDimension: request.maxDimension,
         officePreviews: userSettingsStore.userSettings.navigator.officePreviews,
+        first: options.first ?? false,
       });
 
       if (request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {
@@ -244,6 +278,13 @@ export function useImageThumbnails() {
   function clearFailedThumbnails() {
     failedThumbnails.clear();
   }
+
+  // Office files that failed while Office previews were off get their preview now.
+  watch(() => userSettingsStore.userSettings.navigator.officePreviews, (enabled) => {
+    if (enabled) {
+      clearFailedThumbnails();
+    }
+  });
 
   function clearThumbnails() {
     thumbnailGeneration += 1;

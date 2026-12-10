@@ -595,6 +595,7 @@ pub fn run() {
             folder_search::set_folder_search_paused,
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
+            image_thumbnails::warm_up_office_previews,
             image_thumbnails::generate_raw_image_view,
             image_thumbnails::get_cached_video_thumbnail,
             media_registry::prepare_video_decoding,
