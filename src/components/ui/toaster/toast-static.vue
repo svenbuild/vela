@@ -57,34 +57,36 @@ const pathsTitle = computed(() => {
         :subtitle="props.data.subtitle"
         :item-count="props.data.itemCount"
       />
-      <Button
-        v-if="props.data.secondaryActionText"
-        size="xs"
-        variant="secondary"
-        class="vela-ui-toast-static__action"
-        @click="props.data.onSecondaryAction?.()"
-      >
-        {{ props.data.secondaryActionText }}
-      </Button>
-      <Button
-        v-if="props.data.actionText"
-        size="xs"
-        class="vela-ui-toast-static__action"
-        @click="props.data.onAction?.()"
-      >
-        {{ props.data.actionText }}
-      </Button>
-      <Button
-        v-if="props.data.onDismiss"
-        variant="ghost"
-        size="xs"
-        class="vela-ui-toast-static__close"
-        type="button"
-        :aria-label="t('notifications.hideNotification')"
-        @click="props.data.onDismiss()"
-      >
-        <XIcon :size="16" />
-      </Button>
+      <div class="vela-ui-toast-static__actions">
+        <Button
+          v-if="props.data.secondaryActionText"
+          size="xs"
+          variant="secondary"
+          class="vela-ui-toast-static__action"
+          @click="props.data.onSecondaryAction?.()"
+        >
+          {{ props.data.secondaryActionText }}
+        </Button>
+        <Button
+          v-if="props.data.actionText"
+          size="xs"
+          class="vela-ui-toast-static__action"
+          @click="props.data.onAction?.()"
+        >
+          {{ props.data.actionText }}
+        </Button>
+        <Button
+          v-if="props.data.onDismiss"
+          variant="ghost"
+          size="xs"
+          class="vela-ui-toast-static__close"
+          type="button"
+          :aria-label="t('notifications.hideNotification')"
+          @click="props.data.onDismiss()"
+        >
+          <XIcon :size="16" />
+        </Button>
+      </div>
     </div>
     <div
       v-if="props.data.paths"
@@ -129,18 +131,29 @@ const pathsTitle = computed(() => {
   display: flex;
   width: 100%;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--vela-space-4);
 }
 
+/* Without room for about 10em of title, the buttons move to a second row. */
 .vela-ui-toast-static__header {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 10em;
 }
 
-.vela-ui-toast-static__action,
-.vela-ui-toast-static__close {
+/* The toaster is at most 420 px wide; with two buttons the title has to wrap, not cut off. */
+.vela-ui-toast-static__header .vela-ui-toast-header__title-prefix {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.vela-ui-toast-static__actions {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  margin-left: auto;
+  gap: var(--vela-space-4);
 }
 
 .vela-ui-toast-static__description-scroll {

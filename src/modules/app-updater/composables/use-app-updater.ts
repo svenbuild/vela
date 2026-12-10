@@ -46,6 +46,11 @@ interface DownloadedUpdate {
   replacedRunningApp: boolean;
 }
 
+// An AppImage restarts into the update, wherever it was saved; Windows has to run the installer.
+function restartsIntoUpdate(downloaded: DownloadedUpdate, isLinux: boolean): boolean {
+  return downloaded.replacedRunningApp || isLinux;
+}
+
 export interface UpdateInfo {
   latestVersion: string;
   currentVersion: string;
@@ -63,6 +68,11 @@ const currentVersion = ref<string>('');
 const isInitialized = ref(false);
 const isDownloading = ref(false);
 const installedVersion = ref<string | null>(null);
+// A later check for an update that a restart starts shows it again instead of offering it anew.
+let lastDownload: {
+  version: string;
+  downloaded: DownloadedUpdate;
+} | null = null;
 
 let checkIntervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -159,6 +169,13 @@ export function useAppUpdater() {
     }
     catch (error) {
       lastCheckError.value = error instanceof Error ? error.message : String(error);
+
+      // An older result is stale now, unless its update is already downloaded and waits for a restart.
+      if (updateInfo.value?.latestVersion !== installedVersion.value) {
+        updateAvailable.value = false;
+        updateInfo.value = null;
+      }
+
       isChecking.value = false;
       return null;
     }
@@ -252,8 +269,12 @@ export function useAppUpdater() {
       clearInterval(placeholderInterval);
       isDownloading.value = false;
 
-      if (downloaded.replacedRunningApp) {
+      if (restartsIntoUpdate(downloaded, platformStore.isLinux)) {
         installedVersion.value = info.latestVersion;
+        lastDownload = {
+          version: info.latestVersion,
+          downloaded,
+        };
       }
 
       showUpdateToast(info, { downloaded });
@@ -287,20 +308,25 @@ export function useAppUpdater() {
 
   function showUpdateToast(info: UpdateInfo, options?: { downloaded?: DownloadedUpdate }) {
     const toastId = toastIdForUpdateNotification(info.latestVersion);
-    const downloaded = options?.downloaded;
+    const downloaded = options?.downloaded
+      ?? (lastDownload?.version === info.latestVersion ? lastDownload.downloaded : undefined);
 
     function dismissThisToast() {
       toast.dismiss(toastId);
     }
 
-    if (downloaded?.replacedRunningApp) {
+    if (downloaded && restartsIntoUpdate(downloaded, platformStore.isLinux)) {
+      const savedToDownloadsHint = downloaded.replacedRunningApp
+        ? ''
+        // The folder of the running AppImage was not writable, so the update went to Downloads.
+        : `\n${t('notifications.appImageFolderNotWritable', { name: fileBaseNameFromPath(downloaded.path) })}`;
       toast.custom(markRaw(ToastStatic), {
         id: toastId,
         duration: Infinity,
         componentProps: {
           data: {
             title: `${t('notifications.updateInstalled')}: v${info.latestVersion}`,
-            description: t('notifications.restartToFinishUpdate'),
+            description: t('notifications.restartToFinishUpdate') + savedToDownloadsHint,
             actionText: t('notifications.restartNow'),
             onAction: restartApp,
             onDismiss: dismissThisToast,
@@ -313,13 +339,9 @@ export function useAppUpdater() {
     if (downloaded) {
       const downloadedPath = downloaded.path;
       const savedName = fileBaseNameFromPath(downloadedPath);
-      // On Linux only an AppImage downloads updates, and it saves to Downloads
-      // only when its own folder is not writable.
-      const placementHint = platformStore.isLinux
-        ? `\n${t('notifications.appImageFolderNotWritable')}`
-        : platformStore.isPortable
-          ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
-          : '';
+      const placementHint = platformStore.isPortable
+        ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
+        : '';
       toast.custom(markRaw(ToastStatic), {
         id: toastId,
         duration: Infinity,

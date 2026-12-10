@@ -862,7 +862,7 @@
     "updateInstalled": "به‌روزرسانی نصب شد",
     "restartToFinishUpdate": "برای استفاده از نسخهٔ جدید، Vela را دوباره راه‌اندازی کنید.",
     "restartNow": "اکنون راه‌اندازی مجدد",
-    "appImageFolderNotWritable": "پوشهٔ AppImage در حال اجرا قابل نوشتن نیست، بنابراین به‌روزرسانی در دانلودها ذخیره شد. Vela را ببندید و AppImage قدیمی را با این فایل جایگزین کنید."
+    "appImageFolderNotWritable": "پوشه AppImage در حال اجرا قابل نوشتن نیست، بنابراین به‌روزرسانی با نام {name} در Downloads ذخیره شد. «اکنون راه‌اندازی مجدد» آن را از همان‌جا اجرا می‌کند. برای نگه داشتن آن، AppImage قدیمی را با این فایل جایگزین کنید."
   },
   "contextMenus": {
     "dirItem": {
