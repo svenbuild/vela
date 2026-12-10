@@ -94,6 +94,7 @@ describe('quick view file type for unknown extensions', () => {
 
   it('does not read files with a known extension', async () => {
     expect(await detectFileType(file('C:/docs/notes.txt'))).toBe('text');
+    expect(await detectFileType(file('C:/docs/page.htm'))).toBe('text');
     expect(await resolveQuickViewFile('C:/docs/photo.png')).toEqual({
       entry: null,
       type: 'image',

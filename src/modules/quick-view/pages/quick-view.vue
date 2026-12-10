@@ -42,6 +42,7 @@ import {
   type TextFileSourceEncoding,
 } from '@/utils/decode-text-file-bytes';
 import { rewriteMarkdownAssetUrls } from '@/utils/readme-relative-urls';
+import { buildHtmlFilePreview, isHtmlFilePath } from '@/utils/html-file-preview';
 import { renderMarkdownToSafeHtml } from '@/utils/safe-html';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import { getParentDirectory } from '@/utils/normalize-path';
@@ -348,6 +349,34 @@ const isMarkdownQuickView = computed(() => {
 
 const markdownPreviewHtml = ref('');
 
+const isHtmlQuickView = computed(() => Boolean(currentFilePath.value && isHtmlFilePath(currentFilePath.value)));
+
+// Source on the left, rendered view on the right, as for Markdown.
+const hasRenderedTextPreview = computed(() => isMarkdownQuickView.value || isHtmlQuickView.value);
+
+const htmlPreviewDocument = ref('');
+let htmlPreviewRequestId = 0;
+
+watch(
+  [textEditorValue, currentFilePath, isHtmlQuickView, textPreviewLoading],
+  async () => {
+    const requestId = ++htmlPreviewRequestId;
+    const path = currentFilePath.value;
+
+    if (!path || !isHtmlQuickView.value || textPreviewLoading.value) {
+      htmlPreviewDocument.value = '';
+      return;
+    }
+
+    const previewDocument = await buildHtmlFilePreview(textEditorValue.value, path);
+
+    if (requestId === htmlPreviewRequestId) {
+      htmlPreviewDocument.value = previewDocument;
+    }
+  },
+  { immediate: true },
+);
+
 watch(
   [textEditorValue, currentFilePath, isMarkdownQuickView, textPreviewLoading],
   async () => {
@@ -554,7 +583,7 @@ function getScrollViewportFromPane(pane: HTMLElement | null): HTMLElement | null
 }
 
 function getTextEditorScrollViewport(): HTMLElement | null {
-  if (isMarkdownQuickView.value) {
+  if (hasRenderedTextPreview.value) {
     return getScrollViewportFromPane(markdownSplitSourcePane.value);
   }
 
@@ -1268,15 +1297,15 @@ onUnmounted(() => {
             {{ textPreviewError }}
           </p>
           <div
-            v-else-if="isMarkdownQuickView"
+            v-else-if="hasRenderedTextPreview"
             class="quick-view__text-split"
             role="group"
-            :aria-label="t('quickView.markdownSplitGroup')"
+            :aria-label="t(isHtmlQuickView ? 'quickView.htmlSplitGroup' : 'quickView.markdownSplitGroup')"
           >
             <div
               ref="markdownSplitSourcePane"
               class="quick-view__text-split-pane quick-view__text-split-pane--source"
-              :aria-label="t('quickView.markdownSource')"
+              :aria-label="t(isHtmlQuickView ? 'quickView.htmlSource' : 'quickView.markdownSource')"
             >
               <ScrollArea class="quick-view__text-scroll">
                 <textarea
@@ -1289,7 +1318,18 @@ onUnmounted(() => {
                 />
               </ScrollArea>
             </div>
+            <!-- No allow-scripts, allow-same-origin, forms, popups or top navigation: the page cannot run code or leave the frame. -->
+            <iframe
+              v-if="isHtmlQuickView"
+              :key="`${currentFilePath}-html`"
+              class="quick-view__text-split-pane quick-view__html-preview"
+              sandbox=""
+              referrerpolicy="no-referrer"
+              :srcdoc="htmlPreviewDocument"
+              :title="t('quickView.htmlPreview')"
+            />
             <div
+              v-else
               ref="markdownSplitPreviewPane"
               class="quick-view__text-split-pane quick-view__text-split-pane--preview"
               :aria-label="t('quickView.markdownPreview')"
@@ -1532,6 +1572,11 @@ onUnmounted(() => {
 /* A layer would keep the SVG as a bitmap of its fitted size, so it stays blurry when zoomed */
 .quick-view__image--vector {
   will-change: auto;
+}
+
+.quick-view__html-preview {
+  border: 0;
+  background: #ffffff;
 }
 
 .quick-view__zoom-label {

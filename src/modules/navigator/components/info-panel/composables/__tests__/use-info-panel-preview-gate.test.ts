@@ -188,6 +188,23 @@ describe('useInfoPanelPreviewGate', () => {
     expect(invokeMock).toHaveBeenCalledWith('is_text_file', { path: 'C:/docs/program.TUI' });
   });
 
+  it('checks a text-by-content file again when it changed on disk', async () => {
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(true);
+    const selectedEntry = ref<DirEntry | null>(createFileEntry('changed.TUI', 100));
+    const gate = mountPreviewGate(selectedEntry);
+    await vi.waitFor(() => expect(gate.previewFileType.value).toBe('text'));
+
+    invokeMock.mockResolvedValue(false);
+    selectedEntry.value = {
+      ...createFileEntry('changed.TUI', 200),
+      modified_time: 456,
+    };
+
+    await vi.waitFor(() => expect(gate.previewFileType.value).toBeNull());
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+  });
+
   it('does not read unknown files when the text preview is turned off', async () => {
     invokeMock.mockReset();
     useUserSettingsStore().userSettings.navigator.infoPanel.autoPreviewFileTypes.text = false;

@@ -78,7 +78,10 @@
     "markdownSplitGroup": "Fuente Markdown y vista previa renderizada",
     "markdownSource": "Fuente Markdown",
     "markdownPreview": "Vista previa renderizada",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "Este tipo de archivo no admite impresión"

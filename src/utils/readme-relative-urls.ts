@@ -79,8 +79,17 @@ export async function rewriteMarkdownAssetUrls(
   options: ReadmeAssetRewriteOptions,
 ): Promise<string> {
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  await rewriteRelativeImageSources(doc, options);
 
-  for (const element of doc.querySelectorAll('img[src]')) {
+  return doc.body.innerHTML;
+}
+
+/** Points relative `img` sources in `root` to the files they name. */
+export async function rewriteRelativeImageSources(
+  root: ParentNode,
+  options: ReadmeAssetRewriteOptions,
+): Promise<void> {
+  for (const element of root.querySelectorAll('img[src]')) {
     const src = element.getAttribute('src');
 
     if (!src || !urlNeedsRelativeRewrite(src)) {
@@ -106,6 +115,4 @@ export async function rewriteMarkdownAssetUrls(
       element.setAttribute('src', convertFileSrc(fullPath));
     }
   }
-
-  return doc.body.innerHTML;
 }

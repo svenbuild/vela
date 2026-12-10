@@ -78,7 +78,10 @@
     "markdownSplitGroup": "Markdown 源码与渲染预览",
     "markdownSource": "Markdown 源码",
     "markdownPreview": "渲染预览",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "此文件类型不支持打印"

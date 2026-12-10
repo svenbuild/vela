@@ -78,7 +78,10 @@
     "markdownSplitGroup": "Markdown-Quelltext und gerenderte Vorschau",
     "markdownSource": "Markdown-Quelltext",
     "markdownPreview": "Gerenderte Vorschau",
-    "readOnlyUnknownType": "Anhand des Inhalts als Text geöffnet. Nur lesen, damit die Datei unverändert bleibt."
+    "readOnlyUnknownType": "Anhand des Inhalts als Text geöffnet. Nur lesen, damit die Datei unverändert bleibt.",
+    "htmlSplitGroup": "HTML-Quelltext und dargestellte Seite",
+    "htmlSource": "HTML-Quelltext",
+    "htmlPreview": "Dargestellte Seite"
   },
   "printView": {
     "unsupportedFileType": "Dieser Dateityp wird zum Drucken nicht unterstützt"

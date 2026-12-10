@@ -111,15 +111,6 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
         manuallyLoadedPath.value = null;
       }
 
-      const entry = toValue(selectedEntry);
-
-      if (
-        entry && !entry.is_dir && !previewFileType.value
-        && userSettingsStore.userSettings.navigator.infoPanel.autoPreviewFileTypes.text
-      ) {
-        void detectFileType(entry);
-      }
-
       if (!path || previewFileType.value !== 'pdf') {
         return;
       }
@@ -128,6 +119,23 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
         settleTimeout = null;
         settledPath.value = path;
       }, INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS);
+    },
+    { immediate: true },
+  );
+
+  // Also when the selected file changed on disk: a file found to be text by content is checked again.
+  watch(
+    () => {
+      const entry = toValue(selectedEntry);
+
+      return entry ? [entry.path, entry.modified_time, entry.size, entry.is_dir] : null;
+    },
+    () => {
+      const entry = toValue(selectedEntry);
+
+      if (entry && !entry.is_dir && userSettingsStore.userSettings.navigator.infoPanel.autoPreviewFileTypes.text) {
+        void detectFileType(entry);
+      }
     },
     { immediate: true },
   );

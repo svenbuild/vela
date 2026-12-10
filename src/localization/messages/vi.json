@@ -78,7 +78,10 @@
     "markdownSplitGroup": "Mã nguồn Markdown và bản xem trước đã kết xuất",
     "markdownSource": "Mã nguồn Markdown",
     "markdownPreview": "Bản xem trước đã kết xuất",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "Loại tệp này không được hỗ trợ để in"
