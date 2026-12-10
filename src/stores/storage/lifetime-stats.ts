@@ -206,7 +206,10 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
   const isLoaded = ref(false);
   let storage: LazyStore | null = null;
   let initPromise: Promise<void> | null = null;
-  let hasUnsavedChanges = false;
+  // Changes are counted, so a change made while a save runs or a failed save keeps them unsaved.
+  let changeCount = 0;
+  let savedChangeCount = 0;
+  let saveQueue = Promise.resolve();
   let pendingEvents: Array<{
     event: LifetimeStatsEvent;
     at: number;
@@ -218,8 +221,12 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
     maxWait: LIFETIME_STATS_SAVE_MAX_WAIT_MS,
   });
 
+  function hasUnsavedChanges() {
+    return changeCount !== savedChangeCount;
+  }
+
   function markChanged() {
-    hasUnsavedChanges = true;
+    changeCount++;
     void debouncedSave();
   }
 
@@ -278,12 +285,18 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
     return states;
   }
 
-  async function save() {
+  /** Saves run one after another, so an older save never writes over a newer one. */
+  function save(): Promise<void> {
+    saveQueue = saveQueue.then(writeFile);
+    return saveQueue;
+  }
+
+  async function writeFile() {
     if (!storage) {
       return;
     }
 
-    hasUnsavedChanges = false;
+    const savingChangeCount = changeCount;
 
     try {
       updateBadgeUnlocks();
@@ -293,6 +306,7 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
       }
 
       await storage.save();
+      savedChangeCount = savingChangeCount;
     }
     catch (error) {
       console.error('Failed to save lifetime stats:', error);
@@ -301,19 +315,23 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
 
   /**
    * Adds the bytes LAN shares sent since the last look. Bytes sent while tracking is off are
-   * passed over, and an older answer that arrives late adds nothing.
+   * passed over, and an older answer that arrives late adds nothing. Without `countBytes` it only
+   * moves the marker.
    */
-  async function syncLanBytes() {
+  async function syncLanBytes(countBytes = true) {
     try {
       const sent = await invoke<number>('get_lan_share_bytes_sent');
 
       if (sent > lastLanBytesSent) {
         const bytes = sent - lastLanBytesSent;
         lastLanBytesSent = sent;
-        record({
-          kind: 'lanBytes',
-          bytes,
-        });
+
+        if (countBytes) {
+          record({
+            kind: 'lanBytes',
+            bytes,
+          });
+        }
       }
     }
     catch (error) {
@@ -324,11 +342,15 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
   function watchLanShares() {
     watch(() => useLanShareStore().sessions.length > 0, (isSharing) => {
       clearInterval(lanPollTimer);
-      lanPollTimer = isSharing ? setInterval(syncLanBytes, LAN_BYTES_POLL_MS) : undefined;
+      lanPollTimer = isSharing ? setInterval(() => syncLanBytes(), LAN_BYTES_POLL_MS) : undefined;
 
       if (!isSharing) {
         void syncLanBytes();
       }
+    });
+    // Bytes sent while tracking was off are never counted, even when they are read after it is on again.
+    watch(() => userSettingsStore.userSettings.stats.trackLifetime, () => {
+      void syncLanBytes(false);
     });
   }
 
@@ -377,7 +399,9 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
       await syncLanBytes();
     }
 
-    if (hasUnsavedChanges) {
+    await saveQueue;
+
+    if (hasUnsavedChanges()) {
       await save();
     }
   }

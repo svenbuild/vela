@@ -259,6 +259,16 @@ describe('shortcuts store', () => {
     });
   });
 
+  it('has a key while any binding of the command has one', async () => {
+    const shortcutsStore = useShortcutsStore();
+
+    await shortcutsStore.setShortcut('navigateHistoryBack', { key: '' });
+    expect(shortcutsStore.hasShortcutKey('navigateHistoryBack')).toBe(true);
+
+    await shortcutsStore.setShortcut('navigateHistoryBack', { key: '' }, 1);
+    expect(shortcutsStore.hasShortcutKey('navigateHistoryBack')).toBe(false);
+  });
+
   it('keeps zoom and fullscreen shortcuts active while a dialog is open', async () => {
     const shortcutsStore = useShortcutsStore();
     const zoomInHandler = vi.fn();

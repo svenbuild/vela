@@ -6,6 +6,7 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 import {
   computed, onUnmounted, ref, shallowRef, toRaw, watch, type Component,
 } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { ChevronLeftIcon, ChevronRightIcon } from '@lucide/vue';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -102,20 +103,22 @@ function previous() {
   index.value = Math.max(0, index.value - 1);
 }
 
-function handleKeydown(event: KeyboardEvent) {
+// On the document, so the keys work wherever the focus is. A focused button keeps Space.
+useEventListener(document, 'keydown', (event: KeyboardEvent) => {
   const actions: Record<string, () => void> = {
     'ArrowRight': next,
     ' ': next,
     'ArrowLeft': previous,
   };
   const action = actions[event.key];
+  const isButtonKey = event.key === ' ' && event.target instanceof Element && event.target.closest('button');
 
-  if (action) {
+  if (open.value && action && !isButtonKey) {
     event.preventDefault();
     event.stopPropagation();
     action();
   }
-}
+});
 
 watch(index, () => {
   remainingMs = WRAPPED_SLIDE_MS;
@@ -153,7 +156,6 @@ onUnmounted(stopTimer);
       <!-- The listeners sit here: DialogContent passes only class and style on. -->
       <div
         class="wrapped-dialog__body"
-        @keydown="handleKeydown"
         @pointerenter="pause"
         @pointerleave="resume"
       >

@@ -8,7 +8,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = new Date(2026, 11, 10).getTime();
 
 describe('forgotten favorites', () => {
-  it('lists favorites not opened for 90 days, the oldest first', () => {
+  it('lists favorites last opened more than 90 days ago, the oldest first', () => {
     const forgotten = getForgottenFavorites({
       favorites: [
         {
@@ -27,12 +27,23 @@ describe('forgotten favorites', () => {
           path: '/older',
           addedAt: NOW - 500 * DAY_MS,
         },
+        {
+          path: '/never-opened',
+          addedAt: NOW - 600 * DAY_MS,
+        },
       ],
-      history: [{
-        path: '/opened-lately',
-        openedAt: NOW - 5 * DAY_MS,
-        isFile: false,
-      }],
+      history: [
+        {
+          path: '/opened-lately',
+          openedAt: NOW - 5 * DAY_MS,
+          isFile: false,
+        },
+        {
+          path: '/older',
+          openedAt: NOW - 450 * DAY_MS,
+          isFile: false,
+        },
+      ],
       frequentItems: [{
         path: '/old',
         openCount: 3,
@@ -42,6 +53,7 @@ describe('forgotten favorites', () => {
     }, NOW);
 
     expect(forgotten.map(item => item.favorite.path)).toEqual(['/older', '/old']);
+    expect(forgotten[0].lastUsedAt).toBe(NOW - 450 * DAY_MS);
     expect(forgotten[1].lastUsedAt).toBe(NOW - 100 * DAY_MS);
   });
 });

@@ -22,14 +22,22 @@ import type { LanShareSession } from '@/types/lan-share';
 const {
   storedValues,
   saveMock,
+  storageWrite,
   windowLabel,
   settings,
-} = vi.hoisted(() => ({
-  storedValues: new Map<string, unknown>(),
-  saveMock: vi.fn(),
-  windowLabel: { value: 'main' },
-  settings: { stats: { trackLifetime: true } },
-}));
+} = await vi.hoisted(async () => {
+  const { reactive } = await import('vue');
+  return {
+    storedValues: new Map<string, unknown>(),
+    saveMock: vi.fn(),
+    storageWrite: {
+      wait: Promise.resolve(),
+      fail: false,
+    },
+    windowLabel: { value: 'main' },
+    settings: reactive({ stats: { trackLifetime: true } }),
+  };
+});
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
@@ -38,6 +46,16 @@ vi.mock('@tauri-apps/plugin-store', () => ({
     }
 
     async set(key: string, value: unknown) {
+      // Holds only the next write.
+      const wait = storageWrite.wait;
+      storageWrite.wait = Promise.resolve();
+      await wait;
+
+      if (storageWrite.fail) {
+        storageWrite.fail = false;
+        throw new Error('Disk full');
+      }
+
       storedValues.set(key, structuredClone(value));
     }
 
@@ -80,16 +98,20 @@ vi.mock('@/stores/storage/user-stats', () => ({
 }));
 
 describe('lifetime stats store', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 10, 14));
     setActivePinia(createPinia());
     storedValues.clear();
     saveMock.mockReset();
+    storageWrite.wait = Promise.resolve();
+    storageWrite.fail = false;
+    windowLabel.value = 'main';
+    // Stores of earlier tests still watch the setting.
+    settings.stats.trackLifetime = true;
+    await nextTick();
     vi.mocked(invoke).mockReset();
     vi.mocked(invoke).mockResolvedValue(0);
-    windowLabel.value = 'main';
-    settings.stats.trackLifetime = true;
   });
 
   afterEach(() => {
@@ -366,6 +388,58 @@ describe('lifetime stats store', () => {
     expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(1);
   });
 
+  it('keeps changes unsaved when a save fails', async () => {
+    const store = useLifetimeStatsStore();
+    await store.init();
+    store.record({ kind: 'undo' });
+    storageWrite.fail = true;
+    await store.flush();
+    expect(storedValues.has('totals')).toBe(false);
+
+    await store.flush();
+    expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(1);
+  });
+
+  it('flush waits for a running save and saves changes made during it', async () => {
+    const store = useLifetimeStatsStore();
+    await store.init();
+    store.record({ kind: 'undo' });
+    let finishWrite: (() => void) | undefined;
+    storageWrite.wait = new Promise((resolve) => {
+      finishWrite = resolve;
+    });
+    await vi.advanceTimersByTimeAsync(LIFETIME_STATS_SAVE_DEBOUNCE_MS);
+    store.record({ kind: 'undo' });
+
+    let isFlushed = false;
+    const flushing = store.flush().then(() => {
+      isFlushed = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isFlushed).toBe(false);
+    finishWrite?.();
+    await flushing;
+    expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(2);
+  });
+
+  it('reset is not written over by an older save that still runs', async () => {
+    const store = useLifetimeStatsStore();
+    await store.init();
+    store.record({ kind: 'undo' });
+    let finishWrite: (() => void) | undefined;
+    storageWrite.wait = new Promise((resolve) => {
+      finishWrite = resolve;
+    });
+    await vi.advanceTimersByTimeAsync(LIFETIME_STATS_SAVE_DEBOUNCE_MS);
+
+    const resetting = store.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    finishWrite?.();
+    await resetting;
+    await vi.advanceTimersByTimeAsync(0);
+    expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(0);
+  });
+
   it('reset and clearing names wait for a load that is still running', async () => {
     storedValues.set('totals', {
       counters: { undos: 4 },
@@ -393,10 +467,13 @@ describe('lifetime stats store', () => {
   it('passes over share bytes sent while tracking is off and late answers', async () => {
     const store = useLifetimeStatsStore();
     await store.init();
+    vi.mocked(invoke).mockResolvedValue(200);
     settings.stats.trackLifetime = false;
-    vi.mocked(invoke).mockResolvedValueOnce(500);
-    await store.syncLanBytes();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.mocked(invoke).mockResolvedValue(500);
     settings.stats.trackLifetime = true;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.stats.totals.counters.lanBytes).toBe(0);
 
     let answerLate: ((sent: number) => void) | undefined;
     vi.mocked(invoke).mockImplementationOnce(() => new Promise((resolve) => {

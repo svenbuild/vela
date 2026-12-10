@@ -226,7 +226,7 @@
         "biggestFolders": "Grösste Ordner",
         "badges": "Abzeichen"
       },
-      "forgottenRule": "Seit {n} Tagen nicht geöffnet, gezählt ab dem Hinzufügen.",
+      "forgottenRule": "Schon geöffnet, aber nicht in den letzten {n} Tagen.",
       "biggestRule": "Ordnergrössen, die seit dem Start von Vela berechnet wurden.",
       "rows": {
         "copiedMoved": "Kopiert und verschoben",

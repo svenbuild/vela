@@ -7,15 +7,18 @@ import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { flushLifetimeStats } from '@/stores/storage/lifetime-stats-hooks';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 
-/** Sent by Rust on Windows when the main window gets a close request from outside. */
+/**
+ * Sent by Rust before Vela quits or restarts: a close request from outside on Windows, Quit in the
+ * tray or a restart after an update. Only a close request from outside may hide instead.
+ */
 export const MAIN_WINDOW_CLOSE_REQUESTED_EVENT = 'main-window:close-requested';
 
-/** Quits after saving the tabs and the stats, or hides to the tray while a file operation still runs. Rust checks its jobs again. */
-export async function handleMainWindowCloseRequest(): Promise<void> {
+/** Lets Rust quit or restart after saving the tabs and the stats, or hides to the tray while a file operation still runs. Rust checks its jobs again. */
+export async function handleMainWindowCloseRequest(canHide = true): Promise<void> {
   const hasFileOperation = useStatusCenterStore().activeOperations
     .some(operation => operation.type !== 'dir-size');
 
-  if (hasFileOperation) {
+  if (canHide && hasFileOperation) {
     await invoke('hide_main_window');
     return;
   }
@@ -25,7 +28,7 @@ export async function handleMainWindowCloseRequest(): Promise<void> {
 }
 
 export function listenForMainWindowCloseRequests(): Promise<UnlistenFn> {
-  return listen(MAIN_WINDOW_CLOSE_REQUESTED_EVENT, () => {
-    void handleMainWindowCloseRequest();
+  return listen<{ canHide: boolean }>(MAIN_WINDOW_CLOSE_REQUESTED_EVENT, (event) => {
+    void handleMainWindowCloseRequest(event.payload.canHide);
   });
 }

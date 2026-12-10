@@ -1781,9 +1781,11 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     return formatShortcutKeys(getShortcutKeys(shortcutId));
   }
 
-  /** Whether a command has a key at all; the stats count "could save" only then. */
+  /** Whether any binding of a command has a key; the stats count "could save" only then. */
   function hasShortcutKey(shortcutId: string): boolean {
-    return getShortcutKeys(shortcutId as ShortcutId).key !== '';
+    return definitions.value.some(
+      definitionItem => definitionItem.id === shortcutId && resolveShortcutBindingKeys(definitionItem).key !== '',
+    );
   }
 
   function getShortcutDefinition(shortcutId: ShortcutId): ShortcutDefinition | undefined {

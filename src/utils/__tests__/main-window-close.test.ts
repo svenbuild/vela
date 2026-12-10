@@ -55,4 +55,13 @@ describe('handleMainWindowCloseRequest', () => {
     expect(mocks.saveWorkspaces).not.toHaveBeenCalled();
     expect(mocks.flushLifetimeStats).not.toHaveBeenCalled();
   });
+
+  it('saves and quits during a file operation when it may not hide', async () => {
+    mocks.activeOperations = [{ type: 'copy' }];
+    await handleMainWindowCloseRequest(false);
+
+    expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('quit');
+    expect(mocks.saveWorkspaces).toHaveBeenCalledOnce();
+    expect(mocks.flushLifetimeStats).toHaveBeenCalledOnce();
+  });
 });

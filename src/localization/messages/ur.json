@@ -480,7 +480,7 @@
       "wrappedTitle": "Your {year} in Vela",
       "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
       "wrappedOpen": "Open",
-      "forgottenRule": "Not opened for {n} days, counted from when they were added.",
+      "forgottenRule": "Opened before, but not in the last {n} days.",
       "biggestRule": "Folder sizes calculated since Vela started."
     },
     "wrapped": {
