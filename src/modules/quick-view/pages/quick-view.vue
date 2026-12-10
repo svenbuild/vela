@@ -437,13 +437,17 @@ const thumbsWithKind = computed(() =>
   })),
 );
 
+// Every local file asks for a thumbnail: images, and the CAD, Office, PDF and other files the
+// backend or the system can draw. The rest keep their icon.
 function quickViewStripImageSrc(path: string): string | undefined {
-  if (determineFileType(path) !== 'image') {
-    return undefined;
+  const isImage = determineFileType(path) === 'image';
+
+  if (isImage && (isHttpOrHttpsUrl(path) || getFileExtension(path) === 'svg')) {
+    return getQuickViewDisplayUrl(path);
   }
 
-  if (isHttpOrHttpsUrl(path) || getFileExtension(path) === 'svg') {
-    return getQuickViewDisplayUrl(path);
+  if (isHttpOrHttpsUrl(path)) {
+    return undefined;
   }
 
   void stripThumbnails.imageThumbnails.value;
@@ -498,11 +502,7 @@ function cancelQuickViewStripThumbnailForPath(path: string | undefined) {
     return;
   }
 
-  if (determineFileType(path) !== 'image' || isHttpOrHttpsUrl(path)) {
-    return;
-  }
-
-  if (getFileExtension(path) === 'svg') {
+  if (isHttpOrHttpsUrl(path) || getFileExtension(path) === 'svg') {
     return;
   }
 
@@ -1431,7 +1431,7 @@ onUnmounted(() => {
                 @click="void selectPath(thumb.path)"
               >
                 <img
-                  v-if="thumb.kind === 'image' && quickViewStripImageSrc(thumb.path)"
+                  v-if="quickViewStripImageSrc(thumb.path)"
                   class="quick-view__thumb-image"
                   :src="quickViewStripImageSrc(thumb.path)"
                   alt=""

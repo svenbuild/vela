@@ -12,7 +12,7 @@ the heading format `## [version] - date`.
   (read-only) when they contain plain text; the details pane and Print show
   them as text too. Vela reads only the first 8 KB of the shown file to decide.
 - Other files (CAD, Office and anything with a system thumbnail) show their
-  thumbnail in Quick View, up to 1024 px.
+  thumbnail in Quick View, up to 1024 px, and a small one in the strip below.
 - HTML files show the rendered page next to their source in Quick View, like
   Markdown. Scripts never run; images next to the file load, linked style
   sheets do not.
