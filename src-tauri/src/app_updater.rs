@@ -8,6 +8,8 @@ use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(target_os = "linux")]
+use std::sync::Mutex;
 use std::time::Duration;
 
 use crate::utils::unique_path_with_index;
@@ -306,6 +308,14 @@ fn validate_download_file_name(name: &str, portable: bool) -> Result<String, Str
     Ok(safe_name)
 }
 
+/// The XDG Downloads folder, or `~/Downloads` when `user-dirs.dirs` does not name one.
+fn default_download_dir(
+    xdg_download_dir: Option<PathBuf>,
+    home_dir: Option<PathBuf>,
+) -> Option<PathBuf> {
+    xdg_download_dir.or_else(|| home_dir.map(|home| home.join("Downloads")))
+}
+
 fn resolve_download_dir(
     portable_app_dir: Option<&Path>,
     default_download_dir: Option<PathBuf>,
@@ -515,6 +525,11 @@ fn running_appimage_to_replace() -> Option<PathBuf> {
         None
     }
 }
+
+/// The downloaded AppImage that `restart_app` starts: the replaced running file, or the copy in
+/// Downloads when the folder of the running AppImage is not writable.
+#[cfg(target_os = "linux")]
+static DOWNLOADED_APPIMAGE: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 /// Only one update download at a time: two would share the `.part` file next to the target.
 static UPDATE_DOWNLOAD_RUNNING: AtomicBool = AtomicBool::new(false);
@@ -732,7 +747,10 @@ pub async fn download_release_installer(
     let dest_path = match running_appimage {
         Some(appimage) => appimage,
         None => {
-            let download_dir = resolve_download_dir(portable_app_dir, dirs::download_dir())?;
+            let download_dir = resolve_download_dir(
+                portable_app_dir,
+                default_download_dir(dirs::download_dir(), dirs::home_dir()),
+            )?;
             if !download_dir.exists() {
                 fs::create_dir_all(&download_dir).map_err(|error| {
                     format!(
@@ -800,17 +818,30 @@ pub async fn download_release_installer(
     )
     .await?;
 
+    #[cfg(target_os = "linux")]
+    if let Ok(mut downloaded_appimage) = DOWNLOADED_APPIMAGE.lock() {
+        *downloaded_appimage = Some(dest_path.clone());
+    }
+
     Ok(DownloadedUpdate {
         path: dest_path.to_string_lossy().to_string(),
         replaced_running_app,
     })
 }
 
-/// Starts the app again from its binary (for an AppImage: the replaced file) and quits.
+/// Starts the app again and quits. An AppImage starts the downloaded update (the replaced file or
+/// the copy in Downloads) while that file exists, else itself.
 #[tauri::command]
 pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
     #[cfg(target_os = "linux")]
-    if let Some(appimage) = tauri::Env::default().appimage {
+    if let Some(appimage) = DOWNLOADED_APPIMAGE
+        .lock()
+        .ok()
+        .and_then(|downloaded| downloaded.clone())
+        .filter(|downloaded| downloaded.is_file())
+        .map(std::ffi::OsString::from)
+        .or_else(|| tauri::Env::default().appimage)
+    {
         // Through a shell that exits at once, so the new copy does not have this process as its
         // parent: launchers like appimage-run (bwrap --die-with-parent) would kill it with us.
         // The new copy waits until this process is gone (at most 10 s), otherwise the
@@ -1099,6 +1130,22 @@ mod tests {
             downloads_dir
         );
         assert!(resolve_download_dir(None, None).is_err());
+    }
+
+    #[test]
+    fn default_download_dir_falls_back_to_home_downloads() {
+        let xdg = PathBuf::from("/home/user/Downloads-xdg");
+        let home = PathBuf::from("/home/user");
+
+        assert_eq!(
+            default_download_dir(Some(xdg.clone()), Some(home.clone())),
+            Some(xdg)
+        );
+        assert_eq!(
+            default_download_dir(None, Some(home)),
+            Some(PathBuf::from("/home/user/Downloads"))
+        );
+        assert_eq!(default_download_dir(None, None), None);
     }
 
     const HELLO_WORLD_SHA256: &str =

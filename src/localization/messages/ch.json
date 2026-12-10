@@ -867,7 +867,7 @@
     "updateInstalled": "更新已安装",
     "restartToFinishUpdate": "重启 Vela 以使用新版本。",
     "restartNow": "立即重启",
-    "appImageFolderNotWritable": "正在运行的 AppImage 所在文件夹不可写，因此更新已保存到“下载”。请关闭 Vela，并用此文件替换旧的 AppImage。"
+    "appImageFolderNotWritable": "正在运行的 AppImage 所在文件夹不可写，因此更新已保存到“下载”中，文件名为 {name}。“立即重启”将从那里启动它。如需保留，请用此文件替换旧的 AppImage。"
   },
   "contextMenus": {
     "dirItem": {
