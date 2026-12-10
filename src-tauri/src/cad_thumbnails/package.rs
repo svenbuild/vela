@@ -11,6 +11,9 @@ use super::embedded::decode_picture;
 
 // Where 3MF and OpenDocument files keep their picture when no relationship names it.
 const USUAL_THUMBNAILS: [&str; 2] = ["Metadata/thumbnail.png", "Thumbnails/thumbnail.png"];
+// The relationship list is a few lines; a stored picture is small.
+const MAX_RELATIONSHIPS_BYTES: u64 = 1024 * 1024;
+const MAX_PICTURE_BYTES: u64 = 16 * 1024 * 1024;
 
 /// The value of `name="..."` in the attribute text of one XML tag.
 pub fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
@@ -55,11 +58,15 @@ impl Package {
     }
 
     pub fn read(&mut self, name: &str) -> Result<Vec<u8>, String> {
+        self.read_at_most(name, u64::MAX)
+    }
+
+    fn read_at_most(&mut self, name: &str, max_bytes: u64) -> Result<Vec<u8>, String> {
         let mut bytes = Vec::new();
         self.archive
             .by_name(name)
             .map_err(|error| format!("Failed to read package entry: {error}"))?
-            .take(self.bytes_left)
+            .take(self.bytes_left.min(max_bytes))
             .read_to_end(&mut bytes)
             .map_err(|error| format!("Failed to read package entry: {error}"))?;
         self.bytes_left -= bytes.len() as u64;
@@ -69,20 +76,25 @@ impl Package {
     /// The stored thumbnail: the one the package relationships name, else the usual place.
     /// Pictures the image decoder does not know (EMF, WMF) count as missing.
     pub fn thumbnail(&mut self) -> Option<DynamicImage> {
-        let named = self.read("_rels/.rels").ok().and_then(|bytes| {
-            String::from_utf8_lossy(&bytes)
-                .split('<')
-                .filter(|tag| {
-                    attribute(tag, "Type").is_some_and(|kind| kind.ends_with("/thumbnail"))
-                })
-                .find_map(|tag| {
-                    Some(
-                        attribute(tag, "Target")?
-                            .trim_start_matches('/')
-                            .to_string(),
-                    )
-                })
-        });
+        let named = self
+            .read_at_most("_rels/.rels", MAX_RELATIONSHIPS_BYTES)
+            .ok()
+            .and_then(|bytes| {
+                String::from_utf8_lossy(&bytes)
+                    .split('<')
+                    .filter(|tag| {
+                        attribute(tag, "Type").is_some_and(|kind| kind.ends_with("/thumbnail"))
+                    })
+                    .find_map(|tag| {
+                        Some(
+                            // Targets start at the package root: "/a", "./a" and "a" are the same.
+                            attribute(tag, "Target")?
+                                .trim_start_matches("./")
+                                .trim_start_matches('/')
+                                .to_string(),
+                        )
+                    })
+            });
         let usual = self
             .names
             .iter()
@@ -92,10 +104,9 @@ impl Package {
                     .any(|usual| name.eq_ignore_ascii_case(usual))
             })
             .cloned();
-        [named, usual]
-            .into_iter()
-            .flatten()
-            .find_map(|name| decode_picture(&self.read(&name).ok()?).ok())
+        [named, usual].into_iter().flatten().find_map(|name| {
+            decode_picture(&self.read_at_most(&name, MAX_PICTURE_BYTES).ok()?).ok()
+        })
     }
 }
 
@@ -130,7 +141,7 @@ mod tests {
     fn office_files_use_the_thumbnail_their_relationships_name() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("slides.pptx");
-        let relationships = br#"<?xml version="1.0"?><Relationships><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail" Target="docProps/thumbnail.jpeg"/></Relationships>"#;
+        let relationships = br#"<?xml version="1.0"?><Relationships><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail" Target="./docProps/thumbnail.jpeg"/></Relationships>"#;
         write_package(
             &path,
             &[

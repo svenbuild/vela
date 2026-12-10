@@ -7,7 +7,10 @@
 use std::{
     collections::HashMap,
     path::Path,
-    sync::{mpsc, Mutex},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        mpsc, Mutex,
+    },
     thread,
     time::Duration,
 };
@@ -29,7 +32,10 @@ use windows::{
         },
     },
 };
-use winreg::{enums::HKEY_CLASSES_ROOT, RegKey};
+use winreg::{
+    enums::{HKEY_CLASSES_ROOT, HKEY_CURRENT_USER},
+    RegKey,
+};
 
 // IThumbnailProvider and the older IExtractImage.
 const HANDLER_KEYS: [&str; 2] = [
@@ -38,6 +44,10 @@ const HANDLER_KEYS: [&str; 2] = [
 ];
 // A handler that hangs (slow network drive, broken add-in) must not block the thumbnail queue.
 const TIMEOUT: Duration = Duration::from_secs(15);
+// Workers whose handler hangs keep running; past this many, no new ones start.
+const MAX_WORKERS: usize = 4;
+
+static WORKERS: AtomicUsize = AtomicUsize::new(0);
 
 static HANDLER_BY_EXTENSION: Lazy<Mutex<HashMap<String, bool>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));
@@ -46,6 +56,15 @@ fn registered(extension: &str) -> bool {
     let classes = RegKey::predef(HKEY_CLASSES_ROOT);
     let dotted = format!(".{extension}");
     let mut owners = vec![dotted.clone(), format!("SystemFileAssociations\\{dotted}")];
+    // The default app the user picked can differ from the one in the extension key.
+    if let Ok(prog_id) = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(format!(
+            "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\{dotted}\\UserChoice"
+        ))
+        .and_then(|key| key.get_value::<String, _>("ProgId"))
+    {
+        owners.push(prog_id);
+    }
     if let Ok(key) = classes.open_subkey(&dotted) {
         if let Ok(prog_id) = key.get_value::<String, _>("") {
             owners.push(prog_id);
@@ -169,6 +188,10 @@ fn extract(path: &Path, max_dimension: u32) -> Result<DynamicImage, String> {
 /// The thumbnail Windows has for the file, at least `max_dimension` on its longer side when the
 /// handler can give that.
 pub fn thumbnail(path: &Path, max_dimension: u32) -> Result<DynamicImage, String> {
+    if WORKERS.fetch_add(1, Ordering::SeqCst) >= MAX_WORKERS {
+        WORKERS.fetch_sub(1, Ordering::SeqCst);
+        return Err("Shell thumbnail handlers are not answering".to_string());
+    }
     let (sender, receiver) = mpsc::channel();
     // The shell does not parse forward slashes.
     let path = std::path::PathBuf::from(path.to_string_lossy().replace('/', "\\"));
@@ -176,8 +199,12 @@ pub fn thumbnail(path: &Path, max_dimension: u32) -> Result<DynamicImage, String
         .name("shell-thumbnail".to_string())
         .spawn(move || {
             let _ = sender.send(extract(&path, max_dimension));
+            WORKERS.fetch_sub(1, Ordering::SeqCst);
         })
-        .map_err(|error| format!("Failed to start the shell thumbnail: {error}"))?;
+        .map_err(|error| {
+            WORKERS.fetch_sub(1, Ordering::SeqCst);
+            format!("Failed to start the shell thumbnail: {error}")
+        })?;
     receiver
         .recv_timeout(TIMEOUT)
         .map_err(|_| "Shell thumbnail timed out".to_string())?

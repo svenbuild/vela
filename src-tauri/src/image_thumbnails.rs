@@ -830,6 +830,9 @@ fn generate_image_thumbnail_file(
             Ok(model) => fit_within(model, decode_dimension),
             Err(error) => return from_system(error),
         }
+    } else if image::ImageFormat::from_path(source_path).is_err() {
+        // Not an image Vela decodes: straight to the system, without opening the file here.
+        return from_system("Not an image".to_string());
     } else {
         let (source_width, source_height) = match image_dimensions(source_path) {
             Ok(dimensions) => dimensions,

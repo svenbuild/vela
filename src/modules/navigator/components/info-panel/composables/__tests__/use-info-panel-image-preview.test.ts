@@ -24,6 +24,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 const mockConvertFileSrc = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
 const mockGetImageThumbnail = vi.hoisted(() => vi.fn<(entry: DirEntry, maxDimension?: number) => string | undefined>());
 const mockClearThumbnails = vi.hoisted(() => vi.fn());
+const mockCancelImageThumbnail = vi.hoisted(() => vi.fn());
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => mockConvertFileSrc(path),
@@ -68,6 +69,7 @@ vi.mock('@/stores/storage/user-paths', () => ({
 vi.mock('@/modules/navigator/composables/use-navigator-image-thumbnails', () => ({
   useNavigatorImageThumbnails: () => ({
     getImageThumbnail: mockGetImageThumbnail,
+    cancelImageThumbnail: mockCancelImageThumbnail,
     clearThumbnails: mockClearThumbnails,
   }),
 }));
@@ -213,6 +215,26 @@ describe('useInfoPanelImagePreview', () => {
 
     expect(preview.otherPreviewSrc.value).toBe('asset://thumb');
     expect(preview.pdfPreviewSrc.value).toBe('');
+  });
+
+  it('cancels the thumbnail of a file the selection moved past', async () => {
+    const cadEntry = {
+      ...createImageEntry('sldprt'),
+      mime: null,
+    };
+    const selectedEntry = ref<DirEntry | null>(cadEntry);
+    mountInfoPanelImagePreview(selectedEntry);
+    await nextTick();
+    mockCancelImageThumbnail.mockClear();
+
+    selectedEntry.value = createImageEntry('png');
+    await nextTick();
+    expect(mockCancelImageThumbnail).toHaveBeenCalledWith(cadEntry, expect.any(Number));
+
+    mockCancelImageThumbnail.mockClear();
+    selectedEntry.value = createImageEntry('jpg');
+    await nextTick();
+    expect(mockCancelImageThumbnail).not.toHaveBeenCalled();
   });
 
   it('asks for no PDF page for other files', async () => {
