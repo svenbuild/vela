@@ -19,10 +19,8 @@ import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
 const props = withDefaults(defineProps<{
   layout?: 'list' | 'grid';
-  trackRelativeTime?: boolean;
 }>(), {
   layout: undefined,
-  trackRelativeTime: true,
 });
 
 const ctx = useFileBrowserContext();
@@ -84,7 +82,6 @@ const emptyStateText = computed(() => (isNetworkVirtualPath(ctx.currentPath.valu
             />
             <FileBrowserListView
               v-else
-              :track-relative-time="props.trackRelativeTime"
             />
           </div>
         </ContextMenuTrigger>

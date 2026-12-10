@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "復元できる閉じたタブはありません",
     "splitRight": "右に分割",
     "splitDown": "下に分割",
-    "closePane": "ペインを閉じる",
-    "lastTabKeptDuringSearch": "検索中はペインの最後のタブを閉じられません"
+    "closePane": "ペインを閉じる"
   },
   "splitView": "分割表示",
   "splitViewModeSplit": "分割",
@@ -128,52 +127,8 @@
       "settingTags": "タグの設定"
     }
   },
-  "globalSearch": {
-    "globalSearch": "グローバル検索",
-    "driveScanInProgress": "ドライブのインデックス作成中",
-    "searchDataIncomplete": "検索データが不完全です",
-    "clearSearchField": "検索フィールドをクリア",
-    "scanDepth": "スキャン深度",
-    "searchResults": "検索結果",
-    "selectDrives": "インデックス化するドライブを選択",
-    "showDirectories": "ディレクトリを表示",
-    "showFiles": "ファイルを表示",
-    "exactMatch": "完全一致",
-    "typoTolerance": "入力ミス許容",
-    "noDrivesSelected": "ドライブが選択されていません",
-    "lastScan": "最後のスキャン",
-    "indexedItems": "インデックス済みアイテム",
-    "driveIndexStatus": {
-      "indexed": "インデックス済み",
-      "notIndexed": "未インデックス"
-    },
-    "indexSize": "インデックスサイズ",
-    "scanning": "インデックス作成",
-    "scanningInParallel": "すべてのドライブを並列インデックス作成中",
-    "indexStatus": {
-      "ready": "準備完了",
-      "scanning": "インデックス作成",
-      "committing": "インデックス保存中",
-      "outdated": "古い",
-      "empty": "データなし",
-      "error": "エラー"
-    },
-    "relativeTime": {
-      "justNow": "たった今",
-      "minutesAgo": "0 分前 | 1 分前 | {n} 分前 | {n} 分前",
-      "hoursAgo": "0 時間前 | 1 時間前 | {n} 時間前 | {n} 時間前",
-      "daysAgo": "0 日前 | 1 日前 | {n} 日前 | {n} 日前"
-    },
-    "searchStats": {
-      "foundOnDrives": "{items}が {drives}で見つかりました",
-      "driveCount": "{count} ドライブ",
-      "searched": "{n} 件のアイテムをインデックス済み",
-      "searchingLevelsDeep": "{n} レベルの深さ",
-      "indexed": "{time}にインデックス作成",
-      "nothingFound": "何も見つかりませんでした"
-    },
-    "showSearchSettings": "検索設定を表示"
-  },
+  "clearSearchField": "検索フィールドをクリア",
+  "searchResults": "検索結果",
   "home": {
     "mediaBannerOptions": "メディアバナーオプション",
     "backgroundManager": "バックグラウンドマネージャー",
@@ -323,7 +278,6 @@
       "openAppDataDirectory": "アプリデータディレクトリを開く",
       "openAppConfigDirectory": "アプリ設定ディレクトリを開く",
       "openAppLogDirectory": "アプリログディレクトリを開く",
-      "openGlobalSearchIndexDirectory": "グローバル検索インデックスディレクトリを開く",
       "changelog": "変更履歴",
       "allReleases": "すべてのリリース"
     },
@@ -521,28 +475,6 @@
         "customPath": "フォルダーのパス"
       }
     },
-    "globalSearch": {
-      "title": "グローバル検索",
-      "reScanDrives": "ドライブの再スキャン",
-      "parallelScanning": "並列スキャン",
-      "parallelScanningDescription": "複数のドライブを同時にスキャンします。より高速ですが、CPUとディスクリソースをより多く使用します。",
-      "autoReindexWhenIdle": "アイドル時に自動再インデックス",
-      "autoReindexWhenIdleDescription": "アプリがアイドル状態でインデックスが指定期間より古い場合、ドライブを自動的に再インデックスします。",
-      "resultLimit": "結果制限",
-      "resultLimitDescription": "表示する最も一致した結果の最大数。",
-      "searchData": "検索インデックス",
-      "searchIndexingDescription": "インデックス作成により、アプリがファイルとディレクトリをすばやく見つけられます。",
-      "scanDepth": "スキャン深度",
-      "higherDepthScansWillIncrease": "より深いスキャンは、スキャン時間と検索時間の両方を増やしますが、より深くネストされたディレクトリにあるファイルを見つけることができます.",
-      "ignoredPaths": "無視されたパス",
-      "enterPathToAddToIgnored": "無視リストに追加するパスを入力して Enter キーを押してください。",
-      "ignoredPathsHelpNodeModules": "任意の場所にある node_modules という名前のフォルダーをスキップします。",
-      "ignoredPathsHelpThumbsDb": "任意の場所にあるファイル名またはフォルダー名をスキップします。",
-      "ignoredPathsHelpDownloads": "そのパス接頭辞をスキップします。",
-      "ignoredPathsHelpTestFolder": "任意の場所にある test という名前のフォルダーとその内容をスキップします。",
-      "ignoredPathsHelpExtensionMask": "任意の場所にある .log 拡張子のファイルをスキップします。",
-      "ignoredPathsHelpNestedExtensionMask": "任意のフォルダー内にある .tmp 拡張子のファイルをスキップします。"
-    },
     "drives": {
       "driveDetection": "ドライブ検出",
       "focusAppWhenDriveConnected": "ドライブが接続されているときにアプリにフォーカス",
@@ -695,7 +627,6 @@
     "uiAppearance": "外観",
     "shortcuts": "ショートカット",
     "tabsWorkspaces": "タブ",
-    "search": "検索",
     "dataStorage": "データとストレージ",
     "stats": "統計",
     "experimental": "実験的"
@@ -719,7 +650,6 @@
     "navigator": "デザイン、UI、ナビゲーター、ディバイダー、タイトル、ソート、ビュー、レイアウト、リスト、グリッド、アイテム、ファイル、ディレクトリ、ホバー、スケール、ハイライト、OCD",
     "shortcuts": "ショートカット",
     "tabAppearance": "タブ、アクティブなタブ、太字、テキスト",
-    "globalSearch": "グローバル、検索、検索、検索、フィルター、スキャン",
     "stats": "統計、データ、ユーザー、お気に入り、タグ、履歴、最近、ダッシュボード、ストレージ",
     "driveDetection": "ドライブ、USB、ストレージ、ディスク、デバイス、検出、接続",
     "autoplay": "自動再生、エクスプローラー、windows、ドライブ、usb、自動、開く、フォルダ",
@@ -820,7 +750,6 @@
     "focusUnfocusFilterField": "フォーカス/フォーカス解除フィルタ フィールド",
     "searchSubfolders": "サブフォルダーを検索",
     "focusUnfocusSettingsSearch": "設定検索のフォーカス/フォーカス解除",
-    "showHideGlobalSearch": "グローバル検索の表示/非表示",
     "toggleSplitView": "分割表示の切り替え",
     "toggleNavigationPanel": "ナビゲーションパネルの表示/非表示",
     "toggleInfoPanel": "詳細ペインの表示/非表示",
@@ -846,7 +775,8 @@
     "redo": "元に戻したファイル操作をやり直す",
     "leaveSettings": "設定を閉じる",
     "copyToOtherPane": "選択項目をもう一方のペインにコピー",
-    "moveToOtherPane": "選択項目をもう一方のペインに移動"
+    "moveToOtherPane": "選択項目をもう一方のペインに移動",
+    "searchThisPc": "この PC を検索"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1442,7 +1372,9 @@
       "trailingDotOrSpace": "名前の末尾にピリオドやスペースは使用できません。",
       "tooLong": "名前が長すぎます。"
     },
-    "typeaheadHint": "ジャンプ: {query}"
+    "typeaheadHint": "ジャンプ: {query}",
+    "filterThisPc": "システムドライブ全体を検索",
+    "searchThisPc": "この PC を検索"
   },
   "openWith": {
     "loadingPrograms": "プログラムを読み込み中...",

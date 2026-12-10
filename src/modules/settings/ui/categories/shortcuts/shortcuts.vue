@@ -41,6 +41,7 @@ import {
   RotateCcwIcon,
   AlertTriangleIcon,
   SearchIcon,
+  MonitorIcon,
   TextSearchIcon,
   FolderTreeIcon,
   CopyIcon,
@@ -114,7 +115,7 @@ const globalShortcutsStore = useGlobalShortcutsStore();
 const unassignedShortcutLabel = '—';
 
 const shortcutIcons: Record<ShortcutId, Component> = {
-  toggleGlobalSearch: SearchIcon,
+  searchThisPc: MonitorIcon,
   switchToHomePage: HomeIcon,
   switchToNavigatorPage: FolderClosedIcon,
   switchToDashboardPage: BookmarkIcon,

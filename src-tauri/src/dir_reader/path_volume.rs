@@ -69,18 +69,42 @@ pub(crate) fn path_is_on_network_volume(_path: &str) -> bool {
     false
 }
 
-/// Mount points of network file systems. Windows network drives have their own letters.
+/// Mount points that "This PC" does not enter: network file systems, FUSE file systems without
+/// a disk behind them (their speed is unknown, they may hang) and automounts.
 #[cfg(target_os = "linux")]
-pub(crate) fn network_mount_points() -> Vec<std::path::PathBuf> {
+pub(crate) fn this_pc_skipped_mount_points() -> Vec<std::path::PathBuf> {
     super::mount::read_linux_mounts()
         .unwrap_or_default()
         .into_iter()
-        .filter(|mount| super::drives_platform::is_network_filesystem(&mount.filesystem))
+        .filter(|mount| skipped_on_this_pc(&mount.filesystem))
         .map(|mount| mount.path)
         .collect()
 }
 
+#[cfg(target_os = "linux")]
+fn skipped_on_this_pc(file_system: &str) -> bool {
+    super::drives_platform::is_network_filesystem(file_system)
+        || file_system == "fuse"
+        || file_system.starts_with("fuse.")
+        || file_system == "autofs"
+}
+
 #[cfg(not(target_os = "linux"))]
-pub(crate) fn network_mount_points() -> Vec<std::path::PathBuf> {
+pub(crate) fn this_pc_skipped_mount_points() -> Vec<std::path::PathBuf> {
     Vec::new()
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::skipped_on_this_pc;
+
+    #[test]
+    fn this_pc_skips_network_fuse_and_automounts_only() {
+        for file_system in ["nfs4", "cifs", "fuse.sshfs", "fuse.fylvo", "fuse", "autofs"] {
+            assert!(skipped_on_this_pc(file_system), "{file_system}");
+        }
+        for file_system in ["ext4", "btrfs", "vfat", "ntfs3", "fuseblk", "xfs"] {
+            assert!(!skipped_on_this_pc(file_system), "{file_system}");
+        }
+    }
 }

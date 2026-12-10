@@ -161,7 +161,7 @@ watch(() => props.open, (isOpen) => {
         variant="ghost"
         size="icon"
         class="external-clipboard-items-popover__filter-clear"
-        :aria-label="t('globalSearch.clearSearchField')"
+        :aria-label="t('clearSearchField')"
         @click="filterQuery = ''"
       >
         <XIcon :size="14" />

@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "Ni zaprtih zavihkov za obnovitev",
     "splitRight": "Razdeli desno",
     "splitDown": "Razdeli navzdol",
-    "closePane": "Zapri podokno",
-    "lastTabKeptDuringSearch": "Zadnji zavihek podokna ostane odprt, dokler je iskanje odprto"
+    "closePane": "Zapri podokno"
   },
   "splitView": "Razdeljen pogled",
   "splitViewModeSplit": "Razdeljen",
@@ -161,52 +160,8 @@
     "resume": "Nadaljuj",
     "timeLeft": "še {time}"
   },
-  "globalSearch": {
-    "globalSearch": "Globalno iskanje",
-    "driveScanInProgress": "Indeksiranje pogona je v teku",
-    "searchDataIncomplete": "Podatki za iskanje so nepopolni",
-    "clearSearchField": "Počisti iskalno polje",
-    "scanDepth": "Globina skeniranja",
-    "searchResults": "Rezultati iskanja",
-    "selectDrives": "Izberi pogone za indeksiranje",
-    "showDirectories": "Pokaži mape",
-    "showFiles": "Pokaži datoteke",
-    "exactMatch": "Točno ujemanje",
-    "typoTolerance": "Toleranca tipkarske napake",
-    "noDrivesSelected": "Ni izbranih pogonov",
-    "lastScan": "Zadnje skeniranje",
-    "indexedItems": "Indeksirani predmeti",
-    "driveIndexStatus": {
-      "indexed": "Indeksirano",
-      "notIndexed": "Ni indeksirano"
-    },
-    "indexSize": "Velikost indeksa",
-    "scanning": "Indeksiranje",
-    "scanningInParallel": "Indeksiranje vseh pogonov vzporedno",
-    "indexStatus": {
-      "ready": "Pripravljeno",
-      "scanning": "Indeksiranje",
-      "committing": "Shranjevanje indeksa",
-      "outdated": "Zastarelo",
-      "empty": "Ni podatkov",
-      "error": "Napaka"
-    },
-    "relativeTime": {
-      "justNow": "Takoj",
-      "minutesAgo": "0 min nazaj | 1 min nazaj | {n} min nazaj | {n} min nazaj",
-      "hoursAgo": "0 ur nazaj | 1 ura nazaj | {n} ur nazaj | {n} ur nazaj",
-      "daysAgo": "0 dni nazaj | 1 dan nazaj | {n} dni nazaj | {n} dni nazaj"
-    },
-    "searchStats": {
-      "foundOnDrives": "Najdeno {items} na {drives}",
-      "driveCount": "{count} pogonih | {count} pogonu | {count} pogonih | {count} pogonih",
-      "searched": "{n} elementov indeksiranih",
-      "searchingLevelsDeep": "{n} nivojev globoko",
-      "indexed": "Indeksirano {time}",
-      "nothingFound": "Nič ni bilo najdeno"
-    },
-    "showSearchSettings": "Pokaži nastavitve iskanja"
-  },
+  "clearSearchField": "Počisti iskalno polje",
+  "searchResults": "Rezultati iskanja",
   "home": {
     "mediaBannerOptions": "Možnosti medijskega pasice",
     "backgroundManager": "Upravljalnik ozadij",
@@ -356,7 +311,6 @@
       "openAppDataDirectory": "Odpri mapo podatkov aplikacije",
       "openAppConfigDirectory": "Odpri mapo konfiguracije aplikacije",
       "openAppLogDirectory": "Odpri mapo dnevnika aplikacije",
-      "openGlobalSearchIndexDirectory": "Odpri mapo indeksov globalnega iskanja",
       "changelog": "Zapis sprememb",
       "allReleases": "Vse izdaje"
     },
@@ -554,28 +508,6 @@
         "customPath": "Pot mape"
       }
     },
-    "globalSearch": {
-      "title": "Globalno iskanje",
-      "reScanDrives": "Ponovno skeniraj pogone",
-      "parallelScanning": "Vzporedno skeniranje",
-      "parallelScanningDescription": "Skeniranje več pogonov hkrati. Hitreje, a porabi več CPU in diska.",
-      "autoReindexWhenIdle": "Samodejno reindeksiraj v mirovanju",
-      "autoReindexWhenIdleDescription": "Samodejno reindeksiraj pogone, ko je aplikacija neaktivna in je indeks starejši od določenega obdobja.",
-      "resultLimit": "Omejitev rezultatov",
-      "resultLimitDescription": "Največje število najbolj ustreznih rezultatov za prikaz.",
-      "searchData": "Indeksiranje iskanja",
-      "searchIndexingDescription": "Indeksiranje omogoča aplikaciji hitro iskanje vaših datotek in map.",
-      "scanDepth": "Globina skeniranja",
-      "higherDepthScansWillIncrease": "Globlje skeniranje bo podaljšalo tako skeniranje kot čas iskanja, vendar bo omogočilo najdbo datotek v globlje zakoreninjenih mapah.",
-      "ignoredPaths": "Prezrte poti",
-      "enterPathToAddToIgnored": "Vnesite pot za dodajanje na seznam prezrtih in pritisnite Enter.",
-      "ignoredPathsHelpNodeModules": "Preskoči mape z imenom node_modules kjer koli.",
-      "ignoredPathsHelpThumbsDb": "Preskoči ime datoteke ali mape kjer koli.",
-      "ignoredPathsHelpDownloads": "Preskoči to predpono poti.",
-      "ignoredPathsHelpTestFolder": "Preskoči mape z imenom test in njihovo vsebino kjer koli.",
-      "ignoredPathsHelpExtensionMask": "Preskoči datoteke s končnico .log kjer koli.",
-      "ignoredPathsHelpNestedExtensionMask": "Preskoči datoteke s končnico .tmp v kateri koli mapi."
-    },
     "drives": {
       "driveDetection": "Zaznavanje pogonov",
       "focusAppWhenDriveConnected": "Osredotoči aplikacijo, ko je pogon povezan",
@@ -728,7 +660,6 @@
     "uiAppearance": "Videz",
     "shortcuts": "Bližnjice",
     "tabsWorkspaces": "Zavihki",
-    "search": "Iskanje",
     "dataStorage": "Podatki",
     "stats": "Statistika",
     "experimental": "Eksperimentalno"
@@ -752,7 +683,6 @@
     "navigator": "oblikovanje, uporabniški vmesnik, navigator, ločilniki, naslovi, razvrščanje, pogled, postavitev, seznam, mreža, element, datoteka, mapa, lebdenje, merilo, poudarek, OCD",
     "shortcuts": "bližnjice",
     "tabAppearance": "zavihki, aktiven zavihek, krepko, besedilo",
-    "globalSearch": "globalno, iskanje, najdi, poišči, filter, pregled",
     "stats": "statistika, podatki, uporabnik, priljubljene, oznake, zgodovina, nedavno, nadzorna plošča, shramba",
     "driveDetection": "pogon, usb, shramba, disk, naprava, zaznavanje, povezava",
     "autoplay": "samodejno predvajanje, raziskovalec, windows, pogon, usb, samodejno, odpri, mapa",
@@ -853,7 +783,6 @@
     "focusUnfocusFilterField": "Fokusiraj / odstraniti fokus iz polja filtra",
     "searchSubfolders": "Išči v podmapah",
     "focusUnfocusSettingsSearch": "Fokusiraj / odstraniti fokus iz iskanja nastavitev",
-    "showHideGlobalSearch": "Pokaži / skrij globalno iskanje",
     "toggleSplitView": "Preklopi razdeljen pogled",
     "toggleNavigationPanel": "Pokaži / skrij navigacijski panel",
     "toggleInfoPanel": "Pokaži / skrij podokno s podrobnostmi",
@@ -879,7 +808,8 @@
     "redo": "Ponovi zadnjo razveljavljeno operacijo",
     "leaveSettings": "Zapusti nastavitve",
     "copyToOtherPane": "Kopiraj izbor v drugo podokno",
-    "moveToOtherPane": "Premakni izbor v drugo podokno"
+    "moveToOtherPane": "Premakni izbor v drugo podokno",
+    "searchThisPc": "Iskanje v tem računalniku"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1476,7 +1406,9 @@
       "trailingDotOrSpace": "Ime se ne sme končati s piko ali presledkom.",
       "tooLong": "Ime je predolgo."
     },
-    "typeaheadHint": "Skoči na: {query}"
+    "typeaheadHint": "Skoči na: {query}",
+    "filterThisPc": "Iskanje po celotnem sistemskem pogonu",
+    "searchThisPc": "Iskanje v tem računalniku"
   },
   "openWith": {
     "loadingPrograms": "Nalagam programe...",

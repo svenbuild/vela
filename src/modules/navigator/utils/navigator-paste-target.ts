@@ -5,13 +5,12 @@
 import type { DirEntry } from '@/types/dir-entry';
 import { getVirtualLocationActionContext } from '@/utils/virtual-location-action-target';
 
-// Paste goes to the focused pane. A selected search result does not belong to that pane, so it is ignored.
+// Paste goes to the folder of the focused pane; in the locations view to the selected drive.
 export function getFocusedPanePastePath(
   panePath: string | undefined,
   selectedEntries: DirEntry[],
-  isSearchSelectionActive: boolean,
 ): string | undefined {
-  const actionContext = getVirtualLocationActionContext(isSearchSelectionActive ? [] : selectedEntries, panePath);
+  const actionContext = getVirtualLocationActionContext(selectedEntries, panePath);
 
   if (actionContext.isBrowsingVirtualLocations) {
     return actionContext.actionDirectoryPath ?? undefined;

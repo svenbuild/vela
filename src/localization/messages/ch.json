@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "没有可恢复的已关闭标签页",
     "splitRight": "向右拆分",
     "splitDown": "向下拆分",
-    "closePane": "关闭窗格",
-    "lastTabKeptDuringSearch": "搜索打开时，窗格的最后一个标签页保持打开"
+    "closePane": "关闭窗格"
   },
   "splitView": "分屏视图",
   "splitViewModeSplit": "分割",
@@ -128,52 +127,8 @@
       "settingTags": "设置标签"
     }
   },
-  "globalSearch": {
-    "globalSearch": "全局搜索",
-    "driveScanInProgress": "正在索引驱动器",
-    "searchDataIncomplete": "搜索数据不完整",
-    "clearSearchField": "清除搜索字段",
-    "scanDepth": "扫描深度",
-    "searchResults": "搜索结果",
-    "selectDrives": "选择要建立索引的驱动器",
-    "showDirectories": "显示目录",
-    "showFiles": "显示文件",
-    "exactMatch": "精确匹配",
-    "typoTolerance": "拼写容错",
-    "noDrivesSelected": "没有选择驱动器",
-    "lastScan": "上次扫描",
-    "indexedItems": "已索引项目",
-    "driveIndexStatus": {
-      "indexed": "已索引",
-      "notIndexed": "未索引"
-    },
-    "indexSize": "索引大小",
-    "scanning": "索引",
-    "scanningInParallel": "正在并行索引所有驱动器",
-    "indexStatus": {
-      "ready": "就绪",
-      "scanning": "索引",
-      "committing": "正在保存索引",
-      "outdated": "已过期",
-      "empty": "无数据",
-      "error": "错误"
-    },
-    "relativeTime": {
-      "justNow": "刚刚",
-      "minutesAgo": "0 分钟前 | 1 分钟前 | {n} 分钟前 | {n} 分钟前",
-      "hoursAgo": "0 小时前 | 1 小时前 | {n} 小时前 | {n} 小时前",
-      "daysAgo": "0 天前 | 1 天前 | {n} 天前 | {n} 天前"
-    },
-    "searchStats": {
-      "foundOnDrives": "在 {drives}上找到 {items}",
-      "driveCount": "{count} 个驱动器",
-      "searched": "已索引 {n} 个项目",
-      "searchingLevelsDeep": "{n} 层深度",
-      "indexed": "索引于 {time}",
-      "nothingFound": "什么都没找到"
-    },
-    "showSearchSettings": "显示搜索设置"
-  },
+  "clearSearchField": "清除搜索字段",
+  "searchResults": "搜索结果",
   "home": {
     "mediaBannerOptions": "媒体横幅选项",
     "backgroundManager": "后台管理器",
@@ -323,7 +278,6 @@
       "openAppDataDirectory": "打开应用数据目录",
       "openAppConfigDirectory": "打开应用配置目录",
       "openAppLogDirectory": "打开应用日志目录",
-      "openGlobalSearchIndexDirectory": "打开全局搜索索引目录",
       "changelog": "更新日志",
       "allReleases": "所有版本"
     },
@@ -521,28 +475,6 @@
         "customPath": "文件夹路径"
       }
     },
-    "globalSearch": {
-      "title": "全局搜索",
-      "reScanDrives": "重新扫描驱动器",
-      "parallelScanning": "并行扫描",
-      "parallelScanningDescription": "同时扫描多个驱动器。速度更快但占用更多CPU和磁盘资源。",
-      "autoReindexWhenIdle": "空闲时自动重新索引",
-      "autoReindexWhenIdleDescription": "当应用程序空闲且索引超过指定时间时，自动重新索引驱动器。",
-      "resultLimit": "结果限制",
-      "resultLimitDescription": "显示的最佳匹配结果的最大数量。",
-      "searchData": "搜索索引",
-      "searchIndexingDescription": "索引可让应用快速找到你的文件和目录。",
-      "scanDepth": "扫描深度",
-      "higherDepthScansWillIncrease": "更高深度的扫描会增加扫描和搜索时间，但可以让您找到位于更深嵌套目录中的文件。",
-      "ignoredPaths": "忽略的路径",
-      "enterPathToAddToIgnored": "输入要添加到忽略列表的路径并按 Enter 键。",
-      "ignoredPathsHelpNodeModules": "跳过任意位置名为 node_modules 的文件夹。",
-      "ignoredPathsHelpThumbsDb": "跳过任意位置的文件或文件夹名称。",
-      "ignoredPathsHelpDownloads": "跳过该路径前缀。",
-      "ignoredPathsHelpTestFolder": "跳过任意位置名为 test 的文件夹及其内容。",
-      "ignoredPathsHelpExtensionMask": "跳过任意位置扩展名为 .log 的文件。",
-      "ignoredPathsHelpNestedExtensionMask": "跳过任意文件夹中扩展名为 .tmp 的文件。"
-    },
     "drives": {
       "driveDetection": "驱动检测",
       "focusAppWhenDriveConnected": "连接驱动时聚焦到应用程序",
@@ -695,7 +627,6 @@
     "uiAppearance": "外观",
     "shortcuts": "快捷键",
     "tabsWorkspaces": "选项卡",
-    "search": "搜索",
     "dataStorage": "数据存储",
     "stats": "统计",
     "experimental": "实验性"
@@ -719,7 +650,6 @@
     "navigator": "设计、用户界面、导航器、分隔线、标题、排序、视图、布局、列表、网格、项目、文件、目录、悬停、缩放、突出显示、强迫症",
     "shortcuts": "快捷键",
     "tabAppearance": "标签,活动标签,加粗,文本",
-    "globalSearch": "全局,搜索,查找,查看,过滤,扫描",
     "stats": "统计、数据、用户、收藏、标签、历史、最近、仪表板、存储",
     "driveDetection": "驱动器、USB、存储、磁盘、设备、检测、连接",
     "autoplay": "自动播放、资源管理器、windows、驱动器、usb、自动、打开、文件夹",
@@ -820,7 +750,6 @@
     "focusUnfocusFilterField": "聚焦/不聚焦过滤字段",
     "searchSubfolders": "在子文件夹中搜索",
     "focusUnfocusSettingsSearch": "聚焦/取消聚焦设置搜索",
-    "showHideGlobalSearch": "显示/隐藏全局搜索",
     "toggleSplitView": "切换分屏视图",
     "toggleNavigationPanel": "显示/隐藏导航面板",
     "toggleInfoPanel": "显示/隐藏详细信息窗格",
@@ -846,7 +775,8 @@
     "redo": "重做上一次撤销的文件操作",
     "leaveSettings": "退出设置",
     "copyToOtherPane": "将所选项复制到另一个窗格",
-    "moveToOtherPane": "将所选项移动到另一个窗格"
+    "moveToOtherPane": "将所选项移动到另一个窗格",
+    "searchThisPc": "在此电脑上搜索"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1442,7 +1372,9 @@
       "trailingDotOrSpace": "名称不能以点或空格结尾。",
       "tooLong": "名称太长。"
     },
-    "typeaheadHint": "跳转到：{query}"
+    "typeaheadHint": "跳转到：{query}",
+    "filterThisPc": "搜索整个系统驱动器",
+    "searchThisPc": "在此电脑上搜索"
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",

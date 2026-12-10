@@ -6,7 +6,7 @@
 //! inside archives.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -196,23 +196,48 @@ fn register(search_id: &str) -> Arc<Search> {
     search
 }
 
+/// The root of "This PC": the system drive, `/` on Linux and usually `C:/` on Windows.
+fn this_pc_root() -> String {
+    if cfg!(windows) {
+        let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
+        format!("{drive}/")
+    } else {
+        "/".to_string()
+    }
+}
+
+/// Folders "This PC" never enters: the Linux pseudo file systems and the network, FUSE and
+/// automount points below the root. Windows network drives have their own letters.
+fn this_pc_skipped_paths() -> Vec<PathBuf> {
+    let mut skipped = crate::dir_reader::this_pc_skipped_mount_points();
+    if cfg!(target_os = "linux") {
+        skipped.extend(["/proc", "/sys", "/dev", "/run"].map(PathBuf::from));
+    }
+    skipped
+}
+
 /// Searches everything below `root` whose name contains `query` (ignoring case); with no
-/// `query`, every entry is sent so the frontend can apply a column filter. Returns at once.
+/// `query`, every entry is sent so the frontend can apply a column filter. With `this_pc`, the
+/// whole system drive is searched instead of `root`. Returns at once.
 #[tauri::command]
 pub fn start_folder_search(
     search_id: String,
     root: String,
     query: Option<String>,
     item_counts: bool,
+    this_pc: Option<bool>,
     on_batch: Channel<FolderSearchBatch>,
 ) {
     let search = register(&search_id);
     std::thread::spawn(move || {
+        let this_pc = this_pc.unwrap_or(false);
+        let skipped = if this_pc { this_pc_skipped_paths() } else { Vec::new() };
+        let root = if this_pc { this_pc_root() } else { root };
         run_search(
             &root,
             query.as_deref(),
             item_counts,
-            |_| true,
+            |path| !skipped.iter().any(|skipped_path| skipped_path == path),
             &search,
             |batch| on_batch.send(batch).is_ok(),
         );
@@ -436,6 +461,16 @@ mod tests {
         let rest: Vec<FolderSearchBatch> = receiver.try_iter().collect();
         assert!(rest.last().unwrap().done);
         assert_eq!(rest.last().unwrap().scanned, 20);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn this_pc_is_the_root_without_pseudo_file_systems() {
+        assert_eq!(this_pc_root(), "/");
+        let skipped = this_pc_skipped_paths();
+        for path in ["/proc", "/sys", "/dev", "/run"] {
+            assert!(skipped.contains(&PathBuf::from(path)), "{path}");
+        }
     }
 
     #[test]

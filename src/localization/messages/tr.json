@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "Geri yüklenecek kapatılmış sekme yok",
     "splitRight": "Sağa böl",
     "splitDown": "Aşağı böl",
-    "closePane": "Bölmeyi kapat",
-    "lastTabKeptDuringSearch": "Arama açıkken bir bölmenin son sekmesi açık kalır"
+    "closePane": "Bölmeyi kapat"
   },
   "splitView": "Bölünmüş görünüm",
   "splitViewModeSplit": "Bölünmüş",
@@ -128,52 +127,8 @@
       "settingTags": "ayar etiketleri"
     }
   },
-  "globalSearch": {
-    "globalSearch": "Küresel arama",
-    "driveScanInProgress": "Sürücü indeksleme devam ediyor",
-    "searchDataIncomplete": "Arama verileri eksik",
-    "clearSearchField": "Arama alanını temizle",
-    "scanDepth": "Tarama derinliği",
-    "searchResults": "Arama Sonuçları",
-    "selectDrives": "Dizinlenecek sürücüleri seçin",
-    "showDirectories": "Klasörleri göster",
-    "showFiles": "Dosyaları göster",
-    "exactMatch": "Tam eşleşme",
-    "typoTolerance": "Yazım hatası toleransı",
-    "noDrivesSelected": "Sürücü seçilmedi",
-    "lastScan": "Son tarama",
-    "indexedItems": "Dizine eklenen öğeler",
-    "driveIndexStatus": {
-      "indexed": "Dizine eklendi",
-      "notIndexed": "Dizine eklenmedi"
-    },
-    "indexSize": "Dizin boyutu",
-    "scanning": "İndeksleme",
-    "scanningInParallel": "Tüm sürücüler paralel indeksleniyor",
-    "indexStatus": {
-      "ready": "Hazır",
-      "scanning": "İndeksleme",
-      "committing": "Dizin kaydediliyor",
-      "outdated": "Güncel değil",
-      "empty": "Veri yok",
-      "error": "Hata"
-    },
-    "relativeTime": {
-      "justNow": "Az önce",
-      "minutesAgo": "0 dk önce | 1 dk önce | {n} dk önce | {n} dk önce",
-      "hoursAgo": "0 saat önce | 1 saat önce | {n} saat önce | {n} saat önce",
-      "daysAgo": "0 gün önce | 1 gün önce | {n} gün önce | {n} gün önce"
-    },
-    "searchStats": {
-      "foundOnDrives": "{items} {drives}de bulundu",
-      "driveCount": "{count} sürücü",
-      "searched": "{n} öğe indekslendi",
-      "searchingLevelsDeep": "{n} seviye derinlikte",
-      "indexed": "{time} dizine eklendi",
-      "nothingFound": "Hiçbir şey bulunamadı"
-    },
-    "showSearchSettings": "Arama ayarlarını göster"
-  },
+  "clearSearchField": "Arama alanını temizle",
+  "searchResults": "Arama Sonuçları",
   "home": {
     "mediaBannerOptions": "Medya banner seçenekleri",
     "backgroundManager": "Arka plan yöneticisi",
@@ -323,7 +278,6 @@
       "openAppDataDirectory": "Uygulama veri dizinini aç",
       "openAppConfigDirectory": "Uygulama yapılandırma dizinini aç",
       "openAppLogDirectory": "Uygulama günlük dizinini aç",
-      "openGlobalSearchIndexDirectory": "Genel arama dizin dizinini aç",
       "changelog": "Değişiklik günlüğü",
       "allReleases": "Tüm sürümler"
     },
@@ -521,28 +475,6 @@
         "customPath": "Klasör yolu"
       }
     },
-    "globalSearch": {
-      "title": "Küresel arama",
-      "reScanDrives": "Sürücüleri yeniden tara",
-      "parallelScanning": "Paralel tarama",
-      "parallelScanningDescription": "Birden fazla sürücüyü aynı anda tarayın. Daha hızlı ancak daha fazla CPU ve disk kaynağı kullanır.",
-      "autoReindexWhenIdle": "Boştayken otomatik yeniden dizinle",
-      "autoReindexWhenIdleDescription": "Uygulama boştayken ve dizin belirtilen süreden eski olduğunda sürücüleri otomatik olarak yeniden dizinler.",
-      "resultLimit": "Sonuç limiti",
-      "resultLimitDescription": "Görüntülenecek en iyi eşleşen sonuç sayısı.",
-      "searchData": "Arama indeksleme",
-      "searchIndexingDescription": "Dizinleme, uygulamanın dosya ve klasörlerinizi hızlıca bulmasını sağlar.",
-      "scanDepth": "Tarama derinliği",
-      "higherDepthScansWillIncrease": "Daha derin taramalar, hem tarama hem de arama süresini artıracak, ancak daha derine yerleştirilmiş dizinlerde bulunan dosyaları bulmanızı sağlayacaktır.",
-      "ignoredPaths": "Yok sayılan yollar",
-      "enterPathToAddToIgnored": "Yok sayılanlar listesine eklemek için bir yol girin ve Enter tuşuna basın.",
-      "ignoredPathsHelpNodeModules": "Adı node_modules olan klasörleri her yerde atlar.",
-      "ignoredPathsHelpThumbsDb": "Bir dosya veya klasör adını her yerde atlar.",
-      "ignoredPathsHelpDownloads": "Bu yol önekini atlar.",
-      "ignoredPathsHelpTestFolder": "Adı test olan klasörleri ve içeriklerini her yerde atlar.",
-      "ignoredPathsHelpExtensionMask": ".log uzantılı dosyaları her yerde atlar.",
-      "ignoredPathsHelpNestedExtensionMask": "Herhangi bir klasördeki .tmp uzantılı dosyaları atlar."
-    },
     "drives": {
       "driveDetection": "Sürücü algılama",
       "focusAppWhenDriveConnected": "Bir sürücü bağlandığında uygulamaya odaklan",
@@ -695,7 +627,6 @@
     "uiAppearance": "Görünüm",
     "shortcuts": "Kısayollar",
     "tabsWorkspaces": "Sekmeler",
-    "search": "Arama",
     "dataStorage": "Veri depolama",
     "stats": "İstatistikler",
     "experimental": "Deneysel"
@@ -719,7 +650,6 @@
     "navigator": "tasarım, kullanıcı arabirimi, gezgin, bölücüler, başlıklar, sıralama, görünüm, düzen, liste, ızgara, öğe, dosya, dizin, vurgulu, ölçek, vurgulama, OKB",
     "shortcuts": "kısayollar",
     "tabAppearance": "sekmeler, etkin sekme, kalın, metin",
-    "globalSearch": "global, ara, bul, bak, filtrele, tara",
     "stats": "istatistikler, veri, kullanıcı, favoriler, etiketler, geçmiş, son, gösterge paneli, depolama",
     "driveDetection": "sürücü, usb, depolama, disk, cihaz, algılama, bağlantı",
     "autoplay": "otomatik oynatma, gezgin, windows, sürücü, usb, otomatik, aç, klasör",
@@ -820,7 +750,6 @@
     "focusUnfocusFilterField": "Odak / odak dışı filtre alanı",
     "searchSubfolders": "Alt klasörlerde ara",
     "focusUnfocusSettingsSearch": "Ayar aramasını odakla / odaktan çıkar",
-    "showHideGlobalSearch": "Global aramayı göster / gizle",
     "toggleSplitView": "Bölünmüş görünümü aç / kapat",
     "toggleNavigationPanel": "Gezinme panelini göster / gizle",
     "toggleInfoPanel": "Ayrıntı bölmesini göster / gizle",
@@ -846,7 +775,8 @@
     "redo": "Geri alınan son dosya işlemini yinele",
     "leaveSettings": "Ayarlardan çık",
     "copyToOtherPane": "Seçimi diğer bölmeye kopyala",
-    "moveToOtherPane": "Seçimi diğer bölmeye taşı"
+    "moveToOtherPane": "Seçimi diğer bölmeye taşı",
+    "searchThisPc": "Bu bilgisayarda ara"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1442,7 +1372,9 @@
       "trailingDotOrSpace": "Ad nokta veya boşlukla bitemez.",
       "tooLong": "Ad çok uzun."
     },
-    "typeaheadHint": "Atla: {query}"
+    "typeaheadHint": "Atla: {query}",
+    "filterThisPc": "Tüm sistem sürücüsünde ara",
+    "searchThisPc": "Bu bilgisayarda ara"
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",

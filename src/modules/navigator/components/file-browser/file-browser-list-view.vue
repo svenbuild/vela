@@ -115,12 +115,6 @@ const emptySizeDisplay: FileBrowserListSizeDisplay = {
   isSkeletonVisible: false,
 };
 
-const props = withDefaults(defineProps<{
-  trackRelativeTime?: boolean;
-}>(), {
-  trackRelativeTime: true,
-});
-
 const ctx = useFileBrowserContext();
 
 const clipboardStore = useClipboardStore();
@@ -149,8 +143,7 @@ function getOptionalColumnId(column: FileBrowserVisibleOptionalListColumn) {
 const showModifiedColumn = computed(() => columnVisibility.value.modified);
 const showCreatedColumn = computed(() => columnVisibility.value.created);
 const shouldTrackListRelativeTime = computed(() => {
-  return props.trackRelativeTime
-    && (showModifiedColumn.value || showCreatedColumn.value)
+  return (showModifiedColumn.value || showCreatedColumn.value)
     && ctx.entries.value.some(entry => entry.modified_time > 0 || entry.created_time > 0);
 });
 const { clockRef: listModifiedClock } = useRelativeDateDisplayClock(shouldTrackListRelativeTime);

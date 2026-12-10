@@ -21,14 +21,7 @@ import { isNavigatorViewMode, type NavigatorViewMode } from '@/types/user-settin
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
 export const DEFAULT_TOOLTIP_DELAY_MS = 700;
-export const USER_SETTINGS_SCHEMA_VERSION = 35;
-
-export const DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS = [
-  '/node_modules',
-  '/ProgramData/Microsoft',
-  '/Windows/WinSxS',
-];
-const WINDOWS_WINSXS_IGNORED_PATH = '/Windows/WinSxS';
+export const USER_SETTINGS_SCHEMA_VERSION = 36;
 
 function generateShortId(): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 8);
@@ -354,14 +347,6 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     }
   }
 
-  if (fromVersion === 11 && toVersion === 12) {
-    await addDefaultGlobalSearchIgnoredPaths(storage);
-  }
-
-  if (fromVersion === 12 && toVersion === 13) {
-    await addDefaultGlobalSearchIgnoredPaths(storage, [WINDOWS_WINSXS_IGNORED_PATH]);
-  }
-
   if (fromVersion === 13 && toVersion === 14) {
     await setDefaultBooleanIfMissing(storage, 'navigator.listColumnVisibility.kind', true);
     await setDefaultBooleanIfMissing(storage, 'navigator.listColumnVisibility.links', false);
@@ -552,6 +537,19 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     await storage.set('navigator.folderOrder', 'mixed');
   }
 
+  if (fromVersion === 35 && toVersion === 36) {
+    // The global search panel became the This PC search; its own keys keep working.
+    const shortcuts = await storage.get<unknown>('shortcuts');
+
+    if (isRecord(shortcuts) && 'toggleGlobalSearch' in shortcuts && !('searchThisPc' in shortcuts)) {
+      const { toggleGlobalSearch, ...rest } = shortcuts;
+      await storage.set('shortcuts', {
+        ...rest,
+        searchThisPc: toggleGlobalSearch,
+      });
+    }
+  }
+
   if (fromVersion === 6 && toVersion === 7) {
     const appData = await appDataDir();
     const mediaDir = `${appData.replace(/\\/g, '/')}/user-data/media`.replace(/\/+/g, '/');
@@ -646,26 +644,6 @@ async function migrateInfusionBlendModes(storage: StorageAdapter) {
 
     await storage.set(storageKey, normalizeInfusionBlendMode(storedMode));
   }
-}
-
-async function addDefaultGlobalSearchIgnoredPaths(
-  storage: StorageAdapter,
-  defaultPaths = DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS,
-) {
-  const ignoredPathsValue = await storage.get<unknown>('globalSearch.ignoredPaths');
-  const ignoredPaths = Array.isArray(ignoredPathsValue)
-    ? ignoredPathsValue.filter((path): path is string => typeof path === 'string')
-    : [];
-  const normalizedPaths = new Set(ignoredPaths.map(path => path.toLowerCase()));
-  const nextIgnoredPaths = [...ignoredPaths];
-
-  for (const defaultPath of defaultPaths) {
-    if (!normalizedPaths.has(defaultPath.toLowerCase())) {
-      nextIgnoredPaths.push(defaultPath);
-    }
-  }
-
-  await storage.set('globalSearch.ignoredPaths', nextIgnoredPaths);
 }
 
 async function setDefaultBooleanIfMissing(

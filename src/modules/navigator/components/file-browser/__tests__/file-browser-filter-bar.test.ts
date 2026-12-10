@@ -13,11 +13,16 @@ vi.mock('vue-i18n', async original => ({
   useI18n: () => ({ t: (key: string) => key }),
 }));
 
-function mountBar(filterQuery: string) {
+function mountBar(filterQuery: string, options: {
+  searchThisPc?: boolean;
+  canIncludeSubfolders?: boolean;
+} = {}) {
   return mount(FileBrowserFilterBar, {
     props: {
       filterQuery,
       includeSubfolders: false,
+      searchThisPc: options.searchThisPc ?? false,
+      canIncludeSubfolders: options.canIncludeSubfolders ?? true,
       focusInput: true,
       folderName: 'Docs',
     },
@@ -90,10 +95,41 @@ describe('filter bar', () => {
 
   it('switches the subfolder toggle', async () => {
     const bar = mountBar('rep');
-    await bar.find('[aria-pressed]').trigger('click');
+    await bar.find('[aria-label="fileBrowser.filterIncludeSubfolders"]').trigger('click');
 
     expect(bar.emitted('update:includeSubfolders')).toEqual([[true]]);
     expect(document.activeElement).toBe(bar.find('input').element);
+    bar.unmount();
+  });
+
+  it('hands the focus back to the input after a click on This PC', async () => {
+    const bar = mountBar('hosts');
+    const button = bar.find('[aria-label="fileBrowser.filterThisPc"]');
+    (button.element as HTMLElement).focus();
+    await button.trigger('click');
+
+    expect(document.activeElement).toBe(bar.find('input').element);
+    bar.unmount();
+  });
+
+  it('switches This PC, which includes the subfolders', async () => {
+    const bar = mountBar('rep');
+    await bar.find('[aria-label="fileBrowser.filterThisPc"]').trigger('click');
+    expect(bar.emitted('update:searchThisPc')).toEqual([[true]]);
+    bar.unmount();
+
+    const on = mountBar('rep', { searchThisPc: true });
+    const subfolders = on.find('[aria-label="fileBrowser.filterIncludeSubfolders"]');
+    expect(subfolders.attributes('aria-pressed')).toBe('true');
+    expect(subfolders.attributes('disabled')).toBeDefined();
+    expect(on.find('input').attributes('placeholder')).toBe('fileBrowser.searchThisPc');
+    on.unmount();
+  });
+
+  it('offers no subfolder search in the drive list', () => {
+    const bar = mountBar('', { canIncludeSubfolders: false });
+
+    expect(bar.find('[aria-label="fileBrowser.filterIncludeSubfolders"]').attributes('disabled')).toBeDefined();
     bar.unmount();
   });
 });

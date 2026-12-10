@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "Không có thẻ đã đóng nào để khôi phục",
     "splitRight": "Chia sang phải",
     "splitDown": "Chia xuống dưới",
-    "closePane": "Đóng ngăn",
-    "lastTabKeptDuringSearch": "Thẻ cuối cùng của một ngăn vẫn mở khi tìm kiếm đang mở"
+    "closePane": "Đóng ngăn"
   },
   "splitView": "Chế độ chia màn hình",
   "splitViewModeSplit": "Chia",
@@ -128,52 +127,8 @@
       "settingTags": "thiết lập thẻ"
     }
   },
-  "globalSearch": {
-    "globalSearch": "Tìm kiếm toàn cầu",
-    "driveScanInProgress": "Đang lập chỉ mục ổ đĩa",
-    "searchDataIncomplete": "Dữ liệu tìm kiếm không đầy đủ",
-    "clearSearchField": "Xóa nội dung tìm kiếm",
-    "scanDepth": "Độ sâu quét",
-    "searchResults": "Kết quả tìm kiếm",
-    "selectDrives": "Chọn ổ đĩa để lập chỉ mục",
-    "showDirectories": "Hiển thị thư mục",
-    "showFiles": "Hiển thị tệp",
-    "exactMatch": "Khớp chính xác",
-    "typoTolerance": "Cho phép lỗi chính tả",
-    "noDrivesSelected": "Không có ổ nào được chọn",
-    "lastScan": "Quét lần cuối",
-    "indexedItems": "Mục đã lập chỉ mục",
-    "driveIndexStatus": {
-      "indexed": "Đã lập chỉ mục",
-      "notIndexed": "Chưa lập chỉ mục"
-    },
-    "indexSize": "Kích thước chỉ mục",
-    "scanning": "Lập chỉ mục",
-    "scanningInParallel": "Đang lập chỉ mục song song tất cả các ổ đĩa",
-    "indexStatus": {
-      "ready": "Sẵn sàng",
-      "scanning": "Lập chỉ mục",
-      "committing": "Đang lưu chỉ mục",
-      "outdated": "Đã lỗi thời",
-      "empty": "Không có dữ liệu",
-      "error": "Lỗi"
-    },
-    "relativeTime": {
-      "justNow": "Vừa xong",
-      "minutesAgo": "0 phút trước | 1 phút trước | {n} phút trước | {n} phút trước",
-      "hoursAgo": "0 giờ trước | 1 giờ trước | {n} giờ trước | {n} giờ trước",
-      "daysAgo": "0 ngày trước | 1 ngày trước | {n} ngày trước | {n} ngày trước"
-    },
-    "searchStats": {
-      "foundOnDrives": "Đã tìm thấy {items} trên {drives}",
-      "driveCount": "{count} ổ đĩa",
-      "searched": "Đã lập chỉ mục {n} mục",
-      "searchingLevelsDeep": "{n} cấp sâu",
-      "indexed": "Được lập chỉ mục {time}",
-      "nothingFound": "Không tìm thấy gì"
-    },
-    "showSearchSettings": "Hiển thị cài đặt tìm kiếm"
-  },
+  "clearSearchField": "Xóa nội dung tìm kiếm",
+  "searchResults": "Kết quả tìm kiếm",
   "home": {
     "mediaBannerOptions": "Tùy chọn biểu ngữ phương tiện",
     "backgroundManager": "Quản lý nền",
@@ -323,7 +278,6 @@
       "openAppDataDirectory": "Mở thư mục dữ liệu ứng dụng",
       "openAppConfigDirectory": "Mở thư mục cấu hình ứng dụng",
       "openAppLogDirectory": "Mở thư mục nhật ký ứng dụng",
-      "openGlobalSearchIndexDirectory": "Mở thư mục chỉ mục tìm kiếm toàn cục",
       "changelog": "Nhật ký thay đổi",
       "allReleases": "Tất cả phiên bản"
     },
@@ -521,28 +475,6 @@
         "customPath": "Đường dẫn thư mục"
       }
     },
-    "globalSearch": {
-      "title": "Tìm kiếm toàn cầu",
-      "reScanDrives": "Quét lại ổ đĩa",
-      "parallelScanning": "Quét song song",
-      "parallelScanningDescription": "Quét nhiều ổ đĩa đồng thời. Nhanh hơn nhưng sử dụng nhiều CPU và tài nguyên đĩa hơn.",
-      "autoReindexWhenIdle": "Tự động lập chỉ mục lại khi nhàn rỗi",
-      "autoReindexWhenIdleDescription": "Tự động lập chỉ mục lại các ổ đĩa khi ứng dụng nhàn rỗi và chỉ mục cũ hơn khoảng thời gian được chỉ định.",
-      "resultLimit": "Giới hạn kết quả",
-      "resultLimitDescription": "Số lượng kết quả khớp tốt nhất tối đa để hiển thị.",
-      "searchData": "Lập chỉ mục tìm kiếm",
-      "searchIndexingDescription": "Việc lập chỉ mục giúp ứng dụng tìm nhanh các tệp và thư mục của bạn.",
-      "scanDepth": "Độ sâu quét",
-      "higherDepthScansWillIncrease": "Quét sâu hơn sẽ tăng cả thời gian quét và tìm kiếm, nhưng sẽ cho phép bạn tìm các tệp nằm trong các thư mục được lồng sâu hơn.",
-      "ignoredPaths": "Đường dẫn bị bỏ qua",
-      "enterPathToAddToIgnored": "Nhập đường dẫn để thêm vào danh sách bỏ qua và nhấn Enter.",
-      "ignoredPathsHelpNodeModules": "Bỏ qua các thư mục tên node_modules ở mọi nơi.",
-      "ignoredPathsHelpThumbsDb": "Bỏ qua tên tệp hoặc thư mục ở mọi nơi.",
-      "ignoredPathsHelpDownloads": "Bỏ qua tiền tố đường dẫn đó.",
-      "ignoredPathsHelpTestFolder": "Bỏ qua các thư mục tên test và nội dung của chúng ở mọi nơi.",
-      "ignoredPathsHelpExtensionMask": "Bỏ qua các tệp có phần mở rộng .log ở mọi nơi.",
-      "ignoredPathsHelpNestedExtensionMask": "Bỏ qua các tệp có phần mở rộng .tmp trong bất kỳ thư mục nào."
-    },
     "drives": {
       "driveDetection": "Phát hiện ổ đĩa",
       "focusAppWhenDriveConnected": "Tập trung vào ứng dụng khi một ổ đĩa được kết nối",
@@ -695,7 +627,6 @@
     "uiAppearance": "Giao diện",
     "shortcuts": "Lối tắt",
     "tabsWorkspaces": "Tab",
-    "search": "Tìm kiếm",
     "dataStorage": "Dữ liệu & lưu trữ",
     "stats": "Số liệu thống kê",
     "experimental": "Thử nghiệm"
@@ -719,7 +650,6 @@
     "navigator": "thiết kế, giao diện người dùng, bộ điều hướng, bộ chia, tiêu đề, sắp xếp, chế độ xem, bố cục, danh sách, lưới, mục, tệp, thư mục, di chuột, tỷ lệ, đánh dấu, OCD",
     "shortcuts": "phím tắt",
     "tabAppearance": "tab, tab đang hoạt động, in đậm, văn bản",
-    "globalSearch": "toàn cầu, tìm kiếm, tìm, xem, lọc, quét",
     "stats": "thống kê, dữ liệu, người dùng, yêu thích, thẻ, lịch sử, gần đây, bảng điều khiển, lưu trữ",
     "driveDetection": "ổ đĩa, usb, lưu trữ, đĩa, thiết bị, phát hiện, kết nối",
     "autoplay": "tự động phát, trình khám phá, windows, ổ đĩa, usb, tự động, mở, thư mục",
@@ -820,7 +750,6 @@
     "focusUnfocusFilterField": "Trường bộ lọc lấy nét/không lấy nét",
     "searchSubfolders": "Tìm trong thư mục con",
     "focusUnfocusSettingsSearch": "Lấy nét / không lấy nét tìm kiếm cài đặt",
-    "showHideGlobalSearch": "Hiển thị / ẩn tìm kiếm toàn cầu",
     "toggleSplitView": "Bật / tắt chế độ chia màn hình",
     "toggleNavigationPanel": "Hiển thị / ẩn bảng điều hướng",
     "toggleInfoPanel": "Hiển thị / ẩn ngăn chi tiết",
@@ -846,7 +775,8 @@
     "redo": "Làm lại thao tác tệp vừa hoàn tác",
     "leaveSettings": "Thoát cài đặt",
     "copyToOtherPane": "Sao chép mục đã chọn sang ngăn kia",
-    "moveToOtherPane": "Di chuyển mục đã chọn sang ngăn kia"
+    "moveToOtherPane": "Di chuyển mục đã chọn sang ngăn kia",
+    "searchThisPc": "Tìm trên PC này"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1442,7 +1372,9 @@
       "trailingDotOrSpace": "Tên không được kết thúc bằng dấu chấm hoặc dấu cách.",
       "tooLong": "Tên quá dài."
     },
-    "typeaheadHint": "Chuyển đến: {query}"
+    "typeaheadHint": "Chuyển đến: {query}",
+    "filterThisPc": "Tìm trong toàn bộ ổ đĩa hệ thống",
+    "searchThisPc": "Tìm trên PC này"
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",

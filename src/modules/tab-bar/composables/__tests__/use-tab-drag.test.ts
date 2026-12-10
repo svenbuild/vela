@@ -12,7 +12,6 @@ import {
 } from 'vitest';
 
 const workspacesStoreMock = vi.hoisted(() => ({
-  isLayoutLocked: false,
   panes: [] as Array<{
     id: string;
     tabs: Array<{ id: string }>;
@@ -44,7 +43,7 @@ function createPaneBody(paneId = 'pane-1') {
 }
 
 describe('tab drop target', () => {
-  it('offers edge splits only while the layout is not locked', () => {
+  it('offers edge splits', () => {
     const body = createPaneBody();
 
     expect(resolveTabDropTarget(body, 5, 50)).toEqual({
@@ -52,18 +51,9 @@ describe('tab drop target', () => {
       paneId: 'pane-1',
       zone: 'left',
     });
-
-    workspacesStoreMock.isLayoutLocked = true;
-
-    expect(resolveTabDropTarget(body, 5, 50)).toEqual({
-      kind: 'pane',
-      paneId: 'pane-1',
-      zone: 'center',
-    });
   });
 
   it('drops a tab on the pane under the pointer at release, not on the last target seen while moving', () => {
-    workspacesStoreMock.isLayoutLocked = true;
     workspacesStoreMock.panes = [
       {
         id: 'pane-1',
@@ -90,7 +80,6 @@ describe('tab drop target', () => {
       clientY: 50,
     }));
 
-    // Global search opened meanwhile and hid the first pane.
     elementUnderPointer = shownPaneBody;
     window.dispatchEvent(new MouseEvent('pointerup', {
       clientX: 50,

@@ -105,8 +105,7 @@
     "noClosedTabsToRestore": "Nessuna scheda chiusa da ripristinare",
     "splitRight": "Dividi a destra",
     "splitDown": "Dividi in basso",
-    "closePane": "Chiudi riquadro",
-    "lastTabKeptDuringSearch": "L'ultima scheda di un riquadro resta aperta finché la ricerca è aperta"
+    "closePane": "Chiudi riquadro"
   },
   "splitView": "Vista divisa",
   "splitViewModeSplit": "Divisa",
@@ -128,52 +127,8 @@
       "settingTags": "tag delle impostazioni"
     }
   },
-  "globalSearch": {
-    "globalSearch": "Ricerca globale",
-    "driveScanInProgress": "Indicizzazione dell'unità in corso",
-    "searchDataIncomplete": "I dati di ricerca sono incompleti",
-    "clearSearchField": "Svuota il campo di ricerca",
-    "scanDepth": "Profondità della scansione",
-    "searchResults": "Risultati della ricerca",
-    "selectDrives": "Seleziona unità da indicizzare",
-    "showDirectories": "Mostra le cartelle",
-    "showFiles": "Mostra i file",
-    "exactMatch": "Corrispondenza esatta",
-    "typoTolerance": "Tolleranza errori di battitura",
-    "noDrivesSelected": "Nessuna unità selezionata",
-    "lastScan": "Ultima scansione",
-    "indexedItems": "Elementi indicizzati",
-    "driveIndexStatus": {
-      "indexed": "Indicizzata",
-      "notIndexed": "Non indicizzata"
-    },
-    "indexSize": "Dimensione indice",
-    "scanning": "Indicizzazione",
-    "scanningInParallel": "Indicizzazione di tutte le unità in parallelo",
-    "indexStatus": {
-      "ready": "Pronto",
-      "scanning": "Indicizzazione",
-      "committing": "Salvataggio indice",
-      "outdated": "Obsoleto",
-      "empty": "Nessun dato",
-      "error": "Errore"
-    },
-    "relativeTime": {
-      "justNow": "Proprio ora",
-      "minutesAgo": "0 min fa | 1 min fa | {n} min fa | {n} min fa",
-      "hoursAgo": "0 ore fa | 1 ora fa | {n} ore fa | {n} ore fa",
-      "daysAgo": "0 giorni fa | 1 giorno fa | {n} giorni fa | {n} giorni fa"
-    },
-    "searchStats": {
-      "foundOnDrives": "Trovati {items} su {drives}",
-      "driveCount": "{count} unità",
-      "searched": "{n} elementi indicizzati",
-      "searchingLevelsDeep": "{n} livelli di profondità",
-      "indexed": "Indicizzato {time}",
-      "nothingFound": "Non è stato trovato nulla"
-    },
-    "showSearchSettings": "Mostra impostazioni di ricerca"
-  },
+  "clearSearchField": "Svuota il campo di ricerca",
+  "searchResults": "Risultati della ricerca",
   "home": {
     "mediaBannerOptions": "Opzioni del banner multimediale",
     "backgroundManager": "Gestore dello sfondo",
@@ -323,7 +278,6 @@
       "openAppDataDirectory": "Apri directory dati applicazione",
       "openAppConfigDirectory": "Apri directory configurazione applicazione",
       "openAppLogDirectory": "Apri directory log applicazione",
-      "openGlobalSearchIndexDirectory": "Apri directory indice di ricerca globale",
       "changelog": "Registro delle modifiche",
       "allReleases": "Tutte le versioni"
     },
@@ -521,28 +475,6 @@
         "customPath": "Percorso della cartella"
       }
     },
-    "globalSearch": {
-      "title": "Ricerca globale",
-      "reScanDrives": "Ri-scansiona unità",
-      "parallelScanning": "Scansione parallela",
-      "parallelScanningDescription": "Scansiona più unità contemporaneamente. Più veloce ma usa più CPU e risorse del disco.",
-      "autoReindexWhenIdle": "Reindicizza automaticamente quando inattivo",
-      "autoReindexWhenIdleDescription": "Reindicizza automaticamente le unità quando l'app è inattiva e l'indice è più vecchio del periodo specificato.",
-      "resultLimit": "Limite risultati",
-      "resultLimitDescription": "Numero massimo di risultati con la migliore corrispondenza da visualizzare.",
-      "searchData": "Indicizzazione della ricerca",
-      "searchIndexingDescription": "L'indicizzazione consente all'app di trovare rapidamente file e cartelle.",
-      "scanDepth": "Profondità di scansione",
-      "higherDepthScansWillIncrease": "Le scansioni di profondità più elevate aumentano il tempo di scansione e di ricerca, ma consentono di trovare i file situati in cartelle più profondamente annidate.",
-      "ignoredPaths": "Percorsi ignorati",
-      "enterPathToAddToIgnored": "Inserire un percorso da aggiungere all'elenco degli ignorati e premere Invio.",
-      "ignoredPathsHelpNodeModules": "Ignora le cartelle chiamate node_modules ovunque.",
-      "ignoredPathsHelpThumbsDb": "Ignora un nome di file o cartella ovunque.",
-      "ignoredPathsHelpDownloads": "Ignora quel prefisso di percorso.",
-      "ignoredPathsHelpTestFolder": "Ignora le cartelle chiamate test e i loro contenuti ovunque.",
-      "ignoredPathsHelpExtensionMask": "Ignora i file con estensione .log ovunque.",
-      "ignoredPathsHelpNestedExtensionMask": "Ignora i file con estensione .tmp in qualsiasi cartella."
-    },
     "drives": {
       "driveDetection": "Rilevamento unità",
       "focusAppWhenDriveConnected": "Mostra l'app in primo piano quando è collegata un'unità",
@@ -695,7 +627,6 @@
     "uiAppearance": "Aspetto",
     "shortcuts": "Scorciatoie",
     "tabsWorkspaces": "Schede",
-    "search": "Ricerca",
     "dataStorage": "Dati & archiviazione",
     "stats": "Statistiche",
     "experimental": "Sperimentale"
@@ -719,7 +650,6 @@
     "navigator": "design, ui, navigatore, divisori, titoli, ordinamento, visualizzazione, layout, elenco, griglia, elemento, file, directory, hover, scala, evidenziazione, OCD",
     "shortcuts": "scorciatoie",
     "tabAppearance": "schede, scheda attiva, grassetto, testo",
-    "globalSearch": "globale, ricerca, trova, visualizza, filtra, scansiona",
     "stats": "statistiche, dati, utente, preferiti, etichette, cronologia, recente, dashboard, archiviazione",
     "driveDetection": "unità, usb, archiviazione, disco, dispositivo, rilevamento, connessione",
     "autoplay": "riproduzione automatica, esplora risorse, windows, unità, usb, automatico, aprire, cartella",
@@ -820,7 +750,6 @@
     "focusUnfocusFilterField": "Campo filtro focalizzato / non focalizzato",
     "searchSubfolders": "Cerca nelle sottocartelle",
     "focusUnfocusSettingsSearch": "Focalizza / non focalizza ricerca impostazioni",
-    "showHideGlobalSearch": "Mostra / nascondi la ricerca globale",
     "toggleSplitView": "Mostra / nascondi vista divisa",
     "toggleNavigationPanel": "Mostra / nascondi pannello di navigazione",
     "toggleInfoPanel": "Mostra / nascondi pannello dei dettagli",
@@ -846,7 +775,8 @@
     "redo": "Ripeti l'ultima operazione annullata",
     "leaveSettings": "Esci dalle impostazioni",
     "copyToOtherPane": "Copia la selezione nell'altro riquadro",
-    "moveToOtherPane": "Sposta la selezione nell'altro riquadro"
+    "moveToOtherPane": "Sposta la selezione nell'altro riquadro",
+    "searchThisPc": "Cerca in questo PC"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -1442,7 +1372,9 @@
       "trailingDotOrSpace": "Un nome non può terminare con un punto o uno spazio.",
       "tooLong": "Il nome è troppo lungo."
     },
-    "typeaheadHint": "Vai a: {query}"
+    "typeaheadHint": "Vai a: {query}",
+    "filterThisPc": "Cerca in tutta l'unità di sistema",
+    "searchThisPc": "Cerca in questo PC"
   },
   "openWith": {
     "loadingPrograms": "Caricamento programmi...",

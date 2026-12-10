@@ -16,7 +16,6 @@ const {
   deleteJobsEnsureEventListenersMock,
   disableWebViewFeaturesMock,
   getDirEntryMock,
-  globalSearchInitOnLaunchMock,
   globalShortcutsInitMock,
   webviewLabel,
   hideWindowMock,
@@ -53,7 +52,6 @@ const {
   deleteJobsEnsureEventListenersMock: vi.fn(),
   disableWebViewFeaturesMock: vi.fn(),
   getDirEntryMock: vi.fn(),
-  globalSearchInitOnLaunchMock: vi.fn(),
   globalShortcutsInitMock: vi.fn(),
   webviewLabel: { value: 'main' },
   hideWindowMock: vi.fn(),
@@ -181,15 +179,6 @@ vi.mock('@/stores/runtime/platform', () => ({
   usePlatformStore: () => ({
     init: platformInitMock,
     appUpdatesManagedExternally: false,
-  }),
-}));
-
-vi.mock('@/stores/runtime/global-search', () => ({
-  useGlobalSearchStore: () => ({
-    isOpen: false,
-    initOnLaunch: globalSearchInitOnLaunchMock,
-    open: vi.fn(),
-    close: vi.fn(),
   }),
 }));
 
@@ -343,7 +332,6 @@ describe('useInit startup restoration', () => {
     deleteJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
     disableWebViewFeaturesMock.mockReset();
     getDirEntryMock.mockReset().mockResolvedValue(null);
-    globalSearchInitOnLaunchMock.mockReset().mockResolvedValue(undefined);
     globalShortcutsInitMock.mockReset().mockResolvedValue(undefined);
     webviewLabel.value = 'main';
     hideWindowMock.mockReset().mockResolvedValue(undefined);
@@ -663,8 +651,8 @@ describe('useInit startup restoration', () => {
 
     const callOrder: string[] = [];
 
-    globalSearchInitOnLaunchMock.mockImplementation(async () => {
-      callOrder.push('globalSearch');
+    userStatsRunDeferredMaintenanceMock.mockImplementation(async () => {
+      callOrder.push('userStats');
     });
 
     const { useInit } = await import('@/composables/use-init');
@@ -681,10 +669,10 @@ describe('useInit startup restoration', () => {
     await drainBackgroundWork(backgroundTasksPromise);
     await backgroundTasksPromise;
 
-    expect(callOrder).toContain('globalSearch');
+    expect(callOrder).toContain('userStats');
   });
 
-  it('leaves background search, stats, terminals and changelog to the main window', async () => {
+  it('leaves stats, terminals and changelog to the main window', async () => {
     webviewLabel.value = 'quick-view';
 
     const { useInit } = await import('@/composables/use-init');
@@ -693,7 +681,6 @@ describe('useInit startup restoration', () => {
 
     expect(userSettingsInitMock).toHaveBeenCalled();
     expect(quickViewEnsureMainWindowDisplayedPathListenerMock).toHaveBeenCalled();
-    expect(globalSearchInitOnLaunchMock).not.toHaveBeenCalled();
     expect(userStatsRunDeferredMaintenanceMock).not.toHaveBeenCalled();
     expect(terminalsInitMock).not.toHaveBeenCalled();
     expect(checkAndShowChangelogMock).not.toHaveBeenCalled();

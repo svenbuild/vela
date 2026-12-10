@@ -99,15 +99,6 @@ vi.mock('@/stores/storage/user-paths', () => ({
   }),
 }));
 
-vi.mock('@/stores/runtime/global-search', async () => {
-  const { reactive } = await import('vue');
-  const globalSearchState = reactive({ isOpen: false });
-
-  return {
-    useGlobalSearchStore: () => globalSearchState,
-  };
-});
-
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
     userSettings: userSettingsMock,
@@ -115,7 +106,6 @@ vi.mock('@/stores/storage/user-settings', () => ({
 }));
 
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 
 describe('workspaces storage tabs and panes', () => {
   beforeEach(() => {
@@ -128,7 +118,6 @@ describe('workspaces storage tabs and panes', () => {
     toastCustomMock.mockReset();
     updateInfoPanelMock.mockReset();
     userSettingsMock.navigator.lastTabCloseBehavior = 'createDefaultTab';
-    useGlobalSearchStore().isOpen = false;
     userSettingsMock.navigator.defaultDirectory = {
       kind: 'userHome',
       customPath: '',
@@ -349,74 +338,6 @@ describe('workspaces storage tabs and panes', () => {
     workspacesStore.toggleSplitView();
 
     expect(workspacesStore.paneCount).toBe(2);
-  });
-
-  it('keeps the layout while global search is open', () => {
-    const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [createWorkspace([
-      [createTab('a', 'C:/A')],
-      [createTab('b', 'C:/B')],
-    ])];
-    useGlobalSearchStore().isOpen = true;
-
-    expect(workspacesStore.canSplitPane).toBe(false);
-    expect(workspacesStore.canClosePane).toBe(false);
-    expect(workspacesStore.splitPane('right', workspacesStore.panes[0].id)).toBe(false);
-    expect(workspacesStore.closePane(workspacesStore.panes[0].id)).toBe(false);
-    expect(workspacesStore.toggleSplitView()).toBe(false);
-    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
-
-    useGlobalSearchStore().isOpen = false;
-
-    expect(workspacesStore.closePane(workspacesStore.panes[0].id)).toBe(true);
-  });
-
-  it('keeps panes while global search is open when a tab is dragged to an edge or the last tab of a pane is closed', async () => {
-    const workspacesStore = useWorkspacesStore();
-    const lastTab = createTab('b', 'C:/B');
-    workspacesStore.workspaces = [createWorkspace([
-      [createTab('a', 'C:/A'), createTab('a2', 'C:/A2')],
-      [lastTab],
-    ])];
-    useGlobalSearchStore().isOpen = true;
-
-    expect(workspacesStore.moveTabToSplit('a2', workspacesStore.panes[0].id, 'right')).toBe(false);
-    await workspacesStore.closeTab(lastTab);
-    expect(getPaneTabIds(workspacesStore)).toEqual([['a', 'a2'], ['b']]);
-
-    await workspacesStore.closeTab(workspacesStore.panes[0].tabs[1]);
-    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
-  });
-
-  it('keeps all panes on "Close all tabs" while global search is open', async () => {
-    const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [createWorkspace([
-      [createTab('a', 'C:/A')],
-      [createTab('b', 'C:/B')],
-    ])];
-    useGlobalSearchStore().isOpen = true;
-
-    expect(workspacesStore.canCloseAllTabs).toBe(false);
-    await workspacesStore.closeAllTabs();
-    expect(getPaneTabIds(workspacesStore)).toEqual([['a'], ['b']]);
-
-    useGlobalSearchStore().isOpen = false;
-    expect(workspacesStore.canCloseAllTabs).toBe(true);
-  });
-
-  it('does not move the last tab of a pane to another pane while global search is open', () => {
-    const workspacesStore = useWorkspacesStore();
-    workspacesStore.workspaces = [createWorkspace([
-      [createTab('a', 'C:/A')],
-      [createTab('b', 'C:/B'), createTab('b2', 'C:/B2')],
-    ])];
-    const [leftPane, rightPane] = workspacesStore.panes;
-    useGlobalSearchStore().isOpen = true;
-
-    expect(workspacesStore.moveTab('a', rightPane.id, 0)).toBe(false);
-    expect(workspacesStore.moveTab('b2', rightPane.id, 0)).toBe(true);
-    expect(workspacesStore.moveTab('b2', leftPane.id, 1)).toBe(true);
-    expect(getPaneTabIds(workspacesStore)).toEqual([['a', 'b2'], ['b']]);
   });
 
   it('keeps the history of a tab when it moves and drops it when the tab is closed', async () => {

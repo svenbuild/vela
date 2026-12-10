@@ -74,16 +74,19 @@ function setup(query = '') {
   const root = ref('/docs');
   const text = ref(query);
   const enabled = ref(true);
+  const thisPc = ref(false);
   const scope = effectScope();
   const search = scope.run(() => useFolderSearch({
     root,
     query: text,
     enabled,
+    thisPc,
   }))!;
   return {
     root,
     text,
     enabled,
+    thisPc,
     scope,
     search,
   };
@@ -293,6 +296,41 @@ describe('useFolderSearch', () => {
     expect(search.results.value?.entries.map(entry => entry.name)).toEqual(['big', 'folder']);
   });
 
+  it('asks for This PC and starts again when it is switched', async () => {
+    const { text, thisPc } = setup();
+    await typeAndWait(text, 'hosts');
+    expect(startCalls()[0][1]).toMatchObject({ thisPc: false });
+
+    thisPc.value = true;
+    await nextTick();
+    vi.advanceTimersByTime(FOLDER_SEARCH_DELAY_MS);
+
+    expect(startCalls()).toHaveLength(2);
+    expect(startCalls()[1][1]).toMatchObject({
+      query: 'hosts',
+      thisPc: true,
+    });
+  });
+
+  it('keeps a This PC result that moves anywhere', async () => {
+    const { text, thisPc, search } = setup();
+    thisPc.value = true;
+    await typeAndWait(text, 'a');
+    channels[0].onmessage({
+      entries: [file('a1')],
+      scanned: 1,
+      done: true,
+    });
+
+    workspacesStore.lastMovedPaths = [{
+      from: '/docs/sub/a1',
+      to: '/elsewhere/a1',
+    }];
+    await nextTick();
+
+    expect(search.results.value?.entries.map(entry => entry.path)).toEqual(['/elsewhere/a1']);
+  });
+
   it('ends and clears the results when the toggle goes off or the text is cleared', async () => {
     const { text, enabled, search } = setup();
     await typeAndWait(text, 'rep');
@@ -311,5 +349,11 @@ describe('getFolderSearchResultFolder', () => {
     expect(getFolderSearchResultFolder('/docs', '/docs/a/b/report.pdf')).toBe('a/b');
     expect(getFolderSearchResultFolder('/docs', '/docs/report.pdf')).toBeUndefined();
     expect(getFolderSearchResultFolder('C:/', 'C:/Users/report.pdf')).toBe('Users');
+  });
+  it('shows the whole folder of a This PC result', () => {
+    expect(getFolderSearchResultFolder(null, '/etc/hosts')).toBe('/etc');
+    expect(getFolderSearchResultFolder(null, '/vmlinuz')).toBe('/');
+    expect(getFolderSearchResultFolder(null, 'C:/pagefile.sys')).toBe('C:/');
+    expect(getFolderSearchResultFolder(null, 'C:/Windows/notepad.exe')).toBe('C:/Windows');
   });
 });
