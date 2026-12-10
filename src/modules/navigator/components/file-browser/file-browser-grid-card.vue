@@ -17,7 +17,8 @@ import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import type { FileBrowserGridCardShape } from './utils/file-browser-view-modes';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { determineFileType } from '@/stores/runtime/quick-view';
+import { determineFileType, getFileExtension } from '@/stores/runtime/quick-view';
+import { CAD_THUMBNAIL_EXTENSIONS } from '@/constants';
 import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 import { resolveImageDisplaySrc } from '@/modules/navigator/utils/resolve-image-display-src';
 import { useDevicePixelPreviewSize } from '@/modules/navigator/composables/use-device-pixel-preview-size';
@@ -97,10 +98,12 @@ const videoThumbnail = computed(() => {
   return ctx.getVideoThumbnail(props.entry);
 });
 // PDFs and other files get thumbnails from the system thumbnailers on Linux; on Windows PDFs
-// get page 1 from the PDF engine built into Windows.
+// get page 1 from the PDF engine built into Windows. CAD files are drawn by Vela everywhere.
 const hasSystemThumbnail = computed(() => props.variant === 'other'
   && showsThumbnails.value
-  && (platformStore.isLinux || determineFileType(props.entry.path) === 'pdf'));
+  && (platformStore.isLinux
+    || determineFileType(props.entry.path) === 'pdf'
+    || CAD_THUMBNAIL_EXTENSIONS.includes(getFileExtension(props.entry.path))));
 const otherThumbnail = computed(() => {
   if (!hasSystemThumbnail.value || !isPreviewInLoadRange.value) {
     return undefined;

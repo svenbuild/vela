@@ -27,6 +27,11 @@ export const RAW_IMAGE_EXTENSIONS: readonly string[] = [
   'rw2', 'rwl', 'sr2', 'srf', 'srw',
 ];
 
+/** CAD files the backend draws a thumbnail for on every platform (`CAD_EXTENSIONS` in `cad_thumbnails`). */
+export const CAD_THUMBNAIL_EXTENSIONS: readonly string[] = [
+  'sldprt', 'sldasm', 'slddrw', 'dwg', 'dxf', 'stl', 'obj', '3mf', 'step', 'stp', 'iges', 'igs',
+];
+
 export const QUICK_VIEW_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'tiff', 'tif', 'avif', ...RAW_IMAGE_EXTENSIONS];
 export const QUICK_VIEW_VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'ogv', 'mov', 'avi', 'mkv', 'm4v', 'wmv', 'flv'];
 

@@ -6,6 +6,7 @@ mod app_dirs;
 mod app_updater;
 mod archive;
 mod background_sources;
+mod cad_thumbnails;
 mod clipboard_source;
 mod clipboard_watcher;
 mod copy_move_job;

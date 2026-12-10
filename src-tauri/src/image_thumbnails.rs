@@ -714,6 +714,7 @@ fn generate_image_thumbnail_file(
     #[cfg(target_os = "linux")]
     if image::ImageFormat::from_path(source_path).is_err()
         && !is_raw_image_path(source_path)
+        && !crate::cad_thumbnails::is_cad_path(source_path)
         && !crate::freedesktop_thumbnails::has_thumbnailer(source_path)
     {
         return Err("No thumbnail for this file type".to_string());
@@ -784,6 +785,10 @@ fn generate_image_thumbnail_file(
         decode_oriented_raw_image(source_path, decode_dimension)?
     } else if let Some(page) = render_pdf_thumbnail(source_path, decode_dimension) {
         page?
+    } else if let Some(model) =
+        crate::cad_thumbnails::render_thumbnail(source_path, decode_dimension)
+    {
+        fit_within(model?, decode_dimension)
     } else {
         let (source_width, source_height) = match image_dimensions(source_path) {
             Ok(dimensions) => dimensions,
