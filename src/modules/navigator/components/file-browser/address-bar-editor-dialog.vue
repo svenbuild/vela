@@ -1501,10 +1501,44 @@ defineExpose({
   pointer-events: none;
 }
 
+/* The path field stays where it is; the list below grows with its rows up to 86vh in total. */
 .vela-ui-command-dialog:has(.address-bar-editor__scroll-root) {
+  top: 7vh;
   width: 90vw;
   max-width: 860px;
-  height: 86vh;
+  transform: translate(-50%, 0);
+}
+
+.vela-ui-command-dialog[data-state="open"]:has(.address-bar-editor__scroll-root) {
+  animation-name: address-bar-editor-show;
+}
+
+.vela-ui-command-dialog[data-state="closed"]:has(.address-bar-editor__scroll-root) {
+  animation-name: address-bar-editor-hide;
+}
+
+@keyframes address-bar-editor-show {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.5vh) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes address-bar-editor-hide {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, 0.5vh) scale(0.98);
+  }
 }
 
 @media (width >= 900px) {
@@ -1514,19 +1548,22 @@ defineExpose({
 }
 
 .vela-ui-command-dialog:has(.address-bar-editor__scroll-root) .vela-ui-command-dialog__command {
+  height: auto;
   min-height: 0;
+  max-height: calc(86vh - 2 * var(--vela-border));
 }
 
 .address-bar-editor__scroll-root {
   display: flex;
   min-height: 0;
-  flex: 1;
+  flex: 0 1 auto;
   flex-direction: column;
 }
 
-.address-bar-editor__viewport {
-  height: 100%;
+.address-bar-editor__scroll-root .address-bar-editor__viewport {
+  height: auto;
   min-height: 0;
+  flex: 0 1 auto;
   overscroll-behavior: contain;
 }
 
