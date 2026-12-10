@@ -20,7 +20,7 @@ import { shouldUseImageThumbnail } from '@/modules/navigator/utils/resolve-image
 import type { DirEntry } from '@/types/dir-entry';
 import type { InfoPanelPreviewFileType } from '@/types/user-settings';
 
-export const INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS = 350;
+export const INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS = 150;
 
 export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry | null>) {
   const userSettingsStore = useUserSettingsStore();

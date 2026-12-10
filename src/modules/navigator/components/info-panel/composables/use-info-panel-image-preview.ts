@@ -11,7 +11,7 @@ import {
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { isImageFile as checkIsImage } from '@/modules/navigator/components/file-browser/utils';
 import { useDevicePixelPreviewSize } from '@/modules/navigator/composables/use-device-pixel-preview-size';
-import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
+import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
 import {
   resolveImageDisplaySrc,
   shouldUseImageThumbnail,
@@ -34,7 +34,8 @@ export function useInfoPanelImagePreview(
     otherPreviewReady?: MaybeRefOrGetter<boolean>;
   } = {},
 ) {
-  const { getImageThumbnail } = useNavigatorImageThumbnails();
+  // Its own queue: the file the user looks at must not wait for the grid tiles.
+  const { getImageThumbnail } = useImageThumbnails();
   const userSettingsStore = useUserSettingsStore();
 
   const isImageFile = computed(() => {
@@ -119,7 +120,7 @@ export function useInfoPanelImagePreview(
       return '';
     }
 
-    return getImageThumbnail(entry, imageThumbnailMaxDimension.value, true) ?? '';
+    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
   });
 
   const otherPreviewSrc = computed(() => {
@@ -129,7 +130,7 @@ export function useInfoPanelImagePreview(
       return '';
     }
 
-    return getImageThumbnail(entry, imageThumbnailMaxDimension.value, true) ?? '';
+    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
   });
 
   return {

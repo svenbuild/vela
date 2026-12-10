@@ -65,8 +65,8 @@ vi.mock('@/stores/storage/user-paths', () => ({
   }),
 }));
 
-vi.mock('@/modules/navigator/composables/use-navigator-image-thumbnails', () => ({
-  useNavigatorImageThumbnails: () => ({
+vi.mock('@/modules/navigator/components/file-browser/composables/use-image-thumbnails', () => ({
+  useImageThumbnails: () => ({
     getImageThumbnail: mockGetImageThumbnail,
     clearThumbnails: mockClearThumbnails,
   }),
@@ -192,7 +192,7 @@ describe('useInfoPanelImagePreview', () => {
     await nextTick();
 
     expect(preview.pdfPreviewSrc.value).toBe('asset://thumb');
-    expect(mockGetImageThumbnail).toHaveBeenCalledWith(pdfEntry, expect.any(Number), true);
+    expect(mockGetImageThumbnail).toHaveBeenCalledWith(pdfEntry, expect.any(Number));
   });
 
   it('shows the thumbnail of a CAD or Office file once the preview is ready', async () => {

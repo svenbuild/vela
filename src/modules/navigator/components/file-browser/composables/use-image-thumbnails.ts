@@ -10,9 +10,9 @@ import { FILE_EXTENSIONS } from '@/constants';
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
 // One job per core, keeping one core for the interface; at least 3, at most 6.
 const MAX_CONCURRENT_IMAGE_THUMBNAILS = Math.min(6, Math.max(3, (globalThis.navigator?.hardwareConcurrency ?? 4) - 1));
-// Other files (videos, PDFs) wait for slower system thumbnailers; they may use only one of
+// Other files (PDFs, CAD, Office, system thumbnailers) are slower; they may use only three of
 // the slots, and images go first.
-const MAX_CONCURRENT_OTHER_THUMBNAILS = 1;
+const MAX_CONCURRENT_OTHER_THUMBNAILS = 3;
 const UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS = new Set(['svg']);
 
 interface ImageThumbnailRequest {
@@ -21,7 +21,6 @@ interface ImageThumbnailRequest {
   maxDimension: number;
   thumbnailKey: string;
   isImage: boolean;
-  first: boolean;
 }
 
 export function normalizeImageThumbnailMaxDimension(maxDimension?: number): number {
@@ -72,9 +71,7 @@ export function useImageThumbnails() {
   function takeNextThumbnailRequest(): ImageThumbnailRequest | undefined {
     const imageIndex = thumbnailQueue.findIndex(request => request.isImage);
     const canStartOther = processingOtherThumbnails.size < MAX_CONCURRENT_OTHER_THUMBNAILS;
-    const front = thumbnailQueue[0];
-    const frontGoesFirst = front?.first && (front.isImage || canStartOther);
-    const nextIndex = frontGoesFirst ? 0 : (imageIndex >= 0 ? imageIndex : (canStartOther ? 0 : -1));
+    const nextIndex = imageIndex >= 0 ? imageIndex : (canStartOther ? 0 : -1);
 
     return nextIndex >= 0 ? thumbnailQueue.splice(nextIndex, 1)[0] : undefined;
   }
@@ -139,37 +136,22 @@ export function useImageThumbnails() {
     }
   }
 
-  function enqueueImageThumbnail(entry: DirEntry, maxDimension: number, thumbnailKey: string, first: boolean) {
-    const queuedIndex = thumbnailQueue.findIndex(request => request.thumbnailKey === thumbnailKey);
-
-    if (queuedIndex >= 0 && !first) {
+  function enqueueImageThumbnail(entry: DirEntry, maxDimension: number, thumbnailKey: string) {
+    if (thumbnailQueue.some(request => request.thumbnailKey === thumbnailKey)) {
       return;
     }
 
-    const [request] = queuedIndex >= 0
-      ? thumbnailQueue.splice(queuedIndex, 1)
-      : [{
-          entry,
-          generation: thumbnailGeneration,
-          maxDimension,
-          thumbnailKey,
-          isImage: isImageEntry(entry),
-          first,
-        }];
-
-    if (first) {
-      request.first = true;
-      thumbnailQueue.unshift(request);
-    }
-    else {
-      thumbnailQueue.push(request);
-    }
-
+    thumbnailQueue.push({
+      entry,
+      generation: thumbnailGeneration,
+      maxDimension,
+      thumbnailKey,
+      isImage: isImageEntry(entry),
+    });
     processNextThumbnail();
   }
 
-  /** `first`: the request goes ahead of the queue, for the one file the user looks at. */
-  function getImageThumbnail(entry: DirEntry, maxDimension?: number, first = false): string | undefined {
+  function getImageThumbnail(entry: DirEntry, maxDimension?: number): string | undefined {
     if (!canGenerateImageThumbnail(entry)) {
       return undefined;
     }
@@ -188,7 +170,7 @@ export function useImageThumbnails() {
       return undefined;
     }
 
-    enqueueImageThumbnail(entry, normalizedMaxDimension, thumbnailKey, first);
+    enqueueImageThumbnail(entry, normalizedMaxDimension, thumbnailKey);
 
     return undefined;
   }

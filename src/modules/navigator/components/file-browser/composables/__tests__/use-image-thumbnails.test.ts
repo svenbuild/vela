@@ -102,7 +102,7 @@ describe('useImageThumbnails', () => {
     mockInvoke.mockImplementation(() => new Promise(() => {}));
 
     const thumbnails = useImageThumbnails();
-    const others = ['a.pdf', 'b.pdf', 'c.pdf'].map(fileName => ({
+    const others = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf'].map(fileName => ({
       ...createImageEntry(fileName),
       ext: 'pdf',
     }));
@@ -115,46 +115,7 @@ describe('useImageThumbnails', () => {
       return (call[1] as { path: string }).path;
     });
 
-    expect(invokedPaths).toEqual([others[0].path, image.path]);
-  });
-
-  it('starts a request asked for first ahead of queued other files', async () => {
-    const running = createDeferred<string>();
-    mockInvoke.mockReturnValueOnce(running.promise).mockImplementation(() => new Promise(() => {}));
-
-    const thumbnails = useImageThumbnails();
-    const [slow, queued, selected] = ['a.dwg', 'b.dwg', 'c.dwg'].map(fileName => ({
-      ...createImageEntry(fileName),
-      ext: 'dwg',
-    }));
-
-    thumbnails.getImageThumbnail(slow);
-    thumbnails.getImageThumbnail(queued);
-    thumbnails.getImageThumbnail(selected, undefined, true);
-    running.resolve('/cache/a.png');
-    await flushThumbnailWork();
-
-    const invokedPaths = mockInvoke.mock.calls.map(call => (call[1] as { path: string }).path);
-    expect(invokedPaths).toEqual([slow.path, selected.path]);
-  });
-
-  it('starts a request asked for first ahead of queued images', async () => {
-    const running = createDeferred<string>();
-    mockInvoke.mockReturnValueOnce(running.promise).mockImplementation(() => new Promise(() => {}));
-    const thumbnails = useImageThumbnails();
-    const images = Array.from({ length: 8 }, (_, index) => createImageEntry(`photo-${index}.jpg`));
-    const selected = {
-      ...createImageEntry('part.dwg'),
-      ext: 'dwg',
-    };
-
-    images.forEach(entry => thumbnails.getImageThumbnail(entry));
-    mockInvoke.mockClear();
-    thumbnails.getImageThumbnail(selected, undefined, true);
-    running.resolve('/cache/photo-0.png');
-    await flushThumbnailWork();
-
-    expect((mockInvoke.mock.calls[0][1] as { path: string }).path).toBe(selected.path);
+    expect(invokedPaths).toEqual([others[0].path, others[1].path, others[2].path, image.path]);
   });
 
   it('ignores an active thumbnail result after cancellation', async () => {
