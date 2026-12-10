@@ -443,6 +443,16 @@ impl Step<'_> {
     fn edge(&self, id: u32) -> Option<Vec<Point>> {
         let edge = self.get(id)?;
         let args = edge.args();
+        if edge.name() == "POLY_LOOP" {
+            // A face of a faceted solid: its corner points, closed.
+            let corners: Vec<Point> = args
+                .get(1)?
+                .list()
+                .iter()
+                .filter_map(|point| self.triple(point))
+                .collect();
+            return Some(corners.iter().chain(corners.first()).copied().collect());
+        }
         let start = self.vertex(args.get(1)?)?;
         let end = self.vertex(args.get(2)?)?;
         let same_sense = !matches!(args.get(4), Some(Value::Word(word)) if word == ".F.");
@@ -466,7 +476,8 @@ impl Step<'_> {
         Some(shape.unwrap_or_else(|| vec![start, end]))
     }
 
-    /// The EDGE_CURVEs reachable from a solid, not looking into the face surfaces.
+    /// The EDGE_CURVEs (and POLY_LOOPs of faceted solids) reachable from a solid, not looking
+    /// into the face surfaces.
     fn edges_of(&self, item: u32) -> Vec<u32> {
         let mut edges = Vec::new();
         let mut seen = HashSet::new();
@@ -479,7 +490,7 @@ impl Step<'_> {
                 break;
             }
             match self.kind(id) {
-                "EDGE_CURVE" => {
+                "EDGE_CURVE" | "POLY_LOOP" => {
                     edges.push(id);
                     continue;
                 }
@@ -870,6 +881,33 @@ ENDSEC;";
         assert_eq!(
             (reversed[0], reversed[3]),
             ([2.0, 0.0, 0.0], [5.0, 0.0, 0.0])
+        );
+    }
+
+    #[test]
+    fn faceted_solids_draw_their_polygons() {
+        let text = "DATA;
+#1=CARTESIAN_POINT('',(0.,0.,0.));
+#2=CARTESIAN_POINT('',(1.,0.,0.));
+#3=CARTESIAN_POINT('',(0.,1.,0.));
+#4=POLY_LOOP('',(#1,#2,#3));
+#5=FACE_OUTER_BOUND('',#4,.T.);
+#6=FACE('',(#5));
+#7=CLOSED_SHELL('',(#6));
+#8=FACETED_BREP('',#7);
+#9=FACETED_BREP_SHAPE_REPRESENTATION('',(#8),#99);
+ENDSEC;";
+
+        let lines = read_step(text.as_bytes());
+
+        assert_eq!(
+            lines,
+            vec![vec![
+                [0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 0.0]
+            ]]
         );
     }
 }
