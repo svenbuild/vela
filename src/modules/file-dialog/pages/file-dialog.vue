@@ -231,6 +231,7 @@ const SHORTCUT_IDS = [
   'createNewFile',
   'createNewDirectory',
   'toggleFilter',
+  'searchSubfolders',
   'toggleAddressBar',
   'reloadCurrentDirectory',
   'escape',
@@ -263,6 +264,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('createNewFile', () => callPane(pane => pane.openNewItemDialog('file')));
   shortcutsStore.registerHandler('createNewDirectory', () => callPane(pane => pane.openNewItemDialog('directory')));
   shortcutsStore.registerHandler('toggleFilter', () => callPane(pane => pane.focusFilter()));
+  shortcutsStore.registerHandler('searchSubfolders', () => callPane(pane => pane.focusSubfolderSearch()));
   shortcutsStore.registerHandler('toggleAddressBar', () => callPane(pane => pane.openAddressBarEditor('path')));
   shortcutsStore.registerHandler('reloadCurrentDirectory', () => callPane(pane => pane.refresh()));
   shortcutsStore.registerHandler('escape', handleEscape);

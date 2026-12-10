@@ -72,6 +72,8 @@ export function useFileBrowserFilter(options: {
   /** The "Filter the list" typeahead setting: typing opens and edits this filter. */
   isTypeToFilter: () => boolean;
   typingPauseMs: () => number;
+  /** Esc goes here first; returns true when it used the key (a running subfolder search stops). */
+  onEscape?: () => boolean;
 }) {
   const filterQuery = ref('');
   // "Include subfolders" in the filter bar; the search behind it reads this flag.
@@ -111,6 +113,12 @@ export function useFileBrowserFilter(options: {
 
     shouldFocusFilterInput.value = true;
     isFilterOpen.value = true;
+  }
+
+  /** Ctrl+E and F3: the filter bar with "Include subfolders" on. */
+  function focusSubfolderSearch() {
+    focusFilter();
+    includeSubfolders.value = isFilterOpen.value;
   }
 
   function clearFilterInputFocusRequest() {
@@ -199,7 +207,11 @@ export function useFileBrowserFilter(options: {
     if (isOpen) {
       filterDismissalLayerId.value = options.dismissalLayerStore.registerLayer(
         'filter',
-        () => closeFilter(),
+        () => {
+          if (!options.onEscape?.()) {
+            closeFilter();
+          }
+        },
         100,
       );
     }
@@ -249,6 +261,7 @@ export function useFileBrowserFilter(options: {
     toggleFilter,
     openFilter,
     focusFilter,
+    focusSubfolderSearch,
     clearFilterInputFocusRequest,
     closeFilter,
   };

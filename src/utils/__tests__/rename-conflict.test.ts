@@ -5,7 +5,7 @@
 import {
   afterEach, describe, expect, it, vi,
 } from 'vitest';
-import { classifyRenameConflict, getRenameConflictError } from '@/utils/rename-conflict';
+import { classifyRenameConflict, getRenameConflictError, getSiblingNames } from '@/utils/rename-conflict';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
 describe('classifyRenameConflict', () => {
@@ -47,5 +47,26 @@ describe('getRenameConflictError', () => {
     expect(getRenameConflictError(['file.txt', 'Other.txt'], 'file.txt', 'other.txt', 'C:/Notes')).toBe(
       'A file or folder with the name \'other.txt\' already exists',
     );
+  });
+});
+
+describe('getSiblingNames', () => {
+  it('keeps only entries in the same folder, as in subfolder search results', () => {
+    const entries = [
+      {
+        name: 'report.txt',
+        path: '/docs/a/report.txt',
+      },
+      {
+        name: 'report.pdf',
+        path: '/docs/b/report.pdf',
+      },
+      {
+        name: 'notes.md',
+        path: '/docs/a/notes.md',
+      },
+    ];
+
+    expect(getSiblingNames(entries, '/docs/a/report.txt')).toEqual(['report.txt', 'notes.md']);
   });
 });

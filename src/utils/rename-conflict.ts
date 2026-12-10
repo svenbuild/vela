@@ -2,7 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { canonicalizePath } from '@/utils/normalize-path';
+import { canonicalizePath, getParentDirectory } from '@/utils/normalize-path';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
 
 export type RenameNameConflict = 'none' | 'case-only-source' | 'other-entry';
@@ -13,6 +14,17 @@ function namesMatch(left: string, right: string, foldCase: boolean): boolean {
   }
 
   return foldCase && left.toLowerCase() === right.toLowerCase();
+}
+
+/** Names of the listed entries in the folder of `path`; a subfolder search lists many folders. */
+export function getSiblingNames(entries: readonly {
+  name: string;
+  path: string;
+}[], path: string): string[] {
+  const parentPath = getParentDirectory(path);
+  return entries
+    .filter(entry => arePathsEquivalent(getParentDirectory(entry.path), parentPath))
+    .map(entry => entry.name);
 }
 
 export function classifyRenameConflict(

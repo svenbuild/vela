@@ -465,20 +465,20 @@ describe('shortcuts store', () => {
   it('keeps a user alternate chord that a new built-in default slot takes over', () => {
     userSettingsStoreMock.userSettings = reactive({
       shortcuts: {
-        toggleFilter: [null, {
+        searchSubfolders: [null, {
           ctrl: true,
           key: 'k',
         }],
       },
-      shortcutUserAlternateChordSlots: { toggleFilter: [1] },
+      shortcutUserAlternateChordSlots: { searchSubfolders: [1] },
     });
 
     const shortcutsStore = useShortcutsStore();
-    const filterRows = shortcutsStore.definitions.filter(definition => definition.id === 'toggleFilter');
+    const searchRows = shortcutsStore.definitions.filter(definition => definition.id === 'searchSubfolders');
 
-    expect(filterRows.map(definition => definition.bindingSlot)).toEqual([0, 1, 2]);
-    expect(shortcutsStore.getShortcutBindingLabel(filterRows[1])).toBe('Ctrl+K');
-    expect(shortcutsStore.getShortcutBindingLabel(filterRows[2])).toBe('F3');
+    expect(searchRows.map(definition => definition.bindingSlot)).toEqual([0, 1]);
+    expect(shortcutsStore.getShortcutBindingLabel(searchRows[0])).toBe('Ctrl+E');
+    expect(shortcutsStore.getShortcutBindingLabel(searchRows[1])).toBe('Ctrl+K');
   });
 
   it('reports commands for the palette by handler, page and selection, not by focus or dialogs', () => {

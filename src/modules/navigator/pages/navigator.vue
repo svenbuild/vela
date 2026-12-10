@@ -694,11 +694,11 @@ async function handleGlobalSearchOpenEntry(entry: DirEntry) {
 }
 
 function handleFilterShortcut() {
-  const pane = getActivePaneRef();
+  getActivePaneRef()?.focusFilter?.();
+}
 
-  if (pane) {
-    pane.focusFilter?.();
-  }
+function handleSubfolderSearchShortcut() {
+  getActivePaneRef()?.focusSubfolderSearch?.();
 }
 
 function openAddressBarEditor(mode: AddressBarEditorMode): boolean {
@@ -1234,6 +1234,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('toggleAddressBar', () => openAddressBarEditor('path'));
   shortcutsStore.registerHandler('openEntry', () => openAddressBarEditor('entry'));
   shortcutsStore.registerHandler('toggleFilter', handleFilterShortcut);
+  shortcutsStore.registerHandler('searchSubfolders', handleSubfolderSearchShortcut);
   shortcutsStore.registerHandler('reloadCurrentDirectory', handleReloadShortcut);
   shortcutsStore.registerHandler('createNewFile', event => handleCreateNewItemShortcut('file', event));
   shortcutsStore.registerHandler('createNewDirectory', event => handleCreateNewItemShortcut('directory', event));

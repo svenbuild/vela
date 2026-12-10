@@ -29,6 +29,7 @@ import {
   arePathsEquivalent,
   getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
+  removeNestedPaths,
 } from '@/utils/file-operation-paths';
 import {
   getTopLevelNameConflicts,
@@ -162,11 +163,23 @@ export function useCopyMoveWithConflicts() {
   }
 
   async function performCopyMoveWithConflicts(
-    sourcePaths: string[],
+    selectedPaths: string[],
     destinationPath: string,
     operation: CopyMoveOperationType,
   ): Promise<CopyMoveJobOutcome | null> {
+    // A subfolder search can list a folder and its contents; the folder brings them along.
+    const sourcePaths = removeNestedPaths(selectedPaths);
+
     if (sourcePaths.length === 0) {
+      return null;
+    }
+
+    // Results of several folders land side by side: two with one name would collide in the
+    // destination, so nothing starts.
+    const destinations = sourcePaths.map(path => joinPath(destinationPath, getPathDisplayName(path)));
+
+    if (destinations.some((destination, index) => destinations.slice(0, index).some(other => arePathsEquivalent(other, destination)))) {
+      toast.error(t('fileBrowser.archive.errors.sameNameSelected'));
       return null;
     }
 

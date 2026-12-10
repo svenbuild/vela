@@ -851,6 +851,7 @@
     "splitPaneDown": "Razdeli podokno navzdol",
     "closePane": "Zapri podokno",
     "focusUnfocusFilterField": "Fokusiraj / odstraniti fokus iz polja filtra",
+    "searchSubfolders": "Išči v podmapah",
     "focusUnfocusSettingsSearch": "Fokusiraj / odstraniti fokus iz iskanja nastavitev",
     "showHideGlobalSearch": "Pokaži / skrij globalno iskanje",
     "toggleSplitView": "Preklopi razdeljen pogled",
@@ -1243,6 +1244,14 @@
     "showingNOfItems": "{total} predmetov ({hidden} skritih)",
     "matchedNOfItems": "Ujemajo {matched} od {total} predmetov",
     "noMatchingItems": "Ni ujemajočih se predmetov",
+    "folderSearch": {
+      "results": "{count} zadetkov | {count} zadetek | {count} zadetki | {count} zadetkov",
+      "moreResults": "Več kot {count} zadetkov",
+      "searching": "iskanje, preverjenih {count}",
+      "stopped": "iskanje ustavljeno",
+      "loadMore": "Naloži več",
+      "stop": "Ustavi iskanje"
+    },
     "directoryIsEmpty": "Ta mapa je prazna",
     "directoryIsEmptyDescription": "V tej mapi ni datotek ali map",
     "directoryAccessErrorTitle": "Te mape ni mogoče odpreti",
@@ -1330,7 +1339,8 @@
         "encrypted": "Ta arhiv je šifriran. Uporabite Razširi, da ga razpakirate z geslom.",
         "readOnly": "Tega arhiva ni mogoče spremeniti.",
         "moveInexact": "Izbor vsebuje povezave ali posebne datoteke, ki jih ni mogoče premakniti iz arhiva. Elementi so bili kopirani, arhiv ostaja nespremenjen.",
-        "renameChain": "V arhivu novo ime ne sme biti staro ime drugega izbranega elementa. Nič ni bilo preimenovano."
+        "renameChain": "V arhivu novo ime ne sme biti staro ime drugega izbranega elementa. Nič ni bilo preimenovano.",
+        "sameNameSelected": "Dva izbrana elementa imata enako ime in bi pristala v isti mapi. Nič ni bilo spremenjeno."
       },
       "optionsDialog": {
         "title": "Možnosti razširjanja arhiva",
@@ -1654,7 +1664,8 @@
     "problems": {
       "invalid": "Neveljavno ime",
       "duplicate": "Uporabljeno dvakrat",
-      "exists": "Ime je že zasedeno"
+      "exists": "Ime je že zasedeno",
+      "nested": "V drugi preimenovani mapi"
     },
     "problemCount": "{n} težav | {n} težava | {n} težavi | {n} težav",
     "moreRows": "Še {n} elementov ni prikazanih | Še {n} element ni prikazan | Še {n} elementa nista prikazana | Še {n} elementov ni prikazanih",

@@ -16,11 +16,13 @@ withDefaults(defineProps<{
   canGoForward: boolean;
   canGoUp: boolean;
   isLoading: boolean;
+  isSearching?: boolean;
   isFilterOpen: boolean;
   isSplitView?: boolean;
   folderActionsPath?: string;
 }>(), {
   isSplitView: false,
+  isSearching: false,
   folderActionsPath: undefined,
 });
 
@@ -32,6 +34,7 @@ const emit = defineEmits<{
   (event: 'goUp'): void;
   (event: 'goHome'): void;
   (event: 'refresh'): void;
+  (event: 'stopSearch'): void;
   (event: 'submitPath'): void;
   (event: 'navigateTo', path: string): void;
   (event: 'openFile', path: string): void;
@@ -57,11 +60,13 @@ function handleAddressBarNavigate(path: string) {
         :can-go-forward="canGoForward"
         :can-go-up="canGoUp"
         :is-loading="isLoading"
+        :is-searching="isSearching"
         @go-back="emit('goBack')"
         @go-forward="emit('goForward')"
         @go-up="emit('goUp')"
         @go-home="emit('goHome')"
         @refresh="emit('refresh')"
+        @stop-search="emit('stopSearch')"
         @create-new-directory="emit('createNewDirectory')"
         @create-new-file="emit('createNewFile')"
       />

@@ -851,6 +851,7 @@
     "splitPaneDown": "פיצול חלונית למטה",
     "closePane": "סגירת חלונית",
     "focusUnfocusFilterField": "מקד / בטל מיקוד של שדה הסינון",
+    "searchSubfolders": "חיפוש בתיקיות משנה",
     "focusUnfocusSettingsSearch": "מקד / בטל מיקוד של חיפוש ההגדרות",
     "showHideGlobalSearch": "הצג / הסתר חיפוש גלובלי",
     "toggleCommandPalette": "פתח / סגור את לוח הפקודות",
@@ -1245,6 +1246,14 @@
     "showingNOfItems": "{total} פריטים ({hidden} מוסתרים)",
     "matchedNOfItems": "הותאמו {matched} מתוך {total} פריטים",
     "noMatchingItems": "אין פריטים תואמים",
+    "folderSearch": {
+      "results": "{count} תוצאות | תוצאה אחת | {count} תוצאות | {count} תוצאות",
+      "moreResults": "יותר מ-{count} תוצאות",
+      "searching": "מחפש, {count} נבדקו",
+      "stopped": "החיפוש הופסק",
+      "loadMore": "טען עוד",
+      "stop": "עצור חיפוש"
+    },
     "directoryIsEmpty": "תיקייה זו ריקה",
     "directoryIsEmptyDescription": "אין קבצים או תיקיות בתיקייה זו",
     "directoryAccessErrorTitle": "לא ניתן לפתוח תיקייה זו",
@@ -1332,7 +1341,8 @@
         "encrypted": "הארכיון הזה מוצפן. השתמשו ב\"חילוץ\" כדי לפתוח אותו עם הסיסמה.",
         "readOnly": "לא ניתן לשנות את הארכיון הזה.",
         "moveInexact": "הבחירה מכילה קישורים או קבצים מיוחדים שלא ניתן להעביר אל מחוץ לארכיון. הפריטים הועתקו והארכיון נשאר ללא שינוי.",
-        "renameChain": "בתוך ארכיון, שם חדש אינו יכול להיות השם הישן של פריט נבחר אחר. דבר לא שונה."
+        "renameChain": "בתוך ארכיון, שם חדש אינו יכול להיות השם הישן של פריט נבחר אחר. דבר לא שונה.",
+        "sameNameSelected": "לשני פריטים שנבחרו יש אותו שם והם היו מגיעים לאותה תיקייה. לא בוצע שינוי."
       },
       "optionsDialog": {
         "title": "אפשרויות חילוץ ארכיון",
@@ -1654,7 +1664,8 @@
     "problems": {
       "invalid": "שם לא חוקי",
       "duplicate": "בשימוש פעמיים",
-      "exists": "השם כבר תפוס"
+      "exists": "השם כבר תפוס",
+      "nested": "בתוך תיקייה אחרת שמשנים את שמה"
     },
     "problemCount": "{n} בעיה | {n} בעיות",
     "moreRows": "עוד פריט {n} לא מוצג | עוד {n} פריטים לא מוצגים",

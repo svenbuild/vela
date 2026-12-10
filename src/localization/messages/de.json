@@ -820,6 +820,7 @@
     "copyToOtherPane": "Auswahl in den anderen Bereich kopieren",
     "moveToOtherPane": "Auswahl in den anderen Bereich verschieben",
     "focusUnfocusFilterField": "Fokus-/Unfokus-Filterfeld",
+    "searchSubfolders": "In Unterordnern suchen",
     "focusUnfocusSettingsSearch": "Einstellungssuche fokussieren/entfokussieren",
     "showHideGlobalSearch": "Globale Suche ein-/ausblenden",
     "toggleSplitView": "Geteilte Ansicht ein-/ausblenden",
@@ -1211,6 +1212,14 @@
     "showingNOfItems": "{total} Elemente ({hidden} ausgeblendet)",
     "matchedNOfItems": "Übereinstimmung mit {matched} von {total} Elementen",
     "noMatchingItems": "Keine übereinstimmenden Elemente",
+    "folderSearch": {
+      "results": "{count} Treffer | {count} Treffer | {count} Treffer | {count} Treffer",
+      "moreResults": "Mehr als {count} Treffer",
+      "searching": "sucht, {count} geprüft",
+      "stopped": "Suche gestoppt",
+      "loadMore": "Mehr laden",
+      "stop": "Suche stoppen"
+    },
     "directoryIsEmpty": "Dieses Verzeichnis ist leer",
     "directoryIsEmptyDescription": "Es gibt keine Dateien oder Ordner in diesem Verzeichnis",
     "directoryAccessErrorTitle": "Dieser Ordner kann nicht geöffnet werden",
@@ -1298,7 +1307,8 @@
         "encrypted": "Dieses Archiv ist verschlüsselt. Mit „Entpacken“ und dem Passwort lässt es sich entpacken.",
         "readOnly": "Dieses Archiv kann nicht geändert werden.",
         "moveInexact": "Die Auswahl enthält Verknüpfungen oder Spezialdateien, die sich nicht aus einem Archiv verschieben lassen. Die Elemente wurden kopiert, das Archiv bleibt unverändert.",
-        "renameChain": "In einem Archiv darf ein neuer Name nicht der alte Name eines anderen ausgewählten Elements sein. Es wurde nichts umbenannt."
+        "renameChain": "In einem Archiv darf ein neuer Name nicht der alte Name eines anderen ausgewählten Elements sein. Es wurde nichts umbenannt.",
+        "sameNameSelected": "Zwei ausgewählte Elemente haben denselben Namen und würden im selben Ordner landen. Es wurde nichts geändert."
       },
       "optionsDialog": {
         "title": "Archiv-Entpackoptionen",
@@ -1654,7 +1664,8 @@
     "problems": {
       "invalid": "Kein gültiger Name",
       "duplicate": "Doppelt vergeben",
-      "exists": "Name bereits vergeben"
+      "exists": "Name bereits vergeben",
+      "nested": "Liegt in einem anderen umbenannten Ordner"
     },
     "problemCount": "{n} Problem | {n} Probleme",
     "moreRows": "{n} weiteres Element nicht gezeigt | {n} weitere Elemente nicht gezeigt",

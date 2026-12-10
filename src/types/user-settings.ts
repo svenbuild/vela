@@ -120,6 +120,7 @@ export type ShortcutId
     | 'navigatePageForward'
     | 'leaveSettings'
     | 'toggleFilter'
+    | 'searchSubfolders'
     | 'toggleSettingsSearch'
     | 'toggleCommandPalette'
     | 'toggleAddressBar'

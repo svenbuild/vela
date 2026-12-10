@@ -7,9 +7,10 @@
 //! An archive inside an archive is unpacked into the session folder and read from there.
 //! Every entry is read with the same plan (names, limits) as an extraction.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -493,6 +494,31 @@ pub fn folder_totals(path: &str) -> Result<Option<FolderTotals>, String> {
     Ok(Some(totals))
 }
 
+/// Visits everything below the archive folder `path`, level by level, until `cancel_flag`
+/// is set. Returns `false` when `path` is not inside an archive.
+pub fn walk_folder(
+    path: &str,
+    cancel_flag: &AtomicBool,
+    mut visit: impl FnMut(DirEntry),
+) -> Result<bool, String> {
+    let Some(location) = locate(path, true)? else {
+        return Ok(false);
+    };
+    let mut folders = VecDeque::from([location.inner.clone()]);
+    while let Some(folder) = folders.pop_front() {
+        for entry in location.index.children(&folder) {
+            if cancel_flag.load(Ordering::SeqCst) {
+                return Ok(true);
+            }
+            if entry.is_dir {
+                folders.push_back(entry.path.clone());
+            }
+            visit(location.to_dir_entry(entry));
+        }
+    }
+    Ok(true)
+}
+
 /// The archive and selection of `paths`, which must all be in the same archive folder.
 pub fn locate_selection(paths: &[String]) -> Result<(Location, EntrySelection), String> {
     let mut first: Option<Location> = None;
@@ -519,8 +545,62 @@ pub fn locate_selection(paths: &[String]) -> Result<(Location, EntrySelection), 
     Ok((location, EntrySelection { parent, items }))
 }
 
+/// The selected paths without those inside another selected folder: a subfolder search can
+/// list a folder and its own contents, and the folder already brings them along.
+fn top_level(paths: &[String]) -> Vec<&String> {
+    paths
+        .iter()
+        .filter(|path| {
+            !paths
+                .iter()
+                .any(|other| Path::new(path.as_str()).starts_with(other) && other != *path)
+        })
+        .collect()
+}
+
+/// Splits the top-level `paths` into groups that share a folder, in their first order. A
+/// subfolder search can select entries of several archive folders; each action runs once per
+/// folder.
+pub fn group_by_folder(paths: &[String]) -> Vec<Vec<String>> {
+    let mut groups: Vec<(Option<&Path>, Vec<String>)> = Vec::new();
+    for path in top_level(paths) {
+        let parent = Path::new(path).parent();
+        match groups.iter_mut().find(|(folder, _)| *folder == parent) {
+            Some((_, group)) => group.push(path.clone()),
+            None => groups.push((parent, vec![path.clone()])),
+        }
+    }
+    groups.into_iter().map(|(_, group)| group).collect()
+}
+
+/// Entries of several folders land side by side in one destination, so two of them must not
+/// share a name. Checked before anything is written, so a move never stops half done.
+pub fn ensure_unique_names(paths: &[String]) -> Result<(), String> {
+    let mut names = std::collections::HashSet::new();
+    for path in top_level(paths) {
+        let name = Path::new(path).file_name().unwrap_or_default();
+        if !names.insert(name) {
+            return Err(super::jobs::ARCHIVE_ERROR_SAME_NAME_SELECTED.to_string());
+        }
+    }
+    Ok(())
+}
+
 /// Unpacks the entries at `paths` into `destination` like an extraction.
 pub fn extract_entries(
+    paths: &[String],
+    destination: &Path,
+    conflict_resolutions: Option<&ConflictResolutions>,
+    sink: &ProgressSink,
+) -> Result<(), String> {
+    ensure_unique_names(paths)?;
+    for group in group_by_folder(paths) {
+        extract_folder_entries(&group, destination, conflict_resolutions, sink)?;
+    }
+    Ok(())
+}
+
+fn extract_folder_entries(
     paths: &[String],
     destination: &Path,
     conflict_resolutions: Option<&ConflictResolutions>,
@@ -544,6 +624,19 @@ pub fn extract_entries(
 }
 
 pub fn list_entry_conflicts(
+    paths: &[String],
+    destination: &Path,
+    sink: &ProgressSink,
+) -> Result<Vec<ConflictItem>, String> {
+    ensure_unique_names(paths)?;
+    let mut conflicts = Vec::new();
+    for group in group_by_folder(paths) {
+        conflicts.extend(list_folder_entry_conflicts(&group, destination, sink)?);
+    }
+    Ok(conflicts)
+}
+
+fn list_folder_entry_conflicts(
     paths: &[String],
     destination: &Path,
     sink: &ProgressSink,
@@ -744,6 +837,23 @@ pub(crate) mod tests {
             .unwrap()
             .unwrap();
         assert!(note.is_file);
+    }
+
+    #[test]
+    fn grouping_drops_entries_inside_a_selected_folder() {
+        let paths = [
+            "/a.zip/x",
+            "/a.zip/x/report.txt",
+            "/a.zip/y/report.txt",
+            "/a.zip/xy",
+        ]
+        .map(String::from);
+
+        assert_eq!(
+            group_by_folder(&paths),
+            [vec!["/a.zip/x", "/a.zip/xy"], vec!["/a.zip/y/report.txt"]]
+        );
+        assert!(ensure_unique_names(&paths).is_ok());
     }
 
     #[test]

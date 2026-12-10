@@ -121,10 +121,9 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
-    id: 'toggleFilter',
-    bindingSlot: 1,
-    alternateChordRow: true,
-    labelKey: 'shortcuts.focusUnfocusFilterField',
+    id: 'searchSubfolders',
+    bindingSlot: 0,
+    labelKey: 'shortcuts.searchSubfolders',
     defaultKeys: {
       ctrl: true,
       key: 'e',
@@ -136,10 +135,10 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
-    id: 'toggleFilter',
-    bindingSlot: 2,
+    id: 'searchSubfolders',
+    bindingSlot: 1,
     alternateChordRow: true,
-    labelKey: 'shortcuts.focusUnfocusFilterField',
+    labelKey: 'shortcuts.searchSubfolders',
     defaultKeys: {
       key: 'F3',
     },

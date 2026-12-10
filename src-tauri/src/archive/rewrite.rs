@@ -14,7 +14,10 @@ use std::sync::Mutex;
 
 use crate::utils::{normalize_path, unique_path_where};
 
-use super::browse::{extract_entries, index_of, locate, locate_selection, ArchiveIndex, Location};
+use super::browse::{
+    ensure_unique_names, extract_entries, group_by_folder, index_of, locate, locate_selection,
+    ArchiveIndex, Location,
+};
 use super::compress::{
     build_named_entries, sevenz_writer, tar_builder, write_entries, ArchiveBuilder,
 };
@@ -341,15 +344,19 @@ fn add_sources(
     Ok((location, added))
 }
 
-/// Removes entries of one archive folder. Returns the folder.
+/// Removes entries, once per archive folder. Returns the folder of the first entry.
 pub fn delete(paths: &[String], sink: &ProgressSink) -> Result<String, String> {
-    let (location, selection) = locate_selection(paths)?;
-    rewrite(&location, &Edit::Delete(selection.items), sink)?;
-    Ok(location.path_of(&selection.parent))
+    let mut first_folder = None;
+    for group in group_by_folder(paths) {
+        let (location, selection) = locate_selection(&group)?;
+        rewrite(&location, &Edit::Delete(selection.items), sink)?;
+        first_folder.get_or_insert(location.path_of(&selection.parent));
+    }
+    first_folder.ok_or_else(|| "No items selected".to_string())
 }
 
-/// Extracts entries of one archive folder into `destination`, then removes them from the
-/// archive when `remove` is set (no item was skipped). The removal fails when the archive
+/// Extracts entries into `destination`, then removes them from the archive when `remove` is
+/// set (no item was skipped), once per archive folder. The removal fails when the archive
 /// changed after the extraction. Returns the destination.
 pub fn move_out(
     paths: &[String],
@@ -358,6 +365,20 @@ pub fn move_out(
     remove: bool,
     sink: &ProgressSink,
 ) -> Result<String, String> {
+    ensure_unique_names(paths)?;
+    for group in group_by_folder(paths) {
+        move_folder_out(&group, destination, conflict_resolutions, remove, sink)?;
+    }
+    Ok(normalize_path(&destination.to_string_lossy()))
+}
+
+fn move_folder_out(
+    paths: &[String],
+    destination: &Path,
+    conflict_resolutions: Option<&ConflictResolutions>,
+    remove: bool,
+    sink: &ProgressSink,
+) -> Result<(), String> {
     let (location, selection) = locate_selection(paths)?;
     let version = version_of(&location.file)?;
     extract_entries(paths, destination, conflict_resolutions, sink)?;
@@ -368,7 +389,7 @@ pub fn move_out(
         };
         rewrite(&location, &edit, sink)?;
     }
-    Ok(normalize_path(&destination.to_string_lossy()))
+    Ok(())
 }
 
 /// Gives the entry at `path` the name `new_name`. Returns its new path.
@@ -889,6 +910,72 @@ mod tests {
             .unwrap()
             .get(Path::new("a.txt"))
             .is_none());
+    }
+
+    #[test]
+    fn entries_of_several_archive_folders_move_out_and_delete_together() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        super::super::browse::tests::write_zip(
+            &archive,
+            &[
+                ("x/report.txt", b"1"),
+                ("y/report.pdf", b"2"),
+                ("x/keep.txt", b"k"),
+                ("y/gone.txt", b"g"),
+                ("z/gone.txt", b"g"),
+            ],
+        );
+        let inner = |name: &str| format!("{}/{}", normalize_path(&archive.to_string_lossy()), name);
+        let dest = temp.path().join("dest");
+        fs::create_dir(&dest).unwrap();
+
+        move_out(
+            &[inner("x/report.txt"), inner("y/report.pdf")],
+            &dest,
+            None,
+            true,
+            &sink(),
+        )
+        .unwrap();
+        delete(&[inner("y/gone.txt"), inner("z/gone.txt")], &sink()).unwrap();
+
+        assert_eq!(fs::read(dest.join("report.txt")).unwrap(), b"1");
+        assert_eq!(fs::read(dest.join("report.pdf")).unwrap(), b"2");
+        let files: Vec<String> = contents(&archive)
+            .into_iter()
+            .filter(|(name, _)| !name.ends_with('/'))
+            .map(|(name, _)| name)
+            .collect();
+        assert_eq!(files, ["x/keep.txt"]);
+    }
+
+    #[test]
+    fn moving_out_two_entries_with_the_same_name_changes_nothing() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        super::super::browse::tests::write_zip(
+            &archive,
+            &[("x/report.txt", b"1"), ("y/report.txt", b"2")],
+        );
+        let inner = |name: &str| format!("{}/{}", normalize_path(&archive.to_string_lossy()), name);
+        let dest = temp.path().join("dest");
+        fs::create_dir(&dest).unwrap();
+
+        let result = move_out(
+            &[inner("x/report.txt"), inner("y/report.txt")],
+            &dest,
+            None,
+            true,
+            &sink(),
+        );
+
+        assert_eq!(
+            result.unwrap_err(),
+            super::super::jobs::ARCHIVE_ERROR_SAME_NAME_SELECTED
+        );
+        assert!(!dest.join("report.txt").exists());
+        assert_eq!(contents(&archive).len(), 4);
     }
 
     #[test]

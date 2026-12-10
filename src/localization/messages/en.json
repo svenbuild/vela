@@ -861,6 +861,7 @@
     "copyToOtherPane": "Copy selection to the other pane",
     "moveToOtherPane": "Move selection to the other pane",
     "focusUnfocusFilterField": "Focus / unfocus filter field",
+    "searchSubfolders": "Search in subfolders",
     "focusUnfocusSettingsSearch": "Focus / unfocus settings search",
     "showHideGlobalSearch": "Show / hide global search",
     "toggleCommandPalette": "Open / close command palette",
@@ -1254,6 +1255,14 @@
     "showingNOfItems": "{total} items ({hidden} hidden)",
     "matchedNOfItems": "Matched {matched} of {total} items",
     "noMatchingItems": "No matching items",
+    "folderSearch": {
+      "results": "{count} results | {count} result | {count} results | {count} results",
+      "moreResults": "More than {count} results",
+      "searching": "searching, {count} checked",
+      "stopped": "search stopped",
+      "loadMore": "Load more",
+      "stop": "Stop search"
+    },
     "directoryIsEmpty": "This directory is empty",
     "directoryIsEmptyDescription": "There are no files or folders in this directory",
     "directoryAccessErrorTitle": "This folder can't be opened",
@@ -1387,7 +1396,8 @@
         "encrypted": "This archive is encrypted. Use Extract to unpack it with its password.",
         "readOnly": "This archive cannot be changed.",
         "moveInexact": "The selection holds links or special files, which cannot be moved out of an archive. The items were copied and the archive stays unchanged.",
-        "renameChain": "Inside an archive, a new name cannot be the old name of another selected item. Nothing was renamed."
+        "renameChain": "Inside an archive, a new name cannot be the old name of another selected item. Nothing was renamed.",
+        "sameNameSelected": "Two selected items have the same name and would land in the same folder. Nothing was changed."
       },
       "updating": "Updating archive",
       "copyingOut": "Copying from archive",
@@ -1663,7 +1673,8 @@
     "problems": {
       "invalid": "Not a valid name",
       "duplicate": "Used twice",
-      "exists": "Name already taken"
+      "exists": "Name already taken",
+      "nested": "Inside another renamed folder"
     },
     "problemCount": "{n} problem | {n} problems",
     "moreRows": "{n} more item not shown | {n} more items not shown",

@@ -818,6 +818,7 @@
     "splitPaneDown": "向下拆分窗格",
     "closePane": "关闭窗格",
     "focusUnfocusFilterField": "聚焦/不聚焦过滤字段",
+    "searchSubfolders": "在子文件夹中搜索",
     "focusUnfocusSettingsSearch": "聚焦/取消聚焦设置搜索",
     "showHideGlobalSearch": "显示/隐藏全局搜索",
     "toggleSplitView": "切换分屏视图",
@@ -1209,6 +1210,14 @@
     "showingNOfItems": "{total} 个项目（隐藏 {hidden} 个）",
     "matchedNOfItems": "匹配了 {matched} 个项目，共 {total} 个项目",
     "noMatchingItems": "没有匹配的项目",
+    "folderSearch": {
+      "results": "{count} 个结果",
+      "moreResults": "超过 {count} 个结果",
+      "searching": "正在搜索，已检查 {count} 项",
+      "stopped": "搜索已停止",
+      "loadMore": "加载更多",
+      "stop": "停止搜索"
+    },
     "directoryIsEmpty": "此目录为空",
     "directoryIsEmptyDescription": "此目录中没有文件或文件夹",
     "directoryAccessErrorTitle": "无法打开此文件夹",
@@ -1296,7 +1305,8 @@
         "encrypted": "此压缩包已加密。请使用“解压”并输入密码来解压。",
         "readOnly": "无法更改此压缩包。",
         "moveInexact": "所选内容包含链接或特殊文件，无法从压缩包中移出。这些项目已被复制，压缩包保持不变。",
-        "renameChain": "在压缩包中，新名称不能是另一个所选项目的旧名称。未重命名任何项目。"
+        "renameChain": "在压缩包中，新名称不能是另一个所选项目的旧名称。未重命名任何项目。",
+        "sameNameSelected": "两个选中的项目名称相同，会放到同一个文件夹中。未做任何更改。"
       },
       "optionsDialog": {
         "title": "压缩包解压选项",
@@ -1654,7 +1664,8 @@
     "problems": {
       "invalid": "名称无效",
       "duplicate": "重复使用",
-      "exists": "名称已被占用"
+      "exists": "名称已被占用",
+      "nested": "位于另一个要重命名的文件夹中"
     },
     "problemCount": "{n} 个问题 | {n} 个问题",
     "moreRows": "另有 {n} 个项目未显示 | 另有 {n} 个项目未显示",

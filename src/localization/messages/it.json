@@ -818,6 +818,7 @@
     "splitPaneDown": "Dividi riquadro in basso",
     "closePane": "Chiudi riquadro",
     "focusUnfocusFilterField": "Campo filtro focalizzato / non focalizzato",
+    "searchSubfolders": "Cerca nelle sottocartelle",
     "focusUnfocusSettingsSearch": "Focalizza / non focalizza ricerca impostazioni",
     "showHideGlobalSearch": "Mostra / nascondi la ricerca globale",
     "toggleSplitView": "Mostra / nascondi vista divisa",
@@ -1209,6 +1210,14 @@
     "showingNOfItems": "{total} elementi ({hidden} nascosti)",
     "matchedNOfItems": "Corrispondente a {matched} su {total} elementi",
     "noMatchingItems": "Nessun elemento corrispondente",
+    "folderSearch": {
+      "results": "{count} risultati | {count} risultato | {count} risultati | {count} risultati",
+      "moreResults": "Più di {count} risultati",
+      "searching": "ricerca, {count} controllati",
+      "stopped": "ricerca interrotta",
+      "loadMore": "Carica altri",
+      "stop": "Interrompi ricerca"
+    },
     "directoryIsEmpty": "Questa directory è vuota",
     "directoryIsEmptyDescription": "Non ci sono file o cartelle in questa directory",
     "directoryAccessErrorTitle": "Impossibile aprire questa cartella",
@@ -1296,7 +1305,8 @@
         "encrypted": "Questo archivio è cifrato. Usa Estrai per decomprimerlo con la sua password.",
         "readOnly": "Questo archivio non può essere modificato.",
         "moveInexact": "La selezione contiene collegamenti o file speciali, che non si possono spostare fuori da un archivio. Gli elementi sono stati copiati e l'archivio resta invariato.",
-        "renameChain": "All'interno di un archivio, un nuovo nome non può essere il vecchio nome di un altro elemento selezionato. Non è stato rinominato nulla."
+        "renameChain": "All'interno di un archivio, un nuovo nome non può essere il vecchio nome di un altro elemento selezionato. Non è stato rinominato nulla.",
+        "sameNameSelected": "Due elementi selezionati hanno lo stesso nome e finirebbero nella stessa cartella. Non è stato modificato nulla."
       },
       "optionsDialog": {
         "title": "Opzioni di estrazione archivio",
@@ -1654,7 +1664,8 @@
     "problems": {
       "invalid": "Nome non valido",
       "duplicate": "Usato due volte",
-      "exists": "Nome già in uso"
+      "exists": "Nome già in uso",
+      "nested": "Dentro un'altra cartella rinominata"
     },
     "problemCount": "{n} problema | {n} problemi",
     "moreRows": "{n} altro elemento non mostrato | altri {n} elementi non mostrati",

@@ -818,6 +818,7 @@
     "splitPaneDown": "Chia ngăn xuống dưới",
     "closePane": "Đóng ngăn",
     "focusUnfocusFilterField": "Trường bộ lọc lấy nét/không lấy nét",
+    "searchSubfolders": "Tìm trong thư mục con",
     "focusUnfocusSettingsSearch": "Lấy nét / không lấy nét tìm kiếm cài đặt",
     "showHideGlobalSearch": "Hiển thị / ẩn tìm kiếm toàn cầu",
     "toggleSplitView": "Bật / tắt chế độ chia màn hình",
@@ -1209,6 +1210,14 @@
     "showingNOfItems": "{total} mục ({hidden} ẩn)",
     "matchedNOfItems": "Đã khớp {matched} của {total} mục",
     "noMatchingItems": "Không có mục phù hợp",
+    "folderSearch": {
+      "results": "{count} kết quả",
+      "moreResults": "Hơn {count} kết quả",
+      "searching": "đang tìm, đã kiểm tra {count}",
+      "stopped": "đã dừng tìm kiếm",
+      "loadMore": "Tải thêm",
+      "stop": "Dừng tìm kiếm"
+    },
     "directoryIsEmpty": "Thư mục này trống",
     "directoryIsEmptyDescription": "Không có tệp hoặc thư mục nào trong thư mục này",
     "directoryAccessErrorTitle": "Không thể mở thư mục này",
@@ -1296,7 +1305,8 @@
         "encrypted": "Tệp nén này được mã hóa. Dùng Giải nén để mở bằng mật khẩu của nó.",
         "readOnly": "Không thể thay đổi tệp nén này.",
         "moveInexact": "Lựa chọn có liên kết hoặc tệp đặc biệt, không thể di chuyển ra khỏi kho lưu trữ. Các mục đã được sao chép và kho lưu trữ không thay đổi.",
-        "renameChain": "Trong tệp nén, tên mới không được trùng với tên cũ của một mục đã chọn khác. Không có gì được đổi tên."
+        "renameChain": "Trong tệp nén, tên mới không được trùng với tên cũ của một mục đã chọn khác. Không có gì được đổi tên.",
+        "sameNameSelected": "Hai mục đã chọn có cùng tên và sẽ nằm trong cùng một thư mục. Không có gì thay đổi."
       },
       "optionsDialog": {
         "title": "Tùy chọn giải nén tệp nén",
@@ -1654,7 +1664,8 @@
     "problems": {
       "invalid": "Tên không hợp lệ",
       "duplicate": "Bị dùng hai lần",
-      "exists": "Tên đã được dùng"
+      "exists": "Tên đã được dùng",
+      "nested": "Nằm trong một thư mục khác đang được đổi tên"
     },
     "problemCount": "{n} vấn đề | {n} vấn đề",
     "moreRows": "Còn {n} mục không được hiển thị | Còn {n} mục không được hiển thị",

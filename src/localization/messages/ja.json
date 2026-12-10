@@ -818,6 +818,7 @@
     "splitPaneDown": "ペインを下に分割",
     "closePane": "ペインを閉じる",
     "focusUnfocusFilterField": "フォーカス/フォーカス解除フィルタ フィールド",
+    "searchSubfolders": "サブフォルダーを検索",
     "focusUnfocusSettingsSearch": "設定検索のフォーカス/フォーカス解除",
     "showHideGlobalSearch": "グローバル検索の表示/非表示",
     "toggleSplitView": "分割表示の切り替え",
@@ -1209,6 +1210,14 @@
     "showingNOfItems": "{total} 個のアイテム（{hidden} 個非表示）",
     "matchedNOfItems": "{total} 個のアイテムの {matched} 個が一致しました",
     "noMatchingItems": "一致するアイテムがありません",
+    "folderSearch": {
+      "results": "{count} 件の結果",
+      "moreResults": "{count} 件以上の結果",
+      "searching": "検索中、{count} 件を確認",
+      "stopped": "検索を停止しました",
+      "loadMore": "さらに読み込む",
+      "stop": "検索を停止"
+    },
     "directoryIsEmpty": "このディレクトリは空です",
     "directoryIsEmptyDescription": "このディレクトリにはファイルやフォルダがありません",
     "directoryAccessErrorTitle": "このフォルダを開けません",
@@ -1296,7 +1305,8 @@
         "encrypted": "このアーカイブは暗号化されています。「展開」を使い、パスワードを入力して展開してください。",
         "readOnly": "このアーカイブは変更できません。",
         "moveInexact": "選択内容にリンクまたは特殊ファイルが含まれているため、アーカイブから移動できません。項目はコピーされ、アーカイブは変更されていません。",
-        "renameChain": "アーカイブ内では、新しい名前を選択した別の項目の古い名前にすることはできません。何も名前を変更していません。"
+        "renameChain": "アーカイブ内では、新しい名前を選択した別の項目の古い名前にすることはできません。何も名前を変更していません。",
+        "sameNameSelected": "選択した 2 つの項目が同じ名前で、同じフォルダーに入ることになります。何も変更されていません。"
       },
       "optionsDialog": {
         "title": "アーカイブ展開オプション",
@@ -1654,7 +1664,8 @@
     "problems": {
       "invalid": "無効な名前です",
       "duplicate": "重複しています",
-      "exists": "既に使われている名前です"
+      "exists": "既に使われている名前です",
+      "nested": "名前を変更する別のフォルダーの中にあります"
     },
     "problemCount": "{n} 件の問題 | {n} 件の問題",
     "moreRows": "ほか {n} 個の項目は表示されていません | ほか {n} 個の項目は表示されていません",

@@ -36,6 +36,8 @@ pub const ARCHIVE_ERROR_NOT_ENOUGH_SPACE: &str = "__ARCHIVE_NOT_ENOUGH_SPACE__";
 pub const ARCHIVE_ERROR_ENCRYPTED: &str = "__ARCHIVE_ENCRYPTED__";
 pub const ARCHIVE_ERROR_READ_ONLY: &str = "__ARCHIVE_READ_ONLY__";
 pub const ARCHIVE_ERROR_MOVE_INEXACT: &str = "__ARCHIVE_MOVE_INEXACT__";
+/// Two selected entries of different archive folders share a name.
+pub const ARCHIVE_ERROR_SAME_NAME_SELECTED: &str = "__ARCHIVE_SAME_NAME_SELECTED__";
 
 #[derive(Debug, Deserialize)]
 #[serde(

@@ -20,14 +20,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { isValidFileName } from '@/utils/is-valid-file-name';
 import {
   getBatchRenameNames,
-  getBatchRenameProblems,
+  getBatchRenameProblemsByFolder,
   splitExtension,
   type BatchRenameOptions,
 } from '@/utils/item-names';
 
 const props = defineProps<{
   entries: DirEntry[];
-  folderNames: string[];
+  /** The listed entries; each new name is checked against those in its own folder. */
+  folderEntries: DirEntry[];
   foldCase: boolean;
 }>();
 
@@ -91,10 +92,10 @@ const items = computed(() => props.entries.map(entry => ({
 
 const newNames = computed(() => getBatchRenameNames(items.value, options.value));
 
-const problems = computed(() => getBatchRenameProblems(
-  props.entries.map(entry => entry.name),
+const problems = computed(() => getBatchRenameProblemsByFolder(
+  props.entries,
   newNames.value,
-  props.folderNames,
+  props.folderEntries,
   {
     foldCase: props.foldCase,
     isValidName: isValidFileName,

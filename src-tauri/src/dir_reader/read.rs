@@ -586,6 +586,18 @@ fn read_entry(path: &Path, options: ReadEntryOptions) -> Option<DirEntry> {
     })
 }
 
+/// The entry at `path` with what a listing shows, without link details; item counts of folders
+/// only when asked, since they read the folder.
+pub fn read_basic_entry(path: &Path, item_counts: bool) -> Option<DirEntry> {
+    read_entry(
+        path,
+        ReadEntryOptions {
+            include_item_counts: item_counts,
+            ..ReadEntryOptions::default()
+        },
+    )
+}
+
 /// An entry that is not on disk, such as one inside an archive. `path` uses `/`.
 pub fn listed_entry(
     path: String,

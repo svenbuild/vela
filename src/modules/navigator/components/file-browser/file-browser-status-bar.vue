@@ -36,6 +36,7 @@ import FileBrowserTypeaheadHint from './file-browser-typeahead-hint.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes } from './utils';
 import type { LinkCreationKind } from '@/utils/link-operations';
+import type { FolderSearchState } from './composables/use-folder-search';
 
 const MAX_VISIBLE_ITEMS = 100;
 
@@ -48,6 +49,11 @@ const props = withDefaults(defineProps<{
   isActivePane?: boolean;
   typeaheadQuery?: string;
   typeaheadMiss?: boolean;
+  /** Set while the filter shows subfolder results. */
+  folderSearch?: {
+    state: FolderSearchState;
+    scanned: number;
+  };
 }>(), {
   selectedCount: undefined,
   selectedEntries: undefined,
@@ -55,12 +61,14 @@ const props = withDefaults(defineProps<{
   isActivePane: false,
   typeaheadQuery: '',
   typeaheadMiss: false,
+  folderSearch: undefined,
 });
 
 const emit = defineEmits<{
   selectAll: [];
   deselectAll: [];
   removeFromSelection: [entry: DirEntry];
+  loadMoreResults: [];
 }>();
 
 const { t } = useI18n();
@@ -253,8 +261,45 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 </script>
 
 <template>
-  <div class="file-browser-status-bar">
+  <div
+    class="file-browser-status-bar"
+    :class="{ 'file-browser-status-bar--searching': folderSearch }"
+  >
     <div class="file-browser-status-bar__main">
+      <span
+        v-if="folderSearch"
+        class="file-browser-status-bar__search"
+      >
+        <span>
+          {{ folderSearch.state === 'paused'
+            ? t('fileBrowser.folderSearch.moreResults', { count: filteredCount })
+            : t('fileBrowser.folderSearch.results', { count: filteredCount }) }}
+        </span>
+        <span
+          v-if="folderSearch.state === 'searching'"
+          class="file-browser-status-bar__search-progress"
+        >
+          <span class="file-browser-status-bar__separator">·</span>
+          {{ t('fileBrowser.folderSearch.searching', { count: folderSearch.scanned.toLocaleString() }) }}
+        </span>
+        <span v-else-if="folderSearch.state === 'stopped'">
+          <span class="file-browser-status-bar__separator">·</span>
+          {{ t('fileBrowser.folderSearch.stopped') }}
+        </span>
+        <Button
+          v-if="folderSearch.state === 'paused'"
+          variant="ghost"
+          size="sm"
+          class="file-browser-status-bar__button"
+          @click="emit('loadMoreResults')"
+        >
+          {{ t('fileBrowser.folderSearch.loadMore') }}
+        </Button>
+        <span
+          v-if="hasSelection"
+          class="file-browser-status-bar__separator"
+        >·</span>
+      </span>
       <template v-if="hasSelection">
         <span class="file-browser-status-bar__selected-count">
           {{ t('fileBrowser.selectedItems', { count: selectedCount }) }}
@@ -435,7 +480,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
           </PopoverContent>
         </Popover>
       </template>
-      <template v-else>
+      <template v-else-if="!folderSearch">
         <span v-if="isFiltered">
           {{ t('fileBrowser.showingFiltered', { hidden: hiddenCount, total: totalCount }) }}
         </span>
@@ -491,6 +536,26 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   gap: var(--vela-space-2);
 }
 
+.file-browser-status-bar__search {
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  align-items: center;
+  gap: var(--vela-space-2);
+}
+
+.file-browser-status-bar__search > * {
+  flex-shrink: 0;
+}
+
+/* "searching, 151,895 checked" gives way first when the bar is narrow. */
+.file-browser-status-bar__search > .file-browser-status-bar__search-progress {
+  overflow: hidden;
+  min-width: 0;
+  flex-shrink: 1;
+  text-overflow: ellipsis;
+}
+
 .file-browser-status-bar__separator {
   color: var(--vela-grey);
 }
@@ -543,6 +608,11 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
   .file-browser-status-bar__button-text {
     display: inline;
   }
+}
+
+/* The search status needs the room: the actions keep only their icons (and their titles). */
+.file-browser-status-bar--searching .file-browser-status-bar__actions .file-browser-status-bar__button-text {
+  display: none;
 }
 
 @container (width < 400px) {

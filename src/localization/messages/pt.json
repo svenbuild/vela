@@ -818,6 +818,7 @@
     "splitPaneDown": "Dividir painel abaixo",
     "closePane": "Fechar painel",
     "focusUnfocusFilterField": "Campo de filtro de foco/desfoco",
+    "searchSubfolders": "Pesquisar em subpastas",
     "focusUnfocusSettingsSearch": "Foco/desfoco pesquisa de configurações",
     "showHideGlobalSearch": "Mostrar/Ocultar pesquisa global",
     "toggleSplitView": "Mostrar / ocultar visualização dividida",
@@ -1208,6 +1209,14 @@
     "showingNOfItems": "{total} itens ({hidden} ocultos)",
     "matchedNOfItems": "Correspondência de {matched} de {total} itens",
     "noMatchingItems": "Nenhum item correspondente",
+    "folderSearch": {
+      "results": "{count} resultados | {count} resultado | {count} resultados | {count} resultados",
+      "moreResults": "Mais de {count} resultados",
+      "searching": "pesquisando, {count} verificados",
+      "stopped": "pesquisa parada",
+      "loadMore": "Carregar mais",
+      "stop": "Parar pesquisa"
+    },
     "directoryIsEmpty": "Este diretório está vazio",
     "directoryIsEmptyDescription": "Não há arquivos ou pastas neste diretório",
     "directoryAccessErrorTitle": "Não é possível abrir esta pasta",
@@ -1295,7 +1304,8 @@
         "encrypted": "Este arquivo compactado está criptografado. Use Extrair para descompactá-lo com a senha.",
         "readOnly": "Este arquivo compactado não pode ser alterado.",
         "moveInexact": "A seleção contém links ou arquivos especiais, que não podem ser movidos para fora de um arquivo compactado. Os itens foram copiados e o arquivo compactado permanece inalterado.",
-        "renameChain": "Dentro de um arquivo compactado, um novo nome não pode ser o nome antigo de outro item selecionado. Nada foi renomeado."
+        "renameChain": "Dentro de um arquivo compactado, um novo nome não pode ser o nome antigo de outro item selecionado. Nada foi renomeado.",
+        "sameNameSelected": "Dois itens selecionados têm o mesmo nome e ficariam na mesma pasta. Nada foi alterado."
       },
       "optionsDialog": {
         "title": "Opções de extração do arquivo",
@@ -1654,7 +1664,8 @@
     "problems": {
       "invalid": "Nome inválido",
       "duplicate": "Usado duas vezes",
-      "exists": "Nome já em uso"
+      "exists": "Nome já em uso",
+      "nested": "Dentro de outra pasta renomeada"
     },
     "problemCount": "{n} problema | {n} problemas",
     "moreRows": "Mais {n} item não mostrado | Mais {n} itens não mostrados",
