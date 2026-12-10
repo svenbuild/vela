@@ -79,6 +79,7 @@ pub fn read_obj(path: &Path) -> Result<Triangles, String> {
             Some("f") => {
                 // "f 1 2 3", "f 1/1/1 ...", negative indices count back from the last vertex.
                 let corners: Vec<Point> = words
+                    .take(MAX_TRIANGLES + 2)
                     .filter_map(|word| word.split('/').next()?.parse::<i64>().ok())
                     .filter_map(|index| {
                         let position = if index < 0 {
@@ -89,7 +90,8 @@ pub fn read_obj(path: &Path) -> Result<Triangles, String> {
                         vertices.get(usize::try_from(position).ok()?).copied()
                     })
                     .collect();
-                for index in 1..corners.len().saturating_sub(1) {
+                let room = MAX_TRIANGLES.saturating_sub(triangles.len());
+                for index in 1..corners.len().saturating_sub(1).min(room + 1) {
                     triangles.push([corners[0], corners[index], corners[index + 1]]);
                 }
             }
@@ -283,5 +285,15 @@ mod tests {
             vec![[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]]
         );
         assert_eq!(attribute("vertex x=\u{e9}1\u{e9}", "x"), Some("1"));
+    }
+
+    #[test]
+    fn one_huge_obj_face_stops_at_the_triangle_cap() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().join("fan.obj");
+        let face = " 1".repeat(MAX_TRIANGLES + 10);
+        fs::write(&path, format!("v 0 0 0\nf{face}\n")).unwrap();
+
+        assert_eq!(read_obj(&path).unwrap().len(), MAX_TRIANGLES);
     }
 }

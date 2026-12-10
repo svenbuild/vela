@@ -5,9 +5,11 @@
 
 use std::collections::HashMap;
 
-use super::geometry::{apply, arc, evaluate_bspline, multiply, Matrix, Point, IDENTITY};
+use super::geometry::{apply, arc, evaluate_bspline, multiply, Budget, Matrix, Point, IDENTITY};
 
 const MAX_TRANSFORM_CHAIN: usize = 16;
+// One unit per drawn curve and per point.
+const WORK_BUDGET: usize = 4_000_000;
 
 struct DirectoryEntry {
     entity_type: u32,
@@ -213,6 +215,7 @@ pub fn read_iges(text: &str) -> Vec<Vec<Point>> {
         parameters,
     };
     let mut lines = Vec::new();
+    let mut budget = Budget::new(WORK_BUDGET);
     let mut numbers: Vec<&usize> = iges.entries.keys().collect();
     numbers.sort_unstable();
     for number in numbers {
@@ -227,6 +230,9 @@ pub fn read_iges(text: &str) -> Vec<Vec<Point>> {
         else {
             continue;
         };
+        if !budget.spend(1 + points.len()) {
+            break;
+        }
         let matrix = iges.transform(entry.transform);
         lines.push(
             points

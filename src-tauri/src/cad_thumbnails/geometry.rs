@@ -16,7 +16,7 @@ pub const IDENTITY: Matrix = [
 ];
 
 // Degrees above this are not used by CAD programs and make de Boor's algorithm slow.
-const MAX_BSPLINE_DEGREE: usize = 25;
+pub const MAX_BSPLINE_DEGREE: usize = 25;
 const MAX_BSPLINE_SAMPLES: usize = 200;
 
 pub fn dot(a: Point, b: Point) -> f64 {
@@ -132,6 +132,10 @@ pub struct Budget(usize);
 impl Budget {
     pub fn new(units: usize) -> Self {
         Self(units)
+    }
+
+    pub fn left(&self) -> usize {
+        self.0
     }
 
     /// Takes `units` from the budget; false once it is used up.

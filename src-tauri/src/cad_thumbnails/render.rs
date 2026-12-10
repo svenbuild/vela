@@ -157,19 +157,20 @@ fn draw_lines(lines: &[Vec<Point>], up: Up, size: u32) -> Option<GrayImage> {
         for pair in line.windows(2) {
             let from = projection.project(pair[0]);
             let to = projection.project(pair[1]);
-            let pixels = (to[0] - from[0]).abs().max((to[1] - from[1]).abs()) as usize + 1;
-            if !budget.spend(pixels) {
-                break;
+            if !from.iter().chain(&to).all(|value| value.is_finite()) {
+                continue;
             }
-            if from.iter().chain(&to).all(|value| value.is_finite()) {
-                draw_line(
-                    &mut coverage,
-                    size,
-                    [from[0], from[1]],
-                    [to[0], to[1]],
-                    strength,
-                );
+            let pixels = (to[0] - from[0]).abs().max((to[1] - from[1]).abs()) as usize;
+            if !budget.spend(pixels.saturating_add(1)) {
+                return Some(shade(&coverage, size));
             }
+            draw_line(
+                &mut coverage,
+                size,
+                [from[0], from[1]],
+                [to[0], to[1]],
+                strength,
+            );
         }
     }
     Some(shade(&coverage, size))

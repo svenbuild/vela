@@ -59,7 +59,8 @@ fn closed(mut points: Vec<Point>, is_closed: bool) -> Vec<Point> {
 }
 
 /// A light-weight polyline; a vertex with a bulge (code 42) starts an arc to the next one.
-fn lightweight_polyline(entity: &Entity) -> Vec<Point> {
+/// Stops at `max_points`, so bulges cannot expand a huge polyline beyond the budget.
+fn lightweight_polyline(entity: &Entity, max_points: usize) -> Vec<Point> {
     let mut vertices: Vec<(Point, f64)> = Vec::new();
     for (code, value) in &entity.codes {
         let Ok(value) = value.trim().parse::<f64>() else {
@@ -89,6 +90,9 @@ fn lightweight_polyline(entity: &Entity) -> Vec<Point> {
         .map(|vertex| vec![vertex.0])
         .unwrap_or_default();
     for index in 0..segments {
+        if points.len() >= max_points {
+            break;
+        }
         let (from, bulge) = vertices[index];
         let to = vertices[(index + 1) % vertices.len()].0;
         let chord = (to[0] - from[0]).hypot(to[1] - from[1]);
@@ -120,7 +124,7 @@ fn lightweight_polyline(entity: &Entity) -> Vec<Point> {
 }
 
 /// The shape of one entity in its own coordinates; INSERT and POLYLINE are handled by the caller.
-fn shape(entity: &Entity) -> Option<Vec<Point>> {
+fn shape(entity: &Entity, max_points: usize) -> Option<Vec<Point>> {
     let points = match entity.kind {
         "LINE" => vec![entity.point(10)?, entity.point(11)?],
         "CIRCLE" | "ARC" => {
@@ -150,7 +154,7 @@ fn shape(entity: &Entity) -> Option<Vec<Point>> {
             );
             arc(entity.point(10)?, major, minor, from, to)
         }
-        "LWPOLYLINE" => lightweight_polyline(entity),
+        "LWPOLYLINE" => lightweight_polyline(entity, max_points),
         "SPLINE" => {
             let points: Vec<Point> = entity
                 .values(10)
@@ -199,7 +203,8 @@ impl Drawing<'_> {
     fn draw(&mut self, entities: &[Entity], transform: &Matrix, depth: usize) {
         let mut polyline: Option<(Vec<Point>, bool)> = None;
         for entity in entities {
-            if !self.budget.spend(1) {
+            // Reading an entity scans all its codes, so each code costs one unit.
+            if !self.budget.spend(1 + entity.codes.len()) {
                 return;
             }
             if entity.flag(67) == 1 {
@@ -220,7 +225,7 @@ impl Drawing<'_> {
                 }
                 "INSERT" if depth < MAX_INSERT_DEPTH => self.insert(entity, transform, depth),
                 _ => {
-                    if let Some(points) = shape(entity) {
+                    if let Some(points) = shape(entity, self.budget.left()) {
                         self.add(points, transform);
                     }
                 }

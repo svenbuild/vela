@@ -13,6 +13,8 @@ const OLE_SIGNATURE: [u8; 8] = *b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
 const SOLIDWORKS_SECTION: &[u8] = b"\x14\x00\x06\x00\x08\x00";
 const SOLIDWORKS_PREVIEW: &[u8] = b"PreviewPNG";
 const MAX_PREVIEW_BYTES: usize = 16 * 1024 * 1024;
+// All candidate sections of one file together; the marker also appears inside other data.
+const MAX_INFLATED_BYTES: usize = 64 * 1024 * 1024;
 
 /// A stored preview picture, decoded with the same size limits as other thumbnail sources.
 pub fn decode_picture(bytes: &[u8]) -> Result<DynamicImage, String> {
@@ -34,8 +36,12 @@ fn u32_at(bytes: &[u8], offset: usize) -> Option<usize> {
 /// have their two halves swapped, and raw deflate data. The largest "PreviewPNG" is the picture.
 fn solidworks_sections_preview(bytes: &[u8]) -> Option<Vec<u8>> {
     let mut best: Option<Vec<u8>> = None;
+    let mut inflate_left = MAX_INFLATED_BYTES;
     let mut start = 0;
     while let Some(found) = find(&bytes[start..], SOLIDWORKS_SECTION) {
+        if inflate_left == 0 {
+            break;
+        }
         let section = start + found;
         start = section + 1;
         let header = section + SOLIDWORKS_SECTION.len() + 4;
@@ -62,14 +68,15 @@ fn solidworks_sections_preview(bytes: &[u8]) -> Option<Vec<u8>> {
         let Some(data) = bytes.get(data_start..data_start.saturating_add(compressed)) else {
             continue;
         };
-        // The marker also turns up inside other data; those hits do not inflate to a PNG.
-        let mut png = Vec::with_capacity(unpacked);
-        let inflated = DeflateDecoder::new(data)
-            .take(MAX_PREVIEW_BYTES as u64)
-            .read_to_end(&mut png)
-            .is_ok();
+        // The marker also turns up inside other data; those hits do not inflate to a PNG,
+        // which the first eight bytes already show.
+        let mut decoder =
+            DeflateDecoder::new(data).take(MAX_PREVIEW_BYTES.min(inflate_left) as u64);
+        let mut png = vec![0u8; PNG_SIGNATURE.len()];
+        let is_png = decoder.read_exact(&mut png).is_ok() && png == PNG_SIGNATURE;
+        let inflated = is_png && decoder.read_to_end(&mut png).is_ok();
+        inflate_left = inflate_left.saturating_sub(png.len());
         if inflated
-            && png.starts_with(PNG_SIGNATURE)
             && best
                 .as_ref()
                 .is_none_or(|current| png.len() > current.len())

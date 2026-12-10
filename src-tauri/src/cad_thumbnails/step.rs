@@ -10,7 +10,7 @@ use std::{
 
 use super::geometry::{
     apply, arc, cross, dot, evaluate_bspline, invert, multiply, normalize, Budget, Matrix, Point,
-    IDENTITY,
+    IDENTITY, MAX_BSPLINE_DEGREE,
 };
 
 // One unit per drawn instance and per point.
@@ -331,7 +331,15 @@ impl Step<'_> {
     }
 
     fn placement_matrix(&self, value: &Value) -> Option<Matrix> {
-        let (origin, [x, y, z]) = self.placement(value)?;
+        let (origin, axes) = self.placement(value)?;
+        // A transformation operator may also scale (sixth argument).
+        let scale = self
+            .get(value.reference()?)
+            .filter(|entity| entity.name() == "CARTESIAN_TRANSFORMATION_OPERATOR_3D")
+            .and_then(|entity| entity.args().get(5)?.number())
+            .filter(|scale| scale.is_finite() && *scale > 0.0)
+            .unwrap_or(1.0);
+        let [x, y, z] = axes.map(|axis| axis.map(|value| value * scale));
         Some(std::array::from_fn(|row| {
             [x[row], y[row], z[row], origin[row]]
         }))
@@ -391,6 +399,9 @@ impl Step<'_> {
             }
         };
         let degree = degree.number()? as usize;
+        if degree == 0 || degree > MAX_BSPLINE_DEGREE {
+            return None;
+        }
         let points: Vec<Point> = points
             .list()
             .iter()
@@ -439,13 +450,16 @@ impl Step<'_> {
     }
 
     /// The EDGE_CURVEs reachable from a solid, not looking into the face surfaces.
-    fn edges_of(&self, item: u32) -> Vec<u32> {
+    fn edges_of(&self, item: u32, budget: &mut Budget) -> Vec<u32> {
         let mut edges = Vec::new();
         let mut seen = HashSet::new();
         let mut stack = vec![item];
         while let Some(id) = stack.pop() {
             if !seen.insert(id) {
                 continue;
+            }
+            if !budget.spend(1) {
+                break;
             }
             match self.kind(id) {
                 "EDGE_CURVE" => {
@@ -500,9 +514,12 @@ impl Drawing<'_, '_> {
         let edges = self
             .solid_edges
             .entry(solid)
-            .or_insert_with(|| Rc::new(step.edges_of(solid)))
+            .or_insert_with(|| Rc::new(step.edges_of(solid, &mut self.budget)))
             .clone();
         for &edge in edges.iter() {
+            if !self.budget.spend(1) {
+                return;
+            }
             let points = self
                 .edge_points
                 .entry(edge)
@@ -519,14 +536,20 @@ impl Drawing<'_, '_> {
     }
 
     fn draw(&mut self, representation: u32, matrix: &Matrix, depth: usize) {
-        if depth > MAX_ASSEMBLY_DEPTH || !self.budget.spend(1) {
-            return;
-        }
         let items = self
             .representations
             .get(&representation)
             .cloned()
             .unwrap_or_default();
+        let children = self
+            .children
+            .get(&representation)
+            .cloned()
+            .unwrap_or_default();
+        // Every visit pays for the items and children it walks, drawn or not.
+        if depth > MAX_ASSEMBLY_DEPTH || !self.budget.spend(1 + items.len() + children.len()) {
+            return;
+        }
         for item in items {
             let kind = self.step.kind(item);
             if SOLIDS.contains(&kind) {
@@ -548,12 +571,7 @@ impl Drawing<'_, '_> {
                 }
             }
         }
-        for (child, transform) in self
-            .children
-            .get(&representation)
-            .cloned()
-            .unwrap_or_default()
-        {
+        for (child, transform) in children {
             self.draw(child, &multiply(matrix, &transform), depth + 1);
         }
     }
@@ -730,6 +748,8 @@ ENDSEC;";
 #6=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#5),#9);
 ENDSEC;";
         assert_eq!(read_step(huge_knots.as_bytes()).len(), 1);
+        let huge_degree = huge_knots.replace("('',1,(#1,#1)", "('',100000000000000000,(#1,#1)");
+        assert_eq!(read_step(huge_degree.as_bytes()).len(), 1);
 
         // 40 levels, each using the next one twice: 2^40 visits without a budget.
         let mut fan_out = String::from("DATA;\n");
