@@ -17,7 +17,11 @@ export const navigatorImageThumbnailsKey: InjectionKey<NavigatorImageThumbnailHe
 
 export function provideNavigatorImageThumbnails() {
   const thumbnails = useImageThumbnails();
-  provide(navigatorImageThumbnailsKey, thumbnails);
+  // All panes share this cache, so navigation in one pane must not clear it.
+  provide(navigatorImageThumbnailsKey, {
+    ...thumbnails,
+    clearThumbnails: () => {},
+  });
   return thumbnails;
 }
 

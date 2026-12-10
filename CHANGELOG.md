@@ -3,6 +3,11 @@
 All notable changes to Vela are listed here. Each release gets a section with
 the heading format `## [version] - date`.
 
+## [Unreleased]
+
+- With two panes open, changing the folder in one pane no longer reloads the
+  thumbnails in the other pane.
+
 ## [1.0.5] - 2026-12-10
 
 - CAD files get thumbnails on Linux and Windows, without any CAD program
