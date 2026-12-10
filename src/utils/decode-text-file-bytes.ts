@@ -4,7 +4,8 @@
 
 export type TextFileSourceEncoding = 'utf8' | 'utf8-bom' | 'utf16le' | 'utf16be';
 
-export function decodeTextFileBytesWithEncoding(bytes: Uint8Array): {
+/** `truncated`: the bytes are the start of a longer file, so the last character may be cut. */
+export function decodeTextFileBytesWithEncoding(bytes: Uint8Array, truncated = false): {
   text: string;
   encoding: TextFileSourceEncoding;
   saveRoundTripSafe: boolean;
@@ -44,7 +45,7 @@ export function decodeTextFileBytesWithEncoding(bytes: Uint8Array): {
     // Not valid UTF-8 as a whole: a preview cut inside a character, or an old Windows file
     // (Windows-1252, as Notepad reads it). Neither is saved back.
     return {
-      text: decodeCutUtf8(bytes) ?? new TextDecoder('windows-1252').decode(bytes),
+      text: (truncated ? decodeCutUtf8(bytes) : null) ?? new TextDecoder('windows-1252').decode(bytes),
       encoding: 'utf8',
       saveRoundTripSafe: false,
     };

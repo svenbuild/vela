@@ -879,7 +879,7 @@ async function loadTextPreview(path: string) {
     const bytes = new Uint8Array(preview.bytes);
     textWasTruncated.value = preview.truncated;
 
-    const { text, encoding, saveRoundTripSafe } = decodeTextFileBytesWithEncoding(bytes);
+    const { text, encoding, saveRoundTripSafe } = decodeTextFileBytesWithEncoding(bytes, preview.truncated);
     textSaveRoundTripSafe.value = saveRoundTripSafe;
     textSourceEncoding.value = encoding;
     textEditorValue.value = text;

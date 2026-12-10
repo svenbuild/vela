@@ -32,9 +32,13 @@ describe('decodeTextFileBytes', () => {
 
   it('keeps UTF-8 when a preview ends inside a character', () => {
     const bytes = new TextEncoder().encode('Grösse ü');
-    const decoded = decodeTextFileBytesWithEncoding(bytes.subarray(0, bytes.length - 1));
+    const decoded = decodeTextFileBytesWithEncoding(bytes.subarray(0, bytes.length - 1), true);
 
     expect(decoded.text).toBe('Grösse ');
+  });
+
+  it('keeps the last Windows-1252 character of a whole file', () => {
+    expect(decodeTextFileBytes(new Uint8Array([0x43, 0x61, 0x66, 0xE9]))).toBe('Café');
   });
 
   it('marks invalid UTF-8 without BOM as not safe to save', () => {
