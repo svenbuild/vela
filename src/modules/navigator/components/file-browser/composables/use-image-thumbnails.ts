@@ -21,6 +21,7 @@ interface ImageThumbnailRequest {
   maxDimension: number;
   thumbnailKey: string;
   isImage: boolean;
+  first: boolean;
 }
 
 export function normalizeImageThumbnailMaxDimension(maxDimension?: number): number {
@@ -71,7 +72,9 @@ export function useImageThumbnails() {
   function takeNextThumbnailRequest(): ImageThumbnailRequest | undefined {
     const imageIndex = thumbnailQueue.findIndex(request => request.isImage);
     const canStartOther = processingOtherThumbnails.size < MAX_CONCURRENT_OTHER_THUMBNAILS;
-    const nextIndex = imageIndex >= 0 ? imageIndex : (canStartOther ? 0 : -1);
+    const front = thumbnailQueue[0];
+    const frontGoesFirst = front?.first && (front.isImage || canStartOther);
+    const nextIndex = frontGoesFirst ? 0 : (imageIndex >= 0 ? imageIndex : (canStartOther ? 0 : -1));
 
     return nextIndex >= 0 ? thumbnailQueue.splice(nextIndex, 1)[0] : undefined;
   }
@@ -151,9 +154,11 @@ export function useImageThumbnails() {
           maxDimension,
           thumbnailKey,
           isImage: isImageEntry(entry),
+          first,
         }];
 
     if (first) {
+      request.first = true;
       thumbnailQueue.unshift(request);
     }
     else {

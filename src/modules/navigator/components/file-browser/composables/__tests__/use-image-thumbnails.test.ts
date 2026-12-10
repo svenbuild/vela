@@ -138,6 +138,25 @@ describe('useImageThumbnails', () => {
     expect(invokedPaths).toEqual([slow.path, selected.path]);
   });
 
+  it('starts a request asked for first ahead of queued images', async () => {
+    const running = createDeferred<string>();
+    mockInvoke.mockReturnValueOnce(running.promise).mockImplementation(() => new Promise(() => {}));
+    const thumbnails = useImageThumbnails();
+    const images = Array.from({ length: 8 }, (_, index) => createImageEntry(`photo-${index}.jpg`));
+    const selected = {
+      ...createImageEntry('part.dwg'),
+      ext: 'dwg',
+    };
+
+    images.forEach(entry => thumbnails.getImageThumbnail(entry));
+    mockInvoke.mockClear();
+    thumbnails.getImageThumbnail(selected, undefined, true);
+    running.resolve('/cache/photo-0.png');
+    await flushThumbnailWork();
+
+    expect((mockInvoke.mock.calls[0][1] as { path: string }).path).toBe(selected.path);
+  });
+
   it('ignores an active thumbnail result after cancellation', async () => {
     const pendingRequest = createDeferred<string>();
     mockInvoke.mockReturnValue(pendingRequest.promise);
