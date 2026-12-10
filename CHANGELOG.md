@@ -14,6 +14,7 @@ the heading format `## [version] - date`.
   show page 1 or slide 1, drawn by the installed Microsoft Office. Office
   starts in the background when a folder has such files and draws each file
   once for all preview sizes. Office files you have open are never touched.
+  A file Office fails on is skipped and leaves no question in Office.
   Settings > General > File view turns Office previews off.
 - With two panes open, changing the folder in one pane no longer reloads the
   thumbnails in the other pane.
