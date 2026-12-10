@@ -8,10 +8,7 @@ use std::{
     collections::HashMap,
     os::windows::ffi::{OsStrExt, OsStringExt},
     path::Path,
-    sync::{
-        atomic::{AtomicUsize, Ordering},
-        mpsc, Mutex,
-    },
+    sync::{mpsc, Condvar, Mutex},
     thread,
     time::Duration,
 };
@@ -45,30 +42,36 @@ const HANDLER_KEYS: [&str; 2] = [
 ];
 // A handler that hangs (slow network drive, broken add-in) must not block the thumbnail queue.
 const TIMEOUT: Duration = Duration::from_secs(15);
-// Workers whose handler hangs keep running; past this many, no new ones start.
+// Workers whose handler hangs keep running; past this many, new calls wait for a free place.
 const MAX_WORKERS: usize = 4;
 
 // A handler may return more than asked for; more than this is not a thumbnail.
 const MAX_PIXELS: i64 = 4096 * 4096;
 
-static WORKERS: AtomicUsize = AtomicUsize::new(0);
+static WORKERS: Mutex<usize> = Mutex::new(0);
+static WORKER_FREED: Condvar = Condvar::new();
 
 /// One running shell call. Dropping it frees the place, also when the call panics.
 struct Worker;
 
 impl Worker {
     fn start() -> Result<Self, String> {
-        if WORKERS.fetch_add(1, Ordering::SeqCst) >= MAX_WORKERS {
-            WORKERS.fetch_sub(1, Ordering::SeqCst);
+        let workers = WORKERS.lock().unwrap_or_else(|error| error.into_inner());
+        let (mut workers, wait) = WORKER_FREED
+            .wait_timeout_while(workers, TIMEOUT, |workers| *workers >= MAX_WORKERS)
+            .unwrap_or_else(|error| error.into_inner());
+        if wait.timed_out() {
             return Err("Shell thumbnail handlers are not answering".to_string());
         }
+        *workers += 1;
         Ok(Self)
     }
 }
 
 impl Drop for Worker {
     fn drop(&mut self) {
-        WORKERS.fetch_sub(1, Ordering::SeqCst);
+        *WORKERS.lock().unwrap_or_else(|error| error.into_inner()) -= 1;
+        WORKER_FREED.notify_one();
     }
 }
 
