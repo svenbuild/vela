@@ -214,6 +214,11 @@ export function useImageThumbnails() {
     delete imageThumbnails.value[key];
   }
 
+  // Lets files that failed be tried again, e.g. after a network drive came back.
+  function clearFailedThumbnails() {
+    failedThumbnails.clear();
+  }
+
   function clearThumbnails() {
     thumbnailGeneration += 1;
     imageThumbnails.value = {};
@@ -228,6 +233,7 @@ export function useImageThumbnails() {
     shouldShowImageThumbnailFallback,
     cancelImageThumbnail,
     forgetImageThumbnail,
+    clearFailedThumbnails,
     clearThumbnails,
   };
 }
