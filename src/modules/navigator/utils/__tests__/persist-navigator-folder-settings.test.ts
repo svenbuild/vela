@@ -96,6 +96,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     gridSortDirection: 'asc',
     enableBoxSelection: false,
     increaseFileViewGaps: false,
+    officePreviews: true,
     grouping: 'kind',
     folderOrder: 'foldersFirst',
     typeaheadMode: 'jump',

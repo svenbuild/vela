@@ -16,6 +16,10 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
+vi.mock('@/stores/storage/user-settings', () => ({
+  useUserSettingsStore: () => ({ userSettings: { navigator: { officePreviews: true } } }),
+}));
+
 import {
   provideNavigatorImageThumbnails,
   useNavigatorImageThumbnails,

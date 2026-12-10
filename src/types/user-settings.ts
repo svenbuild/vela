@@ -508,6 +508,8 @@ export type UserSettingsNavigator = {
   gridSortDirection: ListSortDirection;
   enableBoxSelection: boolean;
   increaseFileViewGaps: boolean;
+  /** Windows: page 1 of Office files without a stored picture, drawn by the installed Office. */
+  officePreviews: boolean;
   grouping: NavigatorGrouping;
   folderOrder: NavigatorFolderOrder;
   typeaheadMode: NavigatorTypeaheadMode;

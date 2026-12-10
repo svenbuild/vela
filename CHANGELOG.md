@@ -10,6 +10,10 @@ the heading format `## [version] - date`.
   on Windows all other files use the thumbnail handlers installed in Windows,
   the same pictures the Explorer shows. CAD files now also show their picture
   in the details pane.
+- On Windows, Word, Excel and PowerPoint files that store no preview picture
+  show page 1 or slide 1, drawn by the installed Microsoft Office. The first
+  preview of each file takes a moment; Settings > General > File view turns
+  Office previews off.
 - With two panes open, changing the folder in one pane no longer reloads the
   thumbnails in the other pane.
 - The details pane shows a file's preview at once when you move between files:

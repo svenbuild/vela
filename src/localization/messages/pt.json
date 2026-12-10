@@ -531,7 +531,9 @@
         "enableBoxSelection": "Ativar seleção por caixa",
         "enableBoxSelectionDescription": "Arraste em um espaço vazio para selecionar vários itens com uma caixa de seleção. Mantenha Ctrl ou Shift pressionado para adicionar à seleção; Alt para inverter.",
         "increaseFileViewGaps": "Aumentar espaços na visualização de arquivos",
-        "increaseFileViewGapsDescription": "Adiciona preenchimento lateral na lista e aumenta os espaços na grade para facilitar a seleção."
+        "increaseFileViewGapsDescription": "Adiciona preenchimento lateral na lista e aumenta os espaços na grade para facilitar a seleção.",
+        "officePreviews": "Pré-visualizações do Office",
+        "officePreviewsDescription": "Mostra a página 1 de arquivos do Word, Excel e PowerPoint que não salvam uma imagem de pré-visualização, desenhada pelo Microsoft Office instalado. A primeira pré-visualização de cada arquivo leva um momento."
       },
       "typeahead": {
         "title": "Pesquisa ao digitar",
@@ -959,7 +961,7 @@
     "autostart": "início automático, arranque, inicialização, login, sistema, boot",
     "infoPanelPreview": "info, painel, visualização, imagem, miniatura, memória, original, tamanho real, visualização rápida, vídeo, silenciar, reprodução automática",
     "performance": "desempenho, memória, visualização rápida, imprimir, janela, inicialização, pré-carregamento",
-    "fileView": "visualização arquivos, caixa, seleção, arrastar, lista, grade, espaços, preenchimento",
+    "fileView": "visualização arquivos, caixa, seleção, arrastar, lista, grade, espaços, preenchimento, office, word, excel, powerpoint, pré-visualização",
     "typeahead": "digitar, ir para, filtrar, teclado, atraso, pausa, espaço, visualização rápida",
     "defaultTerminal": "terminal, console, shell, comando, padrão, abrir no terminal",
     "tabsWorkspaces": "abas, espaços de trabalho, fechar, última aba, aba padrão",

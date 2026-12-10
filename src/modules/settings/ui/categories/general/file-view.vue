@@ -10,15 +10,20 @@ import { MousePointerSquareDashedIcon } from '@lucide/vue';
 import { SettingsItem } from '@/modules/settings';
 import { Switch } from '@/components/ui/switch';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { usePlatformStore } from '@/stores/runtime/platform';
 
 const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
+const platformStore = usePlatformStore();
 
 const enableBoxSelection = computed(
   () => userSettingsStore.userSettings.navigator.enableBoxSelection,
 );
 const increaseFileViewGaps = computed(
   () => userSettingsStore.userSettings.navigator.increaseFileViewGaps,
+);
+const officePreviews = computed(
+  () => userSettingsStore.userSettings.navigator.officePreviews,
 );
 
 async function onEnableBoxSelectionChange(enabled: boolean) {
@@ -27,6 +32,10 @@ async function onEnableBoxSelectionChange(enabled: boolean) {
 
 async function onIncreaseFileViewGapsChange(enabled: boolean) {
   await userSettingsStore.set('navigator.increaseFileViewGaps', enabled);
+}
+
+async function onOfficePreviewsChange(enabled: boolean) {
+  await userSettingsStore.set('navigator.officePreviews', enabled);
 }
 </script>
 
@@ -64,6 +73,24 @@ async function onIncreaseFileViewGapsChange(enabled: boolean) {
           <Switch
             :model-value="increaseFileViewGaps"
             @update:model-value="onIncreaseFileViewGapsChange"
+          />
+        </div>
+
+        <div
+          v-if="platformStore.isWindows"
+          class="file-view-settings__row"
+        >
+          <div class="file-view-settings__copy">
+            <span class="file-view-settings__label">
+              {{ t('settings.general.fileView.officePreviews') }}
+            </span>
+            <p class="file-view-settings__description">
+              {{ t('settings.general.fileView.officePreviewsDescription') }}
+            </p>
+          </div>
+          <Switch
+            :model-value="officePreviews"
+            @update:model-value="onOfficePreviewsChange"
           />
         </div>
       </div>

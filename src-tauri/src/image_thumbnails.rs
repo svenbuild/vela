@@ -627,7 +627,7 @@ fn fit_within(image: DynamicImage, max_dimension: u32) -> DynamicImage {
 }
 
 #[cfg(target_os = "linux")]
-fn system_has_thumbnailer(source_path: &Path) -> bool {
+fn system_has_thumbnailer(source_path: &Path, _office_previews: bool) -> bool {
     crate::freedesktop_thumbnails::has_thumbnailer(source_path)
 }
 
@@ -651,8 +651,10 @@ fn is_pdf_path(path: &Path) -> bool {
 }
 
 #[cfg(windows)]
-fn system_has_thumbnailer(source_path: &Path) -> bool {
-    is_pdf_path(source_path) || crate::windows_shell_thumbnail::has_handler(source_path)
+fn system_has_thumbnailer(source_path: &Path, office_previews: bool) -> bool {
+    is_pdf_path(source_path)
+        || crate::windows_shell_thumbnail::has_handler(source_path)
+        || (office_previews && crate::windows_office_preview::can_render(source_path))
 }
 
 /// Page 1 of a PDF, rendered by Windows. Linux asks the system thumbnailers instead.
@@ -736,6 +738,7 @@ fn generate_image_thumbnail_file(
     modified_time: u64,
     size: u64,
     max_dimension: u32,
+    office_previews: bool,
 ) -> Result<String, String> {
     let source_path = Path::new(&path);
 
@@ -744,7 +747,7 @@ fn generate_image_thumbnail_file(
     if image::ImageFormat::from_path(source_path).is_err()
         && !is_raw_image_path(source_path)
         && !crate::cad_thumbnails::is_known_path(source_path)
-        && !system_has_thumbnailer(source_path)
+        && !system_has_thumbnailer(source_path, office_previews)
     {
         return Err("No thumbnail for this file type".to_string());
     }
@@ -810,6 +813,13 @@ fn generate_image_thumbnail_file(
         return Ok(cached_path);
     }
 
+    // OneDrive and other cloud files that are online only: reading them here would download
+    // the whole file, while the shell gives the provider's thumbnail.
+    #[cfg(windows)]
+    let online_only = is_online_only(&source_metadata);
+    #[cfg(not(windows))]
+    let _ = office_previews;
+
     // Videos, PDFs, CAD files Vela cannot draw and other files: an installed thumbnailer
     // may know them.
     let from_system = |error: String| -> Result<String, String> {
@@ -824,20 +834,35 @@ fn generate_image_thumbnail_file(
             .map_err(|_| error);
         }
         #[cfg(windows)]
-        if crate::windows_shell_thumbnail::has_handler(source_path) {
-            let picture = crate::windows_shell_thumbnail::thumbnail(source_path, decode_dimension)
-                .map_err(|_| error)?;
-            return store_cached_file(&thumbnail_path, |temporary_path| {
-                write_image_thumbnail(&fit_within(picture, decode_dimension), temporary_path)
-            });
+        {
+            let store = |picture: DynamicImage| {
+                store_cached_file(&thumbnail_path, |temporary_path| {
+                    write_image_thumbnail(&fit_within(picture, decode_dimension), temporary_path)
+                })
+            };
+            if crate::windows_shell_thumbnail::has_handler(source_path) {
+                if let Ok(picture) =
+                    crate::windows_shell_thumbnail::thumbnail(source_path, decode_dimension)
+                {
+                    return store(picture);
+                }
+            }
+            // Word and Excel save no picture by default: the installed Office draws page 1.
+            if office_previews
+                && !online_only
+                && crate::windows_office_preview::can_render(source_path)
+            {
+                return store(crate::windows_office_preview::render_first_page(
+                    source_path,
+                    decode_dimension,
+                )?);
+            }
         }
         Err(error)
     };
 
-    // OneDrive and other cloud files that are online only: reading them here would download
-    // the whole file, while the shell gives the provider's thumbnail.
     #[cfg(windows)]
-    if is_online_only(&source_metadata) {
+    if online_only {
         return from_system("The file is online only".to_string());
     }
 
@@ -910,6 +935,7 @@ pub async fn generate_image_thumbnail(
     modified_time: u64,
     size: u64,
     max_dimension: Option<u32>,
+    office_previews: Option<bool>,
 ) -> Result<String, String> {
     let cache_dir = thumbnail_cache_dir(&app)?;
     let max_dimension = normalize_thumbnail_max_dimension(max_dimension);
@@ -922,6 +948,7 @@ pub async fn generate_image_thumbnail(
             modified_time,
             size,
             max_dimension,
+            office_previews.unwrap_or(false),
         )
     })
     .await
@@ -1013,6 +1040,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            false,
         )
         .unwrap();
 
@@ -1090,6 +1118,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             256,
+            false,
         )
         .unwrap();
         let thumbnail = image::open(&result).unwrap().to_rgb8();
@@ -1220,6 +1249,7 @@ mod tests {
             100,
             11,
             384,
+            false,
         )
         .unwrap();
 
@@ -1243,6 +1273,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            false,
         )
         .unwrap();
 
@@ -1267,6 +1298,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            false,
         )
         .unwrap();
 
@@ -1295,6 +1327,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            false,
         )
         .unwrap();
 
@@ -1323,6 +1356,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            false,
         )
         .unwrap();
 
@@ -1393,6 +1427,7 @@ mod tests {
                 100,
                 path.metadata().unwrap().len(),
                 384,
+                false,
             )
         };
 
@@ -1410,5 +1445,42 @@ mod tests {
         let text_path = temp_dir.path().join("notes.unknown-type");
         fs::write(&text_path, b"plain text").unwrap();
         assert!(generate(&text_path).is_err());
+    }
+
+    /// Thumbnails of the Office files in the folder `VELA_OFFICE_SAMPLES`, through the whole
+    /// pipeline and then from the cache:
+    /// `cargo test --lib office_thumbnails_are_cached -- --ignored --nocapture`.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn office_thumbnails_are_cached() {
+        let folder = std::env::var("VELA_OFFICE_SAMPLES").expect("VELA_OFFICE_SAMPLES");
+        let cache = tempfile::tempdir().unwrap();
+        let mut files: Vec<std::path::PathBuf> = fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect();
+        files.sort();
+        for round in ["new", "cached"] {
+            for file in &files {
+                let started = std::time::Instant::now();
+                let thumbnail = generate_image_thumbnail_file(
+                    cache.path().to_path_buf(),
+                    None,
+                    file.to_string_lossy().to_string(),
+                    1,
+                    file.metadata().unwrap().len(),
+                    THUMBNAIL_MAX_DIMENSION,
+                    true,
+                );
+                println!(
+                    "{round} {}: {} ms",
+                    file.file_name().unwrap().to_string_lossy(),
+                    started.elapsed().as_millis()
+                );
+                assert!(thumbnail.is_ok(), "{thumbnail:?}");
+            }
+        }
+        crate::windows_office_preview::shutdown();
     }
 }

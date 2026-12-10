@@ -6,6 +6,7 @@ import { reactive, ref } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 import { FILE_EXTENSIONS } from '@/constants';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
 // Largest size the backend makes; only callers that pass it as the limit get more than 384 px.
@@ -57,6 +58,7 @@ function isImageEntry(entry: DirEntry): boolean {
 }
 
 export function useImageThumbnails() {
+  const userSettingsStore = useUserSettingsStore();
   const imageThumbnails = ref<Record<string, string>>({});
   const thumbnailQueue: ImageThumbnailRequest[] = [];
   const processingThumbnails = new Set<string>();
@@ -119,6 +121,7 @@ export function useImageThumbnails() {
         modifiedTime: request.entry.modified_time,
         size: request.entry.size,
         maxDimension: request.maxDimension,
+        officePreviews: userSettingsStore.userSettings.navigator.officePreviews,
       });
 
       if (request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {

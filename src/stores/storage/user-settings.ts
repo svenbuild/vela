@@ -165,6 +165,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       gridSortDirection: 'asc',
       enableBoxSelection: true,
       increaseFileViewGaps: false,
+      officePreviews: true,
       grouping: 'none',
       folderOrder: 'foldersFirst',
       typeaheadMode: 'jump',
