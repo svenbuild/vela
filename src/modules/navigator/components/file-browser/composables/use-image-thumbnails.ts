@@ -10,9 +10,9 @@ import { FILE_EXTENSIONS } from '@/constants';
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
 // One job per core, keeping one core for the interface; at least 3, at most 6.
 const MAX_CONCURRENT_IMAGE_THUMBNAILS = Math.min(6, Math.max(3, (globalThis.navigator?.hardwareConcurrency ?? 4) - 1));
-// Other files (PDFs, CAD, Office, system thumbnailers) are slower; they may use only three of
-// the slots, and images go first.
-const MAX_CONCURRENT_OTHER_THUMBNAILS = 3;
+// Other files (PDFs, CAD, Office, system thumbnailers) are slower; they may use up to three of
+// the slots but always leave one for images, and images go first.
+const MAX_CONCURRENT_OTHER_THUMBNAILS = Math.min(3, MAX_CONCURRENT_IMAGE_THUMBNAILS - 1);
 const UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS = new Set(['svg']);
 
 interface ImageThumbnailRequest {

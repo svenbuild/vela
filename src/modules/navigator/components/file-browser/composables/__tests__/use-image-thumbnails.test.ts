@@ -115,7 +115,9 @@ describe('useImageThumbnails', () => {
       return (call[1] as { path: string }).path;
     });
 
-    expect(invokedPaths).toEqual([others[0].path, others[1].path, others[2].path, image.path]);
+    // At least one slot stays free for images, whatever the number of cores.
+    expect(invokedPaths).toContain(image.path);
+    expect(invokedPaths.slice(0, -1)).toEqual(others.slice(0, invokedPaths.length - 1).map(entry => entry.path));
   });
 
   it('ignores an active thumbnail result after cancellation', async () => {
