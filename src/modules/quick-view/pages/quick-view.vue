@@ -26,13 +26,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toaster';
 import {
-  detectFileType,
   determineFileType,
   getFileName,
   getFileExtension,
   getQuickViewDisplayUrl,
   isHttpOrHttpsUrl,
-  fetchQuickViewSiblingPathsFromDisk,
+  isTextByContentOnly,
   QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
   QUICK_VIEW_LOAD_FILE_EVENT,
   type QuickViewFileType,
@@ -58,19 +57,39 @@ import {
 import { useHorizontalFixedVirtualList } from '@/composables/use-horizontal-fixed-virtual-list';
 import { useRawImageView } from '@/modules/quick-view/composables/use-raw-image-view';
 import { useImageZoom } from '@/modules/quick-view/composables/use-image-zoom';
+import { useQuickViewNavigation } from '@/modules/quick-view/composables/use-quick-view-navigation';
 import { useMediaPreviewSrc } from '@/composables/use-media-preview-src';
 
 const { t } = useI18n();
 
 const QUICK_VIEW_TEXT_PREVIEW_MAX_BYTES = 4 * 1024 * 1024;
 
-const currentFilePath = ref<string | null>(null);
-const resolvedSiblingPaths = ref<string[]>([]);
-const siblingPathsProvidedByMain = ref(false);
+const {
+  currentFilePath,
+  resolvedSiblingPaths,
+  activeEntry,
+  isCheckingActiveFile,
+  load: loadQuickViewFile,
+  selectPath,
+  goToSibling,
+  reset: resetNavigation,
+} = useQuickViewNavigation({
+  beforeChange: () => stashCurrentTextIfDirty(),
+  onSelect: async (path) => {
+    await setQuickViewWindowTitle(path);
+    void emitTo(
+      {
+        kind: 'WebviewWindow',
+        label: 'main',
+      },
+      QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
+      { path },
+    );
+  },
+});
 
 const stripThumbnails = useImageThumbnails();
 const stripDirEntryByPath = ref<Record<string, DirEntry>>({});
-const stripEntriesLoading = ref(false);
 // Files without a viewer show their system thumbnail; own queue so strip thumbnails never delay it.
 const fileThumbnails = useImageThumbnails();
 let stripEntryLoadToken = 0;
@@ -86,10 +105,6 @@ let stripVirtualThumbRangePrevious: {
 const isLoading = ref(true);
 const stripScrollAreaRef = ref<InstanceType<typeof ScrollArea> | null>(null);
 const stripScrollViewportRef = ref<HTMLElement | null>(null);
-
-function uniqueSiblingPaths(paths: string[]): string[] {
-  return Array.from(new Set(paths));
-}
 
 function syncQuickViewStripViewportRef() {
   const instance = stripScrollAreaRef.value as unknown as ComponentPublicInstance | null;
@@ -123,7 +138,6 @@ watch(
     const loadToken = ++stripEntryLoadToken;
 
     if (paths.length === 0) {
-      stripEntriesLoading.value = false;
       stripDirEntryByPath.value = {};
       stripThumbnailParentKey = null;
       stripThumbnails.clearThumbnails();
@@ -150,7 +164,6 @@ watch(
 
     const nextMap: Record<string, DirEntry> = {};
     const pathSet = new Set(paths);
-    stripEntriesLoading.value = true;
 
     try {
       for (const parentDir of parentDirs) {
@@ -172,7 +185,6 @@ watch(
         return;
       }
 
-      stripEntriesLoading.value = false;
       stripDirEntryByPath.value = {};
       stripThumbnailParentKey = null;
       stripThumbnails.clearThumbnails();
@@ -187,7 +199,6 @@ watch(
       return;
     }
 
-    stripEntriesLoading.value = false;
     stripDirEntryByPath.value = nextMap;
   },
   { immediate: true },
@@ -252,9 +263,7 @@ const imageSrc = computed((): string => {
 });
 
 const fileThumbnailEntry = computed((): DirEntry | undefined => {
-  const path = currentFilePath.value;
-
-  return path && fileType.value === 'unsupported' ? stripDirEntryByPath.value[path] : undefined;
+  return fileType.value === 'unsupported' ? activeEntry.value ?? undefined : undefined;
 });
 
 const fileThumbnailSrc = computed((): string | undefined => {
@@ -273,7 +282,7 @@ const isFileThumbnailLoading = computed((): boolean => {
   const entry = fileThumbnailEntry.value;
 
   if (!entry) {
-    return stripEntriesLoading.value;
+    return isCheckingActiveFile.value;
   }
 
   return !fileThumbnailSrc.value
@@ -306,6 +315,8 @@ const textIsDirty = computed(() => {
   return textEditorValue.value !== textSavedBaseline.value;
 });
 
+const textIsReadOnlyByType = computed(() => Boolean(currentFilePath.value && isTextByContentOnly(currentFilePath.value)));
+
 const canSaveText = computed(() => {
   if (!currentFilePath.value || determineFileType(currentFilePath.value) !== 'text') {
     return false;
@@ -316,6 +327,7 @@ const canSaveText = computed(() => {
     || textPreviewError.value
     || textWasTruncated.value
     || !textSaveRoundTripSafe.value
+    || textIsReadOnlyByType.value
     || textSaveInProgress.value
   ) {
     return false;
@@ -324,7 +336,7 @@ const canSaveText = computed(() => {
   return textIsDirty.value;
 });
 
-const textEditorReadOnly = computed(() => textWasTruncated.value || !textSaveRoundTripSafe.value);
+const textEditorReadOnly = computed(() => textWasTruncated.value || !textSaveRoundTripSafe.value || textIsReadOnlyByType.value);
 
 const isMarkdownQuickView = computed(() => {
   if (!currentFilePath.value) {
@@ -724,9 +736,7 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
 
 function resetQuickViewWindowState(shouldNotifyMainWindow = true) {
   pendingTextEdits.value = {};
-  currentFilePath.value = null;
-  resolvedSiblingPaths.value = [];
-  siblingPathsProvidedByMain.value = false;
+  resetNavigation();
 
   if (shouldNotifyMainWindow) {
     void emitTo(
@@ -750,22 +760,6 @@ async function closeWindow() {
 async function setQuickViewWindowTitle(path: string) {
   const quickWindow = getCurrentWindow();
   await quickWindow.setTitle(`Vela | Quick View - ${getFileName(path)}`);
-}
-
-async function ensureResolvedSiblingPaths(): Promise<string[]> {
-  if (!currentFilePath.value) {
-    return [];
-  }
-
-  let paths = resolvedSiblingPaths.value;
-
-  if (paths.length <= 1 && !siblingPathsProvidedByMain.value) {
-    paths = await fetchQuickViewSiblingPathsFromDisk(currentFilePath.value);
-    paths = uniqueSiblingPaths(paths);
-    resolvedSiblingPaths.value = paths;
-  }
-
-  return paths;
 }
 
 function stashCurrentTextIfDirty() {
@@ -803,34 +797,6 @@ function removePendingEditForPath(path: string) {
   const next = { ...pendingTextEdits.value };
   delete next[path];
   pendingTextEdits.value = next;
-}
-
-let selectPathRequestId = 0;
-
-async function selectPath(path: string) {
-  if (path === currentFilePath.value) {
-    return;
-  }
-
-  const requestId = ++selectPathRequestId;
-  await detectFileType(path);
-
-  if (requestId !== selectPathRequestId) {
-    return;
-  }
-
-  stashCurrentTextIfDirty();
-
-  currentFilePath.value = path;
-  await setQuickViewWindowTitle(path);
-  void emitTo(
-    {
-      kind: 'WebviewWindow',
-      label: 'main',
-    },
-    QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
-    { path },
-  );
 }
 
 async function loadTextPreview(path: string) {
@@ -944,28 +910,6 @@ async function saveTextFile() {
   }
 }
 
-async function goToSibling(offset: number) {
-  if (!currentFilePath.value) {
-    return;
-  }
-
-  const paths = await ensureResolvedSiblingPaths();
-
-  if (paths.length <= 1) {
-    return;
-  }
-
-  const currentIndex = paths.indexOf(currentFilePath.value);
-  const fromIndex = currentIndex >= 0 ? currentIndex : 0;
-  const nextIndex = fromIndex + offset;
-
-  if (nextIndex < 0 || nextIndex >= paths.length) {
-    return;
-  }
-
-  await selectPath(paths[nextIndex]);
-}
-
 function scrollActiveThumbIntoView() {
   const activePath = currentFilePath.value;
 
@@ -1063,15 +1007,14 @@ async function setupEventListeners() {
   }>(
     QUICK_VIEW_LOAD_FILE_EVENT,
     async (event) => {
-      ++selectPathRequestId;
-      await detectFileType(event.payload.path);
-      stashCurrentTextIfDirty();
-      currentFilePath.value = event.payload.path;
-      resolvedSiblingPaths.value = uniqueSiblingPaths(event.payload.siblingPaths ?? []);
-      siblingPathsProvidedByMain.value = event.payload.siblingPaths !== null;
+      const loaded = loadQuickViewFile(event.payload.path, event.payload.siblingPaths);
       isLoading.value = false;
       await setQuickViewWindowTitle(event.payload.path);
-      await ensureResolvedSiblingPaths();
+
+      if (!await loaded) {
+        return;
+      }
+
       await nextTick();
       scrollActiveThumbIntoView();
     },
@@ -1111,13 +1054,16 @@ watch(
   },
 );
 
-watch(currentFilePath, (path) => {
+watch(currentFilePath, () => {
   imageZoom.reset();
   void nextTick(() => {
     scrollActiveThumbIntoView();
   });
+});
 
-  if (!path || determineFileType(path) !== 'text') {
+// Also on a type change: a file with an unknown extension turns to text once its content is checked.
+watch([currentFilePath, fileType], ([path, type]) => {
+  if (!path || type !== 'text') {
     textEditorValue.value = '';
     textSavedBaseline.value = '';
     textSourceEncoding.value = 'utf8';
@@ -1292,6 +1238,12 @@ onUnmounted(() => {
               class="quick-view__text-toolbar-hint"
             >
               {{ t('quickView.readOnlyTruncated') }}
+            </span>
+            <span
+              v-else-if="textIsReadOnlyByType"
+              class="quick-view__text-toolbar-hint"
+            >
+              {{ t('quickView.readOnlyUnknownType') }}
             </span>
             <span
               v-else-if="!textSaveRoundTripSafe"

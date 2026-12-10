@@ -77,7 +77,8 @@
     "readOnlyEncoding": "Datoteka ne uporablja podprtega kodiranja za varno urejanje in shranjevanje.",
     "markdownSplitGroup": "Markdown izvorna koda in upodobljen predogled",
     "markdownSource": "Markdown izvorna koda",
-    "markdownPreview": "Upodobljen predogled"
+    "markdownPreview": "Upodobljen predogled",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "Ta vrsta datoteke ni podprta za tiskanje"

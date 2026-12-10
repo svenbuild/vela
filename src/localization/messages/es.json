@@ -77,7 +77,8 @@
     "readOnlyEncoding": "El archivo no usa una codificación admitida para editar o guardar con seguridad.",
     "markdownSplitGroup": "Fuente Markdown y vista previa renderizada",
     "markdownSource": "Fuente Markdown",
-    "markdownPreview": "Vista previa renderizada"
+    "markdownPreview": "Vista previa renderizada",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "Este tipo de archivo no admite impresión"

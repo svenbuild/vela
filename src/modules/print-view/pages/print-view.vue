@@ -14,6 +14,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { FileWarningIcon } from '@lucide/vue';
 import {
   determineFileType,
+  resolveQuickViewFile,
   getFileName,
   getQuickViewDisplayUrl,
   isHttpOrHttpsUrl,
@@ -397,7 +398,12 @@ async function loadPrintFile(path: string) {
   textPreview.value = '';
   textPreviewError.value = null;
 
-  const mediaType = determineFileType(path);
+  const { type: mediaType } = await resolveQuickViewFile(path);
+
+  if (requestId !== loadPrintRequestId) {
+    return;
+  }
+
   const shouldAutoPrintAfterMediaReady = mediaType === 'image' || mediaType === 'video';
 
   if (shouldAutoPrintAfterMediaReady) {

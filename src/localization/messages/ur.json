@@ -77,7 +77,8 @@
     "readOnlyEncoding": "یہ فائل محفوظ ترمیم کے لیے معاون انکوڈنگ میں نہیں۔",
     "markdownSplitGroup": "Markdown ماخذ اور رینڈ شدہ پیش نظارہ",
     "markdownSource": "Markdown ماخذ",
-    "markdownPreview": "رینڈ شدہ پیش نظارہ"
+    "markdownPreview": "رینڈ شدہ پیش نظارہ",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "یہ فائل کی قسم پرنٹنگ کے لیے معاون نہیں"

@@ -75,7 +75,10 @@ pub async fn read_text_preview(
 }
 
 fn looks_like_text(bytes: &[u8]) -> bool {
-    if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
+    // UTF-16 with BOM, but not UTF-32LE (FF FE 00 00), which the viewer cannot decode.
+    if (bytes.starts_with(&[0xFF, 0xFE]) && !bytes.starts_with(&[0xFF, 0xFE, 0, 0]))
+        || bytes.starts_with(&[0xFE, 0xFF])
+    {
         return true;
     }
 
@@ -89,8 +92,18 @@ fn looks_like_text(bytes: &[u8]) -> bool {
 
 #[tauri::command]
 pub async fn is_text_file(path: String) -> Result<bool, String> {
-    let preview = read_text_preview(path, TEXT_SNIFF_BYTES).await?;
-    Ok(looks_like_text(&preview.bytes))
+    tauri::async_runtime::spawn_blocking(move || {
+        let resolved_path = existing_file_path(&path)?;
+        let mut buffer = Vec::new();
+        fs::File::open(&resolved_path)
+            .map_err(|error| format!("Failed to open file: {}", error))?
+            .take(TEXT_SNIFF_BYTES)
+            .read_to_end(&mut buffer)
+            .map_err(|error| format!("Failed to read file: {}", error))?;
+        Ok(looks_like_text(&buffer))
+    })
+    .await
+    .map_err(|error| format!("Text check failed: {}", error))?
 }
 
 #[tauri::command]
@@ -154,6 +167,7 @@ mod tests {
         assert!(looks_like_text("Grösse für Länge".as_bytes()));
         assert!(looks_like_text(&[b'G', b'r', 0xF6, b's', b's', b'e']));
         assert!(looks_like_text(&[0xFF, 0xFE, b'A', 0, b'B', 0]));
+        assert!(!looks_like_text(&[0xFF, 0xFE, 0, 0, b'A', 0, 0, 0]));
         assert!(looks_like_text(b""));
         assert!(!looks_like_text(&[0x4D, 0x5A, 0x90, 0x00, 0x03]));
         assert!(!looks_like_text(&[0x01, 0x02, 0x03, 0x04, b'a']));

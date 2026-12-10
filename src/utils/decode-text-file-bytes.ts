@@ -11,27 +11,16 @@ export function decodeTextFileBytesWithEncoding(bytes: Uint8Array, truncated = f
   saveRoundTripSafe: boolean;
 } {
   if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
-    return {
-      text: new TextDecoder('utf-8').decode(bytes.subarray(3)),
-      encoding: 'utf8-bom',
-      saveRoundTripSafe: true,
-    };
+    return decodeWithBom(bytes.subarray(3), 'utf-8', 'utf8-bom', truncated);
   }
 
-  if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
-    return {
-      text: new TextDecoder('utf-16le').decode(bytes.subarray(2)),
-      encoding: 'utf16le',
-      saveRoundTripSafe: true,
-    };
+  // FF FE 00 00 is UTF-32LE, which is not decoded; it falls through as not save-safe.
+  if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE && !(bytes[2] === 0 && bytes[3] === 0)) {
+    return decodeWithBom(bytes.subarray(2), 'utf-16le', 'utf16le', truncated);
   }
 
   if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
-    return {
-      text: new TextDecoder('utf-16be').decode(bytes.subarray(2)),
-      encoding: 'utf16be',
-      saveRoundTripSafe: true,
-    };
+    return decodeWithBom(bytes.subarray(2), 'utf-16be', 'utf16be', truncated);
   }
 
   try {
@@ -47,6 +36,28 @@ export function decodeTextFileBytesWithEncoding(bytes: Uint8Array, truncated = f
     return {
       text: (truncated ? decodeCutUtf8(bytes) : null) ?? new TextDecoder('windows-1252').decode(bytes),
       encoding: 'utf8',
+      saveRoundTripSafe: false,
+    };
+  }
+}
+
+function decodeWithBom(
+  body: Uint8Array,
+  label: 'utf-8' | 'utf-16le' | 'utf-16be',
+  encoding: TextFileSourceEncoding,
+  truncated: boolean,
+) {
+  try {
+    return {
+      text: new TextDecoder(label, { fatal: true }).decode(body, { stream: truncated }),
+      encoding,
+      saveRoundTripSafe: true,
+    };
+  }
+  catch {
+    return {
+      text: new TextDecoder(label).decode(body),
+      encoding,
       saveRoundTripSafe: false,
     };
   }

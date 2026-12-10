@@ -84,4 +84,20 @@ describe('encodeTextFileBytes round-trip', () => {
     expect(decoded.text).toBe(text);
     expect(decoded.saveRoundTripSafe).toBe(true);
   });
+
+  it('does not treat UTF-32LE as UTF-16 and never marks it save-safe', () => {
+    const utf32 = new Uint8Array([0xFF, 0xFE, 0x00, 0x00, 0x41, 0x00, 0x00, 0x00]);
+    const decoded = decodeTextFileBytesWithEncoding(utf32);
+
+    expect(decoded.encoding).not.toBe('utf16le');
+    expect(decoded.saveRoundTripSafe).toBe(false);
+  });
+
+  it('marks broken UTF-16 and UTF-8 after a BOM as not save-safe', () => {
+    const lonelySurrogate = new Uint8Array([0xFF, 0xFE, 0x00, 0xD8, 0x41, 0x00]);
+    const brokenUtf8 = new Uint8Array([0xEF, 0xBB, 0xBF, 0x41, 0xFF]);
+
+    expect(decodeTextFileBytesWithEncoding(lonelySurrogate).saveRoundTripSafe).toBe(false);
+    expect(decodeTextFileBytesWithEncoding(brokenUtf8).saveRoundTripSafe).toBe(false);
+  });
 });

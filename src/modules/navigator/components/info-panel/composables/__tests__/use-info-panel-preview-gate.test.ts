@@ -188,6 +188,15 @@ describe('useInfoPanelPreviewGate', () => {
     expect(invokeMock).toHaveBeenCalledWith('is_text_file', { path: 'C:/docs/program.TUI' });
   });
 
+  it('does not read unknown files when the text preview is turned off', async () => {
+    invokeMock.mockReset();
+    useUserSettingsStore().userSettings.navigator.infoPanel.autoPreviewFileTypes.text = false;
+    mountPreviewGate(ref<DirEntry | null>(createFileEntry('other.TUI', 100)));
+    await nextTick();
+
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
   it('blocks file types the user turned off', () => {
     useUserSettingsStore().userSettings.navigator.infoPanel.autoPreviewFileTypes.text = false;
     const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('notes.txt', 100)));

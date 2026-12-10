@@ -77,7 +77,8 @@
     "readOnlyEncoding": "קובץ זה אינו משתמש בקידוד נתמך לעריכה ולשמירה בטוחות.",
     "markdownSplitGroup": "מקור Markdown ותצוגה מקדימה מעובדת",
     "markdownSource": "מקור Markdown",
-    "markdownPreview": "תצוגה מקדימה מעובדת"
+    "markdownPreview": "תצוגה מקדימה מעובדת",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "סוג קובץ זה אינו נתמך להדפסה"

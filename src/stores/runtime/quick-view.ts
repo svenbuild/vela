@@ -11,7 +11,7 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
-import type { DirContents } from '@/types/dir-entry';
+import type { DirContents, DirEntry } from '@/types/dir-entry';
 import { getParentDirectory } from '@/utils/normalize-path';
 import { QUICK_VIEW_IMAGE_EXTENSIONS, QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import { isRawImageExtension } from '@/modules/navigator/utils/resolve-image-display-src';
@@ -67,36 +67,103 @@ export function getFileName(path: string): string {
   return parts[parts.length - 1] || '';
 }
 
-const sniffedTextFiles = reactive(new Map<string, boolean>());
+type FileStamp = Pick<DirEntry, 'path' | 'modified_time' | 'size'>;
 
-export function determineFileType(path: string): QuickViewFileType {
+// Result of the content check per path, for the file version in `stamp`.
+const sniffedTextFiles = reactive(new Map<string, {
+  stamp: string;
+  isText: boolean;
+}>());
+const pendingTextChecks = new Map<string, Promise<boolean>>();
+
+function determineFileTypeByExtension(path: string): QuickViewFileType {
   const extension = getFileExtension(path);
 
   if (QUICK_VIEW_IMAGE_EXTENSIONS.includes(extension)) return 'image';
   if (QUICK_VIEW_VIDEO_EXTENSIONS.includes(extension)) return 'video';
   if (AUDIO_EXTENSIONS.includes(extension)) return 'audio';
   if (PDF_EXTENSIONS.includes(extension)) return 'pdf';
-  if (TEXT_EXTENSIONS.includes(extension) || sniffedTextFiles.get(path)) return 'text';
+  if (TEXT_EXTENSIONS.includes(extension)) return 'text';
 
   return 'unsupported';
 }
 
-/** Like determineFileType, but reads the start of a file with an unknown extension to find plain text. */
-export async function detectFileType(path: string): Promise<QuickViewFileType> {
-  const type = determineFileType(path);
+function needsContentCheck(path: string): boolean {
+  return determineFileTypeByExtension(path) === 'unsupported' && !isHttpOrHttpsUrl(path);
+}
 
-  if (type !== 'unsupported' || isHttpOrHttpsUrl(path) || sniffedTextFiles.has(path)) {
-    return type;
+/** Text only because its content was checked: shown read-only, so the file never changes. */
+export function isTextByContentOnly(path: string): boolean {
+  return determineFileTypeByExtension(path) === 'unsupported' && Boolean(sniffedTextFiles.get(path)?.isText);
+}
+
+export function determineFileType(path: string): QuickViewFileType {
+  const type = determineFileTypeByExtension(path);
+
+  return type === 'unsupported' && sniffedTextFiles.get(path)?.isText ? 'text' : type;
+}
+
+/** Like determineFileType, but reads the start of a file with an unknown extension to find plain text. */
+export async function detectFileType(file: FileStamp): Promise<QuickViewFileType> {
+  const { path } = file;
+  const stamp = `${path}|${file.modified_time}|${file.size}`;
+
+  if (!needsContentCheck(path) || sniffedTextFiles.get(path)?.stamp === stamp) {
+    return determineFileType(path);
+  }
+
+  let check = pendingTextChecks.get(stamp);
+
+  if (!check) {
+    check = invoke<boolean>('is_text_file', { path }).finally(() => pendingTextChecks.delete(stamp));
+    pendingTextChecks.set(stamp, check);
   }
 
   try {
-    sniffedTextFiles.set(path, await invoke<boolean>('is_text_file', { path }));
+    sniffedTextFiles.set(path, {
+      stamp,
+      isText: await check,
+    });
   }
   catch {
-    return type;
+    sniffedTextFiles.delete(path);
   }
 
   return determineFileType(path);
+}
+
+/** The type of the file at `path`; for unknown extensions also its entry (size, date), read once. */
+export async function resolveQuickViewFile(path: string): Promise<{
+  entry: DirEntry | null;
+  type: QuickViewFileType;
+}> {
+  if (!needsContentCheck(path)) {
+    return {
+      entry: null,
+      type: determineFileType(path),
+    };
+  }
+
+  try {
+    const entry = await invoke<DirEntry>('get_dir_entry_with_timeout', {
+      path,
+      timeoutMs: 3000,
+    });
+
+    return {
+      entry,
+      type: await detectFileType({
+        ...entry,
+        path,
+      }),
+    };
+  }
+  catch {
+    return {
+      entry: null,
+      type: determineFileType(path),
+    };
+  }
 }
 
 export function quickViewPathsFromVisibleEntries(
@@ -250,7 +317,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
   }
 
   async function openPrintViewFromMainWindow(path: string): Promise<boolean> {
-    const type = determineFileType(path);
+    const { type } = await resolveQuickViewFile(path);
 
     if (type === 'unsupported' || type === 'audio' || isRawImageExtension(getFileExtension(path))) {
       showUnsupportedPrintFileToast(getFileName(path));

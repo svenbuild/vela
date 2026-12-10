@@ -9,8 +9,8 @@ the heading format `## [version] - date`.
   thumbnails in the other pane.
 - Quick View opens every file, and Left/Right go through all files of the
   folder. Files with an unknown extension (for example `.TUI`) open as text
-  when they contain plain text; the details pane shows them as text too. Vela
-  reads only the first 8 KB of the shown file to decide.
+  (read-only) when they contain plain text; the details pane and Print show
+  them as text too. Vela reads only the first 8 KB of the shown file to decide.
 - Other files (CAD, Office and anything with a system thumbnail) show their
   thumbnail in Quick View, up to 1024 px.
 

@@ -77,7 +77,8 @@
     "readOnlyEncoding": "Diese Datei verwendet keine Kodierung, die sicheres Bearbeiten und Speichern erlaubt.",
     "markdownSplitGroup": "Markdown-Quelltext und gerenderte Vorschau",
     "markdownSource": "Markdown-Quelltext",
-    "markdownPreview": "Gerenderte Vorschau"
+    "markdownPreview": "Gerenderte Vorschau",
+    "readOnlyUnknownType": "Anhand des Inhalts als Text geöffnet. Nur lesen, damit die Datei unverändert bleibt."
   },
   "printView": {
     "unsupportedFileType": "Dieser Dateityp wird zum Drucken nicht unterstützt"

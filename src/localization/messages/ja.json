@@ -77,7 +77,8 @@
     "readOnlyEncoding": "このファイルはサポートされた文字エンコーディングではないため、安全に編集・保存できません。",
     "markdownSplitGroup": "Markdown のソースとレンダリング結果のプレビュー",
     "markdownSource": "Markdown ソース",
-    "markdownPreview": "レンダリング結果のプレビュー"
+    "markdownPreview": "レンダリング結果のプレビュー",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "このファイル形式は印刷に対応していません"

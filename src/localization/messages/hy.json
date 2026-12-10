@@ -77,7 +77,8 @@
     "readOnlyEncoding": "Ֆայլը չունի անվտանգ փոփոխման և պահման համար անհրաժեշտ կոդավորում։",
     "markdownSplitGroup": "Markdown-ի աղբյուրը և ցուցադրված նախադիտումը",
     "markdownSource": "Markdown աղբյուր",
-    "markdownPreview": "Նախադիտում"
+    "markdownPreview": "Նախադիտում",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "Այս ֆայլը տպել հնարավոր չէ։"

@@ -77,7 +77,8 @@
     "readOnlyEncoding": "Il file non usa una codifica supportata per modifica e salvataggio sicuri.",
     "markdownSplitGroup": "Sorgente Markdown e anteprima resa",
     "markdownSource": "Sorgente Markdown",
-    "markdownPreview": "Anteprima resa"
+    "markdownPreview": "Anteprima resa",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "Questo tipo di file non è supportato per la stampa"

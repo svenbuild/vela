@@ -111,8 +111,13 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
         manuallyLoadedPath.value = null;
       }
 
-      if (path && !toValue(selectedEntry)?.is_dir && !previewFileType.value) {
-        void detectFileType(path);
+      const entry = toValue(selectedEntry);
+
+      if (
+        entry && !entry.is_dir && !previewFileType.value
+        && userSettingsStore.userSettings.navigator.infoPanel.autoPreviewFileTypes.text
+      ) {
+        void detectFileType(entry);
       }
 
       if (!path || previewFileType.value !== 'pdf') {

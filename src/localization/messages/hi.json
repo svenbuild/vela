@@ -77,7 +77,8 @@
     "readOnlyEncoding": "यह फ़ाइल सुरक्षित संपादन और बचत के लिए समर्थित एन्कोडिंग का उपयोग नहीं करती है।",
     "markdownSplitGroup": "मार्कडाउन स्रोत और प्रस्तुत पूर्वावलोकन",
     "markdownSource": "मार्कडाउन स्रोत",
-    "markdownPreview": "पूर्वावलोकन प्रस्तुत किया गया"
+    "markdownPreview": "पूर्वावलोकन प्रस्तुत किया गया",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "यह फ़ाइल प्रकार मुद्रण के लिए समर्थित नहीं है"

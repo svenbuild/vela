@@ -77,7 +77,8 @@
     "readOnlyEncoding": "این پرونده برای ویرایش یا ذخیرهٔ ایمن با رمزگذاری پشتیبانی‌شده نیست.",
     "markdownSplitGroup": "منبع مارک‌داون و پیش‌نمایش رندرشده",
     "markdownSource": "منبع مارک‌داون",
-    "markdownPreview": "پیش‌نمایش رندرشده"
+    "markdownPreview": "پیش‌نمایش رندرشده",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "این نوع فایل برای چاپ پشتیبانی نمی‌شود"

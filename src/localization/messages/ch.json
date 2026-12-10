@@ -77,7 +77,8 @@
     "readOnlyEncoding": "此文件使用的编码不支持安全编辑或保存。",
     "markdownSplitGroup": "Markdown 源码与渲染预览",
     "markdownSource": "Markdown 源码",
-    "markdownPreview": "渲染预览"
+    "markdownPreview": "渲染预览",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "此文件类型不支持打印"

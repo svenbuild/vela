@@ -77,7 +77,8 @@
     "readOnlyEncoding": "Bu dosya güvenli düzenleme ve kayıt için desteklenen bir kodlamada değil.",
     "markdownSplitGroup": "Markdown kaynağı ve işlenmiş önizleme",
     "markdownSource": "Markdown kaynağı",
-    "markdownPreview": "İşlenmiş önizleme"
+    "markdownPreview": "İşlenmiş önizleme",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged."
   },
   "printView": {
     "unsupportedFileType": "Bu dosya türü yazdırma için desteklenmiyor"
