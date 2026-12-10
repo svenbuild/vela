@@ -3,8 +3,9 @@
 //! Page 1 of Word and Excel files and slide 1 of PowerPoint files, drawn by the Microsoft
 //! Office installed on the machine, for files that store no preview picture. Each Office app
 //! runs as one hidden instance that Vela starts itself, on its own thread, reused for every file
-//! and quit after five minutes without work. Word and Excel export page 1 to a PDF that the PDF
-//! engine of Windows renders; PowerPoint exports slide 1 as a PNG.
+//! and quit after five minutes without work. Word hands over page 1 as a metafile, which GDI
+//! draws; Excel exports page 1 to a PDF that the PDF engine of Windows renders; PowerPoint
+//! exports slide 1 as a PNG.
 //!
 //! The user's Office work is never touched: Vela uses only an Office process it started itself
 //! and that holds no file of the user, and ends or quits nothing else. A watchdog thread times
@@ -31,7 +32,13 @@ use windows::{
     core::{w, Interface, BSTR, GUID, HSTRING, PCWSTR, VARIANT},
     Win32::{
         Foundation::{
-            CloseHandle, BOOL, DISP_E_PARAMNOTFOUND, FILETIME, HANDLE, HWND, LPARAM, WAIT_OBJECT_0,
+            CloseHandle, BOOL, DISP_E_PARAMNOTFOUND, FILETIME, HANDLE, HWND, LPARAM, RECT,
+            WAIT_OBJECT_0,
+        },
+        Graphics::Gdi::{
+            CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteEnhMetaFile, DeleteObject,
+            GetEnhMetaFileHeader, PatBlt, PlayEnhMetaFile, SelectObject, SetEnhMetaFileBits,
+            BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, ENHMETAHEADER, WHITENESS,
         },
         System::{
             Com::{
@@ -50,7 +57,7 @@ use windows::{
                 TerminateProcess, WaitForSingleObject, INFINITE, PROCESS_QUERY_LIMITED_INFORMATION,
                 PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
             },
-            Variant::{VT_DISPATCH, VT_ERROR},
+            Variant::{VT_ARRAY, VT_DISPATCH, VT_ERROR, VT_UI1},
         },
         UI::WindowsAndMessaging::{
             EnumWindows, FindWindowW, GetClassNameW, GetWindowThreadProcessId, IsWindowVisible,
@@ -63,8 +70,8 @@ use winreg::{
 };
 
 /// A step that runs longer is stuck (hidden dialog, broken file): Vela ends its Office process.
-/// Word exports page 1 only after laying out the whole document: a 2 MB requirements document
-/// took 8 to 13 s on an idle laptop, so a busy one needs much more.
+/// A PDF export lays out the whole document first: a 2 MB requirements document took 8 to 13 s
+/// on an idle laptop, so a busy one needs much more.
 const JOB_TIMEOUT: Duration = Duration::from_secs(60);
 const START_TIMEOUT: Duration = Duration::from_secs(45);
 const IDLE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
@@ -192,6 +199,21 @@ fn missing() -> VARIANT {
 
 fn variant_type(value: &VARIANT) -> u16 {
     unsafe { value.as_raw().Anonymous.Anonymous.vt }
+}
+
+/// The bytes of a one-dimensional byte array.
+fn variant_bytes(value: &VARIANT) -> Result<Vec<u8>, String> {
+    if variant_type(value) != VT_ARRAY.0 | VT_UI1.0 {
+        return Err("not a byte array".to_string());
+    }
+    unsafe {
+        let array = value.as_raw().Anonymous.Anonymous.Anonymous.parray;
+        if array.is_null() || (*array).cDims != 1 || (*array).pvData.is_null() {
+            return Err("empty byte array".to_string());
+        }
+        let length = (*array).rgsabound[0].cElements as usize;
+        Ok(std::slice::from_raw_parts((*array).pvData as *const u8, length).to_vec())
+    }
 }
 
 /// A path as a string argument, with `suffix` appended.
@@ -824,7 +846,7 @@ fn fit(width: f64, height: f64, max_dimension: u32) -> (u32, u32) {
     (side(width), side(height))
 }
 
-fn export_word(instance: &Instance, path: &Path, pdf: &Path) -> Result<(), String> {
+fn open_word(instance: &Instance, path: &Path) -> Result<Object, String> {
     instance.own(path);
     let document = instance
         .application
@@ -850,26 +872,143 @@ fn export_word(instance: &Instance, path: &Path, pdf: &Path) -> Result<(), Strin
             ],
         )?;
     instance.own_file(&document);
-    let exported = document.call(
-        "ExportAsFixedFormat",
-        vec![
-            path_argument(pdf, ""),
-            17.into(),    // wdExportFormatPDF
-            false.into(), // OpenAfterExport
-            1.into(),     // wdExportOptimizeForOnScreen
-            3.into(),     // wdExportFromTo
-            1.into(),
-            1.into(),
-            0.into(),     // wdExportDocumentContent
-            false.into(), // IncludeDocProps
-            true.into(),  // KeepIRM
-            0.into(),     // wdExportCreateNoBookmarks
-            false.into(), // DocStructureTags
-        ],
-    );
+    Ok(document)
+}
+
+/// Page 1 as a metafile. Word lays out only the first pages for it, not the whole document.
+fn word_page(document: &Object) -> Result<Vec<u8>, String> {
+    let window = document
+        .object("Windows", Vec::new())?
+        .object("Item", vec![1.into()])?;
+    window.object("View", Vec::new())?.put("Type", 3.into())?; // wdPrintView
+    let bits = window
+        .object("ActivePane", Vec::new())?
+        .object("Pages", Vec::new())?
+        .object("Item", vec![1.into()])?
+        .get("EnhMetaFileBits")?;
+    variant_bytes(&bits)
+}
+
+fn export_word_pdf(document: &Object, pdf: &Path) -> Result<(), String> {
+    document
+        .call(
+            "ExportAsFixedFormat",
+            vec![
+                path_argument(pdf, ""),
+                17.into(),    // wdExportFormatPDF
+                false.into(), // OpenAfterExport
+                1.into(),     // wdExportOptimizeForOnScreen
+                3.into(),     // wdExportFromTo
+                1.into(),
+                1.into(),
+                0.into(),     // wdExportDocumentContent
+                false.into(), // IncludeDocProps
+                true.into(),  // KeepIRM
+                0.into(),     // wdExportCreateNoBookmarks
+                false.into(), // DocStructureTags
+            ],
+        )
+        .map(drop)
+}
+
+/// Page 1 of a Word file: the metafile Word hands over, or a PDF export when that fails.
+fn draw_word(instance: &Instance, path: &Path, max_dimension: u32) -> Result<DynamicImage, String> {
+    let document = open_word(instance, path)?;
+    let picture = word_page(&document)
+        .and_then(|metafile| draw_metafile(&metafile, max_dimension))
+        .or_else(|error| {
+            log::info!("Word page as a metafile: {error}; Vela exports a PDF");
+            let pdf = temporary_file("pdf")?;
+            let picture = export_word_pdf(&document, &pdf).and_then(|()| {
+                crate::windows_pdf_thumbnail::render_first_page(&pdf, max_dimension)
+            });
+            let _ = std::fs::remove_file(&pdf);
+            picture
+        });
     // A document that does not close ends the process (see `Instance::check`).
     let _ = document.call("Close", vec![0.into()]);
-    exported.map(drop)
+    picture
+}
+
+/// Draws a metafile on white at twice the size and scales it down, so that thin lines stay.
+fn draw_metafile(data: &[u8], max_dimension: u32) -> Result<DynamicImage, String> {
+    let metafile = unsafe { SetEnhMetaFileBits(data) };
+    if metafile.is_invalid() {
+        return Err("not a metafile".to_string());
+    }
+    let mut header = ENHMETAHEADER::default();
+    unsafe {
+        GetEnhMetaFileHeader(
+            metafile,
+            std::mem::size_of::<ENHMETAHEADER>() as u32,
+            Some(&mut header),
+        )
+    };
+    let frame = header.rclFrame;
+    let (width, height) = fit(
+        f64::from(frame.right) - f64::from(frame.left),
+        f64::from(frame.bottom) - f64::from(frame.top),
+        max_dimension.saturating_mul(2),
+    );
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width as i32,
+            // Negative: rows from the top.
+            biHeight: -(height as i32),
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut pixels = vec![0u8; width as usize * height as usize * 4];
+    let drawn = unsafe {
+        let context = CreateCompatibleDC(None);
+        let mut bits = std::ptr::null_mut();
+        let drawn = match CreateDIBSection(context, &info, DIB_RGB_COLORS, &mut bits, None, 0) {
+            Ok(bitmap) => {
+                let previous = SelectObject(context, bitmap);
+                let area = RECT {
+                    left: 0,
+                    top: 0,
+                    right: width as i32,
+                    bottom: height as i32,
+                };
+                let _ = PatBlt(context, 0, 0, area.right, area.bottom, WHITENESS);
+                let drawn = PlayEnhMetaFile(context, metafile, &area).as_bool();
+                if drawn {
+                    std::ptr::copy_nonoverlapping(
+                        bits as *const u8,
+                        pixels.as_mut_ptr(),
+                        pixels.len(),
+                    );
+                }
+                SelectObject(context, previous);
+                let _ = DeleteObject(bitmap);
+                drawn
+            }
+            Err(_) => false,
+        };
+        let _ = DeleteDC(context);
+        let _ = DeleteEnhMetaFile(metafile);
+        drawn
+    };
+    if !drawn {
+        return Err("Failed to draw the metafile".to_string());
+    }
+    for pixel in pixels.chunks_exact_mut(4) {
+        pixel.swap(0, 2);
+        pixel[3] = 255;
+    }
+    let picture = image::RgbaImage::from_raw(width, height, pixels)
+        .ok_or_else(|| "Metafile picture has the wrong size".to_string())?;
+    Ok(DynamicImage::ImageRgba8(picture).resize(
+        max_dimension,
+        max_dimension,
+        image::imageops::FilterType::Triangle,
+    ))
 }
 
 fn export_excel(instance: &Instance, path: &Path, pdf: &Path) -> Result<(), String> {
@@ -964,25 +1103,26 @@ fn export_slide(
     exported.map(drop)
 }
 
-/// Exports an empty file once and renders it: this loads the PDF export, which the first
-/// real preview would otherwise wait for (about 2 s in Word).
+/// Draws an empty file once: this loads the code the first real preview would otherwise wait
+/// for (about 2 s in Word and Excel).
 fn prime(instance: &Instance) -> Result<(), String> {
     let application = &instance.application;
-    let pdf = temporary_file("pdf")?;
-    let exported = match instance.app {
+    match instance.app {
         OfficeApp::Word => {
             let document = application
                 .object("Documents", Vec::new())?
                 .object("Add", vec![missing(), missing(), missing(), false.into()])?;
             instance.own_file(&document);
-            let exported = document.call(
-                "ExportAsFixedFormat",
-                vec![path_argument(&pdf, ""), 17.into()],
-            );
+            // A new hidden document has no window and so no pages; its text draws the same way.
+            let drawn = document.object("Content", Vec::new()).and_then(|content| {
+                content.put("Text", "Vela".into())?;
+                draw_metafile(&variant_bytes(&content.get("EnhMetaFileBits")?)?, 64)
+            });
             let _ = document.call("Close", vec![0.into()]);
-            exported
+            drawn.map(drop)
         }
         OfficeApp::Excel => {
+            let pdf = temporary_file("pdf")?;
             let workbook = application
                 .object("Workbooks", Vec::new())?
                 .object("Add", Vec::new())?;
@@ -1000,25 +1140,27 @@ fn prime(instance: &Instance) -> Result<(), String> {
                     )
                 });
             let _ = workbook.call("Close", vec![false.into()]);
-            exported
+            let rendered =
+                exported.and_then(|_| crate::windows_pdf_thumbnail::render_first_page(&pdf, 64));
+            let _ = std::fs::remove_file(&pdf);
+            rendered.map(drop)
         }
         // PowerPoint is quick from the first slide on.
-        OfficeApp::PowerPoint => return Ok(()),
-    };
-    let rendered = exported.and_then(|_| crate::windows_pdf_thumbnail::render_first_page(&pdf, 64));
-    let _ = std::fs::remove_file(&pdf);
-    rendered.map(drop)
+        OfficeApp::PowerPoint => Ok(()),
+    }
 }
 
 fn render(instance: &Instance, path: &Path, max_dimension: u32) -> Result<DynamicImage, String> {
+    if instance.app == OfficeApp::Word {
+        return draw_word(instance, path, max_dimension);
+    }
     let (extension, output) = match instance.app {
         OfficeApp::PowerPoint => ("png", temporary_file("png")?),
         _ => ("pdf", temporary_file("pdf")?),
     };
     let exported = match instance.app {
-        OfficeApp::Word => export_word(instance, path, &output),
         OfficeApp::Excel => export_excel(instance, path, &output),
-        OfficeApp::PowerPoint => export_slide(instance, path, &output, max_dimension),
+        _ => export_slide(instance, path, &output, max_dimension),
     };
     let picture = exported.and_then(|()| match extension {
         "pdf" => crate::windows_pdf_thumbnail::render_first_page(&output, max_dimension),
@@ -1495,6 +1637,42 @@ mod tests {
         assert_eq!(fit(0.0, 0.0, 384), (384, 384));
     }
 
+    /// A metafile of an A4 page with a black frame, as Word hands over page 1.
+    #[test]
+    fn a_metafile_is_drawn_on_white_in_its_shape() {
+        use windows::Win32::Graphics::Gdi::{
+            CloseEnhMetaFile, CreateEnhMetaFileW, GetEnhMetaFileBits, GetStockObject, Rectangle,
+            NULL_BRUSH,
+        };
+        assert!(draw_metafile(b"not a metafile", 64).is_err());
+        let data = unsafe {
+            // In 0.01 mm.
+            let frame = RECT {
+                left: 0,
+                top: 0,
+                right: 21000,
+                bottom: 29700,
+            };
+            let context = CreateEnhMetaFileW(None, None, Some(&frame), None);
+            SelectObject(context, GetStockObject(NULL_BRUSH));
+            let _ = Rectangle(context, 10, 10, 200, 280);
+            let metafile = CloseEnhMetaFile(context);
+            let mut data = vec![0u8; GetEnhMetaFileBits(metafile, None) as usize];
+            GetEnhMetaFileBits(metafile, Some(&mut data));
+            let _ = DeleteEnhMetaFile(metafile);
+            data
+        };
+        let picture = draw_metafile(&data, 128).unwrap().to_rgba8();
+        assert_eq!(picture.height(), 128);
+        assert!((89..=91).contains(&picture.width()));
+        let (width, height) = (picture.width(), picture.height());
+        assert_eq!(
+            picture.get_pixel(width / 2, height / 2).0,
+            [255, 255, 255, 255]
+        );
+        assert!(picture.pixels().any(|pixel| pixel.0[0] < 200));
+    }
+
     #[test]
     fn the_users_office_work_is_never_touched() {
         let state = |files, visible, only_velas| {
@@ -1818,8 +1996,9 @@ mod tests {
 
     /// Office ended while it draws a file: the file stays failed for its version, the next file
     /// gets a new Office, and Office's notes about the file go, so that nobody is asked about
-    /// it. `VELA_OFFICE_FILE` is a Word file whose export takes some seconds,
-    /// `VELA_OFFICE_SAMPLES` a folder with another .docx:
+    /// it. `VELA_OFFICE_FILE` is a Word file that takes some time to draw,
+    /// `VELA_OFFICE_SAMPLES` a folder with another .docx, `VELA_OFFICE_END_AFTER` the time in
+    /// ms after which Office is ended (default 1000; about 300 ends it while it opens the file):
     /// `cargo test --lib an_ended_file_stays_failed -- --ignored --nocapture`.
     #[test]
     #[ignore]
@@ -1856,10 +2035,14 @@ mod tests {
         let shared = Shared::new();
         let mut instance = Some(Instance::start(OfficeApp::Word, &shared).unwrap());
         let process = instance.as_ref().unwrap().process.clone();
+        let end_after = std::env::var("VELA_OFFICE_END_AFTER")
+            .ok()
+            .and_then(|text| text.parse().ok())
+            .unwrap_or(1000);
         let ender = {
             let process = process.clone();
             thread::spawn(move || {
-                thread::sleep(Duration::from_millis(2500));
+                thread::sleep(Duration::from_millis(end_after));
                 end_hidden(&process)
             })
         };
