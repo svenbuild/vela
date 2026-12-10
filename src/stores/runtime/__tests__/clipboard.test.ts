@@ -616,6 +616,45 @@ describe('clipboard store', () => {
     });
   });
 
+  it('consumes cut entries inside a moved folder', async () => {
+    const folder = createEntry({
+      path: 'C:/Source/docs',
+      is_dir: true,
+    });
+    const inside = createEntry({ path: 'C:/Source/docs/a.txt' });
+    let cutPaths = [folder.path, inside.path];
+    invokeMock.mockImplementation(async (command, args) => {
+      if (command === 'read_system_clipboard_files') return {
+        paths: cutPaths,
+        operation: 'move',
+        token: 'cut',
+      };
+
+      if (command === 'replace_system_clipboard_files_if') {
+        cutPaths = args.paths;
+        return 'empty';
+      }
+
+      return null;
+    });
+    transferMock.mockResolvedValue({
+      success: true,
+      copiedCount: 1,
+      cancelled: false,
+      sourcePathIsDir: [true, false],
+      movedPaths: [{
+        from: folder.path,
+        to: 'C:/Target/docs',
+      }],
+    });
+    const store = useClipboardStore();
+    store.setClipboard('move', [folder, inside], { syncToSystemClipboard: false });
+
+    expect((await store.pasteItems('C:/Target', transferMock)).success).toBe(true);
+    expect(store.hasItems).toBe(false);
+    expect(cutPaths).toEqual([]);
+  });
+
   it('discards only the clipboard generation Vela displayed', async () => {
     invokeMock.mockImplementation(async (command) => {
       if (command === 'set_system_clipboard_files') return 'old';

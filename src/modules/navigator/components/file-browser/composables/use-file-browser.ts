@@ -34,6 +34,7 @@ import { useFileBrowserLifecycle } from './use-file-browser-lifecycle';
 import { useFileBrowserLinkMetadata } from './use-file-browser-link-metadata';
 import { useFileBrowserItemCounts } from './use-file-browser-item-counts';
 import { useFileBrowserDirSizes } from './use-file-browser-dir-sizes';
+import { parseQuickSearchQuery } from '../utils/file-browser-quick-search-query';
 import { useFileBrowserDrag } from './use-file-browser-drag';
 import { useFileBrowserInternalDropHandler } from './use-file-browser-internal-drop';
 import { useFileBrowserExternalDrop } from './use-file-browser-external-drop';
@@ -465,7 +466,11 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     active: () => layout() === 'list' && userSettingsStore.userSettings.navigator.listColumnVisibility.size,
     currentPath: dataSource.currentPath,
     dirContents: dataSource.dirContents,
-    displayEntries: visualEntries,
+    // A size: filter hides folders whose size is not known yet, so the listed folders are sized
+    // and can still match.
+    displayEntries: computed(() => parseQuickSearchQuery(dataSource.filterQuery.value).property === 'size'
+      ? (dataSource.folderSearch?.results.value ?? dataSource.dirContents.value)?.entries ?? []
+      : visualEntries.value),
     visibleRows: virtualLayout.visibleRows,
   });
 
