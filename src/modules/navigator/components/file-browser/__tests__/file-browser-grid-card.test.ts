@@ -120,7 +120,7 @@ describe('FileBrowserGridCard thumbnails', () => {
     wrapper.unmount();
   });
 
-  it('asks for a page thumbnail of a PDF outside Linux, but not for other files', async () => {
+  it('asks for a page thumbnail of a PDF or a CAD file outside Linux, but not for other files', async () => {
     const pdfEntry = {
       ...entry,
       name: 'report.pdf',
@@ -140,6 +140,18 @@ describe('FileBrowserGridCard thumbnails', () => {
     await nextTick();
     expect(ctx.getImageThumbnail).toHaveBeenCalledWith(pdfEntry, 256);
     pdfCard.unmount();
+
+    const cadEntry = {
+      ...entry,
+      name: 'Bracket.SLDPRT',
+      path: '/Bracket.SLDPRT',
+      ext: 'SLDPRT',
+      mime: '',
+    };
+    const cadCard = mountCard(96, cadEntry, 'other');
+    await nextTick();
+    expect(ctx.getImageThumbnail).toHaveBeenCalledWith(cadEntry, 256);
+    cadCard.unmount();
 
     vi.clearAllMocks();
     const zipCard = mountCard(96, zipEntry, 'other');

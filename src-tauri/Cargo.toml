@@ -89,6 +89,8 @@ arboard = "3.7"
 sevenz-rust2 = "0.27"
 zstd = "0.13"
 bzip2 = "0.6"
+# Reads the preview stream of SolidWorks files up to 2014 (OLE compound files).
+cfb = "0.14"
 tempfile = "3"
 
 # TODO: Remove this patch once drag-rs ships a fix for network-path outbound drag on Windows.
