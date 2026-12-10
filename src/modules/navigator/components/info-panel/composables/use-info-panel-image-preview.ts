@@ -6,7 +6,6 @@ import {
   computed,
   ref,
   toValue,
-  watch,
   type MaybeRefOrGetter,
 } from 'vue';
 import { convertFileSrc } from '@tauri-apps/api/core';
@@ -35,7 +34,7 @@ export function useInfoPanelImagePreview(
     otherPreviewReady?: MaybeRefOrGetter<boolean>;
   } = {},
 ) {
-  const { getImageThumbnail, cancelImageThumbnail } = useNavigatorImageThumbnails();
+  const { getImageThumbnail } = useNavigatorImageThumbnails();
   const userSettingsStore = useUserSettingsStore();
 
   const isImageFile = computed(() => {
@@ -120,7 +119,7 @@ export function useInfoPanelImagePreview(
       return '';
     }
 
-    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
+    return getImageThumbnail(entry, imageThumbnailMaxDimension.value, true) ?? '';
   });
 
   const otherPreviewSrc = computed(() => {
@@ -130,18 +129,8 @@ export function useInfoPanelImagePreview(
       return '';
     }
 
-    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
+    return getImageThumbnail(entry, imageThumbnailMaxDimension.value, true) ?? '';
   });
-
-  // A PDF page or thumbnail the pane no longer shows must not hold up the next one in the queue.
-  watch(
-    () => [toValue(selectedEntry), imageThumbnailMaxDimension.value] as const,
-    (_, [previousEntry, previousDimension]) => {
-      if (previousEntry && !checkIsImage(previousEntry)) {
-        cancelImageThumbnail(previousEntry, previousDimension);
-      }
-    },
-  );
 
   return {
     previewRef,

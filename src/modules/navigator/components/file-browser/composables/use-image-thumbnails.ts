@@ -136,22 +136,35 @@ export function useImageThumbnails() {
     }
   }
 
-  function enqueueImageThumbnail(entry: DirEntry, maxDimension: number, thumbnailKey: string) {
-    if (thumbnailQueue.some(request => request.thumbnailKey === thumbnailKey)) {
+  function enqueueImageThumbnail(entry: DirEntry, maxDimension: number, thumbnailKey: string, first: boolean) {
+    const queuedIndex = thumbnailQueue.findIndex(request => request.thumbnailKey === thumbnailKey);
+
+    if (queuedIndex >= 0 && !first) {
       return;
     }
 
-    thumbnailQueue.push({
-      entry,
-      generation: thumbnailGeneration,
-      maxDimension,
-      thumbnailKey,
-      isImage: isImageEntry(entry),
-    });
+    const [request] = queuedIndex >= 0
+      ? thumbnailQueue.splice(queuedIndex, 1)
+      : [{
+          entry,
+          generation: thumbnailGeneration,
+          maxDimension,
+          thumbnailKey,
+          isImage: isImageEntry(entry),
+        }];
+
+    if (first) {
+      thumbnailQueue.unshift(request);
+    }
+    else {
+      thumbnailQueue.push(request);
+    }
+
     processNextThumbnail();
   }
 
-  function getImageThumbnail(entry: DirEntry, maxDimension?: number): string | undefined {
+  /** `first`: the request goes ahead of the queue, for the one file the user looks at. */
+  function getImageThumbnail(entry: DirEntry, maxDimension?: number, first = false): string | undefined {
     if (!canGenerateImageThumbnail(entry)) {
       return undefined;
     }
@@ -170,7 +183,7 @@ export function useImageThumbnails() {
       return undefined;
     }
 
-    enqueueImageThumbnail(entry, normalizedMaxDimension, thumbnailKey);
+    enqueueImageThumbnail(entry, normalizedMaxDimension, thumbnailKey, first);
 
     return undefined;
   }

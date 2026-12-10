@@ -7,7 +7,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
 
 export type NavigatorImageThumbnailHelpers = {
-  getImageThumbnail: (entry: DirEntry, maxDimension?: number) => string | undefined;
+  getImageThumbnail: (entry: DirEntry, maxDimension?: number, first?: boolean) => string | undefined;
   shouldShowImageThumbnailFallback: (entry: DirEntry, maxDimension?: number) => boolean;
   cancelImageThumbnail: (entry: DirEntry, maxDimension?: number) => void;
   clearThumbnails: () => void;
