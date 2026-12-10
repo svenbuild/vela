@@ -41,11 +41,22 @@ export function decodeTextFileBytesWithEncoding(bytes: Uint8Array): {
     };
   }
   catch {
+    // Not valid UTF-8 as a whole: a preview cut inside a character, or an old Windows file
+    // (Windows-1252, as Notepad reads it). Neither is saved back.
     return {
-      text: new TextDecoder('utf-8', { fatal: false }).decode(bytes),
+      text: decodeCutUtf8(bytes) ?? new TextDecoder('windows-1252').decode(bytes),
       encoding: 'utf8',
       saveRoundTripSafe: false,
     };
+  }
+}
+
+function decodeCutUtf8(bytes: Uint8Array): string | null {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: true });
+  }
+  catch {
+    return null;
   }
 }
 

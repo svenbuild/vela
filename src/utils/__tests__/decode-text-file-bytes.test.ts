@@ -23,6 +23,20 @@ describe('decodeTextFileBytes', () => {
     expect(decodeTextFileBytes(bytes)).toBe('ab');
   });
 
+  it('reads an old Windows file with umlauts as Windows-1252', () => {
+    const decoded = decodeTextFileBytesWithEncoding(new Uint8Array([0x47, 0x72, 0xF6, 0x73, 0x73, 0x65]));
+
+    expect(decoded.text).toBe('Grösse');
+    expect(decoded.saveRoundTripSafe).toBe(false);
+  });
+
+  it('keeps UTF-8 when a preview ends inside a character', () => {
+    const bytes = new TextEncoder().encode('Grösse ü');
+    const decoded = decodeTextFileBytesWithEncoding(bytes.subarray(0, bytes.length - 1));
+
+    expect(decoded.text).toBe('Grösse ');
+  });
+
   it('marks invalid UTF-8 without BOM as not safe to save', () => {
     const bytes = new Uint8Array([0xC0, 0xC0]);
     const decoded = decodeTextFileBytesWithEncoding(bytes);
