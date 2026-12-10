@@ -82,7 +82,6 @@ jobs:
           toolchain: stable
 
       - name: Rust cache
-        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -91,19 +90,7 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'faster-ci' }}
 
-      # rust-cache leaves out the crate index. With both caches Cargo can work offline.
-      # This step comes after rust-cache so its save runs before rust-cache cleans up.
-      - name: Crate index cache
-        id: index-cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cargo/registry/index
-          key: cargo-index-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
-
       - name: Cargo test
-        env:
-          # Skips the slow index update (about 26 s on Windows).
-          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' && steps.index-cache.outputs.cache-hit == 'true' }}
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
   linux-build:
@@ -129,7 +116,6 @@ jobs:
           toolchain: stable
 
       - name: Rust cache
-        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -138,31 +124,16 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'faster-ci' }}
 
-      # rust-cache leaves out the crate index. With both caches Cargo can work offline.
-      # This step comes after rust-cache so its save runs before rust-cache cleans up.
-      - name: Crate index cache
-        id: index-cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cargo/registry/index
-          key: cargo-index-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
-
       - name: Install npm dependencies
         run: npm ci
 
       # Bundling the AppImage takes about 2.5 minutes, so pull requests only build the binary.
       - name: Debug build
         if: github.event_name == 'pull_request'
-        env:
-          # Skips the slow index update (about 26 s on Windows).
-          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' && steps.index-cache.outputs.cache-hit == 'true' }}
         run: npx tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"npm run build-only"}}'
 
       - name: Debug build and AppImage
         if: github.event_name != 'pull_request'
-        env:
-          # Skips the slow index update (about 26 s on Windows).
-          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' && steps.index-cache.outputs.cache-hit == 'true' }}
         run: npm run tauri:build:appimage -- --debug
 
       - name: Check AppImage media plugins
@@ -196,7 +167,6 @@ jobs:
           toolchain: stable
 
       - name: Rust cache
-        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -205,19 +175,7 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'faster-ci' }}
 
-      # rust-cache leaves out the crate index. With both caches Cargo can work offline.
-      # This step comes after rust-cache so its save runs before rust-cache cleans up.
-      - name: Crate index cache
-        id: index-cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cargo/registry/index
-          key: cargo-index-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
-
       - name: Cargo test
-        env:
-          # Skips the slow index update (about 26 s on Windows).
-          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' && steps.index-cache.outputs.cache-hit == 'true' }}
         run: cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
 
   windows-build:
@@ -243,7 +201,6 @@ jobs:
           toolchain: stable
 
       - name: Rust cache
-        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -252,22 +209,18 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'faster-ci' }}
 
-      # rust-cache leaves out the crate index. With both caches Cargo can work offline.
-      # This step comes after rust-cache so its save runs before rust-cache cleans up.
-      - name: Crate index cache
-        id: index-cache
+      - name: Cache npm
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
-          path: ~/.cargo/registry/index
-          key: cargo-index-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          path: ~\AppData\Local\npm-cache
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
 
       - name: Install npm dependencies
         run: npm ci
 
       - name: Debug build
-        env:
-          # Skips the slow index update (about 26 s on Windows).
-          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' && steps.index-cache.outputs.cache-hit == 'true' }}
         shell: bash
         run: npx tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"npm run build-only"}}'
 
