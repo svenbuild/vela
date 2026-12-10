@@ -5,7 +5,9 @@
 
 use std::collections::HashMap;
 
-use super::geometry::{apply, arc, evaluate_bspline, multiply, Budget, Matrix, Point, IDENTITY};
+use super::geometry::{
+    apply, arc, evaluate_bspline_between, multiply, Budget, Matrix, Point, IDENTITY,
+};
 
 const MAX_TRANSFORM_CHAIN: usize = 16;
 // One unit per drawn curve and per point.
@@ -135,7 +137,10 @@ impl Iges {
                 let weights = values.get(weights_start..points_start)?;
                 let coordinates = values.get(points_start..points_start + count * 3)?;
                 let points: Vec<Point> = coordinates.as_chunks::<3>().0.to_vec();
-                evaluate_bspline(degree, &points, weights, knots, budget)
+                // V0 and V1 after the points limit the curve to a part of the spline.
+                let range =
+                    value(points_start + count * 3).zip(value(points_start + count * 3 + 1));
+                evaluate_bspline_between(degree, &points, weights, knots, range, budget)
             }
             _ => None,
         }
@@ -289,6 +294,32 @@ mod tests {
         assert_eq!(
             split_parameters("99999999999999H,1.;", ',', ';'),
             Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_bspline_keeps_to_its_parameter_range() {
+        let mut file = record("", 'S', 1);
+        file += &record("1H,,1H;,4HTEST;", 'G', 1);
+        file += &directory(126, 1, 0, 1);
+        // Degree 1 from x = 0 to x = 10, used only from parameter 0.2 to 0.5.
+        file += &record(
+            &format!("{:<64}{:>8}", "126,1,1,0,0,1,0,0.,0.,1.,1.,1.,1.,", 1),
+            'P',
+            1,
+        );
+        file += &record(
+            &format!("{:<64}{:>8}", "0.,0.,0.,10.,0.,0.,0.2,0.5,0.,0.,1.;", 1),
+            'P',
+            2,
+        );
+
+        let lines = read_iges(&file);
+
+        let xs: Vec<f64> = lines[0].iter().map(|point| point[0]).collect();
+        assert!(
+            (xs[0] - 2.0).abs() < 1e-9 && (xs[xs.len() - 1] - 5.0).abs() < 1e-9,
+            "{xs:?}"
         );
     }
 }

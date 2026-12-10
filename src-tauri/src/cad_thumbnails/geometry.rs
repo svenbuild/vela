@@ -77,6 +77,18 @@ pub fn evaluate_bspline(
     knots: &[f64],
     budget: &Budget,
 ) -> Option<Vec<Point>> {
+    evaluate_bspline_between(degree, points, weights, knots, None, budget)
+}
+
+/// Like `evaluate_bspline`, limited to the parameters `range` when given (kept inside the knots).
+pub fn evaluate_bspline_between(
+    degree: usize,
+    points: &[Point],
+    weights: &[f64],
+    knots: &[f64],
+    range: Option<(f64, f64)>,
+    budget: &Budget,
+) -> Option<Vec<Point>> {
     if degree == 0
         || degree > MAX_BSPLINE_DEGREE
         || points.len() <= degree
@@ -86,7 +98,12 @@ pub fn evaluate_bspline(
         return None;
     }
     let last = points.len() - 1;
-    let (first_knot, last_knot) = (knots[degree], knots[last + 1]);
+    let (mut first_knot, mut last_knot) = (knots[degree], knots[last + 1]);
+    if let Some((from, to)) =
+        range.filter(|(from, to)| from.is_finite() && to.is_finite() && from < to)
+    {
+        (first_knot, last_knot) = (from.max(first_knot), to.min(last_knot));
+    }
     let samples = (points.len() * 4).clamp(8, MAX_BSPLINE_SAMPLES);
     // About one unit per point drawn for a cubic curve; higher degrees cost more.
     if !budget.spend(samples * (degree + 1) * (degree + 1) / 16) {
