@@ -3,7 +3,7 @@
 All notable changes to Vela are listed here. Each release gets a section with
 the heading format `## [version] - date`.
 
-## [1.1.0] - 2026-12-10
+## [1.0.4] - 2026-12-10
 
 - New search flow. Typing in the file list jumps to the next name that contains
   the typed text; the hint shows in the status line.
