@@ -172,6 +172,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     },
     UIZoomLevel: 1.0,
     galleryFolders: [],
+    navPane: {
+      widthPx: null,
+    },
     showHomeBanner: true,
     homeBannerIndex: 0,
     homeBannerMediaId: DEFAULT_BACKGROUND_FILE_NAME,

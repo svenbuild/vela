@@ -39,10 +39,31 @@ const forwarded = useForwardPropsEmits(props, emits);
 .vela-ui-resizable-handle::after {
   position: absolute;
   left: 50%;
-  width: 4px;
+  width: var(--resize-hit-width, 4px);
   content: '';
   inset-block: 0;
   transform: translateX(-50%);
+}
+
+/* A white line along the whole edge while it is hovered or dragged */
+.vela-ui-resizable-handle::before {
+  position: absolute;
+  z-index: 11;
+  left: 50%;
+  width: calc(2 * var(--vela-border));
+  background-color: var(--vela-fg);
+  content: '';
+  inset-block: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity var(--vela-dur-out) var(--vela-ease);
+}
+
+/* Reka handles use their own hover state: WebKit keeps :hover after a drag that ends over other content */
+.vela-ui-resizable-handle:is([data-state="hover"], [data-state="drag"], :not([data-resize-handle-state]):hover)::before {
+  opacity: 1;
+  transition-duration: 0s;
 }
 
 .vela-ui-resizable-handle:focus-visible {
@@ -56,9 +77,19 @@ const forwarded = useForwardPropsEmits(props, emits);
 }
 
 .vela-ui-resizable-handle[data-orientation="vertical"]::after {
+  top: 50%;
   left: 0;
   width: 100%;
-  height: 4px;
+  height: var(--resize-hit-width, 4px);
+  transform: translateY(-50%);
+}
+
+.vela-ui-resizable-handle[data-orientation="vertical"]::before {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: calc(2 * var(--vela-border));
+  inset-inline: 0;
   transform: translateY(-50%);
 }
 
@@ -75,10 +106,8 @@ const forwarded = useForwardPropsEmits(props, emits);
   transition: background-color var(--vela-dur-out) var(--vela-ease);
 }
 
-.vela-ui-resizable-handle:hover .vela-ui-resizable-handle__grip,
-.vela-ui-resizable-handle[data-state="drag"] .vela-ui-resizable-handle__grip {
-  background-color: var(--vela-fg);
-  transition-duration: 0s;
+.vela-ui-resizable-handle:is([data-state="hover"], [data-state="drag"], :not([data-resize-handle-state]):hover) .vela-ui-resizable-handle__grip {
+  opacity: 0;
 }
 
 .vela-ui-resizable-handle__grip-icon {

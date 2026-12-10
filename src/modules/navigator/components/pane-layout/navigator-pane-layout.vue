@@ -121,6 +121,16 @@ function applySavedSizes() {
   }
 }
 
+// A double click on a gutter gives all panes of this split the same size.
+function resetSizes() {
+  if (props.node.type !== 'split') {
+    return;
+  }
+
+  workspacesStore.setSplitSizes(props.node.id, childIds, childIds.map(() => 100 / childIds.length));
+  applySavedSizes();
+}
+
 watch(childMinSizes, () => nextTick(applySavedSizes));
 </script>
 
@@ -167,6 +177,7 @@ watch(childMinSizes, () => nextTick(applySavedSizes));
         with-handle
         @dragging="handleDragging"
         @keydown="handleHandleKeyDown"
+        @dblclick="resetSizes"
       />
     </template>
   </ResizablePanelGroup>
@@ -187,8 +198,10 @@ watch(childMinSizes, () => nextTick(applySavedSizes));
   min-height: 0;
 }
 
-/* The bg gap between two panes; its grip only shows on hover or while dragging */
+/* The bg gap between two panes; its line only shows on hover or while dragging */
 .navigator-pane-layout__gutter {
+  --resize-hit-width: 100%;
+
   width: var(--vela-gap);
   flex: none;
   background-color: transparent;
@@ -200,15 +213,6 @@ watch(childMinSizes, () => nextTick(applySavedSizes));
 }
 
 .navigator-pane-layout__gutter :deep(.vela-ui-resizable-handle__grip) {
-  width: calc(2 * var(--vela-border));
-  height: var(--vela-control);
-  background-color: var(--vela-fg);
-  opacity: 0;
-  transition: opacity var(--vela-dur-out) var(--vela-ease);
-}
-
-.navigator-pane-layout__gutter:is(:hover, [data-state="drag"]) :deep(.vela-ui-resizable-handle__grip) {
-  opacity: 1;
-  transition-duration: 0s;
+  display: none;
 }
 </style>
