@@ -75,6 +75,8 @@ const sniffedTextFiles = reactive(new Map<string, {
   isText: boolean;
 }>());
 const pendingTextChecks = new Map<string, Promise<boolean>>();
+// Newest file version asked for per path; an older check that ends later is ignored.
+const latestTextCheckStamps = new Map<string, string>();
 
 function determineFileTypeByExtension(path: string): QuickViewFileType {
   const extension = getFileExtension(path);
@@ -112,6 +114,9 @@ export async function detectFileType(file: FileStamp): Promise<QuickViewFileType
     return determineFileType(path);
   }
 
+  // The file changed since its last check: its old result no longer counts.
+  sniffedTextFiles.delete(path);
+  latestTextCheckStamps.set(path, stamp);
   let check = pendingTextChecks.get(stamp);
 
   if (!check) {
@@ -119,17 +124,24 @@ export async function detectFileType(file: FileStamp): Promise<QuickViewFileType
     pendingTextChecks.set(stamp, check);
   }
 
+  let isText: boolean;
+
   try {
-    sniffedTextFiles.set(path, {
-      stamp,
-      isText: await check,
-    });
+    isText = await check;
   }
   catch {
-    sniffedTextFiles.delete(path);
+    // Not cached, so the next showing tries again.
+    return 'unsupported';
   }
 
-  return determineFileType(path);
+  if (latestTextCheckStamps.get(path) === stamp) {
+    sniffedTextFiles.set(path, {
+      stamp,
+      isText,
+    });
+  }
+
+  return isText ? 'text' : 'unsupported';
 }
 
 /** The type of the file at `path`; for unknown extensions also its entry (size, date), read once. */
@@ -316,8 +328,16 @@ export const useQuickViewStore = defineStore('quickView', () => {
     return opened ?? false;
   }
 
+  let printRequestId = 0;
+
   async function openPrintViewFromMainWindow(path: string): Promise<boolean> {
+    const requestId = ++printRequestId;
     const { type } = await resolveQuickViewFile(path);
+
+    // A newer Print request replaced this one while the file was checked.
+    if (requestId !== printRequestId) {
+      return false;
+    }
 
     if (type === 'unsupported' || type === 'audio' || isRawImageExtension(getFileExtension(path))) {
       showUnsupportedPrintFileToast(getFileName(path));

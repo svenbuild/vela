@@ -354,28 +354,69 @@ const isHtmlQuickView = computed(() => Boolean(currentFilePath.value && isHtmlFi
 // Source on the left, rendered view on the right, as for Markdown.
 const hasRenderedTextPreview = computed(() => isMarkdownQuickView.value || isHtmlQuickView.value);
 
+const HTML_PREVIEW_EDIT_DELAY_MS = 300;
 const htmlPreviewDocument = ref('');
 let htmlPreviewRequestId = 0;
+let htmlPreviewTimeout: ReturnType<typeof setTimeout> | null = null;
+
+function clearHtmlPreviewTimeout() {
+  if (htmlPreviewTimeout !== null) {
+    clearTimeout(htmlPreviewTimeout);
+    htmlPreviewTimeout = null;
+  }
+}
+
+async function renderHtmlPreview(requestId: number, path: string, html: string) {
+  let previewDocument = '';
+
+  try {
+    previewDocument = await buildHtmlFilePreview(html, path);
+  }
+  catch {
+  }
+
+  if (requestId === htmlPreviewRequestId) {
+    htmlPreviewDocument.value = previewDocument;
+  }
+}
 
 watch(
   [textEditorValue, currentFilePath, isHtmlQuickView, textPreviewLoading],
-  async () => {
+  ([html, path], [, previousPath]) => {
     const requestId = ++htmlPreviewRequestId;
-    const path = currentFilePath.value;
+    clearHtmlPreviewTimeout();
 
     if (!path || !isHtmlQuickView.value || textPreviewLoading.value) {
       htmlPreviewDocument.value = '';
       return;
     }
 
-    const previewDocument = await buildHtmlFilePreview(textEditorValue.value, path);
-
-    if (requestId === htmlPreviewRequestId) {
-      htmlPreviewDocument.value = previewDocument;
+    // A new file renders at once; edits render once typing pauses.
+    if (path !== previousPath || !htmlPreviewDocument.value) {
+      void renderHtmlPreview(requestId, path, html);
+      return;
     }
+
+    htmlPreviewTimeout = setTimeout(() => {
+      htmlPreviewTimeout = null;
+      void renderHtmlPreview(requestId, path, html);
+    }, HTML_PREVIEW_EDIT_DELAY_MS);
   },
   { immediate: true },
 );
+
+// Clicks into the page preview move the focus into its frame, where the Quick View keys do not
+// arrive; give it back so Left, Right and Esc keep working.
+function reclaimFocusFromHtmlPreview() {
+  setTimeout(() => {
+    const active = document.activeElement;
+
+    if (active instanceof HTMLIFrameElement && document.hasFocus()) {
+      active.blur();
+      window.focus();
+    }
+  });
+}
 
 watch(
   [textEditorValue, currentFilePath, isMarkdownQuickView, textPreviewLoading],
@@ -1093,6 +1134,7 @@ watch(currentFilePath, () => {
 // Also on a type change: a file with an unknown extension turns to text once its content is checked.
 watch([currentFilePath, fileType], ([path, type]) => {
   if (!path || type !== 'text') {
+    ++textPreviewRequestId;
     textEditorValue.value = '';
     textSavedBaseline.value = '';
     textSourceEncoding.value = 'utf8';
@@ -1108,6 +1150,7 @@ watch([currentFilePath, fileType], ([path, type]) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown, true);
+  window.addEventListener('blur', reclaimFocusFromHtmlPreview);
   await setupEventListeners();
   void emitTo(
     {
@@ -1123,6 +1166,8 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown, true);
+  window.removeEventListener('blur', reclaimFocusFromHtmlPreview);
+  clearHtmlPreviewTimeout();
   teardownMarkdownScrollSync();
   stripThumbnails.clearThumbnails();
 

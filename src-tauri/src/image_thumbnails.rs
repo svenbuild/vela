@@ -626,6 +626,18 @@ fn fit_within(image: DynamicImage, max_dimension: u32) -> DynamicImage {
     image.resize(max_dimension, max_dimension, IMAGE_THUMBNAIL_RESIZE_FILTER)
 }
 
+#[cfg(target_os = "linux")]
+fn has_system_thumbnailer(path: &Path) -> bool {
+    crate::freedesktop_thumbnails::has_thumbnailer(path)
+}
+
+/// Windows renders PDFs itself; other file types have no thumbnailer here.
+#[cfg(not(target_os = "linux"))]
+fn has_system_thumbnailer(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
+}
+
 /// Page 1 of a PDF, rendered by Windows. Linux asks the system thumbnailers instead.
 #[cfg(windows)]
 fn render_pdf_thumbnail(path: &Path, max_dimension: u32) -> Option<Result<DynamicImage, String>> {
@@ -712,12 +724,11 @@ fn generate_image_thumbnail_file(
 ) -> Result<String, String> {
     let source_path = Path::new(&path);
 
-    // Other files only get a thumbnail from an installed thumbnailer; skip the rest unread.
-    #[cfg(target_os = "linux")]
+    // Other files only get a thumbnail from the system; skip the rest unread.
     if image::ImageFormat::from_path(source_path).is_err()
         && !is_raw_image_path(source_path)
         && !crate::cad_thumbnails::is_cad_path(source_path)
-        && !crate::freedesktop_thumbnails::has_thumbnailer(source_path)
+        && !has_system_thumbnailer(source_path)
     {
         return Err("No thumbnail for this file type".to_string());
     }
@@ -972,6 +983,26 @@ mod tests {
         .unwrap();
 
         assert_eq!(image::image_dimensions(&result).unwrap(), (120, 160));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn files_without_a_thumbnailer_are_skipped_unread() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let missing_path = temp_dir.path().join("missing.docx");
+
+        // The file does not exist: an error about reading it would mean it was opened.
+        let error = generate_image_thumbnail_file(
+            temp_dir.path().join("cache"),
+            None,
+            missing_path.to_string_lossy().to_string(),
+            100,
+            10,
+            THUMBNAIL_MAX_DIMENSION,
+        )
+        .unwrap_err();
+
+        assert_eq!(error, "No thumbnail for this file type");
     }
 
     #[test]

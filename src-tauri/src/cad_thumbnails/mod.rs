@@ -75,7 +75,6 @@ fn cad_extension(path: &Path) -> Option<String> {
         .then_some(extension)
 }
 
-#[cfg(target_os = "linux")]
 pub fn is_cad_path(path: &Path) -> bool {
     cad_extension(path).is_some()
 }

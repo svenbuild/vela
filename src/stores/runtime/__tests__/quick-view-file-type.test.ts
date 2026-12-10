@@ -72,6 +72,31 @@ describe('quick view file type for unknown extensions', () => {
     expect(textChecks()).toBe(3);
   });
 
+  it('keeps the newer result when an older check of the same file ends later', async () => {
+    let finishOlderCheck!: (isText: boolean) => void;
+    invokeMock.mockReturnValueOnce(new Promise<boolean>((resolve) => {
+      finishOlderCheck = resolve;
+    }));
+    invokeMock.mockResolvedValueOnce(false);
+
+    const olderCheck = detectFileType(file('C:/cnc/race.TUI', 1, 10));
+    expect(await detectFileType(file('C:/cnc/race.TUI', 2, 20))).toBe('unsupported');
+    finishOlderCheck(true);
+    await olderCheck;
+
+    expect(determineFileType('C:/cnc/race.TUI')).toBe('unsupported');
+  });
+
+  it('stops trusting a text result as soon as the file changed', async () => {
+    invokeMock.mockResolvedValueOnce(true);
+    await detectFileType(file('C:/cnc/edited.TUI', 1, 10));
+    invokeMock.mockReturnValueOnce(new Promise(() => {}));
+
+    void detectFileType(file('C:/cnc/edited.TUI', 2, 10));
+
+    expect(determineFileType('C:/cnc/edited.TUI')).toBe('unsupported');
+  });
+
   it('shares one read between callers that ask at the same time', async () => {
     let finishCheck!: (isText: boolean) => void;
     invokeMock.mockReturnValue(new Promise<boolean>((resolve) => {

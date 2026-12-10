@@ -14,8 +14,8 @@ the heading format `## [version] - date`.
 - Other files (CAD, Office and anything with a system thumbnail) show their
   thumbnail in Quick View, up to 1024 px, and a small one in the strip below.
 - HTML files show the rendered page next to their source in Quick View, like
-  Markdown. Scripts never run; images next to the file load, linked style
-  sheets do not.
+  Markdown. Scripts never run and links do nothing; only images from the
+  file's folder load, linked style sheets do not.
 
 ## [1.0.5] - 2026-12-10
 

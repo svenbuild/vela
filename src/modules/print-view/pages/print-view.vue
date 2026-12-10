@@ -183,8 +183,12 @@ async function waitForStablePrintPaint() {
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 }
 
-function initiatePrintAfterStablePaint() {
-  void waitForStablePrintPaint().then(runNativeWebviewPrint);
+function initiatePrintAfterStablePaint(requestId = loadPrintRequestId) {
+  void waitForStablePrintPaint().then(() => {
+    if (requestId === loadPrintRequestId) {
+      runNativeWebviewPrint();
+    }
+  });
 }
 
 function handlePrintMediaError() {

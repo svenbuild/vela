@@ -71,8 +71,12 @@ export function useQuickViewNavigation(options: QuickViewNavigationOptions) {
   /** Shows a file sent by the main window. Resolves to false when a newer load replaced it. */
   async function load(path: string, siblingPaths: string[] | null): Promise<boolean> {
     const id = ++loadId;
-    options.beforeChange();
-    currentFilePath.value = path;
+
+    if (path !== currentFilePath.value) {
+      options.beforeChange();
+      currentFilePath.value = path;
+    }
+
     resolvedSiblingPaths.value = uniqueSiblingPaths(siblingPaths ?? []);
     siblingPathsProvidedByMain.value = siblingPaths !== null;
     await ensureResolvedSiblingPaths();
