@@ -5,7 +5,6 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
 import StatsHeatmap from '@/modules/dashboard/components/stats-heatmap.vue';
 import { formatWeekday } from '@/modules/dashboard/stats/format';
 import type { WrappedData } from '@/modules/dashboard/stats/wrapped';
@@ -14,10 +13,8 @@ const props = defineProps<{
   data: WrappedData;
 }>();
 
-const YEAR_WEEKS = 53;
-
 const { t, locale } = useI18n();
-const lifetimeStatsStore = useLifetimeStatsStore();
+const firstDay = computed(() => new Date(props.data.year, 0, 1));
 const lastDay = computed(() => {
   const now = new Date();
   return now.getFullYear() === props.data.year ? now : new Date(props.data.year, 11, 31);
@@ -47,9 +44,9 @@ const facts = computed(() => [
     >{{ t('dashboard.wrapped.activity.label') }}</span>
     <StatsHeatmap
       class="wrapped-slide-activity__heatmap"
-      :days="lifetimeStatsStore.stats.days"
+      :days="data.days"
+      :first-day="firstDay"
       :last-day="lastDay"
-      :weeks="YEAR_WEEKS"
       animated
     />
     <div class="wrapped-slide-activity__facts">

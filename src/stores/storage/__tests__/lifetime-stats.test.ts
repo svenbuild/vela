@@ -5,7 +5,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { nextTick } from 'vue';
+import { computed, nextTick } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { createDefaultLifetimeStats } from '@/stores/schemas/lifetime-stats';
 import {
@@ -330,13 +330,85 @@ describe('lifetime stats store', () => {
       kind: 'folderVisited',
       path: '/home/user/secret',
     });
-    store.clearPaths();
+    saveMock.mockReset();
+    await store.clearPaths();
+    expect(saveMock).toHaveBeenCalledTimes(1);
     expect(store.stats.totals.records).toMatchObject({
       deepestDepth: 3,
       deepestPath: '',
       longestName: '',
     });
     expect(store.stats.years[2026].records.deepestPath).toBe('');
+  });
+
+  it('updates computed values that read the stats', async () => {
+    const store = useLifetimeStatsStore();
+    await store.init();
+    const totals = computed(() => store.stats.totals);
+    const undos = computed(() => totals.value.counters.undos);
+    const days = computed(() => Object.keys(store.stats.days).length);
+    expect(undos.value).toBe(0);
+    store.record({ kind: 'undo' });
+    expect(undos.value).toBe(1);
+    expect(days.value).toBe(1);
+  });
+
+  it('saves pending changes at once on flush', async () => {
+    const store = useLifetimeStatsStore();
+    await store.init();
+    saveMock.mockReset();
+    await store.flush();
+    expect(saveMock).not.toHaveBeenCalled();
+
+    store.record({ kind: 'undo' });
+    await store.flush();
+    expect(saveMock).toHaveBeenCalledTimes(1);
+    expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(1);
+  });
+
+  it('reset and clearing names wait for a load that is still running', async () => {
+    storedValues.set('totals', {
+      counters: { undos: 4 },
+      records: { deepestPath: '/kept/path' },
+    });
+    let finishLoad: ((sent: number) => void) | undefined;
+    vi.mocked(invoke).mockImplementationOnce(() => new Promise((resolve) => {
+      finishLoad = resolve;
+    }));
+
+    const store = useLifetimeStatsStore();
+    const init = store.init();
+    const clearing = store.clearPaths();
+    await vi.advanceTimersByTimeAsync(0);
+    finishLoad?.(0);
+    await Promise.all([init, clearing]);
+    expect(store.stats.totals.records.deepestPath).toBe('');
+    expect((storedValues.get('totals') as { records: { deepestPath: string } }).records.deepestPath).toBe('');
+
+    await store.reset();
+    expect(store.stats.totals.counters.undos).toBe(0);
+    expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(0);
+  });
+
+  it('passes over share bytes sent while tracking is off and late answers', async () => {
+    const store = useLifetimeStatsStore();
+    await store.init();
+    settings.stats.trackLifetime = false;
+    vi.mocked(invoke).mockResolvedValueOnce(500);
+    await store.syncLanBytes();
+    settings.stats.trackLifetime = true;
+
+    let answerLate: ((sent: number) => void) | undefined;
+    vi.mocked(invoke).mockImplementationOnce(() => new Promise((resolve) => {
+      answerLate = resolve;
+    }));
+
+    const late = store.syncLanBytes();
+    vi.mocked(invoke).mockResolvedValueOnce(800);
+    await store.syncLanBytes();
+    answerLate?.(600);
+    await late;
+    expect(store.stats.totals.counters.lanBytes).toBe(300);
   });
 
   it('adds the bytes shares sent since the last look', async () => {

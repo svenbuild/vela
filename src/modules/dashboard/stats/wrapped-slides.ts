@@ -19,13 +19,18 @@ export const WRAPPED_SLIDES = [
 
 export type WrappedSlideId = typeof WRAPPED_SLIDES[number];
 
+/** Whole minutes the keyboard saved, as the shortcuts slide shows them. */
+export function getSavedMinutes(data: WrappedData): number {
+  return Math.round(data.savings.savedMs / 60_000);
+}
+
 const HAS_DATA: Record<WrappedSlideId, (data: WrappedData) => boolean> = {
   intro: () => true,
   bytes: data => data.counters.bytesCopied + data.counters.bytesMoved > 0,
   activity: data => data.activeDays > 0,
   files: data => data.counters.filesOpened > 0,
   folder: data => data.topFolder !== null,
-  shortcuts: data => data.savings.savedMs + data.savings.couldSaveMs > 0,
+  shortcuts: data => getSavedMinutes(data) > 0,
   undo: data => data.counters.undos > 0,
   badges: data => data.badges.length > 0,
   persona: () => true,

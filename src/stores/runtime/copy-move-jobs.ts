@@ -50,6 +50,8 @@ interface CopyMoveJobFinishedPayload {
   failedCount?: number;
   skippedCount?: number;
   movedPaths?: FileOperationResult['moved_paths'];
+  /** Files copied, or items renamed by a move inside one volume. */
+  itemsDone: number;
   bytesDone: number;
   durationMs: number;
   biggestFileBytes: number;
@@ -240,11 +242,11 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
               : undefined;
           toastCopyMoveSuccess(payload, copyMoveKind, handlers.getHistoryEntry);
 
-          if (!handlers.isUndoStep) {
+          if (!handlers.isUndoStep && payload.itemsDone > 0) {
             recordLifetimeStat({
               kind: 'copyFinished',
               move: copyMoveKind === 'move',
-              items: payload.copiedCount ?? 0,
+              items: payload.itemsDone,
               bytes: payload.bytesDone,
               durationMs: payload.durationMs,
               biggestFileBytes: payload.biggestFileBytes,

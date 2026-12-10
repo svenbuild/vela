@@ -16,7 +16,7 @@ describe('heatmap', () => {
       date: '2026-12-10',
       isToday: true,
     });
-    expect(grid[25][4].isFuture).toBe(true);
+    expect(grid[25][4].isOutside).toBe(true);
   });
 
   it('starts weeks on Sunday when asked', () => {
@@ -36,6 +36,25 @@ describe('heatmap', () => {
 
   it('ignores future days', () => {
     expect(buildHeatmap({ '2026-12-12': 5 }, today)[25][5].count).toBe(0);
+  });
+
+  it('starts at the week of the first day and hides the days before it', () => {
+    const grid = buildHeatmap({
+      '2025-12-31': 3,
+      '2026-01-01': 1,
+    }, new Date(2026, 11, 31), { firstDay: new Date(2026, 0, 1) });
+    expect(grid[0][0]).toMatchObject({
+      date: '2025-12-29',
+      count: 0,
+      isOutside: true,
+    });
+    expect(grid[0][3]).toMatchObject({
+      date: '2026-01-01',
+      count: 1,
+      isOutside: false,
+    });
+    expect(grid.at(-1)!.some(cell => cell.isToday)).toBe(true);
+    expect(grid).toHaveLength(53);
   });
 
   it('reads the week start of a locale', () => {

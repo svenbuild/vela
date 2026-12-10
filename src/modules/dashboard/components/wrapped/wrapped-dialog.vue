@@ -4,13 +4,14 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 
 <script setup lang="ts">
 import {
-  computed, onUnmounted, ref, watch, type Component,
+  computed, onUnmounted, ref, shallowRef, toRaw, watch, type Component,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronLeftIcon, ChevronRightIcon } from '@lucide/vue';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { buildWrapped } from '@/modules/dashboard/stats/wrapped';
 import { getWrappedSlides, WRAPPED_SLIDE_MS, type WrappedSlideId } from '@/modules/dashboard/stats/wrapped-slides';
+import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import WrappedSlideActivity from './slides/wrapped-slide-activity.vue';
@@ -44,6 +45,7 @@ const SLIDE_COMPONENTS: Record<WrappedSlideId, Component> = {
 const { t } = useI18n();
 const lifetimeStatsStore = useLifetimeStatsStore();
 const userStatsStore = useUserStatsStore();
+const shortcutsStore = useShortcutsStore();
 const stageRef = ref<HTMLElement | null>(null);
 const index = ref(0);
 const isPaused = ref(false);
@@ -51,8 +53,12 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let startedAt = 0;
 let remainingMs = WRAPPED_SLIDE_MS;
 
-// Built once per opening, so the slides do not change while they are shown.
-const data = ref(buildWrapped(lifetimeStatsStore.stats, props.year, userStatsStore.userStats));
+// Built once per opening from the raw stats, so the slides do not change while they are shown.
+function build() {
+  return buildWrapped(toRaw(lifetimeStatsStore.stats), props.year, userStatsStore.userStats, shortcutsStore.hasShortcutKey);
+}
+
+const data = shallowRef(build());
 const slides = computed(() => getWrappedSlides(data.value));
 const slide = computed(() => slides.value[index.value]);
 
@@ -118,8 +124,9 @@ watch(index, () => {
 
 watch(open, (isOpen) => {
   if (isOpen) {
-    data.value = buildWrapped(lifetimeStatsStore.stats, props.year, userStatsStore.userStats);
+    data.value = build();
     index.value = 0;
+    isPaused.value = false;
     remainingMs = WRAPPED_SLIDE_MS;
     startTimer();
   }
@@ -138,63 +145,68 @@ onUnmounted(stopTimer);
       :class="{ 'wrapped-dialog--inverted': slide === 'persona' }"
       :aria-describedby="undefined"
       @open-auto-focus.prevent="stageRef?.focus()"
-      @keydown="handleKeydown"
-      @pointerenter="pause"
-      @pointerleave="resume"
     >
       <DialogTitle class="wrapped-dialog__title">
         {{ t('dashboard.wrapped.title', { year }) }}
       </DialogTitle>
 
-      <div class="wrapped-dialog__progress">
-        <i
-          v-for="(id, slideIndex) in slides"
-          :key="id"
-          class="wrapped-dialog__progress-step"
-          :class="{ 'wrapped-dialog__progress-step--done': slideIndex < index }"
-        >
-          <b
-            v-if="slideIndex === index"
-            :key="index"
-            class="wrapped-dialog__progress-fill"
-            :class="{ 'wrapped-dialog__progress-fill--paused': isPaused }"
-            :style="{ animationDuration: `${WRAPPED_SLIDE_MS}ms` }"
-          />
-        </i>
-      </div>
-
+      <!-- The listeners sit here: DialogContent passes only class and style on. -->
       <div
-        ref="stageRef"
-        class="wrapped-dialog__stage"
-        tabindex="-1"
-        @click="next"
+        class="wrapped-dialog__body"
+        @keydown="handleKeydown"
+        @pointerenter="pause"
+        @pointerleave="resume"
       >
-        <component
-          :is="SLIDE_COMPONENTS[slide]"
-          :key="slide"
-          :data="data"
-        />
-      </div>
+        <div class="wrapped-dialog__progress">
+          <i
+            v-for="(id, slideIndex) in slides"
+            :key="id"
+            class="wrapped-dialog__progress-step"
+            :class="{ 'wrapped-dialog__progress-step--done': slideIndex < index }"
+          >
+            <b
+              v-if="slideIndex === index"
+              :key="index"
+              class="wrapped-dialog__progress-fill"
+              :class="{ 'wrapped-dialog__progress-fill--paused': isPaused }"
+              :style="{ animationDuration: `${WRAPPED_SLIDE_MS}ms` }"
+            />
+          </i>
+        </div>
 
-      <div class="wrapped-dialog__footer">
-        <button
-          type="button"
-          class="vela-icon-button vela-icon-button--lg wrapped-dialog__nav"
-          :disabled="index === 0"
-          :aria-label="t('dashboard.wrapped.previous')"
-          @click="previous"
-        >
-          <ChevronLeftIcon class="vela-icon" />
-        </button>
-        <span class="wrapped-dialog__counter">{{ t('dashboard.wrapped.slideOf', { current: index + 1, total: slides.length }) }}</span>
-        <button
-          type="button"
-          class="vela-icon-button vela-icon-button--lg wrapped-dialog__nav"
-          :aria-label="t('dashboard.wrapped.next')"
+        <div
+          ref="stageRef"
+          class="wrapped-dialog__stage"
+          tabindex="-1"
           @click="next"
         >
-          <ChevronRightIcon class="vela-icon" />
-        </button>
+          <component
+            :is="SLIDE_COMPONENTS[slide]"
+            :key="slide"
+            :data="data"
+          />
+        </div>
+
+        <div class="wrapped-dialog__footer">
+          <button
+            type="button"
+            class="vela-icon-button vela-icon-button--lg wrapped-dialog__nav"
+            :disabled="index === 0"
+            :aria-label="t('dashboard.wrapped.previous')"
+            @click="previous"
+          >
+            <ChevronLeftIcon class="vela-icon" />
+          </button>
+          <span class="wrapped-dialog__counter">{{ t('dashboard.wrapped.slideOf', { current: index + 1, total: slides.length }) }}</span>
+          <button
+            type="button"
+            class="vela-icon-button vela-icon-button--lg wrapped-dialog__nav"
+            :aria-label="t('dashboard.wrapped.next')"
+            @click="next"
+          >
+            <ChevronRightIcon class="vela-icon" />
+          </button>
+        </div>
       </div>
     </DialogContent>
   </Dialog>
@@ -228,6 +240,14 @@ onUnmounted(stopTimer);
   height: 1px;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.wrapped-dialog__body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
 }
 
 .wrapped-dialog__progress {

@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -145,6 +145,8 @@ pub(crate) struct JobProgress {
     pub(crate) current_name: Mutex<String>,
     /// Size and name of the biggest file copied so far; skipped files are not copied.
     pub(crate) biggest_file: Mutex<(u64, String)>,
+    /// Time the job waited while paused, so the stats measure only active copying.
+    pub(crate) paused_ms: AtomicU64,
 }
 
 thread_local! {
@@ -176,9 +178,12 @@ fn with_progress(action: impl FnOnce(&JobProgress)) {
 }
 
 fn wait_while_paused(progress: &JobProgress) {
+    let started = Instant::now();
     while progress.paused.load(Ordering::Relaxed) && !is_cancel_requested() {
         std::thread::sleep(Duration::from_millis(100));
     }
+    let waited = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    progress.paused_ms.fetch_add(waited, Ordering::Relaxed);
 }
 
 fn start_progress_item(path: &Path) {

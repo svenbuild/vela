@@ -97,7 +97,7 @@ describe('finished job', () => {
 });
 
 describe('lifetime stats', () => {
-  async function finishJob(isUndoStep: boolean) {
+  async function finishJob(isUndoStep: boolean, itemsDone = 4) {
     setActivePinia(createPinia());
     mocks.invoke.mockClear();
     vi.mocked(recordLifetimeStat).mockClear();
@@ -115,6 +115,7 @@ describe('lifetime stats', () => {
         success: true,
         error: null,
         copiedCount: 1,
+        itemsDone,
         bytesDone: 10,
         durationMs: 5,
         biggestFileBytes: 10,
@@ -128,9 +129,14 @@ describe('lifetime stats', () => {
     await finishJob(false);
     expect(recordLifetimeStat).toHaveBeenCalledWith(expect.objectContaining({
       kind: 'copyFinished',
-      items: 1,
+      items: 4,
       bytes: 10,
     }));
+  });
+
+  it('does not count a job that skipped everything', async () => {
+    await finishJob(false, 0);
+    expect(recordLifetimeStat).not.toHaveBeenCalled();
   });
 
   it('does not count a job of undo or redo', async () => {

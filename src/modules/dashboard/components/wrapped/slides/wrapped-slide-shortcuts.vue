@@ -7,13 +7,14 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatDuration } from '@/modules/dashboard/stats/format';
 import type { WrappedData } from '@/modules/dashboard/stats/wrapped';
+import { getSavedMinutes } from '@/modules/dashboard/stats/wrapped-slides';
 
 const props = defineProps<{
   data: WrappedData;
 }>();
 
 const { t, locale } = useI18n();
-const minutes = computed(() => Math.round(props.data.savings.savedMs / 60_000));
+const minutes = computed(() => getSavedMinutes(props.data));
 </script>
 
 <template>

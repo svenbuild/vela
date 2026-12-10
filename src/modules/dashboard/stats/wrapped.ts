@@ -18,6 +18,8 @@ export interface WrappedData {
   year: number;
   counters: LifetimeCounters;
   activeDays: number;
+  /** Activity per day of that year only. */
+  days: Record<string, number>;
   bestStreak: number;
   topFileTypes: Array<{
     group: FileTypeGroup;
@@ -27,7 +29,10 @@ export interface WrappedData {
   busiestWeekday: number | null;
   busiestHour: number | null;
   badges: ReturnType<typeof getBadgesUnlockedIn>;
-  /** The folder opened most often, last opened in that year; null when unknown. */
+  /**
+   * The folder opened most often of those still opened in that year or later; null when unknown.
+   * `openCount` counts all years.
+   */
   topFolder: {
     path: string;
     openCount: number;
@@ -70,22 +75,25 @@ function indexOfMax(counts: number[]): number | null {
   return max > 0 ? counts.indexOf(max) : null;
 }
 
+/** `hasBinding` as in computeShortcutSavings, so "could save" matches the Stats tab. */
 export function buildWrapped(
   stats: LifetimeStats,
   year: number,
   user: Pick<UserStats, 'frequentItems'>,
+  hasBinding?: (id: string) => boolean,
 ): WrappedData {
   const yearStats = stats.years[year] ?? createDefaultYearStats();
   const yearPrefix = `${year}-`;
   const yearDays = Object.fromEntries(Object.entries(stats.days).filter(([day]) => day.startsWith(yearPrefix)));
   const topFolder = user.frequentItems
-    .filter(item => !item.isFile && new Date(item.lastOpenedAt).getFullYear() === year)
+    .filter(item => !item.isFile && new Date(item.lastOpenedAt).getFullYear() >= year)
     .sort((a, b) => b.openCount - a.openCount)[0];
 
   return {
     year,
     counters: yearStats.counters,
     activeDays: yearStats.counters.activeDays,
+    days: yearDays,
     bestStreak: getStreaks(yearDays, new Date(year, 11, 31)).best,
     topFileTypes: getTopFileTypes(yearStats),
     busiestWeekday: indexOfMax(yearStats.weekdays),
@@ -97,7 +105,7 @@ export function buildWrapped(
           openCount: topFolder.openCount,
         }
       : null,
-    savings: computeShortcutSavings(yearStats.shortcuts),
+    savings: computeShortcutSavings(yearStats.shortcuts, hasBinding),
     persona: getPersona(yearStats),
   };
 }

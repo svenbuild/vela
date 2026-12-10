@@ -12,6 +12,7 @@ import {
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(async () => undefined),
   saveWorkspaces: vi.fn(async () => undefined),
+  flushLifetimeStats: vi.fn(async () => undefined),
   activeOperations: [] as Array<{ type: string }>,
 }));
 
@@ -23,6 +24,7 @@ vi.mock('@/stores/runtime/status-center', () => ({
 vi.mock('@/stores/storage/workspaces', () => ({
   useWorkspacesStore: () => ({ saveWorkspaces: mocks.saveWorkspaces }),
 }));
+vi.mock('@/stores/storage/lifetime-stats-hooks', () => ({ flushLifetimeStats: mocks.flushLifetimeStats }));
 
 import { handleMainWindowCloseRequest } from '@/utils/main-window-close';
 
@@ -32,13 +34,15 @@ describe('handleMainWindowCloseRequest', () => {
     mocks.activeOperations = [];
   });
 
-  it('saves the tabs before it quits', async () => {
+  it('saves the tabs and the stats before it quits', async () => {
     mocks.activeOperations = [{ type: 'dir-size' }];
     await handleMainWindowCloseRequest();
 
     expect(mocks.saveWorkspaces).toHaveBeenCalledOnce();
     expect(mocks.invoke).toHaveBeenCalledWith('quit');
     expect(mocks.saveWorkspaces.mock.invocationCallOrder[0])
+      .toBeLessThan(mocks.invoke.mock.invocationCallOrder[0]);
+    expect(mocks.flushLifetimeStats.mock.invocationCallOrder[0])
       .toBeLessThan(mocks.invoke.mock.invocationCallOrder[0]);
     expect(mocks.invoke).not.toHaveBeenCalledWith('hide_main_window');
   });
@@ -49,5 +53,6 @@ describe('handleMainWindowCloseRequest', () => {
 
     expect(mocks.invoke).toHaveBeenCalledExactlyOnceWith('hide_main_window');
     expect(mocks.saveWorkspaces).not.toHaveBeenCalled();
+    expect(mocks.flushLifetimeStats).not.toHaveBeenCalled();
   });
 });

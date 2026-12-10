@@ -54,8 +54,11 @@ pub struct CopyMoveJobFinishedPayload {
     pub failed_count: Option<u32>,
     pub skipped_count: Option<u32>,
     pub moved_paths: Vec<MovedPathPair>,
+    /// Files copied, or items renamed by a move inside one volume; skipped items are not counted.
+    pub items_done: u64,
     /// Bytes copied; a move inside one volume is a rename and adds nothing.
     pub bytes_done: u64,
+    /// Active copy time: without the scan before and without pauses.
     pub duration_ms: u64,
     pub biggest_file_bytes: u64,
     pub biggest_file_name: String,
@@ -165,11 +168,18 @@ fn finished_payload(
         failed_count: result.failed_count,
         skipped_count: result.skipped_count,
         moved_paths: result.moved_paths,
+        items_done: progress.items_done.load(Ordering::Relaxed),
         bytes_done: progress.bytes_done.load(Ordering::Relaxed),
         duration_ms: u64::try_from(duration.as_millis()).unwrap_or(u64::MAX),
         biggest_file_bytes,
         biggest_file_name,
     }
+}
+
+/// Time since `started` without the time the job was paused.
+fn active_duration(started: Instant, progress: &JobProgress) -> Duration {
+    let paused = Duration::from_millis(progress.paused_ms.load(Ordering::Relaxed));
+    started.elapsed().saturating_sub(paused)
 }
 
 fn failed_result(error: String) -> FileOperationResult {
@@ -239,7 +249,6 @@ pub async fn start_copy_move_job(
         ..
     } = request;
 
-    let started = Instant::now();
     let finished_progress = progress.clone();
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
@@ -247,8 +256,9 @@ pub async fn start_copy_move_job(
             progress.scanning.store(true, Ordering::Relaxed);
             scan_sources(&kind, &source_paths, &destination_path, &cancel, &progress);
             progress.scanning.store(false, Ordering::Relaxed);
+            let copy_started = Instant::now();
 
-            match kind.as_str() {
+            let work_result = match kind.as_str() {
                 "copy" => copy_items_impl(
                     source_paths,
                     destination_path,
@@ -264,23 +274,27 @@ pub async fn start_copy_move_job(
                     Some(&cancel),
                 ),
                 _ => (failed_result("Invalid operation kind".to_string()), false),
-            }
+            };
+            (work_result, active_duration(copy_started, &progress))
         })
         .await;
 
         ticker.abort();
 
-        let work_result = work_result.unwrap_or_else(|join_error| {
+        let (work_result, duration) = work_result.unwrap_or_else(|join_error| {
             (
-                failed_result(format!("Copy/move task failed: {}", join_error)),
-                false,
+                (
+                    failed_result(format!("Copy/move task failed: {}", join_error)),
+                    false,
+                ),
+                Duration::ZERO,
             )
         });
         let finished = finished_payload(
             job_id_done.clone(),
             work_result,
             &finished_progress,
-            started.elapsed(),
+            duration,
         );
 
         let _ = app.emit("copy-move-job-finished", &finished);
@@ -444,6 +458,7 @@ mod tests {
 
         assert!(payload.success);
         assert_eq!(payload.skipped_count, Some(1));
+        assert_eq!(payload.items_done, 1);
         assert_eq!(payload.bytes_done, 100);
         assert_eq!(payload.duration_ms, 1500);
         assert_eq!(payload.biggest_file_bytes, 100);
@@ -472,8 +487,60 @@ mod tests {
 
         assert!(payload.success);
         assert!(destination.join("source.bin").exists());
+        assert_eq!(payload.items_done, 1);
         assert_eq!(payload.bytes_done, 0);
         assert_eq!(payload.biggest_file_bytes, 0);
         assert_eq!(payload.biggest_file_name, "");
+    }
+
+    #[test]
+    fn finished_payload_counts_every_copied_file_of_a_folder() {
+        let temp = tempdir().unwrap();
+        let folder = temp.path().join("folder");
+        fs::create_dir_all(folder.join("inner")).unwrap();
+        fs::write(folder.join("a.txt"), b"a").unwrap();
+        fs::write(folder.join("b.txt"), b"b").unwrap();
+        fs::write(folder.join("inner").join("c.txt"), b"c").unwrap();
+        let destination = temp.path().join("destination");
+        fs::create_dir(&destination).unwrap();
+
+        let progress = Arc::new(JobProgress::default());
+        let cancel = Arc::new(AtomicBool::new(false));
+        let _scope = ProgressScope::enter(progress.clone());
+        let source = vec![folder.to_string_lossy().to_string()];
+        let target = destination.to_string_lossy().to_string();
+        let first = copy_items_impl(source.clone(), target.clone(), None, None, Some(&cancel));
+        assert_eq!(
+            finished_payload("job".to_string(), first, &progress, Duration::ZERO).items_done,
+            3
+        );
+
+        let skipped_progress = Arc::new(JobProgress::default());
+        let _skipped_scope = ProgressScope::enter(skipped_progress.clone());
+        let skipped = copy_items_impl(
+            source,
+            target,
+            Some("skip".to_string()),
+            None,
+            Some(&cancel),
+        );
+        let payload = finished_payload(
+            "job".to_string(),
+            skipped,
+            &skipped_progress,
+            Duration::ZERO,
+        );
+        assert_eq!(payload.skipped_count, Some(1));
+        assert_eq!(payload.items_done, 0);
+    }
+
+    #[test]
+    fn active_duration_leaves_out_pauses() {
+        let progress = JobProgress::default();
+        progress.paused_ms.store(60_000, Ordering::Relaxed);
+        let started = Instant::now() - Duration::from_secs(65);
+        let active = active_duration(started, &progress);
+        assert!(active >= Duration::from_secs(5) && active < Duration::from_secs(6));
+        assert_eq!(active_duration(Instant::now(), &progress), Duration::ZERO);
     }
 }

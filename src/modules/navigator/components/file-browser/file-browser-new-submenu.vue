@@ -12,20 +12,21 @@ import {
   ContextMenuItem,
 } from '@/components/ui/context-menu';
 import { FilePlusIcon, FolderPlusIcon, PlusIcon } from '@lucide/vue';
+import type { ShortcutId } from '@/types/user-settings';
 import type { ContextMenuAction } from './types';
 
 const emit = defineEmits<{
-  action: [action: ContextMenuAction];
+  action: [action: ContextMenuAction, shortcutId: ShortcutId];
 }>();
 
 const { t } = useI18n();
 
 function handleCreateFile() {
-  emit('action', 'create-file');
+  emit('action', 'create-file', 'createNewFile');
 }
 
 function handleCreateDirectory() {
-  emit('action', 'create-directory');
+  emit('action', 'create-directory', 'createNewDirectory');
 }
 </script>
 

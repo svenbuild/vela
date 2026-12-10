@@ -99,6 +99,38 @@ describe('wrapped', () => {
     expect(wrapped.badges.map(badge => badge.id)).toEqual(['undos']);
   });
 
+  it('keeps only the days of the year and finds the folder of the year in January after it', () => {
+    const stats = statsWithActiveDays(2026, 2);
+    stats.days = {
+      '2025-12-31': 1,
+      '2026-05-01': 2,
+      '2027-01-02': 1,
+    };
+    const wrapped = buildWrapped(stats, 2026, {
+      frequentItems: [{
+        path: '/work',
+        openCount: 40,
+        lastOpenedAt: new Date(2027, 0, 5).getTime(),
+        isFile: false,
+      }],
+    });
+
+    expect(wrapped.days).toEqual({ '2026-05-01': 2 });
+    expect(wrapped.topFolder?.path).toBe('/work');
+  });
+
+  it('counts "could save" only for commands with a key', () => {
+    const stats = statsWithActiveDays(2026, 1);
+    stats.years[2026].shortcuts.copy = {
+      keyboard: 0,
+      pointer: 10,
+      palette: 0,
+      pointerMs: [],
+    };
+    expect(buildWrapped(stats, 2026, { frequentItems: [] }, () => false).savings.couldSaveMs).toBe(0);
+    expect(buildWrapped(stats, 2026, { frequentItems: [] }).savings.couldSaveMs).toBeGreaterThan(0);
+  });
+
   it('builds an empty year without activity', () => {
     const wrapped = buildWrapped(createDefaultLifetimeStats(0), 2020, { frequentItems: [] });
     expect(wrapped.busiestHour).toBeNull();

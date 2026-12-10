@@ -7,6 +7,7 @@ import { getAllWindows } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { isMainWebviewWindow } from '@/utils/main-webview-window';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 export type AuxiliaryWindowLabel = 'quick-view' | 'print-view';
@@ -41,10 +42,6 @@ export function isAuxiliaryWindowPrelaunchEnabled(label: AuxiliaryWindowLabel): 
   }
 
   return userSettingsStore.userSettings.performance.prelaunchPrintViewWindow;
-}
-
-function isMainWebviewWindow(): boolean {
-  return getCurrentWebviewWindow().label === 'main';
 }
 
 function bumpOperationGeneration(label: AuxiliaryWindowLabel): number {

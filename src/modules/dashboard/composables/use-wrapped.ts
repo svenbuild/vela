@@ -5,7 +5,7 @@ import { ref } from 'vue';
 import { until, useDocumentVisibility } from '@vueuse/core';
 import { getWrappedYear, shouldAutoOpenWrapped } from '@/modules/dashboard/stats/wrapped';
 import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
-import { isLifetimeStatsWindow } from '@/stores/storage/lifetime-stats-hooks';
+import { isMainWebviewWindow } from '@/utils/main-webview-window';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const wrappedYear = ref<number | null>(null);
@@ -30,7 +30,7 @@ export function useWrapped() {
  * the window is first visible, so a start in the tray waits until the window is shown.
  */
 export function useWrappedAutoOpen() {
-  if (!isLifetimeStatsWindow()) {
+  if (!isMainWebviewWindow()) {
     return;
   }
 

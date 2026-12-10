@@ -23,7 +23,7 @@ describe('wrapped slides', () => {
       undos: 1,
     });
     year.shortcuts.copy = {
-      keyboard: 1,
+      keyboard: 40,
       pointer: 0,
       palette: 0,
       pointerMs: [],
@@ -39,5 +39,20 @@ describe('wrapped slides', () => {
     });
 
     expect(getWrappedSlides(data)).toEqual([...WRAPPED_SLIDES]);
+  });
+
+  it('leaves out the shortcuts slide when the keyboard saved less than a minute', () => {
+    const stats = createDefaultLifetimeStats(0);
+    const year = createDefaultYearStats();
+    stats.years[2026] = year;
+    year.shortcuts.copy = {
+      keyboard: 1,
+      pointer: 50,
+      palette: 0,
+      pointerMs: [],
+    };
+    const data = buildWrapped(stats, 2026, { frequentItems: [] });
+    expect(data.savings.couldSaveMs).toBeGreaterThan(0);
+    expect(getWrappedSlides(data)).not.toContain('shortcuts');
   });
 });

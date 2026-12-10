@@ -222,7 +222,9 @@
         "fileTypes": "File types opened",
         "topFolders": "Top folders",
         "tags": "Tags",
-        "badges": "Badges"
+        "badges": "Badges",
+        "forgottenFavorites": "Forgotten favorites",
+        "biggestFolders": "Biggest folders"
       },
       "rows": {
         "copiedMoved": "Copied and moved",
@@ -444,7 +446,9 @@
       },
       "wrappedTitle": "Your {year} in Vela",
       "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open"
+      "wrappedOpen": "Open",
+      "forgottenRule": "Not opened for {n} days, counted from when they were added.",
+      "biggestRule": "Folder sizes calculated since Vela started."
     },
     "wrapped": {
       "title": "Wrapped {year}",
@@ -473,7 +477,8 @@
         "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
       },
       "folder": {
-        "label": "Your folder of the year"
+        "label": "Your folder of the year",
+        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
       },
       "shortcuts": {
         "label": "Shortcuts saved you",

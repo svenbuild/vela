@@ -5,20 +5,24 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { FolderIcon, GiftIcon } from '@lucide/vue';
+import { FileIcon, FolderIcon, GiftIcon } from '@lucide/vue';
 import { useItemOpener } from '@/composables/use-item-opener';
+import { useToday } from '@/modules/dashboard/composables/use-today';
 import { useWrapped } from '@/modules/dashboard/composables/use-wrapped';
 import { BADGES, evaluateBadges } from '@/modules/dashboard/stats/badges';
 import { getBadgeDisplay } from '@/modules/dashboard/stats/badge-display';
 import { formatCount, formatDuration, formatSpeed } from '@/modules/dashboard/stats/format';
+import { FORGOTTEN_FAVORITE_DAYS, getForgottenFavorites } from '@/modules/dashboard/stats/forgotten-favorites';
 import { getPersona, getTopFileTypes } from '@/modules/dashboard/stats/persona';
 import { computeShortcutSavings } from '@/modules/dashboard/stats/shortcut-savings';
 import { getOfferedWrappedYear } from '@/modules/dashboard/stats/wrapped';
+import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import type { ShortcutId } from '@/types/user-settings';
+import { formatDashboardRelativeTime } from '@/utils/dashboard-relative-time';
+import { isFavoriteFile } from '@/utils/dashboard-item-is-file';
 import { formatBytes } from '@/utils/format-bytes';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import StatsBadgeGrid from './stats-badge-grid.vue';
@@ -32,17 +36,16 @@ const lifetimeStatsStore = useLifetimeStatsStore();
 const userStatsStore = useUserStatsStore();
 const userSettingsStore = useUserSettingsStore();
 const shortcutsStore = useShortcutsStore();
+const dirSizesStore = useDirSizesStore();
 const { openItem } = useItemOpener();
 const { openWrapped } = useWrapped();
+const today = useToday();
 
 const totals = computed(() => lifetimeStatsStore.stats.totals);
 const isTracking = computed(() => userSettingsStore.userSettings.stats.trackLifetime);
-const wrappedYear = computed(() => getOfferedWrappedYear(lifetimeStatsStore.stats, new Date()));
+const wrappedYear = computed(() => getOfferedWrappedYear(lifetimeStatsStore.stats, today.value));
 
-const savings = computed(() => computeShortcutSavings(
-  totals.value.shortcuts,
-  id => shortcutsStore.getShortcutKeys(id as ShortcutId).key !== '',
-));
+const savings = computed(() => computeShortcutSavings(totals.value.shortcuts, shortcutsStore.hasShortcutKey));
 
 function count(value: number) {
   return formatCount(value, locale.value);
@@ -128,6 +131,22 @@ const personaText = computed(() => {
 });
 
 const topFolders = computed(() => userStatsStore.sortedFrequentItems.filter(item => !item.isFile).slice(0, TOP_FOLDER_COUNT));
+
+const forgottenFavorites = computed(() =>
+  getForgottenFavorites(userStatsStore.userStats, today.value.getTime()).slice(0, TOP_FOLDER_COUNT));
+
+const biggestFolders = computed(() => [...dirSizesStore.sizes.entries()]
+  .filter(([, info]) => info.status === 'Complete' && info.size > 0)
+  .sort((a, b) => b[1].size - a[1].size)
+  .slice(0, TOP_FOLDER_COUNT)
+  .map(([path, info]) => ({
+    path,
+    size: info.size,
+  })));
+
+function formatRelativeTime(timestamp: number): string {
+  return formatDashboardRelativeTime(timestamp, (key, n) => (n === undefined ? t(key) : t(key, n)));
+}
 
 const tags = computed(() => userStatsStore.tags.map(tag => ({
   tag,
@@ -231,6 +250,52 @@ onMounted(() => {
             :icon="FolderIcon"
             :label="getPathDisplayName(folder.path) || folder.path"
             :value="t('dashboard.openedCount', folder.openCount)"
+            :hint="folder.path"
+            muted
+            @click="openItem(folder.path, false)"
+          />
+        </section>
+
+        <section
+          v-if="forgottenFavorites.length > 0"
+          class="stats-tab__section"
+        >
+          <h2 class="vela-label">
+            {{ t('dashboard.stats.sections.forgottenFavorites') }}
+          </h2>
+          <p class="stats-tab__empty">
+            {{ t('dashboard.stats.forgottenRule', { n: FORGOTTEN_FAVORITE_DAYS }) }}
+          </p>
+          <StatsRow
+            v-for="{ favorite, lastUsedAt } in forgottenFavorites"
+            :key="favorite.path"
+            action
+            :icon="isFavoriteFile(favorite) ? FileIcon : FolderIcon"
+            :label="getPathDisplayName(favorite.path) || favorite.path"
+            :value="formatRelativeTime(lastUsedAt)"
+            :hint="favorite.path"
+            muted
+            @click="openItem(favorite.path, isFavoriteFile(favorite))"
+          />
+        </section>
+
+        <section
+          v-if="biggestFolders.length > 0"
+          class="stats-tab__section"
+        >
+          <h2 class="vela-label">
+            {{ t('dashboard.stats.sections.biggestFolders') }}
+          </h2>
+          <p class="stats-tab__empty">
+            {{ t('dashboard.stats.biggestRule') }}
+          </p>
+          <StatsRow
+            v-for="folder in biggestFolders"
+            :key="folder.path"
+            action
+            :icon="FolderIcon"
+            :label="getPathDisplayName(folder.path) || folder.path"
+            :value="formatBytes(folder.size)"
             :hint="folder.path"
             muted
             @click="openItem(folder.path, false)"

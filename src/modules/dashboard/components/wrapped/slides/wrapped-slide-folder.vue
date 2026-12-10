@@ -34,7 +34,7 @@ const { t } = useI18n();
     <span
       class="wrapped-slide__label wrapped-in"
       :style="{ '--i': 3 }"
-    >{{ t('dashboard.openedCount', data.topFolder.openCount) }}</span>
+    >{{ t('dashboard.wrapped.folder.total', data.topFolder.openCount) }}</span>
     <i
       class="wrapped-slide__accent wrapped-pop"
       :style="{ '--i': 5 }"

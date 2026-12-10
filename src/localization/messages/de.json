@@ -222,8 +222,12 @@
         "fileTypes": "Geöffnete Dateitypen",
         "topFolders": "Top-Ordner",
         "tags": "Tags",
+        "forgottenFavorites": "Vergessene Favoriten",
+        "biggestFolders": "Grösste Ordner",
         "badges": "Abzeichen"
       },
+      "forgottenRule": "Seit {n} Tagen nicht geöffnet, gezählt ab dem Hinzufügen.",
+      "biggestRule": "Ordnergrössen, die seit dem Start von Vela berechnet wurden.",
       "rows": {
         "copiedMoved": "Kopiert und verschoben",
         "filesCopied": "Dateien kopiert",
@@ -473,7 +477,8 @@
         "count": "{n} Dateien geöffnet | {n} Datei geöffnet | {n} Dateien geöffnet | {n} Dateien geöffnet"
       },
       "folder": {
-        "label": "Dein Ordner des Jahres"
+        "label": "Dein Ordner des Jahres",
+        "total": "Insgesamt {n} Mal geöffnet | Insgesamt {n} Mal geöffnet | Insgesamt {n} Mal geöffnet | Insgesamt {n} Mal geöffnet"
       },
       "shortcuts": {
         "label": "Tastenkürzel haben dir gespart",

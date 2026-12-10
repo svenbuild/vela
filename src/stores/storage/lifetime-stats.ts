@@ -5,7 +5,7 @@ import { defineStore } from 'pinia';
 import { invoke } from '@tauri-apps/api/core';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { useDebounceFn } from '@vueuse/core';
-import { ref, shallowRef, triggerRef, watch } from 'vue';
+import { ref, toRaw, watch } from 'vue';
 import { evaluateBadges, type BadgeState } from '@/modules/dashboard/stats/badges';
 import { getStreaks, toDayKey } from '@/modules/dashboard/stats/streak';
 import {
@@ -202,10 +202,11 @@ export function applyLifetimeEvent(stats: LifetimeStats, event: LifetimeStatsEve
 export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
   const userPathsStore = useUserPathsStore();
   const userSettingsStore = useUserSettingsStore();
-  /** Changed in place; every change calls triggerRef. */
-  const stats = shallowRef<LifetimeStats>(createDefaultLifetimeStats());
+  const stats = ref<LifetimeStats>(createDefaultLifetimeStats());
   const isLoaded = ref(false);
   let storage: LazyStore | null = null;
+  let initPromise: Promise<void> | null = null;
+  let hasUnsavedChanges = false;
   let pendingEvents: Array<{
     event: LifetimeStatsEvent;
     at: number;
@@ -218,7 +219,7 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
   });
 
   function markChanged() {
-    triggerRef(stats);
+    hasUnsavedChanges = true;
     void debouncedSave();
   }
 
@@ -282,12 +283,12 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
       return;
     }
 
-    try {
-      if (updateBadgeUnlocks().changed) {
-        triggerRef(stats);
-      }
+    hasUnsavedChanges = false;
 
-      for (const [key, value] of Object.entries(stats.value)) {
+    try {
+      updateBadgeUnlocks();
+
+      for (const [key, value] of Object.entries(toRaw(stats.value))) {
         await storage.set(key, value);
       }
 
@@ -298,14 +299,17 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
     }
   }
 
-  /** Adds the bytes LAN shares sent since the last look. */
+  /**
+   * Adds the bytes LAN shares sent since the last look. Bytes sent while tracking is off are
+   * passed over, and an older answer that arrives late adds nothing.
+   */
   async function syncLanBytes() {
     try {
       const sent = await invoke<number>('get_lan_share_bytes_sent');
-      const bytes = sent - lastLanBytesSent;
-      lastLanBytesSent = sent;
 
-      if (bytes > 0) {
+      if (sent > lastLanBytesSent) {
+        const bytes = sent - lastLanBytesSent;
+        lastLanBytesSent = sent;
         record({
           kind: 'lanBytes',
           bytes,
@@ -329,11 +333,12 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
   }
 
   /** Loads the file in the main window. Events recorded before are added once it is loaded. */
-  async function init() {
-    if (isLoaded.value) {
-      return;
-    }
+  function init(): Promise<void> {
+    initPromise ??= load();
+    return initPromise;
+  }
 
+  async function load() {
     try {
       const lazyStore = new LazyStore(userPathsStore.customPaths.appUserDataLifetimeStatsPath);
       await migrateLifetimeStatsStorage(lazyStore);
@@ -357,9 +362,6 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
     if (events.length > 0) {
       markChanged();
     }
-    else {
-      triggerRef(stats);
-    }
 
     watchLanShares();
   }
@@ -369,19 +371,34 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
     markChanged();
   }
 
-  /** Clearing the history also clears the file and folder names kept as records. */
-  function clearPaths() {
+  /** Saves pending changes at once, for example before the app quits. */
+  async function flush() {
+    if (isLoaded.value) {
+      await syncLanBytes();
+    }
+
+    if (hasUnsavedChanges) {
+      await save();
+    }
+  }
+
+  /** Clearing the history also clears the file and folder names kept as records; saves at once. */
+  async function clearPaths() {
+    // A load that is still running would bring the names back.
+    await initPromise;
+
     for (const yearStats of [stats.value.totals, ...Object.values(stats.value.years)]) {
       yearStats.records.biggestFileName = '';
       yearStats.records.deepestPath = '';
       yearStats.records.longestName = '';
     }
 
-    markChanged();
+    await save();
   }
 
   /** Starts over and saves at once. */
   async function reset() {
+    await initPromise;
     pendingEvents = [];
     stats.value = createDefaultLifetimeStats();
     await save();
@@ -395,6 +412,7 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
     syncBadges,
     syncLanBytes,
     markWrappedShown,
+    flush,
     clearPaths,
     reset,
   };

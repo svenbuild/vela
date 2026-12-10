@@ -46,6 +46,7 @@ import { getStreaks } from '@/modules/dashboard/stats/streak';
 import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { provideDashboardEntryPreviews } from '@/modules/dashboard/composables/use-dashboard-entry-previews';
+import { useToday } from '@/modules/dashboard/composables/use-today';
 import { useItemOpener } from '@/composables/use-item-opener';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
@@ -60,6 +61,7 @@ const route = useRoute();
 const userStatsStore = useUserStatsStore();
 const lifetimeStatsStore = useLifetimeStatsStore();
 const userSettingsStore = useUserSettingsStore();
+const today = useToday();
 provideDashboardEntryPreviews();
 const { openItem } = useItemOpener();
 
@@ -97,7 +99,7 @@ const historyItems = computed(() => userStatsStore.sortedHistory);
 const frequentItems = computed(() => userStatsStore.sortedFrequentItems);
 const isTrackingLifetime = computed(() => userSettingsStore.userSettings.stats.trackLifetime);
 const streaks = computed(() => {
-  const { current, best } = getStreaks(lifetimeStatsStore.stats.days);
+  const { current, best } = getStreaks(lifetimeStatsStore.stats.days, today.value);
   return {
     current,
     best: Math.max(best, lifetimeStatsStore.stats.totals.records.bestStreak),
@@ -180,7 +182,10 @@ function formatRelativeTime(timestamp: number): string {
             #aside
           >
             <span class="vela-label dashboard-page__activity-label">{{ t('dashboard.stats.activity') }}</span>
-            <StatsHeatmap :days="lifetimeStatsStore.stats.days" />
+            <StatsHeatmap
+              :days="lifetimeStatsStore.stats.days"
+              :last-day="today"
+            />
           </template>
           <TabsList class="dashboard-page__tabs-list">
             <TabsTrigger

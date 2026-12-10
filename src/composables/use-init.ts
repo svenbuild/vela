@@ -29,6 +29,7 @@ import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { isMainWebviewWindow } from '@/utils/main-webview-window';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { VELA_AUTOSTART_CLI_FLAG } from '@/constants/autostart';
 import { applyLaunchAtStartupPreference } from '@/utils/autostart-sync';
@@ -118,10 +119,6 @@ export function useInit() {
   let closeRequestsUnlisten: Promise<UnlistenFn> | null = null;
   let auxiliaryWindowLifecycleUnlisten: UnlistenFn | null = null;
   const backgroundTasks = new Set<Promise<void>>();
-
-  function isMainWebviewWindow(): boolean {
-    return getCurrentWebviewWindow().label === 'main';
-  }
 
   function registerShortcutHandlers() {
     shortcutsStore.registerHandler('searchThisPc', () => {

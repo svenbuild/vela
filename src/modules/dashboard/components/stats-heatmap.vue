@@ -14,16 +14,20 @@ const props = withDefaults(defineProps<{
   /** The last day shown, marked with the accent dot. */
   lastDay?: Date;
   weeks?: number;
+  /** The first day shown; the weeks then start at its week. */
+  firstDay?: Date;
   /** Dots appear week by week. */
   animated?: boolean;
 }>(), {
   lastDay: () => new Date(),
+  firstDay: undefined,
   weeks: HEATMAP_WEEKS,
 });
 
 const { t, locale } = useI18n();
 const columns = computed(() => buildHeatmap(props.days, props.lastDay, {
   weeks: props.weeks,
+  firstDay: props.firstDay,
   weekStartsOn: getWeekStart(locale.value),
 }));
 const hoveredCell = ref<HeatmapCell | null>(null);
@@ -46,7 +50,7 @@ const tooltipText = computed(() => {
 });
 
 function hover(cell: HeatmapCell, event: PointerEvent) {
-  if (!cell.isFuture) {
+  if (!cell.isOutside) {
     hoveredCell.value = cell;
     hoveredElement.value = event.currentTarget as HTMLElement;
   }
@@ -73,7 +77,7 @@ function hover(cell: HeatmapCell, event: PointerEvent) {
           class="stats-heatmap__day"
           :class="{
             'stats-heatmap__day--today': cell.isToday,
-            'stats-heatmap__day--future': cell.isFuture,
+            'stats-heatmap__day--outside': cell.isOutside,
           }"
           :data-level="cell.level"
           @pointerenter="hover(cell, $event)"
@@ -143,7 +147,7 @@ function hover(cell: HeatmapCell, event: PointerEvent) {
   transform: none;
 }
 
-.stats-heatmap__day--future {
+.stats-heatmap__day--outside {
   visibility: hidden;
 }
 
