@@ -24,6 +24,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 const mockConvertFileSrc = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
 const mockGetImageThumbnail = vi.hoisted(() => vi.fn<(entry: DirEntry, maxDimension?: number) => string | undefined>());
 const mockClearThumbnails = vi.hoisted(() => vi.fn());
+const mockClearFailedThumbnails = vi.hoisted(() => vi.fn());
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => mockConvertFileSrc(path),
@@ -69,6 +70,7 @@ vi.mock('@/modules/navigator/components/file-browser/composables/use-image-thumb
   useImageThumbnails: () => ({
     getImageThumbnail: mockGetImageThumbnail,
     clearThumbnails: mockClearThumbnails,
+    clearFailedThumbnails: mockClearFailedThumbnails,
   }),
 }));
 
@@ -116,6 +118,7 @@ describe('useInfoPanelImagePreview', () => {
     setActivePinia(createPinia());
     mockGetImageThumbnail.mockReset();
     mockClearThumbnails.mockReset();
+    mockClearFailedThumbnails.mockReset();
     mockConvertFileSrc.mockClear();
     mockGetImageThumbnail.mockReturnValue('asset://thumb');
 
@@ -221,5 +224,22 @@ describe('useInfoPanelImagePreview', () => {
 
     expect(preview.isPdfFile.value).toBe(false);
     expect(preview.pdfPreviewSrc.value).toBe('');
+  });
+
+  it('tries failed previews again after the folder changes', async () => {
+    const selectedEntry = ref<DirEntry | null>(createImageEntry('png'));
+    mountInfoPanelImagePreview(selectedEntry);
+    await nextTick();
+
+    selectedEntry.value = createImageEntry('jpg');
+    await nextTick();
+    expect(mockClearFailedThumbnails).not.toHaveBeenCalled();
+
+    selectedEntry.value = {
+      ...createImageEntry('jpg'),
+      path: 'D:/other/photo.jpg',
+    };
+    await nextTick();
+    expect(mockClearFailedThumbnails).toHaveBeenCalledTimes(1);
   });
 });

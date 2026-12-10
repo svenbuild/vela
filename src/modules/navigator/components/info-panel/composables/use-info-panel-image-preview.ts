@@ -6,6 +6,7 @@ import {
   computed,
   ref,
   toValue,
+  watch,
   type MaybeRefOrGetter,
 } from 'vue';
 import { convertFileSrc } from '@tauri-apps/api/core';
@@ -17,6 +18,7 @@ import {
   shouldUseImageThumbnail,
 } from '@/modules/navigator/utils/resolve-image-display-src';
 import { determineFileType } from '@/stores/runtime/quick-view';
+import { getParentDirectory } from '@/utils/normalize-path';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DirEntry } from '@/types/dir-entry';
 
@@ -35,8 +37,17 @@ export function useInfoPanelImagePreview(
   } = {},
 ) {
   // Its own queue: the file the user looks at must not wait for the grid tiles.
-  const { getImageThumbnail } = useImageThumbnails();
+  const { getImageThumbnail, clearFailedThumbnails } = useImageThumbnails();
   const userSettingsStore = useUserSettingsStore();
+
+  // Like the grid: a failed preview is tried again once the user enters another folder.
+  watch(
+    () => {
+      const path = toValue(selectedEntry)?.path;
+      return path ? getParentDirectory(path) : '';
+    },
+    clearFailedThumbnails,
+  );
 
   const isImageFile = computed(() => {
     const entry = toValue(selectedEntry);
