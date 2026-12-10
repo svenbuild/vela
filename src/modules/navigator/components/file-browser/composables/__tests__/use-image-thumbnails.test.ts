@@ -194,6 +194,28 @@ describe('useImageThumbnails', () => {
     expect(thumbnails.shouldShowImageThumbnailFallback(report)).toBe(false);
   });
 
+  it('asks again when Office previews were turned on while a request ran without them', async () => {
+    const pending = createDeferred<string>();
+    mockInvoke.mockReturnValueOnce(pending.promise).mockResolvedValue('/cache/report.png');
+    mockNavigatorSettings.officePreviews = false;
+    const report = {
+      ...createImageEntry('report.docx'),
+      ext: 'docx',
+    };
+
+    const thumbnails = useImageThumbnails();
+    thumbnails.getImageThumbnail(report);
+    await flushThumbnailWork();
+    mockNavigatorSettings.officePreviews = true;
+    await nextTick();
+    pending.reject('No thumbnail');
+    await flushThumbnailWork();
+
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
+    expect(mockInvoke).toHaveBeenLastCalledWith('generate_image_thumbnail', expect.objectContaining({ officePreviews: true }));
+    expect(thumbnails.getImageThumbnail(report)).toBe('asset:///cache/report.png');
+  });
+
   it('lets images pass slow thumbnails of other files', async () => {
     mockInvoke.mockImplementation(() => new Promise(() => {}));
 

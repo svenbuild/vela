@@ -147,6 +147,8 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
 
   async function processImageThumbnail(request: ImageThumbnailRequest): Promise<void> {
     const processingKey = getProcessingThumbnailKey(request);
+    const officePreviews = userSettingsStore.userSettings.navigator.officePreviews;
+    let tryAgain = false;
 
     try {
       const thumbnailPath = await invoke<string>('generate_image_thumbnail', {
@@ -154,7 +156,7 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
         modifiedTime: request.entry.modified_time,
         size: request.entry.size,
         maxDimension: request.maxDimension,
-        officePreviews: userSettingsStore.userSettings.navigator.officePreviews,
+        officePreviews,
         first: options.first ?? false,
       });
 
@@ -166,7 +168,10 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
       }
     }
     catch {
-      if (request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {
+      // Office previews were turned on while this request ran without them.
+      tryAgain = !officePreviews && userSettingsStore.userSettings.navigator.officePreviews;
+
+      if (!tryAgain && request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {
         markThumbnailFailed(request.thumbnailKey);
       }
     }
@@ -174,7 +179,13 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
       processingThumbnails.delete(processingKey);
       processingOtherThumbnails.delete(processingKey);
       cancelledThumbnails.delete(processingKey);
-      processNextThumbnail();
+
+      if (tryAgain && request.generation === thumbnailGeneration) {
+        enqueueImageThumbnail(request.entry, request.maxDimension, request.thumbnailKey);
+      }
+      else {
+        processNextThumbnail();
+      }
     }
   }
 

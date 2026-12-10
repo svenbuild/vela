@@ -679,7 +679,14 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     videoThumbnails.clearThumbnails();
   });
 
-  watch(dataSource.dirContents, contents => warmUpOfficePreviews(contents?.entries ?? []));
+  // Once per folder, not on every refresh.
+  let warmedUpPath: string | undefined;
+  watch(dataSource.dirContents, (contents) => {
+    if (contents && contents.path !== warmedUpPath) {
+      warmedUpPath = contents.path;
+      warmUpOfficePreviews(contents.entries);
+    }
+  });
 
   return {
     grouping,

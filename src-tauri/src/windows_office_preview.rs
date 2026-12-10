@@ -7,10 +7,12 @@
 //! engine of Windows renders; PowerPoint exports slide 1 as a PNG.
 //!
 //! The user's Office work is never touched: Vela uses only an Office process it started itself
-//! and that holds no file of the user, and ends or quits nothing else.
+//! and that holds no file of the user, and ends or quits nothing else. A watchdog thread times
+//! every step that talks to Office.
 
 use std::{
-    collections::VecDeque,
+    cell::RefCell,
+    collections::{BTreeSet, VecDeque},
     ffi::OsString,
     io::Read,
     os::windows::ffi::{OsStrExt, OsStringExt},
@@ -28,7 +30,9 @@ use image::DynamicImage;
 use windows::{
     core::{w, Interface, BSTR, GUID, HSTRING, PCWSTR, VARIANT},
     Win32::{
-        Foundation::{CloseHandle, DISP_E_PARAMNOTFOUND, FILETIME, HANDLE, HWND, STILL_ACTIVE},
+        Foundation::{
+            CloseHandle, BOOL, DISP_E_PARAMNOTFOUND, FILETIME, HANDLE, HWND, LPARAM, WAIT_OBJECT_0,
+        },
         System::{
             Com::{
                 CLSIDFromProgID, CoCreateInstance, CoInitializeEx, CoUninitialize,
@@ -42,17 +46,19 @@ use windows::{
             },
             SystemInformation::GetSystemTimeAsFileTime,
             Threading::{
-                CreateEventW, GetExitCodeProcess, GetProcessTimes, OpenProcess, SetEvent,
-                TerminateProcess, INFINITE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-                PROCESS_TERMINATE,
+                CreateEventW, GetProcessId, GetProcessTimes, OpenProcess, SetEvent,
+                TerminateProcess, WaitForSingleObject, INFINITE, PROCESS_QUERY_LIMITED_INFORMATION,
+                PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
             },
             Variant::{VT_DISPATCH, VT_ERROR},
         },
-        UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId},
+        UI::WindowsAndMessaging::{
+            EnumWindows, FindWindowW, GetWindowThreadProcessId, IsWindowVisible,
+        },
     },
 };
 
-/// A job that runs longer is stuck (hidden dialog, broken file): Vela ends its Office process.
+/// A step that runs longer is stuck (hidden dialog, broken file): Vela ends its Office process.
 /// Starting Office has its own, longer limit.
 const JOB_TIMEOUT: Duration = Duration::from_secs(20);
 const START_TIMEOUT: Duration = Duration::from_secs(45);
@@ -64,6 +70,10 @@ const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(8);
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
 /// After this many ended Office processes in a row the app is not used again this session.
 const MAX_ENDED_IN_A_ROW: u32 = 2;
+/// Larger files get no Office preview; a timeout on a file above `LARGE_FILE` does not count
+/// toward giving Office up.
+const MAX_FILE_SIZE: u64 = 50 * 1024 * 1024;
+const LARGE_FILE: u64 = 10 * 1024 * 1024;
 // Wrong on purpose: a protected file fails instead of asking for its password.
 const PASSWORD: &str = "vela";
 const LOCALE_USER_DEFAULT: u32 = 0x0400;
@@ -101,17 +111,14 @@ impl OfficeApp {
     }
 }
 
-/// The Office app that opens the file, by its extension.
+/// The Office app that draws the file, by its extension. Formats made for macros (docm, xlsm,
+/// xlsb, pptm and their templates) are left out.
 pub fn app_for(path: &Path) -> Option<OfficeApp> {
     let extension = path.extension()?.to_str()?.to_ascii_lowercase();
     match extension.as_str() {
-        "doc" | "docx" | "docm" | "dot" | "dotx" | "dotm" | "rtf" | "odt" => Some(OfficeApp::Word),
-        "xls" | "xlsx" | "xlsm" | "xlsb" | "xlt" | "xltx" | "xltm" | "ods" => {
-            Some(OfficeApp::Excel)
-        }
-        "ppt" | "pptx" | "pptm" | "pps" | "ppsx" | "ppsm" | "pot" | "potx" | "potm" | "odp" => {
-            Some(OfficeApp::PowerPoint)
-        }
+        "doc" | "docx" | "dot" | "dotx" | "rtf" | "odt" => Some(OfficeApp::Word),
+        "xls" | "xlsx" | "xlt" | "xltx" | "ods" => Some(OfficeApp::Excel),
+        "ppt" | "pptx" | "pps" | "ppsx" | "pot" | "potx" | "odp" => Some(OfficeApp::PowerPoint),
         _ => None,
     }
 }
@@ -313,18 +320,47 @@ fn started_at(process: &Handle) -> Option<u64> {
         .map(|()| filetime(created))
 }
 
+fn has_exited(process: &Handle) -> bool {
+    (unsafe { WaitForSingleObject(process.0, 0) }) == WAIT_OBJECT_0
+}
+
 fn is_running(id: u32) -> bool {
-    let Some(process) = open_process(id) else {
-        return false;
-    };
-    let mut code = 0;
-    unsafe { GetExitCodeProcess(process.0, &mut code) }.is_ok() && code == STILL_ACTIVE.0 as u32
+    open_process(id).is_some_and(|process| !has_exited(&process))
 }
 
 fn window_process(window: HWND) -> Option<u32> {
     let mut id = 0;
     unsafe { GetWindowThreadProcessId(window, Some(&mut id)) };
     (id != 0).then_some(id)
+}
+
+/// Whether the process shows a top-level window, read without asking the process.
+fn has_visible_window(process_id: u32) -> bool {
+    unsafe extern "system" fn visit(window: HWND, found: LPARAM) -> BOOL {
+        let found = unsafe { &mut *(found.0 as *mut (u32, bool)) };
+        if unsafe { IsWindowVisible(window) }.as_bool() && window_process(window) == Some(found.0) {
+            found.1 = true;
+            return false.into();
+        }
+        true.into()
+    }
+    let mut found = (process_id, false);
+    let _ = unsafe { EnumWindows(Some(visit), LPARAM(&mut found as *mut _ as isize)) };
+    found.1
+}
+
+/// Ends an Office process Vela started, unless it shows a window: then the user may work in
+/// it, and Vela leaves it running. Whether Vela ended it.
+fn end_hidden(process: &Handle) -> bool {
+    if has_exited(process) {
+        return false;
+    }
+    let id = unsafe { GetProcessId(process.0) };
+    if id == 0 || has_visible_window(id) {
+        log::warn!("Office process {id} shows a window; Vela leaves it running");
+        return false;
+    }
+    unsafe { TerminateProcess(process.0, 1) }.is_ok()
 }
 
 fn process_ids(executable: &str) -> Vec<u32> {
@@ -354,40 +390,67 @@ fn process_ids(executable: &str) -> Vec<u32> {
 
 // ---- Vela's Office instance --------------------------------------------------------------
 
-/// What to do with Vela's instance, from its open files and whether it shows a window.
+/// The open files of an instance and whether it shows a window.
+#[derive(Debug, PartialEq, Eq)]
+struct State {
+    files: i32,
+    visible: bool,
+    /// Every open file is one that Vela opened.
+    only_velas: bool,
+}
+
+/// What to do with Vela's instance.
 #[derive(Debug, PartialEq, Eq)]
 enum Verdict {
     /// Hidden and empty: Vela may use it.
     Keep,
     /// The user works in it, or it does not answer: Vela lets it go without touching it.
     LetGo,
-    /// Hidden with a file of Vela's that did not close: Vela ends the process.
+    /// Hidden with only files of Vela's that did not close: Vela ends the process.
     End,
 }
 
-fn verdict(state: Result<(i32, bool), String>) -> Verdict {
+fn verdict(state: Result<State, String>) -> Verdict {
     match state {
-        Ok((0, false)) => Verdict::Keep,
-        Ok((_, false)) => Verdict::End,
+        Ok(State {
+            files: 0,
+            visible: false,
+            ..
+        }) => Verdict::Keep,
+        Ok(State {
+            visible: false,
+            only_velas: true,
+            ..
+        }) => Verdict::End,
         _ => Verdict::LetGo,
     }
+}
+
+/// How Office names a file, for comparing.
+fn file_key(name: &str) -> String {
+    name.replace('/', "\\").to_lowercase()
 }
 
 /// An Office instance Vela started itself.
 struct Instance {
     app: OfficeApp,
     application: Object,
+    process: Arc<Handle>,
+    /// The files Vela opened in it, as Vela named them and as Office names them.
+    own_files: RefCell<Vec<String>>,
 }
 
 impl Instance {
     fn start(app: OfficeApp, shared: &Shared) -> Result<Self, String> {
         let class = class_id(app).ok_or("Office is not installed")?;
+        let before = filetime(unsafe { GetSystemTimeAsFileTime() });
         // PowerPoint runs once per user: a PowerPoint that runs is the user's and stays untouched.
         let powerpoint = "POWERPNT.EXE";
         if app == OfficeApp::PowerPoint && !process_ids(powerpoint).is_empty() {
             return Err("PowerPoint is open; Vela does not use it".to_string());
         }
-        let before = filetime(unsafe { GetSystemTimeAsFileTime() });
+        // Until Vela knows the process, a hang can only be given up.
+        shared.begin(START_TIMEOUT, None, true);
         let dispatch: IDispatch = unsafe { CoCreateInstance(&class, None, CLSCTX_LOCAL_SERVER) }
             .map_err(|error| format!("Failed to start {}: {error}", app.prog_id()))?;
         let application = Object(dispatch);
@@ -408,9 +471,19 @@ impl Instance {
         let process = id
             .and_then(open_process)
             .filter(|process| started_at(process).is_some_and(|started| started >= before))
+            .map(Arc::new)
             .ok_or_else(|| format!("{} is not Vela's own", app.prog_id()))?;
-        *lock(&shared.process) = Some(process);
-        let instance = Self { app, application };
+        shared.begin(START_TIMEOUT, Some(&process), true);
+        let instance = Self {
+            app,
+            application,
+            process,
+            own_files: RefCell::new(Vec::new()),
+        };
+        // A new instance is hidden and empty; anything else is not Vela's to change.
+        let instance = instance
+            .check(shared)
+            .ok_or_else(|| format!("{} is in use", app.prog_id()))?;
 
         let alerts_off: VARIANT = match app {
             // wdAlertsNone, ppAlertsNone
@@ -419,8 +492,7 @@ impl Instance {
             OfficeApp::PowerPoint => 1.into(),
         };
         let application = &instance.application;
-        // No dialogs, and no macros: msoAutomationSecurityForceDisable also turns off
-        // Excel 4.0 macros.
+        // No dialogs and no macros.
         let required = application
             .put("DisplayAlerts", alerts_off)
             .and_then(|()| application.put("AutomationSecurity", 3.into()));
@@ -442,29 +514,56 @@ impl Instance {
         Ok(instance)
     }
 
-    /// Open files and whether the app shows a window.
-    fn state(&self) -> Result<(i32, bool), String> {
-        let count = self
-            .application
-            .object(self.app.files(), Vec::new())?
-            .get("Count")?;
+    /// Notes a file Vela opens, by the name Vela gives (before opening) or by the Office file
+    /// object (after).
+    fn own(&self, path: &Path) {
+        self.own_files
+            .borrow_mut()
+            .push(file_key(&path.to_string_lossy()));
+    }
+
+    fn own_file(&self, file: &Object) {
+        if let Ok(name) = file.get("FullName").and_then(|name| {
+            BSTR::try_from(&name)
+                .map(|name| name.to_string())
+                .map_err(|error| error.to_string())
+        }) {
+            self.own_files.borrow_mut().push(file_key(&name));
+        }
+    }
+
+    fn state(&self) -> Result<State, String> {
+        let collection = self.application.object(self.app.files(), Vec::new())?;
+        let files = i32::try_from(&collection.get("Count")?).map_err(|error| error.to_string())?;
+        let own_files = self.own_files.borrow();
+        let mut only_velas = true;
+        for index in 1..=files {
+            let name = collection
+                .object("Item", vec![index.into()])?
+                .get("FullName")?;
+            let name = BSTR::try_from(&name).map_err(|error| error.to_string())?;
+            only_velas &= own_files.contains(&file_key(&name.to_string()));
+        }
         let visible = self.application.get("Visible")?;
-        Ok((
-            i32::try_from(&count).map_err(|error| error.to_string())?,
-            bool::try_from(&visible).map_err(|error| error.to_string())?,
-        ))
+        Ok(State {
+            files,
+            visible: bool::try_from(&visible).map_err(|error| error.to_string())?,
+            only_velas,
+        })
     }
 
     /// Keeps the instance if it is still Vela's alone; otherwise lets it go or ends it.
     fn check(self, shared: &Shared) -> Option<Self> {
         match verdict(self.state()) {
-            Verdict::Keep => Some(self),
-            Verdict::LetGo => {
-                lock(&shared.process).take();
-                None
+            Verdict::Keep => {
+                self.own_files.borrow_mut().clear();
+                Some(self)
             }
+            Verdict::LetGo => None,
             Verdict::End => {
-                shared.end_process();
+                if end_hidden(&self.process) {
+                    shared.count_end();
+                }
                 None
             }
         }
@@ -472,6 +571,7 @@ impl Instance {
 
     /// Quits Office when it is still Vela's alone.
     fn quit(self, shared: &Shared) {
+        shared.begin(JOB_TIMEOUT, Some(&self.process), true);
         let Some(instance) = self.check(shared) else {
             return;
         };
@@ -481,19 +581,19 @@ impl Instance {
             _ => Vec::new(),
         };
         let quit = instance.application.call("Quit", arguments);
+        let process = instance.process.clone();
         drop(instance);
-        // Taken only now, so that a hung Quit can still be ended. Excel sometimes stays after
-        // Quit while Word quits at the same time.
-        let process = lock(&shared.process).take();
-        if let Some(process) = process {
-            if quit.is_err() || !pump_wait(&process, QUIT_TIMEOUT) {
-                let _ = unsafe { TerminateProcess(process.0, 1) };
-            }
+        shared.finish();
+        // Excel sometimes stays after Quit while Word quits at the same time.
+        if (quit.is_err() || !pump_wait(&process, QUIT_TIMEOUT)) && end_hidden(&process) {
+            shared.count_end();
         }
     }
 }
 
 /// Word has no window handle property: its main window is found by a caption only Vela uses.
+/// Every `Word.Application` Vela creates is a new Word process, so the caption is set on
+/// Vela's own Word; the old caption comes back at once.
 fn word_process(application: &Object) -> Option<u32> {
     static STARTS: AtomicU64 = AtomicU64::new(0);
     let caption = format!(
@@ -512,6 +612,39 @@ fn word_process(application: &Object) -> Option<u32> {
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+/// Why Office must not open the file now: another version than the one asked for, too large,
+/// or from the internet (Mark of the Web, zone 3 or higher).
+fn refusal(path: &Path, version: (u64, u64)) -> Option<&'static str> {
+    let Ok(metadata) = std::fs::metadata(path) else {
+        return Some("The file is gone");
+    };
+    let current = (
+        crate::utils::metadata_modified_time_unix_ms(&metadata),
+        metadata.len(),
+    );
+    if current != version {
+        Some("The file changed")
+    } else if metadata.len() > MAX_FILE_SIZE {
+        Some("The file is too large for an Office preview")
+    } else if is_from_the_internet(path) {
+        Some("The file comes from the internet")
+    } else {
+        None
+    }
+}
+
+/// Previews that failed, by their cache path.
+static FAILED: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+/// Whether starting Office for this file is worth it: Office would draw it and has not
+/// failed on it.
+pub fn worth_starting(path: &Path, version: (u64, u64), done_if: &Path) -> bool {
+    can_render(path)
+        && refusal(path, version).is_none()
+        && !done_if.exists()
+        && !lock(&FAILED).contains(done_if)
 }
 
 // ---- Rendering ---------------------------------------------------------------------------
@@ -562,27 +695,32 @@ fn fit(width: f64, height: f64, max_dimension: u32) -> (u32, u32) {
     (side(width), side(height))
 }
 
-fn export_word(application: &Object, path: &Path, pdf: &Path) -> Result<(), String> {
-    let document = application.object("Documents", Vec::new())?.object(
-        "Open",
-        vec![
-            path_argument(path, ""),
-            false.into(), // ConfirmConversions
-            true.into(),  // ReadOnly
-            false.into(), // AddToRecentFiles
-            PASSWORD.into(),
-            missing(),    // PasswordTemplate
-            false.into(), // Revert
-            PASSWORD.into(),
-            missing(),    // WritePasswordTemplate
-            missing(),    // Format
-            missing(),    // Encoding
-            false.into(), // Visible
-            false.into(), // OpenAndRepair
-            missing(),    // DocumentDirection
-            true.into(),  // NoEncodingDialog
-        ],
-    )?;
+fn export_word(instance: &Instance, path: &Path, pdf: &Path) -> Result<(), String> {
+    instance.own(path);
+    let document = instance
+        .application
+        .object("Documents", Vec::new())?
+        .object(
+            "Open",
+            vec![
+                path_argument(path, ""),
+                false.into(), // ConfirmConversions
+                true.into(),  // ReadOnly
+                false.into(), // AddToRecentFiles
+                PASSWORD.into(),
+                missing(),    // PasswordTemplate
+                false.into(), // Revert
+                PASSWORD.into(),
+                missing(),    // WritePasswordTemplate
+                missing(),    // Format
+                missing(),    // Encoding
+                false.into(), // Visible
+                false.into(), // OpenAndRepair
+                missing(),    // DocumentDirection
+                true.into(),  // NoEncodingDialog
+            ],
+        )?;
+    instance.own_file(&document);
     let exported = document.call(
         "ExportAsFixedFormat",
         vec![
@@ -605,25 +743,30 @@ fn export_word(application: &Object, path: &Path, pdf: &Path) -> Result<(), Stri
     exported.map(drop)
 }
 
-fn export_excel(application: &Object, path: &Path, pdf: &Path) -> Result<(), String> {
-    let workbook = application.object("Workbooks", Vec::new())?.object(
-        "Open",
-        vec![
-            path_argument(path, ""),
-            0.into(),    // UpdateLinks
-            true.into(), // ReadOnly
-            missing(),   // Format
-            PASSWORD.into(),
-            PASSWORD.into(), // WriteResPassword
-            true.into(),     // IgnoreReadOnlyRecommended
-            missing(),       // Origin
-            missing(),       // Delimiter
-            false.into(),    // Editable
-            false.into(),    // Notify
-            missing(),       // Converter
-            false.into(),    // AddToMru
-        ],
-    )?;
+fn export_excel(instance: &Instance, path: &Path, pdf: &Path) -> Result<(), String> {
+    instance.own(path);
+    let workbook = instance
+        .application
+        .object("Workbooks", Vec::new())?
+        .object(
+            "Open",
+            vec![
+                path_argument(path, ""),
+                0.into(),    // UpdateLinks
+                true.into(), // ReadOnly
+                missing(),   // Format
+                PASSWORD.into(),
+                PASSWORD.into(), // WriteResPassword
+                true.into(),     // IgnoreReadOnlyRecommended
+                missing(),       // Origin
+                missing(),       // Delimiter
+                false.into(),    // Editable
+                false.into(),    // Notify
+                missing(),       // Converter
+                false.into(),    // AddToMru
+            ],
+        )?;
+    instance.own_file(&workbook);
     let exported = workbook
         .object("ActiveSheet", Vec::new())
         .and_then(|sheet| {
@@ -646,22 +789,27 @@ fn export_excel(application: &Object, path: &Path, pdf: &Path) -> Result<(), Str
 }
 
 fn export_slide(
-    application: &Object,
+    instance: &Instance,
     path: &Path,
     png: &Path,
     max_dimension: u32,
 ) -> Result<(), String> {
     // msoTrue is -1: read only, untitled, and no window. The password after the name makes an
     // encrypted presentation fail instead of asking.
-    let presentation = application.object("Presentations", Vec::new())?.object(
-        "Open",
-        vec![
-            path_argument(path, &format!("::{PASSWORD}::")),
-            (-1).into(),
-            (-1).into(),
-            0.into(),
-        ],
-    )?;
+    instance.own(path);
+    let presentation = instance
+        .application
+        .object("Presentations", Vec::new())?
+        .object(
+            "Open",
+            vec![
+                path_argument(path, &format!("::{PASSWORD}::")),
+                (-1).into(),
+                (-1).into(),
+                0.into(),
+            ],
+        )?;
+    instance.own_file(&presentation);
     let exported = (|| {
         let setup = presentation.object("PageSetup", Vec::new())?;
         let length = |name| {
@@ -697,6 +845,7 @@ fn prime(instance: &Instance) -> Result<(), String> {
             let document = application
                 .object("Documents", Vec::new())?
                 .object("Add", vec![missing(), missing(), missing(), false.into()])?;
+            instance.own_file(&document);
             let exported = document.call(
                 "ExportAsFixedFormat",
                 vec![path_argument(&pdf, ""), 17.into()],
@@ -708,6 +857,7 @@ fn prime(instance: &Instance) -> Result<(), String> {
             let workbook = application
                 .object("Workbooks", Vec::new())?
                 .object("Add", Vec::new())?;
+            instance.own_file(&workbook);
             // An empty sheet has nothing to export.
             let exported = workbook
                 .object("ActiveSheet", Vec::new())
@@ -736,11 +886,10 @@ fn render(instance: &Instance, path: &Path, max_dimension: u32) -> Result<Dynami
         OfficeApp::PowerPoint => ("png", temporary_file("png")?),
         _ => ("pdf", temporary_file("pdf")?),
     };
-    let application = &instance.application;
     let exported = match instance.app {
-        OfficeApp::Word => export_word(application, path, &output),
-        OfficeApp::Excel => export_excel(application, path, &output),
-        OfficeApp::PowerPoint => export_slide(application, path, &output, max_dimension),
+        OfficeApp::Word => export_word(instance, path, &output),
+        OfficeApp::Excel => export_excel(instance, path, &output),
+        OfficeApp::PowerPoint => export_slide(instance, path, &output, max_dimension),
     };
     let picture = exported.and_then(|()| match extension {
         "pdf" => crate::windows_pdf_thumbnail::render_first_page(&output, max_dimension),
@@ -758,7 +907,9 @@ enum Message {
     Render {
         path: PathBuf,
         max_dimension: u32,
-        /// When this file exists, another request already made the preview.
+        /// Modified time (Unix ms) and size of the file version asked for.
+        version: (u64, u64),
+        /// The cache file of this preview; when it exists, another request made it.
         done_if: PathBuf,
         reply: Reply,
     },
@@ -775,12 +926,18 @@ struct Queue {
     wake: Option<Arc<Handle>>,
 }
 
+/// A step that talks to Office, timed by the watchdog.
+struct Step {
+    deadline: Instant,
+    /// Vela's Office process; `None` while Vela does not know it yet.
+    process: Option<Arc<Handle>>,
+    /// Whether ending the process counts toward giving the app up.
+    counts: bool,
+}
+
 struct Shared {
     queue: Mutex<Queue>,
-    /// When the step that runs now started, and how long it may take.
-    busy: Mutex<Option<(Instant, Duration)>>,
-    /// The Office process Vela started, while Vela uses it.
-    process: Mutex<Option<Handle>>,
+    step: Mutex<Option<Step>>,
     ended_in_a_row: AtomicU32,
     broken: AtomicBool,
 }
@@ -792,24 +949,53 @@ impl Shared {
                 messages: VecDeque::new(),
                 wake: None,
             }),
-            busy: Mutex::new(None),
-            process: Mutex::new(None),
+            step: Mutex::new(None),
             ended_in_a_row: AtomicU32::new(0),
             broken: AtomicBool::new(false),
         }
     }
 
-    fn set_busy(&self, limit: Option<Duration>) {
-        *lock(&self.busy) = limit.map(|limit| (Instant::now(), limit));
+    fn begin(&self, limit: Duration, process: Option<&Arc<Handle>>, counts: bool) {
+        *lock(&self.step) = Some(Step {
+            deadline: Instant::now() + limit,
+            process: process.cloned(),
+            counts,
+        });
     }
 
-    /// Ends Vela's Office process. The app is not used again after too many in a row.
-    fn end_process(&self) {
-        if let Some(process) = lock(&self.process).take() {
-            let _ = unsafe { TerminateProcess(process.0, 1) };
-            if self.ended_in_a_row.fetch_add(1, Ordering::SeqCst) + 1 >= MAX_ENDED_IN_A_ROW {
+    fn finish(&self) {
+        *lock(&self.step) = None;
+    }
+
+    /// The step that ran over its time, taken so that it is handled once.
+    fn overrun(&self) -> Option<Step> {
+        let mut step = lock(&self.step);
+        if step.as_ref()?.deadline > Instant::now() {
+            return None;
+        }
+        step.take()
+    }
+
+    /// Ends the process of a step that ran over its time. Without a process Vela may end,
+    /// the app is given up for the session.
+    fn end_step(&self, step: Step) {
+        match &step.process {
+            Some(process) if end_hidden(process) => {
+                if step.counts {
+                    self.count_end();
+                }
+            }
+            _ => {
+                log::warn!("Office does not answer; Vela does not use it any more");
                 self.broken.store(true, Ordering::SeqCst);
             }
+        }
+    }
+
+    /// After too many ended processes in a row the app is not used again this session.
+    fn count_end(&self) {
+        if self.ended_in_a_row.fetch_add(1, Ordering::SeqCst) + 1 >= MAX_ENDED_IN_A_ROW {
+            self.broken.store(true, Ordering::SeqCst);
         }
     }
 }
@@ -817,6 +1003,18 @@ impl Shared {
 static OFFICE: [Shared; 3] = [Shared::new(), Shared::new(), Shared::new()];
 /// Set when Vela exits: no Office starts any more.
 static STOPPED: AtomicBool = AtomicBool::new(false);
+
+/// Ends the Office steps that run too long, also when nobody waits for them.
+fn watch() {
+    loop {
+        thread::sleep(POLL_INTERVAL);
+        for shared in &OFFICE {
+            if let Some(step) = shared.overrun() {
+                shared.end_step(step);
+            }
+        }
+    }
+}
 
 struct Apartment;
 
@@ -858,23 +1056,29 @@ fn next_message(shared: &Shared, wake: &Handle, timeout: Option<Duration>) -> Op
     }
 }
 
-/// One file: checks that Vela's instance is still Vela's alone, starts one when needed, and
-/// renders.
+/// One file: checks the file and that Vela's instance is still Vela's alone, starts one when
+/// needed, and renders.
 fn job(
     app: OfficeApp,
     shared: &Shared,
     instance: &mut Option<Instance>,
     path: &Path,
     max_dimension: u32,
+    version: (u64, u64),
 ) -> Result<DynamicImage, String> {
-    let running = match instance.take().and_then(|running| running.check(shared)) {
+    if let Some(refusal) = refusal(path, version) {
+        return Err(refusal.to_string());
+    }
+    let running = instance.take().and_then(|running| {
+        shared.begin(JOB_TIMEOUT, Some(&running.process), true);
+        running.check(shared)
+    });
+    let running = match running {
         Some(running) => running,
-        None => {
-            shared.set_busy(Some(START_TIMEOUT));
-            Instance::start(app, shared)?
-        }
+        None => Instance::start(app, shared)?,
     };
-    shared.set_busy(Some(JOB_TIMEOUT));
+    // A timeout on a large file does not count toward giving Office up.
+    shared.begin(JOB_TIMEOUT, Some(&running.process), version.1 <= LARGE_FILE);
     let picture = render(&running, path, max_dimension);
     *instance = running.check(shared);
     if picture.is_ok() && instance.is_some() {
@@ -887,39 +1091,51 @@ fn run(app: OfficeApp, wake: Arc<Handle>) {
     let shared = &OFFICE[app.index()];
     let _apartment = Apartment::enter();
     let mut instance: Option<Instance> = None;
+    // The last preview, for requests that waited for the same one.
+    let mut last: Option<(PathBuf, DynamicImage)> = None;
 
     loop {
         let idle = instance.as_ref().map(|_| IDLE_TIMEOUT);
         match next_message(shared, &wake, idle) {
             None => {
                 if let Some(running) = instance.take() {
-                    shared.set_busy(Some(JOB_TIMEOUT));
                     running.quit(shared);
-                    shared.set_busy(None);
                 }
             }
             Some(Message::Render {
                 path,
                 max_dimension,
+                version,
                 done_if,
                 reply,
             }) => {
                 let result = if STOPPED.load(Ordering::SeqCst) {
                     Err("Vela is closing".to_string())
+                } else if shared.broken.load(Ordering::SeqCst) {
+                    Err("Office does not answer".to_string())
+                } else if let Some((_, page)) = last.as_ref().filter(|(key, _)| *key == done_if) {
+                    Ok(Some(page.clone()))
                 } else if done_if.exists() {
                     Ok(None)
                 } else {
-                    let result = job(app, shared, &mut instance, &path, max_dimension);
-                    shared.set_busy(None);
-                    result.map(Some)
+                    match job(app, shared, &mut instance, &path, max_dimension, version) {
+                        Ok(page) => {
+                            last = Some((done_if, page.clone()));
+                            Ok(Some(page))
+                        }
+                        Err(error) => {
+                            lock(&FAILED).insert(done_if);
+                            Err(error)
+                        }
+                    }
                 };
                 let _ = reply.send(result);
             }
             Some(Message::Start) => {
-                if instance.is_none() && !STOPPED.load(Ordering::SeqCst) {
-                    shared.set_busy(Some(START_TIMEOUT));
+                if instance.is_none() && is_usable(app) {
                     match Instance::start(app, shared) {
                         Ok(started) => {
+                            shared.begin(START_TIMEOUT, Some(&started.process), true);
                             if let Err(error) = prime(&started) {
                                 log::info!("Office warm-up: {error}");
                             }
@@ -927,13 +1143,13 @@ fn run(app: OfficeApp, wake: Arc<Handle>) {
                         }
                         Err(error) => log::info!("Office warm-up: {error}"),
                     }
-                    shared.set_busy(None);
                 }
             }
             Some(Message::Quit(done)) => {
                 if let Some(running) = instance.take() {
                     running.quit(shared);
                 }
+                shared.finish();
                 let _ = done.send(());
                 // Vela exits: what is still queued fails, and the thread ends.
                 let rest = {
@@ -955,12 +1171,19 @@ fn run(app: OfficeApp, wake: Arc<Handle>) {
                 return;
             }
         }
+        shared.finish();
     }
 }
 
 /// Queues `message` for the thread of `app`, which starts on the first message. `first` puts
 /// it ahead of the queue.
 fn send(app: OfficeApp, message: Message, first: bool) -> Result<(), String> {
+    static WATCHDOG: OnceLock<()> = OnceLock::new();
+    WATCHDOG.get_or_init(|| {
+        let _ = thread::Builder::new()
+            .name("office-watchdog".to_string())
+            .spawn(watch);
+    });
     let mut queue = lock(&OFFICE[app.index()].queue);
     let wake = match &queue.wake {
         Some(wake) => wake.clone(),
@@ -986,39 +1209,20 @@ fn send(app: OfficeApp, message: Message, first: bool) -> Result<(), String> {
     Ok(())
 }
 
-#[derive(Debug, PartialEq, Eq)]
-enum Waiting {
-    Wait,
-    /// End the Office process Vela started.
-    Kill,
-    /// Office hangs and there is no process of Vela's to end.
-    GiveUp,
-}
-
-/// What to do while a step has run for `busy` = (time, limit).
-fn waiting(busy: Option<(Duration, Duration)>, can_kill: bool) -> Waiting {
-    match busy {
-        Some((time, limit)) if time > limit && can_kill => Waiting::Kill,
-        Some((time, limit)) if time > limit * 2 => Waiting::GiveUp,
-        _ => Waiting::Wait,
-    }
-}
-
-/// Page 1 or slide 1 of an Office file, at most `max_dimension` on its longer side. `None`
-/// when `done_if` appeared while the job waited (another request made the same preview).
-/// `first` puts the job ahead of the files waiting for the same app.
+/// Page 1 or slide 1 of an Office file, at most `max_dimension` on its longer side, for the
+/// file version `version` (modified time in Unix ms, size). `None` when `done_if` appeared
+/// while the job waited (another request made the same preview). `first` puts the job ahead
+/// of the files waiting for the same app.
 pub fn render_first_page(
     path: &Path,
     max_dimension: u32,
+    version: (u64, u64),
     first: bool,
     done_if: &Path,
 ) -> Result<Option<DynamicImage>, String> {
     let app = app_for(path).ok_or("Not an Office file")?;
     if !can_render(path) {
         return Err("Office previews are not available".to_string());
-    }
-    if is_from_the_internet(path) {
-        return Err("The file comes from the internet".to_string());
     }
     let shared = &OFFICE[app.index()];
     let (reply, result) = mpsc::channel();
@@ -1027,31 +1231,21 @@ pub fn render_first_page(
         Message::Render {
             path: path.to_path_buf(),
             max_dimension,
+            version,
             done_if: done_if.to_path_buf(),
             reply,
         },
         first,
     )?;
-
-    // Jobs wait for the ones before them; only the step that runs is timed.
+    // Jobs wait for the ones before them; the watchdog ends the step that hangs.
     loop {
         match result.recv_timeout(POLL_INTERVAL) {
             Ok(result) => return result,
             Err(RecvTimeoutError::Disconnected) => return Err("Office preview stopped".to_string()),
+            Err(RecvTimeoutError::Timeout) if shared.broken.load(Ordering::SeqCst) => {
+                return Err("Office does not answer".to_string())
+            }
             Err(RecvTimeoutError::Timeout) => {}
-        }
-        let busy = lock(&shared.busy).map(|(since, limit)| (since.elapsed(), limit));
-        let can_kill = lock(&shared.process).is_some();
-        match waiting(busy, can_kill) {
-            Waiting::Wait => {}
-            Waiting::Kill => {
-                log::warn!("Office preview of {} hung; ending Office", path.display());
-                shared.end_process();
-            }
-            Waiting::GiveUp => {
-                shared.broken.store(true, Ordering::SeqCst);
-                return Err("Office does not answer".to_string());
-            }
         }
     }
 }
@@ -1081,9 +1275,11 @@ pub fn shutdown() {
     for (app, reply) in replies {
         let left = deadline.saturating_duration_since(Instant::now());
         if reply.recv_timeout(left).is_err() {
-            // Busy with a hung file: end the instance Vela started.
-            if let Some(process) = lock(&OFFICE[app.index()].process).take() {
-                let _ = unsafe { TerminateProcess(process.0, 1) };
+            // Busy with a hung step: end Vela's process, or say that it stays.
+            let step = lock(&OFFICE[app.index()].step).take();
+            match step.and_then(|step| step.process) {
+                Some(process) if end_hidden(&process) => {}
+                _ => log::warn!("{} did not quit; Vela leaves it running", app.prog_id()),
             }
         }
     }
@@ -1105,6 +1301,10 @@ mod tests {
         assert_eq!(app_for(Path::new("a.xls")), Some(OfficeApp::Excel));
         assert_eq!(app_for(Path::new("a.ppsx")), Some(OfficeApp::PowerPoint));
         assert_eq!(app_for(Path::new("a.csv")), None);
+        // Made for macros.
+        assert_eq!(app_for(Path::new("a.xlsm")), None);
+        assert_eq!(app_for(Path::new("a.docm")), None);
+        assert_eq!(app_for(Path::new("a.pptm")), None);
         assert_eq!(app_for(Path::new("a.pdf")), None);
         assert_eq!(app_for(Path::new("docx")), None);
     }
@@ -1135,53 +1335,134 @@ mod tests {
     }
 
     #[test]
-    fn a_hung_job_is_ended_or_given_up() {
-        let long = JOB_TIMEOUT + Duration::from_secs(1);
-        assert_eq!(waiting(None, true), Waiting::Wait);
+    fn the_users_office_work_is_never_touched() {
+        let state = |files, visible, only_velas| {
+            Ok(State {
+                files,
+                visible,
+                only_velas,
+            })
+        };
+        assert_eq!(verdict(state(0, false, true)), Verdict::Keep);
+        // A window: the user works in it, even without files.
+        assert_eq!(verdict(state(0, true, true)), Verdict::LetGo);
+        assert_eq!(verdict(state(2, true, true)), Verdict::LetGo);
+        // A file Vela did not open: the user's.
+        assert_eq!(verdict(state(2, false, false)), Verdict::LetGo);
+        assert_eq!(verdict(Err("busy".to_string())), Verdict::LetGo);
+        // Hidden with only Vela's files: they did not close.
+        assert_eq!(verdict(state(1, false, true)), Verdict::End);
         assert_eq!(
-            waiting(Some((Duration::from_secs(1), JOB_TIMEOUT)), true),
-            Waiting::Wait
-        );
-        assert_eq!(waiting(Some((long, JOB_TIMEOUT)), true), Waiting::Kill);
-        // Starting Office may take longer than a job.
-        assert_eq!(waiting(Some((long, START_TIMEOUT)), true), Waiting::Wait);
-        // No process of Vela's to end: wait longer, then stop asking Office.
-        assert_eq!(waiting(Some((long, JOB_TIMEOUT)), false), Waiting::Wait);
-        assert_eq!(
-            waiting(Some((JOB_TIMEOUT * 3, JOB_TIMEOUT)), false),
-            Waiting::GiveUp
+            file_key("C:/Daten/Bericht.DOCX"),
+            file_key("c:\\daten\\bericht.docx")
         );
     }
 
+    fn hidden_process() -> Arc<Handle> {
+        let id = std::process::Command::new("ping")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap()
+            .id();
+        Arc::new(open_process(id).unwrap())
+    }
+
     #[test]
-    fn the_users_office_work_is_never_touched() {
-        assert_eq!(verdict(Ok((0, false))), Verdict::Keep);
-        // A window: the user works in it, even without files.
-        assert_eq!(verdict(Ok((0, true))), Verdict::LetGo);
-        assert_eq!(verdict(Ok((2, true))), Verdict::LetGo);
-        assert_eq!(verdict(Err("busy".to_string())), Verdict::LetGo);
-        // Hidden with a file: Vela's own file that did not close.
-        assert_eq!(verdict(Ok((1, false))), Verdict::End);
+    fn a_step_that_runs_too_long_ends_only_its_own_process() {
+        let shared = Shared::new();
+        let first = hidden_process();
+        shared.begin(Duration::ZERO, Some(&first), true);
+        thread::sleep(Duration::from_millis(5));
+        // The next step replaces it before the watchdog looks: its process stays.
+        let second = hidden_process();
+        shared.begin(JOB_TIMEOUT, Some(&second), true);
+        assert!(shared.overrun().is_none());
+        assert!(!has_exited(&first));
+
+        shared.begin(Duration::ZERO, Some(&second), true);
+        thread::sleep(Duration::from_millis(5));
+        let step = shared.overrun().unwrap();
+        shared.end_step(step);
+        assert!(pump_wait(&second, Duration::from_secs(5)));
+        assert!(!has_exited(&first));
+        assert!(!shared.broken.load(Ordering::SeqCst));
+        assert!(end_hidden(&first));
     }
 
     #[test]
     fn office_is_given_up_after_two_ended_processes_in_a_row() {
         let shared = Shared::new();
-        let mut process = || {
-            let id = std::process::Command::new("ping")
-                .args(["-n", "30", "127.0.0.1"])
-                .stdout(std::process::Stdio::null())
-                .spawn()
-                .unwrap()
-                .id();
-            *lock(&shared.process) = open_process(id);
-        };
-        process();
-        shared.end_process();
-        assert!(!shared.broken.load(Ordering::SeqCst));
-        process();
-        shared.end_process();
+        for _ in 0..2 {
+            assert!(!shared.broken.load(Ordering::SeqCst));
+            shared.begin(Duration::ZERO, Some(&hidden_process()), true);
+            thread::sleep(Duration::from_millis(5));
+            let step = shared.overrun().unwrap();
+            shared.end_step(step);
+        }
         assert!(shared.broken.load(Ordering::SeqCst));
+
+        // A large file that times out does not count; a hang without a process gives up.
+        let shared = Shared::new();
+        shared.begin(Duration::ZERO, Some(&hidden_process()), false);
+        thread::sleep(Duration::from_millis(5));
+        let step = shared.overrun().unwrap();
+        shared.end_step(step);
+        assert_eq!(shared.ended_in_a_row.load(Ordering::SeqCst), 0);
+        shared.begin(Duration::ZERO, None, true);
+        thread::sleep(Duration::from_millis(5));
+        let step = shared.overrun().unwrap();
+        shared.end_step(step);
+        assert!(shared.broken.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_process_with_a_window_is_never_ended() {
+        // The Explorer shows the taskbar.
+        let explorer = process_ids("explorer.exe");
+        assert!(explorer.iter().any(|&id| has_visible_window(id)));
+        let hidden = hidden_process();
+        let id = unsafe { GetProcessId(hidden.0) };
+        assert!(!has_visible_window(id));
+        assert!(end_hidden(&hidden));
+    }
+
+    #[test]
+    fn office_skips_changed_large_and_internet_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("a.docx");
+        std::fs::write(&path, b"x").unwrap();
+        let metadata = std::fs::metadata(&path).unwrap();
+        let version = (crate::utils::metadata_modified_time_unix_ms(&metadata), 1);
+        assert_eq!(refusal(&path, version), None);
+        assert_eq!(refusal(&path, (version.0, 2)), Some("The file changed"));
+        assert_eq!(
+            refusal(&directory.path().join("gone.docx"), version),
+            Some("The file is gone")
+        );
+        let mut stream = path.as_os_str().to_owned();
+        stream.push(":Zone.Identifier");
+        std::fs::write(&stream, "[ZoneTransfer]\r\nZoneId=3\r\n").unwrap();
+        let metadata = std::fs::metadata(&path).unwrap();
+        let version = (crate::utils::metadata_modified_time_unix_ms(&metadata), 1);
+        assert_eq!(
+            refusal(&path, version),
+            Some("The file comes from the internet")
+        );
+        let large = directory.path().join("large.docx");
+        std::fs::File::create(&large)
+            .unwrap()
+            .set_len(MAX_FILE_SIZE + 1)
+            .unwrap();
+        let metadata = std::fs::metadata(&large).unwrap();
+        let version = (
+            crate::utils::metadata_modified_time_unix_ms(&metadata),
+            metadata.len(),
+        );
+        assert_eq!(
+            refusal(&large, version),
+            Some("The file is too large for an Office preview")
+        );
     }
 
     #[test]
@@ -1248,11 +1529,17 @@ mod tests {
             .filter(|text| !text.is_empty())
             .chain(["protected"])
             .collect();
-        let never = Path::new("C:/vela-office-preview-never-exists.png");
+        // Never written: each file has its own, so no answer is taken from another file.
+        let never = |file: &Path| PathBuf::from(format!("{}.never.png", file.display()));
         for round in ["first", "again"] {
             for file in &files {
                 let started = Instant::now();
-                let page = render_first_page(file, 384, false, never);
+                let metadata = file.metadata().unwrap();
+                let version = (
+                    crate::utils::metadata_modified_time_unix_ms(&metadata),
+                    metadata.len(),
+                );
+                let page = render_first_page(file, 384, version, false, &never(file));
                 let name = file.file_name().unwrap().to_string_lossy();
                 println!(
                     "{round} {name}: {:?} in {} ms",
@@ -1271,5 +1558,73 @@ mod tests {
         let started = Instant::now();
         shutdown();
         println!("shutdown in {} ms", started.elapsed().as_millis());
+    }
+
+    /// A file the user opens in Vela's hidden Word is neither closed nor ended: Vela lets the
+    /// instance go. Needs Word and a .docx in `VELA_OFFICE_SAMPLES`:
+    /// `cargo test --lib a_users_file_in_velas_word_stays -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn a_users_file_in_velas_word_stays() {
+        let folder = PathBuf::from(std::env::var("VELA_OFFICE_SAMPLES").unwrap());
+        let sample = std::fs::read_dir(&folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| {
+                path.extension()
+                    .is_some_and(|extension| extension == "docx")
+                    && !path.to_string_lossy().contains("protected")
+            })
+            .unwrap();
+        let directory = tempfile::tempdir().unwrap();
+        let users_file = directory.path().join("Bericht des Benutzers.docx");
+        std::fs::copy(&sample, &users_file).unwrap();
+
+        let _apartment = Apartment::enter();
+        let shared = Shared::new();
+        let instance = Instance::start(OfficeApp::Word, &shared).unwrap();
+        render(&instance, &sample, 128).unwrap();
+        let instance = instance.check(&shared).unwrap();
+        let id = unsafe { GetProcessId(instance.process.0) };
+        let application = Object(instance.application.0.clone());
+
+        // The user opens a file in Vela's Word and types into it, without saving.
+        let mut open = vec![path_argument(&users_file, "")];
+        open.extend((0..10).map(|_| missing()));
+        open.push(false.into()); // Visible: no window on the test machine
+        let document = application
+            .object("Documents", Vec::new())
+            .unwrap()
+            .object("Open", open)
+            .unwrap();
+        document
+            .object("Content", Vec::new())
+            .unwrap()
+            .call("InsertAfter", vec![" Text des Benutzers".into()])
+            .unwrap();
+
+        assert!(instance.check(&shared).is_none());
+        let count = application
+            .object("Documents", Vec::new())
+            .unwrap()
+            .get("Count")
+            .unwrap();
+        let saved = document.get("Saved").unwrap();
+        println!(
+            "Word {id} running: {}, documents: {}, saved: {}",
+            is_running(id),
+            i32::try_from(&count).unwrap(),
+            bool::try_from(&saved).unwrap()
+        );
+        assert!(is_running(id));
+        assert_eq!(i32::try_from(&count).unwrap(), 1);
+        assert!(!bool::try_from(&saved).unwrap());
+
+        // Clean up the test's Word.
+        let _ = document.call("Close", vec![0.into()]);
+        let _ = application.call("Quit", vec![0.into()]);
+        drop((document, application));
+        let process = open_process(id).unwrap();
+        assert!(pump_wait(&process, QUIT_TIMEOUT) || end_hidden(&process));
     }
 }
