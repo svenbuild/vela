@@ -407,3 +407,76 @@ describe('useFileBrowserNavigation refresh after a file operation', () => {
     }
   });
 });
+
+describe('useFileBrowserNavigation hanging folder watcher', () => {
+  it('keeps loading folders and watching them when a watch never finishes', async () => {
+    vi.useFakeTimers();
+    const tab = createDeletedFolderTab();
+    resolveDirectoryContentsMock.mockReset();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+    vi.mocked(invoke).mockImplementation((command: string, args?: unknown) => {
+      if (command === 'watch_directory' && (args as { path: string }).path === '/slow') {
+        return new Promise(() => {});
+      }
+
+      return Promise.resolve(undefined);
+    });
+    const browser = mountFileBrowser(tab);
+
+    try {
+      await browser.navigation.init();
+      await browser.navigation.navigateToPath('/slow');
+      await settle();
+      await browser.navigation.navigateToPath('/local');
+      expect(tab.path).toBe('/local');
+
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(vi.mocked(invoke)).toHaveBeenCalledWith('watch_directory', { path: '/local' });
+    }
+    finally {
+      vi.useRealTimers();
+      browser.wrapper.unmount();
+      vi.mocked(invoke).mockReset();
+    }
+  });
+
+  it('releases a timed-out watch that finishes after a newer one', async () => {
+    vi.useFakeTimers();
+    const tab = createDeletedFolderTab();
+    resolveDirectoryContentsMock.mockReset();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+    let finishSlowWatch!: () => void;
+    vi.mocked(invoke).mockImplementation((command: string, args?: unknown) => {
+      if (command === 'watch_directory' && (args as { path: string }).path === '/slow' && !finishSlowWatch) {
+        return new Promise((resolve) => {
+          finishSlowWatch = () => resolve(undefined);
+        });
+      }
+
+      return Promise.resolve(undefined);
+    });
+    const browser = mountFileBrowser(tab);
+
+    try {
+      await browser.navigation.init();
+      await browser.navigation.navigateToPath('/slow');
+      await settle();
+      await browser.navigation.navigateToPath('/local');
+      await vi.advanceTimersByTimeAsync(5000);
+      await browser.navigation.navigateToPath('/slow');
+      await settle();
+      vi.mocked(invoke).mockClear();
+
+      finishSlowWatch();
+      await settle();
+
+      expect(vi.mocked(invoke)).toHaveBeenCalledWith('unwatch_directory', { path: '/slow' });
+      expect(vi.mocked(invoke)).not.toHaveBeenCalledWith('unwatch_directory', { path: '/local' });
+    }
+    finally {
+      vi.useRealTimers();
+      browser.wrapper.unmount();
+      vi.mocked(invoke).mockReset();
+    }
+  });
+});

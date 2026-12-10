@@ -155,7 +155,7 @@ fn resolve_process_icon_url(process_path: &str) -> Option<String> {
         return None;
     }
 
-    crate::system_icons::get_system_icon(
+    crate::system_icons::system_icon(
         process_path.to_string(),
         false,
         Some("exe".to_string()),
