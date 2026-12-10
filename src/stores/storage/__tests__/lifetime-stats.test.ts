@@ -388,14 +388,11 @@ describe('lifetime stats store', () => {
     expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(1);
   });
 
-  it('keeps changes unsaved when a save fails', async () => {
+  it('keeps changes unsaved when a save fails and flush tries again', async () => {
     const store = useLifetimeStatsStore();
     await store.init();
     store.record({ kind: 'undo' });
     storageWrite.fail = true;
-    await store.flush();
-    expect(storedValues.has('totals')).toBe(false);
-
     await store.flush();
     expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(1);
   });

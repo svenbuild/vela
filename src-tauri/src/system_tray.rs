@@ -16,7 +16,8 @@ use tauri::{
 use crate::{archive, copy_move_job, delete_job, main_window};
 
 /// What a close request does once the page has saved, or did not answer in time.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// Ordered by strength: a pending stronger action is never replaced by a weaker one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum CloseAction {
     /// A close request from outside: hides instead while a file job still writes.
     QuitOrHide,
@@ -28,7 +29,7 @@ pub enum CloseAction {
 static PENDING_CLOSE: AtomicU64 = AtomicU64::new(0);
 static PENDING_ACTION: Mutex<CloseAction> = Mutex::new(CloseAction::QuitOrHide);
 static CLOSE_REQUESTS: AtomicU64 = AtomicU64::new(0);
-const CLOSE_ANSWER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+const CLOSE_ANSWER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
 
 /// "Vela – v1.0.0". Not the product name, which is `vela-file-manager` on Linux.
 fn app_title<R: Runtime>(app: &AppHandle<R>) -> String {
@@ -174,9 +175,18 @@ pub fn quit_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 pub fn request_close(app: &AppHandle, action: CloseAction) {
     use tauri::Emitter;
 
+    if app.get_webview_window(main_window::LABEL).is_none() {
+        run_close_action(app, action);
+        return;
+    }
     let id = CLOSE_REQUESTS.fetch_add(1, Ordering::SeqCst) + 1;
-    *PENDING_ACTION.lock().unwrap() = action;
-    PENDING_CLOSE.store(id, Ordering::SeqCst);
+    let action = {
+        let mut pending = PENDING_ACTION.lock().unwrap();
+        if PENDING_CLOSE.swap(id, Ordering::SeqCst) == 0 || action > *pending {
+            *pending = action;
+        }
+        *pending
+    };
     let _ = app.emit_to(
         main_window::LABEL,
         crate::MAIN_WINDOW_CLOSE_REQUESTED_EVENT,
@@ -224,13 +234,19 @@ fn quit_or_hide(app: &AppHandle) {
 /// The page saved after a close request and runs its action.
 #[tauri::command]
 pub fn quit(app: AppHandle) {
-    PENDING_CLOSE.store(0, Ordering::SeqCst);
+    if PENDING_CLOSE.swap(0, Ordering::SeqCst) == 0 {
+        return;
+    }
     let action = *PENDING_ACTION.lock().unwrap();
     run_close_action(&app, action);
 }
 
 #[tauri::command]
 pub fn hide_main_window(app: AppHandle) {
+    // A quit or restart that came in meanwhile wins; the page answers it with `quit`.
+    if *PENDING_ACTION.lock().unwrap() != CloseAction::QuitOrHide {
+        return;
+    }
     PENDING_CLOSE.store(0, Ordering::SeqCst);
     hide_main(&app);
 }

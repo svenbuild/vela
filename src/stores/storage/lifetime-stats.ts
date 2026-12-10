@@ -401,7 +401,8 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
 
     await saveQueue;
 
-    if (hasUnsavedChanges()) {
+    // Events can arrive while a save runs; a failed save gives up after a few tries.
+    for (let attempt = 0; attempt < 3 && hasUnsavedChanges(); attempt++) {
       await save();
     }
   }

@@ -833,6 +833,10 @@ pub async fn download_release_installer(
 /// the copy in Downloads) while that file exists, else itself.
 #[tauri::command]
 pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
+    static RESTART_REQUESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if RESTART_REQUESTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Ok(());
+    }
     #[cfg(target_os = "linux")]
     if let Some(appimage) = DOWNLOADED_APPIMAGE
         .lock()
