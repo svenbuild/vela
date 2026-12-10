@@ -458,7 +458,9 @@ impl Step<'_> {
         }
         let shape = match curve.name() {
             "CIRCLE" | "ELLIPSE" => self.arc(&curve, start, end, same_sense),
-            "B_SPLINE_CURVE_WITH_KNOTS" | "" => self.bspline(&curve),
+            "B_SPLINE_CURVE_WITH_KNOTS" | "" => self
+                .bspline(&curve)
+                .map(|samples| trim(samples, start, end, same_sense)),
             _ => None,
         };
         Some(shape.unwrap_or_else(|| vec![start, end]))
@@ -496,6 +498,49 @@ impl Step<'_> {
         }
         edges
     }
+}
+
+/// The part of a sampled curve that an edge uses: from the sample nearest `start` to the one
+/// nearest `end` in curve direction (wrapping around a closed curve), ending on the vertices.
+fn trim(samples: Vec<Point>, start: Point, end: Point, same_sense: bool) -> Vec<Point> {
+    let nearest = |point: Point| {
+        (0..samples.len())
+            .min_by(|&a, &b| {
+                let distance = |i: usize| {
+                    let d: Point = std::array::from_fn(|k| samples[i][k] - point[k]);
+                    dot(d, d)
+                };
+                distance(a).total_cmp(&distance(b))
+            })
+            .unwrap_or(0)
+    };
+    let (first, last) = if same_sense {
+        (start, end)
+    } else {
+        (end, start)
+    };
+    let (from, to) = (nearest(first), nearest(last));
+    let mut part: Vec<Point> = if from < to {
+        samples[from..=to].to_vec()
+    } else if from > to {
+        // A closed curve, crossing its seam.
+        samples[from..]
+            .iter()
+            .chain(&samples[1..=to])
+            .copied()
+            .collect()
+    } else if start == end {
+        samples.clone()
+    } else {
+        Vec::new()
+    };
+    if part.len() < 2 {
+        return vec![first, last];
+    }
+    let end_index = part.len() - 1;
+    part[0] = first;
+    part[end_index] = last;
+    part
 }
 
 fn collect_references(value: &Value, out: &mut Vec<u32>) {
@@ -811,5 +856,20 @@ ENDSEC;";
         read_step(text.as_bytes());
 
         assert!(started.elapsed() < std::time::Duration::from_secs(20));
+    }
+
+    #[test]
+    fn an_edge_uses_only_its_part_of_a_bspline() {
+        let samples: Vec<Point> = (0..=10).map(|i| [f64::from(i), 0.0, 0.0]).collect();
+
+        assert_eq!(
+            trim(samples.clone(), [2.0, 0.0, 0.0], [5.0, 0.0, 0.0], true).len(),
+            4
+        );
+        let reversed = trim(samples, [5.0, 0.0, 0.0], [2.0, 0.0, 0.0], false);
+        assert_eq!(
+            (reversed[0], reversed[3]),
+            ([2.0, 0.0, 0.0], [5.0, 0.0, 0.0])
+        );
     }
 }
