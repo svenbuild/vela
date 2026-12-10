@@ -522,7 +522,14 @@
     "stats": {
       "title": "User data",
       "description": "The app stores data locally (tags, favorites, history, recently opened items) to enable features like dashboard lists and search. This data is stored in the app directory.",
-      "openDataDirectory": "Open data directory"
+      "openDataDirectory": "Open data directory",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

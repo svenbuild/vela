@@ -49,6 +49,9 @@ vi.mock('@/stores/storage/workspaces', async () => {
   return { useWorkspacesStore: () => store };
 });
 
+vi.mock('@/stores/storage/lifetime-stats-hooks', () => ({ recordLifetimeStat: vi.fn() }));
+
+const { recordLifetimeStat } = await import('@/stores/storage/lifetime-stats-hooks');
 const workspacesStore = (await import('@/stores/storage/workspaces')).useWorkspacesStore();
 const { FOLDER_SEARCH_DELAY_MS, FOLDER_SEARCH_PAGE_SIZE, getFolderSearchResultFolder, useFolderSearch } = await import('../use-folder-search');
 
@@ -132,6 +135,18 @@ describe('useFolderSearch', () => {
       query: 'report',
     });
     expect(search.state.value).toBe('searching');
+  });
+
+  it('counts one search per session in the stats', async () => {
+    const { text } = setup();
+    vi.mocked(recordLifetimeStat).mockClear();
+    await typeAndWait(text, 'rep');
+    await typeAndWait(text, 'report');
+    expect(recordLifetimeStat).toHaveBeenCalledTimes(1);
+
+    await typeAndWait(text, '');
+    await typeAndWait(text, 'other');
+    expect(recordLifetimeStat).toHaveBeenCalledTimes(2);
   });
 
   it('cancels the running search on the next key and ignores its late batches', async () => {

@@ -9,6 +9,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import uniqueId from '@/utils/unique-id';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 import { createMovedPathResolver, remapDirEntries, remapDirEntry } from '@/utils/file-operation-paths';
 import { isSameOrDescendantPath, toNativePathSeparators } from '@/utils/normalize-path';
 import { parseQuickSearchQuery } from '../utils/file-browser-quick-search-query';
@@ -162,6 +163,12 @@ export function useFolderSearch(options: {
     const matches = nameQuery === null ? createFileBrowserQuickSearchMatcher(trimmed, dirSizesStore) : null;
     found = [];
     walkDone = false;
+
+    // One search session counts once, however often the text changes.
+    if (!results.value) {
+      recordLifetimeStat({ kind: 'search' });
+    }
+
     results.value = { entries: found };
     scanned.value = 0;
     state.value = 'searching';

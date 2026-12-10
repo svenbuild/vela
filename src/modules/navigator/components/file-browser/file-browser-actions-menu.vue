@@ -30,6 +30,8 @@ import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
+import type { ShortcutId } from '@/types/user-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { getContextMenuPasteTarget } from './utils/context-menu-action-visibility';
 import type { DirEntry } from '@/types/dir-entry';
@@ -81,7 +83,34 @@ const emit = defineEmits<{
   openCustomDialog: [];
 }>();
 
+/** Menu actions that also have a key, for the time a key would save. */
+const ACTION_SHORTCUTS: Partial<Record<ContextMenuAction, ShortcutId>> = {
+  'cut': 'cut',
+  'copy': 'copy',
+  'paste': 'paste',
+  'rename': 'rename',
+  'delete': 'delete',
+  'delete-permanently': 'deletePermanently',
+  'quick-view': 'quickView',
+  'print': 'print',
+  'properties': 'properties',
+  'create-file': 'createNewFile',
+  'create-directory': 'createNewDirectory',
+};
+const menuOpenedAt = Date.now();
+
 function emitAction(action: ContextMenuAction) {
+  const shortcutId = ACTION_SHORTCUTS[action];
+
+  if (shortcutId) {
+    recordLifetimeStat({
+      kind: 'shortcut',
+      id: shortcutId,
+      source: 'pointer',
+      pointerMs: Date.now() - menuOpenedAt,
+    });
+  }
+
   emit('action', action);
 }
 

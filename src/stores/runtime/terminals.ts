@@ -14,6 +14,7 @@ import {
   terminalErrorDescription,
   type ResolvedTerminalLaunch,
 } from '@/utils/default-terminal';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 interface TerminalInfo {
   id: string;
@@ -141,6 +142,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
         return false;
       }
 
+      recordLifetimeStat({ kind: 'terminal' });
       return true;
     }
     catch (invokeError) {
@@ -198,6 +200,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
       });
 
       if (result.success) {
+        recordLifetimeStat({ kind: 'terminal' });
         return {
           opened: true,
           error: '',

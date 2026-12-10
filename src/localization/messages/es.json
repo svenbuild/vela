@@ -484,7 +484,14 @@
     "stats": {
       "title": "Datos de usuario",
       "description": "La aplicación almacena datos localmente (etiquetas, favoritos, historial, elementos abiertos recientemente) para habilitar funciones como listas del panel y búsqueda. Estos datos se almacenan en el directorio de la aplicación.",
-      "openDataDirectory": "Abrir directorio de datos"
+      "openDataDirectory": "Abrir directorio de datos",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

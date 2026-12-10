@@ -517,7 +517,14 @@
     "stats": {
       "title": "Uporabniški podatki",
       "description": "Aplikacija lokalno shranjuje podatke (oznake, priljubljene, zgodovina, nedavno odprti predmeti) za omogočanje funkcij kot so seznami na nadzorni plošči in iskanje. Ti podatki so shranjeni v mapi aplikacije.",
-      "openDataDirectory": "Odpri podatkovno mapo"
+      "openDataDirectory": "Odpri podatkovno mapo",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

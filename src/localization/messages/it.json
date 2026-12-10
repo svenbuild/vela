@@ -484,7 +484,14 @@
     "stats": {
       "title": "Dati utente",
       "description": "L'app memorizza dati localmente (etichette, preferiti, cronologia, elementi aperti di recente) per abilitare funzionalità come elenchi della dashboard e ricerca. Questi dati sono memorizzati nella cartella dell'app.",
-      "openDataDirectory": "Apri cartella dati"
+      "openDataDirectory": "Apri cartella dati",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

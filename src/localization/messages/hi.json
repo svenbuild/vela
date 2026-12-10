@@ -517,7 +517,14 @@
     "stats": {
       "title": "उपयोगकर्ता का डेटा",
       "description": "डैशबोर्ड सूचियों और खोज जैसी सुविधाओं को सक्षम करने के लिए ऐप स्थानीय रूप से डेटा (टैग, पसंदीदा, इतिहास, हाल ही में खोले गए आइटम) संग्रहीत करता है। यह डेटा ऐप डायरेक्टरी में संग्रहीत है।",
-      "openDataDirectory": "डेटा निर्देशिका खोलें"
+      "openDataDirectory": "डेटा निर्देशिका खोलें",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

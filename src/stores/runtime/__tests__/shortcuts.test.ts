@@ -38,6 +38,10 @@ vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => userSettingsStoreMock,
 }));
 
+vi.mock('@/stores/storage/lifetime-stats-hooks', () => ({ recordLifetimeStat: vi.fn() }));
+
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
+
 import {
   formatShortcutKeys,
   matchesShortcut,
@@ -387,6 +391,45 @@ describe('shortcuts store', () => {
     await expect(shortcutsStore.handleKeydown(event)).resolves.toBe(false);
     expect(restoreLastClosedTabHandler).toHaveBeenCalledTimes(1);
     expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('counts handled keys once per press and picks from the palette by source', async () => {
+    const shortcutsStore = useShortcutsStore();
+    const handler = vi.fn(() => true);
+    shortcutsStore.registerHandler('restoreLastClosedTab', handler);
+    vi.mocked(recordLifetimeStat).mockClear();
+
+    function press(repeat: boolean) {
+      return shortcutsStore.handleKeydown(new KeyboardEvent('keydown', {
+        key: 'T',
+        code: 'KeyT',
+        ctrlKey: true,
+        shiftKey: true,
+        repeat,
+        bubbles: true,
+        cancelable: true,
+      }));
+    }
+
+    await press(false);
+    await press(true);
+    handler.mockReturnValue(false);
+    await press(false);
+    handler.mockReturnValue(true);
+    await shortcutsStore.executeShortcut('restoreLastClosedTab', 'palette');
+
+    expect(vi.mocked(recordLifetimeStat).mock.calls).toEqual([
+      [{
+        kind: 'shortcut',
+        id: 'restoreLastClosedTab',
+        source: 'keyboard',
+      }],
+      [{
+        kind: 'shortcut',
+        id: 'restoreLastClosedTab',
+        source: 'palette',
+      }],
+    ]);
   });
 
   it('does not trigger app shortcuts while capture is active', async () => {

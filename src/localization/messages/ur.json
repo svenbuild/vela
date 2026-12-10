@@ -517,7 +517,14 @@
     "stats": {
       "title": "صارف ڈیٹا",
       "description": "ایپ مقامی طور پر ڈیٹا رکھتی ہے (ٹیگ، پسندیدہ، سابقات، حالیہ اشیاء) تاکہ ڈیش بورڈ اور تلاش کام کریں۔ یہ ڈیٹا ایپ فولڈر میں ہے۔",
-      "openDataDirectory": "ڈیٹا فولڈر کھولیں"
+      "openDataDirectory": "ڈیٹا فولڈر کھولیں",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

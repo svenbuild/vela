@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
@@ -96,6 +97,7 @@ export function useInit() {
   const router = useRouter();
   const userSettingsStore = useUserSettingsStore();
   const userStatsStore = useUserStatsStore();
+  const lifetimeStatsStore = useLifetimeStatsStore();
   const workspacesStore = useWorkspacesStore();
   const userPathsStore = useUserPathsStore();
   const platformStore = usePlatformStore();
@@ -515,6 +517,11 @@ export function useInit() {
         'background:userStats.runDeferredMaintenance',
         () => userStatsStore.runDeferredMaintenance(),
         'Failed to run deferred user stats maintenance:',
+      );
+      runInBackgroundWithTrace(
+        'background:lifetimeStats.init',
+        () => lifetimeStatsStore.init(),
+        'Failed to load lifetime stats:',
       );
       runInBackgroundWithTrace(
         'background:terminals.init',

@@ -164,6 +164,12 @@ vi.mock('@/stores/storage/user-stats', () => ({
   }),
 }));
 
+vi.mock('@/stores/storage/lifetime-stats', () => ({
+  useLifetimeStatsStore: () => ({
+    init: vi.fn(async () => {}),
+  }),
+}));
+
 vi.mock('@/stores/storage/workspaces', () => ({
   useWorkspacesStore: () => ({
     init: workspacesInitMock,

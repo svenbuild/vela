@@ -28,6 +28,7 @@ import type {
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
 import { useStatusCenterStore } from './status-center';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 interface CopyMoveJobProgressPayload {
   jobId: string;
@@ -49,12 +50,18 @@ interface CopyMoveJobFinishedPayload {
   failedCount?: number;
   skippedCount?: number;
   movedPaths?: FileOperationResult['moved_paths'];
+  bytesDone: number;
+  durationMs: number;
+  biggestFileBytes: number;
+  biggestFileName: string;
 }
 
 export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
   getHistoryEntry?: (transferredPaths: MovedPathPair[]) => HistoryEntry | null;
+  /** Run by undo or redo; not counted in the stats. */
+  isUndoStep?: boolean;
 }
 
 function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOperationResult {
@@ -148,6 +155,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     {
       resolve: (result: FileOperationResult) => void;
       getHistoryEntry: StartCopyMoveJobOptions['getHistoryEntry'];
+      isUndoStep: boolean;
     }
   >();
 
@@ -231,6 +239,19 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
               ? existingOp.type
               : undefined;
           toastCopyMoveSuccess(payload, copyMoveKind, handlers.getHistoryEntry);
+
+          if (!handlers.isUndoStep) {
+            recordLifetimeStat({
+              kind: 'copyFinished',
+              move: copyMoveKind === 'move',
+              items: payload.copiedCount ?? 0,
+              bytes: payload.bytesDone,
+              durationMs: payload.durationMs,
+              biggestFileBytes: payload.biggestFileBytes,
+              biggestFileName: payload.biggestFileName,
+            });
+          }
+
           handlers.resolve(finishedPayloadToResult(payload));
         }
         else {
@@ -277,6 +298,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
       completionHandlers.set(jobId, {
         resolve,
         getHistoryEntry: options.getHistoryEntry,
+        isUndoStep: options.isUndoStep === true,
       });
       statusCenterStore.addOperation({
         id: jobId,

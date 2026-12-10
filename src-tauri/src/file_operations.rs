@@ -143,6 +143,8 @@ pub(crate) struct JobProgress {
     pub(crate) items_done: AtomicU64,
     pub(crate) bytes_done: AtomicU64,
     pub(crate) current_name: Mutex<String>,
+    /// Size and name of the biggest file copied so far; skipped files are not copied.
+    pub(crate) biggest_file: Mutex<(u64, String)>,
 }
 
 thread_local! {
@@ -191,6 +193,17 @@ fn start_progress_item(path: &Path) {
 fn finish_progress_item() {
     with_progress(|progress| {
         progress.items_done.fetch_add(1, Ordering::Relaxed);
+    });
+}
+
+fn record_copied_file(path: &Path, bytes: u64) {
+    with_progress(|progress| {
+        if let Ok(mut biggest) = progress.biggest_file.lock() {
+            if bytes > biggest.0 {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                *biggest = (bytes, name.into_owned());
+            }
+        }
     });
 }
 
@@ -378,8 +391,9 @@ fn copy_file_once(source: &Path, dest: &Path) -> std::io::Result<u64> {
     start_progress_item(source);
     let cancel = active_cancel_flag().unwrap_or_default();
     let result = copy_file_cancellable(source, dest, &cancel);
-    if result.is_ok() {
+    if let Ok(bytes) = result {
         finish_progress_item();
+        record_copied_file(source, bytes);
     }
     result
 }

@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 /// One progress event per job and interval at most, never one per file.
@@ -54,6 +54,11 @@ pub struct CopyMoveJobFinishedPayload {
     pub failed_count: Option<u32>,
     pub skipped_count: Option<u32>,
     pub moved_paths: Vec<MovedPathPair>,
+    /// Bytes copied; a move inside one volume is a rename and adds nothing.
+    pub bytes_done: u64,
+    pub duration_ms: u64,
+    pub biggest_file_bytes: u64,
+    pub biggest_file_name: String,
 }
 
 struct RunningJob {
@@ -140,6 +145,33 @@ fn scan_tree(root: &Path, cancel: &AtomicBool, progress: &JobProgress) {
     }
 }
 
+fn finished_payload(
+    job_id: String,
+    (result, cancelled): (FileOperationResult, bool),
+    progress: &JobProgress,
+    duration: Duration,
+) -> CopyMoveJobFinishedPayload {
+    let (biggest_file_bytes, biggest_file_name) = progress
+        .biggest_file
+        .lock()
+        .map(|biggest| biggest.clone())
+        .unwrap_or_default();
+    CopyMoveJobFinishedPayload {
+        job_id,
+        cancelled,
+        success: result.success,
+        error: result.error,
+        copied_count: result.copied_count,
+        failed_count: result.failed_count,
+        skipped_count: result.skipped_count,
+        moved_paths: result.moved_paths,
+        bytes_done: progress.bytes_done.load(Ordering::Relaxed),
+        duration_ms: u64::try_from(duration.as_millis()).unwrap_or(u64::MAX),
+        biggest_file_bytes,
+        biggest_file_name,
+    }
+}
+
 fn failed_result(error: String) -> FileOperationResult {
     FileOperationResult {
         success: false,
@@ -207,6 +239,8 @@ pub async fn start_copy_move_job(
         ..
     } = request;
 
+    let started = Instant::now();
+    let finished_progress = progress.clone();
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
             let _progress_scope = ProgressScope::enter(progress.clone());
@@ -236,22 +270,18 @@ pub async fn start_copy_move_job(
 
         ticker.abort();
 
-        let (result, cancelled) = work_result.unwrap_or_else(|join_error| {
+        let work_result = work_result.unwrap_or_else(|join_error| {
             (
                 failed_result(format!("Copy/move task failed: {}", join_error)),
                 false,
             )
         });
-        let finished = CopyMoveJobFinishedPayload {
-            job_id: job_id_done.clone(),
-            cancelled,
-            success: result.success,
-            error: result.error,
-            copied_count: result.copied_count,
-            failed_count: result.failed_count,
-            skipped_count: result.skipped_count,
-            moved_paths: result.moved_paths,
-        };
+        let finished = finished_payload(
+            job_id_done.clone(),
+            work_result,
+            &finished_progress,
+            started.elapsed(),
+        );
 
         let _ = app.emit("copy-move-job-finished", &finished);
 
@@ -379,5 +409,71 @@ mod tests {
             result.moved_paths[0].to,
             crate::utils::normalize_path(&destination.join("source").to_string_lossy())
         );
+    }
+
+    #[test]
+    fn finished_payload_reports_only_copied_files() {
+        let temp = tempdir().unwrap();
+        let big = temp.path().join("big.bin");
+        let small = temp.path().join("small.bin");
+        fs::write(&big, vec![1u8; 4096]).unwrap();
+        fs::write(&small, vec![2u8; 100]).unwrap();
+        let destination = temp.path().join("destination");
+        fs::create_dir(&destination).unwrap();
+        fs::write(destination.join("big.bin"), b"old").unwrap();
+
+        let progress = Arc::new(JobProgress::default());
+        let cancel = Arc::new(AtomicBool::new(false));
+        let _scope = ProgressScope::enter(progress.clone());
+        let work_result = copy_items_impl(
+            vec![
+                big.to_string_lossy().to_string(),
+                small.to_string_lossy().to_string(),
+            ],
+            destination.to_string_lossy().to_string(),
+            Some("skip".to_string()),
+            None,
+            Some(&cancel),
+        );
+        let payload = finished_payload(
+            "job".to_string(),
+            work_result,
+            &progress,
+            Duration::from_millis(1500),
+        );
+
+        assert!(payload.success);
+        assert_eq!(payload.skipped_count, Some(1));
+        assert_eq!(payload.bytes_done, 100);
+        assert_eq!(payload.duration_ms, 1500);
+        assert_eq!(payload.biggest_file_bytes, 100);
+        assert_eq!(payload.biggest_file_name, "small.bin");
+    }
+
+    #[test]
+    fn finished_payload_of_a_same_volume_move_has_no_bytes() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source.bin");
+        fs::write(&source, vec![1u8; 4096]).unwrap();
+        let destination = temp.path().join("destination");
+        fs::create_dir(&destination).unwrap();
+
+        let progress = Arc::new(JobProgress::default());
+        let cancel = Arc::new(AtomicBool::new(false));
+        let _scope = ProgressScope::enter(progress.clone());
+        let work_result = move_items_impl(
+            vec![source.to_string_lossy().to_string()],
+            destination.to_string_lossy().to_string(),
+            None,
+            None,
+            Some(&cancel),
+        );
+        let payload = finished_payload("job".to_string(), work_result, &progress, Duration::ZERO);
+
+        assert!(payload.success);
+        assert!(destination.join("source.bin").exists());
+        assert_eq!(payload.bytes_done, 0);
+        assert_eq!(payload.biggest_file_bytes, 0);
+        assert_eq!(payload.biggest_file_name, "");
     }
 }

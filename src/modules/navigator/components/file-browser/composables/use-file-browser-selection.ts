@@ -74,6 +74,7 @@ import { removeDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { getArchiveReadOnlyReason, isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
 import { createArchiveItem, deleteArchiveEntries, renameArchiveEntries, renameArchiveEntry } from '@/utils/archive-changes';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -814,6 +815,7 @@ export function useFileBrowserSelection(
         const oldPath = entry.path;
         const newPath = joinPath(getParentDirectory(oldPath), trimmedName);
 
+        recordLifetimeStat({ kind: 'rename' });
         showRenamedToast(oldPath, newPath);
         await recordRenamedPath(oldPath, newPath);
         cancelRename();
@@ -893,6 +895,10 @@ export function useFileBrowserSelection(
       });
 
       if (result.success) {
+        if (isDirectory) {
+          recordLifetimeStat({ kind: 'folderCreated' });
+        }
+
         return joinPath(directoryPath, name);
       }
 

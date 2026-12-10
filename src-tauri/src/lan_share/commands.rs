@@ -44,6 +44,12 @@ pub async fn set_lan_share_options(
     server::set_lan_share_options(id, options).await
 }
 
+/// Bytes of shared files sent since the app started.
+#[tauri::command]
+pub fn get_lan_share_bytes_sent() -> u64 {
+    super::streaming::lan_bytes_sent()
+}
+
 #[tauri::command]
 pub async fn stop_lan_share(id: String) -> Result<(), String> {
     server::stop_lan_share(&id).await

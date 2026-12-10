@@ -484,7 +484,14 @@
     "stats": {
       "title": "Benutzerdaten",
       "description": "Die App speichert Daten lokal (Tags, Favoriten, Verlauf, kürzlich geöffnete Elemente), um Funktionen wie Dashboard-Listen und Suche zu ermöglichen. Diese Daten werden im App-Verzeichnis gespeichert.",
-      "openDataDirectory": "Datenverzeichnis öffnen"
+      "openDataDirectory": "Datenverzeichnis öffnen",
+      "lifetime": {
+        "title": "Gesamtstatistik",
+        "description": "Zählt, was Sie in Vela tun (Kopien, geöffnete Dateien, Suchen, Tastenkürzel), für die Statistik im Dashboard, die Abzeichen und den Jahresrückblick. Die Zahlen bleiben auf diesem Computer.",
+        "track": "Gesamtstatistik aufzeichnen",
+        "reset": "Gesamtstatistik zurücksetzen",
+        "resetDescription": "Alle Zähler, Rekorde, Serien und Abzeichen werden gelöscht. Das lässt sich nicht rückgängig machen."
+      }
     },
     "experimental": {
       "defaultFileManager": {

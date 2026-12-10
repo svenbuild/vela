@@ -484,7 +484,14 @@
     "stats": {
       "title": "Kullanıcı verileri",
       "description": "Uygulama, gösterge paneli listeleri ve arama gibi özellikleri etkinleştirmek için verileri yerel olarak depolar (etiketler, favoriler, geçmiş, son açılan öğeler). Bu veriler uygulama dizininde saklanır.",
-      "openDataDirectory": "Veri dizinini aç"
+      "openDataDirectory": "Veri dizinini aç",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

@@ -12,6 +12,7 @@ import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-me
 import type { PathResolutionEntry } from '@/stores/runtime/clipboard';
 import uniqueId from '@/utils/unique-id';
 import { useStatusCenterStore } from './status-center';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 export type StartArchiveJobRequest
   = | {
@@ -76,6 +77,13 @@ interface ArchiveJobFinishedPayload {
   resultPath?: string | null;
 }
 
+/** Changes inside an archive are not packing or unpacking. */
+const ARCHIVE_STAT_ACTIONS: Partial<Record<StartArchiveJobRequest['kind'], 'pack' | 'unpack'>> = {
+  compress: 'pack',
+  extractHere: 'unpack',
+  extractToNamedFolder: 'unpack',
+};
+
 export interface StartArchiveJobOptions {
   label: string;
   displayPath: string;
@@ -88,7 +96,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
   const completionHandlers = new Map<
     string,
-    Pick<StartArchiveJobOptions, 'onComplete' | 'onFinish'>
+    Pick<StartArchiveJobOptions, 'onComplete' | 'onFinish'> & { kind: StartArchiveJobRequest['kind'] }
   >();
 
   async function ensureEventListeners() {
@@ -129,6 +137,14 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
         else if (payload.success) {
           statusCenterStore.completeOperation(payload.jobId, 'completed');
           handlers?.onComplete?.({ resultPath: payload.resultPath });
+          const statAction = handlers && ARCHIVE_STAT_ACTIONS[handlers.kind];
+
+          if (statAction) {
+            recordLifetimeStat({
+              kind: 'archive',
+              action: statAction,
+            });
+          }
         }
         else {
           const rawError
@@ -163,6 +179,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
     const jobId = uniqueId();
 
     completionHandlers.set(jobId, {
+      kind: request.kind,
       onComplete: options.onComplete,
       onFinish: options.onFinish,
     });

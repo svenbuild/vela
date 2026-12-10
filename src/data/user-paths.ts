@@ -62,6 +62,7 @@ export interface CustomPaths {
   appUserDataWorkspacesPath: string;
   appUserDataStatsName: string;
   appUserDataStatsPath: string;
+  appUserDataLifetimeStatsPath: string;
   appStorageCustomBackgroundsPath: string;
 }
 

@@ -17,6 +17,7 @@ import { getParentDirectory, joinPath } from '@/utils/normalize-path';
 import { getRenameConflictError } from '@/utils/rename-conflict';
 import { isArchiveEntryPath } from '@/utils/archive-browse';
 import { renameArchiveEntry } from '@/utils/archive-changes';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 export function useRenameItem() {
   const { t } = useI18n();
@@ -68,6 +69,7 @@ export function useRenameItem() {
       }
 
       const newPath = joinPath(parent, newName);
+      recordLifetimeStat({ kind: 'rename' });
       showRenamedToast(entry.path, newPath);
       await recordRenamedPath(entry.path, newPath);
       return newPath;

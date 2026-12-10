@@ -517,7 +517,14 @@
     "stats": {
       "title": "נתוני משתמש",
       "description": "היישום שומר נתונים באופן מקומי (תגיות, מועדפים, היסטוריה, פריטים שנפתחו לאחרונה) כדי לאפשר תכונות כמו רשימות לוח המחוונים והחיפוש. נתונים אלה נשמרים בתיקיית היישום.",
-      "openDataDirectory": "פתח את תיקיית הנתונים"
+      "openDataDirectory": "פתח את תיקיית הנתונים",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

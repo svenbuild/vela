@@ -40,6 +40,7 @@ import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { isValidFileName } from '@/utils/is-valid-file-name';
 import { isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
 import { createArchiveItem, deleteArchiveEntries } from '@/utils/archive-changes';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 export function useDirEntryActions() {
   const { t } = useI18n();
@@ -189,6 +190,10 @@ export function useDirEntryActions() {
         });
 
         if (result.success) {
+          if (itemType === 'directory') {
+            recordLifetimeStat({ kind: 'folderCreated' });
+          }
+
           createdPaths.push(joinPath(directoryPath, trimmedName));
           dirSizesStore.invalidate([directoryPath]);
         }

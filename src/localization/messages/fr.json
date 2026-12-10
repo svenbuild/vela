@@ -484,7 +484,14 @@
     "stats": {
       "title": "Données utilisateur",
       "description": "L'application stocke des données localement (étiquettes, favoris, historique, éléments récemment ouverts) pour activer des fonctionnalités telles que les listes du tableau de bord et la recherche. Ces données sont stockées dans le répertoire de l'application.",
-      "openDataDirectory": "Ouvrir le répertoire des données"
+      "openDataDirectory": "Ouvrir le répertoire des données",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

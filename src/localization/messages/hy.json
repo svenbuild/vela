@@ -517,7 +517,14 @@
     "stats": {
       "title": "Օգտատիրոջ տվյալներ",
       "description": "Ծրագիրը պահում է տվյլաները լոկալ (թեգեր, սիրվածներ, պատմություն, վերջերս բացված իրեր)։ Այս տվյլաները պահվում են ծրագրի պանակում։",
-      "openDataDirectory": "Բացել ծրագրի պանակը"
+      "openDataDirectory": "Բացել ծրագրի պանակը",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

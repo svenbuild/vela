@@ -331,6 +331,7 @@ async function movePairs(moves: MovedPathPair[]) {
     const result = await useCopyMoveJobsStore().startJob('move', sourcePaths, directory, 'skip', undefined, {
       label: i18n.global.t('notifications.movingItems'),
       displayPath: getPathLeafName(directory),
+      isUndoStep: true,
     });
 
     if (result.moved_paths?.length) {
@@ -406,6 +407,7 @@ async function trashPaths(paths: string[]): Promise<TrashedItems> {
   const result = await useDeleteJobsStore().startJob(paths, true, {
     label: i18n.global.t('notifications.trashingItems'),
     displayPath: getPathLeafName(sharedDirectory),
+    isUndoStep: true,
   });
 
   if (result.deletedPaths.length > 0) {

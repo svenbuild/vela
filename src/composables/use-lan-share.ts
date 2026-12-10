@@ -12,6 +12,7 @@ import { sessionFieldsOf, useLanShareStore } from '@/stores/runtime/lan-share';
 import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 import type { LanShareMode, LanShareOptionsUpdate, LanShareResult } from '@/types/lan-share';
 import type { DirEntry } from '@/types/dir-entry';
 import { isValidLanShareHostName, lanShareLink } from '@/utils/lan-share';
@@ -185,6 +186,10 @@ export function useLanShare() {
           isFile,
           hubPaths,
         }, replaceId);
+
+        if (!replaceId) {
+          recordLifetimeStat({ kind: 'lanShare' });
+        }
 
         if (openPopover) {
           lanShareStore.isPopoverOpen = true;

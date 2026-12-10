@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { toast } from '@/components/ui/toaster';
 import { getPathDisplayValue, getPathSegments } from '@/utils/normalize-path';
 import { purgeTrashItems, restoreTrashItems, type TrashEntry, type TrashMutationResult } from '@/utils/trash';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 export type TrashAction = 'restoreSelected' | 'restoreAll' | 'delete' | 'empty';
 type Job = 'restore' | 'delete';
@@ -64,7 +65,7 @@ export function useTrashActions(
     confirmation.value = null;
     if (!request) return;
 
-    return mutate('delete', request.entries.map(entry => entry.id));
+    return mutate('delete', request.entries.map(entry => entry.id), request.action === 'empty');
   }
 
   function report(job: Job, results: TrashMutationResult[], failure?: {
@@ -92,11 +93,24 @@ export function useTrashActions(
     notify(message, { description: details });
   }
 
-  async function mutate(job: Job, ids: string[]) {
+  async function mutate(job: Job, ids: string[], emptiedTrash = false) {
     busy.value = job;
 
     try {
-      report(job, await (job === 'restore' ? restoreTrashItems(ids) : purgeTrashItems(ids)));
+      const results = await (job === 'restore' ? restoreTrashItems(ids) : purgeTrashItems(ids));
+
+      const purged = job === 'delete' ? results.filter(result => result.status === 'done').length : 0;
+
+      if (purged > 0) {
+        recordLifetimeStat({
+          kind: 'deleted',
+          trash: false,
+          items: purged,
+          emptiedTrash,
+        });
+      }
+
+      report(job, results);
     }
     catch (error) {
       report(job, [], {

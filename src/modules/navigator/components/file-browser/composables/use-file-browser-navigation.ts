@@ -911,7 +911,7 @@ export function useFileBrowserNavigation(
     await openPathsDefault(filePaths);
 
     for (const filePath of filePaths) {
-      userStatsStore.recordItemOpen(filePath, true);
+      userStatsStore.recordItemOpen(filePath, true, dirContents.value?.entries.find(entry => entry.path === filePath)?.modified_time);
     }
   }
 

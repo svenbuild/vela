@@ -6,6 +6,7 @@ import { computed, markRaw, ref, shallowRef } from 'vue';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import { describeFileOperationError } from '@/utils/file-operation-error';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 /** One file operation that can be undone and redone in this session. */
 export interface HistoryEntry {
@@ -65,6 +66,10 @@ export const useUndoHistoryStore = defineStore('undo-history', () => {
 
     try {
       await entry[direction]();
+
+      if (direction === 'undo') {
+        recordLifetimeStat({ kind: 'undo' });
+      }
 
       if (generation === startGeneration) {
         target.value = [...target.value, entry].slice(-UNDO_HISTORY_LIMIT);

@@ -484,7 +484,14 @@
     "stats": {
       "title": "Dữ liệu người dùng",
       "description": "Ứng dụng lưu trữ dữ liệu cục bộ (thẻ, mục yêu thích, lịch sử, các mục đã mở gần đây) để kích hoạt các tính năng như danh sách bảng điều khiển và tìm kiếm. Dữ liệu này được lưu trữ trong thư mục ứng dụng.",
-      "openDataDirectory": "Mở thư mục dữ liệu"
+      "openDataDirectory": "Mở thư mục dữ liệu",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

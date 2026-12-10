@@ -43,6 +43,7 @@ export const useUserPathsStore = defineStore('userPaths', () => {
     appUserDataWorkspacesPath: '',
     appUserDataStatsName: '',
     appUserDataStatsPath: '',
+    appUserDataLifetimeStatsPath: '',
     appStorageCustomBackgroundsPath: '',
   });
 
@@ -80,6 +81,7 @@ export const useUserPathsStore = defineStore('userPaths', () => {
     customPaths.value.appUserDataWorkspacesPath = `${customPaths.value.appUserDataDir}/${customPaths.value.appUserDataWorkspacesName}`;
     customPaths.value.appUserDataStatsName = fileNames.userStats;
     customPaths.value.appUserDataStatsPath = `${customPaths.value.appUserDataDir}/${customPaths.value.appUserDataStatsName}`;
+    customPaths.value.appUserDataLifetimeStatsPath = `${customPaths.value.appUserDataDir}/${fileNames.lifetimeStats}`;
     customPaths.value.appStorageCustomBackgroundsPath = `${customPaths.value.appUserDataDir}/media/custom-backgrounds`;
   }
 

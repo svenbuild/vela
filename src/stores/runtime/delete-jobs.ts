@@ -14,6 +14,7 @@ import { useUndoHistoryStore, type HistoryEntry } from './undo-history';
 import uniqueId from '@/utils/unique-id';
 import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
 import { useStatusCenterStore } from './status-center';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 interface DeleteJobProgressPayload {
   jobId: string;
@@ -46,6 +47,8 @@ export interface StartDeleteJobOptions {
   label: string;
   displayPath: string;
   getHistoryEntry?: (trashedPaths: string[], trashIds: (string | null)[]) => HistoryEntry | null;
+  /** Run by undo or redo; not counted in the stats. */
+  isUndoStep?: boolean;
 }
 
 function getTrashHistoryEntry(
@@ -93,6 +96,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     {
       resolve: (result: DeleteJobResult) => void;
       getHistoryEntry: StartDeleteJobOptions['getHistoryEntry'];
+      isUndoStep: boolean;
     }
   >();
 
@@ -144,6 +148,14 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
           }
 
           return;
+        }
+
+        if (!handlers.isUndoStep && payload.deletedPaths.length > 0) {
+          recordLifetimeStat({
+            kind: 'deleted',
+            trash: payload.useTrash,
+            items: payload.deletedPaths.length,
+          });
         }
 
         if (payload.cancelled) {
@@ -215,6 +227,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
       completionHandlers.set(jobId, {
         resolve,
         getHistoryEntry: options.getHistoryEntry,
+        isUndoStep: options.isUndoStep === true,
       });
       statusCenterStore.addOperation({
         id: jobId,

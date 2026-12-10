@@ -24,6 +24,7 @@ import {
 import { useSettingsStore } from '@/stores/runtime/settings';
 import { useLanShareStore } from '@/stores/runtime/lan-share';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 import { NAVIGATOR_VIEW_MODES } from '@/types/user-settings';
 import { isDialogOpened, isInputFieldActive } from '@/utils/dom-interaction-state';
 
@@ -136,7 +137,7 @@ function shortcutCommand(id: ShortcutId): PaletteCommand {
         (document.activeElement as HTMLElement).blur();
       }
 
-      return shortcutsStore.executeShortcut(id);
+      return shortcutsStore.executeShortcut(id, 'palette');
     },
   };
 }
@@ -259,6 +260,7 @@ function togglePalette(): boolean {
   pendingCommand = null;
   focusBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   isOpen.value = true;
+  recordLifetimeStat({ kind: 'paletteOpen' });
   return true;
 }
 

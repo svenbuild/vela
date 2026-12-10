@@ -5,6 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { preparePathsForOpening } from '@/utils/archive-browse';
+import { recordFilesOpened } from '@/utils/associated-programs';
 import { ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
@@ -240,6 +241,7 @@ async function runCommand(command: CustomCommand) {
       return;
     }
 
+    recordFilesOpened(props.entries.map(entry => entry.path));
     emit('opened');
     isOpen.value = false;
   }

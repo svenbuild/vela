@@ -479,7 +479,14 @@
     "stats": {
       "title": "داده های کاربر",
       "description": "برنامه داده ها را به صورت محلی ذخیره می کند (برچسب ها، موارد دلخواه، تاریخچه، موارد اخیراً باز شده) تا ویژگی هایی مانند لیست های داشبورد و جستجو را فعال کند. این داده ها در پوشه برنامه ذخیره می شوند.",
-      "openDataDirectory": "باز کردن پوشه داده ها"
+      "openDataDirectory": "باز کردن پوشه داده ها",
+      "lifetime": {
+        "title": "Lifetime stats",
+        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
+        "track": "Record lifetime stats",
+        "reset": "Reset lifetime stats",
+        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+      }
     },
     "experimental": {
       "defaultFileManager": {

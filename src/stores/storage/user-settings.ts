@@ -189,6 +189,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       showToolbarForExternalImages: true,
       showToolbarForExternalPaths: true,
     },
+    stats: {
+      trackLifetime: true,
+    },
     userDirectories: {},
     infusion: {
       enabled: false,

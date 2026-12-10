@@ -7,6 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { ref, computed } from 'vue';
 import { useUserPathsStore } from './user-paths';
+import { clearLifetimeStatPaths, recordLifetimeStat } from './lifetime-stats-hooks';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import type {
   UserStats,
@@ -410,7 +411,18 @@ export const useUserStatsStore = defineStore('userStats', () => {
     await saveStats();
   }
 
-  async function recordItemOpen(path: string, isFile: boolean) {
+  /** `modifiedAt` of an opened file, when known, for the stats. */
+  async function recordItemOpen(path: string, isFile: boolean, modifiedAt?: number) {
+    recordLifetimeStat(isFile
+      ? {
+          kind: 'fileOpened',
+          path,
+          modifiedAt,
+        }
+      : {
+          kind: 'folderVisited',
+          path,
+        });
     const existingHistoryIndex = userStats.value.history.findIndex(item => item.path === path);
 
     if (existingHistoryIndex !== -1) {
@@ -446,6 +458,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
   async function clearHistory() {
     userStats.value.history = [];
+    clearLifetimeStatPaths();
     await saveStats();
   }
 

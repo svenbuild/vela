@@ -19,6 +19,7 @@ import {
   releaseAuxiliaryWindow,
   runAuxiliaryWindowTask,
 } from '@/utils/auxiliary-windows';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 export type QuickViewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'unsupported';
 
@@ -249,6 +250,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
 
     if (opened) {
       lastOpenedPath.value = path;
+      recordLifetimeStat({ kind: 'quickView' });
     }
 
     return opened ?? false;

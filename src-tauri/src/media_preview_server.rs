@@ -138,6 +138,7 @@ async fn serve_file(
         &registration.path,
         &headers,
         false,
+        false,
     )
     .await
 }
