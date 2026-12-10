@@ -786,9 +786,13 @@ fn generate_image_thumbnail_file(
     let from_system = |error: String| -> Result<String, String> {
         #[cfg(target_os = "linux")]
         if let Some((root, source)) = &shared {
-            return crate::freedesktop_thumbnails::thumbnail_from_system(root, source, max_dimension)
-                .map(|thumbnail| path_to_string(&thumbnail))
-                .map_err(|_| error);
+            return crate::freedesktop_thumbnails::thumbnail_from_system(
+                root,
+                source,
+                max_dimension,
+            )
+            .map(|thumbnail| path_to_string(&thumbnail))
+            .map_err(|_| error);
         }
         Err(error)
     };
