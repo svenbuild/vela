@@ -63,8 +63,38 @@ jobs:
       - name: Check flake
         run: nix flake check --no-build
 
-  linux:
-    name: Rust tests and Linux debug build
+  # Tests and builds run as separate jobs so they run in parallel, each with its own smaller cache.
+  linux-test:
+    name: Rust tests (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Linux dependencies
+        uses: ./.github/actions/install-linux-tauri-deps
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-linux-test
+          workspaces: src-tauri
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cargo test
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+
+  linux-build:
+    name: Linux debug build
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -89,34 +119,72 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
-          shared-key: ci-linux
+          shared-key: ci-linux-build
           workspaces: src-tauri
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Cargo test
-        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
-
       - name: Install npm dependencies
         run: npm ci
 
+      # Bundling the AppImage takes about 2.5 minutes, so pull requests only build the binary.
+      - name: Debug build
+        if: github.event_name == 'pull_request'
+        run: npx tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"npm run build-only"}}'
+
       - name: Debug build and AppImage
+        if: github.event_name != 'pull_request'
         run: npm run tauri:build:appimage -- --debug
 
       - name: Check AppImage media plugins
+        if: github.event_name != 'pull_request'
         run: scripts/check-appimage-media.sh src-tauri/target/debug/bundle/appimage/*.AppDir
 
       - name: Upload Linux debug AppImage
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: vela-linux-debug-appimage
           path: src-tauri/target/debug/bundle/appimage/*.AppImage
           retention-days: 7
 
-  windows:
-    name: Rust tests and Windows build
+  windows-test:
+    name: Rust tests (Windows)
     runs-on: windows-2025
     steps:
+      # The real-time scan slows down unpacking the cache and reading the crate index a lot.
+      - name: Disable Defender real-time scan
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-windows-test
+          workspaces: src-tauri
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cargo test
+        run: cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
+
+  windows-build:
+    name: Windows debug build
+    runs-on: windows-2025
+    steps:
+      - name: Disable Defender real-time scan
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,19 +204,25 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
-          shared-key: ci-windows
+          shared-key: ci-windows-build
           workspaces: src-tauri
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Cargo test
-        run: cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
+      - name: Cache npm
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~\AppData\Local\npm-cache
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
 
       - name: Install npm dependencies
         run: npm ci
 
       - name: Debug build
-        run: npx tauri build --debug --no-bundle
+        shell: bash
+        run: npx tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"npm run build-only"}}'
 
       - name: Upload Windows debug build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
