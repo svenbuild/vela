@@ -3,6 +3,23 @@
 All notable changes to Vela are listed here. Each release gets a section with
 the heading format `## [version] - date`.
 
+## [1.1.0] - 2026-12-10
+
+- New search flow. Typing in the file list jumps to the next name that contains
+  the typed text; the hint shows in the status line.
+- Ctrl+F opens a filter bar above the file list. It filters the current folder
+  and keeps the column prefixes (`size:`, `modified:` and others).
+- "Include subfolders" in the filter bar searches the folder and everything
+  below it, live on disk, with the folder of each result under its name.
+- "This PC" in the filter bar (Ctrl+Shift+F) searches the whole system drive.
+  It replaces the global search panel and its index, which is deleted on start.
+- Folders opened from Home, Gallery or the navigation pane open in the current
+  tab; a middle click opens a new tab.
+- The navigation pane can be resized (160 to 400 px). Resize handles show a
+  line on hover, and a double click resets the size.
+- AppImage updates restart into the new version also when the update was saved
+  to Downloads, and the update notice title no longer gets cut off.
+
 ## [1.0.3] - 2026-12-09
 
 - Alt+C copies and Alt+X moves the selected items to the other pane. With more
