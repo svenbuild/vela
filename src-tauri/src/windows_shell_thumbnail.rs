@@ -6,6 +6,7 @@
 
 use std::{
     collections::HashMap,
+    os::windows::ffi::{OsStrExt, OsStringExt},
     path::Path,
     sync::{
         atomic::{AtomicUsize, Ordering},
@@ -46,6 +47,9 @@ const HANDLER_KEYS: [&str; 2] = [
 const TIMEOUT: Duration = Duration::from_secs(15);
 // Workers whose handler hangs keep running; past this many, no new ones start.
 const MAX_WORKERS: usize = 4;
+
+// A handler may return more than asked for; more than this is not a thumbnail.
+const MAX_PIXELS: i64 = 4096 * 4096;
 
 static WORKERS: AtomicUsize = AtomicUsize::new(0);
 
@@ -126,6 +130,9 @@ fn bitmap_pixels(bitmap: HBITMAP) -> Result<RgbaImage, String> {
         if read == 0 || width <= 0 || height <= 0 {
             return Err("Shell thumbnail has no pixels".to_string());
         }
+        if i64::from(width) * i64::from(height) > MAX_PIXELS {
+            return Err("Shell thumbnail is too large".to_string());
+        }
 
         let mut info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
@@ -193,8 +200,20 @@ pub fn thumbnail(path: &Path, max_dimension: u32) -> Result<DynamicImage, String
         return Err("Shell thumbnail handlers are not answering".to_string());
     }
     let (sender, receiver) = mpsc::channel();
-    // The shell does not parse forward slashes.
-    let path = std::path::PathBuf::from(path.to_string_lossy().replace('/', "\\"));
+    // The shell does not parse forward slashes. Wide characters keep names that are not
+    // valid Unicode.
+    let wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .map(|unit| {
+            if unit == u16::from(b'/') {
+                u16::from(b'\\')
+            } else {
+                unit
+            }
+        })
+        .collect();
+    let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&wide));
     thread::Builder::new()
         .name("shell-thumbnail".to_string())
         .spawn(move || {
@@ -247,6 +266,10 @@ mod tests {
         let Ok(picture) = thumbnail(Path::new(&forward), 64) else {
             return;
         };
-        assert!(picture.width() > 0 && picture.height() > 0);
+        let pixel = picture
+            .to_rgba8()
+            .get_pixel(picture.width() / 2, picture.height() / 2)
+            .0;
+        assert_eq!(pixel, [255, 0, 0, 255]);
     }
 }

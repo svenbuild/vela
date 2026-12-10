@@ -630,6 +630,19 @@ fn system_has_thumbnailer(source_path: &Path) -> bool {
 }
 
 #[cfg(windows)]
+fn is_online_only(metadata: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    use windows::Win32::Storage::FileSystem::{
+        FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN,
+    };
+
+    let online_only = FILE_ATTRIBUTE_OFFLINE.0
+        | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0
+        | FILE_ATTRIBUTE_RECALL_ON_OPEN.0;
+    metadata.file_attributes() & online_only != 0
+}
+
+#[cfg(windows)]
 fn is_pdf_path(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
@@ -818,6 +831,13 @@ fn generate_image_thumbnail_file(
         }
         Err(error)
     };
+
+    // OneDrive and other cloud files that are online only: reading them here would download
+    // the whole file, while the shell gives the provider's thumbnail.
+    #[cfg(windows)]
+    if is_online_only(&source_metadata) {
+        return from_system("The file is online only".to_string());
+    }
 
     let thumbnail = if is_raw_image_path(source_path) {
         decode_oriented_raw_image(source_path, decode_dimension)?
