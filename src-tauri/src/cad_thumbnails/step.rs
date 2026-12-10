@@ -13,8 +13,10 @@ use super::geometry::{
     IDENTITY, MAX_BSPLINE_DEGREE,
 };
 
-// One unit per drawn instance and per point.
+// One unit per drawn instance, per point and per BYTES_PER_UNIT bytes parsed, plus enough
+// to parse a large file a few times.
 const WORK_BUDGET: usize = 4_000_000;
+const BYTES_PER_UNIT: usize = 16;
 const MAX_ASSEMBLY_DEPTH: usize = 32;
 const MAX_NESTING: usize = 64;
 
@@ -245,6 +247,7 @@ fn index_entities(text: &[u8]) -> HashMap<u32, (usize, usize)> {
 struct Step<'a> {
     text: &'a [u8],
     index: HashMap<u32, (usize, usize)>,
+    budget: Budget,
 }
 
 impl Step<'_> {
@@ -263,9 +266,15 @@ impl Step<'_> {
         std::str::from_utf8(&body[..end.unwrap_or(0)]).unwrap_or_default()
     }
 
+    /// Parses one entity. Entities are parsed again each time they are needed, so every
+    /// parse is paid by its length.
     fn get(&self, id: u32) -> Option<Entity> {
+        let body = self.body(id)?;
+        if !self.budget.spend(1 + body.len() / BYTES_PER_UNIT) {
+            return None;
+        }
         Parser {
-            text: self.body(id)?,
+            text: body,
             position: 0,
             depth: 0,
         }
@@ -324,7 +333,13 @@ impl Step<'_> {
         match entity.name() {
             // name, description, axis1 (x), axis2 (y), local origin, scale, axis3 (z)
             "CARTESIAN_TRANSFORMATION_OPERATOR_3D" => {
-                self.frame(args.get(4)?, args.get(6), args.get(2))
+                let (origin, [x, y, z]) = self.frame(args.get(4)?, args.get(6), args.get(2))?;
+                // An axis2 against z × x makes a mirroring operator.
+                let mirrored = args
+                    .get(3)
+                    .and_then(|axis| self.triple(axis))
+                    .is_some_and(|axis2| dot(axis2, y) < 0.0);
+                Some((origin, [x, if mirrored { y.map(|v| -v) } else { y }, z]))
             }
             _ => self.frame(args.get(1)?, args.get(2), args.get(3)),
         }
@@ -421,7 +436,7 @@ impl Step<'_> {
             }
             knot_vector.extend(std::iter::repeat_n(knot.number()?, count as usize));
         }
-        evaluate_bspline(degree, &points, &weights, &knot_vector)
+        evaluate_bspline(degree, &points, &weights, &knot_vector, &self.budget)
     }
 
     /// The points of one EDGE_CURVE.
@@ -450,7 +465,7 @@ impl Step<'_> {
     }
 
     /// The EDGE_CURVEs reachable from a solid, not looking into the face surfaces.
-    fn edges_of(&self, item: u32, budget: &mut Budget) -> Vec<u32> {
+    fn edges_of(&self, item: u32) -> Vec<u32> {
         let mut edges = Vec::new();
         let mut seen = HashSet::new();
         let mut stack = vec![item];
@@ -458,7 +473,7 @@ impl Step<'_> {
             if !seen.insert(id) {
                 continue;
             }
-            if !budget.spend(1) {
+            if !self.budget.spend(1) {
                 break;
             }
             match self.kind(id) {
@@ -505,7 +520,6 @@ struct Drawing<'a, 'b> {
     solid_edges: HashMap<u32, Rc<Vec<u32>>>,
     edge_points: HashMap<u32, Option<Rc<Vec<Point>>>>,
     lines: Vec<Vec<Point>>,
-    budget: Budget,
 }
 
 impl Drawing<'_, '_> {
@@ -514,10 +528,10 @@ impl Drawing<'_, '_> {
         let edges = self
             .solid_edges
             .entry(solid)
-            .or_insert_with(|| Rc::new(step.edges_of(solid, &mut self.budget)))
+            .or_insert_with(|| Rc::new(step.edges_of(solid)))
             .clone();
         for &edge in edges.iter() {
-            if !self.budget.spend(1) {
+            if !step.budget.spend(1) {
                 return;
             }
             let points = self
@@ -526,7 +540,7 @@ impl Drawing<'_, '_> {
                 .or_insert_with(|| step.edge(edge).map(Rc::new))
                 .clone();
             if let Some(points) = points {
-                if !self.budget.spend(points.len()) {
+                if !step.budget.spend(points.len()) {
                     return;
                 }
                 self.lines
@@ -536,6 +550,15 @@ impl Drawing<'_, '_> {
     }
 
     fn draw(&mut self, representation: u32, matrix: &Matrix, depth: usize) {
+        // Every visit pays for the items and children it walks, drawn or not, before copying them.
+        let count = self
+            .representations
+            .get(&representation)
+            .map_or(0, Vec::len)
+            + self.children.get(&representation).map_or(0, Vec::len);
+        if depth > MAX_ASSEMBLY_DEPTH || !self.step.budget.spend(1 + count) {
+            return;
+        }
         let items = self
             .representations
             .get(&representation)
@@ -546,10 +569,6 @@ impl Drawing<'_, '_> {
             .get(&representation)
             .cloned()
             .unwrap_or_default();
-        // Every visit pays for the items and children it walks, drawn or not.
-        if depth > MAX_ASSEMBLY_DEPTH || !self.budget.spend(1 + items.len() + children.len()) {
-            return;
-        }
         for item in items {
             let kind = self.step.kind(item);
             if SOLIDS.contains(&kind) {
@@ -582,6 +601,7 @@ pub fn read_step(text: &[u8]) -> Vec<Vec<Point>> {
     let step = Step {
         text,
         index: index_entities(text),
+        budget: Budget::new(WORK_BUDGET + 4 * text.len() / BYTES_PER_UNIT),
     };
     let mut representations = HashMap::new();
     let mut children: HashMap<u32, Vec<(u32, Matrix)>> = HashMap::new();
@@ -646,7 +666,6 @@ pub fn read_step(text: &[u8]) -> Vec<Vec<Point>> {
         solid_edges: HashMap::new(),
         edge_points: HashMap::new(),
         lines: Vec::new(),
-        budget: Budget::new(WORK_BUDGET),
     };
     for root in roots {
         drawing.draw(root, &IDENTITY, 0);
@@ -765,5 +784,32 @@ ENDSEC;";
         }
         fan_out += "ENDSEC;";
         assert!(read_step(fan_out.as_bytes()).is_empty());
+    }
+
+    #[test]
+    fn shared_curves_and_shells_stop_at_the_budget() {
+        // Many edges share one large curve, many solids share one large shell.
+        let points = "#1,".repeat(200_000);
+        let mut text = format!(
+            "DATA;\n#1=CARTESIAN_POINT('',(0.,0.,0.));\n#2=VERTEX_POINT('',#1);\n#3=B_SPLINE_CURVE_WITH_KNOTS('',1,({points}#1),.UNSPECIFIED.,.F.,.F.,(2,2),(0.,1.),.UNSPECIFIED.);\n"
+        );
+        let edges: Vec<String> = (0..2000).map(|i| format!("#{}", 10 + i)).collect();
+        for edge in &edges {
+            text += &format!("{edge}=EDGE_CURVE('',#2,#2,#3,.T.);\n");
+        }
+        text += &format!("#5=CLOSED_SHELL('',({}));\n", edges.join(","));
+        let solids: Vec<String> = (0..2000).map(|i| format!("#{}", 5000 + i)).collect();
+        for solid in &solids {
+            text += &format!("{solid}=MANIFOLD_SOLID_BREP('',#5);\n");
+        }
+        text += &format!(
+            "#6=ADVANCED_BREP_SHAPE_REPRESENTATION('',({}),#9);\nENDSEC;",
+            solids.join(",")
+        );
+
+        let started = std::time::Instant::now();
+        read_step(text.as_bytes());
+
+        assert!(started.elapsed() < std::time::Duration::from_secs(20));
     }
 }

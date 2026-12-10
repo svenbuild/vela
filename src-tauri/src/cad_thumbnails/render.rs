@@ -152,7 +152,7 @@ fn draw_lines(lines: &[Vec<Point>], up: Up, size: u32) -> Option<GrayImage> {
     // Many edges on a small picture turn into a white blot; thin them out.
     let segment_count: usize = lines.iter().map(|line| line.len().saturating_sub(1)).sum();
     let strength = (f64::from(size * size) / 4.0 / segment_count.max(1) as f64).clamp(0.45, 0.95);
-    let mut budget = Budget::new(PIXEL_BUDGET);
+    let budget = Budget::new(PIXEL_BUDGET);
     for line in lines {
         for pair in line.windows(2) {
             let from = projection.project(pair[0]);
@@ -188,7 +188,7 @@ fn draw_triangles(triangles: &[[Point; 3]], up: Up, size: u32) -> Option<GrayIma
     };
     let mut depth = vec![f64::NEG_INFINITY; (large * large) as usize];
     let mut coverage = vec![0.0f32; (large * large) as usize];
-    let mut budget = Budget::new(PIXEL_BUDGET);
+    let budget = Budget::new(PIXEL_BUDGET);
 
     for triangle in triangles {
         let normal = cross(sub(triangle[1], triangle[0]), sub(triangle[2], triangle[0]));

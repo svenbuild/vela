@@ -2,7 +2,7 @@
 
 //! Points, placements, curve sampling and a work budget shared by the CAD readers.
 
-use std::f64::consts::TAU;
+use std::{cell::Cell, f64::consts::TAU};
 
 pub type Point = [f64; 3];
 
@@ -69,12 +69,13 @@ pub fn arc(center: Point, radius_x: Point, radius_y: Point, from: f64, to: f64) 
         .collect()
 }
 
-/// Samples a (rational) B-spline curve with de Boor's algorithm.
+/// Samples a (rational) B-spline curve with de Boor's algorithm, paid from `budget`.
 pub fn evaluate_bspline(
     degree: usize,
     points: &[Point],
     weights: &[f64],
     knots: &[f64],
+    budget: &Budget,
 ) -> Option<Vec<Point>> {
     if degree == 0
         || degree > MAX_BSPLINE_DEGREE
@@ -87,11 +88,13 @@ pub fn evaluate_bspline(
     let last = points.len() - 1;
     let (first_knot, last_knot) = (knots[degree], knots[last + 1]);
     let samples = (points.len() * 4).clamp(8, MAX_BSPLINE_SAMPLES);
+    // About one unit per point drawn for a cubic curve; higher degrees cost more.
+    if !budget.spend(samples * (degree + 1) * (degree + 1) / 16) {
+        return None;
+    }
     let point_at = |u: f64| -> Point {
-        let span = (degree..=last)
-            .rev()
-            .find(|&span| knots[span] <= u)
-            .unwrap_or(degree);
+        // Binary search; knots that are not sorted give a wrong shape, never a bad index.
+        let span = (degree + knots[degree + 1..=last].partition_point(|&knot| knot <= u)).min(last);
         let mut d: Vec<[f64; 4]> = (span - degree..=span)
             .map(|j| {
                 let w = weights[j];
@@ -126,30 +129,24 @@ pub fn evaluate_bspline(
     )
 }
 
-/// Limits the work for one thumbnail, so a crafted file cannot run for long.
-pub struct Budget(usize);
+/// Limits the work for one thumbnail, so a crafted file cannot run for long. Shared by
+/// reference, so every step of a reader takes from the same budget.
+pub struct Budget(Cell<usize>);
 
 impl Budget {
     pub fn new(units: usize) -> Self {
-        Self(units)
+        Self(Cell::new(units))
     }
 
     pub fn left(&self) -> usize {
-        self.0
+        self.0.get()
     }
 
     /// Takes `units` from the budget; false once it is used up.
-    pub fn spend(&mut self, units: usize) -> bool {
-        match self.0.checked_sub(units) {
-            Some(left) => {
-                self.0 = left;
-                true
-            }
-            None => {
-                self.0 = 0;
-                false
-            }
-        }
+    pub fn spend(&self, units: usize) -> bool {
+        let left = self.0.get().checked_sub(units);
+        self.0.set(left.unwrap_or(0));
+        left.is_some()
     }
 }
 
@@ -161,8 +158,14 @@ mod tests {
     fn a_rational_bspline_quarter_circle_stays_on_the_circle() {
         let w = std::f64::consts::FRAC_1_SQRT_2;
         let points = [[1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]];
-        let samples =
-            evaluate_bspline(2, &points, &[1.0, w, 1.0], &[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]).unwrap();
+        let samples = evaluate_bspline(
+            2,
+            &points,
+            &[1.0, w, 1.0],
+            &[0.0, 0.0, 0.0, 1.0, 1.0, 1.0],
+            &Budget::new(1000),
+        )
+        .unwrap();
 
         for point in samples {
             assert!(((point[0] * point[0] + point[1] * point[1]).sqrt() - 1.0).abs() < 1e-9);

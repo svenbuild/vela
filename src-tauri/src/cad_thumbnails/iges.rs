@@ -90,7 +90,7 @@ impl Iges {
         matrix
     }
 
-    fn curve(&self, entry: &DirectoryEntry, values: &[f64]) -> Option<Vec<Point>> {
+    fn curve(&self, entry: &DirectoryEntry, values: &[f64], budget: &Budget) -> Option<Vec<Point>> {
         let value = |index: usize| values.get(index).copied();
         match entry.entity_type {
             110 => Some(vec![
@@ -135,7 +135,7 @@ impl Iges {
                 let weights = values.get(weights_start..points_start)?;
                 let coordinates = values.get(points_start..points_start + count * 3)?;
                 let points: Vec<Point> = coordinates.as_chunks::<3>().0.to_vec();
-                evaluate_bspline(degree, &points, weights, knots)
+                evaluate_bspline(degree, &points, weights, knots, budget)
             }
             _ => None,
         }
@@ -215,7 +215,7 @@ pub fn read_iges(text: &str) -> Vec<Vec<Point>> {
         parameters,
     };
     let mut lines = Vec::new();
-    let mut budget = Budget::new(WORK_BUDGET);
+    let budget = Budget::new(WORK_BUDGET);
     let mut numbers: Vec<&usize> = iges.entries.keys().collect();
     numbers.sort_unstable();
     for number in numbers {
@@ -226,7 +226,7 @@ pub fn read_iges(text: &str) -> Vec<Vec<Point>> {
         let Some(points) = iges
             .parameters
             .get(number)
-            .and_then(|values| iges.curve(entry, values))
+            .and_then(|values| iges.curve(entry, values, &budget))
         else {
             continue;
         };

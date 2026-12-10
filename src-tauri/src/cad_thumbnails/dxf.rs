@@ -124,7 +124,7 @@ fn lightweight_polyline(entity: &Entity, max_points: usize) -> Vec<Point> {
 }
 
 /// The shape of one entity in its own coordinates; INSERT and POLYLINE are handled by the caller.
-fn shape(entity: &Entity, max_points: usize) -> Option<Vec<Point>> {
+fn shape(entity: &Entity, budget: &Budget) -> Option<Vec<Point>> {
     let points = match entity.kind {
         "LINE" => vec![entity.point(10)?, entity.point(11)?],
         "CIRCLE" | "ARC" => {
@@ -154,7 +154,7 @@ fn shape(entity: &Entity, max_points: usize) -> Option<Vec<Point>> {
             );
             arc(entity.point(10)?, major, minor, from, to)
         }
-        "LWPOLYLINE" => lightweight_polyline(entity, max_points),
+        "LWPOLYLINE" => lightweight_polyline(entity, budget.left()),
         "SPLINE" => {
             let points: Vec<Point> = entity
                 .values(10)
@@ -167,7 +167,8 @@ fn shape(entity: &Entity, max_points: usize) -> Option<Vec<Point>> {
                 weights = vec![1.0; points.len()];
             }
             let degree = entity.value(71).unwrap_or(3.0) as usize;
-            evaluate_bspline(degree, &points, &weights, &entity.values(40)).unwrap_or(points)
+            evaluate_bspline(degree, &points, &weights, &entity.values(40), budget)
+                .unwrap_or(points)
         }
         _ => return None,
     };
@@ -225,7 +226,7 @@ impl Drawing<'_> {
                 }
                 "INSERT" if depth < MAX_INSERT_DEPTH => self.insert(entity, transform, depth),
                 _ => {
-                    if let Some(points) = shape(entity, self.budget.left()) {
+                    if let Some(points) = shape(entity, &self.budget) {
                         self.add(points, transform);
                     }
                 }
