@@ -56,4 +56,36 @@ describe('useNavigatorImageThumbnails', () => {
     expect(paneA.getImageThumbnail(cadEntry)).toBe('asset:///cache/thumb.png');
     expect(mockInvoke).toHaveBeenCalledTimes(1);
   });
+
+  it('tries a failed file again once a pane navigates', async () => {
+    let helpers!: NavigatorImageThumbnailHelpers;
+    const Pane = defineComponent({
+      setup() {
+        helpers = useNavigatorImageThumbnails();
+        return () => h('div');
+      },
+    });
+    mount(defineComponent({
+      setup() {
+        provideNavigatorImageThumbnails();
+        return () => h(Pane);
+      },
+    }));
+    const failingEntry = {
+      ...cadEntry,
+      path: 'C:/cad/locked.sldprt',
+    } as DirEntry;
+    mockInvoke.mockClear();
+    mockInvoke.mockRejectedValueOnce(new Error('locked'));
+
+    helpers.getImageThumbnail(failingEntry);
+    await vi.waitFor(() => expect(helpers.shouldShowImageThumbnailFallback(failingEntry)).toBe(true));
+    helpers.getImageThumbnail(failingEntry);
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+
+    helpers.clearThumbnails();
+    helpers.getImageThumbnail(failingEntry);
+    await vi.waitFor(() => expect(helpers.getImageThumbnail(failingEntry)).toBe('asset:///cache/thumb.png'));
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
+  });
 });
