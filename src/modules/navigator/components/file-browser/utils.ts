@@ -103,11 +103,15 @@ const FILE_TYPE_ICONS: Record<FileTypeGroup, Component> = {
   ...Object.fromEntries(Object.entries(COLORED_TYPE_ICONS).map(([group, icon]) => [group, typeIcon(icon, group)])),
 } as Record<FileTypeGroup, Component>;
 
+export function getFileTypeGroupIcon(group: FileTypeGroup): Component {
+  return FILE_TYPE_ICONS[group];
+}
+
 export function getDefaultFileIconComponent(options: {
   isDirectory: boolean;
   extension?: string | null;
 }): Component {
-  return FILE_TYPE_ICONS[getFileTypeGroup(options)];
+  return getFileTypeGroupIcon(getFileTypeGroup(options));
 }
 
 export function getFileIcon(entry: DirEntry): Component {

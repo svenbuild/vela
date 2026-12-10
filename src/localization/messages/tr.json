@@ -158,7 +158,8 @@
       "favorites": "Favoriler",
       "tagged": "Etiketli",
       "frequent": "Sık Kullanılan",
-      "history": "Son görüntülenenler"
+      "history": "Son görüntülenenler",
+      "stats": "Stats"
     },
     "countScope": {
       "total": "toplam",
@@ -208,6 +209,290 @@
       "name": "Ad",
       "dateAdded": "Eklenme tarihi",
       "path": "Yol"
+    },
+    "stats": {
+      "streakShort": "days | day | days | days",
+      "streakLong": "day streak | day streak | day streak | day streak",
+      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
+      "activity": "Activity",
+      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
+      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "sections": {
+        "totals": "Totals",
+        "fileTypes": "File types opened",
+        "topFolders": "Top folders",
+        "tags": "Tags",
+        "badges": "Badges"
+      },
+      "rows": {
+        "copiedMoved": "Copied and moved",
+        "filesCopied": "Files copied",
+        "fastestCopy": "Fastest copy",
+        "biggestFile": "Biggest file copied",
+        "trashed": "Moved to the trash",
+        "undos": "Ctrl+Z saved you",
+        "foldersVisited": "Folders visited",
+        "filesOpened": "Files opened",
+        "searches": "Searches",
+        "quickViews": "Quick views",
+        "deepestFolder": "Deepest folder",
+        "lanShared": "Shared over the LAN",
+        "timeSaved": "Time saved with shortcuts",
+        "couldSave": "Could have saved"
+      },
+      "times": "{n} times | once | {n} times | {n} times",
+      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
+      "items": "{n} items | {n} item | {n} items | {n} items",
+      "tagUnused": "unused",
+      "noFileTypes": "No files opened yet",
+      "personaLine": "Your file persona: {persona}",
+      "personaWithTime": "Your file persona: {persona}, {time}",
+      "persona": {
+        "photographer": "The Photographer",
+        "cinephile": "The Cinephile",
+        "audiophile": "The Audiophile",
+        "writer": "The Writer",
+        "analyst": "The Analyst",
+        "presenter": "The Presenter",
+        "developer": "The Developer",
+        "archivist": "The Archivist",
+        "maker": "The Maker",
+        "explorer": "The Explorer"
+      },
+      "personaTime": {
+        "nightOwl": "night owl",
+        "earlyBird": "early bird"
+      },
+      "fileTypes": {
+        "image": "Images",
+        "raw": "RAW photos",
+        "vector": "Vector graphics",
+        "video": "Videos",
+        "audio": "Audio",
+        "pdf": "PDFs",
+        "document": "Documents",
+        "spreadsheet": "Spreadsheets",
+        "presentation": "Presentations",
+        "text": "Text",
+        "code": "Code",
+        "web": "Web files",
+        "data": "Data files",
+        "database": "Databases",
+        "archive": "Archives",
+        "disk": "Disk images and packages",
+        "executable": "Programs and scripts",
+        "font": "Fonts",
+        "model": "3D models",
+        "ebook": "E-books",
+        "certificate": "Keys and certificates",
+        "torrent": "Torrents",
+        "shortcut": "Shortcuts",
+        "log": "Logs",
+        "folder": "Folders",
+        "other": "Other files"
+      },
+      "badgesCount": "{unlocked} of {total} tiers",
+      "badgeProgress": "{value} of {goal}",
+      "badgeTopTier": "Top tier reached",
+      "badgeUnlocked": "Unlocked on {date}",
+      "badgeCategories": {
+        "copy": "Copy",
+        "move": "Move",
+        "clean": "Clean up",
+        "order": "Order",
+        "explore": "Explore",
+        "speed": "Speed",
+        "loyalty": "Loyalty",
+        "archives": "Archives",
+        "search": "Search",
+        "tools": "Tools",
+        "curious": "Curious"
+      },
+      "badges": {
+        "bytesCopied": {
+          "name": "Data mover",
+          "description": "Copy {goal} in total."
+        },
+        "copyJobs": {
+          "name": "Copy machine",
+          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+        },
+        "copySpeed": {
+          "name": "Speed demon",
+          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+        },
+        "itemsMoved": {
+          "name": "Mover",
+          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+        },
+        "itemsTrashed": {
+          "name": "Spring cleaning",
+          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+        },
+        "itemsDeleted": {
+          "name": "Shredder",
+          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+        },
+        "trashEmptied": {
+          "name": "Clean slate",
+          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+        },
+        "favorites": {
+          "name": "Collector",
+          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+        },
+        "tagsCreated": {
+          "name": "Labeler",
+          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+        },
+        "taggedItems": {
+          "name": "Well sorted",
+          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+        },
+        "renames": {
+          "name": "Name giver",
+          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+        },
+        "foldersCreated": {
+          "name": "Architect",
+          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+        },
+        "foldersVisited": {
+          "name": "Wanderer",
+          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+        },
+        "pathDepth": {
+          "name": "Deep diver",
+          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+        },
+        "filesOpened": {
+          "name": "Bookworm",
+          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+        },
+        "shortcutUses": {
+          "name": "Keyboard hero",
+          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+        },
+        "timeSaved": {
+          "name": "Time saver",
+          "description": "Save {goal} with shortcuts."
+        },
+        "paletteOpens": {
+          "name": "Commander",
+          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+        },
+        "streak": {
+          "name": "On fire",
+          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+        },
+        "activeDays": {
+          "name": "Regular",
+          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+        },
+        "archivesPacked": {
+          "name": "Packer",
+          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+        },
+        "archivesUnpacked": {
+          "name": "Unpacker",
+          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+        },
+        "searches": {
+          "name": "Seeker",
+          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+        },
+        "quickViews": {
+          "name": "Quick look",
+          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+        },
+        "terminals": {
+          "name": "Hacker",
+          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+        },
+        "lanShares": {
+          "name": "Good neighbor",
+          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+        },
+        "undos": {
+          "name": "Time traveler",
+          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+        },
+        "nightOwl": {
+          "name": "Night owl",
+          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+        },
+        "earlyBird": {
+          "name": "Early bird",
+          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+        },
+        "wrappedSeen": {
+          "name": "Look back",
+          "description": "Watch your yearly Wrapped."
+        },
+        "newYear": {
+          "name": "Happy new year",
+          "description": "Use Vela on January 1."
+        },
+        "friday13": {
+          "name": "Lucky one",
+          "description": "Use Vela on a Friday the 13th."
+        },
+        "fossil": {
+          "name": "Archaeologist",
+          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+        }
+      },
+      "wrappedTitle": "Your {year} in Vela",
+      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
+      "wrappedOpen": "Open"
+    },
+    "wrapped": {
+      "title": "Wrapped {year}",
+      "previous": "Previous",
+      "next": "Next",
+      "slideOf": "{current} / {total}",
+      "intro": {
+        "label": "Your year in Vela",
+        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
+        "hint": "Click or press Right to go on"
+      },
+      "bytes": {
+        "label": "In {year} you copied and moved",
+        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+      },
+      "activity": {
+        "label": "Your year in activity",
+        "streak": "Longest streak",
+        "busiestDay": "Busiest day",
+        "activeDays": "Active days"
+      },
+      "files": {
+        "label": "Files opened",
+        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
+        "types": "Most opened",
+        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+      },
+      "folder": {
+        "label": "Your folder of the year"
+      },
+      "shortcuts": {
+        "label": "Shortcuts saved you",
+        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
+        "couldSave": "With the keyboard you could have saved {time} more."
+      },
+      "undo": {
+        "label": "Ctrl+Z saved you",
+        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+      },
+      "badges": {
+        "label": "Badge tiers unlocked in {year}"
+      },
+      "persona": {
+        "label": "Your file persona",
+        "mostly": "mostly {type}",
+        "peak": "peak at {time}",
+        "thanks": "See you in {year}."
+      }
     }
   },
   "settingsCategories": {

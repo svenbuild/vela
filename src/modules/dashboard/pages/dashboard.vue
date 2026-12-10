@@ -12,6 +12,7 @@ import {
   TagIcon,
   TrendingUpIcon,
   ClockIcon,
+  ChartNoAxesColumnIcon,
   XIcon,
 } from '@lucide/vue';
 import { PageDefaultLayout } from '@/layouts';
@@ -39,6 +40,11 @@ import DashboardHero from '@/modules/dashboard/components/dashboard-hero.vue';
 import DashboardOpenFolderButton from '@/modules/dashboard/components/dashboard-open-folder-button.vue';
 import DashboardTaggedView from '@/modules/dashboard/components/dashboard-tagged-view.vue';
 import EntryCard from '@/modules/dashboard/components/entry-card.vue';
+import StatsHeatmap from '@/modules/dashboard/components/stats-heatmap.vue';
+import StatsTab from '@/modules/dashboard/components/stats-tab.vue';
+import { getStreaks } from '@/modules/dashboard/stats/streak';
+import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { provideDashboardEntryPreviews } from '@/modules/dashboard/composables/use-dashboard-entry-previews';
 import { useItemOpener } from '@/composables/use-item-opener';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
@@ -52,10 +58,12 @@ import {
 const { t } = useI18n();
 const route = useRoute();
 const userStatsStore = useUserStatsStore();
+const lifetimeStatsStore = useLifetimeStatsStore();
+const userSettingsStore = useUserSettingsStore();
 provideDashboardEntryPreviews();
 const { openItem } = useItemOpener();
 
-const DASHBOARD_TABS = ['favorites', 'tagged', 'frequent', 'history'] as const;
+const DASHBOARD_TABS = ['favorites', 'tagged', 'frequent', 'history', 'stats'] as const;
 
 type DashboardTab = typeof DASHBOARD_TABS[number];
 
@@ -87,11 +95,23 @@ const favoriteItems = computed(() => userStatsStore.favorites);
 const taggedItems = computed(() => userStatsStore.taggedItems);
 const historyItems = computed(() => userStatsStore.sortedHistory);
 const frequentItems = computed(() => userStatsStore.sortedFrequentItems);
+const isTrackingLifetime = computed(() => userSettingsStore.userSettings.stats.trackLifetime);
+const streaks = computed(() => {
+  const { current, best } = getStreaks(lifetimeStatsStore.stats.days);
+  return {
+    current,
+    best: Math.max(best, lifetimeStatsStore.stats.totals.records.bestStreak),
+  };
+});
 const dashboardTabs = computed(() => [
   createDashboardTab('favorites', StarIcon, favoriteItems.value.length),
   createDashboardTab('tagged', TagIcon, taggedItems.value.length),
   createDashboardTab('frequent', TrendingUpIcon, frequentItems.value.length, FREQUENT_ITEMS_MAX),
   createDashboardTab('history', ClockIcon, historyItems.value.length, HISTORY_MAX_ITEMS),
+  createDashboardTab('stats', ChartNoAxesColumnIcon, streaks.value.current, undefined, {
+    short: t('dashboard.stats.streakShort', streaks.value.current),
+    long: t('dashboard.stats.streakLong', streaks.value.current),
+  }),
 ]);
 
 function createDashboardTab(
@@ -99,6 +119,10 @@ function createDashboardTab(
   icon: Component,
   count: number,
   limit?: number,
+  countScope?: {
+    short: string;
+    long: string;
+  },
 ) {
   const isCapped = limit !== undefined && count >= limit;
 
@@ -107,7 +131,7 @@ function createDashboardTab(
     icon,
     count,
     label: t(`dashboard.tabs.${value}`),
-    countScope: {
+    countScope: countScope ?? {
       short: t(isCapped ? 'dashboard.countScope.last' : 'dashboard.countScope.total'),
       long: t(isCapped ? 'dashboard.countScope.lastItems' : 'dashboard.countScope.totalItems'),
     },
@@ -133,6 +157,31 @@ function formatRelativeTime(timestamp: number): string {
           :title="t('pages.dashboard')"
           :subtitle="t('dashboard.subtitle')"
         >
+          <template
+            v-if="lifetimeStatsStore.isLoaded"
+            #lead
+          >
+            <div
+              v-if="isTrackingLifetime"
+              class="dashboard-page__streak"
+            >
+              <span class="vela-dot-text dashboard-page__streak-number">{{ streaks.current }}</span>
+              <span class="vela-label">{{ t('dashboard.stats.streakBest', { best: streaks.best }, streaks.current) }}</span>
+            </div>
+            <p
+              v-else
+              class="dashboard-page__stats-off"
+            >
+              {{ t('dashboard.stats.trackingOff') }}
+            </p>
+          </template>
+          <template
+            v-if="lifetimeStatsStore.isLoaded && isTrackingLifetime"
+            #aside
+          >
+            <span class="vela-label dashboard-page__activity-label">{{ t('dashboard.stats.activity') }}</span>
+            <StatsHeatmap :days="lifetimeStatsStore.stats.days" />
+          </template>
           <TabsList class="dashboard-page__tabs-list">
             <TabsTrigger
               v-for="tab in dashboardTabs"
@@ -207,6 +256,13 @@ function formatRelativeTime(timestamp: number): string {
           class="dashboard-page__tab-content"
         >
           <DashboardTaggedView />
+        </TabsContent>
+
+        <TabsContent
+          value="stats"
+          class="dashboard-page__tab-content"
+        >
+          <StatsTab v-bind="dashboardContentEntrance" />
         </TabsContent>
 
         <TabsContent
@@ -345,7 +401,26 @@ function formatRelativeTime(timestamp: number): string {
   border-radius: 0;
   background-color: transparent;
   gap: 12px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.dashboard-page__streak {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vela-space-5);
+}
+
+.vela-dot-text.dashboard-page__streak-number {
+  color: var(--vela-fg);
+  font-size: var(--vela-dot-lg);
+}
+
+.dashboard-page__stats-off {
+  color: var(--vela-grey);
+}
+
+.dashboard-page__activity-label {
+  text-align: end;
 }
 
 .dashboard-page__tab-card.vela-ui-tabs-trigger {

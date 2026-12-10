@@ -25,17 +25,31 @@ const heroStyle = {
       class="dashboard-hero__backdrop"
       aria-hidden="true"
     />
-    <header class="page-layout__header dashboard-hero__header">
-      <h1 class="page-layout__title">
-        {{ title }}
-      </h1>
-      <p
-        v-if="subtitle"
-        class="page-layout__subtitle"
+    <div class="dashboard-hero__top">
+      <div
+        class="dashboard-hero__intro"
+        :class="{ 'dashboard-hero__intro--narrow': !$slots.aside }"
       >
-        {{ subtitle }}
-      </p>
-    </header>
+        <header class="page-layout__header dashboard-hero__header">
+          <h1 class="page-layout__title">
+            {{ title }}
+          </h1>
+          <p
+            v-if="subtitle"
+            class="page-layout__subtitle"
+          >
+            {{ subtitle }}
+          </p>
+        </header>
+        <slot name="lead" />
+      </div>
+      <div
+        v-if="$slots.aside"
+        class="dashboard-hero__aside"
+      >
+        <slot name="aside" />
+      </div>
+    </div>
     <div
       v-if="$slots.default"
       class="dashboard-hero__footer"
@@ -81,9 +95,32 @@ const heroStyle = {
   pointer-events: none;
 }
 
-.dashboard-hero__header {
+.dashboard-hero__top {
   position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--vela-space-7);
+}
+
+.dashboard-hero__intro {
+  display: flex;
+  min-width: min(100%, var(--vela-home-activity-width));
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--vela-space-7);
+}
+
+.dashboard-hero__intro--narrow {
   max-width: 60%;
+}
+
+.dashboard-hero__aside {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--vela-space-4);
 }
 
 .dashboard-hero__footer {
@@ -103,7 +140,12 @@ const heroStyle = {
     mask-image: linear-gradient(90deg, transparent 20%, rgb(0 0 0 / 60%));
   }
 
-  .dashboard-hero__header {
+  .dashboard-hero__top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-hero__intro--narrow {
     max-width: 100%;
   }
 }
