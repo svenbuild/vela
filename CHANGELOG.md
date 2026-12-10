@@ -3,6 +3,16 @@
 All notable changes to Vela are listed here. Each release gets a section with
 the heading format `## [version] - date`.
 
+## [1.0.5] - 2026-12-10
+
+- CAD files get thumbnails on Linux and Windows, without any CAD program
+  installed. SolidWorks parts, assemblies and drawings, DWG and 3MF show the
+  picture stored in the file; STEP, IGES and DXF are drawn as white edges, STL,
+  OBJ and 3MF meshes as grey shaded surfaces.
+- The address bar editor is only as tall as its list. The path field stays in
+  place; long lists still scroll at the old size.
+- Faster CI: tests and builds run in parallel, pull requests skip the AppImage.
+
 ## [1.0.4] - 2026-12-10
 
 - New search flow. Typing in the file list jumps to the next name that contains
