@@ -30,6 +30,8 @@ export function useInfoPanelImagePreview(
   options: {
     // A PDF page is rendered only once this is true, so arrowing past PDFs renders nothing.
     pdfPreviewReady?: MaybeRefOrGetter<boolean>;
+    // The same for the thumbnail of other files (CAD, Office and the like).
+    otherPreviewReady?: MaybeRefOrGetter<boolean>;
   } = {},
 ) {
   const { getImageThumbnail } = useNavigatorImageThumbnails();
@@ -51,6 +53,12 @@ export function useInfoPanelImagePreview(
     return Boolean(entry?.path && !entry.is_dir && determineFileType(entry.path) === 'pdf');
   });
 
+  const isOtherFile = computed(() => {
+    const entry = toValue(selectedEntry);
+
+    return Boolean(entry?.path && !entry.is_dir && determineFileType(entry.path) === 'unsupported');
+  });
+
   const showFullSizeImagePreview = computed(
     () => userSettingsStore.userSettings.navigator.infoPanel.showFullSizeImagePreview,
   );
@@ -70,7 +78,7 @@ export function useInfoPanelImagePreview(
   const { previewSize } = useDevicePixelPreviewSize({
     previewRef,
     defaultSize: DEFAULT_INFO_PANEL_THUMBNAIL_SIZE,
-    enabled: () => usesThumbnailImagePreview.value || isPdfFile.value,
+    enabled: () => usesThumbnailImagePreview.value || isPdfFile.value || isOtherFile.value,
   });
 
   const mediaSrc = computed(() => {
@@ -114,12 +122,23 @@ export function useInfoPanelImagePreview(
     return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
   });
 
+  const otherPreviewSrc = computed(() => {
+    const entry = toValue(selectedEntry);
+
+    if (!entry || !isOtherFile.value || !toValue(options.otherPreviewReady)) {
+      return '';
+    }
+
+    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
+  });
+
   return {
     previewRef,
     isImageFile,
     isPdfFile,
     imagePreviewSrc,
     pdfPreviewSrc,
+    otherPreviewSrc,
     usesThumbnailImagePreview,
   };
 }

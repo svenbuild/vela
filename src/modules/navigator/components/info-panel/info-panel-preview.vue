@@ -46,6 +46,7 @@ const {
   previewFileType: infoPanelPreviewKind,
   previewBlockReason,
   isPreviewReady,
+  isOtherPreviewReady,
   loadPreview,
 } = useInfoPanelPreviewGate(() => props.selectedEntry);
 
@@ -54,7 +55,11 @@ const {
   isImageFile,
   imagePreviewSrc,
   pdfPreviewSrc,
-} = useInfoPanelImagePreview(() => props.selectedEntry, { pdfPreviewReady: isPreviewReady });
+  otherPreviewSrc,
+} = useInfoPanelImagePreview(() => props.selectedEntry, {
+  pdfPreviewReady: isPreviewReady,
+  otherPreviewReady: isOtherPreviewReady,
+});
 
 const {
   videoPreviewRef,
@@ -290,9 +295,20 @@ watch(
     </div>
     <div
       v-else
-      class="info-panel-preview__placeholder animate-fade-in-x2"
+      ref="previewRef"
+      class="info-panel-preview__media-container info-panel-preview__media-container--page"
     >
-      <FileIcon :size="48" />
+      <img
+        v-if="otherPreviewSrc"
+        :src="otherPreviewSrc"
+        :alt="selectedEntry.name"
+        class="info-panel-preview__page animate-fade-in-x2"
+      >
+      <FileIcon
+        v-else
+        :size="48"
+        class="info-panel-preview__image-placeholder animate-fade-in-x2"
+      />
     </div>
   </div>
 </template>

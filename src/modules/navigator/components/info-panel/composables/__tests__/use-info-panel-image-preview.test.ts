@@ -93,12 +93,16 @@ function createImageEntry(extension: string, pathSuffix = extension): DirEntry {
 function mountInfoPanelImagePreview(
   selectedEntry = ref<DirEntry | null>(null),
   pdfPreviewReady = ref(true),
+  otherPreviewReady = ref(true),
 ) {
   let composable!: ReturnType<typeof useInfoPanelImagePreview>;
 
   mount(defineComponent({
     setup() {
-      composable = useInfoPanelImagePreview(selectedEntry, { pdfPreviewReady });
+      composable = useInfoPanelImagePreview(selectedEntry, {
+        pdfPreviewReady,
+        otherPreviewReady,
+      });
       return {};
     },
     template: '<div />',
@@ -189,6 +193,26 @@ describe('useInfoPanelImagePreview', () => {
 
     expect(preview.pdfPreviewSrc.value).toBe('asset://thumb');
     expect(mockGetImageThumbnail).toHaveBeenCalledWith(pdfEntry, expect.any(Number));
+  });
+
+  it('shows the thumbnail of a CAD or Office file once the preview is ready', async () => {
+    const cadEntry = {
+      ...createImageEntry('sldprt'),
+      name: 'bracket.SLDPRT',
+      mime: null,
+    };
+    const otherPreviewReady = ref(false);
+    const preview = mountInfoPanelImagePreview(ref<DirEntry | null>(cadEntry), ref(true), otherPreviewReady);
+    await nextTick();
+
+    expect(preview.otherPreviewSrc.value).toBe('');
+    expect(mockGetImageThumbnail).not.toHaveBeenCalled();
+
+    otherPreviewReady.value = true;
+    await nextTick();
+
+    expect(preview.otherPreviewSrc.value).toBe('asset://thumb');
+    expect(preview.pdfPreviewSrc.value).toBe('');
   });
 
   it('asks for no PDF page for other files', async () => {

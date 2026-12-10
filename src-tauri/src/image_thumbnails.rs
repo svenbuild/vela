@@ -624,12 +624,26 @@ fn fit_within(image: DynamicImage, max_dimension: u32) -> DynamicImage {
     image.resize(max_dimension, max_dimension, IMAGE_THUMBNAIL_RESIZE_FILTER)
 }
 
+#[cfg(target_os = "linux")]
+fn system_has_thumbnailer(source_path: &Path) -> bool {
+    crate::freedesktop_thumbnails::has_thumbnailer(source_path)
+}
+
+#[cfg(windows)]
+fn is_pdf_path(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
+}
+
+#[cfg(windows)]
+fn system_has_thumbnailer(source_path: &Path) -> bool {
+    is_pdf_path(source_path) || crate::windows_shell_thumbnail::has_handler(source_path)
+}
+
 /// Page 1 of a PDF, rendered by Windows. Linux asks the system thumbnailers instead.
 #[cfg(windows)]
 fn render_pdf_thumbnail(path: &Path, max_dimension: u32) -> Option<Result<DynamicImage, String>> {
-    path.extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
-        .then(|| crate::windows_pdf_thumbnail::render_first_page(path, max_dimension))
+    is_pdf_path(path).then(|| crate::windows_pdf_thumbnail::render_first_page(path, max_dimension))
 }
 
 #[cfg(not(windows))]
@@ -711,11 +725,11 @@ fn generate_image_thumbnail_file(
     let source_path = Path::new(&path);
 
     // Other files only get a thumbnail from an installed thumbnailer; skip the rest unread.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     if image::ImageFormat::from_path(source_path).is_err()
         && !is_raw_image_path(source_path)
-        && !crate::cad_thumbnails::is_cad_path(source_path)
-        && !crate::freedesktop_thumbnails::has_thumbnailer(source_path)
+        && !crate::cad_thumbnails::is_known_path(source_path)
+        && !system_has_thumbnailer(source_path)
     {
         return Err("No thumbnail for this file type".to_string());
     }
@@ -782,7 +796,7 @@ fn generate_image_thumbnail_file(
     }
 
     // Videos, PDFs, CAD files Vela cannot draw and other files: an installed thumbnailer
-    // may know them (Linux only).
+    // may know them.
     let from_system = |error: String| -> Result<String, String> {
         #[cfg(target_os = "linux")]
         if let Some((root, source)) = &shared {
@@ -793,6 +807,14 @@ fn generate_image_thumbnail_file(
             )
             .map(|thumbnail| path_to_string(&thumbnail))
             .map_err(|_| error);
+        }
+        #[cfg(windows)]
+        if crate::windows_shell_thumbnail::has_handler(source_path) {
+            let picture = crate::windows_shell_thumbnail::thumbnail(source_path, decode_dimension)
+                .map_err(|_| error)?;
+            return store_cached_file(&thumbnail_path, |temporary_path| {
+                write_image_thumbnail(&fit_within(picture, decode_dimension), temporary_path)
+            });
         }
         Err(error)
     };

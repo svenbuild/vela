@@ -90,6 +90,17 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
     return settledPath.value === toValue(selectedEntry)?.path;
   });
 
+  // Other files show a thumbnail from the backend; it is asked for once the selection settles.
+  const isOtherFile = computed(() => {
+    const entry = toValue(selectedEntry);
+
+    return Boolean(entry?.path && !entry.is_dir && !previewFileType.value);
+  });
+
+  const isOtherPreviewReady = computed(
+    () => isOtherFile.value && settledPath.value === toValue(selectedEntry)?.path,
+  );
+
   function clearSettleTimeout() {
     if (settleTimeout !== null) {
       clearTimeout(settleTimeout);
@@ -111,7 +122,7 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
         manuallyLoadedPath.value = null;
       }
 
-      if (!path || previewFileType.value !== 'pdf') {
+      if (!path || (previewFileType.value !== 'pdf' && !isOtherFile.value)) {
         return;
       }
 
@@ -129,6 +140,7 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
     previewFileType,
     previewBlockReason,
     isPreviewReady,
+    isOtherPreviewReady,
     loadPreview,
   };
 }
