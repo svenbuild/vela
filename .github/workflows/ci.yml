@@ -82,6 +82,7 @@ jobs:
           toolchain: stable
 
       - name: Rust cache
+        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -91,6 +92,9 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'faster-ci' }}
 
       - name: Cargo test
+        env:
+          # A cache hit for the lockfile has every crate, so skip the slow index update (about 26 s on Windows).
+          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' }}
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
   linux-build:
@@ -116,6 +120,7 @@ jobs:
           toolchain: stable
 
       - name: Rust cache
+        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -130,10 +135,16 @@ jobs:
       # Bundling the AppImage takes about 2.5 minutes, so pull requests only build the binary.
       - name: Debug build
         if: github.event_name == 'pull_request'
-        run: npx tauri build --debug --no-bundle
+        env:
+          # A cache hit for the lockfile has every crate, so skip the slow index update (about 26 s on Windows).
+          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' }}
+        run: npx tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"npm run build-only"}}'
 
       - name: Debug build and AppImage
         if: github.event_name != 'pull_request'
+        env:
+          # A cache hit for the lockfile has every crate, so skip the slow index update (about 26 s on Windows).
+          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' }}
         run: npm run tauri:build:appimage -- --debug
 
       - name: Check AppImage media plugins
@@ -167,6 +178,7 @@ jobs:
           toolchain: stable
 
       - name: Rust cache
+        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -176,6 +188,9 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'faster-ci' }}
 
       - name: Cargo test
+        env:
+          # A cache hit for the lockfile has every crate, so skip the slow index update (about 26 s on Windows).
+          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' }}
         run: cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked
 
   windows-build:
@@ -201,6 +216,7 @@ jobs:
           toolchain: stable
 
       - name: Rust cache
+        id: rust-cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -213,7 +229,11 @@ jobs:
         run: npm ci
 
       - name: Debug build
-        run: npx tauri build --debug --no-bundle
+        env:
+          # A cache hit for the lockfile has every crate, so skip the slow index update (about 26 s on Windows).
+          CARGO_NET_OFFLINE: ${{ steps.rust-cache.outputs.cache-hit == 'true' }}
+        shell: bash
+        run: npx tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"npm run build-only"}}'
 
       - name: Upload Windows debug build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
