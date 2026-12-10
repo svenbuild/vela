@@ -847,7 +847,6 @@
     "updateDownloaded": "Actualización descargada",
     "installerSavedAs": "Guardado como: {name}",
     "portableUpdateSavedNextToApp": "Guardado en la carpeta de la aplicación. Cierra la aplicación y reemplázala por la nueva versión. Tu carpeta de datos se conserva.",
-    "quickViewFileIsNotSupported": "Vista rápida: el archivo no es compatible",
     "printViewFileIsNotSupported": "Imprimir: el archivo no es compatible",
     "removedFromFavorites": "Se quitaron 0 elementos de favoritos | Se quitó 1 elemento de favoritos | Se quitaron {n} elementos de favoritos | Se quitaron {n} elementos de favoritos",
     "addedToFavorites": "Se añadieron 0 elementos a favoritos | Se añadió 1 elemento a favoritos | Se añadieron {n} elementos a favoritos | Se añadieron {n} elementos a favoritos",

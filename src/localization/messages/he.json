@@ -882,7 +882,6 @@
     "updateDownloaded": "העדכון הורד",
     "installerSavedAs": "נשמר בשם: {name}",
     "portableUpdateSavedNextToApp": "נשמר בתיקיית היישום. סגור את היישום והחלף אותו בגרסה החדשה. תיקיית הנתונים שלך נשמרת.",
-    "quickViewFileIsNotSupported": "תצוגה מהירה: הקובץ אינו נתמך",
     "printViewFileIsNotSupported": "הדפסה: הקובץ אינו נתמך",
     "createdNLinks": "נוצרו 0 קישורים | נוצר קישור אחד | נוצרו {n} קישורים | נוצרו {n} קישורים",
     "createdNOfNLinks": "נוצרו {created} מתוך {total} קישורים",

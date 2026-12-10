@@ -7,9 +7,12 @@ the heading format `## [version] - date`.
 
 - With two panes open, changing the folder in one pane no longer reloads the
   thumbnails in the other pane.
-- Quick View and the details pane open files with an unknown extension (for
-  example `.TUI`) as text when they contain plain text. Vela reads only the
-  first 8 KB of the shown file to decide; binary files stay unsupported.
+- Quick View opens every file, and Left/Right go through all files of the
+  folder. Files with an unknown extension (for example `.TUI`) open as text
+  when they contain plain text; the details pane shows them as text too. Vela
+  reads only the first 8 KB of the shown file to decide.
+- Other files (CAD, Office and anything with a system thumbnail) show their
+  thumbnail in Quick View, up to 1024 px.
 
 ## [1.0.5] - 2026-12-10
 

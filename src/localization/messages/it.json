@@ -845,7 +845,6 @@
     "updateDownloaded": "Aggiornamento scaricato",
     "installerSavedAs": "Salvato come: {name}",
     "portableUpdateSavedNextToApp": "Salvato nella cartella dell'app. Chiudi l'app e sostituiscila con la nuova versione. La cartella dei dati viene mantenuta.",
-    "quickViewFileIsNotSupported": "Visualizzazione rapida: il file non è supportato",
     "printViewFileIsNotSupported": "Stampa: file non supportato",
     "trashedNItems": "0 elementi spostati nel cestino | 1 elemento spostato nel cestino | {n} elementi spostati nel cestino | {n} elementi spostati nel cestino",
     "deletedNItems": "0 elementi eliminati | 1 elemento eliminato | {n} elementi eliminati | {n} elementi eliminati",

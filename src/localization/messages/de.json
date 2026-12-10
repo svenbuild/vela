@@ -847,7 +847,6 @@
     "updateDownloaded": "Aktualisierung heruntergeladen",
     "installerSavedAs": "Gespeichert als: {name}",
     "portableUpdateSavedNextToApp": "Im App-Ordner gespeichert. Schließen Sie die App und ersetzen Sie sie durch die neue Version. Ihr Datenordner bleibt erhalten.",
-    "quickViewFileIsNotSupported": "Schnellansicht: Datei wird nicht unterstützt",
     "printViewFileIsNotSupported": "Drucken: Datei wird nicht unterstützt",
     "removedFromFavorites": "0 Elemente aus Favoriten entfernt | 1 Element aus Favoriten entfernt | {n} Elemente aus Favoriten entfernt | {n} Elemente aus Favoriten entfernt",
     "addedToFavorites": "0 Elemente zu Favoriten hinzugefügt | 1 Element zu Favoriten hinzugefügt | {n} Elemente zu Favoriten hinzugefügt | {n} Elemente zu Favoriten hinzugefügt",

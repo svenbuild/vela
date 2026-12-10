@@ -882,7 +882,6 @@
     "updateDownloaded": "Posodobitev je bila prenesena",
     "installerSavedAs": "Shranjeno kot: {name}",
     "portableUpdateSavedNextToApp": "Shranjeno v mapo aplikacije. Zaprite aplikacijo in jo zamenjajte z novo različico. Vaša mapa s podatki ostane.",
-    "quickViewFileIsNotSupported": "Quick view: datoteka ni podprta",
     "printViewFileIsNotSupported": "Tiskanje: datoteka ni podprta",
     "createdNLinks": "Ustvarjenih 0 povezav | Ustvarjena 1 povezava | Ustvarjene {n} povezave | Ustvarjenih {n} povezav",
     "createdNOfNLinks": "Ustvarjenih {created} od {total} povezav",

@@ -847,7 +847,6 @@
     "updateDownloaded": "Güncelleme indirildi",
     "installerSavedAs": "Şu adla kaydedildi: {name}",
     "portableUpdateSavedNextToApp": "Uygulama klasörüne kaydedildi. Uygulamayı kapatın ve yeni sürümle değiştirin. Veri klasörünüz korunur.",
-    "quickViewFileIsNotSupported": "Hızlı görünüm: dosya desteklenmiyor",
     "printViewFileIsNotSupported": "Yazdırma: dosya desteklenmiyor",
     "removedFromFavorites": "Favorilerden 0 öğe kaldırıldı | Favorilerden 1 öğe kaldırıldı | Favorilerden {n} öğe kaldırıldı | Favorilerden {n} öğe kaldırıldı",
     "addedToFavorites": "Favorilere 0 öğe eklendi | Favorilere 1 öğe eklendi | Favorilere {n} öğe eklendi | Favorilere {n} öğe eklendi",

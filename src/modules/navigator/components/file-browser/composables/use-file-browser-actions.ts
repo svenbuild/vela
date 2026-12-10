@@ -5,7 +5,7 @@
 import type { ComputedRef, Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
-import { quickViewSupportedPathsFromVisibleEntries } from '@/stores/runtime/quick-view';
+import { quickViewPathsFromVisibleEntries } from '@/stores/runtime/quick-view';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { openNativeProperties } from '@/utils/open-native-properties';
 import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
@@ -83,7 +83,7 @@ export function useFileBrowserActions(options: {
     }
 
     if (targetEntry.is_file) {
-      const siblingPaths = quickViewSupportedPathsFromVisibleEntries(options.visibleEntries.value, targetEntry.path);
+      const siblingPaths = quickViewPathsFromVisibleEntries(options.visibleEntries.value);
       await options.quickViewStore.toggleQuickView(targetEntry.path, siblingPaths);
     }
   }

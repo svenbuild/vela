@@ -847,7 +847,6 @@
     "updateDownloaded": "アップデートをダウンロードしました",
     "installerSavedAs": "保存名: {name}",
     "portableUpdateSavedNextToApp": "アプリのフォルダーに保存しました。アプリを閉じて新しいバージョンに置き換えてください。データフォルダーはそのまま残ります。",
-    "quickViewFileIsNotSupported": "クイック ビュー: ファイルはサポートされていません",
     "printViewFileIsNotSupported": "印刷: ファイルはサポートされていません",
     "removedFromFavorites": "お気に入りから 0 個のアイテムを削除しました | お気に入りから 1 個のアイテムを削除しました | お気に入りから {n} 個のアイテムを削除しました | お気に入りから {n} 個のアイテムを削除しました",
     "addedToFavorites": "お気に入りに 0 個のアイテムを追加しました | お気に入りに 1 個のアイテムを追加しました | 気に入りに {n} 個のアイテムをお追加しました | お気に入りに {n} 個のアイテムを追加しました",

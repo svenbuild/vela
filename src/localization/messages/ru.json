@@ -882,7 +882,6 @@
     "updateDownloaded": "Обновление загружено",
     "installerSavedAs": "Сохранено как: {name}",
     "portableUpdateSavedNextToApp": "Сохранено в папку приложения. Закройте приложение и замените его новой версией. Папка с данными сохранится.",
-    "quickViewFileIsNotSupported": "Быстрый просмотр: файл не поддерживается",
     "printViewFileIsNotSupported": "Печать: файл не поддерживается",
     "createdNLinks": "Создано 0 ссылок | Создана 1 ссылка | Создано {n} ссылки | Создано {n} ссылок",
     "createdNOfNLinks": "Создано ссылок: {created} из {total}",

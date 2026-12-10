@@ -51,7 +51,10 @@ import {
   QUICK_VIEW_WINDOW_READY_EVENT,
   releaseAuxiliaryWindow,
 } from '@/utils/auxiliary-windows';
-import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
+import {
+  IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+  useImageThumbnails,
+} from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
 import { useHorizontalFixedVirtualList } from '@/composables/use-horizontal-fixed-virtual-list';
 import { useRawImageView } from '@/modules/quick-view/composables/use-raw-image-view';
 import { useImageZoom } from '@/modules/quick-view/composables/use-image-zoom';
@@ -67,6 +70,9 @@ const siblingPathsProvidedByMain = ref(false);
 
 const stripThumbnails = useImageThumbnails();
 const stripDirEntryByPath = ref<Record<string, DirEntry>>({});
+const stripEntriesLoading = ref(false);
+// Files without a viewer show their system thumbnail; own queue so strip thumbnails never delay it.
+const fileThumbnails = useImageThumbnails();
 let stripEntryLoadToken = 0;
 let stripThumbnailParentKey: string | null = null;
 let stripVirtualThumbRangePrevious: {
@@ -117,6 +123,7 @@ watch(
     const loadToken = ++stripEntryLoadToken;
 
     if (paths.length === 0) {
+      stripEntriesLoading.value = false;
       stripDirEntryByPath.value = {};
       stripThumbnailParentKey = null;
       stripThumbnails.clearThumbnails();
@@ -143,6 +150,7 @@ watch(
 
     const nextMap: Record<string, DirEntry> = {};
     const pathSet = new Set(paths);
+    stripEntriesLoading.value = true;
 
     try {
       for (const parentDir of parentDirs) {
@@ -164,6 +172,7 @@ watch(
         return;
       }
 
+      stripEntriesLoading.value = false;
       stripDirEntryByPath.value = {};
       stripThumbnailParentKey = null;
       stripThumbnails.clearThumbnails();
@@ -178,6 +187,7 @@ watch(
       return;
     }
 
+    stripEntriesLoading.value = false;
     stripDirEntryByPath.value = nextMap;
   },
   { immediate: true },
@@ -239,6 +249,49 @@ const {
 
 const imageSrc = computed((): string => {
   return isRawImage.value ? rawImageViewSrc.value : fileAssetUrl.value;
+});
+
+const fileThumbnailEntry = computed((): DirEntry | undefined => {
+  const path = currentFilePath.value;
+
+  return path && fileType.value === 'unsupported' ? stripDirEntryByPath.value[path] : undefined;
+});
+
+const fileThumbnailSrc = computed((): string | undefined => {
+  const entry = fileThumbnailEntry.value;
+
+  return entry
+    ? fileThumbnails.getImageThumbnail(entry, IMAGE_THUMBNAIL_LARGEST_DIMENSION, IMAGE_THUMBNAIL_LARGEST_DIMENSION)
+    : undefined;
+});
+
+const isFileThumbnailLoading = computed((): boolean => {
+  if (!currentFilePath.value || fileType.value !== 'unsupported') {
+    return false;
+  }
+
+  const entry = fileThumbnailEntry.value;
+
+  if (!entry) {
+    return stripEntriesLoading.value;
+  }
+
+  return !fileThumbnailSrc.value
+    && !fileThumbnails.shouldShowImageThumbnailFallback(
+      entry,
+      IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+      IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+    );
+});
+
+watch(fileThumbnailEntry, (_entry, previousEntry) => {
+  if (previousEntry) {
+    fileThumbnails.cancelImageThumbnail(
+      previousEntry,
+      IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+      IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+    );
+  }
 });
 
 const imageStageRef = ref<HTMLElement | null>(null);
@@ -1314,6 +1367,25 @@ onUnmounted(() => {
             </ScrollArea>
           </div>
         </div>
+
+        <div
+          v-else-if="fileThumbnailSrc"
+          class="quick-view__image-stage"
+        >
+          <img
+            :key="`${currentFilePath}-thumbnail`"
+            :src="fileThumbnailSrc"
+            :alt="fileName"
+            class="quick-view__image"
+            draggable="false"
+          >
+        </div>
+
+        <Loader2Icon
+          v-else-if="isFileThumbnailLoading"
+          :size="48"
+          class="quick-view__loading-icon"
+        />
 
         <div
           v-else

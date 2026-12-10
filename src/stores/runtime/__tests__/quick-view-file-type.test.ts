@@ -27,7 +27,7 @@ vi.mock('@/localization', () => ({
 const {
   detectFileType,
   determineFileType,
-  quickViewSupportedPathsFromVisibleEntries,
+  quickViewPathsFromVisibleEntries,
 } = await import('@/stores/runtime/quick-view');
 
 describe('quick view file type for unknown extensions', () => {
@@ -58,34 +58,23 @@ describe('quick view file type for unknown extensions', () => {
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it('adds files with the same unknown extension as the opened file to the siblings, without reading them', () => {
+  it('lists every file as a sibling, without reading any of them', () => {
     const entries = [
       {
         path: 'C:/cnc/a.TUI',
         is_file: true,
       },
       {
-        path: 'C:/cnc/b.tui',
+        path: 'C:/cnc/b.SLDPRT',
         is_file: true,
       },
       {
-        path: 'C:/cnc/c.exe',
-        is_file: true,
-      },
-      {
-        path: 'C:/cnc/d.txt',
-        is_file: true,
-      },
-      {
-        path: 'C:/cnc/sub.TUI',
+        path: 'C:/cnc/sub',
         is_file: false,
       },
     ];
 
-    expect(quickViewSupportedPathsFromVisibleEntries(entries, 'C:/cnc/a.TUI'))
-      .toEqual(['C:/cnc/a.TUI', 'C:/cnc/b.tui', 'C:/cnc/d.txt']);
-    expect(quickViewSupportedPathsFromVisibleEntries(entries, 'C:/cnc/d.txt'))
-      .toEqual(['C:/cnc/d.txt']);
+    expect(quickViewPathsFromVisibleEntries(entries)).toEqual(['C:/cnc/a.TUI', 'C:/cnc/b.SLDPRT']);
     expect(invokeMock).not.toHaveBeenCalled();
   });
 });

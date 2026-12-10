@@ -69,26 +69,16 @@ export function getFileName(path: string): string {
 
 const sniffedTextFiles = reactive(new Map<string, boolean>());
 
-function determineFileTypeByExtension(path: string): QuickViewFileType {
+export function determineFileType(path: string): QuickViewFileType {
   const extension = getFileExtension(path);
 
   if (QUICK_VIEW_IMAGE_EXTENSIONS.includes(extension)) return 'image';
   if (QUICK_VIEW_VIDEO_EXTENSIONS.includes(extension)) return 'video';
   if (AUDIO_EXTENSIONS.includes(extension)) return 'audio';
   if (PDF_EXTENSIONS.includes(extension)) return 'pdf';
-  if (TEXT_EXTENSIONS.includes(extension)) return 'text';
+  if (TEXT_EXTENSIONS.includes(extension) || sniffedTextFiles.get(path)) return 'text';
 
   return 'unsupported';
-}
-
-export function determineFileType(path: string): QuickViewFileType {
-  const type = determineFileTypeByExtension(path);
-
-  if (type === 'unsupported' && sniffedTextFiles.get(path)) {
-    return 'text';
-  }
-
-  return type;
 }
 
 /** Like determineFileType, but reads the start of a file with an unknown extension to find plain text. */
@@ -109,36 +99,13 @@ export async function detectFileType(path: string): Promise<QuickViewFileType> {
   return determineFileType(path);
 }
 
-export function isQuickViewSupported(path: string): boolean {
-  return determineFileType(path) !== 'unsupported';
-}
-
-function isQuickViewSibling(path: string, targetPath?: string): boolean {
-  if (isQuickViewSupported(path)) {
-    return true;
-  }
-
-  return targetPath !== undefined
-    && determineFileTypeByExtension(targetPath) === 'unsupported'
-    && getFileExtension(path) === getFileExtension(targetPath);
-}
-
-export function quickViewSupportedPathsFromVisibleEntries(
+export function quickViewPathsFromVisibleEntries(
   entries: readonly {
     path: string;
     is_file: boolean;
   }[],
-  targetPath?: string,
 ): string[] {
-  const paths: string[] = [];
-
-  for (const entry of entries) {
-    if (entry.is_file && isQuickViewSibling(entry.path, targetPath)) {
-      paths.push(entry.path);
-    }
-  }
-
-  return paths;
+  return entries.filter(entry => entry.is_file).map(entry => entry.path);
 }
 
 export async function fetchQuickViewSiblingPathsFromDisk(filePath: string): Promise<string[]> {
@@ -155,7 +122,7 @@ export async function fetchQuickViewSiblingPathsFromDisk(filePath: string): Prom
   try {
     const contents = await invoke<DirContents>('read_dir', { path: parentDir });
     const paths = contents.entries
-      .filter(entry => entry.is_file && isQuickViewSibling(entry.path, filePath))
+      .filter(entry => entry.is_file)
       .map(entry => entry.path)
       .sort((pathA, pathB) =>
         getFileName(pathA).localeCompare(getFileName(pathB), undefined, { sensitivity: 'base' }),
@@ -243,19 +210,11 @@ export const useQuickViewStore = defineStore('quickView', () => {
     return findAuxiliaryWindow('print-view');
   }
 
-  function showUnsupportedFileToast(
-    fileName: string,
-    context: 'quickView' | 'printView',
-  ): void {
-    const { t } = i18n.global;
-    const titleTranslationKey = context === 'printView'
-      ? 'notifications.printViewFileIsNotSupported'
-      : 'notifications.quickViewFileIsNotSupported';
-
+  function showUnsupportedPrintFileToast(fileName: string): void {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
-          title: t(titleTranslationKey),
+          title: i18n.global.t('notifications.printViewFileIsNotSupported'),
           description: fileName,
         },
       },
@@ -267,13 +226,6 @@ export const useQuickViewStore = defineStore('quickView', () => {
     path: string,
     siblingPaths?: string[] | null,
   ): Promise<boolean> {
-    const type = await detectFileType(path);
-
-    if (type === 'unsupported') {
-      showUnsupportedFileToast(getFileName(path), 'quickView');
-      return false;
-    }
-
     const opened = await runAuxiliaryWindowTask('quick-view', async ({ window: quickWindow, isCurrent }) => {
       return runAuxiliaryWindowSteps(isCurrent, [
         () => quickWindow.setTitle(`Vela | Quick View - ${getFileName(path)}`),
@@ -301,7 +253,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
     const type = determineFileType(path);
 
     if (type === 'unsupported' || type === 'audio' || isRawImageExtension(getFileExtension(path))) {
-      showUnsupportedFileToast(getFileName(path), 'printView');
+      showUnsupportedPrintFileToast(getFileName(path));
       return false;
     }
 

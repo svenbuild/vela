@@ -847,7 +847,6 @@
     "updateDownloaded": "Mise à jour téléchargée",
     "installerSavedAs": "Enregistré sous : {name}",
     "portableUpdateSavedNextToApp": "Enregistré dans le dossier de l'application. Fermez l'application et remplacez-la par la nouvelle version. Votre dossier de données est conservé.",
-    "quickViewFileIsNotSupported": "Vue rapide: le fichier n'est pas pris en charge",
     "printViewFileIsNotSupported": "Impression : fichier non pris en charge",
     "removedFromFavorites": "0 élément retiré des favoris | 1 élément retiré des favoris | {n} éléments retirés des favoris | {n} éléments retirés des favoris",
     "addedToFavorites": "0 élément ajouté aux favoris | 1 élément ajouté aux favoris | {n} éléments ajoutés aux favoris | {n} éléments ajoutés aux favoris",

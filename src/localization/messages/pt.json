@@ -846,7 +846,6 @@
     "updateDownloaded": "Atualização baixada",
     "installerSavedAs": "Salvo como: {name}",
     "portableUpdateSavedNextToApp": "Salvo na pasta do aplicativo. Feche o aplicativo e substitua-o pela nova versão. Sua pasta de dados é mantida.",
-    "quickViewFileIsNotSupported": "QuickView: Arquivo não suportado",
     "printViewFileIsNotSupported": "Imprimir: arquivo não compatível",
     "trashedNItems": "0 itens movidos para a lixeira | 1 item movido para a lixeira | {n} itens movidos para a lixeira | {n} itens movidos para a lixeira",
     "removedFromFavorites": "0 itens removidos dos favoritos | 1 item removido dos favoritos | {n} itens removidos dos favoritos | {n} itens removidos dos favoritos",
