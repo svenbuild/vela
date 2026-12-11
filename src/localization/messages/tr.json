@@ -531,7 +531,9 @@
         "enableBoxSelection": "Kutu seçimini etkinleştir",
         "enableBoxSelectionDescription": "Boş alanda sürükleyerek bir seçim kutusuyla birden fazla öğe seçin. Seçime eklemek için Ctrl veya Shift'i basılı tutun; tersine çevirmek için Alt.",
         "increaseFileViewGaps": "Dosya görünümü boşluklarını artır",
-        "increaseFileViewGapsDescription": "Liste düzeninde yan dolgu ekler ve ızgara düzenindeki boşlukları artırarak hedeflemeyi kolaylaştırır."
+        "increaseFileViewGapsDescription": "Liste düzeninde yan dolgu ekler ve ızgara düzenindeki boşlukları artırarak hedeflemeyi kolaylaştırır.",
+        "officePreviews": "Office önizlemeleri",
+        "officePreviewsDescription": "Önizleme resmi kaydetmeyen Word, Excel ve PowerPoint dosyalarının 1. sayfasını, yüklü Microsoft Office ile çizerek gösterir. Her dosyanın ilk önizlemesi biraz sürer."
       },
       "typeahead": {
         "title": "Yazarken bul",
@@ -959,7 +961,7 @@
     "autostart": "otomatik başlatma, başlangıç, oturum açma, sistem, açılış",
     "infoPanelPreview": "bilgi, panel, önizleme, görüntü, küçük resim, bellek, orijinal, tam boyut, hızlı görünüm, video, sessiz, otomatik oynatma",
     "performance": "performans, bellek, hızlı görünüm, yazdır, pencere, başlatma, ön yükleme",
-    "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu",
+    "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu, office, word, excel, powerpoint, önizleme",
     "typeahead": "yazarken bul, atla, filtrele, klavye, gecikme, duraklama, boşluk, hızlı görünüm",
     "defaultTerminal": "terminal, konsol, kabuk, komut, varsayılan, terminalde aç",
     "tabsWorkspaces": "sekmeler, çalışma alanları, kapat, son sekme, varsayılan sekme",

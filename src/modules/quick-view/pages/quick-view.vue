@@ -92,7 +92,7 @@ const {
 const stripThumbnails = useImageThumbnails();
 const stripDirEntryByPath = ref<Record<string, DirEntry>>({});
 // Files without a viewer show their system thumbnail; own queue so strip thumbnails never delay it.
-const fileThumbnails = useImageThumbnails();
+const fileThumbnails = useImageThumbnails({ first: true });
 let stripEntryLoadToken = 0;
 let stripThumbnailParentKey: string | null = null;
 let stripVirtualThumbRangePrevious: {

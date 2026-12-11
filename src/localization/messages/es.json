@@ -536,7 +536,9 @@
         "enableBoxSelection": "Activar selección con cuadro",
         "enableBoxSelectionDescription": "Arrastre en un espacio vacío para seleccionar varios elementos con un cuadro de selección. Mantenga Ctrl o Mayús para añadir a la selección; Alt para invertir.",
         "increaseFileViewGaps": "Aumentar espacios en la vista de archivos",
-        "increaseFileViewGapsDescription": "Añade relleno lateral en la vista de lista y aumenta los espacios en la vista de cuadrícula para facilitar la selección."
+        "increaseFileViewGapsDescription": "Añade relleno lateral en la vista de lista y aumenta los espacios en la vista de cuadrícula para facilitar la selección.",
+        "officePreviews": "Vistas previas de Office",
+        "officePreviewsDescription": "Muestra la página 1 de los archivos de Word, Excel y PowerPoint que no guardan una imagen de vista previa, dibujada por el Microsoft Office instalado. La primera vista previa de cada archivo tarda un momento."
       },
       "typeahead": {
         "title": "Búsqueda al escribir",
@@ -962,7 +964,7 @@
     "autostart": "inicio automático, arranque, inicio de sesión, sistema, arranque del sistema",
     "infoPanelPreview": "info, panel, vista previa, imagen, miniatura, memoria, original, tamaño completo, vista rápida, video, silenciar, reproducción automática",
     "performance": "rendimiento, memoria, vista rápida, imprimir, ventana, inicio, precarga",
-    "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno",
+    "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno, office, word, excel, powerpoint, vista previa",
     "typeahead": "escribir, saltar, filtrar, teclado, retraso, pausa, espacio, vista rápida",
     "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal",
     "colors": "color, colores, paleta, acento, fondo",

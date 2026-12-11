@@ -564,7 +564,9 @@
         "enableBoxSelection": "Omogoči izbiro s kvadratom",
         "enableBoxSelectionDescription": "Povlecite po praznem prostoru, da izberete več elementov s kvadratom izbire. Za dodajanje k izbiri držite Ctrl ali Shift; za obrat izbiro Alt.",
         "increaseFileViewGaps": "Povečaj razmike v pogledu datotek",
-        "increaseFileViewGapsDescription": "Doda stranski odmik v seznamu in poveča razmike v mreži za lažje ciljanje."
+        "increaseFileViewGapsDescription": "Doda stranski odmik v seznamu in poveča razmike v mreži za lažje ciljanje.",
+        "officePreviews": "Predogledi Office",
+        "officePreviewsDescription": "Prikaže 1. stran datotek Word, Excel in PowerPoint, ki nimajo shranjene slike predogleda, kot jo nariše nameščeni Microsoft Office. Prvi predogled vsake datoteke traja trenutek."
       },
       "typeahead": {
         "title": "Iskanje med tipkanjem",
@@ -992,7 +994,7 @@
     "autostart": "autostart, zagon, sistem, prijava, zagon ob zagonu",
     "infoPanelPreview": "informacije, plošča, predogled, slika, sličica, pomnilnik, izvirnik, polna velikost, hitri pregled, video, utišaj, samodejno predvajanje",
     "performance": "zmogljivost, pomnilnik, hitri pregled, tiskanje, okno, zagon, prednalaganje",
-    "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik",
+    "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik, office, word, excel, powerpoint, predogled",
     "typeahead": "tipkanje, skok, filter, tipkovnica, zamik, premor, preslednica, hitri ogled",
     "defaultTerminal": "terminal, konzola, lupina, ukaz, privzeti, odpri v terminalu",
     "tabsWorkspaces": "zavihki, delovni prostori, zapri, zadnji zavihek, privzet zavihek",

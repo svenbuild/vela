@@ -536,7 +536,9 @@
         "enableBoxSelection": "Markierungsrahmen-Auswahl aktivieren",
         "enableBoxSelectionDescription": "Ziehen Sie auf leerem Bereich, um mehrere Elemente mit einem Auswahlrahmen auszuwählen. Halten Sie Strg oder Umschalttaste gedrückt, um zur Auswahl hinzuzufügen; Alt zum Invertieren.",
         "increaseFileViewGaps": "Abstände in der Dateiansicht vergrößern",
-        "increaseFileViewGapsDescription": "Fügt Seitenabstände in der Listenansicht hinzu und vergrößert die Abstände in der Rasteransicht für einfachere Auswahl."
+        "increaseFileViewGapsDescription": "Fügt Seitenabstände in der Listenansicht hinzu und vergrößert die Abstände in der Rasteransicht für einfachere Auswahl.",
+        "officePreviews": "Office-Vorschauen",
+        "officePreviewsDescription": "Zeigt Seite 1 von Word-, Excel- und PowerPoint-Dateien ohne gespeichertes Vorschaubild, gezeichnet vom installierten Microsoft Office. Die erste Vorschau jeder Datei dauert einen Moment."
       },
       "typeahead": {
         "title": "Typeahead",
@@ -962,7 +964,7 @@
     "autostart": "Autostart, Start, Systemstart, Boot, Anmeldung, Login, System",
     "infoPanelPreview": "Info, Bereich, Vorschau, Bild, Miniatur, Speicher, Original, Vollansicht, Schnellansicht, Video, Stumm, Autoplay",
     "performance": "Leistung, Speicher, Schnellansicht, Drucken, Fenster, Start, Vorladen",
-    "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung",
+    "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung, office, word, excel, powerpoint, vorschau",
     "typeahead": "typeahead, tippen, springen, filtern, tastatur, pause, verzögerung, leertaste, quick view",
     "defaultTerminal": "terminal, konsole, shell, befehl, eingabeaufforderung, standard, im terminal öffnen",
     "colors": "Farbe, Palette, Akzent, Hintergrund, colour",

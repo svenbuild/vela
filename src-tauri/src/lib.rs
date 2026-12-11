@@ -63,6 +63,8 @@ mod windows_installation;
 #[cfg(windows)]
 mod windows_notifications;
 #[cfg(windows)]
+mod windows_office_preview;
+#[cfg(windows)]
 mod windows_pdf_thumbnail;
 #[cfg(windows)]
 mod windows_print_view_webview;
@@ -593,6 +595,7 @@ pub fn run() {
             folder_search::set_folder_search_paused,
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
+            image_thumbnails::warm_up_office_previews,
             image_thumbnails::generate_raw_image_view,
             image_thumbnails::get_cached_video_thumbnail,
             media_registry::prepare_video_decoding,
@@ -723,6 +726,8 @@ pub fn run() {
                 archive::browse::end_session();
                 #[cfg(windows)]
                 windows_notifications::stop();
+                #[cfg(windows)]
+                windows_office_preview::shutdown();
             }
         });
 }

@@ -41,6 +41,7 @@ import { useFileBrowserExternalDrop } from './use-file-browser-external-drop';
 import { useFileBrowserVirtualLayout } from './use-file-browser-virtual-layout';
 import { useFileBrowserBoxSelection } from './use-file-browser-box-selection';
 import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
+import { warmUpOfficePreviews } from './use-image-thumbnails';
 import { useVideoThumbnails } from './use-video-thumbnails';
 import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
 import { findNearestRectIndex } from '../utils/nearest-rect';
@@ -676,6 +677,15 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   watch(dataSource.currentPath, () => {
     imageThumbnails.clearThumbnails();
     videoThumbnails.clearThumbnails();
+  });
+
+  // Once per folder, not on every refresh.
+  let warmedUpPath: string | undefined;
+  watch(dataSource.dirContents, (contents) => {
+    if (contents && contents.path !== warmedUpPath) {
+      warmedUpPath = contents.path;
+      warmUpOfficePreviews(contents.entries);
+    }
   });
 
   return {

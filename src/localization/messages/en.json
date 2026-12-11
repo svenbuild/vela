@@ -574,7 +574,9 @@
         "enableBoxSelection": "Enable box selection",
         "enableBoxSelectionDescription": "Drag on empty space to select multiple items with a selection box. Hold Ctrl or Shift to add to the selection; hold Alt to invert.",
         "increaseFileViewGaps": "Increase file view gaps",
-        "increaseFileViewGapsDescription": "Adds side padding in list layout and increases gaps in grid layout for easier targeting."
+        "increaseFileViewGapsDescription": "Adds side padding in list layout and increases gaps in grid layout for easier targeting.",
+        "officePreviews": "Office previews",
+        "officePreviewsDescription": "Shows page 1 of Word, Excel and PowerPoint files that store no preview picture, drawn by the installed Microsoft Office. The first preview of each file takes a moment."
       },
       "typeahead": {
         "title": "Typeahead",
@@ -1000,7 +1002,7 @@
     "whatsNew": "what's new, changelog, release notes, version, update, news",
     "autostart": "autostart, startup, boot, login, launch, system, wake",
     "performance": "performance, memory, quick view, print, window, launch, preload",
-    "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing",
+    "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing, office, word, excel, powerpoint, preview",
     "typeahead": "typeahead, type to jump, type to filter, find as you type, keyboard, delay, pause, space, quick view",
     "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
     "colors": "colour, color, palette, accent, background",

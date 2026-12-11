@@ -33,6 +33,7 @@ vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
     userSettings: {
       clipboard: clipboardSettingsMock,
+      navigator: { officePreviews: false },
     },
   }),
 }));

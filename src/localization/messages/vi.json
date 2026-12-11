@@ -531,7 +531,9 @@
         "enableBoxSelection": "Bật chọn bằng khung kéo",
         "enableBoxSelectionDescription": "Kéo trên vùng trống để chọn nhiều mục bằng khung chọn. Giữ Ctrl hoặc Shift để thêm vào vùng chọn; giữ Alt để đảo ngược.",
         "increaseFileViewGaps": "Tăng khoảng cách trong chế độ xem tệp",
-        "increaseFileViewGapsDescription": "Thêm khoảng đệm hai bên trong chế độ danh sách và tăng khoảng cách trong chế độ lưới để dễ chọn hơn."
+        "increaseFileViewGapsDescription": "Thêm khoảng đệm hai bên trong chế độ danh sách và tăng khoảng cách trong chế độ lưới để dễ chọn hơn.",
+        "officePreviews": "Xem trước Office",
+        "officePreviewsDescription": "Hiển thị trang 1 của tệp Word, Excel và PowerPoint không lưu ảnh xem trước, do Microsoft Office đã cài đặt vẽ. Lần xem trước đầu tiên của mỗi tệp mất một chút thời gian."
       },
       "typeahead": {
         "title": "Tìm khi gõ",
@@ -959,7 +961,7 @@
     "autostart": "khởi động tự động, khởi động, đăng nhập, hệ thống, boot",
     "infoPanelPreview": "thông tin, bảng, xem trước, hình ảnh, hình thu nhỏ, bộ nhớ, bản gốc, kích thước đầy đủ, xem nhanh, video, tắt tiếng, tự động phát",
     "performance": "hiệu năng, bộ nhớ, xem nhanh, in, cửa sổ, khởi chạy, tải trước",
-    "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm",
+    "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm, office, word, excel, powerpoint, xem trước",
     "typeahead": "gõ, chuyển đến, lọc, bàn phím, độ trễ, khoảng dừng, phím cách, xem nhanh",
     "defaultTerminal": "terminal, console, shell, lệnh, mặc định, mở trong terminal",
     "tabsWorkspaces": "tab, không gian làm việc, đóng, tab cuối, tab mặc định",

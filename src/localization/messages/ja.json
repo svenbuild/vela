@@ -531,7 +531,9 @@
         "enableBoxSelection": "ボックス選択を有効にする",
         "enableBoxSelectionDescription": "空白部分をドラッグして、選択ボックスで複数の項目を選択します。Ctrl または Shift を押しながらで追加、Alt を押しながらで反転します。",
         "increaseFileViewGaps": "ファイルビューの間隔を広げる",
-        "increaseFileViewGapsDescription": "リスト表示の左右余白を追加し、グリッド表示の間隔を広げて選択しやすくします。"
+        "increaseFileViewGapsDescription": "リスト表示の左右余白を追加し、グリッド表示の間隔を広げて選択しやすくします。",
+        "officePreviews": "Office のプレビュー",
+        "officePreviewsDescription": "プレビュー画像を保存していない Word、Excel、PowerPoint ファイルの 1 ページ目を、インストール済みの Microsoft Office で描画して表示します。各ファイルの最初のプレビューには少し時間がかかります。"
       },
       "typeahead": {
         "title": "タイプアヘッド",
@@ -959,7 +961,7 @@
     "autostart": "自動起動, スタートアップ, ログイン, システム, 起動",
     "infoPanelPreview": "情報、パネル、プレビュー、画像、サムネイル、メモリ、オリジナル、フルサイズ、クイックビュー、動画、ミュート、自動再生",
     "performance": "パフォーマンス、メモリ、クイックビュー、印刷、ウィンドウ、起動、プリロード",
-    "fileView": "ファイルビュー, ボックス選択, ドラッグ選択, リスト, グリッド, 間隔, 余白",
+    "fileView": "ファイルビュー, ボックス選択, ドラッグ選択, リスト, グリッド, 間隔, 余白, office, word, excel, powerpoint, プレビュー",
     "typeahead": "タイプアヘッド, ジャンプ, フィルター, キーボード, 遅延, 間隔, スペース, クイックビュー",
     "defaultTerminal": "ターミナル, コンソール, シェル, コマンド, 既定, ターミナルで開く",
     "tabsWorkspaces": "タブ, ワークスペース, 閉じる, 最後のタブ, デフォルトタブ",

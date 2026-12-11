@@ -438,6 +438,7 @@ describe('user settings infusion blend settings', () => {
 
     expect(lazyStoreSetMock).toHaveBeenCalledWith(USER_SETTINGS_SCHEMA_VERSION_KEY, USER_SETTINGS_SCHEMA_VERSION);
     expect(userSettingsStore.userSettings.navigator.enableBoxSelection).toBe(true);
+    expect(userSettingsStore.userSettings.navigator.officePreviews).toBe(true);
   });
 
   it('loads old settings without blend target and fill color unchanged', async () => {

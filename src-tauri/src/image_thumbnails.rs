@@ -65,6 +65,96 @@ fn normalize_thumbnail_max_dimension(max_dimension: Option<u32>) -> u32 {
     }
 }
 
+/// Page 1 of an Office file: drawn earlier, also with Office previews off, or drawn now by
+/// Office. `None` when Office does not draw this file.
+#[cfg(windows)]
+fn office_page(
+    source_path: &Path,
+    page_path: &Path,
+    version: (u64, u64),
+    office_previews: OfficePreviews,
+    online_only: bool,
+) -> Result<Option<DynamicImage>, String> {
+    use crate::windows_office_preview::{app_for, can_render, render_first_page};
+
+    if app_for(source_path).is_none() {
+        return Ok(None);
+    }
+    if let Ok(page) = image::open(page_path) {
+        return Ok(Some(page));
+    }
+    if !office_previews.enabled || online_only || !can_render(source_path) {
+        return Ok(None);
+    }
+    let dimension = office_page_dimension();
+    // `None`: another request drew the page while this one waited.
+    let page = match render_first_page(
+        source_path,
+        dimension,
+        version,
+        office_previews.first,
+        page_path,
+    )? {
+        Some(page) => {
+            if !crate::windows_office_preview::is_same_version(source_path, version) {
+                return Err("The file changed".to_string());
+            }
+            store_cached_file(page_path, |temporary_path| {
+                write_image_thumbnail(&page, temporary_path)
+            })?;
+            page
+        }
+        None => image::open(page_path)
+            .map_err(|error| format!("Failed to read the Office preview: {error}"))?,
+    };
+    Ok(Some(page))
+}
+
+/// Preview sizes asked for Office files in this session.
+#[cfg(windows)]
+static OFFICE_SIZES: Lazy<Mutex<std::collections::BTreeSet<u32>>> =
+    Lazy::new(|| Mutex::new(std::collections::BTreeSet::from([office_page_dimension()])));
+
+/// The largest preview of the same Office file version that is cached in a smaller size
+/// asked for in this session.
+#[cfg(windows)]
+fn smaller_cached(
+    cache_dir: &Path,
+    path: &str,
+    modified_time: u64,
+    size: u64,
+    max_dimension: u32,
+) -> Option<String> {
+    let sizes: Vec<u32> = match OFFICE_SIZES.lock() {
+        Ok(sizes) => sizes.range(..max_dimension).copied().collect(),
+        Err(_) => return None,
+    };
+    sizes
+        .into_iter()
+        .rev()
+        .map(|dimension| thumbnail_cache_path(cache_dir, path, modified_time, size, dimension))
+        .find(|candidate| candidate.exists())
+        .map(|candidate| candidate.to_string_lossy().to_string())
+}
+
+/// Office draws a file version once, at the largest size the thumbnail command accepts, and
+/// that picture stays in the cache; smaller previews are scaled from it.
+#[cfg(windows)]
+fn office_page_dimension() -> u32 {
+    normalize_thumbnail_max_dimension(Some(u32::MAX))
+}
+
+#[cfg(windows)]
+fn office_page_path(cache_dir: &Path, path: &str, modified_time: u64, size: u64) -> PathBuf {
+    thumbnail_cache_path(
+        cache_dir,
+        path,
+        modified_time,
+        size,
+        office_page_dimension(),
+    )
+}
+
 fn hash_to_hex(bytes: &[u8]) -> String {
     bytes
         .iter()
@@ -652,7 +742,10 @@ fn is_pdf_path(path: &Path) -> bool {
 
 #[cfg(windows)]
 fn system_has_thumbnailer(source_path: &Path) -> bool {
-    is_pdf_path(source_path) || crate::windows_shell_thumbnail::has_handler(source_path)
+    // Office files pass even with Office previews off, so that cached previews still show.
+    is_pdf_path(source_path)
+        || crate::windows_shell_thumbnail::has_handler(source_path)
+        || crate::windows_office_preview::app_for(source_path).is_some()
 }
 
 /// Page 1 of a PDF, rendered by Windows. Linux asks the system thumbnailers instead.
@@ -729,6 +822,15 @@ fn generate_raw_image_view_file(cache_dir: PathBuf, path: String) -> Result<Stri
     })
 }
 
+/// What Office may do for a thumbnail request. Windows only.
+#[derive(Clone, Copy, Default)]
+pub struct OfficePreviews {
+    /// The setting "Office previews".
+    pub enabled: bool,
+    /// The details pane waits for this preview: it goes ahead of the other Office files.
+    pub first: bool,
+}
+
 fn generate_image_thumbnail_file(
     cache_dir: PathBuf,
     shared_root: Option<PathBuf>,
@@ -736,6 +838,7 @@ fn generate_image_thumbnail_file(
     modified_time: u64,
     size: u64,
     max_dimension: u32,
+    office_previews: OfficePreviews,
 ) -> Result<String, String> {
     let source_path = Path::new(&path);
 
@@ -805,10 +908,23 @@ fn generate_image_thumbnail_file(
 
     let thumbnail_path =
         thumbnail_cache_path(&cache_dir, &path, modified_time, size, max_dimension);
+    #[cfg(windows)]
+    if crate::windows_office_preview::app_for(source_path).is_some() {
+        if let Ok(mut sizes) = OFFICE_SIZES.lock() {
+            sizes.insert(max_dimension);
+        }
+    }
 
     if let Some(cached_path) = find_cached_file(&cache_dir, &thumbnail_path)? {
         return Ok(cached_path);
     }
+
+    // OneDrive and other cloud files that are online only: reading them here would download
+    // the whole file, while the shell gives the provider's thumbnail.
+    #[cfg(windows)]
+    let online_only = is_online_only(&source_metadata);
+    #[cfg(not(windows))]
+    let _ = office_previews;
 
     // Videos, PDFs, CAD files Vela cannot draw and other files: an installed thumbnailer
     // may know them.
@@ -824,20 +940,56 @@ fn generate_image_thumbnail_file(
             .map_err(|_| error);
         }
         #[cfg(windows)]
-        if crate::windows_shell_thumbnail::has_handler(source_path) {
-            let picture = crate::windows_shell_thumbnail::thumbnail(source_path, decode_dimension)
-                .map_err(|_| error)?;
-            return store_cached_file(&thumbnail_path, |temporary_path| {
-                write_image_thumbnail(&fit_within(picture, decode_dimension), temporary_path)
-            });
+        {
+            let store = |picture: DynamicImage| {
+                store_cached_file(&thumbnail_path, |temporary_path| {
+                    write_image_thumbnail(&fit_within(picture, decode_dimension), temporary_path)
+                })
+            };
+            // The Office handler only shows a stored picture; without one it fails slowly.
+            let office_package_without_picture = !online_only
+                && crate::windows_office_preview::app_for(source_path).is_some()
+                && stored_picture(source_path) == Some(false);
+            if !office_package_without_picture
+                && crate::windows_shell_thumbnail::has_handler(source_path)
+            {
+                if let Ok(picture) =
+                    crate::windows_shell_thumbnail::thumbnail(source_path, decode_dimension)
+                {
+                    return store(picture);
+                }
+            }
+            // Word and Excel save no picture by default: the installed Office draws page 1.
+            let page_path = office_page_path(&cache_dir, &path, modified_time, size);
+            let version = (modified_time, size);
+            match office_page(
+                source_path,
+                &page_path,
+                version,
+                office_previews,
+                online_only,
+            ) {
+                Ok(Some(_)) if page_path == thumbnail_path => {
+                    return Ok(page_path.to_string_lossy().to_string())
+                }
+                Ok(Some(page)) => return store(page),
+                Ok(None) => {}
+                Err(office_error) => log::info!("Office preview: {office_error}"),
+            }
+            // A large Office preview that failed: the largest smaller one of the same version.
+            if crate::windows_office_preview::app_for(source_path).is_some() {
+                if let Some(smaller) =
+                    smaller_cached(&cache_dir, &path, modified_time, size, max_dimension)
+                {
+                    return Ok(smaller);
+                }
+            }
         }
         Err(error)
     };
 
-    // OneDrive and other cloud files that are online only: reading them here would download
-    // the whole file, while the shell gives the provider's thumbnail.
     #[cfg(windows)]
-    if is_online_only(&source_metadata) {
+    if online_only {
         return from_system("The file is online only".to_string());
     }
 
@@ -910,6 +1062,8 @@ pub async fn generate_image_thumbnail(
     modified_time: u64,
     size: u64,
     max_dimension: Option<u32>,
+    office_previews: Option<bool>,
+    first: Option<bool>,
 ) -> Result<String, String> {
     let cache_dir = thumbnail_cache_dir(&app)?;
     let max_dimension = normalize_thumbnail_max_dimension(max_dimension);
@@ -922,10 +1076,83 @@ pub async fn generate_image_thumbnail(
             modified_time,
             size,
             max_dimension,
+            OfficePreviews {
+                enabled: office_previews.unwrap_or(false),
+                first: first.unwrap_or(false),
+            },
         )
     })
     .await
     .map_err(|error| format!("Failed to generate image thumbnail: {error}"))?
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfficeFile {
+    path: String,
+    modified_time: u64,
+    size: u64,
+}
+
+/// Starts Office in the background when a folder lists Office files that only Office can
+/// draw, so that their first preview does not wait for Office to start. Windows only.
+#[tauri::command]
+pub async fn warm_up_office_previews(
+    app: tauri::AppHandle,
+    files: Vec<OfficeFile>,
+) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let cache_dir = thumbnail_cache_dir(&app)?;
+        tauri::async_runtime::spawn_blocking(move || warm_up_office(&cache_dir, &files))
+            .await
+            .map_err(|error| format!("Failed to start Office: {error}"))?;
+    }
+    #[cfg(not(windows))]
+    let _ = (app, files);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn warm_up_office(cache_dir: &Path, files: &[OfficeFile]) {
+    use crate::windows_office_preview::{app_for, warm_up, worth_starting};
+
+    // Files only Office can draw, at most two per app: Word draws two at once.
+    let mut waiting = Vec::new();
+    for file in files {
+        let path = Path::new(&file.path);
+        let Some(office) =
+            app_for(path).filter(|office| waiting.iter().filter(|&w| w == office).count() < 2)
+        else {
+            continue;
+        };
+        let page_path = office_page_path(cache_dir, &file.path, file.modified_time, file.size);
+        let version = (file.modified_time, file.size);
+        let local = fs::metadata(path).is_ok_and(|metadata| !is_online_only(&metadata));
+        if local && worth_starting(path, version, &page_path) && stored_picture(path) != Some(true)
+        {
+            waiting.push(office);
+        }
+    }
+    let mut started = Vec::new();
+    for &office in &waiting {
+        if !started.contains(&office) {
+            warm_up(office, waiting.iter().filter(|&&w| w == office).count());
+            started.push(office);
+        }
+    }
+}
+
+/// Whether an Office Open XML or OpenDocument file carries its own preview picture, which the
+/// shell shows without Office. `None` for other files.
+#[cfg(windows)]
+fn stored_picture(path: &Path) -> Option<bool> {
+    let archive = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
+    let found = archive
+        .file_names()
+        .flatten()
+        .any(|name| name.starts_with("docProps/thumbnail") || name.starts_with("Thumbnails/"));
+    Some(found)
 }
 
 #[tauri::command]
@@ -983,7 +1210,6 @@ pub async fn cache_video_thumbnail(
 
 #[cfg(test)]
 mod tests {
-    use super::generate_raw_image_view_file;
     use super::{
         enforce_thumbnail_cache_limits, generate_image_thumbnail_file,
         normalize_thumbnail_max_dimension, path_is_same_or_descendant, thumbnail_cache_key,
@@ -992,6 +1218,9 @@ mod tests {
         MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
         MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_LARGEST_DIMENSION, THUMBNAIL_MAX_DIMENSION,
     };
+    use super::{generate_raw_image_view_file, OfficePreviews};
+    #[cfg(windows)]
+    use super::{office_page_path, thumbnail_cache_path, warm_up_office, OfficeFile, OFFICE_SIZES};
     use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
     use std::fs;
     use std::fs::File;
@@ -1013,6 +1242,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            OfficePreviews::default(),
         )
         .unwrap();
 
@@ -1033,6 +1263,7 @@ mod tests {
             100,
             10,
             THUMBNAIL_MAX_DIMENSION,
+            OfficePreviews::default(),
         )
         .unwrap_err();
 
@@ -1090,6 +1321,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             256,
+            OfficePreviews::default(),
         )
         .unwrap();
         let thumbnail = image::open(&result).unwrap().to_rgb8();
@@ -1220,6 +1452,7 @@ mod tests {
             100,
             11,
             384,
+            OfficePreviews::default(),
         )
         .unwrap();
 
@@ -1243,6 +1476,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            OfficePreviews::default(),
         )
         .unwrap();
 
@@ -1267,6 +1501,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            OfficePreviews::default(),
         )
         .unwrap();
 
@@ -1295,6 +1530,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            OfficePreviews::default(),
         )
         .unwrap();
 
@@ -1323,6 +1559,7 @@ mod tests {
             100,
             source_path.metadata().unwrap().len(),
             THUMBNAIL_MAX_DIMENSION,
+            OfficePreviews::default(),
         )
         .unwrap();
 
@@ -1393,6 +1630,7 @@ mod tests {
                 100,
                 path.metadata().unwrap().len(),
                 384,
+                OfficePreviews::default(),
             )
         };
 
@@ -1410,5 +1648,116 @@ mod tests {
         let text_path = temp_dir.path().join("notes.unknown-type");
         fs::write(&text_path, b"plain text").unwrap();
         assert!(generate(&text_path).is_err());
+    }
+
+    /// Office previews switched off: a page Office drew earlier still serves new sizes.
+    #[cfg(windows)]
+    #[test]
+    fn a_drawn_office_page_serves_new_sizes_with_office_previews_off() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let cache_dir = temp_dir.path().join("cache");
+        fs::create_dir_all(&cache_dir).unwrap();
+        let source = temp_dir.path().join("Bericht.docx");
+        fs::write(&source, b"not a document").unwrap();
+        let path = source.to_string_lossy().to_string();
+        let page = office_page_path(&cache_dir, &path, 1, 14);
+        image::RgbImage::new(271, THUMBNAIL_MAX_DIMENSION)
+            .save(&page)
+            .unwrap();
+
+        let thumbnail = generate_image_thumbnail_file(
+            cache_dir,
+            None,
+            path,
+            1,
+            14,
+            128,
+            OfficePreviews::default(),
+        )
+        .unwrap();
+
+        assert_ne!(Path::new(&thumbnail), page);
+        let (width, height) = image::image_dimensions(&thumbnail).unwrap();
+        assert_eq!(width.max(height), 128);
+    }
+
+    /// A large preview that fails shows the largest smaller one of the same file version.
+    #[cfg(windows)]
+    #[test]
+    fn a_failed_large_preview_falls_back_to_a_smaller_one() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let cache_dir = temp_dir.path().join("cache");
+        fs::create_dir_all(&cache_dir).unwrap();
+        let source = temp_dir.path().join("Bericht.docx");
+        fs::write(&source, b"not a document").unwrap();
+        let path = source.to_string_lossy().to_string();
+        // Sizes the frontend asked for earlier in this session.
+        OFFICE_SIZES.lock().unwrap().extend([32, 96, 200]);
+        let small = thumbnail_cache_path(&cache_dir, &path, 1, 14, 96);
+        image::RgbImage::new(74, 96).save(&small).unwrap();
+        image::RgbImage::new(10, 10)
+            .save(thumbnail_cache_path(&cache_dir, &path, 1, 14, 32))
+            .unwrap();
+        // Another version of the file does not count.
+        image::RgbImage::new(10, 10)
+            .save(thumbnail_cache_path(&cache_dir, &path, 2, 14, 200))
+            .unwrap();
+
+        let thumbnail =
+            generate_image_thumbnail_file(cache_dir, None, path, 1, 14, 256, Default::default())
+                .unwrap();
+
+        assert_eq!(Path::new(&thumbnail), small);
+    }
+
+    /// Times Office previews through the cache: a first Word file, a second one, the first
+    /// again in other sizes and from the cache. `VELA_OFFICE_TIMING` is a folder with
+    /// `first.docx` and `second.docx`; with `VELA_OFFICE_WARM_UP` set, Word starts in the
+    /// background 10 s before. Run on its own, because it ends with `shutdown`:
+    /// `cargo test --lib office_preview_timings -- --ignored --nocapture`.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn office_preview_timings() {
+        let folder = std::path::PathBuf::from(std::env::var("VELA_OFFICE_TIMING").unwrap());
+        let cache = tempfile::tempdir().unwrap();
+        let file = |name: &str| {
+            let path = folder.join(name);
+            let metadata = path.metadata().unwrap();
+            OfficeFile {
+                size: metadata.len(),
+                path: path.to_string_lossy().to_string(),
+                modified_time: crate::utils::metadata_modified_time_unix_ms(&metadata),
+            }
+        };
+        if std::env::var_os("VELA_OFFICE_WARM_UP").is_some() {
+            warm_up_office(cache.path(), &[file("first.docx")]);
+            std::thread::sleep(std::time::Duration::from_secs(10));
+        }
+        for (name, size) in [
+            ("first.docx", THUMBNAIL_MAX_DIMENSION),
+            ("second.docx", THUMBNAIL_MAX_DIMENSION),
+            ("first.docx", 128),
+            ("first.docx", 256),
+            ("first.docx", THUMBNAIL_MAX_DIMENSION),
+        ] {
+            let file = file(name);
+            let started = std::time::Instant::now();
+            let thumbnail = generate_image_thumbnail_file(
+                cache.path().to_path_buf(),
+                None,
+                file.path,
+                file.modified_time,
+                file.size,
+                size,
+                OfficePreviews {
+                    enabled: true,
+                    first: false,
+                },
+            );
+            println!("{name} {size}: {} ms", started.elapsed().as_millis());
+            assert!(thumbnail.is_ok(), "{thumbnail:?}");
+        }
+        crate::windows_office_preview::shutdown();
     }
 }
