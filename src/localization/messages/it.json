@@ -1492,6 +1492,7 @@
       "openWith": "Apri con...",
       "properties": "Proprietà",
       "propertiesFailed": "Impossibile aprire le proprietà",
+      "propertiesUnavailableForFileType": "Le proprietà di Windows non sono disponibili in Vela per questo tipo di file, perché la sua estensione della shell può bloccare Vela. Usa Esplora file.",
       "quickView": "Anteprima rapida",
       "print": "Stampa",
       "share": "Condividi in rete locale",

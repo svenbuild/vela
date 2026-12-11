@@ -1526,6 +1526,7 @@
       "openWith": "के साथ खोलें...",
       "properties": "गुण",
       "propertiesFailed": "गुण खोले नहीं जा सके",
+      "propertiesUnavailableForFileType": "इस फ़ाइल प्रकार के लिए Vela में Windows गुण उपलब्ध नहीं हैं, क्योंकि इसका शेल एक्सटेंशन Vela को अटका सकता है। इसके बजाय Explorer का उपयोग करें।",
       "quickView": "त्वरित देखें",
       "print": "प्रिंट",
       "share": "LAN पर साझा करें",

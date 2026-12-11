@@ -1529,6 +1529,7 @@
       "openWith": "Բացել․․․",
       "properties": "Հատկություններ",
       "propertiesFailed": "Չհաջողվեց բացել հատկությունները",
+      "propertiesUnavailableForFileType": "Windows-ի հատկությունները Vela-ում հասանելի չեն այս ֆայլի տեսակի համար, քանի որ դրա shell ընդլայնումը կարող է կախել Vela-ն։ Օգտագործեք Explorer-ը։",
       "quickView": "Արագ դիտում",
       "print": "Տպել",
       "share": "Կիսվել LAN-ի միջոցով",

@@ -1492,6 +1492,7 @@
       "openWith": "Mở bằng...",
       "properties": "Thuộc tính",
       "propertiesFailed": "Không thể mở thuộc tính",
+      "propertiesUnavailableForFileType": "Thuộc tính Windows không khả dụng trong Vela cho loại tệp này, vì phần mở rộng shell của nó có thể làm Vela bị treo. Hãy dùng Explorer.",
       "quickView": "Xem nhanh",
       "print": "In",
       "share": "Chia sẻ qua mạng LAN",

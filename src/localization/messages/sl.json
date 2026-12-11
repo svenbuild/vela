@@ -1526,6 +1526,7 @@
       "openWith": "Odpri z...",
       "properties": "Lastnosti",
       "propertiesFailed": "Lastnosti ni bilo mogoče odpreti",
+      "propertiesUnavailableForFileType": "Lastnosti Windows za to vrsto datoteke v Veli niso na voljo, ker lahko njena razširitev lupine zamrzne Velo. Uporabite Raziskovalca.",
       "quickView": "Hitri pregled",
       "print": "Natisni",
       "share": "Deli prek omrežja",

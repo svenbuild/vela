@@ -1492,6 +1492,7 @@
       "openWith": "打开方式...",
       "properties": "属性",
       "propertiesFailed": "无法打开属性",
+      "propertiesUnavailableForFileType": "在 Vela 中无法为此文件类型打开 Windows 属性，因为它的外壳扩展可能会使 Vela 卡住。请改用资源管理器。",
       "quickView": "快速查看",
       "print": "打印",
       "share": "局域网共享",

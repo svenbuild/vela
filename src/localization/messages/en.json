@@ -1567,6 +1567,7 @@
       "openWith": "Open with...",
       "properties": "Properties",
       "propertiesFailed": "Could not open properties",
+      "propertiesUnavailableForFileType": "Windows properties are not available for this file type in Vela, because its shell extension can hang Vela. Use the Explorer instead.",
       "quickView": "Quick view",
       "print": "Print",
       "share": "Share over LAN",

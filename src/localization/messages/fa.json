@@ -1487,6 +1487,7 @@
       "openWith": "باز کردن با...",
       "properties": "ویژگی‌ها",
       "propertiesFailed": "ویژگی‌ها باز نشد",
+      "propertiesUnavailableForFileType": "ویژگی‌های ویندوز برای این نوع فایل در Vela در دسترس نیست، چون افزونه پوسته آن ممکن است Vela را هنگ کند. از Explorer استفاده کنید.",
       "quickView": "نمای سریع",
       "print": "چاپ",
       "share": "اشتراک‌گذاری در شبکه محلی",

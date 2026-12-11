@@ -436,9 +436,8 @@ pub fn open_native_properties(file_paths: Vec<String>) -> OpenWithResult {
             .iter()
             .any(|path| crate::shell_blocklist::has_blocked_shell_extension(Path::new(path)))
         {
-            return failed_result(
-                "Properties are not available for this file type in Vela".to_string(),
-            );
+            // The frontend shows a translated text for this code.
+            return failed_result("unavailableForFileType".to_string());
         }
         windows::open_native_properties_impl(&file_paths)
     }

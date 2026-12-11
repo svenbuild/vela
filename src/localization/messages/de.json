@@ -1496,6 +1496,7 @@
       "openWith": "Öffnen mit...",
       "properties": "Eigenschaften",
       "propertiesFailed": "Eigenschaften konnten nicht geöffnet werden",
+      "propertiesUnavailableForFileType": "Die Windows-Eigenschaften sind für diesen Dateityp in Vela nicht verfügbar, weil seine Shell-Erweiterung Vela hängen lassen kann. Nutze dafür den Explorer.",
       "quickView": "Schnellansicht",
       "print": "Drucken",
       "share": "Im Netzwerk teilen",

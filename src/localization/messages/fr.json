@@ -1494,6 +1494,7 @@
       "openWith": "Ouvrir avec...",
       "properties": "Propriétés",
       "propertiesFailed": "Impossible d'ouvrir les propriétés",
+      "propertiesUnavailableForFileType": "Les propriétés Windows ne sont pas disponibles dans Vela pour ce type de fichier, car son extension du shell peut bloquer Vela. Utilisez l'Explorateur.",
       "quickView": "Aperçu rapide",
       "print": "Imprimer",
       "share": "Partager en réseau local",

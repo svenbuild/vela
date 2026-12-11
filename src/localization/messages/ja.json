@@ -1492,6 +1492,7 @@
       "openWith": "アプリで開く...",
       "properties": "プロパティ",
       "propertiesFailed": "プロパティを開けませんでした",
+      "propertiesUnavailableForFileType": "このファイルの種類のシェル拡張は Vela を停止させる可能性があるため、Vela では Windows のプロパティを開けません。エクスプローラーを使用してください。",
       "quickView": "クイックビュー",
       "print": "印刷",
       "share": "LAN で共有",

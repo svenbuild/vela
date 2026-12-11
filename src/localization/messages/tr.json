@@ -1492,6 +1492,7 @@
       "openWith": "Birlikte aç...",
       "properties": "Özellikler",
       "propertiesFailed": "Özellikler açılamadı",
+      "propertiesUnavailableForFileType": "Bu dosya türü için Windows özellikleri Vela'da kullanılamaz, çünkü kabuk uzantısı Vela'yı dondurabilir. Bunun yerine Gezgin'i kullanın.",
       "quickView": "Hızlı görünüm",
       "print": "Yazdır",
       "share": "Yerel ağda paylaş",

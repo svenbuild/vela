@@ -1529,6 +1529,7 @@
       "openWith": "פתח באמצעות...",
       "properties": "מאפיינים",
       "propertiesFailed": "לא ניתן היה לפתוח את המאפיינים",
+      "propertiesUnavailableForFileType": "מאפייני Windows אינם זמינים ב-Vela לסוג קובץ זה, כי הרחבת המעטפת שלו עלולה לתקוע את Vela. השתמשו בסייר.",
       "quickView": "תצוגה מהירה",
       "print": "הדפס",
       "share": "שתף ברשת המקומית",

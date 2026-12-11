@@ -1526,6 +1526,7 @@
       "openWith": "اس کے ساتھ کھولیں…",
       "properties": "خصوصیات",
       "propertiesFailed": "خصوصیات نہیں کھل سکیں",
+      "propertiesUnavailableForFileType": "اس فائل کی قسم کے لیے Vela میں Windows خصوصیات دستیاب نہیں، کیونکہ اس کی شیل ایکسٹینشن Vela کو روک سکتی ہے۔ اس کے بجائے Explorer استعمال کریں۔",
       "quickView": "فوری نظر",
       "print": "پرنٹ",
       "share": "LAN شیئر",
