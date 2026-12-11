@@ -302,7 +302,7 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
       </span>
       <template v-if="hasSelection">
         <span class="file-browser-status-bar__selected-count">
-          {{ t('fileBrowser.selectedItems', { count: selectedCount }) }}
+          <span>{{ t('fileBrowser.selectedItems', { count: selectedCount }) }}</span>
           <template v-if="selectionSizeDisplay">
             <span class="file-browser-status-bar__separator">·</span>
             <span class="file-browser-status-bar__size-info">
@@ -530,10 +530,22 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 
 .file-browser-status-bar__selected-count {
   display: flex;
-  flex-shrink: 0;
-  flex-wrap: wrap;
+  overflow: hidden;
+  min-width: 0;
   align-items: center;
   gap: var(--vela-space-2);
+}
+
+.file-browser-status-bar__selected-count > * {
+  flex-shrink: 0;
+}
+
+/* The size gives way first when the bar is narrow; the buttons always stay visible. */
+.file-browser-status-bar__selected-count > .file-browser-status-bar__size-info {
+  overflow: hidden;
+  min-width: 0;
+  flex-shrink: 1;
+  text-overflow: ellipsis;
 }
 
 .file-browser-status-bar__search {
@@ -613,6 +625,12 @@ async function handleCreateLink(linkKind: LinkCreationKind) {
 /* The search status needs the room: the actions keep only their icons (and their titles). */
 .file-browser-status-bar--searching .file-browser-status-bar__actions .file-browser-status-bar__button-text {
   display: none;
+}
+
+@container (width < 480px) {
+  .file-browser-status-bar__count-detail {
+    display: none;
+  }
 }
 
 @container (width < 400px) {
