@@ -5,6 +5,20 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- SOLIDWORKS files no longer hang Vela on Windows. Their shell extension can
+  stop the whole program (also in other file managers), so Vela no longer
+  loads it: these files open through the Explorer, their context menu shows
+  Vela's own entries, and their previews come from Vela's own reader.
+- Files open with the path the Explorer would use (for example `I:\...`
+  instead of `\\server\share\...`). SOLIDWORKS refused files opened by their
+  network path.
+- Vela writes a log to the `logs` folder of its data (next to `vela.exe` in
+  the portable version). It records slow and hanging actions, errors and
+  crashes, so problems on other PCs can be found. It keeps at most 10 files of
+  a few MB and sends nothing anywhere.
+- The context menu of a selection on a network path (`\\server\share`) is
+  loaded when you open it, not in advance.
+
 ## [1.0.8] - 2026-12-11
 
 - On Windows, opening a file and running a command from its context menu no

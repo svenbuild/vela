@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { isLikelySlowPath } from '@/utils/path-slowness';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 import { isSelectionVirtualLocation } from '@/utils/entry-action-policy';
@@ -189,7 +190,8 @@ export function loadShellMenu(entries: DirEntry[]) {
 export function prefetchShellMenu(entries: DirEntry[]) {
   clearTimeout(prefetchTimer);
 
-  const isOnNetwork = entries.some(entry => entry.path.startsWith('\\\\'));
+  // Vela keeps paths with `/`: `//server/share` is a network path.
+  const isOnNetwork = entries.some(entry => isLikelySlowPath(entry.path));
 
   if (entries.length === 0 || isOnNetwork || isSelectionVirtualLocation(entries) || getCachedShellMenu(entries)?.isExact) {
     return;

@@ -333,8 +333,23 @@ fn failed_menu(error: String) -> GetShellContextMenuResult {
     }
 }
 
+/// Menus for files whose shell extensions can hang Vela show only Vela's own items.
+fn without_shell_extensions(paths: &[&str]) -> Option<GetShellContextMenuResult> {
+    paths
+        .iter()
+        .any(|path| crate::shell_blocklist::has_blocked_shell_extension(Path::new(path)))
+        .then(|| GetShellContextMenuResult {
+            success: true,
+            items: vec![],
+            error: None,
+        })
+}
+
 #[tauri::command]
 pub async fn get_shell_context_menu(file_path: String) -> GetShellContextMenuResult {
+    if let Some(result) = without_shell_extensions(&[&file_path]) {
+        return result;
+    }
     on_shell_worker(
         move || {
             #[cfg(target_os = "windows")]
@@ -387,6 +402,10 @@ pub async fn invoke_shell_context_menu_item(
 
 #[tauri::command]
 pub async fn get_modern_context_menu(file_paths: Vec<String>) -> GetShellContextMenuResult {
+    let paths: Vec<&str> = file_paths.iter().map(String::as_str).collect();
+    if let Some(result) = without_shell_extensions(&paths) {
+        return result;
+    }
     on_shell_worker(
         move || {
             #[cfg(target_os = "windows")]
