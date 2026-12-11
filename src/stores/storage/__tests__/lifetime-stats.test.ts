@@ -375,6 +375,15 @@ describe('lifetime stats store', () => {
     expect(days.value).toBe(1);
   });
 
+  it('flush saves events recorded while the stats were still loading', async () => {
+    const store = useLifetimeStatsStore();
+    const loading = store.init();
+    store.record({ kind: 'undo' });
+    await store.flush();
+    await loading;
+    expect((storedValues.get('totals') as { counters: { undos: number } }).counters.undos).toBe(1);
+  });
+
   it('saves pending changes at once on flush', async () => {
     const store = useLifetimeStatsStore();
     await store.init();

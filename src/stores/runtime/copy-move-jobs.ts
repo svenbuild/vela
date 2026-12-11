@@ -229,6 +229,24 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           return;
         }
 
+        const copyMoveKind: 'copy' | 'move' | undefined
+          = existingOp?.type === 'copy' || existingOp?.type === 'move'
+            ? existingOp.type
+            : undefined;
+
+        // Files copied before a failure or a cancel were still copied.
+        if (!handlers.isUndoStep && payload.itemsDone > 0) {
+          recordLifetimeStat({
+            kind: 'copyFinished',
+            move: copyMoveKind === 'move',
+            items: payload.itemsDone,
+            bytes: payload.bytesDone,
+            durationMs: payload.durationMs,
+            biggestFileBytes: payload.biggestFileBytes,
+            biggestFileName: payload.biggestFileName,
+          });
+        }
+
         if (payload.cancelled) {
           statusCenterStore.completeOperation(payload.jobId, 'cancelled');
           recordFinishedPart(payload, handlers.getHistoryEntry);
@@ -236,23 +254,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         }
         else if (payload.success) {
           statusCenterStore.completeOperation(payload.jobId, 'completed');
-          const copyMoveKind: 'copy' | 'move' | undefined
-            = existingOp?.type === 'copy' || existingOp?.type === 'move'
-              ? existingOp.type
-              : undefined;
           toastCopyMoveSuccess(payload, copyMoveKind, handlers.getHistoryEntry);
-
-          if (!handlers.isUndoStep && payload.itemsDone > 0) {
-            recordLifetimeStat({
-              kind: 'copyFinished',
-              move: copyMoveKind === 'move',
-              items: payload.itemsDone,
-              bytes: payload.bytesDone,
-              durationMs: payload.durationMs,
-              biggestFileBytes: payload.biggestFileBytes,
-              biggestFileName: payload.biggestFileName,
-            });
-          }
 
           handlers.resolve(finishedPayloadToResult(payload));
         }

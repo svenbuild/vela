@@ -97,7 +97,7 @@ describe('finished job', () => {
 });
 
 describe('lifetime stats', () => {
-  async function finishJob(isUndoStep: boolean, itemsDone = 4) {
+  async function finishJob(isUndoStep: boolean, itemsDone = 4, success = true) {
     setActivePinia(createPinia());
     mocks.invoke.mockClear();
     vi.mocked(recordLifetimeStat).mockClear();
@@ -112,8 +112,8 @@ describe('lifetime stats', () => {
       payload: {
         jobId,
         cancelled: false,
-        success: true,
-        error: null,
+        success,
+        error: success ? null : 'disk full',
         copiedCount: 1,
         itemsDone,
         bytesDone: 10,
@@ -131,6 +131,14 @@ describe('lifetime stats', () => {
       kind: 'copyFinished',
       items: 4,
       bytes: 10,
+    }));
+  });
+
+  it('counts the files a failed job copied before it failed', async () => {
+    await finishJob(false, 2, false);
+    expect(recordLifetimeStat).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'copyFinished',
+      items: 2,
     }));
   });
 

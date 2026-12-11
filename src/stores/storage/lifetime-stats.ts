@@ -395,6 +395,9 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
 
   /** Saves pending changes at once, for example before the app quits. */
   async function flush() {
+    // Events recorded while the stats still load are saved once the load is done.
+    await initPromise?.catch(() => undefined);
+
     if (isLoaded.value) {
       await syncLanBytes();
     }
