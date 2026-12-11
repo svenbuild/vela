@@ -519,7 +519,9 @@
         "prelaunchQuickViewWindow": "نگه داشتن پنجره Quick View در حافظه",
         "prelaunchQuickViewWindowDescription": "حدود ۲۰۰ مگابایت حافظه مصرف می‌کند، اما فوراً باز می‌شود.",
         "prelaunchPrintViewWindow": "نگه داشتن پنجره چاپ در حافظه",
-        "prelaunchPrintViewWindowDescription": "حدود ۲۰۰ مگابایت حافظه مصرف می‌کند، اما فوراً باز می‌شود."
+        "prelaunchPrintViewWindowDescription": "حدود ۲۰۰ مگابایت حافظه مصرف می‌کند، اما فوراً باز می‌شود.",
+        "diagnosticsLog": "گزارش عیب‌یابی",
+        "diagnosticsLogDescription": "کارهای کند، هنگ‌ها و خطاها را در پوشه logs داده‌های Vela می‌نویسد (حداکثر حدود ۸۰ مگابایت، چیزی ارسال نمی‌شود). پس از راه‌اندازی دوباره اعمال می‌شود."
       },
       "fileView": {
         "title": "نمای فایل",
@@ -1485,6 +1487,7 @@
       "openWith": "باز کردن با...",
       "properties": "ویژگی‌ها",
       "propertiesFailed": "ویژگی‌ها باز نشد",
+      "propertiesUnavailableForFileType": "ویژگی‌های ویندوز برای این نوع فایل در Vela در دسترس نیست، چون افزونه پوسته آن ممکن است Vela را هنگ کند. از Explorer استفاده کنید.",
       "quickView": "نمای سریع",
       "print": "چاپ",
       "share": "اشتراک‌گذاری در شبکه محلی",

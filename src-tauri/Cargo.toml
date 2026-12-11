@@ -34,7 +34,6 @@ serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 tauri = { version = "2.11", features = [ "protocol-asset", "tray-icon", "image-png"] }
-tauri-plugin-log = "2"
 tauri-plugin-store = "2"
 tauri-plugin-opener = "2.5.4"
 tauri-plugin-os = "2"
@@ -161,7 +160,9 @@ windows = { version = "0.58", features = [
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_System_IO",
     "Win32_System_Ioctl",
+    "Win32_System_Diagnostics_Debug",
     "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Kernel",
     "Win32_System_Variant",
 ] }
 windows-sys = { version = "0.59", features = [

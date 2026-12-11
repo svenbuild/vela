@@ -348,6 +348,17 @@ pub fn local_data_dir_without_app() -> Option<PathBuf> {
     dirs::data_local_dir().map(|dir| dir.join(INSTALLED_IDENTIFIER))
 }
 
+/// Data folder (with `user-data`) for code that runs before an `AppHandle` exists.
+pub fn data_dir_without_app() -> Option<PathBuf> {
+    if let Some(root) = isolated_root() {
+        return Some(isolated_dir(&root, AppDir::Data));
+    }
+    if let Some(mode) = portable_mode() {
+        return Some(mode.root.clone());
+    }
+    dirs::data_dir().map(|dir| dir.join(INSTALLED_IDENTIFIER))
+}
+
 /// Config folder for code that runs before an `AppHandle` exists.
 pub fn config_dir_without_app() -> Option<PathBuf> {
     if let Some(root) = isolated_root() {

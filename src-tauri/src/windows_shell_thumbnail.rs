@@ -108,6 +108,9 @@ fn registered(extension: &str) -> bool {
 
 /// Whether Windows has a thumbnail handler for the file's extension.
 pub fn has_handler(path: &Path) -> bool {
+    if crate::shell_blocklist::has_blocked_shell_extension(path) {
+        return false;
+    }
     let Some(extension) = path
         .extension()
         .and_then(|extension| extension.to_str())

@@ -477,7 +477,9 @@ impl ShellRegistration {
 
 impl Drop for ShellRegistration {
     fn drop(&mut self) {
-        unsafe { SHChangeNotifyDeregister(self.0) };
+        unsafe {
+            let _ = SHChangeNotifyDeregister(self.0);
+        };
     }
 }
 

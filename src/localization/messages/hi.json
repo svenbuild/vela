@@ -557,7 +557,9 @@
         "prelaunchQuickViewWindow": "Quick View विंडो को मेमोरी में रखें",
         "prelaunchQuickViewWindowDescription": "लगभग 200 MB मेमोरी लेता है, लेकिन तुरंत खुलता है।",
         "prelaunchPrintViewWindow": "प्रिंट विंडो को मेमोरी में रखें",
-        "prelaunchPrintViewWindowDescription": "लगभग 200 MB मेमोरी लेता है, लेकिन तुरंत खुलता है।"
+        "prelaunchPrintViewWindowDescription": "लगभग 200 MB मेमोरी लेता है, लेकिन तुरंत खुलता है।",
+        "diagnosticsLog": "डायग्नोस्टिक लॉग",
+        "diagnosticsLogDescription": "धीमी क्रियाएँ, अटकना और त्रुटियाँ Vela के डेटा के logs फ़ोल्डर में लिखता है (अधिकतम लगभग 80 MB, कुछ भी भेजा नहीं जाता)। पुनः आरंभ के बाद लागू होता है।"
       },
       "fileView": {
         "title": "फ़ाइल दृश्य",
@@ -1524,6 +1526,7 @@
       "openWith": "के साथ खोलें...",
       "properties": "गुण",
       "propertiesFailed": "गुण खोले नहीं जा सके",
+      "propertiesUnavailableForFileType": "इस फ़ाइल प्रकार के लिए Vela में Windows गुण उपलब्ध नहीं हैं, क्योंकि इसका शेल एक्सटेंशन Vela को अटका सकता है। इसके बजाय Explorer का उपयोग करें।",
       "quickView": "त्वरित देखें",
       "print": "प्रिंट",
       "share": "LAN पर साझा करें",

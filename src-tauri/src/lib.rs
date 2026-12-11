@@ -14,6 +14,7 @@ mod copy_move_job;
 mod debounce;
 mod default_file_manager;
 mod delete_job;
+mod diagnostics;
 mod dir_reader;
 mod dir_size;
 mod dir_watcher;
@@ -39,6 +40,7 @@ mod open_with;
 mod process_runner;
 mod raw_image_preview;
 mod sandbox;
+mod shell_blocklist;
 mod startup_storage_bootstrap;
 mod system_clipboard;
 mod system_icons;
@@ -436,8 +438,17 @@ pub(crate) fn install_tls_crypto_provider() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
+use diagnostics::{track_commands, track_setup};
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    {
+        let args: Vec<String> = std::env::args().collect();
+        if args.get(1).map(String::as_str) == Some(diagnostics::WRITE_DUMP_FLAG) {
+            std::process::exit(diagnostics::run_dump_helper(&args[2..]));
+        }
+    }
     install_tls_crypto_provider();
     #[cfg(target_os = "linux")]
     if media_registry::run_if_requested() {
@@ -451,6 +462,7 @@ pub fn run() {
     app_dirs::prepare_isolated_environment();
     let mut context = tauri::generate_context!();
     app_dirs::apply_portable_mode(&mut context);
+    diagnostics::early_start();
     #[cfg(windows)]
     main_window_state::apply_startup_background(&mut context);
     #[cfg(target_os = "linux")]
@@ -500,7 +512,8 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(dir_reader::ConnectionRequests::default())
         .manage(dir_reader::GalleryScans::default())
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(track_commands(tauri::generate_handler![
+            diagnostics::diagnostics_log,
             app_dirs::get_app_dirs,
             configure_webview_hide_pdf_more_settings,
             create_auxiliary_window,
@@ -666,9 +679,10 @@ pub fn run() {
             lan_share::set_lan_share_mdns,
             #[cfg(target_os = "linux")]
             media_preview_server::get_media_preview_url,
-        ])
-        .setup(setup_handler)
+        ]))
+        .setup(track_setup(setup_handler))
         .on_page_load(|webview, payload| {
+            diagnostics::page_load(webview.label(), payload.event(), payload.url().as_str());
             #[cfg(target_os = "linux")]
             webview_recovery::watch(webview);
             #[cfg(windows)]
@@ -679,6 +693,7 @@ pub fn run() {
             }
         })
         .on_window_event(|window, event| {
+            diagnostics::window_event(window.label(), event);
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
                     // The title bar button hides Vela to the tray without this event. On Windows
@@ -722,6 +737,7 @@ pub fn run() {
         .build(context)
         .expect("error while building tauri application")
         .run(|_app, event| {
+            diagnostics::run_event(&event);
             if matches!(event, tauri::RunEvent::Exit) {
                 archive::browse::end_session();
                 #[cfg(windows)]
@@ -733,20 +749,6 @@ pub fn run() {
 }
 
 fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    if cfg!(debug_assertions) {
-        let mut log_plugin = tauri_plugin_log::Builder::default().level(log::LevelFilter::Info);
-        if let Some(log_dir) = app_dirs::log_dir_override() {
-            log_plugin = log_plugin.targets([
-                tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
-                tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder {
-                    path: log_dir,
-                    file_name: None,
-                }),
-            ]);
-        }
-        app.handle().plugin(log_plugin.build())?;
-    }
-
     system_tray::setup_system_tray(app.handle())?;
     #[cfg(target_os = "linux")]
     system_integration::setup(app.handle());

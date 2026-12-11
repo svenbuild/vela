@@ -5,8 +5,8 @@
 use super::shell_menu::open_paths_with_default_command;
 use crate::open_with::types::OpenWithResult;
 use crate::open_with::utils::{
-    group_selections_by_parent_directory, parent_directory_for_selection, path_for_selection,
-    prepare_shell_path,
+    explorer_path, group_selections_by_parent_directory, parent_directory_for_selection,
+    path_for_selection, prepare_shell_path,
 };
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -100,7 +100,28 @@ pub fn open_paths_default_impl(file_paths: &[String]) -> OpenWithResult {
         };
     }
 
-    for folder_paths in group_selections_by_parent_directory(file_paths) {
+    // Their shell extensions can hang Vela: the Explorer opens them in its own process.
+    let (blocked, file_paths): (Vec<String>, Vec<String>) = file_paths
+        .iter()
+        .cloned()
+        .partition(|path| crate::shell_blocklist::has_blocked_shell_extension(Path::new(path)));
+    for path in &blocked {
+        let explorer = std::env::var_os("SystemRoot")
+            .map(|root| Path::new(&root).join("explorer.exe"))
+            .unwrap_or_else(|| "explorer.exe".into());
+        // Always quoted: the Explorer splits an unquoted path at commas.
+        if let Err(error) = Command::new(explorer)
+            .raw_arg(format!("\"{}\"", explorer_path(path)))
+            .spawn()
+        {
+            return OpenWithResult {
+                success: false,
+                error: Some(format!("Failed to open path: {error}")),
+            };
+        }
+    }
+
+    for folder_paths in group_selections_by_parent_directory(&file_paths) {
         let folder_result = if folder_paths.len() == 1 {
             open_path_default_impl(&folder_paths[0])
         } else {
@@ -160,7 +181,7 @@ pub fn open_path_default_impl(file_path: &str) -> OpenWithResult {
         };
     }
 
-    let absolute_path = prepare_shell_path(file_path);
+    let absolute_path = explorer_path(file_path);
     let working_directory = working_directory_for_path(file_path, path);
     let working_directory_ref = working_directory.as_deref();
 
