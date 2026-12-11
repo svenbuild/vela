@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-11
+
 - On Windows, opening a file and running a command from its context menu no
   longer freeze Vela when a program or shell extension (for example the one of
   SolidWorks for drawings on a network drive) takes long or hangs. This work now
