@@ -730,11 +730,16 @@ async function handleCopyCurrentDirectoryPathShortcut() {
     }
   }
 
-  if (!currentPath) {
+  // Like the Explorer: the selected items, else the current folder.
+  const selectedEntries = getActivePaneSelectedEntries();
+
+  const paths = selectedEntries.length > 0 ? selectedEntries.map(entry => entry.path) : [currentPath].filter((path): path is string => !!path);
+
+  if (paths.length === 0) {
     return false;
   }
 
-  const pathText = toNativePathSeparators(currentPath);
+  const pathText = paths.map(path => toNativePathSeparators(path)).join('\n');
 
   try {
     await navigator.clipboard.writeText(pathText);

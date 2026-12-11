@@ -1062,7 +1062,7 @@
     "switchToPreviousTab": "पिछले टैब पर स्विच करें",
     "toggleAddressBar": "वर्तमान पथ के साथ पता संपादक खोलें",
     "openEntry": "पता संपादक खोलें",
-    "copyCurrentDirectoryPathToClipboard": "वर्तमान निर्देशिका पथ को क्लिपबोर्ड पर कॉपी करें",
+    "copyCurrentDirectoryPathToClipboard": "चयनित आइटम या वर्तमान निर्देशिका का पथ कॉपी करें",
     "openCopiedPath": "कॉपी किया गया पथ खोलें",
     "openNewTab": "नया टैब खोलें",
     "duplicateCurrentTab": "वर्तमान टैब डुप्लिकेट करें",

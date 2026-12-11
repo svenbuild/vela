@@ -1062,7 +1062,7 @@
     "switchToPreviousTab": "Անցնել նախորդ թաբ",
     "toggleAddressBar": "Բացել այս հասցեի փոփոխման էջը",
     "openEntry": "Փոփոխել հասցեն",
-    "copyCurrentDirectoryPathToClipboard": "Պատճենել ընտրված պանակի ուղին",
+    "copyCurrentDirectoryPathToClipboard": "Պատճենել ընտրվածի կամ ընթացիկ պանակի ուղին",
     "openCopiedPath": "Բացել պատճենված ուղին",
     "openNewTab": "Բացել նոր թաբ",
     "duplicateCurrentTab": "Կրկնօրինակել ընթացիկ թաբը",

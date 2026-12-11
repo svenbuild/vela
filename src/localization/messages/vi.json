@@ -1029,7 +1029,7 @@
     "switchToPreviousTab": "Chuyển sang thẻ trước",
     "toggleAddressBar": "Chuyển đổi thanh địa chỉ",
     "openEntry": "Mở trình chỉnh sửa địa chỉ",
-    "copyCurrentDirectoryPathToClipboard": "Sao chép đường dẫn thư mục hiện tại vào clipboard",
+    "copyCurrentDirectoryPathToClipboard": "Sao chép đường dẫn của mục đã chọn hoặc thư mục hiện tại",
     "openCopiedPath": "Mở đường dẫn đã sao chép",
     "openNewTab": "Mở tab mới",
     "duplicateCurrentTab": "Nhân bản tab hiện tại",

@@ -1029,7 +1029,7 @@
     "switchToPreviousTab": "Cambiar a la pestaña anterior",
     "toggleAddressBar": "Abrir editor de dirección con la ruta actual",
     "openEntry": "Abrir editor de dirección",
-    "copyCurrentDirectoryPathToClipboard": "Copiar la ruta del directorio actual al portapapeles",
+    "copyCurrentDirectoryPathToClipboard": "Copiar la ruta de la selección o del directorio actual",
     "openCopiedPath": "Abrir ruta copiada",
     "openNewTab": "Abrir una nueva pestaña",
     "duplicateCurrentTab": "Duplicar la pestaña actual",

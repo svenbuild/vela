@@ -1062,7 +1062,7 @@
     "switchToPreviousTab": "עבור ללשונית הקודמת",
     "toggleAddressBar": "פתח את עורך הכתובת עם הנתיב הנוכחי",
     "openEntry": "פתח את עורך הכתובת",
-    "copyCurrentDirectoryPathToClipboard": "העתק את נתיב התיקייה הנוכחית ללוח",
+    "copyCurrentDirectoryPathToClipboard": "העתק את הנתיב של הפריטים שנבחרו או של התיקייה הנוכחית",
     "openCopiedPath": "פתח את הנתיב שהועתק",
     "openNewTab": "פתח לשונית חדשה",
     "duplicateCurrentTab": "שכפל את הלשונית הנוכחית",

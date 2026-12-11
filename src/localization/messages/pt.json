@@ -1029,7 +1029,7 @@
     "switchToPreviousTab": "Mudar para a aba anterior",
     "toggleAddressBar": "Abrir editor de endereço com o caminho atual",
     "openEntry": "Abrir editor de endereço",
-    "copyCurrentDirectoryPathToClipboard": "Copiar caminho do diretório atual para a área de transferência",
+    "copyCurrentDirectoryPathToClipboard": "Copiar o caminho da seleção ou do diretório atual",
     "openCopiedPath": "Abrir caminho copiado",
     "openNewTab": "Abrir nova aba",
     "duplicateCurrentTab": "Duplicar a aba atual",
