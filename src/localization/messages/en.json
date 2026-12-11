@@ -1068,7 +1068,7 @@
     "switchToPreviousTab": "Switch to previous tab",
     "toggleAddressBar": "Open address editor with the current path",
     "openEntry": "Open address editor",
-    "copyCurrentDirectoryPathToClipboard": "Copy current directory path to clipboard",
+    "copyCurrentDirectoryPathToClipboard": "Copy path of the selection or the current directory",
     "openCopiedPath": "Open copied path",
     "openNewTab": "Open new tab",
     "duplicateCurrentTab": "Duplicate current tab",

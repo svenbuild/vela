@@ -1029,7 +1029,7 @@
     "switchToPreviousTab": "Zum vorherigen Tab wechseln",
     "toggleAddressBar": "Adresseditor mit aktuellem Pfad öffnen",
     "openEntry": "Adresseditor öffnen",
-    "copyCurrentDirectoryPathToClipboard": "Aktuellen Verzeichnispfad in die Zwischenablage kopieren",
+    "copyCurrentDirectoryPathToClipboard": "Pfad der Auswahl oder des aktuellen Verzeichnisses kopieren",
     "openCopiedPath": "Kopierten Pfad öffnen",
     "openNewTab": "Neuen Tab öffnen",
     "duplicateCurrentTab": "Aktuellen Tab duplizieren",
