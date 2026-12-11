@@ -74,7 +74,9 @@ use winreg::{
 /// on an idle laptop, so a busy one needs much more.
 const JOB_TIMEOUT: Duration = Duration::from_secs(60);
 const START_TIMEOUT: Duration = Duration::from_secs(45);
-const IDLE_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+const IDLE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+/// A caller never waits longer for a preview, also behind other files.
+const WAIT_LIMIT: Duration = Duration::from_secs(3 * 60);
 /// How long Office may take to exit after Quit; then Vela ends it. Vela's own exit waits at
 /// most `SHUTDOWN_TIMEOUT` for all Office apps.
 const QUIT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -156,7 +158,7 @@ fn class_id(app: OfficeApp) -> Option<GUID> {
 /// Whether the Office app is installed and usable in this session.
 fn is_usable(app: OfficeApp) -> bool {
     !STOPPED.load(Ordering::SeqCst)
-        && app.lanes().iter().any(|&lane| !OFFICE[lane].is_paused())
+        && app.lanes().iter().any(|&lane| OFFICE[lane].is_in_service())
         && class_id(app).is_some()
 }
 
@@ -524,7 +526,6 @@ impl Instance {
             .filter(|process| started_at(process).is_some_and(|started| started >= before))
             .map(Arc::new)
             .ok_or_else(|| format!("{} is not Vela's own", app.prog_id()))?;
-        shared.begin(START_TIMEOUT, Some(&process), true);
         let instance = Self {
             app,
             application,
@@ -535,6 +536,7 @@ impl Instance {
         let instance = instance
             .check(shared)
             .ok_or_else(|| format!("{} is in use", app.prog_id()))?;
+        shared.begin(START_TIMEOUT, Some(&instance.process), true);
 
         let alerts_off: VARIANT = match app {
             // wdAlertsNone, ppAlertsNone
@@ -558,22 +560,11 @@ impl Instance {
             let _ = application.put("Visible", false.into());
             let _ = application.put("ScreenUpdating", false.into());
         }
+        // Only settings of this session: Word and Excel save their options when they quit, so
+        // those stay as the user set them. Links and conversions are refused per file instead.
         if app == OfficeApp::Excel {
             let _ = application.put("EnableEvents", false.into());
-            let _ = application.put("AskToUpdateLinks", false.into());
         }
-        if let (OfficeApp::Word, Ok(options)) = (app, application.object("Options", Vec::new())) {
-            for name in [
-                "ConfirmConversions",
-                "UpdateLinksAtOpen",
-                "CheckSpellingAsYouType",
-                "CheckGrammarAsYouType",
-            ] {
-                let _ = options.put(name, false.into());
-            }
-        }
-        // Lists of files a crash disabled may name files Vela ended Office on before.
-        forget_ended(app);
         Ok(instance)
     }
 
@@ -615,8 +606,11 @@ impl Instance {
         })
     }
 
-    /// Keeps the instance if it is still Vela's alone; otherwise lets it go or ends it.
+    /// Keeps the instance if it is still Vela's alone; otherwise lets it go or ends it. While
+    /// the check runs, the watchdog never ends the process: Vela does not know yet whose files
+    /// it holds.
     fn check(self, shared: &Shared) -> Option<Self> {
+        shared.begin_check(&self.process);
         match verdict(self.state()) {
             Verdict::Keep => {
                 self.own_files.borrow_mut().clear();
@@ -634,10 +628,10 @@ impl Instance {
 
     /// Quits Office when it is still Vela's alone.
     fn quit(self, shared: &Shared) {
-        shared.begin(JOB_TIMEOUT, Some(&self.process), true);
         let Some(instance) = self.check(shared) else {
             return;
         };
+        shared.begin(JOB_TIMEOUT, Some(&instance.process), true);
         let arguments = match instance.app {
             // wdDoNotSaveChanges
             OfficeApp::Word => vec![0.into()],
@@ -683,11 +677,7 @@ fn refusal(path: &Path, version: (u64, u64)) -> Option<&'static str> {
     let Ok(metadata) = std::fs::metadata(path) else {
         return Some("The file is gone");
     };
-    let current = (
-        crate::utils::metadata_modified_time_unix_ms(&metadata),
-        metadata.len(),
-    );
-    if current != version {
+    if !is_version(&metadata, version) {
         Some("The file changed")
     } else if metadata.len() > MAX_FILE_SIZE {
         Some("The file is too large for an Office preview")
@@ -696,6 +686,20 @@ fn refusal(path: &Path, version: (u64, u64)) -> Option<&'static str> {
     } else {
         None
     }
+}
+
+fn is_version(metadata: &std::fs::Metadata, version: (u64, u64)) -> bool {
+    let current = (
+        crate::utils::metadata_modified_time_unix_ms(metadata),
+        metadata.len(),
+    );
+    current == version
+}
+
+/// Whether the file is still the version asked for: a picture of another version is not
+/// stored under its key.
+pub fn is_same_version(path: &Path, version: (u64, u64)) -> bool {
+    std::fs::metadata(path).is_ok_and(|metadata| is_version(&metadata, version))
 }
 
 // ---- Files Office disabled after an error ------------------------------------------------
@@ -735,14 +739,25 @@ fn resiliency_lists(app: OfficeApp, access: u32) -> Vec<RegKey> {
         .collect()
 }
 
+/// Whether an Office note names the file: one of its zero-terminated texts is the whole path,
+/// in any case.
 fn names_file(value: &[u8], path: &Path) -> bool {
     let text: Vec<u16> = value
         .chunks_exact(2)
         .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
         .collect();
+    let path = file_key(&path.to_string_lossy());
     String::from_utf16_lossy(&text)
-        .to_lowercase()
-        .contains(&file_key(&path.to_string_lossy()))
+        .split('\0')
+        .any(|stored| file_key(stored) == path)
+}
+
+/// When the key was last written, in FILETIME units.
+fn written_at(key: &RegKey) -> u64 {
+    key.query_info().map_or(0, |info| {
+        let time = &*info.last_write_time;
+        (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
+    })
 }
 
 /// Whether Office disabled the file after an error: opening it would ask the user.
@@ -754,42 +769,39 @@ fn is_disabled(app: OfficeApp, path: &Path) -> bool {
     })
 }
 
-/// Files whose Office process ended while Vela drew them, and their cache paths. They stay
-/// failed for that version.
-static ENDED: Mutex<Vec<(PathBuf, PathBuf)>> = Mutex::new(Vec::new());
+/// Cache paths of files whose Office process ended while Vela drew them. They stay failed for
+/// that version.
+static ENDED: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 
-/// Removes the notes Office made about files it was ended on while Vela drew them, so that
-/// the user's own Office does not ask about them. Only notes naming those files go.
-fn forget_ended(app: OfficeApp) {
-    let ended: Vec<PathBuf> = lock(&ENDED)
-        .iter()
-        .filter(|(file, _)| app_for(file) == Some(app))
-        .map(|(file, _)| file.clone())
-        .collect();
-    if ended.is_empty() {
-        return;
-    }
-    let names_ended = |key: &RegKey| {
+/// Vela's Office ended while it had the file open: the file stays failed for its version, and
+/// the notes Office wrote about it while Vela drew it go, so that nobody is asked about it.
+/// Older notes, and notes about other files, stay.
+fn forget_drawing(app: OfficeApp, drawing: &Drawing) {
+    lock(&ENDED).insert(drawing.done_if.clone());
+    let names = |key: &RegKey| {
         key.enum_values()
             .flatten()
-            .any(|(_, value)| ended.iter().any(|file| names_file(&value.bytes, file)))
+            .any(|(_, value)| names_file(&value.bytes, &drawing.path))
     };
     for list in resiliency_lists(app, KEY_READ | KEY_SET_VALUE) {
+        if written_at(&list) < drawing.since {
+            continue;
+        }
         for (name, value) in list.enum_values().flatten() {
-            if ended.iter().any(|file| names_file(&value.bytes, file)) {
+            if names_file(&value.bytes, &drawing.path) {
                 let _ = list.delete_value(name);
             }
         }
     }
     // Word also keeps a recovery entry per file, offered the next time the user starts it.
-    for key in resiliency_keys(app, KEY_READ | KEY_SET_VALUE) {
+    for key in resiliency_keys(app, KEY_READ) {
         let Ok(recovery) = key.open_subkey_with_flags("DocumentRecovery", KEY_ALL_ACCESS) else {
             continue;
         };
         for name in recovery.enum_keys().flatten().collect::<Vec<_>>() {
             if recovery
                 .open_subkey(&name)
-                .is_ok_and(|entry| names_ended(&entry))
+                .is_ok_and(|entry| written_at(&entry) >= drawing.since && names(&entry))
             {
                 let _ = recovery.delete_subkey(&name);
             }
@@ -1222,16 +1234,29 @@ struct Step {
     process: Option<Arc<Handle>>,
     /// Whether ending the process counts toward giving the app up.
     counts: bool,
+    /// Whether the watchdog may end the process: its last check showed only Vela's files.
+    may_end: bool,
+}
+
+/// The file a lane draws.
+#[derive(Clone)]
+struct Drawing {
+    path: PathBuf,
+    /// The cache file of the preview.
+    done_if: PathBuf,
+    /// When the job began, in FILETIME units.
+    since: u64,
 }
 
 struct Shared {
     queue: Mutex<Queue>,
-    /// The cache file of the preview being drawn.
-    current: Mutex<Option<PathBuf>>,
+    current: Mutex<Option<Drawing>>,
     step: Mutex<Option<Step>>,
     ended_in_a_row: AtomicU32,
     /// After hangs the app pauses until then.
     paused_until: Mutex<Option<Instant>>,
+    /// The thread is stuck in a step that ran over: the lane takes no work until it returns.
+    blocked: AtomicBool,
 }
 
 impl Shared {
@@ -1245,33 +1270,75 @@ impl Shared {
             step: Mutex::new(None),
             ended_in_a_row: AtomicU32::new(0),
             paused_until: Mutex::new(None),
+            blocked: AtomicBool::new(false),
         }
     }
 
+    /// A step on Vela's instance right after a check that found only Vela's files.
     fn begin(&self, limit: Duration, process: Option<&Arc<Handle>>, counts: bool) {
         *lock(&self.step) = Some(Step {
             deadline: Instant::now() + limit,
             process: process.cloned(),
             counts,
+            may_end: true,
         });
     }
 
-    fn finish(&self) {
-        *lock(&self.step) = None;
+    /// The check of which files the instance holds.
+    fn begin_check(&self, process: &Arc<Handle>) {
+        *lock(&self.step) = Some(Step {
+            deadline: Instant::now() + JOB_TIMEOUT,
+            process: Some(process.clone()),
+            counts: true,
+            may_end: false,
+        });
     }
 
-    /// The step that ran over its time, taken so that it is handled once.
-    fn overrun(&self) -> Option<Step> {
+    /// The thread is back from its step.
+    fn finish(&self) {
+        *lock(&self.step) = None;
+        self.blocked.store(false, Ordering::SeqCst);
+    }
+
+    /// Handles a step that ran over its time: Vela ends its process when the last check showed
+    /// only Vela's files, and lets it go otherwise. The step stays locked meanwhile, so the
+    /// thread cannot start another one on the same process.
+    fn end_overrun(&self) {
         let mut step = lock(&self.step);
-        if step.as_ref()?.deadline > Instant::now() {
-            return None;
+        if step
+            .as_ref()
+            .is_none_or(|step| step.deadline > Instant::now())
+        {
+            return;
         }
-        step.take()
+        let Some(overrun) = step.take() else {
+            return;
+        };
+        self.blocked.store(true, Ordering::SeqCst);
+        let ended = match &overrun.process {
+            // Already gone: that counts as an end.
+            Some(process) if has_exited(process) => true,
+            Some(process) if overrun.may_end => end_hidden(process),
+            _ => {
+                log::warn!("Office does not answer; Vela lets it go");
+                false
+            }
+        };
+        if ended && overrun.counts {
+            self.count_end();
+        }
+    }
+
+    /// Whether the lane takes work: its thread is not stuck and it does not pause.
+    fn is_in_service(&self) -> bool {
+        !self.blocked.load(Ordering::SeqCst) && !self.is_paused()
     }
 
     /// Whether this lane draws or will draw the preview `done_if`.
     fn has(&self, done_if: &Path) -> bool {
-        lock(&self.current).as_deref() == Some(done_if)
+        lock(&self.current)
+            .as_ref()
+            .is_some_and(|drawing| drawing.done_if == done_if)
             || lock(&self.queue).messages.iter().any(
                 |message| matches!(message, Message::Render { done_if: queued, .. } if queued == done_if),
             )
@@ -1297,19 +1364,6 @@ impl Shared {
         self.ended_in_a_row.store(0, Ordering::SeqCst);
     }
 
-    /// Ends the process of a step that ran over its time. Without a process Vela may end,
-    /// the app pauses.
-    fn end_step(&self, step: Step) {
-        match &step.process {
-            Some(process) if end_hidden(process) => {
-                if step.counts {
-                    self.count_end();
-                }
-            }
-            _ => self.pause(),
-        }
-    }
-
     /// After too many ended processes in a row the app pauses.
     fn count_end(&self) {
         if self.ended_in_a_row.fetch_add(1, Ordering::SeqCst) + 1 >= MAX_ENDED_IN_A_ROW {
@@ -1327,9 +1381,7 @@ fn watch() {
     loop {
         thread::sleep(POLL_INTERVAL);
         for shared in &OFFICE {
-            if let Some(step) = shared.overrun() {
-                shared.end_step(step);
-            }
+            shared.end_overrun();
         }
     }
 }
@@ -1374,34 +1426,45 @@ fn next_message(shared: &Shared, wake: &Handle, timeout: Option<Duration>) -> Op
     }
 }
 
+/// Why a preview failed: `Lasting` failures come back for the same file version, the others
+/// may pass later (a running PowerPoint, a changed file, a busy Office).
+#[derive(Debug)]
+enum Failure {
+    Lasting(String),
+    Now(String),
+}
+
 /// One file: checks the file and that Vela's instance is still Vela's alone, starts one when
 /// needed, and renders.
 fn job(
     app: OfficeApp,
     shared: &Shared,
     instance: &mut Option<Instance>,
-    path: &Path,
+    drawing: &Drawing,
     max_dimension: u32,
     version: (u64, u64),
-    done_if: &Path,
-) -> Result<DynamicImage, String> {
-    if lock(&ENDED).iter().any(|(_, key)| key == done_if) {
-        return Err("Office failed on this file".to_string());
+) -> Result<DynamicImage, Failure> {
+    let path = drawing.path.as_path();
+    if lock(&ENDED).contains(&drawing.done_if) {
+        return Err(Failure::Lasting("Office failed on this file".to_string()));
     }
     if let Some(refusal) = refusal(path, version) {
-        return Err(refusal.to_string());
+        return Err(Failure::Now(refusal.to_string()));
     }
     if is_disabled(app, path) {
-        return Err("Office disabled this file after an error".to_string());
+        return Err(Failure::Now(
+            "Office disabled this file after an error".to_string(),
+        ));
     }
-    let running = instance.take().and_then(|running| {
-        shared.begin(JOB_TIMEOUT, Some(&running.process), true);
-        running.check(shared)
-    });
-    let running = match running {
+    let running = match instance.take().and_then(|running| running.check(shared)) {
         Some(running) => running,
-        None => Instance::start(app, shared)?,
+        None => Instance::start(app, shared).map_err(Failure::Now)?,
     };
+    // The file may have changed while Office started.
+    if let Some(refusal) = refusal(path, version) {
+        *instance = Some(running);
+        return Err(Failure::Now(refusal.to_string()));
+    }
     // A timeout on a large file does not count toward giving Office up.
     shared.begin(JOB_TIMEOUT, Some(&running.process), version.1 <= LARGE_FILE);
     let process = running.process.clone();
@@ -1412,10 +1475,13 @@ fn job(
     }
     // Office ended (by Vela or by a crash) while it had this file open.
     if instance.is_none() && pump_wait(&process, Duration::from_secs(2)) {
-        lock(&ENDED).push((path.to_path_buf(), done_if.to_path_buf()));
-        forget_ended(app);
+        forget_drawing(app, drawing);
     }
-    picture
+    let picture = picture.map_err(Failure::Lasting)?;
+    if !is_same_version(path, version) {
+        return Err(Failure::Now("The file changed".to_string()));
+    }
+    Ok(picture)
 }
 
 fn run(app: OfficeApp, lane: usize, wake: Arc<Handle>) {
@@ -1449,26 +1515,24 @@ fn run(app: OfficeApp, lane: usize, wake: Arc<Handle>) {
                 } else if done_if.exists() {
                     Ok(None)
                 } else {
-                    *lock(&shared.current) = Some(done_if.clone());
-                    let drawn = job(
-                        app,
-                        shared,
-                        &mut instance,
-                        &path,
-                        max_dimension,
-                        version,
-                        &done_if,
-                    );
+                    let drawing = Drawing {
+                        path,
+                        done_if,
+                        since: filetime(unsafe { GetSystemTimeAsFileTime() }),
+                    };
+                    *lock(&shared.current) = Some(drawing.clone());
+                    let drawn = job(app, shared, &mut instance, &drawing, max_dimension, version);
                     *lock(&shared.current) = None;
                     match drawn {
                         Ok(page) => {
-                            last = Some((done_if, page.clone()));
+                            last = Some((drawing.done_if, page.clone()));
                             Ok(Some(page))
                         }
-                        Err(error) => {
-                            lock(&FAILED).insert(done_if);
+                        Err(Failure::Lasting(error)) => {
+                            lock(&FAILED).insert(drawing.done_if);
                             Err(error)
                         }
+                        Err(Failure::Now(error)) => Err(error),
                     }
                 };
                 let _ = reply.send(result);
@@ -1530,7 +1594,7 @@ fn lane_for(app: OfficeApp, done_if: &Path, first: bool) -> usize {
     let mut usable = lanes
         .iter()
         .copied()
-        .filter(|&lane| !OFFICE[lane].is_paused());
+        .filter(|&lane| OFFICE[lane].is_in_service());
     let lane = if first {
         usable.next()
     } else {
@@ -1603,13 +1667,17 @@ pub fn render_first_page(
         },
         first,
     )?;
-    // Jobs wait for the ones before them; the watchdog ends the step that hangs.
+    // Jobs wait for the ones before them; the watchdog handles the step that hangs.
+    let deadline = Instant::now() + WAIT_LIMIT;
     loop {
         match result.recv_timeout(POLL_INTERVAL) {
             Ok(result) => return result,
             Err(RecvTimeoutError::Disconnected) => return Err("Office preview stopped".to_string()),
-            Err(RecvTimeoutError::Timeout) if shared.is_paused() => {
+            Err(RecvTimeoutError::Timeout) if !shared.is_in_service() => {
                 return Err("Office does not answer".to_string())
+            }
+            Err(RecvTimeoutError::Timeout) if Instant::now() > deadline => {
+                return Err("Office is busy".to_string())
             }
             Err(RecvTimeoutError::Timeout) => {}
         }
@@ -1645,16 +1713,23 @@ pub fn shutdown() {
     for (app, lane, reply) in replies {
         let left = deadline.saturating_duration_since(Instant::now());
         if reply.recv_timeout(left).is_err() {
-            // Busy with a hung step: end Vela's process, or say that it stays.
-            let step = lock(&OFFICE[lane].step).take();
-            match step.and_then(|step| step.process) {
-                Some(process) if end_hidden(&process) => {}
+            // Busy with a hung step: end Vela's process when its last check showed only Vela's
+            // files, and clean up after the file it had open; otherwise it stays.
+            let shared = &OFFICE[lane];
+            let step = lock(&shared.step).take();
+            match step {
+                Some(Step {
+                    process: Some(process),
+                    may_end: true,
+                    ..
+                }) if has_exited(&process) || end_hidden(&process) => {
+                    if let Some(drawing) = lock(&shared.current).clone() {
+                        forget_drawing(app, &drawing);
+                    }
+                }
                 _ => log::warn!("{} did not quit; Vela leaves it running", app.prog_id()),
             }
         }
-    }
-    for app in APPS {
-        forget_ended(app);
     }
     let _ = std::fs::remove_dir_all(temporary_directory());
 }
@@ -1777,6 +1852,12 @@ mod tests {
         Arc::new(open_process(id).unwrap())
     }
 
+    fn run_over(shared: &Shared) {
+        lock(&shared.step).as_mut().unwrap().deadline = Instant::now();
+        thread::sleep(Duration::from_millis(5));
+        shared.end_overrun();
+    }
+
     #[test]
     fn a_step_that_runs_too_long_ends_only_its_own_process() {
         let shared = Shared::new();
@@ -1786,16 +1867,23 @@ mod tests {
         // The next step replaces it before the watchdog looks: its process stays.
         let second = hidden_process();
         shared.begin(JOB_TIMEOUT, Some(&second), true);
-        assert!(shared.overrun().is_none());
+        shared.end_overrun();
         assert!(!has_exited(&first));
+        assert!(shared.is_in_service());
 
-        shared.begin(Duration::ZERO, Some(&second), true);
-        thread::sleep(Duration::from_millis(5));
-        let step = shared.overrun().unwrap();
-        shared.end_step(step);
+        // A step that runs over ends its process; the lane waits until its thread is back.
+        run_over(&shared);
         assert!(pump_wait(&second, Duration::from_secs(5)));
         assert!(!has_exited(&first));
-        assert!(!shared.is_paused());
+        assert!(!shared.is_in_service());
+        shared.finish();
+        assert!(shared.is_in_service());
+
+        // A check that runs over ends nothing: Vela does not know whose files it holds.
+        shared.begin_check(&first);
+        run_over(&shared);
+        assert!(!has_exited(&first));
+        assert!(!shared.is_in_service());
         assert!(end_hidden(&first));
     }
 
@@ -1823,7 +1911,11 @@ mod tests {
             .unwrap()
             .messages
             .push_back(render("queued.png"));
-        *lane.current.lock().unwrap() = Some(PathBuf::from("drawing.png"));
+        *lane.current.lock().unwrap() = Some(Drawing {
+            path: PathBuf::from("b.docx"),
+            done_if: PathBuf::from("drawing.png"),
+            since: 0,
+        });
         assert_eq!(lane.load(), 2);
         assert!(lane.has(Path::new("queued.png")));
         assert!(lane.has(Path::new("drawing.png")));
@@ -1835,29 +1927,33 @@ mod tests {
         let shared = Shared::new();
         for _ in 0..2 {
             assert!(!shared.is_paused());
-            shared.begin(Duration::ZERO, Some(&hidden_process()), true);
-            thread::sleep(Duration::from_millis(5));
-            let step = shared.overrun().unwrap();
-            shared.end_step(step);
+            shared.begin(JOB_TIMEOUT, Some(&hidden_process()), true);
+            run_over(&shared);
+            shared.finish();
         }
         assert!(shared.is_paused());
         // The pause ends.
         *lock(&shared.paused_until) = Some(Instant::now());
-        assert!(!shared.is_paused());
+        assert!(shared.is_in_service());
         assert_eq!(shared.ended_in_a_row.load(Ordering::SeqCst), 0);
 
-        // A large file that times out does not count; a hang without a process pauses.
+        // A large file that times out does not count; a process that is already gone counts.
         let shared = Shared::new();
-        shared.begin(Duration::ZERO, Some(&hidden_process()), false);
-        thread::sleep(Duration::from_millis(5));
-        let step = shared.overrun().unwrap();
-        shared.end_step(step);
+        shared.begin(JOB_TIMEOUT, Some(&hidden_process()), false);
+        run_over(&shared);
         assert_eq!(shared.ended_in_a_row.load(Ordering::SeqCst), 0);
-        shared.begin(Duration::ZERO, None, true);
-        thread::sleep(Duration::from_millis(5));
-        let step = shared.overrun().unwrap();
-        shared.end_step(step);
-        assert!(shared.is_paused());
+        let gone = hidden_process();
+        assert!(end_hidden(&gone) && pump_wait(&gone, Duration::from_secs(5)));
+        shared.begin(JOB_TIMEOUT, Some(&gone), true);
+        run_over(&shared);
+        assert_eq!(shared.ended_in_a_row.load(Ordering::SeqCst), 1);
+
+        // A hang before Vela knows the process: no pause, but no work until the thread is back.
+        let shared = Shared::new();
+        shared.begin(JOB_TIMEOUT, None, true);
+        run_over(&shared);
+        assert!(!shared.is_paused());
+        assert!(!shared.is_in_service());
     }
 
     #[test]
@@ -1892,6 +1988,25 @@ mod tests {
         value.extend([0, 0, 0, 0]);
         assert!(names_file(&value, Path::new("C:/Daten/Bericht v5.0.docx")));
         assert!(!names_file(&value, Path::new("C:/Daten/Bericht v4.0.docx")));
+        // The whole path, not a part of it.
+        let note = |path: &str| -> Vec<u8> {
+            path.encode_utf16()
+                .chain([0])
+                .chain("name".encode_utf16())
+                .flat_map(|unit| unit.to_le_bytes())
+                .collect()
+        };
+        assert!(names_file(&note("c:\\a.doc"), Path::new("C:/A.doc")));
+        assert!(!names_file(&note("c:\\a.docx"), Path::new("C:/a.doc")));
+        assert!(!names_file(&note("c:\\a.doc"), Path::new("C:/a.docx")));
+        assert!(!names_file(
+            &note("c:\\report.docx.backup.docx"),
+            Path::new("C:/Report.docx")
+        ));
+        assert!(!names_file(
+            &note("c:\\report.docx"),
+            Path::new("C:/Report.docx.backup.docx")
+        ));
     }
 
     #[test]
@@ -2122,11 +2237,34 @@ mod tests {
             )
         };
         let notes = |path: &Path| {
-            resiliency_lists(OfficeApp::Word, KEY_READ)
+            let listed = resiliency_lists(OfficeApp::Word, KEY_READ)
                 .iter()
                 .flat_map(|list| list.enum_values().flatten().collect::<Vec<_>>())
                 .filter(|(_, value)| names_file(&value.bytes, path))
-                .count()
+                .count();
+            let recovery = resiliency_keys(OfficeApp::Word, KEY_READ)
+                .iter()
+                .filter_map(|key| key.open_subkey("DocumentRecovery").ok())
+                .flat_map(|recovery| {
+                    recovery
+                        .enum_keys()
+                        .flatten()
+                        .filter_map(|name| recovery.open_subkey(name).ok())
+                        .collect::<Vec<_>>()
+                })
+                .filter(|entry| {
+                    entry
+                        .enum_values()
+                        .flatten()
+                        .any(|(_, value)| names_file(&value.bytes, path))
+                })
+                .count();
+            listed + recovery
+        };
+        let drawing = |path: &Path, done_if: &Path| Drawing {
+            path: path.to_path_buf(),
+            done_if: done_if.to_path_buf(),
+            since: filetime(unsafe { GetSystemTimeAsFileTime() }),
         };
         let directory = tempfile::tempdir().unwrap();
         let done_if = directory.path().join("page.png");
@@ -2152,10 +2290,9 @@ mod tests {
             OfficeApp::Word,
             &shared,
             &mut instance,
-            &file,
+            &drawing(&file, &done_if),
             384,
             version(&file),
-            &done_if,
         );
         println!(
             "ended during the job: {} after {} ms: {:?}",
@@ -2170,23 +2307,23 @@ mod tests {
             OfficeApp::Word,
             &shared,
             &mut instance,
-            &file,
+            &drawing(&file, &done_if),
             384,
             version(&file),
-            &done_if,
         );
         println!("same version again: {:?}", again.as_ref().map(|_| ()));
-        assert_eq!(again.unwrap_err(), "Office failed on this file");
+        assert!(
+            matches!(again, Err(Failure::Lasting(error)) if error == "Office failed on this file")
+        );
 
         let started = Instant::now();
         let page = job(
             OfficeApp::Word,
             &shared,
             &mut instance,
-            &other,
+            &drawing(&other, &other_done_if),
             384,
             version(&other),
-            &other_done_if,
         );
         println!(
             "next file with a new Word: {:?} in {} ms",
@@ -2216,21 +2353,16 @@ mod tests {
         );
         let shared = Shared::new();
         let done_if = file.with_extension("never.png");
-        let refused = job(
-            OfficeApp::Word,
-            &shared,
-            &mut None,
-            &file,
-            384,
-            version,
-            &done_if,
+        let drawing = Drawing {
+            path: file.clone(),
+            done_if,
+            since: 0,
+        };
+        let refused = job(OfficeApp::Word, &shared, &mut None, &drawing, 384, version);
+        assert!(
+            matches!(refused, Err(Failure::Now(error)) if error == "Office disabled this file after an error")
         );
-        assert_eq!(
-            refused.unwrap_err(),
-            "Office disabled this file after an error"
-        );
-        lock(&ENDED).push((file.clone(), done_if));
-        forget_ended(OfficeApp::Word);
+        forget_drawing(OfficeApp::Word, &drawing);
         assert!(!is_disabled(OfficeApp::Word, &file));
         let recovery_entries = resiliency_keys(OfficeApp::Word, KEY_READ)
             .iter()

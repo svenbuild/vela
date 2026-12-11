@@ -96,6 +96,9 @@ fn office_page(
         page_path,
     )? {
         Some(page) => {
+            if !crate::windows_office_preview::is_same_version(source_path, version) {
+                return Err("The file changed".to_string());
+            }
             store_cached_file(page_path, |temporary_path| {
                 write_image_thumbnail(&page, temporary_path)
             })?;
@@ -107,7 +110,13 @@ fn office_page(
     Ok(Some(page))
 }
 
-/// The largest preview of the same file version that is cached in a smaller size.
+/// Preview sizes asked for Office files in this session.
+#[cfg(windows)]
+static OFFICE_SIZES: Lazy<Mutex<std::collections::BTreeSet<u32>>> =
+    Lazy::new(|| Mutex::new(std::collections::BTreeSet::from([office_page_dimension()])));
+
+/// The largest preview of the same Office file version that is cached in a smaller size
+/// asked for in this session.
 #[cfg(windows)]
 fn smaller_cached(
     cache_dir: &Path,
@@ -116,7 +125,12 @@ fn smaller_cached(
     size: u64,
     max_dimension: u32,
 ) -> Option<String> {
-    (1..max_dimension)
+    let sizes: Vec<u32> = match OFFICE_SIZES.lock() {
+        Ok(sizes) => sizes.range(..max_dimension).copied().collect(),
+        Err(_) => return None,
+    };
+    sizes
+        .into_iter()
         .rev()
         .map(|dimension| thumbnail_cache_path(cache_dir, path, modified_time, size, dimension))
         .find(|candidate| candidate.exists())
@@ -894,6 +908,12 @@ fn generate_image_thumbnail_file(
 
     let thumbnail_path =
         thumbnail_cache_path(&cache_dir, &path, modified_time, size, max_dimension);
+    #[cfg(windows)]
+    if crate::windows_office_preview::app_for(source_path).is_some() {
+        if let Ok(mut sizes) = OFFICE_SIZES.lock() {
+            sizes.insert(max_dimension);
+        }
+    }
 
     if let Some(cached_path) = find_cached_file(&cache_dir, &thumbnail_path)? {
         return Ok(cached_path);
@@ -956,11 +976,13 @@ fn generate_image_thumbnail_file(
                 Ok(None) => {}
                 Err(office_error) => log::info!("Office preview: {office_error}"),
             }
-            // A large preview that failed: the largest smaller one of the same file version.
-            if let Some(smaller) =
-                smaller_cached(&cache_dir, &path, modified_time, size, max_dimension)
-            {
-                return Ok(smaller);
+            // A large Office preview that failed: the largest smaller one of the same version.
+            if crate::windows_office_preview::app_for(source_path).is_some() {
+                if let Some(smaller) =
+                    smaller_cached(&cache_dir, &path, modified_time, size, max_dimension)
+                {
+                    return Ok(smaller);
+                }
             }
         }
         Err(error)
