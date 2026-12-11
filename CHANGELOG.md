@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-11
+
 - Ctrl+Shift+C copies the paths of the selected files and folders, like the
   Explorer's Copy as path. Without a selection it still copies the path of the
   current folder.

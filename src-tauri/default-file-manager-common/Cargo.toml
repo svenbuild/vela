@@ -1,7 +1,7 @@
 [package]
 name = "vela-default-file-manager-common"
 description = "Shared state for Vela shell integration"
-version = "1.0.6"
+version = "1.0.7"
 license = "GPL-3.0-or-later"
 edition = "2021"
 publish = false
