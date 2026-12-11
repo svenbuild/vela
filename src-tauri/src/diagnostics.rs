@@ -33,6 +33,8 @@ const STATS_EVERY: Duration = Duration::from_secs(60);
 static PROCESS_START: OnceLock<Instant> = OnceLock::new();
 static LOG_DIR: OnceLock<PathBuf> = OnceLock::new();
 static LOGGER: OnceLock<ChannelLogger> = OnceLock::new();
+// Read at start: asking Windows during a hang can wait on the loader lock.
+static EXE_PATH: OnceLock<Option<PathBuf>> = OnceLock::new();
 static MAIN_THREAD_TASK: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 static MAIN_THREAD_STATS: Mutex<Option<HashMap<String, CommandStats>>> = Mutex::new(None);
 static FRONTEND: Mutex<BTreeMap<String, FrontendState>> = Mutex::new(BTreeMap::new());
@@ -79,7 +81,7 @@ enum LogMessage {
 /// Formats on the calling thread; a writer thread does the file IO, so logging
 /// never blocks the main thread even when the data folder is on a slow drive.
 struct ChannelLogger {
-    sender: Mutex<std::sync::mpsc::SyncSender<LogMessage>>,
+    sender: std::sync::mpsc::SyncSender<LogMessage>,
 }
 
 impl log::Log for ChannelLogger {
@@ -104,19 +106,15 @@ impl log::Log for ChannelLogger {
         if cfg!(debug_assertions) {
             eprint!("{line}");
         }
-        if let Ok(sender) = self.sender.try_lock() {
-            // A full queue (writer stuck on a slow disk) drops the line instead of growing.
-            let _ = sender.try_send(LogMessage::Line(line));
-        }
+        // A full queue (writer stuck on a slow disk) drops the line instead of growing.
+        let _ = self.sender.try_send(LogMessage::Line(line));
     }
 
     /// Waits up to 2 s until the writer has written everything sent before.
     fn flush(&self) {
         let (done, wait) = std::sync::mpsc::sync_channel(1);
-        if let Ok(sender) = self.sender.try_lock() {
-            if sender.try_send(LogMessage::Flush(done)).is_ok() {
-                let _ = wait.recv_timeout(Duration::from_secs(2));
-            }
+        if self.sender.try_send(LogMessage::Flush(done)).is_ok() {
+            let _ = wait.recv_timeout(Duration::from_secs(2));
         }
     }
 }
@@ -179,7 +177,14 @@ fn remove_old_logs(dir: &Path) {
         } else {
             &mut remove_dumps
         };
-        if *remove > 0 {
+        // A log written in the last 10 minutes may belong to a Vela that still runs
+        // (a second launch only hands over to it): keep it.
+        let recent = std::fs::metadata(&path)
+            .and_then(|meta| meta.modified())
+            .is_ok_and(|modified| {
+                modified.elapsed().unwrap_or_default() < Duration::from_secs(600)
+            });
+        if *remove > 0 && !(is_log && recent) {
             *remove -= 1;
             let _ = std::fs::remove_file(path);
         }
@@ -213,16 +218,13 @@ pub fn early_start() {
     let _ = std::thread::Builder::new()
         .name("diagnostics-log-writer".into())
         .spawn(move || write_log_lines(writer_path, receiver));
-    let logger = LOGGER.get_or_init(|| ChannelLogger {
-        sender: Mutex::new(sender),
-    });
+    let logger = LOGGER.get_or_init(|| ChannelLogger { sender });
     if log::set_logger(logger).is_ok() {
         log::set_max_level(log::LevelFilter::Debug);
     }
 
     install_panic_hook();
-    #[cfg(windows)]
-    install_crash_handler();
+    let _ = EXE_PATH.set(std::env::current_exe().ok());
 
     log::info!(
         "==== Vela {} started (pid {}) ====",
@@ -276,7 +278,11 @@ pub fn track_commands<R: Runtime>(
     move |invoke| {
         let command = invoke.message.command().to_owned();
         // LAN share options carry a password; the log batches are logged anyway.
-        let args = if command.contains("lan_share") || command == "diagnostics_log" {
+        // LAN share and archive calls can carry a password.
+        let args = if ["lan_share", "archive", "password", "diagnostics_log"]
+            .iter()
+            .any(|word| command.contains(word))
+        {
             String::new()
         } else {
             describe_payload(invoke.message.payload())
@@ -433,7 +439,8 @@ fn watchdog<R: Runtime>(app: AppHandle<R>) {
                         frontend_pending()
                     );
                 }
-                if blocked >= HANG_DUMP_AFTER && !hang_dumped {
+                // A slow first start (WebView2 loading) is no hang worth a dump.
+                if blocked >= HANG_DUMP_AFTER && !hang_dumped && since_start() > 30.0 {
                     hang_dumped = true;
                     #[cfg(windows)]
                     write_minidump("hang", &HANG_DUMPS, None);
@@ -846,7 +853,7 @@ fn write_minidump(
     }
     let time = local_time("%Y%m%d-%H%M%S");
     let path = log_dir().join(format!("vela-{time}-{reason}.dmp"));
-    let Ok(exe) = std::env::current_exe() else {
+    let Some(Some(exe)) = EXE_PATH.get() else {
         return;
     };
     let thread_id = unsafe { GetCurrentThreadId() };
@@ -888,7 +895,7 @@ pub fn run_dump_helper(args: &[String]) -> i32 {
         MiniDumpWriteDump, MINIDUMP_EXCEPTION_INFORMATION,
     };
     use windows::Win32::System::Threading::{
-        OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
+        OpenProcess, PROCESS_DUP_HANDLE, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
     };
 
     let [pid, thread_id, pointers, path] = args else {
@@ -911,8 +918,11 @@ pub fn run_dump_helper(args: &[String]) -> i32 {
         ClientPointers: true.into(),
     });
     unsafe {
-        let Ok(process) = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, false, pid)
-        else {
+        let Ok(process) = OpenProcess(
+            PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_DUP_HANDLE,
+            false,
+            pid,
+        ) else {
             return 4;
         };
         let result = MiniDumpWriteDump(
@@ -930,35 +940,5 @@ pub fn run_dump_helper(args: &[String]) -> i32 {
         } else {
             5
         }
-    }
-}
-
-#[cfg(windows)]
-fn install_crash_handler() {
-    use windows::Win32::System::Diagnostics::Debug::{
-        SetUnhandledExceptionFilter, EXCEPTION_POINTERS,
-    };
-
-    unsafe extern "system" fn on_crash(pointers: *const EXCEPTION_POINTERS) -> i32 {
-        let code = unsafe {
-            pointers
-                .as_ref()
-                .and_then(|pointers| pointers.ExceptionRecord.as_ref())
-                .map(|record| (record.ExceptionCode.0, record.ExceptionAddress as usize))
-        };
-        // Dump first: logging could need a lock the crashed thread holds.
-        static CRASH_DUMPS: AtomicUsize = AtomicUsize::new(0);
-        write_minidump("crash", &CRASH_DUMPS, Some(pointers));
-        log::error!(
-            "CRASH: unhandled exception {:x?} (exe base {:#x})",
-            code,
-            exe_module_base()
-        );
-        log::logger().flush();
-        0 // EXCEPTION_CONTINUE_SEARCH
-    }
-
-    unsafe {
-        SetUnhandledExceptionFilter(Some(on_crash));
     }
 }

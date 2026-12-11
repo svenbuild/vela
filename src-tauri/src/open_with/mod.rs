@@ -37,7 +37,7 @@ use std::process::Command;
 #[cfg(not(windows))]
 use utils::canonicalize_path;
 #[cfg(windows)]
-use utils::{path_for_selection, prepare_shell_path};
+use utils::{explorer_path, path_for_selection};
 
 /// Runs off the main thread: it starts helper processes on Linux and loads icons.
 #[tauri::command]
@@ -123,7 +123,7 @@ fn absolute_existing_path(file_path: &str) -> Option<String> {
         if !Path::new(&path_for_selection(file_path)).exists() {
             return None;
         }
-        Some(prepare_shell_path(file_path))
+        Some(explorer_path(file_path))
     }
     #[cfg(not(windows))]
     {
@@ -431,6 +431,15 @@ pub async fn get_modern_context_menu(file_paths: Vec<String>) -> GetShellContext
 pub fn open_native_properties(file_paths: Vec<String>) -> OpenWithResult {
     #[cfg(target_os = "windows")]
     {
+        // The property sheet loads the file's shell extensions in Vela's process.
+        if file_paths
+            .iter()
+            .any(|path| crate::shell_blocklist::has_blocked_shell_extension(Path::new(path)))
+        {
+            return failed_result(
+                "Properties are not available for this file type in Vela".to_string(),
+            );
+        }
         windows::open_native_properties_impl(&file_paths)
     }
     #[cfg(not(target_os = "windows"))]

@@ -106,8 +106,12 @@ pub fn open_paths_default_impl(file_paths: &[String]) -> OpenWithResult {
         .cloned()
         .partition(|path| crate::shell_blocklist::has_blocked_shell_extension(Path::new(path)));
     for path in &blocked {
-        if let Err(error) = Command::new("explorer.exe")
-            .arg(explorer_path(path))
+        let explorer = std::env::var_os("SystemRoot")
+            .map(|root| Path::new(&root).join("explorer.exe"))
+            .unwrap_or_else(|| "explorer.exe".into());
+        // Always quoted: the Explorer splits an unquoted path at commas.
+        if let Err(error) = Command::new(explorer)
+            .raw_arg(format!("\"{}\"", explorer_path(path)))
             .spawn()
         {
             return OpenWithResult {

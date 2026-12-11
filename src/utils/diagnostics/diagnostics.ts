@@ -10,7 +10,7 @@ type Level = 'info' | 'warn' | 'error';
 
 interface PendingCall {
   cmd: string;
-  args: string;
+  args: unknown;
   started: number;
   reported: number;
 }
@@ -56,7 +56,8 @@ function describe(value: unknown, max = 400): string {
   let text: string;
 
   try {
-    text = JSON.stringify(value, (_key, item: unknown) => {
+    text = JSON.stringify(value, (key, item: unknown) => {
+      if (SECRET_KEY.test(key)) return '<hidden>';
       if (item instanceof ArrayBuffer) return `<${item.byteLength} bytes>`;
       if (ArrayBuffer.isView(item)) return `<${item.byteLength} bytes>`;
       if (Array.isArray(item) && item.length > 20) return `<array of ${item.length}>`;
@@ -70,6 +71,14 @@ function describe(value: unknown, max = 400): string {
   return text.length > max ? `${text.slice(0, max)}... (${text.length} chars)` : text;
 }
 
+const SECRET_KEY = /password|token|secret/i;
+
+/** Only for calls that are logged, so normal calls cost nothing. */
+function describeArgs(call: PendingCall | undefined): string {
+  if (!call || /lan_share|archive/.test(call.cmd)) return '';
+  return describe(call.args);
+}
+
 function describeError(error: unknown): string {
   if (error instanceof Error) return `${error.name}: ${error.message}\n${error.stack ?? ''}`;
   return describe(error, 1000);
@@ -81,7 +90,7 @@ export function trackInvoke<T>(cmd: string, args: unknown, call: () => Promise<T
   pending.set(id, {
     cmd,
     // LAN share options carry a password.
-    args: cmd.includes('lan_share') ? '' : describe(args),
+    args,
     started,
     reported: 0,
   });
@@ -102,10 +111,10 @@ export function trackInvoke<T>(cmd: string, args: unknown, call: () => Promise<T
 
     if (error !== undefined) {
       entry.errors++;
-      record('warn', `invoke ${cmd} failed after ${Math.round(duration)} ms: ${describe(error, 600)} args ${call?.args}`);
+      record('warn', `invoke ${cmd} failed after ${Math.round(duration)} ms: ${describe(error, 600)} args ${describeArgs(call)}`);
     }
     else if (duration >= SLOW_CALL_MS) {
-      record('warn', `slow invoke ${cmd} ${Math.round(duration)} ms args ${call?.args}`);
+      record('warn', `slow invoke ${cmd} ${Math.round(duration)} ms args ${describeArgs(call)}`);
     }
 
     stats.set(cmd, entry);
@@ -141,7 +150,7 @@ function reportPendingCalls() {
 
     while (call.reported < REPORT_PENDING_AT_MS.length && age >= REPORT_PENDING_AT_MS[call.reported]) {
       call.reported++;
-      record('warn', `invoke ${call.cmd} still waiting after ${(age / 1000).toFixed(1)} s args ${call.args}`);
+      record('warn', `invoke ${call.cmd} still waiting after ${(age / 1000).toFixed(1)} s args ${describeArgs(call)}`);
     }
   }
 }
@@ -163,7 +172,7 @@ function pendingSummary(olderThan: number): string[] {
     .filter(call => now - call.started >= olderThan)
     .sort((a, b) => a.started - b.started)
     .slice(0, 30)
-    .map(call => `${call.cmd} ${((now - call.started) / 1000).toFixed(1)} s ${call.args}`);
+    .map(call => `${call.cmd} ${((now - call.started) / 1000).toFixed(1)} s ${describeArgs(call)}`);
 }
 
 function flush() {
