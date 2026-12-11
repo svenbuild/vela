@@ -1220,7 +1220,7 @@ mod tests {
     };
     use super::{generate_raw_image_view_file, OfficePreviews};
     #[cfg(windows)]
-    use super::{office_page_path, thumbnail_cache_path, warm_up_office, OfficeFile};
+    use super::{office_page_path, thumbnail_cache_path, warm_up_office, OfficeFile, OFFICE_SIZES};
     use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
     use std::fs;
     use std::fs::File;
@@ -1263,6 +1263,7 @@ mod tests {
             100,
             10,
             THUMBNAIL_MAX_DIMENSION,
+            OfficePreviews::default(),
         )
         .unwrap_err();
 
@@ -1690,6 +1691,8 @@ mod tests {
         let source = temp_dir.path().join("Bericht.docx");
         fs::write(&source, b"not a document").unwrap();
         let path = source.to_string_lossy().to_string();
+        // Sizes the frontend asked for earlier in this session.
+        OFFICE_SIZES.lock().unwrap().extend([32, 96, 200]);
         let small = thumbnail_cache_path(&cache_dir, &path, 1, 14, 96);
         image::RgbImage::new(74, 96).save(&small).unwrap();
         image::RgbImage::new(10, 10)
