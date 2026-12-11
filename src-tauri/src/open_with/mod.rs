@@ -262,19 +262,25 @@ fn open_with_program_blocking(
 }
 
 #[tauri::command]
-pub fn open_with_default(file_paths: Vec<String>) -> OpenWithResult {
+pub async fn open_with_default(file_paths: Vec<String>) -> OpenWithResult {
     if file_paths.is_empty() {
         return failed_result("No paths provided".to_string());
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        windows::open_paths_default_impl(&file_paths)
-    }
-    #[cfg(target_os = "linux")]
-    {
-        linux::open_paths_with_default_apps(&file_paths)
-    }
+    on_shell_worker(
+        move || {
+            #[cfg(target_os = "windows")]
+            {
+                windows::open_paths_default_impl(&file_paths)
+            }
+            #[cfg(target_os = "linux")]
+            {
+                linux::open_paths_with_default_apps(&file_paths)
+            }
+        },
+        failed_result,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -293,83 +299,112 @@ pub fn open_native_open_with_dialog(file_path: String) -> OpenWithResult {
     }
 }
 
-/// Shell menu lists load on a worker thread (each call enters its own COM apartment),
-/// so a slow shell extension never blocks the main thread while the context menu is open.
-async fn load_shell_menu(
-    load: impl FnOnce() -> GetShellContextMenuResult + Send + 'static,
-) -> GetShellContextMenuResult {
-    tauri::async_runtime::spawn_blocking(load)
-        .await
-        .unwrap_or_else(|error| GetShellContextMenuResult {
-            success: false,
-            items: vec![],
-            error: Some(error.to_string()),
-        })
+/// Shell work (menus, opening files, menu commands) runs on a worker thread in its
+/// own COM apartment, so a slow or hanging shell extension never blocks the main thread.
+async fn on_shell_worker<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+    failed: impl FnOnce(String) -> T,
+) -> T {
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "windows")]
+        let initialized = unsafe {
+            ::windows::Win32::System::Com::CoInitializeEx(
+                None,
+                ::windows::Win32::System::Com::COINIT_APARTMENTTHREADED,
+            )
+        }
+        .is_ok();
+        let result = work();
+        #[cfg(target_os = "windows")]
+        if initialized {
+            unsafe { ::windows::Win32::System::Com::CoUninitialize() };
+        }
+        result
+    })
+    .await
+    .unwrap_or_else(|error| failed(error.to_string()))
+}
+
+fn failed_menu(error: String) -> GetShellContextMenuResult {
+    GetShellContextMenuResult {
+        success: false,
+        items: vec![],
+        error: Some(error),
+    }
 }
 
 #[tauri::command]
 pub async fn get_shell_context_menu(file_path: String) -> GetShellContextMenuResult {
-    load_shell_menu(move || {
-        #[cfg(target_os = "windows")]
-        {
-            windows::get_shell_context_menu_impl(&file_path)
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            let _ = file_path;
-            GetShellContextMenuResult {
-                success: false,
-                items: vec![],
-                error: Some("Shell context menu is only supported on Windows".to_string()),
+    on_shell_worker(
+        move || {
+            #[cfg(target_os = "windows")]
+            {
+                windows::get_shell_context_menu_impl(&file_path)
             }
-        }
-    })
+            #[cfg(not(target_os = "windows"))]
+            {
+                let _ = file_path;
+                GetShellContextMenuResult {
+                    success: false,
+                    items: vec![],
+                    error: Some("Shell context menu is only supported on Windows".to_string()),
+                }
+            }
+        },
+        failed_menu,
+    )
     .await
 }
 
 #[tauri::command]
-pub fn invoke_shell_context_menu_item(
+pub async fn invoke_shell_context_menu_item(
     file_path: String,
     command_id: u32,
     command_verb: Option<String>,
     command_name: Option<String>,
 ) -> OpenWithResult {
-    #[cfg(target_os = "windows")]
-    {
-        windows::invoke_shell_command(
-            &file_path,
-            command_id,
-            command_verb.as_deref(),
-            command_name.as_deref(),
-        )
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (file_path, command_id, command_verb, command_name);
-        OpenWithResult {
-            success: false,
-            error: Some("Shell context menu is only supported on Windows".to_string()),
-        }
-    }
+    on_shell_worker(
+        move || {
+            #[cfg(target_os = "windows")]
+            {
+                windows::invoke_shell_command(
+                    &file_path,
+                    command_id,
+                    command_verb.as_deref(),
+                    command_name.as_deref(),
+                )
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                let _ = (file_path, command_id, command_verb, command_name);
+                failed_result("Shell context menu is only supported on Windows".to_string())
+            }
+        },
+        failed_result,
+    )
+    .await
 }
 
 #[tauri::command]
 pub async fn get_modern_context_menu(file_paths: Vec<String>) -> GetShellContextMenuResult {
-    load_shell_menu(move || {
-        #[cfg(target_os = "windows")]
-        {
-            windows::get_modern_context_menu_impl(&file_paths)
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            let _ = file_paths;
-            GetShellContextMenuResult {
-                success: false,
-                items: vec![],
-                error: Some("Modern context menu is only supported on Windows".to_string()),
+    on_shell_worker(
+        move || {
+            #[cfg(target_os = "windows")]
+            {
+                windows::get_modern_context_menu_impl(&file_paths)
             }
-        }
-    })
+            #[cfg(not(target_os = "windows"))]
+            {
+                let _ = file_paths;
+                GetShellContextMenuResult {
+                    success: false,
+                    items: vec![],
+                    error: Some("Modern context menu is only supported on Windows".to_string()),
+                }
+            }
+        },
+        failed_menu,
+    )
     .await
 }
 
@@ -390,27 +425,30 @@ pub fn open_native_properties(file_paths: Vec<String>) -> OpenWithResult {
 }
 
 #[tauri::command]
-pub fn invoke_modern_context_menu_item(
+pub async fn invoke_modern_context_menu_item(
     file_paths: Vec<String>,
     command_id: u32,
     command_name: Option<String>,
 ) -> OpenWithResult {
-    #[cfg(target_os = "windows")]
-    {
-        windows::invoke_modern_context_menu_item_impl(
-            &file_paths,
-            command_id,
-            command_name.as_deref(),
-        )
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (file_paths, command_id, command_name);
-        OpenWithResult {
-            success: false,
-            error: Some("Modern context menu is only supported on Windows".to_string()),
-        }
-    }
+    on_shell_worker(
+        move || {
+            #[cfg(target_os = "windows")]
+            {
+                windows::invoke_modern_context_menu_item_impl(
+                    &file_paths,
+                    command_id,
+                    command_name.as_deref(),
+                )
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                let _ = (file_paths, command_id, command_name);
+                failed_result("Modern context menu is only supported on Windows".to_string())
+            }
+        },
+        failed_result,
+    )
+    .await
 }
 
 #[cfg(test)]
@@ -418,15 +456,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shell_menus_load_off_the_calling_thread() {
+    fn shell_work_runs_off_the_calling_thread() {
         let caller = std::thread::current().id();
-        let result =
-            tauri::async_runtime::block_on(load_shell_menu(move || GetShellContextMenuResult {
-                success: std::thread::current().id() != caller,
-                items: vec![],
-                error: None,
-            }));
+        let ran_elsewhere = tauri::async_runtime::block_on(on_shell_worker(
+            move || std::thread::current().id() != caller,
+            |_| false,
+        ));
 
-        assert!(result.success);
+        assert!(ran_elsewhere);
     }
 }

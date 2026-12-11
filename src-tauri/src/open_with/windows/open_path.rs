@@ -15,7 +15,7 @@ use std::path::Path;
 use std::process::Command;
 use windows::core::PCWSTR;
 use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
-use windows::Win32::UI::Shell::{ShellExecuteExW, SHELLEXECUTEINFOW};
+use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -50,6 +50,8 @@ fn launch_with_shell_execute(
     unsafe {
         let mut shell_execute_info: SHELLEXECUTEINFOW = std::mem::zeroed();
         shell_execute_info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+        // The worker thread has no message loop: finish the launch before returning.
+        shell_execute_info.fMask = SEE_MASK_NOASYNC;
         shell_execute_info.lpFile = PCWSTR(file_wide.as_ptr());
         shell_execute_info.nShow = SW_SHOWNORMAL.0;
 

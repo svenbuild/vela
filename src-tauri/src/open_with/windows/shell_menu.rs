@@ -26,7 +26,7 @@ use windows::Win32::UI::Shell::{
     IShellFolder, IShellItem, SHBindToParent, SHCreateItemFromParsingName, SHGetIDListFromObject,
     SHGetKnownFolderIDList, SHGetKnownFolderItem, SHParseDisplayName, ShellExecuteExW,
     CMF_DEFAULTONLY, CMF_EXPLORE, CMF_NORMAL, CMINVOKECOMMANDINFOEX, KF_FLAG_DEFAULT,
-    SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW,
+    SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreatePopupMenu, DestroyMenu, GetMenuDefaultItem, GetMenuItemCount, GetMenuItemInfoW,
@@ -966,6 +966,8 @@ unsafe fn invoke_context_menu_command_by_id(
     let hwnd = GetForegroundWindow();
     let mut invoke_info: CMINVOKECOMMANDINFOEX = std::mem::zeroed();
     invoke_info.cbSize = std::mem::size_of::<CMINVOKECOMMANDINFOEX>() as u32;
+    // CMIC_MASK_NOASYNC (same value): the worker thread has no message loop.
+    invoke_info.fMask = SEE_MASK_NOASYNC;
     invoke_info.hwnd = hwnd;
     invoke_info.lpVerb = windows::core::PCSTR(command_index as usize as *const u8);
     invoke_info.nShow = SW_SHOWNORMAL.0;
@@ -1053,6 +1055,8 @@ unsafe fn invoke_context_menu_command_by_verb(
 
     let mut invoke_info: CMINVOKECOMMANDINFOEX = std::mem::zeroed();
     invoke_info.cbSize = std::mem::size_of::<CMINVOKECOMMANDINFOEX>() as u32;
+    // CMIC_MASK_NOASYNC (same value): the worker thread has no message loop.
+    invoke_info.fMask = SEE_MASK_NOASYNC;
     invoke_info.hwnd = hwnd;
     invoke_info.lpVerb = windows::core::PCSTR(verb_ansi.as_ptr() as *const u8);
     invoke_info.nShow = SW_SHOWNORMAL.0;
