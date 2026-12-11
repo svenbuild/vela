@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-11
+
 - Many more file types get their own icon: about 80 hand-drawn icons for
   over 750 extensions, for example C, C/C++ headers, assembly, S19 and HEX
   firmware, IAR and LabWindows/CVI projects, linker scripts, SOLIDWORKS parts,
