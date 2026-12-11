@@ -74,7 +74,7 @@ use winreg::{
 /// on an idle laptop, so a busy one needs much more.
 const JOB_TIMEOUT: Duration = Duration::from_secs(60);
 const START_TIMEOUT: Duration = Duration::from_secs(45);
-const IDLE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+const IDLE_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 /// How long Office may take to exit after Quit; then Vela ends it. Vela's own exit waits at
 /// most `SHUTDOWN_TIMEOUT` for all Office apps.
 const QUIT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -104,6 +104,16 @@ const APPS: [OfficeApp; 3] = [OfficeApp::Word, OfficeApp::Excel, OfficeApp::Powe
 impl OfficeApp {
     fn index(self) -> usize {
         self as usize
+    }
+
+    /// The lanes of the app, each with its own thread and Office process. Word has two, so
+    /// that two files draw at once; PowerPoint runs only once per user.
+    fn lanes(self) -> &'static [usize] {
+        match self {
+            OfficeApp::Word => &[0, 3],
+            OfficeApp::Excel => &[1],
+            OfficeApp::PowerPoint => &[2],
+        }
     }
 
     fn prog_id(self) -> &'static str {
@@ -145,7 +155,9 @@ fn class_id(app: OfficeApp) -> Option<GUID> {
 
 /// Whether the Office app is installed and usable in this session.
 fn is_usable(app: OfficeApp) -> bool {
-    !STOPPED.load(Ordering::SeqCst) && !OFFICE[app.index()].is_paused() && class_id(app).is_some()
+    !STOPPED.load(Ordering::SeqCst)
+        && app.lanes().iter().any(|&lane| !OFFICE[lane].is_paused())
+        && class_id(app).is_some()
 }
 
 /// Whether the Office app for the file is installed and usable in this session.
@@ -930,7 +942,8 @@ fn draw_word(instance: &Instance, path: &Path, max_dimension: u32) -> Result<Dyn
     picture
 }
 
-/// Draws a metafile on white at twice the size and scales it down, so that thin lines stay.
+/// Draws a metafile on white at twice the size and averages each 2 × 2 block, so that thin
+/// lines stay.
 fn draw_metafile(data: &[u8], max_dimension: u32) -> Result<DynamicImage, String> {
     let metafile = unsafe { SetEnhMetaFileBits(data) };
     if metafile.is_invalid() {
@@ -948,14 +961,15 @@ fn draw_metafile(data: &[u8], max_dimension: u32) -> Result<DynamicImage, String
     let (width, height) = fit(
         f64::from(frame.right) - f64::from(frame.left),
         f64::from(frame.bottom) - f64::from(frame.top),
-        max_dimension.saturating_mul(2),
+        max_dimension,
     );
+    let (drawn_width, drawn_height) = (width * 2, height * 2);
     let info = BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: width as i32,
+            biWidth: drawn_width as i32,
             // Negative: rows from the top.
-            biHeight: -(height as i32),
+            biHeight: -(drawn_height as i32),
             biPlanes: 1,
             biBitCount: 32,
             biCompression: BI_RGB.0,
@@ -963,7 +977,7 @@ fn draw_metafile(data: &[u8], max_dimension: u32) -> Result<DynamicImage, String
         },
         ..Default::default()
     };
-    let mut pixels = vec![0u8; width as usize * height as usize * 4];
+    let mut pixels = vec![0u8; drawn_width as usize * drawn_height as usize * 4];
     let drawn = unsafe {
         let context = CreateCompatibleDC(None);
         let mut bits = std::ptr::null_mut();
@@ -973,8 +987,8 @@ fn draw_metafile(data: &[u8], max_dimension: u32) -> Result<DynamicImage, String
                 let area = RECT {
                     left: 0,
                     top: 0,
-                    right: width as i32,
-                    bottom: height as i32,
+                    right: drawn_width as i32,
+                    bottom: drawn_height as i32,
                 };
                 let _ = PatBlt(context, 0, 0, area.right, area.bottom, WHITENESS);
                 let drawn = PlayEnhMetaFile(context, metafile, &area).as_bool();
@@ -998,17 +1012,21 @@ fn draw_metafile(data: &[u8], max_dimension: u32) -> Result<DynamicImage, String
     if !drawn {
         return Err("Failed to draw the metafile".to_string());
     }
-    for pixel in pixels.chunks_exact_mut(4) {
-        pixel.swap(0, 2);
-        pixel[3] = 255;
+    // GDI writes blue, green, red and an unused byte.
+    let row = drawn_width as usize * 4;
+    let mut picture = image::RgbaImage::new(width, height);
+    for (x, y, pixel) in picture.enumerate_pixels_mut() {
+        let at = y as usize * 2 * row + x as usize * 8;
+        let channel = |offset: usize| {
+            let sum = u16::from(pixels[at + offset])
+                + u16::from(pixels[at + 4 + offset])
+                + u16::from(pixels[at + row + offset])
+                + u16::from(pixels[at + row + 4 + offset]);
+            (sum / 4) as u8
+        };
+        *pixel = image::Rgba([channel(2), channel(1), channel(0), 255]);
     }
-    let picture = image::RgbaImage::from_raw(width, height, pixels)
-        .ok_or_else(|| "Metafile picture has the wrong size".to_string())?;
-    Ok(DynamicImage::ImageRgba8(picture).resize(
-        max_dimension,
-        max_dimension,
-        image::imageops::FilterType::Triangle,
-    ))
+    Ok(DynamicImage::ImageRgba8(picture))
 }
 
 fn export_excel(instance: &Instance, path: &Path, pdf: &Path) -> Result<(), String> {
@@ -1208,6 +1226,8 @@ struct Step {
 
 struct Shared {
     queue: Mutex<Queue>,
+    /// The cache file of the preview being drawn.
+    current: Mutex<Option<PathBuf>>,
     step: Mutex<Option<Step>>,
     ended_in_a_row: AtomicU32,
     /// After hangs the app pauses until then.
@@ -1221,6 +1241,7 @@ impl Shared {
                 messages: VecDeque::new(),
                 wake: None,
             }),
+            current: Mutex::new(None),
             step: Mutex::new(None),
             ended_in_a_row: AtomicU32::new(0),
             paused_until: Mutex::new(None),
@@ -1246,6 +1267,24 @@ impl Shared {
             return None;
         }
         step.take()
+    }
+
+    /// Whether this lane draws or will draw the preview `done_if`.
+    fn has(&self, done_if: &Path) -> bool {
+        lock(&self.current).as_deref() == Some(done_if)
+            || lock(&self.queue).messages.iter().any(
+                |message| matches!(message, Message::Render { done_if: queued, .. } if queued == done_if),
+            )
+    }
+
+    /// Previews this lane draws or will draw.
+    fn load(&self) -> usize {
+        let queued = lock(&self.queue)
+            .messages
+            .iter()
+            .filter(|message| matches!(message, Message::Render { .. }))
+            .count();
+        queued + usize::from(lock(&self.current).is_some())
     }
 
     fn is_paused(&self) -> bool {
@@ -1279,7 +1318,7 @@ impl Shared {
     }
 }
 
-static OFFICE: [Shared; 3] = [Shared::new(), Shared::new(), Shared::new()];
+static OFFICE: [Shared; 4] = [Shared::new(), Shared::new(), Shared::new(), Shared::new()];
 /// Set when Vela exits: no Office starts any more.
 static STOPPED: AtomicBool = AtomicBool::new(false);
 
@@ -1379,8 +1418,8 @@ fn job(
     picture
 }
 
-fn run(app: OfficeApp, wake: Arc<Handle>) {
-    let shared = &OFFICE[app.index()];
+fn run(app: OfficeApp, lane: usize, wake: Arc<Handle>) {
+    let shared = &OFFICE[lane];
     let _apartment = Apartment::enter();
     let mut instance: Option<Instance> = None;
     // The last preview, for requests that waited for the same one.
@@ -1410,7 +1449,8 @@ fn run(app: OfficeApp, wake: Arc<Handle>) {
                 } else if done_if.exists() {
                     Ok(None)
                 } else {
-                    match job(
+                    *lock(&shared.current) = Some(done_if.clone());
+                    let drawn = job(
                         app,
                         shared,
                         &mut instance,
@@ -1418,7 +1458,9 @@ fn run(app: OfficeApp, wake: Arc<Handle>) {
                         max_dimension,
                         version,
                         &done_if,
-                    ) {
+                    );
+                    *lock(&shared.current) = None;
+                    match drawn {
                         Ok(page) => {
                             last = Some((done_if, page.clone()));
                             Ok(Some(page))
@@ -1436,8 +1478,11 @@ fn run(app: OfficeApp, wake: Arc<Handle>) {
                     match Instance::start(app, shared) {
                         Ok(started) => {
                             shared.begin(START_TIMEOUT, Some(&started.process), true);
-                            if let Err(error) = prime(&started) {
-                                log::info!("Office warm-up: {error}");
+                            // A waiting file loads the drawing code as well as an empty one.
+                            if shared.load() == 0 {
+                                if let Err(error) = prime(&started) {
+                                    log::info!("Office warm-up: {error}");
+                                }
                             }
                             instance = started.check(shared);
                         }
@@ -1475,16 +1520,35 @@ fn run(app: OfficeApp, wake: Arc<Handle>) {
     }
 }
 
-/// Queues `message` for the thread of `app`, which starts on the first message. `first` puts
+/// The lane for a preview: the one that already has it, else the first lane for one that
+/// someone waits for, else the lane with the least work.
+fn lane_for(app: OfficeApp, done_if: &Path, first: bool) -> usize {
+    let lanes = app.lanes();
+    if let Some(&lane) = lanes.iter().find(|&&lane| OFFICE[lane].has(done_if)) {
+        return lane;
+    }
+    let mut usable = lanes
+        .iter()
+        .copied()
+        .filter(|&lane| !OFFICE[lane].is_paused());
+    let lane = if first {
+        usable.next()
+    } else {
+        usable.min_by_key(|&lane| OFFICE[lane].load())
+    };
+    lane.unwrap_or(lanes[0])
+}
+
+/// Queues `message` for the thread of `lane`, which starts on the first message. `first` puts
 /// it ahead of the queue.
-fn send(app: OfficeApp, message: Message, first: bool) -> Result<(), String> {
+fn send(app: OfficeApp, lane: usize, message: Message, first: bool) -> Result<(), String> {
     static WATCHDOG: OnceLock<()> = OnceLock::new();
     WATCHDOG.get_or_init(|| {
         let _ = thread::Builder::new()
             .name("office-watchdog".to_string())
             .spawn(watch);
     });
-    let mut queue = lock(&OFFICE[app.index()].queue);
+    let mut queue = lock(&OFFICE[lane].queue);
     let wake = match &queue.wake {
         Some(wake) => wake.clone(),
         None => {
@@ -1493,8 +1557,8 @@ fn send(app: OfficeApp, message: Message, first: bool) -> Result<(), String> {
                 .map_err(|error| format!("Failed to start the Office preview: {error}"))?;
             let thread_wake = wake.clone();
             thread::Builder::new()
-                .name(format!("office-{app:?}").to_ascii_lowercase())
-                .spawn(move || run(app, thread_wake))
+                .name(format!("office-{app:?}-{lane}").to_ascii_lowercase())
+                .spawn(move || run(app, lane, thread_wake))
                 .map_err(|error| format!("Failed to start the Office preview: {error}"))?;
             queue.wake = Some(wake.clone());
             wake
@@ -1524,10 +1588,12 @@ pub fn render_first_page(
     if !can_render(path) {
         return Err("Office previews are not available".to_string());
     }
-    let shared = &OFFICE[app.index()];
+    let lane = lane_for(app, done_if, first);
+    let shared = &OFFICE[lane];
     let (reply, result) = mpsc::channel();
     send(
         app,
+        lane,
         Message::Render {
             path: path.to_path_buf(),
             max_dimension,
@@ -1550,10 +1616,13 @@ pub fn render_first_page(
     }
 }
 
-/// Starts the Office app in the background, without a file.
-pub fn warm_up(app: OfficeApp) {
+/// Starts the Office app in the background, without a file: as many processes as `files`
+/// will draw at once.
+pub fn warm_up(app: OfficeApp, files: usize) {
     if is_usable(app) {
-        let _ = send(app, Message::Start, false);
+        for &lane in app.lanes().iter().take(files) {
+            let _ = send(app, lane, Message::Start, false);
+        }
     }
 }
 
@@ -1562,21 +1631,22 @@ pub fn shutdown() {
     STOPPED.store(true, Ordering::SeqCst);
     let replies: Vec<_> = APPS
         .iter()
-        .filter_map(|&app| {
+        .flat_map(|&app| app.lanes().iter().map(move |&lane| (app, lane)))
+        .filter_map(|(app, lane)| {
             let (done, reply) = mpsc::channel();
-            let mut queue = lock(&OFFICE[app.index()].queue);
+            let mut queue = lock(&OFFICE[lane].queue);
             let wake = queue.wake.clone()?;
             queue.messages.push_front(Message::Quit(done));
             let _ = unsafe { SetEvent(wake.0) };
-            Some((app, reply))
+            Some((app, lane, reply))
         })
         .collect();
     let deadline = Instant::now() + SHUTDOWN_TIMEOUT;
-    for (app, reply) in replies {
+    for (app, lane, reply) in replies {
         let left = deadline.saturating_duration_since(Instant::now());
         if reply.recv_timeout(left).is_err() {
             // Busy with a hung step: end Vela's process, or say that it stays.
-            let step = lock(&OFFICE[app.index()].step).take();
+            let step = lock(&OFFICE[lane].step).take();
             match step.and_then(|step| step.process) {
                 Some(process) if end_hidden(&process) => {}
                 _ => log::warn!("{} did not quit; Vela leaves it running", app.prog_id()),
@@ -1727,6 +1797,37 @@ mod tests {
         assert!(!has_exited(&first));
         assert!(!shared.is_paused());
         assert!(end_hidden(&first));
+    }
+
+    /// A lane knows the previews it draws or will draw, so that a second request for one goes
+    /// to the same lane and the least busy lane gets new work.
+    #[test]
+    fn a_lane_knows_its_previews() {
+        let lane = Shared::new();
+        let (reply, _result) = mpsc::channel();
+        let render = |done_if: &str| Message::Render {
+            path: PathBuf::from("a.docx"),
+            max_dimension: 64,
+            version: (1, 1),
+            done_if: PathBuf::from(done_if),
+            reply: reply.clone(),
+        };
+        assert_eq!(lane.load(), 0);
+        lane.queue
+            .lock()
+            .unwrap()
+            .messages
+            .push_back(Message::Start);
+        lane.queue
+            .lock()
+            .unwrap()
+            .messages
+            .push_back(render("queued.png"));
+        *lane.current.lock().unwrap() = Some(PathBuf::from("drawing.png"));
+        assert_eq!(lane.load(), 2);
+        assert!(lane.has(Path::new("queued.png")));
+        assert!(lane.has(Path::new("drawing.png")));
+        assert!(!lane.has(Path::new("other.png")));
     }
 
     #[test]

@@ -926,7 +926,13 @@ fn generate_image_thumbnail_file(
                     write_image_thumbnail(&fit_within(picture, decode_dimension), temporary_path)
                 })
             };
-            if crate::windows_shell_thumbnail::has_handler(source_path) {
+            // The Office handler only shows a stored picture; without one it fails slowly.
+            let office_package_without_picture = !online_only
+                && crate::windows_office_preview::app_for(source_path).is_some()
+                && stored_picture(source_path) == Some(false);
+            if !office_package_without_picture
+                && crate::windows_shell_thumbnail::has_handler(source_path)
+            {
                 if let Ok(picture) =
                     crate::windows_shell_thumbnail::thumbnail(source_path, decode_dimension)
                 {
@@ -1089,34 +1095,42 @@ pub async fn warm_up_office_previews(
 fn warm_up_office(cache_dir: &Path, files: &[OfficeFile]) {
     use crate::windows_office_preview::{app_for, warm_up, worth_starting};
 
-    let mut started = Vec::new();
+    // Files only Office can draw, at most two per app: Word draws two at once.
+    let mut waiting = Vec::new();
     for file in files {
         let path = Path::new(&file.path);
-        let Some(office) = app_for(path).filter(|office| !started.contains(office)) else {
+        let Some(office) =
+            app_for(path).filter(|office| waiting.iter().filter(|&w| w == office).count() < 2)
+        else {
             continue;
         };
         let page_path = office_page_path(cache_dir, &file.path, file.modified_time, file.size);
         let version = (file.modified_time, file.size);
         let local = fs::metadata(path).is_ok_and(|metadata| !is_online_only(&metadata));
-        if local && worth_starting(path, version, &page_path) && !has_stored_picture(path) {
-            warm_up(office);
+        if local && worth_starting(path, version, &page_path) && stored_picture(path) != Some(true)
+        {
+            waiting.push(office);
+        }
+    }
+    let mut started = Vec::new();
+    for &office in &waiting {
+        if !started.contains(&office) {
+            warm_up(office, waiting.iter().filter(|&&w| w == office).count());
             started.push(office);
         }
     }
 }
 
 /// Whether an Office Open XML or OpenDocument file carries its own preview picture, which the
-/// shell shows without Office.
+/// shell shows without Office. `None` for other files.
 #[cfg(windows)]
-fn has_stored_picture(path: &Path) -> bool {
-    File::open(path)
-        .ok()
-        .and_then(|file| zip::ZipArchive::new(file).ok())
-        .is_some_and(|archive| {
-            archive.file_names().flatten().any(|name| {
-                name.starts_with("docProps/thumbnail") || name.starts_with("Thumbnails/")
-            })
-        })
+fn stored_picture(path: &Path) -> Option<bool> {
+    let archive = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
+    let found = archive
+        .file_names()
+        .flatten()
+        .any(|name| name.starts_with("docProps/thumbnail") || name.starts_with("Thumbnails/"));
+    Some(found)
 }
 
 #[tauri::command]
