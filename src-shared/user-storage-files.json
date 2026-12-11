@@ -3,7 +3,8 @@
   "fileNames": {
     "userSettings": "user-settings.json",
     "workspaces": "user-workspaces.json",
-    "userStats": "user-stats.json"
+    "userStats": "user-stats.json",
+    "lifetimeStats": "lifetime-stats.json"
   },
   "legacyFileNames": {
     "workspaces": "workspaces.json"

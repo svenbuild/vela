@@ -30,6 +30,8 @@ import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
+import type { ShortcutId } from '@/types/user-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { getContextMenuPasteTarget } from './utils/context-menu-action-visibility';
 import type { DirEntry } from '@/types/dir-entry';
@@ -81,7 +83,19 @@ const emit = defineEmits<{
   openCustomDialog: [];
 }>();
 
-function emitAction(action: ContextMenuAction) {
+const menuOpenedAt = Date.now();
+
+/** `shortcutId` is the key the item also has, for the time a key would save. */
+function emitAction(action: ContextMenuAction, shortcutId?: ShortcutId) {
+  if (shortcutId) {
+    recordLifetimeStat({
+      kind: 'shortcut',
+      id: shortcutId,
+      source: 'pointer',
+      pointerMs: Date.now() - menuOpenedAt,
+    });
+  }
+
   emit('action', action);
 }
 
@@ -213,8 +227,8 @@ onUnmounted(() => {
   window.removeEventListener('keyup', handleKeyUp);
 });
 
-function handleQuickAction(action: ContextMenuAction) {
-  emitAction(action === 'delete' && isShiftHeld.value ? 'delete-permanently' : action);
+function handleQuickAction({ action, shortcut }: typeof quickActions.value[number]) {
+  emitAction(action === 'delete' && isShiftHeld.value ? 'delete-permanently' : action, shortcut);
 }
 
 </script>
@@ -271,7 +285,7 @@ function handleQuickAction(action: ContextMenuAction) {
       :text-value="item.label"
       :title="[item.label, shortcutsStore.getShortcutLabel(item.shortcut)].filter(Boolean).join(' · ')"
       :disabled="item.action === 'paste' && !canPaste"
-      @select="handleQuickAction(item.action)"
+      @select="handleQuickAction(item)"
     >
       <component
         :is="item.icon"
@@ -301,7 +315,7 @@ function handleQuickAction(action: ContextMenuAction) {
       :is="menuItemComponent"
       v-for="item in directoryActions"
       :key="item.action"
-      @select="handleQuickAction(item.action)"
+      @select="handleQuickAction(item)"
     >
       <component
         :is="item.icon"
@@ -322,7 +336,7 @@ function handleQuickAction(action: ContextMenuAction) {
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('quick-view')"
-    @select="emitAction('quick-view')"
+    @select="emitAction('quick-view', 'quickView')"
   >
     <EyeIcon :size="16" />
     <span>{{ t('fileBrowser.actions.quickView') }}</span>
@@ -333,7 +347,7 @@ function handleQuickAction(action: ContextMenuAction) {
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('print')"
-    @select="emitAction('print')"
+    @select="emitAction('print', 'print')"
   >
     <PrinterIcon :size="16" />
     <span>{{ t('fileBrowser.actions.print') }}</span>
@@ -433,7 +447,7 @@ function handleQuickAction(action: ContextMenuAction) {
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('properties')"
-    @select="emitAction('properties')"
+    @select="emitAction('properties', 'properties')"
   >
     <InfoIcon :size="16" />
     <span>{{ t('fileBrowser.actions.properties') }}</span>

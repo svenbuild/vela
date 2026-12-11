@@ -23,10 +23,12 @@ vi.mock('@/components/ui/toaster', () => ({
   ToastStatic: {},
 }));
 vi.mock('@/utils/operation-toast', () => ({ showOperationToast: vi.fn() }));
+vi.mock('@/stores/storage/lifetime-stats-hooks', () => ({ recordLifetimeStat: vi.fn() }));
 
 import { getMovedPathsForToast, useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { showOperationToast } from '@/utils/operation-toast';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 describe('cancelled job', () => {
   it('records the history of the items that were finished', async () => {
@@ -91,6 +93,63 @@ describe('finished job', () => {
     expect(showOperationToast).toHaveBeenCalledWith(expect.objectContaining({
       description: 'the replaced item is at /target/old',
     }));
+  });
+});
+
+describe('lifetime stats', () => {
+  async function finishJob(isUndoStep: boolean, itemsDone = 4, success = true) {
+    setActivePinia(createPinia());
+    mocks.invoke.mockClear();
+    vi.mocked(recordLifetimeStat).mockClear();
+    const job = useCopyMoveJobsStore().startJob('move', ['/a'], '/target', null, undefined, {
+      label: 'move',
+      displayPath: 'target',
+      isUndoStep,
+    });
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
+    const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
+    mocks.listeners.get('copy-move-job-finished')!({
+      payload: {
+        jobId,
+        cancelled: false,
+        success,
+        error: success ? null : 'disk full',
+        copiedCount: 1,
+        itemsDone,
+        bytesDone: 10,
+        durationMs: 5,
+        biggestFileBytes: 10,
+        biggestFileName: 'a',
+      },
+    });
+    await job;
+  }
+
+  it('counts a finished job', async () => {
+    await finishJob(false);
+    expect(recordLifetimeStat).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'copyFinished',
+      items: 4,
+      bytes: 10,
+    }));
+  });
+
+  it('counts the files a failed job copied before it failed', async () => {
+    await finishJob(false, 2, false);
+    expect(recordLifetimeStat).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'copyFinished',
+      items: 2,
+    }));
+  });
+
+  it('does not count a job that skipped everything', async () => {
+    await finishJob(false, 0);
+    expect(recordLifetimeStat).not.toHaveBeenCalled();
+  });
+
+  it('does not count a job of undo or redo', async () => {
+    await finishJob(true);
+    expect(recordLifetimeStat).not.toHaveBeenCalled();
   });
 });
 

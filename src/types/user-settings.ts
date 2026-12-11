@@ -217,6 +217,11 @@ export type ClipboardSettings = {
   showToolbarForExternalPaths: boolean;
 };
 
+export type StatsSettings = {
+  /** Count actions for the dashboard stats, badges and Wrapped. */
+  trackLifetime: boolean;
+};
+
 export type QuickAccessSectionId = 'favorites' | 'tagged';
 
 export type NavPanePlacement = 'left' | 'right' | 'hidden';
@@ -291,6 +296,7 @@ export type UserSettings = {
   driveCard: DriveCardSettings;
   networkLocations: NetworkLocation[];
   clipboard: ClipboardSettings;
+  stats: StatsSettings;
   userDirectories: UserDirectoriesCustomizations;
   infusion: InfusionSettings;
   visualFilters: VisualFiltersSettings;

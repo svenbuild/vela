@@ -5,8 +5,9 @@
 import { defineStore } from 'pinia';
 import { invoke } from '@tauri-apps/api/core';
 import { LazyStore } from '@tauri-apps/plugin-store';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useUserPathsStore } from './user-paths';
+import { clearLifetimeStatPaths, recordLifetimeStat, syncLifetimeBadges } from './lifetime-stats-hooks';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import type {
   UserStats,
@@ -56,6 +57,12 @@ export const useUserStatsStore = defineStore('userStats', () => {
   const taggedItems = computed(() => userStats.value.taggedItems);
   const history = computed(() => userStats.value.history);
   const frequentItems = computed(() => userStats.value.frequentItems);
+
+  // Badge tiers for favorites and tags are kept when reached, even if the items go again soon.
+  watch(
+    () => [favorites.value.length, tags.value.length, taggedItems.value.length],
+    syncLifetimeBadges,
+  );
 
   const sortedHistory = computed(() => {
     return [...userStats.value.history].sort((itemA, itemB) => itemB.openedAt - itemA.openedAt);
@@ -410,7 +417,18 @@ export const useUserStatsStore = defineStore('userStats', () => {
     await saveStats();
   }
 
-  async function recordItemOpen(path: string, isFile: boolean) {
+  /** `modifiedAt` of an opened file, when known, for the stats. */
+  async function recordItemOpen(path: string, isFile: boolean, modifiedAt?: number) {
+    recordLifetimeStat(isFile
+      ? {
+          kind: 'fileOpened',
+          path,
+          modifiedAt,
+        }
+      : {
+          kind: 'folderVisited',
+          path,
+        });
     const existingHistoryIndex = userStats.value.history.findIndex(item => item.path === path);
 
     if (existingHistoryIndex !== -1) {
@@ -446,6 +464,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
   async function clearHistory() {
     userStats.value.history = [];
+    clearLifetimeStatPaths();
     await saveStats();
   }
 

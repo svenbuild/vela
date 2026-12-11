@@ -561,7 +561,7 @@ fn close_if_main_hidden(app: &AppHandle) {
         .get_webview_window(main_window::LABEL)
         .is_some_and(|window| !window.is_visible().unwrap_or(true));
     if hidden {
-        crate::system_tray::request_close(app, crate::MAIN_WINDOW_CLOSE_REQUESTED_EVENT);
+        crate::system_tray::request_close(app, crate::system_tray::CloseAction::QuitOrHide);
     }
 }
 

@@ -28,6 +28,7 @@ import type {
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
 import { useStatusCenterStore } from './status-center';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 interface CopyMoveJobProgressPayload {
   jobId: string;
@@ -49,12 +50,20 @@ interface CopyMoveJobFinishedPayload {
   failedCount?: number;
   skippedCount?: number;
   movedPaths?: FileOperationResult['moved_paths'];
+  /** Files copied, or items renamed by a move inside one volume. */
+  itemsDone: number;
+  bytesDone: number;
+  durationMs: number;
+  biggestFileBytes: number;
+  biggestFileName: string;
 }
 
 export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
   getHistoryEntry?: (transferredPaths: MovedPathPair[]) => HistoryEntry | null;
+  /** Run by undo or redo; not counted in the stats. */
+  isUndoStep?: boolean;
 }
 
 function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOperationResult {
@@ -148,6 +157,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     {
       resolve: (result: FileOperationResult) => void;
       getHistoryEntry: StartCopyMoveJobOptions['getHistoryEntry'];
+      isUndoStep: boolean;
     }
   >();
 
@@ -219,6 +229,24 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           return;
         }
 
+        const copyMoveKind: 'copy' | 'move' | undefined
+          = existingOp?.type === 'copy' || existingOp?.type === 'move'
+            ? existingOp.type
+            : undefined;
+
+        // Files copied before a failure or a cancel were still copied.
+        if (!handlers.isUndoStep && payload.itemsDone > 0) {
+          recordLifetimeStat({
+            kind: 'copyFinished',
+            move: copyMoveKind === 'move',
+            items: payload.itemsDone,
+            bytes: payload.bytesDone,
+            durationMs: payload.durationMs,
+            biggestFileBytes: payload.biggestFileBytes,
+            biggestFileName: payload.biggestFileName,
+          });
+        }
+
         if (payload.cancelled) {
           statusCenterStore.completeOperation(payload.jobId, 'cancelled');
           recordFinishedPart(payload, handlers.getHistoryEntry);
@@ -226,11 +254,8 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         }
         else if (payload.success) {
           statusCenterStore.completeOperation(payload.jobId, 'completed');
-          const copyMoveKind: 'copy' | 'move' | undefined
-            = existingOp?.type === 'copy' || existingOp?.type === 'move'
-              ? existingOp.type
-              : undefined;
           toastCopyMoveSuccess(payload, copyMoveKind, handlers.getHistoryEntry);
+
           handlers.resolve(finishedPayloadToResult(payload));
         }
         else {
@@ -277,6 +302,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
       completionHandlers.set(jobId, {
         resolve,
         getHistoryEntry: options.getHistoryEntry,
+        isUndoStep: options.isUndoStep === true,
       });
       statusCenterStore.addOperation({
         id: jobId,

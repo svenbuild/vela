@@ -83,6 +83,7 @@
   --vela-text-lg: calc(15px * var(--vela-text-scale));     /* dialog titles, file name in details pane */
   --vela-text-xl: calc(20px * var(--vela-text-scale));     /* page titles in Space Grotesk */
   --vela-text-2xl: calc(30px * var(--vela-text-scale));    /* greeting on the home page (weight 300) */
+  --vela-text-hero: calc(48px * var(--vela-text-scale));   /* headline of a Wrapped slide */
   --vela-text-num: calc(11.5px * var(--vela-text-scale));  /* Space Mono numbers in rows: dates, sizes, properties */
   --vela-label: calc(10px * var(--vela-text-scale));       /* Space Mono caps: column heads, section labels, status bar */
   --vela-label-lg: calc(11px * var(--vela-text-scale));    /* Space Mono caps: buttons, segmented controls */
@@ -90,6 +91,8 @@
   --vela-dot-sm: 26px;         /* Doto: smallest allowed, octal mode, counters */
   --vela-dot-md: 40px;         /* Doto: settings section, progress percent */
   --vela-dot-lg: 72px;         /* Doto: home banner clock */
+  --vela-dot-xl: 160px;        /* Doto: the number of a Wrapped slide */
+  --vela-dot-poster: 380px;    /* Doto: the cropped poster number of a Wrapped slide */
 
   /* ---- density: 0 compact (design), 1 normal, 2 comfortable ---- */
   --vela-density: 0;
@@ -153,6 +156,11 @@
   --vela-gallery-row-height: 136px;
   --vela-gallery-month-height: 44px;
   --vela-gallery-tile-width: 168px;
+  --vela-badge: 64px;              /* badge in the dashboard Stats tab */
+  --vela-badge-tile: 84px;         /* badge with its name below */
+  --vela-heatmap-cell: 12px;       /* one day of the activity heatmap in the dashboard */
+  --vela-wrapped-width: 1040px;    /* Wrapped slide, it shrinks with the window */
+  --vela-wrapped-height: 660px;
   --vela-banner-height: 260px;     /* home banner */
   --vela-banner-inset: 32px;       /* clock distance to the banner edge */
   --vela-grid-step: 10px;          /* dot grid of the banner */

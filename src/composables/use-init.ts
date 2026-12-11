@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
@@ -28,6 +29,7 @@ import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { isMainWebviewWindow } from '@/utils/main-webview-window';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { VELA_AUTOSTART_CLI_FLAG } from '@/constants/autostart';
 import { applyLaunchAtStartupPreference } from '@/utils/autostart-sync';
@@ -96,6 +98,7 @@ export function useInit() {
   const router = useRouter();
   const userSettingsStore = useUserSettingsStore();
   const userStatsStore = useUserStatsStore();
+  const lifetimeStatsStore = useLifetimeStatsStore();
   const workspacesStore = useWorkspacesStore();
   const userPathsStore = useUserPathsStore();
   const platformStore = usePlatformStore();
@@ -116,10 +119,6 @@ export function useInit() {
   let closeRequestsUnlisten: Promise<UnlistenFn> | null = null;
   let auxiliaryWindowLifecycleUnlisten: UnlistenFn | null = null;
   const backgroundTasks = new Set<Promise<void>>();
-
-  function isMainWebviewWindow(): boolean {
-    return getCurrentWebviewWindow().label === 'main';
-  }
 
   function registerShortcutHandlers() {
     shortcutsStore.registerHandler('searchThisPc', () => {
@@ -515,6 +514,11 @@ export function useInit() {
         'background:userStats.runDeferredMaintenance',
         () => userStatsStore.runDeferredMaintenance(),
         'Failed to run deferred user stats maintenance:',
+      );
+      runInBackgroundWithTrace(
+        'background:lifetimeStats.init',
+        () => lifetimeStatsStore.init(),
+        'Failed to load lifetime stats:',
       );
       runInBackgroundWithTrace(
         'background:terminals.init',

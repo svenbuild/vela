@@ -20,6 +20,9 @@ import {
 } from '@/localization/shortcut-main-key-label';
 import { isDialogOpened, isEditableElement, isInputFieldActive } from '@/utils/dom-interaction-state';
 import router from '@/router';
+import { NAVIGATION_SHORTCUT_IDS } from '@/modules/dashboard/stats/shortcut-savings';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
+import type { ShortcutSource } from '@/types/lifetime-stats';
 
 export type { ShortcutId, ShortcutKeys, UserShortcuts };
 export type { UserShortcutStoredValue, ShortcutUserAlternateChordSlots } from '@/types/user-settings';
@@ -1778,6 +1781,13 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     return formatShortcutKeys(getShortcutKeys(shortcutId));
   }
 
+  /** Whether any binding of a command has a key; the stats count "could save" only then. */
+  function hasShortcutKey(shortcutId: string): boolean {
+    return definitions.value.some(
+      definitionItem => definitionItem.id === shortcutId && resolveShortcutBindingKeys(definitionItem).key !== '',
+    );
+  }
+
   function getShortcutDefinition(shortcutId: ShortcutId): ShortcutDefinition | undefined {
     return getPrimaryShortcutDefinition(shortcutId);
   }
@@ -2119,16 +2129,28 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
       || registration.checkItemSelected() === dirItemIsSelected;
   }
 
-  async function executeShortcut(shortcutId: ShortcutId): Promise<boolean> {
+  function recordShortcutUse(shortcutId: ShortcutId, source: ShortcutSource) {
+    if (!NAVIGATION_SHORTCUT_IDS.has(shortcutId)) {
+      recordLifetimeStat({
+        kind: 'shortcut',
+        id: shortcutId,
+        source,
+      });
+    }
+  }
+
+  /** Runs a command without its keys; `source` says where it was picked for the stats. */
+  async function executeShortcut(shortcutId: ShortcutId, source: 'pointer' | 'palette' = 'pointer'): Promise<boolean> {
     const result = callShortcutHandler(shortcutId);
     if (result === null) return false;
 
-    if (result instanceof Promise) {
-      const asyncResult = await result;
-      return asyncResult !== false;
+    const isHandled = (result instanceof Promise ? await result : result) !== false;
+
+    if (isHandled) {
+      recordShortcutUse(shortcutId, source);
     }
 
-    return result !== false;
+    return isHandled;
   }
 
   function findMatchingShortcut(event: KeyboardEvent): ShortcutId | null {
@@ -2244,6 +2266,10 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
       if (isHandled) {
         event.preventDefault();
         event.stopPropagation();
+
+        if (!event.repeat) {
+          recordShortcutUse(shortcutId, 'keyboard');
+        }
       }
 
       return isHandled;
@@ -2274,6 +2300,8 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
       if (isHandled) {
         event.preventDefault();
         event.stopPropagation();
+        // A bound mouse button is a key binding too.
+        recordShortcutUse(shortcutId, 'keyboard');
       }
 
       return isHandled;
@@ -2323,6 +2351,7 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     isInitialized,
     getShortcutKeys,
     getShortcutLabel,
+    hasShortcutKey,
     getShortcutDefinition,
     resolveShortcutBindingKeys,
     getShortcutBindingLabel,

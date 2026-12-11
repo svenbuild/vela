@@ -829,10 +829,14 @@ pub async fn download_release_installer(
     })
 }
 
-/// Starts the app again and quits. An AppImage starts the downloaded update (the replaced file or
+/// Starts the app again and quits, after the page saved its tabs and stats. An AppImage starts the downloaded update (the replaced file or
 /// the copy in Downloads) while that file exists, else itself.
 #[tauri::command]
 pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
+    static RESTART_REQUESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if RESTART_REQUESTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Ok(());
+    }
     #[cfg(target_os = "linux")]
     if let Some(appimage) = DOWNLOADED_APPIMAGE
         .lock()
@@ -857,10 +861,11 @@ pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
             .args(std::env::args_os().skip(1))
             .status()
             .map_err(|error| format!("Failed to start the updated app: {}", error))?;
-        app_handle.exit(0);
+        crate::system_tray::request_close(&app_handle, crate::system_tray::CloseAction::Exit);
         return Ok(());
     }
-    app_handle.restart();
+    crate::system_tray::request_close(&app_handle, crate::system_tray::CloseAction::Restart);
+    Ok(())
 }
 
 #[cfg(test)]

@@ -4,6 +4,7 @@ import { isArchiveEntryPath, preparePathsForOpening } from '@/utils/archive-brow
 import { invoke } from '@tauri-apps/api/core';
 import { shallowRef } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
+import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 export interface AssociatedProgram {
   name: string;
@@ -99,6 +100,17 @@ export async function openWithProgram(paths: string[], program: string) {
 
   if (!result.success) {
     throw new Error(result.error ?? 'Failed to open file');
+  }
+
+  recordFilesOpened(paths);
+}
+
+export function recordFilesOpened(paths: string[]) {
+  for (const path of paths) {
+    recordLifetimeStat({
+      kind: 'fileOpened',
+      path,
+    });
   }
 }
 

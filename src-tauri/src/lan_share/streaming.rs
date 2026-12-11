@@ -4,12 +4,32 @@
 
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use axum::body::Body;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use tokio::io::{AsyncReadExt, AsyncSeekExt};
+use futures_util::TryStreamExt;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt};
 use tokio_util::io::ReaderStream;
+
+/// Bytes of shared files sent since the app started; the app adds the growth to its stats.
+static LAN_BYTES_SENT: AtomicU64 = AtomicU64::new(0);
+
+pub(super) fn lan_bytes_sent() -> u64 {
+    LAN_BYTES_SENT.load(Ordering::Relaxed)
+}
+
+/// Counts each chunk as it is handed to the connection, so a cut-off download counts what went out.
+fn file_body(reader: impl AsyncRead + Send + 'static, count_sent: bool) -> Body {
+    let stream = ReaderStream::new(reader);
+    if !count_sent {
+        return Body::from_stream(stream);
+    }
+    Body::from_stream(stream.inspect_ok(|chunk| {
+        LAN_BYTES_SENT.fetch_add(chunk.len() as u64, Ordering::Relaxed);
+    }))
+}
 
 pub(super) fn share_root_label(share_path: &Path) -> String {
     share_path
@@ -202,17 +222,19 @@ pub(super) async fn stream_file_response(
     render_html: bool,
 ) -> Response {
     match tokio::fs::File::open(path).await {
-        Ok(file) => stream_open_file(file, path, request_headers, render_html).await,
+        Ok(file) => stream_open_file(file, path, request_headers, render_html, true).await,
         Err(_) => internal_error("Failed to read file"),
     }
 }
 
 /// Streams an already opened file; `path` only gives the MIME type and file name.
+/// `count_sent`: the bytes count as shared over the LAN.
 pub(crate) async fn stream_open_file(
     mut file: tokio::fs::File,
     path: &Path,
     request_headers: &HeaderMap,
     render_html: bool,
+    count_sent: bool,
 ) -> Response {
     let Ok(metadata) = file.metadata().await else {
         return internal_error("Failed to read file");
@@ -245,7 +267,7 @@ pub(crate) async fn stream_open_file(
         RangeRequest::Full => response
             .status(StatusCode::OK)
             .header(header::CONTENT_LENGTH, total_size.to_string())
-            .body(Body::from_stream(ReaderStream::new(file))),
+            .body(file_body(file, count_sent)),
         RangeRequest::Partial(range_start, range_end) => {
             if file
                 .seek(std::io::SeekFrom::Start(range_start))
@@ -262,7 +284,7 @@ pub(crate) async fn stream_open_file(
                     header::CONTENT_RANGE,
                     format!("bytes {range_start}-{range_end}/{total_size}"),
                 )
-                .body(Body::from_stream(ReaderStream::new(file.take(length))))
+                .body(file_body(file.take(length), count_sent))
         }
         RangeRequest::Unsatisfiable => response
             .status(StatusCode::RANGE_NOT_SATISFIABLE)
@@ -337,6 +359,26 @@ mod tests {
         for name in ["a.jpg", "a.png", "a.mp4", "a.mp3", "a.pdf", "a.txt"] {
             assert_eq!(disposition(name), "inline", "{name}");
         }
+    }
+
+    #[tokio::test]
+    async fn sent_file_bytes_are_counted() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("data.bin");
+        std::fs::write(&file, vec![7u8; 5000]).unwrap();
+        let mut range = HeaderMap::new();
+        range.insert(header::RANGE, HeaderValue::from_static("bytes=100-199"));
+        let before = lan_bytes_sent();
+
+        for headers in [HeaderMap::new(), range] {
+            let response = stream_file_response(&file, &headers, false).await;
+            axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+        }
+
+        // Other tests may serve files at the same time.
+        assert!(lan_bytes_sent() - before >= 5100);
     }
 
     #[tokio::test]

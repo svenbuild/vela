@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -143,6 +143,10 @@ pub(crate) struct JobProgress {
     pub(crate) items_done: AtomicU64,
     pub(crate) bytes_done: AtomicU64,
     pub(crate) current_name: Mutex<String>,
+    /// Size and name of the biggest file copied so far; skipped files are not copied.
+    pub(crate) biggest_file: Mutex<(u64, String)>,
+    /// Time the job waited while paused, so the stats measure only active copying.
+    pub(crate) paused_ms: AtomicU64,
 }
 
 thread_local! {
@@ -174,9 +178,12 @@ fn with_progress(action: impl FnOnce(&JobProgress)) {
 }
 
 fn wait_while_paused(progress: &JobProgress) {
+    let started = Instant::now();
     while progress.paused.load(Ordering::Relaxed) && !is_cancel_requested() {
         std::thread::sleep(Duration::from_millis(100));
     }
+    let waited = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    progress.paused_ms.fetch_add(waited, Ordering::Relaxed);
 }
 
 fn start_progress_item(path: &Path) {
@@ -191,6 +198,17 @@ fn start_progress_item(path: &Path) {
 fn finish_progress_item() {
     with_progress(|progress| {
         progress.items_done.fetch_add(1, Ordering::Relaxed);
+    });
+}
+
+fn record_copied_file(path: &Path, bytes: u64) {
+    with_progress(|progress| {
+        if let Ok(mut biggest) = progress.biggest_file.lock() {
+            if bytes > biggest.0 {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                *biggest = (bytes, name.into_owned());
+            }
+        }
     });
 }
 
@@ -378,8 +396,9 @@ fn copy_file_once(source: &Path, dest: &Path) -> std::io::Result<u64> {
     start_progress_item(source);
     let cancel = active_cancel_flag().unwrap_or_default();
     let result = copy_file_cancellable(source, dest, &cancel);
-    if result.is_ok() {
+    if let Ok(bytes) = result {
         finish_progress_item();
+        record_copied_file(source, bytes);
     }
     result
 }

@@ -77,7 +77,6 @@ pub(crate) const APP_NAME: &str = "Vela";
 const VELA_AUTOSTART_CLI_FLAG: &str = "--vela-autostart";
 const AUXILIARY_WINDOW_RELEASE_EVENT: &str = "auxiliary-window:release";
 const PRINT_VIEW_NATIVE_CLOSE_REQUESTED_EVENT: &str = "print-view:native-close-requested";
-#[cfg(windows)]
 pub(crate) const MAIN_WINDOW_CLOSE_REQUESTED_EVENT: &str = "main-window:close-requested";
 
 /// All WebView2 webviews share one browser process and must be created with the same arguments.
@@ -660,6 +659,7 @@ pub fn run() {
             lan_share::set_lan_share_options,
             lan_share::stop_lan_share,
             lan_share::stop_all_lan_shares,
+            lan_share::get_lan_share_bytes_sent,
             lan_share::set_lan_share_mdns,
             #[cfg(target_os = "linux")]
             media_preview_server::get_media_preview_url,
@@ -684,7 +684,7 @@ pub fn run() {
                     #[cfg(windows)]
                     system_tray::request_close(
                         window.app_handle(),
-                        MAIN_WINDOW_CLOSE_REQUESTED_EVENT,
+                        system_tray::CloseAction::QuitOrHide,
                     );
                     #[cfg(not(windows))]
                     let _ = window.hide();

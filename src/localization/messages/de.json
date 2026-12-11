@@ -162,7 +162,8 @@
       "favorites": "Favoriten",
       "tagged": "Markiert",
       "frequent": "Häufig",
-      "history": "Zuletzt angesehen"
+      "history": "Zuletzt angesehen",
+      "stats": "Statistik"
     },
     "countScope": {
       "total": "insgesamt",
@@ -212,6 +213,295 @@
       "name": "Name",
       "dateAdded": "Hinzugefügt am",
       "path": "Pfad"
+    },
+    "stats": {
+      "streakShort": "Tage | Tag | Tage | Tage",
+      "streakLong": "Tage in Folge | Tag in Folge | Tage in Folge | Tage in Folge",
+      "streakBest": "Tage in Folge, Rekord {best} | Tag in Folge, Rekord {best} | Tage in Folge, Rekord {best} | Tage in Folge, Rekord {best}",
+      "activity": "Aktivität",
+      "heatmapCount": "keine Aktivität | {n} Aktion | {n} Aktionen | {n} Aktionen",
+      "trackingOff": "Die Langzeitstatistik ist aus. Du kannst sie unter Einstellungen > Statistiken einschalten.",
+      "sections": {
+        "totals": "Summen",
+        "fileTypes": "Geöffnete Dateitypen",
+        "topFolders": "Top-Ordner",
+        "tags": "Tags",
+        "forgottenFavorites": "Vergessene Favoriten",
+        "biggestFolders": "Grösste Ordner",
+        "badges": "Abzeichen"
+      },
+      "forgottenRule": "Schon geöffnet, aber nicht in den letzten {n} Tagen.",
+      "biggestRule": "Ordnergrössen, die seit dem Start von Vela berechnet wurden.",
+      "rows": {
+        "copiedMoved": "Kopiert und verschoben",
+        "filesCopied": "Dateien kopiert",
+        "fastestCopy": "Schnellste Kopie",
+        "biggestFile": "Grösste kopierte Datei",
+        "trashed": "In den Papierkorb gelegt",
+        "undos": "Strg+Z hat dich gerettet",
+        "foldersVisited": "Besuchte Ordner",
+        "filesOpened": "Geöffnete Dateien",
+        "searches": "Suchen",
+        "quickViews": "Schnellansichten",
+        "deepestFolder": "Tiefster Ordner",
+        "lanShared": "Im LAN geteilt",
+        "timeSaved": "Mit Tastenkürzeln gespart",
+        "couldSave": "Hätte sparen können"
+      },
+      "times": "{n}-mal | einmal | {n}-mal | {n}-mal",
+      "levels": "{n} Ebenen | {n} Ebene | {n} Ebenen | {n} Ebenen",
+      "items": "{n} Elemente | {n} Element | {n} Elemente | {n} Elemente",
+      "tagUnused": "unbenutzt",
+      "noFileTypes": "Noch keine Dateien geöffnet",
+      "personaLine": "Dein Datei-Typ: {persona}",
+      "personaWithTime": "Dein Datei-Typ: {persona}, {time}",
+      "persona": {
+        "photographer": "Der Fotograf",
+        "cinephile": "Der Cineast",
+        "audiophile": "Der Audiophile",
+        "writer": "Der Schreiber",
+        "analyst": "Der Analyst",
+        "presenter": "Der Präsentator",
+        "developer": "Der Entwickler",
+        "archivist": "Der Archivar",
+        "maker": "Der Maker",
+        "explorer": "Der Entdecker"
+      },
+      "personaTime": {
+        "nightOwl": "Nachteule",
+        "earlyBird": "Frühaufsteher"
+      },
+      "fileTypes": {
+        "image": "Bilder",
+        "raw": "RAW-Fotos",
+        "vector": "Vektorgrafiken",
+        "video": "Videos",
+        "audio": "Audio",
+        "pdf": "PDFs",
+        "document": "Dokumente",
+        "spreadsheet": "Tabellen",
+        "presentation": "Präsentationen",
+        "text": "Text",
+        "code": "Code",
+        "web": "Webdateien",
+        "data": "Datendateien",
+        "database": "Datenbanken",
+        "archive": "Archive",
+        "disk": "Abbilder und Pakete",
+        "executable": "Programme und Skripte",
+        "font": "Schriften",
+        "model": "3D-Modelle",
+        "ebook": "E-Books",
+        "certificate": "Schlüssel und Zertifikate",
+        "torrent": "Torrents",
+        "shortcut": "Verknüpfungen",
+        "log": "Logs",
+        "folder": "Ordner",
+        "other": "Andere Dateien"
+      },
+      "badgesCount": "{unlocked} von {total} Stufen",
+      "badgeProgress": "{value} von {goal}",
+      "badgeTopTier": "Höchste Stufe erreicht",
+      "badgeUnlocked": "Freigeschaltet am {date}",
+      "badgeCategories": {
+        "copy": "Kopieren",
+        "move": "Verschieben",
+        "clean": "Aufräumen",
+        "order": "Ordnung",
+        "explore": "Entdecken",
+        "speed": "Tempo",
+        "loyalty": "Treue",
+        "archives": "Archive",
+        "search": "Suchen",
+        "tools": "Werkzeuge",
+        "curious": "Kurioses"
+      },
+      "badges": {
+        "bytesCopied": {
+          "name": "Datenschieber",
+          "description": "Kopiere insgesamt {goal}."
+        },
+        "copyJobs": {
+          "name": "Kopiermaschine",
+          "description": "Schliesse {goal} Kopieraufträge ab. | Schliesse {goal} Kopierauftrag ab. | Schliesse {goal} Kopieraufträge ab. | Schliesse {goal} Kopieraufträge ab."
+        },
+        "copySpeed": {
+          "name": "Raser",
+          "description": "Kopiere mit {goal} (Aufträge ab 2 s und 100 MB)."
+        },
+        "itemsMoved": {
+          "name": "Umzugsprofi",
+          "description": "Verschiebe {goal} Elemente. | Verschiebe {goal} Element. | Verschiebe {goal} Elemente. | Verschiebe {goal} Elemente."
+        },
+        "itemsTrashed": {
+          "name": "Frühjahrsputz",
+          "description": "Lege {goal} Elemente in den Papierkorb. | Lege {goal} Element in den Papierkorb. | Lege {goal} Elemente in den Papierkorb. | Lege {goal} Elemente in den Papierkorb."
+        },
+        "itemsDeleted": {
+          "name": "Schredder",
+          "description": "Lösche {goal} Elemente endgültig. | Lösche {goal} Element endgültig. | Lösche {goal} Elemente endgültig. | Lösche {goal} Elemente endgültig."
+        },
+        "trashEmptied": {
+          "name": "Tabula rasa",
+          "description": "Leere den Papierkorb {goal}-mal. | Leere den Papierkorb einmal. | Leere den Papierkorb {goal}-mal. | Leere den Papierkorb {goal}-mal."
+        },
+        "favorites": {
+          "name": "Sammler",
+          "description": "Habe {goal} Favoriten. | Habe {goal} Favoriten. | Habe {goal} Favoriten. | Habe {goal} Favoriten."
+        },
+        "tagsCreated": {
+          "name": "Etikettierer",
+          "description": "Erstelle {goal} eigene Tags. | Erstelle {goal} eigenes Tag. | Erstelle {goal} eigene Tags. | Erstelle {goal} eigene Tags."
+        },
+        "taggedItems": {
+          "name": "Gut sortiert",
+          "description": "Versieh {goal} Elemente mit Tags. | Versieh {goal} Element mit einem Tag. | Versieh {goal} Elemente mit Tags. | Versieh {goal} Elemente mit Tags."
+        },
+        "renames": {
+          "name": "Namensgeber",
+          "description": "Benenne {goal} Elemente um. | Benenne {goal} Element um. | Benenne {goal} Elemente um. | Benenne {goal} Elemente um."
+        },
+        "foldersCreated": {
+          "name": "Architekt",
+          "description": "Erstelle {goal} Ordner. | Erstelle {goal} Ordner. | Erstelle {goal} Ordner. | Erstelle {goal} Ordner."
+        },
+        "foldersVisited": {
+          "name": "Wanderer",
+          "description": "Besuche {goal} Ordner. | Besuche {goal} Ordner. | Besuche {goal} Ordner. | Besuche {goal} Ordner."
+        },
+        "pathDepth": {
+          "name": "Tiefseetaucher",
+          "description": "Öffne einen Ordner {goal} Ebenen tief. | Öffne einen Ordner {goal} Ebene tief. | Öffne einen Ordner {goal} Ebenen tief. | Öffne einen Ordner {goal} Ebenen tief."
+        },
+        "filesOpened": {
+          "name": "Leseratte",
+          "description": "Öffne {goal} Dateien. | Öffne {goal} Datei. | Öffne {goal} Dateien. | Öffne {goal} Dateien."
+        },
+        "shortcutUses": {
+          "name": "Tastenprofi",
+          "description": "Nutze {goal} Tastenkürzel für Befehle, die auch die Maus bietet. | Nutze {goal} Tastenkürzel für einen Befehl, den auch die Maus bietet. | Nutze {goal} Tastenkürzel für Befehle, die auch die Maus bietet. | Nutze {goal} Tastenkürzel für Befehle, die auch die Maus bietet."
+        },
+        "timeSaved": {
+          "name": "Zeitsparer",
+          "description": "Spare {goal} mit Tastenkürzeln."
+        },
+        "paletteOpens": {
+          "name": "Kommandant",
+          "description": "Öffne die Befehlspalette {goal}-mal. | Öffne die Befehlspalette einmal. | Öffne die Befehlspalette {goal}-mal. | Öffne die Befehlspalette {goal}-mal."
+        },
+        "streak": {
+          "name": "Feuer und Flamme",
+          "description": "Nutze Vela {goal} Tage in Folge. | Nutze Vela {goal} Tag in Folge. | Nutze Vela {goal} Tage in Folge. | Nutze Vela {goal} Tage in Folge."
+        },
+        "activeDays": {
+          "name": "Stammgast",
+          "description": "Nutze Vela an {goal} Tagen. | Nutze Vela an {goal} Tag. | Nutze Vela an {goal} Tagen. | Nutze Vela an {goal} Tagen."
+        },
+        "archivesPacked": {
+          "name": "Packesel",
+          "description": "Erstelle {goal} Archive. | Erstelle {goal} Archiv. | Erstelle {goal} Archive. | Erstelle {goal} Archive."
+        },
+        "archivesUnpacked": {
+          "name": "Auspacker",
+          "description": "Entpacke {goal} Archive. | Entpacke {goal} Archiv. | Entpacke {goal} Archive. | Entpacke {goal} Archive."
+        },
+        "searches": {
+          "name": "Spürnase",
+          "description": "Suche {goal}-mal. | Suche einmal. | Suche {goal}-mal. | Suche {goal}-mal."
+        },
+        "quickViews": {
+          "name": "Schneller Blick",
+          "description": "Öffne die Schnellansicht {goal}-mal. | Öffne die Schnellansicht einmal. | Öffne die Schnellansicht {goal}-mal. | Öffne die Schnellansicht {goal}-mal."
+        },
+        "terminals": {
+          "name": "Hacker",
+          "description": "Öffne {goal}-mal ein Terminal. | Öffne einmal ein Terminal. | Öffne {goal}-mal ein Terminal. | Öffne {goal}-mal ein Terminal."
+        },
+        "lanShares": {
+          "name": "Guter Nachbar",
+          "description": "Teile {goal}-mal im LAN. | Teile einmal im LAN. | Teile {goal}-mal im LAN. | Teile {goal}-mal im LAN."
+        },
+        "undos": {
+          "name": "Zeitreisender",
+          "description": "Mache {goal}-mal etwas rückgängig. | Mache einmal etwas rückgängig. | Mache {goal}-mal etwas rückgängig. | Mache {goal}-mal etwas rückgängig."
+        },
+        "nightOwl": {
+          "name": "Nachteule",
+          "description": "Nutze Vela an {goal} Tagen zwischen Mitternacht und 4:00. | Nutze Vela an {goal} Tag zwischen Mitternacht und 4:00. | Nutze Vela an {goal} Tagen zwischen Mitternacht und 4:00. | Nutze Vela an {goal} Tagen zwischen Mitternacht und 4:00."
+        },
+        "earlyBird": {
+          "name": "Frühaufsteher",
+          "description": "Nutze Vela an {goal} Tagen zwischen 4:00 und 6:00. | Nutze Vela an {goal} Tag zwischen 4:00 und 6:00. | Nutze Vela an {goal} Tagen zwischen 4:00 und 6:00. | Nutze Vela an {goal} Tagen zwischen 4:00 und 6:00."
+        },
+        "wrappedSeen": {
+          "name": "Rückblick",
+          "description": "Schau dir deinen Jahresrückblick an."
+        },
+        "newYear": {
+          "name": "Frohes neues Jahr",
+          "description": "Nutze Vela am 1. Januar."
+        },
+        "friday13": {
+          "name": "Glückspilz",
+          "description": "Nutze Vela an einem Freitag, dem 13."
+        },
+        "fossil": {
+          "name": "Archäologe",
+          "description": "Öffne eine Datei, die {goal} Jahre alt ist. | Öffne eine Datei, die {goal} Jahr alt ist. | Öffne eine Datei, die {goal} Jahre alt ist. | Öffne eine Datei, die {goal} Jahre alt ist."
+        }
+      },
+      "wrappedTitle": "Dein Jahr {year} in Vela",
+      "wrappedDescription": "Dein Jahresrückblick: Bytes, Serien, Abzeichen und dein Datei-Typ.",
+      "wrappedOpen": "Öffnen"
+    },
+    "wrapped": {
+      "title": "Rückblick {year}",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "slideOf": "{current} / {total}",
+      "intro": {
+        "label": "Dein Jahr in Vela",
+        "line": "Kein aktiver Tag. Und trotzdem sind wir hier. | 1 aktiver Tag. Ein Blick zurück. | {days} aktive Tage. Ein Blick zurück. | {days} aktive Tage. Ein Blick zurück.",
+        "hint": "Klicke oder drücke Rechts, um weiterzugehen"
+      },
+      "bytes": {
+        "label": "{year} hast du kopiert und verschoben",
+        "jobs": "in {n} Kopier- und Verschiebeaufträgen | in {n} Kopier- oder Verschiebeauftrag | in {n} Kopier- und Verschiebeaufträgen | in {n} Kopier- und Verschiebeaufträgen"
+      },
+      "activity": {
+        "label": "Dein Jahr in Aktivität",
+        "streak": "Längste Serie",
+        "busiestDay": "Aktivster Tag",
+        "activeDays": "Aktive Tage"
+      },
+      "files": {
+        "label": "Geöffnete Dateien",
+        "line": "Dateien. Ein Klick nach dem anderen. | Datei. Ein Anfang. | Dateien. Ein Klick nach dem anderen. | Dateien. Ein Klick nach dem anderen.",
+        "types": "Am häufigsten geöffnet",
+        "count": "{n} Dateien geöffnet | {n} Datei geöffnet | {n} Dateien geöffnet | {n} Dateien geöffnet"
+      },
+      "folder": {
+        "label": "Dein Ordner des Jahres",
+        "total": "Insgesamt {n} Mal geöffnet | Insgesamt {n} Mal geöffnet | Insgesamt {n} Mal geöffnet | Insgesamt {n} Mal geöffnet"
+      },
+      "shortcuts": {
+        "label": "Tastenkürzel haben dir gespart",
+        "minutes": "Minuten. Die Maus hat nichts gemerkt. | Minute. Die Maus hat nichts gemerkt. | Minuten. Die Maus hat nichts gemerkt. | Minuten. Die Maus hat nichts gemerkt.",
+        "couldSave": "Mit der Tastatur hättest du noch {time} mehr sparen können."
+      },
+      "undo": {
+        "label": "Strg+Z hat dich gerettet",
+        "line": "Mal in diesem Jahr. Wir urteilen nicht. | Mal in diesem Jahr. Wir urteilen nicht. | Mal in diesem Jahr. Wir urteilen nicht. | Mal in diesem Jahr. Wir urteilen nicht."
+      },
+      "badges": {
+        "label": "Freigeschaltete Abzeichenstufen {year}"
+      },
+      "persona": {
+        "label": "Dein Datei-Typ",
+        "mostly": "meistens {type}",
+        "peak": "am aktivsten um {time}",
+        "thanks": "Bis {year}."
+      }
     }
   },
   "settingsCategories": {
@@ -488,7 +778,14 @@
     "stats": {
       "title": "Benutzerdaten",
       "description": "Die App speichert Daten lokal (Tags, Favoriten, Verlauf, kürzlich geöffnete Elemente), um Funktionen wie Dashboard-Listen und Suche zu ermöglichen. Diese Daten werden im App-Verzeichnis gespeichert.",
-      "openDataDirectory": "Datenverzeichnis öffnen"
+      "openDataDirectory": "Datenverzeichnis öffnen",
+      "lifetime": {
+        "title": "Gesamtstatistik",
+        "description": "Zählt, was Sie in Vela tun (Kopien, geöffnete Dateien, Suchen, Tastenkürzel), für die Statistik im Dashboard, die Abzeichen und den Jahresrückblick. Die Zahlen bleiben auf diesem Computer.",
+        "track": "Gesamtstatistik aufzeichnen",
+        "reset": "Gesamtstatistik zurücksetzen",
+        "resetDescription": "Alle Zähler, Rekorde, Serien und Abzeichen werden gelöscht. Das lässt sich nicht rückgängig machen."
+      }
     },
     "experimental": {
       "defaultFileManager": {

@@ -5,6 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import UserData from './user-data.vue';
+import LifetimeStats from './lifetime-stats.vue';
 import { resetSettingsItemStaggerIndex } from '@/utils/settings-item-stagger';
 
 resetSettingsItemStaggerIndex();
@@ -13,6 +14,7 @@ resetSettingsItemStaggerIndex();
 <template>
   <div class="settings-category-stats">
     <UserData />
+    <LifetimeStats />
   </div>
 </template>
 

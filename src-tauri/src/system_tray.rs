@@ -2,7 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Mutex,
+};
 
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
@@ -12,12 +15,21 @@ use tauri::{
 
 use crate::{archive, copy_move_job, delete_job, main_window};
 
-/// The outside close request the page has not answered yet, 0 when none.
+/// What a close request does once the page has saved, or did not answer in time.
+/// Ordered by strength: a pending stronger action is never replaced by a weaker one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum CloseAction {
+    /// A close request from outside: hides instead while a file job still writes.
+    QuitOrHide,
+    Exit,
+    Restart,
+}
+
+/// The close request the page has not answered yet, 0 when none.
 static PENDING_CLOSE: AtomicU64 = AtomicU64::new(0);
-#[cfg(windows)]
+static PENDING_ACTION: Mutex<CloseAction> = Mutex::new(CloseAction::QuitOrHide);
 static CLOSE_REQUESTS: AtomicU64 = AtomicU64::new(0);
-#[cfg(windows)]
-const CLOSE_ANSWER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+const CLOSE_ANSWER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
 
 /// "Vela – v1.0.0". Not the product name, which is `vela-file-manager` on Linux.
 fn app_title<R: Runtime>(app: &AppHandle<R>) -> String {
@@ -106,7 +118,7 @@ pub fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
     match event.id.as_ref() {
         "show_main_window" => show_main_window(app),
         "reload_main_window" => reload_main_window(app),
-        "quit" => quit_app(app),
+        "quit" => request_close(app, CloseAction::Exit),
         _ => {}
     }
 }
@@ -158,15 +170,28 @@ pub fn quit_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     app.exit(0);
 }
 
-/// Asks the page to save its tabs and quit. A page that has not loaded or hangs does not answer,
-/// so Vela then quits from here.
-#[cfg(windows)]
-pub fn request_close(app: &AppHandle, event: &str) {
+/// Asks the page to save its tabs and stats, then runs `action`. A page that has not loaded or
+/// hangs does not answer, so Vela then runs it from here.
+pub fn request_close(app: &AppHandle, action: CloseAction) {
     use tauri::Emitter;
 
+    if app.get_webview_window(main_window::LABEL).is_none() {
+        run_close_action(app, action);
+        return;
+    }
     let id = CLOSE_REQUESTS.fetch_add(1, Ordering::SeqCst) + 1;
-    PENDING_CLOSE.store(id, Ordering::SeqCst);
-    let _ = app.emit_to(main_window::LABEL, event, ());
+    let action = {
+        let mut pending = PENDING_ACTION.lock().unwrap();
+        if PENDING_CLOSE.swap(id, Ordering::SeqCst) == 0 || action > *pending {
+            *pending = action;
+        }
+        *pending
+    };
+    let _ = app.emit_to(
+        main_window::LABEL,
+        crate::MAIN_WINDOW_CLOSE_REQUESTED_EVENT,
+        serde_json::json!({ "canHide": action == CloseAction::QuitOrHide }),
+    );
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(CLOSE_ANSWER_TIMEOUT);
@@ -174,10 +199,18 @@ pub fn request_close(app: &AppHandle, event: &str) {
             .compare_exchange(id, 0, Ordering::SeqCst, Ordering::SeqCst)
             .is_ok()
         {
-            log::warn!("The page did not answer the close request, quitting from Rust");
-            quit_or_hide(&app);
+            log::warn!("The page did not answer the close request, closing from Rust");
+            run_close_action(&app, action);
         }
     });
+}
+
+fn run_close_action(app: &AppHandle, action: CloseAction) {
+    match action {
+        CloseAction::QuitOrHide => quit_or_hide(app),
+        CloseAction::Exit => quit_app(app),
+        CloseAction::Restart => app.restart(),
+    }
 }
 
 fn hide_main(app: &AppHandle) {
@@ -198,14 +231,22 @@ fn quit_or_hide(app: &AppHandle) {
     }
 }
 
+/// The page saved after a close request and runs its action.
 #[tauri::command]
 pub fn quit(app: AppHandle) {
-    PENDING_CLOSE.store(0, Ordering::SeqCst);
-    quit_or_hide(&app);
+    if PENDING_CLOSE.swap(0, Ordering::SeqCst) == 0 {
+        return;
+    }
+    let action = *PENDING_ACTION.lock().unwrap();
+    run_close_action(&app, action);
 }
 
 #[tauri::command]
 pub fn hide_main_window(app: AppHandle) {
+    // A quit or restart that came in meanwhile wins; the page answers it with `quit`.
+    if *PENDING_ACTION.lock().unwrap() != CloseAction::QuitOrHide {
+        return;
+    }
     PENDING_CLOSE.store(0, Ordering::SeqCst);
     hide_main(&app);
 }

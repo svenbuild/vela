@@ -32,7 +32,8 @@ import {
   TypeIcon,
 } from '@lucide/vue';
 import { h, mergeProps, type Component, type FunctionalComponent } from 'vue';
-import { FILE_TYPE_EXTENSIONS, type FileTypeGroup } from '@/constants';
+import type { FileTypeGroup } from '@/constants';
+import { getFileTypeGroup } from '@/utils/file-type-group';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -57,18 +58,7 @@ export function getImageSrc(entry: DirEntry): string {
   return convertFileSrc(entry.path);
 }
 
-const GROUP_BY_EXTENSION = new Map<string, FileTypeGroup>(
-  Object.entries(FILE_TYPE_EXTENSIONS).flatMap(([group, extensions]) =>
-    extensions.map(extension => [extension, group as FileTypeGroup])),
-);
-
-export function getFileTypeGroup(options: {
-  isDirectory: boolean;
-  extension?: string | null;
-}): FileTypeGroup {
-  if (options.isDirectory) return 'folder';
-  return GROUP_BY_EXTENSION.get(options.extension?.toLowerCase() ?? '') ?? 'other';
-}
+export { getFileTypeGroup };
 
 /** The lucide icon with the group's colour token (vela.css, .vela-type-icon). */
 function typeIcon(icon: Component, group: string): Component {
@@ -113,11 +103,15 @@ const FILE_TYPE_ICONS: Record<FileTypeGroup, Component> = {
   ...Object.fromEntries(Object.entries(COLORED_TYPE_ICONS).map(([group, icon]) => [group, typeIcon(icon, group)])),
 } as Record<FileTypeGroup, Component>;
 
+export function getFileTypeGroupIcon(group: FileTypeGroup): Component {
+  return FILE_TYPE_ICONS[group];
+}
+
 export function getDefaultFileIconComponent(options: {
   isDirectory: boolean;
   extension?: string | null;
 }): Component {
-  return FILE_TYPE_ICONS[getFileTypeGroup(options)];
+  return getFileTypeGroupIcon(getFileTypeGroup(options));
 }
 
 export function getFileIcon(entry: DirEntry): Component {
