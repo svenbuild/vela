@@ -169,8 +169,10 @@ pub async fn get_dir_item_counts_batch(
 }
 
 #[tauri::command]
-pub fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>, String> {
-    read::resolve_windows_directory_shortcut(path)
+pub async fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || read::resolve_windows_directory_shortcut(path))
+        .await
+        .map_err(|join_error| format!("Failed to resolve shortcut: {join_error}"))?
 }
 
 #[tauri::command]
