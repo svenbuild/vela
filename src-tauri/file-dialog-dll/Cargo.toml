@@ -1,7 +1,7 @@
 [package]
 name = "vela-dialog"
 description = "Vela as the Open / Save dialog of other apps: a COM server DLL loaded into them"
-version = "1.0.5"
+version = "1.0.6"
 license = "GPL-3.0-or-later"
 edition = "2021"
 publish = false

@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-11
+
 - Every file can get a thumbnail in the grid and in the details pane. Word,
   Excel, PowerPoint, Visio and OpenDocument files show the picture they store;
   on Windows all other files use the thumbnail handlers installed in Windows,
@@ -31,6 +33,13 @@ the heading format `## [version] - date`.
 - HTML files show the rendered page next to their source in Quick View, like
   Markdown. Scripts never run and links do nothing; only images from the
   file's folder load, linked style sheets do not.
+- The Dashboard has a Stats tab: a streak and a 26-week activity heatmap,
+  totals, file types, top folders, tags, badges and a yearly Wrapped recap.
+  Everything stays on this computer; Settings > Stats turns it off or resets
+  it.
+- Navigation no longer hangs on unresponsive network shares.
+- The status bar text stays inside the bar in narrow panes; the typeahead hint
+  gives way last.
 
 ## [1.0.5] - 2026-12-10
 
