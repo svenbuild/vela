@@ -54,12 +54,13 @@ useListScrollDirectionReset(isRtl);
     <Toaster />
     <ChangelogDialog />
     <CommandPalette />
-    <WrappedDialog
-      v-if="wrappedYear !== null"
-      v-model:open="isWrappedOpen"
-      :year="wrappedYear"
-    />
     <TooltipProvider :delay-duration="userSettingsStore.userSettings.tooltipDelayMs">
+      <!-- Inside the provider: the activity slide shows the heatmap, which has tooltips. -->
+      <WrappedDialog
+        v-if="wrappedYear !== null"
+        v-model:open="isWrappedOpen"
+        :year="wrappedYear"
+      />
       <WindowToolbar />
       <div
         ref="mainRef"
