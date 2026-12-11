@@ -105,6 +105,9 @@ describe('useInfoPanelPreviewGate', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     setActivePinia(createPinia());
+    // Unknown extensions are checked for text; by default they are not text.
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(false);
 
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
