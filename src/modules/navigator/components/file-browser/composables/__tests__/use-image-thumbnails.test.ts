@@ -160,4 +160,19 @@ describe('useImageThumbnails', () => {
 
     expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(true);
   });
+
+  it('finds the sharpest loaded thumbnail of the same file version', () => {
+    const thumbnails = useImageThumbnails();
+    const entry = createImageEntry('image.jpg');
+
+    thumbnails.imageThumbnails.value = {
+      'C:/media/image.jpg|123|1024|128': 'asset://small',
+      'C:/media/image.jpg|123|1024|384': 'asset://large',
+      'C:/media/image.jpg|999|1024|1024': 'asset://older-version',
+      'C:/media/image.jpg2|123|1024|1024': 'asset://other-file',
+    };
+
+    expect(thumbnails.findLoadedThumbnail(entry)).toBe('asset://large');
+    expect(thumbnails.findLoadedThumbnail(createImageEntry('missing.jpg'))).toBeUndefined();
+  });
 });

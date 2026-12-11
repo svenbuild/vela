@@ -25,6 +25,7 @@ const mockConvertFileSrc = vi.hoisted(() => vi.fn((path: string) => `asset://${p
 const mockGetImageThumbnail = vi.hoisted(() => vi.fn<(entry: DirEntry, maxDimension?: number) => string | undefined>());
 const mockClearThumbnails = vi.hoisted(() => vi.fn());
 const mockClearFailedThumbnails = vi.hoisted(() => vi.fn());
+const mockFindLoadedThumbnail = vi.hoisted(() => vi.fn<(entry: DirEntry) => string | undefined>());
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => mockConvertFileSrc(path),
@@ -71,6 +72,7 @@ vi.mock('@/modules/navigator/components/file-browser/composables/use-image-thumb
     getImageThumbnail: mockGetImageThumbnail,
     clearThumbnails: mockClearThumbnails,
     clearFailedThumbnails: mockClearFailedThumbnails,
+    findLoadedThumbnail: mockFindLoadedThumbnail,
   }),
 }));
 
@@ -119,6 +121,7 @@ describe('useInfoPanelImagePreview', () => {
     mockGetImageThumbnail.mockReset();
     mockClearThumbnails.mockReset();
     mockClearFailedThumbnails.mockReset();
+    mockFindLoadedThumbnail.mockReset();
     mockConvertFileSrc.mockClear();
     mockGetImageThumbnail.mockReturnValue('asset://thumb');
 
@@ -241,5 +244,25 @@ describe('useInfoPanelImagePreview', () => {
     };
     await nextTick();
     expect(mockClearFailedThumbnails).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the thumbnail already loaded for the file while the sharp preview is not ready', async () => {
+    const cadEntry = {
+      ...createImageEntry('sldprt'),
+      name: 'bracket.SLDPRT',
+      mime: null,
+    };
+    mockFindLoadedThumbnail.mockReturnValue('asset://tile');
+    const otherPreviewReady = ref(false);
+    const preview = mountInfoPanelImagePreview(ref<DirEntry | null>(cadEntry), ref(true), otherPreviewReady);
+    await nextTick();
+
+    expect(preview.otherPreviewSrc.value).toBe('asset://tile');
+    expect(mockGetImageThumbnail).not.toHaveBeenCalled();
+
+    otherPreviewReady.value = true;
+    await nextTick();
+
+    expect(preview.otherPreviewSrc.value).toBe('asset://thumb');
   });
 });

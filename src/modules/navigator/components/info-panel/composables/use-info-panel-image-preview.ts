@@ -13,6 +13,7 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import { isImageFile as checkIsImage } from '@/modules/navigator/components/file-browser/utils';
 import { useDevicePixelPreviewSize } from '@/modules/navigator/composables/use-device-pixel-preview-size';
 import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
+import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
 import {
   resolveImageDisplaySrc,
   shouldUseImageThumbnail,
@@ -37,7 +38,9 @@ export function useInfoPanelImagePreview(
   } = {},
 ) {
   // Its own queue: the file the user looks at must not wait for the grid tiles.
-  const { getImageThumbnail, clearFailedThumbnails } = useImageThumbnails();
+  const { getImageThumbnail, clearFailedThumbnails, findLoadedThumbnail } = useImageThumbnails();
+  // The grid's thumbnails: shown at once while the sharp preview of the file loads.
+  const gridThumbnails = useNavigatorImageThumbnails();
   const userSettingsStore = useUserSettingsStore();
 
   // Like the grid: a failed preview is tried again once the user enters another folder.
@@ -103,6 +106,16 @@ export function useInfoPanelImagePreview(
     return convertFileSrc(entry.path);
   });
 
+  const loadedPreviewSrc = computed(() => {
+    const entry = toValue(selectedEntry);
+
+    if (!entry?.path || entry.is_dir) {
+      return '';
+    }
+
+    return findLoadedThumbnail(entry) ?? gridThumbnails.findLoadedThumbnail(entry) ?? '';
+  });
+
   const imageThumbnailMaxDimension = computed(
     () => Math.max(previewSize.value.width, previewSize.value.height),
   );
@@ -120,28 +133,36 @@ export function useInfoPanelImagePreview(
       originalSrc: mediaSrc.value,
       maxDimension: imageThumbnailMaxDimension.value,
       getThumbnail: getImageThumbnail,
-    }) ?? '';
+    }) || loadedPreviewSrc.value;
   });
 
   // Page 1 as a picture from the thumbnail service: it cannot be edited and loads no PDF viewer.
   const pdfPreviewSrc = computed(() => {
     const entry = toValue(selectedEntry);
 
-    if (!entry || !isPdfFile.value || toValue(options.pdfPreviewReady) === false) {
+    if (!entry || !isPdfFile.value) {
       return '';
     }
 
-    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
+    if (toValue(options.pdfPreviewReady) === false) {
+      return loadedPreviewSrc.value;
+    }
+
+    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) || loadedPreviewSrc.value;
   });
 
   const otherPreviewSrc = computed(() => {
     const entry = toValue(selectedEntry);
 
-    if (!entry || !isOtherFile.value || !toValue(options.otherPreviewReady)) {
+    if (!entry || !isOtherFile.value) {
       return '';
     }
 
-    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) ?? '';
+    if (!toValue(options.otherPreviewReady)) {
+      return loadedPreviewSrc.value;
+    }
+
+    return getImageThumbnail(entry, imageThumbnailMaxDimension.value) || loadedPreviewSrc.value;
   });
 
   return {

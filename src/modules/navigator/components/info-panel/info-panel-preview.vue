@@ -215,12 +215,12 @@ watch(
         v-if="imagePreviewSrc"
         :src="imagePreviewSrc"
         :alt="selectedEntry.name"
-        class="info-panel-preview__image animate-fade-in-x2"
+        class="info-panel-preview__image"
       >
       <FileImageIcon
         v-else
         :size="48"
-        class="info-panel-preview__image-placeholder animate-fade-in-x2"
+        class="info-panel-preview__image-placeholder"
       />
     </div>
     <div
@@ -257,7 +257,7 @@ watch(
         v-if="pdfPreviewSrc"
         :src="pdfPreviewSrc"
         :alt="selectedEntry.name"
-        class="info-panel-preview__page animate-fade-in-x2"
+        class="info-panel-preview__page"
       >
       <FileTextIcon
         v-else
@@ -302,12 +302,12 @@ watch(
         v-if="otherPreviewSrc"
         :src="otherPreviewSrc"
         :alt="selectedEntry.name"
-        class="info-panel-preview__page animate-fade-in-x2"
+        class="info-panel-preview__page"
       >
       <FileIcon
         v-else
         :size="48"
-        class="info-panel-preview__image-placeholder animate-fade-in-x2"
+        class="info-panel-preview__image-placeholder"
       />
     </div>
   </div>

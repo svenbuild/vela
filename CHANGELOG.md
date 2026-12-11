@@ -12,6 +12,9 @@ the heading format `## [version] - date`.
   in the details pane.
 - With two panes open, changing the folder in one pane no longer reloads the
   thumbnails in the other pane.
+- The details pane shows a file's preview at once when you move between files:
+  the thumbnail already loaded in the grid appears right away, without fading
+  in, until the sharp preview is ready.
 
 ## [1.0.5] - 2026-12-10
 

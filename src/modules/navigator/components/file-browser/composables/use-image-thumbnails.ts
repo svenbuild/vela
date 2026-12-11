@@ -214,6 +214,24 @@ export function useImageThumbnails() {
     delete imageThumbnails.value[key];
   }
 
+  /** The sharpest thumbnail already loaded for this version of the file, in any size. */
+  function findLoadedThumbnail(entry: DirEntry): string | undefined {
+    const prefix = getImageThumbnailKey(entry, 0).slice(0, -1);
+    let loadedSrc: string | undefined;
+    let loadedDimension = 0;
+
+    for (const [key, src] of Object.entries(imageThumbnails.value)) {
+      const dimension = key.startsWith(prefix) ? Number(key.slice(prefix.length)) : 0;
+
+      if (dimension > loadedDimension) {
+        loadedSrc = src;
+        loadedDimension = dimension;
+      }
+    }
+
+    return loadedSrc;
+  }
+
   // Lets files that failed be tried again, e.g. after a network drive came back.
   function clearFailedThumbnails() {
     failedThumbnails.clear();
@@ -232,6 +250,7 @@ export function useImageThumbnails() {
     getImageThumbnail,
     shouldShowImageThumbnailFallback,
     cancelImageThumbnail,
+    findLoadedThumbnail,
     forgetImageThumbnail,
     clearFailedThumbnails,
     clearThumbnails,
