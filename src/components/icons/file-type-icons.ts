@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { h, type Component, type FunctionalComponent } from 'vue';
-import { FILE_TYPES, type FileTypeId } from '@/constants';
+import { FILE_TYPES, type FileTypeColor, type FileTypeDefinition, type FileTypeId } from '@/constants';
 
 // File type icons of the built-in theme, drawn like the Lucide icons around them: 24 grid,
 // round line ends, the page of Lucide's `file`. Each type adds one glyph in the free part of the
@@ -125,8 +125,13 @@ interface FileTypeIconProps {
   label?: string;
 }
 
-/** An icon with Lucide's props; coloured by its group unless the group is 'other'. */
-function createFileTypeIcon(glyph: string, group: string): Component {
+/** The --vela-type of a type colour (icons, statistics); none keeps the element neutral. */
+export function getFileTypeColorStyle(color?: FileTypeColor): Record<string, string> | undefined {
+  return color ? { '--vela-type': `var(--vela-hue-${color})` } : undefined;
+}
+
+/** An icon with Lucide's props; in its type colour, neutral without one. */
+function createFileTypeIcon(glyph: string, color?: FileTypeColor): Component {
   const component: FunctionalComponent<FileTypeIconProps> = (props) => {
     const size = Number(props.size ?? 24);
     const strokeWidth = Number(props.strokeWidth ?? 2);
@@ -166,8 +171,8 @@ function createFileTypeIcon(glyph: string, group: string): Component {
       'stroke-width': stroke,
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
-      'class': group === 'other' ? 'lucide' : 'lucide vela-type-icon',
-      'style': group === 'other' ? undefined : { '--vela-type': `var(--vela-type-${group})` },
+      'class': color ? 'lucide vela-type-icon' : 'lucide',
+      'style': getFileTypeColorStyle(color),
     }, children);
   };
 
@@ -183,6 +188,6 @@ function createFileTypeIcon(glyph: string, group: string): Component {
 
 /** One icon per file type, plus 'other': the plain grey page. */
 export const FILE_TYPE_ICONS = {
-  ...Object.fromEntries((Object.keys(GLYPHS) as FileTypeId[]).map(id => [id, createFileTypeIcon(GLYPHS[id], FILE_TYPES[id].group)])),
-  other: createFileTypeIcon('', 'other'),
+  ...Object.fromEntries((Object.keys(GLYPHS) as FileTypeId[]).map(id => [id, createFileTypeIcon(GLYPHS[id], (FILE_TYPES[id] as FileTypeDefinition).color)])),
+  other: createFileTypeIcon(''),
 } as Record<FileTypeId | 'other', Component>;

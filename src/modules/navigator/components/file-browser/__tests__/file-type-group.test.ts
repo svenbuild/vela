@@ -3,11 +3,13 @@
 
 // @vitest-environment jsdom
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
-import { FILE_TYPES, type FileTypeDefinition } from '@/constants';
+import { FILE_TYPE_COLORS, FILE_TYPES, type FileTypeDefinition, type FileTypeId } from '@/constants';
 import { getFileTypeGroup, getFileTypeId } from '@/utils/file-type-group';
 import { FILE_TYPE_ICONS } from '@/components/icons/file-type-icons';
+import { getFileTypeGroupColorStyle } from '../utils';
 
 describe('getFileTypeGroup', () => {
   it.each([
@@ -114,12 +116,48 @@ describe('getFileTypeId', () => {
   });
 });
 
+describe('file type colours', () => {
+  const definitions: [string, FileTypeDefinition][] = Object.entries(FILE_TYPES);
+
+  it('gives every type a colour, except neutral ones', () => {
+    definitions.forEach(([, definition]) => expect(definition.color === undefined).toBe(definition.group === 'other'));
+  });
+
+  it('reuses a colour for at most 2 types', () => {
+    const counts = new Map<string, number>();
+    definitions.forEach(([, { color }]) => color && counts.set(color, (counts.get(color) ?? 0) + 1));
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(2);
+  });
+
+  it.each([
+    ['c', 'header', 'cpp', 'assembly', 'linker', 'mapfile', 'firmware', 'iar', 'build'],
+    ['document', 'spreadsheet', 'presentation', 'pdf'],
+    ['cadPart', 'cadAssembly', 'cadDrawing', 'cadExchange'],
+    ['javascript', 'typescript', 'vue', 'style', 'web'],
+    ['json', 'config', 'xml', 'lock', 'project'],
+  ] as FileTypeId[][])('keeps neighbours apart: %s, %s, ...', (...ids) => {
+    const colors = ids.map(id => (FILE_TYPES[id] as FileTypeDefinition).color);
+    expect(new Set(colors).size).toBe(ids.length);
+  });
+
+  it('has a dark and a light token for every colour', () => {
+    const tokens = readFileSync('src/styles/tokens.css', 'utf8');
+    FILE_TYPE_COLORS.forEach(color => expect(tokens.split(`--vela-hue-${color}:`)).toHaveLength(3));
+  });
+
+  it('colours a statistics group like its first type', () => {
+    expect(getFileTypeGroupColorStyle('code')).toEqual({ '--vela-type': `var(--vela-hue-${FILE_TYPES.code.color})` });
+    expect(getFileTypeGroupColorStyle('other')).toBeUndefined();
+    expect(getFileTypeGroupColorStyle('folder')).toBeUndefined();
+  });
+});
+
 describe('FILE_TYPE_ICONS', () => {
   it('has an icon for every type', () => {
     expect(Object.keys(FILE_TYPE_ICONS).sort()).toEqual([...Object.keys(FILE_TYPES), 'other'].sort());
   });
 
-  it('draws the group colour and an absolute stroke like Lucide', () => {
+  it('draws the type colour and an absolute stroke like Lucide', () => {
     const wrapper = mount(FILE_TYPE_ICONS.c, {
       props: {
         size: 48,
@@ -131,7 +169,7 @@ describe('FILE_TYPE_ICONS', () => {
     expect(svg.attributes('width')).toBe('48');
     expect(svg.attributes('stroke-width')).toBe('0.85');
     expect(svg.classes()).toContain('vela-type-icon');
-    expect(svg.attributes('style')).toContain('--vela-type: var(--vela-type-code)');
+    expect(svg.attributes('style')).toContain(`--vela-type: var(--vela-hue-${FILE_TYPES.c.color})`);
     expect(wrapper.findAll('path')).toHaveLength(2);
   });
 

@@ -5,8 +5,8 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { FolderIcon } from '@lucide/vue';
 import type { Component } from 'vue';
-import { FILE_TYPES, type FileTypeGroup, type FileTypeId } from '@/constants';
-import { FILE_TYPE_ICONS } from '@/components/icons/file-type-icons';
+import { FILE_TYPES, type FileTypeDefinition, type FileTypeGroup, type FileTypeId } from '@/constants';
+import { FILE_TYPE_ICONS, getFileTypeColorStyle } from '@/components/icons/file-type-icons';
 import { getFileTypeGroup, getFileTypeId } from '@/utils/file-type-group';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
@@ -34,15 +34,24 @@ export function getImageSrc(entry: DirEntry): string {
 
 export { getFileTypeGroup };
 
-// The first type of each group stands for the whole group (statistics).
-const GROUP_ICONS = new Map<FileTypeGroup, Component>([['folder', FolderIcon], ['other', FILE_TYPE_ICONS.other]]);
+// The first type of each group stands for the whole group (statistics): its icon and colour.
+// Unknown files ('other') keep the plain page, not the backup icon.
+const GROUP_TYPES = new Map<FileTypeGroup, FileTypeId>();
 
-for (const [id, definition] of Object.entries(FILE_TYPES)) {
-  if (!GROUP_ICONS.has(definition.group)) GROUP_ICONS.set(definition.group, FILE_TYPE_ICONS[id as FileTypeId]);
+for (const [id, definition] of Object.entries(FILE_TYPES) as [FileTypeId, FileTypeDefinition][]) {
+  if (definition.group !== 'other' && !GROUP_TYPES.has(definition.group)) GROUP_TYPES.set(definition.group, id);
 }
 
 export function getFileTypeGroupIcon(group: FileTypeGroup): Component {
-  return GROUP_ICONS.get(group) ?? FILE_TYPE_ICONS.other;
+  if (group === 'folder') return FolderIcon;
+  const id = GROUP_TYPES.get(group);
+  return id ? FILE_TYPE_ICONS[id] : FILE_TYPE_ICONS.other;
+}
+
+/** The --vela-type of a group (statistics); folders and unknown files stay neutral. */
+export function getFileTypeGroupColorStyle(group: FileTypeGroup): Record<string, string> | undefined {
+  const id = GROUP_TYPES.get(group);
+  return id ? getFileTypeColorStyle((FILE_TYPES[id] as FileTypeDefinition).color) : undefined;
 }
 
 export function getDefaultFileIconComponent(options: {

@@ -12,6 +12,11 @@ the heading format `## [version] - date`.
   TypeScript, Vue, Office, email and calendar files. Files like Makefile,
   Dockerfile and .gitignore are recognised by name. From Medium icons up the
   icon shows its symbol with the extension below it.
+- File type icons use a wider, more vivid palette: 40 colours, each shared by
+  at most two types, so related files in one folder (C, header and C++; Word,
+  Excel, PowerPoint and PDF; SOLIDWORKS parts, assemblies and drawings) get
+  different colours. Custom colour tokens are now `--vela-hue-<colour>`
+  (for example `--vela-hue-azure`) instead of `--vela-type-<group>`.
 
 ## [1.0.8] - 2026-12-11
 
