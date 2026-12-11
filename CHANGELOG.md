@@ -5,6 +5,11 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- On Windows, opening a file and running a command from its context menu no
+  longer freeze Vela when a program or shell extension (for example the one of
+  SolidWorks for drawings on a network drive) takes long or hangs. This work now
+  runs outside the window's main thread.
+
 ## [1.0.7] - 2026-12-11
 
 - Ctrl+Shift+C copies the paths of the selected files and folders, like the

@@ -26,7 +26,7 @@ use windows::Win32::UI::Shell::{
     IShellFolder, IShellItem, SHBindToParent, SHCreateItemFromParsingName, SHGetIDListFromObject,
     SHGetKnownFolderIDList, SHGetKnownFolderItem, SHParseDisplayName, ShellExecuteExW,
     CMF_DEFAULTONLY, CMF_EXPLORE, CMF_NORMAL, CMINVOKECOMMANDINFOEX, KF_FLAG_DEFAULT,
-    SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW,
+    SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreatePopupMenu, DestroyMenu, GetMenuDefaultItem, GetMenuItemCount, GetMenuItemInfoW,
@@ -276,16 +276,17 @@ unsafe fn invoke_properties_on_context_menu(menu: &IContextMenu) -> OpenWithResu
         };
     }
 
-    let invoke_result = invoke_context_menu_command_by_verb(menu, PROPERTIES_VERB).or_else(|_| {
-        find_properties_command_id(menu, popup_menu)
-            .map(|command_id| invoke_context_menu_command_by_id(menu, command_id))
-            .unwrap_or_else(|| {
-                Err(windows::core::Error::new(
-                    windows::core::HRESULT(0x80004005u32 as i32),
-                    "Properties command not found",
-                ))
-            })
-    });
+    let invoke_result =
+        invoke_context_menu_command_by_verb(menu, PROPERTIES_VERB, false).or_else(|_| {
+            find_properties_command_id(menu, popup_menu)
+                .map(|command_id| invoke_context_menu_command_by_id(menu, command_id, false))
+                .unwrap_or_else(|| {
+                    Err(windows::core::Error::new(
+                        windows::core::HRESULT(0x80004005u32 as i32),
+                        "Properties command not found",
+                    ))
+                })
+        });
     let _ = DestroyMenu(popup_menu);
 
     match invoke_result {
@@ -930,6 +931,8 @@ fn invoke_shell_verb(file_path: &str, command_verb: &str) -> OpenWithResult {
     unsafe {
         let mut shell_execute_info: SHELLEXECUTEINFOW = std::mem::zeroed();
         shell_execute_info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+        // Runs on a worker thread without a message loop.
+        shell_execute_info.fMask = SEE_MASK_NOASYNC;
         shell_execute_info.lpVerb = windows::core::PCWSTR(verb_wide.as_ptr());
         shell_execute_info.lpFile = windows::core::PCWSTR(file_wide.as_ptr());
         shell_execute_info.nShow = SW_SHOWNORMAL.0;
@@ -950,9 +953,11 @@ fn invoke_shell_verb(file_path: &str, command_verb: &str) -> OpenWithResult {
     }
 }
 
+/// `no_async`: set when called from a worker thread without a message loop.
 unsafe fn invoke_context_menu_command_by_id(
     menu: &IContextMenu,
     command_id: u32,
+    no_async: bool,
 ) -> windows::core::Result<()> {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
@@ -966,6 +971,10 @@ unsafe fn invoke_context_menu_command_by_id(
     let hwnd = GetForegroundWindow();
     let mut invoke_info: CMINVOKECOMMANDINFOEX = std::mem::zeroed();
     invoke_info.cbSize = std::mem::size_of::<CMINVOKECOMMANDINFOEX>() as u32;
+    if no_async {
+        // CMIC_MASK_NOASYNC has the same value.
+        invoke_info.fMask = SEE_MASK_NOASYNC;
+    }
     invoke_info.hwnd = hwnd;
     invoke_info.lpVerb = windows::core::PCSTR(command_index as usize as *const u8);
     invoke_info.nShow = SW_SHOWNORMAL.0;
@@ -1027,7 +1036,7 @@ pub(super) unsafe fn open_paths_with_default_command(file_paths: &[String]) -> R
         ));
     }
 
-    match invoke_context_menu_command_by_id(&selection_menu.menu, selection_command_id) {
+    match invoke_context_menu_command_by_id(&selection_menu.menu, selection_command_id, true) {
         Ok(()) => Ok(()),
         Err(invoke_error) if invoke_error.code() == ERROR_CANCELLED.to_hresult() => Ok(()),
         Err(invoke_error) => Err(format!(
@@ -1040,6 +1049,7 @@ pub(super) unsafe fn open_paths_with_default_command(file_paths: &[String]) -> R
 unsafe fn invoke_context_menu_command_by_verb(
     menu: &IContextMenu,
     command_verb: &str,
+    no_async: bool,
 ) -> windows::core::Result<()> {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
@@ -1053,6 +1063,10 @@ unsafe fn invoke_context_menu_command_by_verb(
 
     let mut invoke_info: CMINVOKECOMMANDINFOEX = std::mem::zeroed();
     invoke_info.cbSize = std::mem::size_of::<CMINVOKECOMMANDINFOEX>() as u32;
+    if no_async {
+        // CMIC_MASK_NOASYNC has the same value.
+        invoke_info.fMask = SEE_MASK_NOASYNC;
+    }
     invoke_info.hwnd = hwnd;
     invoke_info.lpVerb = windows::core::PCSTR(verb_ansi.as_ptr() as *const u8);
     invoke_info.nShow = SW_SHOWNORMAL.0;
@@ -1106,7 +1120,7 @@ pub fn invoke_shell_command(
                 let command_id = resolve_command_id(hmenu, command_id, command_name).unwrap_or(0);
                 let invoke_result = if command_id == 0 {
                     if let Some(verb) = command_verb {
-                        invoke_context_menu_command_by_verb(menu, verb)
+                        invoke_context_menu_command_by_verb(menu, verb, true)
                     } else {
                         Err(windows::core::Error::new(
                             windows::core::HRESULT(0x80070057u32 as i32),
@@ -1114,7 +1128,7 @@ pub fn invoke_shell_command(
                         ))
                     }
                 } else {
-                    invoke_context_menu_command_by_id(menu, command_id)
+                    invoke_context_menu_command_by_id(menu, command_id, true)
                 };
                 let _ = DestroyMenu(hmenu);
 
@@ -1129,7 +1143,7 @@ pub fn invoke_shell_command(
                                 return open_single_item_properties(file_path);
                             }
 
-                            match invoke_context_menu_command_by_verb(menu, verb) {
+                            match invoke_context_menu_command_by_verb(menu, verb, true) {
                                 Ok(_) => OpenWithResult {
                                     success: true,
                                     error: None,
