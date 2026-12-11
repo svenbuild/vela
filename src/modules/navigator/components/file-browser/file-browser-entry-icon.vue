@@ -6,13 +6,14 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { Component } from 'vue';
-import { FileIcon, FolderIcon } from '@lucide/vue';
+import { FolderIcon } from '@lucide/vue';
 import type { DirEntry } from '@/types/dir-entry';
 import { useNavigatorItemIcon } from '@/composables/use-navigator-item-icon';
-import { getFileTypeGroup } from './utils';
+import { getPathLeafName } from '@/utils/normalize-path';
+import { getDefaultFileIconComponent } from './utils';
 
 // Glyph icons (docs/design/README.md, Icons): stroke 1.7, from 32 px the line stays 1.7 px,
-// and from 48 px a file shows a plain page with its extension.
+// and from 48 px a file shows its type icon with the extension below the glyph.
 const STROKE_WIDTH = 1.7;
 const ABSOLUTE_STROKE_MIN_SIZE = 32;
 const EXTENSION_PAGE_MIN_SIZE = 48;
@@ -41,16 +42,17 @@ const extensionLabel = computed(() => {
   return (props.entry.ext ?? '').toUpperCase().slice(0, EXTENSION_LABEL_MAX_LENGTH);
 });
 
-// The page takes the colour of its file type group, like the small icons
-const pageTypeStyle = computed(() => {
-  const group = getFileTypeGroup({
+const iconComponent = computed<Component>(() => {
+  if (!extensionLabel.value) {
+    return fallbackIconComponent.value;
+  }
+
+  return getDefaultFileIconComponent({
     isDirectory: false,
     extension: props.entry.ext,
+    name: getPathLeafName(props.entry.path),
   });
-  return group === 'other' ? undefined : { '--vela-type': `var(--vela-type-${group})` };
 });
-
-const iconComponent = computed<Component>(() => extensionLabel.value ? FileIcon : fallbackIconComponent.value);
 
 const iconProps = computed(() => ({
   size: props.size,
@@ -68,24 +70,11 @@ const iconProps = computed(() => ({
     :draggable="false"
     :class="iconRevealClass"
   >
-  <span
-    v-else-if="extensionLabel"
-    class="file-browser-entry-icon__page"
-    :class="{ 'vela-type-icon': pageTypeStyle }"
-    :style="{
-      ...pageTypeStyle,
-      width: `${props.size}px`,
-      height: `${props.size}px`,
-      fontSize: `${Math.round(props.size * 0.2)}px`,
-    }"
-  >
-    <FileIcon v-bind="iconProps" />
-    <span class="file-browser-entry-icon__extension">{{ extensionLabel }}</span>
-  </span>
   <component
     :is="iconComponent"
     v-else
     v-bind="iconProps"
+    :label="extensionLabel || undefined"
     :class="[iconRevealClass, { 'file-browser-entry-icon--folder': iconComponent === FolderIcon }]"
   />
 </template>
@@ -94,22 +83,5 @@ const iconProps = computed(() => ({
 /* Folders are filled; on a white pill the fill drops (the row sets the variable to none). */
 .file-browser-entry-icon--folder {
   fill: var(--file-browser-icon-folder-fill, var(--vela-folder));
-}
-
-.file-browser-entry-icon__page {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-.file-browser-entry-icon__extension {
-  position: absolute;
-  top: 58%;
-  left: 50%;
-  font-family: var(--vela-font-mono);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  transform: translate(-50%, -50%);
 }
 </style>

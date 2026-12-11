@@ -64,6 +64,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Tiles view | done | yes (Linux) |
 | Icons: small, medium, large, extra large | done | yes (Linux) |
 | Distinct file type icons: about 25 groups with own icon and colour, setting "Coloured file type icons" | done | yes (Linux, dark and light) |
+| Extended file type icons: about 80 hand-drawn type icons (C, header, C++, Rust, Python, JS/TS, Vue, IAR, CVI/LabVIEW, linker, map, S19/HEX, CAD part, assembly, drawing and exchange, PCB, CAN databases, Office, email and more), file names like Makefile and .gitignore, glyph plus extension from 48 px, own colour per type (40 colours, each used by at most 2 types) | in progress | no (static preview at 16, 24 and 48 px, dark and light) |
 | Sort: folders first, files first or mixed (per folder), natural name order, Kind names, Kind column sortable | done | Linux (isolated X11): Sort menu folder order, mixed sorting |
 | Default folder view in Settings (view, sort, folder order, grouping, hidden items, reset all folders) | done | Linux (isolated X11) |
 | Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |

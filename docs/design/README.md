@@ -93,10 +93,11 @@ never upper-cased.
 - Idle icons are `grey`, icons on a white pill are `ink`, disabled are `mute`.
 - Folders: lucide `folder`, filled `s3` with a `grey` line, the same shape at
   every size (16 to 192). No coloured folders. On a white pill the fill drops.
-- Files: lucide type icons in rows (`file-text`, `file-image`, `file-archive`,
-  `file-code`, `file-spreadsheet`, `file-play`, `file-music`,
-  `presentation`). From 48 px a plain `file` page with the extension in Space
-  Mono. Images and videos show thumbnails from 32 px (Tiles) up, on an `s1` square with the dot grid.
+- Files: the built-in type icons (`src/components/icons/file-type-icons.ts`):
+  the lucide `file` page in the type colour with a hand-drawn glyph, the same
+  line as Lucide. From 48 px the glyph moves up and the extension in Space Mono
+  sits below it; unknown files show the plain page with the extension. Images
+  and videos show thumbnails from 32 px (Tiles) up, on an `s1` square with the dot grid.
 - View sizes: details, list and small icons 16 (row 26); tiles 32 (tile 56);
   medium 48; large 96; extra large 192.
 

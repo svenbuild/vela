@@ -5,6 +5,19 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Many more file types get their own icon: about 80 hand-drawn icons for
+  over 750 extensions, for example C, C/C++ headers, assembly, S19 and HEX
+  firmware, IAR and LabWindows/CVI projects, linker scripts, SOLIDWORKS parts,
+  assemblies and drawings, STEP files, PCB and CAN files, Python, Rust,
+  TypeScript, Vue, Office, email and calendar files. Files like Makefile,
+  Dockerfile and .gitignore are recognised by name. From Medium icons up the
+  icon shows its symbol with the extension below it.
+- File type icons use a wider, more vivid palette: 40 colours, each shared by
+  at most two types, so related files in one folder (C, header and C++; Word,
+  Excel, PowerPoint and PDF; SOLIDWORKS parts, assemblies and drawings) get
+  different colours. Custom colour tokens are now `--vela-hue-<colour>`
+  (for example `--vela-hue-azure`) instead of `--vela-type-<group>`.
+
 ## [1.0.9] - 2026-12-11
 
 - SOLIDWORKS files no longer hang Vela on Windows. Their shell extension can

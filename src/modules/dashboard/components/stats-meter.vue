@@ -6,7 +6,7 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FileTypeGroup } from '@/constants';
-import { getFileTypeGroupIcon } from '@/modules/navigator/components/file-browser/utils';
+import { getFileTypeGroupColorStyle, getFileTypeGroupIcon } from '@/modules/navigator/components/file-browser/utils';
 import { formatCount } from '@/modules/dashboard/stats/format';
 
 const props = withDefaults(defineProps<{
@@ -25,7 +25,7 @@ const litSegments = computed(() => props.max > 0 ? Math.max(1, Math.round((props
 <template>
   <div
     class="stats-meter"
-    :style="group === 'other' ? undefined : { '--vela-type': `var(--vela-type-${group})` }"
+    :style="getFileTypeGroupColorStyle(group)"
   >
     <component
       :is="getFileTypeGroupIcon(group)"

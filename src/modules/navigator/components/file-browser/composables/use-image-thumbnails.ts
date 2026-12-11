@@ -5,7 +5,7 @@
 import { reactive, ref, watch } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
-import { FILE_EXTENSIONS, FILE_TYPE_EXTENSIONS } from '@/constants';
+import { FILE_EXTENSIONS, FILE_TYPES } from '@/constants';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
 
@@ -19,9 +19,9 @@ const MAX_CONCURRENT_IMAGE_THUMBNAILS = Math.min(6, Math.max(3, (globalThis.navi
 const MAX_CONCURRENT_OTHER_THUMBNAILS = Math.min(3, MAX_CONCURRENT_IMAGE_THUMBNAILS - 1);
 const UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS = new Set(['svg']);
 const OFFICE_EXTENSIONS = new Set([
-  ...FILE_TYPE_EXTENSIONS.document,
-  ...FILE_TYPE_EXTENSIONS.spreadsheet,
-  ...FILE_TYPE_EXTENSIONS.presentation,
+  ...FILE_TYPES.document.extensions,
+  ...FILE_TYPES.spreadsheet.extensions,
+  ...FILE_TYPES.presentation.extensions,
 ]);
 // The backend stops at the first file per Office app that needs Office.
 const MAX_OFFICE_WARM_UP_FILES = 60;

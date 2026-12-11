@@ -3,37 +3,11 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { convertFileSrc } from '@tauri-apps/api/core';
-import {
-  ApertureIcon,
-  BookOpenIcon,
-  DatabaseIcon,
-  FileArchiveIcon,
-  FileAxis3dIcon,
-  FileBracesIcon,
-  FileCodeIcon,
-  FileIcon,
-  FileImageIcon,
-  FileMusicIcon,
-  FileSpreadsheetIcon,
-  FileSymlinkIcon,
-  FileTextIcon,
-  FileTypeIcon,
-  FileVideoCameraIcon,
-  FolderIcon,
-  GlobeIcon,
-  KeyRoundIcon,
-  MagnetIcon,
-  NotepadTextIcon,
-  PackageIcon,
-  PenToolIcon,
-  PresentationIcon,
-  ScrollTextIcon,
-  SquareTerminalIcon,
-  TypeIcon,
-} from '@lucide/vue';
-import { h, mergeProps, type Component, type FunctionalComponent } from 'vue';
-import type { FileTypeGroup } from '@/constants';
-import { getFileTypeGroup } from '@/utils/file-type-group';
+import { FolderIcon } from '@lucide/vue';
+import type { Component } from 'vue';
+import { FILE_TYPES, type FileTypeDefinition, type FileTypeGroup, type FileTypeId } from '@/constants';
+import { FILE_TYPE_ICONS, getFileTypeColorStyle } from '@/components/icons/file-type-icons';
+import { getFileTypeGroup, getFileTypeId } from '@/utils/file-type-group';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -60,64 +34,40 @@ export function getImageSrc(entry: DirEntry): string {
 
 export { getFileTypeGroup };
 
-/** The lucide icon with the group's colour token (vela.css, .vela-type-icon). */
-function typeIcon(icon: Component, group: string): Component {
-  const component: FunctionalComponent = (_props, { attrs }) => h(icon, mergeProps(attrs, {
-    class: 'vela-type-icon',
-    style: { '--vela-type': `var(--vela-type-${group})` },
-  }));
-  component.inheritAttrs = false;
-  return component;
+// The first type of each group stands for the whole group (statistics): its icon and colour.
+// Unknown files ('other') keep the plain page, not the backup icon.
+const GROUP_TYPES = new Map<FileTypeGroup, FileTypeId>();
+
+for (const [id, definition] of Object.entries(FILE_TYPES) as [FileTypeId, FileTypeDefinition][]) {
+  if (definition.group !== 'other' && !GROUP_TYPES.has(definition.group)) GROUP_TYPES.set(definition.group, id);
 }
 
-const COLORED_TYPE_ICONS: Record<Exclude<FileTypeGroup, 'folder' | 'other'>, Component> = {
-  image: FileImageIcon,
-  raw: ApertureIcon,
-  vector: PenToolIcon,
-  video: FileVideoCameraIcon,
-  audio: FileMusicIcon,
-  pdf: FileTypeIcon,
-  document: FileTextIcon,
-  spreadsheet: FileSpreadsheetIcon,
-  presentation: PresentationIcon,
-  text: NotepadTextIcon,
-  code: FileCodeIcon,
-  web: GlobeIcon,
-  data: FileBracesIcon,
-  database: DatabaseIcon,
-  archive: FileArchiveIcon,
-  disk: PackageIcon,
-  executable: SquareTerminalIcon,
-  font: TypeIcon,
-  model: FileAxis3dIcon,
-  ebook: BookOpenIcon,
-  certificate: KeyRoundIcon,
-  torrent: MagnetIcon,
-  shortcut: FileSymlinkIcon,
-  log: ScrollTextIcon,
-};
-
-const FILE_TYPE_ICONS: Record<FileTypeGroup, Component> = {
-  folder: FolderIcon,
-  other: FileIcon,
-  ...Object.fromEntries(Object.entries(COLORED_TYPE_ICONS).map(([group, icon]) => [group, typeIcon(icon, group)])),
-} as Record<FileTypeGroup, Component>;
-
 export function getFileTypeGroupIcon(group: FileTypeGroup): Component {
-  return FILE_TYPE_ICONS[group];
+  if (group === 'folder') return FolderIcon;
+  const id = GROUP_TYPES.get(group);
+  return id ? FILE_TYPE_ICONS[id] : FILE_TYPE_ICONS.other;
+}
+
+/** The --vela-type of a group (statistics); folders and unknown files stay neutral. */
+export function getFileTypeGroupColorStyle(group: FileTypeGroup): Record<string, string> | undefined {
+  const id = GROUP_TYPES.get(group);
+  return id ? getFileTypeColorStyle((FILE_TYPES[id] as FileTypeDefinition).color) : undefined;
 }
 
 export function getDefaultFileIconComponent(options: {
   isDirectory: boolean;
   extension?: string | null;
+  name?: string | null;
 }): Component {
-  return getFileTypeGroupIcon(getFileTypeGroup(options));
+  const id = getFileTypeId(options);
+  return id === 'folder' ? FolderIcon : FILE_TYPE_ICONS[id];
 }
 
 export function getFileIcon(entry: DirEntry): Component {
   return getDefaultFileIconComponent({
     isDirectory: entry.is_dir,
     extension: entry.ext,
+    name: entry.name,
   });
 }
 

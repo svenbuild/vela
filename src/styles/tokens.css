@@ -39,32 +39,50 @@
   --vela-red: #D71921;         /* alarm only: errors, destructive confirm, a nearly full drive */
   --vela-scrim-alpha: 74%;     /* how much of bg covers the window behind a dialog */
 
-  /* File type icons of the built-in icon theme: calm colours, one per group (folders stay neutral).
-     Appearance > Coloured file type icons off sets --vela-type-icon-color to currentcolor. */
-  --vela-type-image: #52C8B4;
-  --vela-type-raw: #6DC799;
-  --vela-type-vector: #46C6CD;
-  --vela-type-video: #C19FE9;
-  --vela-type-audio: #E394C1;
-  --vela-type-pdf: #EF958E;
-  --vela-type-document: #88B2F7;
-  --vela-type-spreadsheet: #84C485;
-  --vela-type-presentation: #E79E6B;
-  --vela-type-text: #A4B3C2;
-  --vela-type-code: #C7B05A;
-  --vela-type-web: #64BCED;
-  --vela-type-data: #D5A772;
-  --vela-type-database: #A3A9F6;
-  --vela-type-archive: #CBAC79;
-  --vela-type-disk: #C1AD9D;
-  --vela-type-executable: #A1BD6E;
-  --vela-type-font: #D599D8;
-  --vela-type-model: #4DC3DD;
-  --vela-type-ebook: #ED997B;
-  --vela-type-certificate: #BAB568;
-  --vela-type-torrent: #AFB77F;
-  --vela-type-shortcut: #9AB8B9;
-  --vela-type-log: #B1B1B1;
+  /* File type icons of the built-in icon theme: 20 vivid hues in a light and a deep tone, each
+     used by at most a few types (FILE_TYPES color); folders stay neutral. The light theme has
+     darker tones of the same hues. Appearance > Coloured file type icons off sets
+     --vela-type-icon-color to currentcolor. */
+  --vela-hue-rose: #FC9EB4;
+  --vela-hue-rose-deep: #F35285;
+  --vela-hue-red: #FCA398;
+  --vela-hue-red-deep: #F8554C;
+  --vela-hue-coral: #FBA583;
+  --vela-hue-coral-deep: #F1621D;
+  --vela-hue-orange: #FBA860;
+  --vela-hue-orange-deep: #D67C1E;
+  --vela-hue-amber: #F4AF29;
+  --vela-hue-amber-deep: #C18A1E;
+  --vela-hue-yellow: #D6BF29;
+  --vela-hue-yellow-deep: #A8961E;
+  --vela-hue-lime: #98D42A;
+  --vela-hue-lime-deep: #77A71E;
+  --vela-hue-green: #49DF6E;
+  --vela-hue-green-deep: #23B24E;
+  --vela-hue-emerald: #30DE9D;
+  --vela-hue-emerald-deep: #23AF7B;
+  --vela-hue-teal: #2FDAC1;
+  --vela-hue-teal-deep: #23AC98;
+  --vela-hue-cyan: #2FD6E1;
+  --vela-hue-cyan-deep: #23A8B1;
+  --vela-hue-sky: #5ACDFB;
+  --vela-hue-sky-deep: #22A3D0;
+  --vela-hue-azure: #84C5FB;
+  --vela-hue-azure-deep: #219CEF;
+  --vela-hue-blue: #9DBEFB;
+  --vela-hue-blue-deep: #5B92F9;
+  --vela-hue-indigo: #AFB8FB;
+  --vela-hue-indigo-deep: #7F87F9;
+  --vela-hue-violet: #C2B0FB;
+  --vela-hue-violet-deep: #A078F9;
+  --vela-hue-purple: #D7A6FB;
+  --vela-hue-purple-deep: #BB6AEF;
+  --vela-hue-magenta: #FC90F3;
+  --vela-hue-magenta-deep: #D65ECE;
+  --vela-hue-pink: #FC9AC9;
+  --vela-hue-pink-deep: #EA55A6;
+  --vela-hue-silver: #B8BEC5;
+  --vela-hue-silver-deep: #90969C;
 
   /* ---- fonts (bundled, OFL) ---- */
   --vela-font-dot: "Doto", "Space Mono", monospace;          /* numbers and short words, never below 26 px */
@@ -212,30 +230,46 @@
   --vela-on-accent: #FFFFFF;
   --vela-red: #D71921;
   --vela-scrim-alpha: 80%;
-  --vela-type-image: #007A66;
-  --vela-type-raw: #007948;
-  --vela-type-vector: #007780;
-  --vela-type-video: #754D9E;
-  --vela-type-audio: #954074;
-  --vela-type-pdf: #A03F3C;
-  --vela-type-document: #3461AC;
-  --vela-type-spreadsheet: #27762F;
-  --vela-type-presentation: #994A00;
-  --vela-type-text: #556575;
-  --vela-type-code: #7B6000;
-  --vela-type-web: #006CA2;
-  --vela-type-data: #88570C;
-  --vela-type-database: #5658AB;
-  --vela-type-archive: #7E5D1B;
-  --vela-type-disk: #745E4D;
-  --vela-type-executable: #526F00;
-  --vela-type-font: #87458B;
-  --vela-type-model: #007491;
-  --vela-type-ebook: #9E4421;
-  --vela-type-certificate: #6E6600;
-  --vela-type-torrent: #626926;
-  --vela-type-shortcut: #486A6C;
-  --vela-type-log: #636363;
+  --vela-hue-rose: #C41F5F;
+  --vela-hue-rose-deep: #911044;
+  --vela-hue-red: #C92324;
+  --vela-hue-red-deep: #961114;
+  --vela-hue-coral: #B44813;
+  --vela-hue-coral-deep: #84330B;
+  --vela-hue-orange: #A05B13;
+  --vela-hue-orange-deep: #75410B;
+  --vela-hue-amber: #906613;
+  --vela-hue-amber-deep: #69490B;
+  --vela-hue-yellow: #7D6F14;
+  --vela-hue-yellow-deep: #5B500B;
+  --vela-hue-lime: #587C14;
+  --vela-hue-lime-deep: #3F5A0B;
+  --vela-hue-green: #178538;
+  --vela-hue-green-deep: #0E6027;
+  --vela-hue-emerald: #18825A;
+  --vela-hue-emerald-deep: #0E5E40;
+  --vela-hue-teal: #188071;
+  --vela-hue-teal-deep: #0E5D51;
+  --vela-hue-cyan: #177D84;
+  --vela-hue-cyan-deep: #0E5B60;
+  --vela-hue-sky: #17799C;
+  --vela-hue-sky-deep: #0D5872;
+  --vela-hue-azure: #1674B3;
+  --vela-hue-azure-deep: #0D5483;
+  --vela-hue-blue: #2564E0;
+  --vela-hue-blue-deep: #0843B4;
+  --vela-hue-indigo: #5A58DF;
+  --vela-hue-indigo-deep: #3F33B9;
+  --vela-hue-violet: #7B4BD4;
+  --vela-hue-violet-deep: #5D24AE;
+  --vela-hue-purple: #9240C3;
+  --vela-hue-purple-deep: #71169F;
+  --vela-hue-magenta: #AA32A4;
+  --vela-hue-magenta-deep: #82107E;
+  --vela-hue-pink: #BC267F;
+  --vela-hue-pink-deep: #8D105C;
+  --vela-hue-silver: #6A6F76;
+  --vela-hue-silver-deep: #4B5056;
 }
 
 /* Example of a scheme palette: Catppuccin Mocha as Glyph's schemes.js maps it.
