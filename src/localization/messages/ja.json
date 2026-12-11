@@ -524,7 +524,9 @@
         "prelaunchQuickViewWindow": "Quick View ウィンドウをメモリに保持",
         "prelaunchQuickViewWindowDescription": "約200 MBのメモリを使用しますが、すぐに開きます。",
         "prelaunchPrintViewWindow": "印刷ウィンドウをメモリに保持",
-        "prelaunchPrintViewWindowDescription": "約200 MBのメモリを使用しますが、すぐに開きます。"
+        "prelaunchPrintViewWindowDescription": "約200 MBのメモリを使用しますが、すぐに開きます。",
+        "diagnosticsLog": "診断ログ",
+        "diagnosticsLogDescription": "遅い操作、フリーズ、エラーを Vela のデータ内の logs フォルダーに記録します（最大約 80 MB、送信はされません）。再起動後に有効になります。"
       },
       "fileView": {
         "title": "ファイルビュー",

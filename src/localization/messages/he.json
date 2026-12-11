@@ -557,7 +557,9 @@
         "prelaunchQuickViewWindow": "השארת חלון Quick View בזיכרון",
         "prelaunchQuickViewWindowDescription": "משתמש בכ-200 MB זיכרון, אך נפתח מיד.",
         "prelaunchPrintViewWindow": "השארת חלון ההדפסה בזיכרון",
-        "prelaunchPrintViewWindowDescription": "משתמש בכ-200 MB זיכרון, אך נפתח מיד."
+        "prelaunchPrintViewWindowDescription": "משתמש בכ-200 MB זיכרון, אך נפתח מיד.",
+        "diagnosticsLog": "יומן אבחון",
+        "diagnosticsLogDescription": "כותב פעולות איטיות, תקיעות ושגיאות לתיקייה logs בנתונים של Vela (עד כ-80 MB, שום דבר לא נשלח). חל לאחר הפעלה מחדש."
       },
       "fileView": {
         "title": "תצוגת קבצים",

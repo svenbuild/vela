@@ -27,6 +27,14 @@ async function onPrelaunchQuickViewWindowChange(enabled: boolean) {
   await applyAuxiliaryWindowPrelaunchSetting('quick-view', enabled);
 }
 
+const diagnosticsLog = computed(
+  () => userSettingsStore.userSettings.performance.diagnosticsLog,
+);
+
+async function onDiagnosticsLogChange(enabled: boolean) {
+  await userSettingsStore.set('performance.diagnosticsLog', enabled);
+}
+
 async function onPrelaunchPrintViewWindowChange(enabled: boolean) {
   await userSettingsStore.set('performance.prelaunchPrintViewWindow', enabled);
   await applyAuxiliaryWindowPrelaunchSetting('print-view', enabled);
@@ -67,6 +75,21 @@ async function onPrelaunchPrintViewWindowChange(enabled: boolean) {
           <Switch
             :model-value="prelaunchPrintViewWindow"
             @update:model-value="onPrelaunchPrintViewWindowChange"
+          />
+        </div>
+
+        <div class="performance-settings__row">
+          <div class="performance-settings__copy">
+            <span class="performance-settings__label">
+              {{ t('settings.general.performance.diagnosticsLog') }}
+            </span>
+            <p class="performance-settings__description">
+              {{ t('settings.general.performance.diagnosticsLogDescription') }}
+            </p>
+          </div>
+          <Switch
+            :model-value="diagnosticsLog"
+            @update:model-value="onDiagnosticsLogChange"
           />
         </div>
       </div>

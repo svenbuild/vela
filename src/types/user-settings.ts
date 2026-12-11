@@ -210,6 +210,8 @@ export type DefaultTerminalSettings = {
 export type PerformanceSettings = {
   prelaunchQuickViewWindow: boolean;
   prelaunchPrintViewWindow: boolean;
+  /** Read by Rust at start (`diagnostics.rs`), so a change applies after a restart. */
+  diagnosticsLog: boolean;
 };
 
 export type ClipboardSettings = {

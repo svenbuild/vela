@@ -524,7 +524,9 @@
         "prelaunchQuickViewWindow": "Quick View penceresini bellekte tut",
         "prelaunchQuickViewWindowDescription": "Yaklaşık 200 MB bellek kullanır, ancak anında açılır.",
         "prelaunchPrintViewWindow": "Yazdırma penceresini bellekte tut",
-        "prelaunchPrintViewWindowDescription": "Yaklaşık 200 MB bellek kullanır, ancak anında açılır."
+        "prelaunchPrintViewWindowDescription": "Yaklaşık 200 MB bellek kullanır, ancak anında açılır.",
+        "diagnosticsLog": "Tanılama günlüğü",
+        "diagnosticsLogDescription": "Yavaş işlemleri, donmaları ve hataları Vela verilerindeki logs klasörüne yazar (en fazla yaklaşık 80 MB, hiçbir şey gönderilmez). Yeniden başlatmadan sonra geçerli olur."
       },
       "fileView": {
         "title": "Dosya görünümü",

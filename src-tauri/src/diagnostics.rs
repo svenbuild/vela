@@ -35,6 +35,7 @@ static LOG_DIR: OnceLock<PathBuf> = OnceLock::new();
 static LOGGER: OnceLock<ChannelLogger> = OnceLock::new();
 // Read at start: asking Windows during a hang can wait on the loader lock.
 static EXE_PATH: OnceLock<Option<PathBuf>> = OnceLock::new();
+static ENABLED: AtomicBool = AtomicBool::new(false);
 static MAIN_THREAD_TASK: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 static MAIN_THREAD_STATS: Mutex<Option<HashMap<String, CommandStats>>> = Mutex::new(None);
 static FRONTEND: Mutex<BTreeMap<String, FrontendState>> = Mutex::new(BTreeMap::new());
@@ -201,6 +202,10 @@ fn log_dir() -> PathBuf {
 /// Call right after `apply_portable_mode`, before the app is built.
 pub fn early_start() {
     let _ = PROCESS_START.set(Instant::now());
+    if !log_enabled_in_settings() {
+        return;
+    }
+    ENABLED.store(true, Ordering::SeqCst);
     let dir = crate::app_dirs::log_dir_override()
         .or_else(|| crate::app_dirs::local_data_dir_without_app().map(|dir| dir.join("logs")))
         .unwrap_or_else(|| std::env::temp_dir().join("vela-logs"));
@@ -240,6 +245,20 @@ pub fn early_start() {
     );
 }
 
+/// Settings > General > Performance > Diagnostics log, on unless switched off.
+fn log_enabled_in_settings() -> bool {
+    let Some(path) = crate::app_dirs::data_dir_without_app()
+        .map(|dir| dir.join("user-data").join("user-settings.json"))
+    else {
+        return true;
+    };
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .and_then(|settings| settings.get("performance.diagnosticsLog")?.as_bool())
+        .unwrap_or(true)
+}
+
 fn install_panic_hook() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -276,6 +295,9 @@ pub fn track_commands<R: Runtime>(
     handler: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
 ) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
     move |invoke| {
+        if !ENABLED.load(Ordering::Relaxed) {
+            return handler(invoke);
+        }
         let command = invoke.message.command().to_owned();
         // LAN share options carry a password; the log batches are logged anyway.
         // LAN share and archive calls can carry a password.
@@ -380,6 +402,9 @@ where
 }
 
 fn start<R: Runtime>(app: &AppHandle<R>) {
+    if !ENABLED.load(Ordering::SeqCst) {
+        return;
+    }
     log::info!("setup started");
     if WATCHDOG_STARTED.swap(true, Ordering::SeqCst) {
         return;
@@ -605,6 +630,9 @@ pub async fn diagnostics_log<R: Runtime>(
     pending: Vec<String>,
     oldest_pending_ms: u64,
 ) -> Result<(), String> {
+    if !ENABLED.load(Ordering::Relaxed) {
+        return Ok(());
+    }
     let label = webview.label().to_owned();
     for entry in entries {
         let level = match entry.level.as_str() {

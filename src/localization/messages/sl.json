@@ -557,7 +557,9 @@
         "prelaunchQuickViewWindow": "Obdrži okno Quick View v pomnilniku",
         "prelaunchQuickViewWindowDescription": "Porabi približno 200 MB pomnilnika, vendar se odpre takoj.",
         "prelaunchPrintViewWindow": "Obdrži okno za tisk v pomnilniku",
-        "prelaunchPrintViewWindowDescription": "Porabi približno 200 MB pomnilnika, vendar se odpre takoj."
+        "prelaunchPrintViewWindowDescription": "Porabi približno 200 MB pomnilnika, vendar se odpre takoj.",
+        "diagnosticsLog": "Diagnostični dnevnik",
+        "diagnosticsLogDescription": "Zapisuje počasna dejanja, zastoje in napake v mapo logs med podatki Vele (največ približno 80 MB, nič se ne pošlje). Velja po ponovnem zagonu."
       },
       "fileView": {
         "title": "Pogled datotek",

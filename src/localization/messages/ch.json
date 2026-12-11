@@ -524,7 +524,9 @@
         "prelaunchQuickViewWindow": "在内存中保留 Quick View 窗口",
         "prelaunchQuickViewWindowDescription": "约占用 200 MB 内存，但可即时打开。",
         "prelaunchPrintViewWindow": "在内存中保留打印窗口",
-        "prelaunchPrintViewWindowDescription": "约占用 200 MB 内存，但可即时打开。"
+        "prelaunchPrintViewWindowDescription": "约占用 200 MB 内存，但可即时打开。",
+        "diagnosticsLog": "诊断日志",
+        "diagnosticsLogDescription": "将缓慢操作、卡顿和错误写入 Vela 数据中的 logs 文件夹（最多约 80 MB，不会发送任何内容）。重启后生效。"
       },
       "fileView": {
         "title": "文件视图",

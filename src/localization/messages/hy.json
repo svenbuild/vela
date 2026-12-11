@@ -557,7 +557,9 @@
         "prelaunchQuickViewWindow": "Պահել արագ դիտման պատուհանը հիշողության մեջ",
         "prelaunchQuickViewWindowDescription": "Օգտագործում է մոտ 200 ՄԲ հիշողություն, բայց միանգամից բացվում է։",
         "prelaunchPrintViewWindow": "Պահպանել «Տպել» պատուհանը հիշողության մեջ",
-        "prelaunchPrintViewWindowDescription": "Օգտագործում է մոտ 200 ՄԲ հիշողություն, բայց միանգամից բացվում է։"
+        "prelaunchPrintViewWindowDescription": "Օգտագործում է մոտ 200 ՄԲ հիշողություն, բայց միանգամից բացվում է։",
+        "diagnosticsLog": "Ախտորոշման մատյան",
+        "diagnosticsLogDescription": "Գրանցում է դանդաղ գործողությունները, կախվելը և սխալները Vela-ի տվյալների logs պանակում (առավելագույնը մոտ 80 ՄԲ, ոչինչ չի ուղարկվում)։ Գործում է վերագործարկումից հետո։"
       },
       "fileView": {
         "title": "Ֆայլի դիտում",

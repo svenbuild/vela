@@ -562,7 +562,9 @@
         "prelaunchQuickViewWindow": "Держать окно Quick View в памяти",
         "prelaunchQuickViewWindowDescription": "Занимает около 200 МБ памяти, но открывается мгновенно.",
         "prelaunchPrintViewWindow": "Держать окно печати в памяти",
-        "prelaunchPrintViewWindowDescription": "Занимает около 200 МБ памяти, но открывается мгновенно."
+        "prelaunchPrintViewWindowDescription": "Занимает около 200 МБ памяти, но открывается мгновенно.",
+        "diagnosticsLog": "Журнал диагностики",
+        "diagnosticsLogDescription": "Записывает медленные действия, зависания и ошибки в папку logs в данных Vela (не более примерно 80 МБ, ничего не отправляется). Применяется после перезапуска."
       },
       "fileView": {
         "title": "Вид файлов",

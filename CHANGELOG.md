@@ -15,7 +15,8 @@ the heading format `## [version] - date`.
 - Vela writes a log to the `logs` folder of its data (next to `vela.exe` in
   the portable version). It records slow and hanging actions, errors and
   crashes, so problems on other PCs can be found. It keeps at most 10 files of
-  a few MB and sends nothing anywhere.
+  a few MB and sends nothing anywhere. Settings > General > Performance >
+  Diagnostics log turns it off.
 - The context menu of a selection on a network path (`\\server\share`) is
   loaded when you open it, not in advance.
 

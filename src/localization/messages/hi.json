@@ -557,7 +557,9 @@
         "prelaunchQuickViewWindow": "Quick View विंडो को मेमोरी में रखें",
         "prelaunchQuickViewWindowDescription": "लगभग 200 MB मेमोरी लेता है, लेकिन तुरंत खुलता है।",
         "prelaunchPrintViewWindow": "प्रिंट विंडो को मेमोरी में रखें",
-        "prelaunchPrintViewWindowDescription": "लगभग 200 MB मेमोरी लेता है, लेकिन तुरंत खुलता है।"
+        "prelaunchPrintViewWindowDescription": "लगभग 200 MB मेमोरी लेता है, लेकिन तुरंत खुलता है।",
+        "diagnosticsLog": "डायग्नोस्टिक लॉग",
+        "diagnosticsLogDescription": "धीमी क्रियाएँ, अटकना और त्रुटियाँ Vela के डेटा के logs फ़ोल्डर में लिखता है (अधिकतम लगभग 80 MB, कुछ भी भेजा नहीं जाता)। पुनः आरंभ के बाद लागू होता है।"
       },
       "fileView": {
         "title": "फ़ाइल दृश्य",

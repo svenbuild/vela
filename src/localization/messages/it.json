@@ -524,7 +524,9 @@
         "prelaunchQuickViewWindow": "Mantieni la finestra Quick View in memoria",
         "prelaunchQuickViewWindowDescription": "Usa circa 200 MB di memoria, ma si apre all'istante.",
         "prelaunchPrintViewWindow": "Mantieni la finestra di stampa in memoria",
-        "prelaunchPrintViewWindowDescription": "Usa circa 200 MB di memoria, ma si apre all'istante."
+        "prelaunchPrintViewWindowDescription": "Usa circa 200 MB di memoria, ma si apre all'istante.",
+        "diagnosticsLog": "Registro diagnostico",
+        "diagnosticsLogDescription": "Scrive azioni lente, blocchi ed errori nella cartella logs dei dati di Vela (al massimo circa 80 MB, non viene inviato nulla). Si applica dopo un riavvio."
       },
       "fileView": {
         "title": "Vista file",
