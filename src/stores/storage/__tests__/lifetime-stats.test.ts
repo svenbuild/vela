@@ -494,6 +494,15 @@ describe('lifetime stats store', () => {
     expect(store.stats.totals.counters.lanBytes).toBe(300);
   });
 
+  it('does not count share bytes sent before a reset', async () => {
+    const store = useLifetimeStatsStore();
+    await store.init();
+    vi.mocked(invoke).mockResolvedValue(400);
+    await store.reset();
+    await store.syncLanBytes();
+    expect(store.stats.totals.counters.lanBytes).toBe(0);
+  });
+
   it('adds the bytes shares sent since the last look', async () => {
     vi.mocked(invoke).mockResolvedValueOnce(100);
     const store = useLifetimeStatsStore();

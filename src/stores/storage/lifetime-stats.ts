@@ -427,6 +427,8 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
   /** Starts over and saves at once. */
   async function reset() {
     await initPromise;
+    // Bytes the LAN share sent before the reset do not count afterwards.
+    await syncLanBytes(false);
     pendingEvents = [];
     stats.value = createDefaultLifetimeStats();
     await save();
