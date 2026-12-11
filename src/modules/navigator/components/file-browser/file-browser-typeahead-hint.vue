@@ -26,7 +26,13 @@ defineProps<{
 
 <style scoped>
 .file-browser-typeahead-hint {
+  overflow: hidden;
+  min-width: 0;
+
+  /* In a narrow status bar the selection text gives way first, this hint last. */
+  flex-shrink: 0.2;
   color: var(--vela-fg);
+  text-overflow: ellipsis;
   white-space: pre;
 }
 

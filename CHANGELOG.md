@@ -5,8 +5,16 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Every file can get a thumbnail in the grid and in the details pane. Word,
+  Excel, PowerPoint, Visio and OpenDocument files show the picture they store;
+  on Windows all other files use the thumbnail handlers installed in Windows,
+  the same pictures the Explorer shows. CAD files now also show their picture
+  in the details pane.
 - With two panes open, changing the folder in one pane no longer reloads the
   thumbnails in the other pane.
+- The details pane shows a file's preview at once when you move between files:
+  the thumbnail already loaded in the grid appears right away, without fading
+  in, until the sharp preview is ready.
 - Quick View opens every file, and Left/Right go through all files of the
   folder. Files with an unknown extension (for example `.TUI`) open as text
   (read-only) when they contain plain text; the details pane and Print show

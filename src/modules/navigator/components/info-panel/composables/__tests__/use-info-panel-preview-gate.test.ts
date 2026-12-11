@@ -149,6 +149,22 @@ describe('useInfoPanelPreviewGate', () => {
     expect(gate.isPreviewReady.value).toBe(true);
   });
 
+  it('asks for the thumbnail of another file once the selection settles', async () => {
+    const selectedEntry = ref<DirEntry | null>(createFileEntry('bracket.sldprt', MEGABYTE));
+    const gate = mountPreviewGate(selectedEntry);
+
+    expect(gate.isOtherPreviewReady.value).toBe(false);
+    vi.advanceTimersByTime(INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS);
+    await nextTick();
+    expect(gate.isOtherPreviewReady.value).toBe(true);
+
+    selectedEntry.value = createFileEntry('notes.txt', MEGABYTE);
+    await nextTick();
+    vi.advanceTimersByTime(INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS);
+    await nextTick();
+    expect(gate.isOtherPreviewReady.value).toBe(false);
+  });
+
   it('blocks a full-size image over the size limit until the user loads it, then resets on the next file', async () => {
     useUserSettingsStore().userSettings.navigator.infoPanel.showFullSizeImagePreview = true;
     const selectedEntry = ref<DirEntry | null>(createFileEntry('scan.png', 300 * MEGABYTE));

@@ -2,12 +2,14 @@
 
 //! Thumbnails of CAD files on every platform. SolidWorks, DWG and 3MF files bring their own
 //! picture; STEP, IGES and DXF are drawn as edges, STL, OBJ and 3MF meshes as shaded surfaces.
+//! Office and OpenDocument files show the picture stored in their zip package.
 
 mod dxf;
 mod embedded;
 mod geometry;
 mod iges;
 mod mesh;
+mod package;
 mod render;
 mod step;
 
@@ -15,11 +17,17 @@ use std::{fs, path::Path};
 
 use image::DynamicImage;
 
+use package::Package;
 use render::{Model, Up};
 
-/// Extensions with a CAD thumbnail. Keep in sync with `CAD_THUMBNAIL_EXTENSIONS` in the frontend.
-pub const CAD_EXTENSIONS: [&str; 12] = [
+const CAD_EXTENSIONS: [&str; 12] = [
     "sldprt", "sldasm", "slddrw", "dwg", "dxf", "stl", "obj", "3mf", "step", "stp", "iges", "igs",
+];
+// Zip packages that may store a thumbnail picture.
+const DOCUMENT_EXTENSIONS: [&str; 26] = [
+    "docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "xltm", "pptx", "pptm", "potx", "potm",
+    "ppsx", "ppsm", "vsdx", "vsdm", "odt", "ott", "ods", "ots", "odp", "otp", "odg", "otg", "odf",
+    "odc",
 ];
 
 // Model files are read whole; larger ones keep their icon.
@@ -64,22 +72,24 @@ fn render_file(path: &Path, extension: &str, size: u32) -> Result<DynamicImage, 
             mesh::ThreeMf::Picture(picture) => Ok(picture),
             mesh::ThreeMf::Mesh(triangles) => draw(Model::Triangles(triangles), Up::Z, size),
         },
-        _ => Err("Not a CAD file".to_string()),
+        _ => Package::open(path, MAX_SOURCE_BYTES)?
+            .thumbnail()
+            .ok_or_else(|| "The file stores no thumbnail".to_string()),
     }
 }
 
-fn cad_extension(path: &Path) -> Option<String> {
+fn known_extension(path: &Path) -> Option<String> {
     let extension = path.extension()?.to_str()?.to_ascii_lowercase();
-    CAD_EXTENSIONS
-        .contains(&extension.as_str())
-        .then_some(extension)
+    (CAD_EXTENSIONS.contains(&extension.as_str())
+        || DOCUMENT_EXTENSIONS.contains(&extension.as_str()))
+    .then_some(extension)
 }
 
-pub fn is_cad_path(path: &Path) -> bool {
-    cad_extension(path).is_some()
+pub fn is_known_path(path: &Path) -> bool {
+    known_extension(path).is_some()
 }
 
-/// A thumbnail for a CAD file, or `None` when the extension is not a CAD format.
+/// A thumbnail for a CAD or document file, or `None` when Vela does not know the format.
 pub fn render_thumbnail(path: &Path, size: u32) -> Option<Result<DynamicImage, String>> {
-    cad_extension(path).map(|extension| render_file(path, &extension, size))
+    known_extension(path).map(|extension| render_file(path, &extension, size))
 }
