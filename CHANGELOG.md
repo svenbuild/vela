@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-11
+
 - SOLIDWORKS files no longer hang Vela on Windows. Their shell extension can
   stop the whole program (also in other file managers), so Vela no longer
   loads it: these files open through the Explorer, their context menu shows
