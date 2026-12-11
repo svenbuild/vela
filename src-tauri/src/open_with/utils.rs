@@ -109,6 +109,13 @@ pub fn strip_extended_path_prefix(path: &str) -> String {
     }
 }
 
+/// The path as the Explorer passes it to an app: mapped drive letters stay (no UNC path),
+/// links are not resolved. Some apps (SOLIDWORKS) fail to open a file from its UNC path.
+#[cfg(windows)]
+pub fn explorer_path(file_path: &str) -> String {
+    strip_extended_path_prefix(&path_for_selection(file_path))
+}
+
 #[cfg(windows)]
 pub fn prepare_shell_path(file_path: &str) -> String {
     let native_path = path_for_selection(file_path);

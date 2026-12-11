@@ -21,7 +21,7 @@ import { isNavigatorViewMode, type NavigatorViewMode } from '@/types/user-settin
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
 export const DEFAULT_TOOLTIP_DELAY_MS = 700;
-export const USER_SETTINGS_SCHEMA_VERSION = 36;
+export const USER_SETTINGS_SCHEMA_VERSION = 37;
 
 function generateShortId(): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 8);
@@ -548,6 +548,10 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
         searchThisPc: toggleGlobalSearch,
       });
     }
+  }
+
+  if (fromVersion === 36 && toVersion === 37) {
+    await setDefaultBooleanIfMissing(storage, 'performance.diagnosticsLog', true);
   }
 
   if (fromVersion === 6 && toVersion === 7) {

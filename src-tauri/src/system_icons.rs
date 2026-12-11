@@ -179,7 +179,7 @@ pub(crate) fn has_shell_executable_icon_extension(path: &Path) -> bool {
 }
 
 fn is_usable_shell_icon_target(path: &Path) -> bool {
-    if !path.is_absolute() {
+    if !path.is_absolute() || crate::shell_blocklist::has_blocked_shell_extension(path) {
         return false;
     }
 

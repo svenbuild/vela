@@ -567,7 +567,9 @@
         "prelaunchQuickViewWindow": "Keep Quick view window in memory",
         "prelaunchQuickViewWindowDescription": "Uses about 200 MB of memory, but opens instantly.",
         "prelaunchPrintViewWindow": "Keep Print window in memory",
-        "prelaunchPrintViewWindowDescription": "Uses about 200 MB of memory, but opens instantly."
+        "prelaunchPrintViewWindowDescription": "Uses about 200 MB of memory, but opens instantly.",
+        "diagnosticsLog": "Diagnostics log",
+        "diagnosticsLogDescription": "Writes slow actions, hangs and errors to the logs folder of Vela's data (at most about 80 MB, nothing is sent). Applies after a restart."
       },
       "fileView": {
         "title": "File view",
@@ -1565,6 +1567,7 @@
       "openWith": "Open with...",
       "properties": "Properties",
       "propertiesFailed": "Could not open properties",
+      "propertiesUnavailableForFileType": "Windows properties are not available for this file type in Vela, because its shell extension can hang Vela. Use the Explorer instead.",
       "quickView": "Quick view",
       "print": "Print",
       "share": "Share over LAN",

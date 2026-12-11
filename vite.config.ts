@@ -33,10 +33,23 @@ export default defineConfig({
     },
   ],
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-      '@shared': fileURLToPath(new URL('./src-shared', import.meta.url)),
-    },
+    alias: [
+      // Every invoke goes through the diagnostics log wrapper (not in unit tests).
+      ...(!process.env.VITEST
+        ? [{
+            find: /^@tauri-apps\/api\/core$/,
+            replacement: fileURLToPath(new URL('./src/utils/diagnostics/tauri-core.ts', import.meta.url)),
+          }]
+        : []),
+      {
+        find: '@',
+        replacement: fileURLToPath(new URL('./src', import.meta.url)),
+      },
+      {
+        find: '@shared',
+        replacement: fileURLToPath(new URL('./src-shared', import.meta.url)),
+      },
+    ],
   },
   envPrefix: ['VITE_', 'TAURI_ENV_*'],
   clearScreen: false, // Prevent vite from obscuring rust errors

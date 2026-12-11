@@ -529,7 +529,9 @@
         "prelaunchQuickViewWindow": "Garder la fenêtre Quick View en mémoire",
         "prelaunchQuickViewWindowDescription": "Utilise environ 200 Mo de mémoire, mais s'ouvre instantanément.",
         "prelaunchPrintViewWindow": "Garder la fenêtre d'impression en mémoire",
-        "prelaunchPrintViewWindowDescription": "Utilise environ 200 Mo de mémoire, mais s'ouvre instantanément."
+        "prelaunchPrintViewWindowDescription": "Utilise environ 200 Mo de mémoire, mais s'ouvre instantanément.",
+        "diagnosticsLog": "Journal de diagnostic",
+        "diagnosticsLogDescription": "Enregistre les actions lentes, les blocages et les erreurs dans le dossier logs des données de Vela (environ 80 Mo au plus, rien n'est envoyé). Prend effet après un redémarrage."
       },
       "fileView": {
         "title": "Vue des fichiers",
@@ -1492,6 +1494,7 @@
       "openWith": "Ouvrir avec...",
       "properties": "Propriétés",
       "propertiesFailed": "Impossible d'ouvrir les propriétés",
+      "propertiesUnavailableForFileType": "Les propriétés Windows ne sont pas disponibles dans Vela pour ce type de fichier, car son extension du shell peut bloquer Vela. Utilisez l'Explorateur.",
       "quickView": "Aperçu rapide",
       "print": "Imprimer",
       "share": "Partager en réseau local",

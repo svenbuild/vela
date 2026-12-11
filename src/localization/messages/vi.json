@@ -524,7 +524,9 @@
         "prelaunchQuickViewWindow": "Giữ cửa sổ Quick View trong bộ nhớ",
         "prelaunchQuickViewWindowDescription": "Dùng khoảng 200 MB bộ nhớ, nhưng mở ngay lập tức.",
         "prelaunchPrintViewWindow": "Giữ cửa sổ in trong bộ nhớ",
-        "prelaunchPrintViewWindowDescription": "Dùng khoảng 200 MB bộ nhớ, nhưng mở ngay lập tức."
+        "prelaunchPrintViewWindowDescription": "Dùng khoảng 200 MB bộ nhớ, nhưng mở ngay lập tức.",
+        "diagnosticsLog": "Nhật ký chẩn đoán",
+        "diagnosticsLogDescription": "Ghi các thao tác chậm, treo và lỗi vào thư mục logs trong dữ liệu của Vela (tối đa khoảng 80 MB, không gửi gì đi). Có hiệu lực sau khi khởi động lại."
       },
       "fileView": {
         "title": "Chế độ xem tệp",
@@ -1490,6 +1492,7 @@
       "openWith": "Mở bằng...",
       "properties": "Thuộc tính",
       "propertiesFailed": "Không thể mở thuộc tính",
+      "propertiesUnavailableForFileType": "Thuộc tính Windows không khả dụng trong Vela cho loại tệp này, vì phần mở rộng shell của nó có thể làm Vela bị treo. Hãy dùng Explorer.",
       "quickView": "Xem nhanh",
       "print": "In",
       "share": "Chia sẻ qua mạng LAN",

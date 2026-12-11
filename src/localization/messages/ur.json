@@ -557,7 +557,9 @@
         "prelaunchQuickViewWindow": "Quick View ونڈو میموری میں رکھیں",
         "prelaunchQuickViewWindowDescription": "تقریباً 200 MB میموری استعمال کرتا ہے، لیکن فوراً کھل جاتا ہے۔",
         "prelaunchPrintViewWindow": "پرنٹ ونڈو میموری میں رکھیں",
-        "prelaunchPrintViewWindowDescription": "تقریباً 200 MB میموری استعمال کرتا ہے، لیکن فوراً کھل جاتا ہے۔"
+        "prelaunchPrintViewWindowDescription": "تقریباً 200 MB میموری استعمال کرتا ہے، لیکن فوراً کھل جاتا ہے۔",
+        "diagnosticsLog": "تشخیصی لاگ",
+        "diagnosticsLogDescription": "سست کارروائیاں، رکاوٹیں اور خرابیاں Vela کے ڈیٹا کے logs فولڈر میں لکھتا ہے (زیادہ سے زیادہ تقریباً 80 MB، کچھ نہیں بھیجا جاتا)۔ دوبارہ شروع کرنے کے بعد لاگو ہوتا ہے۔"
       },
       "fileView": {
         "title": "فائل منظر",
@@ -1524,6 +1526,7 @@
       "openWith": "اس کے ساتھ کھولیں…",
       "properties": "خصوصیات",
       "propertiesFailed": "خصوصیات نہیں کھل سکیں",
+      "propertiesUnavailableForFileType": "اس فائل کی قسم کے لیے Vela میں Windows خصوصیات دستیاب نہیں، کیونکہ اس کی شیل ایکسٹینشن Vela کو روک سکتی ہے۔ اس کے بجائے Explorer استعمال کریں۔",
       "quickView": "فوری نظر",
       "print": "پرنٹ",
       "share": "LAN شیئر",

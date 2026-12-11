@@ -227,6 +227,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     performance: {
       prelaunchQuickViewWindow: true,
       prelaunchPrintViewWindow: false,
+      diagnosticsLog: true,
     },
     appUpdates: {
       autoCheck: true,
