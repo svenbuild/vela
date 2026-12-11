@@ -14,6 +14,7 @@ import {
   normalizeNavigatorIconThemeId,
 } from '@/types/icon-theme';
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { getPathLeafName } from '@/utils/normalize-path';
 import type { DriveEntryMetadata } from '@/types/drive-info';
 import { getDriveIconComponent } from '@/utils/drive-icon';
 
@@ -112,6 +113,7 @@ export function useNavigatorItemIcon(params: NavigatorItemIconParams) {
     return getDefaultFileIconComponent({
       isDirectory: isDir.value,
       extension: extension.value,
+      name: getPathLeafName(path.value),
     });
   });
 

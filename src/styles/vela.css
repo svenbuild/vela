@@ -33,6 +33,16 @@
   stroke: var(--vela-type-icon-color, var(--vela-type));
 }
 
+.vela-type-icon .vela-file-type-label {
+  fill: var(--vela-type-icon-color, var(--vela-type));
+}
+
+.vela-file-type-label {
+  font-family: var(--vela-font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 .vela-details-row[data-selected]::before {
   background-color: var(--file-browser-selected-bg, var(--vela-selected));
   opacity: 1;

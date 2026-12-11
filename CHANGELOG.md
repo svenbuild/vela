@@ -5,6 +5,14 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Many more file types get their own icon: about 80 hand-drawn icons for
+  over 750 extensions, for example C, C/C++ headers, assembly, S19 and HEX
+  firmware, IAR and LabWindows/CVI projects, linker scripts, SOLIDWORKS parts,
+  assemblies and drawings, STEP files, PCB and CAN files, Python, Rust,
+  TypeScript, Vue, Office, email and calendar files. Files like Makefile,
+  Dockerfile and .gitignore are recognised by name. From Medium icons up the
+  icon shows its symbol with the extension below it.
+
 ## [1.0.8] - 2026-12-11
 
 - On Windows, opening a file and running a command from its context menu no
