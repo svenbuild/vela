@@ -10,9 +10,9 @@ import { FILE_EXTENSIONS } from '@/constants';
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
 // One job per core, keeping one core for the interface; at least 3, at most 6.
 const MAX_CONCURRENT_IMAGE_THUMBNAILS = Math.min(6, Math.max(3, (globalThis.navigator?.hardwareConcurrency ?? 4) - 1));
-// Other files (videos, PDFs) wait for slower system thumbnailers; they may use only one of
-// the slots, and images go first.
-const MAX_CONCURRENT_OTHER_THUMBNAILS = 1;
+// Other files (PDFs, CAD, Office, system thumbnailers) are slower; they may use up to three of
+// the slots but always leave one for images, and images go first.
+const MAX_CONCURRENT_OTHER_THUMBNAILS = Math.min(3, MAX_CONCURRENT_IMAGE_THUMBNAILS - 1);
 const UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS = new Set(['svg']);
 
 interface ImageThumbnailRequest {
@@ -214,6 +214,24 @@ export function useImageThumbnails() {
     delete imageThumbnails.value[key];
   }
 
+  /** The sharpest thumbnail already loaded for this version of the file, in any size. */
+  function findLoadedThumbnail(entry: DirEntry): string | undefined {
+    const prefix = getImageThumbnailKey(entry, 0).slice(0, -1);
+    let loadedSrc: string | undefined;
+    let loadedDimension = 0;
+
+    for (const [key, src] of Object.entries(imageThumbnails.value)) {
+      const dimension = key.startsWith(prefix) ? Number(key.slice(prefix.length)) : 0;
+
+      if (dimension > loadedDimension) {
+        loadedSrc = src;
+        loadedDimension = dimension;
+      }
+    }
+
+    return loadedSrc;
+  }
+
   // Lets files that failed be tried again, e.g. after a network drive came back.
   function clearFailedThumbnails() {
     failedThumbnails.clear();
@@ -232,6 +250,7 @@ export function useImageThumbnails() {
     getImageThumbnail,
     shouldShowImageThumbnailFallback,
     cancelImageThumbnail,
+    findLoadedThumbnail,
     forgetImageThumbnail,
     clearFailedThumbnails,
     clearThumbnails,

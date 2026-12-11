@@ -120,7 +120,7 @@ describe('FileBrowserGridCard thumbnails', () => {
     wrapper.unmount();
   });
 
-  it('asks for a page thumbnail of a PDF or a CAD file outside Linux, but not for other files', async () => {
+  it('asks the backend for a thumbnail of every other file', async () => {
     const pdfEntry = {
       ...entry,
       name: 'report.pdf',
@@ -153,10 +153,9 @@ describe('FileBrowserGridCard thumbnails', () => {
     expect(ctx.getImageThumbnail).toHaveBeenCalledWith(cadEntry, 256);
     cadCard.unmount();
 
-    vi.clearAllMocks();
     const zipCard = mountCard(96, zipEntry, 'other');
     await nextTick();
-    expect(ctx.getImageThumbnail).not.toHaveBeenCalled();
+    expect(ctx.getImageThumbnail).toHaveBeenCalledWith(zipEntry, 256);
     zipCard.unmount();
   });
 });

@@ -102,7 +102,7 @@ describe('useImageThumbnails', () => {
     mockInvoke.mockImplementation(() => new Promise(() => {}));
 
     const thumbnails = useImageThumbnails();
-    const others = ['a.pdf', 'b.pdf', 'c.pdf'].map(fileName => ({
+    const others = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf'].map(fileName => ({
       ...createImageEntry(fileName),
       ext: 'pdf',
     }));
@@ -115,7 +115,9 @@ describe('useImageThumbnails', () => {
       return (call[1] as { path: string }).path;
     });
 
-    expect(invokedPaths).toEqual([others[0].path, image.path]);
+    // At least one slot stays free for images, whatever the number of cores.
+    expect(invokedPaths).toContain(image.path);
+    expect(invokedPaths.slice(0, -1)).toEqual(others.slice(0, invokedPaths.length - 1).map(entry => entry.path));
   });
 
   it('ignores an active thumbnail result after cancellation', async () => {
@@ -157,5 +159,20 @@ describe('useImageThumbnails', () => {
     await flushThumbnailWork();
 
     expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(true);
+  });
+
+  it('finds the sharpest loaded thumbnail of the same file version', () => {
+    const thumbnails = useImageThumbnails();
+    const entry = createImageEntry('image.jpg');
+
+    thumbnails.imageThumbnails.value = {
+      'C:/media/image.jpg|123|1024|128': 'asset://small',
+      'C:/media/image.jpg|123|1024|384': 'asset://large',
+      'C:/media/image.jpg|999|1024|1024': 'asset://older-version',
+      'C:/media/image.jpg2|123|1024|1024': 'asset://other-file',
+    };
+
+    expect(thumbnails.findLoadedThumbnail(entry)).toBe('asset://large');
+    expect(thumbnails.findLoadedThumbnail(createImageEntry('missing.jpg'))).toBeUndefined();
   });
 });

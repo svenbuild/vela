@@ -24,6 +24,8 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 const mockConvertFileSrc = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
 const mockGetImageThumbnail = vi.hoisted(() => vi.fn<(entry: DirEntry, maxDimension?: number) => string | undefined>());
 const mockClearThumbnails = vi.hoisted(() => vi.fn());
+const mockClearFailedThumbnails = vi.hoisted(() => vi.fn());
+const mockFindLoadedThumbnail = vi.hoisted(() => vi.fn<(entry: DirEntry) => string | undefined>());
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => mockConvertFileSrc(path),
@@ -65,10 +67,12 @@ vi.mock('@/stores/storage/user-paths', () => ({
   }),
 }));
 
-vi.mock('@/modules/navigator/composables/use-navigator-image-thumbnails', () => ({
-  useNavigatorImageThumbnails: () => ({
+vi.mock('@/modules/navigator/components/file-browser/composables/use-image-thumbnails', () => ({
+  useImageThumbnails: () => ({
     getImageThumbnail: mockGetImageThumbnail,
     clearThumbnails: mockClearThumbnails,
+    clearFailedThumbnails: mockClearFailedThumbnails,
+    findLoadedThumbnail: mockFindLoadedThumbnail,
   }),
 }));
 
@@ -93,12 +97,16 @@ function createImageEntry(extension: string, pathSuffix = extension): DirEntry {
 function mountInfoPanelImagePreview(
   selectedEntry = ref<DirEntry | null>(null),
   pdfPreviewReady = ref(true),
+  otherPreviewReady = ref(true),
 ) {
   let composable!: ReturnType<typeof useInfoPanelImagePreview>;
 
   mount(defineComponent({
     setup() {
-      composable = useInfoPanelImagePreview(selectedEntry, { pdfPreviewReady });
+      composable = useInfoPanelImagePreview(selectedEntry, {
+        pdfPreviewReady,
+        otherPreviewReady,
+      });
       return {};
     },
     template: '<div />',
@@ -112,6 +120,8 @@ describe('useInfoPanelImagePreview', () => {
     setActivePinia(createPinia());
     mockGetImageThumbnail.mockReset();
     mockClearThumbnails.mockReset();
+    mockClearFailedThumbnails.mockReset();
+    mockFindLoadedThumbnail.mockReset();
     mockConvertFileSrc.mockClear();
     mockGetImageThumbnail.mockReturnValue('asset://thumb');
 
@@ -191,11 +201,68 @@ describe('useInfoPanelImagePreview', () => {
     expect(mockGetImageThumbnail).toHaveBeenCalledWith(pdfEntry, expect.any(Number));
   });
 
+  it('shows the thumbnail of a CAD or Office file once the preview is ready', async () => {
+    const cadEntry = {
+      ...createImageEntry('sldprt'),
+      name: 'bracket.SLDPRT',
+      mime: null,
+    };
+    const otherPreviewReady = ref(false);
+    const preview = mountInfoPanelImagePreview(ref<DirEntry | null>(cadEntry), ref(true), otherPreviewReady);
+    await nextTick();
+
+    expect(preview.otherPreviewSrc.value).toBe('');
+    expect(mockGetImageThumbnail).not.toHaveBeenCalled();
+
+    otherPreviewReady.value = true;
+    await nextTick();
+
+    expect(preview.otherPreviewSrc.value).toBe('asset://thumb');
+    expect(preview.pdfPreviewSrc.value).toBe('');
+  });
+
   it('asks for no PDF page for other files', async () => {
     const preview = mountInfoPanelImagePreview(ref<DirEntry | null>(createImageEntry('png')));
     await nextTick();
 
     expect(preview.isPdfFile.value).toBe(false);
     expect(preview.pdfPreviewSrc.value).toBe('');
+  });
+
+  it('tries failed previews again after the folder changes', async () => {
+    const selectedEntry = ref<DirEntry | null>(createImageEntry('png'));
+    mountInfoPanelImagePreview(selectedEntry);
+    await nextTick();
+
+    selectedEntry.value = createImageEntry('jpg');
+    await nextTick();
+    expect(mockClearFailedThumbnails).not.toHaveBeenCalled();
+
+    selectedEntry.value = {
+      ...createImageEntry('jpg'),
+      path: 'D:/other/photo.jpg',
+    };
+    await nextTick();
+    expect(mockClearFailedThumbnails).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the thumbnail already loaded for the file while the sharp preview is not ready', async () => {
+    const cadEntry = {
+      ...createImageEntry('sldprt'),
+      name: 'bracket.SLDPRT',
+      mime: null,
+    };
+    mockFindLoadedThumbnail.mockReturnValue('asset://tile');
+    const otherPreviewReady = ref(false);
+    const preview = mountInfoPanelImagePreview(ref<DirEntry | null>(cadEntry), ref(true), otherPreviewReady);
+    await nextTick();
+
+    expect(preview.otherPreviewSrc.value).toBe('asset://tile');
+    expect(mockGetImageThumbnail).not.toHaveBeenCalled();
+
+    otherPreviewReady.value = true;
+    await nextTick();
+
+    expect(preview.otherPreviewSrc.value).toBe('asset://thumb');
   });
 });
