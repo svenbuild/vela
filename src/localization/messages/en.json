@@ -80,9 +80,13 @@
     "textSaveFailed": "Could not save the file",
     "readOnlyTruncated": "Preview only shows the start of this file; it is too large to edit or save safely.",
     "readOnlyEncoding": "This file does not use a supported encoding for safe editing and saving.",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
     "markdownSplitGroup": "Markdown source and rendered preview",
     "markdownSource": "Markdown source",
-    "markdownPreview": "Rendered preview"
+    "markdownPreview": "Rendered preview",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "This file type is not supported for printing"
@@ -1191,7 +1195,6 @@
     "restartToFinishUpdate": "Restart Vela to use the new version.",
     "restartNow": "Restart now",
     "appImageFolderNotWritable": "The folder of the running AppImage is not writable, so the update was saved to Downloads as {name}. Restart now starts it from there. To keep it, replace the old AppImage with this file.",
-    "quickViewFileIsNotSupported": "Quick view: file is not supported",
     "printViewFileIsNotSupported": "Print: file is not supported",
     "createdNLinks": "Created 0 links | Created 1 link | Created {n} links | Created {n} links",
     "createdNOfNLinks": "Created {created} of {total} links",

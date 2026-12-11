@@ -77,7 +77,11 @@
     "readOnlyEncoding": "यह फ़ाइल सुरक्षित संपादन और बचत के लिए समर्थित एन्कोडिंग का उपयोग नहीं करती है।",
     "markdownSplitGroup": "मार्कडाउन स्रोत और प्रस्तुत पूर्वावलोकन",
     "markdownSource": "मार्कडाउन स्रोत",
-    "markdownPreview": "पूर्वावलोकन प्रस्तुत किया गया"
+    "markdownPreview": "पूर्वावलोकन प्रस्तुत किया गया",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "यह फ़ाइल प्रकार मुद्रण के लिए समर्थित नहीं है"
@@ -1179,7 +1183,6 @@
     "updateDownloaded": "अद्यतन डाउनलोड किया गया",
     "installerSavedAs": "इस रूप में सहेजा गया: {name}",
     "portableUpdateSavedNextToApp": "ऐप फ़ोल्डर में सहेजा गया। ऐप बंद करें और इसे नए संस्करण से बदलें। आपका डेटा फ़ोल्डर बना रहता है।",
-    "quickViewFileIsNotSupported": "त्वरित दृश्य: फ़ाइल समर्थित नहीं है",
     "printViewFileIsNotSupported": "मुद्रण: फ़ाइल समर्थित नहीं है",
     "createdNLinks": "0 लिंक बनाए गए | 1 लिंक बनाया गया | {n} लिंक बनाए गए | {n} लिंक बनाए गए",
     "createdNOfNLinks": "{total} में से {created} लिंक बनाए गए",

@@ -77,7 +77,11 @@
     "readOnlyEncoding": "Ce fichier n’utilise pas un encodage pris en charge pour une modification ou un enregistrement sûrs.",
     "markdownSplitGroup": "Source Markdown et aperçu rendu",
     "markdownSource": "Source Markdown",
-    "markdownPreview": "Aperçu rendu"
+    "markdownPreview": "Aperçu rendu",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "Ce type de fichier n'est pas pris en charge pour l'impression"
@@ -1144,7 +1148,6 @@
     "updateDownloaded": "Mise à jour téléchargée",
     "installerSavedAs": "Enregistré sous : {name}",
     "portableUpdateSavedNextToApp": "Enregistré dans le dossier de l'application. Fermez l'application et remplacez-la par la nouvelle version. Votre dossier de données est conservé.",
-    "quickViewFileIsNotSupported": "Vue rapide: le fichier n'est pas pris en charge",
     "printViewFileIsNotSupported": "Impression : fichier non pris en charge",
     "removedFromFavorites": "0 élément retiré des favoris | 1 élément retiré des favoris | {n} éléments retirés des favoris | {n} éléments retirés des favoris",
     "addedToFavorites": "0 élément ajouté aux favoris | 1 élément ajouté aux favoris | {n} éléments ajoutés aux favoris | {n} éléments ajoutés aux favoris",

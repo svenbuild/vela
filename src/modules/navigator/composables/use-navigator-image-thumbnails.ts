@@ -10,6 +10,7 @@ export type NavigatorImageThumbnailHelpers = {
   getImageThumbnail: (entry: DirEntry, maxDimension?: number) => string | undefined;
   shouldShowImageThumbnailFallback: (entry: DirEntry, maxDimension?: number) => boolean;
   cancelImageThumbnail: (entry: DirEntry, maxDimension?: number) => void;
+  findLoadedThumbnail: (entry: DirEntry) => string | undefined;
   clearThumbnails: () => void;
 };
 

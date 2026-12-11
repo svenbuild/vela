@@ -56,4 +56,14 @@ describe('readme-relative-urls', () => {
     expect(mockJoin).toHaveBeenCalled();
     expect(result).toContain('asset:C:/project/docs|./screenshot.png');
   });
+
+  it('drops images of a local markdown file that leave its folder', async () => {
+    const html = '<p><img src="../secret.png"><img src="http://asset.localhost/C%3A%2Fx.png"><img src="ok.png" srcset="//server/a.png 2x"></p>';
+    const result = await rewriteMarkdownAssetUrls(html, {
+      kind: 'localMarkdownFile',
+      markdownFilePath: 'C:/project/docs/readme.md',
+    });
+
+    expect(result).toBe('<p><img><img><img src="asset:C:/project/docs|ok.png"></p>');
+  });
 });

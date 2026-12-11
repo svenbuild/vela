@@ -357,8 +357,21 @@ pub(crate) fn get_path_icon_data_url(path: &Path, size: u16) -> Option<String> {
     get_icon_data_url_uncached(path, size).ok()
 }
 
+/// Runs off the main thread: the shell calls can hang on an unresponsive network share, and a
+/// blocked main thread stops every other command.
 #[tauri::command]
-pub fn get_system_icon(
+pub async fn get_system_icon(
+    path: String,
+    is_dir: bool,
+    extension: Option<String>,
+    size: Option<u16>,
+) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || system_icon(path, is_dir, extension, size))
+        .await
+        .map_err(|join_error| format!("Failed to load system icon: {join_error}"))?
+}
+
+pub(crate) fn system_icon(
     path: String,
     is_dir: bool,
     extension: Option<String>,

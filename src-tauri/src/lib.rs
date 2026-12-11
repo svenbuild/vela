@@ -66,6 +66,8 @@ mod windows_notifications;
 mod windows_pdf_thumbnail;
 #[cfg(windows)]
 mod windows_print_view_webview;
+#[cfg(windows)]
+mod windows_shell_thumbnail;
 
 use serde::Serialize;
 use tauri::{Emitter, Manager};
@@ -647,6 +649,7 @@ pub fn run() {
             dir_watcher::unwatch_directory,
             glyph_state::get_glyph_state,
             file_io::read_text_preview,
+            file_io::is_text_file,
             file_io::read_file_binary,
             file_io::write_file_binary,
             file_io::get_platform_info,

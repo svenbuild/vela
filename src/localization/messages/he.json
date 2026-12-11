@@ -77,7 +77,11 @@
     "readOnlyEncoding": "קובץ זה אינו משתמש בקידוד נתמך לעריכה ולשמירה בטוחות.",
     "markdownSplitGroup": "מקור Markdown ותצוגה מקדימה מעובדת",
     "markdownSource": "מקור Markdown",
-    "markdownPreview": "תצוגה מקדימה מעובדת"
+    "markdownPreview": "תצוגה מקדימה מעובדת",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "סוג קובץ זה אינו נתמך להדפסה"
@@ -1179,7 +1183,6 @@
     "updateDownloaded": "העדכון הורד",
     "installerSavedAs": "נשמר בשם: {name}",
     "portableUpdateSavedNextToApp": "נשמר בתיקיית היישום. סגור את היישום והחלף אותו בגרסה החדשה. תיקיית הנתונים שלך נשמרת.",
-    "quickViewFileIsNotSupported": "תצוגה מהירה: הקובץ אינו נתמך",
     "printViewFileIsNotSupported": "הדפסה: הקובץ אינו נתמך",
     "createdNLinks": "נוצרו 0 קישורים | נוצר קישור אחד | נוצרו {n} קישורים | נוצרו {n} קישורים",
     "createdNOfNLinks": "נוצרו {created} מתוך {total} קישורים",

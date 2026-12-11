@@ -31,7 +31,7 @@ import {
   getFileExtension,
   getQuickViewDisplayUrl,
   isHttpOrHttpsUrl,
-  fetchQuickViewSiblingPathsFromDisk,
+  isTextByContentOnly,
   QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
   QUICK_VIEW_LOAD_FILE_EVENT,
   type QuickViewFileType,
@@ -42,6 +42,7 @@ import {
   type TextFileSourceEncoding,
 } from '@/utils/decode-text-file-bytes';
 import { rewriteMarkdownAssetUrls } from '@/utils/readme-relative-urls';
+import { buildHtmlFilePreview, isHtmlFilePath } from '@/utils/html-file-preview';
 import { renderMarkdownToSafeHtml } from '@/utils/safe-html';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import { getParentDirectory } from '@/utils/normalize-path';
@@ -50,22 +51,48 @@ import {
   QUICK_VIEW_WINDOW_READY_EVENT,
   releaseAuxiliaryWindow,
 } from '@/utils/auxiliary-windows';
-import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
+import {
+  IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+  useImageThumbnails,
+} from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
 import { useHorizontalFixedVirtualList } from '@/composables/use-horizontal-fixed-virtual-list';
 import { useRawImageView } from '@/modules/quick-view/composables/use-raw-image-view';
 import { useImageZoom } from '@/modules/quick-view/composables/use-image-zoom';
+import { useQuickViewNavigation } from '@/modules/quick-view/composables/use-quick-view-navigation';
 import { useMediaPreviewSrc } from '@/composables/use-media-preview-src';
 
 const { t } = useI18n();
 
 const QUICK_VIEW_TEXT_PREVIEW_MAX_BYTES = 4 * 1024 * 1024;
 
-const currentFilePath = ref<string | null>(null);
-const resolvedSiblingPaths = ref<string[]>([]);
-const siblingPathsProvidedByMain = ref(false);
+const {
+  currentFilePath,
+  resolvedSiblingPaths,
+  activeEntry,
+  isCheckingActiveFile,
+  load: loadQuickViewFile,
+  selectPath,
+  goToSibling,
+  reset: resetNavigation,
+} = useQuickViewNavigation({
+  beforeChange: () => stashCurrentTextIfDirty(),
+  onSelect: async (path) => {
+    await setQuickViewWindowTitle(path);
+    void emitTo(
+      {
+        kind: 'WebviewWindow',
+        label: 'main',
+      },
+      QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
+      { path },
+    );
+  },
+});
 
 const stripThumbnails = useImageThumbnails();
 const stripDirEntryByPath = ref<Record<string, DirEntry>>({});
+// Files without a viewer show their system thumbnail; own queue so strip thumbnails never delay it.
+const fileThumbnails = useImageThumbnails();
 let stripEntryLoadToken = 0;
 let stripThumbnailParentKey: string | null = null;
 let stripVirtualThumbRangePrevious: {
@@ -79,10 +106,6 @@ let stripVirtualThumbRangePrevious: {
 const isLoading = ref(true);
 const stripScrollAreaRef = ref<InstanceType<typeof ScrollArea> | null>(null);
 const stripScrollViewportRef = ref<HTMLElement | null>(null);
-
-function uniqueSiblingPaths(paths: string[]): string[] {
-  return Array.from(new Set(paths));
-}
 
 function syncQuickViewStripViewportRef() {
   const instance = stripScrollAreaRef.value as unknown as ComponentPublicInstance | null;
@@ -240,6 +263,47 @@ const imageSrc = computed((): string => {
   return isRawImage.value ? rawImageViewSrc.value : fileAssetUrl.value;
 });
 
+const fileThumbnailEntry = computed((): DirEntry | undefined => {
+  return fileType.value === 'unsupported' ? activeEntry.value ?? undefined : undefined;
+});
+
+const fileThumbnailSrc = computed((): string | undefined => {
+  const entry = fileThumbnailEntry.value;
+
+  return entry
+    ? fileThumbnails.getImageThumbnail(entry, IMAGE_THUMBNAIL_LARGEST_DIMENSION, IMAGE_THUMBNAIL_LARGEST_DIMENSION)
+    : undefined;
+});
+
+const isFileThumbnailLoading = computed((): boolean => {
+  if (!currentFilePath.value || fileType.value !== 'unsupported') {
+    return false;
+  }
+
+  const entry = fileThumbnailEntry.value;
+
+  if (!entry) {
+    return isCheckingActiveFile.value;
+  }
+
+  return !fileThumbnailSrc.value
+    && !fileThumbnails.shouldShowImageThumbnailFallback(
+      entry,
+      IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+      IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+    );
+});
+
+watch(fileThumbnailEntry, (_entry, previousEntry) => {
+  if (previousEntry) {
+    fileThumbnails.cancelImageThumbnail(
+      previousEntry,
+      IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+      IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+    );
+  }
+});
+
 const imageStageRef = ref<HTMLElement | null>(null);
 const imageRef = ref<HTMLImageElement | null>(null);
 const imageZoom = useImageZoom(imageStageRef, imageRef);
@@ -252,6 +316,8 @@ const textIsDirty = computed(() => {
   return textEditorValue.value !== textSavedBaseline.value;
 });
 
+const textIsReadOnlyByType = computed(() => Boolean(currentFilePath.value && isTextByContentOnly(currentFilePath.value)));
+
 const canSaveText = computed(() => {
   if (!currentFilePath.value || determineFileType(currentFilePath.value) !== 'text') {
     return false;
@@ -262,6 +328,7 @@ const canSaveText = computed(() => {
     || textPreviewError.value
     || textWasTruncated.value
     || !textSaveRoundTripSafe.value
+    || textIsReadOnlyByType.value
     || textSaveInProgress.value
   ) {
     return false;
@@ -270,7 +337,7 @@ const canSaveText = computed(() => {
   return textIsDirty.value;
 });
 
-const textEditorReadOnly = computed(() => textWasTruncated.value || !textSaveRoundTripSafe.value);
+const textEditorReadOnly = computed(() => textWasTruncated.value || !textSaveRoundTripSafe.value || textIsReadOnlyByType.value);
 
 const isMarkdownQuickView = computed(() => {
   if (!currentFilePath.value) {
@@ -281,6 +348,75 @@ const isMarkdownQuickView = computed(() => {
 });
 
 const markdownPreviewHtml = ref('');
+
+const isHtmlQuickView = computed(() => Boolean(currentFilePath.value && isHtmlFilePath(currentFilePath.value)));
+
+// Source on the left, rendered view on the right, as for Markdown.
+const hasRenderedTextPreview = computed(() => isMarkdownQuickView.value || isHtmlQuickView.value);
+
+const HTML_PREVIEW_EDIT_DELAY_MS = 300;
+const htmlPreviewDocument = ref('');
+let htmlPreviewRequestId = 0;
+let htmlPreviewTimeout: ReturnType<typeof setTimeout> | null = null;
+
+function clearHtmlPreviewTimeout() {
+  if (htmlPreviewTimeout !== null) {
+    clearTimeout(htmlPreviewTimeout);
+    htmlPreviewTimeout = null;
+  }
+}
+
+async function renderHtmlPreview(requestId: number, path: string, html: string) {
+  let previewDocument = '';
+
+  try {
+    previewDocument = await buildHtmlFilePreview(html, path);
+  }
+  catch {
+  }
+
+  if (requestId === htmlPreviewRequestId) {
+    htmlPreviewDocument.value = previewDocument;
+  }
+}
+
+watch(
+  [textEditorValue, currentFilePath, isHtmlQuickView, textPreviewLoading],
+  ([html, path], [, previousPath]) => {
+    const requestId = ++htmlPreviewRequestId;
+    clearHtmlPreviewTimeout();
+
+    if (!path || !isHtmlQuickView.value || textPreviewLoading.value) {
+      htmlPreviewDocument.value = '';
+      return;
+    }
+
+    // A new file renders at once; edits render once typing pauses.
+    if (path !== previousPath || !htmlPreviewDocument.value) {
+      void renderHtmlPreview(requestId, path, html);
+      return;
+    }
+
+    htmlPreviewTimeout = setTimeout(() => {
+      htmlPreviewTimeout = null;
+      void renderHtmlPreview(requestId, path, html);
+    }, HTML_PREVIEW_EDIT_DELAY_MS);
+  },
+  { immediate: true },
+);
+
+// Clicks into the page preview move the focus into its frame, where the Quick View keys do not
+// arrive; give it back so Left, Right and Esc keep working.
+function reclaimFocusFromHtmlPreview() {
+  setTimeout(() => {
+    const active = document.activeElement;
+
+    if (active instanceof HTMLIFrameElement && document.hasFocus()) {
+      active.blur();
+      window.focus();
+    }
+  });
+}
 
 watch(
   [textEditorValue, currentFilePath, isMarkdownQuickView, textPreviewLoading],
@@ -342,13 +478,17 @@ const thumbsWithKind = computed(() =>
   })),
 );
 
+// Every local file asks for a thumbnail: images, and the CAD, Office, PDF and other files the
+// backend or the system can draw. The rest keep their icon.
 function quickViewStripImageSrc(path: string): string | undefined {
-  if (determineFileType(path) !== 'image') {
-    return undefined;
+  const isImage = determineFileType(path) === 'image';
+
+  if (isImage && (isHttpOrHttpsUrl(path) || getFileExtension(path) === 'svg')) {
+    return getQuickViewDisplayUrl(path);
   }
 
-  if (isHttpOrHttpsUrl(path) || getFileExtension(path) === 'svg') {
-    return getQuickViewDisplayUrl(path);
+  if (isHttpOrHttpsUrl(path)) {
+    return undefined;
   }
 
   void stripThumbnails.imageThumbnails.value;
@@ -403,11 +543,7 @@ function cancelQuickViewStripThumbnailForPath(path: string | undefined) {
     return;
   }
 
-  if (determineFileType(path) !== 'image' || isHttpOrHttpsUrl(path)) {
-    return;
-  }
-
-  if (getFileExtension(path) === 'svg') {
+  if (isHttpOrHttpsUrl(path) || getFileExtension(path) === 'svg') {
     return;
   }
 
@@ -488,7 +624,7 @@ function getScrollViewportFromPane(pane: HTMLElement | null): HTMLElement | null
 }
 
 function getTextEditorScrollViewport(): HTMLElement | null {
-  if (isMarkdownQuickView.value) {
+  if (hasRenderedTextPreview.value) {
     return getScrollViewportFromPane(markdownSplitSourcePane.value);
   }
 
@@ -670,9 +806,7 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
 
 function resetQuickViewWindowState(shouldNotifyMainWindow = true) {
   pendingTextEdits.value = {};
-  currentFilePath.value = null;
-  resolvedSiblingPaths.value = [];
-  siblingPathsProvidedByMain.value = false;
+  resetNavigation();
 
   if (shouldNotifyMainWindow) {
     void emitTo(
@@ -696,22 +830,6 @@ async function closeWindow() {
 async function setQuickViewWindowTitle(path: string) {
   const quickWindow = getCurrentWindow();
   await quickWindow.setTitle(`Vela | Quick View - ${getFileName(path)}`);
-}
-
-async function ensureResolvedSiblingPaths(): Promise<string[]> {
-  if (!currentFilePath.value) {
-    return [];
-  }
-
-  let paths = resolvedSiblingPaths.value;
-
-  if (paths.length <= 1 && !siblingPathsProvidedByMain.value) {
-    paths = await fetchQuickViewSiblingPathsFromDisk(currentFilePath.value);
-    paths = uniqueSiblingPaths(paths);
-    resolvedSiblingPaths.value = paths;
-  }
-
-  return paths;
 }
 
 function stashCurrentTextIfDirty() {
@@ -749,25 +867,6 @@ function removePendingEditForPath(path: string) {
   const next = { ...pendingTextEdits.value };
   delete next[path];
   pendingTextEdits.value = next;
-}
-
-async function selectPath(path: string) {
-  if (path === currentFilePath.value) {
-    return;
-  }
-
-  stashCurrentTextIfDirty();
-
-  currentFilePath.value = path;
-  await setQuickViewWindowTitle(path);
-  void emitTo(
-    {
-      kind: 'WebviewWindow',
-      label: 'main',
-    },
-    QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
-    { path },
-  );
 }
 
 async function loadTextPreview(path: string) {
@@ -816,7 +915,7 @@ async function loadTextPreview(path: string) {
     const bytes = new Uint8Array(preview.bytes);
     textWasTruncated.value = preview.truncated;
 
-    const { text, encoding, saveRoundTripSafe } = decodeTextFileBytesWithEncoding(bytes);
+    const { text, encoding, saveRoundTripSafe } = decodeTextFileBytesWithEncoding(bytes, preview.truncated);
     textSaveRoundTripSafe.value = saveRoundTripSafe;
     textSourceEncoding.value = encoding;
     textEditorValue.value = text;
@@ -879,45 +978,6 @@ async function saveTextFile() {
   finally {
     textSaveInProgress.value = false;
   }
-}
-
-async function goToSibling(offset: number) {
-  if (!currentFilePath.value) {
-    return;
-  }
-
-  const paths = await ensureResolvedSiblingPaths();
-
-  if (paths.length <= 1) {
-    return;
-  }
-
-  const currentIndex = paths.indexOf(currentFilePath.value);
-  const fromIndex = currentIndex >= 0 ? currentIndex : 0;
-  const nextIndex = fromIndex + offset;
-
-  if (nextIndex < 0 || nextIndex >= paths.length) {
-    return;
-  }
-
-  const nextPath = paths[nextIndex];
-
-  if (nextPath === currentFilePath.value) {
-    return;
-  }
-
-  stashCurrentTextIfDirty();
-
-  currentFilePath.value = nextPath;
-  await setQuickViewWindowTitle(nextPath);
-  void emitTo(
-    {
-      kind: 'WebviewWindow',
-      label: 'main',
-    },
-    QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
-    { path: nextPath },
-  );
 }
 
 function scrollActiveThumbIntoView() {
@@ -1017,13 +1077,14 @@ async function setupEventListeners() {
   }>(
     QUICK_VIEW_LOAD_FILE_EVENT,
     async (event) => {
-      stashCurrentTextIfDirty();
-      currentFilePath.value = event.payload.path;
-      resolvedSiblingPaths.value = uniqueSiblingPaths(event.payload.siblingPaths ?? []);
-      siblingPathsProvidedByMain.value = event.payload.siblingPaths !== null;
+      const loaded = loadQuickViewFile(event.payload.path, event.payload.siblingPaths);
       isLoading.value = false;
       await setQuickViewWindowTitle(event.payload.path);
-      await ensureResolvedSiblingPaths();
+
+      if (!await loaded) {
+        return;
+      }
+
       await nextTick();
       scrollActiveThumbIntoView();
     },
@@ -1034,12 +1095,6 @@ async function setupEventListeners() {
     await closeWindow();
   });
 }
-
-watch(fileType, (newType) => {
-  if (newType === 'unsupported' && currentFilePath.value) {
-    closeWindow();
-  }
-});
 
 watch(
   [isMarkdownQuickView, textPreviewLoading],
@@ -1069,13 +1124,17 @@ watch(
   },
 );
 
-watch(currentFilePath, (path) => {
+watch(currentFilePath, () => {
   imageZoom.reset();
   void nextTick(() => {
     scrollActiveThumbIntoView();
   });
+});
 
-  if (!path || determineFileType(path) !== 'text') {
+// Also on a type change: a file with an unknown extension turns to text once its content is checked.
+watch([currentFilePath, fileType], ([path, type]) => {
+  if (!path || type !== 'text') {
+    ++textPreviewRequestId;
     textEditorValue.value = '';
     textSavedBaseline.value = '';
     textSourceEncoding.value = 'utf8';
@@ -1091,6 +1150,7 @@ watch(currentFilePath, (path) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown, true);
+  window.addEventListener('blur', reclaimFocusFromHtmlPreview);
   await setupEventListeners();
   void emitTo(
     {
@@ -1106,6 +1166,8 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown, true);
+  window.removeEventListener('blur', reclaimFocusFromHtmlPreview);
+  clearHtmlPreviewTimeout();
   teardownMarkdownScrollSync();
   stripThumbnails.clearThumbnails();
 
@@ -1252,6 +1314,12 @@ onUnmounted(() => {
               {{ t('quickView.readOnlyTruncated') }}
             </span>
             <span
+              v-else-if="textIsReadOnlyByType"
+              class="quick-view__text-toolbar-hint"
+            >
+              {{ t('quickView.readOnlyUnknownType') }}
+            </span>
+            <span
               v-else-if="!textSaveRoundTripSafe"
               class="quick-view__text-toolbar-hint"
             >
@@ -1274,15 +1342,15 @@ onUnmounted(() => {
             {{ textPreviewError }}
           </p>
           <div
-            v-else-if="isMarkdownQuickView"
+            v-else-if="hasRenderedTextPreview"
             class="quick-view__text-split"
             role="group"
-            :aria-label="t('quickView.markdownSplitGroup')"
+            :aria-label="t(isHtmlQuickView ? 'quickView.htmlSplitGroup' : 'quickView.markdownSplitGroup')"
           >
             <div
               ref="markdownSplitSourcePane"
               class="quick-view__text-split-pane quick-view__text-split-pane--source"
-              :aria-label="t('quickView.markdownSource')"
+              :aria-label="t(isHtmlQuickView ? 'quickView.htmlSource' : 'quickView.markdownSource')"
             >
               <ScrollArea class="quick-view__text-scroll">
                 <textarea
@@ -1295,7 +1363,18 @@ onUnmounted(() => {
                 />
               </ScrollArea>
             </div>
+            <!-- No allow-scripts, allow-same-origin, forms, popups or top navigation: the page cannot run code or leave the frame. -->
+            <iframe
+              v-if="isHtmlQuickView"
+              :key="`${currentFilePath}-html`"
+              class="quick-view__text-split-pane quick-view__html-preview"
+              sandbox=""
+              referrerpolicy="no-referrer"
+              :srcdoc="htmlPreviewDocument"
+              :title="t('quickView.htmlPreview')"
+            />
             <div
+              v-else
               ref="markdownSplitPreviewPane"
               class="quick-view__text-split-pane quick-view__text-split-pane--preview"
               :aria-label="t('quickView.markdownPreview')"
@@ -1325,6 +1404,25 @@ onUnmounted(() => {
             </ScrollArea>
           </div>
         </div>
+
+        <div
+          v-else-if="fileThumbnailSrc"
+          class="quick-view__image-stage"
+        >
+          <img
+            :key="`${currentFilePath}-thumbnail`"
+            :src="fileThumbnailSrc"
+            :alt="fileName"
+            class="quick-view__image"
+            draggable="false"
+          >
+        </div>
+
+        <Loader2Icon
+          v-else-if="isFileThumbnailLoading"
+          :size="48"
+          class="quick-view__loading-icon"
+        />
 
         <div
           v-else
@@ -1378,7 +1476,7 @@ onUnmounted(() => {
                 @click="void selectPath(thumb.path)"
               >
                 <img
-                  v-if="thumb.kind === 'image' && quickViewStripImageSrc(thumb.path)"
+                  v-if="quickViewStripImageSrc(thumb.path)"
                   class="quick-view__thumb-image"
                   :src="quickViewStripImageSrc(thumb.path)"
                   alt=""
@@ -1519,6 +1617,11 @@ onUnmounted(() => {
 /* A layer would keep the SVG as a bitmap of its fitted size, so it stays blurry when zoomed */
 .quick-view__image--vector {
   will-change: auto;
+}
+
+.quick-view__html-preview {
+  border: 0;
+  background: #ffffff;
 }
 
 .quick-view__zoom-label {

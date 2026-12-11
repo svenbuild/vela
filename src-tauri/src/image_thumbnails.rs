@@ -24,6 +24,8 @@ use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path};
 
 const IMAGE_THUMBNAIL_CACHE_DIR: &str = "image-thumbnails";
 const THUMBNAIL_MAX_DIMENSION: u32 = 384;
+// Callers may ask for more than the default, up to this (Quick View for files without a viewer).
+const THUMBNAIL_LARGEST_DIMENSION: u32 = 1024;
 const MAX_THUMBNAIL_CACHE_ITEM_COUNT: usize = 5000;
 const MAX_THUMBNAIL_CACHE_SIZE_BYTES: u64 = 1024 * 1024 * 1024;
 const THUMBNAIL_CACHE_LIMIT_CHECK_INTERVAL: usize = 100;
@@ -58,7 +60,7 @@ struct ThumbnailCacheMaintenanceState {
 
 fn normalize_thumbnail_max_dimension(max_dimension: Option<u32>) -> u32 {
     match max_dimension {
-        Some(dimension) if dimension > 0 => dimension.min(THUMBNAIL_MAX_DIMENSION),
+        Some(dimension) if dimension > 0 => dimension.min(THUMBNAIL_LARGEST_DIMENSION),
         _ => THUMBNAIL_MAX_DIMENSION,
     }
 }
@@ -624,12 +626,39 @@ fn fit_within(image: DynamicImage, max_dimension: u32) -> DynamicImage {
     image.resize(max_dimension, max_dimension, IMAGE_THUMBNAIL_RESIZE_FILTER)
 }
 
+#[cfg(target_os = "linux")]
+fn system_has_thumbnailer(source_path: &Path) -> bool {
+    crate::freedesktop_thumbnails::has_thumbnailer(source_path)
+}
+
+#[cfg(windows)]
+fn is_online_only(metadata: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    use windows::Win32::Storage::FileSystem::{
+        FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN,
+    };
+
+    let online_only = FILE_ATTRIBUTE_OFFLINE.0
+        | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0
+        | FILE_ATTRIBUTE_RECALL_ON_OPEN.0;
+    metadata.file_attributes() & online_only != 0
+}
+
+#[cfg(windows)]
+fn is_pdf_path(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
+}
+
+#[cfg(windows)]
+fn system_has_thumbnailer(source_path: &Path) -> bool {
+    is_pdf_path(source_path) || crate::windows_shell_thumbnail::has_handler(source_path)
+}
+
 /// Page 1 of a PDF, rendered by Windows. Linux asks the system thumbnailers instead.
 #[cfg(windows)]
 fn render_pdf_thumbnail(path: &Path, max_dimension: u32) -> Option<Result<DynamicImage, String>> {
-    path.extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
-        .then(|| crate::windows_pdf_thumbnail::render_first_page(path, max_dimension))
+    is_pdf_path(path).then(|| crate::windows_pdf_thumbnail::render_first_page(path, max_dimension))
 }
 
 #[cfg(not(windows))]
@@ -711,11 +740,11 @@ fn generate_image_thumbnail_file(
     let source_path = Path::new(&path);
 
     // Other files only get a thumbnail from an installed thumbnailer; skip the rest unread.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     if image::ImageFormat::from_path(source_path).is_err()
         && !is_raw_image_path(source_path)
-        && !crate::cad_thumbnails::is_cad_path(source_path)
-        && !crate::freedesktop_thumbnails::has_thumbnailer(source_path)
+        && !crate::cad_thumbnails::is_known_path(source_path)
+        && !system_has_thumbnailer(source_path)
     {
         return Err("No thumbnail for this file type".to_string());
     }
@@ -782,7 +811,7 @@ fn generate_image_thumbnail_file(
     }
 
     // Videos, PDFs, CAD files Vela cannot draw and other files: an installed thumbnailer
-    // may know them (Linux only).
+    // may know them.
     let from_system = |error: String| -> Result<String, String> {
         #[cfg(target_os = "linux")]
         if let Some((root, source)) = &shared {
@@ -794,8 +823,23 @@ fn generate_image_thumbnail_file(
             .map(|thumbnail| path_to_string(&thumbnail))
             .map_err(|_| error);
         }
+        #[cfg(windows)]
+        if crate::windows_shell_thumbnail::has_handler(source_path) {
+            let picture = crate::windows_shell_thumbnail::thumbnail(source_path, decode_dimension)
+                .map_err(|_| error)?;
+            return store_cached_file(&thumbnail_path, |temporary_path| {
+                write_image_thumbnail(&fit_within(picture, decode_dimension), temporary_path)
+            });
+        }
         Err(error)
     };
+
+    // OneDrive and other cloud files that are online only: reading them here would download
+    // the whole file, while the shell gives the provider's thumbnail.
+    #[cfg(windows)]
+    if is_online_only(&source_metadata) {
+        return from_system("The file is online only".to_string());
+    }
 
     let thumbnail = if is_raw_image_path(source_path) {
         decode_oriented_raw_image(source_path, decode_dimension)?
@@ -808,6 +852,9 @@ fn generate_image_thumbnail_file(
             Ok(model) => fit_within(model, decode_dimension),
             Err(error) => return from_system(error),
         }
+    } else if image::ImageFormat::from_path(source_path).is_err() {
+        // Not an image Vela decodes: straight to the system, without opening the file here.
+        return from_system("Not an image".to_string());
     } else {
         let (source_width, source_height) = match image_dimensions(source_path) {
             Ok(dimensions) => dimensions,
@@ -943,7 +990,7 @@ mod tests {
         thumbnail_cache_stats, validate_image_thumbnail_source,
         MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES, MAX_THUMBNAIL_CACHE_ITEM_COUNT,
         MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
-        MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_MAX_DIMENSION,
+        MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_LARGEST_DIMENSION, THUMBNAIL_MAX_DIMENSION,
     };
     use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
     use std::fs;
@@ -970,6 +1017,26 @@ mod tests {
         .unwrap();
 
         assert_eq!(image::image_dimensions(&result).unwrap(), (120, 160));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn files_without_a_thumbnailer_are_skipped_unread() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let missing_path = temp_dir.path().join("missing.velanothumbnail");
+
+        // The file does not exist: an error about reading it would mean it was opened.
+        let error = generate_image_thumbnail_file(
+            temp_dir.path().join("cache"),
+            None,
+            missing_path.to_string_lossy().to_string(),
+            100,
+            10,
+            THUMBNAIL_MAX_DIMENSION,
+        )
+        .unwrap_err();
+
+        assert_eq!(error, "No thumbnail for this file type");
     }
 
     #[test]
@@ -1117,9 +1184,10 @@ mod tests {
             normalize_thumbnail_max_dimension(Some(0)),
             THUMBNAIL_MAX_DIMENSION
         );
+        assert_eq!(normalize_thumbnail_max_dimension(Some(1024)), 1024);
         assert_eq!(
             normalize_thumbnail_max_dimension(Some(10_000)),
-            THUMBNAIL_MAX_DIMENSION
+            THUMBNAIL_LARGEST_DIMENSION
         );
     }
 

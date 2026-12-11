@@ -77,7 +77,11 @@
     "readOnlyEncoding": "El archivo no usa una codificación admitida para editar o guardar con seguridad.",
     "markdownSplitGroup": "Fuente Markdown y vista previa renderizada",
     "markdownSource": "Fuente Markdown",
-    "markdownPreview": "Vista previa renderizada"
+    "markdownPreview": "Vista previa renderizada",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "Este tipo de archivo no admite impresión"
@@ -1144,7 +1148,6 @@
     "updateDownloaded": "Actualización descargada",
     "installerSavedAs": "Guardado como: {name}",
     "portableUpdateSavedNextToApp": "Guardado en la carpeta de la aplicación. Cierra la aplicación y reemplázala por la nueva versión. Tu carpeta de datos se conserva.",
-    "quickViewFileIsNotSupported": "Vista rápida: el archivo no es compatible",
     "printViewFileIsNotSupported": "Imprimir: el archivo no es compatible",
     "removedFromFavorites": "Se quitaron 0 elementos de favoritos | Se quitó 1 elemento de favoritos | Se quitaron {n} elementos de favoritos | Se quitaron {n} elementos de favoritos",
     "addedToFavorites": "Se añadieron 0 elementos a favoritos | Se añadió 1 elemento a favoritos | Se añadieron {n} elementos a favoritos | Se añadieron {n} elementos a favoritos",

@@ -10,7 +10,7 @@ import {
   watch,
   type MaybeRefOrGetter,
 } from 'vue';
-import { determineFileType } from '@/stores/runtime/quick-view';
+import { detectFileType, determineFileType } from '@/stores/runtime/quick-view';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB,
@@ -20,7 +20,7 @@ import { shouldUseImageThumbnail } from '@/modules/navigator/utils/resolve-image
 import type { DirEntry } from '@/types/dir-entry';
 import type { InfoPanelPreviewFileType } from '@/types/user-settings';
 
-export const INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS = 350;
+export const INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS = 150;
 
 export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry | null>) {
   const userSettingsStore = useUserSettingsStore();
@@ -90,6 +90,17 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
     return settledPath.value === toValue(selectedEntry)?.path;
   });
 
+  // Other files show a thumbnail from the backend; it is asked for once the selection settles.
+  const isOtherFile = computed(() => {
+    const entry = toValue(selectedEntry);
+
+    return Boolean(entry?.path && !entry.is_dir && !previewFileType.value);
+  });
+
+  const isOtherPreviewReady = computed(
+    () => isOtherFile.value && settledPath.value === toValue(selectedEntry)?.path,
+  );
+
   function clearSettleTimeout() {
     if (settleTimeout !== null) {
       clearTimeout(settleTimeout);
@@ -111,7 +122,7 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
         manuallyLoadedPath.value = null;
       }
 
-      if (!path || previewFileType.value !== 'pdf') {
+      if (!path || (previewFileType.value !== 'pdf' && !isOtherFile.value)) {
         return;
       }
 
@@ -123,12 +134,30 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
     { immediate: true },
   );
 
+  // Also when the selected file changed on disk: a file found to be text by content is checked again.
+  watch(
+    () => {
+      const entry = toValue(selectedEntry);
+
+      return entry ? [entry.path, entry.modified_time, entry.size, entry.is_dir] : null;
+    },
+    () => {
+      const entry = toValue(selectedEntry);
+
+      if (entry && !entry.is_dir && userSettingsStore.userSettings.navigator.infoPanel.autoPreviewFileTypes.text) {
+        void detectFileType(entry);
+      }
+    },
+    { immediate: true },
+  );
+
   onBeforeUnmount(clearSettleTimeout);
 
   return {
     previewFileType,
     previewBlockReason,
     isPreviewReady,
+    isOtherPreviewReady,
     loadPreview,
   };
 }

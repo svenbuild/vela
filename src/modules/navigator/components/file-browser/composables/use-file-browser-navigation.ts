@@ -59,6 +59,7 @@ import { subscribeDirChange } from '@/modules/navigator/utils/dir-change-listene
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
 
 const DIRECTORY_DWELL_TIME_MS = 3000;
+const WATCHER_OPERATION_TIMEOUT_MS = 5000;
 
 function dirWatcherDiagEnabled(): boolean {
   return import.meta.env.DEV && localStorage.getItem('VELA_DIR_WATCHER_DIAG') === '1';
@@ -171,6 +172,7 @@ export function useFileBrowserNavigation(
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
   let iconPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherOperation = Promise.resolve();
+  let startedWatcherOperations = 0;
   let readGeneration = 0;
   let silentRefreshGeneration = 0;
   let isDisposed = false;
@@ -261,8 +263,17 @@ export function useFileBrowserNavigation(
   }
 
   function enqueueWatcherOperation(operation: () => Promise<void>): Promise<void> {
-    const result = watcherOperation.then(operation, operation);
-    watcherOperation = result.catch(() => {});
+    function run() {
+      startedWatcherOperations += 1;
+      return operation();
+    }
+
+    const result = watcherOperation.then(run, run);
+    // A watch on an unresponsive network share can hang forever; the next operation must not wait for it.
+    watcherOperation = Promise.race([
+      result,
+      new Promise(resolve => setTimeout(resolve, WATCHER_OPERATION_TIMEOUT_MS)),
+    ]).then(() => {}, () => {});
     return result;
   }
 
@@ -302,6 +313,8 @@ export function useFileBrowserNavigation(
     const normalizedPath = normalizePath(path);
 
     return enqueueWatcherOperation(async () => {
+      const operationNumber = startedWatcherOperations;
+
       if (isDisposed || normalizePath(currentPath.value) !== normalizedPath) {
         return;
       }
@@ -325,7 +338,10 @@ export function useFileBrowserNavigation(
       try {
         await invoke('watch_directory', { path: normalizedPath });
 
-        if (isDisposed || normalizePath(currentPath.value) !== normalizedPath) {
+        // A watch that timed out in the queue and finished late must not replace a newer one.
+        if (isDisposed
+          || operationNumber !== startedWatcherOperations
+          || normalizePath(currentPath.value) !== normalizedPath) {
           await invoke('unwatch_directory', { path: normalizedPath });
           return;
         }
@@ -358,6 +374,8 @@ export function useFileBrowserNavigation(
 
     if (watchedPath) {
       const pathToStop = watchedPath;
+      // Cleared first, so a stop that answers late cannot clear a newer watch.
+      watchedPath = null;
       logDirWatcherDiag('stopWatching begin', { path: pathToStop });
 
       try {
@@ -367,8 +385,6 @@ export function useFileBrowserNavigation(
       catch (error) {
         console.error('[dir-watcher-diag] Failed to stop directory watcher:', error);
       }
-
-      watchedPath = null;
     }
   }
 
@@ -736,24 +752,20 @@ export function useFileBrowserNavigation(
       onSelectionClear?.(normalizedPath);
     }
 
-    const stopWatcherPromise = (watchedPath && watchedPath !== normalizedPath)
-      ? (() => {
-          logDirWatcherDiag('readDir stopping watcher before navigation', {
-            from: watchedPath,
-            to: normalizedPath,
-          });
-          return stopWatching();
-        })()
-      : Promise.resolve();
+    // Not awaited: a hanging watcher must not block the folder from loading.
+    if (watchedPath && watchedPath !== normalizedPath) {
+      logDirWatcherDiag('readDir stopping watcher before navigation', {
+        from: watchedPath,
+        to: normalizedPath,
+      });
+      void stopWatching();
+    }
 
     try {
       logDirWatcherDiag('readDir loading directory', { path: normalizedPath });
       const readOptions = createReadDirOptions(normalizedPath);
       const readOrder = ++changeOrder;
-      const [result] = await Promise.all([
-        loadDirectoryContents(normalizedPath, readOptions),
-        stopWatcherPromise,
-      ]);
+      const result = await loadDirectoryContents(normalizedPath, readOptions);
 
       if (isDisposed || requestGeneration !== readGeneration) {
         return;
