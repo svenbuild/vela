@@ -18,7 +18,7 @@ import { getImageSrc } from '@/modules/navigator/components/file-browser/utils';
 import { shouldAlwaysUseOriginalImageEntry } from '@/modules/navigator/utils/resolve-image-display-src';
 import { useVideoThumbnails } from '@/modules/navigator/components/file-browser/composables/use-video-thumbnails';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { quickViewSupportedPathsFromVisibleEntries, useQuickViewStore } from '@/stores/runtime/quick-view';
+import { quickViewPathsFromVisibleEntries, useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DirEntry } from '@/types/dir-entry';
@@ -296,7 +296,7 @@ function handleGalleryKeydown(event: KeyboardEvent) {
 
     if (event.key === 'Enter') void openItem(entry.path, true);
     else {
-      const paths = quickViewSupportedPathsFromVisibleEntries(months.value.flatMap(month => month.entries));
+      const paths = quickViewPathsFromVisibleEntries(months.value.flatMap(month => month.entries));
       void quickView.toggleQuickView(entry.path, paths);
     }
 

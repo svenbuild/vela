@@ -3,13 +3,15 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref, computed, markRaw, shallowRef } from 'vue';
+import {
+  ref, computed, markRaw, reactive, shallowRef,
+} from 'vue';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
-import type { DirContents } from '@/types/dir-entry';
+import type { DirContents, DirEntry } from '@/types/dir-entry';
 import { getParentDirectory } from '@/utils/normalize-path';
 import { QUICK_VIEW_IMAGE_EXTENSIONS, QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import { isRawImageExtension } from '@/modules/navigator/utils/resolve-image-display-src';
@@ -24,7 +26,7 @@ export type QuickViewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text' | '
 
 const AUDIO_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'wma', 'opus'];
 const PDF_EXTENSIONS = ['pdf'];
-const TEXT_EXTENSIONS = ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'vue', 'jsx', 'tsx', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'log', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'py', 'rb', 'rs', 'go', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'swift', 'kt', 'php', 'sql', 'graphql', 'env', 'gitignore', 'dockerignore', 'editorconfig', 'prettierrc', 'eslintrc'];
+const TEXT_EXTENSIONS = ['txt', 'md', 'json', 'xml', 'html', 'htm', 'css', 'js', 'ts', 'vue', 'jsx', 'tsx', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'log', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'py', 'rb', 'rs', 'go', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'swift', 'kt', 'php', 'sql', 'graphql', 'env', 'gitignore', 'dockerignore', 'editorconfig', 'prettierrc', 'eslintrc'];
 
 export function isHttpOrHttpsUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
@@ -65,7 +67,18 @@ export function getFileName(path: string): string {
   return parts[parts.length - 1] || '';
 }
 
-export function determineFileType(path: string): QuickViewFileType {
+type FileStamp = Pick<DirEntry, 'path' | 'modified_time' | 'size'>;
+
+// Result of the content check per path, for the file version in `stamp`.
+const sniffedTextFiles = reactive(new Map<string, {
+  stamp: string;
+  isText: boolean;
+}>());
+const pendingTextChecks = new Map<string, Promise<boolean>>();
+// Newest file version asked for per path; an older check that ends later is ignored.
+const latestTextCheckStamps = new Map<string, string>();
+
+function determineFileTypeByExtension(path: string): QuickViewFileType {
   const extension = getFileExtension(path);
 
   if (QUICK_VIEW_IMAGE_EXTENSIONS.includes(extension)) return 'image';
@@ -77,25 +90,101 @@ export function determineFileType(path: string): QuickViewFileType {
   return 'unsupported';
 }
 
-export function isQuickViewSupported(path: string): boolean {
-  return determineFileType(path) !== 'unsupported';
+function needsContentCheck(path: string): boolean {
+  return determineFileTypeByExtension(path) === 'unsupported' && !isHttpOrHttpsUrl(path);
 }
 
-export function quickViewSupportedPathsFromVisibleEntries(
+/** Text only because its content was checked: shown read-only, so the file never changes. */
+export function isTextByContentOnly(path: string): boolean {
+  return determineFileTypeByExtension(path) === 'unsupported' && Boolean(sniffedTextFiles.get(path)?.isText);
+}
+
+export function determineFileType(path: string): QuickViewFileType {
+  const type = determineFileTypeByExtension(path);
+
+  return type === 'unsupported' && sniffedTextFiles.get(path)?.isText ? 'text' : type;
+}
+
+/** Like determineFileType, but reads the start of a file with an unknown extension to find plain text. */
+export async function detectFileType(file: FileStamp): Promise<QuickViewFileType> {
+  const { path } = file;
+  const stamp = `${path}|${file.modified_time}|${file.size}`;
+
+  if (!needsContentCheck(path) || sniffedTextFiles.get(path)?.stamp === stamp) {
+    return determineFileType(path);
+  }
+
+  // The file changed since its last check: its old result no longer counts.
+  sniffedTextFiles.delete(path);
+  latestTextCheckStamps.set(path, stamp);
+  let check = pendingTextChecks.get(stamp);
+
+  if (!check) {
+    check = invoke<boolean>('is_text_file', { path }).finally(() => pendingTextChecks.delete(stamp));
+    pendingTextChecks.set(stamp, check);
+  }
+
+  let isText: boolean;
+
+  try {
+    isText = await check;
+  }
+  catch {
+    // Not cached, so the next showing tries again.
+    return 'unsupported';
+  }
+
+  if (latestTextCheckStamps.get(path) === stamp) {
+    sniffedTextFiles.set(path, {
+      stamp,
+      isText,
+    });
+  }
+
+  return isText ? 'text' : 'unsupported';
+}
+
+/** The type of the file at `path`; for unknown extensions also its entry (size, date), read once. */
+export async function resolveQuickViewFile(path: string): Promise<{
+  entry: DirEntry | null;
+  type: QuickViewFileType;
+}> {
+  if (!needsContentCheck(path)) {
+    return {
+      entry: null,
+      type: determineFileType(path),
+    };
+  }
+
+  try {
+    const entry = await invoke<DirEntry>('get_dir_entry_with_timeout', {
+      path,
+      timeoutMs: 3000,
+    });
+
+    return {
+      entry,
+      type: await detectFileType({
+        ...entry,
+        path,
+      }),
+    };
+  }
+  catch {
+    return {
+      entry: null,
+      type: determineFileType(path),
+    };
+  }
+}
+
+export function quickViewPathsFromVisibleEntries(
   entries: readonly {
     path: string;
     is_file: boolean;
   }[],
 ): string[] {
-  const paths: string[] = [];
-
-  for (const entry of entries) {
-    if (entry.is_file && isQuickViewSupported(entry.path)) {
-      paths.push(entry.path);
-    }
-  }
-
-  return paths;
+  return entries.filter(entry => entry.is_file).map(entry => entry.path);
 }
 
 export async function fetchQuickViewSiblingPathsFromDisk(filePath: string): Promise<string[]> {
@@ -112,7 +201,7 @@ export async function fetchQuickViewSiblingPathsFromDisk(filePath: string): Prom
   try {
     const contents = await invoke<DirContents>('read_dir', { path: parentDir });
     const paths = contents.entries
-      .filter(entry => entry.is_file && isQuickViewSupported(entry.path))
+      .filter(entry => entry.is_file)
       .map(entry => entry.path)
       .sort((pathA, pathB) =>
         getFileName(pathA).localeCompare(getFileName(pathB), undefined, { sensitivity: 'base' }),
@@ -200,19 +289,11 @@ export const useQuickViewStore = defineStore('quickView', () => {
     return findAuxiliaryWindow('print-view');
   }
 
-  function showUnsupportedFileToast(
-    fileName: string,
-    context: 'quickView' | 'printView',
-  ): void {
-    const { t } = i18n.global;
-    const titleTranslationKey = context === 'printView'
-      ? 'notifications.printViewFileIsNotSupported'
-      : 'notifications.quickViewFileIsNotSupported';
-
+  function showUnsupportedPrintFileToast(fileName: string): void {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
-          title: t(titleTranslationKey),
+          title: i18n.global.t('notifications.printViewFileIsNotSupported'),
           description: fileName,
         },
       },
@@ -224,13 +305,6 @@ export const useQuickViewStore = defineStore('quickView', () => {
     path: string,
     siblingPaths?: string[] | null,
   ): Promise<boolean> {
-    const type = determineFileType(path);
-
-    if (type === 'unsupported') {
-      showUnsupportedFileToast(getFileName(path), 'quickView');
-      return false;
-    }
-
     const opened = await runAuxiliaryWindowTask('quick-view', async ({ window: quickWindow, isCurrent }) => {
       return runAuxiliaryWindowSteps(isCurrent, [
         () => quickWindow.setTitle(`Vela | Quick View - ${getFileName(path)}`),
@@ -254,11 +328,19 @@ export const useQuickViewStore = defineStore('quickView', () => {
     return opened ?? false;
   }
 
+  let printRequestId = 0;
+
   async function openPrintViewFromMainWindow(path: string): Promise<boolean> {
-    const type = determineFileType(path);
+    const requestId = ++printRequestId;
+    const { type } = await resolveQuickViewFile(path);
+
+    // A newer Print request replaced this one while the file was checked.
+    if (requestId !== printRequestId) {
+      return false;
+    }
 
     if (type === 'unsupported' || type === 'audio' || isRawImageExtension(getFileExtension(path))) {
-      showUnsupportedFileToast(getFileName(path), 'printView');
+      showUnsupportedPrintFileToast(getFileName(path));
       return false;
     }
 

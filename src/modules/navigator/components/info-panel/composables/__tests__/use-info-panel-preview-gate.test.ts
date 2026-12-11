@@ -37,6 +37,13 @@ vi.mock('@tauri-apps/plugin-store', () => ({
   },
 }));
 
+const invokeMock = vi.hoisted(() => vi.fn());
+
+vi.mock('@tauri-apps/api/core', () => ({
+  convertFileSrc: (path: string) => path,
+  invoke: invokeMock,
+}));
+
 vi.mock('@tauri-apps/api/event', () => ({
   emit: vi.fn(),
   listen: vi.fn(async () => vi.fn()),
@@ -98,6 +105,9 @@ describe('useInfoPanelPreviewGate', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     setActivePinia(createPinia());
+    // Unknown extensions are checked for text; by default they are not text.
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(false);
 
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
@@ -185,6 +195,42 @@ describe('useInfoPanelPreviewGate', () => {
     const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('scan.png', 300 * MEGABYTE)));
 
     expect(gate.previewBlockReason.value).toBeNull();
+  });
+
+  it('shows the text preview for an unknown extension once the file is found to be plain text', async () => {
+    invokeMock.mockResolvedValue(true);
+    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('program.TUI', 100)));
+
+    expect(gate.previewFileType.value).toBeNull();
+    await vi.waitFor(() => expect(gate.previewFileType.value).toBe('text'));
+    expect(gate.isPreviewReady.value).toBe(true);
+    expect(invokeMock).toHaveBeenCalledWith('is_text_file', { path: 'C:/docs/program.TUI' });
+  });
+
+  it('checks a text-by-content file again when it changed on disk', async () => {
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(true);
+    const selectedEntry = ref<DirEntry | null>(createFileEntry('changed.TUI', 100));
+    const gate = mountPreviewGate(selectedEntry);
+    await vi.waitFor(() => expect(gate.previewFileType.value).toBe('text'));
+
+    invokeMock.mockResolvedValue(false);
+    selectedEntry.value = {
+      ...createFileEntry('changed.TUI', 200),
+      modified_time: 456,
+    };
+
+    await vi.waitFor(() => expect(gate.previewFileType.value).toBeNull());
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not read unknown files when the text preview is turned off', async () => {
+    invokeMock.mockReset();
+    useUserSettingsStore().userSettings.navigator.infoPanel.autoPreviewFileTypes.text = false;
+    mountPreviewGate(ref<DirEntry | null>(createFileEntry('other.TUI', 100)));
+    await nextTick();
+
+    expect(invokeMock).not.toHaveBeenCalled();
   });
 
   it('blocks file types the user turned off', () => {

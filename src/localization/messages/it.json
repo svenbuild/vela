@@ -77,7 +77,11 @@
     "readOnlyEncoding": "Il file non usa una codifica supportata per modifica e salvataggio sicuri.",
     "markdownSplitGroup": "Sorgente Markdown e anteprima resa",
     "markdownSource": "Sorgente Markdown",
-    "markdownPreview": "Anteprima resa"
+    "markdownPreview": "Anteprima resa",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "Questo tipo di file non è supportato per la stampa"
@@ -845,7 +849,6 @@
     "updateDownloaded": "Aggiornamento scaricato",
     "installerSavedAs": "Salvato come: {name}",
     "portableUpdateSavedNextToApp": "Salvato nella cartella dell'app. Chiudi l'app e sostituiscila con la nuova versione. La cartella dei dati viene mantenuta.",
-    "quickViewFileIsNotSupported": "Visualizzazione rapida: il file non è supportato",
     "printViewFileIsNotSupported": "Stampa: file non supportato",
     "trashedNItems": "0 elementi spostati nel cestino | 1 elemento spostato nel cestino | {n} elementi spostati nel cestino | {n} elementi spostati nel cestino",
     "deletedNItems": "0 elementi eliminati | 1 elemento eliminato | {n} elementi eliminati | {n} elementi eliminati",

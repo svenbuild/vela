@@ -77,7 +77,11 @@
     "readOnlyEncoding": "Diese Datei verwendet keine Kodierung, die sicheres Bearbeiten und Speichern erlaubt.",
     "markdownSplitGroup": "Markdown-Quelltext und gerenderte Vorschau",
     "markdownSource": "Markdown-Quelltext",
-    "markdownPreview": "Gerenderte Vorschau"
+    "markdownPreview": "Gerenderte Vorschau",
+    "readOnlyUnknownType": "Anhand des Inhalts als Text geöffnet. Nur lesen, damit die Datei unverändert bleibt.",
+    "htmlSplitGroup": "HTML-Quelltext und dargestellte Seite",
+    "htmlSource": "HTML-Quelltext",
+    "htmlPreview": "Dargestellte Seite"
   },
   "printView": {
     "unsupportedFileType": "Dieser Dateityp wird zum Drucken nicht unterstützt"
@@ -847,7 +851,6 @@
     "updateDownloaded": "Aktualisierung heruntergeladen",
     "installerSavedAs": "Gespeichert als: {name}",
     "portableUpdateSavedNextToApp": "Im App-Ordner gespeichert. Schließen Sie die App und ersetzen Sie sie durch die neue Version. Ihr Datenordner bleibt erhalten.",
-    "quickViewFileIsNotSupported": "Schnellansicht: Datei wird nicht unterstützt",
     "printViewFileIsNotSupported": "Drucken: Datei wird nicht unterstützt",
     "removedFromFavorites": "0 Elemente aus Favoriten entfernt | 1 Element aus Favoriten entfernt | {n} Elemente aus Favoriten entfernt | {n} Elemente aus Favoriten entfernt",
     "addedToFavorites": "0 Elemente zu Favoriten hinzugefügt | 1 Element zu Favoriten hinzugefügt | {n} Elemente zu Favoriten hinzugefügt | {n} Elemente zu Favoriten hinzugefügt",

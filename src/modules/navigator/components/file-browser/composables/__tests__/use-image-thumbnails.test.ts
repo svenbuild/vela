@@ -25,7 +25,11 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
-import { normalizeImageThumbnailMaxDimension, useImageThumbnails } from '../use-image-thumbnails';
+import {
+  IMAGE_THUMBNAIL_LARGEST_DIMENSION,
+  normalizeImageThumbnailMaxDimension,
+  useImageThumbnails,
+} from '../use-image-thumbnails';
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -94,6 +98,12 @@ describe('normalizeImageThumbnailMaxDimension', () => {
     expect(normalizeImageThumbnailMaxDimension(1)).toBe(1);
     expect(normalizeImageThumbnailMaxDimension(340)).toBe(340);
     expect(normalizeImageThumbnailMaxDimension(10_000)).toBe(384);
+  });
+
+  it('allows larger sizes only up to the limit a caller passes', () => {
+    expect(normalizeImageThumbnailMaxDimension(1024, IMAGE_THUMBNAIL_LARGEST_DIMENSION)).toBe(1024);
+    expect(normalizeImageThumbnailMaxDimension(10_000, IMAGE_THUMBNAIL_LARGEST_DIMENSION)).toBe(1024);
+    expect(normalizeImageThumbnailMaxDimension(undefined, IMAGE_THUMBNAIL_LARGEST_DIMENSION)).toBe(384);
   });
 });
 

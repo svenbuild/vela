@@ -14,6 +14,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { FileWarningIcon } from '@lucide/vue';
 import {
   determineFileType,
+  resolveQuickViewFile,
   getFileName,
   getQuickViewDisplayUrl,
   isHttpOrHttpsUrl,
@@ -182,8 +183,12 @@ async function waitForStablePrintPaint() {
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 }
 
-function initiatePrintAfterStablePaint() {
-  void waitForStablePrintPaint().then(runNativeWebviewPrint);
+function initiatePrintAfterStablePaint(requestId = loadPrintRequestId) {
+  void waitForStablePrintPaint().then(() => {
+    if (requestId === loadPrintRequestId) {
+      runNativeWebviewPrint();
+    }
+  });
 }
 
 function handlePrintMediaError() {
@@ -397,7 +402,12 @@ async function loadPrintFile(path: string) {
   textPreview.value = '';
   textPreviewError.value = null;
 
-  const mediaType = determineFileType(path);
+  const { type: mediaType } = await resolveQuickViewFile(path);
+
+  if (requestId !== loadPrintRequestId) {
+    return;
+  }
+
   const shouldAutoPrintAfterMediaReady = mediaType === 'image' || mediaType === 'video';
 
   if (shouldAutoPrintAfterMediaReady) {

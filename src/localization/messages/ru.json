@@ -77,7 +77,11 @@
     "readOnlyEncoding": "Файл в кодировке, не поддерживаемой для безопасного редактирования и сохранения.",
     "markdownSplitGroup": "Исходный Markdown и предпросмотр",
     "markdownSource": "Исходный Markdown",
-    "markdownPreview": "Предпросмотр"
+    "markdownPreview": "Предпросмотр",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "Этот тип файла не поддерживается для печати"
@@ -882,7 +886,6 @@
     "updateDownloaded": "Обновление загружено",
     "installerSavedAs": "Сохранено как: {name}",
     "portableUpdateSavedNextToApp": "Сохранено в папку приложения. Закройте приложение и замените его новой версией. Папка с данными сохранится.",
-    "quickViewFileIsNotSupported": "Быстрый просмотр: файл не поддерживается",
     "printViewFileIsNotSupported": "Печать: файл не поддерживается",
     "createdNLinks": "Создано 0 ссылок | Создана 1 ссылка | Создано {n} ссылки | Создано {n} ссылок",
     "createdNOfNLinks": "Создано ссылок: {created} из {total}",

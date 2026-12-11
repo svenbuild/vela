@@ -10,7 +10,7 @@ import {
   watch,
   type MaybeRefOrGetter,
 } from 'vue';
-import { determineFileType } from '@/stores/runtime/quick-view';
+import { detectFileType, determineFileType } from '@/stores/runtime/quick-view';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB,
@@ -130,6 +130,23 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
         settleTimeout = null;
         settledPath.value = path;
       }, INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS);
+    },
+    { immediate: true },
+  );
+
+  // Also when the selected file changed on disk: a file found to be text by content is checked again.
+  watch(
+    () => {
+      const entry = toValue(selectedEntry);
+
+      return entry ? [entry.path, entry.modified_time, entry.size, entry.is_dir] : null;
+    },
+    () => {
+      const entry = toValue(selectedEntry);
+
+      if (entry && !entry.is_dir && userSettingsStore.userSettings.navigator.infoPanel.autoPreviewFileTypes.text) {
+        void detectFileType(entry);
+      }
     },
     { immediate: true },
   );

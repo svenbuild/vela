@@ -133,7 +133,7 @@ watch(
         }
 
         const bytes = new Uint8Array(preview.bytes);
-        const { text } = decodeTextFileBytesWithEncoding(bytes);
+        const { text } = decodeTextFileBytesWithEncoding(bytes, preview.truncated);
         textPreviewContent.value = preview.truncated ? `${text}\n...` : text;
       }
       catch {

@@ -8,6 +8,8 @@ import type { DirEntry } from '@/types/dir-entry';
 import { FILE_EXTENSIONS } from '@/constants';
 
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
+// Largest size the backend makes; only callers that pass it as the limit get more than 384 px.
+export const IMAGE_THUMBNAIL_LARGEST_DIMENSION = 1024;
 // One job per core, keeping one core for the interface; at least 3, at most 6.
 const MAX_CONCURRENT_IMAGE_THUMBNAILS = Math.min(6, Math.max(3, (globalThis.navigator?.hardwareConcurrency ?? 4) - 1));
 // Other files (PDFs, CAD, Office, system thumbnailers) are slower; they may use up to three of
@@ -23,7 +25,10 @@ interface ImageThumbnailRequest {
   isImage: boolean;
 }
 
-export function normalizeImageThumbnailMaxDimension(maxDimension?: number): number {
+export function normalizeImageThumbnailMaxDimension(
+  maxDimension?: number,
+  limit = IMAGE_THUMBNAIL_MAX_DIMENSION,
+): number {
   if (!maxDimension || !Number.isFinite(maxDimension)) {
     return IMAGE_THUMBNAIL_MAX_DIMENSION;
   }
@@ -34,7 +39,7 @@ export function normalizeImageThumbnailMaxDimension(maxDimension?: number): numb
     return IMAGE_THUMBNAIL_MAX_DIMENSION;
   }
 
-  return Math.min(roundedDimension, IMAGE_THUMBNAIL_MAX_DIMENSION);
+  return Math.min(roundedDimension, limit);
 }
 
 export function getImageThumbnailKey(entry: DirEntry, maxDimension: number): string {
@@ -151,12 +156,12 @@ export function useImageThumbnails() {
     processNextThumbnail();
   }
 
-  function getImageThumbnail(entry: DirEntry, maxDimension?: number): string | undefined {
+  function getImageThumbnail(entry: DirEntry, maxDimension?: number, limit?: number): string | undefined {
     if (!canGenerateImageThumbnail(entry)) {
       return undefined;
     }
 
-    const normalizedMaxDimension = normalizeImageThumbnailMaxDimension(maxDimension);
+    const normalizedMaxDimension = normalizeImageThumbnailMaxDimension(maxDimension, limit);
     const thumbnailKey = getImageThumbnailKey(entry, normalizedMaxDimension);
     const cachedThumbnail = imageThumbnails.value[thumbnailKey];
     const processingKey = `${thumbnailGeneration}|${thumbnailKey}`;
@@ -175,23 +180,23 @@ export function useImageThumbnails() {
     return undefined;
   }
 
-  function shouldShowImageThumbnailFallback(entry: DirEntry, maxDimension?: number): boolean {
+  function shouldShowImageThumbnailFallback(entry: DirEntry, maxDimension?: number, limit?: number): boolean {
     if (!canGenerateImageThumbnail(entry)) {
       return true;
     }
 
-    const normalizedMaxDimension = normalizeImageThumbnailMaxDimension(maxDimension);
+    const normalizedMaxDimension = normalizeImageThumbnailMaxDimension(maxDimension, limit);
     const thumbnailKey = getImageThumbnailKey(entry, normalizedMaxDimension);
 
     return failedThumbnails.has(thumbnailKey);
   }
 
-  function cancelImageThumbnail(entry: DirEntry, maxDimension?: number): void {
+  function cancelImageThumbnail(entry: DirEntry, maxDimension?: number, limit?: number): void {
     if (!canGenerateImageThumbnail(entry)) {
       return;
     }
 
-    const normalizedMaxDimension = normalizeImageThumbnailMaxDimension(maxDimension);
+    const normalizedMaxDimension = normalizeImageThumbnailMaxDimension(maxDimension, limit);
     const thumbnailKey = getImageThumbnailKey(entry, normalizedMaxDimension);
     const processingKey = `${thumbnailGeneration}|${thumbnailKey}`;
 

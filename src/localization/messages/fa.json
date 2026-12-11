@@ -77,7 +77,11 @@
     "readOnlyEncoding": "این پرونده برای ویرایش یا ذخیرهٔ ایمن با رمزگذاری پشتیبانی‌شده نیست.",
     "markdownSplitGroup": "منبع مارک‌داون و پیش‌نمایش رندرشده",
     "markdownSource": "منبع مارک‌داون",
-    "markdownPreview": "پیش‌نمایش رندرشده"
+    "markdownPreview": "پیش‌نمایش رندرشده",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "این نوع فایل برای چاپ پشتیبانی نمی‌شود"
@@ -842,7 +846,6 @@
     "updateDownloaded": "به روز رسانی دانلود شد",
     "installerSavedAs": "ذخیره شده به عنوان: {name}",
     "portableUpdateSavedNextToApp": "در پوشه برنامه ذخیره شد. برنامه را ببندید و نسخه جدید را جایگزین آن کنید. پوشه داده‌های شما حفظ می‌شود.",
-    "quickViewFileIsNotSupported": "نمایش سریع: فایل پشتیبانی نمی شود",
     "printViewFileIsNotSupported": "چاپ: فایل پشتیبانی نمی‌شود",
     "removedFromFavorites": "0 مورد از موردعلاقه‌ها حذف شد | 1 مورد از موردعلاقه‌ها حذف شد | {n} مورد از موردعلاقه‌ها حذف شد | {n} مورد از موردعلاقه‌ها حذف شد",
     "addedToFavorites": "0 مورد به موردعلاقه‌ها افزوده شد | 1 مورد به موردعلاقه‌ها افزوده شد | {n} مورد به موردعلاقه‌ها افزوده شد | {n} مورد به موردعلاقه‌ها افزوده شد",

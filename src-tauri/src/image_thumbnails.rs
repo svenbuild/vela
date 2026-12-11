@@ -24,6 +24,8 @@ use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path};
 
 const IMAGE_THUMBNAIL_CACHE_DIR: &str = "image-thumbnails";
 const THUMBNAIL_MAX_DIMENSION: u32 = 384;
+// Callers may ask for more than the default, up to this (Quick View for files without a viewer).
+const THUMBNAIL_LARGEST_DIMENSION: u32 = 1024;
 const MAX_THUMBNAIL_CACHE_ITEM_COUNT: usize = 5000;
 const MAX_THUMBNAIL_CACHE_SIZE_BYTES: u64 = 1024 * 1024 * 1024;
 const THUMBNAIL_CACHE_LIMIT_CHECK_INTERVAL: usize = 100;
@@ -58,7 +60,7 @@ struct ThumbnailCacheMaintenanceState {
 
 fn normalize_thumbnail_max_dimension(max_dimension: Option<u32>) -> u32 {
     match max_dimension {
-        Some(dimension) if dimension > 0 => dimension.min(THUMBNAIL_MAX_DIMENSION),
+        Some(dimension) if dimension > 0 => dimension.min(THUMBNAIL_LARGEST_DIMENSION),
         _ => THUMBNAIL_MAX_DIMENSION,
     }
 }
@@ -988,7 +990,7 @@ mod tests {
         thumbnail_cache_stats, validate_image_thumbnail_source,
         MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES, MAX_THUMBNAIL_CACHE_ITEM_COUNT,
         MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
-        MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_MAX_DIMENSION,
+        MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_LARGEST_DIMENSION, THUMBNAIL_MAX_DIMENSION,
     };
     use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
     use std::fs;
@@ -1015,6 +1017,26 @@ mod tests {
         .unwrap();
 
         assert_eq!(image::image_dimensions(&result).unwrap(), (120, 160));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn files_without_a_thumbnailer_are_skipped_unread() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let missing_path = temp_dir.path().join("missing.velanothumbnail");
+
+        // The file does not exist: an error about reading it would mean it was opened.
+        let error = generate_image_thumbnail_file(
+            temp_dir.path().join("cache"),
+            None,
+            missing_path.to_string_lossy().to_string(),
+            100,
+            10,
+            THUMBNAIL_MAX_DIMENSION,
+        )
+        .unwrap_err();
+
+        assert_eq!(error, "No thumbnail for this file type");
     }
 
     #[test]
@@ -1162,9 +1184,10 @@ mod tests {
             normalize_thumbnail_max_dimension(Some(0)),
             THUMBNAIL_MAX_DIMENSION
         );
+        assert_eq!(normalize_thumbnail_max_dimension(Some(1024)), 1024);
         assert_eq!(
             normalize_thumbnail_max_dimension(Some(10_000)),
-            THUMBNAIL_MAX_DIMENSION
+            THUMBNAIL_LARGEST_DIMENSION
         );
     }
 

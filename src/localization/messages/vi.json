@@ -77,7 +77,11 @@
     "readOnlyEncoding": "Tệp không dùng bảng mã được hỗ trợ để chỉnh sửa hoặc lưu an toàn.",
     "markdownSplitGroup": "Mã nguồn Markdown và bản xem trước đã kết xuất",
     "markdownSource": "Mã nguồn Markdown",
-    "markdownPreview": "Bản xem trước đã kết xuất"
+    "markdownPreview": "Bản xem trước đã kết xuất",
+    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
+    "htmlSplitGroup": "HTML source and rendered page",
+    "htmlSource": "HTML source",
+    "htmlPreview": "Rendered page"
   },
   "printView": {
     "unsupportedFileType": "Loại tệp này không được hỗ trợ để in"
@@ -847,7 +851,6 @@
     "updateDownloaded": "Đã tải xuống bản cập nhật",
     "installerSavedAs": "Đã lưu dưới dạng: {name}",
     "portableUpdateSavedNextToApp": "Đã lưu vào thư mục ứng dụng. Hãy đóng ứng dụng và thay thế bằng phiên bản mới. Thư mục dữ liệu của bạn vẫn được giữ nguyên.",
-    "quickViewFileIsNotSupported": "Xem nhanh: tệp không được hỗ trợ",
     "printViewFileIsNotSupported": "In: tập tin không được hỗ trợ",
     "removedFromFavorites": "Đã xóa 0 mục khỏi mục yêu thích | Đã xóa 1 mục khỏi mục yêu thích | Đã xóa {n} mục khỏi mục yêu thích | Đã xóa {n} mục khỏi mục yêu thích",
     "addedToFavorites": "Đã thêm 0 mục vào mục yêu thích | Đã thêm 1 mục vào mục yêu thích | Đã thêm {n} mục vào mục yêu thích | Đã thêm {n} mục vào mục yêu thích",

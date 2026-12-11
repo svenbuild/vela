@@ -15,6 +15,15 @@ the heading format `## [version] - date`.
 - The details pane shows a file's preview at once when you move between files:
   the thumbnail already loaded in the grid appears right away, without fading
   in, until the sharp preview is ready.
+- Quick View opens every file, and Left/Right go through all files of the
+  folder. Files with an unknown extension (for example `.TUI`) open as text
+  (read-only) when they contain plain text; the details pane and Print show
+  them as text too. Vela reads only the first 8 KB of the shown file to decide.
+- Other files (CAD, Office and anything with a system thumbnail) show their
+  thumbnail in Quick View, up to 1024 px, and a small one in the strip below.
+- HTML files show the rendered page next to their source in Quick View, like
+  Markdown. Scripts never run and links do nothing; only images from the
+  file's folder load, linked style sheets do not.
 
 ## [1.0.5] - 2026-12-10
 
