@@ -1024,7 +1024,7 @@
     "switchToPreviousTab": "رفتن به برگه قبلی",
     "toggleAddressBar": "باز کردن ویرایشگر آدرس با مسیر فعلی",
     "openEntry": "باز کردن ویرایشگر آدرس",
-    "copyCurrentDirectoryPathToClipboard": "کپی مسیر دایرکتوری فعلی در کلیپ بورد",
+    "copyCurrentDirectoryPathToClipboard": "کپی مسیر موارد انتخاب‌شده یا دایرکتوری فعلی",
     "openCopiedPath": "باز کردن مسیر کپی شده",
     "openNewTab": "باز کردن برگه جدید",
     "duplicateCurrentTab": "تکرار برگه فعلی",

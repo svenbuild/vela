@@ -1062,7 +1062,7 @@
     "switchToPreviousTab": "Переключиться на предыдущую вкладку",
     "toggleAddressBar": "Открыть редактор адреса с текущим путём",
     "openEntry": "Открыть редактор адреса",
-    "copyCurrentDirectoryPathToClipboard": "Скопировать текущий путь к папке в буфер обмена",
+    "copyCurrentDirectoryPathToClipboard": "Скопировать путь выделенных элементов или текущей папки",
     "openCopiedPath": "Открыть скопированный путь",
     "openNewTab": "Открыть новую вкладку",
     "duplicateCurrentTab": "Дублировать текущую вкладку",

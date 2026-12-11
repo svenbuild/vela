@@ -1029,7 +1029,7 @@
     "switchToPreviousTab": "切换到上一个标签页",
     "toggleAddressBar": "使用当前路径打开地址编辑器",
     "openEntry": "打开地址编辑器",
-    "copyCurrentDirectoryPathToClipboard": "复制当前目录路径到剪贴板",
+    "copyCurrentDirectoryPathToClipboard": "复制所选项目或当前目录的路径",
     "openCopiedPath": "打开复制的路径",
     "openNewTab": "打开新标签页",
     "duplicateCurrentTab": "复制当前标签页",

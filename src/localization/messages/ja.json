@@ -1029,7 +1029,7 @@
     "switchToPreviousTab": "前のタブに切り替え",
     "toggleAddressBar": "現在のパスでアドレスエディターを開く",
     "openEntry": "アドレスエディターを開く",
-    "copyCurrentDirectoryPathToClipboard": "現在のディレクトリパスをクリップボードにコピー",
+    "copyCurrentDirectoryPathToClipboard": "選択項目または現在のディレクトリのパスをコピー",
     "openCopiedPath": "コピーしたパスを開く",
     "openNewTab": "新しいタブを開く",
     "duplicateCurrentTab": "現在のタブを複製",

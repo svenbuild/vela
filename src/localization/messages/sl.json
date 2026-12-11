@@ -1062,7 +1062,7 @@
     "switchToPreviousTab": "Preklopi na prejšnji zavihek",
     "toggleAddressBar": "Odpri urejevalnik naslova s trenutno potjo",
     "openEntry": "Odpri urejevalnik naslova",
-    "copyCurrentDirectoryPathToClipboard": "Kopiraj pot trenutne mape v odložišče",
+    "copyCurrentDirectoryPathToClipboard": "Kopiraj pot izbire ali trenutne mape",
     "openCopiedPath": "Odpri kopirano pot",
     "openNewTab": "Odpri nov zavihek",
     "duplicateCurrentTab": "Podvoji trenutni zavihek",

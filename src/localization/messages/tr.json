@@ -1029,7 +1029,7 @@
     "switchToPreviousTab": "Önceki sekmeye geç",
     "toggleAddressBar": "Geçerli yolla adres düzenleyiciyi aç",
     "openEntry": "Adres düzenleyiciyi aç",
-    "copyCurrentDirectoryPathToClipboard": "Geçerli dizin yolunu panoya kopyala",
+    "copyCurrentDirectoryPathToClipboard": "Seçimin veya geçerli dizinin yolunu kopyala",
     "openCopiedPath": "Kopyalanan yolu aç",
     "openNewTab": "Yeni sekme aç",
     "duplicateCurrentTab": "Geçerli sekmeyi çoğalt",

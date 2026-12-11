@@ -1029,7 +1029,7 @@
     "switchToPreviousTab": "Passa alla scheda precedente",
     "toggleAddressBar": "Apri l'editor dell'indirizzo con il percorso corrente",
     "openEntry": "Apri l'editor dell'indirizzo",
-    "copyCurrentDirectoryPathToClipboard": "Copia il percorso della directory corrente negli appunti",
+    "copyCurrentDirectoryPathToClipboard": "Copia il percorso della selezione o della directory corrente",
     "openCopiedPath": "Apri il percorso copiato",
     "openNewTab": "Apri una nuova scheda",
     "duplicateCurrentTab": "Duplica la scheda attuale",
