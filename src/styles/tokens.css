@@ -179,7 +179,6 @@
   --vela-heatmap-cell: 12px;       /* one day of the activity heatmap in the dashboard */
   --vela-wrapped-width: 1040px;    /* Wrapped slide, it shrinks with the window */
   --vela-wrapped-height: 660px;
-  --vela-banner-height: 260px;     /* home banner */
   --vela-banner-inset: 32px;       /* clock distance to the banner edge */
   --vela-grid-step: 10px;          /* dot grid of the banner */
   --vela-grid-dot: 1px;            /* dot radius of that grid */

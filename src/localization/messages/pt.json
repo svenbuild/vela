@@ -136,7 +136,6 @@
   "home": {
     "mediaBannerOptions": "Opções de banner de mídia",
     "backgroundManager": "Gerenciador de plano de fundo",
-    "backgroundPosition": "posição de fundo",
     "backgroundZoom": "Zoom",
     "resetBackgroundPosition": "Redefinir posição do plano de fundo",
     "setNextBackground": "definir o próximo plano de fundo",
@@ -144,7 +143,21 @@
     "dropZoneClickToBrowse": "Clique para procurar imagens ou vídeos",
     "dropZoneOrDropFiles": "Ou arraste arquivos aqui",
     "addMediaUrlPlaceholder": "Colar URL de imagem ou vídeo",
-    "backgroundDots": "Pontos"
+    "backgroundDots": "Pontos",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "novo arquivo de diretorio",

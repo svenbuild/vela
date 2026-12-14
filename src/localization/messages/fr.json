@@ -136,7 +136,6 @@
   "home": {
     "mediaBannerOptions": "Options de bannière média",
     "backgroundManager": "Gestionnaire de fond",
-    "backgroundPosition": "Position en arrière-plan",
     "backgroundZoom": "Zoom",
     "resetBackgroundPosition": "Réinitialiser la position de l'arrière-plan",
     "setNextBackground": "Définir le fond d'écran suivant",
@@ -144,7 +143,21 @@
     "dropZoneClickToBrowse": "Cliquez pour parcourir des images ou des vidéos",
     "dropZoneOrDropFiles": "Ou glissez-déposez des fichiers ici",
     "addMediaUrlPlaceholder": "Collez l'URL d'une image ou vidéo",
-    "backgroundDots": "Points"
+    "backgroundDots": "Points",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "Nouveau répertoire/fichier",

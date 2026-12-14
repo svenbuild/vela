@@ -136,7 +136,6 @@
   "home": {
     "mediaBannerOptions": "媒体横幅选项",
     "backgroundManager": "后台管理器",
-    "backgroundPosition": "背景位置",
     "backgroundZoom": "缩放",
     "resetBackgroundPosition": "重置背景位置",
     "setNextBackground": "设置下一个背景",
@@ -144,7 +143,21 @@
     "dropZoneClickToBrowse": "点击浏览图片或视频",
     "dropZoneOrDropFiles": "或将文件拖放到此处",
     "addMediaUrlPlaceholder": "粘贴图片或视频网址",
-    "backgroundDots": "圆点"
+    "backgroundDots": "圆点",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "新建目录/文件",

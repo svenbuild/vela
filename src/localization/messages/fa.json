@@ -131,7 +131,6 @@
   "home": {
     "mediaBannerOptions": "گزینه های بنر رسانه",
     "backgroundManager": "مدیر پیشینه",
-    "backgroundPosition": "موقعیت پس زمینه",
     "backgroundZoom": "بزرگنمایی",
     "resetBackgroundPosition": "بازنشانی موقعیت پس زمینه",
     "setNextBackground": "تنظیم زمینه بعدی",
@@ -139,7 +138,21 @@
     "dropZoneClickToBrowse": "برای انتخاب تصاویر یا ویدیو کلیک کنید",
     "dropZoneOrDropFiles": "یا فایل‌ها را اینجا رها کنید",
     "addMediaUrlPlaceholder": "آدرس تصویر یا ویدیو را بچسبانید",
-    "backgroundDots": "نقطه‌ها"
+    "backgroundDots": "نقطه‌ها",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "دایرکتوری / فایل جدید",

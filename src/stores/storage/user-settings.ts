@@ -183,6 +183,15 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     homeBannerPauseVideoWhenIdle: true,
     customBackgroundMedia: [],
     homeBannerPositions: {},
+    homeBannerLayout: {
+      imageSide: 'right',
+      fit: 'cover',
+      heightPx: 260,
+      widthPercent: 100,
+      imageMaxWidthPercent: 70,
+      fadePercent: 0,
+      showClock: true,
+    },
     driveCard: {
       showSpaceIndicator: true,
       spaceIndicatorStyle: 'linearVertical',

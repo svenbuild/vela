@@ -169,7 +169,6 @@
   "home": {
     "mediaBannerOptions": "میڈیا بینر اختیارات",
     "backgroundManager": "پس منظر منیجر",
-    "backgroundPosition": "پس منظر کی پوزیشن",
     "backgroundZoom": "زوم",
     "resetBackgroundPosition": "پس منظر کی پوزیشن ری سیٹ کریں",
     "setNextBackground": "اگلا پس منظر",
@@ -177,7 +176,21 @@
     "dropZoneClickToBrowse": "تصاویر یا ویڈیوز چننے کے لیے کلک کریں",
     "dropZoneOrDropFiles": "یا فائلیں یہاں گھسیٹ کر چھوڑیں",
     "addMediaUrlPlaceholder": "تصویر یا ویڈیو URL چسپاں کریں",
-    "backgroundDots": "نقطے"
+    "backgroundDots": "نقطے",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "نیا فولڈر / فائل",

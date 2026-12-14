@@ -32,6 +32,18 @@ export type HomeBannerPosition = {
 
 export type HomeBannerPositions = Record<string, HomeBannerPosition>;
 
+export type HomeBannerImageSide = 'right' | 'left' | 'full' | 'none';
+
+export type HomeBannerLayout = {
+  imageSide: HomeBannerImageSide;
+  fit: 'cover' | 'contain';
+  heightPx: number;
+  widthPercent: number;
+  imageMaxWidthPercent: number;
+  fadePercent: number;
+  showClock: boolean;
+};
+
 export type CustomBackgroundMediaItem = {
   path: string;
   id: string;
@@ -296,6 +308,7 @@ export type UserSettings = {
   homeBannerPauseVideoWhenIdle: boolean;
   customBackgroundMedia: CustomBackgroundMedia;
   homeBannerPositions: HomeBannerPositions;
+  homeBannerLayout: HomeBannerLayout;
   driveCard: DriveCardSettings;
   networkLocations: NetworkLocation[];
   clipboard: ClipboardSettings;

@@ -169,7 +169,6 @@
   "home": {
     "mediaBannerOptions": "Ֆոնի փոփոխում",
     "backgroundManager": "Փոխել ֆոնը",
-    "backgroundPosition": "Ֆոնի դիրքը",
     "backgroundZoom": "Մեծացնել",
     "resetBackgroundPosition": "Վերականգնել ֆոնի դիրքը",
     "setNextBackground": "Դնել հաջորդ ֆոնը",
@@ -177,7 +176,21 @@
     "dropZoneClickToBrowse": "Սեղմեք՝ նկարներ կամ վիդեոներ տեսնելու համար",
     "dropZoneOrDropFiles": "Կամ քաշեք և թողեք ֆայլերը այստեղ",
     "addMediaUrlPlaceholder": "Դրեք նկարի կամ վիդեոյի հղումը",
-    "backgroundDots": "Կետեր"
+    "backgroundDots": "Կետեր",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "Նոր պանակ / ֆայլ",

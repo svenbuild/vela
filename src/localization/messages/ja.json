@@ -136,7 +136,6 @@
   "home": {
     "mediaBannerOptions": "メディアバナーオプション",
     "backgroundManager": "バックグラウンドマネージャー",
-    "backgroundPosition": "背景位置",
     "backgroundZoom": "ズーム",
     "resetBackgroundPosition": "背景位置をリセット",
     "setNextBackground": "次のバックグラウンドを設定",
@@ -144,7 +143,21 @@
     "dropZoneOrDropFiles": "またはここにファイルをドロップ",
     "setPreviousBackground": "前のバックグラウンドを設定",
     "addMediaUrlPlaceholder": "画像または動画のURLを貼り付け",
-    "backgroundDots": "ドット"
+    "backgroundDots": "ドット",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "新しいディレクトリ/ファイル",

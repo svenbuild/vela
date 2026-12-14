@@ -169,7 +169,6 @@
   "home": {
     "mediaBannerOptions": "Možnosti medijskega pasice",
     "backgroundManager": "Upravljalnik ozadij",
-    "backgroundPosition": "Položaj ozadja",
     "backgroundZoom": "Povečava",
     "resetBackgroundPosition": "Ponastavi položaj ozadja",
     "setNextBackground": "Nastavi naslednje ozadje",
@@ -177,7 +176,21 @@
     "dropZoneClickToBrowse": "Kliknite za iskanje slik ali videoposnetkov",
     "dropZoneOrDropFiles": "Ali povlecite datoteke sem",
     "addMediaUrlPlaceholder": "Prilepite URL slike ali videa",
-    "backgroundDots": "Pike"
+    "backgroundDots": "Pike",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "Nova mapa / datoteka",

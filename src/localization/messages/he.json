@@ -169,7 +169,6 @@
   "home": {
     "mediaBannerOptions": "אפשרויות באנר המדיה",
     "backgroundManager": "מנהל הרקעים",
-    "backgroundPosition": "מיקום הרקע",
     "backgroundZoom": "זום",
     "resetBackgroundPosition": "אפס את מיקום הרקע",
     "setNextBackground": "הגדר את הרקע הבא",
@@ -177,7 +176,21 @@
     "dropZoneClickToBrowse": "לחץ כדי לעיין בתמונות או בסרטונים",
     "dropZoneOrDropFiles": "או גרור ושחרר קבצים לכאן",
     "addMediaUrlPlaceholder": "הדבק כתובת URL של תמונה או סרטון",
-    "backgroundDots": "נקודות"
+    "backgroundDots": "נקודות",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "תיקייה / קובץ חדש",

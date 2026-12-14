@@ -20,6 +20,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
+import { useTextDirection } from '@/composables/use-text-direction';
 
 const BackgroundManagerDialog = defineAsyncComponent(
   () => import('@/components/ui/background-manager/background-manager-dialog.vue'),
@@ -43,6 +44,8 @@ import {
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
+import type { HomeBannerImageSide, HomeBannerLayout } from '@/types/user-settings';
 import { DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { homeBannerStorageKeys } from '../background-storage-keys';
@@ -135,7 +138,131 @@ const zoomArray = computed({
   set: (value: number[]) => updateSetting('zoom', value[0]),
 });
 
+const layout = computed(() => userSettingsStore.userSettings.homeBannerLayout);
+
+const imageSides: {
+  value: HomeBannerImageSide;
+  labelKey: string;
+}[] = [
+  {
+    value: 'right',
+    labelKey: 'home.bannerImageRight',
+  },
+  {
+    value: 'left',
+    labelKey: 'home.bannerImageLeft',
+  },
+  {
+    value: 'full',
+    labelKey: 'home.bannerImageFull',
+  },
+  {
+    value: 'none',
+    labelKey: 'home.bannerImageNone',
+  },
+];
+
+const fitOptions: {
+  value: HomeBannerLayout['fit'];
+  labelKey: string;
+}[] = [
+  {
+    value: 'cover',
+    labelKey: 'home.bannerFitCover',
+  },
+  {
+    value: 'contain',
+    labelKey: 'home.bannerFitContain',
+  },
+];
+
+function setLayout<K extends keyof HomeBannerLayout>(key: K, value: HomeBannerLayout[K]) {
+  void userSettingsStore.set(`homeBannerLayout.${key}`, value as never);
+}
+
+function layoutSlider(key: 'heightPx' | 'widthPercent' | 'imageMaxWidthPercent' | 'fadePercent') {
+  return computed({
+    get: () => [layout.value[key]],
+    set: (value: number[]) => setLayout(key, value[0]),
+  });
+}
+
+const heightArray = layoutSlider('heightPx');
+const widthArray = layoutSlider('widthPercent');
+const imageMaxWidthArray = layoutSlider('imageMaxWidthPercent');
+const fadeArray = layoutSlider('fadePercent');
+
+const { inlineStartSide, inlineEndSide } = useTextDirection();
+
+// The fade runs from the edge that faces the rest of the banner: the inner edge, or the bottom of a full image
+const fadeDirection = computed(() => {
+  const side = layout.value.imageSide;
+
+  if (side === 'full') {
+    return 'to top';
+  }
+
+  return `to ${side === 'left' ? inlineStartSide.value : inlineEndSide.value}`;
+});
+
+const bannerStyle = computed(() => ({
+  height: `${layout.value.heightPx}px`,
+  width: `calc((100% - 2 * var(--vela-space-5)) * ${layout.value.widthPercent / 100})`,
+}));
+
+// The media box takes the aspect ratio of the media, so a wider or zoomed window does not change the crop
+const mediaAspectRatio = ref<number | null>(null);
+
+watch(currentMediaUrl, () => {
+  mediaAspectRatio.value = null;
+});
+
+function updateMediaAspectRatio(event: Event) {
+  const media = event.target as HTMLImageElement | HTMLVideoElement;
+  const [width, height] = media instanceof HTMLVideoElement
+    ? [media.videoWidth, media.videoHeight]
+    : [media.naturalWidth, media.naturalHeight];
+  mediaAspectRatio.value = width > 0 && height > 0 ? width / height : null;
+}
+
+const mediaFadeStyle = computed(() => {
+  const fade = layout.value.fadePercent;
+
+  if (fade <= 0) {
+    return {};
+  }
+
+  const mask = `linear-gradient(${fadeDirection.value}, transparent, #000 ${fade}%)`;
+  return {
+    maskImage: mask,
+    WebkitMaskImage: mask,
+  };
+});
+
+const mediaContainerStyle = computed(() => {
+  if (layout.value.imageSide === 'full') {
+    return mediaFadeStyle.value;
+  }
+
+  const maxWidth = `${layout.value.imageMaxWidthPercent}%`;
+  const size = mediaAspectRatio.value
+    ? {
+        aspectRatio: String(mediaAspectRatio.value),
+        maxWidth,
+      }
+    // Hidden until the media size is known, so the box does not jump after loading
+    : {
+        width: maxWidth,
+        visibility: 'hidden' as const,
+      };
+  return {
+    ...size,
+    ...mediaFadeStyle.value,
+  };
+});
+
 const mediaStyle = computed(() => ({
+  objectFit: layout.value.fit,
   objectPosition: `${positionX.value}% ${positionY.value}%`,
   transform: `scale(${zoom.value / 100})`,
   transformOrigin: `${positionX.value}% ${positionY.value}%`,
@@ -277,14 +404,24 @@ function preventPopoverClose(event: Event) {
 </script>
 
 <template>
-  <div class="home-banner">
-    <div class="home-banner__media-container">
+  <div
+    class="home-banner"
+    :class="`home-banner--image-${layout.imageSide}`"
+    :style="bannerStyle"
+  >
+    <div
+      v-if="layout.imageSide !== 'none'"
+      class="home-banner__media-container"
+      :class="{ 'home-banner__media-container--fit': mediaAspectRatio }"
+      :style="mediaContainerStyle"
+    >
       <img
         v-if="currentMediaType === 'image' && currentMediaUrl"
         :src="currentMediaUrl"
         :style="mediaStyle"
         class="home-banner__media"
         alt=""
+        @load="updateMediaAspectRatio"
       >
       <video
         v-else-if="currentMediaType === 'video' && currentMediaUrl"
@@ -292,6 +429,7 @@ function preventPopoverClose(event: Event) {
         :src="currentMediaUrl"
         :style="mediaStyle"
         class="home-banner__media"
+        @loadedmetadata="updateMediaAspectRatio"
         autoplay
         loop
         muted
@@ -299,7 +437,10 @@ function preventPopoverClose(event: Event) {
       />
     </div>
 
-    <div class="home-banner__clock">
+    <div
+      v-if="layout.showClock"
+      class="home-banner__clock"
+    >
       <div class="vela-dot-text home-banner__time">
         {{ clockText }}
       </div>
@@ -379,7 +520,7 @@ function preventPopoverClose(event: Event) {
                   @select.prevent
                 >
                   <MoveIcon :size="16" />
-                  <span>{{ t('home.backgroundPosition') }}</span>
+                  <span>{{ t('home.customizeBanner') }}</span>
                 </DropdownMenuItem>
               </PopoverTrigger>
 
@@ -392,7 +533,7 @@ function preventPopoverClose(event: Event) {
               >
                 <div class="home-banner__position-controls">
                   <div class="home-banner__position-header">
-                    <span class="home-banner__position-title">{{ t('home.backgroundPosition') }}</span>
+                    <span class="home-banner__position-title">{{ t('home.customizeBanner') }}</span>
                     <Tooltip>
                       <TooltipTrigger as-child>
                         <Button
@@ -410,41 +551,141 @@ function preventPopoverClose(event: Event) {
                     </Tooltip>
                   </div>
 
+                  <div class="home-banner__layout-tiles">
+                    <button
+                      v-for="side in imageSides"
+                      :key="side.value"
+                      type="button"
+                      class="home-banner__layout-tile"
+                      :class="{ 'home-banner__layout-tile--active': layout.imageSide === side.value }"
+                      :aria-pressed="layout.imageSide === side.value"
+                      @click="setLayout('imageSide', side.value)"
+                    >
+                      <span
+                        class="home-banner__layout-preview"
+                        :class="`home-banner__layout-preview--${side.value}`"
+                      />
+                      <span class="home-banner__layout-caption">{{ t(side.labelKey) }}</span>
+                    </button>
+                  </div>
+
+                  <div class="home-banner__position-switch">
+                    <span class="home-banner__position-label">{{ t('home.bannerShowClock') }}</span>
+                    <Switch
+                      :model-value="layout.showClock"
+                      @update:model-value="setLayout('showClock', $event)"
+                    />
+                  </div>
+
+                  <div class="vela-label home-banner__section-title">
+                    {{ t('home.bannerSize') }}
+                  </div>
+
                   <div class="home-banner__position-slider-group">
                     <div class="home-banner__position-label">
-                      {{ t('dialogs.homeBannerPositionDialog.positionXAxis') }}: {{ positionX }}%
+                      {{ t('home.bannerHeight') }}: {{ layout.heightPx }}
                     </div>
                     <Slider
-                      v-model="positionXArray"
-                      :min="0"
-                      :max="100"
-                      :step="1"
+                      v-model="heightArray"
+                      :min="200"
+                      :max="480"
+                      :step="10"
                     />
                   </div>
 
                   <div class="home-banner__position-slider-group">
                     <div class="home-banner__position-label">
-                      {{ t('dialogs.homeBannerPositionDialog.positionYAxis') }}: {{ positionY }}%
+                      {{ t('home.bannerWidth') }}: {{ layout.widthPercent }}%
                     </div>
                     <Slider
-                      v-model="positionYArray"
-                      :min="0"
+                      v-model="widthArray"
+                      :min="40"
                       :max="100"
                       :step="1"
                     />
                   </div>
 
-                  <div class="home-banner__position-slider-group">
-                    <div class="home-banner__position-label">
-                      {{ t('home.backgroundZoom') }}: {{ zoom }}%
+                  <template v-if="layout.imageSide !== 'none'">
+                    <div class="vela-label home-banner__section-title">
+                      {{ t('home.bannerImage') }}
                     </div>
-                    <Slider
-                      v-model="zoomArray"
-                      :min="100"
-                      :max="200"
-                      :step="1"
-                    />
-                  </div>
+
+                    <div class="home-banner__fit-options">
+                      <Button
+                        v-for="option in fitOptions"
+                        :key="option.value"
+                        :variant="layout.fit === option.value ? 'secondary' : 'ghost'"
+                        size="sm"
+                        :aria-pressed="layout.fit === option.value"
+                        @click="setLayout('fit', option.value)"
+                      >
+                        {{ t(option.labelKey) }}
+                      </Button>
+                    </div>
+
+                    <div class="home-banner__position-slider-group">
+                      <div class="home-banner__position-label">
+                        {{ t('home.bannerFade') }}: {{ layout.fadePercent }}%
+                      </div>
+                      <Slider
+                        v-model="fadeArray"
+                        :min="0"
+                        :max="80"
+                        :step="1"
+                      />
+                    </div>
+
+                    <div
+                      v-if="layout.imageSide !== 'full'"
+                      class="home-banner__position-slider-group"
+                    >
+                      <div class="home-banner__position-label">
+                        {{ t('home.bannerImageMaxWidth') }}: {{ layout.imageMaxWidthPercent }}%
+                      </div>
+                      <Slider
+                        v-model="imageMaxWidthArray"
+                        :min="20"
+                        :max="100"
+                        :step="1"
+                      />
+                    </div>
+
+                    <div class="home-banner__position-slider-group">
+                      <div class="home-banner__position-label">
+                        {{ t('dialogs.homeBannerPositionDialog.positionXAxis') }}: {{ positionX }}%
+                      </div>
+                      <Slider
+                        v-model="positionXArray"
+                        :min="0"
+                        :max="100"
+                        :step="1"
+                      />
+                    </div>
+
+                    <div class="home-banner__position-slider-group">
+                      <div class="home-banner__position-label">
+                        {{ t('dialogs.homeBannerPositionDialog.positionYAxis') }}: {{ positionY }}%
+                      </div>
+                      <Slider
+                        v-model="positionYArray"
+                        :min="0"
+                        :max="100"
+                        :step="1"
+                      />
+                    </div>
+
+                    <div class="home-banner__position-slider-group">
+                      <div class="home-banner__position-label">
+                        {{ t('home.backgroundZoom') }}: {{ zoom }}%
+                      </div>
+                      <Slider
+                        v-model="zoomArray"
+                        :min="100"
+                        :max="200"
+                        :step="1"
+                      />
+                    </div>
+                  </template>
 
                   <Button
                     variant="secondary"
@@ -476,7 +717,6 @@ function preventPopoverClose(event: Event) {
 .home-banner {
   position: relative;
   overflow: hidden;
-  height: var(--vela-banner-height);
   flex: none;
   border-radius: var(--vela-r-tile);
   margin: var(--vela-space-5) var(--vela-space-5) 0;
@@ -488,9 +728,33 @@ function preventPopoverClose(event: Event) {
 /* The banner artwork sits on the right, the clock on the dot grid at the left */
 .home-banner__media-container {
   position: absolute;
+  overflow: hidden;
   width: 45%;
   height: 100%;
   inset-inline-end: 0;
+}
+
+/* Width follows the media aspect ratio, up to the max. image width of the layout */
+.home-banner__media-container--fit {
+  width: auto;
+}
+
+.home-banner--image-left .home-banner__media-container {
+  inset-inline: 0 auto;
+}
+
+.home-banner--image-full .home-banner__media-container {
+  width: 100%;
+}
+
+/* With the image on the left, clock and buttons move to the right */
+.home-banner--image-left .home-banner__clock {
+  align-items: flex-end;
+  inset-inline: auto var(--vela-banner-inset);
+}
+
+.home-banner--image-left .home-banner__actions {
+  inset-inline: auto var(--vela-space-7);
 }
 
 .home-banner__media {
@@ -560,6 +824,93 @@ function preventPopoverClose(event: Event) {
 
 .home-banner__position-popover {
   width: 280px;
+  max-height: var(--reka-popover-content-available-height);
+  overflow-y: auto;
+}
+
+.home-banner__layout-tiles {
+  display: grid;
+  gap: var(--vela-space-3);
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.home-banner__layout-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--vela-grey);
+  font-size: var(--vela-text-xs);
+  gap: var(--vela-space-2);
+}
+
+.home-banner__layout-tile:focus-visible {
+  outline: 1px solid var(--vela-fg);
+  outline-offset: 2px;
+}
+
+.home-banner__layout-preview {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 34px;
+  border: 1px solid var(--vela-line);
+  border-radius: var(--vela-r-tile);
+  background-color: var(--vela-bg);
+  background-image: radial-gradient(circle, var(--vela-s3) 0.7px, transparent 1px);
+  background-size: 5px 5px;
+}
+
+.home-banner__layout-tile--active {
+  color: var(--vela-fg);
+}
+
+.home-banner__layout-tile--active .home-banner__layout-preview {
+  border-color: var(--vela-accent);
+}
+
+/* The image part of each preview */
+.home-banner__layout-preview::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--vela-grey);
+  content: '';
+}
+
+.home-banner__layout-preview--right::after {
+  width: 40%;
+  inset-inline-end: 0;
+}
+
+.home-banner__layout-preview--left::after {
+  width: 40%;
+  inset-inline-start: 0;
+}
+
+.home-banner__layout-preview--full::after {
+  width: 100%;
+  inset-inline-start: 0;
+}
+
+.home-banner__layout-preview--none::after {
+  content: none;
+}
+
+.home-banner__position-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vela-space-4);
+}
+
+.home-banner__section-title {
+  margin-bottom: calc(-1 * var(--vela-space-3));
+}
+
+.home-banner__fit-options {
+  display: grid;
+  gap: var(--vela-space-2);
+  grid-template-columns: 1fr 1fr;
 }
 
 .home-banner__position-controls {
