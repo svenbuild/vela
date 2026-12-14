@@ -1150,8 +1150,6 @@
     "downloadInstallerFailed": "Impossible de télécharger l’installateur",
     "updateAvailable": "Mise à jour disponible",
     "updateDownloaded": "Mise à jour téléchargée",
-    "installerSavedAs": "Enregistré sous : {name}",
-    "portableUpdateSavedNextToApp": "Enregistré dans le dossier de l'application. Fermez l'application et remplacez-la par la nouvelle version. Votre dossier de données est conservé.",
     "printViewFileIsNotSupported": "Impression : fichier non pris en charge",
     "removedFromFavorites": "0 élément retiré des favoris | 1 élément retiré des favoris | {n} éléments retirés des favoris | {n} éléments retirés des favoris",
     "addedToFavorites": "0 élément ajouté aux favoris | 1 élément ajouté aux favoris | {n} éléments ajoutés aux favoris | {n} éléments ajoutés aux favoris",
@@ -1171,7 +1169,11 @@
     "updateInstalled": "Mise à jour installée",
     "restartToFinishUpdate": "Redémarrez Vela pour utiliser la nouvelle version.",
     "restartNow": "Redémarrer maintenant",
-    "appImageFolderNotWritable": "Le dossier de l'AppImage en cours d'exécution n'est pas accessible en écriture, la mise à jour a donc été enregistrée dans Téléchargements sous le nom {name}. Redémarrer maintenant la lance depuis cet emplacement. Pour la conserver, remplacez l'ancien AppImage par ce fichier."
+    "appImageFolderNotWritable": "Le dossier de l'AppImage en cours d'exécution n'est pas accessible en écriture, la mise à jour a donc été enregistrée dans Téléchargements sous le nom {name}. Redémarrer maintenant la lance depuis cet emplacement. Pour la conserver, remplacez l'ancien AppImage par ce fichier.",
+    "installAndRestart": "Installer et redémarrer",
+    "automaticRestart": "Vela redémarrera automatiquement après la mise à jour.",
+    "updateWaiting": "Vela redémarrera à la fin des opérations sur les fichiers.",
+    "updateFailed": "Impossible de mettre à jour Vela"
   },
   "contextMenus": {
     "dirItem": {

@@ -536,6 +536,14 @@ pub fn run() {
             default_file_manager::set_default_file_manager,
             app_updater::check_for_updates,
             app_updater::download_release_installer,
+            #[cfg(windows)]
+            app_updater::install_windows_update,
+            #[cfg(windows)]
+            app_updater::windows_update_blocker,
+            #[cfg(windows)]
+            app_updater::discard_pending_update,
+            #[cfg(windows)]
+            app_updater::set_quick_view_edits,
             app_updater::restart_app,
             app_updater::app_updates_managed_externally,
             webview_compositing::webview_compositing_disabled,
@@ -738,6 +746,10 @@ pub fn run() {
                     #[cfg(any(target_os = "linux", windows))]
                     system_integration::forget_closed_trash_window(&app, &label);
                 });
+                #[cfg(windows)]
+                if window.label() == "quick-view" {
+                    app_updater::set_quick_view_edits(false);
+                }
                 if window.label() == "main" {
                     tokio::spawn(async { lan_share::stop_all_lan_shares().await.ok() });
                 }
@@ -750,6 +762,8 @@ pub fn run() {
             diagnostics::run_event(&event);
             if matches!(event, tauri::RunEvent::Exit) {
                 archive::browse::end_session();
+                #[cfg(windows)]
+                app_updater::discard_pending_update();
                 #[cfg(windows)]
                 windows_notifications::stop();
                 #[cfg(windows)]

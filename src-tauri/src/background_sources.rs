@@ -32,6 +32,8 @@ async fn wait_until_file_readable(path: &Path) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn download_url_to_path(url: String, dest_path: String) -> Result<String, String> {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     let path = Path::new(&dest_path);
     let parent = path
         .parent()
@@ -94,6 +96,8 @@ pub async fn copy_files_to_backgrounds(
     source_paths: Vec<String>,
     destination_path: String,
 ) -> Result<Vec<String>, String> {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     let destination = Path::new(&destination_path);
 
     if !destination.exists() {

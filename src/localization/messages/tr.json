@@ -1150,8 +1150,6 @@
     "downloadInstallerFailed": "Yükleyici indirilemedi",
     "updateAvailable": "Güncelleme mevcut",
     "updateDownloaded": "Güncelleme indirildi",
-    "installerSavedAs": "Şu adla kaydedildi: {name}",
-    "portableUpdateSavedNextToApp": "Uygulama klasörüne kaydedildi. Uygulamayı kapatın ve yeni sürümle değiştirin. Veri klasörünüz korunur.",
     "printViewFileIsNotSupported": "Yazdırma: dosya desteklenmiyor",
     "removedFromFavorites": "Favorilerden 0 öğe kaldırıldı | Favorilerden 1 öğe kaldırıldı | Favorilerden {n} öğe kaldırıldı | Favorilerden {n} öğe kaldırıldı",
     "addedToFavorites": "Favorilere 0 öğe eklendi | Favorilere 1 öğe eklendi | Favorilere {n} öğe eklendi | Favorilere {n} öğe eklendi",
@@ -1171,7 +1169,11 @@
     "updateInstalled": "Güncelleme yüklendi",
     "restartToFinishUpdate": "Yeni sürümü kullanmak için Vela'yı yeniden başlatın.",
     "restartNow": "Şimdi yeniden başlat",
-    "appImageFolderNotWritable": "Çalışan AppImage klasörü yazılabilir değil, bu nedenle güncelleme İndirilenler klasörüne {name} olarak kaydedildi. Şimdi yeniden başlat onu oradan başlatır. Kalıcı olması için eski AppImage dosyasını bu dosyayla değiştirin."
+    "appImageFolderNotWritable": "Çalışan AppImage klasörü yazılabilir değil, bu nedenle güncelleme İndirilenler klasörüne {name} olarak kaydedildi. Şimdi yeniden başlat onu oradan başlatır. Kalıcı olması için eski AppImage dosyasını bu dosyayla değiştirin.",
+    "installAndRestart": "Yükle ve yeniden başlat",
+    "automaticRestart": "Güncelleme sonrası Vela otomatik olarak yeniden başlayacak.",
+    "updateWaiting": "Dosya işlemleri bittiğinde Vela yeniden başlayacak.",
+    "updateFailed": "Vela güncellenemedi"
   },
   "contextMenus": {
     "dirItem": {

@@ -1185,8 +1185,6 @@
     "downloadInstallerFailed": "Չհաջողվեց ներբեռնել տեղադրիչը",
     "updateAvailable": "Թարմացումը հասանելի է",
     "updateDownloaded": "Թարմացումը ներբեռնվել է",
-    "installerSavedAs": "Պահվել է ինչպես՝ {name}",
-    "portableUpdateSavedNextToApp": "Պահվել է ծրագրի պանակում։ Փակեք ծրագիրը և փոխարինեք այն նոր վերսիայով։ Տվյալների պանակը կպահպանվի։",
     "printViewFileIsNotSupported": "Տպել. ֆայլը չի աջակցվում",
     "createdNLinks": "Ստեղծվել է 0 հղում | Ստեղծվել է 1 հղում | Ստեղծվել է {n} հղում | Ստեղծվել է {n} հղում",
     "createdNOfNLinks": "Ստեղծվել է {created}/{total} հղում",
@@ -1204,7 +1202,11 @@
     "updateInstalled": "Թարմացումը տեղադրված է",
     "restartToFinishUpdate": "Վերագործարկեք Vela-ն՝ նոր տարբերակն օգտագործելու համար։",
     "restartNow": "Վերագործարկել հիմա",
-    "appImageFolderNotWritable": "Գործող AppImage-ի թղթապանակը գրելի չէ, ուստի թարմացումը պահվեց Downloads-ում {name} անունով։ «Վերագործարկել հիմա»-ն այն կգործարկի այնտեղից։ Այն պահելու համար փոխարինեք հին AppImage-ը այս ֆայլով։"
+    "appImageFolderNotWritable": "Գործող AppImage-ի թղթապանակը գրելի չէ, ուստի թարմացումը պահվեց Downloads-ում {name} անունով։ «Վերագործարկել հիմա»-ն այն կգործարկի այնտեղից։ Այն պահելու համար փոխարինեք հին AppImage-ը այս ֆայլով։",
+    "installAndRestart": "Տեղադրել եւ վերագործարկել",
+    "automaticRestart": "Թարմացումից հետո Vela-ն ինքնաբերաբար կվերագործարկվի։",
+    "updateWaiting": "Ֆայլերի հետ գործողությունների ավարտից հետո Vela-ն կվերագործարկվի։",
+    "updateFailed": "Չհաջողվեց թարմացնել Vela-ն"
   },
   "contextMenus": {
     "dirItem": {

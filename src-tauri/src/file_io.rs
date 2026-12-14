@@ -121,6 +121,8 @@ pub async fn read_file_binary(path: String) -> Result<Vec<u8>, String> {
 
 #[tauri::command]
 pub async fn write_file_binary(path: String, data: Vec<u8>) -> Result<(), String> {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     let resolved_path = absolute_path(&path)?;
     let parent_directory = resolved_path
         .parent()

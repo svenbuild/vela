@@ -12,12 +12,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
+#[cfg(any(not(windows), test))]
 use crate::utils::unique_path_with_index;
 use futures_util::StreamExt;
 use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tauri::Emitter;
+
+#[cfg(windows)]
+mod windows;
 
 const GITHUB_RELEASES_API_URL: &str =
     "https://api.github.com/repos/svenbuild/vela/releases?per_page=100";
@@ -309,6 +313,7 @@ fn validate_download_file_name(name: &str, portable: bool) -> Result<String, Str
 }
 
 /// The XDG Downloads folder, or `~/Downloads` when `user-dirs.dirs` does not name one.
+#[cfg(any(not(windows), test))]
 fn default_download_dir(
     xdg_download_dir: Option<PathBuf>,
     home_dir: Option<PathBuf>,
@@ -316,6 +321,7 @@ fn default_download_dir(
     xdg_download_dir.or_else(|| home_dir.map(|home| home.join("Downloads")))
 }
 
+#[cfg(any(not(windows), test))]
 fn resolve_download_dir(
     portable_app_dir: Option<&Path>,
     default_download_dir: Option<PathBuf>,
@@ -328,6 +334,7 @@ fn resolve_download_dir(
     }
 }
 
+#[cfg(any(not(windows), test))]
 fn make_unique_path_in_dir(directory: &Path, file_name: &str) -> PathBuf {
     unique_path_with_index(&directory.join(file_name), 2, "download", None, Some(1000))
 }
@@ -497,6 +504,7 @@ fn pick_checksums_asset_url(assets: &[Value]) -> Option<String> {
     })
 }
 
+#[cfg(target_os = "linux")]
 fn is_dir_writable(directory: &Path) -> bool {
     let probe = directory.join(format!(".vela-update-probe-{}", std::process::id()));
     let writable = fs::OpenOptions::new()
@@ -744,6 +752,20 @@ pub async fn download_release_installer(
         .map(|mode| mode.app_dir.as_path());
     let safe_file_name = validate_download_file_name(&file_name, portable_app_dir.is_some())?;
 
+    #[cfg(windows)]
+    let folder = {
+        windows::validate_release(
+            &app_handle.package_info().version,
+            portable_app_dir.is_some(),
+            &safe_file_name,
+            &download_url,
+            &checksums_url,
+        )?;
+        windows::staging_folder(&app_handle)?
+    };
+    #[cfg(windows)]
+    let dest_path = folder.path().join(&safe_file_name);
+    #[cfg(not(windows))]
     let dest_path = match running_appimage {
         Some(appimage) => appimage,
         None => {
@@ -818,6 +840,8 @@ pub async fn download_release_installer(
     )
     .await?;
 
+    #[cfg(windows)]
+    windows::prepare(folder, &dest_path, expected_sha256)?;
     #[cfg(target_os = "linux")]
     if let Ok(mut downloaded_appimage) = DOWNLOADED_APPIMAGE.lock() {
         *downloaded_appimage = Some(dest_path.clone());
@@ -827,6 +851,38 @@ pub async fn download_release_installer(
         path: dest_path.to_string_lossy().to_string(),
         replaced_running_app,
     })
+}
+
+#[cfg(windows)]
+pub(crate) use windows::ActiveWrite;
+
+#[cfg(windows)]
+#[tauri::command]
+pub fn set_quick_view_edits(pending: bool) {
+    windows::QUICK_VIEW_EDITS.store(pending, Ordering::Release);
+}
+
+#[cfg(windows)]
+#[tauri::command]
+pub fn windows_update_blocker() -> Option<&'static str> {
+    windows::restart_blocker()
+}
+
+#[cfg(windows)]
+#[tauri::command]
+pub fn discard_pending_update() {
+    windows::discard_pending();
+}
+
+/// The page saves its tabs and stats before each attempt. A file job may have
+/// started in the meantime, or another window may have unsaved edits.
+#[cfg(windows)]
+#[tauri::command]
+pub fn install_windows_update(
+    app_handle: tauri::AppHandle,
+    failure: String,
+) -> Result<&'static str, String> {
+    windows::install(&app_handle, failure)
 }
 
 /// Starts the app again and quits, after the page saved its tabs and stats. An AppImage starts the downloaded update (the replaced file or

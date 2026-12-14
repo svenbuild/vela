@@ -1,0 +1,19 @@
+[package]
+name = "vela-maintenance"
+description = "Apply a verified Vela update after Windows releases the running executable"
+version = "1.0.10"
+license = "GPL-3.0-or-later"
+edition = "2021"
+publish = false
+
+[target.'cfg(windows)'.dependencies]
+sha2 = "0.11"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -9,7 +9,7 @@ edition = "2021"
 rust-version = "1.93"
 
 [workspace]
-members = [".", "default-file-manager-common", "default-file-manager-launcher", "file-dialog-common", "file-dialog-dll", "helper-artifacts"]
+members = [".", "default-file-manager-common", "default-file-manager-launcher", "file-dialog-common", "file-dialog-dll", "helper-artifacts", "update-helper"]
 resolver = "2"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -117,6 +117,8 @@ x11 = { version = "2.21", features = ["xlib"] }
 md-5 = "0.11"
 
 [target.'cfg(windows)'.dependencies]
+semver = "1"
+vela-maintenance = { path = "update-helper" }
 vela-default-file-manager-common = { path = "default-file-manager-common" }
 vela-file-dialog-common = { path = "file-dialog-common" }
 vela-helper-artifacts = { path = "helper-artifacts" }

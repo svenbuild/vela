@@ -1230,9 +1230,7 @@
     "downloadInstallerFailed": "Could not download installer",
     "updateAvailable": "Update available",
     "updateDownloaded": "Update downloaded",
-    "installerSavedAs": "Saved as: {name}",
     "updateThroughPackageManager": "Update Vela through your package manager.",
-    "portableUpdateSavedNextToApp": "Saved to the app folder. Close the app and replace it with the new version. Your data folder is kept.",
     "updateInstalled": "Update installed",
     "restartToFinishUpdate": "Restart Vela to use the new version.",
     "restartNow": "Restart now",
@@ -1247,7 +1245,11 @@
     "storageResetToDefaultsDescription": "Some saved data was damaged and no backup was available, so it was reset to defaults.",
     "undo": "Undo",
     "undoFailed": "Could not undo",
-    "redoFailed": "Could not redo"
+    "redoFailed": "Could not redo",
+    "installAndRestart": "Install and restart",
+    "automaticRestart": "Vela will restart automatically after the update.",
+    "updateWaiting": "Vela will restart when file operations finish.",
+    "updateFailed": "Could not update Vela"
   },
   "contextMenus": {
     "dirItem": {

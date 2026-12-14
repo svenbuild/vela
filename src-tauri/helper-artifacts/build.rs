@@ -16,6 +16,15 @@ fn main() {
     std::thread::scope(|scope| {
         scope.spawn(|| {
             build_helper_artifact(&HelperArtifact {
+                package: "vela-maintenance",
+                target_subdirectory: "update-helper",
+                file_name: "vela-maintenance.exe",
+                static_crt: true,
+                watched_paths: &["../update-helper/src", "../update-helper/Cargo.toml"],
+            })
+        });
+        scope.spawn(|| {
+            build_helper_artifact(&HelperArtifact {
                 package: "vela-launcher",
                 target_subdirectory: "default-file-manager-launcher",
                 file_name: "vela-launcher.exe",

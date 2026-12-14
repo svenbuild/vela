@@ -7,7 +7,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getVersion } from '@tauri-apps/api/app';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { openPathDefault } from '@/utils/open-path-default';
+import { until } from '@vueuse/core';
+import { hasActiveFileOperation, saveBeforeExit } from '@/utils/main-window-close';
 import { useI18n } from 'vue-i18n';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -44,11 +45,6 @@ interface UpdateCheckResult {
 interface DownloadedUpdate {
   path: string;
   replacedRunningApp: boolean;
-}
-
-// An AppImage restarts into the update, wherever it was saved; Windows has to run the installer.
-function restartsIntoUpdate(downloaded: DownloadedUpdate, isLinux: boolean): boolean {
-  return downloaded.replacedRunningApp || isLinux;
 }
 
 export interface UpdateInfo {
@@ -126,7 +122,7 @@ export function useAppUpdater() {
   }
 
   async function checkForUpdates(): Promise<UpdateInfo | null> {
-    if (isCooldownActive() && !EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
+    if (isDownloading.value || (isCooldownActive() && !EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST)) {
       return updateInfo.value;
     }
 
@@ -189,6 +185,60 @@ export function useAppUpdater() {
     await runInstallerDownload(info, toastIdForUpdateNotification(info.latestVersion));
   }
 
+  async function installWindowsUpdate(info: UpdateInfo, toastId: string) {
+    type Blocker = 'editing' | 'busy';
+    const cancelled = ref(false);
+    const failure = t('notifications.updateFailed');
+    let shown: Blocker | null = null;
+    let blocker: Blocker | null = null;
+
+    while (!cancelled.value) {
+      if (hasActiveFileOperation()) blocker = 'busy';
+
+      if (!blocker) {
+        await saveBeforeExit();
+
+        if (cancelled.value || hasActiveFileOperation()) continue;
+
+        const result = await invoke<Blocker | 'started'>('install_windows_update', { failure });
+        if (result === 'started') return;
+        blocker = result;
+      }
+
+      if (shown !== blocker) {
+        shown = blocker;
+        toast.custom(markRaw(ToastStatic), {
+          id: toastId,
+          duration: Infinity,
+          componentProps: {
+            data: {
+              title: t('notifications.updateDownloaded'),
+              description: blocker === 'editing'
+                ? `${t('fileBrowser.actions.quickView')}: ${t('quickView.thumbnailUnsavedHint')}\n${t('notifications.automaticRestart')}`
+                : t('notifications.updateWaiting'),
+              actionText: t('cancel'),
+              onAction: () => {
+                cancelled.value = true;
+              },
+            },
+          },
+        });
+      }
+
+      if (hasActiveFileOperation()) {
+        await until(() => cancelled.value || !hasActiveFileOperation()).toBe(true);
+      }
+      else {
+        await until(cancelled).toBe(true, { timeout: 1000 });
+      }
+
+      if (!cancelled.value) blocker = await invoke<Blocker | null>('windows_update_blocker');
+    }
+
+    await invoke('discard_pending_update');
+    showUpdateToast(info);
+  }
+
   async function runInstallerDownload(info: UpdateInfo, toastId: string) {
     if (!info.installerDownloadUrl || !info.installerFileName || isDownloading.value) {
       return;
@@ -228,36 +278,39 @@ export function useAppUpdater() {
       });
     }
 
-    const unlistenProgress = await listen<{
-      progressEventId: string;
-      downloaded: number;
-      total: number | null;
-    }>(
-      'binary-download-progress',
-      (event) => {
-        if (event.payload?.progressEventId === toastId && event.payload.downloaded !== undefined) {
-          downloadedBytes = event.payload.downloaded;
-          totalBytes = event.payload.total ?? null;
-          showProgressToast();
-        }
-      },
-    );
-
-    showProgressToast();
-    const placeholderInterval = setInterval(() => {
-      if (downloadedBytes !== null) {
-        return;
-      }
-
-      if (pendingPlaceholderProgress >= 10) {
-        return;
-      }
-
-      pendingPlaceholderProgress = Math.min(10, pendingPlaceholderProgress + 1);
-      showProgressToast();
-    }, 200);
+    let unlistenProgress: (() => void) | undefined;
+    let placeholderInterval: ReturnType<typeof setInterval> | undefined;
 
     try {
+      unlistenProgress = await listen<{
+        progressEventId: string;
+        downloaded: number;
+        total: number | null;
+      }>(
+        'binary-download-progress',
+        (event) => {
+          if (event.payload?.progressEventId === toastId && event.payload.downloaded !== undefined) {
+            downloadedBytes = event.payload.downloaded;
+            totalBytes = event.payload.total ?? null;
+            showProgressToast();
+          }
+        },
+      );
+
+      showProgressToast();
+      placeholderInterval = setInterval(() => {
+        if (downloadedBytes !== null) {
+          return;
+        }
+
+        if (pendingPlaceholderProgress >= 10) {
+          return;
+        }
+
+        pendingPlaceholderProgress = Math.min(10, pendingPlaceholderProgress + 1);
+        showProgressToast();
+      }, 200);
+
       const downloaded = await invoke<DownloadedUpdate>('download_release_installer', {
         downloadUrl: info.installerDownloadUrl,
         fileName: info.installerFileName,
@@ -265,27 +318,31 @@ export function useAppUpdater() {
         progressEventId: toastId,
       });
 
-      unlistenProgress();
-      clearInterval(placeholderInterval);
-      isDownloading.value = false;
-
-      if (restartsIntoUpdate(downloaded, platformStore.isLinux)) {
-        installedVersion.value = info.latestVersion;
-        lastDownload = {
-          version: info.latestVersion,
-          downloaded,
-        };
+      if (platformStore.isWindows) {
+        clearInterval(placeholderInterval);
+        unlistenProgress();
+        unlistenProgress = undefined;
+        await installWindowsUpdate(info, toastId);
+        return;
       }
 
+      installedVersion.value = info.latestVersion;
+      lastDownload = {
+        version: info.latestVersion,
+        downloaded,
+      };
       showUpdateToast(info, { downloaded });
     }
     catch (error) {
-      unlistenProgress();
+      const message = error instanceof Error ? error.message : String(error);
+      const title = platformStore.isWindows ? t('notifications.updateFailed') : t('notifications.downloadInstallerFailed');
+      toast.error(`${title}: ${message}`);
+      showUpdateToast(info);
+    }
+    finally {
+      unlistenProgress?.();
       clearInterval(placeholderInterval);
       isDownloading.value = false;
-      const message = error instanceof Error ? error.message : String(error);
-      toast.error(`${t('notifications.downloadInstallerFailed')}: ${message}`);
-      showUpdateToast(info);
     }
   }
 
@@ -315,7 +372,7 @@ export function useAppUpdater() {
       toast.dismiss(toastId);
     }
 
-    if (downloaded && restartsIntoUpdate(downloaded, platformStore.isLinux)) {
+    if (downloaded) {
       const savedToDownloadsHint = downloaded.replacedRunningApp
         ? ''
         // The folder of the running AppImage was not writable, so the update went to Downloads.
@@ -336,54 +393,18 @@ export function useAppUpdater() {
       return;
     }
 
-    if (downloaded) {
-      const downloadedPath = downloaded.path;
-      const savedName = fileBaseNameFromPath(downloadedPath);
-      const placementHint = platformStore.isPortable
-        ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
-        : '';
-      toast.custom(markRaw(ToastStatic), {
-        id: toastId,
-        duration: Infinity,
-        componentProps: {
-          data: {
-            title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-            subtitle: t('notifications.updateDownloaded'),
-            description:
-              `${t('currentVersion')}: v${info.currentVersion}\n`
-              + t('notifications.installerSavedAs', { name: savedName })
-              + placementHint,
-            actionText: t('openWith.open'),
-            onAction: async () => {
-              try {
-                await openPathDefault(downloadedPath);
-              }
-              catch (error) {
-                toast.error(error instanceof Error ? error.message : String(error));
-              }
-            },
-            secondaryActionText: t('notifications.viewRelease'),
-            onSecondaryAction: () => {
-              openUrl(info.releaseUrl);
-            },
-            onDismiss: dismissThisToast,
-          },
-        },
-      });
-      return;
-    }
-
     const hasInstaller = Boolean(info.installerDownloadUrl && info.installerFileName);
 
     if (hasInstaller) {
       toast.custom(markRaw(ToastStatic), {
         id: toastId,
-        duration: 15000,
+        duration: platformStore.isWindows ? Infinity : 15000,
         componentProps: {
           data: {
             title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-            description: `${t('currentVersion')}: v${info.currentVersion}`,
-            actionText: t('download'),
+            description: `${t('currentVersion')}: v${info.currentVersion}`
+              + (platformStore.isWindows ? `\n${t('notifications.automaticRestart')}` : ''),
+            actionText: platformStore.isWindows ? t('notifications.installAndRestart') : t('download'),
             onAction: () => {
               void runInstallerDownload(info, toastId);
             },
@@ -430,7 +451,7 @@ export function useAppUpdater() {
     checkIntervalId = setInterval(async () => {
       const result = await checkForUpdates();
 
-      if (result) {
+      if (result && !isDownloading.value) {
         showUpdateToast(result);
       }
     }, CHECK_INTERVAL_MS);
@@ -462,7 +483,7 @@ export function useAppUpdater() {
     if (enabled) {
       const result = await checkForUpdates();
 
-      if (result) {
+      if (result && !isDownloading.value) {
         showUpdateToast(result);
       }
 
@@ -471,7 +492,10 @@ export function useAppUpdater() {
     }
 
     stopPeriodicCheck();
-    dismissActiveUpdateToast();
+
+    if (!isDownloading.value) {
+      dismissActiveUpdateToast();
+    }
   }
 
   return {

@@ -10,6 +10,7 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
+import { platform } from '@tauri-apps/plugin-os';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import {
@@ -303,6 +304,16 @@ const textIsDirty = computed(() => {
 
   return textEditorValue.value !== textSavedBaseline.value;
 });
+
+if (platform() === 'windows') {
+  watch(
+    () => textIsDirty.value || textSaveInProgress.value || Object.keys(pendingTextEdits.value).length > 0,
+    (pending) => {
+      void invoke('set_quick_view_edits', { pending });
+    },
+    { immediate: true },
+  );
+}
 
 const textIsReadOnlyByType = computed(() => Boolean(currentFilePath.value && isTextByContentOnly(currentFilePath.value)));
 

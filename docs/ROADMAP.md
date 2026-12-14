@@ -23,7 +23,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Remove extensions/marketplace, macOS and CEF code | done | yes |
 | Updater points to `svenbuild/vela` | done | tests only, no release yet |
 | Updater offers the AppImage only to AppImage installs; deb, rpm and Nix get a package manager note | done | toast and Settings > App updates (isolated X11, stubbed release) |
-| AppImage updates replace the running file in place after a SHA256SUMS check, then offer Restart now; a read-only folder falls back to Downloads, and Restart now starts the copy there | done | Linux e2e with the CI AppImage and a local fake release (isolated X11, appimage-run): rc.1 replaced itself with rc.2 and restarted into it; read-only folder saved to Downloads. 2026-12-09, CI AppImages 1.0.3 and 1.0.4 with a local fake release (isolated X11, appimage-run via binfmt): writable folder replaced and restarted into 1.0.4; read-only folder saved to Downloads and Restart now started 1.0.4 from there. Windows VM: setup.exe downloaded and Open started the installer. Screens: `docs/design/screens/updater-*.png` |
+| AppImage updates replace the running file in place after a SHA256SUMS check, then offer Restart now; a read-only folder falls back to Downloads, and Restart now starts the copy there | done | Linux e2e with the CI AppImage and a local fake release (isolated X11, appimage-run): rc.1 replaced itself with rc.2 and restarted into it; read-only folder saved to Downloads. 2026-12-09, CI AppImages 1.0.3 and 1.0.4 with a local fake release (isolated X11, appimage-run via binfmt): writable folder replaced and restarted into 1.0.4; read-only folder saved to Downloads and Restart now started 1.0.4 from there. Screens: `docs/design/screens/updater-*.png` |
 | CI: lint, types, unit tests, Rust tests, Linux and Windows builds | done | |
 | Settings choices update when the language changes | done | locale-switch regression test |
 
@@ -140,6 +140,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Nix flake package | done | flake build and headless launch |
 | Windows installer | done | release workflow |
 | Windows portable zip in every release | done | release workflow |
+| One-click Windows updates with automatic restart for installed and portable copies | implemented | Unit tests and headless Windows helper checks with stand-in executables. Pending a running-app check with real NSIS and portable releases. |
 | README with screenshots | done | screenshots and demo from an isolated X11 session |
 | All 17 languages complete | done | `npm run check-i18n` lists no untranslated keys |
 | Release 1.0 on GitHub | done | version 1.0.0, release workflow |

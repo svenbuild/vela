@@ -1150,8 +1150,6 @@
     "downloadInstallerFailed": "インストーラーをダウンロードできませんでした",
     "updateAvailable": "アップデートがあります",
     "updateDownloaded": "アップデートをダウンロードしました",
-    "installerSavedAs": "保存名: {name}",
-    "portableUpdateSavedNextToApp": "アプリのフォルダーに保存しました。アプリを閉じて新しいバージョンに置き換えてください。データフォルダーはそのまま残ります。",
     "printViewFileIsNotSupported": "印刷: ファイルはサポートされていません",
     "removedFromFavorites": "お気に入りから 0 個のアイテムを削除しました | お気に入りから 1 個のアイテムを削除しました | お気に入りから {n} 個のアイテムを削除しました | お気に入りから {n} 個のアイテムを削除しました",
     "addedToFavorites": "お気に入りに 0 個のアイテムを追加しました | お気に入りに 1 個のアイテムを追加しました | 気に入りに {n} 個のアイテムをお追加しました | お気に入りに {n} 個のアイテムを追加しました",
@@ -1171,7 +1169,11 @@
     "updateInstalled": "アップデートをインストールしました",
     "restartToFinishUpdate": "新しいバージョンを使うには Vela を再起動してください。",
     "restartNow": "今すぐ再起動",
-    "appImageFolderNotWritable": "実行中の AppImage のフォルダーに書き込めないため、更新はダウンロードに {name} として保存されました。「今すぐ再起動」でそこから起動します。使い続けるには、古い AppImage をこのファイルに置き換えてください。"
+    "appImageFolderNotWritable": "実行中の AppImage のフォルダーに書き込めないため、更新はダウンロードに {name} として保存されました。「今すぐ再起動」でそこから起動します。使い続けるには、古い AppImage をこのファイルに置き換えてください。",
+    "installAndRestart": "インストールして再起動",
+    "automaticRestart": "更新後、Vela は自動的に再起動します。",
+    "updateWaiting": "ファイル操作が完了すると、Vela が再起動します。",
+    "updateFailed": "Vela を更新できませんでした"
   },
   "contextMenus": {
     "dirItem": {
