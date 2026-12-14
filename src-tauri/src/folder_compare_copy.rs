@@ -404,6 +404,8 @@ pub(crate) async fn prepare_folder_compare_copy(
     parent: String,
     entries: Vec<SelectedEntry>,
 ) -> Result<PreparedGroup, String> {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     tauri::async_runtime::spawn_blocking(move || {
         prepare_group(&source_root, &target_root, &parent, &entries)
     })

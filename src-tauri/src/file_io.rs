@@ -143,6 +143,8 @@ pub async fn save_text_file(
     data: Vec<u8>,
     expected_content_hash: Option<String>,
 ) -> Result<SaveTextFileOutcome, String> {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     let resolved_path = absolute_path(&path)?;
     tauri::async_runtime::spawn_blocking(move || {
         text_save::save(&resolved_path, &data, expected_content_hash.as_deref())
@@ -154,6 +156,8 @@ pub async fn save_text_file(
 /// Saves the text as a new file next to `path` and returns the path of that copy.
 #[tauri::command]
 pub async fn save_text_file_copy(path: String, data: Vec<u8>) -> Result<String, String> {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     let resolved_path = absolute_path(&path)?;
     tauri::async_runtime::spawn_blocking(move || {
         text_save::save_copy(&resolved_path, &data)

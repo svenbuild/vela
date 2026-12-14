@@ -148,6 +148,8 @@ pub async fn save_projects(
     expected: Vec<Value>,
     projects: Vec<Value>,
 ) -> Result<(), String> {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     write_projects(&projects_path(&app_handle)?, &expected, projects)
 }
 

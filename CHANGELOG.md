@@ -5,6 +5,25 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
+- Compare two folders in More > Compare folders. Inspect changed text side by
+  side, include subfolders or compare file contents, then copy selected items
+  in either direction. Vela never deletes files to synchronise folders.
+- Save tabs and pane layouts as projects and restore the previous view.
+- More > Paste and verify reads back copied files and checks their contents.
+  The existing conflict dialogs explain when undo is unavailable.
+- Quick View preserves text encoding and line endings, checks for external
+  changes before replacing a file and offers to save a separate copy.
+- Windows setup and portable builds can install the next update in one click.
+  Vela waits for running file jobs and unsaved Quick View edits before restarting.
+- Settings > General > Search can remember and select the last search across
+  tabs and panes until Vela exits. This is off by default.
+- On Windows, open the target of a local file shortcut directly in Vela.
+  Cancelling a launch stops retries. LAN sharing tests stay on loopback.
+- Unsupported thumbnails fall back to file icons without diagnostic errors.
+  The yearly recap opens only from the Stats tab.
+
 ## [1.0.10] - 2026-12-11
 
 - Many more file types get their own icon: about 80 hand-drawn icons for
