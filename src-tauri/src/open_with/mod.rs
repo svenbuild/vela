@@ -31,6 +31,8 @@ pub async fn set_default_app_for_mime(desktop_id: String, mime_type: String) -> 
 }
 
 pub use types::{GetAssociatedProgramsResult, GetShellContextMenuResult, OpenWithResult};
+#[cfg(target_os = "windows")]
+pub use windows::{run_shell_helper, SHELL_HELPER_FLAG};
 
 use std::path::Path;
 use std::process::Command;
@@ -336,27 +338,25 @@ fn failed_menu(error: String) -> GetShellContextMenuResult {
     }
 }
 
-/// Menus for files whose shell extensions can hang Vela show only Vela's own items.
-fn without_shell_extensions(paths: &[&str]) -> Option<GetShellContextMenuResult> {
+/// Shell extensions of these files can hang Vela, so they run in a child process.
+#[cfg(target_os = "windows")]
+fn needs_shell_helper<S: AsRef<str>>(paths: &[S]) -> bool {
     paths
         .iter()
-        .any(|path| crate::shell_blocklist::has_blocked_shell_extension(Path::new(path)))
-        .then(|| GetShellContextMenuResult {
-            success: true,
-            items: vec![],
-            error: None,
-        })
+        .any(|path| crate::shell_blocklist::has_blocked_shell_extension(Path::new(path.as_ref())))
 }
 
 #[tauri::command]
 pub async fn get_shell_context_menu(file_path: String) -> GetShellContextMenuResult {
-    if let Some(result) = without_shell_extensions(&[&file_path]) {
-        return result;
-    }
     on_shell_worker(
         move || {
             #[cfg(target_os = "windows")]
             {
+                if needs_shell_helper(&[&file_path]) {
+                    return windows::menu_in_helper(&windows::ShellHelperRequest::LegacyMenu {
+                        file_path,
+                    });
+                }
                 windows::get_shell_context_menu_impl(&file_path)
             }
             #[cfg(not(target_os = "windows"))]
@@ -385,6 +385,14 @@ pub async fn invoke_shell_context_menu_item(
         move || {
             #[cfg(target_os = "windows")]
             {
+                if needs_shell_helper(&[&file_path]) {
+                    return windows::invoke_in_helper(&windows::ShellHelperRequest::LegacyInvoke {
+                        file_path,
+                        command_id,
+                        command_verb,
+                        command_name,
+                    });
+                }
                 windows::invoke_shell_command(
                     &file_path,
                     command_id,
@@ -405,14 +413,15 @@ pub async fn invoke_shell_context_menu_item(
 
 #[tauri::command]
 pub async fn get_modern_context_menu(file_paths: Vec<String>) -> GetShellContextMenuResult {
-    let paths: Vec<&str> = file_paths.iter().map(String::as_str).collect();
-    if let Some(result) = without_shell_extensions(&paths) {
-        return result;
-    }
     on_shell_worker(
         move || {
             #[cfg(target_os = "windows")]
             {
+                if needs_shell_helper(&file_paths) {
+                    return windows::menu_in_helper(&windows::ShellHelperRequest::ModernMenu {
+                        file_paths,
+                    });
+                }
                 windows::get_modern_context_menu_impl(&file_paths)
             }
             #[cfg(not(target_os = "windows"))]
@@ -464,6 +473,13 @@ pub async fn invoke_modern_context_menu_item(
         move || {
             #[cfg(target_os = "windows")]
             {
+                if needs_shell_helper(&file_paths) {
+                    return windows::invoke_in_helper(&windows::ShellHelperRequest::ModernInvoke {
+                        file_paths,
+                        command_id,
+                        command_name,
+                    });
+                }
                 windows::invoke_modern_context_menu_item_impl(
                     &file_paths,
                     command_id,

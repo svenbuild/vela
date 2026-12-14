@@ -5,6 +5,15 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- The home banner keeps the aspect ratio of its picture when the window size
+  or zoom changes. The gear menu > Customize banner sets the picture side
+  (right, left, full or off), the banner height and width, fill or whole
+  picture, a soft fade edge, the max. picture width and the clock.
+- SOLIDWORKS files show their context menu entries again, with submenus. The
+  SOLIDWORKS shell extension is loaded in a short helper process instead of
+  Vela: if it hangs, only the helper stops, and after 10 s the menu shows
+  Vela's own entries.
+
 ## [1.1.0] - 2026-12-14
 
 - Compare two folders in More > Compare folders. Inspect changed text side by
