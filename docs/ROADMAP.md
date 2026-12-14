@@ -3,6 +3,17 @@
 Status: `todo`, `wip`, `review`, `done`. "Checked" means verified in the running
 app with a screenshot (Linux; Windows where it applies).
 
+## File workflows
+
+| Feature | Status | Checked |
+| --- | --- | --- |
+| Quick View preserves text format, detects external changes and offers a copy | review | Automated tests, running app check pending |
+| Open a local Windows shortcut target in Vela and select the file | review | Automated tests, running app check pending |
+| Compare folders, inspect text side by side and copy selected files in either direction | review | Automated tests, running app check pending |
+| Save project views and restore the previous layout | review | Automated tests, running app check pending |
+| Paste and verify on demand, undo hints in existing conflict dialogs | review | Automated tests, running app check pending |
+| Use the file icon without logging an error for unsupported thumbnails | review | Automated tests, running app check pending |
+
 ## M0 Foundation
 
 | Feature | Status | Checked |
@@ -12,7 +23,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Remove extensions/marketplace, macOS and CEF code | done | yes |
 | Updater points to `svenbuild/vela` | done | tests only, no release yet |
 | Updater offers the AppImage only to AppImage installs; deb, rpm and Nix get a package manager note | done | toast and Settings > App updates (isolated X11, stubbed release) |
-| AppImage updates replace the running file in place after a SHA256SUMS check, then offer Restart now; a read-only folder falls back to Downloads, and Restart now starts the copy there | done | Linux e2e with the CI AppImage and a local fake release (isolated X11, appimage-run): rc.1 replaced itself with rc.2 and restarted into it; read-only folder saved to Downloads. 2026-12-09, CI AppImages 1.0.3 and 1.0.4 with a local fake release (isolated X11, appimage-run via binfmt): writable folder replaced and restarted into 1.0.4; read-only folder saved to Downloads and Restart now started 1.0.4 from there. Windows VM: setup.exe downloaded and Open started the installer. Screens: `docs/design/screens/updater-*.png` |
+| AppImage updates replace the running file in place after a SHA256SUMS check, then offer Restart now; a read-only folder falls back to Downloads, and Restart now starts the copy there | done | Linux e2e with the CI AppImage and a local fake release (isolated X11, appimage-run): rc.1 replaced itself with rc.2 and restarted into it; read-only folder saved to Downloads. 2026-12-09, CI AppImages 1.0.3 and 1.0.4 with a local fake release (isolated X11, appimage-run via binfmt): writable folder replaced and restarted into 1.0.4; read-only folder saved to Downloads and Restart now started 1.0.4 from there. Screens: `docs/design/screens/updater-*.png` |
 | CI: lint, types, unit tests, Rust tests, Linux and Windows builds | done | |
 | Settings choices update when the language changes | done | locale-switch regression test |
 
@@ -70,16 +81,18 @@ app with a screenshot (Linux; Windows where it applies).
 | Group by none, Kind, Date modified, Size, Name (per folder) | done | yes (Linux) |
 | Multi-select (click, Shift, Ctrl, box), box selection on by default | done | Linux (isolated X11) in Details, List, Icons and Tiles: click, Ctrl toggle, Shift range, Ctrl+A, box, Shift+arrows. |
 | Keyboard folder navigation: type to jump (typeahead, #127), Left/Right change folders in Details and List, going up selects the folder you came from, each folder of a tab keeps its selection and scroll | done | Linux (isolated X11) in Details, List and Icons: Right opens, Left and Alt+Up go up with the old folder selected, breadcrumb jumps select the child on the way, Back/Forward restore selection and scroll, Icons keep Left/Right in the row. Typing now jumps instead of filtering (#127 row below). |
+| General > Search can remember and select the last query across tabs and panes until exit, off by default | implemented | Unit tests for closing, switching tabs, panes and scopes, selection, replacement and clearing. Running app check pending. |
 | New search flow (#127): typeahead jumps to the next name containing the typed text, hint in the status line, Space stays Quick View plus Ctrl+Space, Backspace no longer goes back, setting for the typing pause and "Filter the list"; Ctrl+F opens the folder filter as a bar above the list, the nav row keeps only a magnifier button for it; "Include subfolders" searches the folder and all subfolders live (no depth limit, streamed, Stop/Esc, Load more at 10,000), also on shares and in archives, Ctrl+E and F3 open it; a compact "This PC" switch searches the whole system drive the same way (Linux skips `/proc`, `/sys`, `/dev`, `/run`, network, FUSE and automounts), Ctrl+Shift+F opens it; the global search panel, its index and settings page are removed | wip | Filter bar part: Linux (isolated X11) and Windows 11 VM: Ctrl+F opens and focuses, `rep` filters, Down then typing jumps inside the filtered list, `size:` with the column buttons, Esc and a folder change close it. Typeahead part: Linux (isolated X11) and Windows 11 VM: `rep` jumps with the hint, a miss turns red and keeps the selection, Space and Ctrl+Space open Quick View, Backspace stays in the folder, Alt+Left goes back. Subfolder part: Linux (isolated X11) and Windows 11 VM: Ctrl+E then `report` lists 7 results with their folders (20 levels deep, hidden, `.git`, `node_modules`), Load more at 10,000, opening a result and Back, X stops a search over `/` and `C:\`, Esc keeps the results, a second Esc closes the bar. This PC part: Linux (isolated X11) and Windows 11 VM: Ctrl+Shift+F from Home or Dashboard opens the bar with This PC on, a test file on the system drive is found with its full folder, the whole drive finishes and the app stays usable |
 | Context menu in Windows order, flat without More, shell extensions at the bottom (empty space with View, Sort by, Group by, Refresh) | done | Linux (isolated X11), Windows VM |
 | Windows app commands in the context menu: each shown once, commands Vela has hidden, apps with an icon in a strip, menu cached per file type and loaded on selection | in progress | Windows: unit tests, real menu not yet checked |
+| Stop Windows launch retries after cancellation or denied permissions | in progress | Unit tests. Check a declined UAC prompt and a multi-file selection on Windows. |
 | Home page (quick access, recent, favourites, banner) | done | Linux (isolated X11), visual check at 1280x800 and 760x600 |
 | Gallery page, live updates for changes in each source's top folder (subfolders need Refresh) | done | Linux (isolated X11), Windows VM |
 | Quick View, tags | wip | Linux (private headless sway on the GPU, 2026-12-07): Quick View for image, PDF and text with Left/Right, tags add (Enter in the tag search creates the typed tag) and filter on the Dashboard. Video and audio on Linux come from a loopback media server (WebKitGTK rejects `asset://` for media): MP4, WebM, MPG and MP3 load, play and seek with real frames in the details pane, and in Quick View MP4, WebM and MP3 show frames and seek. Untested: an MP4 with an audio track that starts by itself (Quick View, details pane autoplay) stops after the first frame in the test session, which has no sound server (MP4 without audio, WebM and MP3 play on); check on a desktop with sound. |
 | Quick View image zoom (wheel, Ctrl+wheel and pinch toward the pointer, `+` `-` `0`, double click fit / 100 %, drag to pan) and focus back to the main window on close | done | Linux (private Xvfb with openbox, 2026-12-07): 6000x4000 JPEG, PNG and SVG zoom, pan stops at the edges, `0` fits, double click 100 %, `-`, Right switches file and resets the zoom, the % label fades. SVG stays sharp when zoomed. Focus: main build gave focus to an xterm after Quick View closed with Space, this build returns it to Vela. Not tried: touchpad pinch, Wayland focus, Windows, RAW previews. |
 | Lifetime stats on the Dashboard: streak and 26-week activity heatmap in the hero of every tab, Stats tab with totals, file types opened, persona, top folders, forgotten favorites, biggest folders and tags (local only, can be turned off and reset in Settings > Stats) | done | Windows test build, checked by the owner (2026-12-11) |
 | Badges in the Stats tab: 33 badges with 80 tiers in 11 categories, segmented ring per category, tier pips, details on hover, never a notification | done | Windows test build, checked by the owner (2026-12-11) |
-| Wrapped: yearly recap slideshow (up to 9 slides), opens once by itself between December 1 and January 15, card in the Stats tab | done | Windows test build, checked by the owner (2026-12-11) |
+| Wrapped yearly recap, opened manually from Stats only | review | Automated tests, running app check pending |
 | Quick View opens every file: unknown extensions open as text when the first 8 KB are plain text (also in the details pane), other files show their system thumbnail up to 1024 px, else "not supported"; Left/Right go through all files and each one is read only when shown | done | Windows test build, checked by the owner (2026-12-11): `.TUI` as text, CAD and Office pictures, strip thumbnails |
 | Command palette with the main commands and their keys | done | Linux (isolated X11): opens on every page, runs page switch and view mode commands, `command-palette` |
 
@@ -118,6 +131,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Windows shortcuts | done | Linux (isolated X11): Backspace, Alt+D, F4, Ctrl+E, F3, Alt+P. Other Explorer keys were already defaults. |
 | Ctrl+Shift+C copies the paths of the selection (Explorer's Copy as path), else the current folder | in progress | Type check, lint and shortcut tests. Not yet checked in the running app. |
 | LAN sharing | done | Linux: shared a file, a folder (FTP and stream) and two files; curl fetched them; Stop closes both ports, also during a running download. Glyph look in the app and on the served page. Random links, per-share options (upload, HTTPS only, stop after, password) and web mode: covered by tests, check in the running app open. IP link first, IP of the default-route card, mDNS switch (off by default): tests, not yet checked in the running app |
+| LAN share tests run offline | done | HTTP and HTTPS listen on loopback only. Tests simulate mDNS registration and verify link changes without advertising files to other devices. |
 | Several LAN shares at once, readable link names, host name `explorer.local` in Settings, neutral share pages | done | Linux (isolated X11): two shares fetched with curl, unknown name 404, stop one keeps the other, Stop all frees the ports. |
 
 ## M6 Release
@@ -129,6 +143,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Nix flake package | done | flake build and headless launch |
 | Windows installer | done | release workflow |
 | Windows portable zip in every release | done | release workflow |
+| One-click Windows updates with automatic restart for installed and portable copies | implemented | Unit tests and headless Windows helper checks with stand-in executables. Pending a running-app check with real NSIS and portable releases. |
 | README with screenshots | done | screenshots and demo from an isolated X11 session |
 | All 17 languages complete | done | `npm run check-i18n` lists no untranslated keys |
 | Release 1.0 on GitHub | done | version 1.0.0, release workflow |

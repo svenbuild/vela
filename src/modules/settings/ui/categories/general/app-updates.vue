@@ -67,6 +67,12 @@ const hasInstallerDownload = computed(
     ),
 );
 
+const acquireLabel = computed(() => {
+  if (!hasInstallerDownload.value) return t('notifications.viewRelease');
+  if (platformStore.isWindows) return t('notifications.installAndRestart');
+  return `${t('download')} v${updateInfo.value?.latestVersion}`;
+});
+
 async function handleUpdateAcquireAction() {
   const info = updateInfo.value;
 
@@ -146,7 +152,7 @@ async function handleUpdateAcquireAction() {
         <Button
           variant="secondary"
           size="xs"
-          :disabled="isChecking"
+          :disabled="isChecking || isDownloading"
           @click="handleCheckForUpdates"
         >
           <LoaderCircleIcon
@@ -178,12 +184,15 @@ async function handleUpdateAcquireAction() {
           size="xs"
           @click="handleUpdateAcquireAction"
         >
-          <ExternalLinkIcon :size="16" />
-          {{
-            hasInstallerDownload
-              ? `${t('download')} v${updateInfo.latestVersion}`
-              : t('notifications.viewRelease')
-          }}
+          <ArrowUpCircleIcon
+            v-if="platformStore.isWindows && hasInstallerDownload"
+            :size="16"
+          />
+          <ExternalLinkIcon
+            v-else
+            :size="16"
+          />
+          {{ acquireLabel }}
         </Button>
 
         <Button

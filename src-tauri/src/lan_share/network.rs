@@ -2,13 +2,17 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, TcpListener, UdpSocket};
 
 use super::types::{HTTPS_DEFAULT_PORT, HTTP_DEFAULT_PORT, PORT_RANGE_END, PORT_RANGE_START};
 
 /// The LAN address for the links: the one of the network card with the default route, so a
 /// VirtualBox, VPN or other virtual adapter is not picked. Falls back to the best private address.
 pub(super) fn get_local_ipv4() -> Result<Ipv4Addr, String> {
+    if cfg!(test) {
+        return Ok(Ipv4Addr::LOCALHOST);
+    }
+
     if let Some(ip) = default_route_ipv4().filter(is_private_lan_ip) {
         return Ok(ip);
     }
@@ -73,15 +77,25 @@ pub(super) fn bind_available_port(
     preferred: u16,
     exclude: &[u16],
 ) -> Result<(TcpListener, u16), String> {
-    let bind = |port: u16| {
-        TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port)))
-            .and_then(|listener| listener.set_nonblocking(true).map(|()| listener))
-            .ok()
+    // Tests must never expose the fixture files to the LAN or request firewall access.
+    let address = if cfg!(test) {
+        Ipv4Addr::LOCALHOST
+    } else {
+        Ipv4Addr::UNSPECIFIED
     };
+    let bind = |port: u16| {
+        let listener = TcpListener::bind((address, port)).ok()?;
+        listener.set_nonblocking(true).ok()?;
+        let bound_port = listener.local_addr().ok()?.port();
+        Some((listener, bound_port))
+    };
+    if cfg!(test) {
+        return bind(0).ok_or_else(|| "Cannot bind a loopback port".into());
+    }
     std::iter::once(preferred)
         .chain(PORT_RANGE_START..=PORT_RANGE_END)
         .filter(|port| !exclude.contains(port))
-        .find_map(|port| bind(port).map(|listener| (listener, port)))
+        .find_map(bind)
         .ok_or_else(|| "No available port found".into())
 }
 
@@ -98,5 +112,25 @@ pub(super) fn format_https_url(host: &str, port: u16) -> String {
         format!("https://{host}")
     } else {
         format!("https://{host}:{port}")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::SocketAddr;
+
+    #[test]
+    fn test_links_and_both_listeners_stay_on_loopback() {
+        assert_eq!(get_local_ipv4().unwrap(), Ipv4Addr::LOCALHOST);
+        let (http, port) = bind_available_port(HTTP_DEFAULT_PORT, &[]).unwrap();
+        let (https, secure_port) = bind_available_port(HTTPS_DEFAULT_PORT, &[port]).unwrap();
+        assert_ne!(port, secure_port);
+        for (listener, port) in [(http, port), (https, secure_port)] {
+            assert_eq!(
+                listener.local_addr().unwrap(),
+                SocketAddr::from((Ipv4Addr::LOCALHOST, port))
+            );
+        }
     }
 }

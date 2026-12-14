@@ -276,6 +276,8 @@ async fn ftp_upload_handler(
     Query(query): Query<UploadQuery>,
     mut multipart: Multipart,
 ) -> Response {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     let Some(upload_stop) = upload_stop(&state) else {
         return (StatusCode::FORBIDDEN, "Upload not allowed").into_response();
     };

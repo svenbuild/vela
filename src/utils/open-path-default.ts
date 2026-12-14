@@ -10,16 +10,19 @@ export interface OpenPathDefaultResult {
   error?: string | null;
 }
 
-export async function openPathsDefault(filePaths: string[]): Promise<void> {
+/** Returns false when the user cancelled the Windows shell action. */
+export async function openPathsDefault(filePaths: string[]): Promise<boolean> {
   const result = await invoke<OpenPathDefaultResult>('open_with_default', {
     filePaths: await preparePathsForOpening(filePaths),
   });
 
-  if (!result.success) {
+  if (!result.success && result.error !== null) {
     throw new Error(result.error ?? 'Failed to open path');
   }
+
+  return result.success;
 }
 
-export async function openPathDefault(filePath: string): Promise<void> {
-  await openPathsDefault([filePath]);
+export function openPathDefault(filePath: string) {
+  return openPathsDefault([filePath]);
 }

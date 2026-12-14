@@ -10,6 +10,7 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
+import { platform } from '@tauri-apps/plugin-os';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import {
@@ -36,11 +37,6 @@ import {
   QUICK_VIEW_LOAD_FILE_EVENT,
   type QuickViewFileType,
 } from '@/stores/runtime/quick-view';
-import {
-  decodeTextFileBytesWithEncoding,
-  encodeTextFileBytes,
-  type TextFileSourceEncoding,
-} from '@/utils/decode-text-file-bytes';
 import { rewriteMarkdownAssetUrls } from '@/utils/readme-relative-urls';
 import { buildHtmlFilePreview, isHtmlFilePath } from '@/utils/html-file-preview';
 import { renderMarkdownToSafeHtml } from '@/utils/safe-html';
@@ -59,11 +55,28 @@ import { useHorizontalFixedVirtualList } from '@/composables/use-horizontal-fixe
 import { useRawImageView } from '@/modules/quick-view/composables/use-raw-image-view';
 import { useImageZoom } from '@/modules/quick-view/composables/use-image-zoom';
 import { useQuickViewNavigation } from '@/modules/quick-view/composables/use-quick-view-navigation';
+import { useQuickViewText } from '@/modules/quick-view/composables/use-quick-view-text';
 import { useMediaPreviewSrc } from '@/composables/use-media-preview-src';
 
 const { t } = useI18n();
 
-const QUICK_VIEW_TEXT_PREVIEW_MAX_BYTES = 4 * 1024 * 1024;
+const {
+  editorValue: textEditorValue,
+  savedBaseline: textSavedBaseline,
+  wasTruncated: textWasTruncated,
+  saveRoundTripSafe: textSaveRoundTripSafe,
+  previewError: textPreviewError,
+  previewLoading: textPreviewLoading,
+  saveInProgress: textSaveInProgress,
+  pendingEdits: pendingTextEdits,
+  reset: resetText,
+  stashIfDirty: stashCurrentTextIfDirty,
+  load: loadText,
+  save: saveText,
+  saveConflict: textSaveConflict,
+  saveAsCopy: saveTextAsCopy,
+  reloadFromDisk: reloadTextFromDisk,
+} = useQuickViewText();
 
 const {
   currentFilePath,
@@ -120,15 +133,6 @@ watch([stripScrollAreaRef, () => resolvedSiblingPaths.value.length], () => {
 
 const pdfIframeRef = ref<HTMLIFrameElement | null>(null);
 const textEditorRef = ref<HTMLTextAreaElement | null>(null);
-const textEditorValue = ref('');
-const textSavedBaseline = ref('');
-const textSourceEncoding = ref<TextFileSourceEncoding>('utf8');
-const textSaveRoundTripSafe = ref(true);
-const textWasTruncated = ref(false);
-const textPreviewError = ref<string | null>(null);
-const textPreviewLoading = ref(false);
-const textSaveInProgress = ref(false);
-let textPreviewRequestId = 0;
 let markdownPreviewRequestId = 0;
 let unlistenLoadFile: UnlistenFn | null = null;
 let unlistenCloseRequested: UnlistenFn | null = null;
@@ -205,25 +209,10 @@ watch(
   { immediate: true },
 );
 
-interface PendingTextState {
-  text: string;
-  baseline: string;
-  encoding: TextFileSourceEncoding;
-  truncated: boolean;
-  saveRoundTripSafe: boolean;
-}
-
-interface ReadTextPreviewResult {
-  bytes: number[];
-  truncated: boolean;
-}
-
 interface MarkdownSplitViewports {
   source: HTMLElement;
   preview: HTMLElement;
 }
-
-const pendingTextEdits = ref<Record<string, PendingTextState>>({});
 
 const markdownSplitSourcePane = ref<HTMLElement | null>(null);
 const markdownSplitPreviewPane = ref<HTMLElement | null>(null);
@@ -315,6 +304,16 @@ const textIsDirty = computed(() => {
 
   return textEditorValue.value !== textSavedBaseline.value;
 });
+
+if (platform() === 'windows') {
+  watch(
+    () => textIsDirty.value || textSaveInProgress.value || Object.keys(pendingTextEdits.value).length > 0,
+    (pending) => {
+      void invoke('set_quick_view_edits', { pending });
+    },
+    { immediate: true },
+  );
+}
 
 const textIsReadOnlyByType = computed(() => Boolean(currentFilePath.value && isTextByContentOnly(currentFilePath.value)));
 
@@ -832,115 +831,17 @@ async function setQuickViewWindowTitle(path: string) {
   await quickWindow.setTitle(`Vela | Quick View - ${getFileName(path)}`);
 }
 
-function stashCurrentTextIfDirty() {
-  const path = currentFilePath.value;
-
-  if (!path || determineFileType(path) !== 'text') {
-    return;
-  }
-
-  if (textPreviewLoading.value || textPreviewError.value) {
-    return;
-  }
-
-  if (textEditorValue.value === textSavedBaseline.value) {
-    return;
-  }
-
-  pendingTextEdits.value = {
-    ...pendingTextEdits.value,
-    [path]: {
-      text: textEditorValue.value,
-      baseline: textSavedBaseline.value,
-      encoding: textSourceEncoding.value,
-      truncated: textWasTruncated.value,
-      saveRoundTripSafe: textSaveRoundTripSafe.value,
-    },
-  };
-}
-
-function removePendingEditForPath(path: string) {
-  if (!pendingTextEdits.value[path]) {
-    return;
-  }
-
-  const next = { ...pendingTextEdits.value };
-  delete next[path];
-  pendingTextEdits.value = next;
-}
-
 async function loadTextPreview(path: string) {
   if (isHttpOrHttpsUrl(path)) {
-    textPreviewLoading.value = false;
+    resetText();
     textPreviewError.value = t('quickView.unsupportedFileType');
     return;
   }
 
-  const pending = pendingTextEdits.value[path];
-
-  if (pending) {
-    ++textPreviewRequestId;
-    textPreviewLoading.value = true;
-    textPreviewError.value = null;
-    removePendingEditForPath(path);
-    textWasTruncated.value = pending.truncated;
-    textSaveRoundTripSafe.value = pending.saveRoundTripSafe ?? true;
-    textSourceEncoding.value = pending.encoding;
-    textEditorValue.value = pending.text;
-    textSavedBaseline.value = pending.baseline;
-    textPreviewLoading.value = false;
+  if (await loadText(path)) {
     await nextTick();
     syncTextEditorScrollHeight();
-    return;
   }
-
-  const requestId = ++textPreviewRequestId;
-  textPreviewLoading.value = true;
-  textPreviewError.value = null;
-  textEditorValue.value = '';
-  textSavedBaseline.value = '';
-  textWasTruncated.value = false;
-  textSaveRoundTripSafe.value = true;
-
-  try {
-    const preview = await invoke<ReadTextPreviewResult>('read_text_preview', {
-      path,
-      maxBytes: QUICK_VIEW_TEXT_PREVIEW_MAX_BYTES,
-    });
-
-    if (requestId !== textPreviewRequestId) {
-      return;
-    }
-
-    const bytes = new Uint8Array(preview.bytes);
-    textWasTruncated.value = preview.truncated;
-
-    const { text, encoding, saveRoundTripSafe } = decodeTextFileBytesWithEncoding(bytes, preview.truncated);
-    textSaveRoundTripSafe.value = saveRoundTripSafe;
-    textSourceEncoding.value = encoding;
-    textEditorValue.value = text;
-    textSavedBaseline.value = text;
-  }
-  catch (caught) {
-    if (requestId !== textPreviewRequestId) {
-      return;
-    }
-
-    const message = caught instanceof Error ? caught.message : String(caught);
-    textPreviewError.value = message;
-  }
-  finally {
-    if (requestId === textPreviewRequestId) {
-      textPreviewLoading.value = false;
-    }
-  }
-
-  if (requestId !== textPreviewRequestId) {
-    return;
-  }
-
-  await nextTick();
-  syncTextEditorScrollHeight();
 }
 
 async function revertTextChanges() {
@@ -948,9 +849,36 @@ async function revertTextChanges() {
     return;
   }
 
-  textEditorValue.value = textSavedBaseline.value;
+  if (textSaveConflict.value) {
+    await reloadTextFromDisk();
+  }
+  else {
+    textEditorValue.value = textSavedBaseline.value;
+  }
+
   await nextTick();
   syncTextEditorScrollHeight();
+}
+
+async function saveConflictCopy() {
+  if (!canSaveText.value || !textSaveConflict.value) return;
+
+  const path = currentFilePath.value;
+  const text = textEditorValue.value;
+
+  try {
+    const copy = await saveTextAsCopy();
+    toast.success(t('fileWorkflows.copySaved', { name: getFileName(copy) }));
+
+    if (path === currentFilePath.value && text === textEditorValue.value && textSaveConflict.value) {
+      await reloadTextFromDisk();
+      await nextTick();
+      syncTextEditorScrollHeight();
+    }
+  }
+  catch {
+    toast.error(t('quickView.textSaveFailed'));
+  }
 }
 
 async function saveTextFile() {
@@ -960,23 +888,13 @@ async function saveTextFile() {
     return;
   }
 
-  textSaveInProgress.value = true;
-
   try {
-    const bytes = encodeTextFileBytes(textEditorValue.value, textSourceEncoding.value);
-    await invoke('write_file_binary', {
-      path,
-      data: Array.from(bytes),
-    });
-    textSavedBaseline.value = textEditorValue.value;
-    removePendingEditForPath(path);
-    toast.success(t('quickView.textSaved'), { duration: 2500 });
+    if (await saveText() === 'saved') {
+      toast.success(t('quickView.textSaved'), { duration: 2500 });
+    }
   }
   catch {
-    toast.error(t('quickView.textSaveFailed'));
-  }
-  finally {
-    textSaveInProgress.value = false;
+    if (!textSaveConflict.value) toast.error(t('quickView.textSaveFailed'));
   }
 }
 
@@ -1134,14 +1052,7 @@ watch(currentFilePath, () => {
 // Also on a type change: a file with an unknown extension turns to text once its content is checked.
 watch([currentFilePath, fileType], ([path, type]) => {
   if (!path || type !== 'text') {
-    ++textPreviewRequestId;
-    textEditorValue.value = '';
-    textSavedBaseline.value = '';
-    textSourceEncoding.value = 'utf8';
-    textSaveRoundTripSafe.value = true;
-    textWasTruncated.value = false;
-    textPreviewError.value = null;
-    textPreviewLoading.value = false;
+    resetText();
     return;
   }
 
@@ -1325,6 +1236,28 @@ onUnmounted(() => {
             >
               {{ t('quickView.readOnlyEncoding') }}
             </span>
+          </div>
+          <div
+            v-if="textSaveConflict && textIsDirty"
+            class="quick-view__text-toolbar quick-view__save-conflict"
+            role="status"
+          >
+            <span>{{ t('failed' in textSaveConflict ? 'quickView.textSaveFailed' : 'fileWorkflows.externalChange') }}</span>
+            <Button
+              size="xs"
+              :disabled="!canSaveText"
+              @click="void saveConflictCopy()"
+            >
+              {{ t('fileWorkflows.saveCopy') }}
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              :disabled="textSaveInProgress"
+              @click="textSaveConflict = null"
+            >
+              {{ t('fileWorkflows.keepEditing') }}
+            </Button>
           </div>
           <div
             v-if="textPreviewLoading"
@@ -1680,6 +1613,12 @@ onUnmounted(() => {
   padding: 8px 10px;
   border-bottom: 1px solid hsl(var(--border, 0 0% 90%));
   gap: 12px;
+}
+
+.quick-view__save-conflict {
+  flex-wrap: wrap;
+  background: hsl(var(--muted));
+  font-size: 13px;
 }
 
 .quick-view__text-toolbar-hint {

@@ -417,7 +417,7 @@ fn shortcut_metadata(
             return Some((None, None));
         }
 
-        let resolved_path = resolve_windows_shortcut_target(path)?;
+        let resolved_path = resolve_windows_shortcut_target(path, false)?;
         let link_status = link_status_for_target(Path::new(&resolved_path));
 
         return Some((Some(normalize_path(&resolved_path)), Some(link_status)));
@@ -715,14 +715,16 @@ fn read_link_metadata(path: &Path, options: ReadEntryOptions) -> Option<DirEntry
 }
 
 #[cfg(windows)]
-fn resolve_windows_shortcut_target(path: &Path) -> Option<String> {
+fn resolve_windows_shortcut_target(path: &Path, plain_file_link_only: bool) -> Option<String> {
     use std::os::windows::ffi::OsStrExt;
     use windows::core::{Interface, PCWSTR};
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, CLSCTX_INPROC_SERVER,
         COINIT_APARTMENTTHREADED,
     };
-    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink, SLGP_RAWPATH};
+    use windows::Win32::UI::Shell::{
+        IShellLinkDataList, IShellLinkW, ShellLink, SLDF_HAS_ARGS, SLDF_HAS_DARWINID, SLGP_RAWPATH,
+    };
 
     unsafe {
         let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
@@ -744,6 +746,18 @@ fn resolve_windows_shortcut_target(path: &Path) -> Option<String> {
                     windows::Win32::System::Com::STGM(0),
                 )
                 .ok()?;
+
+            if plain_file_link_only {
+                let flags = shell_link
+                    .cast::<IShellLinkDataList>()
+                    .ok()?
+                    .GetFlags()
+                    .ok()?;
+                // Windows handles advertised installer shortcuts and launchers with arguments.
+                if flags & (SLDF_HAS_DARWINID.0 | SLDF_HAS_ARGS.0) as u32 != 0 {
+                    return None;
+                }
+            }
 
             let mut target_path_buffer = vec![0u16; 32_768];
             shell_link
@@ -776,6 +790,56 @@ fn resolve_windows_shortcut_target(path: &Path) -> Option<String> {
 }
 
 #[cfg(windows)]
+fn is_plain_local_file(path: &str) -> bool {
+    use std::path::{Component, Prefix};
+
+    let file = Path::new(path);
+    let Some(Component::Prefix(prefix)) = file.components().next() else {
+        return false;
+    };
+    if !file.is_absolute()
+        || !matches!(prefix.kind(), Prefix::Disk(_))
+        || super::path_volume::path_is_on_network_volume(path)
+    {
+        return false;
+    }
+
+    // A junction in a local path can lead to a network share. Check parents before children.
+    for part in file.ancestors().collect::<Vec<_>>().into_iter().rev() {
+        let Ok(metadata) = fs::symlink_metadata(part) else {
+            return false;
+        };
+        if is_windows_reparse_point(&metadata) || should_skip_path(part) {
+            return false;
+        }
+        if part == file {
+            return metadata.is_file();
+        }
+    }
+    false
+}
+
+#[cfg(windows)]
+pub fn resolve_windows_local_file_shortcut(path: String) -> Option<String> {
+    let shortcut = Path::new(&path);
+    if path_extension_lowercase(shortcut).as_deref() != Some("lnk") || !is_plain_local_file(&path) {
+        return None;
+    }
+    let target = resolve_windows_shortcut_target(shortcut, true)?;
+    if !is_plain_local_file(&target) {
+        return None;
+    }
+    // Select the name shown in the folder even when the link stores an 8.3 alias.
+    let full_path = dunce::canonicalize(target).ok()?;
+    Some(normalize_path(full_path.to_str()?))
+}
+
+#[cfg(not(windows))]
+pub fn resolve_windows_local_file_shortcut(_path: String) -> Option<String> {
+    None
+}
+
+#[cfg(windows)]
 pub fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>, String> {
     let shortcut_path = Path::new(&path);
 
@@ -787,7 +851,7 @@ pub fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>
         return Ok(None);
     }
 
-    let Some(resolved_path) = resolve_windows_shortcut_target(shortcut_path) else {
+    let Some(resolved_path) = resolve_windows_shortcut_target(shortcut_path, false) else {
         return Ok(None);
     };
 

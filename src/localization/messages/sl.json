@@ -601,7 +601,9 @@
         "title": "Stran ob zagonu",
         "description": "Izberite, katera stran naj se prikaže ob zagonu aplikacije.",
         "last": "Zadnja stran"
-      }
+      },
+      "rememberLastSearch": "Zapomni si zadnje iskanje",
+      "rememberLastSearchDescription": "Do izhoda iz programa Vela je zadnje iskanje skupno vsem zavihkom in podoknom. Ko odprete iskalno vrstico, je besedilo izbrano. S tipkanjem ga zamenjate."
     },
     "actions": {
       "appDirectories": "Mape aplikacije",
@@ -1185,8 +1187,6 @@
     "downloadInstallerFailed": "Namestitvenega programa ni bilo mogoče prenesti",
     "updateAvailable": "Posodobitev je na voljo",
     "updateDownloaded": "Posodobitev je bila prenesena",
-    "installerSavedAs": "Shranjeno kot: {name}",
-    "portableUpdateSavedNextToApp": "Shranjeno v mapo aplikacije. Zaprite aplikacijo in jo zamenjajte z novo različico. Vaša mapa s podatki ostane.",
     "printViewFileIsNotSupported": "Tiskanje: datoteka ni podprta",
     "createdNLinks": "Ustvarjenih 0 povezav | Ustvarjena 1 povezava | Ustvarjene {n} povezave | Ustvarjenih {n} povezav",
     "createdNOfNLinks": "Ustvarjenih {created} od {total} povezav",
@@ -1204,7 +1204,11 @@
     "updateInstalled": "Posodobitev nameščena",
     "restartToFinishUpdate": "Znova zaženite Vela za uporabo nove različice.",
     "restartNow": "Znova zaženi zdaj",
-    "appImageFolderNotWritable": "Mapa zagnanega AppImage ni zapisljiva, zato je bila posodobitev shranjena v Prenose kot {name}. Ponovni zagon jo zažene od tam. Če jo želite obdržati, zamenjajte stari AppImage s to datoteko."
+    "appImageFolderNotWritable": "Mapa zagnanega AppImage ni zapisljiva, zato je bila posodobitev shranjena v Prenose kot {name}. Ponovni zagon jo zažene od tam. Če jo želite obdržati, zamenjajte stari AppImage s to datoteko.",
+    "installAndRestart": "Namesti in znova zaženi",
+    "automaticRestart": "Vela se bo po posodobitvi samodejno znova zagnala.",
+    "updateWaiting": "Vela se bo znova zagnala po koncu opravil z datotekami.",
+    "updateFailed": "Posodobitev programa Vela ni uspela"
   },
   "contextMenus": {
     "dirItem": {
@@ -1917,5 +1921,111 @@
   },
   "driveTooltip": {
     "usage": "{used} zasedeno od {total}, {free} prosto ({percent} %)"
+  },
+  "projectViews": {
+    "title": "Projekti",
+    "description": "Skupaj shranite trenutne mape, zavihke in razporeditev podoken.",
+    "empty": "Ni shranjenih projektov.",
+    "saveCurrent": "Shrani trenutni pogled",
+    "restore": "Obnovi prejšnji pogled",
+    "name": "Ime projekta",
+    "save": "Shrani",
+    "cancel": "Prekliči",
+    "open": "Odpri »{name}«",
+    "rename": "Preimenuj »{name}«",
+    "update": "Zamenjaj shranjeni pogled projekta »{name}«",
+    "remove": "Odstrani »{name}«",
+    "confirmUpdate": "Želite shranjene zavihke in razporeditev podoken projekta »{name}« zamenjati s trenutnim pogledom?",
+    "confirmRemove": "Želite »{name}« odstraniti s seznama shranjenih projektov?",
+    "replaceAction": "Zamenjaj shranjeni pogled",
+    "removeAction": "Odstrani projekt",
+    "duplicate": "Projekt s tem imenom že obstaja.",
+    "missing": "Ena mapa je bila preskočena, ker ni bila dostopna. | Število preskočenih nedostopnih map: {count}.",
+    "viewUnavailable": "Tega pogleda ni bilo mogoče odpreti. Trenutni pogled je še vedno odprt.",
+    "loadFailed": "Shranjenih projektov ni bilo mogoče naložiti.",
+    "failed": "Postopka za ta projekt ni bilo mogoče dokončati.",
+    "retry": "Poskusi znova",
+    "working": "Obdelava…"
+  },
+  "fileWorkflows": {
+    "compare": "Primerjaj mapi",
+    "pasteVerified": "Prilepi in preveri",
+    "copyAndVerify": "Kopiraj in preveri",
+    "verifying": "Preverjanje »{name}«",
+    "verified": "Število preverjenih elementov: {count}",
+    "mergeUndo": "Združevanja ni mogoče razveljaviti.",
+    "replaceUndo": "Zamenjave datotek ni mogoče razveljaviti.",
+    "externalChange": "Izvirna datoteka je bila spremenjena ali odstranjena. Vaše spremembe so še vedno na voljo.",
+    "saveCopy": "Shrani kot kopijo",
+    "keepEditing": "Nadaljuj urejanje",
+    "copySaved": "Kopija je shranjena pod imenom »{name}«"
+  },
+  "textComparison": {
+    "title": "Primerjava besedila",
+    "leftFile": "Leva datoteka: {path}",
+    "rightFile": "Desna datoteka: {path}",
+    "loading": "Primerjanje besedila…",
+    "unavailable": "Predogled ni na voljo za dvojiške datoteke ali obsežne primerjave.",
+    "error": "Datotek ni bilo mogoče prebrati.",
+    "identical": "V besedilu ni razlik",
+    "position": "Sprememba {current} od {total}",
+    "previous": "Prejšnja sprememba",
+    "next": "Naslednja sprememba",
+    "added": "Dodana vrstica {line}",
+    "removed": "Odstranjena vrstica {line}"
+  },
+  "folderCompare": {
+    "title": "Primerjaj mapi",
+    "description": "Kopiranje se začne šele, ko izberete smer.",
+    "leftFolder": "Leva mapa",
+    "rightFolder": "Desna mapa",
+    "chooseFolder": "Izberi mapo",
+    "swap": "Zamenjaj strani",
+    "subfolders": "Podmape",
+    "byContent": "Primerjaj vsebino",
+    "compare": "Primerjaj",
+    "progress": "Število primerjanih elementov: {n}… | Število primerjanih elementov: {n}…",
+    "summary": "Število elementov: {total} · Število razlik: {differences}",
+    "sameFolder": "Na obeh straneh je izbrana ista mapa.",
+    "start": "Izberite dve mapi in zaženite primerjavo.",
+    "noDifferences": "Ni razlik.",
+    "noMatches": "Noben element ne ustreza filtru.",
+    "filters": {
+      "differences": "Razlike",
+      "all": "Vse",
+      "leftOnly": "Samo levo",
+      "rightOnly": "Samo desno",
+      "changed": "Spremenjeno",
+      "problems": "Težave"
+    },
+    "columns": {
+      "leftSize": "Velikost levo",
+      "leftModified": "Spremenjeno levo",
+      "status": "Stanje",
+      "rightModified": "Spremenjeno desno",
+      "rightSize": "Velikost desno"
+    },
+    "status": {
+      "leftOnly": "Samo levo",
+      "rightOnly": "Samo desno",
+      "leftNewer": "Novejše levo",
+      "rightNewer": "Novejše desno",
+      "different": "Različno",
+      "equal": "Enako",
+      "conflict": "Neujemanje vrst",
+      "error": "Napaka"
+    },
+    "folder": "Mapa",
+    "link": "Povezava",
+    "wholeFolder": "Prazna mapa",
+    "includeSubfolders": "Za primerjavo in kopiranje te mape vključite podmape.",
+    "selectDifferences": "Izberi vse vidne razlike",
+    "textHint": "Za primerjavo besedila izberite datoteko, ki je na obeh straneh.",
+    "selectedCount": "Izbrano: {n} | Izbrano: {n}",
+    "selectedFolders": "Prazne mape: {n} | Prazne mape: {n}",
+    "copyToLeft": "Kopiraj na levo ({n})",
+    "copyToRight": "Kopiraj na desno ({n})",
+    "copied": "Število kopiranih elementov: {n}. | Število kopiranih elementov: {n}.",
+    "copyCancelled": "Kopiranje preklicano. Število kopiranih elementov: {n}. | Kopiranje preklicano. Število kopiranih elementov: {n}."
   }
 }

@@ -135,6 +135,7 @@ export type ShortcutId
     | 'copy'
     | 'cut'
     | 'paste'
+    | 'pasteVerified'
     | 'selectAll'
     | 'delete'
     | 'deletePermanently'
@@ -514,6 +515,7 @@ export type UserSettingsNavigator = {
   officePreviews: boolean;
   grouping: NavigatorGrouping;
   folderOrder: NavigatorFolderOrder;
+  rememberLastSearch: boolean;
   typeaheadMode: NavigatorTypeaheadMode;
   typeaheadResetDelayMs: number;
 };

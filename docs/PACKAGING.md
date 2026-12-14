@@ -35,7 +35,9 @@ for the FileManager1 service template.
    Add the dated release entry to the [AppStream metadata](../packaging/linux/io.github.svenbuild.Vela.metainfo.xml).
 2. After the version bump lands on `main`, push the matching tag, such as `v1.0.0`.
    The [Release workflow](../.github/workflows/release.yml) creates a draft
-   with the AppImage, deb, rpm, Windows installer and `SHA256SUMS`.
+   with the AppImage, deb, rpm, Windows installer, portable ZIP and `SHA256SUMS`.
+   The portable ZIP must contain `vela.exe` at its root. Both Windows builds
+   embed the update helper. No separate helper download is required.
 3. Keep the release in draft until the workflow succeeds. The upload job
    attaches files to that draft's release ID and verifies all bundles before
    attaching `SHA256SUMS`, then checks that the tag still points to the build

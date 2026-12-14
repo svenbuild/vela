@@ -13,7 +13,11 @@ import { clearShellMenuCache } from '../utils/shell-menu';
 import type { DirEntry } from '@/types/dir-entry';
 
 const invoke = vi.hoisted(() => vi.fn());
+const reveal = vi.hoisted(() => vi.fn());
+const router = vi.hoisted(() => ({}));
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
+vi.mock('vue-router', () => ({ useRouter: () => router }));
+vi.mock('@/utils/open-navigator-directory', () => ({ openNavigatorContainingDirectory: reveal }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 
 const entry = {
@@ -32,9 +36,9 @@ function deferred<T>() {
   };
 }
 
-function renderSection() {
+function renderSection(selectedEntries = [entry]) {
   return mount(FileBrowserShellExtensions, {
-    props: { selectedEntries: [entry] },
+    props: { selectedEntries },
     global: {
       stubs: {
         ContextMenuLabel: { template: '<label><slot /></label>' },
@@ -53,6 +57,7 @@ describe('shell extensions section', () => {
   beforeEach(() => {
     clearShellMenuCache();
     invoke.mockReset();
+    reveal.mockReset();
   });
 
   it('shows a loader at once, then the extensions with submenus kept in the room below', async () => {
@@ -173,6 +178,56 @@ describe('shell extensions section', () => {
     await flushPromises();
     expect(otherPhoto.find('.loader').exists()).toBe(false);
     expect(otherPhoto.text()).toContain('Scan with Defender');
+  });
+
+  async function selectOpenContaining(result: string | null | Error) {
+    const shortcut = {
+      path: 'C:/desktop/document.LNK',
+      ext: 'lnk',
+    } as DirEntry;
+    const item = {
+      id: 4,
+      name: 'Dateipfad öffnen',
+      verb: 'OpenContaining',
+    };
+    invoke.mockImplementation(async (command: string) => {
+      if (command === 'resolve_windows_local_file_shortcut') {
+        if (result instanceof Error) throw result;
+        return result;
+      }
+
+      return {
+        success: true,
+        items: command === 'get_shell_context_menu' ? [item] : [],
+      };
+    });
+
+    const section = renderSection([shortcut]);
+    await flushPromises();
+    invoke.mockClear();
+    await section.get('button').trigger('select');
+    await flushPromises();
+
+    expect(invoke.mock.calls[0]).toEqual(['resolve_windows_local_file_shortcut', { path: shortcut.path }]);
+  }
+
+  it('reveals the local shortcut target in Vela once', async () => {
+    const target = 'C:/docs/Ziel ä.txt';
+    await selectOpenContaining(target);
+    expect(reveal).toHaveBeenCalledExactlyOnceWith(router, target);
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([null, new Error('COM unavailable')])('delegates to Windows once when resolution returns %s', async (result) => {
+    await selectOpenContaining(result);
+    expect(reveal).not.toHaveBeenCalled();
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(invoke).toHaveBeenLastCalledWith('invoke_shell_context_menu_item', {
+      filePath: 'C:/desktop/document.LNK',
+      commandId: 4,
+      commandVerb: 'OpenContaining',
+      commandName: 'Dateipfad öffnen',
+    });
   });
 
   it('leaves no trace when nothing loads', async () => {

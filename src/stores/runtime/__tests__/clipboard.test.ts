@@ -495,6 +495,29 @@ describe('clipboard store', () => {
     });
   });
 
+  it('only verifies file copies and rechecks the clipboard after the menu opens', async () => {
+    const entry = createEntry();
+    const store = useClipboardStore();
+    store.setClipboard('move', [entry], { syncToSystemClipboard: false });
+    expect(store.canPasteVerified('C:/Target')).toBe(false);
+    store.setClipboard('copy', [entry], { syncToSystemClipboard: false });
+    expect(store.canPasteVerified('C:/Target')).toBe(true);
+
+    let operation = 'move';
+    invokeMock.mockImplementation(async command => command === 'read_system_clipboard_files'
+      ? {
+          paths: [entry.path],
+          operation,
+          token: 'files',
+        }
+      : null);
+    await store.pasteItems('C:/Target', transferMock, true);
+    expect(transferMock).not.toHaveBeenCalled();
+    operation = 'copy';
+    await store.pasteItems('C:/Target', transferMock, true);
+    expect(transferMock).toHaveBeenCalledWith([entry.path], 'C:/Target', 'copy', true);
+  });
+
   it('consumes an external cut once and clears the matching local cut', async () => {
     const entry = createEntry();
     let cutPaths = [entry.path];

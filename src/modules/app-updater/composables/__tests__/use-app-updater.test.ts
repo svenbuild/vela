@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { ref } from 'vue';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
@@ -33,6 +34,7 @@ const {
     platformStoreState: {
       appUpdatesManagedExternally: false,
       isPortable: false,
+      isWindows: false,
       isLinux: false,
     },
     toastCustomMock: vi.fn(),
@@ -47,6 +49,14 @@ const {
 });
 
 userSettingsStoreState.set = userSettingsSetMock;
+
+const busy = ref(false);
+const saveBeforeExit = vi.fn();
+
+vi.mock('@/utils/main-window-close', () => ({
+  hasActiveFileOperation: () => busy.value,
+  saveBeforeExit: () => saveBeforeExit(),
+}));
 
 vi.mock('@tauri-apps/api/app', () => ({
   getVersion: getVersionMock,
@@ -103,6 +113,9 @@ describe('useAppUpdater external update management', () => {
     userSettingsStoreState.userSettings.appUpdates.lastCheckTimestamp = 0;
     platformStoreState.appUpdatesManagedExternally = false;
     platformStoreState.isPortable = false;
+    platformStoreState.isWindows = false;
+    busy.value = false;
+    saveBeforeExit.mockReset();
     platformStoreState.isLinux = false;
   });
 
@@ -251,24 +264,109 @@ describe('useAppUpdater external update management', () => {
     expect(notice.actionText).toBe('notifications.restartNow');
   });
 
-  it('offers the Windows installer download again when the same version is found again', async () => {
-    invokeMock.mockResolvedValue({
-      path: 'C:\\Users\\user\\Downloads\\Vela-2.1.0-windows-setup.exe',
-      replacedRunningApp: false,
-    });
-    const setupUpdate = {
-      ...appImageUpdate,
-      installerDownloadUrl: 'https://example.com/Vela-2.1.0-windows-setup.exe',
-      installerFileName: 'Vela-2.1.0-windows-setup.exe',
+  const windowsUpdate = {
+    ...appImageUpdate,
+    installerDownloadUrl: 'https://example.com/Vela-2.1.0-windows-setup.exe',
+    installerFileName: 'Vela-2.1.0-windows-setup.exe',
+  };
+
+  it.each([false, true])('installs and restarts in one click (portable %s)', async (portable) => {
+    platformStoreState.isWindows = true;
+    platformStoreState.isPortable = portable;
+    const name = portable ? 'Vela-2.1.0-windows-portable.zip' : windowsUpdate.installerFileName;
+    const info = {
+      ...windowsUpdate,
+      installerFileName: name,
+      installerDownloadUrl: `https://example.com/${name}`,
     };
+    invokeMock.mockResolvedValueOnce({}).mockResolvedValueOnce('started');
 
     const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
     const updater = useAppUpdater();
-    await updater.downloadReleaseInstaller(setupUpdate);
-    expect(toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data.actionText).toBe('openWith.open');
+    updater.notifyUpdateAvailable(info);
+    const notice = toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data;
+    expect(notice.actionText).toBe('notifications.installAndRestart');
+    expect(notice.description).toContain('notifications.automaticRestart');
+    notice.onAction();
+    notice.onAction();
 
-    updater.notifyUpdateAvailable(setupUpdate);
-    expect(toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data.actionText).toBe('download');
+    await vi.waitFor(() => expect(updater.isDownloading.value).toBe(false));
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+    expect(invokeMock).toHaveBeenNthCalledWith(1, 'download_release_installer', expect.objectContaining({ fileName: name }));
+    expect(invokeMock).toHaveBeenLastCalledWith('install_windows_update', { failure: 'notifications.updateFailed' });
+    expect(saveBeforeExit.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[1]);
+    expect(openUrlMock).not.toHaveBeenCalled();
+  });
+
+  it('waits for file jobs and saves tabs before installing from settings', async () => {
+    platformStoreState.isWindows = true;
+    busy.value = true;
+    invokeMock.mockResolvedValueOnce({}).mockResolvedValueOnce(null).mockResolvedValueOnce('started');
+    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+    const updating = useAppUpdater().downloadReleaseInstaller(windowsUpdate);
+
+    await vi.waitFor(() => expect(toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data.description)
+      .toBe('notifications.updateWaiting'));
+    expect(saveBeforeExit).not.toHaveBeenCalled();
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    busy.value = false;
+    await updating;
+    expect(saveBeforeExit).toHaveBeenCalledOnce();
+    expect(invokeMock).toHaveBeenLastCalledWith('install_windows_update', expect.anything());
+  });
+
+  it('lets the user cancel a pending restart while Quick View has unsaved edits', async () => {
+    platformStoreState.isWindows = true;
+    invokeMock.mockResolvedValueOnce({}).mockResolvedValueOnce('editing');
+    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+    const updater = useAppUpdater();
+    const updating = updater.downloadReleaseInstaller(windowsUpdate);
+
+    await vi.waitFor(() => expect(toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data.description)
+      .toContain('quickView.thumbnailUnsavedHint'));
+    await updater.onAutoCheckSettingChanged(false);
+    expect(toastDismissMock).not.toHaveBeenCalled();
+    toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data.onAction();
+    await updating;
+    expect(invokeMock).toHaveBeenLastCalledWith('discard_pending_update');
+    expect(updater.isDownloading.value).toBe(false);
+  });
+
+  it('keeps the verified download while a native job still runs', async () => {
+    vi.useFakeTimers();
+
+    try {
+      platformStoreState.isWindows = true;
+      invokeMock.mockResolvedValueOnce({}).mockResolvedValueOnce('busy')
+        .mockResolvedValueOnce('busy').mockResolvedValueOnce('busy').mockResolvedValueOnce('busy')
+        .mockResolvedValueOnce(null).mockResolvedValueOnce('started');
+      const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+      const updater = useAppUpdater();
+      const updating = updater.downloadReleaseInstaller(windowsUpdate);
+      await vi.advanceTimersByTimeAsync(3500);
+      expect(updater.isDownloading.value).toBe(true);
+      await vi.advanceTimersByTimeAsync(1000);
+      await updating;
+      expect(invokeMock.mock.calls.filter(([command]) => command === 'download_release_installer')).toHaveLength(1);
+      expect(invokeMock).toHaveBeenLastCalledWith('install_windows_update', expect.anything());
+      expect(toastErrorMock).not.toHaveBeenCalled();
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the Windows update available after a failed verification', async () => {
+    platformStoreState.isWindows = true;
+    invokeMock.mockRejectedValueOnce(new Error('SHA256'));
+    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
+    const updater = useAppUpdater();
+    await updater.downloadReleaseInstaller(windowsUpdate);
+    expect(updater.isDownloading.value).toBe(false);
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(saveBeforeExit).not.toHaveBeenCalled();
+    expect(toastErrorMock).toHaveBeenCalledWith('notifications.updateFailed: SHA256');
+    expect(toastCustomMock.mock.calls.at(-1)?.[1].componentProps.data.actionText).toBe('notifications.installAndRestart');
   });
 
   it('restarts into an AppImage update saved to Downloads and says why it went there', async () => {

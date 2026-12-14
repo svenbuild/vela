@@ -140,6 +140,7 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   copy: CopyIcon,
   cut: FolderInputIcon,
   paste: ClipboardPasteIcon,
+  pasteVerified: ClipboardPasteIcon,
   selectAll: CheckCheckIcon,
   delete: Trash2Icon,
   deletePermanently: Trash2Icon,

@@ -93,6 +93,7 @@ function handleMerge() {
 
       <p class="top-level-conflict-dialog__hint">
         {{ t('topLevelConflictDialog.hint') }}
+        {{ t('fileWorkflows.mergeUndo') }}
       </p>
 
       <DialogFooter class="top-level-conflict-dialog__footer">

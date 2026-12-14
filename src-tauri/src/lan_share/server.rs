@@ -14,7 +14,7 @@ use tokio_util::sync::CancellationToken;
 use super::handlers::{
     build_ftp_router, build_stream_dir_router, build_stream_router, build_web_router,
 };
-use super::mdns::{register_mdns, unregister_mdns};
+use super::mdns::{register_mdns, unregister_mdns, Registration};
 use super::network::{bind_available_port, format_http_url, format_https_url, get_local_ipv4};
 use super::shares::{
     build_share_dispatch_router, new_share_id, new_share_name, password_hash, remove_share,
@@ -209,15 +209,15 @@ async fn stop_expired_shares(now: SystemTime) {
     }
 }
 
-fn start_mdns(
-    host_name: &str,
-    http_port: u16,
-    local_ip: Ipv4Addr,
-) -> Option<mdns_sd::ServiceDaemon> {
+fn start_mdns(host_name: &str, http_port: u16, local_ip: Ipv4Addr) -> Option<Registration> {
+    // Exercise link creation and renaming without sending multicast announcements.
+    if cfg!(test) {
+        return Some(Registration::Simulated);
+    }
     match register_mdns(host_name, http_port, local_ip) {
         Ok(daemon) => {
             watch_mdns_renames(&daemon, host_name);
-            Some(daemon)
+            Some(Registration::Active(daemon))
         }
         Err(err) => {
             log::warn!("mDNS registration failed (sharing still works via IP): {err}");
@@ -575,6 +575,14 @@ mod tests {
     }
 
     #[test]
+    fn test_mdns_never_announces_even_an_explicit_lan_address() {
+        assert!(matches!(
+            start_mdns("test", HTTP_DEFAULT_PORT, Ipv4Addr::new(192, 0, 2, 1)),
+            Some(Registration::Simulated)
+        ));
+    }
+
+    #[test]
     fn links_follow_an_mdns_rename_of_the_host_only() {
         assert_eq!(
             renamed_host("explorer.local.", "explorer-2.local.", "explorer").as_deref(),
@@ -621,10 +629,6 @@ mod tests {
     // The only test that starts the real servers: they are one global state.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn shares_run_side_by_side_and_the_last_stop_closes_the_port() {
-        if get_local_ipv4().is_err() {
-            return;
-        }
-
         let dir = tempfile::tempdir().unwrap();
         let file_a = dir.path().join("a.txt");
         let file_b = dir.path().join("b.txt");
@@ -643,6 +647,10 @@ mod tests {
 
         let (first, second) = tokio::join!(start(&file_a), start(&file_b));
         let (first, second) = (first.unwrap(), second.unwrap());
+        assert!(matches!(
+            LAN_SERVER.lock().await.as_ref().unwrap().mdns_daemon,
+            Some(Registration::Simulated)
+        ));
         let (port, path_a) = port_and_path(&first.address);
         let (second_port, path_b) = port_and_path(&second.address);
         assert_eq!(port, second_port, "both shares use the same port");
@@ -753,6 +761,10 @@ mod tests {
 
         let moved = set_lan_share_mdns("office-pc".into(), true).await.unwrap();
         assert_eq!(moved.len(), 3);
+        assert!(moved.iter().all(|share| share
+            .mdns_address
+            .as_deref()
+            .is_some_and(|address| address.contains("://office-pc.local"))));
         let quiet = set_lan_share_mdns("office-pc".into(), false).await.unwrap();
         assert!(quiet.iter().all(|share| share.mdns_address.is_none()));
         assert!(quiet.iter().all(|share| !share.address.contains(".local")));

@@ -151,28 +151,32 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
     let tryAgain = false;
 
     try {
-      const thumbnailPath = await invoke<string>('generate_image_thumbnail', {
+      const thumbnailPath = await invoke<string | null>('generate_image_thumbnail', {
         path: request.entry.path,
         modifiedTime: request.entry.modified_time,
         size: request.entry.size,
         maxDimension: request.maxDimension,
         officePreviews,
         first: options.first ?? false,
-      });
+      }).catch(() => null);
 
-      if (request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {
+      if (request.generation !== thumbnailGeneration || cancelledThumbnails.has(processingKey)) {
+        return;
+      }
+
+      if (thumbnailPath === null) {
+        // Office previews may have been turned on while this request ran without them.
+        tryAgain = !officePreviews && userSettingsStore.userSettings.navigator.officePreviews;
+
+        if (!tryAgain) {
+          markThumbnailFailed(request.thumbnailKey);
+        }
+      }
+      else {
         imageThumbnails.value = {
           ...imageThumbnails.value,
           [request.thumbnailKey]: convertFileSrc(thumbnailPath),
         };
-      }
-    }
-    catch {
-      // Office previews were turned on while this request ran without them.
-      tryAgain = !officePreviews && userSettingsStore.userSettings.navigator.officePreviews;
-
-      if (!tryAgain && request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {
-        markThumbnailFailed(request.thumbnailKey);
       }
     }
     finally {

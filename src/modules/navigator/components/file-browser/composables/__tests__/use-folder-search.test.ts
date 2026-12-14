@@ -73,7 +73,7 @@ function file(name: string, size = 0): DirEntry {
   };
 }
 
-function setup(query = '') {
+function setup(query = '', focusRequested = ref(false)) {
   const root = ref('/docs');
   const text = ref(query);
   const enabled = ref(true);
@@ -82,6 +82,7 @@ function setup(query = '') {
   const search = scope.run(() => useFolderSearch({
     root,
     query: text,
+    focusRequested,
     enabled,
     thisPc,
   }))!;
@@ -135,6 +136,30 @@ describe('useFolderSearch', () => {
       query: 'report',
     });
     expect(search.state.value).toBe('searching');
+  });
+
+  it.each([false, true])('starts a restored search immediately (This PC %s) and still delays edits', async (wholePc) => {
+    const opening = ref(false);
+    const { text, enabled, thisPc } = setup('', opening);
+    enabled.value = false;
+    await nextTick();
+    opening.value = true;
+    text.value = 'report';
+    thisPc.value = wholePc;
+    enabled.value = true;
+    await nextTick();
+    expect(startCalls()).toHaveLength(1);
+    expect(startCalls()[0][1]).toMatchObject({
+      query: 'report',
+      thisPc: wholePc,
+    });
+
+    opening.value = false;
+    text.value = 'r';
+    await nextTick();
+    expect(startCalls()).toHaveLength(1);
+    vi.advanceTimersByTime(FOLDER_SEARCH_DELAY_MS);
+    expect(startCalls()).toHaveLength(2);
   });
 
   it('counts one search per session in the stats', async () => {

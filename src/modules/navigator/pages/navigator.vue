@@ -1188,6 +1188,13 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('copy', handleCopyShortcut);
   shortcutsStore.registerHandler('cut', handleCutShortcut);
   shortcutsStore.registerHandler('paste', handlePasteShortcut);
+  shortcutsStore.registerHandler('pasteVerified', async () => {
+    const target = singlePanePastePath.value;
+    if (!target || !clipboardStore.canPasteVerified(target)) return false;
+    return await getNavigatorPaneRef()?.pasteItems(target, true);
+  }, {
+    isAvailable: () => Boolean(singlePanePastePath.value && clipboardStore.canPasteVerified(singlePanePastePath.value)),
+  });
   shortcutsStore.registerHandler('selectAll', handleSelectAllShortcut);
   shortcutsStore.registerHandler('delete', handleDeleteShortcut, { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('deletePermanently', handleDeletePermanentlyShortcut, { checkItemSelected: hasSelectedItems });

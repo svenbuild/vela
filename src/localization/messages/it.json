@@ -568,7 +568,9 @@
         "title": "Pagina di avvio",
         "description": "Scegli quale pagina mostrare all'avvio dell'app.",
         "last": "Ultima pagina"
-      }
+      },
+      "rememberLastSearch": "Ricorda l’ultima ricerca",
+      "rememberLastSearchDescription": "Tutte le schede e i riquadri condividono l’ultima ricerca fino alla chiusura di Vela. Quando apri la barra di ricerca, il testo è selezionato. Scrivi per sostituirlo."
     },
     "actions": {
       "appDirectories": "Directory dell'applicazione",
@@ -1148,8 +1150,6 @@
     "downloadInstallerFailed": "Impossibile scaricare l'installer",
     "updateAvailable": "Aggiornamento disponibile",
     "updateDownloaded": "Aggiornamento scaricato",
-    "installerSavedAs": "Salvato come: {name}",
-    "portableUpdateSavedNextToApp": "Salvato nella cartella dell'app. Chiudi l'app e sostituiscila con la nuova versione. La cartella dei dati viene mantenuta.",
     "printViewFileIsNotSupported": "Stampa: file non supportato",
     "trashedNItems": "0 elementi spostati nel cestino | 1 elemento spostato nel cestino | {n} elementi spostati nel cestino | {n} elementi spostati nel cestino",
     "deletedNItems": "0 elementi eliminati | 1 elemento eliminato | {n} elementi eliminati | {n} elementi eliminati",
@@ -1171,7 +1171,11 @@
     "updateInstalled": "Aggiornamento installato",
     "restartToFinishUpdate": "Riavvia Vela per usare la nuova versione.",
     "restartNow": "Riavvia ora",
-    "appImageFolderNotWritable": "La cartella dell'AppImage in esecuzione non è scrivibile, quindi l'aggiornamento è stato salvato in Download come {name}. Riavvia ora lo avvia da lì. Per mantenerlo, sostituisci il vecchio AppImage con questo file."
+    "appImageFolderNotWritable": "La cartella dell'AppImage in esecuzione non è scrivibile, quindi l'aggiornamento è stato salvato in Download come {name}. Riavvia ora lo avvia da lì. Per mantenerlo, sostituisci il vecchio AppImage con questo file.",
+    "installAndRestart": "Installa e riavvia",
+    "automaticRestart": "Vela si riavvierà automaticamente dopo l’aggiornamento.",
+    "updateWaiting": "Vela si riavvierà al termine delle operazioni sui file.",
+    "updateFailed": "Impossibile aggiornare Vela"
   },
   "contextMenus": {
     "dirItem": {
@@ -1917,5 +1921,111 @@
   },
   "driveTooltip": {
     "usage": "{used} usati di {total}, {free} liberi ({percent}%)"
+  },
+  "projectViews": {
+    "title": "Progetti",
+    "description": "Salva insieme le cartelle, le schede e la disposizione dei riquadri attuali.",
+    "empty": "Nessun progetto salvato.",
+    "saveCurrent": "Salva la vista attuale",
+    "restore": "Ripristina la vista precedente",
+    "name": "Nome del progetto",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "open": "Apri {name}",
+    "rename": "Rinomina {name}",
+    "update": "Sostituisci la vista salvata di {name}",
+    "remove": "Rimuovi {name}",
+    "confirmUpdate": "Sostituire le schede e la disposizione salvate per “{name}” con la vista attuale?",
+    "confirmRemove": "Rimuovere “{name}” dai progetti salvati?",
+    "replaceAction": "Sostituisci vista salvata",
+    "removeAction": "Rimuovi progetto",
+    "duplicate": "Esiste già un progetto con questo nome.",
+    "missing": "Una cartella non era disponibile ed è stata saltata. | {count} cartelle non erano disponibili e sono state saltate.",
+    "viewUnavailable": "Impossibile aprire questa vista. La vista attuale è ancora aperta.",
+    "loadFailed": "Impossibile caricare i progetti salvati.",
+    "failed": "Impossibile completare l’azione sul progetto.",
+    "retry": "Riprova",
+    "working": "Operazione in corso…"
+  },
+  "fileWorkflows": {
+    "compare": "Confronta cartelle",
+    "pasteVerified": "Incolla e verifica",
+    "copyAndVerify": "Copia e verifica",
+    "verifying": "Verifica di {name} in corso",
+    "verified": "Elementi verificati: {count}",
+    "mergeUndo": "L’unione non può essere annullata.",
+    "replaceUndo": "La sostituzione dei file non può essere annullata.",
+    "externalChange": "L’originale è stato modificato o rimosso. Le tue modifiche sono ancora qui.",
+    "saveCopy": "Salva come copia",
+    "keepEditing": "Continua a modificare",
+    "copySaved": "Copia salvata come {name}"
+  },
+  "textComparison": {
+    "title": "Confronto di testo",
+    "leftFile": "File di sinistra: {path}",
+    "rightFile": "File di destra: {path}",
+    "loading": "Confronto del testo…",
+    "unavailable": "Anteprima non disponibile per file binari o confronti di grandi dimensioni.",
+    "error": "Impossibile leggere i file.",
+    "identical": "Nessuna modifica al testo",
+    "position": "Modifica {current} di {total}",
+    "previous": "Modifica precedente",
+    "next": "Modifica successiva",
+    "added": "Riga {line} aggiunta",
+    "removed": "Riga {line} rimossa"
+  },
+  "folderCompare": {
+    "title": "Confronta cartelle",
+    "description": "Non viene copiato nulla finché non scegli una direzione.",
+    "leftFolder": "Cartella di sinistra",
+    "rightFolder": "Cartella di destra",
+    "chooseFolder": "Scegli cartella",
+    "swap": "Scambia i lati",
+    "subfolders": "Sottocartelle",
+    "byContent": "Confronta il contenuto",
+    "compare": "Confronta",
+    "progress": "{n} elemento confrontato… | {n} elementi confrontati…",
+    "summary": "Elementi: {total} · Differenze: {differences}",
+    "sameFolder": "I due lati sono la stessa cartella.",
+    "start": "Scegli due cartelle e avvia il confronto.",
+    "noDifferences": "Nessuna differenza.",
+    "noMatches": "Nessun elemento corrisponde a questo filtro.",
+    "filters": {
+      "differences": "Differenze",
+      "all": "Tutti",
+      "leftOnly": "Solo a sinistra",
+      "rightOnly": "Solo a destra",
+      "changed": "Modificati",
+      "problems": "Problemi"
+    },
+    "columns": {
+      "leftSize": "Dimensione a sinistra",
+      "leftModified": "Modifica a sinistra",
+      "status": "Stato",
+      "rightModified": "Modifica a destra",
+      "rightSize": "Dimensione a destra"
+    },
+    "status": {
+      "leftOnly": "Solo a sinistra",
+      "rightOnly": "Solo a destra",
+      "leftNewer": "Sinistra più recente",
+      "rightNewer": "Destra più recente",
+      "different": "Diverso",
+      "equal": "Identico",
+      "conflict": "Conflitto di tipo",
+      "error": "Errore"
+    },
+    "folder": "Cartella",
+    "link": "Collegamento",
+    "wholeFolder": "Cartella vuota",
+    "includeSubfolders": "Attiva le sottocartelle per confrontare e copiare questa cartella.",
+    "selectDifferences": "Seleziona tutte le differenze visibili",
+    "textHint": "Scegli un file presente su entrambi i lati per confrontarne il testo.",
+    "selectedCount": "{n} selezionato | {n} selezionati",
+    "selectedFolders": "{n} cartella vuota | {n} cartelle vuote",
+    "copyToLeft": "Copia a sinistra ({n})",
+    "copyToRight": "Copia a destra ({n})",
+    "copied": "{n} elemento copiato. | {n} elementi copiati.",
+    "copyCancelled": "Copia annullata dopo {n} elemento. | Copia annullata dopo {n} elementi."
   }
 }

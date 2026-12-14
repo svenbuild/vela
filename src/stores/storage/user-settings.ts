@@ -168,6 +168,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       officePreviews: true,
       grouping: 'none',
       folderOrder: 'foldersFirst',
+      rememberLastSearch: false,
       typeaheadMode: 'jump',
       typeaheadResetDelayMs: 1500,
     },

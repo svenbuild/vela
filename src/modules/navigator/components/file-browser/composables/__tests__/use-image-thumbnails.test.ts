@@ -175,8 +175,8 @@ describe('useImageThumbnails', () => {
     });
   });
 
-  it('tries failed files again when Office previews are turned on', async () => {
-    mockInvoke.mockRejectedValue('No thumbnail');
+  it('retries files without thumbnails when Office previews are turned on', async () => {
+    mockInvoke.mockResolvedValue(null);
     mockNavigatorSettings.officePreviews = false;
     const report = {
       ...createImageEntry('report.docx'),
@@ -187,6 +187,9 @@ describe('useImageThumbnails', () => {
     thumbnails.getImageThumbnail(report);
     await flushThumbnailWork();
     expect(thumbnails.shouldShowImageThumbnailFallback(report)).toBe(true);
+    expect(thumbnails.getImageThumbnail(report)).toBeUndefined();
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    expect(mockConvertFileSrc).not.toHaveBeenCalled();
 
     mockNavigatorSettings.officePreviews = true;
     await nextTick();
@@ -195,7 +198,7 @@ describe('useImageThumbnails', () => {
   });
 
   it('asks again when Office previews were turned on while a request ran without them', async () => {
-    const pending = createDeferred<string>();
+    const pending = createDeferred<string | null>();
     mockInvoke.mockReturnValueOnce(pending.promise).mockResolvedValue('/cache/report.png');
     mockNavigatorSettings.officePreviews = false;
     const report = {
@@ -208,7 +211,7 @@ describe('useImageThumbnails', () => {
     await flushThumbnailWork();
     mockNavigatorSettings.officePreviews = true;
     await nextTick();
-    pending.reject('No thumbnail');
+    pending.resolve(null);
     await flushThumbnailWork();
 
     expect(mockInvoke).toHaveBeenCalledTimes(2);

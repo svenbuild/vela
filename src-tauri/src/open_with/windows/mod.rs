@@ -24,8 +24,35 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::process::Command;
 use windows::core::PCWSTR;
+use windows::Win32::Foundation::{
+    ERROR_ACCESS_DENIED, ERROR_CANCELLED, ERROR_ELEVATION_REQUIRED, E_ABORT,
+};
 use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+// Only retry a shell launch when the handler failed. A refusal ends the action,
+// including the rest of a multi-file selection.
+fn shell_attempt(
+    result: windows::core::Result<()>,
+) -> Result<OpenWithResult, windows::core::Error> {
+    match result {
+        Ok(()) => Ok(super::successful_result()),
+        // A cancelled action has no error message and must not count as an opened file.
+        Err(error) if error.code() == ERROR_CANCELLED.to_hresult() || error.code() == E_ABORT => {
+            Ok(OpenWithResult {
+                success: false,
+                error: None,
+            })
+        }
+        Err(error)
+            if error.code() == ERROR_ACCESS_DENIED.to_hresult()
+                || error.code() == ERROR_ELEVATION_REQUIRED.to_hresult() =>
+        {
+            Ok(super::failed_result(error.to_string()))
+        }
+        Err(error) => Err(error),
+    }
+}
 
 pub fn open_native_open_with_dialog_impl(file_path: &str) -> OpenWithResult {
     let native_path = path_for_selection(file_path);
@@ -57,11 +84,8 @@ pub fn open_native_open_with_dialog_impl(file_path: &str) -> OpenWithResult {
         sei.nShow = SW_SHOWNORMAL.0;
         sei.fMask = SEE_MASK_INVOKEIDLIST;
 
-        if ShellExecuteExW(&mut sei).is_ok() {
-            OpenWithResult {
-                success: true,
-                error: None,
-            }
+        if let Ok(result) = shell_attempt(ShellExecuteExW(&mut sei)) {
+            result
         } else {
             use std::os::windows::process::CommandExt;
             let result = Command::new("rundll32.exe")
@@ -80,5 +104,36 @@ pub fn open_native_open_with_dialog_impl(file_path: &str) -> OpenWithResult {
                 },
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::Foundation::ERROR_NO_ASSOCIATION;
+
+    #[test]
+    fn shell_refusal_stops_without_launching_a_fallback() {
+        for code in [
+            ERROR_CANCELLED.to_hresult(),
+            E_ABORT,
+            ERROR_ACCESS_DENIED.to_hresult(),
+            ERROR_ELEVATION_REQUIRED.to_hresult(),
+        ] {
+            let result = shell_attempt(Err(windows::core::Error::from_hresult(code)))
+                .expect("a refusal must end the action");
+            assert!(!result.success);
+            assert_eq!(
+                result.error.is_none(),
+                code == ERROR_CANCELLED.to_hresult() || code == E_ABORT
+            );
+        }
+    }
+
+    #[test]
+    fn shell_fallback_stays_available_for_missing_associations() {
+        assert!(shell_attempt(Ok(())).unwrap().success);
+        let error = windows::core::Error::from_hresult(ERROR_NO_ASSOCIATION.to_hresult());
+        assert!(shell_attempt(Err(error)).is_err());
     }
 }

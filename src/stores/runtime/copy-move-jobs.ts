@@ -38,6 +38,8 @@ interface CopyMoveJobProgressPayload {
   itemsTotal: number;
   bytesDone: number;
   bytesTotal: number;
+  verifiedBytes: number | null;
+  verifying: boolean;
   currentName: string;
 }
 
@@ -49,6 +51,7 @@ interface CopyMoveJobFinishedPayload {
   copiedCount?: number;
   failedCount?: number;
   skippedCount?: number;
+  verifiedCount?: number | null;
   movedPaths?: FileOperationResult['moved_paths'];
   /** Files copied, or items renamed by a move inside one volume. */
   itemsDone: number;
@@ -61,6 +64,11 @@ interface CopyMoveJobFinishedPayload {
 export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
+  verify?: boolean;
+  /** State of a folder comparison. The job stops when a file or its target no longer matches it. */
+  compared?: unknown;
+  /** Aborting it cancels the running job. */
+  signal?: AbortSignal;
   getHistoryEntry?: (transferredPaths: MovedPathPair[]) => HistoryEntry | null;
   /** Run by undo or redo; not counted in the stats. */
   isUndoStep?: boolean;
@@ -74,6 +82,7 @@ function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOpera
     copied_count: payload.copiedCount,
     failed_count: payload.failedCount,
     skipped_count: payload.skippedCount,
+    verified_count: payload.verifiedCount ?? undefined,
     moved_paths: payload.movedPaths,
     fromStatusCenterJob: true,
   };
@@ -132,6 +141,7 @@ function toastCopyMoveSuccess(
   const titleKey = isMove ? 'notifications.movedNItems' : 'notifications.copiedNItems';
   const title = i18n.global.t(titleKey, { n: copied }, copied);
   const description = [
+    payload.verifiedCount != null ? i18n.global.t('fileWorkflows.verified', { count: payload.verifiedCount }) : '',
     skipped > 0 ? i18n.global.t('notifications.skippedCount', { n: skipped }, skipped) : '',
     // Done, but something stayed behind, such as a replaced item that could not be removed.
     payload.error ? describeFileOperationError(payload.error) : '',
@@ -158,6 +168,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
       resolve: (result: FileOperationResult) => void;
       getHistoryEntry: StartCopyMoveJobOptions['getHistoryEntry'];
       isUndoStep: boolean;
+      fromComparison: boolean;
     }
   >();
 
@@ -179,7 +190,11 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         }
 
         const now = Date.now();
-        const work = getTransferWork(payload);
+        const work = getTransferWork({
+          ...payload,
+          bytesDone: payload.bytesDone + (payload.verifiedBytes ?? 0),
+          bytesTotal: payload.bytesTotal * (payload.verifiedBytes == null ? 1 : 2),
+        });
         const previous = transferRates.get(payload.jobId);
         // Speed shows bytes; time left follows the work, so it also counts the items still to do.
         const rate = payload.paused || payload.preparing
@@ -193,7 +208,9 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         statusCenterStore.updateOperation(payload.jobId, {
           status: 'in-progress',
           progress: getTransferPercent(work),
-          message: payload.preparing ? i18n.global.t('statusCenter.preparing') : payload.currentName,
+          message: payload.preparing
+            ? i18n.global.t('statusCenter.preparing')
+            : payload.verifying ? i18n.global.t('fileWorkflows.verifying', { name: payload.currentName }) : payload.currentName,
           processedCount: payload.preparing ? undefined : payload.itemsDone,
           totalCount: payload.itemsTotal,
           bytesDone: payload.bytesDone,
@@ -254,7 +271,14 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         }
         else if (payload.success) {
           statusCenterStore.completeOperation(payload.jobId, 'completed');
-          toastCopyMoveSuccess(payload, copyMoveKind, handlers.getHistoryEntry);
+
+          // The comparison dialog reports the total once, even across many directories.
+          if (handlers.fromComparison && !payload.error) {
+            recordFinishedPart(payload, handlers.getHistoryEntry);
+          }
+          else {
+            toastCopyMoveSuccess(payload, copyMoveKind, handlers.getHistoryEntry);
+          }
 
           handlers.resolve(finishedPayloadToResult(payload));
         }
@@ -262,7 +286,11 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           const fallbackTitle = existingOp?.type === 'move'
             ? i18n.global.t('fileBrowser.moveFailed')
             : i18n.global.t('fileBrowser.copyFailed');
-          const errorText = payload.error ? describeFileOperationError(payload.error) : fallbackTitle;
+          const skipped = payload.skippedCount ?? 0;
+          const errorText = [
+            payload.error ? describeFileOperationError(payload.error) : fallbackTitle,
+            skipped > 0 ? i18n.global.t('notifications.skippedCount', { n: skipped }, skipped) : '',
+          ].filter(Boolean).join(' ');
           statusCenterStore.completeOperation(
             payload.jobId,
             'error',
@@ -295,14 +323,29 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     options: StartCopyMoveJobOptions,
   ): Promise<FileOperationResult> {
     await ensureEventListeners();
+
+    if (options.signal?.aborted) {
+      return {
+        success: false,
+        cancelled: true,
+      };
+    }
+
     const statusCenterStore = useStatusCenterStore();
     const jobId = uniqueId();
 
-    return new Promise((resolve, reject) => {
+    function cancel() {
+      void cancelJob(jobId);
+    }
+
+    options.signal?.addEventListener('abort', cancel);
+
+    return new Promise<FileOperationResult>((resolve, reject) => {
       completionHandlers.set(jobId, {
         resolve,
         getHistoryEntry: options.getHistoryEntry,
         isUndoStep: options.isUndoStep === true,
+        fromComparison: options.compared != null,
       });
       statusCenterStore.addOperation({
         id: jobId,
@@ -317,6 +360,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
       invoke('start_copy_move_job', {
         request: {
           kind,
+          verify: kind === 'copy' && options.verify === true,
           sourcePaths,
           destinationPath,
           conflictResolution,
@@ -327,13 +371,17 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
               }))
             : null,
           jobId,
+          compared: options.compared,
         },
-      }).catch((error: unknown) => {
+      }).then(() => {
+        // An abort before the job was registered did not reach it.
+        if (options.signal?.aborted) cancel();
+      }, (error: unknown) => {
         completionHandlers.delete(jobId);
         statusCenterStore.removeOperation(jobId);
         reject(error);
       });
-    });
+    }).finally(() => options.signal?.removeEventListener('abort', cancel));
   }
 
   async function cancelJob(jobId: string) {

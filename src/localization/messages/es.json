@@ -568,7 +568,9 @@
         "commandNotFound": "No se encontró este comando.",
         "commandInvalid": "El comando de la terminal no es válido.",
         "argumentsInvalid": "Los argumentos tienen comillas sin cerrar."
-      }
+      },
+      "rememberLastSearch": "Recordar la última búsqueda",
+      "rememberLastSearchDescription": "Todas las pestañas y paneles comparten la última búsqueda hasta que cierres Vela. Al abrir la barra, el texto queda seleccionado. Escribe para reemplazarlo."
     },
     "actions": {
       "appDirectories": "Directorios de la aplicación",
@@ -1150,8 +1152,6 @@
     "downloadInstallerFailed": "No se pudo descargar el instalador",
     "updateAvailable": "Actualización disponible",
     "updateDownloaded": "Actualización descargada",
-    "installerSavedAs": "Guardado como: {name}",
-    "portableUpdateSavedNextToApp": "Guardado en la carpeta de la aplicación. Cierra la aplicación y reemplázala por la nueva versión. Tu carpeta de datos se conserva.",
     "printViewFileIsNotSupported": "Imprimir: el archivo no es compatible",
     "removedFromFavorites": "Se quitaron 0 elementos de favoritos | Se quitó 1 elemento de favoritos | Se quitaron {n} elementos de favoritos | Se quitaron {n} elementos de favoritos",
     "addedToFavorites": "Se añadieron 0 elementos a favoritos | Se añadió 1 elemento a favoritos | Se añadieron {n} elementos a favoritos | Se añadieron {n} elementos a favoritos",
@@ -1171,7 +1171,11 @@
     "updateInstalled": "Actualización instalada",
     "restartToFinishUpdate": "Reinicia Vela para usar la nueva versión.",
     "restartNow": "Reiniciar ahora",
-    "appImageFolderNotWritable": "La carpeta del AppImage en ejecución no tiene permiso de escritura, así que la actualización se guardó en Descargas como {name}. Reiniciar ahora la inicia desde allí. Para conservarla, reemplace el AppImage antiguo por este archivo."
+    "appImageFolderNotWritable": "La carpeta del AppImage en ejecución no tiene permiso de escritura, así que la actualización se guardó en Descargas como {name}. Reiniciar ahora la inicia desde allí. Para conservarla, reemplace el AppImage antiguo por este archivo.",
+    "installAndRestart": "Instalar y reiniciar",
+    "automaticRestart": "Vela se reiniciará automáticamente tras la actualización.",
+    "updateWaiting": "Vela se reiniciará cuando terminen las operaciones con archivos.",
+    "updateFailed": "No se pudo actualizar Vela"
   },
   "contextMenus": {
     "dirItem": {
@@ -1917,5 +1921,111 @@
   },
   "driveTooltip": {
     "usage": "{used} usados de {total}, {free} libres ({percent} %)"
+  },
+  "projectViews": {
+    "title": "Proyectos",
+    "description": "Guarda juntas las carpetas, las pestañas y la disposición de paneles actuales.",
+    "empty": "No hay proyectos guardados.",
+    "saveCurrent": "Guardar la vista actual",
+    "restore": "Restaurar la vista anterior",
+    "name": "Nombre del proyecto",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "open": "Abrir {name}",
+    "rename": "Cambiar el nombre de {name}",
+    "update": "Reemplazar la vista guardada de {name}",
+    "remove": "Quitar {name}",
+    "confirmUpdate": "¿Reemplazar las pestañas y la disposición guardadas de “{name}” por la vista actual?",
+    "confirmRemove": "¿Quitar “{name}” de los proyectos guardados?",
+    "replaceAction": "Reemplazar vista guardada",
+    "removeAction": "Quitar proyecto",
+    "duplicate": "Ya existe un proyecto con este nombre.",
+    "missing": "Una carpeta no estaba disponible y se ha omitido. | {count} carpetas no estaban disponibles y se han omitido.",
+    "viewUnavailable": "No se ha podido abrir esta vista. La vista actual sigue abierta.",
+    "loadFailed": "No se han podido cargar los proyectos guardados.",
+    "failed": "No se ha podido completar la acción del proyecto.",
+    "retry": "Reintentar",
+    "working": "Procesando…"
+  },
+  "fileWorkflows": {
+    "compare": "Comparar carpetas",
+    "pasteVerified": "Pegar y verificar",
+    "copyAndVerify": "Copiar y verificar",
+    "verifying": "Verificando {name}",
+    "verified": "Elementos verificados: {count}",
+    "mergeUndo": "La combinación no se puede deshacer.",
+    "replaceUndo": "El reemplazo de archivos no se puede deshacer.",
+    "externalChange": "El original se ha modificado o eliminado. Tus cambios siguen aquí.",
+    "saveCopy": "Guardar como copia",
+    "keepEditing": "Seguir editando",
+    "copySaved": "Copia guardada como {name}"
+  },
+  "textComparison": {
+    "title": "Comparación de texto",
+    "leftFile": "Archivo izquierdo: {path}",
+    "rightFile": "Archivo derecho: {path}",
+    "loading": "Comparando texto…",
+    "unavailable": "Vista previa no disponible para archivos binarios o comparaciones grandes.",
+    "error": "No se han podido leer los archivos.",
+    "identical": "No hay cambios en el texto",
+    "position": "Cambio {current} de {total}",
+    "previous": "Cambio anterior",
+    "next": "Cambio siguiente",
+    "added": "Línea {line} añadida",
+    "removed": "Línea {line} eliminada"
+  },
+  "folderCompare": {
+    "title": "Comparar carpetas",
+    "description": "No se copia nada hasta que elijas una dirección.",
+    "leftFolder": "Carpeta izquierda",
+    "rightFolder": "Carpeta derecha",
+    "chooseFolder": "Elegir carpeta",
+    "swap": "Intercambiar lados",
+    "subfolders": "Subcarpetas",
+    "byContent": "Comparar contenido",
+    "compare": "Comparar",
+    "progress": "{n} elemento comparado… | {n} elementos comparados…",
+    "summary": "Elementos: {total} · Diferencias: {differences}",
+    "sameFolder": "Ambos lados son la misma carpeta.",
+    "start": "Elige dos carpetas e inicia la comparación.",
+    "noDifferences": "No hay diferencias.",
+    "noMatches": "Ningún elemento coincide con este filtro.",
+    "filters": {
+      "differences": "Diferencias",
+      "all": "Todo",
+      "leftOnly": "Solo a la izquierda",
+      "rightOnly": "Solo a la derecha",
+      "changed": "Modificados",
+      "problems": "Problemas"
+    },
+    "columns": {
+      "leftSize": "Tamaño izquierdo",
+      "leftModified": "Modificación izquierda",
+      "status": "Estado",
+      "rightModified": "Modificación derecha",
+      "rightSize": "Tamaño derecho"
+    },
+    "status": {
+      "leftOnly": "Solo a la izquierda",
+      "rightOnly": "Solo a la derecha",
+      "leftNewer": "Izquierdo más reciente",
+      "rightNewer": "Derecho más reciente",
+      "different": "Distinto",
+      "equal": "Igual",
+      "conflict": "Conflicto de tipo",
+      "error": "Error"
+    },
+    "folder": "Carpeta",
+    "link": "Enlace",
+    "wholeFolder": "Carpeta vacía",
+    "includeSubfolders": "Activa las subcarpetas para comparar y copiar esta carpeta.",
+    "selectDifferences": "Seleccionar todas las diferencias visibles",
+    "textHint": "Elige un archivo que exista en ambos lados para comparar su texto.",
+    "selectedCount": "{n} seleccionado | {n} seleccionados",
+    "selectedFolders": "{n} carpeta vacía | {n} carpetas vacías",
+    "copyToLeft": "Copiar a la izquierda ({n})",
+    "copyToRight": "Copiar a la derecha ({n})",
+    "copied": "{n} elemento copiado. | {n} elementos copiados.",
+    "copyCancelled": "Copia cancelada después de {n} elemento. | Copia cancelada después de {n} elementos."
   }
 }

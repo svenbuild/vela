@@ -109,6 +109,12 @@ Run `Vela-<version>-windows-setup.exe`. Vela offers new versions from inside the
 
 Portable: unpack `Vela-<version>-windows-portable.zip` into a folder you can write to and run `vela.exe`.
 Settings and data stay in `vela-data` next to it.
+
+For later updates in either Windows edition, choose **Install and restart** in the
+notification or **Settings > App updates**. Vela checks the download and waits for
+file operations and unsaved Quick View edits before restarting. The portable
+edition replaces only the executable. Versions up to 1.0.10 still need a manual
+update to get this feature.
 </details>
 
 ## Build from source

@@ -74,6 +74,7 @@ import {
   moveTabToSplit as moveTabToSplitInWorkspace,
   removeTab,
   setSplitSizes as setSplitSizesInLayout,
+  type PaneState,
 } from './pane-layout';
 import {
   canUseStartupStorageFastPath,
@@ -761,6 +762,24 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     setSplitSizesInLayout(currentWorkspace.value?.layout ?? null, splitId, childIds, sizes);
   }
 
+  // Puts another pane layout into the current workspace, for example a saved project view. The
+  // replaced tabs do not go to the closed-tab history, so their Back/Forward histories are dropped.
+  async function replacePanes(paneState: PaneState): Promise<boolean> {
+    const workspace = currentWorkspace.value;
+
+    if (!workspace || !paneState.layout || paneState.panes.length === 0) {
+      return false;
+    }
+
+    tabs.value.forEach(tab => tabHistories.delete(tab.id));
+    currentTabPathNavigationRequest.value = null;
+    workspace.panes = paneState.panes;
+    workspace.layout = paneState.layout;
+    workspace.focusedPaneId = paneState.focusedPaneId;
+    await loadCurrentTab();
+    return true;
+  }
+
   const lastRenamedPath = ref<{
     oldPath: string;
     newPath: string;
@@ -976,6 +995,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     moveTab,
     moveTabToSplit,
     setSplitSizes,
+    replacePanes,
     setTabFilterQuery,
     clearPendingLaunchReveals,
     setPendingLaunchReveal,

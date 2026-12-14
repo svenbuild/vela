@@ -24,11 +24,21 @@ pub fn path_exists(path: String) -> bool {
     Path::new(&path).exists()
 }
 
-pub async fn path_exists_with_timeout(path: String, timeout_ms: u64) -> Option<bool> {
-    probe_path(timeout_ms, move || Path::new(&path).exists())
-        .await
-        .ok()
-        .flatten()
+pub async fn path_exists_with_timeout(
+    path: String,
+    timeout_ms: u64,
+    directory_only: bool,
+) -> Option<bool> {
+    probe_path(timeout_ms, move || {
+        if directory_only {
+            Path::new(&path).is_dir()
+        } else {
+            Path::new(&path).exists()
+        }
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 async fn probe_path<T: Send + 'static>(

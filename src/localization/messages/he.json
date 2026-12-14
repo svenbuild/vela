@@ -601,7 +601,9 @@
         "title": "דף הפעלה",
         "description": "בחרו איזה דף להציג בעת הפעלת היישום.",
         "last": "העמוד האחרון"
-      }
+      },
+      "rememberLastSearch": "זכירת החיפוש האחרון",
+      "rememberLastSearchDescription": "החיפוש האחרון משותף לכל הכרטיסיות והחלוניות עד ליציאה מ־Vela. בפתיחת שורת החיפוש הטקסט מסומן והקלדה מחליפה אותו."
     },
     "actions": {
       "appDirectories": "תיקיות היישום",
@@ -1185,8 +1187,6 @@
     "downloadInstallerFailed": "לא ניתן היה להוריד את תוכנית ההתקנה",
     "updateAvailable": "עדכון זמין",
     "updateDownloaded": "העדכון הורד",
-    "installerSavedAs": "נשמר בשם: {name}",
-    "portableUpdateSavedNextToApp": "נשמר בתיקיית היישום. סגור את היישום והחלף אותו בגרסה החדשה. תיקיית הנתונים שלך נשמרת.",
     "printViewFileIsNotSupported": "הדפסה: הקובץ אינו נתמך",
     "createdNLinks": "נוצרו 0 קישורים | נוצר קישור אחד | נוצרו {n} קישורים | נוצרו {n} קישורים",
     "createdNOfNLinks": "נוצרו {created} מתוך {total} קישורים",
@@ -1204,7 +1204,11 @@
     "updateInstalled": "העדכון הותקן",
     "restartToFinishUpdate": "הפעילו מחדש את Vela כדי להשתמש בגרסה החדשה.",
     "restartNow": "הפעלה מחדש עכשיו",
-    "appImageFolderNotWritable": "התיקייה של ה-AppImage הפועל אינה ניתנת לכתיבה, לכן העדכון נשמר בהורדות בשם {name}. הפעלה מחדש עכשיו תפעיל אותו משם. כדי לשמור אותו, החליפו את ה-AppImage הישן בקובץ הזה."
+    "appImageFolderNotWritable": "התיקייה של ה-AppImage הפועל אינה ניתנת לכתיבה, לכן העדכון נשמר בהורדות בשם {name}. הפעלה מחדש עכשיו תפעיל אותו משם. כדי לשמור אותו, החליפו את ה-AppImage הישן בקובץ הזה.",
+    "installAndRestart": "התקנה והפעלה מחדש",
+    "automaticRestart": "Vela תופעל מחדש אוטומטית לאחר העדכון.",
+    "updateWaiting": "Vela תופעל מחדש בסיום פעולות הקבצים.",
+    "updateFailed": "לא ניתן לעדכן את Vela"
   },
   "contextMenus": {
     "dirItem": {
@@ -1917,5 +1921,111 @@
   },
   "driveTooltip": {
     "usage": "{used} בשימוש מתוך {total}, {free} פנויים ({percent}%)"
+  },
+  "projectViews": {
+    "title": "פרויקטים",
+    "description": "שמור יחד את התיקיות הפתוחות, הלשוניות וסידור החלוניות.",
+    "empty": "אין פרויקטים שמורים.",
+    "saveCurrent": "שמור את התצוגה הנוכחית",
+    "restore": "שחזר את התצוגה הקודמת",
+    "name": "שם הפרויקט",
+    "save": "שמור",
+    "cancel": "ביטול",
+    "open": "פתח את {name}",
+    "rename": "שנה את השם של {name}",
+    "update": "החלף את התצוגה השמורה של {name}",
+    "remove": "הסר את {name}",
+    "confirmUpdate": "להחליף את הלשוניות וסידור החלוניות שנשמרו עבור „{name}” בתצוגה הנוכחית?",
+    "confirmRemove": "להסיר את „{name}” מהפרויקטים השמורים?",
+    "replaceAction": "החלף את התצוגה השמורה",
+    "removeAction": "הסר פרויקט",
+    "duplicate": "כבר קיים פרויקט בשם הזה.",
+    "missing": "תיקייה אחת לא הייתה זמינה ולכן דולגה. | {count} תיקיות לא היו זמינות ולכן דולגו.",
+    "viewUnavailable": "לא ניתן לפתוח את התצוגה. התצוגה הנוכחית עדיין פתוחה.",
+    "loadFailed": "לא ניתן לטעון את הפרויקטים השמורים.",
+    "failed": "לא ניתן להשלים את הפעולה בפרויקט.",
+    "retry": "נסה שוב",
+    "working": "הפעולה מתבצעת…"
+  },
+  "fileWorkflows": {
+    "compare": "השווה תיקיות",
+    "pasteVerified": "הדבק ואמת",
+    "copyAndVerify": "העתק ואמת",
+    "verifying": "מאמת את {name}",
+    "verified": "פריטים שאומתו: {count}",
+    "mergeUndo": "לא ניתן לבטל מיזוג לאחר ביצועו.",
+    "replaceUndo": "לא ניתן לבטל החלפת קבצים לאחר ביצועה.",
+    "externalChange": "המקור השתנה או הוסר. העריכות שלך עדיין כאן.",
+    "saveCopy": "שמור כעותק",
+    "keepEditing": "המשך בעריכה",
+    "copySaved": "העותק נשמר בשם {name}"
+  },
+  "textComparison": {
+    "title": "השוואת טקסט",
+    "leftFile": "הקובץ משמאל: {path}",
+    "rightFile": "הקובץ מימין: {path}",
+    "loading": "משווה טקסט…",
+    "unavailable": "התצוגה המקדימה אינה זמינה לקבצים בינאריים או להשוואות גדולות.",
+    "error": "לא ניתן לקרוא את הקבצים.",
+    "identical": "אין שינויים בטקסט",
+    "position": "שינוי {current} מתוך {total}",
+    "previous": "השינוי הקודם",
+    "next": "השינוי הבא",
+    "added": "שורה {line} נוספה",
+    "removed": "שורה {line} הוסרה"
+  },
+  "folderCompare": {
+    "title": "השוואת תיקיות",
+    "description": "ההעתקה תתחיל רק לאחר בחירת הכיוון.",
+    "leftFolder": "התיקייה משמאל",
+    "rightFolder": "התיקייה מימין",
+    "chooseFolder": "בחר תיקייה",
+    "swap": "החלף בין הצדדים",
+    "subfolders": "תיקיות משנה",
+    "byContent": "השווה תוכן",
+    "compare": "השווה",
+    "progress": "הושווה פריט {n}… | הושוו {n} פריטים…",
+    "summary": "פריטים: {total} · הבדלים: {differences}",
+    "sameFolder": "אותה תיקייה מופיעה בשני הצדדים.",
+    "start": "בחר שתי תיקיות והתחל בהשוואה.",
+    "noDifferences": "אין הבדלים.",
+    "noMatches": "אין פריטים שתואמים למסנן הזה.",
+    "filters": {
+      "differences": "הבדלים",
+      "all": "הכול",
+      "leftOnly": "רק משמאל",
+      "rightOnly": "רק מימין",
+      "changed": "פריטים שהשתנו",
+      "problems": "בעיות"
+    },
+    "columns": {
+      "leftSize": "גודל משמאל",
+      "leftModified": "מועד השינוי משמאל",
+      "status": "מצב",
+      "rightModified": "מועד השינוי מימין",
+      "rightSize": "גודל מימין"
+    },
+    "status": {
+      "leftOnly": "רק משמאל",
+      "rightOnly": "רק מימין",
+      "leftNewer": "חדש יותר משמאל",
+      "rightNewer": "חדש יותר מימין",
+      "different": "שונה",
+      "equal": "זהה",
+      "conflict": "סוגים שונים",
+      "error": "שגיאה"
+    },
+    "folder": "תיקייה",
+    "link": "קישור",
+    "wholeFolder": "תיקייה ריקה",
+    "includeSubfolders": "כלול תיקיות משנה כדי להשוות ולהעתיק את התיקייה הזו.",
+    "selectDifferences": "בחר את כל ההבדלים המוצגים",
+    "textHint": "בחר קובץ שקיים בשני הצדדים כדי להשוות את הטקסט שלו.",
+    "selectedCount": "מספר הפריטים שנבחרו: {n}",
+    "selectedFolders": "תיקייה ריקה {n} | {n} תיקיות ריקות",
+    "copyToLeft": "העתק שמאלה ({n})",
+    "copyToRight": "העתק ימינה ({n})",
+    "copied": "הועתק פריט {n}. | הועתקו {n} פריטים.",
+    "copyCancelled": "ההעתקה בוטלה לאחר העתקת פריט {n}. | ההעתקה בוטלה לאחר העתקת {n} פריטים."
   }
 }

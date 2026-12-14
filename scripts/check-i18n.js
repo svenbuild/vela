@@ -27,6 +27,7 @@ const sameInAllLocales = [
 // Words that are spelled the same as English in that language.
 const sameInLocale = {
   de: [
+    'folderCompare.columns.status',
     'pages.navigator', 'pages.dashboard', 'userDirs.desktop', 'userDirs.videos', 'filter.filter',
     'home.backgroundZoom', 'dashboard.sort.name', 'settingsCategories.navigation',
     'settings.visualEffects.mixBlendMode.normal', 'settings.tooltips.title',
@@ -41,6 +42,7 @@ const sameInLocale = {
     'commandPalette.groups.navigation', 'commandPalette.groups.tabs',
   ],
   es: [
+    'folderCompare.status.error',
     'statusCenter.operationStatusShort.error', 'error',
     'home.backgroundZoom', 'settings.visualEffects.mixBlendMode.normal',
     'settings.visualEffects.mixBlendMode.color', 'settings.uiElements.circular',
@@ -70,6 +72,7 @@ const sameInLocale = {
     'fileBrowser.kinds.ebook', 'vela.navPane.home',
   ],
   pt: [
+    'folderCompare.columns.status', 'folderCompare.link',
     'home.backgroundZoom', 'settings.visualEffects.mixBlendMode.normal',
     'settings.visualEffects.blendTargetUi', 'settings.uiElements.linearVertical',
     'settings.uiElements.linearHorizontal', 'settings.uiElements.circular',

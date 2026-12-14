@@ -217,7 +217,10 @@ fn open_with_program_blocking(
     #[cfg(target_os = "windows")]
     if arguments.is_empty() {
         absolute_file_paths =
-            windows::invoke_handler_for_files(&program_path, &absolute_file_paths);
+            match windows::invoke_handler_for_files(&program_path, &absolute_file_paths) {
+                Ok(paths) => paths,
+                Err(result) => return result,
+            };
         if absolute_file_paths.is_empty() {
             return successful_result();
         }

@@ -28,6 +28,7 @@ vi.mock('@/stores/storage/lifetime-stats-hooks', () => ({ recordLifetimeStat: vi
 import { getMovedPathsForToast, useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { showOperationToast } from '@/utils/operation-toast';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
+import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 describe('cancelled job', () => {
@@ -68,7 +69,160 @@ describe('cancelled job', () => {
   });
 });
 
+describe('abort signal', () => {
+  const options = {
+    label: 'copy',
+    displayPath: 'target',
+  };
+
+  it('cancels the running job, also when it fired before the job was registered', async () => {
+    setActivePinia(createPinia());
+    mocks.invoke.mockClear();
+    const abort = new AbortController();
+    const compared = { parent: '' };
+    const job = useCopyMoveJobsStore().startJob('copy', ['/a'], '/target', null, undefined, {
+      ...options,
+      compared,
+      signal: abort.signal,
+    });
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
+    const { request } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1];
+    expect(request).toMatchObject({ compared });
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
+
+    abort.abort();
+    const cancel = ['cancel_copy_move_job', { jobId: request.jobId }];
+    expect(mocks.invoke.mock.calls.slice(1)).toEqual([cancel]);
+
+    mocks.listeners.get('copy-move-job-finished')!({
+      payload: {
+        jobId: request.jobId,
+        cancelled: true,
+        success: false,
+        error: null,
+      },
+    });
+    expect((await job).cancelled).toBe(true);
+
+    // Aborted while the start request was on its way.
+    mocks.invoke.mockClear();
+    const early = new AbortController();
+    mocks.invoke.mockImplementationOnce(async () => {
+      early.abort();
+    });
+    void useCopyMoveJobsStore().startJob('copy', ['/a'], '/target', null, undefined, {
+      ...options,
+      signal: early.signal,
+    });
+    await vi.waitFor(() => expect(mocks.invoke.mock.calls.filter(call => (call as unknown[])[0] === 'cancel_copy_move_job').length)
+      .toBeGreaterThan(0));
+  });
+
+  it('starts no job once it has fired and stops listening when the job is done', async () => {
+    setActivePinia(createPinia());
+    mocks.invoke.mockClear();
+    const store = useCopyMoveJobsStore();
+    expect(await store.startJob('copy', ['/a'], '/target', null, undefined, {
+      ...options,
+      signal: AbortSignal.abort(),
+    })).toMatchObject({
+      success: false,
+      cancelled: true,
+    });
+    expect(mocks.invoke).not.toHaveBeenCalled();
+
+    const abort = new AbortController();
+    const job = store.startJob('copy', ['/a'], '/target', null, undefined, {
+      ...options,
+      signal: abort.signal,
+    });
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
+    const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
+    mocks.listeners.get('copy-move-job-finished')!({
+      payload: {
+        jobId,
+        cancelled: false,
+        success: true,
+        error: null,
+      },
+    });
+    await job;
+    abort.abort();
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('finished job', () => {
+  it('requests verification and includes the comparison in the progress', async () => {
+    setActivePinia(createPinia());
+    mocks.invoke.mockClear();
+    const job = useCopyMoveJobsStore().startJob('copy', ['/a'], '/target', null, undefined, {
+      label: 'copy',
+      displayPath: 'target',
+      verify: true,
+    });
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith('start_copy_move_job', {
+      request: expect.objectContaining({ verify: true }),
+    }));
+    const [{ id: jobId }] = useStatusCenterStore().activeOperations;
+    const progress = {
+      jobId,
+      itemsDone: 0,
+      itemsTotal: 1,
+      bytesDone: 1024 * 1024,
+      bytesTotal: 1024 * 1024,
+      verifiedBytes: 0,
+    };
+    const onProgress = mocks.listeners.get('copy-move-job-progress')!;
+    onProgress({ payload: progress });
+    expect(useStatusCenterStore().getOperation(jobId)?.progress).toBe(47);
+    onProgress({
+      payload: {
+        ...progress,
+        verifiedBytes: 512 * 1024,
+      },
+    });
+    expect(useStatusCenterStore().getOperation(jobId)?.progress).toBe(70);
+    mocks.listeners.get('copy-move-job-finished')!({
+      payload: {
+        jobId,
+        success: true,
+        cancelled: false,
+        copiedCount: 1,
+        verifiedCount: 1,
+      },
+    });
+    expect((await job).verified_count).toBe(1);
+  });
+
+  it('keeps undo without a success notification for each compared folder', async () => {
+    setActivePinia(createPinia());
+    mocks.invoke.mockClear();
+    vi.mocked(showOperationToast).mockClear();
+    const entry = {
+      undo: vi.fn(),
+      redo: vi.fn(),
+    };
+    const job = useCopyMoveJobsStore().startJob('copy', ['/a'], '/target', null, undefined, {
+      label: 'copy',
+      displayPath: 'target',
+      compared: {},
+      getHistoryEntry: () => entry,
+    });
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
+    const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
+    mocks.listeners.get('copy-move-job-finished')!({
+      payload: {
+        jobId,
+        success: true,
+        copiedCount: 1,
+      },
+    });
+    expect((await job).success).toBe(true);
+    expect(showOperationToast).not.toHaveBeenCalled();
+    expect(useUndoHistoryStore().undoStack).toEqual([entry]);
+  });
+
   it('shows what a successful job left behind', async () => {
     setActivePinia(createPinia());
     mocks.invoke.mockClear();

@@ -568,7 +568,9 @@
         "title": "Başlangıç sayfası",
         "description": "Uygulama başladığında hangi sayfanın gösterileceğini seçin.",
         "last": "Son sayfa"
-      }
+      },
+      "rememberLastSearch": "Son aramayı hatırla",
+      "rememberLastSearchDescription": "Vela kapanana kadar tüm sekmeler ve bölmeler son aramayı paylaşır. Arama çubuğunu açtığınızda metin seçili olur. Değiştirmek için yazmaya başlayın."
     },
     "actions": {
       "appDirectories": "Uygulama dizinleri",
@@ -1150,8 +1152,6 @@
     "downloadInstallerFailed": "Yükleyici indirilemedi",
     "updateAvailable": "Güncelleme mevcut",
     "updateDownloaded": "Güncelleme indirildi",
-    "installerSavedAs": "Şu adla kaydedildi: {name}",
-    "portableUpdateSavedNextToApp": "Uygulama klasörüne kaydedildi. Uygulamayı kapatın ve yeni sürümle değiştirin. Veri klasörünüz korunur.",
     "printViewFileIsNotSupported": "Yazdırma: dosya desteklenmiyor",
     "removedFromFavorites": "Favorilerden 0 öğe kaldırıldı | Favorilerden 1 öğe kaldırıldı | Favorilerden {n} öğe kaldırıldı | Favorilerden {n} öğe kaldırıldı",
     "addedToFavorites": "Favorilere 0 öğe eklendi | Favorilere 1 öğe eklendi | Favorilere {n} öğe eklendi | Favorilere {n} öğe eklendi",
@@ -1171,7 +1171,11 @@
     "updateInstalled": "Güncelleme yüklendi",
     "restartToFinishUpdate": "Yeni sürümü kullanmak için Vela'yı yeniden başlatın.",
     "restartNow": "Şimdi yeniden başlat",
-    "appImageFolderNotWritable": "Çalışan AppImage klasörü yazılabilir değil, bu nedenle güncelleme İndirilenler klasörüne {name} olarak kaydedildi. Şimdi yeniden başlat onu oradan başlatır. Kalıcı olması için eski AppImage dosyasını bu dosyayla değiştirin."
+    "appImageFolderNotWritable": "Çalışan AppImage klasörü yazılabilir değil, bu nedenle güncelleme İndirilenler klasörüne {name} olarak kaydedildi. Şimdi yeniden başlat onu oradan başlatır. Kalıcı olması için eski AppImage dosyasını bu dosyayla değiştirin.",
+    "installAndRestart": "Yükle ve yeniden başlat",
+    "automaticRestart": "Güncelleme sonrası Vela otomatik olarak yeniden başlayacak.",
+    "updateWaiting": "Dosya işlemleri bittiğinde Vela yeniden başlayacak.",
+    "updateFailed": "Vela güncellenemedi"
   },
   "contextMenus": {
     "dirItem": {
@@ -1917,5 +1921,111 @@
   },
   "driveTooltip": {
     "usage": "{total} alanın {used} kadarı dolu, {free} boş (%{percent})"
+  },
+  "projectViews": {
+    "title": "Projeler",
+    "description": "Açık klasörleri, sekmeleri ve bölme düzenini birlikte kaydedin.",
+    "empty": "Kayıtlı proje yok.",
+    "saveCurrent": "Geçerli görünümü kaydet",
+    "restore": "Önceki görünümü geri yükle",
+    "name": "Proje adı",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "open": "{name} projesini aç",
+    "rename": "{name} projesini yeniden adlandır",
+    "update": "{name} projesinin kayıtlı görünümünü değiştir",
+    "remove": "{name} projesini kaldır",
+    "confirmUpdate": "“{name}” projesinin kayıtlı sekmeleri ve bölme düzeni geçerli görünümle değiştirilsin mi?",
+    "confirmRemove": "“{name}” kayıtlı projelerden kaldırılsın mı?",
+    "replaceAction": "Kayıtlı görünümü değiştir",
+    "removeAction": "Projeyi kaldır",
+    "duplicate": "Bu adla bir proje zaten var.",
+    "missing": "Bir klasöre erişilemedi ve bu klasör atlandı. | {count} klasöre erişilemedi ve bu klasörler atlandı.",
+    "viewUnavailable": "Bu görünüm açılamadı. Geçerli görünüm hâlâ açık.",
+    "loadFailed": "Kayıtlı projeler yüklenemedi.",
+    "failed": "Proje işlemi tamamlanamadı.",
+    "retry": "Yeniden dene",
+    "working": "İşlem sürüyor…"
+  },
+  "fileWorkflows": {
+    "compare": "Klasörleri karşılaştır",
+    "pasteVerified": "Yapıştır ve doğrula",
+    "copyAndVerify": "Kopyala ve doğrula",
+    "verifying": "{name} doğrulanıyor",
+    "verified": "Doğrulanan öge sayısı: {count}",
+    "mergeUndo": "Birleştirme işlemi geri alınamaz.",
+    "replaceUndo": "Dosyaların üzerine yazma işlemi geri alınamaz.",
+    "externalChange": "Özgün dosya değişti veya kaldırıldı. Düzenlemeleriniz hâlâ burada.",
+    "saveCopy": "Kopya olarak kaydet",
+    "keepEditing": "Düzenlemeye devam et",
+    "copySaved": "Kopya {name} adıyla kaydedildi"
+  },
+  "textComparison": {
+    "title": "Metin karşılaştırması",
+    "leftFile": "Soldaki dosya: {path}",
+    "rightFile": "Sağdaki dosya: {path}",
+    "loading": "Metinler karşılaştırılıyor…",
+    "unavailable": "İkili dosyalar veya büyük karşılaştırmalar için önizleme kullanılamıyor.",
+    "error": "Dosyalar okunamadı.",
+    "identical": "Metinde değişiklik yok",
+    "position": "Değişiklik {current} / {total}",
+    "previous": "Önceki değişiklik",
+    "next": "Sonraki değişiklik",
+    "added": "Eklenen satır: {line}",
+    "removed": "Kaldırılan satır: {line}"
+  },
+  "folderCompare": {
+    "title": "Klasörleri karşılaştır",
+    "description": "Siz bir yön seçene kadar hiçbir şey kopyalanmaz.",
+    "leftFolder": "Soldaki klasör",
+    "rightFolder": "Sağdaki klasör",
+    "chooseFolder": "Klasör seç",
+    "swap": "Tarafları değiştir",
+    "subfolders": "Alt klasörler",
+    "byContent": "İçeriği karşılaştır",
+    "compare": "Karşılaştır",
+    "progress": "{n} öge karşılaştırıldı… | {n} öge karşılaştırıldı…",
+    "summary": "Öge sayısı: {total} · Fark sayısı: {differences}",
+    "sameFolder": "Her iki tarafta da aynı klasör var.",
+    "start": "İki klasör seçip karşılaştırmayı başlatın.",
+    "noDifferences": "Fark yok.",
+    "noMatches": "Bu filtreyle eşleşen öge yok.",
+    "filters": {
+      "differences": "Farklar",
+      "all": "Tümü",
+      "leftOnly": "Yalnızca solda",
+      "rightOnly": "Yalnızca sağda",
+      "changed": "Değişenler",
+      "problems": "Sorunlar"
+    },
+    "columns": {
+      "leftSize": "Soldaki boyut",
+      "leftModified": "Soldaki değişiklik tarihi",
+      "status": "Durum",
+      "rightModified": "Sağdaki değişiklik tarihi",
+      "rightSize": "Sağdaki boyut"
+    },
+    "status": {
+      "leftOnly": "Yalnızca solda",
+      "rightOnly": "Yalnızca sağda",
+      "leftNewer": "Soldaki daha yeni",
+      "rightNewer": "Sağdaki daha yeni",
+      "different": "Farklı",
+      "equal": "Aynı",
+      "conflict": "Tür çakışması",
+      "error": "Hata"
+    },
+    "folder": "Klasör",
+    "link": "Bağlantı",
+    "wholeFolder": "Boş klasör",
+    "includeSubfolders": "Bu klasörü karşılaştırmak ve kopyalamak için alt klasörleri dahil edin.",
+    "selectDifferences": "Görünen tüm farkları seç",
+    "textHint": "Metnini karşılaştırmak için her iki tarafta da bulunan bir dosya seçin.",
+    "selectedCount": "Seçili öge sayısı: {n}",
+    "selectedFolders": "{n} boş klasör | {n} boş klasör",
+    "copyToLeft": "Sola kopyala ({n})",
+    "copyToRight": "Sağa kopyala ({n})",
+    "copied": "{n} öge kopyalandı. | {n} öge kopyalandı.",
+    "copyCancelled": "{n} öge kopyalandıktan sonra kopyalama iptal edildi. | {n} öge kopyalandıktan sonra kopyalama iptal edildi."
   }
 }

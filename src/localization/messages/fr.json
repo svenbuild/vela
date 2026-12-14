@@ -568,7 +568,9 @@
         "commandNotFound": "Cette commande est introuvable.",
         "commandInvalid": "La commande du terminal n'est pas valide.",
         "argumentsInvalid": "Les arguments ont un guillemet non fermé."
-      }
+      },
+      "rememberLastSearch": "Mémoriser la dernière recherche",
+      "rememberLastSearchDescription": "Le texte est partagé entre les onglets et les volets jusqu’à la fermeture de Vela. Il est sélectionné à l’ouverture de la barre de recherche. Tapez pour le remplacer."
     },
     "actions": {
       "appDirectories": "Répertoires de l'application",
@@ -1150,8 +1152,6 @@
     "downloadInstallerFailed": "Impossible de télécharger l’installateur",
     "updateAvailable": "Mise à jour disponible",
     "updateDownloaded": "Mise à jour téléchargée",
-    "installerSavedAs": "Enregistré sous : {name}",
-    "portableUpdateSavedNextToApp": "Enregistré dans le dossier de l'application. Fermez l'application et remplacez-la par la nouvelle version. Votre dossier de données est conservé.",
     "printViewFileIsNotSupported": "Impression : fichier non pris en charge",
     "removedFromFavorites": "0 élément retiré des favoris | 1 élément retiré des favoris | {n} éléments retirés des favoris | {n} éléments retirés des favoris",
     "addedToFavorites": "0 élément ajouté aux favoris | 1 élément ajouté aux favoris | {n} éléments ajoutés aux favoris | {n} éléments ajoutés aux favoris",
@@ -1171,7 +1171,11 @@
     "updateInstalled": "Mise à jour installée",
     "restartToFinishUpdate": "Redémarrez Vela pour utiliser la nouvelle version.",
     "restartNow": "Redémarrer maintenant",
-    "appImageFolderNotWritable": "Le dossier de l'AppImage en cours d'exécution n'est pas accessible en écriture, la mise à jour a donc été enregistrée dans Téléchargements sous le nom {name}. Redémarrer maintenant la lance depuis cet emplacement. Pour la conserver, remplacez l'ancien AppImage par ce fichier."
+    "appImageFolderNotWritable": "Le dossier de l'AppImage en cours d'exécution n'est pas accessible en écriture, la mise à jour a donc été enregistrée dans Téléchargements sous le nom {name}. Redémarrer maintenant la lance depuis cet emplacement. Pour la conserver, remplacez l'ancien AppImage par ce fichier.",
+    "installAndRestart": "Installer et redémarrer",
+    "automaticRestart": "Vela redémarrera automatiquement après la mise à jour.",
+    "updateWaiting": "Vela redémarrera à la fin des opérations sur les fichiers.",
+    "updateFailed": "Impossible de mettre à jour Vela"
   },
   "contextMenus": {
     "dirItem": {
@@ -1917,5 +1921,111 @@
   },
   "driveTooltip": {
     "usage": "{used} utilisés sur {total}, {free} libres ({percent} %)"
+  },
+  "projectViews": {
+    "title": "Projets",
+    "description": "Enregistrez ensemble les dossiers, onglets et la disposition des volets actuels.",
+    "empty": "Aucun projet enregistré.",
+    "saveCurrent": "Enregistrer la vue actuelle",
+    "restore": "Restaurer la vue précédente",
+    "name": "Nom du projet",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "open": "Ouvrir {name}",
+    "rename": "Renommer {name}",
+    "update": "Remplacer la vue enregistrée de {name}",
+    "remove": "Supprimer {name}",
+    "confirmUpdate": "Remplacer les onglets et la disposition enregistrés pour « {name} » par la vue actuelle ?",
+    "confirmRemove": "Supprimer « {name} » des projets enregistrés ?",
+    "replaceAction": "Remplacer la vue enregistrée",
+    "removeAction": "Supprimer le projet",
+    "duplicate": "Un projet portant ce nom existe déjà.",
+    "missing": "Un dossier était indisponible et a été ignoré. | {count} dossiers étaient indisponibles et ont été ignorés.",
+    "viewUnavailable": "Impossible d’ouvrir cette vue. Votre vue actuelle reste ouverte.",
+    "loadFailed": "Impossible de charger les projets enregistrés.",
+    "failed": "Impossible d’effectuer l’action sur le projet.",
+    "retry": "Réessayer",
+    "working": "Traitement en cours…"
+  },
+  "fileWorkflows": {
+    "compare": "Comparer des dossiers",
+    "pasteVerified": "Coller et vérifier",
+    "copyAndVerify": "Copier et vérifier",
+    "verifying": "Vérification de {name}",
+    "verified": "Éléments vérifiés : {count}",
+    "mergeUndo": "La fusion est irréversible.",
+    "replaceUndo": "Le remplacement de fichiers est irréversible.",
+    "externalChange": "L’original a été modifié ou supprimé. Vos modifications sont toujours là.",
+    "saveCopy": "Enregistrer une copie",
+    "keepEditing": "Continuer la modification",
+    "copySaved": "Copie enregistrée sous le nom {name}"
+  },
+  "textComparison": {
+    "title": "Comparaison de texte",
+    "leftFile": "Fichier de gauche : {path}",
+    "rightFile": "Fichier de droite : {path}",
+    "loading": "Comparaison du texte…",
+    "unavailable": "Aperçu indisponible pour les fichiers binaires ou les comparaisons volumineuses.",
+    "error": "Impossible de lire les fichiers.",
+    "identical": "Aucune différence dans le texte",
+    "position": "Modification {current} sur {total}",
+    "previous": "Modification précédente",
+    "next": "Modification suivante",
+    "added": "Ligne {line} ajoutée",
+    "removed": "Ligne {line} supprimée"
+  },
+  "folderCompare": {
+    "title": "Comparer des dossiers",
+    "description": "Rien n’est copié tant que vous n’avez pas choisi un sens.",
+    "leftFolder": "Dossier de gauche",
+    "rightFolder": "Dossier de droite",
+    "chooseFolder": "Choisir un dossier",
+    "swap": "Intervertir les côtés",
+    "subfolders": "Sous-dossiers",
+    "byContent": "Comparer le contenu",
+    "compare": "Comparer",
+    "progress": "{n} élément comparé… | {n} éléments comparés…",
+    "summary": "Éléments : {total} · Différences : {differences}",
+    "sameFolder": "Les deux côtés correspondent au même dossier.",
+    "start": "Choisissez deux dossiers et lancez la comparaison.",
+    "noDifferences": "Aucune différence.",
+    "noMatches": "Aucun élément ne correspond à ce filtre.",
+    "filters": {
+      "differences": "Différences",
+      "all": "Tout",
+      "leftOnly": "À gauche seulement",
+      "rightOnly": "À droite seulement",
+      "changed": "Modifiés",
+      "problems": "Problèmes"
+    },
+    "columns": {
+      "leftSize": "Taille à gauche",
+      "leftModified": "Modifié à gauche",
+      "status": "État",
+      "rightModified": "Modifié à droite",
+      "rightSize": "Taille à droite"
+    },
+    "status": {
+      "leftOnly": "À gauche seulement",
+      "rightOnly": "À droite seulement",
+      "leftNewer": "Gauche plus récent",
+      "rightNewer": "Droite plus récent",
+      "different": "Différent",
+      "equal": "Identique",
+      "conflict": "Conflit de type",
+      "error": "Erreur"
+    },
+    "folder": "Dossier",
+    "link": "Lien",
+    "wholeFolder": "Dossier vide",
+    "includeSubfolders": "Activez les sous-dossiers pour comparer et copier ce dossier.",
+    "selectDifferences": "Sélectionner toutes les différences visibles",
+    "textHint": "Choisissez un fichier présent des deux côtés pour comparer son texte.",
+    "selectedCount": "{n} sélectionné | {n} sélectionnés",
+    "selectedFolders": "{n} dossier vide | {n} dossiers vides",
+    "copyToLeft": "Copier vers la gauche ({n})",
+    "copyToRight": "Copier vers la droite ({n})",
+    "copied": "{n} élément copié. | {n} éléments copiés.",
+    "copyCancelled": "Copie annulée après {n} élément. | Copie annulée après {n} éléments."
   }
 }

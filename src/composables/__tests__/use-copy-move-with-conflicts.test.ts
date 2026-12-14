@@ -61,6 +61,43 @@ describe('paste into the same folder', () => {
       (command === 'paths_are_directories' ? (args.paths ?? []).map(() => false) : false));
   });
 
+  it('verifies both the same-folder duplicate and the regular copy only when requested', async () => {
+    mocks.startJob.mockResolvedValue({
+      success: true,
+      copied_count: 1,
+      moved_paths: [copied],
+    });
+    const { performCopyMoveWithConflicts } = useCopyMoveWithConflicts();
+    await performCopyMoveWithConflicts(['/d/a.txt', '/other/b.txt'], '/d', 'copy', true);
+    await performCopyMoveWithConflicts(['/other/b.txt'], '/d', 'copy');
+    expect(mocks.startJob.mock.calls.map(call => call[5].verify)).toEqual([true, true, false]);
+  });
+
+  it('hands the compared state and the abort signal to the job', async () => {
+    mocks.startJob.mockResolvedValue({
+      success: true,
+      copied_count: 1,
+    });
+    const job = {
+      compared: { parent: '' },
+      signal: new AbortController().signal,
+    };
+    await useCopyMoveWithConflicts().performCopyMoveWithConflicts(['/other/b.txt'], '/d', 'copy', false, job);
+    expect(mocks.startJob.mock.calls[0][5]).toMatchObject(job);
+  });
+
+  it('does not hide a failed check behind a successful same-folder duplicate', async () => {
+    mocks.startJob.mockResolvedValueOnce({
+      success: true,
+      copied_count: 1,
+      moved_paths: [copied],
+    }).mockResolvedValueOnce({ success: false });
+    const { performCopyMoveWithConflicts } = useCopyMoveWithConflicts();
+    const result = await performCopyMoveWithConflicts(['/d/a.txt', '/other/b.txt'], '/d', 'copy', true);
+    expect(result?.success).toBe(false);
+    expect(result?.copiedCount).toBe(1);
+  });
+
   it('stops after a cancelled first job and keeps undo for its copies', async () => {
     mocks.startJob.mockResolvedValueOnce({
       success: false,

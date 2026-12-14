@@ -32,7 +32,7 @@ mod tests {
     use super::drives_platform::decode_windows_command_output;
     use super::read::{
         get_dir_entry, is_blacklisted_windows_system_path, resolve_windows_directory_shortcut,
-        windows_system_drive_root,
+        resolve_windows_local_file_shortcut, windows_system_drive_root,
     };
     use std::fs;
     use std::path::Path;
@@ -139,6 +139,24 @@ mod tests {
             dunce::canonicalize(resolved_path).expect("resolved path should exist"),
             dunce::canonicalize(&target_directory).expect("target path should exist")
         );
+    }
+
+    #[test]
+    fn local_file_shortcut_reveals_only_an_existing_file() {
+        let temp = tempdir().unwrap();
+        let target = temp.path().join("Ziel ä.txt");
+        let shortcut = temp.path().join("shortcut.LNK");
+        fs::write(&target, "test").unwrap();
+        create_windows_shortcut(&shortcut, &target);
+        let resolve = || resolve_windows_local_file_shortcut(shortcut.to_str().unwrap().to_owned());
+        assert_eq!(
+            resolve().unwrap(),
+            crate::utils::normalize_path(dunce::canonicalize(&target).unwrap().to_str().unwrap())
+        );
+        fs::remove_file(&target).unwrap();
+        assert_eq!(resolve(), None);
+        fs::create_dir(&target).unwrap();
+        assert_eq!(resolve(), None);
     }
 
     #[test]

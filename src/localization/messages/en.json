@@ -7,6 +7,44 @@
     "legalNotices": "Legal notices",
     "license": "Licensed under GNU GPLv3 or later, without any warranty."
   },
+  "projectViews": {
+    "title": "Projects",
+    "description": "Save the current folders, tabs and pane layout together.",
+    "empty": "No saved projects.",
+    "saveCurrent": "Save current view",
+    "restore": "Restore previous view",
+    "name": "Project name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "open": "Open {name}",
+    "rename": "Rename {name}",
+    "update": "Replace the saved view for {name}",
+    "remove": "Remove {name}",
+    "confirmUpdate": "Replace the saved tabs and layout for “{name}” with the current view?",
+    "confirmRemove": "Remove “{name}” from saved projects?",
+    "replaceAction": "Replace saved view",
+    "removeAction": "Remove project",
+    "duplicate": "A project with this name already exists.",
+    "missing": "One folder was unavailable and was skipped. | {count} folders were unavailable and were skipped.",
+    "viewUnavailable": "Could not open this view. Your current view is still open.",
+    "loadFailed": "Saved projects could not be loaded.",
+    "failed": "The project action could not be completed.",
+    "retry": "Try again",
+    "working": "Working…"
+  },
+  "fileWorkflows": {
+    "compare": "Compare folders",
+    "pasteVerified": "Paste and verify",
+    "copyAndVerify": "Copy and verify",
+    "verifying": "Verifying {name}",
+    "verified": "Verified items: {count}",
+    "mergeUndo": "Merging cannot be undone.",
+    "replaceUndo": "Replacing files cannot be undone.",
+    "externalChange": "The original changed or was removed. Your edits are still here.",
+    "saveCopy": "Save as a copy",
+    "keepEditing": "Keep editing",
+    "copySaved": "Copy saved as {name}"
+  },
   "units": {
     "px": "px"
   },
@@ -606,7 +644,9 @@
         "commandNotFound": "This command was not found.",
         "commandInvalid": "The terminal command is not valid.",
         "argumentsInvalid": "The arguments have an unclosed quote."
-      }
+      },
+      "rememberLastSearch": "Remember last search",
+      "rememberLastSearchDescription": "Keep the last search across tabs and panes until Vela quits. The text is selected when you open the search bar. Type to replace it."
     },
     "actions": {
       "appDirectories": "App directories",
@@ -1192,9 +1232,7 @@
     "downloadInstallerFailed": "Could not download installer",
     "updateAvailable": "Update available",
     "updateDownloaded": "Update downloaded",
-    "installerSavedAs": "Saved as: {name}",
     "updateThroughPackageManager": "Update Vela through your package manager.",
-    "portableUpdateSavedNextToApp": "Saved to the app folder. Close the app and replace it with the new version. Your data folder is kept.",
     "updateInstalled": "Update installed",
     "restartToFinishUpdate": "Restart Vela to use the new version.",
     "restartNow": "Restart now",
@@ -1209,7 +1247,11 @@
     "storageResetToDefaultsDescription": "Some saved data was damaged and no backup was available, so it was reset to defaults.",
     "undo": "Undo",
     "undoFailed": "Could not undo",
-    "redoFailed": "Could not redo"
+    "redoFailed": "Could not redo",
+    "installAndRestart": "Install and restart",
+    "automaticRestart": "Vela will restart automatically after the update.",
+    "updateWaiting": "Vela will restart when file operations finish.",
+    "updateFailed": "Could not update Vela"
   },
   "contextMenus": {
     "dirItem": {
@@ -1883,6 +1925,74 @@
       "restoreConflicts": "{conflicts} with conflicts",
       "restoreErrors": "{errors} failed"
     }
+  },
+  "textComparison": {
+    "title": "Text comparison",
+    "leftFile": "Left file: {path}",
+    "rightFile": "Right file: {path}",
+    "loading": "Comparing text…",
+    "unavailable": "Preview unavailable for binary files or large comparisons.",
+    "error": "Could not read the files.",
+    "identical": "No text changes",
+    "position": "Change {current} of {total}",
+    "previous": "Previous change",
+    "next": "Next change",
+    "added": "Added line {line}",
+    "removed": "Removed line {line}"
+  },
+  "folderCompare": {
+    "title": "Compare folders",
+    "description": "Nothing is copied until you choose a direction.",
+    "leftFolder": "Left folder",
+    "rightFolder": "Right folder",
+    "chooseFolder": "Choose folder",
+    "swap": "Swap sides",
+    "subfolders": "Subfolders",
+    "byContent": "Compare content",
+    "compare": "Compare",
+    "progress": "Compared {n} item… | Compared {n} items…",
+    "summary": "Items: {total} · Differences: {differences}",
+    "sameFolder": "Both sides are the same folder.",
+    "start": "Choose two folders and start the comparison.",
+    "noDifferences": "No differences.",
+    "noMatches": "Nothing matches this filter.",
+    "filters": {
+      "differences": "Differences",
+      "all": "All",
+      "leftOnly": "Only left",
+      "rightOnly": "Only right",
+      "changed": "Changed",
+      "problems": "Problems"
+    },
+    "columns": {
+      "leftSize": "Left size",
+      "leftModified": "Left modified",
+      "status": "Status",
+      "rightModified": "Right modified",
+      "rightSize": "Right size"
+    },
+    "status": {
+      "leftOnly": "Only left",
+      "rightOnly": "Only right",
+      "leftNewer": "Left newer",
+      "rightNewer": "Right newer",
+      "different": "Different",
+      "equal": "Equal",
+      "conflict": "Type conflict",
+      "error": "Error"
+    },
+    "folder": "Folder",
+    "link": "Link",
+    "wholeFolder": "Empty folder",
+    "includeSubfolders": "Enable subfolders to compare and copy this folder.",
+    "selectDifferences": "Select all visible differences",
+    "textHint": "Pick a file that exists on both sides to compare its text.",
+    "selectedCount": "Selected: {n}",
+    "selectedFolders": "{n} empty folder | {n} empty folders",
+    "copyToLeft": "Copy to left ({n})",
+    "copyToRight": "Copy to right ({n})",
+    "copied": "Copied {n} item. | Copied {n} items.",
+    "copyCancelled": "Copy cancelled after {n} item. | Copy cancelled after {n} items."
   },
   "undoHistory": {
     "changedSince": "“{name}” changed on disk since then, so it was left as it is.",
