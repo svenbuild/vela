@@ -5,6 +5,11 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-14
+
+- On Linux, Vela can be the Open and Save dialog of other apps through
+  xdg-desktop-portal (Settings > Experimental). "System dialog" hands a
+  dialog back to the previous one; turning the setting off restores it.
 - The home banner keeps the aspect ratio of its picture when the window size
   or zoom changes. The gear menu > Customize banner sets the picture side
   (right, left, full or off), the banner height and width, fill or whole
@@ -13,6 +18,7 @@ the heading format `## [version] - date`.
   SOLIDWORKS shell extension is loaded in a short helper process instead of
   Vela: if it hangs, only the helper stops, and after 10 s the menu shows
   Vela's own entries.
+- The German translation says "Ordner" instead of "Verzeichnis".
 
 ## [1.1.0] - 2026-12-14
 
