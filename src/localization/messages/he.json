@@ -1185,8 +1185,6 @@
     "downloadInstallerFailed": "לא ניתן היה להוריד את תוכנית ההתקנה",
     "updateAvailable": "עדכון זמין",
     "updateDownloaded": "העדכון הורד",
-    "installerSavedAs": "נשמר בשם: {name}",
-    "portableUpdateSavedNextToApp": "נשמר בתיקיית היישום. סגור את היישום והחלף אותו בגרסה החדשה. תיקיית הנתונים שלך נשמרת.",
     "printViewFileIsNotSupported": "הדפסה: הקובץ אינו נתמך",
     "createdNLinks": "נוצרו 0 קישורים | נוצר קישור אחד | נוצרו {n} קישורים | נוצרו {n} קישורים",
     "createdNOfNLinks": "נוצרו {created} מתוך {total} קישורים",
@@ -1204,7 +1202,11 @@
     "updateInstalled": "העדכון הותקן",
     "restartToFinishUpdate": "הפעילו מחדש את Vela כדי להשתמש בגרסה החדשה.",
     "restartNow": "הפעלה מחדש עכשיו",
-    "appImageFolderNotWritable": "התיקייה של ה-AppImage הפועל אינה ניתנת לכתיבה, לכן העדכון נשמר בהורדות בשם {name}. הפעלה מחדש עכשיו תפעיל אותו משם. כדי לשמור אותו, החליפו את ה-AppImage הישן בקובץ הזה."
+    "appImageFolderNotWritable": "התיקייה של ה-AppImage הפועל אינה ניתנת לכתיבה, לכן העדכון נשמר בהורדות בשם {name}. הפעלה מחדש עכשיו תפעיל אותו משם. כדי לשמור אותו, החליפו את ה-AppImage הישן בקובץ הזה.",
+    "installAndRestart": "התקנה והפעלה מחדש",
+    "automaticRestart": "Vela תופעל מחדש אוטומטית לאחר העדכון.",
+    "updateWaiting": "Vela תופעל מחדש בסיום פעולות הקבצים.",
+    "updateFailed": "לא ניתן לעדכן את Vela"
   },
   "contextMenus": {
     "dirItem": {

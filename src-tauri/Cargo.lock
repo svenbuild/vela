@@ -6194,6 +6194,7 @@ dependencies = [
  "reqwest",
  "roxmltree 0.21.2",
  "rustls",
+ "semver",
  "serde",
  "serde_json",
  "sevenz-rust2",
@@ -6222,6 +6223,7 @@ dependencies = [
  "vela-default-file-manager-common",
  "vela-file-dialog-common",
  "vela-helper-artifacts",
+ "vela-maintenance",
  "walkdir",
  "webkit2gtk",
  "webview2-com",
@@ -6275,6 +6277,15 @@ dependencies = [
  "vela-default-file-manager-common",
  "windows-sys 0.59.0",
  "winreg 0.56.0",
+]
+
+[[package]]
+name = "vela-maintenance"
+version = "1.0.10"
+dependencies = [
+ "sha2 0.11.1",
+ "tempfile",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

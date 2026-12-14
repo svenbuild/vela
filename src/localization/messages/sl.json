@@ -1185,8 +1185,6 @@
     "downloadInstallerFailed": "Namestitvenega programa ni bilo mogoče prenesti",
     "updateAvailable": "Posodobitev je na voljo",
     "updateDownloaded": "Posodobitev je bila prenesena",
-    "installerSavedAs": "Shranjeno kot: {name}",
-    "portableUpdateSavedNextToApp": "Shranjeno v mapo aplikacije. Zaprite aplikacijo in jo zamenjajte z novo različico. Vaša mapa s podatki ostane.",
     "printViewFileIsNotSupported": "Tiskanje: datoteka ni podprta",
     "createdNLinks": "Ustvarjenih 0 povezav | Ustvarjena 1 povezava | Ustvarjene {n} povezave | Ustvarjenih {n} povezav",
     "createdNOfNLinks": "Ustvarjenih {created} od {total} povezav",
@@ -1204,7 +1202,11 @@
     "updateInstalled": "Posodobitev nameščena",
     "restartToFinishUpdate": "Znova zaženite Vela za uporabo nove različice.",
     "restartNow": "Znova zaženi zdaj",
-    "appImageFolderNotWritable": "Mapa zagnanega AppImage ni zapisljiva, zato je bila posodobitev shranjena v Prenose kot {name}. Ponovni zagon jo zažene od tam. Če jo želite obdržati, zamenjajte stari AppImage s to datoteko."
+    "appImageFolderNotWritable": "Mapa zagnanega AppImage ni zapisljiva, zato je bila posodobitev shranjena v Prenose kot {name}. Ponovni zagon jo zažene od tam. Če jo želite obdržati, zamenjajte stari AppImage s to datoteko.",
+    "installAndRestart": "Namesti in znova zaženi",
+    "automaticRestart": "Vela se bo po posodobitvi samodejno znova zagnala.",
+    "updateWaiting": "Vela se bo znova zagnala po koncu opravil z datotekami.",
+    "updateFailed": "Posodobitev programa Vela ni uspela"
   },
   "contextMenus": {
     "dirItem": {

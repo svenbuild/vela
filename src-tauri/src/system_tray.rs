@@ -219,12 +219,15 @@ fn hide_main(app: &AppHandle) {
     }
 }
 
-/// Hides instead while a copy, move, delete or archive job still writes.
-fn quit_or_hide(app: &AppHandle) {
-    if copy_move_job::has_running_jobs()
+pub(crate) fn has_running_file_jobs() -> bool {
+    copy_move_job::has_running_jobs()
         || delete_job::has_running_jobs()
         || archive::jobs::has_running_jobs()
-    {
+}
+
+/// Hides instead while a copy, move, delete or archive job still writes.
+fn quit_or_hide(app: &AppHandle) {
+    if has_running_file_jobs() {
         hide_main(app);
     } else {
         quit_app(app);

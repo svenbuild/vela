@@ -1185,8 +1185,6 @@
     "downloadInstallerFailed": "इंस्टॉलर डाउनलोड नहीं हो सका",
     "updateAvailable": "उपलब्ध अद्यतन",
     "updateDownloaded": "अद्यतन डाउनलोड किया गया",
-    "installerSavedAs": "इस रूप में सहेजा गया: {name}",
-    "portableUpdateSavedNextToApp": "ऐप फ़ोल्डर में सहेजा गया। ऐप बंद करें और इसे नए संस्करण से बदलें। आपका डेटा फ़ोल्डर बना रहता है।",
     "printViewFileIsNotSupported": "मुद्रण: फ़ाइल समर्थित नहीं है",
     "createdNLinks": "0 लिंक बनाए गए | 1 लिंक बनाया गया | {n} लिंक बनाए गए | {n} लिंक बनाए गए",
     "createdNOfNLinks": "{total} में से {created} लिंक बनाए गए",
@@ -1204,7 +1202,11 @@
     "updateInstalled": "अपडेट इंस्टॉल हो गया",
     "restartToFinishUpdate": "नया संस्करण उपयोग करने के लिए Vela को फिर से शुरू करें।",
     "restartNow": "अभी फिर से शुरू करें",
-    "appImageFolderNotWritable": "चल रहे AppImage का फ़ोल्डर लिखने योग्य नहीं है, इसलिए अपडेट Downloads में {name} नाम से सहेजा गया। अभी पुनः आरंभ करें उसे वहीं से चलाएगा। इसे बनाए रखने के लिए पुराने AppImage को इस फ़ाइल से बदलें।"
+    "appImageFolderNotWritable": "चल रहे AppImage का फ़ोल्डर लिखने योग्य नहीं है, इसलिए अपडेट Downloads में {name} नाम से सहेजा गया। अभी पुनः आरंभ करें उसे वहीं से चलाएगा। इसे बनाए रखने के लिए पुराने AppImage को इस फ़ाइल से बदलें।",
+    "installAndRestart": "इंस्टॉल करके फिर शुरू करें",
+    "automaticRestart": "अपडेट के बाद Vela अपने आप फिर शुरू होगा।",
+    "updateWaiting": "फ़ाइलों पर काम पूरा होने के बाद Vela फिर शुरू होगा।",
+    "updateFailed": "Vela अपडेट नहीं हो सका"
   },
   "contextMenus": {
     "dirItem": {

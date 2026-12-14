@@ -7,6 +7,10 @@
 //! dependencies compile.
 
 #[cfg(windows)]
+pub const UPDATE_HELPER_BYTES: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/vela-maintenance.exe"));
+
+#[cfg(windows)]
 pub const LAUNCHER_EXECUTABLE_BYTES: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/vela-launcher.exe"));
 

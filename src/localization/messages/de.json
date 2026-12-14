@@ -1150,8 +1150,6 @@
     "downloadInstallerFailed": "Installer konnte nicht heruntergeladen werden",
     "updateAvailable": "Update verfügbar",
     "updateDownloaded": "Aktualisierung heruntergeladen",
-    "installerSavedAs": "Gespeichert als: {name}",
-    "portableUpdateSavedNextToApp": "Im App-Ordner gespeichert. Schließen Sie die App und ersetzen Sie sie durch die neue Version. Ihr Datenordner bleibt erhalten.",
     "printViewFileIsNotSupported": "Drucken: Datei wird nicht unterstützt",
     "removedFromFavorites": "0 Elemente aus Favoriten entfernt | 1 Element aus Favoriten entfernt | {n} Elemente aus Favoriten entfernt | {n} Elemente aus Favoriten entfernt",
     "addedToFavorites": "0 Elemente zu Favoriten hinzugefügt | 1 Element zu Favoriten hinzugefügt | {n} Elemente zu Favoriten hinzugefügt | {n} Elemente zu Favoriten hinzugefügt",
@@ -1171,7 +1169,11 @@
     "updateInstalled": "Update installiert",
     "restartToFinishUpdate": "Starten Sie Vela neu, um die neue Version zu verwenden.",
     "restartNow": "Jetzt neu starten",
-    "appImageFolderNotWritable": "Der Ordner des laufenden AppImage ist nicht beschreibbar, daher wurde das Update unter Downloads als {name} gespeichert. Jetzt neu starten startet es von dort. Ersetzen Sie das alte AppImage durch diese Datei, um es zu behalten."
+    "appImageFolderNotWritable": "Der Ordner des laufenden AppImage ist nicht beschreibbar, daher wurde das Update unter Downloads als {name} gespeichert. Jetzt neu starten startet es von dort. Ersetzen Sie das alte AppImage durch diese Datei, um es zu behalten.",
+    "installAndRestart": "Installieren und neu starten",
+    "automaticRestart": "Vela startet nach dem Update automatisch neu.",
+    "updateWaiting": "Vela startet neu, sobald alle Dateiaktionen fertig sind.",
+    "updateFailed": "Vela konnte nicht aktualisiert werden"
   },
   "contextMenus": {
     "dirItem": {

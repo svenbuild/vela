@@ -1813,6 +1813,8 @@ pub(crate) fn copy_items_impl(
 async fn run_blocking_operation(
     work: impl FnOnce() -> FileOperationResult + Send + 'static,
 ) -> FileOperationResult {
+    #[cfg(windows)]
+    let _write = crate::app_updater::ActiveWrite::start();
     tauri::async_runtime::spawn_blocking(work)
         .await
         .unwrap_or_else(|error| operation_failed(error.to_string()))

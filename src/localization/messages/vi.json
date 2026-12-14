@@ -1150,8 +1150,6 @@
     "downloadInstallerFailed": "Không thể tải trình cài đặt",
     "updateAvailable": "Có bản cập nhật",
     "updateDownloaded": "Đã tải xuống bản cập nhật",
-    "installerSavedAs": "Đã lưu dưới dạng: {name}",
-    "portableUpdateSavedNextToApp": "Đã lưu vào thư mục ứng dụng. Hãy đóng ứng dụng và thay thế bằng phiên bản mới. Thư mục dữ liệu của bạn vẫn được giữ nguyên.",
     "printViewFileIsNotSupported": "In: tập tin không được hỗ trợ",
     "removedFromFavorites": "Đã xóa 0 mục khỏi mục yêu thích | Đã xóa 1 mục khỏi mục yêu thích | Đã xóa {n} mục khỏi mục yêu thích | Đã xóa {n} mục khỏi mục yêu thích",
     "addedToFavorites": "Đã thêm 0 mục vào mục yêu thích | Đã thêm 1 mục vào mục yêu thích | Đã thêm {n} mục vào mục yêu thích | Đã thêm {n} mục vào mục yêu thích",
@@ -1171,7 +1169,11 @@
     "updateInstalled": "Đã cài đặt bản cập nhật",
     "restartToFinishUpdate": "Khởi động lại Vela để dùng phiên bản mới.",
     "restartNow": "Khởi động lại ngay",
-    "appImageFolderNotWritable": "Thư mục của AppImage đang chạy không thể ghi, nên bản cập nhật đã được lưu vào Downloads với tên {name}. Khởi động lại ngay sẽ chạy nó từ đó. Để giữ lại, hãy thay AppImage cũ bằng tệp này."
+    "appImageFolderNotWritable": "Thư mục của AppImage đang chạy không thể ghi, nên bản cập nhật đã được lưu vào Downloads với tên {name}. Khởi động lại ngay sẽ chạy nó từ đó. Để giữ lại, hãy thay AppImage cũ bằng tệp này.",
+    "installAndRestart": "Cài đặt và khởi động lại",
+    "automaticRestart": "Vela sẽ tự khởi động lại sau khi cập nhật.",
+    "updateWaiting": "Vela sẽ khởi động lại khi các thao tác tệp hoàn tất.",
+    "updateFailed": "Không thể cập nhật Vela"
   },
   "contextMenus": {
     "dirItem": {
