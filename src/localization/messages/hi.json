@@ -169,7 +169,6 @@
   "home": {
     "mediaBannerOptions": "मीडिया बैनर विकल्प",
     "backgroundManager": "पृष्ठभूमि प्रबंधक",
-    "backgroundPosition": "पृष्ठभूमि स्थिति",
     "backgroundZoom": "ज़ूम",
     "resetBackgroundPosition": "पृष्ठभूमि स्थिति रीसेट करें",
     "setNextBackground": "अगली पृष्ठभूमि सेट करें",
@@ -177,7 +176,21 @@
     "dropZoneClickToBrowse": "छवियाँ या वीडियो ब्राउज़ करने के लिए क्लिक करें",
     "dropZoneOrDropFiles": "या फ़ाइलों को यहां खींचें और छोड़ें",
     "addMediaUrlPlaceholder": "छवि या वीडियो URL चिपकाएँ",
-    "backgroundDots": "बिंदु"
+    "backgroundDots": "बिंदु",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "नई निर्देशिका/फ़ाइल",

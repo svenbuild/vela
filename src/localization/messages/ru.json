@@ -169,7 +169,6 @@
   "home": {
     "mediaBannerOptions": "Параметры медиабаннера",
     "backgroundManager": "Менеджер фона",
-    "backgroundPosition": "Фоновое положение",
     "backgroundZoom": "Масштаб",
     "resetBackgroundPosition": "Сбросить положение фона",
     "setNextBackground": "Установить следующий фон",
@@ -177,7 +176,21 @@
     "dropZoneClickToBrowse": "Нажмите, чтобы выбрать изображения или видео",
     "dropZoneOrDropFiles": "Или перетащите файлы сюда",
     "addMediaUrlPlaceholder": "Вставьте URL изображения или видео",
-    "backgroundDots": "Точки"
+    "backgroundDots": "Точки",
+    "customizeBanner": "Customize banner",
+    "bannerImageRight": "Right",
+    "bannerImageLeft": "Left",
+    "bannerImageFull": "Full",
+    "bannerImageNone": "Off",
+    "bannerSize": "Size",
+    "bannerHeight": "Height (px)",
+    "bannerWidth": "Width",
+    "bannerImage": "Image",
+    "bannerFitCover": "Fill",
+    "bannerFitContain": "Whole image",
+    "bannerImageMaxWidth": "Max. image width",
+    "bannerShowClock": "Show clock and greeting",
+    "bannerFade": "Fade"
   },
   "navigator": {
     "newDirectoryFile": "Новая папка / файл",
