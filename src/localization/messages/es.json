@@ -61,7 +61,9 @@
     "enterFileName": "Escribe un nombre de archivo",
     "invalidFileName": "{name} no es un nombre de archivo válido",
     "replaceTitle": "¿Reemplazar {name}?",
-    "replaceDescription": "Ya existe un archivo con este nombre en {folder}."
+    "replaceDescription": "Ya existe un archivo con este nombre en {folder}.",
+    "systemDialog": "Diálogo del sistema",
+    "useSystemDialogOnce": "Usar el diálogo del sistema esta vez"
   },
   "quickView": {
     "unsupportedFileType": "Este tipo de archivo no es compatible con la vista rápida",
@@ -821,7 +823,17 @@
         "unavailable": "No disponible en esta versión",
         "conflict": "Otro programa ya reemplaza estos diálogos: {path}",
         "launchAtStartupHint": "Inicia la aplicación en segundo plano al iniciar sesión para que los diálogos se abran al instante.",
-        "launchAtStartupAction": "Activar (recomendado)"
+        "launchAtStartupAction": "Activar (recomendado)",
+        "descriptionLinux": "Los diálogos Abrir, Guardar y Seleccionar carpeta de las aplicaciones que usan el portal de escritorio se abren en Vela: aplicaciones Flatpak, Chromium, Firefox con el selector de archivos del portal activado y aplicaciones GTK y Qt configuradas para usar el portal. Esta opción cambia la configuración del portal en ~/.config/xdg-desktop-portal.",
+        "portalMissing": "Requiere Vela instalado desde un paquete (deb, rpm o NixOS)",
+        "noDisplay": "El servicio del portal no tiene pantalla",
+        "configChanged": "{path} ya no elige Vela para los diálogos de archivos.",
+        "configNote": "Vela configuró el selector de archivos en {path}.",
+        "restartPending": "Se aplica cuando el portal se reinicie, como tarde en el próximo inicio de sesión.",
+        "restartTitle": "¿Reiniciar ahora el portal de escritorio?",
+        "restartDescription": "El cambio se aplica cuando el portal de escritorio se reinicia. Reiniciarlo ahora termina las pantallas compartidas en curso.",
+        "restartNow": "Reiniciar ahora",
+        "restartLater": "En el próximo inicio de sesión"
       }
     },
     "unavailableInPortableVersion": "No disponible en la versión portable",

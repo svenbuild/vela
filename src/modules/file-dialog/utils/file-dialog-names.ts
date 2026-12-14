@@ -46,8 +46,64 @@ function specPatterns(spec: string): string[] {
     .filter(Boolean);
 }
 
-/** Whether a file name matches a filter spec such as "*.txt;*.md". An empty spec matches all. */
-export function specMatchesName(spec: string, fileName: string): boolean {
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+/** A glob as fnmatch reads it: `*`, `?` and `[...]` classes (`[!...]` negates). */
+function unixGlobSource(pattern: string): string {
+  let source = '';
+  let index = 0;
+
+  while (index < pattern.length) {
+    const character = pattern[index];
+    const classEnd = character === '[' ? pattern.indexOf(']', index + 2) : -1;
+
+    if (character === '*') {
+      source += '.*';
+    }
+    else if (character === '?') {
+      source += '.';
+    }
+    else if (classEnd > 0) {
+      const body = pattern.slice(index + 1, classEnd).replace(/^!/, '^').replace(/\\/g, '\\\\');
+      source += `[${body}]`;
+      index = classEnd;
+    }
+    else {
+      source += escapeRegExp(character);
+    }
+
+    index++;
+  }
+
+  return source;
+}
+
+const unixSpecExpressions = new Map<string, RegExp | null>();
+
+/** Linux portal filters: case-sensitive globs. A filter without any pattern matches nothing. */
+function unixSpecMatchesName(spec: string, fileName: string): boolean {
+  let expression = unixSpecExpressions.get(spec);
+
+  if (expression === undefined) {
+    const patterns = spec.split(';').filter(Boolean);
+    expression = patterns.length > 0 ? new RegExp(`^(?:${patterns.map(unixGlobSource).join('|')})$`, 's') : null;
+    unixSpecExpressions.set(spec, expression);
+  }
+
+  return expression?.test(fileName) ?? false;
+}
+
+/**
+ * Whether a file name matches a filter spec such as "*.txt;*.md". An empty spec matches all. With
+ * `unixGlobs` (filters from the Linux portal) the patterns keep their case and know `[...]`.
+ */
+export function specMatchesName(spec: string, fileName: string, unixGlobs = false): boolean {
+  if (unixGlobs) {
+    return unixSpecMatchesName(spec, fileName);
+  }
+
   const patterns = specPatterns(spec);
 
   if (patterns.length === 0) {
@@ -63,7 +119,7 @@ export function firstSpecExtension(spec: string): string | null {
   for (const pattern of spec.split(';').map(part => part.trim())) {
     const extension = pattern.startsWith('*.') ? pattern.slice(2) : '';
 
-    if (extension && !/[*?]/.test(extension)) {
+    if (extension && !/[*?[\]]/.test(extension)) {
       return extension;
     }
   }
@@ -144,9 +200,4 @@ export function namesFieldText(paths: string[]): string {
   }
 
   return names.map(name => `"${name}"`).join(' ');
-}
-
-/** Windows paths for the app: backslashes, as Windows' own dialog returns them. */
-export function toWindowsPath(path: string): string {
-  return path.replace(/\//g, '\\');
 }

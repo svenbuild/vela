@@ -28,6 +28,35 @@ describe('specMatchesName', () => {
     expect(specMatchesName('report-??.pdf', 'report-01.pdf')).toBe(true);
     expect(specMatchesName('report-??.pdf', 'report-1.pdf')).toBe(false);
   });
+
+  it('keeps Windows brackets literal', () => {
+    expect(specMatchesName('[a].txt', '[a].txt')).toBe(true);
+    expect(specMatchesName('[a].txt', 'a.txt')).toBe(false);
+  });
+});
+
+describe('specMatchesName with Linux globs', () => {
+  it('matches case-sensitively', () => {
+    expect(specMatchesName('*.txt', 'notes.txt', true)).toBe(true);
+    expect(specMatchesName('*.txt', 'NOTES.TXT', true)).toBe(false);
+  });
+
+  it('knows character classes, ranges and negation', () => {
+    expect(specMatchesName('*.[pP][nN][gG]', 'shot.PnG', true)).toBe(true);
+    expect(specMatchesName('*.[1-9]', 'ls.1', true)).toBe(true);
+    expect(specMatchesName('*.[!0-9]', 'ls.1', true)).toBe(false);
+    expect(specMatchesName('*.[!0-9]', 'ls.x', true)).toBe(true);
+  });
+
+  it('takes other characters literally', () => {
+    expect(specMatchesName('a+b(1).txt', 'a+b(1).txt', true)).toBe(true);
+    expect(specMatchesName('a.txt', 'abtxt', true)).toBe(false);
+    expect(specMatchesName('*', '.hidden', true)).toBe(true);
+  });
+
+  it('matches nothing without a pattern', () => {
+    expect(specMatchesName('', 'README', true)).toBe(false);
+  });
 });
 
 describe('withSaveExtension', () => {
@@ -44,6 +73,10 @@ describe('withSaveExtension', () => {
 
   it('keeps a name that already has an extension', () => {
     expect(withSaveExtension('picture.webp', pngFilter)).toBe('picture.webp');
+  });
+
+  it('ignores patterns with classes as extensions', () => {
+    expect(firstSpecExtension('*.[pP][nN][gG];*.png')).toBe('png');
   });
 
   it('falls back to the app\'s default extension for an "all files" type', () => {

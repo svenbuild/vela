@@ -20,8 +20,12 @@ export async function getFileDialogIntegrationStatus(): Promise<FileDialogIntegr
   return await invoke<FileDialogIntegrationStatus>('file_dialog_integration_status');
 }
 
-export async function setFileDialogIntegration(enabled: boolean): Promise<FileDialogIntegrationStatus> {
-  return await invoke<FileDialogIntegrationStatus>('set_file_dialog_integration', { enabled });
+/** `restartNow` (Linux): restart the portal at once instead of at the next login. */
+export async function setFileDialogIntegration(enabled: boolean, restartNow = true): Promise<FileDialogIntegrationStatus> {
+  return await invoke<FileDialogIntegrationStatus>('set_file_dialog_integration', {
+    enabled,
+    restartNow,
+  });
 }
 
 export async function prelaunchFileDialogWindow(): Promise<void> {

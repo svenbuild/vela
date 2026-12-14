@@ -276,6 +276,7 @@ macro_rules! shared_dialog_interfaces {
                     .map(|spec| FileTypeFilter {
                         name: wide_text(&spec.pszName),
                         spec: wide_text(&spec.pszSpec),
+                        unix_globs: false,
                     })
                     .collect();
                 core.record(|recorded| recorded.filters = filters);

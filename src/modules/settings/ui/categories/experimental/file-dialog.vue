@@ -8,11 +8,20 @@ import { computed, onMounted, ref } from 'vue';
 import { AppWindowIcon } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toaster';
 import { SettingsItem } from '@/modules/settings';
 import SettingsAvailabilityBadge from '@/modules/settings/ui/availability-badge.vue';
 import { useLaunchAtStartup } from '@/modules/settings/composables/use-launch-at-startup';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import {
   getFileDialogIntegrationStatus,
   prelaunchFileDialogWindow,
@@ -21,6 +30,7 @@ import {
 import type { FileDialogIntegrationStatus } from '@/modules/file-dialog/types';
 
 const { t } = useI18n();
+const platformStore = usePlatformStore();
 const {
   launchAtStartup,
   launchAtStartupHidden,
@@ -31,6 +41,8 @@ const {
 const status = ref<FileDialogIntegrationStatus | null>(null);
 const isApplying = ref(false);
 const isEnablingLaunchAtStartup = ref(false);
+/** Linux: the switch waits for the choice when the portal restarts. */
+const pendingChange = ref<boolean | null>(null);
 
 const unavailableReason = computed(() => {
   switch (status.value?.unavailableReason) {
@@ -38,6 +50,10 @@ const unavailableReason = computed(() => {
       return t('settings.unavailableInPortableVersion');
     case 'architecture':
       return t('settings.experimental.fileDialog.unavailableOnArm');
+    case 'portalMissing':
+      return t('settings.experimental.fileDialog.portalMissing');
+    case 'noDisplay':
+      return t('settings.experimental.fileDialog.noDisplay');
     case 'isolated':
     case 'unsupportedPlatform':
       return t('settings.experimental.fileDialog.unavailable');
@@ -46,7 +62,30 @@ const unavailableReason = computed(() => {
   }
 });
 
-const showsLaunchAtStartupNote = computed(() => !!status.value?.enabled && !launchAtStartup.value);
+const description = computed(() => platformStore.isWindows
+  ? t('settings.experimental.fileDialog.description')
+  : t('settings.experimental.fileDialog.descriptionLinux'));
+
+/** On Linux the portal starts Vela itself when it starts. */
+const showsLaunchAtStartupNote = computed(() => platformStore.isWindows && !!status.value?.enabled && !launchAtStartup.value);
+
+const conflictText = computed(() => {
+  const path = status.value?.conflictingDialogPath;
+
+  if (!path) {
+    return null;
+  }
+
+  return platformStore.isWindows
+    ? t('settings.experimental.fileDialog.conflict', { path })
+    : t('settings.experimental.fileDialog.configChanged', { path });
+});
+
+const configNote = computed(() => status.value?.enabled && status.value.configPath
+  ? t('settings.experimental.fileDialog.configNote', { path: status.value.configPath })
+  : null);
+
+const hasNotes = computed(() => !!conflictText.value || !!configNote.value || !!status.value?.restartPending || showsLaunchAtStartupNote.value);
 
 /** A window on screen at every login is not what a warm start for dialogs is for, so it starts hidden. */
 async function launchHiddenOnSystemLogin() {
@@ -78,11 +117,29 @@ async function refresh() {
   }
 }
 
-async function onEnabledChange(enabled: boolean) {
+function onEnabledChange(enabled: boolean) {
+  if (platformStore.isWindows) {
+    void applyEnabled(enabled, true);
+    return;
+  }
+
+  pendingChange.value = enabled;
+}
+
+function settlePendingChange(restartNow: boolean | null) {
+  const enabled = pendingChange.value;
+  pendingChange.value = null;
+
+  if (enabled !== null && restartNow !== null) {
+    void applyEnabled(enabled, restartNow);
+  }
+}
+
+async function applyEnabled(enabled: boolean, restartNow: boolean) {
   isApplying.value = true;
 
   try {
-    status.value = await setFileDialogIntegration(enabled);
+    status.value = await setFileDialogIntegration(enabled, restartNow);
 
     if (status.value.enabled) {
       void prelaunchFileDialogWindow();
@@ -104,7 +161,7 @@ onMounted(refresh);
 <template>
   <SettingsItem
     :title="t('settings.experimental.fileDialog.title')"
-    :description="t('settings.experimental.fileDialog.description')"
+    :description="description"
     :icon="AppWindowIcon"
   >
     <template #title-suffix>
@@ -119,14 +176,26 @@ onMounted(refresh);
       @update:model-value="onEnabledChange"
     />
     <template
-      v-if="status?.conflictingDialogPath || showsLaunchAtStartupNote"
+      v-if="hasNotes"
       #nested
     >
       <p
-        v-if="status?.conflictingDialogPath"
+        v-if="conflictText"
         class="file-dialog-settings__conflict"
       >
-        {{ t('settings.experimental.fileDialog.conflict', { path: status.conflictingDialogPath }) }}
+        {{ conflictText }}
+      </p>
+      <p
+        v-if="configNote"
+        class="file-dialog-settings__note"
+      >
+        {{ configNote }}
+      </p>
+      <p
+        v-if="status?.restartPending"
+        class="file-dialog-settings__note"
+      >
+        {{ t('settings.experimental.fileDialog.restartPending') }}
       </p>
       <div
         v-if="showsLaunchAtStartupNote"
@@ -145,11 +214,47 @@ onMounted(refresh);
       </div>
     </template>
   </SettingsItem>
+
+  <Dialog
+    :open="pendingChange !== null"
+    @update:open="(open: boolean) => { if (!open) settlePendingChange(null) }"
+  >
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{{ t('settings.experimental.fileDialog.restartTitle') }}</DialogTitle>
+        <DialogDescription>
+          {{ t('settings.experimental.fileDialog.restartDescription') }}
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button
+          variant="outline"
+          @click="settlePendingChange(null)"
+        >
+          {{ t('cancel') }}
+        </Button>
+        <Button
+          variant="outline"
+          @click="settlePendingChange(false)"
+        >
+          {{ t('settings.experimental.fileDialog.restartLater') }}
+        </Button>
+        <Button @click="settlePendingChange(true)">
+          {{ t('settings.experimental.fileDialog.restartNow') }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>
 .file-dialog-settings__conflict {
   color: hsl(var(--destructive));
+  font-size: 0.8125rem;
+}
+
+.file-dialog-settings__note {
+  color: hsl(var(--muted-foreground));
   font-size: 0.8125rem;
 }
 

@@ -16,3 +16,11 @@ install -Dm644 LICENSE.md "$prefix/share/licenses/vela/LICENSE.md"
 service="$prefix/share/vela/dbus-1/services/org.freedesktop.FileManager1.service"
 install -Dm644 "$desktop/org.freedesktop.FileManager1.service" "$service"
 sed -i "s|^Exec=/usr/bin/vela |Exec=$executable |" "$service"
+
+# File chooser backend of xdg-desktop-portal. Its bus name is Vela's own, so the service file
+# is installed where the bus finds it. The portal only uses Vela once the setting puts it in
+# the portal configuration.
+install -Dm644 "$desktop/vela.portal" "$prefix/share/xdg-desktop-portal/portals/vela.portal"
+portal_service="$prefix/share/dbus-1/services/org.freedesktop.impl.portal.desktop.vela.service"
+install -Dm644 "$desktop/org.freedesktop.impl.portal.desktop.vela.service" "$portal_service"
+sed -i "s|^Exec=/usr/bin/vela |Exec=$executable |" "$portal_service"

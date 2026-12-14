@@ -61,7 +61,9 @@
     "enterFileName": "Bir dosya adı girin",
     "invalidFileName": "{name} geçerli bir dosya adı değil",
     "replaceTitle": "{name} değiştirilsin mi?",
-    "replaceDescription": "{folder} içinde bu adda bir dosya zaten var."
+    "replaceDescription": "{folder} içinde bu adda bir dosya zaten var.",
+    "systemDialog": "Sistem iletişim kutusu",
+    "useSystemDialogOnce": "Bu sefer sistem iletişim kutusunu kullan"
   },
   "quickView": {
     "unsupportedFileType": "Bu dosya türü hızlı görüntüleme için desteklenmiyor",
@@ -821,7 +823,17 @@
         "unavailable": "Bu sürümde kullanılamaz",
         "conflict": "Bu pencereleri zaten başka bir program değiştiriyor: {path}",
         "launchAtStartupHint": "Pencerelerin anında açılması için uygulamayı oturum açılınca arka planda başlatın.",
-        "launchAtStartupAction": "Etkinleştir (önerilen)"
+        "launchAtStartupAction": "Etkinleştir (önerilen)",
+        "descriptionLinux": "Masaüstü portalını kullanan uygulamaların Aç, Kaydet ve Klasör seç iletişim kutuları Vela’da açılır: Flatpak uygulamaları, Chromium, portal dosya seçicisi açık Firefox ve portalı kullanacak şekilde ayarlanmış GTK ve Qt uygulamaları. Bu seçenek ~/.config/xdg-desktop-portal içindeki portal yapılandırmasını değiştirir.",
+        "portalMissing": "Paketten kurulmuş Vela gerekir (deb, rpm veya NixOS)",
+        "noDisplay": "Portal hizmetinin ekranı yok",
+        "configChanged": "{path} artık dosya iletişim kutuları için Vela’yı seçmiyor.",
+        "configNote": "Vela dosya seçiciyi {path} içinde ayarladı.",
+        "restartPending": "Portal yeniden başladığında, en geç bir sonraki oturum açışta geçerli olur.",
+        "restartTitle": "Masaüstü portalı şimdi yeniden başlatılsın mı?",
+        "restartDescription": "Değişiklik masaüstü portalı yeniden başladığında geçerli olur. Şimdi yeniden başlatmak süren ekran paylaşımlarını sonlandırır.",
+        "restartNow": "Şimdi yeniden başlat",
+        "restartLater": "Sonraki oturum açışta"
       }
     },
     "unavailableInPortableVersion": "Taşınabilir sürümde kullanılamaz",

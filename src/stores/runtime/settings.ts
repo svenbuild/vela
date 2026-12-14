@@ -14,7 +14,6 @@ import {
 import { i18n } from '@/localization';
 import { loadAllLocaleMessages } from '@/localization/data';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { usePlatformStore } from '@/stores/runtime/platform';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useGlobalShortcutsStore } from '@/stores/runtime/global-shortcuts';
 import {
@@ -34,8 +33,6 @@ export interface SettingsTab {
   name: string;
   labelKey: string;
 }
-
-const WINDOWS_ONLY_SECTION_KEYS = new Set(['fileDialog']);
 
 const settingsTabs: SettingsTab[] = [
   {
@@ -97,7 +94,6 @@ function shortcutsSectionMatchesSearch(searchTerm: string): boolean {
 
 export const useSettingsStore = defineStore('settings', () => {
   const userSettingsStore = useUserSettingsStore();
-  const platformStore = usePlatformStore();
 
   const currentTab = computed({
     get: () => normalizeSettingsTabName(userSettingsStore.userSettings.settingsCurrentTab),
@@ -113,9 +109,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const allSections = shallowRef<SettingsSection[]>([]);
   const isInitialized = ref(false);
 
-  const sections = computed(() => allSections.value.filter(
-    section => !WINDOWS_ONLY_SECTION_KEYS.has(section.key) || platformStore.isWindows,
-  ));
+  const sections = computed(() => allSections.value);
   const tabs = computed(() =>
     settingsTabs
       .filter(tab =>

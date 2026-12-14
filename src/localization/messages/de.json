@@ -61,7 +61,9 @@
     "enterFileName": "Geben Sie einen Dateinamen ein",
     "invalidFileName": "{name} ist kein gültiger Dateiname",
     "replaceTitle": "{name} ersetzen?",
-    "replaceDescription": "In {folder} gibt es bereits eine Datei mit diesem Namen."
+    "replaceDescription": "In {folder} gibt es bereits eine Datei mit diesem Namen.",
+    "systemDialog": "Systemdialog",
+    "useSystemDialogOnce": "Dieses Mal den Systemdialog verwenden"
   },
   "quickView": {
     "unsupportedFileType": "Dieser Dateityp wird für die Schnellansicht nicht unterstützt",
@@ -821,7 +823,17 @@
         "unavailable": "In dieser Version nicht verfügbar",
         "conflict": "Ein anderes Programm ersetzt diese Dialoge bereits: {path}",
         "launchAtStartupHint": "Starten Sie die App beim Anmelden im Hintergrund, damit sich Dialoge sofort öffnen.",
-        "launchAtStartupAction": "Aktivieren (empfohlen)"
+        "launchAtStartupAction": "Aktivieren (empfohlen)",
+        "descriptionLinux": "Öffnen-, Speichern- und Ordnerauswahl-Dialoge von Apps, die das Desktop-Portal fragen, öffnen sich in Vela: Flatpak-Apps, Chromium, Firefox mit eingeschalteter Portal-Dateiauswahl sowie GTK- und Qt-Apps, die das Portal nutzen. Diese Option ändert die Portal-Konfiguration in ~/.config/xdg-desktop-portal.",
+        "portalMissing": "Braucht Vela aus einem Paket (deb, rpm oder NixOS)",
+        "noDisplay": "Der Portal-Dienst hat keine Anzeige",
+        "configChanged": "{path} wählt Vela nicht mehr für Dateidialoge.",
+        "configNote": "Vela hat die Dateiauswahl in {path} eingetragen.",
+        "restartPending": "Wirkt, sobald das Portal neu startet, spätestens bei der nächsten Anmeldung.",
+        "restartTitle": "Desktop-Portal jetzt neu starten?",
+        "restartDescription": "Die Änderung wirkt, wenn das Desktop-Portal neu startet. Ein Neustart jetzt beendet laufende Bildschirmfreigaben.",
+        "restartNow": "Jetzt neu starten",
+        "restartLater": "Bei nächster Anmeldung"
       }
     },
     "unavailableInPortableVersion": "In der portablen Version nicht verfügbar",

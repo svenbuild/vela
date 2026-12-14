@@ -61,7 +61,9 @@
     "enterFileName": "فائل کا نام درج کریں",
     "invalidFileName": "{name} درست فائل نام نہیں ہے",
     "replaceTitle": "{name} کو تبدیل کریں؟",
-    "replaceDescription": "{folder} میں اس نام کی فائل پہلے سے موجود ہے۔"
+    "replaceDescription": "{folder} میں اس نام کی فائل پہلے سے موجود ہے۔",
+    "systemDialog": "سسٹم ڈائیلاگ",
+    "useSystemDialogOnce": "اس بار سسٹم ڈائیلاگ استعمال کریں"
   },
   "quickView": {
     "unsupportedFileType": "فوری نظارے کے لیے یہ فائل قسم معاون نہیں",
@@ -854,7 +856,17 @@
         "unavailable": "اس ورژن میں دستیاب نہیں",
         "conflict": "کوئی دوسرا پروگرام پہلے ہی ان ڈائیلاگز کی جگہ لے رہا ہے: {path}",
         "launchAtStartupHint": "سائن ان پر ایپ کو پس منظر میں شروع کریں تاکہ ڈائیلاگ فوراً کھلیں۔",
-        "launchAtStartupAction": "فعال کریں (تجویز کردہ)"
+        "launchAtStartupAction": "فعال کریں (تجویز کردہ)",
+        "descriptionLinux": "ڈیسک ٹاپ پورٹل سے پوچھنے والی ایپس کے کھولیں، محفوظ کریں اور فولڈر منتخب کریں ڈائیلاگ Vela میں کھلتے ہیں: Flatpak ایپس، Chromium، پورٹل فائل پکر آن والا Firefox، اور پورٹل استعمال کرنے کے لیے سیٹ GTK اور Qt ایپس۔ یہ آپشن ~/.config/xdg-desktop-portal میں پورٹل کنفیگریشن بدلتا ہے۔",
+        "portalMissing": "پیکیج سے انسٹال شدہ Vela درکار ہے (deb، rpm یا NixOS)",
+        "noDisplay": "پورٹل سروس کے پاس کوئی ڈسپلے نہیں",
+        "configChanged": "{path} اب فائل ڈائیلاگ کے لیے Vela کو منتخب نہیں کرتا۔",
+        "configNote": "Vela نے {path} میں فائل منتخب کنندہ سیٹ کیا۔",
+        "restartPending": "پورٹل کے دوبارہ شروع ہونے پر، زیادہ سے زیادہ اگلے لاگ اِن پر لاگو ہوگا۔",
+        "restartTitle": "ڈیسک ٹاپ پورٹل ابھی دوبارہ شروع کریں؟",
+        "restartDescription": "تبدیلی ڈیسک ٹاپ پورٹل کے دوبارہ شروع ہونے پر لاگو ہوتی ہے۔ ابھی دوبارہ شروع کرنے سے جاری اسکرین شیئرنگ ختم ہو جائے گی۔",
+        "restartNow": "ابھی دوبارہ شروع کریں",
+        "restartLater": "اگلے لاگ اِن پر"
       }
     },
     "unavailableInPortableVersion": "پورٹیبل ورژن میں دستیاب نہیں",

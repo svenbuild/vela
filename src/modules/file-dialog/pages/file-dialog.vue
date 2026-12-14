@@ -53,6 +53,7 @@ import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolv
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import { whenAppInitialized } from '@/composables/use-init';
 import { getPathDisplayValue, getPathLeafName, getParentPath } from '@/utils/normalize-path';
 import {
@@ -70,6 +71,7 @@ const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
 const dismissalLayerStore = useDismissalLayerStore();
 const shortcutsStore = useShortcutsStore();
+const platformStore = usePlatformStore();
 const currentWindow = getCurrentWebviewWindow();
 
 const fileBrowserRef = ref<FileBrowserInstance | null>(null);
@@ -92,6 +94,8 @@ const viewMode = computed(() => resolveNavigatorFolderSettings(
 ).viewMode);
 
 const appName = computed(() => fileDialog.request.value?.appExecutable.replace(/\.exe$/i, '') ?? '');
+const handBackLabel = computed(() => platformStore.isWindows ? t('fileDialog.windowsDialog') : t('fileDialog.systemDialog'));
+const handBackHint = computed(() => platformStore.isWindows ? t('fileDialog.useWindowsDialogOnce') : t('fileDialog.useSystemDialogOnce'));
 const hasControls = computed(() => (fileDialog.request.value?.controls ?? []).some(control => control.visible));
 const showFileTypes = computed(() => fileDialog.mode.value !== 'folder' && fileDialog.filters.value.length > 0);
 
@@ -395,7 +399,7 @@ onUnmounted(() => {
         </Select>
       </div>
       <div class="file-dialog__actions">
-        <Tooltip v-if="appName">
+        <Tooltip v-if="fileDialog.canHandBack.value">
           <TooltipTrigger as-child>
             <Button
               variant="ghost"
@@ -405,11 +409,11 @@ onUnmounted(() => {
               @click="fileDialog.useWindowsDialog()"
             >
               <AppWindowIcon :size="16" />
-              {{ t('fileDialog.windowsDialog') }}
+              {{ handBackLabel }}
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            {{ t('fileDialog.useWindowsDialogOnce') }}
+            {{ handBackHint }}
           </TooltipContent>
         </Tooltip>
         <span class="file-dialog__actions-spacer" />

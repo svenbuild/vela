@@ -61,7 +61,9 @@
     "enterFileName": "फ़ाइल का नाम दर्ज करें",
     "invalidFileName": "{name} मान्य फ़ाइल नाम नहीं है",
     "replaceTitle": "{name} को बदलें?",
-    "replaceDescription": "{folder} में इस नाम की फ़ाइल पहले से मौजूद है।"
+    "replaceDescription": "{folder} में इस नाम की फ़ाइल पहले से मौजूद है।",
+    "systemDialog": "सिस्टम डायलॉग",
+    "useSystemDialogOnce": "इस बार सिस्टम डायलॉग इस्तेमाल करें"
   },
   "quickView": {
     "unsupportedFileType": "यह फ़ाइल प्रकार त्वरित दृश्य के लिए समर्थित नहीं है",
@@ -854,7 +856,17 @@
         "unavailable": "इस संस्करण में उपलब्ध नहीं",
         "conflict": "कोई दूसरा प्रोग्राम पहले से इन डायलॉग को बदल रहा है: {path}",
         "launchAtStartupHint": "साइन इन होने पर ऐप को बैकग्राउंड में शुरू करें, ताकि डायलॉग तुरंत खुलें।",
-        "launchAtStartupAction": "चालू करें (अनुशंसित)"
+        "launchAtStartupAction": "चालू करें (अनुशंसित)",
+        "descriptionLinux": "डेस्कटॉप पोर्टल से पूछने वाले ऐप्स के खोलें, सहेजें और फ़ोल्डर चुनें डायलॉग Vela में खुलते हैं: Flatpak ऐप्स, Chromium, पोर्टल फ़ाइल पिकर चालू वाला Firefox, और पोर्टल इस्तेमाल करने के लिए सेट किए गए GTK और Qt ऐप्स। यह विकल्प ~/.config/xdg-desktop-portal में पोर्टल कॉन्फ़िगरेशन बदलता है।",
+        "portalMissing": "पैकेज से इंस्टॉल किया गया Vela चाहिए (deb, rpm या NixOS)",
+        "noDisplay": "पोर्टल सेवा के पास कोई डिस्प्ले नहीं है",
+        "configChanged": "{path} अब फ़ाइल डायलॉग के लिए Vela को नहीं चुनता।",
+        "configNote": "Vela ने {path} में फ़ाइल चयनकर्ता सेट किया।",
+        "restartPending": "पोर्टल के फिर से शुरू होने पर लागू होगा, ज़्यादा से ज़्यादा अगली लॉगिन पर।",
+        "restartTitle": "डेस्कटॉप पोर्टल अभी फिर से शुरू करें?",
+        "restartDescription": "बदलाव डेस्कटॉप पोर्टल के फिर से शुरू होने पर लागू होता है। अभी फिर से शुरू करने पर चल रही स्क्रीन शेयरिंग बंद हो जाएगी।",
+        "restartNow": "अभी फिर से शुरू करें",
+        "restartLater": "अगली लॉगिन पर"
       }
     },
     "unavailableInPortableVersion": "पोर्टेबल संस्करण में उपलब्ध नहीं",

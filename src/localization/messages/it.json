@@ -61,7 +61,9 @@
     "enterFileName": "Inserisci un nome file",
     "invalidFileName": "{name} non è un nome di file valido",
     "replaceTitle": "Sostituire {name}?",
-    "replaceDescription": "In {folder} esiste già un file con questo nome."
+    "replaceDescription": "In {folder} esiste già un file con questo nome.",
+    "systemDialog": "Finestra di sistema",
+    "useSystemDialogOnce": "Usa la finestra di sistema questa volta"
   },
   "quickView": {
     "unsupportedFileType": "Questo tipo di file non è supportato per l'anteprima rapida",
@@ -821,7 +823,17 @@
         "unavailable": "Non disponibile in questa versione",
         "conflict": "Un altro programma sostituisce già queste finestre: {path}",
         "launchAtStartupHint": "Avvia l'app in background all'accesso, così le finestre si aprono subito.",
-        "launchAtStartupAction": "Attiva (consigliato)"
+        "launchAtStartupAction": "Attiva (consigliato)",
+        "descriptionLinux": "Le finestre Apri, Salva e Seleziona cartella delle app che usano il portale desktop si aprono in Vela: app Flatpak, Chromium, Firefox con il selettore file del portale attivo e app GTK e Qt impostate per usare il portale. Questa opzione modifica la configurazione del portale in ~/.config/xdg-desktop-portal.",
+        "portalMissing": "Richiede Vela installato da un pacchetto (deb, rpm o NixOS)",
+        "noDisplay": "Il servizio del portale non ha uno schermo",
+        "configChanged": "{path} non sceglie più Vela per le finestre dei file.",
+        "configNote": "Vela ha impostato il selettore di file in {path}.",
+        "restartPending": "Ha effetto al riavvio del portale, al più tardi al prossimo accesso.",
+        "restartTitle": "Riavviare ora il portale desktop?",
+        "restartDescription": "La modifica ha effetto quando il portale desktop si riavvia. Riavviarlo ora interrompe le condivisioni dello schermo in corso.",
+        "restartNow": "Riavvia ora",
+        "restartLater": "Al prossimo accesso"
       }
     },
     "unavailableInPortableVersion": "Non disponibile nella versione portatile",

@@ -1,0 +1,3 @@
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.vela
+Interfaces=org.freedesktop.impl.portal.FileChooser;

@@ -112,6 +112,9 @@ pub enum DialogMode {
 pub struct FileTypeFilter {
     pub name: String,
     pub spec: String,
+    /// Linux portal filters: the patterns match case-sensitively and know `[...]` classes, as
+    /// GTK's do (`*.[pP][nN][gG]`).
+    pub unix_globs: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -254,6 +257,7 @@ pub enum DialogOutcome {
     Picked,
     #[default]
     Cancelled,
+    /// The system's own dialog answers instead (on Linux the portal backend Vela replaced).
     UseWindowsDialog,
 }
 
@@ -342,6 +346,7 @@ mod tests {
             filters: vec![FileTypeFilter {
                 name: "Vector images".to_string(),
                 spec: "*.svg;*.svgz".to_string(),
+                ..FileTypeFilter::default()
             }],
             filter_index: 1,
             default_extension: "svg".to_string(),

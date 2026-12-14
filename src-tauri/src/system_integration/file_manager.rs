@@ -3,19 +3,17 @@
 use super::{
     mime::{self, DIRECTORY_MIME},
     properties::strip_trailing_separators,
+    session_service::{self, activation_path, config_file, read_optional, remove_optional},
     VELA_DESKTOP,
 };
 use gtk::prelude::{GtkWindowExt, WidgetExt};
 use serde::Serialize;
 use std::{
-    ffi::OsStr,
-    fs,
-    io::ErrorKind,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{Mutex, PoisonError},
 };
 use tauri::{AppHandle, Emitter, Manager, Url};
-use zbus::{connection::Builder, fdo, Connection};
+use zbus::{fdo, Connection};
 
 const SERVICE: &str = "org.freedesktop.FileManager1";
 const OBJECT: &str = "/org/freedesktop/FileManager1";
@@ -205,115 +203,16 @@ impl FileManager {
     }
 }
 
-fn config_file(name: &str) -> Result<PathBuf, String> {
-    dirs::config_dir()
-        .map(|dir| {
-            dir.join(VELA_DESKTOP.0.trim_end_matches(".desktop"))
-                .join(name)
-        })
-        .ok_or_else(|| "Could not locate the configuration directory".into())
-}
-
-fn activation_path() -> Result<PathBuf, String> {
-    dirs::data_dir()
-        .map(|dir| {
-            dir.join("dbus-1/services")
-                .join(format!("{SERVICE}.service"))
-        })
-        .ok_or_else(|| "Could not locate the data directory".into())
-}
-
-/// The Nix wrapper `bin/vela` of `bin/.vela-wrapped`.
-fn wrapper_of(executable: &Path) -> Option<PathBuf> {
-    let name = executable.file_name()?.to_str()?;
-    let name = name.strip_prefix('.')?.strip_suffix("-wrapped")?;
-    Some(executable.with_file_name(name))
-}
-
-/// A `vela` on PATH that leads to this executable survives package updates.
-fn stable_executable(current: &Path, path_var: Option<&OsStr>) -> PathBuf {
-    let targets: Vec<PathBuf> = [Some(current.to_path_buf()), wrapper_of(current)]
-        .into_iter()
-        .flatten()
-        .filter_map(|path| path.canonicalize().ok())
-        .collect();
-    path_var
-        .into_iter()
-        .flat_map(std::env::split_paths)
-        .map(|dir| dir.join(VELA_DESKTOP.1))
-        .find(|candidate| {
-            candidate
-                .canonicalize()
-                .is_ok_and(|target| targets.contains(&target))
-        })
-        .unwrap_or_else(|| current.to_path_buf())
-}
-
-fn service_file(executable: &Path) -> Result<String, String> {
-    let executable_text = executable
-        .to_str()
-        .filter(|path| !path.contains(['\'', '\\', '\n']))
-        .ok_or_else(|| {
-            format!(
-                "The path {} cannot be used in a D-Bus service file",
-                executable.display()
-            )
-        })?;
-    Ok(format!(
-        "[D-BUS Service]\nName={SERVICE}\nExec='{executable_text}' {ACTIVATION_ARG}\n"
-    ))
-}
-
-fn activation_file() -> Result<String, String> {
-    let executable = match std::env::var_os("APPIMAGE") {
-        Some(appimage) => PathBuf::from(appimage),
-        None => stable_executable(
-            &std::env::current_exe().map_err(|error| error.to_string())?,
-            std::env::var_os("PATH").as_deref(),
-        ),
-    };
-    service_file(&executable)
-}
-
-fn is_own_activation_file(content: &str) -> bool {
-    content
-        .lines()
-        .any(|line| line.starts_with("Exec=") && line.ends_with(&format!(" {ACTIVATION_ARG}")))
-}
-
-fn read_optional(path: &Path) -> Result<Option<String>, String> {
-    match fs::read_to_string(path) {
-        Ok(content) => Ok(Some(content)),
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(format!("{}: {error}", path.display())),
-    }
-}
-
-fn remove_optional(path: &Path) -> Result<(), String> {
-    match fs::remove_file(path) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!("{}: {error}", path.display())),
-    }
-}
-
-/// Lets the session bus start Vela for FileManager1 calls and returns whether the file changed.
-/// Another provider's file is kept; the settings page reports it.
 fn install_activation() -> Result<bool, String> {
-    let path = activation_path()?;
-    let content = activation_file()?;
-    match read_optional(&path)? {
-        Some(existing) if existing == content || !is_own_activation_file(&existing) => Ok(false),
-        _ => crate::utils::write_file_atomically(&path, content.as_bytes()).map(|()| true),
-    }
+    session_service::install_activation(SERVICE, ACTIVATION_ARG)
 }
 
 fn remove_activation() -> Result<(), String> {
-    let path = activation_path()?;
-    match read_optional(&path)? {
-        Some(existing) if is_own_activation_file(&existing) => remove_optional(&path),
-        _ => Ok(()),
-    }
+    session_service::remove_activation(SERVICE, ACTIVATION_ARG)
+}
+
+fn is_own_activation_file(content: &str) -> bool {
+    session_service::is_own_activation_file(content, ACTIVATION_ARG)
 }
 
 fn is_default() -> Result<bool, String> {
@@ -379,7 +278,7 @@ fn apply_default(enabled: bool) -> Result<bool, String> {
     let previous_path = config_file("previous-directory-handler")?;
     if enabled {
         mime::ensure_mimeapps_writable(&mime::mimeapps_path()?)?;
-        activation_file()?;
+        session_service::activation_file(SERVICE, ACTIVATION_ARG)?;
         if !is_default()? {
             match mime::query_default(DIRECTORY_MIME)? {
                 Some(previous) => {
@@ -435,37 +334,15 @@ pub fn skip_unconfigured_activation() -> bool {
     }
 }
 
-async fn reload_bus_config(connection: &Connection) {
-    // dbus-broker only sees new activation files after a reload.
-    if let Ok(proxy) = fdo::DBusProxy::new(connection).await {
-        let _ = proxy.reload_config().await;
-    }
-}
-
-async fn claim(app: &AppHandle) -> Result<Connection, String> {
-    let connection = Builder::session()
-        .and_then(|builder| builder.serve_at(OBJECT, FileManager(app.clone())))
-        .map_err(|error| error.to_string())?
-        .build()
-        .await
-        .map_err(|error| error.to_string())?;
-    // Let the bus hand us the name when the current owner exits, without replacing it.
-    connection
-        .request_name_with_flags(SERVICE, enumflags2::BitFlags::empty())
-        .await
-        .map_err(|error| format!("Could not register {SERVICE}: {error}"))?;
-    Ok(connection)
-}
-
 async fn claim_and_reload(app: &AppHandle, connection: &mut Option<Connection>, reload: bool) {
     if connection.is_none() {
-        match claim(app).await {
+        match session_service::claim(SERVICE, OBJECT, FileManager(app.clone())).await {
             Ok(claimed) => *connection = Some(claimed),
             Err(error) => log::warn!("{error}"),
         }
     }
     if let (true, Some(connection)) = (reload, connection.as_ref()) {
-        reload_bus_config(connection).await;
+        session_service::reload_bus_config(connection).await;
     }
 }
 
@@ -533,7 +410,7 @@ pub async fn set_linux_default_file_manager(
 #[tauri::command]
 pub async fn file_manager_service_taken(app: AppHandle) -> bool {
     let foreign_file = tauri::async_runtime::spawn_blocking(|| {
-        activation_path()
+        activation_path(SERVICE)
             .and_then(|path| read_optional(&path))
             .ok()
             .flatten()
@@ -663,40 +540,15 @@ mod tests {
 
     #[test]
     fn activation_file_is_recognised_as_vela() {
-        assert!(is_own_activation_file(&activation_file().unwrap()));
+        assert!(is_own_activation_file(
+            &session_service::activation_file(SERVICE, ACTIVATION_ARG).unwrap()
+        ));
         assert!(is_own_activation_file(include_str!(
             "../../../packaging/linux/org.freedesktop.FileManager1.service"
         )));
         assert!(!is_own_activation_file(
             "[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=/usr/bin/nautilus --gapplication-service\n"
         ));
-        for path in ["/opt/it's/vela", "/opt/a\\b/vela", "/opt/a\nb/vela"] {
-            assert!(service_file(Path::new(path)).is_err());
-        }
-    }
-
-    #[test]
-    fn activation_prefers_a_stable_path_to_the_same_executable() {
-        let temp = tempfile::tempdir().unwrap();
-        let store = temp.path().join("store/bin");
-        let profile = temp.path().join("profile/bin");
-        let other = temp.path().join("other/bin");
-        for dir in [&store, &profile, &other] {
-            fs::create_dir_all(dir).unwrap();
-        }
-        let wrapped = store.join(".vela-wrapped");
-        fs::write(&wrapped, []).unwrap();
-        fs::write(store.join("vela"), []).unwrap();
-        fs::write(other.join("vela"), []).unwrap();
-        std::os::unix::fs::symlink(store.join("vela"), profile.join("vela")).unwrap();
-        let path = std::env::join_paths([&other, &profile]).unwrap();
-        assert_eq!(
-            stable_executable(&wrapped, Some(&path)),
-            profile.join("vela")
-        );
-        let path = std::env::join_paths([&other]).unwrap();
-        assert_eq!(stable_executable(&wrapped, Some(&path)), wrapped);
-        assert_eq!(stable_executable(&wrapped, None), wrapped);
     }
 
     #[test]

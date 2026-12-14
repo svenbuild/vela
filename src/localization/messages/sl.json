@@ -61,7 +61,9 @@
     "enterFileName": "Vnesite ime datoteke",
     "invalidFileName": "{name} ni veljavno ime datoteke",
     "replaceTitle": "Zamenjam {name}?",
-    "replaceDescription": "V {folder} že obstaja datoteka s tem imenom."
+    "replaceDescription": "V {folder} že obstaja datoteka s tem imenom.",
+    "systemDialog": "Sistemsko pogovorno okno",
+    "useSystemDialogOnce": "Tokrat uporabi sistemsko pogovorno okno"
   },
   "quickView": {
     "unsupportedFileType": "Ta tip datoteke ni podprt za hitro ogled",
@@ -854,7 +856,17 @@
         "unavailable": "V tej različici ni na voljo",
         "conflict": "Ta okna že nadomešča drug program: {path}",
         "launchAtStartupHint": "Zaženite aplikacijo v ozadju ob prijavi, da se okna odprejo takoj.",
-        "launchAtStartupAction": "Omogoči (priporočeno)"
+        "launchAtStartupAction": "Omogoči (priporočeno)",
+        "descriptionLinux": "Pogovorna okna Odpri, Shrani in Izberi mapo aplikacij, ki uporabljajo namizni portal, se odprejo v Veli: aplikacije Flatpak, Chromium, Firefox z vklopljenim izbirnikom datotek portala ter aplikacije GTK in Qt, nastavljene za portal. Ta možnost spremeni nastavitve portala v ~/.config/xdg-desktop-portal.",
+        "portalMissing": "Potrebuje Velo iz paketa (deb, rpm ali NixOS)",
+        "noDisplay": "Storitev portala nima zaslona",
+        "configChanged": "{path} za pogovorna okna datotek ne izbira več Vele.",
+        "configNote": "Vela je izbirnik datotek nastavila v {path}.",
+        "restartPending": "Začne veljati ob ponovnem zagonu portala, najpozneje ob naslednji prijavi.",
+        "restartTitle": "Ponovno zaženem namizni portal zdaj?",
+        "restartDescription": "Sprememba začne veljati ob ponovnem zagonu namiznega portala. Ponovni zagon zdaj konča tekoče deljenje zaslona.",
+        "restartNow": "Znova zaženi zdaj",
+        "restartLater": "Ob naslednji prijavi"
       }
     },
     "unavailableInPortableVersion": "Ni na voljo v prenosni različici",

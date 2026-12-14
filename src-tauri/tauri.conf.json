@@ -105,7 +105,9 @@
           "/usr/share/applications/io.github.svenbuild.Vela.desktop": "../packaging/linux/io.github.svenbuild.Vela.desktop",
           "/usr/share/icons/hicolor/scalable/apps/io.github.svenbuild.Vela.svg": "icons/vela-icon.svg",
           "/usr/share/metainfo/io.github.svenbuild.Vela.metainfo.xml": "../packaging/linux/io.github.svenbuild.Vela.metainfo.xml",
-          "/usr/share/vela-file-manager/dbus-1/services/org.freedesktop.FileManager1.service": "../packaging/linux/org.freedesktop.FileManager1.service"
+          "/usr/share/vela-file-manager/dbus-1/services/org.freedesktop.FileManager1.service": "../packaging/linux/org.freedesktop.FileManager1.service",
+          "/usr/share/xdg-desktop-portal/portals/vela.portal": "../packaging/linux/vela.portal",
+          "/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.vela.service": "../packaging/linux/org.freedesktop.impl.portal.desktop.vela.service"
         }
       },
       "rpm": {
@@ -116,7 +118,9 @@
           "/usr/share/applications/io.github.svenbuild.Vela.desktop": "../packaging/linux/io.github.svenbuild.Vela.desktop",
           "/usr/share/icons/hicolor/scalable/apps/io.github.svenbuild.Vela.svg": "icons/vela-icon.svg",
           "/usr/share/metainfo/io.github.svenbuild.Vela.metainfo.xml": "../packaging/linux/io.github.svenbuild.Vela.metainfo.xml",
-          "/usr/share/vela-file-manager/dbus-1/services/org.freedesktop.FileManager1.service": "../packaging/linux/org.freedesktop.FileManager1.service"
+          "/usr/share/vela-file-manager/dbus-1/services/org.freedesktop.FileManager1.service": "../packaging/linux/org.freedesktop.FileManager1.service",
+          "/usr/share/xdg-desktop-portal/portals/vela.portal": "../packaging/linux/vela.portal",
+          "/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.vela.service": "../packaging/linux/org.freedesktop.impl.portal.desktop.vela.service"
         }
       }
     },

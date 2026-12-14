@@ -131,6 +131,16 @@ pub fn status() -> IntegrationStatus {
         unavailable_reason: unavailable_reason(),
         enabled: is_enabled(),
         conflicting_dialog_path: conflicting_dialog_path(),
+        ..IntegrationStatus::default()
+    }
+}
+
+/// Whether this instance answers dialogs: while enabled, or in an e2e run with a private pipe.
+pub fn answers_dialogs() -> bool {
+    match unavailable_reason() {
+        None => is_enabled(),
+        Some(UnavailableReason::Isolated) => vela_file_dialog_common::e2e_pipe_name().is_some(),
+        Some(_) => false,
     }
 }
 

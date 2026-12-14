@@ -58,6 +58,7 @@ notify = "8"
 tauri-plugin-drag = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
+vela-file-dialog-common = { path = "file-dialog-common" }
 # TLS uses ring only: aws-lc-sys is a slow C build. lib.rs installs ring as the process default.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream"] }
 futures-util = "0.3"
@@ -120,7 +121,6 @@ md-5 = "0.11"
 semver = "1"
 vela-maintenance = { path = "update-helper" }
 vela-default-file-manager-common = { path = "default-file-manager-common" }
-vela-file-dialog-common = { path = "file-dialog-common" }
 vela-helper-artifacts = { path = "helper-artifacts" }
 winreg = "0.56"
 roxmltree = "0.21"
