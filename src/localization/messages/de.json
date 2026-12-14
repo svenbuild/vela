@@ -41,7 +41,7 @@
   },
   "placeholders": {
     "noDrivesFound": "Keine Laufwerke gefunden",
-    "noUserDirectoriesFound": "Keine Benutzerverzeichnisse gefunden"
+    "noUserDirectoriesFound": "Keine Benutzerordner gefunden"
   },
   "window": {
     "minimizeWindow": "Fenster minimieren",
@@ -121,7 +121,7 @@
     "showHiddenItems": "Ausgeblendete Elemente anzeigen",
     "prefixes": {
       "itemName": "Elementname",
-      "directoryItemCount": "Anzahl der Verzeichniseinträge",
+      "directoryItemCount": "Anzahl der Ordnereinträge",
       "fileSize": "Dateigröße",
       "dateMetaModified": "Datum Meta geändert",
       "noteTitle": "Titel der Notiz",
@@ -160,14 +160,14 @@
     "bannerFade": "Übergang"
   },
   "navigator": {
-    "newDirectoryFile": "Neues Verzeichnis / Datei",
-    "newDirectory": "Neues Verzeichnis",
+    "newDirectoryFile": "Neuer Ordner / Datei",
+    "newDirectory": "Neuer Ordner",
     "newFile": "Neue Datei",
     "navigationPanel": "Navigationsbereich",
     "navigationPanelTree": "Baum",
     "navigationPanelEmpty": "Keine Ordner",
     "navigationPanelNoNestedDirs": "Keine verschachtelten Ordner",
-    "reloadCurrentDirectory": "Aktuelles Verzeichnis neu laden"
+    "reloadCurrentDirectory": "Aktuellen Ordner neu laden"
   },
   "dashboard": {
     "subtitle": "Schneller Zugriff auf Ihre Favoriten, markierte und häufig verwendete Elemente",
@@ -586,11 +586,11 @@
       "rememberLastSearchDescription": "Vela merkt sich den Suchtext für alle Tabs und Bereiche bis zum Beenden. Beim Öffnen ist er markiert. Tippen ersetzt ihn."
     },
     "actions": {
-      "appDirectories": "App-Verzeichnisse",
+      "appDirectories": "App-Ordner",
       "externalLinks": "Externe Links",
-      "openAppDataDirectory": "App-Datenverzeichnis öffnen",
-      "openAppConfigDirectory": "App-Konfigurationsverzeichnis öffnen",
-      "openAppLogDirectory": "App-Protokollverzeichnis öffnen",
+      "openAppDataDirectory": "App-Datenordner öffnen",
+      "openAppConfigDirectory": "App-Konfigurationsordner öffnen",
+      "openAppLogDirectory": "App-Protokollordner öffnen",
       "changelog": "Änderungsprotokoll",
       "allReleases": "Alle Versionen"
     },
@@ -717,15 +717,15 @@
       "addressBarActions": "Aktionen in der Adressleiste",
       "editAddress": "Adresse bearbeiten",
       "dialogAccessibleDescription": "Pfad eingeben oder Einträge durchsuchen. Aus der Liste wählen oder mit Enter öffnen.",
-      "enterValidPath": "Geben Sie einen gültigen Pfad zu einer Datei / einem Verzeichnis ein.",
+      "enterValidPath": "Geben Sie einen gültigen Pfad zu einer Datei / einem Ordner ein.",
       "copyPathToClipboard": "Pfad in die Zwischenablage kopieren",
       "openCopiedPath": "Kopierten Pfad öffnen",
       "clipboardDoesntHaveValidPath": "Die Zwischenablage enthält keinen gültigen Pfad",
-      "showSiblingDirectories": "Geschwisterverzeichnisse anzeigen",
+      "showSiblingDirectories": "Geschwisterordner anzeigen",
       "recent": "Zuletzt",
       "removeRecentEntry": "Aus den letzten Einträgen entfernen",
       "userLocations": "Persönliche Ordner",
-      "directoryEntries": "Verzeichniseinträge",
+      "directoryEntries": "Ordnereinträge",
       "exactMatch": "Exakte Übereinstimmung",
       "results": "Ergebnisse",
       "noMatchingEntries": "Keine passenden Einträge",
@@ -733,7 +733,7 @@
         "navigate": "navigieren",
         "expand": "erweitern",
         "open": "öffnen",
-        "reveal": "im Verzeichnis anzeigen",
+        "reveal": "im Ordner anzeigen",
         "historyBack": "zurück",
         "historyForward": "vor",
         "goUp": "übergeordneter Ordner",
@@ -744,7 +744,7 @@
       "navigatorViewLayout": "Layout",
       "navigatorOptions": "Navigator-Optionen",
       "systemIcons": "Icon-Theme",
-      "systemIconsDirectories": "Verzeichnisse",
+      "systemIconsDirectories": "Ordner",
       "systemIconsFiles": "Dateien",
       "sortBy": "Sortieren nach",
       "sorting": "Sortierung",
@@ -771,12 +771,12 @@
     "tabs": {
       "lastTabCloseBehavior": {
         "title": "Wenn letzter Tab geschlossen wird",
-        "createDefaultTab": "Tab im Standardverzeichnis erstellen",
+        "createDefaultTab": "Tab im Standardordner erstellen",
         "closeWindow": "Fenster schließen",
         "navigateToHomePage": "Zur Startseite navigieren"
       },
       "defaultDirectory": {
-        "title": "Standardverzeichnis",
+        "title": "Standardordner",
         "description": "Wird für neue Tabs und immer dann verwendet, wenn die App einen Ordner braucht und keiner angegeben ist.",
         "userHome": "Benutzerordner",
         "custom": "Benutzerdefinierter Ordner",
@@ -796,8 +796,8 @@
     },
     "stats": {
       "title": "Benutzerdaten",
-      "description": "Die App speichert Daten lokal (Tags, Favoriten, Verlauf, kürzlich geöffnete Elemente), um Funktionen wie Dashboard-Listen und Suche zu ermöglichen. Diese Daten werden im App-Verzeichnis gespeichert.",
-      "openDataDirectory": "Datenverzeichnis öffnen",
+      "description": "Die App speichert Daten lokal (Tags, Favoriten, Verlauf, kürzlich geöffnete Elemente), um Funktionen wie Dashboard-Listen und Suche zu ermöglichen. Diese Daten werden im App-Ordner gespeichert.",
+      "openDataDirectory": "Datenordner öffnen",
       "lifetime": {
         "title": "Gesamtstatistik",
         "description": "Zählt, was Sie in Vela tun (Kopien, geöffnete Dateien, Suchen, Tastenkürzel), für die Statistik im Dashboard, die Abzeichen und den Jahresrückblick. Die Zahlen bleiben auf diesem Computer.",
@@ -1046,13 +1046,13 @@
     "switchToPreviousTab": "Zum vorherigen Tab wechseln",
     "toggleAddressBar": "Adresseditor mit aktuellem Pfad öffnen",
     "openEntry": "Adresseditor öffnen",
-    "copyCurrentDirectoryPathToClipboard": "Pfad der Auswahl oder des aktuellen Verzeichnisses kopieren",
+    "copyCurrentDirectoryPathToClipboard": "Pfad der Auswahl oder des aktuellen Ordners kopieren",
     "openCopiedPath": "Kopierten Pfad öffnen",
     "openNewTab": "Neuen Tab öffnen",
     "duplicateCurrentTab": "Aktuellen Tab duplizieren",
-    "openCurrentDirInNewTab": "Aktuelles Verzeichnis in neuem Tab öffnen",
-    "openCurrentDirInTerminal": "Aktuelles Verzeichnis im Terminal öffnen",
-    "openCurrentDirInTerminalAsAdmin": "Aktuelles Verzeichnis im Terminal als Administrator öffnen",
+    "openCurrentDirInNewTab": "Aktuellen Ordner in neuem Tab öffnen",
+    "openCurrentDirInTerminal": "Aktuellen Ordner im Terminal öffnen",
+    "openCurrentDirInTerminalAsAdmin": "Aktuellen Ordner im Terminal als Administrator öffnen",
     "navigateUp": "Nach oben navigieren",
     "navigateDown": "Nach unten navigieren",
     "navigateLeft": "Nach links navigieren",
@@ -1076,12 +1076,12 @@
     "toggleSplitView": "Geteilte Ansicht ein-/ausblenden",
     "toggleNavigationPanel": "Navigationsbereich ein-/ausblenden",
     "toggleInfoPanel": "Detailbereich ein-/ausblenden",
-    "createNewDirectoryInTheCurrentDirectory": "Neues Verzeichnis im aktuellen Verzeichnis erstellen",
-    "createNewFileInCurrentDirectory": "Neue Datei im aktuellen Verzeichnis erstellen",
+    "createNewDirectoryInTheCurrentDirectory": "Neuen Ordner im aktuellen Ordner erstellen",
+    "createNewFileInCurrentDirectory": "Neue Datei im aktuellen Ordner erstellen",
     "renameSelectedItems": "Ausgewählte Elemente umbenennen",
-    "reloadCurrentDirectory": "Aktuelles Verzeichnis neu laden",
-    "goUpDirectory": "Verzeichnis nach oben",
-    "selectAllItemsInCurrentDirectory": "Alle Einträge im aktuellen Verzeichnis auswählen",
+    "reloadCurrentDirectory": "Aktuellen Ordner neu laden",
+    "goUpDirectory": "Ordner nach oben",
+    "selectAllItemsInCurrentDirectory": "Alle Einträge im aktuellen Ordner auswählen",
     "setSelectedItemsForCopying": "Ausgewählte Elemente zum Kopieren festlegen (ersetzt aktuelle Liste)",
     "setSelectedItemsForMoving": "Ausgewählte Elemente zum Verschieben festlegen",
     "transferPreparedForCopying": "Zum Kopieren / Verschieben vorbereitete Elemente hierher übertragen",
@@ -1089,8 +1089,8 @@
     "transferPreparedToPane2": "Zum Kopieren / Verschieben vorbereitete Elemente in Bereich 2 übertragen",
     "moveSelectedItemsToTrash": "In den Papierkorb verschieben",
     "deleteSelectedItemsFromDrive": "Vom Laufwerk löschen",
-    "moveCurrentDirectoryToTrash": "Aktuelles Verzeichnis in den Papierkorb verschieben",
-    "deleteCurrentDirectoryFromDrive": "Aktuelles Verzeichnis vom Laufwerk löschen",
+    "moveCurrentDirectoryToTrash": "Aktuellen Ordner in den Papierkorb verschieben",
+    "deleteCurrentDirectoryFromDrive": "Aktuellen Ordner vom Laufwerk löschen",
     "toggleCommandPalette": "Befehlspalette ein- / ausblenden",
     "navigateFirst": "Ersten Eintrag auswählen",
     "navigateLast": "Letzten Eintrag auswählen",
@@ -1100,10 +1100,10 @@
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
-      "userDirectoryEditor": "Benutzerverzeichnis-Editor",
-      "directoryTitle": "Verzeichnistitel",
-      "directoryPath": "Verzeichnispfad",
-      "directoryIcon": "Verzeichnissymbol",
+      "userDirectoryEditor": "Benutzerordner-Editor",
+      "directoryTitle": "Ordnertitel",
+      "directoryPath": "Ordnerpfad",
+      "directoryIcon": "Ordnersymbol",
       "pathCannotBeEmpty": "Pfad darf nicht leer sein",
       "pathDoesNotExist": "Pfad existiert nicht"
     },
@@ -1119,9 +1119,9 @@
       "addressCopiedToClipboard": "Adresse wurde in die Zwischenablage kopiert"
     },
     "newDirItemDialog": {
-      "failedToCreateNewDirectory": "Neues Verzeichnis konnte nicht erstellt werden",
+      "failedToCreateNewDirectory": "Neuer Ordner konnte nicht erstellt werden",
       "failedToCreateNewFile": "Neue Datei konnte nicht erstellt werden",
-      "newDirectoryCreated": "Neues Verzeichnis erstellt",
+      "newDirectoryCreated": "Neuer Ordner erstellt",
       "newFileCreated": "Neue Datei erstellt"
     },
     "renameDirItemDialog": {
@@ -1255,8 +1255,8 @@
   "appUpdates": "App-Updates",
   "checkUpdatesNow": "Nach Updates suchen",
   "currentVersion": "Aktuelle Version",
-  "userDirectories": "Benutzerverzeichnisse",
-  "directory": "Verzeichnis",
+  "userDirectories": "Benutzerordner",
+  "directory": "Ordner",
   "file": "Datei",
   "files": "Dateien",
   "images": "Bilder",
@@ -1380,7 +1380,7 @@
     "selectedTerminalMissing": "Das ausgewählte Terminal ist nicht installiert",
     "adminCancelled": "Die Administratorfreigabe wurde abgebrochen.",
     "adminUnavailable": "Dieses Terminal kann nicht als Administrator geöffnet werden.",
-    "directoryNotFound": "Verzeichnis nicht gefunden: {path}",
+    "directoryNotFound": "Ordner nicht gefunden: {path}",
     "openedSystemDefault": "Stattdessen wurde das Systemstandard-Terminal geöffnet."
   },
   "conflict": "Konflikt",
@@ -1458,7 +1458,7 @@
     "itemsTotal": "{count} Elemente | {count} Element | {count} Elemente | {count} Elemente",
     "showingFiltered": "{total} Elemente ({hidden} ausgeblendet)",
     "selectedItems": "{count} Elemente ausgewählt | {count} Element ausgewählt | {count} Elemente ausgewählt | {count} Elemente ausgewählt",
-    "currentDirectory": "Aktuelles Verzeichnis",
+    "currentDirectory": "Aktueller Ordner",
     "selectAll": "Alle auswählen",
     "activePane": "Aktiver Bereich",
     "deselectAll": "Auswahl aufheben",
@@ -1473,8 +1473,8 @@
       "loadMore": "Mehr laden",
       "stop": "Suche stoppen"
     },
-    "directoryIsEmpty": "Dieses Verzeichnis ist leer",
-    "directoryIsEmptyDescription": "Es gibt keine Dateien oder Ordner in diesem Verzeichnis",
+    "directoryIsEmpty": "Dieser Ordner ist leer",
+    "directoryIsEmptyDescription": "Dieser Ordner enthält keine Dateien oder Unterordner",
     "directoryAccessErrorTitle": "Dieser Ordner kann nicht geöffnet werden",
     "removeFromSelection": "Aus Auswahl entfernen",
     "removeFromClipboard": "Aus Zwischenablage entfernen",
@@ -1486,7 +1486,7 @@
     "cutInAnotherApp": "In einer anderen App ausgeschnitten",
     "copiedInApp": "In {app} kopiert",
     "cutInApp": "In {app} ausgeschnitten",
-    "cannotMoveToSameDirectory": "Elemente können nicht in dasselbe Verzeichnis verschoben werden",
+    "cannotMoveToSameDirectory": "Elemente können nicht in denselben Ordner verschoben werden",
     "cannotPasteIntoItself": "Ein Ordner kann nicht in sich selbst eingefügt werden",
     "cannotCreateLinkInsideItself": "Ein Ordner-Link kann nicht im Ordner selbst erstellt werden",
     "noItemsInClipboard": "Keine Elemente in der Zwischenablage",
@@ -1495,7 +1495,7 @@
     "moveFailed": "Verschieben fehlgeschlagen",
     "createLinkFailed": "Link-Erstellung fehlgeschlagen",
     "sizeTooltip": {
-      "title": "Verzeichnisgröße Legende",
+      "title": "Ordnergrösse Legende",
       "exact": "Exakte Größe berechnet",
       "loading": "Größe wird berechnet...",
       "notCalculated": "Größe nicht berechnet, oder automatische Berechnung wegen Zeitlimit abgebrochen",
