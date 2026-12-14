@@ -3,6 +3,17 @@
 Status: `todo`, `wip`, `review`, `done`. "Checked" means verified in the running
 app with a screenshot (Linux; Windows where it applies).
 
+## File workflows
+
+| Feature | Status | Checked |
+| --- | --- | --- |
+| Quick View preserves text format, detects external changes and offers a copy | review | Automated tests, running app check pending |
+| Open a local Windows shortcut target in Vela and select the file | review | Automated tests, running app check pending |
+| Compare folders, inspect text side by side and copy selected files in either direction | review | Automated tests, running app check pending |
+| Save project views and restore the previous layout | review | Automated tests, running app check pending |
+| Paste and verify on demand, undo hints in existing conflict dialogs | review | Automated tests, running app check pending |
+| Use the file icon without logging an error for unsupported thumbnails | review | Automated tests, running app check pending |
+
 ## M0 Foundation
 
 | Feature | Status | Checked |
@@ -79,7 +90,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Quick View image zoom (wheel, Ctrl+wheel and pinch toward the pointer, `+` `-` `0`, double click fit / 100 %, drag to pan) and focus back to the main window on close | done | Linux (private Xvfb with openbox, 2026-12-07): 6000x4000 JPEG, PNG and SVG zoom, pan stops at the edges, `0` fits, double click 100 %, `-`, Right switches file and resets the zoom, the % label fades. SVG stays sharp when zoomed. Focus: main build gave focus to an xterm after Quick View closed with Space, this build returns it to Vela. Not tried: touchpad pinch, Wayland focus, Windows, RAW previews. |
 | Lifetime stats on the Dashboard: streak and 26-week activity heatmap in the hero of every tab, Stats tab with totals, file types opened, persona, top folders, forgotten favorites, biggest folders and tags (local only, can be turned off and reset in Settings > Stats) | done | Windows test build, checked by the owner (2026-12-11) |
 | Badges in the Stats tab: 33 badges with 80 tiers in 11 categories, segmented ring per category, tier pips, details on hover, never a notification | done | Windows test build, checked by the owner (2026-12-11) |
-| Wrapped: yearly recap slideshow (up to 9 slides), opens once by itself between December 1 and January 15, card in the Stats tab | done | Windows test build, checked by the owner (2026-12-11) |
+| Wrapped yearly recap, opened manually from Stats only | review | Automated tests, running app check pending |
 | Quick View opens every file: unknown extensions open as text when the first 8 KB are plain text (also in the details pane), other files show their system thumbnail up to 1024 px, else "not supported"; Left/Right go through all files and each one is read only when shown | done | Windows test build, checked by the owner (2026-12-11): `.TUI` as text, CAD and Office pictures, strip thumbnails |
 | Command palette with the main commands and their keys | done | Linux (isolated X11): opens on every page, runs page switch and view mode commands, `command-palette` |
 

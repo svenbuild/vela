@@ -399,6 +399,7 @@ const resolutionSelectOptions = computed(() => {
         class="conflict-dialog__overview"
       >
         {{ t('conflictDialog.replaceOverview', replaceCount) }}
+        <span v-if="replaceCount > 0">{{ t('fileWorkflows.replaceUndo') }}</span>
       </p>
       <DialogFooter class="conflict-dialog__footer">
         <div class="conflict-dialog__actions">

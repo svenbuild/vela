@@ -15,6 +15,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+mod verification;
+use verification::{verified_entries, verify_entry, CopiedKind};
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MovedPathPair {
@@ -136,6 +139,9 @@ impl Drop for CancelScope {
 /// so the copy loop never sends events itself.
 #[derive(Default)]
 pub(crate) struct JobProgress {
+    pub(crate) verification: Option<verification::CopyVerification>,
+    /// Set for a copy out of a folder comparison.
+    pub(crate) compared: Option<crate::folder_compare_copy::ComparedGroup>,
     pub(crate) paused: AtomicBool,
     pub(crate) scanning: AtomicBool,
     pub(crate) items_total: AtomicU64,
@@ -175,6 +181,19 @@ fn with_progress(action: impl FnOnce(&JobProgress)) {
             action(progress);
         }
     });
+}
+
+/// A copy out of a folder comparison only goes on while `source` and its target in
+/// `destination` are still what was compared. `None` for any other copy.
+fn check_compared(source: &Path, destination: &Path) -> Option<Result<(), String>> {
+    ACTIVE_PROGRESS.with_borrow(|job| {
+        let compared = job.as_ref()?.compared.as_ref()?;
+        Some(
+            compared
+                .check(source, destination)
+                .map_err(|error| error.to_string()),
+        )
+    })
 }
 
 fn wait_while_paused(progress: &JobProgress) {
@@ -392,19 +411,24 @@ fn copy_file_cancellable(
     fs::copy(source, dest)
 }
 
-fn copy_file_once(source: &Path, dest: &Path) -> std::io::Result<u64> {
-    start_progress_item(source);
+fn copy_file_resilient(source: &Path, dest: &Path) -> Result<(), String> {
     let cancel = active_cancel_flag().unwrap_or_default();
-    let result = copy_file_cancellable(source, dest, &cancel);
-    if let Ok(bytes) = result {
-        finish_progress_item();
-        record_copied_file(source, bytes);
+    if verified_entries().is_some() && !fs::metadata(source).is_ok_and(|meta| meta.is_file()) {
+        return Err(format!(
+            "Cannot verify {} -> {} as a regular file",
+            source.display(),
+            dest.display()
+        ));
     }
-    result
-}
-
-fn copy_file_resilient(source: &Path, dest: &Path) -> std::io::Result<u64> {
-    retry_transient(|| copy_file_once(source, dest))
+    let bytes = retry_transient(|| {
+        start_progress_item(source);
+        copy_file_cancellable(source, dest, &cancel)
+    })
+    .map_err(|error| copy_error_message(dest, &error))?;
+    verify_entry(source, dest, CopiedKind::File)?;
+    finish_progress_item();
+    record_copied_file(source, bytes);
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -427,13 +451,12 @@ fn copy_leaf(source: &Path, dest: &Path) -> Result<(), String> {
         fs::symlink_metadata(source).map_err(|error| format!("{}: {}", source.display(), error))?;
 
     if !metadata.file_type().is_symlink() {
-        return copy_file_resilient(source, dest)
-            .map(|_| ())
-            .map_err(|error| copy_error_message(dest, &error));
+        return copy_file_resilient(source, dest);
     }
 
     match copy_symlink(source, dest) {
         Ok(()) => {
+            verify_entry(source, dest, CopiedKind::Link)?;
             finish_progress_item();
             Ok(())
         }
@@ -442,8 +465,6 @@ fn copy_leaf(source: &Path, dest: &Path) -> Result<(), String> {
                 copy_dir_recursive(source, dest)
             } else {
                 copy_file_resilient(source, dest)
-                    .map(|_| ())
-                    .map_err(|copy_error| copy_error_message(dest, &copy_error))
             }
         }
         Err(error) => Err(format!("{}: {}", dest.display(), error)),
@@ -456,8 +477,6 @@ fn copy_top_level_leaf(source: &Path, dest: &Path) -> Result<(), String> {
     }
 
     copy_file_resilient(source, dest)
-        .map(|_| ())
-        .map_err(|error| copy_error_message(dest, &error))
 }
 
 fn copy_dir_recursive(source: &Path, destination: &Path) -> Result<(), String> {
@@ -465,6 +484,7 @@ fn copy_dir_recursive(source: &Path, destination: &Path) -> Result<(), String> {
     check_cancel()?;
     // Never copies into a folder that is already there: an undo trashes what the copy made.
     fs::create_dir(destination).map_err(|error| format!("{}: {}", destination.display(), error))?;
+    verify_entry(source, destination, CopiedKind::Directory)?;
 
     let entries: Vec<_> = fs::read_dir(source)
         .map_err(|error| format!("{}: {}", source.display(), error))?
@@ -1344,6 +1364,7 @@ fn copy_replacing(source: &Path, dest: &Path, warnings: &mut Vec<String>) -> Res
     let published = copied.and_then(|()| {
         hidden = hide_temporary(&temporary);
         check_cancel()?;
+        check_compared(source, dest.parent().unwrap_or(dest)).unwrap_or(Ok(()))?;
         publish_replacement(&temporary, dest, folder)
     });
     match published {
@@ -1351,6 +1372,18 @@ fn copy_replacing(source: &Path, dest: &Path, warnings: &mut Vec<String>) -> Res
             unhide(dest, hidden);
             warnings.extend(leftover);
             Ok(())
+        }
+        Err(error)
+            if error != CANCELLED_MESSAGE
+                && verified_entries().is_some()
+                && path_entry_exists(&temporary) =>
+        {
+            unhide(&temporary, hidden);
+            Err(format!(
+                "{error}. Replacement for {} is at {}",
+                dest.display(),
+                temporary.display()
+            ))
         }
         Err(error) => {
             // The source is still there, so the temporary copy is not needed.
@@ -1482,7 +1515,12 @@ fn copy_merge(
                     tally.skipped += 1;
                     Ok(())
                 }
-                ConflictResolution::Replace => Ok(()),
+                ConflictResolution::Replace => {
+                    if verified_entries().is_some() {
+                        tally.skipped += 1;
+                    }
+                    Ok(())
+                }
                 ConflictResolution::AutoRename => copy_leaf(source, &unique_sibling_path(dest)?),
             };
         }
@@ -1509,6 +1547,7 @@ fn copy_merge(
         }
         (_, EntryKind::Missing) => {
             fs::create_dir_all(dest).map_err(|error| error.to_string())?;
+            verify_entry(source, dest, CopiedKind::Directory)?;
             copy_merge_children(source, dest, resolutions, tally)
         }
         (EntryKind::Leaf, _) => match get_path_resolution(resolutions, dest) {
@@ -1528,6 +1567,7 @@ fn copy_merge(
             ConflictResolution::AutoRename => {
                 let unique_dest = unique_sibling_path(dest)?;
                 fs::create_dir_all(&unique_dest).map_err(|error| error.to_string())?;
+                verify_entry(source, &unique_dest, CopiedKind::Directory)?;
                 copy_merge_children(source, &unique_dest, resolutions, tally)
             }
         },
@@ -1671,14 +1711,31 @@ pub(crate) fn copy_items_impl(
     let mut last_error: Option<String> = None;
     let mut warnings = Vec::new();
     let mut cancelled = false;
+    let verify = verified_entries().is_some();
 
-    for source_path_str in &source_paths {
+    for (index, source_path_str) in source_paths.iter().enumerate() {
+        // Preserve the paths of the first failed check instead of overwriting its error.
+        if verify && failed_count > 0 {
+            skipped_count += (source_paths.len() - index) as u32;
+            break;
+        }
         if is_cancel_requested() {
             cancelled = true;
             break;
         }
 
         let source = Path::new(source_path_str);
+
+        // A stale comparison ends the job: the first change, or any error after a check.
+        if let Some(checked) = check_compared(source, destination) {
+            if let Err(error) = checked {
+                failed_count += 1;
+                last_error = Some(error);
+            }
+            if failed_count > 0 {
+                break;
+            }
+        }
 
         if !path_entry_exists(source) {
             failed_count += 1;
@@ -1704,12 +1761,17 @@ pub(crate) fn copy_items_impl(
         if let (Some(map), None) = (&merge_map, &new_copy_target) {
             let dest_path = destination.join(&file_name);
             let mut tally = MergeTally::default();
+            let before = verified_entries();
             let merged = copy_merge(source, &dest_path, map, &mut tally);
             warnings.append(&mut tally.warnings);
             match merged {
                 Ok(()) => {
-                    copied_count += 1;
-                    skipped_count += tally.skipped;
+                    if verify && before == verified_entries() {
+                        skipped_count += tally.skipped.max(1);
+                    } else {
+                        copied_count += 1;
+                        skipped_count += tally.skipped;
+                    }
                 }
                 Err(error) if error == CANCELLED_MESSAGE => {
                     cancelled = true;
@@ -1759,15 +1821,17 @@ pub(crate) fn copy_items_impl(
         let mut inner_failed: u32 = 0;
         let mut inner_last_error: Option<String> = None;
 
-        let copy_result = if source.is_dir() {
+        let copy_result = if !source.is_dir() {
+            copy_top_level_leaf(source, &dest_path)
+        } else if verify {
+            copy_dir_recursive(source, &dest_path)
+        } else {
             copy_dir_recursive_keep_going(
                 source,
                 &dest_path,
                 &mut inner_failed,
                 &mut inner_last_error,
             )
-        } else {
-            copy_top_level_leaf(source, &dest_path)
         };
 
         match copy_result {
@@ -4744,6 +4808,31 @@ mod tests {
     }
 
     #[test]
+    fn failed_verification_job_counts_the_remaining_sources_as_skipped() {
+        let temp = tempdir().unwrap();
+        let next = temp.path().join("next");
+        write_file(&next, b"keep");
+        let _scope = ProgressScope::enter(Arc::new(JobProgress {
+            verification: Some(Default::default()),
+            ..JobProgress::default()
+        }));
+        let (result, cancelled) = copy_items_impl(
+            vec![
+                temp.path().join("missing").to_string_lossy().into_owned(),
+                next.to_string_lossy().into_owned(),
+            ],
+            temp.path().to_string_lossy().into_owned(),
+            None,
+            None,
+            None,
+        );
+        assert!(!cancelled && !result.success);
+        assert_eq!(result.failed_count, Some(1));
+        assert_eq!(result.skipped_count, Some(1));
+        assert_eq!(result.copied_count, Some(0));
+    }
+
+    #[test]
     fn cancelled_replace_keeps_the_old_file() {
         let temp = tempdir().unwrap();
         let source = temp.path().join("source").join("report.txt");
@@ -5000,5 +5089,27 @@ mod tests {
                 ..copy
             }
         );
+    }
+
+    #[test]
+    fn replace_out_of_a_comparison_checks_the_target_again_before_the_swap() {
+        let temp = tempdir().unwrap();
+        let (source, target) = (temp.path().join("source"), temp.path().join("target"));
+        write_file(&source.join("a"), b"new");
+        write_file(&target.join("a"), b"old");
+        let compared =
+            crate::folder_compare_copy::ComparedGroup::snapshot(&source, &target, "", &["a"]);
+        let _scope = ProgressScope::enter(Arc::new(JobProgress {
+            compared: Some(compared),
+            ..JobProgress::default()
+        }));
+        // As if it changed while the new copy was written next to it.
+        write_file(&target.join("a"), b"changed");
+
+        let error = copy_replacing(&source.join("a"), &target.join("a"), &mut Vec::new());
+
+        assert!(error.unwrap_err().contains("Compare again"));
+        assert_eq!(read_file(&target.join("a")), b"changed");
+        assert_eq!(fs::read_dir(&target).unwrap().count(), 1);
     }
 }

@@ -169,6 +169,13 @@ pub async fn get_dir_item_counts_batch(
 }
 
 #[tauri::command]
+pub async fn resolve_windows_local_file_shortcut(path: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || read::resolve_windows_local_file_shortcut(path))
+        .await
+        .map_err(|join_error| format!("Failed to resolve shortcut: {join_error}"))
+}
+
+#[tauri::command]
 pub async fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || read::resolve_windows_directory_shortcut(path))
         .await
@@ -284,8 +291,17 @@ pub async fn path_exists(path: String) -> bool {
 }
 
 #[tauri::command]
-pub async fn path_exists_with_timeout(path: String, timeout_ms: Option<u64>) -> Option<bool> {
-    path_helpers::path_exists_with_timeout(path, timeout_ms.unwrap_or(2500)).await
+pub async fn path_exists_with_timeout(
+    path: String,
+    timeout_ms: Option<u64>,
+    directory_only: Option<bool>,
+) -> Option<bool> {
+    path_helpers::path_exists_with_timeout(
+        path,
+        timeout_ms.unwrap_or(2500),
+        directory_only.unwrap_or(false),
+    )
+    .await
 }
 
 #[tauri::command]

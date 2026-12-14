@@ -6,9 +6,9 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use tokio::sync::OnceCell;
 
@@ -92,6 +92,63 @@ fn normalize_path(path: &Path) -> String {
 
 fn build_app_user_data_dir(app_data_dir: &Path) -> std::path::PathBuf {
     app_data_dir.join(&user_storage_files_config().user_data_dir_name)
+}
+
+#[derive(Deserialize, Serialize)]
+struct ProjectsFile {
+    #[serde(rename = "__schemaVersion")]
+    schema_version: u32,
+    projects: Vec<Value>,
+}
+
+fn projects_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = crate::app_dirs::app_data_dir(app_handle).map_err(|error| error.to_string())?;
+    Ok(build_app_user_data_dir(&dir).join(&user_storage_files_config().file_names.projects))
+}
+
+fn read_projects(path: &Path) -> Result<Vec<Value>, String> {
+    let content = match fs::read(path) {
+        Ok(content) => content,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.to_string()),
+    };
+    let file: ProjectsFile = serde_json::from_slice(&content).map_err(|error| error.to_string())?;
+    if file.schema_version != 1 {
+        return Err(format!(
+            "Unsupported projects schema version {}",
+            file.schema_version
+        ));
+    }
+    Ok(file.projects)
+}
+
+fn write_projects(path: &Path, expected: &[Value], projects: Vec<Value>) -> Result<(), String> {
+    // Two windows can edit the same list. Check and replace it in one writer critical section.
+    static WRITER: Mutex<()> = Mutex::new(());
+    let _guard = WRITER.lock().map_err(|error| error.to_string())?;
+    if read_projects(path)? != expected {
+        return Err("The projects file changed since it was loaded".into());
+    }
+    let file = ProjectsFile {
+        schema_version: 1,
+        projects,
+    };
+    let content = serde_json::to_vec_pretty(&file).map_err(|error| error.to_string())?;
+    write_file_atomically(path, &content)
+}
+
+#[tauri::command]
+pub async fn load_projects(app_handle: tauri::AppHandle) -> Result<Vec<Value>, String> {
+    read_projects(&projects_path(&app_handle)?)
+}
+
+#[tauri::command]
+pub async fn save_projects(
+    app_handle: tauri::AppHandle,
+    expected: Vec<Value>,
+    projects: Vec<Value>,
+) -> Result<(), String> {
+    write_projects(&projects_path(&app_handle)?, &expected, projects)
 }
 
 pub fn migrate_legacy_user_storage_filenames(app_handle: &tauri::AppHandle) {
@@ -430,12 +487,49 @@ pub async fn get_startup_storage_bootstrap(
 mod tests {
     use super::{
         load_storage_file, migrate_legacy_user_storage_files_in_user_data_dir,
-        migrate_legacy_virtual_paths_in_file, recover_storage_file, StartupStorageFileBootstrap,
-        StorageFileRecovery, MISSING_STATUS, READY_STATUS,
+        migrate_legacy_virtual_paths_in_file, read_projects, recover_storage_file, write_projects,
+        StartupStorageFileBootstrap, StorageFileRecovery, MISSING_STATUS, READY_STATUS,
     };
     use crate::user_storage_files_config::user_storage_files_config;
     use serde_json::Value;
     use std::fs;
+
+    #[test]
+    fn projects_missing_file_loads_empty_and_saves_atomically() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("user-data/projects.json");
+        assert!(read_projects(&path).unwrap().is_empty());
+        assert!(!path.exists());
+
+        let projects = vec![serde_json::json!({"id": "first"})];
+        write_projects(&path, &[], projects.clone()).unwrap();
+        assert_eq!(read_projects(&path).unwrap(), projects);
+        assert!(write_projects(&path, &[], vec![]).is_err());
+        assert_eq!(read_projects(&path).unwrap(), projects);
+        write_projects(&path, &projects, vec![]).unwrap();
+        assert!(read_projects(&path).unwrap().is_empty());
+    }
+
+    #[test]
+    fn projects_rejects_invalid_files_and_preserves_original_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("projects.json");
+        for invalid in [
+            "",
+            "{",
+            "[]",
+            r#"{"__schemaVersion":1}"#,
+            r#"{"__schemaVersion":1,"projects":null}"#,
+            r#"{"__schemaVersion":2,"projects":[]}"#,
+        ] {
+            fs::write(&path, invalid).unwrap();
+            assert!(read_projects(&path).is_err());
+            assert!(write_projects(&path, &[], vec![]).is_err());
+            assert_eq!(fs::read(&path).unwrap(), invalid.as_bytes());
+        }
+        assert!(read_projects(dir.path()).is_err());
+        assert!(write_projects(dir.path(), &[], vec![]).is_err());
+    }
 
     #[test]
     fn returns_ready_status_and_schema_version_for_valid_storage_file() {

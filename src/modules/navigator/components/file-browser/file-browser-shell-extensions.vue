@@ -6,8 +6,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
+import { openNavigatorContainingDirectory } from '@/utils/open-navigator-directory';
 import { ContextMenuSub } from 'reka-ui';
 import {
   ContextMenuItem,
@@ -34,6 +36,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const router = useRouter();
 const menu = ref<ShellMenu | null>(null);
 const isLoading = ref(props.selectedEntries.length > 0);
 const loadingRow = ref<HTMLElement | null>(null);
@@ -96,7 +99,19 @@ async function invokeMenuItem(item: ShellMenuItem) {
       return;
     }
 
-    for (const entry of props.selectedEntries) {
+    const entries = props.selectedEntries;
+    const shortcut = entries.length === 1 ? entries[0] : null;
+
+    if (item.verb?.toLowerCase() === 'opencontaining' && shortcut?.path.toLowerCase().endsWith('.lnk')) {
+      const target = await invoke<string | null>('resolve_windows_local_file_shortcut', { path: shortcut.path }).catch(() => null);
+
+      if (target) {
+        openNavigatorContainingDirectory(router, target);
+        return;
+      }
+    }
+
+    for (const entry of entries) {
       const result = await invoke<OpenWithResult>('invoke_shell_context_menu_item', {
         filePath: entry.path,
         commandId: item.id,

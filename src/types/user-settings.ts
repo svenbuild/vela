@@ -135,6 +135,7 @@ export type ShortcutId
     | 'copy'
     | 'cut'
     | 'paste'
+    | 'pasteVerified'
     | 'selectAll'
     | 'delete'
     | 'deletePermanently'

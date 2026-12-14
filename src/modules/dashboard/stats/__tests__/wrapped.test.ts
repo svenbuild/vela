@@ -8,7 +8,6 @@ import {
   buildWrapped,
   getOfferedWrappedYear,
   getWrappedYear,
-  shouldAutoOpenWrapped,
 } from '../wrapped';
 
 function statsWithActiveDays(year: number, activeDays: number): LifetimeStats {
@@ -26,14 +25,12 @@ describe('wrapped', () => {
     expect(getWrappedYear(new Date(2027, 0, 16))).toBeNull();
   });
 
-  it('opens once by itself when the year has 7 active days', () => {
+  it('offers a year with 7 active days, also after it was shown', () => {
     const now = new Date(2026, 11, 10);
-    expect(shouldAutoOpenWrapped(statsWithActiveDays(2026, 6), now)).toBe(false);
+    expect(getOfferedWrappedYear(statsWithActiveDays(2026, 6), now)).toBeNull();
     const stats = statsWithActiveDays(2026, 7);
-    expect(shouldAutoOpenWrapped(stats, now)).toBe(true);
     stats.wrappedShownYear = 2026;
-    expect(shouldAutoOpenWrapped(stats, now)).toBe(false);
-    expect(shouldAutoOpenWrapped(stats, new Date(2026, 5, 1))).toBe(false);
+    expect(getOfferedWrappedYear(stats, now)).toBe(2026);
   });
 
   it('offers last year after the Wrapped period', () => {

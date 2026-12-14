@@ -7,10 +7,16 @@ use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
 
+mod text_save;
+
+pub use text_save::SaveTextFileOutcome;
+
 #[derive(Debug, Serialize)]
 pub struct ReadTextPreviewResult {
     pub bytes: Vec<u8>,
     pub truncated: bool,
+    /// Hash of the whole file, as `save_text_file` expects it. None when `bytes` is only its start.
+    pub content_hash: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -69,6 +75,7 @@ pub async fn read_text_preview(
     };
 
     Ok(ReadTextPreviewResult {
+        content_hash: (!truncated).then(|| text_save::content_hash(&buffer)),
         bytes: buffer,
         truncated,
     })
@@ -127,6 +134,33 @@ pub async fn write_file_binary(path: String, data: Vec<u8>) -> Result<(), String
     fs::write(&resolved_path, data).map_err(|error| format!("Failed to write file: {}", error))
 }
 
+/// Saves an edited text file, see [`text_save::save`].
+#[tauri::command]
+pub async fn save_text_file(
+    path: String,
+    data: Vec<u8>,
+    expected_content_hash: Option<String>,
+) -> Result<SaveTextFileOutcome, String> {
+    let resolved_path = absolute_path(&path)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        text_save::save(&resolved_path, &data, expected_content_hash.as_deref())
+    })
+    .await
+    .map_err(|error| format!("Saving failed: {}", error))?
+}
+
+/// Saves the text as a new file next to `path` and returns the path of that copy.
+#[tauri::command]
+pub async fn save_text_file_copy(path: String, data: Vec<u8>) -> Result<String, String> {
+    let resolved_path = absolute_path(&path)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        text_save::save_copy(&resolved_path, &data)
+            .map(|copy_path| copy_path.to_string_lossy().to_string())
+    })
+    .await
+    .map_err(|error| format!("Saving failed: {}", error))?
+}
+
 #[tauri::command]
 pub fn get_platform_info() -> PlatformInfo {
     let arch = match std::env::consts::ARCH {
@@ -159,6 +193,44 @@ mod tests {
         let full = read_text_preview(path, 64).await.unwrap();
         assert_eq!(full.bytes, b"hello world");
         assert!(!full.truncated);
+        assert!(short.content_hash.is_none());
+    }
+
+    #[tokio::test]
+    async fn text_file_is_saved_with_the_hash_of_its_preview() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let file_path = temp_dir.path().join("note.txt");
+        fs::write(&file_path, b"loaded").unwrap();
+        let path = file_path.to_string_lossy().to_string();
+        let loaded = read_text_preview(path.clone(), 64).await.unwrap();
+
+        let first = save_text_file(path.clone(), b"first".to_vec(), loaded.content_hash.clone())
+            .await
+            .unwrap();
+        let second = save_text_file(path.clone(), b"second".to_vec(), loaded.content_hash)
+            .await
+            .unwrap();
+
+        let saved_hash = read_text_preview(path.clone(), 64)
+            .await
+            .unwrap()
+            .content_hash;
+        assert_eq!(
+            first,
+            SaveTextFileOutcome::Saved {
+                content_hash: saved_hash.clone().unwrap()
+            }
+        );
+        assert_eq!(
+            second,
+            SaveTextFileOutcome::Conflict {
+                disk_content_hash: saved_hash
+            }
+        );
+        assert_eq!(fs::read(&file_path).unwrap(), b"first");
+
+        let copy_path = save_text_file_copy(path, b"second".to_vec()).await.unwrap();
+        assert_eq!(fs::read(copy_path).unwrap(), b"second");
     }
 
     #[test]
@@ -209,6 +281,12 @@ mod tests {
         assert!(read_text_preview("note.txt".to_string(), 5).await.is_err());
         assert!(read_file_binary("note.txt".to_string()).await.is_err());
         assert!(write_file_binary("note.txt".to_string(), vec![1])
+            .await
+            .is_err());
+        assert!(save_text_file("note.txt".to_string(), vec![1], None)
+            .await
+            .is_err());
+        assert!(save_text_file_copy("note.txt".to_string(), vec![1])
             .await
             .is_err());
     }

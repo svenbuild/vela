@@ -18,6 +18,7 @@ pub struct UserStorageFilesConfig {
 pub struct StorageFileNames {
     pub user_settings: String,
     pub workspaces: String,
+    pub projects: String,
     pub user_stats: String,
 }
 

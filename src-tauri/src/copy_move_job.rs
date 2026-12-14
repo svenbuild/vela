@@ -7,6 +7,7 @@ use crate::file_operations::{
     copy_items_impl, move_items_impl, FileOperationResult, JobProgress, MovedPathPair,
     PathResolution, ProgressScope,
 };
+use crate::folder_compare_copy::ComparedGroup;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -23,11 +24,16 @@ const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 #[serde(rename_all = "camelCase")]
 pub struct CopyMoveJobRequest {
     pub kind: String,
+    #[serde(default)]
+    pub verify: bool,
     pub source_paths: Vec<String>,
     pub destination_path: String,
     pub conflict_resolution: Option<String>,
     pub per_path_resolutions: Option<Vec<PathResolution>>,
     pub job_id: String,
+    /// A copy out of a folder comparison stops when its files no longer match this state.
+    #[serde(default)]
+    pub(crate) compared: Option<ComparedGroup>,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -40,6 +46,8 @@ pub struct CopyMoveJobProgressPayload {
     pub items_total: u64,
     pub bytes_done: u64,
     pub bytes_total: u64,
+    pub verified_bytes: Option<u64>,
+    pub verifying: bool,
     pub current_name: String,
 }
 
@@ -53,6 +61,7 @@ pub struct CopyMoveJobFinishedPayload {
     pub copied_count: Option<u32>,
     pub failed_count: Option<u32>,
     pub skipped_count: Option<u32>,
+    pub verified_count: Option<u64>,
     pub moved_paths: Vec<MovedPathPair>,
     /// Files copied, or items renamed by a move inside one volume; skipped items are not counted.
     pub items_done: u64,
@@ -84,6 +93,14 @@ fn progress_snapshot(job_id: &str, progress: &JobProgress) -> CopyMoveJobProgres
         items_total,
         bytes_done: progress.bytes_done.load(Ordering::Relaxed),
         bytes_total: progress.bytes_total.load(Ordering::Relaxed),
+        verified_bytes: progress
+            .verification
+            .as_ref()
+            .map(|check| check.bytes_done.load(Ordering::Relaxed)),
+        verifying: progress
+            .verification
+            .as_ref()
+            .is_some_and(|check| check.active.load(Ordering::Relaxed)),
         current_name: progress
             .current_name
             .lock()
@@ -167,6 +184,10 @@ fn finished_payload(
         copied_count: result.copied_count,
         failed_count: result.failed_count,
         skipped_count: result.skipped_count,
+        verified_count: progress
+            .verification
+            .as_ref()
+            .map(|check| check.entries_done.load(Ordering::Relaxed)),
         moved_paths: result.moved_paths,
         items_done: progress.items_done.load(Ordering::Relaxed),
         bytes_done: progress.bytes_done.load(Ordering::Relaxed),
@@ -201,6 +222,9 @@ pub async fn start_copy_move_job(
     if request.source_paths.is_empty() {
         return Err("No source paths".to_string());
     }
+    if request.compared.is_some() && request.kind != "copy" {
+        return Err("Only a copy can follow a folder comparison".to_string());
+    }
 
     let job_paths = crate::drive_removal::JobPaths::register(
         request
@@ -210,7 +234,11 @@ pub async fn start_copy_move_job(
             .map(String::as_str),
     )?;
     let cancel = Arc::new(AtomicBool::new(false));
-    let progress = Arc::new(JobProgress::default());
+    let progress = Arc::new(JobProgress {
+        verification: (request.kind == "copy" && request.verify).then(Default::default),
+        compared: request.compared,
+        ..JobProgress::default()
+    });
     {
         let mut guard = COPY_MOVE_JOBS
             .lock()
@@ -348,6 +376,173 @@ mod tests {
             progress.items_total.load(Ordering::Relaxed),
             progress.bytes_total.load(Ordering::Relaxed),
         )
+    }
+
+    #[test]
+    fn verified_copy_request_defaults_to_off() {
+        let request: CopyMoveJobRequest = serde_json::from_value(serde_json::json!({
+            "kind": "copy", "sourcePaths": ["a"], "destinationPath": "b", "jobId": "job"
+        }))
+        .unwrap();
+        assert!(!request.verify);
+        assert!(request.compared.is_none());
+    }
+
+    fn run_compared(
+        source: &Path,
+        target: &Path,
+        names: &[&str],
+        resolution: &str,
+    ) -> FileOperationResult {
+        run_compared_with(
+            source,
+            target,
+            names,
+            ComparedGroup::snapshot(source, target, "", names),
+            resolution,
+        )
+    }
+
+    fn run_compared_with(
+        source: &Path,
+        target: &Path,
+        names: &[&str],
+        compared: ComparedGroup,
+        resolution: &str,
+    ) -> FileOperationResult {
+        let progress = Arc::new(JobProgress {
+            compared: Some(compared),
+            ..JobProgress::default()
+        });
+        let _scope = ProgressScope::enter(progress);
+        copy_items_impl(
+            names
+                .iter()
+                .map(|name| source.join(name).to_string_lossy().into_owned())
+                .collect(),
+            target.to_string_lossy().into_owned(),
+            Some(resolution.to_string()),
+            None,
+            None,
+        )
+        .0
+    }
+
+    #[test]
+    fn compared_copy_stops_at_the_first_file_that_changed_since_the_comparison() {
+        let temp = tempdir().unwrap();
+        let (source, target) = (temp.path().join("source"), temp.path().join("target"));
+        fs::create_dir_all(&source).unwrap();
+        fs::create_dir_all(&target).unwrap();
+        for name in ["a", "b", "c"] {
+            fs::write(source.join(name), b"new").unwrap();
+        }
+        fs::write(target.join("b"), b"old").unwrap();
+        let names = ["a", "b", "c"];
+
+        // The target changed while the conflict dialog was open.
+        let compared = ComparedGroup::snapshot(&source, &target, "", &names);
+        fs::write(target.join("b"), b"changed").unwrap();
+        let result = run_compared_with(&source, &target, &names, compared, "replace");
+        assert!(!result.success);
+        assert!(result.error.unwrap().contains("Compare again"));
+        assert_eq!(result.copied_count, Some(1));
+        assert_eq!(fs::read(target.join("b")).unwrap(), b"changed");
+        assert!(!target.join("c").exists());
+        assert_eq!(fs::read_dir(&target).unwrap().count(), 2);
+
+        // A folder appeared where the comparison saw nothing: it is neither merged nor renamed.
+        let compared = ComparedGroup::snapshot(&source, &target, "", &["c"]);
+        fs::create_dir(target.join("c")).unwrap();
+        let result = run_compared_with(&source, &target, &["c"], compared, "auto-rename");
+        assert!(!result.success);
+        assert_eq!(fs::read_dir(target.join("c")).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(&target).unwrap().count(), 3);
+        fs::remove_dir(target.join("c")).unwrap();
+
+        let result = run_compared(&source, &target, &names, "replace");
+        assert!(result.success, "{:?}", result.error);
+        assert_eq!(result.copied_count, Some(3));
+        assert_eq!(fs::read(target.join("b")).unwrap(), b"new");
+        assert_eq!(fs::read_dir(&target).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn verified_copy_checks_the_resolved_targets_and_counts_only_compared_entries() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source/tree");
+        let target = temp.path().join("target");
+        let dest = target.join("tree");
+        fs::create_dir_all(source.join("new/empty")).unwrap();
+        fs::create_dir_all(&dest).unwrap();
+        for name in ["keep", "replace", "skip"] {
+            fs::write(source.join(name), b"new").unwrap();
+            fs::write(dest.join(name), b"old").unwrap();
+        }
+        fs::write(source.join("new/file"), b"data").unwrap();
+        let progress = Arc::new(JobProgress {
+            verification: Some(Default::default()),
+            ..JobProgress::default()
+        });
+        let _scope = ProgressScope::enter(progress.clone());
+        let resolutions = [
+            ("keep", "auto-rename"),
+            ("replace", "replace"),
+            ("skip", "skip"),
+        ];
+        let result = copy_items_impl(
+            vec![source.to_string_lossy().into_owned()],
+            target.to_string_lossy().into_owned(),
+            None,
+            Some(
+                resolutions
+                    .into_iter()
+                    .map(|(name, resolution)| PathResolution {
+                        destination_path: dest.join(name).to_string_lossy().into_owned(),
+                        resolution: resolution.to_string(),
+                    })
+                    .collect(),
+            ),
+            Some(&Arc::new(AtomicBool::new(false))),
+        );
+        let snapshot = progress_snapshot("job", &progress);
+        assert_eq!(snapshot.verified_bytes, Some(10));
+        let finished = finished_payload("job".into(), result, &progress, Duration::ZERO);
+        assert!(finished.success, "{:?}", finished.error);
+        assert_eq!(finished.skipped_count, Some(1));
+        assert_eq!(finished.verified_count, Some(5));
+        assert_eq!(finished.items_done, 3);
+        assert_eq!(finished.bytes_done, 10);
+        assert_eq!(fs::read(dest.join("keep (2)")).unwrap(), b"new");
+        assert_eq!(fs::read(dest.join("replace")).unwrap(), b"new");
+        assert_eq!(fs::read(dest.join("skip")).unwrap(), b"old");
+    }
+
+    #[test]
+    fn verified_copy_reports_a_noop_as_skipped() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("file");
+        fs::write(&source, b"original").unwrap();
+        let progress = Arc::new(JobProgress {
+            verification: Some(Default::default()),
+            ..JobProgress::default()
+        });
+        let _scope = ProgressScope::enter(progress.clone());
+        let result = copy_items_impl(
+            vec![source.to_string_lossy().into_owned()],
+            temp.path().to_string_lossy().into_owned(),
+            None,
+            Some(vec![PathResolution {
+                destination_path: source.to_string_lossy().into_owned(),
+                resolution: "replace".into(),
+            }]),
+            None,
+        );
+        let finished = finished_payload("job".into(), result, &progress, Duration::ZERO);
+        assert!(finished.success);
+        assert_eq!(finished.skipped_count, Some(1));
+        assert_eq!(finished.copied_count, Some(0));
+        assert_eq!(finished.verified_count, Some(0));
     }
 
     #[test]

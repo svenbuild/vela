@@ -58,12 +58,6 @@ export function hasWrapped(stats: LifetimeStats, year: number): boolean {
   return getActiveDaysInYear(stats, year) >= WRAPPED_MIN_ACTIVE_DAYS;
 }
 
-/** Opens once per year by itself, on the first start inside the Wrapped period. */
-export function shouldAutoOpenWrapped(stats: LifetimeStats, now: Date): boolean {
-  const year = getWrappedYear(now);
-  return year !== null && stats.wrappedShownYear < year && hasWrapped(stats, year);
-}
-
 /** The year the Stats tab offers: the current Wrapped, else last year's when it has data. */
 export function getOfferedWrappedYear(stats: LifetimeStats, now: Date): number | null {
   const year = getWrappedYear(now) ?? now.getFullYear() - 1;

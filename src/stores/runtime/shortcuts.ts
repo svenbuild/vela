@@ -474,6 +474,17 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'pasteVerified',
+    labelKey: 'fileWorkflows.pasteVerified',
+    defaultKeys: { key: '' },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'selectAll',
     labelKey: 'shortcuts.selectAllItemsInCurrentDirectory',
     defaultKeys: {

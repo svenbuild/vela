@@ -524,13 +524,13 @@ export function useFileBrowserSelection(
     return result.success;
   }
 
-  async function pasteItems(destinationPath?: string): Promise<boolean> {
+  async function pasteItems(destinationPath?: string, verify = false): Promise<boolean> {
     const targetPath = destinationPath || currentPathRef.value;
     const previousPaths = targetPath === currentPathRef.value
       ? new Set(entriesRef.value.map(entry => entry.path))
       : null;
     const directorySignalBefore = workspacesStore.lastModifiedDirectoryPaths;
-    const result = await clipboardStore.pasteItems(targetPath, performCopyMoveWithConflicts);
+    const result = await clipboardStore.pasteItems(targetPath, performCopyMoveWithConflicts, verify);
 
     if (result.success && previousPaths) {
       pendingFocusRequest.value = result.path

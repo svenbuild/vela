@@ -3,7 +3,7 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 -->
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useResizeObserver } from '@vueuse/core';
@@ -47,6 +47,12 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import FileBrowserPaneOptionsMenu from '@/modules/navigator/components/file-browser/file-browser-pane-options-menu.vue';
 import CommandBarSortItems from './command-bar-sort-items.vue';
 import { getArchiveReadOnlyReason } from '@/utils/archive-browse';
+import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-paste-target';
+
+const ProjectsDialog = defineAsyncComponent(() => import('@/modules/projects/projects-dialog.vue'));
+const FolderCompareDialog = defineAsyncComponent(() => import('@/modules/folder-compare/folder-compare-dialog.vue'));
+const showProjects = ref(false);
+const showComparison = ref(false);
 
 const { t } = useI18n();
 const route = useRoute();
@@ -69,6 +75,10 @@ const hasSelection = computed(() => isNavigator.value && selectedEntries.value.l
 const isReadOnlyArchive = computed(() => getArchiveReadOnlyReason(activePath.value) !== null);
 const canChangeSelection = computed(() => hasSelection.value && !isReadOnlyArchive.value);
 const canPaste = computed(() => isNavigator.value && clipboardStore.hasItems && !isReadOnlyArchive.value);
+const canPasteVerified = computed(() => {
+  const target = getFocusedPanePastePath(activePath.value, selectedEntries.value);
+  return isNavigator.value && Boolean(target && clipboardStore.canPasteVerified(target));
+});
 const canEditFolder = computed(() => isNavigator.value && Boolean(activePath.value));
 
 const clipboardCommands = computed(() => [
@@ -354,6 +364,13 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
           <DropdownMenuShortcut>{{ shortcutsStore.getShortcutLabel('selectAll') }}</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem
+          :disabled="!canPasteVerified"
+          @select="openAfterMoreCloses(() => runShortcut('pasteVerified'))"
+        >
+          {{ t('fileWorkflows.pasteVerified') }}
+          <DropdownMenuShortcut>{{ shortcutsStore.getShortcutLabel('pasteVerified') }}</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem
           :disabled="!hasSelection"
           @select="runShortcut('properties')"
         >
@@ -375,6 +392,15 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
           <DropdownMenuShortcut>{{ shortcutsStore.getShortcutLabel('openTerminal') }}</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          :disabled="!isNavigator"
+          @select="openAfterMoreCloses(() => showComparison = true)"
+        >
+          {{ t('fileWorkflows.compare') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem @select="openAfterMoreCloses(() => showProjects = true)">
+          {{ t('projectViews.title') }}
+        </DropdownMenuItem>
         <DropdownMenuItem
           :disabled="!isNavigator"
           @select="openAfterMoreCloses(openLanShare)"
@@ -401,6 +427,14 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <ProjectsDialog
+      v-if="showProjects"
+      v-model:open="showProjects"
+    />
+    <FolderCompareDialog
+      v-if="showComparison"
+      v-model:open="showComparison"
+    />
   </div>
 </template>
 

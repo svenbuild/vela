@@ -24,6 +24,8 @@ mod file_dialog;
 mod file_drop;
 mod file_io;
 mod file_operations;
+mod folder_compare_copy;
+mod folder_compare;
 mod folder_search;
 #[cfg(target_os = "linux")]
 mod freedesktop_thumbnails;
@@ -521,6 +523,8 @@ pub fn run() {
             is_safe_mode,
             main_window_state::set_startup_background,
             startup_storage_bootstrap::get_startup_storage_bootstrap,
+            startup_storage_bootstrap::load_projects,
+            startup_storage_bootstrap::save_projects,
             default_file_manager::default_file_manager_available,
             file_dialog::file_dialog_integration_status,
             file_dialog::set_file_dialog_integration,
@@ -548,6 +552,7 @@ pub fn run() {
             dir_reader::get_link_metadata_batch,
             dir_reader::get_dir_item_counts_batch,
             dir_reader::resolve_windows_directory_shortcut,
+            dir_reader::resolve_windows_local_file_shortcut,
             dir_reader::get_system_drives,
             drive_watcher::watch_drives,
             drive_watcher::unwatch_drives,
@@ -582,6 +587,7 @@ pub fn run() {
             dir_size::unpin_dir_sizes,
             file_operations::check_conflicts,
             file_operations::copy_items,
+            folder_compare_copy::prepare_folder_compare_copy,
             file_operations::ensure_directory,
             file_operations::rename_item,
             file_operations::delete_items,
@@ -603,6 +609,8 @@ pub fn run() {
             delete_job::restore_trashed_items,
             delete_job::start_delete_job,
             delete_job::cancel_delete_job,
+            folder_compare::start_folder_compare,
+            folder_compare::cancel_folder_compare,
             folder_search::start_folder_search,
             folder_search::cancel_folder_search,
             folder_search::set_folder_search_paused,
@@ -668,6 +676,8 @@ pub fn run() {
             file_io::is_text_file,
             file_io::read_file_binary,
             file_io::write_file_binary,
+            file_io::save_text_file,
+            file_io::save_text_file_copy,
             file_io::get_platform_info,
             background_sources::download_url_to_path,
             background_sources::copy_files_to_backgrounds,

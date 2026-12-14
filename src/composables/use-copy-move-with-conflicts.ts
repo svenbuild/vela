@@ -13,7 +13,7 @@ import type {
   MovedPathPair,
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
-import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
+import { useCopyMoveJobsStore, type StartCopyMoveJobOptions } from '@/stores/runtime/copy-move-jobs';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
 import {
   createCreatedItemsEntry,
@@ -27,6 +27,7 @@ import { useConflictResolutionDialog } from '@/composables/use-conflict-resoluti
 import { useTopLevelNameConflictDialog } from '@/composables/use-top-level-name-conflict-dialog';
 import {
   arePathsEquivalent,
+  normalizePathForComparison,
   getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
   removeNestedPaths,
@@ -166,9 +167,11 @@ export function useCopyMoveWithConflicts() {
     selectedPaths: string[],
     destinationPath: string,
     operation: CopyMoveOperationType,
+    verify = false,
+    job: Pick<StartCopyMoveJobOptions, 'compared' | 'signal'> = {},
   ): Promise<CopyMoveJobOutcome | null> {
     // A subfolder search can list a folder and its contents; the folder brings them along.
-    const sourcePaths = removeNestedPaths(selectedPaths);
+    const sourcePaths = job.compared ? selectedPaths : removeNestedPaths(selectedPaths);
 
     if (sourcePaths.length === 0) {
       return null;
@@ -178,7 +181,7 @@ export function useCopyMoveWithConflicts() {
     // destination, so nothing starts.
     const destinations = sourcePaths.map(path => joinPath(destinationPath, getPathDisplayName(path)));
 
-    if (destinations.some((destination, index) => destinations.slice(0, index).some(other => arePathsEquivalent(other, destination)))) {
+    if (new Set(destinations.map(normalizePathForComparison)).size !== destinations.length) {
       toast.error(t('fileBrowser.archive.errors.sameNameSelected'));
       return null;
     }
@@ -299,7 +302,9 @@ export function useCopyMoveWithConflicts() {
             'auto-rename',
             undefined,
             {
-              label: t('notifications.copyingItems'),
+              label: verify ? t('fileWorkflows.copyAndVerify') : t('notifications.copyingItems'),
+              verify,
+              ...job,
               displayPath,
               getHistoryEntry: combineHistory ? undefined : copyHistoryEntry,
             },
@@ -311,12 +316,12 @@ export function useCopyMoveWithConflicts() {
         samePathStates = readPathStates(samePathCopies.map(copy => copy.to));
       }
 
-      if (samePathCopyResult?.cancelled) {
+      if (samePathCopyResult?.cancelled || (verify && samePathCopyResult && !samePathCopyResult.success)) {
         recordSamePathCopies();
         return {
           success: false,
           copiedCount: samePathCopyResult.copied_count ?? 0,
-          cancelled: true,
+          cancelled: Boolean(samePathCopyResult.cancelled),
           sourcePathIsDir,
           movedPaths: [],
         };
@@ -330,7 +335,9 @@ export function useCopyMoveWithConflicts() {
             conflictResolution,
             perPathResolutions,
             {
-              label: isCopy ? t('notifications.copyingItems') : t('notifications.movingItems'),
+              label: verify && isCopy ? t('fileWorkflows.copyAndVerify') : isCopy ? t('notifications.copyingItems') : t('notifications.movingItems'),
+              verify: isCopy && verify,
+              ...job,
               displayPath,
               getHistoryEntry: combineHistory
                 ? transferred => copyHistoryEntry(
@@ -358,7 +365,7 @@ export function useCopyMoveWithConflicts() {
       }
 
       const copiedCount = (normalResult?.copied_count ?? 0) + (samePathCopyResult?.copied_count ?? 0);
-      const success = Boolean(normalResult?.success || samePathCopyResult?.success);
+      const success = verify ? result.success : Boolean(normalResult?.success || samePathCopyResult?.success);
       const movedPaths = operation === 'move'
         ? (normalResult?.moved_paths ?? [])
         : [];

@@ -63,6 +63,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       'copy',
       'cut',
       'paste',
+      'pasteVerified',
       'rename',
       'delete',
       'deletePermanently',

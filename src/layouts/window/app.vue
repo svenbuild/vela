@@ -18,7 +18,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { CommandPalette } from '@/modules/command-palette';
 import { useTextDirection } from '@/composables/use-text-direction';
 import { useListScrollDirectionReset } from '@/modules/navigator/composables/use-list-scroll-direction-reset';
-import { useWrapped, useWrappedAutoOpen } from '@/modules/dashboard/composables/use-wrapped';
+import { useWrapped } from '@/modules/dashboard/composables/use-wrapped';
 
 const WrappedDialog = defineAsyncComponent(() => import('@/modules/dashboard/components/wrapped/wrapped-dialog.vue'));
 
@@ -30,7 +30,6 @@ const { isRtl } = useTextDirection();
 const { t } = useI18n();
 const { navPaneWidthPx, setNavPaneWidthPx, persistNavPaneWidth } = useNavPaneWidth();
 const { wrappedYear, isWrappedOpen } = useWrapped();
-useWrappedAutoOpen();
 
 const mainRef = ref<HTMLElement | null>(null);
 const { width: mainContentWidthPx } = useElementSize(mainRef);

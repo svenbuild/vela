@@ -839,7 +839,7 @@ fn generate_image_thumbnail_file(
     size: u64,
     max_dimension: u32,
     office_previews: OfficePreviews,
-) -> Result<String, String> {
+) -> Result<Option<String>, String> {
     let source_path = Path::new(&path);
 
     // Other files only get a thumbnail from an installed thumbnailer; skip the rest unread.
@@ -849,7 +849,7 @@ fn generate_image_thumbnail_file(
         && !crate::cad_thumbnails::is_known_path(source_path)
         && !system_has_thumbnailer(source_path)
     {
-        return Err("No thumbnail for this file type".to_string());
+        return Ok(None);
     }
 
     let source_metadata = fs::metadata(source_path)
@@ -870,7 +870,7 @@ fn generate_image_thumbnail_file(
         .map_err(|error| format!("Failed to resolve thumbnail cache directory: {error}"))?;
 
     if path_is_same_or_descendant(&canonical_source_path, &canonical_cache_dir) {
-        return Ok(canonical_source_path.to_string_lossy().to_string());
+        return Ok(Some(canonical_source_path.to_string_lossy().to_string()));
     }
 
     // On Linux thumbnails go to the shared cache, in its size steps (128, 256, 512, 1024),
@@ -880,7 +880,7 @@ fn generate_image_thumbnail_file(
         Some(root) => {
             let canonical_root = root.canonicalize().unwrap_or_else(|_| root.clone());
             if path_is_same_or_descendant(&canonical_source_path, &canonical_root) {
-                return Ok(path_to_string(&canonical_source_path));
+                return Ok(Some(path_to_string(&canonical_source_path)));
             }
             let source = crate::freedesktop_thumbnails::Source::new(source_path)?;
             if source.is_on_private_mount() {
@@ -888,7 +888,7 @@ fn generate_image_thumbnail_file(
             } else if let Some(cached) =
                 crate::freedesktop_thumbnails::find_cached(&root, &source, max_dimension)
             {
-                return Ok(path_to_string(&cached));
+                return Ok(Some(path_to_string(&cached)));
             } else {
                 Some((root, source))
             }
@@ -916,7 +916,7 @@ fn generate_image_thumbnail_file(
     }
 
     if let Some(cached_path) = find_cached_file(&cache_dir, &thumbnail_path)? {
-        return Ok(cached_path);
+        return Ok(Some(cached_path));
     }
 
     // OneDrive and other cloud files that are online only: reading them here would download
@@ -990,7 +990,7 @@ fn generate_image_thumbnail_file(
 
     #[cfg(windows)]
     if online_only {
-        return from_system("The file is online only".to_string());
+        return from_system("The file is online only".to_string()).map(Some);
     }
 
     let thumbnail = if is_raw_image_path(source_path) {
@@ -1002,15 +1002,15 @@ fn generate_image_thumbnail_file(
     {
         match model {
             Ok(model) => fit_within(model, decode_dimension),
-            Err(error) => return from_system(error),
+            Err(error) => return from_system(error).map(Some),
         }
     } else if image::ImageFormat::from_path(source_path).is_err() {
         // Not an image Vela decodes: straight to the system, without opening the file here.
-        return from_system("Not an image".to_string());
+        return from_system("Not an image".to_string()).map(Some);
     } else {
         let (source_width, source_height) = match image_dimensions(source_path) {
             Ok(dimensions) => dimensions,
-            Err(error) => return from_system(error),
+            Err(error) => return from_system(error).map(Some),
         };
         validate_image_thumbnail_source(source_metadata.len(), source_width, source_height)?;
 
@@ -1021,7 +1021,7 @@ fn generate_image_thumbnail_file(
             source_height,
             max_dimension,
         ) {
-            return Ok(canonical_source_path.to_string_lossy().to_string());
+            return Ok(Some(canonical_source_path.to_string_lossy().to_string()));
         }
 
         fit_within(
@@ -1033,7 +1033,7 @@ fn generate_image_thumbnail_file(
     #[cfg(target_os = "linux")]
     if let Some((root, source)) = &shared {
         match crate::freedesktop_thumbnails::store(root, source, &thumbnail, max_dimension) {
-            Ok(shared_path) => return Ok(path_to_string(&shared_path)),
+            Ok(shared_path) => return Ok(Some(path_to_string(&shared_path))),
             Err(error) => log::warn!("Failed to write shared thumbnail: {error}"),
         }
     }
@@ -1041,6 +1041,7 @@ fn generate_image_thumbnail_file(
     store_cached_file(&thumbnail_path, |temporary_path| {
         write_image_thumbnail(&thumbnail, temporary_path)
     })
+    .map(Some)
 }
 
 #[tauri::command]
@@ -1064,7 +1065,7 @@ pub async fn generate_image_thumbnail(
     max_dimension: Option<u32>,
     office_previews: Option<bool>,
     first: Option<bool>,
-) -> Result<String, String> {
+) -> Result<Option<String>, String> {
     let cache_dir = thumbnail_cache_dir(&app)?;
     let max_dimension = normalize_thumbnail_max_dimension(max_dimension);
 
@@ -1244,7 +1245,8 @@ mod tests {
             THUMBNAIL_MAX_DIMENSION,
             OfficePreviews::default(),
         )
-        .unwrap();
+        .unwrap()
+        .expect("thumbnail path");
 
         assert_eq!(image::image_dimensions(&result).unwrap(), (120, 160));
     }
@@ -1256,7 +1258,7 @@ mod tests {
         let missing_path = temp_dir.path().join("missing.velanothumbnail");
 
         // The file does not exist: an error about reading it would mean it was opened.
-        let error = generate_image_thumbnail_file(
+        let thumbnail = generate_image_thumbnail_file(
             temp_dir.path().join("cache"),
             None,
             missing_path.to_string_lossy().to_string(),
@@ -1265,9 +1267,9 @@ mod tests {
             THUMBNAIL_MAX_DIMENSION,
             OfficePreviews::default(),
         )
-        .unwrap_err();
+        .unwrap();
 
-        assert_eq!(error, "No thumbnail for this file type");
+        assert_eq!(thumbnail, None);
     }
 
     #[test]
@@ -1323,7 +1325,8 @@ mod tests {
             256,
             OfficePreviews::default(),
         )
-        .unwrap();
+        .unwrap()
+        .expect("thumbnail path");
         let thumbnail = image::open(&result).unwrap().to_rgb8();
 
         (
@@ -1454,7 +1457,8 @@ mod tests {
             384,
             OfficePreviews::default(),
         )
-        .unwrap();
+        .unwrap()
+        .expect("thumbnail path");
 
         assert_eq!(
             result,
@@ -1478,7 +1482,8 @@ mod tests {
             THUMBNAIL_MAX_DIMENSION,
             OfficePreviews::default(),
         )
-        .unwrap();
+        .unwrap()
+        .expect("thumbnail path");
 
         assert_eq!(
             result,
@@ -1503,7 +1508,8 @@ mod tests {
             THUMBNAIL_MAX_DIMENSION,
             OfficePreviews::default(),
         )
-        .unwrap();
+        .unwrap()
+        .expect("thumbnail path");
 
         assert_ne!(
             result,
@@ -1532,7 +1538,8 @@ mod tests {
             THUMBNAIL_MAX_DIMENSION,
             OfficePreviews::default(),
         )
-        .unwrap();
+        .unwrap()
+        .expect("thumbnail path");
 
         assert_ne!(
             result,
@@ -1561,7 +1568,8 @@ mod tests {
             THUMBNAIL_MAX_DIMENSION,
             OfficePreviews::default(),
         )
-        .unwrap();
+        .unwrap()
+        .expect("thumbnail path");
 
         assert_ne!(
             result,
@@ -1634,20 +1642,28 @@ mod tests {
             )
         };
 
-        let result = generate(&source_path).unwrap();
+        let result = generate(&source_path).unwrap().expect("thumbnail path");
         let source = crate::freedesktop_thumbnails::Source::new(&source_path).unwrap();
         let expected = crate::freedesktop_thumbnails::find_cached(&shared_root, &source, 384);
         assert_eq!(Some(Path::new(&result).to_path_buf()), expected);
         assert!(result.contains("/x-large/"));
         assert_eq!(image::image_dimensions(&result).unwrap(), (512, 256));
-        assert_eq!(generate(&source_path).unwrap(), result);
+        assert_eq!(
+            generate(&source_path).unwrap().expect("thumbnail path"),
+            result
+        );
 
         // A thumbnail inside the shared cache is shown as it is.
-        assert_eq!(generate(Path::new(&result)).unwrap(), result);
+        assert_eq!(
+            generate(Path::new(&result))
+                .unwrap()
+                .expect("thumbnail path"),
+            result
+        );
 
         let text_path = temp_dir.path().join("notes.unknown-type");
         fs::write(&text_path, b"plain text").unwrap();
-        assert!(generate(&text_path).is_err());
+        assert_eq!(generate(&text_path).unwrap(), None);
     }
 
     /// Office previews switched off: a page Office drew earlier still serves new sizes.
@@ -1674,7 +1690,8 @@ mod tests {
             128,
             OfficePreviews::default(),
         )
-        .unwrap();
+        .unwrap()
+        .expect("thumbnail path");
 
         assert_ne!(Path::new(&thumbnail), page);
         let (width, height) = image::image_dimensions(&thumbnail).unwrap();
@@ -1705,7 +1722,8 @@ mod tests {
 
         let thumbnail =
             generate_image_thumbnail_file(cache_dir, None, path, 1, 14, 256, Default::default())
-                .unwrap();
+                .unwrap()
+                .expect("thumbnail path");
 
         assert_eq!(Path::new(&thumbnail), small);
     }

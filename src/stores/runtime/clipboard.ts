@@ -66,6 +66,8 @@ export interface FileOperationResult {
   copied_count?: number;
   failed_count?: number;
   skipped_count?: number;
+  /** Files, links and newly created directories checked by a verified copy. */
+  verified_count?: number;
   moved_paths?: MovedPathPair[];
   fromStatusCenterJob?: boolean;
 }
@@ -837,13 +839,21 @@ export const useClipboardStore = defineStore('clipboard', () => {
     return true;
   }
 
+  function canPasteVerified(destinationPath: string): boolean {
+    return isCopyOperation.value && hasFileItems.value && !isOperationInProgress.value
+      && !isArchiveFolderPath(destinationPath) && !clipboardItems.value.some(item => isArchiveEntryPath(item.path))
+      && canPasteTo(destinationPath);
+  }
+
   async function pasteItems(
     destinationPath: string,
     transfer: (
       paths: string[],
       destination: string,
       operation: CopyMoveOperationType,
+      verify?: boolean,
     ) => Promise<CopyMoveJobOutcome | null>,
+    verify = false,
   ): Promise<PasteResult> {
     const noTransfer = {
       success: false,
@@ -867,6 +877,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
       const selection = clipboardIdentity;
 
       if (!systemClipboard.paths.length) {
+        if (verify) return noTransfer;
         const result = await pasteSystemClipboardImage(destinationPath);
 
         if (!result.success) {
@@ -892,7 +903,14 @@ export const useClipboardStore = defineStore('clipboard', () => {
       const { paths, operation } = systemClipboard;
 
       try {
-        const result = await transfer(paths, destinationPath, operation);
+        // The system clipboard may have changed after the menu opened.
+        if (verify && (operation !== 'copy' || isArchiveFolderPath(destinationPath) || paths.some(isArchiveEntryPath))) {
+          return noTransfer;
+        }
+
+        const result = verify
+          ? await transfer(paths, destinationPath, operation, true)
+          : await transfer(paths, destinationPath, operation);
 
         if (!result) {
           return noTransfer;
@@ -1005,6 +1023,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     isSameAsSourceDirectory,
     isDestinationInsideClipboardItem,
     canPasteTo,
+    canPasteVerified,
     pasteItems,
     readSystemClipboardFiles,
     readSystemClipboardFilesForPaste,
