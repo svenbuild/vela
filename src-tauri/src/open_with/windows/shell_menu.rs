@@ -849,8 +849,6 @@ unsafe fn invoke_context_menu_command_by_id(
     command_id: u32,
     no_async: bool,
 ) -> windows::core::Result<()> {
-    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
-
     let command_index = command_id.checked_sub(1).ok_or_else(|| {
         windows::core::Error::new(
             windows::core::HRESULT(0x80070057u32 as i32),
@@ -858,7 +856,7 @@ unsafe fn invoke_context_menu_command_by_id(
         )
     })?;
 
-    let hwnd = GetForegroundWindow();
+    let hwnd = super::shell_helper::dialog_owner();
     let mut invoke_info: CMINVOKECOMMANDINFOEX = std::mem::zeroed();
     invoke_info.cbSize = std::mem::size_of::<CMINVOKECOMMANDINFOEX>() as u32;
     if no_async {
@@ -941,9 +939,7 @@ unsafe fn invoke_context_menu_command_by_verb(
     command_verb: &str,
     no_async: bool,
 ) -> windows::core::Result<()> {
-    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
-
-    let hwnd = GetForegroundWindow();
+    let hwnd = super::shell_helper::dialog_owner();
     let verb_ansi = std::ffi::CString::new(command_verb).map_err(|_| {
         windows::core::Error::new(
             windows::core::HRESULT(0x80070057u32 as i32),

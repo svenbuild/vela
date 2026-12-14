@@ -88,7 +88,13 @@ pub fn open_native_open_with_dialog_impl(file_path: &str) -> OpenWithResult {
         sei.nShow = SW_SHOWNORMAL.0;
         sei.fMask = SEE_MASK_INVOKEIDLIST;
 
-        if let Ok(result) = shell_attempt(ShellExecuteExW(&mut sei)) {
+        // The shell verb would load the file's shell extensions in Vela; OpenAs_RunDLL runs outside
+        let shell_result = if crate::shell_blocklist::has_blocked_shell_extension(file) {
+            None
+        } else {
+            shell_attempt(ShellExecuteExW(&mut sei)).ok()
+        };
+        if let Some(result) = shell_result {
             result
         } else {
             use std::os::windows::process::CommandExt;
