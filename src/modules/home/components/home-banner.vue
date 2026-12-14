@@ -135,6 +135,21 @@ const zoomArray = computed({
   set: (value: number[]) => updateSetting('zoom', value[0]),
 });
 
+// The media box takes the aspect ratio of the media, so a wider or zoomed window does not change the crop
+const mediaAspectRatio = ref<number | null>(null);
+
+watch(currentMediaUrl, () => {
+  mediaAspectRatio.value = null;
+});
+
+function updateMediaAspectRatio(width: number, height: number) {
+  mediaAspectRatio.value = width > 0 && height > 0 ? width / height : null;
+}
+
+const mediaContainerStyle = computed(() => (
+  mediaAspectRatio.value ? { aspectRatio: String(mediaAspectRatio.value) } : {}
+));
+
 const mediaStyle = computed(() => ({
   objectPosition: `${positionX.value}% ${positionY.value}%`,
   transform: `scale(${zoom.value / 100})`,
@@ -278,13 +293,18 @@ function preventPopoverClose(event: Event) {
 
 <template>
   <div class="home-banner">
-    <div class="home-banner__media-container">
+    <div
+      class="home-banner__media-container"
+      :class="{ 'home-banner__media-container--fit': mediaAspectRatio }"
+      :style="mediaContainerStyle"
+    >
       <img
         v-if="currentMediaType === 'image' && currentMediaUrl"
         :src="currentMediaUrl"
         :style="mediaStyle"
         class="home-banner__media"
         alt=""
+        @load="updateMediaAspectRatio(($event.target as HTMLImageElement).naturalWidth, ($event.target as HTMLImageElement).naturalHeight)"
       >
       <video
         v-else-if="currentMediaType === 'video' && currentMediaUrl"
@@ -292,6 +312,7 @@ function preventPopoverClose(event: Event) {
         :src="currentMediaUrl"
         :style="mediaStyle"
         class="home-banner__media"
+        @loadedmetadata="updateMediaAspectRatio(($event.target as HTMLVideoElement).videoWidth, ($event.target as HTMLVideoElement).videoHeight)"
         autoplay
         loop
         muted
@@ -491,6 +512,12 @@ function preventPopoverClose(event: Event) {
   width: 45%;
   height: 100%;
   inset-inline-end: 0;
+}
+
+/* Width follows the media aspect ratio; the clock keeps at least 30% of the banner */
+.home-banner__media-container--fit {
+  width: auto;
+  max-width: 70%;
 }
 
 .home-banner__media {
