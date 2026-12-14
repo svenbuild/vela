@@ -99,6 +99,7 @@ export async function openWithProgram(paths: string[], program: string) {
   });
 
   if (!result.success) {
+    if (result.error === null) return;
     throw new Error(result.error ?? 'Failed to open file');
   }
 

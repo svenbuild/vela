@@ -6,7 +6,7 @@ use super::utils::{
     expand_environment_strings, get_icon_from_location, get_uwp_app_icon, pwstr_to_string_and_free,
     resolve_indirect_string,
 };
-use crate::open_with::types::{AssociatedProgram, GetAssociatedProgramsResult};
+use crate::open_with::types::{AssociatedProgram, GetAssociatedProgramsResult, OpenWithResult};
 use crate::open_with::utils::{
     get_program_icon, group_selections_by_parent_directory, load_png_as_base64,
 };
@@ -356,13 +356,16 @@ unsafe fn get_default_program(
     None
 }
 
-pub fn invoke_handler_for_files(handler_name: &str, file_paths: &[String]) -> Vec<String> {
+pub fn invoke_handler_for_files(
+    handler_name: &str,
+    file_paths: &[String],
+) -> Result<Vec<String>, OpenWithResult> {
     use super::explorer_command::create_shell_item_array;
     use windows::Win32::System::Com::IDataObject;
     use windows::Win32::UI::Shell::BHID_DataObject;
 
     let Some(first_file_path) = file_paths.first() else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
 
     let path = Path::new(first_file_path);
@@ -371,11 +374,12 @@ pub fn invoke_handler_for_files(handler_name: &str, file_paths: &[String]) -> Ve
     } else {
         match path_extension_lowercase(path) {
             Some(extension) => vec![format!(".{}", extension)],
-            None => return file_paths.to_vec(),
+            None => return Ok(file_paths.to_vec()),
         }
     };
 
-    let mut unopened_paths: Vec<String> = Vec::new();
+    let mut unopened_paths = Vec::new();
+    let mut refusal = None;
 
     unsafe {
         let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
@@ -397,14 +401,23 @@ pub fn invoke_handler_for_files(handler_name: &str, file_paths: &[String]) -> Ve
                                 })
                         })
                         .and_then(|data_object| {
-                            handler.Invoke(&data_object).map_err(|invoke_error| {
-                                format!("Failed to invoke handler: {}", invoke_error)
-                            })
+                            super::shell_attempt(handler.Invoke(&data_object)).map_err(
+                                |invoke_error| {
+                                    format!("Failed to invoke handler: {}", invoke_error)
+                                },
+                            )
                         });
 
-                    if let Err(invoke_error) = invoke_result {
-                        log::warn!("Open With handler '{}': {}", handler_name, invoke_error);
-                        unopened_paths.extend(folder_paths);
+                    match invoke_result {
+                        Ok(result) if !result.success => {
+                            refusal = Some(result);
+                            break;
+                        }
+                        Ok(_) => {}
+                        Err(error) => {
+                            log::warn!("Open With handler '{}': {}", handler_name, error);
+                            unopened_paths.extend(folder_paths);
+                        }
                     }
                 }
             }
@@ -415,7 +428,10 @@ pub fn invoke_handler_for_files(handler_name: &str, file_paths: &[String]) -> Ve
         }
     }
 
-    unopened_paths
+    match refusal {
+        Some(result) => Err(result),
+        None => Ok(unopened_paths),
+    }
 }
 
 unsafe fn find_assoc_handler(

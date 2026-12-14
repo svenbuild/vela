@@ -2,10 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { isLikelySlowPath } from '@/utils/path-slowness';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
-import { isSelectionVirtualLocation } from '@/utils/entry-action-policy';
 
 export type ShellMenuItemSource = 'legacy' | 'modern';
 
@@ -36,13 +34,11 @@ interface CachedShellMenu {
 }
 
 const CACHE_LIFETIME_MS = 5 * 60 * 1000;
-const PREFETCH_DELAY_MS = 300;
 const STRIP_MAX_ITEMS = 8;
 
 const cachedMenus = new Map<string, CachedShellMenu>();
 const pendingLoads = new Map<string, Promise<ShellMenu>>();
 const latestRequests = new Map<string, string>();
-let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
 
 function normalizeName(name: string) {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
@@ -186,26 +182,8 @@ export function loadShellMenu(entries: DirEntry[]) {
   return load;
 }
 
-/** Loads the menu for the selection in the background, so a right click shows it at once. */
-export function prefetchShellMenu(entries: DirEntry[]) {
-  clearTimeout(prefetchTimer);
-
-  // Vela keeps paths with `/`: `//server/share` is a network path.
-  const isOnNetwork = entries.some(entry => isLikelySlowPath(entry.path));
-
-  if (entries.length === 0 || isOnNetwork || isSelectionVirtualLocation(entries) || getCachedShellMenu(entries)?.isExact) {
-    return;
-  }
-
-  const selection = [...entries];
-  prefetchTimer = setTimeout(() => {
-    void loadShellMenu(selection);
-  }, PREFETCH_DELAY_MS);
-}
-
 export function clearShellMenuCache() {
   cachedMenus.clear();
   pendingLoads.clear();
   latestRequests.clear();
-  clearTimeout(prefetchTimer);
 }

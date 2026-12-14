@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use super::shell_attempt;
 use super::shell_menu::open_paths_with_default_command;
 use crate::open_with::types::OpenWithResult;
 use crate::open_with::utils::{
@@ -43,7 +44,7 @@ fn launch_with_shell_execute(
     absolute_path: &str,
     working_directory: Option<&str>,
     is_directory: bool,
-) -> Result<(), std::io::Error> {
+) -> windows::core::Result<()> {
     let file_wide = encode_wide(absolute_path);
     let directory_wide = working_directory.map(encode_wide);
 
@@ -64,11 +65,7 @@ fn launch_with_shell_execute(
             shell_execute_info.lpClass = PCWSTR(FOLDER_CLASS.as_ptr());
         }
 
-        if ShellExecuteExW(&mut shell_execute_info).is_ok() {
-            Ok(())
-        } else {
-            Err(std::io::Error::last_os_error())
-        }
+        ShellExecuteExW(&mut shell_execute_info)
     }
 }
 
@@ -153,21 +150,19 @@ fn open_folder_paths_default(file_paths: &[String]) -> OpenWithResult {
         invoke_result
     };
 
-    if let Err(shell_error) = shell_result {
-        log::warn!("Opening selected items one by one: {}", shell_error);
+    match shell_result {
+        Ok(result) => return result,
+        Err(error) => log::warn!("Opening selected items one by one: {}", error),
+    }
 
-        for file_path in file_paths {
-            let path_result = open_path_default_impl(file_path);
-            if !path_result.success {
-                return path_result;
-            }
+    for file_path in file_paths {
+        let path_result = open_path_default_impl(file_path);
+        if !path_result.success {
+            return path_result;
         }
     }
 
-    OpenWithResult {
-        success: true,
-        error: None,
-    }
+    crate::open_with::successful_result()
 }
 
 pub fn open_path_default_impl(file_path: &str) -> OpenWithResult {
@@ -185,11 +180,12 @@ pub fn open_path_default_impl(file_path: &str) -> OpenWithResult {
     let working_directory = working_directory_for_path(file_path, path);
     let working_directory_ref = working_directory.as_deref();
 
-    if launch_with_shell_execute(&absolute_path, working_directory_ref, path.is_dir()).is_ok() {
-        return OpenWithResult {
-            success: true,
-            error: None,
-        };
+    if let Ok(result) = shell_attempt(launch_with_shell_execute(
+        &absolute_path,
+        working_directory_ref,
+        path.is_dir(),
+    )) {
+        return result;
     }
 
     match launch_with_cmd_start(&absolute_path, working_directory_ref) {
