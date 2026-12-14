@@ -450,6 +450,9 @@ pub fn run() {
         if args.get(1).map(String::as_str) == Some(diagnostics::WRITE_DUMP_FLAG) {
             std::process::exit(diagnostics::run_dump_helper(&args[2..]));
         }
+        if args.get(1).map(String::as_str) == Some(open_with::SHELL_HELPER_FLAG) {
+            std::process::exit(open_with::run_shell_helper());
+        }
     }
     install_tls_crypto_provider();
     #[cfg(target_os = "linux")]

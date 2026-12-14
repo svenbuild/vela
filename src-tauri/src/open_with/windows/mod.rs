@@ -6,6 +6,7 @@ mod associated_programs;
 mod explorer_command;
 mod icon_utils;
 mod open_path;
+mod shell_helper;
 mod shell_menu;
 mod utils;
 
@@ -14,6 +15,9 @@ pub use associated_programs::invoke_handler_for_files;
 pub use explorer_command::get_modern_context_menu_impl;
 pub use explorer_command::invoke_modern_context_menu_item_impl;
 pub use open_path::open_paths_default_impl;
+pub use shell_helper::{
+    invoke_in_helper, menu_in_helper, run_shell_helper, ShellHelperRequest, SHELL_HELPER_FLAG,
+};
 pub use shell_menu::get_shell_context_menu_impl;
 pub use shell_menu::invoke_shell_command;
 pub use shell_menu::open_native_properties_impl;
@@ -84,7 +88,13 @@ pub fn open_native_open_with_dialog_impl(file_path: &str) -> OpenWithResult {
         sei.nShow = SW_SHOWNORMAL.0;
         sei.fMask = SEE_MASK_INVOKEIDLIST;
 
-        if let Ok(result) = shell_attempt(ShellExecuteExW(&mut sei)) {
+        // The shell verb would load the file's shell extensions in Vela; OpenAs_RunDLL runs outside
+        let shell_result = if crate::shell_blocklist::has_blocked_shell_extension(file) {
+            None
+        } else {
+            shell_attempt(ShellExecuteExW(&mut sei)).ok()
+        };
+        if let Some(result) = shell_result {
             result
         } else {
             use std::os::windows::process::CommandExt;
