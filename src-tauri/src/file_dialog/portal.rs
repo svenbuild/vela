@@ -267,7 +267,6 @@ fn prepare(call: &Call) -> Result<Prepared, String> {
         filters: filters.iter().map(file_type_filter).collect(),
         filter_index,
         app_executable: call.app_id.clone(),
-        parent_window: call.parent_window.clone(),
         controls: choice_controls(&choices),
         folder: path_option(options, "current_folder"),
         ..DialogRequest::default()
@@ -949,7 +948,6 @@ mod tests {
         assert_eq!(request.ok_label, "_Load");
         assert_eq!(request.title, "Open image");
         assert_eq!(request.app_executable, "org.example.App");
-        assert_eq!(request.parent_window, "x11:3a00004");
         assert_eq!(request.folder.as_deref(), Some("/tmp/Bilder Ä"));
         assert_eq!(request.filter_index, 2);
         assert_eq!(request.filters[0].spec, "*.[pP][nN][gG]");
