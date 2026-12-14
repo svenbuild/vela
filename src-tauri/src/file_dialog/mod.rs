@@ -2,48 +2,75 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-//! Vela as the Open / Save dialog of other apps (Windows). The dialog DLL
-//! (file-dialog-dll) runs inside the app and asks over a pipe (`server`); each request gets a
-//! picker window here, and the user's choice goes back the same way.
+//! Vela as the Open / Save dialog of other apps. On Windows the dialog DLL (file-dialog-dll)
+//! runs inside the app and asks over a pipe (`server`); on Linux xdg-desktop-portal asks Vela as
+//! its file chooser backend (`portal`). Each request gets a picker window here, and the user's
+//! choice goes back the same way.
 
 #[cfg(windows)]
 mod integration;
-#[cfg(windows)]
+#[cfg(target_os = "linux")]
+#[path = "integration_linux.rs"]
+mod integration;
+#[cfg(target_os = "linux")]
+mod portal;
+#[cfg(any(windows, target_os = "linux"))]
 mod remembered;
 #[cfg(windows)]
 mod server;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod window;
 
 use serde::Serialize;
 
 #[cfg(windows)]
 pub use vela_file_dialog_common::LAUNCH_FLAG;
+/// D-Bus activation starts Vela with this when the portal asks for a dialog.
+#[cfg(target_os = "linux")]
+pub const LAUNCH_FLAG: &str = "--file-dialog-portal";
+
+#[cfg(target_os = "linux")]
+pub use integration::skip_unconfigured_activation;
+#[cfg(target_os = "linux")]
+pub use portal::claim_before_startup;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum UnavailableReason {
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     UnsupportedPlatform,
+    #[cfg(windows)]
     Portable,
     Isolated,
+    #[cfg(windows)]
     Architecture,
+    /// The portal finds no `vela.portal` (Vela is not installed from a package).
+    #[cfg(target_os = "linux")]
+    PortalMissing,
+    /// The portal service has neither `WAYLAND_DISPLAY` nor `DISPLAY`.
+    #[cfg(target_os = "linux")]
+    NoDisplay,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntegrationStatus {
     pub unavailable_reason: Option<UnavailableReason>,
     pub enabled: bool,
-    /// Another program already replaces the dialogs (its DLL path).
+    /// Windows: another program already replaces the dialogs (its DLL path). Linux: Vela turned
+    /// the dialogs on, but this portal configuration picks another backend now.
     pub conflicting_dialog_path: Option<String>,
+    /// Linux: the portal configuration file Vela changed.
+    pub config_path: Option<String>,
+    /// Linux: the portal still runs with the configuration from before the last change.
+    pub restart_pending: bool,
 }
 
-#[cfg(windows)]
-pub use windows_sessions::*;
+#[cfg(any(windows, target_os = "linux"))]
+pub use sessions::*;
 
-#[cfg(windows)]
-mod windows_sessions {
+#[cfg(any(windows, target_os = "linux"))]
+mod sessions {
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
     use std::time::Duration;
@@ -53,13 +80,13 @@ mod windows_sessions {
     use tokio::sync::oneshot;
     use vela_file_dialog_common::{DialogMode, DialogOutcome, DialogRequest, DialogResponse};
 
-    use super::{integration, remembered, server, window};
+    use super::{integration, remembered, window};
 
     pub const WINDOW_LABEL_PREFIX: &str = "file-dialog";
     const SESSION_EVENT: &str = "file-dialog:session";
     const SESSION_ENDED_EVENT: &str = "file-dialog:session-ended";
     /// The app's window stays disabled while its dialog waits. A cold start shows the picker in
-    /// a few seconds; past this, its page is taken to have failed and Windows' dialog opens.
+    /// a few seconds; past this, its page is taken to have failed and the system's dialog opens.
     const PICKER_SHOW_TIMEOUT: Duration = Duration::from_secs(30);
 
     struct Session {
@@ -69,6 +96,7 @@ mod windows_sessions {
         window_label: String,
         answer: Option<oneshot::Sender<DialogResponse>>,
         is_shown: bool,
+        can_hand_back: bool,
     }
 
     #[derive(Default)]
@@ -83,6 +111,8 @@ mod windows_sessions {
         id: u64,
         request: DialogRequest,
         start_folder: Option<String>,
+        /// The system's own dialog can take over (the button for it is shown).
+        can_hand_back: bool,
     }
 
     fn with_sessions<T>(app: &AppHandle, action: impl FnOnce(&mut Vec<Session>) -> T) -> T {
@@ -98,20 +128,34 @@ mod windows_sessions {
         label == WINDOW_LABEL_PREFIX || label.starts_with(&format!("{WINDOW_LABEL_PREFIX}-"))
     }
 
+    #[cfg(windows)]
     pub fn setup(app: &AppHandle) {
         app.manage(FileDialogState::default());
         match integration::unavailable_reason() {
             None => {
                 std::thread::spawn(integration::refresh_on_startup);
-                server::start(app.clone());
+                super::server::start(app.clone());
             }
             Some(super::UnavailableReason::Isolated)
                 if vela_file_dialog_common::e2e_pipe_name().is_some() =>
             {
-                server::start(app.clone());
+                super::server::start(app.clone());
             }
             Some(_) => {}
         }
+    }
+
+    /// The portal starts Vela for a dialog and waits until it owns the name, so it is claimed
+    /// before anything else.
+    #[cfg(target_os = "linux")]
+    pub fn setup(app: &AppHandle) {
+        app.manage(FileDialogState::default());
+        super::portal::setup(app);
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn handle_second_instance(app: &AppHandle) {
+        super::portal::handle_second_instance(app);
     }
 
     /// The first dialog gets the window that is kept for reuse. A second dialog at the same
@@ -119,6 +163,7 @@ mod windows_sessions {
     pub(super) fn open_session(
         app: &AppHandle,
         request: DialogRequest,
+        can_hand_back: bool,
     ) -> Result<(u64, oneshot::Receiver<DialogResponse>), String> {
         let state = app.state::<FileDialogState>();
         let id = state.next_id.fetch_add(1, Ordering::Relaxed) + 1;
@@ -140,6 +185,7 @@ mod windows_sessions {
                 window_label: label.clone(),
                 answer: Some(sender),
                 is_shown: false,
+                can_hand_back,
             });
             label
         });
@@ -170,7 +216,9 @@ mod windows_sessions {
                 session.answer.take().map(|sender| (sender, filter_index))
             });
             if let Some((sender, filter_index)) = unanswered {
-                log::warn!("The file dialog picker did not show up, Windows' dialog takes over");
+                log::warn!(
+                    "The file dialog picker did not show up, the system's dialog takes over"
+                );
                 let _ = sender.send(DialogResponse {
                     outcome: DialogOutcome::UseWindowsDialog,
                     ..DialogResponse::cancelled(filter_index)
@@ -206,21 +254,32 @@ mod windows_sessions {
                     id: session.id,
                     request: session.request.clone(),
                     start_folder: session.start_folder.clone(),
+                    can_hand_back: session.can_hand_back,
                 })
         })
     }
 
+    /// Counts as shown only once the window is on screen; until then the system's dialog can
+    /// still take over.
     pub fn show_window(picker_window: &WebviewWindow) -> Result<(), String> {
         let app = picker_window.app_handle();
         let request = with_sessions(app, |sessions| {
-            let session = sessions
-                .iter_mut()
-                .find(|session| session.window_label == picker_window.label())?;
-            session.is_shown = true;
-            Some(session.request.clone())
+            sessions
+                .iter()
+                .find(|session| session.window_label == picker_window.label())
+                .map(|session| session.request.clone())
         })
         .ok_or_else(|| "No file dialog is waiting for this window".to_string())?;
-        window::present(picker_window, &request)
+        window::present(picker_window, &request)?;
+        with_sessions(app, |sessions| {
+            if let Some(session) = sessions
+                .iter_mut()
+                .find(|session| session.window_label == picker_window.label())
+            {
+                session.is_shown = true;
+            }
+        });
+        Ok(())
     }
 
     /// Each dialog is answered once; later answers for it, and answers meant for an earlier
@@ -300,14 +359,8 @@ mod windows_sessions {
     /// Loads the picker ahead of the first dialog, hidden, so that dialog opens at once. Only
     /// while Vela answers the dialogs: it costs a WebView of its own.
     pub fn prelaunch(app: &AppHandle) -> Result<(), String> {
-        let answers_dialogs = match integration::unavailable_reason() {
-            None => integration::is_enabled(),
-            Some(super::UnavailableReason::Isolated) => {
-                vela_file_dialog_common::e2e_pipe_name().is_some()
-            }
-            Some(_) => false,
-        };
-        if !answers_dialogs || app.get_webview_window(WINDOW_LABEL_PREFIX).is_some() {
+        if !integration::answers_dialogs() || app.get_webview_window(WINDOW_LABEL_PREFIX).is_some()
+        {
             return Ok(());
         }
         window::create(app, WINDOW_LABEL_PREFIX)
@@ -317,71 +370,92 @@ mod windows_sessions {
         integration::status()
     }
 
-    pub fn set_enabled(enabled: bool) -> Result<super::IntegrationStatus, String> {
+    #[cfg(windows)]
+    pub async fn set_enabled(
+        _app: &AppHandle,
+        enabled: bool,
+        _restart_now: bool,
+    ) -> Result<super::IntegrationStatus, String> {
         integration::set_enabled(enabled)
+    }
+
+    #[cfg(target_os = "linux")]
+    pub async fn set_enabled(
+        app: &AppHandle,
+        enabled: bool,
+        restart_now: bool,
+    ) -> Result<super::IntegrationStatus, String> {
+        super::portal::set_enabled(app, enabled, restart_now).await
     }
 }
 
 #[tauri::command]
-pub fn file_dialog_integration_status() -> IntegrationStatus {
-    #[cfg(windows)]
+pub async fn file_dialog_integration_status() -> IntegrationStatus {
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        status()
+        tauri::async_runtime::spawn_blocking(status)
+            .await
+            .unwrap_or_default()
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         IntegrationStatus {
             unavailable_reason: Some(UnavailableReason::UnsupportedPlatform),
-            enabled: false,
-            conflicting_dialog_path: None,
+            ..IntegrationStatus::default()
         }
     }
 }
 
+/// `restart_now` (Linux): restart the portal at once, which ends running screen shares, or leave
+/// the change for the next login.
 #[tauri::command]
-pub fn set_file_dialog_integration(enabled: bool) -> Result<IntegrationStatus, String> {
-    #[cfg(windows)]
+pub async fn set_file_dialog_integration(
+    app: tauri::AppHandle,
+    enabled: bool,
+    restart_now: Option<bool>,
+) -> Result<IntegrationStatus, String> {
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        set_enabled(enabled)
+        set_enabled(&app, enabled, restart_now.unwrap_or(true)).await
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
-        let _ = enabled;
-        Err("Replacing the file dialogs is only available on Windows".to_string())
+        let _ = (app, enabled, restart_now);
+        Err("Replacing the file dialogs is not available on this system".to_string())
     }
 }
 
 /// Async: creating a window from a synchronous command deadlocks on Windows.
 #[tauri::command]
 pub async fn file_dialog_prelaunch(app: tauri::AppHandle) -> Result<(), String> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
         prelaunch(&app)
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = app;
         Ok(())
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 #[tauri::command]
 pub fn file_dialog_get_session(window: tauri::WebviewWindow) -> Option<SessionView> {
     use tauri::Manager;
     session_for_window(window.app_handle(), window.label())
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 #[tauri::command]
 pub fn file_dialog_show_window(window: tauri::WebviewWindow) -> Result<(), String> {
     show_window(&window)
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 #[tauri::command]
 pub fn file_dialog_answer(
     window: tauri::WebviewWindow,
@@ -391,20 +465,20 @@ pub fn file_dialog_answer(
     answer(&window, session_id, response)
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 #[tauri::command]
 pub fn file_dialog_get_session() -> Option<()> {
     None
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 #[tauri::command]
 pub fn file_dialog_show_window() -> Result<(), String> {
-    Err("Replacing the file dialogs is only available on Windows".to_string())
+    Err("Replacing the file dialogs is not available on this system".to_string())
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 #[tauri::command]
 pub fn file_dialog_answer() -> Result<(), String> {
-    Err("Replacing the file dialogs is only available on Windows".to_string())
+    Err("Replacing the file dialogs is not available on this system".to_string())
 }

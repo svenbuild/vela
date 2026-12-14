@@ -61,7 +61,9 @@
     "enterFileName": "Digite um nome de arquivo",
     "invalidFileName": "{name} não é um nome de arquivo válido",
     "replaceTitle": "Substituir {name}?",
-    "replaceDescription": "Já existe um arquivo com este nome em {folder}."
+    "replaceDescription": "Já existe um arquivo com este nome em {folder}.",
+    "systemDialog": "Diálogo do sistema",
+    "useSystemDialogOnce": "Usar o diálogo do sistema desta vez"
   },
   "quickView": {
     "unsupportedFileType": "Este tipo de arquivo não é suportado para visualização rápida",
@@ -808,7 +810,17 @@
         "unavailable": "Indisponível nesta versão",
         "conflict": "Outro programa já substitui essas janelas: {path}",
         "launchAtStartupHint": "Inicie o app em segundo plano ao entrar no sistema para que as janelas abram na hora.",
-        "launchAtStartupAction": "Ativar (recomendado)"
+        "launchAtStartupAction": "Ativar (recomendado)",
+        "descriptionLinux": "Os diálogos Abrir, Salvar e Selecionar pasta de apps que usam o portal da área de trabalho abrem no Vela: apps Flatpak, Chromium, Firefox com o seletor de arquivos do portal ativado e apps GTK e Qt configurados para usar o portal. Esta opção altera a configuração do portal em ~/.config/xdg-desktop-portal.",
+        "portalMissing": "Requer o Vela instalado de um pacote (deb, rpm ou NixOS)",
+        "noDisplay": "O serviço do portal não tem tela",
+        "configChanged": "{path} não escolhe mais o Vela para diálogos de arquivos.",
+        "configNote": "O Vela definiu o seletor de arquivos em {path}.",
+        "restartPending": "Vale quando o portal reiniciar, no máximo no próximo login.",
+        "restartTitle": "Reiniciar o portal da área de trabalho agora?",
+        "restartDescription": "A mudança vale quando o portal da área de trabalho reinicia. Reiniciar agora encerra compartilhamentos de tela em andamento.",
+        "restartNow": "Reiniciar agora",
+        "restartLater": "No próximo login"
       }
     },
     "unavailableInPortableVersion": "Não disponível na versão portátil",

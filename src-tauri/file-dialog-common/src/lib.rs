@@ -112,6 +112,9 @@ pub enum DialogMode {
 pub struct FileTypeFilter {
     pub name: String,
     pub spec: String,
+    /// Linux portal filters: the patterns match case-sensitively and know `[...]` classes, as
+    /// GTK's do (`*.[pP][nN][gG]`).
+    pub unix_globs: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -215,6 +218,9 @@ pub struct DialogRequest {
     pub app_process_id: u32,
     /// The app's owner window (HWND), 0 when the dialog has none.
     pub owner_window: i64,
+    /// Linux: the app's window as the portal names it (`x11:<id>`, `wayland:<handle>`). Not
+    /// used yet: Hyprland has no xdg-foreign, so the picker opens centered.
+    pub parent_window: String,
     /// The OK button label while a folder is selected, for apps that accept a folder from an
     /// Open dialog. Empty when the app takes files only.
     pub folder_label: String,
@@ -242,6 +248,7 @@ impl Default for DialogRequest {
             app_executable: String::new(),
             app_process_id: 0,
             owner_window: 0,
+            parent_window: String::new(),
             folder_label: String::new(),
             controls: Vec::new(),
         }
@@ -254,6 +261,7 @@ pub enum DialogOutcome {
     Picked,
     #[default]
     Cancelled,
+    /// The system's own dialog answers instead (on Linux the portal backend Vela replaced).
     UseWindowsDialog,
 }
 
@@ -342,6 +350,7 @@ mod tests {
             filters: vec![FileTypeFilter {
                 name: "Vector images".to_string(),
                 spec: "*.svg;*.svgz".to_string(),
+                ..FileTypeFilter::default()
             }],
             filter_index: 1,
             default_extension: "svg".to_string(),

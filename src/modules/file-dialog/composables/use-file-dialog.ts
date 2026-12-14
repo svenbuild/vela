@@ -8,7 +8,12 @@ import { useI18n } from 'vue-i18n';
 import { toast } from '@/components/ui/toaster';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
-import normalizePath, { getParentDirectory, getParentPath, getPathLeafName } from '@/utils/normalize-path';
+import normalizePath, {
+  getParentDirectory,
+  getParentPath,
+  getPathLeafName,
+  toNativePathSeparators,
+} from '@/utils/normalize-path';
 import { isValidFileName } from '@/utils/is-valid-file-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { answerFileDialog } from '../api';
@@ -22,7 +27,6 @@ import {
   parseTypedNames,
   resolveTypedPath,
   specMatchesName,
-  toWindowsPath,
   withSaveExtension,
 } from '../utils/file-dialog-names';
 
@@ -47,7 +51,8 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
   const request = computed(() => session.value?.request ?? null);
   const mode = computed(() => request.value?.mode ?? 'open');
   const filters = computed(() => request.value?.filters ?? []);
-  const currentFilterSpec = computed(() => filters.value[filterIndex.value - 1]?.spec ?? '');
+  const currentFilter = computed(() => filters.value[filterIndex.value - 1] ?? null);
+  const canHandBack = computed(() => session.value?.canHandBack ?? false);
   const takesFolders = computed(() => mode.value === 'open' && !!request.value?.folderLabel.trim());
 
   const tab = computed<Tab | undefined>(() => {
@@ -71,7 +76,8 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
       return true;
     }
 
-    return mode.value !== 'folder' && specMatchesName(currentFilterSpec.value, entry.name);
+    return mode.value !== 'folder'
+      && specMatchesName(currentFilter.value?.spec ?? '', entry.name, currentFilter.value?.unixGlobs);
   }
 
   const selectedFolder = computed(() => {
@@ -151,6 +157,9 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
       if (folders.length === 1) {
         nameText.value = folders[0].name;
       }
+      else if (folders.length > 1 && request.value?.allowMultiple) {
+        nameText.value = namesFieldText(folders.map(entry => entry.path));
+      }
 
       return;
     }
@@ -176,7 +185,7 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     try {
       await answerFileDialog(sessionId, {
         outcome,
-        paths: paths.map(toWindowsPath),
+        paths: paths.map(toNativePathSeparators),
         filterIndex: filterIndex.value,
         controls: [...controlValues.values()],
       });
@@ -329,11 +338,14 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     }
 
     const parentPath = getParentPath(typedPath) ?? currentPath.value;
-    const fileName = withSaveExtension(getPathLeafName(typedPath), {
-      filterSpec: currentFilterSpec.value,
-      defaultExtension: request.value?.defaultExtension ?? '',
-      strictFileTypes: request.value?.strictFileTypes ?? false,
-    });
+    // Linux apps add extensions themselves, as with GTK's dialog.
+    const fileName = currentFilter.value?.unixGlobs
+      ? getPathLeafName(typedPath)
+      : withSaveExtension(getPathLeafName(typedPath), {
+          filterSpec: currentFilter.value?.spec ?? '',
+          defaultExtension: request.value?.defaultExtension ?? '',
+          strictFileTypes: request.value?.strictFileTypes ?? false,
+        });
     const targetPath = resolveTypedPath(parentPath, fileName);
 
     if (rejectInvalidName(targetPath)) {
@@ -355,6 +367,13 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
   }
 
   async function confirmFolder(sessionId: number) {
+    const selectedFolders = selectedEntries.value.filter(entry => entry.is_dir);
+
+    if (request.value?.allowMultiple && selectedFolders.length > 1) {
+      await answer(sessionId, 'picked', selectedFolders.map(entry => entry.path));
+      return;
+    }
+
     const typedName = nameText.value.trim();
 
     if (typedName) {
@@ -446,6 +465,7 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     openNavigablePath,
     confirm,
     cancel,
+    canHandBack,
     useWindowsDialog,
     settleOverwrite,
     setControlValue,

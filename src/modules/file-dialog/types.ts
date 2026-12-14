@@ -7,6 +7,8 @@ export type FileDialogMode = 'open' | 'save' | 'folder';
 export interface FileTypeFilter {
   name: string;
   spec: string;
+  /** Linux portal filters: case-sensitive globs with `[...]` classes. */
+  unixGlobs: boolean;
 }
 
 export type FileDialogControlKind
@@ -70,6 +72,8 @@ export interface FileDialogSession {
   id: number;
   request: FileDialogRequest;
   startFolder: string | null;
+  /** The system's own dialog can take over. */
+  canHandBack: boolean;
 }
 
 export type FileDialogOutcome = 'picked' | 'cancelled' | 'useWindowsDialog';
@@ -85,10 +89,16 @@ export type FileDialogUnavailableReason
   = | 'unsupportedPlatform'
     | 'portable'
     | 'isolated'
-    | 'architecture';
+    | 'architecture'
+    | 'portalMissing'
+    | 'noDisplay';
 
 export interface FileDialogIntegrationStatus {
   unavailableReason: FileDialogUnavailableReason | null;
   enabled: boolean;
   conflictingDialogPath: string | null;
+  /** Linux: the portal configuration file Vela changed. */
+  configPath: string | null;
+  /** Linux: the portal still runs with the configuration from before the last change. */
+  restartPending: boolean;
 }

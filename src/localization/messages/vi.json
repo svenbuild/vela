@@ -61,7 +61,9 @@
     "enterFileName": "Nhập tên tệp",
     "invalidFileName": "{name} không phải là tên tệp hợp lệ",
     "replaceTitle": "Thay thế {name}?",
-    "replaceDescription": "Trong {folder} đã có tệp cùng tên."
+    "replaceDescription": "Trong {folder} đã có tệp cùng tên.",
+    "systemDialog": "Hộp thoại hệ thống",
+    "useSystemDialogOnce": "Dùng hộp thoại hệ thống lần này"
   },
   "quickView": {
     "unsupportedFileType": "Loại tệp này không được hỗ trợ trong Xem nhanh",
@@ -808,7 +810,17 @@
         "unavailable": "Không khả dụng trong phiên bản này",
         "conflict": "Một chương trình khác đã thay thế các hộp thoại này: {path}",
         "launchAtStartupHint": "Khởi động ứng dụng ở chế độ nền khi đăng nhập để hộp thoại mở ngay lập tức.",
-        "launchAtStartupAction": "Bật (khuyến nghị)"
+        "launchAtStartupAction": "Bật (khuyến nghị)",
+        "descriptionLinux": "Các hộp thoại Mở, Lưu và Chọn thư mục của ứng dụng dùng cổng máy tính để bàn sẽ mở trong Vela: ứng dụng Flatpak, Chromium, Firefox đã bật bộ chọn tệp của cổng, và ứng dụng GTK, Qt được đặt để dùng cổng. Tùy chọn này thay đổi cấu hình cổng trong ~/.config/xdg-desktop-portal.",
+        "portalMissing": "Cần Vela cài từ gói (deb, rpm hoặc NixOS)",
+        "noDisplay": "Dịch vụ cổng không có màn hình",
+        "configChanged": "{path} không còn chọn Vela cho hộp thoại tệp.",
+        "configNote": "Vela đã đặt bộ chọn tệp trong {path}.",
+        "restartPending": "Có hiệu lực khi cổng khởi động lại, muộn nhất ở lần đăng nhập sau.",
+        "restartTitle": "Khởi động lại cổng máy tính để bàn ngay?",
+        "restartDescription": "Thay đổi có hiệu lực khi cổng máy tính để bàn khởi động lại. Khởi động lại ngay sẽ dừng các phiên chia sẻ màn hình đang chạy.",
+        "restartNow": "Khởi động lại ngay",
+        "restartLater": "Ở lần đăng nhập sau"
       }
     },
     "unavailableInPortableVersion": "Không khả dụng trong phiên bản portable",

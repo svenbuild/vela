@@ -10,6 +10,8 @@ mod file_manager;
 pub(crate) mod linux_fs;
 #[cfg(target_os = "linux")]
 pub(crate) mod mime;
+#[cfg(target_os = "linux")]
+pub(crate) mod session_service;
 
 #[cfg(target_os = "linux")]
 const VELA_DESKTOP: (&str, &str) = ("io.github.svenbuild.Vela.desktop", "vela");

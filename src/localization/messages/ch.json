@@ -61,7 +61,9 @@
     "enterFileName": "请输入文件名",
     "invalidFileName": "{name} 不是有效的文件名",
     "replaceTitle": "替换 {name}？",
-    "replaceDescription": "{folder} 中已存在同名文件。"
+    "replaceDescription": "{folder} 中已存在同名文件。",
+    "systemDialog": "系统对话框",
+    "useSystemDialogOnce": "这次使用系统对话框"
   },
   "quickView": {
     "unsupportedFileType": "此文件类型不支持快速查看",
@@ -808,7 +810,17 @@
         "unavailable": "此版本不可用",
         "conflict": "已有其他程序替换了这些对话框：{path}",
         "launchAtStartupHint": "登录系统时在后台启动应用，对话框即可立即打开。",
-        "launchAtStartupAction": "启用（推荐）"
+        "launchAtStartupAction": "启用（推荐）",
+        "descriptionLinux": "使用桌面门户的应用的“打开”“保存”和“选择文件夹”对话框将在 Vela 中打开：Flatpak 应用、Chromium、启用了门户文件选择器的 Firefox，以及设置为使用门户的 GTK 和 Qt 应用。此选项会更改 ~/.config/xdg-desktop-portal 中的门户配置。",
+        "portalMissing": "需要通过软件包安装的 Vela（deb、rpm 或 NixOS）",
+        "noDisplay": "门户服务没有显示器",
+        "configChanged": "{path} 不再为文件对话框选择 Vela。",
+        "configNote": "Vela 已在 {path} 中设置文件选择器。",
+        "restartPending": "门户重启后生效，最迟在下次登录时生效。",
+        "restartTitle": "现在重启桌面门户吗？",
+        "restartDescription": "更改在桌面门户重启后生效。现在重启会结束正在进行的屏幕共享。",
+        "restartNow": "立即重启",
+        "restartLater": "下次登录时"
       }
     },
     "unavailableInPortableVersion": "便携版不可用",

@@ -24,8 +24,8 @@ mod file_dialog;
 mod file_drop;
 mod file_io;
 mod file_operations;
-mod folder_compare_copy;
 mod folder_compare;
+mod folder_compare_copy;
 mod folder_search;
 #[cfg(target_os = "linux")]
 mod freedesktop_thumbnails;
@@ -233,12 +233,12 @@ fn delegate_shell_namespace_paths(paths: &[String]) {
 }
 
 fn is_file_dialog_window(label: &str) -> bool {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
         file_dialog::is_file_dialog_window(label)
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = label;
         false
@@ -249,7 +249,7 @@ fn launched_from_autostart(args: &[String]) -> bool {
     args.iter().any(|arg| arg == VELA_AUTOSTART_CLI_FLAG)
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn launched_for_file_dialog(args: &[String]) -> bool {
     args.iter().any(|arg| arg == file_dialog::LAUNCH_FLAG)
 }
@@ -307,7 +307,6 @@ fn configure_webview_hide_pdf_more_settings(window: tauri::WebviewWindow) {
 
 /// Paths a later launch asked to open while Vela was running without its main window (started
 /// for a file dialog). The main window opens them once it has loaded.
-#[cfg(windows)]
 static MAIN_WINDOW_LAUNCH_CONTEXT: std::sync::Mutex<Option<LaunchContext>> =
     std::sync::Mutex::new(None);
 
@@ -333,17 +332,28 @@ fn forward_safe_mode(app: &tauri::AppHandle, argv: &[String]) {
     }
 }
 
+/// Hands the paths of a later launch to the main window, or keeps them until it has loaded.
+fn send_launch_context(app: &tauri::AppHandle, launch_context: LaunchContext) {
+    if app.get_webview_window(main_window::LABEL).is_some() {
+        let _ = app.emit("app-launch-args", launch_context);
+    } else {
+        *MAIN_WINDOW_LAUNCH_CONTEXT
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(launch_context);
+    }
+}
+
 #[tauri::command]
 fn get_launch_context() -> LaunchContext {
+    let deferred_launch_context = MAIN_WINDOW_LAUNCH_CONTEXT
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+    if let Some(launch_context) = deferred_launch_context {
+        return launch_context;
+    }
     #[cfg(windows)]
     {
-        let deferred_launch_context = MAIN_WINDOW_LAUNCH_CONTEXT
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take();
-        if let Some(launch_context) = deferred_launch_context {
-            return launch_context;
-        }
         let raw_args: Vec<String> = std::env::args()
             .filter(|arg| arg != file_dialog::LAUNCH_FLAG)
             .collect();
@@ -358,7 +368,10 @@ fn get_launch_context() -> LaunchContext {
     }
     #[cfg(not(windows))]
     {
-        build_launch_context(std::env::args().collect(), None, false, false)
+        let args = std::env::args()
+            .filter(|arg| arg != file_dialog::LAUNCH_FLAG)
+            .collect();
+        build_launch_context(args, None, false, false)
     }
 }
 
@@ -387,13 +400,7 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
                 filter_result.had_absorbed_paths,
                 had_delegated_shell_paths,
             );
-            if app.get_webview_window(main_window::LABEL).is_some() {
-                let _ = app.emit("app-launch-args", launch_context);
-            } else {
-                *MAIN_WINDOW_LAUNCH_CONTEXT
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(launch_context);
-            }
+            send_launch_context(app, launch_context);
         }
 
         if should_focus {
@@ -403,9 +410,15 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
 
     #[cfg(not(windows))]
     {
-        system_tray::focus_main_window(app);
+        // The bus started a second copy for a dialog while this one was still claiming the name.
+        #[cfg(target_os = "linux")]
+        if launched_for_file_dialog(&argv) {
+            file_dialog::handle_second_instance(app);
+            return;
+        }
         let launch_context = build_launch_context(argv, Some(cwd), false, false);
-        let _ = app.emit("app-launch-args", launch_context);
+        send_launch_context(app, launch_context);
+        system_tray::focus_main_window(app);
     }
 }
 
@@ -457,7 +470,9 @@ pub fn run() {
         return;
     }
     #[cfg(target_os = "linux")]
-    if system_integration::skip_unconfigured_activation() {
+    if system_integration::skip_unconfigured_activation()
+        || file_dialog::skip_unconfigured_activation()
+    {
         return;
     }
 
@@ -473,9 +488,11 @@ pub fn run() {
             window.drag_drop_enabled = false;
         }
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     if launched_for_file_dialog(&std::env::args().collect::<Vec<_>>()) {
         main_window::defer_creation(&mut context);
+        #[cfg(target_os = "linux")]
+        file_dialog::claim_before_startup();
     }
 
     let mut window_state_plugin = tauri_plugin_window_state::Builder::default()
@@ -726,7 +743,7 @@ pub fn run() {
                     let _ = window.hide();
                     api.prevent_close();
                 } else if is_file_dialog_window(window.label()) {
-                    #[cfg(windows)]
+                    #[cfg(any(windows, target_os = "linux"))]
                     file_dialog::handle_close_requested(window, api);
                 } else {
                     handle_auxiliary_window_close_requested(window, api);
@@ -773,6 +790,8 @@ pub fn run() {
 }
 
 fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "linux")]
+    file_dialog::setup(app.handle());
     system_tray::setup_system_tray(app.handle())?;
     #[cfg(target_os = "linux")]
     system_integration::setup(app.handle());

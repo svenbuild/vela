@@ -23,3 +23,22 @@ already gone, delete them by hand:
   previous handler; set it again with `xdg-mime default <name> inode/directory`)
 - the `inode/directory=io.github.svenbuild.Vela.desktop` line in
   `~/.config/mimeapps.list`
+
+## File dialog (xdg-desktop-portal)
+
+Packages install `vela.portal` to `share/xdg-desktop-portal/portals` and
+`org.freedesktop.impl.portal.desktop.vela.service` to `share/dbus-1/services`
+(`install.sh` does both). The portal uses Vela only after the setting "Use Vela
+for Open and Save dialogs" puts `vela` first in the `FileChooser` line of the
+portal configuration (see [DECISIONS](../../docs/DECISIONS.md)).
+
+- NixOS: add Vela to `xdg.portal.extraPortals`; the portal there reads backends
+  only from that list.
+- Firefox asks the portal only with `widget.use-xdg-desktop-portal.file-picker`
+  set to `1` in `about:config`.
+- The dialog opens centered without a parent window (Hyprland has no
+  xdg-foreign); a tiling compositor may need a float rule for it.
+
+To undo by hand, remove `vela;` from the `org.freedesktop.impl.portal.FileChooser`
+line in `~/.config/xdg-desktop-portal/*portals.conf` and restart the portal
+(`systemctl --user restart xdg-desktop-portal`).

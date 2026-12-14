@@ -162,7 +162,7 @@ async fn handle_client(app: AppHandle, mut pipe: NamedPipeServer) {
     };
     request.app_process_id = app_process_id;
 
-    let (session_id, answer) = match super::open_session(&app, request) {
+    let (session_id, answer) = match super::open_session(&app, request, true) {
         Ok(opened) => opened,
         Err(error) => {
             log::warn!("Failed to open the file dialog: {error}");

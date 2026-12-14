@@ -61,7 +61,9 @@
     "enterFileName": "Saisissez un nom de fichier",
     "invalidFileName": "{name} n'est pas un nom de fichier valide",
     "replaceTitle": "Remplacer {name} ?",
-    "replaceDescription": "Un fichier portant ce nom existe déjà dans {folder}."
+    "replaceDescription": "Un fichier portant ce nom existe déjà dans {folder}.",
+    "systemDialog": "Boîte de dialogue système",
+    "useSystemDialogOnce": "Utiliser la boîte de dialogue système cette fois"
   },
   "quickView": {
     "unsupportedFileType": "Ce type de fichier n'est pas pris en charge pour l'aperçu rapide",
@@ -808,7 +810,17 @@
         "unavailable": "Non disponible dans cette version",
         "conflict": "Un autre programme remplace déjà ces boîtes de dialogue : {path}",
         "launchAtStartupHint": "Lancez l'application en arrière-plan à l'ouverture de session pour que les boîtes de dialogue s'ouvrent instantanément.",
-        "launchAtStartupAction": "Activer (recommandé)"
+        "launchAtStartupAction": "Activer (recommandé)",
+        "descriptionLinux": "Les boîtes de dialogue Ouvrir, Enregistrer et Choisir un dossier des applications qui passent par le portail de bureau s’ouvrent dans Vela : applications Flatpak, Chromium, Firefox avec le sélecteur de fichiers du portail activé, et applications GTK et Qt réglées pour utiliser le portail. Cette option modifie la configuration du portail dans ~/.config/xdg-desktop-portal.",
+        "portalMissing": "Nécessite Vela installé depuis un paquet (deb, rpm ou NixOS)",
+        "noDisplay": "Le service du portail n’a pas d’affichage",
+        "configChanged": "{path} ne choisit plus Vela pour les boîtes de dialogue de fichiers.",
+        "configNote": "Vela a défini le sélecteur de fichiers dans {path}.",
+        "restartPending": "Prend effet au redémarrage du portail, au plus tard à la prochaine connexion.",
+        "restartTitle": "Redémarrer le portail de bureau maintenant ?",
+        "restartDescription": "Le changement prend effet au redémarrage du portail de bureau. Le redémarrer maintenant arrête les partages d’écran en cours.",
+        "restartNow": "Redémarrer maintenant",
+        "restartLater": "À la prochaine connexion"
       }
     },
     "unavailableInPortableVersion": "Indisponible dans la version portable",

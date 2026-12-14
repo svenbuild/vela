@@ -104,7 +104,9 @@
     "enterFileName": "Enter a file name",
     "invalidFileName": "{name} isn't a valid file name",
     "replaceTitle": "Replace {name}?",
-    "replaceDescription": "A file with this name already exists in {folder}."
+    "replaceDescription": "A file with this name already exists in {folder}.",
+    "systemDialog": "System dialog",
+    "useSystemDialogOnce": "Use the system dialog this time"
   },
   "quickView": {
     "unsupportedFileType": "This file type is not supported for quick view",
@@ -884,7 +886,17 @@
         "unavailable": "Not available in this version",
         "conflict": "Another program already replaces these dialogs: {path}",
         "launchAtStartupHint": "Launch the app in the background on system login so dialogs open instantly.",
-        "launchAtStartupAction": "Enable (recommended)"
+        "launchAtStartupAction": "Enable (recommended)",
+        "descriptionLinux": "Open, Save and Select folder dialogs of apps that ask the desktop portal open in Vela: Flatpak apps, Chromium, Firefox with the portal file picker turned on, and GTK and Qt apps set to use the portal. This option changes the portal configuration in ~/.config/xdg-desktop-portal.",
+        "portalMissing": "Needs Vela from a package (deb, rpm or NixOS)",
+        "noDisplay": "The portal service has no display",
+        "configChanged": "{path} no longer picks Vela for file dialogs.",
+        "configNote": "Vela set the file chooser in {path}.",
+        "restartPending": "Takes effect once the portal restarts, at the latest at the next login.",
+        "restartTitle": "Restart the desktop portal now?",
+        "restartDescription": "The change takes effect when the desktop portal restarts. Restarting it now ends running screen shares.",
+        "restartNow": "Restart now",
+        "restartLater": "At next login"
       }
     },
     "unavailableInPortableVersion": "Not available in the portable version",

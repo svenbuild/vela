@@ -61,7 +61,9 @@
     "enterFileName": "ファイル名を入力してください",
     "invalidFileName": "{name} は有効なファイル名ではありません",
     "replaceTitle": "{name} を置き換えますか?",
-    "replaceDescription": "{folder} には同じ名前のファイルが既にあります。"
+    "replaceDescription": "{folder} には同じ名前のファイルが既にあります。",
+    "systemDialog": "システムのダイアログ",
+    "useSystemDialogOnce": "今回はシステムのダイアログを使う"
   },
   "quickView": {
     "unsupportedFileType": "このファイル形式はクイックビューでサポートされていません",
@@ -808,7 +810,17 @@
         "unavailable": "このバージョンでは利用できません",
         "conflict": "別のプログラムがすでにこれらのダイアログを置き換えています: {path}",
         "launchAtStartupHint": "サインイン時にアプリをバックグラウンドで起動すると、ダイアログがすぐに開きます。",
-        "launchAtStartupAction": "有効にする（推奨）"
+        "launchAtStartupAction": "有効にする（推奨）",
+        "descriptionLinux": "デスクトップポータルを使うアプリの「開く」「保存」「フォルダーの選択」ダイアログが Vela で開きます。Flatpak アプリ、Chromium、ポータルのファイル選択を有効にした Firefox、ポータルを使うよう設定した GTK・Qt アプリが対象です。このオプションは ~/.config/xdg-desktop-portal のポータル設定を変更します。",
+        "portalMissing": "パッケージ版の Vela が必要です（deb、rpm、NixOS）",
+        "noDisplay": "ポータルサービスにディスプレイがありません",
+        "configChanged": "{path} はファイルダイアログに Vela を選ばなくなりました。",
+        "configNote": "Vela は {path} でファイル選択を設定しました。",
+        "restartPending": "ポータルの再起動後、遅くとも次回ログイン時に有効になります。",
+        "restartTitle": "デスクトップポータルを今すぐ再起動しますか？",
+        "restartDescription": "変更はデスクトップポータルの再起動後に有効になります。今すぐ再起動すると、実行中の画面共有は終了します。",
+        "restartNow": "今すぐ再起動",
+        "restartLater": "次回ログイン時"
       }
     },
     "unavailableInPortableVersion": "ポータブル版では利用できません",
