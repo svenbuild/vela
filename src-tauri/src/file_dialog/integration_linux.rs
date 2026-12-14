@@ -694,8 +694,17 @@ pub fn is_enabled() -> bool {
 }
 
 /// Whether this instance answers dialogs: while enabled, or in an e2e run.
+/// Also while the running portal still has the configuration from before a change: after
+/// "turn off at next login" it keeps asking Vela until it restarts.
 pub fn answers_dialogs() -> bool {
-    e2e_restart_command().is_some() || (!crate::app_dirs::is_isolated() && is_enabled())
+    e2e_restart_command().is_some()
+        || (!crate::app_dirs::is_isolated() && (is_enabled() || restart_pending(&read_state())))
+}
+
+fn restart_pending(state: &PortalState) -> bool {
+    state
+        .stale_portal_pid
+        .is_some_and(|pid| portal_pid() == Some(pid))
 }
 
 /// The portal starts Vela with the launch flag. While Vela is not its file chooser, that start
@@ -733,9 +742,7 @@ pub fn status() -> IntegrationStatus {
             .backup
             .as_ref()
             .map(|backup| backup.path.display().to_string()),
-        restart_pending: state
-            .stale_portal_pid
-            .is_some_and(|pid| portal_pid() == Some(pid)),
+        restart_pending: restart_pending(&state),
     }
 }
 
