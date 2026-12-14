@@ -236,6 +236,7 @@ async function runCommand(command: CustomCommand) {
     });
 
     if (!result.success) {
+      if (result.error === null) return;
       loadError.value = result.error || t('openWith.failedToOpenFile');
       isOpening.value = false;
       return;

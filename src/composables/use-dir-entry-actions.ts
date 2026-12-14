@@ -299,7 +299,7 @@ export function useDirEntryActions() {
 
     const result = await openNativeProperties(entries);
 
-    if (!result.success) {
+    if (!result.success && result.error !== null) {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {

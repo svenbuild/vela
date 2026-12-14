@@ -38,6 +38,16 @@ describe('openPathDefault', () => {
     });
   });
 
+  it('returns false without retrying when Windows reports a cancelled selection', async () => {
+    invokeMock.mockClear().mockResolvedValue({
+      success: false,
+      error: null,
+    });
+
+    await expect(openPathsDefault(['C:/one.exe', 'D:/two.exe'])).resolves.toBe(false);
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+  });
+
   it('throws when the backend reports failure', async () => {
     invokeMock.mockResolvedValue({
       success: false,

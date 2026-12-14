@@ -28,7 +28,7 @@ export function useItemOpener() {
         return;
       }
 
-      await openPathDefault(navigableItemTarget.targetPath);
+      if (!await openPathDefault(navigableItemTarget.targetPath)) return;
       await userStatsStore.recordItemOpen(navigableItemTarget.targetPath, true);
     }
     catch (error) {

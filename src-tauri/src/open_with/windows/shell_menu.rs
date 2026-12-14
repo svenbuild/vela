@@ -15,7 +15,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 use windows::core::PCWSTR;
 use windows::core::PSTR;
-use windows::Win32::Foundation::{ERROR_CANCELLED, FALSE, HINSTANCE, HWND, TRUE};
+use windows::Win32::Foundation::{FALSE, HINSTANCE, HWND, TRUE};
 use windows::Win32::System::Com::{
     CoInitializeEx, CoTaskMemFree, CoUninitialize, CreateBindCtx, IBindCtx,
     COINIT_APARTMENTTHREADED,
@@ -255,69 +255,33 @@ unsafe fn context_menu_command_verb(menu: &IContextMenu, command_id: u32) -> Opt
     Some(String::from_utf8_lossy(&verb_buffer[..verb_length]).to_string())
 }
 
-unsafe fn invoke_properties_on_context_menu(menu: &IContextMenu) -> OpenWithResult {
-    let popup_menu = CreatePopupMenu();
+unsafe fn invoke_properties_on_context_menu(menu: &IContextMenu) -> Result<OpenWithResult, String> {
+    let popup = PopupMenu::create()?;
+    menu.QueryContextMenu(popup.0, 0, 1, 0x7FFF, CMF_NORMAL | CMF_EXPLORE)
+        .map_err(|error| format!("Failed to query context menu: {error}"))?;
 
-    if popup_menu.is_err() {
-        return OpenWithResult {
-            success: false,
-            error: Some("Failed to create popup menu".to_string()),
-        };
-    }
-
-    let popup_menu = popup_menu.unwrap();
-    let query_result = menu.QueryContextMenu(popup_menu, 0, 1, 0x7FFF, CMF_NORMAL | CMF_EXPLORE);
-
-    if query_result.is_err() {
-        let _ = DestroyMenu(popup_menu);
-        return OpenWithResult {
-            success: false,
-            error: Some("Failed to query context menu".to_string()),
-        };
-    }
-
-    let invoke_result =
-        invoke_context_menu_command_by_verb(menu, PROPERTIES_VERB, false).or_else(|_| {
-            find_properties_command_id(menu, popup_menu)
-                .map(|command_id| invoke_context_menu_command_by_id(menu, command_id, false))
-                .unwrap_or_else(|| {
-                    Err(windows::core::Error::new(
-                        windows::core::HRESULT(0x80004005u32 as i32),
-                        "Properties command not found",
-                    ))
-                })
-        });
-    let _ = DestroyMenu(popup_menu);
-
-    match invoke_result {
-        Ok(_) => OpenWithResult {
-            success: true,
-            error: None,
-        },
-        Err(invoke_error) => OpenWithResult {
-            success: false,
-            error: Some(format!(
-                "Failed to invoke properties command: {}",
-                invoke_error
-            )),
-        },
-    }
+    super::shell_attempt(invoke_context_menu_command_by_verb(
+        menu,
+        PROPERTIES_VERB,
+        false,
+    ))
+    .or_else(|error| {
+        let id = find_properties_command_id(menu, popup.0).ok_or(error)?;
+        super::shell_attempt(invoke_context_menu_command_by_id(menu, id, false))
+    })
+    .map_err(|error| format!("Failed to invoke properties command: {error}"))
 }
 
 unsafe fn invoke_properties_via_shell_execute_for_shell_item(
     shell_item: &IShellItem,
-) -> OpenWithResult {
+) -> Result<OpenWithResult, String> {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
-    let absolute_pidl = match SHGetIDListFromObject(shell_item) {
-        Ok(absolute_pidl) if !absolute_pidl.is_null() => absolute_pidl,
-        Ok(_) | Err(_) => {
-            return OpenWithResult {
-                success: false,
-                error: Some("Failed to resolve shell item identifier".to_string()),
-            };
-        }
-    };
+    let absolute_pidl = SHGetIDListFromObject(shell_item)
+        .map_err(|error| format!("Failed to resolve shell item identifier: {error}"))?;
+    if absolute_pidl.is_null() {
+        return Err("Failed to resolve shell item identifier".to_string());
+    }
 
     let verb_wide: Vec<u16> = OsStr::new(PROPERTIES_VERB)
         .encode_wide()
@@ -332,59 +296,20 @@ unsafe fn invoke_properties_via_shell_execute_for_shell_item(
     shell_execute_info.lpIDList = absolute_pidl as *mut _;
     shell_execute_info.nShow = SW_SHOWNORMAL.0;
 
-    match ShellExecuteExW(&mut shell_execute_info) {
-        Ok(_) => OpenWithResult {
-            success: true,
-            error: None,
-        },
-        Err(execute_error) => OpenWithResult {
-            success: false,
-            error: Some(format!(
-                "Failed to invoke properties via shell execute: {}",
-                execute_error
-            )),
-        },
-    }
+    let result = ShellExecuteExW(&mut shell_execute_info);
+    CoTaskMemFree(Some(absolute_pidl.cast()));
+    super::shell_attempt(result)
+        .map_err(|error| format!("Failed to invoke properties via shell execute: {error}"))
 }
 
-unsafe fn invoke_properties_via_shell_item(shell_item: &IShellItem) -> OpenWithResult {
-    let context_menu = match shell_item.BindToHandler(None, &BHID_SFUIObject) {
-        Ok(context_menu) => context_menu,
-        Err(context_menu_error) => {
-            return OpenWithResult {
-                success: false,
-                error: Some(format!(
-                    "Failed to bind properties handler: {}",
-                    context_menu_error
-                )),
-            };
-        }
-    };
-
-    let context_menu_result = invoke_properties_on_context_menu(&context_menu);
-    if context_menu_result.success {
-        return context_menu_result;
-    }
-
-    invoke_properties_via_shell_execute_for_shell_item(shell_item)
-}
-
-unsafe fn invoke_properties_for_user_profile_folder() -> OpenWithResult {
-    let shell_item =
-        match SHGetKnownFolderItem::<_, IShellItem>(&FOLDERID_Profile, KF_FLAG_DEFAULT, None) {
-            Ok(shell_item) => shell_item,
-            Err(known_folder_error) => {
-                return OpenWithResult {
-                    success: false,
-                    error: Some(format!(
-                        "Failed to resolve user profile folder: {}",
-                        known_folder_error
-                    )),
-                };
-            }
-        };
-
-    invoke_properties_via_shell_item(&shell_item)
+unsafe fn invoke_properties_via_shell_item(
+    shell_item: &IShellItem,
+) -> Result<OpenWithResult, String> {
+    let context_menu = shell_item
+        .BindToHandler(None, &BHID_SFUIObject)
+        .map_err(|error| format!("Failed to bind properties handler: {error}"))?;
+    invoke_properties_on_context_menu(&context_menu)
+        .or_else(|_| invoke_properties_via_shell_execute_for_shell_item(shell_item))
 }
 
 unsafe fn create_shell_item_for_prepared_path(prepared_path: &str) -> Result<IShellItem, String> {
@@ -413,20 +338,6 @@ unsafe fn create_shell_item_for_prepared_path(prepared_path: &str) -> Result<ISh
             )
         },
     )
-}
-
-unsafe fn invoke_properties_via_shell_item_for_path(prepared_path: &str) -> OpenWithResult {
-    let shell_item = match create_shell_item_for_prepared_path(prepared_path) {
-        Ok(shell_item) => shell_item,
-        Err(shell_item_error) => {
-            return OpenWithResult {
-                success: false,
-                error: Some(shell_item_error),
-            };
-        }
-    };
-
-    invoke_properties_via_shell_item(&shell_item)
 }
 
 fn is_excluded_menu_title(menu_text: &str) -> bool {
@@ -825,46 +736,24 @@ unsafe fn create_shell_context_menu_for_paths(
     Ok(ShellContextMenu { menu, owned_pidls })
 }
 
-unsafe fn invoke_properties_through_context_menu(
-    shell_context_menu: &ShellContextMenu,
-) -> OpenWithResult {
-    invoke_properties_on_context_menu(&shell_context_menu.menu)
-}
-
 unsafe fn open_single_item_properties(file_path: &str) -> OpenWithResult {
-    if path_matches_user_profile_folder(file_path) {
-        let profile_result = invoke_properties_for_user_profile_folder();
-        if profile_result.success {
-            return profile_result;
-        }
-    }
-
-    let mut last_error = None;
-
-    for candidate_path in shell_path_candidates(file_path) {
-        let shell_item_result = invoke_properties_via_shell_item_for_path(&candidate_path);
-        if shell_item_result.success {
-            return shell_item_result;
-        }
-        last_error = shell_item_result.error;
-
-        if let Ok(shell_context_menu) =
-            create_shell_context_menu_from_prepared_path(&candidate_path)
+    let mut last_error = "Cannot open properties".to_string();
+    for candidate in shell_path_candidates(file_path) {
+        match create_shell_item_for_prepared_path(&candidate)
+            .and_then(|item| invoke_properties_via_shell_item(&item))
         {
-            let context_menu_result = invoke_properties_through_context_menu(&shell_context_menu);
+            Ok(result) => return result,
+            Err(error) => last_error = error,
+        }
 
-            if context_menu_result.success {
-                return context_menu_result;
+        if let Ok(context) = create_shell_context_menu_from_prepared_path(&candidate) {
+            match invoke_properties_on_context_menu(&context.menu) {
+                Ok(result) => return result,
+                Err(error) => last_error = error,
             }
-
-            last_error = context_menu_result.error;
         }
     }
-
-    OpenWithResult {
-        success: false,
-        error: last_error,
-    }
+    crate::open_with::failed_result(last_error)
 }
 
 pub fn open_native_properties_impl(file_paths: &[String]) -> OpenWithResult {
@@ -900,7 +789,8 @@ pub fn open_native_properties_impl(file_paths: &[String]) -> OpenWithResult {
         } else {
             match create_shell_context_menu_for_paths(file_paths) {
                 Ok(shell_context_menu) => {
-                    invoke_properties_through_context_menu(&shell_context_menu)
+                    invoke_properties_on_context_menu(&shell_context_menu.menu)
+                        .unwrap_or_else(crate::open_with::failed_result)
                 }
                 Err(error_message) => OpenWithResult {
                     success: false,
@@ -1012,7 +902,9 @@ unsafe fn default_command_id(menu: &IContextMenu, popup_menu: &PopupMenu) -> Res
     Ok(command_id)
 }
 
-pub(super) unsafe fn open_paths_with_default_command(file_paths: &[String]) -> Result<(), String> {
+pub(super) unsafe fn open_paths_with_default_command(
+    file_paths: &[String],
+) -> Result<OpenWithResult, String> {
     let first_file_path = file_paths
         .first()
         .ok_or_else(|| "No paths provided".to_string())?;
@@ -1036,14 +928,12 @@ pub(super) unsafe fn open_paths_with_default_command(file_paths: &[String]) -> R
         ));
     }
 
-    match invoke_context_menu_command_by_id(&selection_menu.menu, selection_command_id, true) {
-        Ok(()) => Ok(()),
-        Err(invoke_error) if invoke_error.code() == ERROR_CANCELLED.to_hresult() => Ok(()),
-        Err(invoke_error) => Err(format!(
-            "Failed to invoke default command: {}",
-            invoke_error
-        )),
-    }
+    super::shell_attempt(invoke_context_menu_command_by_id(
+        &selection_menu.menu,
+        selection_command_id,
+        true,
+    ))
+    .map_err(|error| format!("Failed to invoke default command: {error}"))
 }
 
 unsafe fn invoke_context_menu_command_by_verb(
@@ -1132,22 +1022,18 @@ pub fn invoke_shell_command(
                 };
                 let _ = DestroyMenu(hmenu);
 
-                match invoke_result {
-                    Ok(_) => OpenWithResult {
-                        success: true,
-                        error: None,
-                    },
+                match super::shell_attempt(invoke_result) {
+                    Ok(result) => result,
                     Err(invoke_err) => {
                         if let Some(verb) = command_verb {
                             if command_id == 0 && verb == PROPERTIES_VERB {
                                 return open_single_item_properties(file_path);
                             }
 
-                            match invoke_context_menu_command_by_verb(menu, verb, true) {
-                                Ok(_) => OpenWithResult {
-                                    success: true,
-                                    error: None,
-                                },
+                            match super::shell_attempt(invoke_context_menu_command_by_verb(
+                                menu, verb, true,
+                            )) {
+                                Ok(result) => result,
                                 Err(verb_invoke_err) => {
                                     let fallback_result = invoke_shell_verb(file_path, verb);
                                     if fallback_result.success {

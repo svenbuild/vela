@@ -147,8 +147,8 @@ async function handleChooseAnotherApp() {
       filePath: (await preparePathsForOpening([firstEntry.value.path]))[0],
     });
 
-    if (!result.success) {
-      showOpenError(result.error ?? '');
+    if (!result.success && result.error !== null) {
+      showOpenError(result.error);
     }
   }
   catch (invokeError) {

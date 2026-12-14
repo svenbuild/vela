@@ -120,7 +120,7 @@ async function invokeMenuItem(item: ShellMenuItem) {
       });
 
       if (!result.success) {
-        console.error('Failed to invoke shell command:', result.error);
+        if (result.error !== null) console.error('Failed to invoke shell command:', result.error);
         return;
       }
     }

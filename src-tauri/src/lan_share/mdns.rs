@@ -6,6 +6,11 @@ use std::net::Ipv4Addr;
 
 use super::types::MDNS_SERVICE_TYPE;
 
+pub(super) enum Registration {
+    Active(mdns_sd::ServiceDaemon),
+    Simulated,
+}
+
 /// Announces `<host_name>.local`; the service instance uses the same plain name.
 pub(super) fn register_mdns(
     host_name: &str,
@@ -33,7 +38,11 @@ pub(super) fn register_mdns(
     Ok(daemon)
 }
 
-pub(super) fn unregister_mdns(daemon: &mdns_sd::ServiceDaemon, host_name: &str) {
+pub(super) fn unregister_mdns(registration: &Registration, host_name: &str) {
+    let daemon = match registration {
+        Registration::Active(daemon) => daemon,
+        Registration::Simulated => return,
+    };
     let full_name = format!("{host_name}.{MDNS_SERVICE_TYPE}");
     let _ = daemon.unregister(&full_name);
     let _ = daemon.shutdown();

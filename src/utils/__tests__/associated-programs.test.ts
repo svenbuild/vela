@@ -11,13 +11,15 @@ import {
 import type { DirEntry } from '@/types/dir-entry';
 
 const invokeMock = vi.hoisted(() => vi.fn());
+const recordLifetimeStat = vi.hoisted(() => vi.fn());
+vi.mock('@/stores/storage/lifetime-stats-hooks', () => ({ recordLifetimeStat }));
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
 }));
 
 import { rememberArchiveFolder } from '@/utils/archive-browse';
-import { clearAssociatedProgramsCache, getAssociatedPrograms } from '@/utils/associated-programs';
+import { clearAssociatedProgramsCache, getAssociatedPrograms, openWithProgram } from '@/utils/associated-programs';
 import type { DirContents } from '@/types/dir-entry';
 
 function file(path: string, ext: string | null) {
@@ -39,6 +41,19 @@ const keys: Record<string, string> = {
   '/tmp/unpacked/one.PNG': 'image/png',
 };
 let programsResult = { success: true };
+
+it('does not count files when the user cancels Open with', async () => {
+  invokeMock.mockImplementation(async (command: string) => {
+    if (command === 'prepare_paths_for_opening') return ['C:/photo.png'];
+    return {
+      success: false,
+      error: null,
+    };
+  });
+
+  await openWithProgram(['C:/photo.png'], 'Viewer');
+  expect(recordLifetimeStat).not.toHaveBeenCalled();
+});
 
 describe('getAssociatedPrograms', () => {
   beforeEach(() => {
