@@ -20,6 +20,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
+import { useTextDirection } from '@/composables/use-text-direction';
 
 const BackgroundManagerDialog = defineAsyncComponent(
   () => import('@/components/ui/background-manager/background-manager-dialog.vue'),
@@ -191,13 +192,18 @@ const widthArray = layoutSlider('widthPercent');
 const imageMaxWidthArray = layoutSlider('imageMaxWidthPercent');
 const fadeArray = layoutSlider('fadePercent');
 
+const { inlineStartSide, inlineEndSide } = useTextDirection();
+
 // The fade runs from the edge that faces the rest of the banner: the inner edge, or the bottom of a full image
-const FADE_DIRECTION: Record<HomeBannerImageSide, string> = {
-  right: 'to right',
-  left: 'to left',
-  full: 'to top',
-  none: 'to right',
-};
+const fadeDirection = computed(() => {
+  const side = layout.value.imageSide;
+
+  if (side === 'full') {
+    return 'to top';
+  }
+
+  return `to ${side === 'left' ? inlineStartSide.value : inlineEndSide.value}`;
+});
 
 const bannerStyle = computed(() => ({
   height: `${layout.value.heightPx}px`,
@@ -211,7 +217,11 @@ watch(currentMediaUrl, () => {
   mediaAspectRatio.value = null;
 });
 
-function updateMediaAspectRatio(width: number, height: number) {
+function updateMediaAspectRatio(event: Event) {
+  const media = event.target as HTMLImageElement | HTMLVideoElement;
+  const [width, height] = media instanceof HTMLVideoElement
+    ? [media.videoWidth, media.videoHeight]
+    : [media.naturalWidth, media.naturalHeight];
   mediaAspectRatio.value = width > 0 && height > 0 ? width / height : null;
 }
 
@@ -222,7 +232,7 @@ const mediaFadeStyle = computed(() => {
     return {};
   }
 
-  const mask = `linear-gradient(${FADE_DIRECTION[layout.value.imageSide]}, transparent, #000 ${fade}%)`;
+  const mask = `linear-gradient(${fadeDirection.value}, transparent, #000 ${fade}%)`;
   return {
     maskImage: mask,
     WebkitMaskImage: mask,
@@ -240,7 +250,11 @@ const mediaContainerStyle = computed(() => {
         aspectRatio: String(mediaAspectRatio.value),
         maxWidth,
       }
-    : { width: maxWidth };
+    // Hidden until the media size is known, so the box does not jump after loading
+    : {
+        width: maxWidth,
+        visibility: 'hidden' as const,
+      };
   return {
     ...size,
     ...mediaFadeStyle.value,
@@ -407,7 +421,7 @@ function preventPopoverClose(event: Event) {
         :style="mediaStyle"
         class="home-banner__media"
         alt=""
-        @load="updateMediaAspectRatio(($event.target as HTMLImageElement).naturalWidth, ($event.target as HTMLImageElement).naturalHeight)"
+        @load="updateMediaAspectRatio"
       >
       <video
         v-else-if="currentMediaType === 'video' && currentMediaUrl"
@@ -415,7 +429,7 @@ function preventPopoverClose(event: Event) {
         :src="currentMediaUrl"
         :style="mediaStyle"
         class="home-banner__media"
-        @loadedmetadata="updateMediaAspectRatio(($event.target as HTMLVideoElement).videoWidth, ($event.target as HTMLVideoElement).videoHeight)"
+        @loadedmetadata="updateMediaAspectRatio"
         autoplay
         loop
         muted
@@ -573,7 +587,7 @@ function preventPopoverClose(event: Event) {
                     </div>
                     <Slider
                       v-model="heightArray"
-                      :min="120"
+                      :min="200"
                       :max="480"
                       :step="10"
                     />
@@ -714,6 +728,7 @@ function preventPopoverClose(event: Event) {
 /* The banner artwork sits on the right, the clock on the dot grid at the left */
 .home-banner__media-container {
   position: absolute;
+  overflow: hidden;
   width: 45%;
   height: 100%;
   inset-inline-end: 0;
@@ -831,6 +846,11 @@ function preventPopoverClose(event: Event) {
   font-size: var(--vela-text-xs);
 }
 
+.home-banner__layout-tile:focus-visible {
+  outline: 1px solid var(--vela-fg);
+  outline-offset: 2px;
+}
+
 .home-banner__layout-preview {
   position: relative;
   overflow: hidden;
@@ -861,18 +881,18 @@ function preventPopoverClose(event: Event) {
 }
 
 .home-banner__layout-preview--right::after {
-  right: 0;
   width: 40%;
+  inset-inline-end: 0;
 }
 
 .home-banner__layout-preview--left::after {
-  left: 0;
   width: 40%;
+  inset-inline-start: 0;
 }
 
 .home-banner__layout-preview--full::after {
-  left: 0;
   width: 100%;
+  inset-inline-start: 0;
 }
 
 .home-banner__layout-preview--none::after {
