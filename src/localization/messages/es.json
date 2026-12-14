@@ -568,7 +568,9 @@
         "commandNotFound": "No se encontró este comando.",
         "commandInvalid": "El comando de la terminal no es válido.",
         "argumentsInvalid": "Los argumentos tienen comillas sin cerrar."
-      }
+      },
+      "rememberLastSearch": "Recordar la última búsqueda",
+      "rememberLastSearchDescription": "Todas las pestañas y paneles comparten la última búsqueda hasta que cierres Vela. Al abrir la barra, el texto queda seleccionado. Escribe para reemplazarlo."
     },
     "actions": {
       "appDirectories": "Directorios de la aplicación",

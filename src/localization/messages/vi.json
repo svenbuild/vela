@@ -568,7 +568,9 @@
         "title": "Trang khởi động",
         "description": "Chọn trang hiển thị khi ứng dụng khởi động.",
         "last": "Trang gần nhất"
-      }
+      },
+      "rememberLastSearch": "Ghi nhớ tìm kiếm gần nhất",
+      "rememberLastSearchDescription": "Mọi thẻ và ngăn đều dùng chung nội dung tìm kiếm gần nhất cho đến khi thoát Vela. Khi mở thanh tìm kiếm, văn bản đã được chọn sẵn. Nhập để thay thế."
     },
     "actions": {
       "appDirectories": "Thư mục ứng dụng",

@@ -59,6 +59,7 @@ export type FolderSearchState = 'idle' | 'searching' | 'paused' | 'stopped' | 'd
 export function useFolderSearch(options: {
   root: Ref<string>;
   query: Ref<string>;
+  focusRequested?: Ref<boolean>;
   enabled: Ref<boolean>;
   thisPc: Ref<boolean>;
 }) {
@@ -252,12 +253,16 @@ export function useFolderSearch(options: {
 
   watch(
     () => [options.enabled.value, options.thisPc.value, options.root.value, options.query.value.trim()] as const,
-    ([enabled, , , query]) => {
-      if (enabled && hasSearchText(query)) {
-        scheduleStart();
+    ([enabled, , , query], [wasEnabled, , , previousQuery]) => {
+      if (!enabled || !hasSearchText(query)) {
+        end();
+      }
+      else if (!wasEnabled && !previousQuery && options.focusRequested?.value) {
+        // A restored search is already complete. Only typing needs a pause.
+        start();
       }
       else {
-        end();
+        scheduleStart();
       }
     },
   );

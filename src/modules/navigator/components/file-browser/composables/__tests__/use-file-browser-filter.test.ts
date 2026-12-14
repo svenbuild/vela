@@ -33,7 +33,11 @@ function createDismissalLayerStore() {
   };
 }
 
-function createFilterHarness(isTypeToFilter = true, currentPath = ref('/home/user')) {
+function createFilterHarness(
+  isTypeToFilter = true,
+  currentPath = ref('/home/user'),
+  lastSearch = ref<string | null>(null),
+) {
   const dismissalLayerStore = createDismissalLayerStore();
   let filter = {} as ReturnType<typeof useFileBrowserFilter>;
 
@@ -41,6 +45,7 @@ function createFilterHarness(isTypeToFilter = true, currentPath = ref('/home/use
     setup() {
       filter = useFileBrowserFilter({
         dismissalLayerStore,
+        lastSearch,
         currentPath,
         isDefaultPane: true,
         isTypeToFilter: () => isTypeToFilter,
@@ -93,6 +98,66 @@ describe('useFileBrowserFilter', () => {
     mountedWrapper = null;
     document.body.replaceChildren();
     vi.useRealTimers();
+  });
+
+  it('starts empty when remembering searches is disabled', () => {
+    const { wrapper, filter } = createFilterHarness();
+    mountedWrapper = wrapper;
+    filter.focusFilter();
+    filter.filterQuery.value = 'old';
+    filter.closeFilter();
+    filter.focusFilter();
+    expect(filter.filterQuery.value).toBe('');
+  });
+
+  it('restores the last edit across tabs and search scopes without changing another open pane', async () => {
+    const lastSearch = ref<string | null>('');
+    const first = createFilterHarness(false, ref('/first'), lastSearch);
+    mountedWrapper = first.wrapper;
+    first.filter.focusFilter();
+    first.filter.filterQuery.value = 'one';
+    const second = createFilterHarness(false, ref('/second'), lastSearch);
+    second.filter.focusSubfolderSearch();
+    expect(second.filter.filterQuery.value).toBe('one');
+    expect(second.filter.includeSubfolders.value).toBe(true);
+    second.filter.filterQuery.value = 'size: >2MB';
+    second.wrapper.unmount();
+
+    first.filter.focusFilter();
+    expect(first.filter.filterQuery.value).toBe('one');
+    first.filter.closeFilter();
+    await nextTick();
+    expect(first.filter.filterQuery.value).toBe('');
+    first.filter.focusThisPcSearch();
+    expect(first.filter.filterQuery.value).toBe('size: >2MB');
+    expect(first.filter.searchThisPc.value).toBe(true);
+  });
+
+  it('remembers a folder change, but forgets text cleared by hand', async () => {
+    const currentPath = ref('/first');
+    const { wrapper, filter } = createFilterHarness(false, currentPath, ref<string | null>(''));
+    mountedWrapper = wrapper;
+    filter.focusFilter();
+    filter.filterQuery.value = 'report';
+    currentPath.value = '/second';
+    await nextTick();
+
+    expect(filter.isFilterOpen.value).toBe(false);
+    filter.focusFilter();
+    expect(filter.filterQuery.value).toBe('report');
+    filter.filterQuery.value = '';
+    filter.closeFilter();
+    filter.focusFilter();
+    expect(filter.filterQuery.value).toBe('');
+  });
+
+  it('starts fresh when typing directly into the list', () => {
+    const lastSearch = ref<string | null>('old');
+    const { wrapper, filter } = createFilterHarness(true, ref('/docs'), lastSearch);
+    mountedWrapper = wrapper;
+    pressKey('r');
+    expect(filter.filterQuery.value).toBe('r');
+    expect(lastSearch.value).toBe('r');
   });
 
   it('keeps punctuation and spaces while typing a file name', async () => {

@@ -61,6 +61,7 @@ export function watchFilterFirstMatch(options: {
 
 export function useFileBrowserFilter(options: {
   dismissalLayerStore: DismissalLayerStore;
+  lastSearch: Ref<string | null>;
   currentPath?: Ref<string>;
   componentRef?: Ref<HTMLElement | null>;
   isDefaultPane?: boolean;
@@ -79,6 +80,13 @@ export function useFileBrowserFilter(options: {
   const shouldFocusFilterInput = ref(false);
   const filterDismissalLayerId = ref<string | null>(null);
 
+  // Capture edits before a tab can unmount. Closing clears only the local filter.
+  watch(filterQuery, (query) => {
+    if (isFilterOpen.value && options.lastSearch.value !== null) {
+      options.lastSearch.value = query.trim() ? query : '';
+    }
+  }, { flush: 'sync' });
+
   function closeFilter() {
     isFilterOpen.value = false;
     shouldFocusFilterInput.value = false;
@@ -96,6 +104,10 @@ export function useFileBrowserFilter(options: {
   }
 
   function focusFilter() {
+    if (!isFilterOpen.value && options.lastSearch.value) {
+      filterQuery.value = options.lastSearch.value;
+    }
+
     shouldFocusFilterInput.value = true;
     isFilterOpen.value = true;
   }

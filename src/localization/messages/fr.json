@@ -568,7 +568,9 @@
         "commandNotFound": "Cette commande est introuvable.",
         "commandInvalid": "La commande du terminal n'est pas valide.",
         "argumentsInvalid": "Les arguments ont un guillemet non fermé."
-      }
+      },
+      "rememberLastSearch": "Mémoriser la dernière recherche",
+      "rememberLastSearchDescription": "Le texte est partagé entre les onglets et les volets jusqu’à la fermeture de Vela. Il est sélectionné à l’ouverture de la barre de recherche. Tapez pour le remplacer."
     },
     "actions": {
       "appDirectories": "Répertoires de l'application",

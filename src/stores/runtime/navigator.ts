@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { toLocalTime } from '@/utils/date-time';
@@ -14,6 +14,19 @@ export const useNavigatorStore = defineStore('navigator', () => {
   const userSettingsStore = useUserSettingsStore();
 
   const { t, locale } = useI18n();
+
+  // Shared by tabs and panes for this session only. Null disables recording.
+  const lastSearch = ref<string | null>(null);
+  watch(
+    () => userSettingsStore.userSettings.navigator.rememberLastSearch,
+    (enabled) => {
+      lastSearch.value = enabled ? '' : null;
+    },
+    {
+      immediate: true,
+      flush: 'sync',
+    },
+  );
 
   const runtime = ref<Runtime>({
     navigator: {
@@ -62,6 +75,7 @@ export const useNavigatorStore = defineStore('navigator', () => {
 
   return {
     runtime,
+    lastSearch,
     updateInfoPanel,
   };
 });

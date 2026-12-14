@@ -606,7 +606,9 @@
         "commandNotFound": "This command was not found.",
         "commandInvalid": "The terminal command is not valid.",
         "argumentsInvalid": "The arguments have an unclosed quote."
-      }
+      },
+      "rememberLastSearch": "Remember last search",
+      "rememberLastSearchDescription": "Keep the last search across tabs and panes until Vela quits. The text is selected when you open the search bar. Type to replace it."
     },
     "actions": {
       "appDirectories": "App directories",

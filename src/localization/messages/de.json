@@ -568,7 +568,9 @@
         "commandNotFound": "Dieser Befehl wurde nicht gefunden.",
         "commandInvalid": "Der Terminalbefehl ist ungültig.",
         "argumentsInvalid": "Die Argumente enthalten ein nicht geschlossenes Anführungszeichen."
-      }
+      },
+      "rememberLastSearch": "Letzte Suche merken",
+      "rememberLastSearchDescription": "Vela merkt sich den Suchtext für alle Tabs und Bereiche bis zum Beenden. Beim Öffnen ist er markiert. Tippen ersetzt ihn."
     },
     "actions": {
       "appDirectories": "App-Verzeichnisse",

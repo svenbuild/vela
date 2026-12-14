@@ -14,6 +14,7 @@ vi.mock('vue-i18n', async original => ({
 }));
 
 function mountBar(filterQuery: string, options: {
+  selectOnFocus?: boolean;
   searchThisPc?: boolean;
   canIncludeSubfolders?: boolean;
 } = {}) {
@@ -24,6 +25,7 @@ function mountBar(filterQuery: string, options: {
       searchThisPc: options.searchThisPc ?? false,
       canIncludeSubfolders: options.canIncludeSubfolders ?? true,
       focusInput: true,
+      selectOnFocus: options.selectOnFocus,
       folderName: 'Docs',
     },
     attachTo: document.body,
@@ -45,6 +47,33 @@ describe('filter bar', () => {
 
     expect(document.activeElement).toBe(bar.find('input').element);
     expect(bar.emitted('filterInputFocused')).toHaveLength(1);
+    bar.unmount();
+  });
+
+  it('selects the full restored search on open and refocus so typing replaces it', async () => {
+    const bar = mountBar('size: >2MB', { selectOnFocus: true });
+    await nextTick();
+    await nextTick();
+    const input = bar.get('input').element;
+
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length]);
+    await bar.setProps({ focusInput: false });
+    input.setSelectionRange(2, 2);
+    await bar.setProps({ focusInput: true });
+    await nextTick();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length]);
+    input.setRangeText('r');
+    await bar.get('input').trigger('input');
+    expect(bar.emitted('update:filterQuery')?.at(-1)).toEqual(['r']);
+    bar.unmount();
+  });
+
+  it('closes with the cross without recording an empty edit', async () => {
+    const bar = mountBar('report', { selectOnFocus: true });
+    await bar.get('[aria-label="clearSearchField"]').trigger('click');
+    expect(bar.emitted('close')).toHaveLength(1);
+    expect(bar.emitted('update:filterQuery')).toBeUndefined();
     bar.unmount();
   });
 

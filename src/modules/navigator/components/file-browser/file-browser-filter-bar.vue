@@ -30,6 +30,7 @@ const props = defineProps<{
   /** False in the drive list, which has no folder of its own to search below. */
   canIncludeSubfolders: boolean;
   focusInput: boolean;
+  selectOnFocus?: boolean;
   folderName?: string;
 }>();
 
@@ -67,7 +68,13 @@ async function focusInputIfRequested() {
   }
 
   await nextTick();
-  inputRef.value?.$el?.focus();
+  const input = inputRef.value?.$el as HTMLInputElement | undefined;
+  input?.focus();
+
+  if (props.selectOnFocus && props.filterQuery) {
+    input?.select();
+  }
+
   emit('filterInputFocused');
 }
 
@@ -97,11 +104,6 @@ function handleFocusOut(event: FocusEvent) {
   if (!props.filterQuery) {
     emit('close');
   }
-}
-
-function clearFilter() {
-  emit('update:filterQuery', '');
-  emit('close');
 }
 
 function refocusInput() {
@@ -216,7 +218,7 @@ function selectProperty(property: QuickSearchProperty) {
         size="icon"
         class="file-browser-filter-bar__button"
         :aria-label="t('clearSearchField')"
-        @click="clearFilter"
+        @click="emit('close')"
       >
         <XIcon :size="14" />
       </Button>

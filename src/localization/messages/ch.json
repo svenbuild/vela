@@ -568,7 +568,9 @@
         "title": "启动页",
         "description": "选择应用启动时显示的页面。",
         "last": "上次打开的页面"
-      }
+      },
+      "rememberLastSearch": "记住上次搜索",
+      "rememberLastSearchDescription": "退出 Vela 前，所有标签页和窗格共享上次搜索的内容。打开搜索栏时会选中该文本，直接输入即可替换。"
     },
     "actions": {
       "appDirectories": "应用程序目录",

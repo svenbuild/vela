@@ -568,7 +568,9 @@
         "title": "Başlangıç sayfası",
         "description": "Uygulama başladığında hangi sayfanın gösterileceğini seçin.",
         "last": "Son sayfa"
-      }
+      },
+      "rememberLastSearch": "Son aramayı hatırla",
+      "rememberLastSearchDescription": "Vela kapanana kadar tüm sekmeler ve bölmeler son aramayı paylaşır. Arama çubuğunu açtığınızda metin seçili olur. Değiştirmek için yazmaya başlayın."
     },
     "actions": {
       "appDirectories": "Uygulama dizinleri",
