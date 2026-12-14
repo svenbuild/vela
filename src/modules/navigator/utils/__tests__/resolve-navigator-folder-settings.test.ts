@@ -77,6 +77,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     officePreviews: true,
     grouping: 'kind',
     folderOrder: 'foldersFirst',
+    rememberLastSearch: false,
     typeaheadMode: 'jump',
     typeaheadResetDelayMs: 1500,
     ...overrides,

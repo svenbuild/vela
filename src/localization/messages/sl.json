@@ -601,7 +601,9 @@
         "title": "Stran ob zagonu",
         "description": "Izberite, katera stran naj se prikaže ob zagonu aplikacije.",
         "last": "Zadnja stran"
-      }
+      },
+      "rememberLastSearch": "Zapomni si zadnje iskanje",
+      "rememberLastSearchDescription": "Do izhoda iz programa Vela je zadnje iskanje skupno vsem zavihkom in podoknom. Ko odprete iskalno vrstico, je besedilo izbrano. S tipkanjem ga zamenjate."
     },
     "actions": {
       "appDirectories": "Mape aplikacije",

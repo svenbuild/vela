@@ -359,6 +359,7 @@ defineExpose({
       v-model:search-this-pc="fb.searchThisPc.value"
       :can-include-subfolders="!isDriveListVirtualPath(fb.currentPath.value)"
       :focus-input="fb.shouldFocusFilterInput.value"
+      :select-on-focus="userSettingsStore.userSettings.navigator.rememberLastSearch"
       :folder-name="getPathDisplayName(fb.currentPath.value) || fb.currentPath.value"
       @close="fb.closeFilter"
       @focus-list="focusSelectedEntry"

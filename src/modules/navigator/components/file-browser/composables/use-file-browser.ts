@@ -8,6 +8,7 @@ import {
 import type { Ref, ComputedRef, ComponentPublicInstance } from 'vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
+import { useNavigatorStore } from '@/stores/runtime/navigator';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { NAVIGATOR_LIST_INLINE_SCROLL_NAMESPACE, getScrollRestorationKey, useScrollRestorationStore } from '@/stores/runtime/scroll-restoration';
@@ -141,6 +142,7 @@ function setupNavigationDataSource(
 
   const filter = useFileBrowserFilter({
     dismissalLayerStore,
+    lastSearch: toRef(useNavigatorStore(), 'lastSearch'),
     currentPath: navigation.currentPath,
     componentRef: options.componentRef,
     isDefaultPane: options.isDefaultPane ?? true,
@@ -152,6 +154,7 @@ function setupNavigationDataSource(
   const folderSearch = useFolderSearch({
     root: navigation.currentPath,
     query: filter.filterQuery,
+    focusRequested: filter.shouldFocusFilterInput,
     // The drive list has no folder of its own to search below; This PC still works there.
     enabled: computed(() => filter.isFilterOpen.value && (filter.searchThisPc.value
       || (filter.includeSubfolders.value && !isDriveListVirtualPath(navigation.currentPath.value)))),
