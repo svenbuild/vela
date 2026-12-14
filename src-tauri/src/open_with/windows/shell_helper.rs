@@ -6,12 +6,14 @@
 //! stops: a menu request kills it after a timeout and shows Vela's own entries only.
 
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::windows::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
+use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::Threading::{GetCurrentProcess, GetCurrentProcessId, TerminateProcess};
 use windows::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, DispatchMessageW, EnumWindows, GetForegroundWindow,
@@ -24,6 +26,7 @@ use crate::open_with::types::{GetShellContextMenuResult, OpenWithResult};
 /// as one line of JSON to stdout.
 pub const SHELL_HELPER_FLAG: &str = "--shell-extension-helper";
 
+const CREATE_NO_WINDOW: u32 = 0x08000000;
 const MENU_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_MENU_OUTPUT_BYTES: u64 = 16 * 1024 * 1024;
 /// A command may show a modal dialog first; Vela waits for its answer this long.
@@ -68,9 +71,23 @@ pub fn dialog_owner() -> HWND {
 }
 
 /// In the child: runs the request from stdin and prints its result. Exit code 2 means the
-/// request could not be read, 1 that the result could not be written.
+/// request could not be read, 1 that the result could not be written. The child ends
+/// without cleaning up, because unloading the extension can hang as well.
 pub fn run_shell_helper() -> i32 {
+    let code = run_request();
+    unsafe {
+        let _ = TerminateProcess(GetCurrentProcess(), code as u32);
+    }
+    code
+}
+
+fn run_request() -> i32 {
     IN_HELPER.store(true, Ordering::Relaxed);
+    // COM stays initialized until the end: the handlers' own CoUninitialize then does not
+    // unload the extension, which could hang before the result is written.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    }
     let mut input = String::new();
     let request = std::io::stdin()
         .read_to_string(&mut input)
@@ -120,10 +137,6 @@ pub fn run_shell_helper() -> i32 {
 
     if is_invoke {
         keep_command_windows_open();
-    }
-    // Unloading the extension can hang as well, so the child ends without cleaning up.
-    unsafe {
-        let _ = TerminateProcess(GetCurrentProcess(), 0);
     }
     0
 }
@@ -243,6 +256,8 @@ pub fn invoke_in_helper(request: &ShellHelperRequest) -> OpenWithResult {
 
 fn spawn_invoke(request: &ShellHelperRequest) -> Result<Child, String> {
     let (mut command, json) = helper_command(request)?;
+    // Without a console window in debug builds, which would also count as a window of the command
+    command.creation_flags(CREATE_NO_WINDOW);
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
