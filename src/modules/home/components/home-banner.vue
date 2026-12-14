@@ -740,8 +740,7 @@ function preventPopoverClose(event: Event) {
 }
 
 .home-banner--image-left .home-banner__media-container {
-  inset-inline-end: auto;
-  inset-inline-start: 0;
+  inset-inline: 0 auto;
 }
 
 .home-banner--image-full .home-banner__media-container {
@@ -751,13 +750,11 @@ function preventPopoverClose(event: Event) {
 /* With the image on the left, clock and buttons move to the right */
 .home-banner--image-left .home-banner__clock {
   align-items: flex-end;
-  inset-inline-end: var(--vela-banner-inset);
-  inset-inline-start: auto;
+  inset-inline: auto var(--vela-banner-inset);
 }
 
 .home-banner--image-left .home-banner__actions {
-  inset-inline-end: var(--vela-space-7);
-  inset-inline-start: auto;
+  inset-inline: auto var(--vela-space-7);
 }
 
 .home-banner__media {
@@ -826,24 +823,24 @@ function preventPopoverClose(event: Event) {
 }
 
 .home-banner__position-popover {
-  overflow-y: auto;
   width: 280px;
   max-height: var(--reka-popover-content-available-height);
+  overflow-y: auto;
 }
 
 .home-banner__layout-tiles {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
   gap: var(--vela-space-3);
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .home-banner__layout-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--vela-space-2);
   color: var(--vela-grey);
   font-size: var(--vela-text-xs);
+  gap: var(--vela-space-2);
 }
 
 .home-banner__layout-tile:focus-visible {
@@ -912,8 +909,8 @@ function preventPopoverClose(event: Event) {
 
 .home-banner__fit-options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: var(--vela-space-2);
+  grid-template-columns: 1fr 1fr;
 }
 
 .home-banner__position-controls {
