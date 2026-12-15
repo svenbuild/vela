@@ -5,7 +5,9 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
-- The German Downloads folder is called "Downloads" again, like in the Explorer.
+- German: common English terms stay English, like in Windows: "Downloads",
+  "Tabs", "Update", "Symlink", "Tag", "Log". Keyboard shortcuts are called
+  "Tastenkürzel" everywhere.
 
 ## [1.1.1] - 2026-12-14
 

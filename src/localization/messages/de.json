@@ -592,7 +592,7 @@
       "externalLinks": "Externe Links",
       "openAppDataDirectory": "App-Datenordner öffnen",
       "openAppConfigDirectory": "App-Konfigurationsordner öffnen",
-      "openAppLogDirectory": "App-Protokollordner öffnen",
+      "openAppLogDirectory": "App-Log-Ordner öffnen",
       "changelog": "Änderungsprotokoll",
       "allReleases": "Alle Versionen"
     },
@@ -1227,7 +1227,7 @@
   "system": "System",
   "fileExtension": "Dateiendung",
   "accessed": "Zugegriffen",
-  "symlink": "Symbolischer Link",
+  "symlink": "Symlink",
   "hidden": "Versteckt",
   "menu": "Menü",
   "contextMenu": "Kontextmenü",
@@ -1246,7 +1246,7 @@
     "deleteTag": "Tag löschen",
     "renameTag": "Tag umbenennen",
     "tagColor": "Tagfarbe",
-    "recoveredTag": "Unbekannte Markierung ({id})"
+    "recoveredTag": "Unbekanntes Tag ({id})"
   },
   "action": "Aktion",
   "actions": "Aktionen",
@@ -1539,7 +1539,7 @@
       "apps": "Apps"
     },
     "linkTypes": {
-      "symlink": "Symbolischer Link",
+      "symlink": "Symlink",
       "shortcut": "Verknüpfung",
       "hardlink": "Hardlink",
       "junction": "Verzeichnisverbindung",
@@ -1611,7 +1611,7 @@
     "kinds": {
       "folder": "Ordner",
       "file": "Datei",
-      "symlink": "Symbolischer Link",
+      "symlink": "Symlink",
       "shortcut": "Verknüpfung",
       "junction": "Verzeichnisverbindung",
       "hardlinkedFile": "Hart verknüpfte Datei",
