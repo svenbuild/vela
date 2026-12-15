@@ -367,8 +367,15 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
       await migrateLifetimeStatsStorage(lazyStore);
       stats.value = parseLifetimeStats(Object.fromEntries(await lazyStore.entries()));
 
-      // A further window only shows the stats; the main window keeps and saves them
-      if (!isSecondaryWebviewWindow()) {
+      // A further window only shows the stats; the main window keeps and saves them, and each
+      // save of the main window is read again here
+      if (isSecondaryWebviewWindow()) {
+        const reload = useDebounceFn(async () => {
+          stats.value = parseLifetimeStats(Object.fromEntries(await lazyStore.entries()));
+        }, 500);
+        await lazyStore.onChange(() => void reload());
+      }
+      else {
         storage = lazyStore;
       }
     }
