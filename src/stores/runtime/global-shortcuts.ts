@@ -21,18 +21,54 @@ import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
 /** Global shortcuts are registered by the main window; a further window sends its edits there. */
 const GLOBAL_SHORTCUT_EDIT_EVENT = 'global-shortcuts:edit';
 
+const GLOBAL_SHORTCUT_RESULT_EVENT = 'global-shortcuts:edit-result';
+const GLOBAL_SHORTCUT_RESULT_TIMEOUT_MS = 5000;
+
 type GlobalShortcutEdit = {
   action: 'set' | 'reset' | 'unset';
   globalShortcutId: GlobalShortcutId;
   keys?: ShortcutKeys;
+  requestId?: number;
+  requester?: string;
 };
 
+let nextEditRequest = 0;
+
+/** Waits for the main window's answer, so a shortcut the system refused shows its error here too. */
 async function forwardToMainWindow(edit: GlobalShortcutEdit): Promise<boolean> {
-  await emitTo({
-    kind: 'WebviewWindow',
-    label: 'main',
-  }, GLOBAL_SHORTCUT_EDIT_EVENT, edit);
-  return true;
+  const currentWindow = getCurrentWebviewWindow();
+  const requestId = ++nextEditRequest;
+
+  let answer: (success: boolean) => void = () => {};
+
+  const answered = new Promise<boolean>((resolve) => {
+    answer = resolve;
+    setTimeout(() => resolve(false), GLOBAL_SHORTCUT_RESULT_TIMEOUT_MS);
+  });
+  // Listening before the request is sent, so the answer cannot come first
+  const unlisten = await currentWindow.listen<{
+    requestId: number;
+    success: boolean;
+  }>(GLOBAL_SHORTCUT_RESULT_EVENT, ({ payload }) => {
+    if (payload.requestId === requestId) {
+      answer(payload.success);
+    }
+  });
+
+  try {
+    await emitTo({
+      kind: 'WebviewWindow',
+      label: 'main',
+    }, GLOBAL_SHORTCUT_EDIT_EVENT, {
+      ...edit,
+      requestId,
+      requester: currentWindow.label,
+    });
+    return await answered;
+  }
+  finally {
+    unlisten();
+  }
 }
 
 export type { GlobalShortcutId, UserGlobalShortcuts };
@@ -382,15 +418,29 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     await registerAllShortcuts();
     await syncTrayShortcutHint();
     await getCurrentWebviewWindow().listen<GlobalShortcutEdit>(GLOBAL_SHORTCUT_EDIT_EVENT, ({ payload }) => {
-      if (payload.action === 'set' && payload.keys) {
-        void setShortcut(payload.globalShortcutId, payload.keys);
-      }
-      else if (payload.action === 'reset') {
-        void resetShortcut(payload.globalShortcutId);
-      }
-      else {
-        void unsetShortcut(payload.globalShortcutId);
-      }
+      void (async () => {
+        let success = true;
+
+        if (payload.action === 'set' && payload.keys) {
+          success = await setShortcut(payload.globalShortcutId, payload.keys);
+        }
+        else if (payload.action === 'reset') {
+          await resetShortcut(payload.globalShortcutId);
+        }
+        else {
+          await unsetShortcut(payload.globalShortcutId);
+        }
+
+        if (payload.requester) {
+          await emitTo({
+            kind: 'WebviewWindow',
+            label: payload.requester,
+          }, GLOBAL_SHORTCUT_RESULT_EVENT, {
+            requestId: payload.requestId,
+            success,
+          });
+        }
+      })();
     });
   }
 
