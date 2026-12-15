@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- The German Downloads folder is called "Downloads" again, like in the Explorer.
+
 ## [1.1.1] - 2026-12-14
 
 - On Linux, Vela can be the Open and Save dialog of other apps through
