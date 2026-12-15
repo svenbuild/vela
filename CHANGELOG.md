@@ -5,7 +5,7 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
-## [1.1.2] - 2026-12-15
+## [1.1.3] - 2026-12-15
 
 - Settings > Appearance > Text: each font in the font lists is shown in itself.
 - Settings > General > Startup behavior > "Open a new window on every start"
