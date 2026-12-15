@@ -12,9 +12,28 @@ import {
 } from '@tauri-apps/plugin-global-shortcut';
 import { WebviewWindow, getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { invoke } from '@tauri-apps/api/core';
+import { emitTo } from '@tauri-apps/api/event';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { GlobalShortcutId, UserGlobalShortcuts, ShortcutKeys } from '@/types/user-settings';
 import { formatShortcutKeys } from '@/stores/runtime/shortcuts';
+import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
+
+/** Global shortcuts are registered by the main window; a further window sends its edits there. */
+const GLOBAL_SHORTCUT_EDIT_EVENT = 'global-shortcuts:edit';
+
+type GlobalShortcutEdit = {
+  action: 'set' | 'reset' | 'unset';
+  globalShortcutId: GlobalShortcutId;
+  keys?: ShortcutKeys;
+};
+
+async function forwardToMainWindow(edit: GlobalShortcutEdit): Promise<boolean> {
+  await emitTo({
+    kind: 'WebviewWindow',
+    label: 'main',
+  }, GLOBAL_SHORTCUT_EDIT_EVENT, edit);
+  return true;
+}
 
 export type { GlobalShortcutId, UserGlobalShortcuts };
 
@@ -226,6 +245,14 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   }
 
   async function setShortcut(globalShortcutId: GlobalShortcutId, keys: ShortcutKeys): Promise<boolean> {
+    if (isSecondaryWebviewWindow()) {
+      return forwardToMainWindow({
+        action: 'set',
+        globalShortcutId,
+        keys,
+      });
+    }
+
     const oldEffective = getShortcutString(globalShortcutId);
     const newTauriShortcut = shortcutKeysToTauriFormat(keys);
     const handler = getHandler(globalShortcutId);
@@ -295,6 +322,14 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   }
 
   async function resetShortcut(globalShortcutId: GlobalShortcutId): Promise<void> {
+    if (isSecondaryWebviewWindow()) {
+      await forwardToMainWindow({
+        action: 'reset',
+        globalShortcutId,
+      });
+      return;
+    }
+
     await unregisterShortcut(globalShortcutId);
     const newShortcuts = { ...userGlobalShortcuts.value };
     delete newShortcuts[globalShortcutId];
@@ -304,6 +339,14 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   }
 
   async function unsetShortcut(globalShortcutId: GlobalShortcutId): Promise<void> {
+    if (isSecondaryWebviewWindow()) {
+      await forwardToMainWindow({
+        action: 'unset',
+        globalShortcutId,
+      });
+      return;
+    }
+
     await unregisterShortcut(globalShortcutId);
     const newShortcuts = {
       ...userGlobalShortcuts.value,
@@ -338,6 +381,17 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     isInitialized.value = true;
     await registerAllShortcuts();
     await syncTrayShortcutHint();
+    await getCurrentWebviewWindow().listen<GlobalShortcutEdit>(GLOBAL_SHORTCUT_EDIT_EVENT, ({ payload }) => {
+      if (payload.action === 'set' && payload.keys) {
+        void setShortcut(payload.globalShortcutId, payload.keys);
+      }
+      else if (payload.action === 'reset') {
+        void resetShortcut(payload.globalShortcutId);
+      }
+      else {
+        void unsetShortcut(payload.globalShortcutId);
+      }
+    });
   }
 
   async function cleanup(): Promise<void> {
