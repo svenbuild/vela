@@ -5,7 +5,7 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-use tauri::{AppHandle, Manager, Runtime, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindow, WebviewWindowBuilder};
 
 use crate::main_window_state;
 
@@ -16,6 +16,13 @@ const SECONDARY_PREFIX: &str = "main-";
 const SECONDARY_OFFSET: f64 = 32.0;
 
 static ALLOW_MULTIPLE_WINDOWS: AtomicBool = AtomicBool::new(false);
+/// The main window was closed from outside while further windows were open, so it only hid.
+static MAIN_CLOSED_WITH_SECONDARIES: AtomicBool = AtomicBool::new(false);
+/// Further windows asked to close whose page has not answered yet.
+static PENDING_SECONDARY_CLOSES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+const SECONDARY_CLOSE_EVENT: &str = "secondary-window:close-requested";
+/// A page that does not answer a close request in this time (still loading, hung) is closed by Vela.
+const SECONDARY_CLOSE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 static NEXT_SECONDARY: AtomicUsize = AtomicUsize::new(1);
 
 static CREATION: Mutex<()> = Mutex::new(());
@@ -91,7 +98,11 @@ pub fn create_secondary(app: &AppHandle, label: &str) -> Result<WebviewWindow, S
         .clone();
     config.label = label.to_owned();
     config.create = false;
-    if let Some(main_window) = app.get_webview_window(LABEL) {
+    // A minimized window reports a position far off screen, so the new window is then centered
+    if let Some(main_window) = app
+        .get_webview_window(LABEL)
+        .filter(|window| !window.is_minimized().unwrap_or(true))
+    {
         let scale = main_window.scale_factor().unwrap_or(1.0);
         if let (Ok(position), Ok(size)) = (main_window.outer_position(), main_window.inner_size()) {
             let position = position.to_logical::<f64>(scale);
@@ -106,6 +117,71 @@ pub fn create_secondary(app: &AppHandle, label: &str) -> Result<WebviewWindow, S
     WebviewWindowBuilder::from_config(app, &config)
         .and_then(|builder| builder.build())
         .map_err(|error| error.to_string())
+}
+
+fn pending_secondary_closes() -> std::sync::MutexGuard<'static, Vec<String>> {
+    PENDING_SECONDARY_CLOSES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A further window closes through its page, which waits for its file operations. A page that
+/// does not answer in time is closed by Vela.
+pub fn request_secondary_close(window: &tauri::Window) {
+    let label = window.label().to_owned();
+    {
+        let mut pending = pending_secondary_closes();
+        if pending.contains(&label) {
+            return;
+        }
+        pending.push(label.clone());
+    }
+    let _ = window.emit_to(label.as_str(), SECONDARY_CLOSE_EVENT, ());
+    let app = window.app_handle().clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(SECONDARY_CLOSE_TIMEOUT);
+        if take_pending_close(&label) {
+            if let Some(window) = app.get_webview_window(&label) {
+                let _ = window.destroy();
+            }
+        }
+    });
+}
+
+fn take_pending_close(label: &str) -> bool {
+    let mut pending = pending_secondary_closes();
+    let found = pending
+        .iter()
+        .position(|pending_label| pending_label == label);
+    found.map(|index| pending.remove(index)).is_some()
+}
+
+/// The page keeps its window open (file operations still run) and has told the user.
+#[tauri::command]
+pub fn keep_secondary_window_open(window: tauri::WebviewWindow) {
+    take_pending_close(window.label());
+}
+
+/// Closing the main window from outside while further windows are open only hides it.
+pub fn hide_main_for_secondaries(window: &tauri::Window) {
+    MAIN_CLOSED_WITH_SECONDARIES.store(true, Ordering::Relaxed);
+    let _ = window.hide();
+}
+
+/// After the last further window closed, a main window closed meanwhile closes too: Vela quits.
+pub fn handle_secondary_destroyed(app: &AppHandle, label: &str) {
+    take_pending_close(label);
+    let others_open = app
+        .webview_windows()
+        .keys()
+        .any(|other| other != label && is_secondary(other));
+    let main_hidden = app
+        .get_webview_window(LABEL)
+        .is_some_and(|window| !window.is_visible().unwrap_or(true));
+    if !others_open && main_hidden && MAIN_CLOSED_WITH_SECONDARIES.swap(false, Ordering::Relaxed) {
+        #[cfg(windows)]
+        crate::system_tray::request_close(app, crate::system_tray::CloseAction::QuitOrHide);
+    }
 }
 
 /// Runs `then` with the main window, creating the window first when it isn't there yet.

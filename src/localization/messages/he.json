@@ -620,7 +620,8 @@
       "rememberLastSearch": "זכירת החיפוש האחרון",
       "rememberLastSearchDescription": "החיפוש האחרון משותף לכל הכרטיסיות והחלוניות עד ליציאה מ־Vela. בפתיחת שורת החיפוש הטקסט מסומן והקלדה מחליפה אותו.",
       "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs."
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
       "appDirectories": "תיקיות היישום",

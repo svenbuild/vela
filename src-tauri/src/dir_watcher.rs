@@ -493,9 +493,24 @@ pub async fn watch_directory(
     path: String,
 ) -> Result<(), String> {
     let normalized_path = normalize_path(&path);
-    watch_directory_path(app, path).await?;
-    window_watches().push((window.label().to_owned(), normalized_path));
-    Ok(())
+    let label = window.label().to_owned();
+    // Noted before the watch starts, so a window closed meanwhile still releases it
+    window_watches().push((label.clone(), normalized_path.clone()));
+    let result = watch_directory_path(app, path).await;
+    if result.is_err() {
+        forget_window_watch(&label, &normalized_path);
+    }
+    result
+}
+
+fn forget_window_watch(label: &str, path: &str) {
+    let mut watches = window_watches();
+    if let Some(index) = watches
+        .iter()
+        .position(|(window, watched)| window == label && watched == path)
+    {
+        watches.remove(index);
+    }
 }
 
 /// A closed window cannot release its watches any more: Vela releases them for it.
@@ -616,15 +631,7 @@ async fn watch_directory_path(app: AppHandle, path: String) -> Result<(), String
 #[tauri::command]
 pub async fn unwatch_directory(window: tauri::WebviewWindow, path: String) -> Result<(), String> {
     let normalized_path = normalize_path(&path);
-    {
-        let mut watches = window_watches();
-        if let Some(index) = watches
-            .iter()
-            .position(|(label, watched)| label == window.label() && *watched == normalized_path)
-        {
-            watches.remove(index);
-        }
-    }
+    forget_window_watch(window.label(), &normalized_path);
     let mut watchers = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?;
     let stopped = release_watcher(&mut watchers, &normalized_path);
 

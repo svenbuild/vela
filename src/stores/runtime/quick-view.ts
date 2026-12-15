@@ -20,6 +20,7 @@ import {
   findAuxiliaryWindow,
   releaseAuxiliaryWindow,
   runAuxiliaryWindowTask,
+  setAuxiliaryFocusReturnWindow,
 } from '@/utils/auxiliary-windows';
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
@@ -31,13 +32,17 @@ type AuxiliaryViewRequest = {
   action: 'open' | 'toggle' | 'print';
   path: string;
   siblingPaths?: string[] | null;
+  requester?: string;
 };
 
 async function requestFromMainWindow(request: AuxiliaryViewRequest): Promise<boolean> {
   await emitTo({
     kind: 'WebviewWindow',
     label: 'main',
-  }, AUXILIARY_VIEW_REQUEST_EVENT, request);
+  }, AUXILIARY_VIEW_REQUEST_EVENT, {
+    ...request,
+    requester: getCurrentWebviewWindow().label,
+  });
   return true;
 }
 
@@ -320,9 +325,11 @@ export const useQuickViewStore = defineStore('quickView', () => {
     });
   }
 
+  /** `requester`: the further window that asked for it, which gets the focus back afterwards. */
   async function openFileFromMainWindow(
     path: string,
     siblingPaths?: string[] | null,
+    requester?: string,
   ): Promise<boolean> {
     if (isSecondaryWebviewWindow()) {
       return requestFromMainWindow({
@@ -331,6 +338,8 @@ export const useQuickViewStore = defineStore('quickView', () => {
         siblingPaths,
       });
     }
+
+    setAuxiliaryFocusReturnWindow(requester ?? null);
 
     const opened = await runAuxiliaryWindowTask('quick-view', async ({ window: quickWindow, isCurrent }) => {
       return runAuxiliaryWindowSteps(isCurrent, [
@@ -358,13 +367,15 @@ export const useQuickViewStore = defineStore('quickView', () => {
 
   let printRequestId = 0;
 
-  async function openPrintViewFromMainWindow(path: string): Promise<boolean> {
+  async function openPrintViewFromMainWindow(path: string, requester?: string): Promise<boolean> {
     if (isSecondaryWebviewWindow()) {
       return requestFromMainWindow({
         action: 'print',
         path,
       });
     }
+
+    setAuxiliaryFocusReturnWindow(requester ?? null);
 
     const requestId = ++printRequestId;
     const { type } = await resolveQuickViewFile(path);
@@ -422,6 +433,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
   async function toggleQuickView(
     path: string,
     siblingPaths?: string[] | null,
+    requester?: string,
   ): Promise<boolean> {
     // The main window knows which file Quick View shows
     if (isSecondaryWebviewWindow()) {
@@ -439,7 +451,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
       return true;
     }
 
-    return await openFileFromMainWindow(path, siblingPaths);
+    return await openFileFromMainWindow(path, siblingPaths, requester);
   }
 
   async function ensureMainWindowDisplayedPathListener(): Promise<void> {
@@ -461,13 +473,13 @@ export const useQuickViewStore = defineStore('quickView', () => {
       AUXILIARY_VIEW_REQUEST_EVENT,
       ({ payload }) => {
         if (payload.action === 'print') {
-          void openPrintViewFromMainWindow(payload.path);
+          void openPrintViewFromMainWindow(payload.path, payload.requester);
         }
         else if (payload.action === 'toggle') {
-          void toggleQuickView(payload.path, payload.siblingPaths);
+          void toggleQuickView(payload.path, payload.siblingPaths, payload.requester);
         }
         else {
-          void openFileFromMainWindow(payload.path, payload.siblingPaths);
+          void openFileFromMainWindow(payload.path, payload.siblingPaths, payload.requester);
         }
       },
     );

@@ -587,7 +587,8 @@
       "rememberLastSearch": "记住上次搜索",
       "rememberLastSearchDescription": "退出 Vela 前，所有标签页和窗格共享上次搜索的内容。打开搜索栏时会选中该文本，直接输入即可替换。",
       "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs."
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
       "appDirectories": "应用程序目录",

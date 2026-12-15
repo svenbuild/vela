@@ -61,6 +61,7 @@ import {
 import { parseNetworkLocation } from '@/types/network-location';
 import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 import { LAN_SHARE_DEFAULT_HOST_NAME } from '@/utils/lan-share';
+import { createOwnWriteTracker, stableStringify } from './utils/shared-store-sync';
 
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
 export const USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT = 'user-settings:info-panel-show-changed';
@@ -441,17 +442,27 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     );
   }
 
-  // All windows share one settings store in Rust: a setting changed in one window shows in the
-  // others. A window also hears its own writes; those equal its state and are skipped.
+  const ownWrites = createOwnWriteTracker();
+
+  // All windows share one settings store in Rust: with further windows allowed, a setting changed
+  // in one window shows in the others. A window's own writes come back too and are skipped.
   async function listenForSettingsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
     try {
       await storage.onChange((key, value) => {
+        if (ownWrites.isOwnEcho(key) || !userSettings.value.allowMultipleWindows) {
+          return;
+        }
+
         if (value === undefined || key === USER_SETTINGS_SCHEMA_VERSION_KEY) {
           return;
         }
 
-        if (JSON.stringify(getNestedValue(normalizeStorageKeyToMemory(key))) !== JSON.stringify(value)) {
+        if (stableStringify(getNestedValue(normalizeStorageKeyToMemory(key))) !== stableStringify(value)) {
           applyUserSettingsEntries([[key, value]]);
+
+          if (key === 'language') {
+            void initLanguage();
+          }
         }
       });
     }
@@ -483,9 +494,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   async function setUserSettingsStorage(key: string, value: unknown) {
     try {
-      if (userSettingsStorage.value) {
-        await userSettingsStorage.value.set(key, value);
-        await userSettingsStorage.value.save();
+      const storage = userSettingsStorage.value;
+
+      if (storage) {
+        await ownWrites.write(key, () => storage.set(key, value));
+        await storage.save();
       }
     }
     catch (error: unknown) {
@@ -655,15 +668,17 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       }
     }
 
-    if (!userSettingsStorage.value) {
+    const storage = userSettingsStorage.value;
+
+    if (!storage) {
       return;
     }
 
     for (const entry of entries) {
-      await userSettingsStorage.value.set(entry.key, entry.value);
+      await ownWrites.write(entry.key, () => storage.set(entry.key, entry.value));
     }
 
-    await userSettingsStorage.value.save();
+    await storage.save();
   }
 
   let folderSettingsWriteQueue: Promise<void> = Promise.resolve();

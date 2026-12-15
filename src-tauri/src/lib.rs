@@ -310,7 +310,6 @@ fn configure_webview_hide_pdf_more_settings(window: tauri::WebviewWindow) {
 static MAIN_WINDOW_LAUNCH_CONTEXT: std::sync::Mutex<Option<LaunchContext>> =
     std::sync::Mutex::new(None);
 
-const SECONDARY_CLOSE_EVENT: &str = "secondary-window:close-requested";
 const SAFE_MODE_FLAG: &str = "--safe-mode";
 const SAFE_MODE_EVENT: &str = "safe-mode";
 
@@ -611,6 +610,7 @@ pub fn run() {
             create_auxiliary_window,
             get_launch_context,
             main_window::set_allow_multiple_windows,
+            main_window::keep_secondary_window_open,
             is_safe_mode,
             main_window_state::set_startup_background,
             startup_storage_bootstrap::get_startup_storage_bootstrap,
@@ -811,7 +811,7 @@ pub fn run() {
                     // so then the main window only hides.
                     #[cfg(windows)]
                     if main_window::has_secondary_windows(window.app_handle()) {
-                        let _ = window.hide();
+                        main_window::hide_main_for_secondaries(window);
                     } else {
                         system_tray::request_close(
                             window.app_handle(),
@@ -822,8 +822,7 @@ pub fn run() {
                     let _ = window.hide();
                     api.prevent_close();
                 } else if main_window::is_secondary(window.label()) {
-                    // The page closes the window itself, after its file operations finished
-                    let _ = window.emit_to(window.label(), SECONDARY_CLOSE_EVENT, ());
+                    main_window::request_secondary_close(window);
                     api.prevent_close();
                 } else if is_file_dialog_window(window.label()) {
                     #[cfg(any(windows, target_os = "linux"))]
@@ -839,6 +838,9 @@ pub fn run() {
                     .state::<dir_reader::ConnectionRequests>()
                     .cancel_window(window.label());
                 dir_watcher::forget_closed_window(window.label());
+                if main_window::is_secondary(window.label()) {
+                    main_window::handle_secondary_destroyed(window.app_handle(), window.label());
+                }
                 // `forget_closed` can wait for a drive watch that is still starting.
                 let app = window.app_handle().clone();
                 let label = window.label().to_owned();

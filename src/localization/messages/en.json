@@ -608,6 +608,7 @@
       "launchAppOnSystemLogin": "Launch app on system login",
       "launchAppInHiddenState": "Launch app in hidden state",
       "allowMultipleWindows": "Open a new window on every start",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled.",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
       "startupPage": {
         "title": "Startup page",

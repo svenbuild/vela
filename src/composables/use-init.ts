@@ -8,6 +8,7 @@ import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
+import { listenForLifetimeStatsOfOtherWindows } from '@/stores/storage/lifetime-stats-hooks';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
@@ -29,7 +30,12 @@ import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { isBrowserWebviewWindow, isMainWebviewWindow, isSecondaryWebviewWindow } from '@/utils/main-webview-window';
+import {
+  isBrowserWebviewWindow,
+  isMainWebviewWindow,
+  isSecondaryWebviewWindow,
+  setMultipleWindowsAllowed,
+} from '@/utils/main-webview-window';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { VELA_AUTOSTART_CLI_FLAG } from '@/constants/autostart';
 import { applyLaunchAtStartupPreference } from '@/utils/autostart-sync';
@@ -381,13 +387,17 @@ export function useInit() {
     await traceInitStep('userPathsStore.init', () => userPathsStore.init());
     await traceInitStep('userSettingsStore.init', () => userSettingsStore.init());
 
-    if (isMainWindow) {
-      watch(
-        () => userSettingsStore.userSettings.allowMultipleWindows,
-        enabled => void invoke('set_allow_multiple_windows', { enabled }).catch(() => {}),
-        { immediate: true },
-      );
-    }
+    watch(
+      () => userSettingsStore.userSettings.allowMultipleWindows,
+      (enabled) => {
+        setMultipleWindowsAllowed(enabled);
+
+        if (isMainWindow) {
+          void invoke('set_allow_multiple_windows', { enabled }).catch(() => {});
+        }
+      },
+      { immediate: true },
+    );
 
     let initialLaunchContext: LaunchContext | undefined;
     let openedInitialLaunchTargets = false;
@@ -478,7 +488,7 @@ export function useInit() {
       await traceInitStep('globalShortcutsStore.init', () => globalShortcutsStore.init());
     }
 
-    disableWebViewFeatures(isMainWindow);
+    disableWebViewFeatures(isBrowserWindow);
 
     runInBackgroundWithTrace('background:preloadNavigatorRoute', async () => {
       preloadNavigatorRoute();
@@ -549,6 +559,14 @@ export function useInit() {
         () => lifetimeStatsStore.init(),
         'Failed to load lifetime stats:',
       );
+      runInBackgroundWithTrace(
+        'background:lifetimeStats.listenForOtherWindows',
+        () => listenForLifetimeStatsOfOtherWindows(),
+        'Failed to listen for lifetime stats of further windows:',
+      );
+    }
+
+    if (isBrowserWindow) {
       runInBackgroundWithTrace(
         'background:terminals.init',
         () => terminalsStore.init(),

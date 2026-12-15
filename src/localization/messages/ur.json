@@ -620,7 +620,8 @@
       "rememberLastSearch": "آخری تلاش یاد رکھیں",
       "rememberLastSearchDescription": "Vela بند ہونے تک آخری تلاش تمام ٹیبز اور پینلز میں دستیاب رہتی ہے۔ تلاش کی پٹی کھولنے پر متن منتخب ہوتا ہے۔ اسے بدلنے کے لیے ٹائپ کریں۔",
       "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs."
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
       "appDirectories": "ایپ فولڈر",

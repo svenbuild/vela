@@ -532,6 +532,7 @@
       "launchAppOnSystemLogin": "App bei Systemanmeldung starten",
       "launchAppInHiddenState": "App im versteckten Zustand starten",
       "allowMultipleWindows": "Bei jedem Start ein neues Fenster öffnen",
+      "windowBusyWithFileOperations": "Dieses Fenster schliesst, sobald seine Dateiaktionen fertig oder abgebrochen sind.",
       "allowMultipleWindowsDescription": "Ein weiterer Start von Vela (Startmenü, Win+E, Mittelklick auf das Taskleisten-Symbol) öffnet ein weiteres Fenster, statt das offene zu zeigen. Weitere Fenster behalten ihre Tabs nicht.",
       "startupPage": {
         "title": "Seite beim Start",

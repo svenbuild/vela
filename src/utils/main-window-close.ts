@@ -5,6 +5,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { watch } from 'vue';
+import { toast } from '@/components/ui/toaster';
+import { i18n } from '@/localization';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { flushLifetimeStats } from '@/stores/storage/lifetime-stats-hooks';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -43,7 +45,10 @@ export function listenForMainWindowCloseRequests(): Promise<UnlistenFn> {
 /** Sent by Rust to a further window when it should close (title bar, taskbar, Alt+F4). */
 export const SECONDARY_WINDOW_CLOSE_REQUESTED_EVENT = 'secondary-window:close-requested';
 
-/** A further window keeps no tabs. It closes at once, or hides until its file operations finished. */
+/**
+ * A further window keeps no tabs. It closes at once; with file operations still running it stays
+ * open, so they can still be paused or cancelled there, and closes when they end.
+ */
 export async function closeSecondaryWindow(): Promise<void> {
   const currentWindow = getCurrentWebviewWindow();
 
@@ -52,7 +57,8 @@ export async function closeSecondaryWindow(): Promise<void> {
     return;
   }
 
-  await currentWindow.hide();
+  await invoke('keep_secondary_window_open');
+  toast.info(i18n.global.t('settings.general.windowBusyWithFileOperations'));
   const stop = watch(hasActiveFileOperation, (active) => {
     if (!active) {
       stop();

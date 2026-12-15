@@ -28,3 +28,14 @@ export function isSecondaryWebviewWindow(): boolean {
 export function isBrowserWebviewWindow(): boolean {
   return isMainWebviewWindow() || isSecondaryWebviewWindow();
 }
+
+let multipleWindowsAllowed = false;
+
+/** Mirrors Settings > General > "Open a new window on every start" for stores that cannot import the settings store. */
+export function setMultipleWindowsAllowed(allowed: boolean) {
+  multipleWindowsAllowed = allowed;
+}
+
+export function areMultipleWindowsAllowed(): boolean {
+  return multipleWindowsAllowed;
+}

@@ -34,6 +34,8 @@ import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
+import { createOwnWriteTracker, stableStringify } from './utils/shared-store-sync';
+import { areMultipleWindowsAllowed } from '@/utils/main-webview-window';
 
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
@@ -85,16 +87,28 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
   }
 
-  // All windows share one stats store in Rust: favorites, tags and history changed in one window
-  // show in the others. A window also hears its own writes; those equal its state and are skipped.
+  const ownWrites = createOwnWriteTracker();
+  // Each list as this window last read or wrote it: a save writes only the lists changed since,
+  // so it never puts back an older list that another window replaced meanwhile.
+  const syncedLists = new Map<string, string>();
+
+  // All windows share one stats store in Rust: with further windows allowed, favorites, tags and
+  // history changed in one window show in the others. A window's own writes come back too and are skipped.
   async function listenForStatsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
     try {
       await storage.onChange((key, value) => {
         const stats = userStats.value as Record<string, unknown>;
 
-        if (value !== undefined && key in stats && JSON.stringify(stats[key]) !== JSON.stringify(value)) {
-          stats[key] = value;
+        if (ownWrites.isOwnEcho(key) || value === undefined || !(key in stats)) {
+          return;
         }
+
+        if (!areMultipleWindowsAllowed()) {
+          return;
+        }
+
+        stats[key] = value;
+        syncedLists.set(key, stableStringify(value));
       });
     }
     catch (error) {
@@ -122,6 +136,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     for (const [key, value] of Object.entries(statsRecord)) {
       if (key in userStats.value) {
         (userStats.value as Record<string, unknown>)[key] = value;
+        syncedLists.set(key, stableStringify(value));
       }
     }
   }
@@ -192,13 +207,13 @@ export const useUserStatsStore = defineStore('userStats', () => {
       const storage = userStatsStorage.value;
 
       if (storage) {
-        // Only lists this window changed are written, so it does not overwrite a newer list
-        // another window wrote meanwhile
         for (const key of ['favorites', 'tags', 'taggedItems', 'history', 'frequentItems'] as const) {
           const value = userStats.value[key];
+          const serialized = stableStringify(value);
 
-          if (JSON.stringify(await storage.get(key)) !== JSON.stringify(value)) {
-            await storage.set(key, value);
+          if (syncedLists.get(key) !== serialized) {
+            syncedLists.set(key, serialized);
+            await ownWrites.write(key, () => storage.set(key, value));
           }
         }
 
