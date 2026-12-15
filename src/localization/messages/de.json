@@ -527,7 +527,7 @@
     "general": {
       "windowScaling": "Fensterskalierung",
       "currentUiZoomLevel": "Aktuelle Zoomstufe der Benutzeroberfläche: ",
-      "checkForUpdatesAutomatically": "Automatisch nach Aktualisierungen suchen",
+      "checkForUpdatesAutomatically": "Automatisch nach Updates suchen",
       "startupBehavior": "Startverhalten",
       "launchAppOnSystemLogin": "App bei Systemanmeldung starten",
       "launchAppInHiddenState": "App im versteckten Zustand starten",
@@ -958,7 +958,7 @@
     "general": "Allgemein",
     "uiAppearance": "Darstellung",
     "shortcuts": "Tastenkürzel",
-    "tabsWorkspaces": "Registerkarten",
+    "tabsWorkspaces": "Tabs",
     "dataStorage": "Datenspeicher",
     "stats": "Statistiken",
     "experimental": "Experimentell"
@@ -1025,14 +1025,14 @@
   "shortcutsUI": {
     "sourceUser": "Benutzer",
     "sourceSystem": "System",
-    "globalShortcutsSystemScope": "Globale Verknüpfungen (Systembereich)",
-    "globalShortcutsTriggerActionsWhenNotFocused": "Globale Verknüpfungen lösen Aktionen aus, auch wenn die App nicht fokussiert ist.",
+    "globalShortcutsSystemScope": "Globale Tastenkürzel (systemweit)",
+    "globalShortcutsTriggerActionsWhenNotFocused": "Globale Tastenkürzel lösen Aktionen aus, auch wenn die App nicht fokussiert ist.",
     "changeShortcut": "Tastenkombination ändern",
     "resetShortcut": "Tastenkombination zurücksetzen",
     "unassignBinding": "Zuweisung aufheben",
     "addAlternateBinding": "Alternative Tastenkombination hinzufügen",
     "removeAlternateBinding": "Alternative Tastenkombination entfernen",
-    "localShortcutsAppScope": "Lokale Verknüpfungen (Anwendungsbereich)",
+    "localShortcutsAppScope": "Lokale Tastenkürzel (nur in der App)",
     "unknownMainKey": "Unbekannte Taste",
     "globalShortcutRegisterFailed": "Diese globale Tastenkombination konnte nicht registriert werden. Sie wird möglicherweise bereits von Windows oder einer anderen App verwendet. Versuchen Sie eine andere Kombination (z. B. Win+Umschalt+… oder Strg+Alt+…).",
     "shortcutRecorderGlobalCaptureHint": "Wenn beim Drücken nichts erscheint, fängt Ihr System oder ein anderes Programm die Tasten möglicherweise ab, bevor dieses Fenster sie erhält. Versuchen Sie eine andere Kombination."
@@ -1141,7 +1141,7 @@
       "newName": "Neuer Name"
     },
     "shortcutEditorDialog": {
-      "shortcut": "Abkürzung",
+      "shortcut": "Tastenkürzel",
       "pressDesiredKeyCombination": "Gewünschte Tastenkombination drücken und dann ENTER drücken"
     },
     "deleteIrreversibly": {
@@ -1176,7 +1176,7 @@
     "viewRelease": "Release ansehen",
     "downloadInstallerFailed": "Installer konnte nicht heruntergeladen werden",
     "updateAvailable": "Update verfügbar",
-    "updateDownloaded": "Aktualisierung heruntergeladen",
+    "updateDownloaded": "Update heruntergeladen",
     "printViewFileIsNotSupported": "Drucken: Datei wird nicht unterstützt",
     "removedFromFavorites": "0 Elemente aus Favoriten entfernt | 1 Element aus Favoriten entfernt | {n} Elemente aus Favoriten entfernt | {n} Elemente aus Favoriten entfernt",
     "addedToFavorites": "0 Elemente zu Favoriten hinzugefügt | 1 Element zu Favoriten hinzugefügt | {n} Elemente zu Favoriten hinzugefügt | {n} Elemente zu Favoriten hinzugefügt",
