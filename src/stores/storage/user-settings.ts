@@ -464,6 +464,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
           if (key === 'language') {
             void initLanguage();
           }
+          else if (key === 'UIZoomLevel') {
+            void initZoom();
+          }
         }
       });
     }
