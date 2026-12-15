@@ -29,6 +29,7 @@ import type {
 import { getFileTypeGroup } from '@/utils/file-type-group';
 import { getPathLeafName, getPathSegments } from '@/utils/normalize-path';
 import { getPathOrUrlExtension } from '@/utils/remote-file';
+import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
 
 export const LIFETIME_STATS_SAVE_DEBOUNCE_MS = 2000;
 export const LIFETIME_STATS_SAVE_MAX_WAIT_MS = 10_000;
@@ -365,7 +366,11 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
       const lazyStore = new LazyStore(userPathsStore.customPaths.appUserDataLifetimeStatsPath);
       await migrateLifetimeStatsStorage(lazyStore);
       stats.value = parseLifetimeStats(Object.fromEntries(await lazyStore.entries()));
-      storage = lazyStore;
+
+      // A further window only shows the stats; the main window keeps and saves them
+      if (!isSecondaryWebviewWindow()) {
+        storage = lazyStore;
+      }
     }
     catch (error) {
       // Without the file nothing is saved, so a file that could not be read is never overwritten.
@@ -385,7 +390,9 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
       markChanged();
     }
 
-    watchLanShares();
+    if (!isSecondaryWebviewWindow()) {
+      watchLanShares();
+    }
   }
 
   function markWrappedShown(year: number) {

@@ -10,13 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { SettingsItem } from '@/modules/settings';
 import DashboardConfirmDialog from '@/modules/dashboard/components/dashboard-confirm-dialog.vue';
-import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
+import { resetLifetimeStats } from '@/stores/storage/lifetime-stats-hooks';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import AppearanceRow from '../appearance/appearance-row.vue';
 
 const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
-const lifetimeStatsStore = useLifetimeStatsStore();
 const isResetDialogOpen = ref(false);
 </script>
 
@@ -50,7 +49,7 @@ const isResetDialogOpen = ref(false);
         :title="t('settings.stats.lifetime.reset')"
         :description="t('settings.stats.lifetime.resetDescription')"
         :confirm-label="t('reset')"
-        @confirm="lifetimeStatsStore.reset()"
+        @confirm="resetLifetimeStats()"
       />
     </template>
   </SettingsItem>

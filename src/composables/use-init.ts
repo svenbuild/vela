@@ -550,11 +550,6 @@ export function useInit() {
         'Failed to run deferred user stats maintenance:',
       );
       runInBackgroundWithTrace(
-        'background:lifetimeStats.init',
-        () => lifetimeStatsStore.init(),
-        'Failed to load lifetime stats:',
-      );
-      runInBackgroundWithTrace(
         'background:lifetimeStats.listenForOtherWindows',
         () => listenForLifetimeStatsOfOtherWindows(),
         'Failed to listen for lifetime stats of further windows:',
@@ -562,6 +557,12 @@ export function useInit() {
     }
 
     if (isBrowserWindow) {
+      // A further window loads the stats only to show them
+      runInBackgroundWithTrace(
+        'background:lifetimeStats.init',
+        () => lifetimeStatsStore.init(),
+        'Failed to load lifetime stats:',
+      );
       runInBackgroundWithTrace(
         'background:terminals.init',
         () => terminalsStore.init(),

@@ -9,6 +9,8 @@ import { isMainWebviewWindow, isSecondaryWebviewWindow } from '@/utils/main-webv
 /** Further windows send their actions to the main window, which keeps the stats. */
 const RECORD_EVENT = 'lifetime-stats:record';
 const CLEAR_PATHS_EVENT = 'lifetime-stats:clear-paths';
+const RESET_EVENT = 'lifetime-stats:reset';
+const WRAPPED_SHOWN_EVENT = 'lifetime-stats:wrapped-shown';
 
 function sendToMainWindow(event: string, payload?: unknown) {
   void emitTo({
@@ -48,6 +50,25 @@ export function clearLifetimeStatPaths() {
   }
 }
 
+/** Settings > Stats > Reset; a further window asks the main window, which keeps the stats. */
+export async function resetLifetimeStats() {
+  if (isSecondaryWebviewWindow()) {
+    sendToMainWindow(RESET_EVENT);
+    return;
+  }
+
+  await loadStore().then(store => store.reset());
+}
+
+export function markLifetimeWrappedShown(year: number) {
+  if (isSecondaryWebviewWindow()) {
+    sendToMainWindow(WRAPPED_SHOWN_EVENT, year);
+    return;
+  }
+
+  void loadStore().then(store => store.markWrappedShown(year));
+}
+
 /** In the main window: records the actions of further windows. */
 export async function listenForLifetimeStatsOfOtherWindows() {
   const currentWindow = getCurrentWebviewWindow();
@@ -59,6 +80,12 @@ export async function listenForLifetimeStatsOfOtherWindows() {
   });
   await currentWindow.listen(CLEAR_PATHS_EVENT, () => {
     void loadStore().then(store => store.clearPaths());
+  });
+  await currentWindow.listen(RESET_EVENT, () => {
+    void loadStore().then(store => store.reset());
+  });
+  await currentWindow.listen<number>(WRAPPED_SHOWN_EVENT, ({ payload }) => {
+    void loadStore().then(store => store.markWrappedShown(payload));
   });
 }
 
