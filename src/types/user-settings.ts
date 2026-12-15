@@ -326,6 +326,7 @@ export type UserSettings = {
   quickAccessSectionOrder: QuickAccessSectionId[];
   tooltipDelayMs: number;
   launchAtStartup: boolean;
+  allowMultipleWindows: boolean;
   launchAtStartupHidden: boolean;
   startupPage: StartupPage;
   lastRoute: LastRoute;

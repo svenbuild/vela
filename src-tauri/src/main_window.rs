@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use tauri::{AppHandle, Manager, Runtime, WebviewWindow, WebviewWindowBuilder};
@@ -9,6 +10,13 @@ use tauri::{AppHandle, Manager, Runtime, WebviewWindow, WebviewWindowBuilder};
 use crate::main_window_state;
 
 pub const LABEL: &str = "main";
+/// Further full windows (Settings > General > Allow multiple windows) are `main-1`, `main-2`, ...
+const SECONDARY_PREFIX: &str = "main-";
+/// Offset of a further window from the main window, so both stay visible.
+const SECONDARY_OFFSET: f64 = 32.0;
+
+static ALLOW_MULTIPLE_WINDOWS: AtomicBool = AtomicBool::new(false);
+static NEXT_SECONDARY: AtomicUsize = AtomicUsize::new(1);
 
 static CREATION: Mutex<()> = Mutex::new(());
 
@@ -41,6 +49,63 @@ fn create(app: &AppHandle) -> Result<Option<WebviewWindow>, String> {
         .map_err(|error| error.to_string())
 }
 
+pub fn is_secondary(label: &str) -> bool {
+    label
+        .strip_prefix(SECONDARY_PREFIX)
+        .is_some_and(|number| !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+pub fn has_secondary_windows(app: &AppHandle) -> bool {
+    app.webview_windows().keys().any(|label| is_secondary(label))
+}
+
+/// The page tells Vela the setting at startup and on every change.
+#[tauri::command]
+pub fn set_allow_multiple_windows(enabled: bool) {
+    ALLOW_MULTIPLE_WINDOWS.store(enabled, Ordering::Relaxed);
+}
+
+pub fn allows_multiple_windows() -> bool {
+    ALLOW_MULTIPLE_WINDOWS.load(Ordering::Relaxed)
+}
+
+pub fn next_secondary_label() -> String {
+    format!(
+        "{SECONDARY_PREFIX}{}",
+        NEXT_SECONDARY.fetch_add(1, Ordering::Relaxed)
+    )
+}
+
+/// Builds a further full window from the main window's config, a bit offset from the main
+/// window. Like `create`, it must not run on the main thread.
+pub fn create_secondary(app: &AppHandle, label: &str) -> Result<WebviewWindow, String> {
+    let mut config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == LABEL)
+        .ok_or("the main window is missing from the config")?
+        .clone();
+    config.label = label.to_owned();
+    config.create = false;
+    if let Some(main_window) = app.get_webview_window(LABEL) {
+        let scale = main_window.scale_factor().unwrap_or(1.0);
+        if let (Ok(position), Ok(size)) = (main_window.outer_position(), main_window.inner_size()) {
+            let position = position.to_logical::<f64>(scale);
+            let size = size.to_logical::<f64>(scale);
+            config.center = false;
+            config.x = Some(position.x + SECONDARY_OFFSET);
+            config.y = Some(position.y + SECONDARY_OFFSET);
+            config.width = size.width;
+            config.height = size.height;
+        }
+    }
+    WebviewWindowBuilder::from_config(app, &config)
+        .and_then(|builder| builder.build())
+        .map_err(|error| error.to_string())
+}
+
 /// Runs `then` with the main window, creating the window first when it isn't there yet.
 pub fn with_main_window(app: &AppHandle, then: impl FnOnce(WebviewWindow) + Send + 'static) {
     if let Some(window) = app.get_webview_window(LABEL) {
@@ -70,4 +135,27 @@ pub fn with_main_window(app: &AppHandle, then: impl FnOnce(WebviewWindow) + Send
             }
         });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_numbered_main_labels_are_further_windows() {
+        assert!(is_secondary("main-1"));
+        assert!(is_secondary("main-12"));
+        assert!(!is_secondary("main"));
+        assert!(!is_secondary("main-"));
+        assert!(!is_secondary("main-quick"));
+        assert!(!is_secondary("quick-view"));
+    }
+
+    #[test]
+    fn further_window_labels_count_up() {
+        let first = next_secondary_label();
+        let second = next_secondary_label();
+        assert!(is_secondary(&first) && is_secondary(&second));
+        assert_ne!(first, second);
+    }
 }

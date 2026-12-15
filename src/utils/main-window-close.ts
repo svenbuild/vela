@@ -3,6 +3,8 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { watch } from 'vue';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { flushLifetimeStats } from '@/stores/storage/lifetime-stats-hooks';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -35,5 +37,33 @@ export async function handleMainWindowCloseRequest(canHide = true): Promise<void
 export function listenForMainWindowCloseRequests(): Promise<UnlistenFn> {
   return listen<{ canHide: boolean }>(MAIN_WINDOW_CLOSE_REQUESTED_EVENT, (event) => {
     void handleMainWindowCloseRequest(event.payload.canHide);
+  });
+}
+
+/** Sent by Rust to a further window when it should close (title bar, taskbar, Alt+F4). */
+export const SECONDARY_WINDOW_CLOSE_REQUESTED_EVENT = 'secondary-window:close-requested';
+
+/** A further window keeps no tabs. It closes at once, or hides until its file operations finished. */
+export async function closeSecondaryWindow(): Promise<void> {
+  const currentWindow = getCurrentWebviewWindow();
+
+  if (!hasActiveFileOperation()) {
+    await currentWindow.destroy();
+    return;
+  }
+
+  await currentWindow.hide();
+  const stop = watch(hasActiveFileOperation, (active) => {
+    if (!active) {
+      stop();
+      void currentWindow.destroy();
+    }
+  });
+}
+
+export function listenForSecondaryWindowCloseRequests(): Promise<UnlistenFn> {
+  // Only this window's own close request, not those of other windows
+  return getCurrentWebviewWindow().listen(SECONDARY_WINDOW_CLOSE_REQUESTED_EVENT, () => {
+    void closeSecondaryWindow();
   });
 }

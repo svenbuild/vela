@@ -11,9 +11,11 @@ import SettingsAvailabilityBadge from '@/modules/settings/ui/availability-badge.
 import { useLaunchAtStartup } from '@/modules/settings/composables/use-launch-at-startup';
 import { Switch } from '@/components/ui/switch';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const { t } = useI18n();
 const platformStore = usePlatformStore();
+const userSettingsStore = useUserSettingsStore();
 const {
   launchAtStartup,
   launchAtStartupHidden,
@@ -61,6 +63,22 @@ const {
           @update:model-value="onLaunchAtStartupHiddenChange"
         />
       </div>
+      <div class="startup-section__toggle">
+        <label
+          for="allow-multiple-windows"
+          class="startup-section__label"
+        >
+          {{ t('settings.general.allowMultipleWindows') }}
+          <span class="startup-section__description">
+            {{ t('settings.general.allowMultipleWindowsDescription') }}
+          </span>
+        </label>
+        <Switch
+          id="allow-multiple-windows"
+          :model-value="userSettingsStore.userSettings.allowMultipleWindows"
+          @update:model-value="userSettingsStore.set('allowMultipleWindows', $event)"
+        />
+      </div>
     </div>
   </SettingsItem>
 </template>
@@ -80,7 +98,15 @@ const {
 }
 
 .startup-section__label {
+  display: flex;
+  flex-direction: column;
   color: hsl(var(--foreground));
   font-size: 0.875rem;
+  gap: 0.25rem;
+}
+
+.startup-section__description {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
 }
 </style>

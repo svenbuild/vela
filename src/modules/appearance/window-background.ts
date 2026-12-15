@@ -7,6 +7,7 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { platform } from '@tauri-apps/plugin-os';
 import { parseColor } from '@/modules/glyph-palette';
 import { endStartupColour } from '@/utils/app-splash';
+import { isBrowserWebviewWindow } from '@/utils/main-webview-window';
 
 // tauri.conf.json gives the main window an opaque black background (cheaper to draw). The native
 // window and webview are cleared only while transparency is on, else GTK paints black behind it.
@@ -20,7 +21,7 @@ async function applyBackground(clear: boolean): Promise<boolean> {
   try {
     const currentWindow = getCurrentWebviewWindow();
 
-    if (currentWindow.label !== 'main') {
+    if (!isBrowserWebviewWindow()) {
       return true;
     }
 

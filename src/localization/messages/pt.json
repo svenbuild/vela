@@ -585,7 +585,9 @@
         "last": "Última página"
       },
       "rememberLastSearch": "Lembrar a última pesquisa",
-      "rememberLastSearchDescription": "A última pesquisa é compartilhada entre abas e painéis até você sair do Vela. Ao abrir a barra de pesquisa, o texto fica selecionado. Digite para substituí-lo."
+      "rememberLastSearchDescription": "A última pesquisa é compartilhada entre abas e painéis até você sair do Vela. Ao abrir a barra de pesquisa, o texto fica selecionado. Digite para substituí-lo.",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs."
     },
     "actions": {
       "appDirectories": "Diretórios do aplicativo",

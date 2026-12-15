@@ -477,8 +477,45 @@ pub(crate) fn without_watchers_under<T>(roots: &[String], run: impl FnOnce() -> 
     run()
 }
 
+/// Folders each window watches, so the watches of a closed window can be released.
+static WINDOW_WATCHES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+fn window_watches() -> std::sync::MutexGuard<'static, Vec<(String, String)>> {
+    WINDOW_WATCHES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[tauri::command]
-pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String> {
+pub async fn watch_directory(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    path: String,
+) -> Result<(), String> {
+    let normalized_path = normalize_path(&path);
+    watch_directory_path(app, path).await?;
+    window_watches().push((window.label().to_owned(), normalized_path));
+    Ok(())
+}
+
+/// A closed window cannot release its watches any more: Vela releases them for it.
+pub fn forget_closed_window(label: &str) {
+    let paths: Vec<String> = {
+        let mut watches = window_watches();
+        let (closed, open) = watches
+            .drain(..)
+            .partition(|(window, _)| window == label);
+        *watches = open;
+        closed.into_iter().map(|(_, path)| path).collect()
+    };
+    if let Ok(mut watchers) = ACTIVE_WATCHERS.lock() {
+        for path in paths {
+            release_watcher(&mut watchers, &path);
+        }
+    }
+}
+
+async fn watch_directory_path(app: AppHandle, path: String) -> Result<(), String> {
     let normalized_path = normalize_path(&path);
     let watch_path = PathBuf::from(&path);
 
@@ -579,8 +616,17 @@ pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String>
 }
 
 #[tauri::command]
-pub async fn unwatch_directory(path: String) -> Result<(), String> {
+pub async fn unwatch_directory(window: tauri::WebviewWindow, path: String) -> Result<(), String> {
     let normalized_path = normalize_path(&path);
+    {
+        let mut watches = window_watches();
+        if let Some(index) = watches
+            .iter()
+            .position(|(label, watched)| label == window.label() && *watched == normalized_path)
+        {
+            watches.remove(index);
+        }
+    }
     let mut watchers = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?;
     let stopped = release_watcher(&mut watchers, &normalized_path);
 

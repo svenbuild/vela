@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { toggleMainWindowMaximized } from '@/utils/window-fullscreen';
+import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
 
 const { t } = useI18n();
 const appWindow = getCurrentWindow();
@@ -30,7 +31,13 @@ function maximizeWindow() {
 }
 
 function closeWindow() {
-  appWindow.hide();
+  // A further window closes; the main window hides to the tray
+  if (isSecondaryWebviewWindow()) {
+    void appWindow.close();
+  }
+  else {
+    void appWindow.hide();
+  }
 }
 </script>
 

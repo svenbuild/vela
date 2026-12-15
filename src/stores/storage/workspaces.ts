@@ -82,6 +82,7 @@ import {
   getStartupStorageRecord,
   type StartupStorageFileBootstrap,
 } from './utils/startup-storage-bootstrap';
+import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
 
 type ClosedTabHistoryEntry = {
   tab: Tab;
@@ -383,7 +384,14 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     const behavior = userSettingsStore.userSettings.navigator?.lastTabCloseBehavior ?? 'createDefaultTab';
 
     if (behavior === 'closeWindow') {
-      getCurrentWindow().hide();
+      // A further window closes; the main window hides to the tray
+      if (isSecondaryWebviewWindow()) {
+        void getCurrentWindow().close();
+      }
+      else {
+        void getCurrentWindow().hide();
+      }
+
       return;
     }
 
@@ -897,9 +905,24 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   async function init(
     bootstrapFile?: StartupStorageFileBootstrap,
-    options?: { loadInitialTab?: boolean },
+    options?: {
+      loadInitialTab?: boolean;
+      /** False in a further window: it starts with one tab and never writes the saved tabs. */
+      persist?: boolean;
+    },
   ) {
     try {
+      if (options?.persist === false) {
+        await preloadDefaultTab();
+        isInitialized.value = true;
+
+        if (options.loadInitialTab !== false) {
+          await loadCurrentTab();
+        }
+
+        return;
+      }
+
       const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('workspaces');
       await initStorage();
 

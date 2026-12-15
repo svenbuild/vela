@@ -618,7 +618,9 @@
         "argumentsInvalid": "В аргументах не закрыта кавычка."
       },
       "rememberLastSearch": "Запоминать последний поиск",
-      "rememberLastSearchDescription": "До выхода из Vela последний запрос доступен во всех вкладках и панелях. При открытии строки поиска текст выделен. Начните печатать, чтобы заменить его."
+      "rememberLastSearchDescription": "До выхода из Vela последний запрос доступен во всех вкладках и панелях. При открытии строки поиска текст выделен. Начните печатать, чтобы заменить его.",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs."
     },
     "actions": {
       "appDirectories": "Директории приложения",

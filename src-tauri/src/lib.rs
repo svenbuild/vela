@@ -310,6 +310,7 @@ fn configure_webview_hide_pdf_more_settings(window: tauri::WebviewWindow) {
 static MAIN_WINDOW_LAUNCH_CONTEXT: std::sync::Mutex<Option<LaunchContext>> =
     std::sync::Mutex::new(None);
 
+const SECONDARY_CLOSE_EVENT: &str = "secondary-window:close-requested";
 const SAFE_MODE_FLAG: &str = "--safe-mode";
 const SAFE_MODE_EVENT: &str = "safe-mode";
 
@@ -332,10 +333,58 @@ fn forward_safe_mode(app: &tauri::AppHandle, argv: &[String]) {
     }
 }
 
+/// Paths for further windows, kept until the window's page asks for them.
+static SECONDARY_WINDOW_LAUNCH_CONTEXTS: std::sync::Mutex<
+    std::collections::BTreeMap<String, LaunchContext>,
+> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn secondary_launch_contexts(
+) -> std::sync::MutexGuard<'static, std::collections::BTreeMap<String, LaunchContext>> {
+    SECONDARY_WINDOW_LAUNCH_CONTEXTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Opens a further full window for a later launch, with the paths it asked for.
+fn open_secondary_window(app: &tauri::AppHandle, launch_context: LaunchContext) {
+    let label = main_window::next_secondary_label();
+    secondary_launch_contexts().insert(label.clone(), launch_context);
+    let app = app.clone();
+    // Building a webview from the second-instance handler on the main thread deadlocks on Windows
+    std::thread::spawn(move || match main_window::create_secondary(&app, &label) {
+        Ok(window) => {
+            let _ = app.run_on_main_thread(move || {
+                #[cfg(target_os = "linux")]
+                file_drop::gtk::setup(&window);
+                #[cfg(windows)]
+                {
+                    url_drop::setup_window(&window);
+                    main_window_state::apply_startup_webview_background(&window);
+                }
+                let _ = window.show();
+                let _ = window.set_focus();
+            });
+        }
+        Err(error) => {
+            secondary_launch_contexts().remove(&label);
+            log::error!("Failed to open a further window: {error}");
+        }
+    });
+}
+
+/// A later launch opens a further window when the setting allows it and the main window is
+/// on screen; with the main window hidden in the tray, the launch shows it as before.
+fn wants_secondary_window(app: &tauri::AppHandle) -> bool {
+    main_window::allows_multiple_windows()
+        && app
+            .get_webview_window(main_window::LABEL)
+            .is_some_and(|window| window.is_visible().unwrap_or(false))
+}
+
 /// Hands the paths of a later launch to the main window, or keeps them until it has loaded.
 fn send_launch_context(app: &tauri::AppHandle, launch_context: LaunchContext) {
     if app.get_webview_window(main_window::LABEL).is_some() {
-        let _ = app.emit("app-launch-args", launch_context);
+        let _ = app.emit_to(main_window::LABEL, "app-launch-args", launch_context);
     } else {
         *MAIN_WINDOW_LAUNCH_CONTEXT
             .lock()
@@ -344,7 +393,12 @@ fn send_launch_context(app: &tauri::AppHandle, launch_context: LaunchContext) {
 }
 
 #[tauri::command]
-fn get_launch_context() -> LaunchContext {
+fn get_launch_context(window: tauri::WebviewWindow) -> LaunchContext {
+    if main_window::is_secondary(window.label()) {
+        return secondary_launch_contexts()
+            .remove(window.label())
+            .unwrap_or_else(|| build_launch_context(vec![], None, false, false));
+    }
     let deferred_launch_context = MAIN_WINDOW_LAUNCH_CONTEXT
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -392,6 +446,18 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
             || filter_result.had_absorbed_paths
             || !filter_result.had_delegated_paths();
 
+        if should_focus && wants_secondary_window(app) {
+            let had_delegated_shell_paths = filter_result.had_delegated_paths();
+            let launch_context = build_launch_context(
+                filter_result.filtered_args,
+                Some(cwd),
+                filter_result.had_absorbed_paths,
+                had_delegated_shell_paths,
+            );
+            open_secondary_window(app, launch_context);
+            return;
+        }
+
         if has_filesystem_paths {
             let had_delegated_shell_paths = filter_result.had_delegated_paths();
             let launch_context = build_launch_context(
@@ -417,6 +483,10 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
             return;
         }
         let launch_context = build_launch_context(argv, Some(cwd), false, false);
+        if wants_secondary_window(app) {
+            open_secondary_window(app, launch_context);
+            return;
+        }
         send_launch_context(app, launch_context);
         system_tray::focus_main_window(app);
     }
@@ -501,7 +571,7 @@ pub fn run() {
     let mut window_state_plugin = tauri_plugin_window_state::Builder::default()
         .with_state_flags(main_window_state::state_flags())
         .with_denylist(&["quick-view"])
-        .with_filter(|label| !is_file_dialog_window(label))
+        .with_filter(|label| !is_file_dialog_window(label) && !main_window::is_secondary(label))
         .skip_initial_state("main");
     if let Some(window_state_file) = app_dirs::window_state_file_override() {
         window_state_plugin = window_state_plugin.with_filename(window_state_file);
@@ -540,6 +610,7 @@ pub fn run() {
             configure_webview_hide_pdf_more_settings,
             create_auxiliary_window,
             get_launch_context,
+            main_window::set_allow_multiple_windows,
             is_safe_mode,
             main_window_state::set_startup_background,
             startup_storage_bootstrap::get_startup_storage_bootstrap,
@@ -736,14 +807,23 @@ pub fn run() {
                 if window.label() == "main" {
                     // The title bar button hides Vela to the tray without this event. On Windows
                     // it only comes from outside (taskbar, Alt+F4, taskkill): the page saves and
-                    // quits, or hides while file operations still run.
+                    // quits, or hides while file operations still run. Further windows stay open,
+                    // so then the main window only hides.
                     #[cfg(windows)]
-                    system_tray::request_close(
-                        window.app_handle(),
-                        system_tray::CloseAction::QuitOrHide,
-                    );
+                    if main_window::has_secondary_windows(window.app_handle()) {
+                        let _ = window.hide();
+                    } else {
+                        system_tray::request_close(
+                            window.app_handle(),
+                            system_tray::CloseAction::QuitOrHide,
+                        );
+                    }
                     #[cfg(not(windows))]
                     let _ = window.hide();
+                    api.prevent_close();
+                } else if main_window::is_secondary(window.label()) {
+                    // The page closes the window itself, after its file operations finished
+                    let _ = window.emit_to(window.label(), SECONDARY_CLOSE_EVENT, ());
                     api.prevent_close();
                 } else if is_file_dialog_window(window.label()) {
                     #[cfg(any(windows, target_os = "linux"))]
@@ -758,6 +838,7 @@ pub fn run() {
                 window
                     .state::<dir_reader::ConnectionRequests>()
                     .cancel_window(window.label());
+                dir_watcher::forget_closed_window(window.label());
                 // `forget_closed` can wait for a drive watch that is still starting.
                 let app = window.app_handle().clone();
                 let label = window.label().to_owned();

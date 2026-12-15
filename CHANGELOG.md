@@ -5,6 +5,12 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Settings > General > Startup behavior > "Open a new window on every start"
+  (off by default). Starting Vela again (Start menu, Win+E, a folder from
+  another app, middle click on the taskbar icon) then opens a further window.
+  Further windows share settings, favorites, tags and history with the main
+  window, open Quick View and Print through it and do not keep their tabs.
+
 - German: common English terms stay English, like in Windows: "Downloads",
   "Tabs", "Update", "Symlink", "Tag", "Log". Keyboard shortcuts are called
   "Tastenkürzel" everywhere.

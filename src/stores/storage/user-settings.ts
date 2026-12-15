@@ -229,6 +229,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     networkLocations: [],
     tooltipDelayMs: DEFAULT_TOOLTIP_DELAY_MS,
     launchAtStartup: false,
+    allowMultipleWindows: false,
     launchAtStartupHidden: false,
     startupPage: 'home',
     lastRoute: {
@@ -433,11 +434,38 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     current[keys[keys.length - 1]] = value;
   }
 
+  function getNestedValue(path: string): unknown {
+    return path.split('.').reduce<unknown>(
+      (current, key) => (current as Record<string, unknown> | undefined)?.[key],
+      userSettings.value,
+    );
+  }
+
+  // All windows share one settings store in Rust: a setting changed in one window shows in the
+  // others. A window also hears its own writes; those equal its state and are skipped.
+  async function listenForSettingsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
+    try {
+      await storage.onChange((key, value) => {
+        if (value === undefined || key === USER_SETTINGS_SCHEMA_VERSION_KEY) {
+          return;
+        }
+
+        if (JSON.stringify(getNestedValue(normalizeStorageKeyToMemory(key))) !== JSON.stringify(value)) {
+          applyUserSettingsEntries([[key, value]]);
+        }
+      });
+    }
+    catch (error) {
+      console.error('Failed to listen for settings changes:', error);
+    }
+  }
+
   async function initUserSettings() {
     try {
       if (!userSettingsStorage.value) {
         userSettingsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath);
         await userSettingsStorage.value.save();
+        void listenForSettingsChangesOfOtherWindows(userSettingsStorage.value);
       }
 
       if (!userSettingsDefault.value) {

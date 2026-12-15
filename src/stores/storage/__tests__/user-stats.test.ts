@@ -31,8 +31,17 @@ vi.mock('@tauri-apps/plugin-store', () => ({
     }
 
     async set(key: string, value: unknown): Promise<void> {
-      storedValues.set(key, value);
+      // Stored as a copy, like the real store that keeps the values in Rust
+      storedValues.set(key, JSON.parse(JSON.stringify(value)));
       await lazyStoreSetMock(key, value);
+    }
+
+    async get(key: string): Promise<unknown> {
+      return storedValues.get(key);
+    }
+
+    async onChange(): Promise<() => void> {
+      return () => {};
     }
 
     async entries(): Promise<[string, unknown][]> {

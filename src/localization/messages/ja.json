@@ -585,7 +585,9 @@
         "last": "最後のページ"
       },
       "rememberLastSearch": "前回の検索を記憶する",
-      "rememberLastSearchDescription": "Vela を終了するまで、すべてのタブとペインで前回の検索語を共有します。検索バーを開くと検索語が選択され、そのまま入力して置き換えられます。"
+      "rememberLastSearchDescription": "Vela を終了するまで、すべてのタブとペインで前回の検索語を共有します。検索バーを開くと検索語が選択され、そのまま入力して置き換えられます。",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs."
     },
     "actions": {
       "appDirectories": "アプリディレクトリ",

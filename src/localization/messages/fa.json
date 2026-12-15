@@ -580,7 +580,9 @@
         "last": "آخرین صفحه"
       },
       "rememberLastSearch": "یادآوری آخرین جستجو",
-      "rememberLastSearchDescription": "تا زمان خروج از Vela، آخرین جستجو بین همهٔ برگه‌ها و بخش‌ها مشترک است. با باز کردن نوار جستجو، متن انتخاب می‌شود و با تایپ جایگزین می‌شود."
+      "rememberLastSearchDescription": "تا زمان خروج از Vela، آخرین جستجو بین همهٔ برگه‌ها و بخش‌ها مشترک است. با باز کردن نوار جستجو، متن انتخاب می‌شود و با تایپ جایگزین می‌شود.",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs."
     },
     "actions": {
       "appDirectories": "پوشه‌های برنامه",

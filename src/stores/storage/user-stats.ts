@@ -77,10 +77,28 @@ export const useUserStatsStore = defineStore('userStats', () => {
       if (!userStatsStorage.value) {
         userStatsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataStatsPath);
         await userStatsStorage.value.save();
+        void listenForStatsChangesOfOtherWindows(userStatsStorage.value);
       }
     }
     catch (error) {
       console.error('Failed to initialize user stats storage:', error);
+    }
+  }
+
+  // All windows share one stats store in Rust: favorites, tags and history changed in one window
+  // show in the others. A window also hears its own writes; those equal its state and are skipped.
+  async function listenForStatsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
+    try {
+      await storage.onChange((key, value) => {
+        const stats = userStats.value as Record<string, unknown>;
+
+        if (value !== undefined && key in stats && JSON.stringify(stats[key]) !== JSON.stringify(value)) {
+          stats[key] = value;
+        }
+      });
+    }
+    catch (error) {
+      console.error('Failed to listen for stats changes:', error);
     }
   }
 
@@ -171,13 +189,20 @@ export const useUserStatsStore = defineStore('userStats', () => {
     try {
       enforceUserStatsListLimits();
 
-      if (userStatsStorage.value) {
-        await userStatsStorage.value.set('favorites', userStats.value.favorites);
-        await userStatsStorage.value.set('tags', userStats.value.tags);
-        await userStatsStorage.value.set('taggedItems', userStats.value.taggedItems);
-        await userStatsStorage.value.set('history', userStats.value.history);
-        await userStatsStorage.value.set('frequentItems', userStats.value.frequentItems);
-        await userStatsStorage.value.save();
+      const storage = userStatsStorage.value;
+
+      if (storage) {
+        // Only lists this window changed are written, so it does not overwrite a newer list
+        // another window wrote meanwhile
+        for (const key of ['favorites', 'tags', 'taggedItems', 'history', 'frequentItems'] as const) {
+          const value = userStats.value[key];
+
+          if (JSON.stringify(await storage.get(key)) !== JSON.stringify(value)) {
+            await storage.set(key, value);
+          }
+        }
+
+        await storage.save();
       }
     }
     catch (error) {

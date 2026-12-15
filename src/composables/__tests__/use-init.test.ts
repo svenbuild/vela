@@ -417,7 +417,10 @@ describe('useInit startup restoration', () => {
 
     await completeInit(init, awaitBackgroundTasks);
 
-    expect(workspacesInitMock).toHaveBeenCalledWith(undefined, { loadInitialTab: false });
+    expect(workspacesInitMock).toHaveBeenCalledWith(undefined, {
+      loadInitialTab: false,
+      persist: true,
+    });
     expect(callOrder.indexOf('loadCurrentTab')).toBeGreaterThan(-1);
     expect(callOrder.indexOf('openOrFocusTab:C:/Launch')).toBeGreaterThan(-1);
     expect(callOrder.indexOf('loadCurrentTab')).toBeLessThan(

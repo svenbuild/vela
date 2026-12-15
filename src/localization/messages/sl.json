@@ -618,7 +618,9 @@
         "last": "Zadnja stran"
       },
       "rememberLastSearch": "Zapomni si zadnje iskanje",
-      "rememberLastSearchDescription": "Do izhoda iz programa Vela je zadnje iskanje skupno vsem zavihkom in podoknom. Ko odprete iskalno vrstico, je besedilo izbrano. S tipkanjem ga zamenjate."
+      "rememberLastSearchDescription": "Do izhoda iz programa Vela je zadnje iskanje skupno vsem zavihkom in podoknom. Ko odprete iskalno vrstico, je besedilo izbrano. S tipkanjem ga zamenjate.",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs."
     },
     "actions": {
       "appDirectories": "Mape aplikacije",
