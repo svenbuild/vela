@@ -502,9 +502,7 @@ pub async fn watch_directory(
 pub fn forget_closed_window(label: &str) {
     let paths: Vec<String> = {
         let mut watches = window_watches();
-        let (closed, open) = watches
-            .drain(..)
-            .partition(|(window, _)| window == label);
+        let (closed, open) = watches.drain(..).partition(|(window, _)| window == label);
         *watches = open;
         closed.into_iter().map(|(_, path)| path).collect()
     };

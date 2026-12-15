@@ -50,13 +50,15 @@ fn create(app: &AppHandle) -> Result<Option<WebviewWindow>, String> {
 }
 
 pub fn is_secondary(label: &str) -> bool {
-    label
-        .strip_prefix(SECONDARY_PREFIX)
-        .is_some_and(|number| !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()))
+    label.strip_prefix(SECONDARY_PREFIX).is_some_and(|number| {
+        !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
+    })
 }
 
 pub fn has_secondary_windows(app: &AppHandle) -> bool {
-    app.webview_windows().keys().any(|label| is_secondary(label))
+    app.webview_windows()
+        .keys()
+        .any(|label| is_secondary(label))
 }
 
 /// The page tells Vela the setting at startup and on every change.
