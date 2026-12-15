@@ -49,6 +49,8 @@ export const SECONDARY_WINDOW_CLOSE_REQUESTED_EVENT = 'secondary-window:close-re
  * A further window keeps no tabs. It closes at once; with file operations still running it stays
  * open, so they can still be paused or cancelled there, and closes when they end.
  */
+let isWaitingToClose = false;
+
 export async function closeSecondaryWindow(): Promise<void> {
   const currentWindow = getCurrentWebviewWindow();
 
@@ -59,12 +61,18 @@ export async function closeSecondaryWindow(): Promise<void> {
 
   await invoke('keep_secondary_window_open');
   toast.info(i18n.global.t('settings.general.windowBusyWithFileOperations'));
-  const stop = watch(hasActiveFileOperation, (active) => {
+
+  if (isWaitingToClose) {
+    return;
+  }
+
+  isWaitingToClose = true;
+  // Started after the answer to Rust, so operations that ended meanwhile are seen at once
+  watch(hasActiveFileOperation, (active) => {
     if (!active) {
-      stop();
       void currentWindow.destroy();
     }
-  });
+  }, { immediate: true });
 }
 
 export function listenForSecondaryWindowCloseRequests(): Promise<UnlistenFn> {

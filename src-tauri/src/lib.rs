@@ -803,6 +803,11 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             diagnostics::window_event(window.label(), event);
+            if window.label() == main_window::LABEL
+                && matches!(event, tauri::WindowEvent::Focused(true))
+            {
+                main_window::main_window_shown();
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
                     // The title bar button hides Vela to the tray without this event. On Windows

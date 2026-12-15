@@ -79,7 +79,8 @@ export const useUserStatsStore = defineStore('userStats', () => {
       if (!userStatsStorage.value) {
         userStatsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataStatsPath);
         await userStatsStorage.value.save();
-        void listenForStatsChangesOfOtherWindows(userStatsStorage.value);
+        // Registered before the first write, so every own write's echo is heard
+        await listenForStatsChangesOfOtherWindows(userStatsStorage.value);
       }
     }
     catch (error) {
@@ -212,8 +213,8 @@ export const useUserStatsStore = defineStore('userStats', () => {
           const serialized = stableStringify(value);
 
           if (syncedLists.get(key) !== serialized) {
-            syncedLists.set(key, serialized);
             await ownWrites.write(key, () => storage.set(key, value));
+            syncedLists.set(key, serialized);
           }
         }
 

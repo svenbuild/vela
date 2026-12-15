@@ -18,8 +18,9 @@ const SECONDARY_OFFSET: f64 = 32.0;
 static ALLOW_MULTIPLE_WINDOWS: AtomicBool = AtomicBool::new(false);
 /// The main window was closed from outside while further windows were open, so it only hid.
 static MAIN_CLOSED_WITH_SECONDARIES: AtomicBool = AtomicBool::new(false);
-/// Further windows asked to close whose page has not answered yet.
-static PENDING_SECONDARY_CLOSES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// Further windows asked to close whose page has not answered yet, each request with its own id.
+static PENDING_SECONDARY_CLOSES: Mutex<Vec<(String, usize)>> = Mutex::new(Vec::new());
+static NEXT_CLOSE_REQUEST: AtomicUsize = AtomicUsize::new(1);
 const SECONDARY_CLOSE_EVENT: &str = "secondary-window:close-requested";
 /// A page that does not answer a close request in this time (still loading, hung) is closed by Vela.
 const SECONDARY_CLOSE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -119,7 +120,7 @@ pub fn create_secondary(app: &AppHandle, label: &str) -> Result<WebviewWindow, S
         .map_err(|error| error.to_string())
 }
 
-fn pending_secondary_closes() -> std::sync::MutexGuard<'static, Vec<String>> {
+fn pending_secondary_closes() -> std::sync::MutexGuard<'static, Vec<(String, usize)>> {
     PENDING_SECONDARY_CLOSES
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -129,18 +130,29 @@ fn pending_secondary_closes() -> std::sync::MutexGuard<'static, Vec<String>> {
 /// does not answer in time is closed by Vela.
 pub fn request_secondary_close(window: &tauri::Window) {
     let label = window.label().to_owned();
+    let request = NEXT_CLOSE_REQUEST.fetch_add(1, Ordering::Relaxed);
     {
         let mut pending = pending_secondary_closes();
-        if pending.contains(&label) {
+        if pending
+            .iter()
+            .any(|(pending_label, _)| *pending_label == label)
+        {
             return;
         }
-        pending.push(label.clone());
+        pending.push((label.clone(), request));
     }
     let _ = window.emit_to(label.as_str(), SECONDARY_CLOSE_EVENT, ());
     let app = window.app_handle().clone();
     std::thread::spawn(move || {
         std::thread::sleep(SECONDARY_CLOSE_TIMEOUT);
-        if take_pending_close(&label) {
+        // Only this request: a later one of the same window has its own timeout
+        let unanswered = {
+            let mut pending = pending_secondary_closes();
+            let before = pending.len();
+            pending.retain(|entry| *entry != (label.clone(), request));
+            pending.len() != before
+        };
+        if unanswered {
             if let Some(window) = app.get_webview_window(&label) {
                 let _ = window.destroy();
             }
@@ -148,18 +160,19 @@ pub fn request_secondary_close(window: &tauri::Window) {
     });
 }
 
-fn take_pending_close(label: &str) -> bool {
-    let mut pending = pending_secondary_closes();
-    let found = pending
-        .iter()
-        .position(|pending_label| pending_label == label);
-    found.map(|index| pending.remove(index)).is_some()
+fn take_pending_close(label: &str) {
+    pending_secondary_closes().retain(|(pending_label, _)| pending_label != label);
 }
 
 /// The page keeps its window open (file operations still run) and has told the user.
 #[tauri::command]
 pub fn keep_secondary_window_open(window: tauri::WebviewWindow) {
     take_pending_close(window.label());
+}
+
+/// The main window is on screen again, so closing the last further window no longer quits.
+pub fn main_window_shown() {
+    MAIN_CLOSED_WITH_SECONDARIES.store(false, Ordering::Relaxed);
 }
 
 /// Closing the main window from outside while further windows are open only hides it.

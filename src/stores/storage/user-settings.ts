@@ -449,7 +449,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   async function listenForSettingsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
     try {
       await storage.onChange((key, value) => {
-        if (ownWrites.isOwnEcho(key) || !userSettings.value.allowMultipleWindows) {
+        // The switch itself always syncs, so turning it on in a further window reaches the main window
+        if (ownWrites.isOwnEcho(key) || (!userSettings.value.allowMultipleWindows && key !== 'allowMultipleWindows')) {
           return;
         }
 
@@ -476,7 +477,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       if (!userSettingsStorage.value) {
         userSettingsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath);
         await userSettingsStorage.value.save();
-        void listenForSettingsChangesOfOtherWindows(userSettingsStorage.value);
+        await listenForSettingsChangesOfOtherWindows(userSettingsStorage.value);
       }
 
       if (!userSettingsDefault.value) {

@@ -447,6 +447,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
     const isVisible = await isWindowVisible();
 
     if (isVisible && lastOpenedPath.value === path) {
+      setAuxiliaryFocusReturnWindow(requester ?? null);
       await closeWindow();
       return true;
     }
