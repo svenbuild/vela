@@ -5,6 +5,10 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- German: common English terms stay English, like in Windows: "Downloads",
+  "Tabs", "Update", "Symlink", "Tag", "Log". Keyboard shortcuts are called
+  "Tastenkürzel" everywhere.
+
 ## [1.1.1] - 2026-12-14
 
 - On Linux, Vela can be the Open and Save dialog of other apps through
