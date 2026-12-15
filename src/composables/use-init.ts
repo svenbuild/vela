@@ -34,7 +34,6 @@ import {
   isBrowserWebviewWindow,
   isMainWebviewWindow,
   isSecondaryWebviewWindow,
-  setMultipleWindowsAllowed,
 } from '@/utils/main-webview-window';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { VELA_AUTOSTART_CLI_FLAG } from '@/constants/autostart';
@@ -387,17 +386,13 @@ export function useInit() {
     await traceInitStep('userPathsStore.init', () => userPathsStore.init());
     await traceInitStep('userSettingsStore.init', () => userSettingsStore.init());
 
-    watch(
-      () => userSettingsStore.userSettings.allowMultipleWindows,
-      (enabled) => {
-        setMultipleWindowsAllowed(enabled);
-
-        if (isMainWindow) {
-          void invoke('set_allow_multiple_windows', { enabled }).catch(() => {});
-        }
-      },
-      { immediate: true },
-    );
+    if (isMainWindow) {
+      watch(
+        () => userSettingsStore.userSettings.allowMultipleWindows,
+        enabled => void invoke('set_allow_multiple_windows', { enabled }).catch(() => {}),
+        { immediate: true },
+      );
+    }
 
     let initialLaunchContext: LaunchContext | undefined;
     let openedInitialLaunchTargets = false;

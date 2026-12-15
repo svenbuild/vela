@@ -35,7 +35,6 @@ import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } 
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 import { createOwnWriteTracker, stableStringify } from './utils/shared-store-sync';
-import { areMultipleWindowsAllowed } from '@/utils/main-webview-window';
 
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
@@ -93,18 +92,14 @@ export const useUserStatsStore = defineStore('userStats', () => {
   // so it never puts back an older list that another window replaced meanwhile.
   const syncedLists = new Map<string, string>();
 
-  // All windows share one stats store in Rust: with further windows allowed, favorites, tags and
-  // history changed in one window show in the others. A window's own writes come back too and are skipped.
+  // All windows share one stats store in Rust: favorites, tags and history changed in one window
+  // show in the others. A window's own writes come back too and are skipped.
   async function listenForStatsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
     try {
       await storage.onChange((key, value) => {
         const stats = userStats.value as Record<string, unknown>;
 
         if (ownWrites.isOwnEcho(key) || value === undefined || !(key in stats)) {
-          return;
-        }
-
-        if (!areMultipleWindowsAllowed()) {
           return;
         }
 

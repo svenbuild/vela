@@ -444,13 +444,13 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   const ownWrites = createOwnWriteTracker();
 
-  // All windows share one settings store in Rust: with further windows allowed, a setting changed
-  // in one window shows in the others. A window's own writes come back too and are skipped.
+  // All windows share one settings store in Rust: a setting changed in one window shows in the
+  // others, also in further windows still open after the switch was turned off. A window's own
+  // writes come back too and are skipped.
   async function listenForSettingsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
     try {
       await storage.onChange((key, value) => {
-        // The switch itself always syncs, so turning it on in a further window reaches the main window
-        if (ownWrites.isOwnEcho(key) || (!userSettings.value.allowMultipleWindows && key !== 'allowMultipleWindows')) {
+        if (ownWrites.isOwnEcho(key)) {
           return;
         }
 
