@@ -618,7 +618,10 @@
         "last": "अंतिम पृष्ठ"
       },
       "rememberLastSearch": "पिछली खोज याद रखें",
-      "rememberLastSearchDescription": "Vela बंद होने तक सभी टैब और पैन में पिछली खोज याद रहती है। खोज बार खोलने पर टेक्स्ट चुना रहता है। टाइप करके इसे बदलें।"
+      "rememberLastSearchDescription": "Vela बंद होने तक सभी टैब और पैन में पिछली खोज याद रहती है। खोज बार खोलने पर टेक्स्ट चुना रहता है। टाइप करके इसे बदलें।",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
       "appDirectories": "ऐप निर्देशिकाएँ",

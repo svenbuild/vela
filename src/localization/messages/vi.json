@@ -585,7 +585,10 @@
         "last": "Trang gần nhất"
       },
       "rememberLastSearch": "Ghi nhớ tìm kiếm gần nhất",
-      "rememberLastSearchDescription": "Mọi thẻ và ngăn đều dùng chung nội dung tìm kiếm gần nhất cho đến khi thoát Vela. Khi mở thanh tìm kiếm, văn bản đã được chọn sẵn. Nhập để thay thế."
+      "rememberLastSearchDescription": "Mọi thẻ và ngăn đều dùng chung nội dung tìm kiếm gần nhất cho đến khi thoát Vela. Khi mở thanh tìm kiếm, văn bản đã được chọn sẵn. Nhập để thay thế.",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
       "appDirectories": "Thư mục ứng dụng",

@@ -3,6 +3,10 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { watch } from 'vue';
+import { toast } from '@/components/ui/toaster';
+import { i18n } from '@/localization';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { flushLifetimeStats } from '@/stores/storage/lifetime-stats-hooks';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -35,5 +39,45 @@ export async function handleMainWindowCloseRequest(canHide = true): Promise<void
 export function listenForMainWindowCloseRequests(): Promise<UnlistenFn> {
   return listen<{ canHide: boolean }>(MAIN_WINDOW_CLOSE_REQUESTED_EVENT, (event) => {
     void handleMainWindowCloseRequest(event.payload.canHide);
+  });
+}
+
+/** Sent by Rust to a further window when it should close (title bar, taskbar, Alt+F4). */
+export const SECONDARY_WINDOW_CLOSE_REQUESTED_EVENT = 'secondary-window:close-requested';
+
+/**
+ * A further window keeps no tabs. It closes at once; with file operations still running it stays
+ * open, so they can still be paused or cancelled there, and closes when they end.
+ */
+let isWaitingToClose = false;
+
+export async function closeSecondaryWindow(): Promise<void> {
+  const currentWindow = getCurrentWebviewWindow();
+
+  if (!hasActiveFileOperation()) {
+    await currentWindow.destroy();
+    return;
+  }
+
+  await invoke('keep_secondary_window_open');
+  toast.info(i18n.global.t('settings.general.windowBusyWithFileOperations'));
+
+  if (isWaitingToClose) {
+    return;
+  }
+
+  isWaitingToClose = true;
+  // Started after the answer to Rust, so operations that ended meanwhile are seen at once
+  watch(hasActiveFileOperation, (active) => {
+    if (!active) {
+      void currentWindow.destroy();
+    }
+  }, { immediate: true });
+}
+
+export function listenForSecondaryWindowCloseRequests(): Promise<UnlistenFn> {
+  // Only this window's own close request, not those of other windows
+  return getCurrentWebviewWindow().listen(SECONDARY_WINDOW_CLOSE_REQUESTED_EVENT, () => {
+    void closeSecondaryWindow();
   });
 }

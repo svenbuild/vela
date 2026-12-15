@@ -6,7 +6,7 @@ import { defineStore } from 'pinia';
 import {
   ref, computed, markRaw, reactive, shallowRef,
 } from 'vue';
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
@@ -20,8 +20,31 @@ import {
   findAuxiliaryWindow,
   releaseAuxiliaryWindow,
   runAuxiliaryWindowTask,
+  setAuxiliaryFocusReturnWindow,
 } from '@/utils/auxiliary-windows';
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
+import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
+
+/** A further window asks the main window, which owns Quick View and Print, to open a file. */
+const AUXILIARY_VIEW_REQUEST_EVENT = 'auxiliary-view:request';
+
+type AuxiliaryViewRequest = {
+  action: 'open' | 'toggle' | 'print';
+  path: string;
+  siblingPaths?: string[] | null;
+  requester?: string;
+};
+
+async function requestFromMainWindow(request: AuxiliaryViewRequest): Promise<boolean> {
+  await emitTo({
+    kind: 'WebviewWindow',
+    label: 'main',
+  }, AUXILIARY_VIEW_REQUEST_EVENT, {
+    ...request,
+    requester: getCurrentWebviewWindow().label,
+  });
+  return true;
+}
 
 export type QuickViewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'unsupported';
 
@@ -302,10 +325,22 @@ export const useQuickViewStore = defineStore('quickView', () => {
     });
   }
 
+  /** `requester`: the further window that asked for it, which gets the focus back afterwards. */
   async function openFileFromMainWindow(
     path: string,
     siblingPaths?: string[] | null,
+    requester?: string,
   ): Promise<boolean> {
+    if (isSecondaryWebviewWindow()) {
+      return requestFromMainWindow({
+        action: 'open',
+        path,
+        siblingPaths,
+      });
+    }
+
+    setAuxiliaryFocusReturnWindow(requester ?? null);
+
     const opened = await runAuxiliaryWindowTask('quick-view', async ({ window: quickWindow, isCurrent }) => {
       return runAuxiliaryWindowSteps(isCurrent, [
         () => quickWindow.setTitle(`Vela | Quick View - ${getFileName(path)}`),
@@ -332,7 +367,16 @@ export const useQuickViewStore = defineStore('quickView', () => {
 
   let printRequestId = 0;
 
-  async function openPrintViewFromMainWindow(path: string): Promise<boolean> {
+  async function openPrintViewFromMainWindow(path: string, requester?: string): Promise<boolean> {
+    if (isSecondaryWebviewWindow()) {
+      return requestFromMainWindow({
+        action: 'print',
+        path,
+      });
+    }
+
+    setAuxiliaryFocusReturnWindow(requester ?? null);
+
     const requestId = ++printRequestId;
     const { type } = await resolveQuickViewFile(path);
 
@@ -389,15 +433,26 @@ export const useQuickViewStore = defineStore('quickView', () => {
   async function toggleQuickView(
     path: string,
     siblingPaths?: string[] | null,
+    requester?: string,
   ): Promise<boolean> {
+    // The main window knows which file Quick View shows
+    if (isSecondaryWebviewWindow()) {
+      return requestFromMainWindow({
+        action: 'toggle',
+        path,
+        siblingPaths,
+      });
+    }
+
     const isVisible = await isWindowVisible();
 
     if (isVisible && lastOpenedPath.value === path) {
+      setAuxiliaryFocusReturnWindow(requester ?? null);
       await closeWindow();
       return true;
     }
 
-    return await openFileFromMainWindow(path, siblingPaths);
+    return await openFileFromMainWindow(path, siblingPaths, requester);
   }
 
   async function ensureMainWindowDisplayedPathListener(): Promise<void> {
@@ -415,8 +470,22 @@ export const useQuickViewStore = defineStore('quickView', () => {
         lastOpenedPath.value = event.payload.path;
       },
     );
+    const unlistenRequests = await getCurrentWebviewWindow().listen<AuxiliaryViewRequest>(
+      AUXILIARY_VIEW_REQUEST_EVENT,
+      ({ payload }) => {
+        if (payload.action === 'print') {
+          void openPrintViewFromMainWindow(payload.path, payload.requester);
+        }
+        else if (payload.action === 'toggle') {
+          void toggleQuickView(payload.path, payload.siblingPaths, payload.requester);
+        }
+        else {
+          void openFileFromMainWindow(payload.path, payload.siblingPaths, payload.requester);
+        }
+      },
+    );
 
-    displayedPathEventUnlisteners.value = [unlisten];
+    displayedPathEventUnlisteners.value = [unlisten, unlistenRequests];
   }
 
   return {

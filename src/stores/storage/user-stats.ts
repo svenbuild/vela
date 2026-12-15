@@ -34,6 +34,7 @@ import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
+import { createOwnWriteTracker, stableStringify } from './utils/shared-store-sync';
 
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
@@ -77,10 +78,37 @@ export const useUserStatsStore = defineStore('userStats', () => {
       if (!userStatsStorage.value) {
         userStatsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataStatsPath);
         await userStatsStorage.value.save();
+        // Registered before the first write, so every own write's echo is heard
+        await listenForStatsChangesOfOtherWindows(userStatsStorage.value);
       }
     }
     catch (error) {
       console.error('Failed to initialize user stats storage:', error);
+    }
+  }
+
+  const ownWrites = createOwnWriteTracker();
+  // Each list as this window last read or wrote it: a save writes only the lists changed since,
+  // so it never puts back an older list that another window replaced meanwhile.
+  const syncedLists = new Map<string, string>();
+
+  // All windows share one stats store in Rust: favorites, tags and history changed in one window
+  // show in the others. A window's own writes come back too and are skipped.
+  async function listenForStatsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
+    try {
+      await storage.onChange((key, value) => {
+        const stats = userStats.value as Record<string, unknown>;
+
+        if (ownWrites.isOwnEcho(key) || value === undefined || !(key in stats)) {
+          return;
+        }
+
+        stats[key] = value;
+        syncedLists.set(key, stableStringify(value));
+      });
+    }
+    catch (error) {
+      console.error('Failed to listen for stats changes:', error);
     }
   }
 
@@ -104,6 +132,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     for (const [key, value] of Object.entries(statsRecord)) {
       if (key in userStats.value) {
         (userStats.value as Record<string, unknown>)[key] = value;
+        syncedLists.set(key, stableStringify(value));
       }
     }
   }
@@ -171,13 +200,20 @@ export const useUserStatsStore = defineStore('userStats', () => {
     try {
       enforceUserStatsListLimits();
 
-      if (userStatsStorage.value) {
-        await userStatsStorage.value.set('favorites', userStats.value.favorites);
-        await userStatsStorage.value.set('tags', userStats.value.tags);
-        await userStatsStorage.value.set('taggedItems', userStats.value.taggedItems);
-        await userStatsStorage.value.set('history', userStats.value.history);
-        await userStatsStorage.value.set('frequentItems', userStats.value.frequentItems);
-        await userStatsStorage.value.save();
+      const storage = userStatsStorage.value;
+
+      if (storage) {
+        for (const key of ['favorites', 'tags', 'taggedItems', 'history', 'frequentItems'] as const) {
+          const value = userStats.value[key];
+          const serialized = stableStringify(value);
+
+          if (syncedLists.get(key) !== serialized) {
+            await ownWrites.write(key, () => storage.set(key, value));
+            syncedLists.set(key, serialized);
+          }
+        }
+
+        await storage.save();
       }
     }
     catch (error) {

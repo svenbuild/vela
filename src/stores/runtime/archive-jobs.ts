@@ -131,6 +131,11 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
         const handlers = completionHandlers.get(payload.jobId);
         completionHandlers.delete(payload.jobId);
 
+        // Every window hears every job; only the window that started it (and keeps its handlers) reports the result
+        if (!handlers) {
+          return;
+        }
+
         if (payload.cancelled) {
           statusCenterStore.completeOperation(payload.jobId, 'cancelled');
         }

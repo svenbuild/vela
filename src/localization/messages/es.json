@@ -585,7 +585,10 @@
         "argumentsInvalid": "Los argumentos tienen comillas sin cerrar."
       },
       "rememberLastSearch": "Recordar la última búsqueda",
-      "rememberLastSearchDescription": "Todas las pestañas y paneles comparten la última búsqueda hasta que cierres Vela. Al abrir la barra, el texto queda seleccionado. Escribe para reemplazarlo."
+      "rememberLastSearchDescription": "Todas las pestañas y paneles comparten la última búsqueda hasta que cierres Vela. Al abrir la barra, el texto queda seleccionado. Escribe para reemplazarlo.",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
       "appDirectories": "Directorios de la aplicación",

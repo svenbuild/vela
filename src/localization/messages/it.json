@@ -585,7 +585,10 @@
         "last": "Ultima pagina"
       },
       "rememberLastSearch": "Ricorda l’ultima ricerca",
-      "rememberLastSearchDescription": "Tutte le schede e i riquadri condividono l’ultima ricerca fino alla chiusura di Vela. Quando apri la barra di ricerca, il testo è selezionato. Scrivi per sostituirlo."
+      "rememberLastSearchDescription": "Tutte le schede e i riquadri condividono l’ultima ricerca fino alla chiusura di Vela. Quando apri la barra di ricerca, il testo è selezionato. Scrivi per sostituirlo.",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
       "appDirectories": "Directory dell'applicazione",

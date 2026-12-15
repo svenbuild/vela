@@ -477,8 +477,58 @@ pub(crate) fn without_watchers_under<T>(roots: &[String], run: impl FnOnce() -> 
     run()
 }
 
+/// Folders each window watches, so the watches of a closed window can be released.
+static WINDOW_WATCHES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+fn window_watches() -> std::sync::MutexGuard<'static, Vec<(String, String)>> {
+    WINDOW_WATCHES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[tauri::command]
-pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String> {
+pub async fn watch_directory(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    path: String,
+) -> Result<(), String> {
+    let normalized_path = normalize_path(&path);
+    let label = window.label().to_owned();
+    // Noted before the watch starts, so a window closed meanwhile still releases it
+    window_watches().push((label.clone(), normalized_path.clone()));
+    let result = watch_directory_path(app, path).await;
+    if result.is_err() {
+        forget_window_watch(&label, &normalized_path);
+    }
+    result
+}
+
+fn forget_window_watch(label: &str, path: &str) {
+    let mut watches = window_watches();
+    if let Some(index) = watches
+        .iter()
+        .position(|(window, watched)| window == label && watched == path)
+    {
+        watches.remove(index);
+    }
+}
+
+/// A closed window cannot release its watches any more: Vela releases them for it.
+pub fn forget_closed_window(label: &str) {
+    let paths: Vec<String> = {
+        let mut watches = window_watches();
+        let (closed, open) = watches.drain(..).partition(|(window, _)| window == label);
+        *watches = open;
+        closed.into_iter().map(|(_, path)| path).collect()
+    };
+    if let Ok(mut watchers) = ACTIVE_WATCHERS.lock() {
+        for path in paths {
+            release_watcher(&mut watchers, &path);
+        }
+    }
+}
+
+async fn watch_directory_path(app: AppHandle, path: String) -> Result<(), String> {
     let normalized_path = normalize_path(&path);
     let watch_path = PathBuf::from(&path);
 
@@ -579,8 +629,9 @@ pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String>
 }
 
 #[tauri::command]
-pub async fn unwatch_directory(path: String) -> Result<(), String> {
+pub async fn unwatch_directory(window: tauri::WebviewWindow, path: String) -> Result<(), String> {
     let normalized_path = normalize_path(&path);
+    forget_window_watch(window.label(), &normalized_path);
     let mut watchers = ACTIVE_WATCHERS.lock().map_err(|err| err.to_string())?;
     let stopped = release_watcher(&mut watchers, &normalized_path);
 

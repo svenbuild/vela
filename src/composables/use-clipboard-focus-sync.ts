@@ -7,7 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { UnlistenFn } from '@tauri-apps/api/event';
-import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { isBrowserWebviewWindow } from '@/utils/main-webview-window';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 
 const CLIPBOARD_SYNC_DEBOUNCE_MS = 50;
@@ -61,7 +61,8 @@ export function useClipboardFocusSync() {
   }
 
   onMounted(() => {
-    if (getCurrentWebviewWindow().label !== 'main') {
+    // Every window with tabs keeps its own copy of the clipboard state
+    if (!isBrowserWebviewWindow()) {
       return;
     }
 

@@ -2,12 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { nextTick, onMounted, onUnmounted } from 'vue';
+import { nextTick, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
+import { listenForLifetimeStatsOfOtherWindows } from '@/stores/storage/lifetime-stats-hooks';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
@@ -29,7 +30,11 @@ import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { isMainWebviewWindow } from '@/utils/main-webview-window';
+import {
+  isBrowserWebviewWindow,
+  isMainWebviewWindow,
+  isSecondaryWebviewWindow,
+} from '@/utils/main-webview-window';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { VELA_AUTOSTART_CLI_FLAG } from '@/constants/autostart';
 import { applyLaunchAtStartupPreference } from '@/utils/autostart-sync';
@@ -56,7 +61,7 @@ import {
 } from '@/utils/last-route';
 import { showStartupStorageRecoveryNotice } from '@/stores/storage/utils/startup-storage-recovery-notice';
 import { isFileDialogWindowLabel, prelaunchFileDialogWindow } from '@/modules/file-dialog/api';
-import { listenForMainWindowCloseRequests } from '@/utils/main-window-close';
+import { listenForMainWindowCloseRequests, listenForSecondaryWindowCloseRequests } from '@/utils/main-window-close';
 import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-search-request';
 
 const APP_LAUNCH_ARGS_EVENT = 'app-launch-args';
@@ -367,16 +372,27 @@ export function useInit() {
 
   async function runInit() {
     const isMainWindow = isMainWebviewWindow();
+    // Main and further windows show tabs; work done once per app stays in the main window
+    const isBrowserWindow = isBrowserWebviewWindow();
+    const isSecondaryWindow = isSecondaryWebviewWindow();
     const isFileDialogWindow = isFileDialogWindowLabel(getCurrentWebviewWindow().label);
 
     logInitTrace(`init started (mainWindow=${isMainWindow})`);
     // Started now so it does not wait behind the store setup below.
-    const launchContextRequest = isMainWindow ? invoke<LaunchContext>('get_launch_context') : null;
+    const launchContextRequest = isBrowserWindow ? invoke<LaunchContext>('get_launch_context') : null;
     launchContextRequest?.catch(() => {});
 
     await traceInitStep('platformStore.init', () => platformStore.init());
     await traceInitStep('userPathsStore.init', () => userPathsStore.init());
     await traceInitStep('userSettingsStore.init', () => userSettingsStore.init());
+
+    if (isMainWindow) {
+      watch(
+        () => userSettingsStore.userSettings.allowMultipleWindows,
+        enabled => void invoke('set_allow_multiple_windows', { enabled }).catch(() => {}),
+        { immediate: true },
+      );
+    }
 
     let initialLaunchContext: LaunchContext | undefined;
     let openedInitialLaunchTargets = false;
@@ -394,10 +410,14 @@ export function useInit() {
     await traceInitStep('userStatsStore.init', () => userStatsStore.init());
     await traceInitStep(
       'workspacesStore.init',
-      () => workspacesStore.init(undefined, { loadInitialTab: false }),
+      () => workspacesStore.init(undefined, {
+        loadInitialTab: false,
+        persist: !isSecondaryWindow,
+      }),
     );
+    const secondaryStartTab = isSecondaryWindow ? workspacesStore.currentTab : null;
 
-    if (isMainWindow) {
+    if (isBrowserWindow) {
       initialLaunchContext = await traceInitStep(
         'invoke:get_launch_context',
         () => launchContextRequest as Promise<LaunchContext>,
@@ -426,10 +446,13 @@ export function useInit() {
         'applyStartupPage',
         () => applyStartupPage(initialLaunchContext, openedInitialLaunchTargets),
       );
-      startLastRoutePersistence(router);
 
-      if (openedInitialLaunchTargets || !hasLaunchDirectoryCandidates(initialLaunchContext)) {
-        await persistLastRoute(router.currentRoute.value);
+      if (isMainWindow) {
+        startLastRoutePersistence(router);
+
+        if (openedInitialLaunchTargets || !hasLaunchDirectoryCandidates(initialLaunchContext)) {
+          await persistLastRoute(router.currentRoute.value);
+        }
       }
     }
 
@@ -448,13 +471,19 @@ export function useInit() {
         () => showStartupStorageRecoveryNotice(),
         'Failed to show the storage recovery notice:',
       );
+    }
+
+    if (isBrowserWindow) {
       await traceInitStep('shortcutsStore.init', async () => {
         shortcutsStore.init();
       });
+    }
+
+    if (isMainWindow) {
       await traceInitStep('globalShortcutsStore.init', () => globalShortcutsStore.init());
     }
 
-    disableWebViewFeatures(isMainWindow);
+    disableWebViewFeatures(isBrowserWindow);
 
     runInBackgroundWithTrace('background:preloadNavigatorRoute', async () => {
       preloadNavigatorRoute();
@@ -472,12 +501,17 @@ export function useInit() {
         loadedInitialTab = true;
       }
 
-      if (isMainWindow && initialLaunchContext && !openedInitialLaunchTargets) {
+      if (isBrowserWindow && initialLaunchContext && !openedInitialLaunchTargets) {
         openedInitialLaunchTargets = await openDirectoriesFromLaunchArgs(initialLaunchContext);
 
         if (openedInitialLaunchTargets) {
           await revealMainWindow(initialLaunchContext, true);
         }
+      }
+
+      // A further window opened for a folder shows only that folder, not also the start tab
+      if (secondaryStartTab && openedInitialLaunchTargets && workspacesStore.tabs.length > 1) {
+        await workspacesStore.closeTab(secondaryStartTab);
       }
 
       if (isMainWindow && platformStore.isLinux) {
@@ -493,7 +527,7 @@ export function useInit() {
       }
     }, 'Failed to restore startup tabs:');
 
-    if (!isFileDialogWindow) {
+    if (isMainWindow) {
       runInBackgroundWithTrace(
         'background:applyLaunchAtStartupPreference',
         async () => {
@@ -515,6 +549,15 @@ export function useInit() {
         () => userStatsStore.runDeferredMaintenance(),
         'Failed to run deferred user stats maintenance:',
       );
+      runInBackgroundWithTrace(
+        'background:lifetimeStats.listenForOtherWindows',
+        () => listenForLifetimeStatsOfOtherWindows(),
+        'Failed to listen for lifetime stats of further windows:',
+      );
+    }
+
+    if (isBrowserWindow) {
+      // A further window loads the stats only to show them
       runInBackgroundWithTrace(
         'background:lifetimeStats.init',
         () => lifetimeStatsStore.init(),
@@ -583,15 +626,22 @@ export function useInit() {
   }
 
   onMounted(() => {
-    if (isMainWebviewWindow()) {
+    if (isBrowserWebviewWindow()) {
       registerShortcutHandlers();
+    }
+
+    if (isMainWebviewWindow()) {
       void registerAppLaunchArgsListener();
       closeRequestsUnlisten = listenForMainWindowCloseRequests();
+    }
+
+    if (isSecondaryWebviewWindow()) {
+      closeRequestsUnlisten = listenForSecondaryWindowCloseRequests();
     }
   });
 
   onUnmounted(() => {
-    if (isMainWebviewWindow()) {
+    if (isBrowserWebviewWindow()) {
       unregisterShortcutHandlers();
       unregisterAppLaunchArgsListener();
       void closeRequestsUnlisten?.then(unlisten => unlisten());

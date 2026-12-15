@@ -207,10 +207,20 @@ async function closeAuxiliaryWindow(
  * does not hand focus to another app when the auxiliary window hides. On Wayland GTK asks for
  * an activation token from the focused window, which is the auxiliary window at this point.
  */
+let focusReturnLabel: string | null = null;
+
+/** The window that asked for Quick View or Print gets the focus back when it closes; null is the main window. */
+export function setAuxiliaryFocusReturnWindow(label: string | null) {
+  focusReturnLabel = label;
+}
+
 async function focusMainWindowIfAuxiliaryFocused(window: Window): Promise<void> {
   try {
     if (await window.isFocused()) {
-      await getCurrentWebviewWindow().setFocus();
+      const returnWindow = focusReturnLabel
+        ? (await getAllWindows()).find(candidate => candidate.label === focusReturnLabel)
+        : null;
+      await (returnWindow ?? getCurrentWebviewWindow()).setFocus();
     }
   }
   catch {

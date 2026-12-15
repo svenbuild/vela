@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { ref } from 'vue';
-import { useLifetimeStatsStore } from '@/stores/storage/lifetime-stats';
+import { markLifetimeWrappedShown } from '@/stores/storage/lifetime-stats-hooks';
 
 const wrappedYear = ref<number | null>(null);
 const isWrappedOpen = ref(false);
@@ -11,7 +11,7 @@ export function useWrapped() {
   function openWrapped(year: number) {
     wrappedYear.value = year;
     isWrappedOpen.value = true;
-    useLifetimeStatsStore().markWrappedShown(year);
+    markLifetimeWrappedShown(year);
   }
 
   return {

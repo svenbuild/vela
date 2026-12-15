@@ -79,7 +79,10 @@ describe('globalShortcuts store', () => {
   });
 
   it('registers OS global shortcuts when the webview label is main', async () => {
-    getCurrentWebviewWindowMock.mockReturnValue({ label: 'main' });
+    getCurrentWebviewWindowMock.mockReturnValue({
+      label: 'main',
+      listen: vi.fn().mockResolvedValue(() => {}),
+    });
     registerMock.mockResolvedValue(undefined);
 
     const globalShortcutsStore = useGlobalShortcutsStore();
@@ -90,7 +93,10 @@ describe('globalShortcuts store', () => {
   });
 
   it('allows app global shortcuts to be unassigned', async () => {
-    getCurrentWebviewWindowMock.mockReturnValue({ label: 'main' });
+    getCurrentWebviewWindowMock.mockReturnValue({
+      label: 'main',
+      listen: vi.fn().mockResolvedValue(() => {}),
+    });
     registerMock.mockResolvedValue(undefined);
 
     const globalShortcutsStore = useGlobalShortcutsStore();
@@ -108,7 +114,10 @@ describe('globalShortcuts store', () => {
   });
 
   it('initializes the native plugin only when an unassigned shortcut is configured', async () => {
-    getCurrentWebviewWindowMock.mockReturnValue({ label: 'main' });
+    getCurrentWebviewWindowMock.mockReturnValue({
+      label: 'main',
+      listen: vi.fn().mockResolvedValue(() => {}),
+    });
     userSettingsStoreMock.userSettings.globalShortcuts = { launchApp: '' };
     const shortcuts = useGlobalShortcutsStore();
 

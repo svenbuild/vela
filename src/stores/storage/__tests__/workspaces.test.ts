@@ -577,6 +577,21 @@ describe('workspaces storage tabs and panes', () => {
     });
   });
 
+  it('starts a further window with one tab and never touches the saved tabs', async () => {
+    invokeMock.mockResolvedValue(null);
+    const workspacesStore = useWorkspacesStore();
+
+    await workspacesStore.init(undefined, {
+      loadInitialTab: false,
+      persist: false,
+    });
+    await workspacesStore.saveWorkspaces();
+
+    expect(workspacesStore.tabs).toHaveLength(1);
+    expect(lazyStoreGetMock).not.toHaveBeenCalled();
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+  });
+
   it('uses an extended read timeout for likely-slow paths such as WSL mounts', async () => {
     invokeMock.mockImplementation((command: string) => {
       if (command === 'read_dir_with_timeout') {

@@ -61,6 +61,7 @@ import {
 import { parseNetworkLocation } from '@/types/network-location';
 import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 import { LAN_SHARE_DEFAULT_HOST_NAME } from '@/utils/lan-share';
+import { createOwnWriteTracker, stableStringify } from './utils/shared-store-sync';
 
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
 export const USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT = 'user-settings:info-panel-show-changed';
@@ -229,6 +230,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     networkLocations: [],
     tooltipDelayMs: DEFAULT_TOOLTIP_DELAY_MS,
     launchAtStartup: false,
+    allowMultipleWindows: false,
     launchAtStartupHidden: false,
     startupPage: 'home',
     lastRoute: {
@@ -433,11 +435,52 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     current[keys[keys.length - 1]] = value;
   }
 
+  function getNestedValue(path: string): unknown {
+    return path.split('.').reduce<unknown>(
+      (current, key) => (current as Record<string, unknown> | undefined)?.[key],
+      userSettings.value,
+    );
+  }
+
+  const ownWrites = createOwnWriteTracker();
+
+  // All windows share one settings store in Rust: a setting changed in one window shows in the
+  // others, also in further windows still open after the switch was turned off. A window's own
+  // writes come back too and are skipped.
+  async function listenForSettingsChangesOfOtherWindows(storage: Pick<LazyStore, 'onChange'>) {
+    try {
+      await storage.onChange((key, value) => {
+        if (ownWrites.isOwnEcho(key)) {
+          return;
+        }
+
+        if (value === undefined || key === USER_SETTINGS_SCHEMA_VERSION_KEY) {
+          return;
+        }
+
+        if (stableStringify(getNestedValue(normalizeStorageKeyToMemory(key))) !== stableStringify(value)) {
+          applyUserSettingsEntries([[key, value]]);
+
+          if (key === 'language') {
+            void initLanguage();
+          }
+          else if (key === 'UIZoomLevel') {
+            void initZoom();
+          }
+        }
+      });
+    }
+    catch (error) {
+      console.error('Failed to listen for settings changes:', error);
+    }
+  }
+
   async function initUserSettings() {
     try {
       if (!userSettingsStorage.value) {
         userSettingsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath);
         await userSettingsStorage.value.save();
+        await listenForSettingsChangesOfOtherWindows(userSettingsStorage.value);
       }
 
       if (!userSettingsDefault.value) {
@@ -455,9 +498,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   async function setUserSettingsStorage(key: string, value: unknown) {
     try {
-      if (userSettingsStorage.value) {
-        await userSettingsStorage.value.set(key, value);
-        await userSettingsStorage.value.save();
+      const storage = userSettingsStorage.value;
+
+      if (storage) {
+        await ownWrites.write(key, () => storage.set(key, value));
+        await storage.save();
       }
     }
     catch (error: unknown) {
@@ -627,15 +672,17 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       }
     }
 
-    if (!userSettingsStorage.value) {
+    const storage = userSettingsStorage.value;
+
+    if (!storage) {
       return;
     }
 
     for (const entry of entries) {
-      await userSettingsStorage.value.set(entry.key, entry.value);
+      await ownWrites.write(entry.key, () => storage.set(entry.key, entry.value));
     }
 
-    await userSettingsStorage.value.save();
+    await storage.save();
   }
 
   let folderSettingsWriteQueue: Promise<void> = Promise.resolve();

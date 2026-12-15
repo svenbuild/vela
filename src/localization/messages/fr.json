@@ -585,7 +585,10 @@
         "argumentsInvalid": "Les arguments ont un guillemet non fermé."
       },
       "rememberLastSearch": "Mémoriser la dernière recherche",
-      "rememberLastSearchDescription": "Le texte est partagé entre les onglets et les volets jusqu’à la fermeture de Vela. Il est sélectionné à l’ouverture de la barre de recherche. Tapez pour le remplacer."
+      "rememberLastSearchDescription": "Le texte est partagé entre les onglets et les volets jusqu’à la fermeture de Vela. Il est sélectionné à l’ouverture de la barre de recherche. Tapez pour le remplacer.",
+      "allowMultipleWindows": "Open a new window on every start",
+      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
       "appDirectories": "Répertoires de l'application",

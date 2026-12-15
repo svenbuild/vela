@@ -12,9 +12,64 @@ import {
 } from '@tauri-apps/plugin-global-shortcut';
 import { WebviewWindow, getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { invoke } from '@tauri-apps/api/core';
+import { emitTo } from '@tauri-apps/api/event';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { GlobalShortcutId, UserGlobalShortcuts, ShortcutKeys } from '@/types/user-settings';
 import { formatShortcutKeys } from '@/stores/runtime/shortcuts';
+import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
+
+/** Global shortcuts are registered by the main window; a further window sends its edits there. */
+const GLOBAL_SHORTCUT_EDIT_EVENT = 'global-shortcuts:edit';
+
+const GLOBAL_SHORTCUT_RESULT_EVENT = 'global-shortcuts:edit-result';
+const GLOBAL_SHORTCUT_RESULT_TIMEOUT_MS = 5000;
+
+type GlobalShortcutEdit = {
+  action: 'set' | 'reset' | 'unset';
+  globalShortcutId: GlobalShortcutId;
+  keys?: ShortcutKeys;
+  requestId?: number;
+  requester?: string;
+};
+
+let nextEditRequest = 0;
+
+/** Waits for the main window's answer, so a shortcut the system refused shows its error here too. */
+async function forwardToMainWindow(edit: GlobalShortcutEdit): Promise<boolean> {
+  const currentWindow = getCurrentWebviewWindow();
+  const requestId = ++nextEditRequest;
+
+  let answer: (success: boolean) => void = () => {};
+
+  const answered = new Promise<boolean>((resolve) => {
+    answer = resolve;
+    setTimeout(() => resolve(false), GLOBAL_SHORTCUT_RESULT_TIMEOUT_MS);
+  });
+  // Listening before the request is sent, so the answer cannot come first
+  const unlisten = await currentWindow.listen<{
+    requestId: number;
+    success: boolean;
+  }>(GLOBAL_SHORTCUT_RESULT_EVENT, ({ payload }) => {
+    if (payload.requestId === requestId) {
+      answer(payload.success);
+    }
+  });
+
+  try {
+    await emitTo({
+      kind: 'WebviewWindow',
+      label: 'main',
+    }, GLOBAL_SHORTCUT_EDIT_EVENT, {
+      ...edit,
+      requestId,
+      requester: currentWindow.label,
+    });
+    return await answered;
+  }
+  finally {
+    unlisten();
+  }
+}
 
 export type { GlobalShortcutId, UserGlobalShortcuts };
 
@@ -226,6 +281,14 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   }
 
   async function setShortcut(globalShortcutId: GlobalShortcutId, keys: ShortcutKeys): Promise<boolean> {
+    if (isSecondaryWebviewWindow()) {
+      return forwardToMainWindow({
+        action: 'set',
+        globalShortcutId,
+        keys,
+      });
+    }
+
     const oldEffective = getShortcutString(globalShortcutId);
     const newTauriShortcut = shortcutKeysToTauriFormat(keys);
     const handler = getHandler(globalShortcutId);
@@ -295,6 +358,14 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   }
 
   async function resetShortcut(globalShortcutId: GlobalShortcutId): Promise<void> {
+    if (isSecondaryWebviewWindow()) {
+      await forwardToMainWindow({
+        action: 'reset',
+        globalShortcutId,
+      });
+      return;
+    }
+
     await unregisterShortcut(globalShortcutId);
     const newShortcuts = { ...userGlobalShortcuts.value };
     delete newShortcuts[globalShortcutId];
@@ -304,6 +375,14 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
   }
 
   async function unsetShortcut(globalShortcutId: GlobalShortcutId): Promise<void> {
+    if (isSecondaryWebviewWindow()) {
+      await forwardToMainWindow({
+        action: 'unset',
+        globalShortcutId,
+      });
+      return;
+    }
+
     await unregisterShortcut(globalShortcutId);
     const newShortcuts = {
       ...userGlobalShortcuts.value,
@@ -338,6 +417,31 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     isInitialized.value = true;
     await registerAllShortcuts();
     await syncTrayShortcutHint();
+    await getCurrentWebviewWindow().listen<GlobalShortcutEdit>(GLOBAL_SHORTCUT_EDIT_EVENT, ({ payload }) => {
+      void (async () => {
+        let success = true;
+
+        if (payload.action === 'set' && payload.keys) {
+          success = await setShortcut(payload.globalShortcutId, payload.keys);
+        }
+        else if (payload.action === 'reset') {
+          await resetShortcut(payload.globalShortcutId);
+        }
+        else {
+          await unsetShortcut(payload.globalShortcutId);
+        }
+
+        if (payload.requester) {
+          await emitTo({
+            kind: 'WebviewWindow',
+            label: payload.requester,
+          }, GLOBAL_SHORTCUT_RESULT_EVENT, {
+            requestId: payload.requestId,
+            success,
+          });
+        }
+      })();
+    });
   }
 
   async function cleanup(): Promise<void> {
