@@ -93,6 +93,13 @@ function getDisplayValue(option: ComboboxOption | null | undefined): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** An option may bring its own `style`, for example a font list that shows each font in itself. */
+function getOptionStyle(option: ComboboxOption | null | undefined): Record<string, string> | undefined {
+  const style = option?.style;
+
+  return style && typeof style === 'object' ? style as Record<string, string> : undefined;
+}
+
 function getOptionKey(option: ComboboxOption): string {
   const value = option[props.by];
 
@@ -197,7 +204,7 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
           :style="{ width: triggerWidth }"
           @keydown.capture="onKeydown"
         >
-          {{ getDisplayValue(modelValue) }}
+          <span :style="getOptionStyle(modelValue)">{{ getDisplayValue(modelValue) }}</span>
           <ChevronsUpDownIcon class="combobox__chevron" />
         </Button>
       </ComboboxTrigger>
@@ -236,6 +243,7 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
             v-for="option in group.options"
             :key="getOptionKey(option)"
             :value="option"
+            :style="getOptionStyle(option)"
             @mousedown="onItemMousedown"
             @select="onItemSelect($event, option)"
           >

@@ -7,6 +7,7 @@ the heading format `## [version] - date`.
 
 ## [1.1.2] - 2026-12-15
 
+- Settings > Appearance > Text: each font in the font lists is shown in itself.
 - Settings > General > Startup behavior > "Open a new window on every start"
   (off by default). Starting Vela again (Start menu, Win+E, a folder from
   another app, middle click on the taskbar icon) then opens a further window.

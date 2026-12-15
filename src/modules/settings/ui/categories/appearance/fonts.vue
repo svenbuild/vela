@@ -21,7 +21,13 @@ import ResetButton from './reset-button.vue';
 type FontOption = {
   name: string;
   value: string;
+  /** Each font is shown in itself, so the list is a preview */
+  style: { fontFamily: string };
 };
+
+function fontStyle(family: string) {
+  return { fontFamily: `"${family}", var(--vela-font-ui, sans-serif)` };
+}
 
 const BUNDLED_FONTS: Record<keyof AppearanceFonts, string> = {
   display: 'Doto',
@@ -59,10 +65,12 @@ function fontOptions(role: keyof AppearanceFonts): FontOption[] {
     {
       name: t('settings.appearance.bundledFont', { font: BUNDLED_FONTS[role] }),
       value: '',
+      style: fontStyle(BUNDLED_FONTS[role]),
     },
     ...names.map(name => ({
       name,
       value: name,
+      style: fontStyle(name),
     })),
   ];
 }
