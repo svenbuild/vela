@@ -350,6 +350,7 @@ export function useFileBrowserSelection(
     replaceSelection,
     clearSelection,
     onOpen,
+    onRename: startRename,
     onOpenProperties,
     onMiddleClickOpenInNewTab: (entry) => {
       void openEntriesInNewTabs([entry]);

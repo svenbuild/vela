@@ -14,6 +14,7 @@ import { useI18n } from 'vue-i18n';
 import type { DirEntry } from '@/types/dir-entry';
 import { describeFileNameProblem } from '@/utils/is-valid-file-name';
 import { splitExtension } from '@/utils/item-names';
+import { ENTRY_NAME_SELECTOR } from './utils/entry-name-selector';
 
 const props = defineProps<{
   entry: DirEntry | null;
@@ -27,8 +28,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-// The name element of every view; the editor sits on top of it, so the views need no edit mode.
-const NAME_SELECTOR = '.file-browser-list-view__entry-text, .file-browser-grid-card__name';
 const MIN_WIDTH_PX = 140;
 const FIND_ENTRY_FRAMES = 120;
 
@@ -76,7 +75,8 @@ function updatePosition(): boolean {
     return false;
   }
 
-  const nameRect = (entryElement.querySelector<HTMLElement>(NAME_SELECTOR) ?? entryElement).getBoundingClientRect();
+  // The editor sits on top of the name, so the views need no edit mode.
+  const nameRect = (entryElement.querySelector<HTMLElement>(ENTRY_NAME_SELECTOR) ?? entryElement).getBoundingClientRect();
   const entryRect = entryElement.getBoundingClientRect();
   position.value = {
     left: nameRect.left - 6,
