@@ -5,6 +5,9 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Click the name of the selected file or folder once to rename it, like in the
+  Explorer. A double click still opens it.
+
 ## [1.1.3] - 2026-12-15
 
 - Settings > Appearance > Text: each font in the font lists is shown in itself.

@@ -3,10 +3,14 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { ref, type Ref } from 'vue';
+import { tryOnScopeDispose, useEventListener } from '@vueuse/core';
 import type { DirEntry } from '@/types/dir-entry';
 import { UI_CONSTANTS } from '@/constants';
 import normalizePath from '@/utils/normalize-path';
 import { clearDocumentTextSelection } from '@/utils/document-selection';
+import { ENTRY_NAME_SELECTOR } from '../utils/entry-name-selector';
+
+const RENAME_CANCEL_EVENTS = ['mousedown', 'keydown', 'wheel', 'focus', 'blur'] as const;
 
 export type PendingDoubleClick = {
   path: string;
@@ -16,6 +20,7 @@ export type PendingDoubleClick = {
 export type FileBrowserMouseDownState = {
   item: DirEntry | null;
   wasSelected: boolean;
+  canRename: boolean;
   pendingDoubleClick: PendingDoubleClick | null;
   ctrlKey: boolean;
   shiftKey: boolean;
@@ -49,6 +54,7 @@ export function useFileBrowserClickSelection(options: {
   replaceSelection: (entry: DirEntry) => void;
   clearSelection: () => void;
   onOpen: (entry: DirEntry) => void;
+  onRename: (entry: DirEntry) => void;
   onOpenProperties: (entries: DirEntry[]) => void;
   onMiddleClickOpenInNewTab: (entry: DirEntry) => void;
   isWindows: boolean;
@@ -59,16 +65,52 @@ export function useFileBrowserClickSelection(options: {
   const mouseDownState = ref<FileBrowserMouseDownState>({
     item: null,
     wasSelected: false,
+    canRename: false,
     pendingDoubleClick: null,
     ctrlKey: false,
     shiftKey: false,
   });
+
+  let renameTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastWindowFocusTime = Number.NEGATIVE_INFINITY;
+  let lastOpenTime = Number.NEGATIVE_INFINITY;
+
+  // The click that brings Vela to the front must not start a rename.
+  useEventListener(window, 'focus', () => {
+    lastWindowFocusTime = getCurrentTime();
+  });
+  tryOnScopeDispose(cancelPendingRename);
+
+  function cancelPendingRename() {
+    clearTimeout(renameTimer);
+    RENAME_CANCEL_EVENTS.forEach(name => window.removeEventListener(name, cancelPendingRename, true));
+  }
+
+  /** Waits for a possible double click; any other input meanwhile cancels the rename. */
+  function scheduleRename(entry: DirEntry) {
+    cancelPendingRename();
+    RENAME_CANCEL_EVENTS.forEach(name => window.addEventListener(name, cancelPendingRename, true));
+    renameTimer = setTimeout(() => {
+      cancelPendingRename();
+
+      if (options.selectedEntries.value.length === 1 && options.isEntrySelected(entry)) {
+        options.onRename(entry);
+      }
+    }, UI_CONSTANTS.NAME_CLICK_RENAME_DELAY);
+  }
+
+  function isNameClick(event: MouseEvent): boolean {
+    return event.button === 0
+      && event.target instanceof Element
+      && event.target.closest(ENTRY_NAME_SELECTOR) !== null;
+  }
 
   function clearPendingDoubleClick() {
     mouseDownState.value.pendingDoubleClick = null;
   }
 
   function resetMouseState() {
+    cancelPendingRename();
     clearPendingDoubleClick();
   }
 
@@ -88,6 +130,10 @@ export function useFileBrowserClickSelection(options: {
 
     mouseDownState.value.item = entry;
     mouseDownState.value.wasSelected = wasSelected;
+    mouseDownState.value.canRename = wasSelected
+      && options.selectedEntries.value.length === 1
+      && isNameClick(event)
+      && !event.altKey;
     mouseDownState.value.ctrlKey = ctrlKey;
     mouseDownState.value.shiftKey = shiftKey;
 
@@ -108,12 +154,16 @@ export function useFileBrowserClickSelection(options: {
       return;
     }
 
-    const { wasSelected, pendingDoubleClick, ctrlKey, shiftKey } = mouseDownState.value;
+    const { wasSelected, canRename, pendingDoubleClick, ctrlKey, shiftKey } = mouseDownState.value;
+    // A later release on this entry without a press on it, like the end of a box selection, is no click.
+    mouseDownState.value.item = null;
+
     const currentTime = getCurrentTime();
     const entryIsDoubleClick = isDoubleClick(pendingDoubleClick, entry.path, currentTime);
 
     if (entryIsDoubleClick && !ctrlKey && !shiftKey) {
       clearPendingDoubleClick();
+      lastOpenTime = currentTime;
 
       if (event.altKey && options.isWindows) {
         const entriesForProperties = options.selectedEntries.value.length > 0
@@ -143,6 +193,21 @@ export function useFileBrowserClickSelection(options: {
       }
       else {
         options.addToSelection(entry);
+      }
+
+      return;
+    }
+
+    if (canRename && isNameClick(event)) {
+      // The last click counts too: a double click too slow to open must not rename instead.
+      const lastInterruption = Math.max(
+        lastWindowFocusTime,
+        lastOpenTime,
+        pendingDoubleClick?.time ?? Number.NEGATIVE_INFINITY,
+      );
+
+      if (currentTime - lastInterruption > UI_CONSTANTS.NAME_CLICK_RENAME_DELAY) {
+        scheduleRename(entry);
       }
 
       return;

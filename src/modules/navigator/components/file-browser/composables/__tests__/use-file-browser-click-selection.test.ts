@@ -8,7 +8,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { ref } from 'vue';
-import { describe, expect, it, vi } from 'vitest';
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { UI_CONSTANTS } from '@/constants';
 import {
@@ -67,6 +69,7 @@ function createClickSelectionHarness(options: {
     selectedEntries.value = entries;
   });
   const onOpen = vi.fn();
+  const onRename = vi.fn();
   const onOpenProperties = vi.fn();
   const onMiddleClickOpenInNewTab = vi.fn();
 
@@ -124,6 +127,7 @@ function createClickSelectionHarness(options: {
     replaceSelection,
     clearSelection,
     onOpen,
+    onRename,
     onOpenProperties,
     onMiddleClickOpenInNewTab,
     isWindows: false,
@@ -139,6 +143,7 @@ function createClickSelectionHarness(options: {
     ...clickSelection,
     selectedEntries,
     onOpen,
+    onRename,
     onOpenProperties,
     clickEntry,
   };
@@ -395,5 +400,151 @@ describe('useFileBrowserClickSelection', () => {
       'e.txt',
       'f.txt',
     ]);
+  });
+});
+
+describe('rename by a click on the name', () => {
+  const nameElement = document.createElement('span');
+  nameElement.className = 'file-browser-list-view__entry-text';
+  const iconElement = document.createElement('span');
+  const entry = createEntry();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function createHarness() {
+    const harness = createClickSelectionHarness();
+
+    function click(target: Element, overrides: Partial<MouseEvent> = {}) {
+      // Like in the browser, the capture listeners on window see the press before the entry does
+      window.dispatchEvent(new MouseEvent('mousedown'));
+      const event = createMouseEvent({
+        target,
+        ...overrides,
+      });
+      harness.handleEntryMouseDown(entry, event);
+      harness.handleEntryMouseUp(entry, event);
+    }
+
+    return {
+      ...harness,
+      click,
+    };
+  }
+
+  function createSelectedHarness() {
+    const harness = createHarness();
+    harness.click(nameElement);
+    vi.advanceTimersByTime(1000);
+    return harness;
+  }
+
+  it('renames only with the click after the one that selects', () => {
+    const harness = createSelectedHarness();
+    expect(harness.onRename).not.toHaveBeenCalled();
+
+    harness.click(nameElement);
+    expect(harness.onRename).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(UI_CONSTANTS.NAME_CLICK_RENAME_DELAY);
+
+    expect(harness.onRename).toHaveBeenCalledExactlyOnceWith(entry);
+    expect(harness.selectedEntries.value).toEqual([entry]);
+  });
+
+  it('opens on a double click, also when a third click follows', () => {
+    const harness = createSelectedHarness();
+
+    harness.click(nameElement);
+    vi.advanceTimersByTime(100);
+    harness.click(nameElement);
+    vi.advanceTimersByTime(100);
+    harness.click(nameElement);
+    vi.advanceTimersByTime(1000);
+
+    expect(harness.onOpen).toHaveBeenCalledTimes(1);
+    expect(harness.onRename).not.toHaveBeenCalled();
+  });
+
+  it('does not rename with a double click that is too slow to open', () => {
+    const harness = createSelectedHarness();
+
+    harness.click(nameElement);
+    vi.advanceTimersByTime(UI_CONSTANTS.DOUBLE_CLICK_DELAY + 50);
+    harness.click(nameElement);
+    vi.advanceTimersByTime(1000);
+
+    expect(harness.onRename).not.toHaveBeenCalled();
+  });
+
+  it('ignores a release on the name without a press on it', () => {
+    const harness = createSelectedHarness();
+    harness.click(nameElement);
+    window.dispatchEvent(new MouseEvent('mousedown'));
+    vi.advanceTimersByTime(1000);
+
+    harness.handleEntryMouseUp(entry, createMouseEvent({ target: nameElement }));
+    vi.advanceTimersByTime(1000);
+
+    expect(harness.onRename).not.toHaveBeenCalled();
+    expect(harness.selectedEntries.value).toEqual([entry]);
+  });
+
+  it('keeps clearing the selection with a click beside the name', () => {
+    const harness = createSelectedHarness();
+
+    harness.click(iconElement);
+    vi.advanceTimersByTime(1000);
+
+    expect(harness.onRename).not.toHaveBeenCalled();
+    expect(harness.selectedEntries.value).toEqual([]);
+  });
+
+  it.each(['keydown', 'wheel', 'focus', 'blur'])('cancels the rename on %s', (eventName) => {
+    const harness = createSelectedHarness();
+
+    harness.click(nameElement);
+    window.dispatchEvent(new Event(eventName));
+    vi.advanceTimersByTime(1000);
+
+    expect(harness.onRename).not.toHaveBeenCalled();
+  });
+
+  it('cancels the rename when the folder changes', () => {
+    const harness = createSelectedHarness();
+
+    harness.click(nameElement);
+    harness.resetMouseState();
+    vi.advanceTimersByTime(1000);
+
+    expect(harness.onRename).not.toHaveBeenCalled();
+  });
+
+  it('does not rename with the click that activates the window', () => {
+    const harness = createSelectedHarness();
+
+    window.dispatchEvent(new Event('focus'));
+    harness.click(nameElement);
+    vi.advanceTimersByTime(1000);
+
+    expect(harness.onRename).not.toHaveBeenCalled();
+    expect(harness.selectedEntries.value).toEqual([entry]);
+  });
+
+  it('does not rename with Ctrl or with several items selected', () => {
+    const withCtrl = createSelectedHarness();
+    withCtrl.click(nameElement, { ctrlKey: true });
+
+    const withSeveral = createSelectedHarness();
+    withSeveral.selectedEntries.value = [entry, createEntry({ path: 'C:/Dir/b.txt' })];
+    withSeveral.click(nameElement);
+    vi.advanceTimersByTime(1000);
+
+    expect(withCtrl.onRename).not.toHaveBeenCalled();
+    expect(withSeveral.onRename).not.toHaveBeenCalled();
   });
 });
