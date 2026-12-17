@@ -804,7 +804,8 @@
       "defaultFolderViewDescription": "Velja za vsako mapo brez lastnega pogleda.",
       "resetAllFolders": "Ponastavi vse mape na privzeto",
       "resetAllFoldersDescription": "Vse mape pozabijo svoj pogled, razvrščanje in združevanje ter znova uporabijo privzeti pogled.",
-      "foldersWithOwnView": "Mape z lastnim pogledom: {count}"
+      "foldersWithOwnView": "Mape z lastnim pogledom: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

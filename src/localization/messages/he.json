@@ -804,7 +804,8 @@
       "defaultFolderViewDescription": "משמשת לכל תיקייה ללא תצוגה משלה.",
       "resetAllFolders": "אפס את כל התיקיות לברירת המחדל",
       "resetAllFoldersDescription": "כל התיקיות ישכחו את התצוגה, המיון והקיבוץ שלהן וישתמשו שוב בתצוגת ברירת המחדל.",
-      "foldersWithOwnView": "תיקיות עם תצוגה משלהן: {count}"
+      "foldersWithOwnView": "תיקיות עם תצוגה משלהן: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

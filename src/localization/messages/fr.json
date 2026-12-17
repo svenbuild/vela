@@ -771,7 +771,8 @@
       "defaultFolderViewDescription": "Utilisé par chaque dossier sans affichage propre.",
       "resetAllFolders": "Réinitialiser tous les dossiers",
       "resetAllFoldersDescription": "Tous les dossiers oublient leur propre affichage, tri et regroupement et reprennent l'affichage par défaut.",
-      "foldersWithOwnView": "Dossiers avec un affichage propre : {count}"
+      "foldersWithOwnView": "Dossiers avec un affichage propre : {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

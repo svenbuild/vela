@@ -67,12 +67,14 @@ describe('useSystemIcon', () => {
       isDir: false,
       extension: 'exe',
       size: 32,
+      onlyCustom: false,
     });
     expect(invokeMock).toHaveBeenNthCalledWith(2, 'get_system_icon', {
       path: 'C:/icons/b.exe',
       isDir: false,
       extension: 'exe',
       size: 32,
+      onlyCustom: false,
     });
 
     firstScope.stop();

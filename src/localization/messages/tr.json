@@ -771,7 +771,8 @@
       "defaultFolderViewDescription": "Kendi görünümü olmayan her klasörde kullanılır.",
       "resetAllFolders": "Tüm klasörleri varsayılana sıfırla",
       "resetAllFoldersDescription": "Tüm klasörler kendi görünümünü, sıralamasını ve gruplamasını unutur ve yeniden varsayılan görünümü kullanır.",
-      "foldersWithOwnView": "Kendi görünümü olan klasörler: {count}"
+      "foldersWithOwnView": "Kendi görünümü olan klasörler: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

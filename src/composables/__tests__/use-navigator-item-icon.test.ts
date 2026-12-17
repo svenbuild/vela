@@ -89,6 +89,49 @@ describe('useNavigatorItemIcon', () => {
     fileScope.stop();
   });
 
+  it.each([
+    ['UltraCom.vtproj', 'vtproj', 'system-icon'],
+    ['Vela.exe', 'exe', 'system-icon'],
+    ['Vela.lnk', 'lnk', 'system-icon'],
+    ['main.c', 'c', null],
+    ['report.docx', 'docx', null],
+    ['Makefile', null, null],
+  ])('asks Windows for the icon of %s in the mixed theme only when Vela has none or the file brings one', async (name, ext, expected) => {
+    userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.mixed;
+    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
+    const scope = effectScope();
+    const result = scope.run(() => useNavigatorItemIcon({
+      path: ref(`C:/Projects/${name}`),
+      isDir: ref(false),
+      extension: ref(ext),
+      size: ref(32),
+    }));
+
+    expect(result?.iconSrc.value).toBe(expected);
+    scope.stop();
+  });
+
+  it('shows the Vela icon while Windows looks for a custom one, and always in the Vela theme', async () => {
+    userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.mixed;
+    systemIconState.isPending = true;
+    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
+    const scope = effectScope();
+    const params = {
+      path: ref('C:/Projects/a.vtproj'),
+      isDir: ref(false),
+      extension: ref('vtproj'),
+      size: ref(32),
+    };
+    const pending = scope.run(() => useNavigatorItemIcon(params));
+    expect(pending?.fallbackIconComponent.value).not.toBe(NavigatorItemIconPlaceholder);
+
+    systemIconState.isPending = false;
+    userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.default;
+    const inVelaTheme = scope.run(() => useNavigatorItemIcon(params));
+    expect(inVelaTheme?.iconSrc.value).toBeNull();
+    scope.stop();
+  });
+
   it('uses the default fallback when icon theme resolution is disabled', async () => {
     userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.system;
 

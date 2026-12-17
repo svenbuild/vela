@@ -14,6 +14,7 @@ pub use associated_programs::get_associated_programs_impl;
 pub use associated_programs::invoke_handler_for_files;
 pub use explorer_command::get_modern_context_menu_impl;
 pub use explorer_command::invoke_modern_context_menu_item_impl;
+pub use icon_utils::icon_location_to_data_uri;
 pub use open_path::open_paths_default_impl;
 pub use shell_helper::{
     invoke_in_helper, menu_in_helper, run_shell_helper, ShellHelperRequest, SHELL_HELPER_FLAG,

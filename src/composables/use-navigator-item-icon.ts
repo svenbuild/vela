@@ -8,6 +8,7 @@ import { HardDriveIcon } from '@lucide/vue';
 import NavigatorItemIconPlaceholder from '@/components/icons/navigator-item-icon-placeholder.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useSystemIcon } from './use-system-icon';
+import { hasOwnIconExtension } from './system-icon-cache';
 import { getDefaultFileIconComponent } from '@/modules/navigator/components/file-browser/utils';
 import {
   BUILTIN_NAVIGATOR_ICON_THEME_IDS,
@@ -15,6 +16,7 @@ import {
 } from '@/types/icon-theme';
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
 import { getPathLeafName } from '@/utils/normalize-path';
+import { getFileTypeId } from '@/utils/file-type-group';
 import type { DriveEntryMetadata } from '@/types/drive-info';
 import { getDriveIconComponent } from '@/utils/drive-icon';
 
@@ -56,13 +58,26 @@ export function useNavigatorItemIcon(params: NavigatorItemIconParams) {
     );
   });
   const useSystemIcons = computed(() => selectedIconTheme.value === BUILTIN_NAVIGATOR_ICON_THEME_IDS.system);
+  // Mixed: where Vela has no icon for the type, or the file brings its own, the icon of the app says more.
+  const usesCustomIcon = computed(() => {
+    if (selectedIconTheme.value !== BUILTIN_NAVIGATOR_ICON_THEME_IDS.mixed || isDir.value || driveMetadata.value) {
+      return false;
+    }
+
+    return hasOwnIconExtension(extension.value) || (Boolean(extension.value) && getFileTypeId({
+      isDirectory: false,
+      extension: extension.value,
+      name: getPathLeafName(path.value),
+    }) === 'other');
+  });
 
   const { systemIconSrc, isSystemIconPending } = useSystemIcon({
     path,
     isDir,
     extension,
     size,
-    enabled: useSystemIcons,
+    enabled: computed(() => useSystemIcons.value || usesCustomIcon.value),
+    onlyCustom: usesCustomIcon,
   });
 
   const iconSrc = computed(() => {
@@ -70,7 +85,7 @@ export function useNavigatorItemIcon(params: NavigatorItemIconParams) {
       return null;
     }
 
-    return useSystemIcons.value ? systemIconSrc.value : null;
+    return useSystemIcons.value || usesCustomIcon.value ? systemIconSrc.value : null;
   });
 
   const isIconPending = computed(() => {

@@ -32,7 +32,7 @@ pub async fn set_default_app_for_mime(desktop_id: String, mime_type: String) -> 
 
 pub use types::{GetAssociatedProgramsResult, GetShellContextMenuResult, OpenWithResult};
 #[cfg(target_os = "windows")]
-pub use windows::{run_shell_helper, SHELL_HELPER_FLAG};
+pub use windows::{icon_location_to_data_uri, run_shell_helper, SHELL_HELPER_FLAG};
 
 use std::path::Path;
 use std::process::Command;

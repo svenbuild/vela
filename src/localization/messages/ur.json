@@ -804,7 +804,8 @@
       "defaultFolderViewDescription": "ہر اس فولڈر کے لیے جس کا اپنا منظر نہیں ہے۔",
       "resetAllFolders": "تمام فولڈرز کو طے شدہ پر ری سیٹ کریں",
       "resetAllFoldersDescription": "تمام فولڈرز اپنا منظر، ترتیب اور گروپ بندی بھول جائیں گے اور دوبارہ طے شدہ منظر استعمال کریں گے۔",
-      "foldersWithOwnView": "اپنے منظر والے فولڈرز: {count}"
+      "foldersWithOwnView": "اپنے منظر والے فولڈرز: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

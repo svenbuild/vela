@@ -771,7 +771,8 @@
       "defaultFolderViewDescription": "Dùng cho mọi thư mục chưa có chế độ xem riêng.",
       "resetAllFolders": "Đặt lại tất cả thư mục về mặc định",
       "resetAllFoldersDescription": "Mọi thư mục sẽ quên chế độ xem, cách sắp xếp và nhóm riêng và dùng lại chế độ xem mặc định.",
-      "foldersWithOwnView": "Thư mục có chế độ xem riêng: {count}"
+      "foldersWithOwnView": "Thư mục có chế độ xem riêng: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

@@ -804,7 +804,8 @@
       "defaultFolderViewDescription": "Используется для всех папок без собственного вида.",
       "resetAllFolders": "Сбросить все папки к виду по умолчанию",
       "resetAllFoldersDescription": "Все папки забудут свой вид, сортировку и группировку и снова будут использовать вид по умолчанию.",
-      "foldersWithOwnView": "Папок с собственным видом: {count}"
+      "foldersWithOwnView": "Папок с собственным видом: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

@@ -8,6 +8,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BaseCombobox } from '@/components/base';
 import { SettingsItem } from '@/modules/settings';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { ImageIcon } from '@lucide/vue';
 import {
@@ -17,6 +18,7 @@ import {
 } from '@/types/icon-theme';
 
 const userSettingsStore = useUserSettingsStore();
+const platformStore = usePlatformStore();
 const { t } = useI18n();
 
 const themeOptions = computed<NavigatorIconThemeOption[]>(() => [
@@ -30,14 +32,21 @@ const themeOptions = computed<NavigatorIconThemeOption[]>(() => [
   },
 ]);
 
-function getIconThemeOption(iconThemeId: string): NavigatorIconThemeOption | null {
+const fileThemeOptions = computed<NavigatorIconThemeOption[]>(() => platformStore.isWindows
+  ? [...themeOptions.value, {
+      id: BUILTIN_NAVIGATOR_ICON_THEME_IDS.mixed,
+      label: t('settings.navigator.iconThemeMixed'),
+    }]
+  : themeOptions.value);
+
+function getIconThemeOption(iconThemeId: string, options: NavigatorIconThemeOption[]): NavigatorIconThemeOption {
   const selectedId = normalizeNavigatorIconThemeId(iconThemeId);
-  return themeOptions.value.find(option => option.id === selectedId) ?? null;
+  return options.find(option => option.id === selectedId) ?? options[0];
 }
 
 const selectedFolderIconTheme = computed({
   get: () => {
-    return getIconThemeOption(userSettingsStore.userSettings.navigator.folderIconTheme);
+    return getIconThemeOption(userSettingsStore.userSettings.navigator.folderIconTheme, themeOptions.value);
   },
   set: (option: NavigatorIconThemeOption | null) => {
     if (option) {
@@ -48,7 +57,7 @@ const selectedFolderIconTheme = computed({
 
 const selectedFileIconTheme = computed({
   get: () => {
-    return getIconThemeOption(userSettingsStore.userSettings.navigator.fileIconTheme);
+    return getIconThemeOption(userSettingsStore.userSettings.navigator.fileIconTheme, fileThemeOptions.value);
   },
   set: (option: NavigatorIconThemeOption | null) => {
     if (option) {
@@ -81,7 +90,7 @@ const selectedFileIconTheme = computed({
           <span class="system-icons-settings__label">{{ t('settings.navigator.systemIconsFiles') }}</span>
           <BaseCombobox
             v-model="selectedFileIconTheme"
-            :options="themeOptions"
+            :options="fileThemeOptions"
             by="id"
             display-key="label"
             :search-placeholder="t('search')"
