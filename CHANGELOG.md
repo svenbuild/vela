@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-17
+
 - Settings > Appearance > Icon theme > Files has a third choice on Windows:
   "Mixed (Vela and apps)". Files Vela has no icon for, like the project files of
   an IDE, show the icon their app registered. Programs and shortcuts show their
