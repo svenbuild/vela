@@ -357,6 +357,144 @@ pub(crate) fn get_path_icon_data_url(path: &Path, size: u16) -> Option<String> {
     get_icon_data_url_uncached(path, size).ok()
 }
 
+/// Place of a file's icon in the Windows icon list; files that look the same share it.
+/// With `by_type` only the extension counts and the disk is not read.
+#[cfg(windows)]
+fn shell_icon_index(path: &Path, attributes: u32, by_type: bool) -> Option<i32> {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+    use windows::Win32::UI::Shell::{
+        SHGetFileInfoW, SHFILEINFOW, SHGFI_SYSICONINDEX, SHGFI_USEFILEATTRIBUTES,
+    };
+
+    let flags = if by_type {
+        SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES
+    } else {
+        SHGFI_SYSICONINDEX
+    };
+    let mut info = SHFILEINFOW::default();
+    let found = unsafe {
+        SHGetFileInfoW(
+            &HSTRING::from(path.as_os_str()),
+            FILE_FLAGS_AND_ATTRIBUTES(attributes),
+            Some(&mut info),
+            std::mem::size_of::<SHFILEINFOW>() as u32,
+            flags,
+        )
+    };
+    (found != 0).then_some(info.iIcon)
+}
+
+/// The file whose icon an app or the file itself brings along; `None` when Windows would only
+/// show a general icon, so Vela's own icon says more.
+#[cfg(windows)]
+fn custom_icon_path(path: &str, extension: &Option<String>) -> Option<PathBuf> {
+    use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL};
+    use windows::Win32::System::Com::{CoInitialize, CoUninitialize};
+
+    let extension_name = normalize_extension_for_probe(extension)?;
+    let type_path = PathBuf::from(format!("file.{extension_name}"));
+    if crate::shell_blocklist::has_blocked_shell_extension(&type_path) {
+        return None;
+    }
+
+    let has_unique_icon = has_unique_icon(extension);
+    let icon_path = if has_unique_icon {
+        is_shell_icon_candidate_path(path)
+            .then(|| absolute_existing_path(&normalize_path_for_os(path)))
+            .flatten()?
+    } else {
+        icon_probe_path(extension).ok()?
+    };
+
+    let initialized = unsafe { CoInitialize(None) }.is_ok();
+    let by_type = |name: &Path, attributes: u32| shell_icon_index(name, attributes, true);
+    let normal = FILE_ATTRIBUTE_NORMAL.0;
+    let unknown_type = by_type(Path::new("file.vela-unknown-type"), normal);
+    let is_custom = if has_unique_icon {
+        let icon = shell_icon_index(&icon_path, 0, false);
+        icon.is_some()
+            && icon != unknown_type
+            && icon != by_type(&type_path, normal)
+            // A shortcut to a folder would bring the Windows folder between Vela's folders.
+            && icon != by_type(Path::new("folder"), FILE_ATTRIBUTE_DIRECTORY.0)
+    } else {
+        let icon = by_type(&type_path, normal);
+        icon.is_some() && icon != unknown_type
+    };
+    if initialized {
+        unsafe { CoUninitialize() };
+    }
+
+    is_custom.then_some(icon_path)
+}
+
+#[cfg(not(windows))]
+fn custom_icon_path(_path: &str, _extension: &Option<String>) -> Option<PathBuf> {
+    None
+}
+
+/// The default value of a key under HKEY_CLASSES_ROOT.
+#[cfg(windows)]
+fn class_default_value(key: &str) -> Option<String> {
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CLASSES_ROOT, RRF_RT_REG_SZ};
+
+    let mut buffer = [0u16; 1024];
+    let mut byte_count = std::mem::size_of_val(&buffer) as u32;
+    unsafe {
+        RegGetValueW(
+            HKEY_CLASSES_ROOT,
+            &HSTRING::from(key),
+            PCWSTR::null(),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buffer.as_mut_ptr().cast()),
+            Some(&mut byte_count),
+        )
+    }
+    .ok()
+    .ok()?;
+    let length = buffer.iter().position(|unit| *unit == 0)?;
+    let value = String::from_utf16_lossy(&buffer[..length]);
+    (!value.trim().is_empty()).then(|| value.trim().to_string())
+}
+
+/// The icon an app registered for the type. Windows shows a blank page while several apps are
+/// entered for a type and none is chosen yet; the registration still names the icon.
+#[cfg(windows)]
+fn registered_icon(extension: &Option<String>, size: Option<u16>) -> Option<String> {
+    let extension = normalize_extension_for_probe(extension)?;
+    let app_type = class_default_value(&format!(".{extension}"))?;
+    let location = class_default_value(&format!(r"{app_type}\DefaultIcon"))?.replace('"', "");
+    let file = PathBuf::from(strip_shell_icon_index(&location));
+    if !is_usable_shell_icon_target(&file) {
+        return None;
+    }
+
+    // The first icon of a program or icon file is its own icon, which Windows gives in every size.
+    let is_first_icon = location
+        .rsplit_once(',')
+        .is_none_or(|(_, index)| index.trim() == "0");
+    let file_extension = file.extension()?.to_string_lossy().to_ascii_lowercase();
+    if is_first_icon && matches!(file_extension.as_str(), "exe" | "ico") {
+        return system_icon(
+            file.to_string_lossy().into_owned(),
+            false,
+            Some(file_extension),
+            size,
+        )
+        .ok()
+        .flatten();
+    }
+    crate::open_with::icon_location_to_data_uri(&location)
+}
+
+#[cfg(not(windows))]
+fn registered_icon(_extension: &Option<String>, _size: Option<u16>) -> Option<String> {
+    None
+}
+
 /// Runs off the main thread: the shell calls can hang on an unresponsive network share, and a
 /// blocked main thread stops every other command.
 #[tauri::command]
@@ -365,10 +503,24 @@ pub async fn get_system_icon(
     is_dir: bool,
     extension: Option<String>,
     size: Option<u16>,
+    only_custom: Option<bool>,
 ) -> Result<Option<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || system_icon(path, is_dir, extension, size))
-        .await
-        .map_err(|join_error| format!("Failed to load system icon: {join_error}"))?
+    tauri::async_runtime::spawn_blocking(move || {
+        if !only_custom.unwrap_or(false) {
+            return system_icon(path, is_dir, extension, size);
+        }
+        let Some(icon_path) = custom_icon_path(&path, &extension) else {
+            return Ok(registered_icon(&extension, size));
+        };
+        system_icon(
+            icon_path.to_string_lossy().into_owned(),
+            false,
+            extension,
+            size,
+        )
+    })
+    .await
+    .map_err(|join_error| format!("Failed to load system icon: {join_error}"))?
 }
 
 pub(crate) fn system_icon(
@@ -483,6 +635,21 @@ mod tests {
                 "shell icon lookup failed for extension {extension}"
             );
         }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn only_icons_an_app_or_file_brings_along_are_custom() {
+        let custom = |path: &str, extension: &str| {
+            custom_icon_path(path, &Some(extension.to_string())).is_some()
+        };
+        // Types with an icon registered in Windows; the file itself is not needed
+        assert!(custom(r"C:/missing/notes.txt", "txt"));
+        assert!(custom(r"C:/missing/setup.reg", "reg"));
+        assert!(custom(r"C:/Windows/regedit.exe", "exe"));
+        assert!(!custom(r"C:/data/file.velanotype", "velanotype"));
+        assert!(!custom(r"C:/missing/tool.exe", "exe"));
+        assert!(!custom(r"C:/data/part.sldstd", "sldstd"));
     }
 
     #[test]

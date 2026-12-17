@@ -18,6 +18,8 @@ const WINDOWS_UNIQUE_ICON_EXTENSIONS = new Set([
   'msix',
 ]);
 
+const OWN_ICON_EXTENSIONS = new Set(['exe', 'scr', 'lnk']);
+
 const LINUX_UNIQUE_ICON_EXTENSIONS = new Set([
   'desktop',
   'appimage',
@@ -34,6 +36,13 @@ export interface SystemIconRequest {
   isDir: boolean;
   extension: string | null;
   size: number;
+  /** Only an icon that an app registered or the file brings along, not a general Windows icon. */
+  onlyCustom?: boolean;
+}
+
+/** Files that bring their own icon along, inside Vela's icon theme too. */
+export function hasOwnIconExtension(extension: string | null): boolean {
+  return OWN_ICON_EXTENSIONS.has(extension?.toLowerCase() ?? '');
 }
 
 function isSystemIconRequestPath(path: string): boolean {
@@ -97,12 +106,13 @@ export function getSystemIconCacheKey(request: SystemIconRequest): string {
   }
 
   const normalizedExtension = request.extension?.toLowerCase() ?? '';
+  const prefix = request.onlyCustom ? 'custom-' : '';
 
   if (normalizedExtension && getUniqueIconExtensions().has(normalizedExtension)) {
-    return `path:${request.path.toLowerCase()}:${iconSize}`;
+    return `${prefix}path:${request.path.toLowerCase()}:${iconSize}`;
   }
 
-  return `ext:${normalizedExtension}:${iconSize}`;
+  return `${prefix}ext:${normalizedExtension}:${iconSize}`;
 }
 
 export function getCachedSystemIcon(request: SystemIconRequest): string | null | undefined {
@@ -141,6 +151,7 @@ export async function fetchSystemIconCached(request: SystemIconRequest): Promise
     isDir: request.isDir,
     extension: request.extension,
     size: iconSize,
+    onlyCustom: request.onlyCustom ?? false,
   })
     .then((result) => {
       if (result !== null || !isExtensionCacheKey(requestCacheKey)) {

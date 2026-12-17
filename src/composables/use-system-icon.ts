@@ -11,6 +11,7 @@ interface SystemIconParams {
   extension: Ref<string | null> | (() => string | null);
   size: Ref<number> | (() => number);
   enabled?: Ref<boolean> | (() => boolean);
+  onlyCustom?: Ref<boolean>;
 }
 
 export function useSystemIcon(params: SystemIconParams) {
@@ -49,6 +50,7 @@ export function useSystemIcon(params: SystemIconParams) {
       isDir: isDir.value,
       extension: extension.value,
       size: size.value,
+      onlyCustom: params.onlyCustom?.value ?? false,
     };
 
     const cachedIconSrc = getCachedSystemIcon(request);
@@ -67,7 +69,8 @@ export function useSystemIcon(params: SystemIconParams) {
       && request.path === path.value
       && request.isDir === isDir.value
       && request.extension === extension.value
-      && request.size === size.value) {
+      && request.size === size.value
+      && request.onlyCustom === (params.onlyCustom?.value ?? false)) {
       systemIconSrc.value = iconSrc;
       isSystemIconPending.value = false;
     }

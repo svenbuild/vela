@@ -771,7 +771,8 @@
       "defaultFolderViewDescription": "用于所有没有单独视图的文件夹。",
       "resetAllFolders": "将所有文件夹重置为默认视图",
       "resetAllFoldersDescription": "所有文件夹将忘记各自的视图、排序和分组，并重新使用默认文件夹视图。",
-      "foldersWithOwnView": "拥有单独视图的文件夹：{count}"
+      "foldersWithOwnView": "拥有单独视图的文件夹：{count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

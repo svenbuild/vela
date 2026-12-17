@@ -771,7 +771,8 @@
       "defaultFolderViewDescription": "Usada por toda pasta sem visualização própria.",
       "resetAllFolders": "Redefinir todas as pastas para o padrão",
       "resetAllFoldersDescription": "Todas as pastas esquecem a própria visualização, ordenação e agrupamento e voltam a usar a visualização padrão.",
-      "foldersWithOwnView": "Pastas com visualização própria: {count}"
+      "foldersWithOwnView": "Pastas com visualização própria: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

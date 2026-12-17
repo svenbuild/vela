@@ -766,7 +766,8 @@
       "defaultFolderViewDescription": "برای هر پوشه‌ای که نمای خودش را ندارد استفاده می‌شود.",
       "resetAllFolders": "بازنشانی همه پوشه‌ها به پیش‌فرض",
       "resetAllFoldersDescription": "همه پوشه‌ها نما، مرتب‌سازی و گروه‌بندی خود را فراموش می‌کنند و دوباره از نمای پیش‌فرض استفاده می‌کنند.",
-      "foldersWithOwnView": "پوشه‌های دارای نمای خود: {count}"
+      "foldersWithOwnView": "پوشه‌های دارای نمای خود: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {

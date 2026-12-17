@@ -771,7 +771,8 @@
       "defaultFolderViewDescription": "Usata da ogni cartella senza una visualizzazione propria.",
       "resetAllFolders": "Reimposta tutte le cartelle al predefinito",
       "resetAllFoldersDescription": "Tutte le cartelle dimenticano la propria visualizzazione, ordinamento e raggruppamento e tornano alla visualizzazione predefinita.",
-      "foldersWithOwnView": "Cartelle con visualizzazione propria: {count}"
+      "foldersWithOwnView": "Cartelle con visualizzazione propria: {count}",
+      "iconThemeMixed": "Mixed (Vela and apps)"
     },
     "tabs": {
       "lastTabCloseBehavior": {
