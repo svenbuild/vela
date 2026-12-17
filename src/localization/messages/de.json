@@ -45,8 +45,8 @@
   },
   "window": {
     "minimizeWindow": "Fenster minimieren",
-    "toggleWindowSize": "Fenstergröße umschalten",
-    "closeWindow": "Fenster schließen"
+    "toggleWindowSize": "Fenstergrösse umschalten",
+    "closeWindow": "Fenster schliessen"
   },
   "fileDialog": {
     "open": "Öffnen",
@@ -58,7 +58,7 @@
     "useWindowsDialogOnce": "Dieses Mal den Windows-Dialog verwenden",
     "fileNotFound": "{name} existiert nicht",
     "folderNotFound": "Der Ordner {name} existiert nicht",
-    "enterFileName": "Geben Sie einen Dateinamen ein",
+    "enterFileName": "Gib einen Dateinamen ein",
     "invalidFileName": "{name} ist kein gültiger Dateiname",
     "replaceTitle": "{name} ersetzen?",
     "replaceDescription": "In {folder} gibt es bereits eine Datei mit diesem Namen.",
@@ -68,14 +68,14 @@
   "quickView": {
     "unsupportedFileType": "Dieser Dateityp wird für die Schnellansicht nicht unterstützt",
     "noFileSelected": "Keine Datei ausgewählt",
-    "closeHint": "Leertaste oder Esc zum Schließen. Links/Rechts: vorherige oder nächste Datei.",
+    "closeHint": "Leertaste oder Esc zum Schliessen. Links/Rechts: vorherige oder nächste Datei.",
     "thumbnailStripLabel": "Dateien in diesem Ordner",
     "saveText": "Speichern",
     "revertText": "Zurücksetzen",
     "thumbnailUnsavedHint": "Ungespeicherte Änderungen",
     "textSaved": "Datei gespeichert",
     "textSaveFailed": "Datei konnte nicht gespeichert werden",
-    "readOnlyTruncated": "Es wird nur der Anfang der Datei angezeigt; sie ist zu groß zum sicheren Bearbeiten und Speichern.",
+    "readOnlyTruncated": "Es wird nur der Anfang der Datei angezeigt; sie ist zu gross zum sicheren Bearbeiten und Speichern.",
     "readOnlyEncoding": "Diese Datei verwendet keine Kodierung, die sicheres Bearbeiten und Speichern erlaubt.",
     "markdownSplitGroup": "Markdown-Quelltext und gerenderte Vorschau",
     "markdownSource": "Markdown-Quelltext",
@@ -103,15 +103,15 @@
   "tabs": {
     "newTab": "Neuer Tab",
     "duplicateTab": "Tab duplizieren",
-    "closeOtherTabs": "Andere Tabs schließen",
-    "closeDuplicateTabs": "Alle Duplikate schließen",
-    "closeAllTabs": "Alle Tabs schließen",
+    "closeOtherTabs": "Andere Tabs schliessen",
+    "closeDuplicateTabs": "Alle Duplikate schliessen",
+    "closeAllTabs": "Alle Tabs schliessen",
     "defaultTabOpened": "Standard-Tab wurde geöffnet",
     "closedTabRestored": "Geschlossener Tab wiederhergestellt",
     "noClosedTabsToRestore": "Keine geschlossenen Tabs zum Wiederherstellen",
     "splitRight": "Rechts teilen",
     "splitDown": "Unten teilen",
-    "closePane": "Bereich schließen"
+    "closePane": "Bereich schliessen"
   },
   "splitView": "Geteilte Ansicht",
   "splitViewModeSplit": "Geteilt",
@@ -124,7 +124,7 @@
     "prefixes": {
       "itemName": "Elementname",
       "directoryItemCount": "Anzahl der Ordnereinträge",
-      "fileSize": "Dateigröße",
+      "fileSize": "Dateigrösse",
       "dateMetaModified": "Datum Meta geändert",
       "noteTitle": "Titel der Notiz",
       "noteContent": "Inhalt notieren",
@@ -172,7 +172,7 @@
     "reloadCurrentDirectory": "Aktuellen Ordner neu laden"
   },
   "dashboard": {
-    "subtitle": "Schneller Zugriff auf Ihre Favoriten, markierte und häufig verwendete Elemente",
+    "subtitle": "Schneller Zugriff auf deine Favoriten, markierte und häufig verwendete Elemente",
     "tabs": {
       "favorites": "Favoriten",
       "tagged": "Markiert",
@@ -187,13 +187,13 @@
       "lastItems": "letzte Elemente"
     },
     "emptyFavorites": "Noch keine Favoriten",
-    "emptyFavoritesDescription": "Klicken Sie mit der rechten Maustaste auf eine Datei oder einen Ordner im Navigator und wählen Sie \"Zu Favoriten hinzufügen\".",
+    "emptyFavoritesDescription": "Klicke mit der rechten Maustaste auf eine Datei oder einen Ordner im Navigator und wähle \"Zu Favoriten hinzufügen\".",
     "emptyTagged": "Keine markierten Elemente",
-    "emptyTaggedDescription": "Verwenden Sie Tags, um Ihre Dateien und Ordner für schnellen Zugriff zu organisieren.",
+    "emptyTaggedDescription": "Verwende Tags, um deine Dateien und Ordner für schnellen Zugriff zu organisieren.",
     "emptyFrequent": "Keine häufig verwendeten Elemente",
-    "emptyFrequentDescription": "Elemente, die Sie häufig öffnen, werden hier automatisch angezeigt.",
+    "emptyFrequentDescription": "Elemente, die du häufig öffnest, werden hier automatisch angezeigt.",
     "emptyHistory": "Kein aktueller Verlauf",
-    "emptyHistoryDescription": "Ihre zuletzt geöffneten Dateien und Ordner werden hier angezeigt.",
+    "emptyHistoryDescription": "Deine zuletzt geöffneten Dateien und Ordner werden hier angezeigt.",
     "justNow": "Gerade eben",
     "minutesAgo": "vor {n} Min. | vor {n} Min. | vor {n} Min. | vor {n} Min.",
     "hoursAgo": "vor {n} Std. | vor {n} Std. | vor {n} Std. | vor {n} Std.",
@@ -536,7 +536,7 @@
       "allowMultipleWindowsDescription": "Ein weiterer Start von Vela (Startmenü, Win+E, Mittelklick auf das Taskleisten-Symbol) öffnet ein weiteres Fenster, statt das offene zu zeigen. Weitere Fenster behalten ihre Tabs nicht.",
       "startupPage": {
         "title": "Seite beim Start",
-        "description": "Wählen Sie, welche Seite beim Start der App angezeigt wird.",
+        "description": "Wähle, welche Seite beim Start der App angezeigt wird.",
         "last": "Letzte Seite"
       },
       "decreaseZoomLevel": "Zoomstufe verringern",
@@ -554,9 +554,9 @@
       "fileView": {
         "title": "Dateiansicht",
         "enableBoxSelection": "Markierungsrahmen-Auswahl aktivieren",
-        "enableBoxSelectionDescription": "Ziehen Sie auf leerem Bereich, um mehrere Elemente mit einem Auswahlrahmen auszuwählen. Halten Sie Strg oder Umschalttaste gedrückt, um zur Auswahl hinzuzufügen; Alt zum Invertieren.",
-        "increaseFileViewGaps": "Abstände in der Dateiansicht vergrößern",
-        "increaseFileViewGapsDescription": "Fügt Seitenabstände in der Listenansicht hinzu und vergrößert die Abstände in der Rasteransicht für einfachere Auswahl.",
+        "enableBoxSelectionDescription": "Ziehe auf leerem Bereich, um mehrere Elemente mit einem Auswahlrahmen auszuwählen. Halte Strg oder Umschalttaste gedrückt, um zur Auswahl hinzuzufügen; Alt zum Invertieren.",
+        "increaseFileViewGaps": "Abstände in der Dateiansicht vergrössern",
+        "increaseFileViewGapsDescription": "Fügt Seitenabstände in der Listenansicht hinzu und vergrössert die Abstände in der Rasteransicht für einfachere Auswahl.",
         "officePreviews": "Office-Vorschauen",
         "officePreviewsDescription": "Zeigt Seite 1 von Word-, Excel- und PowerPoint-Dateien ohne gespeichertes Vorschaubild, gezeichnet vom installierten Microsoft Office. Die erste Vorschau jeder Datei dauert einen Moment."
       },
@@ -581,7 +581,7 @@
         "commandPlaceholder": "Pfad oder Befehl, zum Beispiel kitty",
         "arguments": "Argumente",
         "argumentsPlaceholder": "--working-directory {placeholder}",
-        "argumentsHint": "Verwenden Sie {placeholder} für den Ordnerpfad. Der Pfad wird als Argument übergeben und nicht über eine Shell ausgeführt. Ohne Platzhalter startet das Terminal in diesem Ordner.",
+        "argumentsHint": "Verwende {placeholder} für den Ordnerpfad. Der Pfad wird als Argument übergeben und nicht über eine Shell ausgeführt. Ohne Platzhalter startet das Terminal in diesem Ordner.",
         "notInstalled": "Dieses Terminal ist nicht installiert. \"Im Terminal öffnen\" verwendet bis dahin den Systemstandard.",
         "commandNotFound": "Dieser Befehl wurde nicht gefunden.",
         "commandInvalid": "Der Terminalbefehl ist ungültig.",
@@ -674,8 +674,8 @@
       "linearHorizontal": "Linear {'|'} Horizontal",
       "linearHorizontalCentered": "Linear {'|'} horizontal {'|'} zentriert",
       "circular": "Kreisförmig",
-      "preventDropdownCloseFocusReturn": "Fokus-Rückgabe beim Schließen von Dropdowns verhindern",
-      "preventDropdownCloseFocusReturnDescription": "Wenn aktiviert, wird beim Schließen eines Dropdowns (z. B. mit Escape) der Fokus nicht zum Auslöser-Button zurückgegeben, wodurch Fokusring und Tooltip vermieden werden",
+      "preventDropdownCloseFocusReturn": "Fokus-Rückgabe beim Schliessen von Dropdowns verhindern",
+      "preventDropdownCloseFocusReturnDescription": "Wenn aktiviert, wird beim Schliessen eines Dropdowns (z. B. mit Escape) der Fokus nicht zum Auslöser-Button zurückgegeben, wodurch Fokusring und Tooltip vermieden werden",
       "quickAccessOnHover": "Schnellzugriffsleiste beim Überfahren öffnen",
       "quickAccessOnHoverDescription": "Wenn aktiviert, öffnet sich die Schnellzugriffsleiste automatisch beim Überfahren der Dashboard-Schaltfläche in der Seitenleiste"
     },
@@ -694,16 +694,16 @@
     },
     "infoPanel": {
       "title": "Detailbereich",
-      "resetSize": "Panelgröße zurücksetzen",
-      "dynamicSize": "Dynamische Größe des Detailbereichs",
-      "dynamicSizeTooltip": "Wenn Sie die Größe des Detailbereichs manuell ändern, wird diese Option deaktiviert und Ihre angepassten Größen gespeichert.",
-      "showFullSizeImagePreview": "Bild in voller Größe in der Vorschau des Detailbereichs anzeigen",
-      "showFullSizeImagePreviewDescription": "Alternativ können Sie ein Bild auswählen und {shortcut} drücken, um das Bild in voller Größe in der Schnellansicht anzuzeigen.",
+      "resetSize": "Panelgrösse zurücksetzen",
+      "dynamicSize": "Dynamische Grösse des Detailbereichs",
+      "dynamicSizeTooltip": "Wenn du die Grösse des Detailbereichs manuell änderst, wird diese Option deaktiviert und deine angepassten Grössen werden gespeichert.",
+      "showFullSizeImagePreview": "Bild in voller Grösse in der Vorschau des Detailbereichs anzeigen",
+      "showFullSizeImagePreviewDescription": "Alternativ kannst du ein Bild auswählen und {shortcut} drücken, um das Bild in voller Grösse in der Schnellansicht anzuzeigen.",
       "showFullSizeImagePreviewMemoryWarning": "Erhöht die Speichernutzung",
-      "muteVideoPreviewByDefault": "Videovorschau standardmäßig stummschalten",
+      "muteVideoPreviewByDefault": "Videovorschau standardmässig stummschalten",
       "muteVideoPreviewByDefaultDescription": "Schaltet Videos in der Vorschau des Detailbereichs automatisch stumm, um unerwartete Geräusche beim Durchsuchen von Ordnern zu vermeiden.",
       "autoplayVideoPreview": "Videovorschau automatisch abspielen",
-      "autoplayVideoPreviewDescription": "Startet die Wiedergabe in der Vorschau des Detailbereichs, wenn Sie eine Videodatei auswählen.",
+      "autoplayVideoPreviewDescription": "Startet die Wiedergabe in der Vorschau des Detailbereichs, wenn du eine Videodatei auswählst.",
       "autoPreviewFileTypes": "Automatische Vorschau",
       "autoPreviewFileTypesDescription": "Dateitypen, deren Vorschau sofort beim Auswählen geladen wird. Nicht ausgewählte Typen zeigen stattdessen die Schaltfläche \"Vorschau laden\".",
       "previewFileTypes": {
@@ -713,8 +713,8 @@
         "pdf": "PDF",
         "text": "Text"
       },
-      "autoPreviewMaxSize": "Grenze für große Dateien",
-      "autoPreviewMaxSizeDescription": "Größere Bilder in voller Größe zeigen die Schaltfläche \"Vorschau laden\", statt sofort zu laden. So bleibt das Auswählen zum Umbenennen oder Verschieben schnell.",
+      "autoPreviewMaxSize": "Grenze für grosse Dateien",
+      "autoPreviewMaxSizeDescription": "Grössere Bilder in voller Grösse zeigen die Schaltfläche \"Vorschau laden\", statt sofort zu laden. So bleibt das Auswählen zum Umbenennen oder Verschieben schnell.",
       "autoPreviewSizeOption": "{size} MB",
       "autoPreviewNoLimit": "Keine Grenze"
     },
@@ -722,7 +722,7 @@
       "addressBarActions": "Aktionen in der Adressleiste",
       "editAddress": "Adresse bearbeiten",
       "dialogAccessibleDescription": "Pfad eingeben oder Einträge durchsuchen. Aus der Liste wählen oder mit Enter öffnen.",
-      "enterValidPath": "Geben Sie einen gültigen Pfad zu einer Datei / einem Ordner ein.",
+      "enterValidPath": "Gib einen gültigen Pfad zu einer Datei / einem Ordner ein.",
       "copyPathToClipboard": "Pfad in die Zwischenablage kopieren",
       "openCopiedPath": "Kopierten Pfad öffnen",
       "clipboardDoesntHaveValidPath": "Die Zwischenablage enthält keinen gültigen Pfad",
@@ -742,7 +742,7 @@
         "historyBack": "zurück",
         "historyForward": "vor",
         "goUp": "übergeordneter Ordner",
-        "close": "schließen"
+        "close": "schliessen"
       }
     },
     "navigator": {
@@ -777,7 +777,7 @@
       "lastTabCloseBehavior": {
         "title": "Wenn letzter Tab geschlossen wird",
         "createDefaultTab": "Tab im Standardordner erstellen",
-        "closeWindow": "Fenster schließen",
+        "closeWindow": "Fenster schliessen",
         "navigateToHomePage": "Zur Startseite navigieren"
       },
       "defaultDirectory": {
@@ -789,15 +789,15 @@
       },
       "tabAppearance": {
         "title": "Tab-Darstellung",
-        "description": "Passen Sie an, wie Navigator-Tabs angezeigt werden.",
+        "description": "Passe an, wie Navigator-Tabs angezeigt werden.",
         "boldActiveTabTitle": "Aktiven Tab-Text fett darstellen"
       }
     },
     "drives": {
       "driveDetection": "Laufwerkserkennung",
-      "focusAppWhenDriveConnected": "Fokussieren Sie die App, wenn ein Laufwerk verbunden ist",
+      "focusAppWhenDriveConnected": "App in den Vordergrund holen, wenn ein Laufwerk verbunden wird",
       "autoplaySettings": "AutoPlay-Einstellungen",
-      "autoplaySettingsDescription": "Konfigurieren Sie, ob der Windows Explorer automatisch geöffnet wird, wenn ein Laufwerk angeschlossen wird"
+      "autoplaySettingsDescription": "Lege fest, ob der Windows Explorer automatisch geöffnet wird, wenn ein Laufwerk angeschlossen wird"
     },
     "stats": {
       "title": "Benutzerdaten",
@@ -805,7 +805,7 @@
       "openDataDirectory": "Datenordner öffnen",
       "lifetime": {
         "title": "Gesamtstatistik",
-        "description": "Zählt, was Sie in Vela tun (Kopien, geöffnete Dateien, Suchen, Tastenkürzel), für die Statistik im Dashboard, die Abzeichen und den Jahresrückblick. Die Zahlen bleiben auf diesem Computer.",
+        "description": "Zählt, was du in Vela tust (Kopien, geöffnete Dateien, Suchen, Tastenkürzel), für die Statistik im Dashboard, die Abzeichen und den Jahresrückblick. Die Zahlen bleiben auf diesem Computer.",
         "track": "Gesamtstatistik aufzeichnen",
         "reset": "Gesamtstatistik zurücksetzen",
         "resetDescription": "Alle Zähler, Rekorde, Serien und Abzeichen werden gelöscht. Das lässt sich nicht rückgängig machen."
@@ -814,7 +814,7 @@
     "experimental": {
       "defaultFileManager": {
         "title": "Vela als Standard-Dateimanager festlegen",
-        "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort.",
+        "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf deinem Gerät haben. Fahre auf eigenes Risiko fort.",
         "descriptionLinux": "Öffnet Ordner und „Im Ordner anzeigen“-Anfragen anderer Apps in Vela. Beim Ausschalten wird der vorherige Dateimanager wiederhergestellt.",
         "mimeappsSymlink": "~/.config/mimeapps.list ist ein Link, den ein anderes Werkzeug verwaltet. Ändere den Standard-Dateimanager dort.",
         "serviceTaken": "Ein anderer Dateimanager bearbeitet weiterhin „Im Ordner anzeigen“."
@@ -825,7 +825,7 @@
         "unavailableOnArm": "Nicht verfügbar unter ARM-Versionen von Windows",
         "unavailable": "In dieser Version nicht verfügbar",
         "conflict": "Ein anderes Programm ersetzt diese Dialoge bereits: {path}",
-        "launchAtStartupHint": "Starten Sie die App beim Anmelden im Hintergrund, damit sich Dialoge sofort öffnen.",
+        "launchAtStartupHint": "Starte die App beim Anmelden im Hintergrund, damit sich Dialoge sofort öffnen.",
         "launchAtStartupAction": "Aktivieren (empfohlen)",
         "descriptionLinux": "Öffnen-, Speichern- und Ordnerauswahl-Dialoge von Apps, die das Desktop-Portal fragen, öffnen sich in Vela: Flatpak-Apps, Chromium, Firefox mit eingeschalteter Portal-Dateiauswahl sowie GTK- und Qt-Apps, die das Portal nutzen. Diese Option ändert die Portal-Konfiguration in ~/.config/xdg-desktop-portal.",
         "portalMissing": "Braucht Vela aus einem Paket (deb, rpm oder NixOS)",
@@ -879,21 +879,21 @@
         "mono": "Beschriftungsschrift"
       },
       "fontRoleHints": {
-        "display": "Große Zahlen und kurze Wörter",
-        "ui": "Der gesamte Fließtext",
-        "mono": "Beschriftungen, Größen und Daten"
+        "display": "Grosse Zahlen und kurze Wörter",
+        "ui": "Der gesamte Fliesstext",
+        "mono": "Beschriftungen, Grössen und Daten"
       },
       "bundledFont": "{font} (eingebaut)",
-      "textSize": "Textgröße: {n} px",
+      "textSize": "Textgrösse: {n} px",
       "density": "Dichte",
       "densityHint": "Höhe von Zeilen, Tabs und Leisten",
       "densities": {
         "compact": "Kompakt",
         "normal": "Normal",
-        "comfortable": "Großzügig"
+        "comfortable": "Grosszügig"
       },
       "shapeAndEffects": "Form und Effekte",
-      "effectsDescription": "Transparenz und Unschärfe kosten Leistung und sind standardmäßig aus.",
+      "effectsDescription": "Transparenz und Unschärfe kosten Leistung und sind standardmässig aus.",
       "corners": "Eckenradius",
       "gap": "Abstand zwischen Bereichen",
       "transparency": "Transparenz",
@@ -928,14 +928,14 @@
       "safeModeHint": "Wenn das CSS das Fenster unbrauchbar macht, starte Vela mit --safe-mode, dann ohne eigenes CSS.",
       "safeModeOn": "Abgesicherter Modus: Vela wurde mit --safe-mode gestartet, eigenes CSS ist aus.",
       "themeFile": "Design-Datei",
-      "themeFileDescription": "Farben, Schriften, Größen, Effekte und eigenes CSS als JSON-Datei. Das Layout gehört nicht dazu.",
+      "themeFileDescription": "Farben, Schriften, Grössen, Effekte und eigenes CSS als JSON-Datei. Das Layout gehört nicht dazu.",
       "importTheme": "Importieren",
       "exportTheme": "Exportieren",
       "resetAll": "Gesamtes Aussehen zurücksetzen",
       "themeImported": "Design importiert",
       "themeExported": "Design exportiert",
       "themeFileErrors": {
-        "tooLarge": "Die Datei ist größer als 256 KB.",
+        "tooLarge": "Die Datei ist grösser als 256 KB.",
         "invalidJson": "Die Datei ist kein gültiges JSON.",
         "wrongFormat": "Das ist keine Vela-Design-Datei.",
         "newerVersion": "Die Design-Datei braucht ein neueres Vela.",
@@ -945,7 +945,7 @@
     },
     "lanShare": {
       "title": "LAN-Freigabe",
-      "description": "Freigaben bleiben aktiv, bis Sie sie stoppen oder die App beenden.",
+      "description": "Freigaben bleiben aktiv, bis du sie stoppst, ihr Fenster schliesst oder die App beendest.",
       "hostName": "Netzwerkname",
       "mdns": "Netzwerknamen im Netz bekanntgeben (mDNS)",
       "hostNameInvalid": "1 bis 63 Kleinbuchstaben, Ziffern oder Bindestriche, ohne Bindestrich am Anfang oder Ende.",
@@ -1037,8 +1037,8 @@
     "removeAlternateBinding": "Alternative Tastenkombination entfernen",
     "localShortcutsAppScope": "Lokale Tastenkürzel (nur in der App)",
     "unknownMainKey": "Unbekannte Taste",
-    "globalShortcutRegisterFailed": "Diese globale Tastenkombination konnte nicht registriert werden. Sie wird möglicherweise bereits von Windows oder einer anderen App verwendet. Versuchen Sie eine andere Kombination (z. B. Win+Umschalt+… oder Strg+Alt+…).",
-    "shortcutRecorderGlobalCaptureHint": "Wenn beim Drücken nichts erscheint, fängt Ihr System oder ein anderes Programm die Tasten möglicherweise ab, bevor dieses Fenster sie erhält. Versuchen Sie eine andere Kombination."
+    "globalShortcutRegisterFailed": "Diese globale Tastenkombination konnte nicht registriert werden. Sie wird möglicherweise bereits von Windows oder einer anderen App verwendet. Versuche eine andere Kombination (z. B. Win+Umschalt+… oder Strg+Alt+…).",
+    "shortcutRecorderGlobalCaptureHint": "Wenn beim Drücken nichts erscheint, fängt dein System oder ein anderes Programm die Tasten möglicherweise ab, bevor dieses Fenster sie erhält. Versuche eine andere Kombination."
   },
   "shortcuts": {
     "focusAppWindow": "App-Fenster fokussieren",
@@ -1048,14 +1048,14 @@
     "switchToSettingsPage": "Zur Einstellungsseite wechseln",
     "navigatePageBack": "Zur vorherigen Seite navigieren",
     "navigatePageForward": "Zur nächsten Seite navigieren",
-    "closeOpenedDialogOverlay": "Dialog / Overlay / Menü / Auswahl schließen",
-    "openCloseSelectedFileInQuickView": "Ausgewählte Datei im Schnellansichtsfenster öffnen / schließen",
+    "closeOpenedDialogOverlay": "Dialog / Overlay / Menü / Auswahl schliessen",
+    "openCloseSelectedFileInQuickView": "Ausgewählte Datei im Schnellansichtsfenster öffnen / schliessen",
     "printSelectedFile": "Ausgewählte Datei drucken",
     "openNativeProperties": "Eigenschaften für ausgewählte Elemente öffnen",
     "toggleFullScreen": "Vollbild umschalten",
     "uiZoomIncrease": "UI-Zoom erhöhen",
     "uiZoomDecrease": "UI-Zoom verringern",
-    "closeCurrentTab": "Aktuellen Tab schließen / App-Fenster schließen",
+    "closeCurrentTab": "Aktuellen Tab schliessen / App-Fenster schliessen",
     "restoreLastClosedTab": "Zuletzt geschlossenen Tab wiederherstellen",
     "switchToNextTab": "Zum nächsten Tab wechseln",
     "switchToPreviousTab": "Zum vorherigen Tab wechseln",
@@ -1081,7 +1081,7 @@
     "switchToLowerPane": "Zum unteren Bereich wechseln",
     "splitPaneRight": "Bereich rechts teilen",
     "splitPaneDown": "Bereich unten teilen",
-    "closePane": "Bereich schließen",
+    "closePane": "Bereich schliessen",
     "copyToOtherPane": "Auswahl in den anderen Bereich kopieren",
     "moveToOtherPane": "Auswahl in den anderen Bereich verschieben",
     "focusUnfocusFilterField": "Fokus-/Unfokus-Filterfeld",
@@ -1150,8 +1150,8 @@
     "deleteIrreversibly": {
       "title": "Vom Laufwerk löschen",
       "descriptionSingle": "{path} wird dauerhaft gelöscht.",
-      "description": "Diese Operation wird {count} Elemente dauerhaft von Ihrem Computer löschen.",
-      "confirm": "Bestätigen Sie, wenn Sie verstehen, dass dies nicht rückgängig gemacht werden kann.",
+      "description": "Diese Operation wird {count} Elemente dauerhaft von deinem Computer löschen.",
+      "confirm": "Bestätige, wenn du verstehst, dass dies nicht rückgängig gemacht werden kann.",
       "delete": "Löschen",
       "titleArchive": "Aus dem Archiv löschen"
     }
@@ -1195,11 +1195,11 @@
     "redoFailed": "Wiederholen nicht möglich",
     "fileInUse": "Die Datei wird verwendet oder der Zugriff wurde verweigert",
     "fileInUseNamed": "Die Datei wird verwendet oder der Zugriff wurde verweigert: {name}",
-    "updateThroughPackageManager": "Aktualisieren Sie Vela über Ihren Paketmanager.",
+    "updateThroughPackageManager": "Aktualisiere Vela über deinen Paketmanager.",
     "updateInstalled": "Update installiert",
-    "restartToFinishUpdate": "Starten Sie Vela neu, um die neue Version zu verwenden.",
+    "restartToFinishUpdate": "Starte Vela neu, um die neue Version zu verwenden.",
     "restartNow": "Jetzt neu starten",
-    "appImageFolderNotWritable": "Der Ordner des laufenden AppImage ist nicht beschreibbar, daher wurde das Update unter Downloads als {name} gespeichert. Jetzt neu starten startet es von dort. Ersetzen Sie das alte AppImage durch diese Datei, um es zu behalten.",
+    "appImageFolderNotWritable": "Der Ordner des laufenden AppImage ist nicht beschreibbar, daher wurde das Update unter Downloads als {name} gespeichert. Jetzt neu starten startet es von dort. Ersetze das alte AppImage durch diese Datei, um es zu behalten.",
     "installAndRestart": "Installieren und neu starten",
     "automaticRestart": "Vela startet nach dem Update automatisch neu.",
     "updateWaiting": "Vela startet neu, sobald alle Dateiaktionen fertig sind.",
@@ -1212,7 +1212,7 @@
   },
   "version": "Ausführung",
   "active": "Aktiv",
-  "close": "Schließen",
+  "close": "Schliessen",
   "type": "Typ",
   "mimeType": "MIME-Typ",
   "image": "Bild",
@@ -1282,9 +1282,9 @@
   "inProgress": "In Bearbeitung",
   "item": "0 Elemente | 1 Element | {n} Elemente | {n} Elemente",
   "items": "Elemente",
-  "size": "Größe",
-  "fileSize": "Dateigröße",
-  "getSize": "Größe ermitteln",
+  "size": "Grösse",
+  "fileSize": "Dateigrösse",
+  "getSize": "Grösse ermitteln",
   "calculating": "Berechnung",
   "path": "Pfad",
   "created": "Erstellt",
@@ -1360,7 +1360,7 @@
       "cannotDisconnect": "Diese Einhängung kann in Vela nicht getrennt werden"
     },
     "emptyTitle": "Keine Netzwerkadressen verbunden",
-    "emptyDescription": "Mit \"Netzwerkadresse hinzufügen\" verbinden Sie einen freigegebenen Ordner"
+    "emptyDescription": "Mit \"Netzwerkadresse hinzufügen\" verbindest du einen freigegebenen Ordner"
   },
   "mountDialog": {
     "networkTitle": "Mit einem Netzwerkspeicherort verbinden",
@@ -1388,7 +1388,7 @@
     "errorTitle": "Das Terminal konnte nicht geöffnet werden",
     "openFailed": "Das Terminal konnte nicht geöffnet werden",
     "noTerminalAvailable": "Kein Terminal verfügbar",
-    "customCommandMissing": "Geben Sie einen Befehl für das benutzerdefinierte Terminal ein",
+    "customCommandMissing": "Gib einen Befehl für das benutzerdefinierte Terminal ein",
     "customCommandInvalid": "Der Befehl des benutzerdefinierten Terminals ist ungültig",
     "customArgumentsInvalid": "Die Argumente des benutzerdefinierten Terminals enthalten ein nicht geschlossenes Anführungszeichen",
     "customCommandNotFound": "Der Befehl des benutzerdefinierten Terminals wurde nicht gefunden",
@@ -1414,7 +1414,7 @@
     "actionForItem": "Aktion für diesen Konflikt",
     "replaceOverview": "Im Ziel wird nichts ersetzt | 1 Element wird im Ziel ersetzt | {n} Elemente werden im Ziel ersetzt",
     "checkingConflicts": "Konflikte werden geprüft…",
-    "skipIdenticalFiles": "Überspringe {n} Datei mit derselben Größe und demselben Datum | Überspringe {n} Dateien mit derselben Größe und demselben Datum",
+    "skipIdenticalFiles": "Überspringe {n} Datei mit derselben Grösse und demselben Datum | Überspringe {n} Dateien mit derselben Grösse und demselben Datum",
     "newer": "Neuer"
   },
   "topLevelConflictDialog": {
@@ -1442,7 +1442,7 @@
     "quickSearchFilterByColumn": "In Spalte suchen",
     "quickSearchPropertyTooltip": {
       "name": "Nur in Name und Erweiterung suchen (nicht im Ordnerpfad).",
-      "size": "Nach Größe filtern. Vergleiche (>=, <=, >, <, =, ==) mit Zahl und optionaler Einheit (b, kb, mb, gb, tb). Ohne Einheit gelten Megabyte. Beispiele: size: >=2mb, size: >=2. Bereiche: size: 1mb..10mb.",
+      "size": "Nach Grösse filtern. Vergleiche (>=, <=, >, <, =, ==) mit Zahl und optionaler Einheit (b, kb, mb, gb, tb). Ohne Einheit gelten Megabyte. Beispiele: size: >=2mb, size: >=2. Bereiche: size: 1mb..10mb.",
       "items": "Nach Objektanzahl im Ordner filtern. Vergleiche (>=, <=, >, <, =, ==) mit ganzen Zahlen. Beispiele: items: >=5. Bereiche: items: 3..10. Dateien werden ausgeschlossen.",
       "modified": "Im angezeigten Text des Änderungsdatums suchen.",
       "created": "Im angezeigten Text des Erstellungsdatums suchen.",
@@ -1451,7 +1451,7 @@
       "mime": "Im MIME-Typ-Text suchen."
     },
     "name": "Name",
-    "size": "Größe",
+    "size": "Grösse",
     "modified": "Geändert",
     "listModifiedDate": {
       "todayAt": "Heute um {time}",
@@ -1464,7 +1464,7 @@
     "folders": "Ordner",
     "infoPanelLoadPreview": "Vorschau laden",
     "infoPanelPreviewDisabled": "Automatische Vorschau ist für diesen Dateityp deaktiviert",
-    "infoPanelPreviewTooLarge": "Große Datei ({size}). Die Vorschau wird nicht automatisch geladen",
+    "infoPanelPreviewTooLarge": "Grosse Datei ({size}). Die Vorschau wird nicht automatisch geladen",
     "infoPanelPreviewQuickViewHint": "Oder drücke {shortcut}, um sie in der Schnellansicht zu öffnen",
     "itemCount": "{count} Elemente | {count} Element | {count} Elemente | {count} Elemente",
     "itemCountShort": "{count} El.",
@@ -1511,10 +1511,10 @@
     "createLinkFailed": "Link-Erstellung fehlgeschlagen",
     "sizeTooltip": {
       "title": "Ordnergrösse Legende",
-      "exact": "Exakte Größe berechnet",
-      "loading": "Größe wird berechnet...",
-      "notCalculated": "Größe nicht berechnet, oder automatische Berechnung wegen Zeitlimit abgebrochen",
-      "note": "Wählen Sie einen Ordner und klicken Sie im Detailbereich auf \"Größe ermitteln\" für die vollständige Berechnung."
+      "exact": "Exakte Grösse berechnet",
+      "loading": "Grösse wird berechnet...",
+      "notCalculated": "Grösse nicht berechnet, oder automatische Berechnung wegen Zeitlimit abgebrochen",
+      "note": "Wähle einen Ordner und klicke im Detailbereich auf \"Grösse ermitteln\" für die vollständige Berechnung."
     },
     "actions": {
       "rename": "Umbenennen",
@@ -1538,6 +1538,7 @@
       "createLink": "Link erstellen",
       "open": "Öffnen",
       "openInNewPane": "In neuem Bereich öffnen",
+      "openInNewWindow": "In neuem Fenster öffnen",
       "copyAsPath": "Als Pfad kopieren",
       "apps": "Apps"
     },
@@ -1567,7 +1568,7 @@
         "destinationInsideSelectedFolder": "Das Ziel-Archiv liegt in einem ausgewählten Ordner",
         "wrongPassword": "Falsches Passwort. Das Archiv konnte nicht entschlüsselt werden.",
         "rarToolMissing": "Für RAR-Archive wird ein installiertes Entpackprogramm benötigt: bsdtar (libarchive), unrar oder 7-Zip.",
-        "rarEncrypted": "Verschlüsselte RAR-Archive werden nicht unterstützt. Entpacken Sie dieses mit unrar oder 7-Zip.",
+        "rarEncrypted": "Verschlüsselte RAR-Archive werden nicht unterstützt. Entpacke dieses mit unrar oder 7-Zip.",
         "tooManyEntries": "Das Archiv hat zu viele Einträge, um es sicher zu entpacken.",
         "pathTooLong": "Das Archiv enthält einen Pfad, der zu lang oder zu tief verschachtelt ist, um ihn sicher zu entpacken.",
         "notEnoughSpace": "Es ist nicht genug freier Speicher vorhanden, um dieses Archiv zu entpacken.",
@@ -1583,9 +1584,9 @@
         "title": "Archiv-Entpackoptionen",
         "description": "Entpack-Einstellungen für passwortgeschützte oder nicht-UTF-8-kodierte Archive konfigurieren",
         "passwordTitle": "Archivpasswort erforderlich",
-        "passwordDescription": "Dieses Archiv ist verschlüsselt. Geben Sie das Passwort ein, um den Inhalt zu entpacken.",
+        "passwordDescription": "Dieses Archiv ist verschlüsselt. Gib das Passwort ein, um den Inhalt zu entpacken.",
         "encodingTitle": "Dateinamen-Kodierung",
-        "encodingDescription": "Einige Dateinamen in diesem Archiv verwenden eine Nicht-UTF-8-Kodierung. Wählen Sie die richtige Kodierung aus.",
+        "encodingDescription": "Einige Dateinamen in diesem Archiv verwenden eine Nicht-UTF-8-Kodierung. Wähle die richtige Kodierung aus.",
         "passwordLabel": "Passwort",
         "passwordPlaceholder": "Archivpasswort eingeben",
         "encodingLabel": "Dateinamen-Kodierung",
@@ -1695,9 +1696,9 @@
       "otherNames": "Andere"
     },
     "viewModes": {
-      "extraLargeIcons": "Extra große Symbole",
-      "largeIcons": "Große Symbole",
-      "mediumIcons": "Mittelgroße Symbole",
+      "extraLargeIcons": "Extra grosse Symbole",
+      "largeIcons": "Grosse Symbole",
+      "mediumIcons": "Mittelgrosse Symbole",
       "smallIcons": "Kleine Symbole",
       "list": "Liste",
       "details": "Details",
@@ -1721,7 +1722,7 @@
     "enterProgramPath": "Andere App wählen oder Pfad eingeben...",
     "selectProgram": "Programm auswählen",
     "arguments": "Argumente",
-    "argumentsHint": "Zusätzliche Befehlszeilenargumente. Verwenden Sie %1 als Platzhalter für den Dateipfad.",
+    "argumentsHint": "Zusätzliche Befehlszeilenargumente. Verwende %1 als Platzhalter für den Dateipfad.",
     "argumentsPlaceholder": "z.B. --new-window --flag",
     "open": "Öffnen",
     "failedToLoadPrograms": "Fehler beim Laden der zugeordneten Programme",
@@ -1734,7 +1735,7 @@
     "commandName": "Befehlsname",
     "commandNamePlaceholder": "z.B. VLC mit Untertiteln",
     "programPath": "Programmpfad",
-    "noCustomCommands": "Noch keine benutzerdefinierten Befehle. Fügen Sie einen Befehl hinzu, um Dateien mit bestimmten Flags zu öffnen.",
+    "noCustomCommands": "Noch keine benutzerdefinierten Befehle. Füge einen Befehl hinzu, um Dateien mit bestimmten Flags zu öffnen.",
     "chooseAppTitle": "App auswählen",
     "searchApps": "Apps durchsuchen",
     "otherApps": "Weitere Apps",
@@ -1786,7 +1787,7 @@
       "trash": "Papierkorb",
       "deletePermanent": "Löschen",
       "archive": "Archiv",
-      "dirSize": "Ordnergröße"
+      "dirSize": "Ordnergrösse"
     },
     "operationStatusShort": {
       "completed": "Erfolg",
@@ -1805,13 +1806,13 @@
   "recalculate": "Neu berechnen",
   "lanShare": {
     "notWorkingHint": "Funktioniert nicht?",
-    "notWorkingReasonVpn": "Verwenden Sie während der Freigabe kein VPN.",
-    "notWorkingReasonFirewall": "Wenn Sie diese App zuvor in der Firewall blockiert haben, erlauben Sie den Netzwerkzugriff, damit andere Geräte im LAN verbinden können.",
+    "notWorkingReasonVpn": "Verwende während der Freigabe kein VPN.",
+    "notWorkingReasonFirewall": "Wenn du diese App zuvor in der Firewall blockiert hast, erlaube den Netzwerkzugriff, damit sich andere Geräte im LAN verbinden können.",
     "failedToStart": "Netzwerkfreigabe konnte nicht gestartet werden",
     "stopSharing": "Freigabe beenden",
     "toolbarTooltip": "LAN-Freigabe",
     "idleEmptyTitle": "Kein Zugriff auf Dateien",
-    "idleHint": "Sie können Geräten in Ihrem lokalen Netzwerk Zugriff auf Ihre Dateien und Ordner gewähren.",
+    "idleHint": "Du kannst Geräten in deinem lokalen Netzwerk Zugriff auf deine Dateien und Ordner gewähren.",
     "shareCurrentDirectory": "Aktuellen Ordner freigeben",
     "shareSelectedItemsWithCount": "Ausgewählte freigeben ({count} Elemente) | Ausgewählte freigeben ({count} Element) | Ausgewählte freigeben ({count} Elemente) | Ausgewählte freigeben ({count} Elemente)",
     "modeStream": "Stream",
@@ -1926,7 +1927,7 @@
     "digits": "Stellen",
     "find": "Suchen",
     "replaceWith": "Ersetzen durch",
-    "matchCase": "Groß-/Kleinschreibung beachten",
+    "matchCase": "Gross-/Kleinschreibung beachten",
     "preview": "Vorschau",
     "changedCount": "Änderungen: {n} von {total}",
     "apply": "Umbenennen",
@@ -1941,7 +1942,7 @@
     "moreRows": "{n} weiteres Element nicht gezeigt | {n} weitere Elemente nicht gezeigt",
     "notRestored": "Der alte Name konnte nicht wiederhergestellt werden:\n{paths}"
   },
-  "driveBusy": "Das Laufwerk wird verwendet. Schließe die Dateien und Programme, die es verwenden, und versuche es erneut",
+  "driveBusy": "Das Laufwerk wird verwendet. Schliesse die Dateien und Programme, die es verwenden, und versuche es erneut",
   "dotLoader": {
     "read": "Ordner wird geladen",
     "process": "Wird bearbeitet",

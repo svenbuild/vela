@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { invoke } from '@tauri-apps/api/core';
 import type { Router } from 'vue-router';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { loadNavigatorRoute } from '@/router/routes';
@@ -90,6 +91,10 @@ export function openNavigatorPathInNewPane(router: Router, path: string): void {
       ensureNavigatorRoute(router);
     }
   });
+}
+
+export function openPathInNewWindow(path: string): void {
+  runNavigatorOpenTask(() => invoke('open_new_window', { path }));
 }
 
 export function openNavigatorPathInNewTab(router: Router, path: string): void {

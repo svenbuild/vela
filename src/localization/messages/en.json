@@ -1021,7 +1021,7 @@
     },
     "lanShare": {
       "title": "LAN sharing",
-      "description": "Shares run until you stop them or close the app.",
+      "description": "Shares run until you stop them, close their window or quit the app.",
       "hostName": "Network name",
       "mdns": "Announce network name (mDNS)",
       "hostNameInvalid": "Use 1 to 63 lowercase letters, digits or hyphens, with no hyphen at the start or end.",
@@ -1647,6 +1647,7 @@
       "removeFromFavorites": "Remove from favorites",
       "open": "Open",
       "openInNewPane": "Open in new pane",
+      "openInNewWindow": "Open in new window",
       "copyAsPath": "Copy as path"
     },
     "linkTypes": {

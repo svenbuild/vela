@@ -1535,7 +1535,8 @@
       "open": "Mở",
       "openInNewPane": "Mở trong khung mới",
       "copyAsPath": "Sao chép dưới dạng đường dẫn",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "Liên kết tượng trưng",

@@ -6,7 +6,8 @@ import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { clearShellMenuCache, loadShellMenu, type ShellMenuItem } from '../shell-menu';
-import type { DirEntry } from '@/types/dir-entry';
+import type { DirContents, DirEntry } from '@/types/dir-entry';
+import { rememberArchiveFolder } from '@/utils/archive-browse';
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
@@ -70,6 +71,27 @@ describe('shell menu', () => {
 
     expect(names(menu.strip)).toEqual(['Diffly']);
     expect(names(menu.list)).toEqual(['Open Git GUI here', 'Open Git Bash here']);
+  });
+
+  it('asks Windows nothing about entries inside an archive', async () => {
+    rememberArchiveFolder({
+      path: 'C:/photos.zip',
+      archive: {
+        root: 'C:/photos.zip',
+        read_only: null,
+      },
+    } as DirContents);
+
+    const menu = await loadShellMenu([{
+      path: 'C:/photos.zip/a.jpg',
+      ext: 'jpg',
+    } as DirEntry]);
+
+    expect(menu).toEqual({
+      strip: [],
+      list: [],
+    });
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it('asks Windows once while a load for the same files is running', async () => {

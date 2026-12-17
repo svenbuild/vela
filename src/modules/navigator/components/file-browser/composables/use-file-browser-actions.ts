@@ -14,7 +14,7 @@ import { markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { showFileManagerProperties } from '@/utils/file-manager-requests';
-import { openNavigatorPathInNewPane } from '@/utils/open-navigator-directory';
+import { openNavigatorPathInNewPane, openPathInNewWindow } from '@/utils/open-navigator-directory';
 
 type ContextMenuState = {
   targetEntry: DirEntry | null;
@@ -101,12 +101,15 @@ export function useFileBrowserActions(options: {
   }
 
   function onContextMenuAction(action: ContextMenuAction) {
-    if (action === 'open' || action === 'open-in-new-pane') {
+    if (action === 'open' || action === 'open-in-new-pane' || action === 'open-in-new-window') {
       const entries = options.contextMenu.value.selectedEntries;
 
       if (canPerformAction(action, entries)) {
         if (action === 'open') {
           void options.openEntries(entries);
+        }
+        else if (action === 'open-in-new-window') {
+          openPathInNewWindow(entries[0].path);
         }
         else {
           openNavigatorPathInNewPane(router, entries[0].path);

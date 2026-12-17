@@ -1537,7 +1537,8 @@
       "open": "Ouvrir",
       "openInNewPane": "Ouvrir dans un nouveau volet",
       "copyAsPath": "Copier en tant que chemin",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "Lien symbolique",

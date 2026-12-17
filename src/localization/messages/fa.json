@@ -1530,7 +1530,8 @@
       "open": "باز کردن",
       "openInNewPane": "باز کردن در پنل جدید",
       "copyAsPath": "کپی به‌عنوان مسیر",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "پیوند نمادین",

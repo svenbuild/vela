@@ -6,6 +6,7 @@ import { isLikelySlowPath } from '@/utils/path-slowness';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 import { isSelectionVirtualLocation } from '@/utils/entry-action-policy';
+import { isArchiveEntryPath } from '@/utils/archive-browse';
 
 export type ShellMenuItemSource = 'legacy' | 'modern';
 
@@ -169,14 +170,26 @@ function isExpired(cached: CachedShellMenu) {
 /** The last menu loaded for this type of selection, and whether it was loaded for exactly these entries. */
 export function getCachedShellMenu(entries: DirEntry[]) {
   const cached = cachedMenus.get(typeKey(entries));
-  if (!cached || isExpired(cached)) return null;
+  if (!cached || isExpired(cached) || areInsideArchive(entries)) return null;
   return {
     menu: cached.menu,
     isExact: cached.pathsKey === pathsKey(entries),
   };
 }
 
-export function loadShellMenu(entries: DirEntry[]) {
+/** Windows knows no entries inside an archive, so it has no menu for them. */
+function areInsideArchive(entries: DirEntry[]) {
+  return entries.some(entry => isArchiveEntryPath(entry.path));
+}
+
+export function loadShellMenu(entries: DirEntry[]): Promise<ShellMenu> {
+  if (areInsideArchive(entries)) {
+    return Promise.resolve({
+      strip: [],
+      list: [],
+    });
+  }
+
   const key = pathsKey(entries);
   const pending = pendingLoads.get(key);
   if (pending) return pending;
@@ -193,7 +206,7 @@ export function prefetchShellMenu(entries: DirEntry[]) {
   // Vela keeps paths with `/`: `//server/share` is a network path.
   const isOnNetwork = entries.some(entry => isLikelySlowPath(entry.path));
 
-  if (entries.length === 0 || isOnNetwork || isSelectionVirtualLocation(entries) || getCachedShellMenu(entries)?.isExact) {
+  if (entries.length === 0 || isOnNetwork || areInsideArchive(entries) || isSelectionVirtualLocation(entries) || getCachedShellMenu(entries)?.isExact) {
     return;
   }
 

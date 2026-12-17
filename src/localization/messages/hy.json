@@ -1571,7 +1571,8 @@
       "open": "Բացել",
       "openInNewPane": "Բացել նոր վահանակում",
       "copyAsPath": "Պատճենել որպես ուղի",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "Սիմվոլիկ հղում",

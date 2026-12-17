@@ -14,6 +14,7 @@ import {
   ScissorsIcon,
   ExternalLinkIcon,
   PanelRightOpenIcon,
+  AppWindowIcon,
   ClipboardPasteIcon,
   Trash2Icon,
   ShredderIcon,
@@ -269,6 +270,14 @@ function handleQuickAction({ action, shortcut }: typeof quickActions.value[numbe
       <PanelRightOpenIcon :size="16" />
       <span>{{ t('fileBrowser.actions.openInNewPane') }}</span>
     </component>
+    <component
+      :is="menuItemComponent"
+      v-if="isActionVisible('open-in-new-window') && !isFileDialog"
+      @select="emitAction('open-in-new-window')"
+    >
+      <AppWindowIcon :size="16" />
+      <span>{{ t('fileBrowser.actions.openInNewWindow') }}</span>
+    </component>
   </template>
   <div
     v-if="visibleQuickActions.length > 0"
@@ -310,6 +319,14 @@ function handleQuickAction({ action, shortcut }: typeof quickActions.value[numbe
     >
       <SquarePlusIcon :size="16" />
       <span>{{ t('fileBrowser.actions.openInNewTab') }}</span>
+    </component>
+    <component
+      :is="menuItemComponent"
+      v-if="isActionVisible('open-in-new-window') && !isFileDialog"
+      @select="emitAction('open-in-new-window')"
+    >
+      <AppWindowIcon :size="16" />
+      <span>{{ t('fileBrowser.actions.openInNewWindow') }}</span>
     </component>
     <component
       :is="menuItemComponent"

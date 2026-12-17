@@ -371,6 +371,14 @@ fn open_secondary_window(app: &tauri::AppHandle, launch_context: LaunchContext) 
     });
 }
 
+/// "Open in new window" of a folder; works also while later launches open no further window.
+#[tauri::command]
+fn open_new_window(app: tauri::AppHandle, path: String) {
+    // Like a launch: the page skips the first argument, the program itself.
+    let launch_context = build_launch_context(vec![String::new(), path], None, false, false);
+    open_secondary_window(&app, launch_context);
+}
+
 /// A later launch opens a further window when the setting allows it and the main window is
 /// on screen; with the main window hidden in the tray, the launch shows it as before.
 fn wants_secondary_window(app: &tauri::AppHandle) -> bool {
@@ -609,6 +617,7 @@ pub fn run() {
             configure_webview_hide_pdf_more_settings,
             create_auxiliary_window,
             get_launch_context,
+            open_new_window,
             main_window::set_allow_multiple_windows,
             main_window::keep_secondary_window_open,
             is_safe_mode,
@@ -845,6 +854,10 @@ pub fn run() {
                 dir_watcher::forget_closed_window(window.label());
                 if main_window::is_secondary(window.label()) {
                     main_window::handle_secondary_destroyed(window.app_handle(), window.label());
+                    // Only the closed window could show and stop its LAN shares.
+                    tauri::async_runtime::spawn(lan_share::stop_closed_window_lan_shares(
+                        window.label().to_owned(),
+                    ));
                 }
                 // `forget_closed` can wait for a drive watch that is still starting.
                 let app = window.app_handle().clone();
@@ -859,7 +872,7 @@ pub fn run() {
                     app_updater::set_quick_view_edits(false);
                 }
                 if window.label() == "main" {
-                    tokio::spawn(async { lan_share::stop_all_lan_shares().await.ok() });
+                    tokio::spawn(lan_share::stop_every_lan_share());
                 }
             }
         })

@@ -1571,7 +1571,8 @@
       "open": "פתיחה",
       "openInNewPane": "פתיחה בחלונית חדשה",
       "copyAsPath": "העתקה כנתיב",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "קישור סימבולי",
