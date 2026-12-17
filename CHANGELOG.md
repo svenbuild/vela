@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-17
+
 - Click the name of the selected file or folder once to rename it, like in the
   Explorer. A double click still opens it.
 - "Open in new window" in the context menu of folders, also with "Open a new
