@@ -411,6 +411,8 @@ fn custom_icon_path(path: &str, extension: &Option<String>) -> Option<PathBuf> {
     let by_type = |name: &Path, attributes: u32| shell_icon_index(name, attributes, true);
     let normal = FILE_ATTRIBUTE_NORMAL.0;
     let unknown_type = by_type(Path::new("file.vela-unknown-type"), normal);
+    // Without the icon of unknown files there is nothing to compare with.
+    let can_compare = unknown_type.is_some();
     let is_custom = if has_unique_icon {
         let icon = shell_icon_index(&icon_path, 0, false);
         icon.is_some()
@@ -426,7 +428,7 @@ fn custom_icon_path(path: &str, extension: &Option<String>) -> Option<PathBuf> {
         unsafe { CoUninitialize() };
     }
 
-    is_custom.then_some(icon_path)
+    (can_compare && is_custom).then_some(icon_path)
 }
 
 #[cfg(not(windows))]
@@ -650,6 +652,15 @@ mod tests {
         assert!(!custom(r"C:/data/file.velanotype", "velanotype"));
         assert!(!custom(r"C:/missing/tool.exe", "exe"));
         assert!(!custom(r"C:/data/part.sldstd", "sldstd"));
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn registered_icon_locations_have_their_variables_filled_in() {
+        // Windows keeps this value as "%SystemRoot%\\System32\\shell32.dll,0"
+        let location = class_default_value(r"Unknown\DefaultIcon").unwrap();
+        assert!(!location.contains('%'), "{location}");
+        assert!(Path::new(&strip_shell_icon_index(&location)).is_absolute());
     }
 
     #[test]
