@@ -1535,7 +1535,8 @@
       "open": "打开",
       "openInNewPane": "在新窗格中打开",
       "copyAsPath": "复制为路径",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "符号链接",

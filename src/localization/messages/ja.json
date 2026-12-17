@@ -1535,7 +1535,8 @@
       "open": "開く",
       "openInNewPane": "新しいペインで開く",
       "copyAsPath": "パスとしてコピー",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "シンボリックリンク",

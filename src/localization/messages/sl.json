@@ -1569,7 +1569,8 @@
       "open": "Odpri",
       "openInNewPane": "Odpri v novem podoknu",
       "copyAsPath": "Kopiraj kot pot",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "Simbolična povezava",

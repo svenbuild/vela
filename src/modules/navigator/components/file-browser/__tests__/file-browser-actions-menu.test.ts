@@ -136,21 +136,23 @@ describe('file actions menu', () => {
       path: '/photos',
     };
     const menu = renderMenu(folder);
-    expect(labels(menu).slice(0, 9)).toEqual([
+    expect(labels(menu).slice(0, 10)).toEqual([
       'fileBrowser.actions.open',
       'Open with',
       'fileBrowser.actions.openInNewTab',
       'fileBrowser.actions.openInNewPane',
+      'fileBrowser.actions.openInNewWindow',
       ...fileActions,
     ]);
     menu.unmount();
 
     const background = renderMenu(folder, true);
-    expect(labels(background).slice(0, 8)).toEqual([
+    expect(labels(background).slice(0, 9)).toEqual([
       'New',
       'fileBrowser.actions.paste',
       'Open with',
       'fileBrowser.actions.openInNewTab',
+      'fileBrowser.actions.openInNewWindow',
       'vela.commandBar.cut',
       'fileBrowser.actions.copy',
       'fileBrowser.actions.rename',

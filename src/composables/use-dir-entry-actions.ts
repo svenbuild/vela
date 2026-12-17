@@ -28,7 +28,7 @@ import { joinPath, toNativePathSeparators } from '@/utils/normalize-path';
 import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
-import { openNavigatorNavigablePath, openNavigatorPathInNewPane } from '@/utils/open-navigator-directory';
+import { openNavigatorNavigablePath, openNavigatorPathInNewPane, openPathInNewWindow } from '@/utils/open-navigator-directory';
 import { showFileManagerProperties } from '@/utils/file-manager-requests';
 import { useItemOpener } from '@/composables/use-item-opener';
 import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
@@ -335,6 +335,9 @@ export function useDirEntryActions() {
         break;
       case 'open-in-new-pane':
         openNavigatorPathInNewPane(router, entries[0].path);
+        break;
+      case 'open-in-new-window':
+        openPathInNewWindow(entries[0].path);
         break;
       case 'copy':
         copyItems(entries);

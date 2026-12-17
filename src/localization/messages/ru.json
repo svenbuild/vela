@@ -1569,7 +1569,8 @@
       "open": "Открыть",
       "openInNewPane": "Открыть в новой панели",
       "copyAsPath": "Копировать как путь",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "Символическая ссылка",

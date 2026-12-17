@@ -1534,7 +1534,8 @@
       "open": "Abrir",
       "openInNewPane": "Abrir em novo painel",
       "copyAsPath": "Copiar como caminho",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "Link simbólico",

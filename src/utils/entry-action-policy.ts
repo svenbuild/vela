@@ -13,6 +13,7 @@ import { getArchiveReadOnlyReason, isArchiveEntryPath } from '@/utils/archive-br
 export type EntryActionPolicy = 'virtual-location' | 'system-mount-root' | 'archive-entry' | 'read-only-archive-entry' | 'normal';
 
 const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
+  'open-in-new-window',
   'rename',
   'copy',
   'cut',
@@ -27,8 +28,9 @@ const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
   'share',
 ]);
 
-// Entries inside an archive are not files on disk: no links, tags, sharing or system dialogs.
+// Entries inside an archive are not files on disk: no links, tags, sharing, system dialogs or start of a window there.
 const ARCHIVE_ENTRY_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
+  'open-in-new-window',
   'link',
   'properties',
   'quick-view',

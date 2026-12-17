@@ -1569,7 +1569,8 @@
       "open": "खोलें",
       "openInNewPane": "नए फलक में खोलें",
       "copyAsPath": "पथ के रूप में कॉपी करें",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "प्रतीकात्मक लिंक",

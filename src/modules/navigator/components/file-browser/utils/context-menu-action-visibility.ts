@@ -21,6 +21,11 @@ const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
     entryTypes: ['directory'],
   },
   {
+    action: 'open-in-new-window',
+    selectionTypes: ['single'],
+    entryTypes: ['directory'],
+  },
+  {
     action: 'rename',
     selectionTypes: ['single', 'multiple'],
     entryTypes: ['file', 'directory'],
@@ -97,6 +102,8 @@ const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
   },
 ];
 
+const OPEN_ELSEWHERE_ACTIONS = new Set<ContextMenuAction>(['open-in-new-tab', 'open-in-new-pane', 'open-in-new-window']);
+
 function getSelectionStats(entries: DirEntry[]) {
   const selectionType: SelectionType = entries.length === 1 ? 'single' : 'multiple';
   const entryTypes = new Set<EntryType>();
@@ -131,7 +138,7 @@ export function isContextMenuActionVisible(
     return isContextMenuActionVisible('delete', entries, options);
   }
 
-  if ((action === 'open-in-new-tab' || action === 'open-in-new-pane') && options?.canOpenTabs === false) {
+  if (OPEN_ELSEWHERE_ACTIONS.has(action) && options?.canOpenTabs === false) {
     return false;
   }
 

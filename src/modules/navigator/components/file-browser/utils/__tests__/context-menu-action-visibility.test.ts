@@ -26,6 +26,22 @@ function createDirectoryEntry(path: string): DirEntry {
 }
 
 describe('isContextMenuActionVisible', () => {
+  it('opens one real folder in a new window, but not from a file dialog', () => {
+    const folder = {
+      path: 'C:/photos',
+      is_dir: true,
+      is_file: false,
+    } as DirEntry;
+
+    expect(isContextMenuActionVisible('open-in-new-window', [folder])).toBe(true);
+    expect(isContextMenuActionVisible('open-in-new-window', [folder], { canOpenTabs: false })).toBe(false);
+    expect(isContextMenuActionVisible('open-in-new-window', [folder, folder])).toBe(false);
+    expect(isContextMenuActionVisible('open-in-new-window', [{
+      ...folder,
+      path: LOCATIONS_VIRTUAL_PATH,
+    }])).toBe(false);
+  });
+
   it('allows only location-safe actions for the virtual locations path', () => {
     const entries = [createDirectoryEntry(LOCATIONS_VIRTUAL_PATH)];
 

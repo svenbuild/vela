@@ -5,8 +5,17 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-17
+
 - Click the name of the selected file or folder once to rename it, like in the
   Explorer. A double click still opens it.
+- "Open in new window" in the context menu of folders, also with "Open a new
+  window on every start" turned off.
+- LAN shares started in a further window stop when that window closes. Before,
+  they went on without a window that showed them.
+- The context menu inside archives no longer waits for Windows app entries,
+  which do not exist there.
+- The German texts address you with "du" everywhere and are spelled the same way.
 
 ## [1.1.3] - 2026-12-15
 

@@ -1535,7 +1535,8 @@
       "open": "Aç",
       "openInNewPane": "Yeni bölmede aç",
       "copyAsPath": "Yol olarak kopyala",
-      "apps": "Apps"
+      "apps": "Apps",
+      "openInNewWindow": "Open in new window"
     },
     "linkTypes": {
       "symlink": "Sembolik bağlantı",
