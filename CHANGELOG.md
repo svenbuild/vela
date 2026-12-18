@@ -5,6 +5,12 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.1.6] - 2026-12-18
+
+- Submenus of the context menu (Extract, Open with, 7-Zip and others) no longer
+  flicker while hovered and stay open on the way to them. Another item of the
+  menu, Escape, the left arrow and a click outside still close them.
+
 ## [1.1.5] - 2026-12-17
 
 - Settings > Appearance > Icon theme > Files has a third choice on Windows:

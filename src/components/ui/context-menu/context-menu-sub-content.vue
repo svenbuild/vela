@@ -11,6 +11,7 @@ import {
   ContextMenuPortal,
   useForwardPropsEmits,
 } from 'reka-ui';
+import { keepSubmenuOpenUnlessAnotherItem } from '../keep-submenu-open';
 
 defineOptions({
   inheritAttrs: false,
@@ -31,6 +32,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   <ContextMenuPortal>
     <ContextMenuSubContent
       v-bind="{ ...forwarded, ...$attrs }"
+      @focus-outside="keepSubmenuOpenUnlessAnotherItem"
       class="vela-ui-context-menu-sub-content"
       :class="$attrs.class"
     >

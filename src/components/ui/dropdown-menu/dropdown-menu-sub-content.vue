@@ -10,6 +10,7 @@ import {
   type DropdownMenuSubContentProps,
   useForwardPropsEmits,
 } from 'reka-ui';
+import { keepSubmenuOpenUnlessAnotherItem } from '../keep-submenu-open';
 
 defineOptions({
   inheritAttrs: false,
@@ -29,6 +30,7 @@ const forwarded = useForwardPropsEmits(props, emits);
 <template>
   <DropdownMenuSubContent
     v-bind="{ ...forwarded, ...$attrs }"
+    @focus-outside="keepSubmenuOpenUnlessAnotherItem"
     class="vela-ui-dropdown-menu-sub-content"
     :class="$attrs.class"
   >
