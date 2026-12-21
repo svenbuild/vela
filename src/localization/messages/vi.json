@@ -550,7 +550,8 @@
         "increaseFileViewGaps": "Tăng khoảng cách trong chế độ xem tệp",
         "increaseFileViewGapsDescription": "Thêm khoảng đệm hai bên trong chế độ danh sách và tăng khoảng cách trong chế độ lưới để dễ chọn hơn.",
         "officePreviews": "Xem trước Office",
-        "officePreviewsDescription": "Hiển thị trang 1 của tệp Word, Excel và PowerPoint không lưu ảnh xem trước, do Microsoft Office đã cài đặt vẽ. Lần xem trước đầu tiên của mỗi tệp mất một chút thời gian."
+        "officePreviewsDescription": "Hiển thị trang 1 của tệp Word, Excel và PowerPoint không lưu ảnh xem trước, do Microsoft Office đã cài đặt vẽ. Lần xem trước đầu tiên của mỗi tệp mất một chút thời gian.",
+        "officePreviewsDescriptionLinux": "Hiển thị trang 1 của các tệp Word, Excel, PowerPoint và OpenDocument không lưu ảnh xem trước, do LibreOffice vẽ khi đã cài đặt. Bản xem trước đầu tiên của mỗi tệp mất một chút thời gian."
       },
       "typeahead": {
         "title": "Tìm khi gõ",

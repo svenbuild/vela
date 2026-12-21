@@ -5,7 +5,9 @@
 //! The shared thumbnail cache from the freedesktop.org thumbnail spec
 //! (`$XDG_CACHE_HOME/thumbnails`), so Vela, Thunar, Dolphin and Nautilus reuse each other's
 //! thumbnails, and the thumbnailers other programs install (`*.thumbnailer` files) for videos,
-//! PDFs and other types.
+//! PDFs and other types. Where none is installed, Vela brings its own, when their programs are
+//! there: a frame of a video (ffmpegthumbnailer), page 1 of a PDF (Poppler) and page 1 of an
+//! Office file (LibreOffice).
 
 use std::collections::HashMap;
 use std::fs;
@@ -252,6 +254,141 @@ pub struct Thumbnailer {
     try_exec: Option<String>,
     exec: String,
     mime_types: Vec<String>,
+    built_in: Option<BuiltIn>,
+}
+
+/// LibreOffice starts slowly, the more so with a new profile for every file.
+const OFFICE_TIMEOUT: Duration = Duration::from_secs(60);
+
+const VIDEO_MIME_TYPES: &[&str] = &[
+    "video/mp4",
+    "video/x-m4v",
+    "video/quicktime",
+    "video/x-matroska",
+    "video/webm",
+    "video/x-msvideo",
+    "video/x-ms-wmv",
+    "video/mpeg",
+    "video/x-flv",
+    "video/3gpp",
+    "video/mp2t",
+    "video/ogg",
+];
+
+const OFFICE_MIME_TYPES: &[&str] = &[
+    "application/msword",
+    "application/rtf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.oasis.opendocument.text",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.oasis.opendocument.spreadsheet",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.oasis.opendocument.presentation",
+];
+
+/// A thumbnailer of Vela's own, used when no installed one handles the file type.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BuiltIn {
+    /// A frame at 10 % of a video, by `ffmpegthumbnailer`.
+    Video,
+    /// Page 1 of a PDF, drawn by `pdftoppm` (Poppler).
+    Pdf,
+    /// Page 1 of a document, sheet or presentation, drawn by LibreOffice, as Microsoft Office
+    /// does it on Windows. Follows the setting "Office previews".
+    Office,
+}
+
+impl BuiltIn {
+    fn program(self) -> &'static str {
+        match self {
+            Self::Video => "ffmpegthumbnailer",
+            Self::Pdf => "pdftoppm",
+            Self::Office => "soffice",
+        }
+    }
+
+    fn timeout(self) -> Duration {
+        match self {
+            Self::Video | Self::Pdf => THUMBNAILER_TIMEOUT,
+            Self::Office => OFFICE_TIMEOUT,
+        }
+    }
+
+    fn thumbnailer(self) -> Thumbnailer {
+        let mime_types: &[&str] = match self {
+            Self::Video => VIDEO_MIME_TYPES,
+            Self::Pdf => &["application/pdf"],
+            Self::Office => OFFICE_MIME_TYPES,
+        };
+        Thumbnailer {
+            try_exec: Some(self.program().to_string()),
+            exec: String::new(),
+            mime_types: mime_types.iter().map(ToString::to_string).collect(),
+            built_in: Some(self),
+        }
+    }
+
+    /// The arguments for `input` and the file the program writes into `folder`.
+    fn args(self, input: &Path, folder: &Path, size: u32) -> (Vec<String>, PathBuf) {
+        let input = input.to_string_lossy().into_owned();
+        match self {
+            Self::Video => {
+                let output = folder.join("thumbnail.png");
+                let args = vec![
+                    "-i".to_string(),
+                    input,
+                    "-o".to_string(),
+                    output.to_string_lossy().into_owned(),
+                    "-s".to_string(),
+                    size.to_string(),
+                ];
+                (args, output)
+            }
+            Self::Pdf => {
+                let output = folder.join("thumbnail.png");
+                let args = ["-png", "-f", "1", "-l", "1", "-singlefile", "-scale-to"]
+                    .map(String::from)
+                    .into_iter()
+                    .chain([
+                        size.to_string(),
+                        input,
+                        // pdftoppm adds ".png" itself.
+                        folder.join("thumbnail").to_string_lossy().into_owned(),
+                    ])
+                    .collect();
+                (args, output)
+            }
+            Self::Office => {
+                // LibreOffice names its output after the input and writes page 1 for "png".
+                let stem = Path::new(&input)
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let output = folder.join(format!("{stem}.png"));
+                let profile = format!(
+                    "-env:UserInstallation=file://{}",
+                    folder.join("profile").display()
+                );
+                let folder = folder.to_string_lossy().into_owned();
+                let args = [
+                    "--headless",
+                    "--norestore",
+                    "--nolockcheck",
+                    "--nologo",
+                    "--nodefault",
+                ]
+                .map(String::from)
+                .into_iter()
+                .chain([profile])
+                .chain(["--convert-to", "png", "--outdir"].map(String::from))
+                .chain([folder, input])
+                .collect();
+                (args, output)
+            }
+        }
+    }
 }
 
 /// Reads a `.thumbnailer` file (desktop entry syntax).
@@ -279,6 +416,7 @@ pub fn parse_thumbnailer(content: &str) -> Option<Thumbnailer> {
         try_exec: values.get("TryExec").map(|value| value.to_string()),
         exec: exec.to_string(),
         mime_types,
+        built_in: None,
     })
 }
 
@@ -433,6 +571,12 @@ static THUMBNAILERS: Lazy<Vec<Thumbnailer>> = Lazy::new(|| {
             }
         }
     }
+    // After the installed ones, which win for the same type.
+    for built_in in [BuiltIn::Video, BuiltIn::Pdf, BuiltIn::Office] {
+        if crate::sandbox::find_program(built_in.program()).is_some() {
+            thumbnailers.push(built_in.thumbnailer());
+        }
+    }
     thumbnailers
 });
 
@@ -527,14 +671,26 @@ fn run_thumbnailer(
 ) -> Result<DynamicImage, ThumbnailerError> {
     let output_folder = crate::sandbox::private_folder(&std::env::temp_dir(), "vela-thumbnail-")
         .map_err(|error| ThumbnailerError::Unavailable(error.to_string()))?;
-    let output = output_folder.path().join("thumbnail.png");
-    let args = expand_args(
-        &split_exec(&thumbnailer.exec),
-        &source.real_path,
-        &file_uri(&source.real_path),
-        &output,
-        size,
-    );
+    let (args, output) = match thumbnailer.built_in {
+        Some(built_in) => {
+            let (args, output) = built_in.args(&source.real_path, output_folder.path(), size);
+            let args = std::iter::once(built_in.program().to_string())
+                .chain(args)
+                .collect();
+            (args, output)
+        }
+        None => {
+            let output = output_folder.path().join("thumbnail.png");
+            let args = expand_args(
+                &split_exec(&thumbnailer.exec),
+                &source.real_path,
+                &file_uri(&source.real_path),
+                &output,
+                size,
+            );
+            (args, output)
+        }
+    };
     let (program, program_args) = args
         .split_first()
         .ok_or_else(|| ThumbnailerError::Unavailable("Thumbnailer has no command".to_string()))?;
@@ -551,7 +707,9 @@ fn run_thumbnailer(
     let result = crate::process_runner::run_command_captured_until(
         command,
         None,
-        THUMBNAILER_TIMEOUT,
+        thumbnailer
+            .built_in
+            .map_or(THUMBNAILER_TIMEOUT, BuiltIn::timeout),
         MAX_THUMBNAILER_LOG_BYTES,
         &|| false,
     )
@@ -577,11 +735,15 @@ pub fn thumbnail_from_system(
     root: &Path,
     source: &Source,
     max_dimension: u32,
+    office_previews: bool,
 ) -> Result<PathBuf, String> {
     if let Some(cached) = find_cached(root, source, max_dimension) {
         return Ok(cached);
     }
     let thumbnailer = find_thumbnailer(&source.path).ok_or("No thumbnailer for this file type")?;
+    if thumbnailer.built_in == Some(BuiltIn::Office) && !office_previews {
+        return Err("Office previews are off".to_string());
+    }
     if has_failed(root, source) {
         return Err("Thumbnailer failed for this file before".to_string());
     }
@@ -674,6 +836,48 @@ impl Source {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn built_in_thumbnailers_name_the_file_their_program_writes() {
+        let folder = Path::new("/tmp/out");
+        let input = Path::new("/home/user/Report 2026.docx");
+
+        let (args, output) = BuiltIn::Pdf.args(Path::new("/a/b.pdf"), folder, 256);
+        assert_eq!(output, folder.join("thumbnail.png"));
+        assert_eq!(args.last().map(String::as_str), Some("/tmp/out/thumbnail"));
+        assert!(args.windows(2).any(|pair| pair == ["-scale-to", "256"]));
+
+        let (args, output) = BuiltIn::Office.args(input, folder, 256);
+        assert_eq!(output, folder.join("Report 2026.png"));
+        assert_eq!(
+            args.last().map(String::as_str),
+            Some("/home/user/Report 2026.docx")
+        );
+        assert!(args.contains(&"-env:UserInstallation=file:///tmp/out/profile".to_string()));
+
+        let (args, output) = BuiltIn::Video.args(Path::new("/a/b.mp4"), folder, 128);
+        assert_eq!(output, folder.join("thumbnail.png"));
+        assert_eq!(
+            args,
+            [
+                "-i",
+                "/a/b.mp4",
+                "-o",
+                "/tmp/out/thumbnail.png",
+                "-s",
+                "128"
+            ]
+        );
+    }
+
+    #[test]
+    fn office_thumbnailer_runs_libreoffice_for_office_types() {
+        let office = BuiltIn::Office.thumbnailer();
+        assert!(office
+            .mime_types
+            .contains(&"application/msword".to_string()));
+        assert_eq!(office.try_exec.as_deref(), Some("soffice"));
+    }
 
     #[test]
     fn uri_is_escaped_like_glib_and_hashed_with_md5() {
@@ -782,6 +986,7 @@ tmpfs /tmp tmpfs rw 0 0
             try_exec: None,
             exec: "vela-no-such-thumbnailer %i %o".to_string(),
             mime_types: Vec::new(),
+            built_in: None,
         };
         assert!(matches!(
             run_thumbnailer(&missing, &source, 128),
@@ -791,6 +996,7 @@ tmpfs /tmp tmpfs rw 0 0
             try_exec: None,
             exec: "false %i %o".to_string(),
             mime_types: Vec::new(),
+            built_in: None,
         };
         assert!(matches!(
             run_thumbnailer(&failing, &source, 128),
@@ -800,6 +1006,7 @@ tmpfs /tmp tmpfs rw 0 0
             try_exec: None,
             exec: "cp %i %o".to_string(),
             mime_types: Vec::new(),
+            built_in: None,
         };
         assert!(matches!(
             run_thumbnailer(&not_an_image, &source, 128),
@@ -837,6 +1044,7 @@ MimeType=video/mp4;Video/X-Matroska;;
                 try_exec: Some("ffmpegthumbnailer".to_string()),
                 exec: "ffmpegthumbnailer -i %i -o %o -s %s -f".to_string(),
                 mime_types: vec!["video/mp4".to_string(), "video/x-matroska".to_string()],
+                built_in: None,
             })
         );
         assert_eq!(
@@ -905,6 +1113,7 @@ MimeType=video/mp4;Video/X-Matroska;;
             try_exec: None,
             exec: "cp %i %o".to_string(),
             mime_types: Vec::new(),
+            built_in: None,
         };
         let image = run_thumbnailer(&copying, &source, 256).unwrap();
         assert_eq!((image.width(), image.height()), (40, 20));
@@ -913,6 +1122,7 @@ MimeType=video/mp4;Video/X-Matroska;;
             try_exec: None,
             exec: "false %i %o".to_string(),
             mime_types: Vec::new(),
+            built_in: None,
         };
         assert!(run_thumbnailer(&failing, &source, 256).is_err());
     }

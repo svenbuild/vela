@@ -608,7 +608,12 @@ fn get_cached_video_thumbnail_file(
         let max_dimension = width.max(height);
         let thumbnail = (!source.is_on_private_mount())
             .then(|| {
-                crate::freedesktop_thumbnails::thumbnail_from_system(root, &source, max_dimension)
+                crate::freedesktop_thumbnails::thumbnail_from_system(
+                    root,
+                    &source,
+                    max_dimension,
+                    false,
+                )
             })
             .and_then(Result::ok);
         if let Some(thumbnail) = thumbnail {
@@ -822,7 +827,7 @@ fn generate_raw_image_view_file(cache_dir: PathBuf, path: String) -> Result<Stri
     })
 }
 
-/// What Office may do for a thumbnail request. Windows only.
+/// What Office (Windows) or LibreOffice (Linux) may do for a thumbnail request.
 #[derive(Clone, Copy, Default)]
 pub struct OfficePreviews {
     /// The setting "Office previews".
@@ -923,11 +928,11 @@ fn generate_image_thumbnail_file(
     // the whole file, while the shell gives the provider's thumbnail.
     #[cfg(windows)]
     let online_only = is_online_only(&source_metadata);
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = office_previews;
 
     // Videos, PDFs, CAD files Vela cannot draw and other files: an installed thumbnailer
-    // may know them.
+    // may know them, or one of Vela's own (PDF with Poppler, Office files with LibreOffice).
     let from_system = |error: String| -> Result<String, String> {
         #[cfg(target_os = "linux")]
         if let Some((root, source)) = &shared {
@@ -935,6 +940,7 @@ fn generate_image_thumbnail_file(
                 root,
                 source,
                 max_dimension,
+                office_previews.enabled,
             )
             .map(|thumbnail| path_to_string(&thumbnail))
             .map_err(|_| error);

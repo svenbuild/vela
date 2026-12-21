@@ -5,9 +5,12 @@
   importNpmLock,
   bash,
   bubblewrap,
+  cacert,
+  ffmpegthumbnailer,
   glib,
   libayatana-appindicator,
   libarchive,
+  poppler-utils,
   udisks,
   which,
   xdg-utils,
@@ -38,6 +41,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   nativeCheckInputs = [
     bash
+    # A test starts an HTTPS client, which needs the CA certificates.
+    cacert
     libarchive
     which
   ];
@@ -61,7 +66,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   preFixup = ''
     gappsWrapperArgs+=(
       --prefix PATH : ${lib.makeBinPath [ glib.bin udisks which xdg-utils ]}
-      --suffix PATH : ${lib.makeBinPath [ bubblewrap libarchive ]}
+      --suffix PATH : ${lib.makeBinPath [ bubblewrap ffmpegthumbnailer libarchive poppler-utils ]}
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libayatana-appindicator ]}
     )
   '';

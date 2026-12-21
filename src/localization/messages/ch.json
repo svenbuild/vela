@@ -550,7 +550,8 @@
         "increaseFileViewGaps": "增大文件视图间距",
         "increaseFileViewGapsDescription": "增加列表布局的左右内边距以及网格布局的间距，便于选择。",
         "officePreviews": "Office 预览",
-        "officePreviewsDescription": "对于未保存预览图片的 Word、Excel 和 PowerPoint 文件，由已安装的 Microsoft Office 绘制第 1 页。每个文件的首次预览需要片刻。"
+        "officePreviewsDescription": "对于未保存预览图片的 Word、Excel 和 PowerPoint 文件，由已安装的 Microsoft Office 绘制第 1 页。每个文件的首次预览需要片刻。",
+        "officePreviewsDescriptionLinux": "显示未存储预览图片的 Word、Excel、PowerPoint 和 OpenDocument 文件的第 1 页，由已安装的 LibreOffice 绘制。每个文件的首次预览需要一点时间。"
       },
       "typeahead": {
         "title": "输入定位",

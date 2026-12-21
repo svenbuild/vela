@@ -555,7 +555,8 @@
         "increaseFileViewGaps": "Aumentar espacios en la vista de archivos",
         "increaseFileViewGapsDescription": "Añade relleno lateral en la vista de lista y aumenta los espacios en la vista de cuadrícula para facilitar la selección.",
         "officePreviews": "Vistas previas de Office",
-        "officePreviewsDescription": "Muestra la página 1 de los archivos de Word, Excel y PowerPoint que no guardan una imagen de vista previa, dibujada por el Microsoft Office instalado. La primera vista previa de cada archivo tarda un momento."
+        "officePreviewsDescription": "Muestra la página 1 de los archivos de Word, Excel y PowerPoint que no guardan una imagen de vista previa, dibujada por el Microsoft Office instalado. La primera vista previa de cada archivo tarda un momento.",
+        "officePreviewsDescriptionLinux": "Muestra la página 1 de los archivos de Word, Excel, PowerPoint y OpenDocument que no guardan una imagen de vista previa, dibujada por LibreOffice si está instalado. La primera vista previa de cada archivo tarda un momento."
       },
       "typeahead": {
         "title": "Búsqueda al escribir",

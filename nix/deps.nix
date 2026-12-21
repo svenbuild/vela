@@ -17,6 +17,8 @@ with pkgs;
     gst_all_1.gst-plugins-base
     gst_all_1.gst-plugins-good
     gst_all_1.gst-plugins-bad
+    # H.264, H.265 and other common video codecs, for video previews and thumbnails.
+    gst_all_1.gst-libav
     libayatana-appindicator
     libx11
     zstd

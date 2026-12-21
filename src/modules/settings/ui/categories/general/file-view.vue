@@ -77,7 +77,7 @@ async function onOfficePreviewsChange(enabled: boolean) {
         </div>
 
         <div
-          v-if="platformStore.isWindows"
+          v-if="platformStore.isWindows || platformStore.isLinux"
           class="file-view-settings__row"
         >
           <div class="file-view-settings__copy">
@@ -85,7 +85,9 @@ async function onOfficePreviewsChange(enabled: boolean) {
               {{ t('settings.general.fileView.officePreviews') }}
             </span>
             <p class="file-view-settings__description">
-              {{ t('settings.general.fileView.officePreviewsDescription') }}
+              {{ t(platformStore.isWindows
+                ? 'settings.general.fileView.officePreviewsDescription'
+                : 'settings.general.fileView.officePreviewsDescriptionLinux') }}
             </p>
           </div>
           <Switch

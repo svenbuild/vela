@@ -583,7 +583,8 @@
         "increaseFileViewGaps": "Povečaj razmike v pogledu datotek",
         "increaseFileViewGapsDescription": "Doda stranski odmik v seznamu in poveča razmike v mreži za lažje ciljanje.",
         "officePreviews": "Predogledi Office",
-        "officePreviewsDescription": "Prikaže 1. stran datotek Word, Excel in PowerPoint, ki nimajo shranjene slike predogleda, kot jo nariše nameščeni Microsoft Office. Prvi predogled vsake datoteke traja trenutek."
+        "officePreviewsDescription": "Prikaže 1. stran datotek Word, Excel in PowerPoint, ki nimajo shranjene slike predogleda, kot jo nariše nameščeni Microsoft Office. Prvi predogled vsake datoteke traja trenutek.",
+        "officePreviewsDescriptionLinux": "Prikaže 1. stran datotek Word, Excel, PowerPoint in OpenDocument brez shranjene slike predogleda, ki jo nariše LibreOffice, če je nameščen. Prvi predogled vsake datoteke traja trenutek."
       },
       "typeahead": {
         "title": "Iskanje med tipkanjem",
