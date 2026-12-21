@@ -8,7 +8,10 @@ import type { DriveInfo } from '@/types/drive-info';
 import { isOnDemandDrivePath } from '@/utils/on-demand-drive';
 
 function drive(path: string, driveType: string): DriveInfo {
-  return { path, drive_type: driveType } as DriveInfo;
+  return {
+    path,
+    drive_type: driveType,
+  } as DriveInfo;
 }
 
 describe('isOnDemandDrivePath', () => {
