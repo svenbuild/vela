@@ -57,6 +57,11 @@ fn program_of_menu(menu: &str) -> Option<PathBuf> {
 #[tauri::command]
 pub fn run_fylvo_action(action: String, path: String) -> Result<(), String> {
     let option = option_for(&action).ok_or_else(|| format!("Unknown Fylvo action: {action}"))?;
+    if !std::path::Path::new(&path).is_absolute()
+        || !crate::dir_reader::path_is_on_fylvo_drive(&path)
+    {
+        return Err(format!("{path} is not on a Fylvo drive"));
+    }
     let program = program();
     let mut child = std::process::Command::new(&program)
         .arg(option)

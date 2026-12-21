@@ -1070,6 +1070,10 @@ pub async fn generate_image_thumbnail(
     let max_dimension = normalize_thumbnail_max_dimension(max_dimension);
 
     tauri::async_runtime::spawn_blocking(move || {
+        // Reading a file of a Fylvo drive downloads it; the folder view loads no thumbnails there.
+        if crate::dir_reader::path_is_on_fylvo_drive(&path) {
+            return Ok(None);
+        }
         generate_image_thumbnail_file(
             cache_dir,
             shared_thumbnail_root(),
