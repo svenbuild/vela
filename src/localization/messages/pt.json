@@ -550,7 +550,8 @@
         "increaseFileViewGaps": "Aumentar espaços na visualização de arquivos",
         "increaseFileViewGapsDescription": "Adiciona preenchimento lateral na lista e aumenta os espaços na grade para facilitar a seleção.",
         "officePreviews": "Pré-visualizações do Office",
-        "officePreviewsDescription": "Mostra a página 1 de arquivos do Word, Excel e PowerPoint que não salvam uma imagem de pré-visualização, desenhada pelo Microsoft Office instalado. A primeira pré-visualização de cada arquivo leva um momento."
+        "officePreviewsDescription": "Mostra a página 1 de arquivos do Word, Excel e PowerPoint que não salvam uma imagem de pré-visualização, desenhada pelo Microsoft Office instalado. A primeira pré-visualização de cada arquivo leva um momento.",
+        "officePreviewsDescriptionLinux": "Mostra a página 1 de arquivos Word, Excel, PowerPoint e OpenDocument que não guardam uma imagem de pré-visualização, desenhada pelo LibreOffice quando instalado. A primeira pré-visualização de cada arquivo leva um momento."
       },
       "typeahead": {
         "title": "Pesquisa ao digitar",

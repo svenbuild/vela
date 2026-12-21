@@ -550,7 +550,8 @@
         "increaseFileViewGaps": "Dosya görünümü boşluklarını artır",
         "increaseFileViewGapsDescription": "Liste düzeninde yan dolgu ekler ve ızgara düzenindeki boşlukları artırarak hedeflemeyi kolaylaştırır.",
         "officePreviews": "Office önizlemeleri",
-        "officePreviewsDescription": "Önizleme resmi kaydetmeyen Word, Excel ve PowerPoint dosyalarının 1. sayfasını, yüklü Microsoft Office ile çizerek gösterir. Her dosyanın ilk önizlemesi biraz sürer."
+        "officePreviewsDescription": "Önizleme resmi kaydetmeyen Word, Excel ve PowerPoint dosyalarının 1. sayfasını, yüklü Microsoft Office ile çizerek gösterir. Her dosyanın ilk önizlemesi biraz sürer.",
+        "officePreviewsDescriptionLinux": "Önizleme resmi saklamayan Word, Excel, PowerPoint ve OpenDocument dosyalarının 1. sayfasını, kuruluysa LibreOffice ile çizerek gösterir. Her dosyanın ilk önizlemesi biraz zaman alır."
       },
       "typeahead": {
         "title": "Yazarken bul",

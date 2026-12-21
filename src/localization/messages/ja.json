@@ -550,7 +550,8 @@
         "increaseFileViewGaps": "ファイルビューの間隔を広げる",
         "increaseFileViewGapsDescription": "リスト表示の左右余白を追加し、グリッド表示の間隔を広げて選択しやすくします。",
         "officePreviews": "Office のプレビュー",
-        "officePreviewsDescription": "プレビュー画像を保存していない Word、Excel、PowerPoint ファイルの 1 ページ目を、インストール済みの Microsoft Office で描画して表示します。各ファイルの最初のプレビューには少し時間がかかります。"
+        "officePreviewsDescription": "プレビュー画像を保存していない Word、Excel、PowerPoint ファイルの 1 ページ目を、インストール済みの Microsoft Office で描画して表示します。各ファイルの最初のプレビューには少し時間がかかります。",
+        "officePreviewsDescriptionLinux": "プレビュー画像を保存していない Word、Excel、PowerPoint、OpenDocument ファイルの 1 ページ目を、インストール済みの LibreOffice で描画して表示します。各ファイルの最初のプレビューには少し時間がかかります。"
       },
       "typeahead": {
         "title": "タイプアヘッド",

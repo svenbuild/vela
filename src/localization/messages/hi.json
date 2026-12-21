@@ -583,7 +583,8 @@
         "increaseFileViewGaps": "फ़ाइल दृश्य में अंतर बढ़ाएँ",
         "increaseFileViewGapsDescription": "सूची लेआउट में साइड padding जोड़ता है और ग्रिड लेआउट में अंतर बढ़ाकर चयन आसान बनाता है।",
         "officePreviews": "Office पूर्वावलोकन",
-        "officePreviewsDescription": "उन Word, Excel और PowerPoint फ़ाइलों का पेज 1 दिखाता है जिनमें पूर्वावलोकन चित्र सहेजा नहीं है, इंस्टॉल किए गए Microsoft Office द्वारा बनाया गया। हर फ़ाइल का पहला पूर्वावलोकन थोड़ा समय लेता है।"
+        "officePreviewsDescription": "उन Word, Excel और PowerPoint फ़ाइलों का पेज 1 दिखाता है जिनमें पूर्वावलोकन चित्र सहेजा नहीं है, इंस्टॉल किए गए Microsoft Office द्वारा बनाया गया। हर फ़ाइल का पहला पूर्वावलोकन थोड़ा समय लेता है।",
+        "officePreviewsDescriptionLinux": "Word, Excel, PowerPoint और OpenDocument फ़ाइलों का पृष्ठ 1 दिखाता है जिनमें पूर्वावलोकन चित्र सहेजा नहीं है, LibreOffice स्थापित होने पर उसके द्वारा बनाया गया। हर फ़ाइल के पहले पूर्वावलोकन में थोड़ा समय लगता है।"
       },
       "typeahead": {
         "title": "टाइप करते ही खोज",

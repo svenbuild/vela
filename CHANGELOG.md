@@ -5,6 +5,14 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Linux: more previews in the icon and tile views, as on Windows. Without an
+  installed thumbnailer Vela draws page 1 of PDFs (Poppler), a frame of videos
+  (ffmpegthumbnailer) and page 1 of Word, Excel, PowerPoint and OpenDocument
+  files without a stored picture (LibreOffice, when installed; setting "Office
+  previews" in General > File view). The Nix package brings Poppler,
+  ffmpegthumbnailer and the GStreamer codecs for H.264 videos, and builds
+  again (a test needed the CA certificates).
+
 - Linux: other internal disks show under This PC and on the Home page, also
   when they are mounted outside /media and /mnt (for example /data from fstab,
   with their label) and when they are not mounted yet (a click mounts them).

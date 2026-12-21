@@ -555,7 +555,8 @@
         "increaseFileViewGaps": "Augmenter les espacements de la vue fichiers",
         "increaseFileViewGapsDescription": "Ajoute un remplissage latéral en liste et augmente les espacements en grille pour faciliter le ciblage.",
         "officePreviews": "Aperçus Office",
-        "officePreviewsDescription": "Affiche la page 1 des fichiers Word, Excel et PowerPoint qui n'enregistrent pas d'image d'aperçu, dessinée par le Microsoft Office installé. Le premier aperçu de chaque fichier prend un moment."
+        "officePreviewsDescription": "Affiche la page 1 des fichiers Word, Excel et PowerPoint qui n'enregistrent pas d'image d'aperçu, dessinée par le Microsoft Office installé. Le premier aperçu de chaque fichier prend un moment.",
+        "officePreviewsDescriptionLinux": "Affiche la page 1 des fichiers Word, Excel, PowerPoint et OpenDocument sans image d'aperçu enregistrée, dessinée par LibreOffice s'il est installé. Le premier aperçu de chaque fichier prend un instant."
       },
       "typeahead": {
         "title": "Saisie rapide",

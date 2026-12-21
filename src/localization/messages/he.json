@@ -583,7 +583,8 @@
         "increaseFileViewGaps": "הגדל רווחים בתצוגת קבצים",
         "increaseFileViewGapsDescription": "מוסיף ריווח צדדי בתצוגת רשימה ומגדיל רווחים בתצוגת רשת להקלה על הבחירה.",
         "officePreviews": "תצוגות מקדימות של Office",
-        "officePreviewsDescription": "מציג את עמוד 1 של קובצי Word, Excel ו-PowerPoint שאינם שומרים תמונת תצוגה מקדימה, כפי ש-Microsoft Office המותקן מצייר אותו. התצוגה המקדימה הראשונה של כל קובץ לוקחת רגע."
+        "officePreviewsDescription": "מציג את עמוד 1 של קובצי Word, Excel ו-PowerPoint שאינם שומרים תמונת תצוגה מקדימה, כפי ש-Microsoft Office המותקן מצייר אותו. התצוגה המקדימה הראשונה של כל קובץ לוקחת רגע.",
+        "officePreviewsDescriptionLinux": "מציג את עמוד 1 של קובצי Word,‏ Excel,‏ PowerPoint ו-OpenDocument שאין בהם תמונת תצוגה מקדימה, כפי ש-LibreOffice מצייר אותו אם הוא מותקן. התצוגה המקדימה הראשונה של כל קובץ לוקחת רגע."
       },
       "typeahead": {
         "title": "חיפוש תוך הקלדה",

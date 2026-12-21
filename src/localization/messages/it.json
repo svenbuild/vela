@@ -550,7 +550,8 @@
         "increaseFileViewGaps": "Aumenta gli spazi nella vista file",
         "increaseFileViewGapsDescription": "Aggiunge padding laterale nella vista elenco e aumenta le distanze nella vista griglia per una selezione più facile.",
         "officePreviews": "Anteprime di Office",
-        "officePreviewsDescription": "Mostra la pagina 1 dei file Word, Excel e PowerPoint che non salvano un'immagine di anteprima, disegnata dal Microsoft Office installato. La prima anteprima di ogni file richiede un momento."
+        "officePreviewsDescription": "Mostra la pagina 1 dei file Word, Excel e PowerPoint che non salvano un'immagine di anteprima, disegnata dal Microsoft Office installato. La prima anteprima di ogni file richiede un momento.",
+        "officePreviewsDescriptionLinux": "Mostra la pagina 1 dei file Word, Excel, PowerPoint e OpenDocument che non salvano un'immagine di anteprima, disegnata da LibreOffice se è installato. La prima anteprima di ogni file richiede un momento."
       },
       "typeahead": {
         "title": "Ricerca durante la digitazione",

@@ -558,7 +558,8 @@
         "increaseFileViewGaps": "Abstände in der Dateiansicht vergrössern",
         "increaseFileViewGapsDescription": "Fügt Seitenabstände in der Listenansicht hinzu und vergrössert die Abstände in der Rasteransicht für einfachere Auswahl.",
         "officePreviews": "Office-Vorschauen",
-        "officePreviewsDescription": "Zeigt Seite 1 von Word-, Excel- und PowerPoint-Dateien ohne gespeichertes Vorschaubild, gezeichnet vom installierten Microsoft Office. Die erste Vorschau jeder Datei dauert einen Moment."
+        "officePreviewsDescription": "Zeigt Seite 1 von Word-, Excel- und PowerPoint-Dateien ohne gespeichertes Vorschaubild, gezeichnet vom installierten Microsoft Office. Die erste Vorschau jeder Datei dauert einen Moment.",
+        "officePreviewsDescriptionLinux": "Zeigt Seite 1 von Word-, Excel-, PowerPoint- und OpenDocument-Dateien ohne gespeichertes Vorschaubild, gezeichnet von LibreOffice, wenn es installiert ist. Die erste Vorschau jeder Datei dauert einen Moment."
       },
       "typeahead": {
         "title": "Typeahead",

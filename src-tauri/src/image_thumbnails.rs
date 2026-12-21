@@ -589,7 +589,7 @@ fn decode_video_thumbnail_data_url(thumbnail_data_url: &str) -> Result<Vec<u8>, 
     Ok(thumbnail)
 }
 
-/// Looks in the shared cache and asks installed thumbnailers before the own cache.
+/// Looks in the own cache, then in the shared cache, then asks the thumbnailers.
 fn get_cached_video_thumbnail_file(
     cache_dir: PathBuf,
     shared_root: Option<PathBuf>,
@@ -601,6 +601,13 @@ fn get_cached_video_thumbnail_file(
 ) -> Result<Option<String>, String> {
     validate_video_thumbnail_size(width, height)?;
 
+    let thumbnail_path =
+        video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
+
+    if thumbnail_path.exists() {
+        return Ok(Some(thumbnail_path.to_string_lossy().to_string()));
+    }
+
     // Not for files on encrypted or FUSE mounts.
     #[cfg(target_os = "linux")]
     if let Some(root) = &shared_root {
@@ -608,7 +615,12 @@ fn get_cached_video_thumbnail_file(
         let max_dimension = width.max(height);
         let thumbnail = (!source.is_on_private_mount())
             .then(|| {
-                crate::freedesktop_thumbnails::thumbnail_from_system(root, &source, max_dimension)
+                crate::freedesktop_thumbnails::thumbnail_from_system(
+                    root,
+                    &source,
+                    max_dimension,
+                    false,
+                )
             })
             .and_then(Result::ok);
         if let Some(thumbnail) = thumbnail {
@@ -617,13 +629,6 @@ fn get_cached_video_thumbnail_file(
     }
     #[cfg(not(target_os = "linux"))]
     let _ = shared_root;
-
-    let thumbnail_path =
-        video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
-
-    if thumbnail_path.exists() {
-        return Ok(Some(thumbnail_path.to_string_lossy().to_string()));
-    }
 
     Ok(None)
 }
@@ -822,7 +827,7 @@ fn generate_raw_image_view_file(cache_dir: PathBuf, path: String) -> Result<Stri
     })
 }
 
-/// What Office may do for a thumbnail request. Windows only.
+/// What Office (Windows) or LibreOffice (Linux) may do for a thumbnail request.
 #[derive(Clone, Copy, Default)]
 pub struct OfficePreviews {
     /// The setting "Office previews".
@@ -923,11 +928,11 @@ fn generate_image_thumbnail_file(
     // the whole file, while the shell gives the provider's thumbnail.
     #[cfg(windows)]
     let online_only = is_online_only(&source_metadata);
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = office_previews;
 
     // Videos, PDFs, CAD files Vela cannot draw and other files: an installed thumbnailer
-    // may know them.
+    // may know them, or one of Vela's own (PDF with Poppler, Office files with LibreOffice).
     let from_system = |error: String| -> Result<String, String> {
         #[cfg(target_os = "linux")]
         if let Some((root, source)) = &shared {
@@ -935,6 +940,7 @@ fn generate_image_thumbnail_file(
                 root,
                 source,
                 max_dimension,
+                office_previews.enabled,
             )
             .map(|thumbnail| path_to_string(&thumbnail))
             .map_err(|_| error);

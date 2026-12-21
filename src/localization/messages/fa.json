@@ -545,7 +545,8 @@
         "increaseFileViewGaps": "افزایش فاصله‌ها در نمای فایل",
         "increaseFileViewGapsDescription": "padding کناری در نمای فهرست اضافه می‌کند و فاصله‌ها در نمای شبکه‌ای را برای هدف‌گیری آسان‌تر افزایش می‌دهد.",
         "officePreviews": "پیش‌نمایش Office",
-        "officePreviewsDescription": "صفحه ۱ فایل‌های Word، Excel و PowerPoint را که تصویر پیش‌نمایش ذخیره نکرده‌اند، با Microsoft Office نصب‌شده نشان می‌دهد. اولین پیش‌نمایش هر فایل کمی طول می‌کشد."
+        "officePreviewsDescription": "صفحه ۱ فایل‌های Word، Excel و PowerPoint را که تصویر پیش‌نمایش ذخیره نکرده‌اند، با Microsoft Office نصب‌شده نشان می‌دهد. اولین پیش‌نمایش هر فایل کمی طول می‌کشد.",
+        "officePreviewsDescriptionLinux": "صفحه ۱ فایل‌های Word، Excel، PowerPoint و OpenDocument را که تصویر پیش‌نمایش ذخیره نکرده‌اند نشان می‌دهد؛ اگر LibreOffice نصب باشد آن را می‌کشد. اولین پیش‌نمایش هر فایل کمی طول می‌کشد."
       },
       "typeahead": {
         "title": "جستجو هنگام تایپ",

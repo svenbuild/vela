@@ -583,7 +583,8 @@
         "increaseFileViewGaps": "فائل منظر کے فاصلے بڑھائیں",
         "increaseFileViewGapsDescription": "فہرست لے آؤٹ میں سائیڈ padding شامل کرتا ہے اور گرڈ لے آؤٹ میں فاصلے بڑھا کر نشانہ لگانا آسان بناتا ہے۔",
         "officePreviews": "Office پیش نظارہ",
-        "officePreviewsDescription": "ان Word، Excel اور PowerPoint فائلوں کا صفحہ 1 دکھاتا ہے جن میں پیش نظارہ تصویر محفوظ نہیں، جسے انسٹال شدہ Microsoft Office بناتا ہے۔ ہر فائل کا پہلا پیش نظارہ تھوڑا وقت لیتا ہے۔"
+        "officePreviewsDescription": "ان Word، Excel اور PowerPoint فائلوں کا صفحہ 1 دکھاتا ہے جن میں پیش نظارہ تصویر محفوظ نہیں، جسے انسٹال شدہ Microsoft Office بناتا ہے۔ ہر فائل کا پہلا پیش نظارہ تھوڑا وقت لیتا ہے۔",
+        "officePreviewsDescriptionLinux": "Word، Excel، PowerPoint اور OpenDocument فائلوں کا صفحہ 1 دکھاتا ہے جن میں پیش نظارہ تصویر محفوظ نہیں، اگر LibreOffice انسٹال ہو تو اس سے بنایا گیا۔ ہر فائل کا پہلا پیش نظارہ تھوڑا وقت لیتا ہے۔"
       },
       "typeahead": {
         "title": "ٹائپ کرتے ہی تلاش",
