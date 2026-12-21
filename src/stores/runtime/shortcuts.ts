@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { getPlatformInfo, isPlatformInfoInitialized } from '@/utils/platform-info';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -1413,6 +1414,11 @@ function formatShortcutMainKeyForDisplay(rawKey: string): string {
   return keyDisplay;
 }
 
+// The logo key is called Super on Linux desktops.
+function metaKeyLabel(): string {
+  return isPlatformInfoInitialized() && !getPlatformInfo().isWindows ? 'Super' : 'Win';
+}
+
 export function formatCaptureChordLabel(
   pressedCodes: ReadonlySet<string>,
   modifierEvent: KeyboardEvent,
@@ -1421,7 +1427,7 @@ export function formatCaptureChordLabel(
 
   if (modifierEvent.ctrlKey) parts.push('Ctrl');
   if (modifierEvent.altKey) parts.push('Alt');
-  if (modifierEvent.metaKey) parts.push('Win');
+  if (modifierEvent.metaKey) parts.push(metaKeyLabel());
   if (modifierEvent.shiftKey) parts.push('Shift');
 
   const mainCodes = [...pressedCodes]
@@ -1448,7 +1454,7 @@ export function formatShortcutKeys(keys: ShortcutKeys): string {
 
   if (keys.ctrl) parts.push('Ctrl');
   if (keys.alt) parts.push('Alt');
-  if (keys.meta) parts.push('Win');
+  if (keys.meta) parts.push(metaKeyLabel());
   if (keys.shift) parts.push('Shift');
 
   let mainKeyForDisplay = keys.key;

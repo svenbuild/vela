@@ -589,6 +589,7 @@
       "rememberLastSearchDescription": "A última pesquisa é compartilhada entre abas e painéis até você sair do Vela. Ao abrir a barra de pesquisa, o texto fica selecionado. Digite para substituí-lo.",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "Iniciar o Vela novamente (menu de aplicativos, lançador, uma pasta aberta por outro aplicativo) abre outra janela em vez de mostrar a que está aberta. Janelas adicionais não guardam suas abas.",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "Falha ao iniciar compartilhamento na rede local",
     "stopSharing": "Parar compartilhamento",
     "toolbarTooltip": "Compartilhamento LAN",
-    "idleEmptyTitle": "Acesso aos arquivos não concedido",
+    "idleEmptyTitle": "Nada está compartilhado",
     "idleHint": "Você pode permitir que dispositivos na sua rede local acessem seus arquivos e pastas.",
     "shareCurrentDirectory": "Compartilhar pasta atual",
     "shareSelectedItemsWithCount": "Compartilhar selecionados ({count} itens) | Compartilhar selecionados ({count} item) | Compartilhar selecionados ({count} itens) | Compartilhar selecionados ({count} itens)",

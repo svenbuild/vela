@@ -70,7 +70,9 @@ const {
         >
           {{ t('settings.general.allowMultipleWindows') }}
           <span class="startup-section__description">
-            {{ t('settings.general.allowMultipleWindowsDescription') }}
+            {{ t(platformStore.isWindows
+              ? 'settings.general.allowMultipleWindowsDescription'
+              : 'settings.general.allowMultipleWindowsDescriptionLinux') }}
           </span>
         </label>
         <Switch

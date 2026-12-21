@@ -589,6 +589,7 @@
       "rememberLastSearchDescription": "Tutte le schede e i riquadri condividono l’ultima ricerca fino alla chiusura di Vela. Quando apri la barra di ricerca, il testo è selezionato. Scrivi per sostituirlo.",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "Riavviare Vela (menu delle applicazioni, launcher, una cartella aperta da un'altra app) apre un'altra finestra invece di mostrare quella aperta. Le finestre aggiuntive non conservano le loro schede.",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "Impossibile avviare la condivisione in rete locale",
     "stopSharing": "Interrompi condivisione",
     "toolbarTooltip": "Condivisione LAN",
-    "idleEmptyTitle": "Accesso ai file non concesso",
+    "idleEmptyTitle": "Nulla è condiviso",
     "idleHint": "Puoi consentire ai dispositivi sulla rete locale di accedere ai tuoi file e cartelle.",
     "shareCurrentDirectory": "Condividi cartella corrente",
     "shareSelectedItemsWithCount": "Condividi selezione ({count} elementi) | Condividi selezione ({count} elemento) | Condividi selezione ({count} elementi) | Condividi selezione ({count} elementi)",

@@ -203,7 +203,11 @@ const quickActions = computed(() => [
 ] as const);
 
 const visibleQuickActions = computed(() => quickActions.value.filter(({ action }) =>
-  isActionVisible(action) && (!props.isBackgroundContext || action === 'paste')));
+  isActionVisible(action) && !props.isBackgroundContext));
+// On empty space Paste is a named item: an icon row with only Paste looked empty.
+const backgroundPasteAction = computed(() => props.isBackgroundContext && isActionVisible('paste')
+  ? quickActions.value.find(({ action }) => action === 'paste')
+  : undefined);
 const directoryActions = computed(() => quickActions.value.filter(({ action }) =>
   action !== 'paste' && isActionVisible(action)));
 
@@ -308,6 +312,21 @@ function handleQuickAction({ action, shortcut }: typeof quickActions.value[numbe
     v-if="visibleQuickActions.length > 0"
   />
   <template v-if="isBackgroundContext">
+    <component
+      :is="menuItemComponent"
+      v-if="backgroundPasteAction"
+      :disabled="!canPaste"
+      @select="handleQuickAction(backgroundPasteAction)"
+    >
+      <component
+        :is="backgroundPasteAction.icon"
+        :size="16"
+      />
+      <span>{{ backgroundPasteAction.label }}</span>
+      <ContextMenuShortcut v-if="shortcutsStore.getShortcutLabel(backgroundPasteAction.shortcut)">
+        {{ shortcutsStore.getShortcutLabel(backgroundPasteAction.shortcut) }}
+      </ContextMenuShortcut>
+    </component>
     <FileBrowserOpenWithSubmenu
       v-if="isActionVisible('open-with')"
       :selected-entries="selectedEntries"

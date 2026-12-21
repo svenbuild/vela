@@ -73,6 +73,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           size="icon"
           class="file-browser-toolbar-nav-buttons__button"
           :disabled="!canGoBack"
+          :aria-label="t('fileBrowser.goBack')"
           @click="emit('goBack')"
         >
           <component
@@ -95,6 +96,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           size="icon"
           class="file-browser-toolbar-nav-buttons__button"
           :disabled="!canGoForward"
+          :aria-label="t('fileBrowser.goForward')"
           @click="emit('goForward')"
         >
           <component
@@ -117,6 +119,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           size="icon"
           class="file-browser-toolbar-nav-buttons__button"
           :disabled="!canGoUp"
+          :aria-label="t('fileBrowser.goUp')"
           @click="emit('goUp')"
         >
           <ArrowUpIcon class="file-browser-toolbar-nav-buttons__icon" />
@@ -135,6 +138,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           variant="ghost"
           size="icon"
           class="file-browser-toolbar-nav-buttons__button"
+          :aria-label="t('fileBrowser.goHome')"
           @click="emit('goHome')"
         >
           <HomeIcon class="file-browser-toolbar-nav-buttons__icon" />
@@ -163,6 +167,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           size="icon"
           class="file-browser-toolbar-nav-buttons__button"
           :disabled="isLoading"
+          :aria-label="t('fileBrowser.refresh')"
           @click="emit('refresh')"
         >
           <DotLoader

@@ -99,7 +99,12 @@ function selectIcon(iconName: string) {
   }
 }
 
+// Each keystroke starts a check; only the answer for the latest path counts.
+let pathCheck = 0;
+
 watch(editedPath, async (newPath) => {
+  const check = ++pathCheck;
+
   if (!newPath || newPath.length === 0) {
     pathError.value = t('dialogs.userDirectoryEditorDialog.pathCannotBeEmpty');
     return;
@@ -107,6 +112,10 @@ watch(editedPath, async (newPath) => {
 
   try {
     const pathExists = await invoke<boolean>('path_exists', { path: newPath });
+
+    if (check !== pathCheck) {
+      return;
+    }
 
     if (!pathExists) {
       pathError.value = t('dialogs.userDirectoryEditorDialog.pathDoesNotExist');
@@ -116,7 +125,9 @@ watch(editedPath, async (newPath) => {
     }
   }
   catch {
-    pathError.value = t('dialogs.userDirectoryEditorDialog.pathDoesNotExist');
+    if (check === pathCheck) {
+      pathError.value = t('dialogs.userDirectoryEditorDialog.pathDoesNotExist');
+    }
   }
 });
 

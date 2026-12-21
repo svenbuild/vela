@@ -584,6 +584,7 @@
       "rememberLastSearchDescription": "تا زمان خروج از Vela، آخرین جستجو بین همهٔ برگه‌ها و بخش‌ها مشترک است. با باز کردن نوار جستجو، متن انتخاب می‌شود و با تایپ جایگزین می‌شود.",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "اجرای دوباره Vela (منوی برنامه‌ها، لانچر، پوشه‌ای که از برنامه دیگری باز می‌شود) به‌جای نمایش پنجره باز، پنجره دیگری باز می‌کند. پنجره‌های بعدی زبانه‌های خود را نگه نمی‌دارند.",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "شروع اشتراک‌گذاری در شبکه محلی ناموفق بود",
     "stopSharing": "توقف اشتراک‌گذاری",
     "toolbarTooltip": "اشتراک LAN",
-    "idleEmptyTitle": "دسترسی به پرونده‌ها اعطا نشده",
+    "idleEmptyTitle": "چیزی به اشتراک گذاشته نشده",
     "idleHint": "می‌توانید به دستگاه‌های موجود در شبکه محلی خود دسترسی به پرونده‌ها و پوشه‌هایتان را بدهید.",
     "shareCurrentDirectory": "اشتراک پوشه فعلی",
     "shareSelectedItemsWithCount": "اشتراک موارد انتخاب‌شده ({count} مورد)",

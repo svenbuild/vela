@@ -589,6 +589,7 @@
       "rememberLastSearchDescription": "Le texte est partagé entre les onglets et les volets jusqu’à la fermeture de Vela. Il est sélectionné à l’ouverture de la barre de recherche. Tapez pour le remplacer.",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "Relancer Vela (menu des applications, lanceur, dossier ouvert depuis une autre application) ouvre une autre fenêtre au lieu d'afficher celle qui est ouverte. Les fenêtres supplémentaires ne gardent pas leurs onglets.",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "Échec du démarrage du partage en réseau local",
     "stopSharing": "Arrêter le partage",
     "toolbarTooltip": "Partage LAN",
-    "idleEmptyTitle": "Aucun accès aux fichiers",
+    "idleEmptyTitle": "Rien n'est partagé",
     "idleHint": "Vous pouvez permettre aux appareils de votre réseau local d’accéder à vos fichiers et dossiers.",
     "shareCurrentDirectory": "Partager le dossier actuel",
     "shareSelectedItemsWithCount": "Partager la sélection ({count} élément) | Partager la sélection ({count} élément) | Partager la sélection ({count} éléments) | Partager la sélection ({count} éléments)",

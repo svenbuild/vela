@@ -228,6 +228,7 @@ onBeforeUnmount(() => {
           class="tab-bar__add-tab-button"
           variant="ghost"
           size="xs"
+          :aria-label="t('tabs.newTab')"
           @click="openNewTab"
         >
           <PlusIcon :size="14" />

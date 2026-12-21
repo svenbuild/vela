@@ -589,6 +589,7 @@
       "rememberLastSearchDescription": "退出 Vela 前，所有标签页和窗格共享上次搜索的内容。打开搜索栏时会选中该文本，直接输入即可替换。",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "再次启动 Vela（应用菜单、启动器、从其他应用打开的文件夹）会打开另一个窗口，而不是显示已打开的窗口。其他窗口不保留其标签页。",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "无法启动局域网共享",
     "stopSharing": "停止共享",
     "toolbarTooltip": "局域网共享",
-    "idleEmptyTitle": "尚未授予文件访问权限",
+    "idleEmptyTitle": "未共享任何内容",
     "idleHint": "您可以让局域网中的设备访问您的文件和文件夹。",
     "shareCurrentDirectory": "共享当前文件夹",
     "shareSelectedItemsWithCount": "共享所选（{count} 项）",

@@ -306,6 +306,7 @@ onBeforeUnmount(() => {
               class="tab__close-button"
               x-small
               icon
+              :aria-label="t('close')"
               @click.stop="emit('close-tab', props.tab)"
             >
               <XIcon :size="12" />

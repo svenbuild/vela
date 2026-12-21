@@ -622,6 +622,7 @@
       "rememberLastSearchDescription": "Vela बंद होने तक सभी टैब और पैन में पिछली खोज याद रहती है। खोज बार खोलने पर टेक्स्ट चुना रहता है। टाइप करके इसे बदलें।",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "Vela को फिर से शुरू करने (ऐप मेनू, लॉन्चर, किसी अन्य ऐप से खोला गया फ़ोल्डर) पर खुली विंडो दिखाने के बजाय एक और विंडो खुलती है। अतिरिक्त विंडो अपने टैब नहीं रखतीं।",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "LAN शेयर प्रारंभ करने में विफल",
     "stopSharing": "साझा करना बंद करें",
     "toolbarTooltip": "लैन शेयर",
-    "idleEmptyTitle": "फ़ाइल तक पहुंच नहीं दी गई",
+    "idleEmptyTitle": "कुछ भी साझा नहीं है",
     "idleHint": "आप अपने स्थानीय नेटवर्क पर मौजूद उपकरणों को अपनी फ़ाइलों और फ़ोल्डरों तक पहुंचने की अनुमति दे सकते हैं।",
     "shareCurrentDirectory": "वर्तमान फ़ोल्डर साझा करें",
     "shareSelectedItemsWithCount": "चयनित साझा करें ({count} आइटम)",

@@ -82,6 +82,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
               <Button
                 variant="ghost"
                 size="icon"
+                :aria-label="t('settings.navigator.navigatorOptions')"
               >
                 <EllipsisVerticalIcon
                   :size="16"
@@ -196,6 +197,8 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             size="icon"
             class="navigator-toolbar-actions__toggle"
             :class="{ 'navigator-toolbar-actions__button--active': props.isSplitView }"
+            :aria-label="t('splitView')"
+            :aria-pressed="props.isSplitView"
             @click="emit('toggle-split-view')"
           >
             <PanelLeftRightDashedIcon
@@ -224,6 +227,8 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             size="icon"
             class="navigator-toolbar-actions__toggle"
             :class="{ 'navigator-toolbar-actions__button--active': props.showInfoPanel }"
+            :aria-label="t('settings.infoPanel.title')"
+            :aria-pressed="props.showInfoPanel"
             @click="emit('toggle-info-panel')"
           >
             <PanelRightOpenIcon

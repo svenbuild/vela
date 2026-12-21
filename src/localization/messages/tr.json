@@ -589,6 +589,7 @@
       "rememberLastSearchDescription": "Vela kapanana kadar tüm sekmeler ve bölmeler son aramayı paylaşır. Arama çubuğunu açtığınızda metin seçili olur. Değiştirmek için yazmaya başlayın.",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "Vela'yı yeniden başlatmak (uygulama menüsü, başlatıcı, başka bir uygulamadan açılan klasör) açık pencereyi göstermek yerine yeni bir pencere açar. Ek pencereler sekmelerini korumaz.",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "Yerel ağ paylaşımı başlatılamadı",
     "stopSharing": "Paylaşımı durdur",
     "toolbarTooltip": "LAN paylaşımı",
-    "idleEmptyTitle": "Dosyalara erişim sağlanmadı",
+    "idleEmptyTitle": "Hiçbir şey paylaşılmıyor",
     "idleHint": "Yerel ağınızdaki cihazların dosya ve klasörlerinize erişmesine izin verebilirsiniz.",
     "shareCurrentDirectory": "Geçerli klasörü paylaş",
     "shareSelectedItemsWithCount": "Seçileni paylaş ({count} öğe)",

@@ -24,6 +24,7 @@ import {
 import { useSettingsStore } from '@/stores/runtime/settings';
 import { useLanShareStore } from '@/stores/runtime/lan-share';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 import { NAVIGATOR_VIEW_MODES } from '@/types/user-settings';
 import { isDialogOpened, isInputFieldActive } from '@/utils/dom-interaction-state';
@@ -33,6 +34,21 @@ type PaletteCommand = {
   title: string;
   shortcut: string;
   run: () => Promise<unknown> | unknown;
+};
+
+// Other words people type for a command; they only take part in the search.
+const SEARCH_WORDS: Partial<Record<string, string>> = {
+  'reloadCurrentDirectory': 'refresh',
+  'createNewDirectory': 'new folder mkdir',
+  'createNewFile': 'new document',
+  'delete': 'trash remove',
+  'deletePermanently': 'remove erase',
+  'toggleInfoPanel': 'details preview pane',
+  'toggleNavigationPanel': 'folder tree sidebar',
+  'toggleAddressBar': 'path location go to',
+  'searchThisPc': 'find',
+  'toggleFilter': 'find search',
+  'navigator.trash': 'recycle bin deleted',
 };
 
 type ShortcutGroup = {
@@ -115,6 +131,7 @@ const shortcutsStore = useShortcutsStore();
 const settingsStore = useSettingsStore();
 const lanShareStore = useLanShareStore();
 const statusCenterStore = useStatusCenterStore();
+const platform = usePlatformStore();
 const isOpen = ref(false);
 // The command chosen in this opening of the palette, run once after the dialog has closed.
 let pendingCommand: PaletteCommand | null = null;
@@ -157,6 +174,12 @@ function settingsCommands(): PaletteCommand[] {
 
   return [
     ...settingsPages,
+    {
+      id: 'navigator.trash',
+      title: t(platform.isWindows ? 'vela.trash.windowsName' : 'vela.navPane.trash'),
+      shortcut: '',
+      run: () => router.push({ name: 'trash' }),
+    },
     {
       id: 'app.reloadWindow',
       title: t('trayMenu.reloadWindow'),
@@ -291,6 +314,7 @@ onUnmounted(() => {
           v-for="command in group.commands"
           :key="command.id"
           :value="`${command.title} ${command.shortcut}`"
+          :text-value="`${command.title} ${command.shortcut} ${SEARCH_WORDS[command.id] ?? ''}`"
           @select="handleSelect(command)"
         >
           {{ command.title }}
