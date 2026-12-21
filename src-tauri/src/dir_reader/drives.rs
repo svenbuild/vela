@@ -136,6 +136,7 @@ fn append_linux_drives(
     let mounts = read_linux_mounts()?;
     let nfs = linux::nfs_locations();
     let mut disks = Disks::new_with_refreshed_list_specifics(DiskRefreshKind::nothing());
+    let mut shown_volumes = HashSet::new();
 
     for mount in mounts
         .iter()
@@ -144,12 +145,27 @@ fn append_linux_drives(
         let mount_point = mount.path.to_string_lossy().into_owned();
         let device_path = mount.source.to_string_lossy().into_owned();
         let file_system = &mount.filesystem;
-        if should_skip_linux_mount(file_system, &device_path, &mount_point) {
-            continue;
+        let volume = mount
+            .source
+            .starts_with("/dev/")
+            .then(|| std::fs::canonicalize(&mount.source).ok())
+            .flatten()
+            .and_then(|device| volumes.iter().find(|volume| volume.device() == device));
+        // A disk of this computer shows wherever it is mounted (for example /data from fstab),
+        // once: btrfs subvolumes and bind mounts of it are no further drives.
+        match volume {
+            Some(volume) if !shown_volumes.insert(volume.device()) => continue,
+            Some(_) => {}
+            None if should_skip_linux_mount(file_system, &device_path, &mount_point) => continue,
+            None => {}
         }
 
         let path = normalize_path(&mount_point);
-        let name = mount_point_last_component(&mount_point);
+        // An internal disk mounted from fstab has a folder name such as "data", show its label.
+        let name = match volume.filter(|volume| volume.is_internal()) {
+            Some(volume) => volume.name().to_string(),
+            None => mount_point_last_component(&mount_point),
+        };
         let mount_id = Some(mount.id.to_string());
         let drive = if is_network_filesystem(file_system) {
             let (name, network_uri) = network_display(file_system, &device_path, name);
@@ -190,8 +206,7 @@ fn append_linux_drives(
             }
             let mut drive = drive_from_disk(disk, name, path.clone(), mount_point, mount_id);
             drive.is_read_only = mount.read_only;
-            let device = std::fs::canonicalize(&mount.source).unwrap_or_default();
-            if let Some(volume) = volumes.iter().find(|volume| volume.device() == device) {
+            if let Some(volume) = volume.filter(|volume| !volume.is_internal()) {
                 drive.is_removable = true;
                 drive.can_eject = volume.can_eject();
             }
