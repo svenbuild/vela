@@ -36,6 +36,9 @@ static UNSUPPORTED_SHELL_ICON_PATHS: Lazy<Mutex<HashSet<String>>> =
 
 enum PlatformIconError {
     Provider(FileIconError),
+    /// The main thread did not answer in time; a later request may succeed.
+    #[cfg(target_os = "linux")]
+    Busy,
 }
 
 fn is_permanent_icon_failure(error: &PlatformIconError) -> bool {
@@ -349,8 +352,7 @@ fn get_file_icon_for_platform(path: &Path, size: u16) -> Result<FileIcon, Platfo
     });
     receiver
         .recv_timeout(std::time::Duration::from_secs(5))
-        .ok()
-        .flatten()
+        .map_err(|_| PlatformIconError::Busy)?
         .ok_or_else(failed)
 }
 
@@ -412,6 +414,10 @@ fn get_icon_data_url_uncached(path: &Path, size: u16) -> Result<String, String> 
         }
         Err(PlatformIconError::Provider(FileIconError::NullIconSize)) => {
             return Err("Invalid icon size".to_string());
+        }
+        #[cfg(target_os = "linux")]
+        Err(PlatformIconError::Busy) => {
+            return Err("The icon theme did not answer in time".to_string());
         }
         Err(error @ PlatformIconError::Provider(FileIconError::Failed)) => {
             if is_permanent_icon_failure(&error) {
