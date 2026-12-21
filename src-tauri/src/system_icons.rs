@@ -4,7 +4,9 @@
 
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
-use file_icon_provider::{get_file_icon, Error as FileIconError, Icon as FileIcon};
+#[cfg(not(target_os = "linux"))]
+use file_icon_provider::get_file_icon;
+use file_icon_provider::{Error as FileIconError, Icon as FileIcon};
 use image::codecs::png::PngEncoder;
 use image::ImageEncoder;
 use lru::LruCache;
@@ -306,8 +308,82 @@ fn encode_icon_to_png_data_url(width: u32, height: u32, pixels: Vec<u8>) -> Resu
     Ok(format!("data:image/png;base64,{base64_png}"))
 }
 
+#[cfg(not(target_os = "linux"))]
 fn get_file_icon_for_platform(path: &Path, size: u16) -> Result<FileIcon, PlatformIconError> {
     get_file_icon(path, size).map_err(PlatformIconError::Provider)
+}
+
+/// GTK may only be used on the main thread, but icons are loaded in the blocking pool so that a
+/// hanging network share cannot stop the app. The file is read here; only the icon theme lookup
+/// runs on the main thread.
+#[cfg(target_os = "linux")]
+fn get_file_icon_for_platform(path: &Path, size: u16) -> Result<FileIcon, PlatformIconError> {
+    use gtk::gio::prelude::{Cast, FileExt};
+
+    let failed = || PlatformIconError::Provider(FileIconError::Failed);
+    if !path.exists() {
+        return Err(PlatformIconError::Provider(FileIconError::PathDoesNotExist));
+    }
+    if size == 0 {
+        return Err(PlatformIconError::Provider(FileIconError::NullIconSize));
+    }
+    // The file's own icon names, as file managers use them ("folder-documents", "folder", ...).
+    let names: Vec<String> = gtk::gio::File::for_path(path)
+        .query_info(
+            "standard::icon",
+            gtk::gio::FileQueryInfoFlags::NONE,
+            None::<&gtk::gio::Cancellable>,
+        )
+        .ok()
+        .and_then(|info| info.icon())
+        .and_then(|icon| {
+            let names = icon.downcast_ref::<gtk::gio::ThemedIcon>()?.names();
+            Some(names.iter().map(ToString::to_string).collect())
+        })
+        .ok_or_else(failed)?;
+
+    let (sender, receiver) = std::sync::mpsc::channel();
+    gtk::glib::MainContext::default().invoke(move || {
+        let _ = sender.send(themed_icon(&names, size));
+    });
+    receiver
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .ok()
+        .flatten()
+        .ok_or_else(failed)
+}
+
+/// Runs on the main thread. Returns RGBA pixels without row padding.
+#[cfg(target_os = "linux")]
+fn themed_icon(names: &[String], size: u16) -> Option<FileIcon> {
+    use gtk::prelude::IconThemeExt;
+
+    let theme = gtk::IconTheme::default()?;
+    let pixbuf = names.iter().find_map(|name| {
+        theme
+            .load_icon(name, i32::from(size), gtk::IconLookupFlags::empty())
+            .ok()
+            .flatten()
+    })?;
+    let pixbuf = if pixbuf.has_alpha() {
+        pixbuf
+    } else {
+        pixbuf.add_alpha(false, 0, 0, 0).ok()?
+    };
+    let width = usize::try_from(pixbuf.width()).ok()?;
+    let height = usize::try_from(pixbuf.height()).ok()?;
+    let stride = usize::try_from(pixbuf.rowstride()).ok()?;
+    let bytes = pixbuf.read_pixel_bytes();
+    let mut pixels = Vec::with_capacity(width * height * 4);
+    for row in 0..height {
+        let start = row * stride;
+        pixels.extend_from_slice(bytes.get(start..start + width * 4)?);
+    }
+    Some(FileIcon {
+        width: u32::try_from(width).ok()?,
+        height: u32::try_from(height).ok()?,
+        pixels,
+    })
 }
 
 fn get_icon_data_url_uncached(path: &Path, size: u16) -> Result<String, String> {
