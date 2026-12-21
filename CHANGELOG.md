@@ -5,6 +5,10 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Linux: other internal disks show under This PC and on the Home page, also
+  when they are mounted outside /media and /mnt (for example /data from fstab,
+  with their label) and when they are not mounted yet (a click mounts them).
+  Boot and recovery partitions stay hidden.
 - Linux: a Fylvo Desktop drive (~/Fylvo) shows in the navigation pane right
   after Gallery, with its logo and the server's free space, and on the Home
   page. Its context menu has Always keep on this device, Free up space, View
