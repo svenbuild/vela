@@ -39,7 +39,8 @@ pub(crate) mod linux {
     type Properties = HashMap<String, OwnedValue>;
     type Object = HashMap<zbus::names::OwnedInterfaceName, Properties>;
 
-    /// A filesystem that UDisks2 marks as removable (not a system device).
+    /// A filesystem outside the disks of the running system: a removable one, or a partition of
+    /// another internal disk (UDisks2 marks those as system devices).
     pub(crate) struct Volume {
         device: PathBuf,
         name: String,
@@ -48,11 +49,20 @@ pub(crate) mod linux {
         read_only: bool,
         mounted: bool,
         can_eject: bool,
+        internal: bool,
     }
 
     impl Volume {
         pub(crate) fn device(&self) -> &Path {
             &self.device
+        }
+
+        pub(crate) fn is_internal(&self) -> bool {
+            self.internal
+        }
+
+        pub(crate) fn name(&self) -> &str {
+            &self.name
         }
 
         pub(crate) fn can_eject(&self) -> bool {
@@ -71,7 +81,7 @@ pub(crate) mod linux {
                 available_space: 0,
                 used_space: 0,
                 percent_used: 0.0,
-                is_removable: true,
+                is_removable: !self.internal,
                 is_read_only: self.read_only,
                 is_mounted: false,
                 device_path,
@@ -106,7 +116,8 @@ pub(crate) mod linux {
         Ok((connection, objects))
     }
 
-    /// Lists removable filesystems, mounted or not. Empty when UDisks2 is unavailable.
+    /// Lists the filesystems outside the system disks, mounted or not. Empty when UDisks2 is
+    /// unavailable.
     pub(crate) fn volumes() -> Vec<Volume> {
         let objects = match connect(LIST_TIMEOUT) {
             Ok((_, objects)) => objects,
@@ -123,13 +134,25 @@ pub(crate) mod linux {
                 let filesystem = object.get(FILESYSTEM)?;
                 // UDisks2 marks loop devices as system devices, also those the user set up.
                 let own_loop = own_loop(&objects, path, object).is_some();
+                let internal = value(block, "HintSystem").unwrap_or(true) && !own_loop;
+                let device = device_of(block)?;
+                // A loop device someone else set up (snaps) is no disk of this computer.
+                let foreign_loop = internal
+                    && device
+                        .file_name()
+                        .is_some_and(|name| name.to_string_lossy().starts_with("loop"));
+                let helper_partition = internal
+                    && object
+                        .get(PARTITION)
+                        .and_then(|partition| value::<&str>(partition, "Type"))
+                        .is_some_and(is_helper_partition);
                 if value(block, "HintIgnore").unwrap_or(true)
-                    || (value(block, "HintSystem").unwrap_or(true) && !own_loop)
+                    || foreign_loop
+                    || helper_partition
                     || value::<&str>(block, "IdUsage") != Some("filesystem")
                 {
                     return None;
                 }
-                let device = device_of(block)?;
                 if !disks_of(&device).is_disjoint(&system) {
                     return None;
                 }
@@ -167,7 +190,8 @@ pub(crate) mod linux {
                         .and_then(|points| points.try_clone().ok())
                         .and_then(|points| Vec::<Vec<u8>>::try_from(points).ok())
                         .is_some_and(|points| !points.is_empty()),
-                    can_eject,
+                    can_eject: can_eject && !internal,
+                    internal,
                     device,
                 })
             })
@@ -177,6 +201,20 @@ pub(crate) mod linux {
             device_order(&first.device).cmp(&device_order(&second.device))
         });
         volumes
+    }
+
+    /// Boot and recovery partitions of an internal disk, which Windows hides too.
+    fn is_helper_partition(partition_type: &str) -> bool {
+        const HELPER_TYPES: [&str; 7] = [
+            "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", // EFI system partition
+            "de94bba4-06d1-4d40-a16a-bfd50179d6ac", // Windows recovery
+            "e3c9e316-0b5c-4db8-817d-f92df00215ae", // Microsoft reserved
+            "21686148-6449-6e6f-744e-656564454649", // BIOS boot
+            "0xef",                                 // EFI system partition (MBR)
+            "0x27",                                 // Windows recovery (MBR)
+            "0x12",                                 // OEM recovery (MBR)
+        ];
+        HELPER_TYPES.contains(&partition_type.to_ascii_lowercase().as_str())
     }
 
     /// Sorts /dev/sdb2 before /dev/sdb10.
@@ -707,6 +745,25 @@ pub(crate) mod linux {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn boot_and_recovery_partitions_are_helpers() {
+            for helper in [
+                "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
+                "de94bba4-06d1-4d40-a16a-bfd50179d6ac",
+                "0xef",
+            ] {
+                assert!(is_helper_partition(helper), "{helper}");
+            }
+            // Windows "Basic data" and Linux data partitions hold the user's files.
+            for data in [
+                "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+                "0fc63daf-8483-4772-8e79-3d69d8477de4",
+                "0x07",
+            ] {
+                assert!(!is_helper_partition(data), "{data}");
+            }
+        }
 
         #[test]
         fn devices_sort_by_their_partition_number() {
