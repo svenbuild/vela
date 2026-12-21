@@ -5,6 +5,28 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-21
+
+- Linux: other internal disks show under This PC and on the Home page, also
+  when they are mounted outside /media and /mnt (for example /data from fstab,
+  with their label) and when they are not mounted yet (a click mounts them).
+  Boot and recovery partitions stay hidden.
+- Linux: a Fylvo Desktop drive (~/Fylvo) shows in the navigation pane right
+  after Gallery, with its logo and the server's free space, and on the Home
+  page. Its context menu has Always keep on this device, Free up space, View
+  online and Copy share link. Vela loads no thumbnails and no folder sizes
+  there by itself, so browsing downloads no files; Get size still works.
+- Linux: more previews in the icon and tile views, as on Windows. Without an
+  installed thumbnailer Vela draws page 1 of PDFs (Poppler), a frame of videos
+  (ffmpegthumbnailer) and page 1 of Word, Excel, PowerPoint and OpenDocument
+  files without a stored picture (LibreOffice, when installed; setting "Office
+  previews" in General > File view). The Nix package brings Poppler,
+  ffmpegthumbnailer and the GStreamer codecs for H.264 videos, and builds
+  again (a test needed the CA certificates).
+- Linux: system folder icons load again (Settings > Appearance > Icon theme >
+  Directories: System), without an error in the log for every icon.
+- New > New directory and New file in the command bar keep the name field
+  open for typing, as the keyboard shortcuts do.
 - The command palette also finds commands by other words (refresh, new folder,
   trash, preview pane, ...) and opens the Trash.
 - An Undo notice disappears once the operation was undone another way (Ctrl+Z).
@@ -21,24 +43,6 @@ the heading format `## [version] - date`.
   view, details pane, edit address) have names for screen readers.
 - The Quick access editor no longer marks a valid path as missing when an older
   check answers late, and the details pane opens without a layout warning.
-
-- Linux: more previews in the icon and tile views, as on Windows. Without an
-  installed thumbnailer Vela draws page 1 of PDFs (Poppler), a frame of videos
-  (ffmpegthumbnailer) and page 1 of Word, Excel, PowerPoint and OpenDocument
-  files without a stored picture (LibreOffice, when installed; setting "Office
-  previews" in General > File view). The Nix package brings Poppler,
-  ffmpegthumbnailer and the GStreamer codecs for H.264 videos, and builds
-  again (a test needed the CA certificates).
-
-- Linux: other internal disks show under This PC and on the Home page, also
-  when they are mounted outside /media and /mnt (for example /data from fstab,
-  with their label) and when they are not mounted yet (a click mounts them).
-  Boot and recovery partitions stay hidden.
-- Linux: a Fylvo Desktop drive (~/Fylvo) shows in the navigation pane right
-  after Gallery, with its logo and the server's free space, and on the Home
-  page. Its context menu has Always keep on this device, Free up space, View
-  online and Copy share link. Vela loads no thumbnails and no folder sizes
-  there by itself, so browsing downloads no files; Get size still works.
 
 ## [1.1.6] - 2026-12-18
 
