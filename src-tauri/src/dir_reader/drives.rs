@@ -136,6 +136,7 @@ fn append_linux_drives(
     let mounts = read_linux_mounts()?;
     let nfs = linux::nfs_locations();
     let mut disks = Disks::new_with_refreshed_list_specifics(DiskRefreshKind::nothing());
+    let mut shown_volumes = HashSet::new();
 
     for mount in mounts
         .iter()
@@ -150,9 +151,13 @@ fn append_linux_drives(
             .then(|| std::fs::canonicalize(&mount.source).ok())
             .flatten()
             .and_then(|device| volumes.iter().find(|volume| volume.device() == device));
-        // A disk of this computer shows wherever it is mounted (for example /data from fstab).
-        if volume.is_none() && should_skip_linux_mount(file_system, &device_path, &mount_point) {
-            continue;
+        // A disk of this computer shows wherever it is mounted (for example /data from fstab),
+        // once: btrfs subvolumes and bind mounts of it are no further drives.
+        match volume {
+            Some(volume) if !shown_volumes.insert(volume.device()) => continue,
+            Some(_) => {}
+            None if should_skip_linux_mount(file_system, &device_path, &mount_point) => continue,
+            None => {}
         }
 
         let path = normalize_path(&mount_point);
