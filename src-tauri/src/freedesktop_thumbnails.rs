@@ -20,6 +20,7 @@ use image::DynamicImage;
 use md5::{Digest, Md5};
 use once_cell::sync::Lazy;
 
+use crate::process_runner::ProcessRunError;
 use crate::utils::open_regular_file;
 
 /// Folder name and largest edge of each size, smallest first.
@@ -368,8 +369,8 @@ impl BuiltIn {
                     .unwrap_or_default();
                 let output = folder.join(format!("{stem}.png"));
                 let profile = format!(
-                    "-env:UserInstallation=file://{}",
-                    folder.join("profile").display()
+                    "-env:UserInstallation={}",
+                    file_uri(&folder.join("profile"))
                 );
                 let folder = folder.to_string_lossy().into_owned();
                 let args = [
@@ -713,7 +714,14 @@ fn run_thumbnailer(
         MAX_THUMBNAILER_LOG_BYTES,
         &|| false,
     )
-    .map_err(|error| ThumbnailerError::Unavailable(error.describe(program)))?;
+    .map_err(|error| match error {
+        // A file Vela's own thumbnailer cannot draw in time would hold one of the two slots
+        // again at every visit.
+        ProcessRunError::TimedOut(_) if thumbnailer.built_in.is_some() => {
+            ThumbnailerError::Failed(error.describe(program))
+        }
+        _ => ThumbnailerError::Unavailable(error.describe(program)),
+    })?;
     if crate::sandbox::sandbox_failed(&result) {
         return Err(ThumbnailerError::Unavailable(result.error_text()));
     }

@@ -92,6 +92,8 @@ mod linux {
         "/opt",
         "/nix/store",
         "/run/current-system",
+        // Without it, a program that uses fonts scans them all at every start.
+        "/var/cache/fontconfig",
     ];
 
     fn in_system_folder(path: &Path) -> bool {

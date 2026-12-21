@@ -589,7 +589,7 @@ fn decode_video_thumbnail_data_url(thumbnail_data_url: &str) -> Result<Vec<u8>, 
     Ok(thumbnail)
 }
 
-/// Looks in the shared cache and asks installed thumbnailers before the own cache.
+/// Looks in the own cache, then in the shared cache, then asks the thumbnailers.
 fn get_cached_video_thumbnail_file(
     cache_dir: PathBuf,
     shared_root: Option<PathBuf>,
@@ -600,6 +600,13 @@ fn get_cached_video_thumbnail_file(
     height: u32,
 ) -> Result<Option<String>, String> {
     validate_video_thumbnail_size(width, height)?;
+
+    let thumbnail_path =
+        video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
+
+    if thumbnail_path.exists() {
+        return Ok(Some(thumbnail_path.to_string_lossy().to_string()));
+    }
 
     // Not for files on encrypted or FUSE mounts.
     #[cfg(target_os = "linux")]
@@ -622,13 +629,6 @@ fn get_cached_video_thumbnail_file(
     }
     #[cfg(not(target_os = "linux"))]
     let _ = shared_root;
-
-    let thumbnail_path =
-        video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
-
-    if thumbnail_path.exists() {
-        return Ok(Some(thumbnail_path.to_string_lossy().to_string()));
-    }
 
     Ok(None)
 }
