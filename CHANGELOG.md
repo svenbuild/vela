@@ -5,6 +5,23 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- The command palette also finds commands by other words (refresh, new folder,
+  trash, preview pane, ...) and opens the Trash.
+- An Undo notice disappears once the operation was undone another way (Ctrl+Z).
+- The folder list of an address bar arrow hides hidden folders where the folder
+  view hides them.
+- The right-click menu on empty space shows Paste as a named item.
+- Dashboard cards keep their names readable in a small window.
+- Linux: shortcuts with the logo key read Super, and the text about further
+  windows names the app menu and launchers instead of the Start menu.
+- CSV and TSV files open in Quick View as editable text.
+- Fastest copy in the stats shows a dash until a copy was measured; the LAN
+  share popover says "Nothing is shared" instead of "File access not granted".
+- Icon buttons (back, forward, up, home, refresh, new tab, close tab, split
+  view, details pane, edit address) have names for screen readers.
+- The Quick access editor no longer marks a valid path as missing when an older
+  check answers late, and the details pane opens without a layout warning.
+
 - Linux: more previews in the icon and tile views, as on Windows. Without an
   installed thumbnailer Vela draws page 1 of PDFs (Poppler), a frame of videos
   (ffmpegthumbnailer) and page 1 of Word, Excel, PowerPoint and OpenDocument

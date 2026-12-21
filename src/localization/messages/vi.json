@@ -589,6 +589,7 @@
       "rememberLastSearchDescription": "Mọi thẻ và ngăn đều dùng chung nội dung tìm kiếm gần nhất cho đến khi thoát Vela. Khi mở thanh tìm kiếm, văn bản đã được chọn sẵn. Nhập để thay thế.",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "Khởi động lại Vela (menu ứng dụng, trình khởi chạy, một thư mục được mở từ ứng dụng khác) sẽ mở thêm một cửa sổ thay vì hiển thị cửa sổ đang mở. Các cửa sổ bổ sung không giữ các tab của chúng.",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "Không thể bắt đầu chia sẻ qua mạng LAN",
     "stopSharing": "Dừng chia sẻ",
     "toolbarTooltip": "Chia sẻ LAN",
-    "idleEmptyTitle": "Chưa cấp quyền truy cập tệp",
+    "idleEmptyTitle": "Chưa chia sẻ gì",
     "idleHint": "Bạn có thể cho phép các thiết bị trên mạng cục bộ truy cập tệp và thư mục của bạn.",
     "shareCurrentDirectory": "Chia sẻ thư mục hiện tại",
     "shareSelectedItemsWithCount": "Chia sẻ đã chọn ({count} mục)",

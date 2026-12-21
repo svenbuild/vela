@@ -1326,9 +1326,9 @@ onUnmounted(() => {
             'navigator-page__main-resizable--info-panel-closed': isInfoPanelHandleCollapsed,
           }"
         >
+          <!-- No default size: the panes take what the details pane leaves, so the sizes add up to 100 %. -->
           <ResizablePanel
             :order="1"
-            :default-size="100"
             :min-size="infoPanelLayout.MAIN_MIN_WIDTH_PERCENT"
           >
             <div class="navigator-page__panes-wrapper">

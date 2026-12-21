@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { markRaw } from 'vue';
+import { markRaw, watch } from 'vue';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import { useUndoHistoryStore, type HistoryEntry } from '@/stores/runtime/undo-history';
@@ -46,4 +46,15 @@ export function showOperationToast(options: {
     },
     duration: history ? UNDO_TOAST_DURATION_MS : options.duration,
   });
+
+  if (history) {
+    // Undone another way (Ctrl+Z, the palette): the button would have nothing left to undo.
+    const stopWatching = watch(() => undoHistoryStore.undoStack, (stack) => {
+      if (!stack.includes(history)) {
+        toast.dismiss(toastId);
+        stopWatching();
+      }
+    });
+    setTimeout(stopWatching, UNDO_TOAST_DURATION_MS);
+  }
 }

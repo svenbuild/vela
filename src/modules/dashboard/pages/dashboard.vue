@@ -481,7 +481,16 @@ function formatRelativeTime(timestamp: number): string {
   color: hsl(var(--muted-foreground));
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
   text-overflow: ellipsis;
+  white-space: normal;
+}
+
+/* Narrow cards (five in a row on a small window) give the label the icon's room and a second line. */
+@container dashboard-tab-card (width < 11rem) {
+  .dashboard-page__tab-card-icon {
+    display: none;
+  }
 }
 
 .dashboard-page__tab-card-count {

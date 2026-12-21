@@ -622,6 +622,7 @@
       "rememberLastSearchDescription": "החיפוש האחרון משותף לכל הכרטיסיות והחלוניות עד ליציאה מ־Vela. בפתיחת שורת החיפוש הטקסט מסומן והקלדה מחליפה אותו.",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "הפעלה חוזרת של Vela (תפריט היישומים, משגר, תיקייה שנפתחה מיישום אחר) פותחת חלון נוסף במקום להציג את החלון הפתוח. חלונות נוספים אינם שומרים את הלשוניות שלהם.",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "הפעלת השיתוף ברשת המקומית נכשלה",
     "stopSharing": "הפסק שיתוף",
     "toolbarTooltip": "שיתוף ברשת מקומית",
-    "idleEmptyTitle": "לא ניתנה גישה לקבצים",
+    "idleEmptyTitle": "שום דבר לא משותף",
     "idleHint": "באפשרותך לאפשר למכשירים ברשת המקומית שלך לגשת לקבצים ולתיקיות שלך.",
     "shareCurrentDirectory": "שתף את התיקייה הנוכחית",
     "shareSelectedItemsWithCount": "שתף פריטים נבחרים ({count} פריטים) | שתף פריט נבחר (פריט אחד) | שתף פריטים נבחרים ({count} פריטים) | שתף פריטים נבחרים ({count} פריטים)",

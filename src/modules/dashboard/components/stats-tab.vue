@@ -65,7 +65,8 @@ const totalRows = computed(() => {
     },
     {
       key: 'fastestCopy',
-      value: records.fastestCopyBps > 0 ? formatSpeed(records.fastestCopyBps) : count(0),
+      // No copy measured yet: a speed of 0 would read as a very slow copy.
+      value: records.fastestCopyBps > 0 ? formatSpeed(records.fastestCopyBps) : '–',
     },
     {
       key: 'biggestFile',

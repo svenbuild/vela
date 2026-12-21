@@ -589,6 +589,7 @@
       "rememberLastSearchDescription": "Vela を終了するまで、すべてのタブとペインで前回の検索語を共有します。検索バーを開くと検索語が選択され、そのまま入力して置き換えられます。",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "Vela をもう一度起動すると（アプリメニュー、ランチャー、他のアプリから開いたフォルダー）、開いているウィンドウを表示する代わりに別のウィンドウが開きます。追加のウィンドウはタブを保持しません。",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "LAN 共有の開始に失敗しました",
     "stopSharing": "共有を停止",
     "toolbarTooltip": "LAN 共有",
-    "idleEmptyTitle": "ファイルへのアクセスは許可されていません",
+    "idleEmptyTitle": "共有しているものはありません",
     "idleHint": "ローカルネットワーク上のデバイスに、ファイルとフォルダーへのアクセスを許可できます。",
     "shareCurrentDirectory": "現在のフォルダーを共有",
     "shareSelectedItemsWithCount": "選択を共有（{count} 件）",

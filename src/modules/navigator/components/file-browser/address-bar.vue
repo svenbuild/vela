@@ -43,6 +43,8 @@ import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { getPathDisplayName, getPathDisplayValue, toNativePathSeparators } from '@/utils/normalize-path';
 import {
   buildLocationsDirectoryFromDrives,
@@ -129,8 +131,13 @@ async function loadSeparatorDirectories(index: number) {
 
   try {
     const result = await resolveDirectoryContents(part.path);
+    // Hidden folders only where the folder view shows them too.
+    const showHidden = resolveNavigatorFolderSettings(
+      useUserSettingsStore().userSettings.navigator,
+      part.path,
+    ).showHiddenFiles;
     const directories = result.entries
-      .filter(entry => entry.is_dir)
+      .filter(entry => entry.is_dir && (showHidden || !(entry.is_hidden || entry.name.startsWith('.'))))
       .map(entry => ({
         path: entry.path,
         name: entry.name,
@@ -350,6 +357,7 @@ onUnmounted(() => {
           variant="ghost"
           size="icon"
           class="address-bar__edit-button"
+          :aria-label="t('settings.addressBar.editAddress')"
           @click="openEditor"
         >
           <TextCursorIcon :size="14" />

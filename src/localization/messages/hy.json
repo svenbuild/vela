@@ -622,6 +622,7 @@
       "rememberLastSearchDescription": "Վերջին որոնումը հասանելի է բոլոր ներդիրներում եւ վահանակներում մինչեւ Vela-ից դուրս գալը։ Որոնման տողը բացելիս տեքստը նշված է։ Մուտքագրեք նորը՝ այն փոխարինելու համար։",
       "allowMultipleWindows": "Open a new window on every start",
       "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindowsDescriptionLinux": "Vela-ի կրկին գործարկումը (հավելվածների ընտրացանկ, գործարկիչ, այլ հավելվածից բացված թղթապանակ) բացում է ևս մեկ պատուհան՝ բաց պատուհանը ցույց տալու փոխարեն։ Լրացուցիչ պատուհանները չեն պահում իրենց ներդիրները։",
       "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
     },
     "actions": {
@@ -1820,7 +1821,7 @@
     "failedToStart": "Չհաջողվեց սկսել LAN կիսումը",
     "stopSharing": "Դադարեցնել կիսվելը",
     "toolbarTooltip": "LAN կիսում",
-    "idleEmptyTitle": "Ֆայլին մուտքի թույլտվություն չի տրամադրվել",
+    "idleEmptyTitle": "Ոչինչ համօգտագործված չէ",
     "idleHint": "Դուք կարող եք թույլատրել ձեր տեղական ցանցի սարքերին մուտք գործել ձեր ֆայլերին և պանակներին։",
     "shareCurrentDirectory": "Կիսվել ընթացիկ պանակով",
     "shareSelectedItemsWithCount": "Կիսվել ընտրվածով ({count} իր)",
