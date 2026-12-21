@@ -127,7 +127,7 @@ const moreButtonRef = ref<HTMLElement | null>(null);
 const isClipboardGroupHidden = ref(false);
 const isViewGroupHidden = ref(false);
 const isViewMenuOpen = ref(false);
-let runAfterMoreCloses: (() => void) | null = null;
+let runAfterMenuCloses: (() => void) | null = null;
 
 function openViewMenu() {
   isViewMenuOpen.value = true;
@@ -141,8 +141,8 @@ function openStatusCenter() {
   statusCenterStore.open();
 }
 
-function openAfterMoreCloses(open: () => void) {
-  runAfterMoreCloses = open;
+function runAfterMenuClose(action: () => void) {
+  runAfterMenuCloses = action;
 }
 
 function isOutsideRow(group: HTMLElement | null, row: DOMRect) {
@@ -163,14 +163,15 @@ function updateHiddenGroups() {
 
 useResizeObserver([groupsRef, clipboardGroupRef, viewGroupRef], updateHiddenGroups);
 
-// Menus and popovers opened from the More menu open once it has closed, so it does not take the focus back.
-function handleMoreMenuCloseAutoFocus(event: Event) {
-  if (!runAfterMoreCloses) {
+// Actions of the New and More menus run once the menu has closed, so it does not take the focus
+// back from the rename field or the menu or popover they open.
+function handleMenuCloseAutoFocus(event: Event) {
+  if (!runAfterMenuCloses) {
     return;
   }
 
-  const action = runAfterMoreCloses;
-  runAfterMoreCloses = null;
+  const action = runAfterMenuCloses;
+  runAfterMenuCloses = null;
   event.preventDefault();
   action();
 }
@@ -195,13 +196,14 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
       <DropdownMenuContent
         align="start"
         :side-offset="2"
+        @close-auto-focus="handleMenuCloseAutoFocus"
       >
-        <DropdownMenuItem @select="runShortcut('createNewDirectory')">
+        <DropdownMenuItem @select="runAfterMenuClose(() => runShortcut('createNewDirectory'))">
           <FolderPlusIcon class="vela-icon" />
           {{ t('navigator.newDirectory') }}
           <DropdownMenuShortcut>{{ shortcutsStore.getShortcutLabel('createNewDirectory') }}</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuItem @select="runShortcut('createNewFile')">
+        <DropdownMenuItem @select="runAfterMenuClose(() => runShortcut('createNewFile'))">
           <FilePlusIcon class="vela-icon" />
           {{ t('navigator.newFile') }}
           <DropdownMenuShortcut>{{ shortcutsStore.getShortcutLabel('createNewFile') }}</DropdownMenuShortcut>
@@ -313,7 +315,7 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
       <DropdownMenuContent
         align="start"
         :side-offset="2"
-        @close-auto-focus="handleMoreMenuCloseAutoFocus"
+        @close-auto-focus="handleMenuCloseAutoFocus"
       >
         <template v-if="isClipboardGroupHidden">
           <DropdownMenuItem
@@ -342,7 +344,7 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
           </DropdownMenuSub>
           <DropdownMenuItem
             :disabled="!canEditFolder"
-            @select="openAfterMoreCloses(openViewMenu)"
+            @select="runAfterMenuClose(openViewMenu)"
           >
             <LayoutListIcon class="vela-icon" />
             {{ t('vela.commandBar.view') }}
@@ -365,7 +367,7 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
         </DropdownMenuItem>
         <DropdownMenuItem
           :disabled="!canPasteVerified"
-          @select="openAfterMoreCloses(() => runShortcut('pasteVerified'))"
+          @select="runAfterMenuClose(() => runShortcut('pasteVerified'))"
         >
           {{ t('fileWorkflows.pasteVerified') }}
           <DropdownMenuShortcut>{{ shortcutsStore.getShortcutLabel('pasteVerified') }}</DropdownMenuShortcut>
@@ -394,22 +396,22 @@ function handleMoreMenuCloseAutoFocus(event: Event) {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           :disabled="!isNavigator"
-          @select="openAfterMoreCloses(() => showComparison = true)"
+          @select="runAfterMenuClose(() => showComparison = true)"
         >
           {{ t('fileWorkflows.compare') }}
         </DropdownMenuItem>
-        <DropdownMenuItem @select="openAfterMoreCloses(() => showProjects = true)">
+        <DropdownMenuItem @select="runAfterMenuClose(() => showProjects = true)">
           {{ t('projectViews.title') }}
         </DropdownMenuItem>
         <DropdownMenuItem
           :disabled="!isNavigator"
-          @select="openAfterMoreCloses(openLanShare)"
+          @select="runAfterMenuClose(openLanShare)"
         >
           {{ t('lanShare.toolbarTooltip') }}
         </DropdownMenuItem>
         <DropdownMenuItem
           :disabled="!isNavigator"
-          @select="openAfterMoreCloses(openStatusCenter)"
+          @select="runAfterMenuClose(openStatusCenter)"
         >
           {{ t('statusCenter.title') }}
         </DropdownMenuItem>
