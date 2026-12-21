@@ -1713,7 +1713,14 @@
     },
     "typeaheadHint": "Chuyển đến: {query}",
     "filterThisPc": "Tìm trong toàn bộ ổ đĩa hệ thống",
-    "searchThisPc": "Tìm trên PC này"
+    "searchThisPc": "Tìm trên PC này",
+    "fylvo": {
+      "keepOnDevice": "Luôn giữ trên thiết bị này",
+      "freeUpSpace": "Giải phóng dung lượng",
+      "viewOnline": "Xem trực tuyến",
+      "copyShareLink": "Sao chép liên kết chia sẻ",
+      "failed": "Không thể khởi động Fylvo Desktop"
+    }
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",

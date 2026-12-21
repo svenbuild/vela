@@ -1747,7 +1747,14 @@
     },
     "typeaheadHint": "Skoči na: {query}",
     "filterThisPc": "Iskanje po celotnem sistemskem pogonu",
-    "searchThisPc": "Iskanje v tem računalniku"
+    "searchThisPc": "Iskanje v tem računalniku",
+    "fylvo": {
+      "keepOnDevice": "Vedno obdrži v tej napravi",
+      "freeUpSpace": "Sprosti prostor",
+      "viewOnline": "Prikaži na spletu",
+      "copyShareLink": "Kopiraj povezavo za skupno rabo",
+      "failed": "Fylvo Desktop ni bilo mogoče zagnati"
+    }
   },
   "openWith": {
     "loadingPrograms": "Nalagam programe...",

@@ -46,6 +46,10 @@ pub(super) fn is_virtual_filesystem(file_system: &str) -> bool {
     })
 }
 
+/// The drive Fylvo Desktop mounts: the server's files, downloaded when a program reads them.
+#[cfg(any(target_os = "linux", test))]
+pub(super) const FYLVO_FILESYSTEM: &str = "fuse.fylvo";
+
 #[cfg(any(target_os = "linux", test))]
 pub(super) fn is_network_filesystem(file_system: &str) -> bool {
     matches!(

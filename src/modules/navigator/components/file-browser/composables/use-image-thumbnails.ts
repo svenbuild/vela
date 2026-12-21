@@ -5,6 +5,7 @@
 import { reactive, ref, watch } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
+import { isOnDemandDrivePath } from '@/utils/on-demand-drive';
 import { FILE_EXTENSIONS, FILE_TYPES } from '@/constants';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -78,7 +79,9 @@ export function warmUpOfficePreviews(entries: DirEntry[]): void {
 function canGenerateImageThumbnail(entry: DirEntry): boolean {
   const extension = entry.ext?.toLowerCase();
 
-  return extension ? !UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS.has(extension) : false;
+  return extension
+    ? !UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS.has(extension) && !isOnDemandDrivePath(entry.path)
+    : false;
 }
 
 function isImageEntry(entry: DirEntry): boolean {

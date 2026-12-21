@@ -5,6 +5,12 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Linux: a Fylvo Desktop drive (~/Fylvo) shows in the navigation pane right
+  after Gallery, with its logo and the server's free space, and on the Home
+  page. Its context menu has Always keep on this device, Free up space, View
+  online and Copy share link. Vela loads no thumbnails and no folder sizes
+  there by itself, so browsing downloads no files; Get size still works.
+
 ## [1.1.6] - 2026-12-18
 
 - Submenus of the context menu (Extract, Open with, 7-Zip and others) no longer

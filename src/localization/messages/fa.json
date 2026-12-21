@@ -1708,7 +1708,14 @@
     },
     "typeaheadHint": "پرش به: {query}",
     "filterThisPc": "جستجو در کل درایو سیستم",
-    "searchThisPc": "جستجو در این رایانه"
+    "searchThisPc": "جستجو در این رایانه",
+    "fylvo": {
+      "keepOnDevice": "همیشه در این دستگاه نگه دار",
+      "freeUpSpace": "آزاد کردن فضا",
+      "viewOnline": "مشاهده آنلاین",
+      "copyShareLink": "کپی پیوند اشتراک‌گذاری",
+      "failed": "Fylvo Desktop اجرا نشد"
+    }
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",

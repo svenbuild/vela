@@ -1747,7 +1747,14 @@
     },
     "typeaheadHint": "קפיצה אל: {query}",
     "filterThisPc": "חיפוש בכל כונן המערכת",
-    "searchThisPc": "חיפוש במחשב זה"
+    "searchThisPc": "חיפוש במחשב זה",
+    "fylvo": {
+      "keepOnDevice": "שמור תמיד במכשיר זה",
+      "freeUpSpace": "פנה שטח",
+      "viewOnline": "הצג באינטרנט",
+      "copyShareLink": "העתק קישור שיתוף",
+      "failed": "לא ניתן להפעיל את Fylvo Desktop"
+    }
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",

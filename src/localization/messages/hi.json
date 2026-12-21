@@ -1747,7 +1747,14 @@
     },
     "typeaheadHint": "यहाँ जाएँ: {query}",
     "filterThisPc": "पूरे सिस्टम ड्राइव में खोजें",
-    "searchThisPc": "इस पीसी पर खोजें"
+    "searchThisPc": "इस पीसी पर खोजें",
+    "fylvo": {
+      "keepOnDevice": "हमेशा इस डिवाइस पर रखें",
+      "freeUpSpace": "स्थान खाली करें",
+      "viewOnline": "ऑनलाइन देखें",
+      "copyShareLink": "साझा लिंक कॉपी करें",
+      "failed": "Fylvo Desktop शुरू नहीं हो सका"
+    }
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",

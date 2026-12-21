@@ -5,6 +5,7 @@
 import { ref } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
+import { isOnDemandDrivePath } from '@/utils/on-demand-drive';
 
 const MAX_CONCURRENT_THUMBNAILS = 3;
 // A video that never loads or seeks gives up its slot after this time.
@@ -295,7 +296,8 @@ export function useVideoThumbnails() {
     const processingKey = getProcessingVideoThumbnailKey(thumbnailKey, requestGeneration);
 
     if (
-      videoThumbnails.value[thumbnailKey]
+      isOnDemandDrivePath(entry.path)
+      || videoThumbnails.value[thumbnailKey]
       || (!allowProcessingDuplicate && processingThumbnails.has(processingKey))
       || failedThumbnails.has(thumbnailKey)
       || thumbnailQueue.some(request => request.thumbnailKey === thumbnailKey)

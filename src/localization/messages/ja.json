@@ -1713,7 +1713,14 @@
     },
     "typeaheadHint": "ジャンプ: {query}",
     "filterThisPc": "システムドライブ全体を検索",
-    "searchThisPc": "この PC を検索"
+    "searchThisPc": "この PC を検索",
+    "fylvo": {
+      "keepOnDevice": "このデバイス上に常に保持する",
+      "freeUpSpace": "空き容量を増やす",
+      "viewOnline": "オンラインで表示",
+      "copyShareLink": "共有リンクをコピー",
+      "failed": "Fylvo Desktop を起動できませんでした"
+    }
   },
   "openWith": {
     "loadingPrograms": "プログラムを読み込み中...",
