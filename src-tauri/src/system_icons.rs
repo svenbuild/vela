@@ -343,7 +343,8 @@ fn get_file_icon_for_platform(path: &Path, size: u16) -> Result<FileIcon, Platfo
         .ok_or_else(failed)?;
 
     let (sender, receiver) = std::sync::mpsc::channel();
-    gtk::glib::MainContext::default().invoke(move || {
+    // Always queued on the main loop, never run on the calling thread.
+    gtk::glib::idle_add_once(move || {
         let _ = sender.send(themed_icon(&names, size));
     });
     receiver
