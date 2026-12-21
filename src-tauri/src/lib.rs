@@ -29,6 +29,7 @@ mod folder_compare_copy;
 mod folder_search;
 #[cfg(target_os = "linux")]
 mod freedesktop_thumbnails;
+mod fylvo;
 mod glyph_state;
 mod image_thumbnails;
 mod lan_share;
@@ -772,6 +773,7 @@ pub fn run() {
             #[cfg(any(target_os = "linux", windows))]
             clipboard_watcher::ensure_system_clipboard_watcher,
             system_icons::get_system_icon,
+            fylvo::run_fylvo_action,
             terminal::get_available_terminals,
             terminal::get_terminal_icons,
             terminal::open_terminal,

@@ -1713,7 +1713,14 @@
     },
     "typeaheadHint": "跳转到：{query}",
     "filterThisPc": "搜索整个系统驱动器",
-    "searchThisPc": "在此电脑上搜索"
+    "searchThisPc": "在此电脑上搜索",
+    "fylvo": {
+      "keepOnDevice": "始终保留在此设备上",
+      "freeUpSpace": "释放空间",
+      "viewOnline": "在线查看",
+      "copyShareLink": "复制共享链接",
+      "failed": "无法启动 Fylvo Desktop"
+    }
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",

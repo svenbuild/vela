@@ -51,6 +51,7 @@ import FileBrowserOpenWithSubmenu from './file-browser-open-with-submenu.vue';
 import FileBrowserShellExtensions from './file-browser-shell-extensions.vue';
 import FileBrowserArchiveSubmenu from './file-browser-archive-submenu.vue';
 import FileBrowserTerminalSubmenu from './file-browser-terminal-submenu.vue';
+import FileBrowserFylvoItems from './file-browser-fylvo-items.vue';
 import {
   ContextMenuItem,
   ContextMenuShortcut,
@@ -411,6 +412,10 @@ function handleQuickAction({ action, shortcut }: typeof quickActions.value[numbe
     <Share2Icon :size="16" />
     <span>{{ t('fileBrowser.actions.share') }}</span>
   </component>
+  <FileBrowserFylvoItems
+    :selected-entries="selectedEntries"
+    :menu-item-component="menuItemComponent"
+  />
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('disconnect')"

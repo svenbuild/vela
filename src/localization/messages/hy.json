@@ -1747,7 +1747,14 @@
     },
     "typeaheadHint": "Անցնել՝ {query}",
     "filterThisPc": "Որոնել ամբողջ համակարգային սկավառակում",
-    "searchThisPc": "Որոնել այս համակարգչում"
+    "searchThisPc": "Որոնել այս համակարգչում",
+    "fylvo": {
+      "keepOnDevice": "Միշտ պահել այս սարքում",
+      "freeUpSpace": "Ազատել տեղ",
+      "viewOnline": "Դիտել առցանց",
+      "copyShareLink": "Պատճենել համօգտագործման հղումը",
+      "failed": "Fylvo Desktop-ը չհաջողվեց գործարկել"
+    }
   },
   "openWith": {
     "loadingPrograms": "Ծրագրերը բեռնվում են...",

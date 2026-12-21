@@ -1713,7 +1713,14 @@
       "trailingDotOrSpace": "Ein Name darf nicht mit einem Punkt oder Leerzeichen enden.",
       "tooLong": "Der Name ist zu lang."
     },
-    "typeaheadHint": "Springen zu: {query}"
+    "typeaheadHint": "Springen zu: {query}",
+    "fylvo": {
+      "keepOnDevice": "Immer auf diesem Gerät behalten",
+      "freeUpSpace": "Speicher freigeben",
+      "viewOnline": "Online ansehen",
+      "copyShareLink": "Freigabelink kopieren",
+      "failed": "Fylvo Desktop konnte nicht gestartet werden"
+    }
   },
   "openWith": {
     "loadingPrograms": "Programme werden geladen...",

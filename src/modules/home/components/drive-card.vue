@@ -7,9 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import {
-  ArrowUpFromLineIcon, HardDriveIcon, Loader2Icon, NetworkIcon, UsbIcon, UnplugIcon,
-} from '@lucide/vue';
+import { ArrowUpFromLineIcon, Loader2Icon, UnplugIcon } from '@lucide/vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -20,7 +18,7 @@ import { canDisconnectDriveMetadata, canEjectDriveMetadata } from '@/utils/drive
 import { disconnectDrive, ejectDrive } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { mountDriveOrShowError } from '@/modules/home/utils/mount';
-import { createDriveEntryMetadata } from '@/utils/drive-icon';
+import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
 import { CircularProgress, LinearBar, EdgeIndicator } from './indicators';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
 
@@ -79,13 +77,7 @@ const canRemove = computed(() => canEject.value || canDisconnectDriveMetadata(
   platformStore.currentPlatform,
 ));
 
-const driveIcon = computed(() => {
-  if (props.drive.drive_type === 'Network') {
-    return NetworkIcon;
-  }
-
-  return props.drive.is_removable ? UsbIcon : HardDriveIcon;
-});
+const driveIcon = computed(() => getDriveIconComponent(createDriveEntryMetadata(props.drive)));
 
 function handleMouseDown(event: MouseEvent) {
   if (event.button !== 1) {

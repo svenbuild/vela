@@ -1747,7 +1747,14 @@
     },
     "typeaheadHint": "Перейти к: {query}",
     "filterThisPc": "Искать по всему системному диску",
-    "searchThisPc": "Поиск на этом компьютере"
+    "searchThisPc": "Поиск на этом компьютере",
+    "fylvo": {
+      "keepOnDevice": "Всегда хранить на этом устройстве",
+      "freeUpSpace": "Освободить место",
+      "viewOnline": "Открыть в браузере",
+      "copyShareLink": "Копировать ссылку для общего доступа",
+      "failed": "Не удалось запустить Fylvo Desktop"
+    }
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",

@@ -1794,7 +1794,14 @@
       "trailingDotOrSpace": "A name can't end with a dot or a space.",
       "tooLong": "The name is too long."
     },
-    "typeaheadHint": "Jump to: {query}"
+    "typeaheadHint": "Jump to: {query}",
+    "fylvo": {
+      "keepOnDevice": "Always keep on this device",
+      "freeUpSpace": "Free up space",
+      "viewOnline": "View online",
+      "copyShareLink": "Copy share link",
+      "failed": "Fylvo Desktop could not be started"
+    }
   },
   "openWith": {
     "loadingPrograms": "Loading programs...",

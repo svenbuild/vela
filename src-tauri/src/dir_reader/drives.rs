@@ -9,7 +9,7 @@ use sysinfo::Disks;
 #[cfg(target_os = "linux")]
 use super::drives_platform::{
     append_linux_gvfs_network_mounts, is_network_filesystem, mount_point_last_component,
-    should_skip_linux_mount,
+    should_skip_linux_mount, FYLVO_FILESYSTEM,
 };
 #[cfg(windows)]
 use super::drives_platform::{
@@ -145,6 +145,13 @@ fn append_linux_drives(
         let mount_point = mount.path.to_string_lossy().into_owned();
         let device_path = mount.source.to_string_lossy().into_owned();
         let file_system = &mount.filesystem;
+        if file_system == FYLVO_FILESYSTEM {
+            let path = normalize_path(&mount_point);
+            if seen_paths.insert(path.clone()) {
+                drives.push(fylvo_drive(mount, &mounts, path));
+            }
+            continue;
+        }
         let volume = mount
             .source
             .starts_with("/dev/")
@@ -219,6 +226,38 @@ fn append_linux_drives(
 
     append_linux_gvfs_network_mounts(drives, seen_paths);
     Ok(())
+}
+
+/// A Fylvo Desktop drive, listed apart from the disks as "Cloud" (like OneDrive on Windows).
+#[cfg(target_os = "linux")]
+fn fylvo_drive(
+    mount: &super::mount::LinuxMount,
+    mounts: &[super::mount::LinuxMount],
+    path: String,
+) -> DriveInfo {
+    // The server's quota, read with a time limit like a network share.
+    let (_, (total_space, available_space)) = network_capacity(mount, mounts);
+    let used_space = total_space.saturating_sub(available_space);
+    let mount_point = mount.path.to_string_lossy().into_owned();
+    DriveInfo {
+        name: mount_point_last_component(&mount_point),
+        path,
+        mount_point,
+        file_system: mount.filesystem.clone(),
+        drive_type: "Cloud".into(),
+        total_space,
+        available_space,
+        used_space,
+        percent_used: space_percent(used_space, total_space),
+        is_removable: false,
+        is_read_only: mount.read_only,
+        is_mounted: true,
+        device_path: mount.source.to_string_lossy().into_owned(),
+        can_disconnect: Some(false),
+        network_uri: None,
+        mount_id: Some(mount.id.to_string()),
+        can_eject: false,
+    }
 }
 
 #[cfg(target_os = "linux")]

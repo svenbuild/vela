@@ -4,6 +4,7 @@
 
 import type { Component } from 'vue';
 import { HardDriveIcon, NetworkIcon, UsbIcon } from '@lucide/vue';
+import FylvoIcon from '@/components/icons/fylvo-icon.vue';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { DriveEntryMetadata, DriveInfo } from '@/types/drive-info';
@@ -29,6 +30,10 @@ export function getDriveIconComponent(metadata: DriveEntryMetadata): Component {
 
   if (metadata.drive_type === 'Network') {
     return NetworkIcon;
+  }
+
+  if (metadata.drive_type === 'Cloud') {
+    return FylvoIcon;
   }
 
   if (metadata.is_removable) {

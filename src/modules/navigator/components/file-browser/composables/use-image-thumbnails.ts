@@ -5,6 +5,7 @@
 import { reactive, ref, watch } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
+import { isOnDemandDrivePath } from '@/utils/on-demand-drive';
 import { FILE_EXTENSIONS, FILE_TYPES } from '@/constants';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -75,10 +76,12 @@ export function warmUpOfficePreviews(entries: DirEntry[]): void {
   }
 }
 
-function canGenerateImageThumbnail(entry: DirEntry): boolean {
+function canGenerateImageThumbnail(entry: DirEntry, onDemandFiles: boolean): boolean {
   const extension = entry.ext?.toLowerCase();
 
-  return extension ? !UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS.has(extension) : false;
+  return extension
+    ? !UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS.has(extension) && (onDemandFiles || !isOnDemandDrivePath(entry.path))
+    : false;
 }
 
 function isImageEntry(entry: DirEntry): boolean {
@@ -88,6 +91,8 @@ function isImageEntry(entry: DirEntry): boolean {
 interface ImageThumbnailOptions {
   /** Someone waits for these previews (details pane): Office renders them before the others. */
   first?: boolean;
+  /** The user asked for this file (Quick View): read it also on a cloud drive, which downloads it. */
+  onDemandFiles?: boolean;
 }
 
 export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
@@ -158,6 +163,7 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
         maxDimension: request.maxDimension,
         officePreviews,
         first: options.first ?? false,
+        onDemandFiles: options.onDemandFiles ?? false,
       }).catch(() => null);
 
       if (request.generation !== thumbnailGeneration || cancelledThumbnails.has(processingKey)) {
@@ -209,7 +215,7 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
   }
 
   function getImageThumbnail(entry: DirEntry, maxDimension?: number, limit?: number): string | undefined {
-    if (!canGenerateImageThumbnail(entry)) {
+    if (!canGenerateImageThumbnail(entry, options.onDemandFiles ?? false)) {
       return undefined;
     }
 
@@ -233,7 +239,7 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
   }
 
   function shouldShowImageThumbnailFallback(entry: DirEntry, maxDimension?: number, limit?: number): boolean {
-    if (!canGenerateImageThumbnail(entry)) {
+    if (!canGenerateImageThumbnail(entry, options.onDemandFiles ?? false)) {
       return true;
     }
 
@@ -244,7 +250,7 @@ export function useImageThumbnails(options: ImageThumbnailOptions = {}) {
   }
 
   function cancelImageThumbnail(entry: DirEntry, maxDimension?: number, limit?: number): void {
-    if (!canGenerateImageThumbnail(entry)) {
+    if (!canGenerateImageThumbnail(entry, options.onDemandFiles ?? false)) {
       return;
     }
 

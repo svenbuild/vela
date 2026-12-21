@@ -1065,11 +1065,16 @@ pub async fn generate_image_thumbnail(
     max_dimension: Option<u32>,
     office_previews: Option<bool>,
     first: Option<bool>,
+    on_demand_files: Option<bool>,
 ) -> Result<Option<String>, String> {
     let cache_dir = thumbnail_cache_dir(&app)?;
     let max_dimension = normalize_thumbnail_max_dimension(max_dimension);
 
     tauri::async_runtime::spawn_blocking(move || {
+        // Reading a file of a Fylvo drive downloads it: only when the user asked for it (Quick View).
+        if !on_demand_files.unwrap_or(false) && crate::dir_reader::path_is_on_fylvo_drive(&path) {
+            return Ok(None);
+        }
         generate_image_thumbnail_file(
             cache_dir,
             shared_thumbnail_root(),

@@ -4,6 +4,7 @@
 
 import type { DirEntry } from '@/types/dir-entry';
 import { RAW_IMAGE_EXTENSIONS } from '@/constants';
+import { isOnDemandDrivePath } from '@/utils/on-demand-drive';
 
 const ORIGINAL_ONLY_IMAGE_EXTENSIONS = new Set(['svg']);
 const THUMBNAIL_ONLY_IMAGE_EXTENSIONS = new Set(RAW_IMAGE_EXTENSIONS);
@@ -40,6 +41,11 @@ export function resolveImageDisplaySrc(options: {
     maxDimension,
     getThumbnail,
   } = options;
+
+  // Showing the original reads the file, which a cloud drive downloads; Quick View still shows it.
+  if (isOnDemandDrivePath(entry.path)) {
+    return undefined;
+  }
 
   if (!shouldUseImageThumbnail(entry, preferOriginal)) {
     return originalSrc;

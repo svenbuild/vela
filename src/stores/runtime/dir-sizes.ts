@@ -10,6 +10,7 @@ import { replacePathPrefix } from '@/utils/file-operation-paths';
 import { rekeyPathMap } from '@/utils/rekey-path-map';
 import normalizePath, { canonicalizePath } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
+import { isOnDemandDrivePath } from '@/utils/on-demand-drive';
 import { useStatusCenterStore } from './status-center';
 
 export type SizeStatus = 'Complete' | 'Partial' | 'Error' | 'Loading';
@@ -457,7 +458,8 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         const isPending = pendingPaths.value.has(path);
         const hasValidCache = existing?.status === 'Complete' && !stalePaths.has(path);
         const quickScanGaveUp = isQuickScan && quickScanGaveUpPaths.has(path);
-        return !isPending && !hasValidCache && !quickScanGaveUp;
+        // Sizes on a cloud drive would list every folder on the server; Get size still works.
+        return !isPending && !hasValidCache && !quickScanGaveUp && !isOnDemandDrivePath(path);
       });
 
     if (pathsToFetch.length === 0) {

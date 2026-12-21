@@ -9,6 +9,11 @@ the heading format `## [version] - date`.
   when they are mounted outside /media and /mnt (for example /data from fstab,
   with their label) and when they are not mounted yet (a click mounts them).
   Boot and recovery partitions stay hidden.
+- Linux: a Fylvo Desktop drive (~/Fylvo) shows in the navigation pane right
+  after Gallery, with its logo and the server's free space, and on the Home
+  page. Its context menu has Always keep on this device, Free up space, View
+  online and Copy share link. Vela loads no thumbnails and no folder sizes
+  there by itself, so browsing downloads no files; Get size still works.
 
 ## [1.1.6] - 2026-12-18
 

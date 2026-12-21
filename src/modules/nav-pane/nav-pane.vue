@@ -79,6 +79,10 @@ const topItems = computed<NavPaneItem[]>(() => [
     icon: ImagesIcon,
     route: 'gallery',
   },
+  // Cloud drives (Fylvo) come right after Gallery, as OneDrive does in Windows.
+  ...drives.value
+    .filter(drive => drive.drive_type === 'Cloud')
+    .map(getDriveItem),
   // Back to the folder view with its tabs as they were left.
   {
     key: 'folders',
@@ -139,7 +143,7 @@ function getDriveItem(drive: DriveInfo): NavPaneItem {
 
 const driveItems = computed<NavPaneItem[]>(() => [
   ...drives.value
-    .filter(drive => drive.drive_type !== 'Network')
+    .filter(drive => drive.drive_type !== 'Network' && drive.drive_type !== 'Cloud')
     .map(getDriveItem),
   ...unmountedDrives.value.map(drive => ({
     key: `unmounted:${drive.device_path}`,

@@ -1713,7 +1713,14 @@
     },
     "typeaheadHint": "Atla: {query}",
     "filterThisPc": "Tüm sistem sürücüsünde ara",
-    "searchThisPc": "Bu bilgisayarda ara"
+    "searchThisPc": "Bu bilgisayarda ara",
+    "fylvo": {
+      "keepOnDevice": "Her zaman bu cihazda tut",
+      "freeUpSpace": "Yer aç",
+      "viewOnline": "Çevrimiçi görüntüle",
+      "copyShareLink": "Paylaşım bağlantısını kopyala",
+      "failed": "Fylvo Desktop başlatılamadı"
+    }
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",

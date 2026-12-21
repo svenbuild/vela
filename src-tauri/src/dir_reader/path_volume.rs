@@ -52,20 +52,37 @@ pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
     unsafe { GetDriveTypeW(PCWSTR::from_raw(root.as_ptr())) == DRIVE_REMOTE }
 }
 
+/// The file system of the deepest mount that holds the path.
+#[cfg(target_os = "linux")]
+fn file_system_of(path: &str) -> Option<String> {
+    let path = std::path::Path::new(path);
+    super::mount::read_linux_mounts()
+        .ok()?
+        .into_iter()
+        .filter(|mount| path.starts_with(&mount.path))
+        .max_by_key(|mount| mount.path.as_os_str().len())
+        .map(|mount| mount.filesystem)
+}
+
 #[cfg(target_os = "linux")]
 pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
-    let path = std::path::Path::new(path);
-    super::mount::read_linux_mounts().is_ok_and(|mounts| {
-        mounts
-            .iter()
-            .filter(|mount| path.starts_with(&mount.path))
-            .max_by_key(|mount| mount.path.as_os_str().len())
-            .is_some_and(|mount| super::drives_platform::is_network_filesystem(&mount.filesystem))
-    })
+    file_system_of(path)
+        .is_some_and(|file_system| super::drives_platform::is_network_filesystem(&file_system))
 }
 
 #[cfg(all(not(windows), not(target_os = "linux")))]
 pub(crate) fn path_is_on_network_volume(_path: &str) -> bool {
+    false
+}
+
+/// Whether the path is on a Fylvo Desktop drive, where reading a file downloads it.
+#[cfg(target_os = "linux")]
+pub(crate) fn path_is_on_fylvo_drive(path: &str) -> bool {
+    file_system_of(path).as_deref() == Some(super::drives_platform::FYLVO_FILESYSTEM)
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn path_is_on_fylvo_drive(_path: &str) -> bool {
     false
 }
 

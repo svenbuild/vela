@@ -1712,7 +1712,14 @@
     },
     "typeaheadHint": "Ir para: {query}",
     "filterThisPc": "Pesquisar em toda a unidade do sistema",
-    "searchThisPc": "Pesquisar neste PC"
+    "searchThisPc": "Pesquisar neste PC",
+    "fylvo": {
+      "keepOnDevice": "Manter sempre neste dispositivo",
+      "freeUpSpace": "Liberar espaço",
+      "viewOnline": "Ver online",
+      "copyShareLink": "Copiar link de compartilhamento",
+      "failed": "Não foi possível iniciar o Fylvo Desktop"
+    }
   },
   "openWith": {
     "loadingPrograms": "Carregando programas...",
