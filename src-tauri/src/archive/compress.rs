@@ -3,18 +3,22 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use jiff::{tz::TimeZone, Timestamp};
+use rayon::prelude::*;
 use sevenz_rust2::ArchiveEntry as SevenZipEntry;
 use std::collections::HashSet;
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, Cursor, Read, Seek, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 use std::time::SystemTime;
 use walkdir::WalkDir;
+use zip::result::ZipError;
 use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
 use zip::ZipWriter;
 
-use crate::utils::normalize_path;
+use crate::utils::{disk_threads, normalize_path};
 
 use super::extract::CancellableReader;
 use super::format::{create_unique_archive_file, ArchiveFormat};
@@ -161,7 +165,7 @@ impl Read for ExactLength<'_> {
     }
 }
 
-impl ArchiveBuilder for ZipWriter<fs::File> {
+impl<W: Write + Seek> ArchiveBuilder for ZipWriter<W> {
     fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()> {
         let modified = fs::metadata(disk_path).and_then(|metadata| metadata.modified());
         let options = zip_file_options(modified.ok());
@@ -320,28 +324,177 @@ pub(super) fn write_entries(
     entries: Vec<(PathBuf, String)>,
     sink: Option<&ProgressSink>,
 ) -> io::Result<()> {
-    let total_entries = entries.len().max(1) as u32;
+    let progress = EntryProgress::new(entries.len(), sink);
+    for entry in &entries {
+        write_entry(builder, entry, &progress)?;
+    }
+    Ok(())
+}
 
-    for (entry_index, (disk_path, entry_name)) in entries.into_iter().enumerate() {
-        if let Some(progress_sink) = sink {
-            progress_sink.check_cancelled().map_err(io::Error::other)?;
-            let percent = ((entry_index as u32 + 1) * 100 / total_entries).min(100);
-            progress_sink.report(percent, entry_name.clone());
-        }
+/// Reports each entry as it is started, also when several threads write entries.
+struct EntryProgress<'a> {
+    started: AtomicUsize,
+    total: usize,
+    sink: Option<&'a ProgressSink>,
+    /// Held while a larger file is read: a hard disk is much slower when it has to jump between
+    /// several of them.
+    reading: Mutex<()>,
+}
 
-        if is_stored_as_link(&disk_path) {
-            let target = fs::read_link(&disk_path)?;
-            builder.add_link(&entry_name, &target, &disk_path)?;
-        } else if entry_name.ends_with('/') {
-            builder.add_directory(&entry_name, &disk_path)?;
-        } else {
-            let file = fs::File::open(&disk_path)?;
-            let metadata = file.metadata()?;
-            let mut contents = CancellableReader { inner: file, sink };
-            builder.add_file(&entry_name, &disk_path, &metadata, &mut contents)?;
+impl<'a> EntryProgress<'a> {
+    fn new(total: usize, sink: Option<&'a ProgressSink>) -> Self {
+        Self {
+            started: AtomicUsize::new(0),
+            total: total.max(1),
+            sink,
+            reading: Mutex::new(()),
         }
     }
 
+    fn start(&self, entry_name: &str) -> io::Result<()> {
+        if let Some(sink) = self.sink {
+            sink.check_cancelled().map_err(io::Error::other)?;
+            let started = self.started.fetch_add(1, Ordering::Relaxed) + 1;
+            let percent = (started * 100 / self.total).min(100) as u32;
+            sink.report(percent, entry_name.to_string());
+        }
+        Ok(())
+    }
+}
+
+fn write_entry(
+    builder: &mut dyn ArchiveBuilder,
+    (disk_path, entry_name): &(PathBuf, String),
+    progress: &EntryProgress<'_>,
+) -> io::Result<()> {
+    progress.start(entry_name)?;
+
+    if is_stored_as_link(disk_path) {
+        let target = fs::read_link(disk_path)?;
+        builder.add_link(entry_name, &target, disk_path)
+    } else if entry_name.ends_with('/') {
+        builder.add_directory(entry_name, disk_path)
+    } else {
+        let file = fs::File::open(disk_path)?;
+        let metadata = file.metadata()?;
+        let mut contents = CancellableReader {
+            inner: file,
+            sink: progress.sink,
+        };
+        if (ZIP_READ_ALONE_BYTES..ZIP_STREAM_BYTES).contains(&metadata.len()) {
+            let mut bytes = Vec::with_capacity(metadata.len() as usize);
+            {
+                let _reading = progress.reading.lock();
+                (&mut contents)
+                    .take(metadata.len())
+                    .read_to_end(&mut bytes)?;
+            }
+            let mut contents = CancellableReader {
+                inner: bytes.as_slice().chain(contents.inner),
+                sink: progress.sink,
+            };
+            return builder.add_file(entry_name, disk_path, &metadata, &mut contents);
+        }
+        builder.add_file(entry_name, disk_path, &metadata, &mut contents)
+    }
+}
+
+const ZIP_READ_ALONE_BYTES: u64 = 1024 * 1024;
+const MAX_ZIP_THREADS: usize = 8;
+/// Files from this size on are compressed straight into the archive, one after the other.
+const ZIP_STREAM_BYTES: u64 = 16 * 1024 * 1024;
+/// How much one thread compresses in memory before it takes the next part.
+const ZIP_PART_BYTES: u64 = 2 * 1024 * 1024;
+const ZIP_PART_ENTRIES: usize = 200;
+/// How much of the sources may be in memory at the same time.
+const ZIP_ROUND_BYTES: u64 = 64 * 1024 * 1024;
+/// How many files are measured at once, shortly before they are read: one can grow meanwhile.
+const ZIP_MEASURED_ENTRIES: usize = 2048;
+
+/// Writes a ZIP with several threads. Each one compresses the next few entries into a small
+/// archive in memory; those are joined in the order of `entries`, so the result has the same
+/// bytes as with one thread.
+fn write_zip_entries(
+    writer: &mut ZipWriter<fs::File>,
+    entries: &[(PathBuf, String)],
+    sink: Option<&ProgressSink>,
+) -> io::Result<()> {
+    let progress = EntryProgress::new(entries.len(), sink);
+    let threads = std::thread::available_parallelism()
+        .map_or(1, |cores| cores.get())
+        .min(MAX_ZIP_THREADS);
+    let pool = disk_threads(threads).map_err(io::Error::other)?;
+    for entries in entries.chunks(ZIP_MEASURED_ENTRIES) {
+        write_measured_zip_entries(writer, entries, &pool, &progress)?;
+    }
+    Ok(())
+}
+
+fn write_measured_zip_entries(
+    writer: &mut ZipWriter<fs::File>,
+    entries: &[(PathBuf, String)],
+    pool: &rayon::ThreadPool,
+    progress: &EntryProgress<'_>,
+) -> io::Result<()> {
+    let sizes: Vec<u64> = pool.install(|| {
+        entries
+            .par_iter()
+            .map(|(path, _)| {
+                if let Some(sink) = progress.sink {
+                    sink.check_cancelled().map_err(io::Error::other)?;
+                }
+                Ok(fs::metadata(path).map_or(0, |metadata| metadata.len()))
+            })
+            .collect::<io::Result<_>>()
+    })?;
+
+    let mut start = 0;
+    while start < entries.len() {
+        if sizes[start] >= ZIP_STREAM_BYTES {
+            write_entry(writer, &entries[start], progress)?;
+            start += 1;
+            continue;
+        }
+
+        let mut parts = Vec::new();
+        let mut round_bytes = 0;
+        while round_bytes < ZIP_ROUND_BYTES
+            && start < entries.len()
+            && sizes[start] < ZIP_STREAM_BYTES
+        {
+            let part_start = start;
+            let mut part_bytes = 0;
+            while start < entries.len()
+                && start - part_start < ZIP_PART_ENTRIES
+                && part_bytes < ZIP_PART_BYTES
+                && sizes[start] < ZIP_STREAM_BYTES
+            {
+                part_bytes += sizes[start];
+                start += 1;
+            }
+            parts.push(&entries[part_start..start]);
+            round_bytes += part_bytes;
+        }
+
+        let compressed: Vec<io::Result<_>> = pool.install(|| {
+            parts
+                .par_iter()
+                .map(|part| {
+                    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+                    for entry in *part {
+                        write_entry(&mut writer, entry, progress)?;
+                    }
+                    writer.finish_into_readable().map_err(io::Error::other)
+                })
+                .collect()
+        });
+        for part in compressed {
+            writer.merge_archive(part?).map_err(|error| match error {
+                ZipError::Io(error) => error,
+                error => io::Error::other(error),
+            })?;
+        }
+    }
     Ok(())
 }
 
@@ -395,11 +548,18 @@ pub fn create_archive_from_sources_with_sink(
     let entries = build_archive_entries(&canonical_sources)?;
     // The new file is this job's own, so removing it on failure never touches another file.
     let (dest_path, file) = create_unique_archive_file(&dest_path)?;
-    let written = open_builder(file, format).and_then(|mut builder| {
-        write_entries(builder.as_mut(), entries, sink)
-            .and_then(|()| builder.finish())
+    let written = if format == ArchiveFormat::Zip {
+        let mut writer = ZipWriter::new(file);
+        write_zip_entries(&mut writer, &entries, sink)
+            .and_then(|()| writer.finish().map(|_| ()).map_err(io::Error::other))
             .map_err(|error| format!("Failed to create archive: {}", error))
-    });
+    } else {
+        open_builder(file, format).and_then(|mut builder| {
+            write_entries(builder.as_mut(), entries, sink)
+                .and_then(|()| builder.finish())
+                .map_err(|error| format!("Failed to create archive: {}", error))
+        })
+    };
     if let Err(error) = written {
         let _ = fs::remove_file(&dest_path);
         if let Some(progress_sink) = sink {
@@ -551,6 +711,115 @@ mod tests {
             dos(2107, 12, 31, 23, 59, 58)
         );
         assert_eq!(zip_time(Timestamp::MIN, &zone), zip::DateTime::default());
+    }
+
+    #[test]
+    fn zip_with_many_threads_has_the_same_bytes_as_with_one() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("project");
+        for index in 0..900usize {
+            let folder = source.join(format!("folder {}", index % 7));
+            fs::create_dir_all(&folder).unwrap();
+            // Some empty, some compressible, some not
+            let contents: Vec<u8> = (0..(index % 40) * 997)
+                .map(|byte| if index % 3 == 0 { byte * byte * index } else { byte / 50 } as u8)
+                .collect();
+            fs::write(folder.join(format!("Übung {index}.bin")), contents).unwrap();
+        }
+        // Too big for the memory of a thread, in the middle of the others
+        fs::write(
+            source.join("folder 3").join("Übung 5 big.bin"),
+            vec![7; ZIP_STREAM_BYTES as usize],
+        )
+        .unwrap();
+        for index in 0..3 {
+            let contents: Vec<u8> = (0..ZIP_READ_ALONE_BYTES as usize + index)
+                .map(|byte| (byte * byte * 31 / 7) as u8)
+                .collect();
+            fs::write(source.join(format!("photo {index}.jpg")), contents).unwrap();
+        }
+        fs::create_dir(source.join("empty")).unwrap();
+
+        let entries = build_archive_entries(std::slice::from_ref(&source)).unwrap();
+        let expected_path = temp.path().join("one.zip");
+        let mut builder = open_builder(
+            fs::File::create(&expected_path).unwrap(),
+            ArchiveFormat::Zip,
+        )
+        .unwrap();
+        write_entries(builder.as_mut(), entries, None).unwrap();
+        builder.finish().unwrap();
+        let zip_path = create_archive_from_sources_with_sink(
+            &[source],
+            &temp.path().join("many.zip"),
+            ArchiveFormat::Zip,
+            None,
+        )
+        .unwrap();
+
+        assert!(fs::read(expected_path).unwrap() == fs::read(zip_path).unwrap());
+    }
+
+    #[tokio::test]
+    async fn packing_many_files_sends_only_a_few_updates_to_the_window() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("project");
+        fs::create_dir(&source).unwrap();
+        for index in 0..2000 {
+            fs::write(source.join(format!("{index}.txt")), "x").unwrap();
+        }
+        let zip = temp.path().join("project.zip");
+        let (sink, mut progress) = ProgressSink::for_test_with_progress();
+        let started = std::time::Instant::now();
+        let packed = tokio::task::spawn_blocking(move || {
+            create_archive_from_sources_with_sink(&[source], &zip, ArchiveFormat::Zip, Some(&sink))
+                .unwrap();
+        });
+
+        let mut updates = 0;
+        crate::delete_job::throttle_progress(&mut progress, |_| updates += 1).await;
+
+        packed.await.unwrap();
+        let quarter_seconds = started.elapsed().as_millis() / 250;
+        assert!((1..=quarter_seconds + 2).contains(&updates), "{updates}");
+    }
+
+    #[test]
+    fn a_cancel_also_stops_while_a_file_in_memory_is_packed() {
+        struct CancelledBuilder(std::sync::Arc<std::sync::atomic::AtomicBool>);
+        impl ArchiveBuilder for CancelledBuilder {
+            fn add_directory(&mut self, _: &str, _: &Path) -> io::Result<()> {
+                unreachable!()
+            }
+            fn add_link(&mut self, _: &str, _: &Path, _: &Path) -> io::Result<()> {
+                unreachable!()
+            }
+            fn add_file(
+                &mut self,
+                _: &str,
+                _: &Path,
+                _: &fs::Metadata,
+                contents: &mut dyn Read,
+            ) -> io::Result<()> {
+                self.0.store(true, Ordering::Relaxed);
+                io::copy(contents, &mut io::sink()).map(|_| ())
+            }
+            fn finish(self: Box<Self>) -> io::Result<()> {
+                unreachable!()
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("photo.jpg");
+        fs::write(&file, vec![1; ZIP_READ_ALONE_BYTES as usize]).unwrap();
+        let (sink, cancel) = ProgressSink::for_test();
+
+        let written = write_entry(
+            &mut CancelledBuilder(cancel),
+            &(file, "photo.jpg".to_string()),
+            &EntryProgress::new(1, Some(&sink)),
+        );
+
+        assert!(written.is_err());
     }
 
     #[test]

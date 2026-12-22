@@ -5,6 +5,30 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Much faster with large folders. Selecting or copying everything in a folder
+  with 100,000 files no longer stops the window for seconds. On Windows such a
+  folder lists many times faster, the Items column no longer opens every file to
+  count it, and folder icons show sooner.
+- Pasting, moving and batch renaming thousands of files no longer stops the
+  window. The check for conflicts and its dialog show quickly.
+- Copying folders with many small files, comparing them by content and packing
+  many files into a ZIP use several CPU cores.
+- Packing or unpacking an archive with thousands of small files no longer floods
+  the window with progress messages, which could stop it for a minute.
+- Tagging many files saves once instead of once per file.
+- Windows: an icon that several rows ask for right after the start is no longer
+  missing.
+- Windows: files and folders with a path of more than about 250 characters can be
+  copied, moved and renamed.
+- Windows: after copying very many files, Vela no longer blocks the clipboard for
+  minutes, and pasting right after copying no longer fails now and then.
+- Linux: Office previews show sooner, because Vela keeps a ready LibreOffice
+  profile. Where the font cache of the system does not fit Poppler or
+  LibreOffice (for example on NixOS with programs from another channel), PDF
+  and Office previews also no longer read all fonts again for every file.
+- Linux: emptying a large trash, listing it, changing the permissions of a
+  whole folder and counting the items of large folders are faster.
+
 ## [1.2.0] - 2026-12-21
 
 - Linux: other internal disks show under This PC and on the Home page, also

@@ -446,6 +446,7 @@ pub fn read_folder(path: &str) -> Result<Option<DirContents>, String> {
             accessed_time: 0,
             created_time: 0,
         },
+        from_directory: false,
         archive: Some(ArchiveFolder {
             root: location.root.clone(),
             read_only: location.read_only_reason().map(str::to_string),

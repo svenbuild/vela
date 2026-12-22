@@ -5,19 +5,24 @@
 import { systemDrives } from '@/stores/runtime/system-drives';
 import type { DriveInfo } from '@/types/drive-info';
 import { getPlatformInfo, isPlatformInfoInitialized } from '@/utils/platform-info';
-import { isNetworkVirtualPath, isVirtualLocationPath } from '@/utils/virtual-path-constants';
+import {
+  isNetworkVirtualPath,
+  isVirtualLocationPath,
+  toForwardSlashes,
+  withoutTrailingSlashes,
+} from '@/utils/virtual-path-constants';
 
 function backslashIsPathSeparator(): boolean {
   return !isPlatformInfoInitialized() || getPlatformInfo().isWindows;
 }
 
 export default function normalizePath(path: string): string {
-  return backslashIsPathSeparator() ? path.replace(/\\/g, '/') : path;
+  return backslashIsPathSeparator() ? toForwardSlashes(path) : path;
 }
 
 export function canonicalizePath(path: string): string {
   const normalizedPath = normalizePath(path);
-  return normalizedPath.replace(/\/+$/, '') || (normalizedPath.startsWith('/') ? '/' : '');
+  return withoutTrailingSlashes(normalizedPath) || (normalizedPath.startsWith('/') ? '/' : '');
 }
 
 export function stripTrailingSlashesPreservingRoot(path: string): string {
@@ -171,6 +176,49 @@ export function isSameOrDescendantPath(childPath: string, parentPath: string): b
   }
 
   return canonicalChildPath.startsWith(`${canonicalParentPath}/`);
+}
+
+/**
+ * `isSameOrDescendantPath` against many parents: looks up the folders above a path instead of
+ * comparing it with every parent.
+ */
+export function createParentPathLookup(parentPaths: Iterable<string>) {
+  const parentCounts = new Map<string, number>();
+
+  for (const parentPath of parentPaths) {
+    const canonicalPath = canonicalizePath(parentPath);
+
+    if (canonicalPath) {
+      parentCounts.set(canonicalPath, (parentCounts.get(canonicalPath) ?? 0) + 1);
+    }
+  }
+
+  /** How many of the parents are the path itself. */
+  function countSame(path: string): number {
+    return parentCounts.get(canonicalizePath(path)) ?? 0;
+  }
+
+  function isInside(path: string): boolean {
+    const canonicalPath = canonicalizePath(path);
+
+    if (canonicalPath !== '/' && canonicalPath.startsWith('/') && parentCounts.has('/')) {
+      return true;
+    }
+
+    for (let end = canonicalPath.lastIndexOf('/'); end > 0; end = canonicalPath.lastIndexOf('/', end - 1)) {
+      if (parentCounts.has(canonicalPath.slice(0, end))) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  return {
+    countSame,
+    isInside,
+    isSameOrInside: (path: string) => countSame(path) > 0 || isInside(path),
+  };
 }
 
 export function getNetworkMountForPath(path: string): DriveInfo | undefined {

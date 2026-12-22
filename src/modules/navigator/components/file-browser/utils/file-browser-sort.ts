@@ -16,14 +16,13 @@ import type { LinkMetadataSortFields } from '@/stores/runtime/link-metadata';
 
 export type DirSizesStore = ReturnType<typeof useDirSizesStore>;
 
-/**
- * Position of every entry path in natural name order, see `createFileBrowserNameRanks`.
- * The name is kept because drives take theirs from the volume label, so a path can get a new name.
- */
-export type FileBrowserNameRanks = Map<string, {
-  name: string;
-  rank: number;
-}>;
+/** The place of every entry of a listing in natural name order, see `createFileBrowserNameRanks`. */
+export type FileBrowserNameRanks = {
+  /** A copy of the listing: a running search adds its results to the same array. */
+  entries: readonly DirEntry[];
+  /** One rank per entry, in the order of `entries`. */
+  ranks: Float64Array;
+};
 
 export type FileBrowserEntrySortTagContext = {
   tags: ItemTag[];
@@ -174,17 +173,15 @@ function computeNameRanks(entries: readonly DirEntry[]): Float64Array {
 }
 
 export function createFileBrowserNameRanks(entries: readonly DirEntry[]): FileBrowserNameRanks {
-  const ranks = computeNameRanks(entries);
-  const nameRanks: FileBrowserNameRanks = new Map();
+  return {
+    entries: [...entries],
+    ranks: computeNameRanks(entries),
+  };
+}
 
-  for (let index = 0; index < entries.length; index++) {
-    nameRanks.set(entries[index].path, {
-      name: entries[index].name,
-      rank: ranks[index],
-    });
-  }
-
-  return nameRanks;
+// The name is compared too: drives take theirs from the volume label, so a path can get a new name.
+function hasSameName(first: DirEntry, second: DirEntry): boolean {
+  return first === second || (first.name === second.name && first.path === second.path);
 }
 
 /**
@@ -195,31 +192,42 @@ export function updateFileBrowserNameRanks(
   entries: readonly DirEntry[],
   previous: FileBrowserNameRanks | null,
 ): FileBrowserNameRanks {
-  if (previous && previous.size === entries.length && entries.every(entry => previous.get(entry.path)?.name === entry.name)) {
+  if (
+    previous
+    && previous.entries.length === entries.length
+    && entries.every((entry, index) => hasSameName(entry, previous.entries[index]))
+  ) {
+    // The old listing is not needed any more.
+    previous.entries = [...entries];
     return previous;
   }
 
   return createFileBrowserNameRanks(entries);
 }
 
+/** The ranks of `entries`, which are some or all entries of the ranked listing in its order. */
 function getEntryNameRanks(entries: readonly DirEntry[], nameRanks?: FileBrowserNameRanks): Float64Array {
-  if (nameRanks) {
-    const ranks = new Float64Array(entries.length);
-
-    for (let index = 0; index < entries.length; index++) {
-      const nameRank = nameRanks.get(entries[index].path);
-
-      if (nameRank?.name !== entries[index].name) {
-        return computeNameRanks(entries);
-      }
-
-      ranks[index] = nameRank.rank;
-    }
-
-    return ranks;
+  if (!nameRanks) {
+    return computeNameRanks(entries);
   }
 
-  return computeNameRanks(entries);
+  const ranks = new Float64Array(entries.length);
+  let position = 0;
+
+  for (let index = 0; index < entries.length; index++) {
+    while (position < nameRanks.entries.length && !hasSameName(entries[index], nameRanks.entries[position])) {
+      position++;
+    }
+
+    if (position === nameRanks.entries.length) {
+      return computeNameRanks(entries);
+    }
+
+    ranks[index] = nameRanks.ranks[position];
+    position++;
+  }
+
+  return ranks;
 }
 
 export function getFileBrowserEntryResolvedSizeBytes(entry: DirEntry, dirSizesStore: DirSizesStore): number {

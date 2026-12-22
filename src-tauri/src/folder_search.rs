@@ -7,14 +7,14 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::ipc::Channel;
 
-use crate::dir_reader::{read_basic_entry, DirEntry};
+use crate::dir_reader::{read_basic_entry, serialize_entries, DirEntry};
 use crate::tree_walk::{walk_tree_parallel, walker_threads};
 
 const BATCH_INTERVAL: Duration = Duration::from_millis(100);
@@ -23,6 +23,7 @@ const BATCH_SIZE: usize = 500;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FolderSearchBatch {
+    #[serde(serialize_with = "serialize_entries")]
     pub entries: Vec<DirEntry>,
     /// Entries looked at so far.
     pub scanned: u64,
@@ -50,7 +51,14 @@ impl Search {
         self.wake.notify_all();
     }
 
+    fn is_paused(&self) -> bool {
+        self.paused.load(Ordering::SeqCst)
+    }
+
     fn wait_while_paused(&self) {
+        if !self.is_paused() {
+            return;
+        }
         let Ok(mut guard) = self.lock.lock() else {
             return;
         };
@@ -66,38 +74,59 @@ impl Search {
 static SEARCHES: LazyLock<Mutex<HashMap<String, Arc<Search>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
+/// What the workers count without a lock, since most entries do not match.
+struct Progress {
+    started: Instant,
+    scanned: AtomicU64,
+    /// When the last batch went out, in ms since `started`.
+    last_sent: AtomicU64,
+}
+
+impl Progress {
+    fn elapsed_ms(&self) -> u64 {
+        self.started.elapsed().as_millis() as u64
+    }
+
+    fn is_batch_due(&self) -> bool {
+        let waited = self
+            .elapsed_ms()
+            .saturating_sub(self.last_sent.load(Ordering::Relaxed));
+        waited >= BATCH_INTERVAL.as_millis() as u64
+    }
+}
+
 /// Collects matches and sends them every `BATCH_INTERVAL` or `BATCH_SIZE` entries, also without
 /// matches, so the frontend sees progress on long stretches without results.
 struct Batcher<'a, F: FnMut(FolderSearchBatch) -> bool> {
     search: &'a Search,
+    progress: &'a Progress,
     send: F,
     entries: Vec<DirEntry>,
-    scanned: u64,
-    last_sent: Instant,
     /// Whether a match went out already; the first one is sent at once.
     sent_entries: bool,
 }
 
 impl<F: FnMut(FolderSearchBatch) -> bool> Batcher<'_, F> {
-    /// Counts one entry and sends what is due; on pause everything found so far goes out.
+    /// Takes a match and sends what is due; on pause everything found so far goes out.
     fn add(&mut self, entry: Option<DirEntry>) {
-        self.scanned += 1;
         self.entries.extend(entry);
         if self.entries.len() >= BATCH_SIZE
             || (self.entries.len() == 1 && !self.sent_entries)
-            || self.last_sent.elapsed() >= BATCH_INTERVAL
-            || self.search.paused.load(Ordering::SeqCst)
+            || self.progress.is_batch_due()
+            || self.search.is_paused()
         {
             self.flush(false);
         }
     }
 
     fn flush(&mut self, done: bool) {
-        self.last_sent = Instant::now();
+        self.progress
+            .last_sent
+            .store(self.progress.elapsed_ms(), Ordering::Relaxed);
         self.sent_entries |= !self.entries.is_empty();
         let batch = FolderSearchBatch {
             entries: std::mem::take(&mut self.entries),
-            scanned: self.scanned,
+            scanned: self.progress.scanned.load(Ordering::SeqCst),
             done,
         };
         if !(self.send)(batch) {
@@ -106,22 +135,26 @@ impl<F: FnMut(FolderSearchBatch) -> bool> Batcher<'_, F> {
     }
 }
 
-/// Counts one entry and reads its details only when the name matches. The lock is released
-/// before a pause, so a paused worker never blocks the others or a cancel.
+/// Counts one entry and reads its details only when the name matches. The lock is taken only
+/// when there is something to send, and released before a pause, so a paused worker never
+/// blocks the others or a cancel.
 fn add_entry<F: FnMut(FolderSearchBatch) -> bool>(
     batcher: &Mutex<Batcher<'_, F>>,
+    search: &Search,
+    progress: &Progress,
     query: Option<&str>,
     name: &str,
     entry: impl FnOnce() -> Option<DirEntry>,
 ) {
     let matches = query.is_none_or(|query| name.to_lowercase().contains(query));
     let matched = if matches { entry() } else { None };
-    let Ok(mut locked) = batcher.lock() else {
-        return;
-    };
-    locked.add(matched);
-    let search = locked.search;
-    drop(locked);
+    progress.scanned.fetch_add(1, Ordering::SeqCst);
+    if matched.is_some() || progress.is_batch_due() || search.is_paused() {
+        let Ok(mut locked) = batcher.lock() else {
+            return;
+        };
+        locked.add(matched);
+    }
     search.wait_while_paused();
 }
 
@@ -139,17 +172,21 @@ pub(crate) fn run_search(
 ) {
     let query = query.map(str::to_lowercase);
     let query = query.as_deref();
+    let progress = Progress {
+        started: Instant::now(),
+        scanned: AtomicU64::new(0),
+        last_sent: AtomicU64::new(0),
+    };
     let batcher = Mutex::new(Batcher {
         search,
+        progress: &progress,
         send,
         entries: Vec::new(),
-        scanned: 0,
-        last_sent: Instant::now(),
         sent_entries: false,
     });
     let in_archive = crate::archive::browse::walk_folder(root, &search.cancelled, |entry| {
         let name = entry.name.clone();
-        add_entry(&batcher, query, &name, || Some(entry));
+        add_entry(&batcher, search, &progress, query, &name, || Some(entry));
     })
     .unwrap_or(false);
 
@@ -161,7 +198,7 @@ pub(crate) fn run_search(
             keep,
             |path| {
                 let name = path.file_name().unwrap_or_default().to_string_lossy();
-                add_entry(&batcher, query, &name, || {
+                add_entry(&batcher, search, &progress, query, &name, || {
                     read_basic_entry(path, item_counts)
                 });
             },

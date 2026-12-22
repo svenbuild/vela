@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
-import { markRaw } from 'vue';
+import { markRaw, toRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
@@ -45,7 +45,8 @@ export function useRenameItem() {
     const parent = getParentDirectory(entry.path);
     const tab = workspacesStore.currentTab;
     const siblingNames = tab && arePathsEquivalent(tab.path, parent)
-      ? tab.dirEntries.map(sibling => sibling.name)
+      // Raw, as reading 100k entries through reactive proxies takes most of a second
+      ? toRaw(tab.dirEntries).map(sibling => sibling.name)
       : [];
     const conflict = getRenameConflictError(siblingNames, entry.name, newName, parent);
 

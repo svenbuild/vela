@@ -6,6 +6,7 @@ mod blocking_timeout;
 mod commands;
 mod drives;
 mod drives_platform;
+mod entry_table;
 pub(crate) mod mount;
 mod mountable;
 mod network_shares;
@@ -17,6 +18,7 @@ mod path_volume;
 mod read;
 mod types;
 
+pub(crate) use entry_table::serialize_entries;
 pub use read::{listed_entry, read_basic_entry};
 #[allow(unused_imports)]
 pub use types::{
@@ -26,7 +28,8 @@ pub use types::{
 
 pub use commands::*;
 pub(crate) use path_volume::{
-    path_is_on_fylvo_drive, path_is_on_network_volume, this_pc_skipped_mount_points,
+    path_is_on_fylvo_drive, path_is_on_network_volume, path_is_on_removable_drive,
+    this_pc_skipped_mount_points,
 };
 
 #[cfg(all(test, windows))]

@@ -11,7 +11,8 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
-import type { DirContents, DirEntry } from '@/types/dir-entry';
+import type { DirEntry } from '@/types/dir-entry';
+import { readDir } from '@/utils/read-dir';
 import { getParentDirectory } from '@/utils/normalize-path';
 import { QUICK_VIEW_IMAGE_EXTENSIONS, QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import { isRawImageExtension } from '@/modules/navigator/utils/resolve-image-display-src';
@@ -223,7 +224,12 @@ export async function fetchQuickViewSiblingPathsFromDisk(filePath: string): Prom
   }
 
   try {
-    const contents = await invoke<DirContents>('read_dir', { path: parentDir });
+    // Only the names are used, so no file has to be opened.
+    const contents = await readDir(parentDir, {
+      includeShortcutTargets: false,
+      includeHardLinkCounts: false,
+      fromDirectory: true,
+    });
     const paths = contents.entries
       .filter(entry => entry.is_file)
       .map(entry => entry.path)

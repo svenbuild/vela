@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
-import { getParentDirectory, isSameOrDescendantPath } from '@/utils/normalize-path';
+import { createParentPathLookup, getParentDirectory } from '@/utils/normalize-path';
 import { getSiblingNames } from '@/utils/rename-conflict';
 
 /** Splits "photo.tar.gz" into "photo.tar" and ".gz"; folders and dot files keep the whole name. */
@@ -171,7 +171,14 @@ export function getBatchRenameProblemsByFolder(
 
   items.forEach((item, index) => {
     const folder = normalizePathForComparison(getParentDirectory(item.path));
-    indexesByFolder.set(folder, [...indexesByFolder.get(folder) ?? [], index]);
+    const indexes = indexesByFolder.get(folder);
+
+    if (indexes) {
+      indexes.push(index);
+    }
+    else {
+      indexesByFolder.set(folder, [index]);
+    }
   });
 
   const problems: BatchRenameProblem[] = Array.from({ length: items.length }, () => null);
@@ -193,9 +200,11 @@ export function getBatchRenameProblemsByFolder(
     return newNames[index] !== items[index].name;
   }
 
+  const renamedLookup = createParentPathLookup(items.filter((_, index) => isRenamed(index)).map(item => item.path));
+
   return problems.map((problem, index) => {
-    const isInsideRenamedFolder = isRenamed(index) && items.some((other, otherIndex) =>
-      otherIndex !== index && isRenamed(otherIndex) && isSameOrDescendantPath(items[index].path, other.path));
+    const isInsideRenamedFolder = isRenamed(index)
+      && (renamedLookup.countSame(items[index].path) > 1 || renamedLookup.isInside(items[index].path));
     return problem ?? (isInsideRenamedFolder ? 'nested' : null);
   });
 }

@@ -6,6 +6,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { DirContents, DirEntry, ReadDirOptions } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import { systemDrives } from '@/stores/runtime/system-drives';
+import { readDir } from '@/utils/read-dir';
 import normalizePath, {
   canonicalizePath,
   getNetworkMountForPath,
@@ -241,10 +242,7 @@ export async function resolveDirectoryContents(
     return readWslHostDirectory();
   }
 
-  const contents = await invoke<DirContents>('read_dir', {
-    path,
-    options,
-  });
+  const contents = await readDir(path, options);
   rememberArchiveFolder(contents);
   return contents;
 }

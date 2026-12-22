@@ -188,6 +188,7 @@ describe('workspaces storage tabs and panes', () => {
         includeShortcutTargets: false,
         includeHardLinkCounts: false,
         includeItemCounts: false,
+        fromDirectory: true,
       },
     });
   });
@@ -573,6 +574,7 @@ describe('workspaces storage tabs and panes', () => {
         includeShortcutTargets: false,
         includeHardLinkCounts: false,
         includeItemCounts: false,
+        fromDirectory: true,
       },
     });
   });
@@ -643,6 +645,7 @@ describe('workspaces storage tabs and panes', () => {
         includeShortcutTargets: false,
         includeHardLinkCounts: false,
         includeItemCounts: false,
+        fromDirectory: true,
       },
     });
   });

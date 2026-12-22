@@ -4,6 +4,7 @@ import { readonly, ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { FILE_EXTENSIONS, QUICK_VIEW_IMAGE_EXTENSIONS, QUICK_VIEW_VIDEO_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
+import { withDirEntries, type DirEntryTable } from '@/utils/dir-entry-table';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { isSameOrDescendantPath } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
@@ -12,6 +13,8 @@ interface GalleryListing {
   entries: DirEntry[];
   truncated: boolean;
 }
+
+type GalleryListingResponse = Omit<GalleryListing, 'entries'> & { entries: DirEntry[] | DirEntryTable };
 
 interface GallerySnapshot {
   listing: GalleryListing;
@@ -137,7 +140,7 @@ export function getGalleryListing(path: string, refresh = false, afterRunning = 
   const listing = prepared.then(() => {
     if (cancelled) throw new GalleryScanCancelledError();
 
-    return invoke<GalleryListing>('read_gallery_folder', {
+    return invoke<GalleryListingResponse>('read_gallery_folder', {
       path,
       extensions,
       requestId,
@@ -145,7 +148,8 @@ export function getGalleryListing(path: string, refresh = false, afterRunning = 
   }).catch((error: unknown) => {
     // The command reports a cancelled scan as text; it is not a failure of the source
     throw cancelled && String(error).includes(GALLERY_SCAN_CANCELLED_MESSAGE) ? new GalleryScanCancelledError() : error;
-  }).then((result) => {
+  }).then((response) => {
+    const result = withDirEntries<GalleryListing>(response);
     const snapshot = {
       listing: result.truncated && cached && !cached.listing.truncated ? cached.listing : result,
       truncated: result.truncated,

@@ -157,10 +157,8 @@ describe('clipboard store', () => {
         return [false];
       }
 
-      if (commandName === 'get_dir_entry_with_timeout') {
-        return createEntry({
-          path: (args as { path: string }).path,
-        });
+      if (commandName === 'get_dir_entries_with_timeout') {
+        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
       }
 
       return undefined;
@@ -201,10 +199,8 @@ describe('clipboard store', () => {
         return [false];
       }
 
-      if (commandName === 'get_dir_entry_with_timeout') {
-        return createEntry({
-          path: (args as { path: string }).path,
-        });
+      if (commandName === 'get_dir_entries_with_timeout') {
+        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
       }
 
       return undefined;
@@ -791,8 +787,8 @@ describe('clipboard store', () => {
 
   it('dismisses move clipboard when external paste removed the source paths', async () => {
     invokeMock.mockImplementation(async (commandName: string) => {
-      if (commandName === 'path_exists') {
-        return false;
+      if (commandName === 'paths_exist') {
+        return [false];
       }
 
       if (commandName === 'read_system_clipboard_files') {
@@ -829,8 +825,8 @@ describe('clipboard store', () => {
       },
     } as DirContents);
     invokeMock.mockImplementation(async (commandName: string) => {
-      if (commandName === 'path_exists') {
-        return false;
+      if (commandName === 'paths_exist') {
+        return [false];
       }
 
       if (commandName === 'read_system_clipboard_files') {
@@ -852,13 +848,13 @@ describe('clipboard store', () => {
 
     await expect(store.checkExternalClipboardConsumption()).resolves.toBe(false);
     expect(store.hasItems).toBe(true);
-    expect(invokeMock.mock.calls.map(([command]) => command)).not.toContain('path_exists');
+    expect(invokeMock.mock.calls.map(([command]) => command)).not.toContain('paths_exist');
   });
 
   it('dismisses clipboard without emptying the system clipboard another app now owns', async () => {
     invokeMock.mockImplementation(async (commandName: string) => {
-      if (commandName === 'path_exists') {
-        return true;
+      if (commandName === 'paths_exist') {
+        return [true];
       }
 
       if (commandName === 'read_system_clipboard_files') {
@@ -904,10 +900,8 @@ describe('clipboard store', () => {
         return [false];
       }
 
-      if (commandName === 'get_dir_entry_with_timeout') {
-        return createEntry({
-          path: (args as { path: string }).path,
-        });
+      if (commandName === 'get_dir_entries_with_timeout') {
+        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
       }
 
       return undefined;
@@ -961,10 +955,8 @@ describe('clipboard store', () => {
         return [false];
       }
 
-      if (commandName === 'get_dir_entry_with_timeout') {
-        return createEntry({
-          path: (args as { path: string }).path,
-        });
+      if (commandName === 'get_dir_entries_with_timeout') {
+        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
       }
 
       return undefined;
@@ -1008,8 +1000,8 @@ describe('clipboard store', () => {
         return [false];
       }
 
-      if (commandName === 'get_dir_entry_with_timeout') {
-        return createEntry({ path: (args as { path: string }).path });
+      if (commandName === 'get_dir_entries_with_timeout') {
+        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
       }
 
       if (commandName === 'get_clipboard_source_context') {

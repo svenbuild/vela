@@ -17,10 +17,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
+use rayon::prelude::*;
 use serde::Serialize;
 use tauri::ipc::Channel;
 
-use crate::utils::{metadata_modified_time_unix_ms, normalize_path};
+use crate::utils::{disk_threads, metadata_modified_time_unix_ms, normalize_path};
 
 const BATCH_INTERVAL: Duration = Duration::from_millis(100);
 const BATCH_SIZE: usize = 1000;
@@ -263,6 +264,33 @@ fn same_content(left: &Path, right: &Path, cancelled: &AtomicBool) -> io::Result
     Ok(false)
 }
 
+/// Files up to this size are read several at a time. Larger ones are read one after the other,
+/// as a hard disk is much slower when it has to jump between them.
+const SMALL_FILE_BYTES: u64 = 256 * 1024;
+const COMPARE_THREADS: usize = 8;
+/// How many names go to the threads at once; results are passed on after each group.
+const COMPARE_GROUP: usize = 32;
+
+/// The results of the pairs that a content compare of small files decides, by position.
+fn compare_small_files(
+    pairs: &[(Option<Item>, Option<Item>)],
+    threads: &rayon::ThreadPool,
+    cancelled: &AtomicBool,
+) -> Vec<Option<Result<CompareStatus, String>>> {
+    let is_small = |item: &Item| item.kind == Kind::File && item.side.size <= SMALL_FILE_BYTES;
+    threads.install(|| {
+        pairs
+            .par_iter()
+            .map(|pair| match pair {
+                (Some(left), Some(right)) if is_small(left) && is_small(right) => {
+                    Some(compare_items(left, right, true, cancelled))
+                }
+                _ => None,
+            })
+            .collect()
+    })
+}
+
 /// Compares two entries with the same name that are not both folders.
 fn compare_items(
     left: &Item,
@@ -299,6 +327,10 @@ fn compare_folders(
     cancelled: &AtomicBool,
     emit: &mut impl FnMut(CompareEntry),
 ) -> Result<(), String> {
+    let threads = options
+        .by_content
+        .then(|| disk_threads(COMPARE_THREADS))
+        .transpose()?;
     let mut pending = vec![FolderPair {
         left: Some(left_root.to_path_buf()),
         right: Some(right_root.to_path_buf()),
@@ -340,9 +372,17 @@ fn compare_folders(
         };
 
         let mut subfolders = Vec::new();
-        for (left, right) in pair_items(left_items, right_items, options.ignore_case) {
+        let pairs = pair_items(left_items, right_items, options.ignore_case);
+        let mut small_files = Vec::new();
+        for (position, (left, right)) in pairs.iter().enumerate() {
             if cancelled.load(Ordering::Relaxed) {
                 return Ok(());
+            }
+            if let Some(threads) = &threads {
+                if position % COMPARE_GROUP == 0 {
+                    let group = &pairs[position..pairs.len().min(position + COMPARE_GROUP)];
+                    small_files = compare_small_files(group, threads, cancelled);
+                }
             }
             let (left, right) = (left.as_ref(), right.as_ref());
             let name = left.or(right).map_or("", |item| item.name.as_str());
@@ -366,7 +406,12 @@ fn compare_folders(
                     }
                 }
                 (Some(left), Some(right)) => {
-                    let result = compare_items(left, right, options.by_content, cancelled);
+                    let result = small_files
+                        .get_mut(position % COMPARE_GROUP)
+                        .and_then(Option::take)
+                        .unwrap_or_else(|| {
+                            compare_items(left, right, options.by_content, cancelled)
+                        });
                     if cancelled.load(Ordering::SeqCst) {
                         return Ok(());
                     }
@@ -631,6 +676,52 @@ mod tests {
                 ("touched.txt", CompareStatus::RightNewer),
             ]
         );
+    }
+
+    #[test]
+    fn many_files_keep_their_order_and_own_result_in_a_content_compare() {
+        let (left, right) = two_folders();
+        let count = COMPARE_GROUP * 2 + 10;
+        for index in 0..count {
+            let name = format!("{index:04}.txt");
+            // One file is too large for the threads
+            let length = if index == 5 {
+                SMALL_FILE_BYTES as usize + 1
+            } else {
+                10
+            };
+            let mut content = vec![b'x'; length];
+            write(left.path().join(&name), &content, 10);
+            if index % 5 == 0 {
+                content[length - 1] = b'y';
+            }
+            write(right.path().join(&name), &content, 10);
+        }
+        write(left.path().join("0007 folder").join("inside.txt"), b"", 10);
+        let options = CompareOptions {
+            by_content: true,
+            ..RECURSIVE
+        };
+
+        let entries = compare(&left, &right, options);
+
+        let files: Vec<_> = entries
+            .iter()
+            .filter(|entry| entry.right.is_some())
+            .map(|entry| (entry.relative_path.clone(), entry.status))
+            .collect();
+        let expected: Vec<_> = (0..count)
+            .map(|index| {
+                let status = if index % 5 == 0 {
+                    CompareStatus::Different
+                } else {
+                    CompareStatus::Equal
+                };
+                (format!("{index:04}.txt"), status)
+            })
+            .collect();
+        assert_eq!(files, expected);
+        assert_eq!(entries.len(), count + 1);
     }
 
     #[test]

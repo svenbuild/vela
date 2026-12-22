@@ -15,6 +15,7 @@ vi.mock('@/utils/platform-info', () => ({
 
 import normalizePath, {
   canonicalizePath,
+  createParentPathLookup,
   getAddressBarSegments,
   getPathDisplayName,
   getPathDisplayValue,
@@ -133,5 +134,33 @@ describe('normalizePath', () => {
     expect(toNativePathSeparators('/home/user')).toBe('/home/user');
     expect(getPathDisplayValue('/')).toBe('/');
     platformState.isWindows = true;
+  });
+});
+
+describe('createParentPathLookup', () => {
+  const paths = [
+    '', '/', '//', '/home', '/home/', '/home/user', '/homes', 'C:', 'C:/', 'C:\\', 'C:/a', 'C:/a/', 'C:\\a\\b', 'C:/a/b/c.txt',
+    'C:/ab', 'c:/a', 'D:/a', '//server/share', '//server/share/a', '\\\\server\\share', '//server/shared', 'a', 'a/b',
+  ];
+
+  it('answers like isSameOrDescendantPath for every single parent', () => {
+    for (const parent of paths) {
+      const { isSameOrInside } = createParentPathLookup([parent]);
+
+      for (const child of paths) {
+        expect([child, parent, isSameOrInside(child)]).toEqual([child, parent, isSameOrDescendantPath(child, parent)]);
+      }
+    }
+  });
+
+  it('answers for many parents like a check against each of them', () => {
+    for (let start = 0; start < paths.length; start++) {
+      const parents = paths.filter((_, index) => index % 5 === start % 5 && index >= start);
+      const { isSameOrInside } = createParentPathLookup(parents);
+
+      for (const child of paths) {
+        expect(isSameOrInside(child)).toBe(parents.some(parent => isSameOrDescendantPath(child, parent)));
+      }
+    }
   });
 });

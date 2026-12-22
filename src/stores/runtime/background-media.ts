@@ -5,6 +5,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
+import { readDir, readDirWithTimeout } from '@/utils/read-dir';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import {
   getFileName,
@@ -32,21 +33,9 @@ async function readCustomBackgroundEntries(
   options: ReadCustomBackgroundEntriesOptions = {},
 ): Promise<CustomBackgroundEntry[]> {
   const { timeoutMs } = options;
-  const command = typeof timeoutMs === 'number' ? 'read_dir_with_timeout' : 'read_dir';
-  const commandArgs: Record<string, unknown> = { path };
-
-  if (typeof timeoutMs === 'number') {
-    commandArgs.timeoutMs = timeoutMs;
-  }
-
-  const result = await invoke<{
-    entries: Array<{
-      name: string;
-      path: string;
-      is_file: boolean;
-      ext?: string;
-    }>;
-  }>(command, commandArgs);
+  const result = typeof timeoutMs === 'number'
+    ? await readDirWithTimeout(path, timeoutMs)
+    : await readDir(path);
 
   return (result.entries ?? [])
     .filter(entry => entry.is_file)

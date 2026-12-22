@@ -75,6 +75,8 @@ export interface UseFileBrowserOptions {
   tab: () => Tab | undefined;
   viewMode: () => NavigatorViewMode | undefined;
   onSelectedEntriesChange: (entries: DirEntry[]) => void;
+  /** The selected entries got newer details, for example their size. */
+  onSelectedDetailsChange: (entries: DirEntry[]) => void;
   onCurrentDirEntryChange: (entry: DirEntry | null) => void;
   onOpenEntry: (entry: DirEntry) => void;
   componentRef: Ref<HTMLElement | null>;
@@ -129,6 +131,7 @@ interface DataSource {
 function setupNavigationDataSource(
   options: UseFileBrowserOptions,
   onNavigationCleanup: (targetPath: string) => void,
+  onEntriesUpdated: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
 ): DataSource {
   const userSettingsStore = useUserSettingsStore();
   const dismissalLayerStore = useDismissalLayerStore();
@@ -138,6 +141,7 @@ function setupNavigationDataSource(
     options.tab,
     dirEntry => options.onCurrentDirEntryChange(dirEntry),
     onNavigationCleanup,
+    onEntriesUpdated,
   );
 
   const filter = useFileBrowserFilter({
@@ -272,7 +276,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selection.clearSelection();
     selection.resetMouseState();
     boxSelection.stopBoxSelection();
-  });
+  }, entriesByPath => selection.updateSelectedEntries(entriesByPath));
   const visualEntries = computed(() => dataSource.entries.value);
   const grouping = dataSource.grouping;
 
@@ -313,6 +317,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     },
     dataSource.silentRefresh,
     () => grouping.value,
+    selectedItems => options.onSelectedDetailsChange(selectedItems),
   );
 
   // The selection keeps only what the pane lists: the folder, or the subfolder search results

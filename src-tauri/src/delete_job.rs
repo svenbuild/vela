@@ -141,8 +141,12 @@ fn run_delete_blocking(
 }
 
 /// Passes on at most one progress update per `PROGRESS_INTERVAL`: the newest one. The last
-/// update is always passed on, also when it arrives just before the channel closes.
-async fn throttle_progress<T>(progress_rx: &mut UnboundedReceiver<T>, mut emit: impl FnMut(T)) {
+/// update is always passed on, also when it arrives just before the channel closes. One message per
+/// file would block the window for a long time in a job with thousands of small files.
+pub(crate) async fn throttle_progress<T>(
+    progress_rx: &mut UnboundedReceiver<T>,
+    mut emit: impl FnMut(T),
+) {
     let mut pending: Option<T> = None;
     let mut next_emit = Instant::now();
     loop {

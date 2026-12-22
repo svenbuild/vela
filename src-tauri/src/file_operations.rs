@@ -2,10 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use crate::dir_reader::path_is_on_removable_drive;
 use crate::utils::{
-    delete_path_to_trash, minimize_delete_paths, normalize_path, path_entry_exists,
-    remove_dir_or_file, source_and_destination_same_directory, unique_path_with_index,
+    delete_path_to_trash, disk_threads, listed_metadata, minimize_delete_paths, normalize_path,
+    path_entry_exists, remove_dir_or_file, source_and_destination_same_directory,
+    unique_path_with_index,
 };
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
@@ -153,6 +156,8 @@ pub(crate) struct JobProgress {
     pub(crate) biggest_file: Mutex<(u64, String)>,
     /// Time the job waited while paused, so the stats measure only active copying.
     pub(crate) paused_ms: AtomicU64,
+    /// How many threads wait for the end of a pause, and since when the first one does.
+    pub(crate) waiting: Mutex<(u32, Option<Instant>)>,
 }
 
 thread_local! {
@@ -197,12 +202,29 @@ fn check_compared(source: &Path, destination: &Path) -> Option<Result<(), String
 }
 
 fn wait_while_paused(progress: &JobProgress) {
-    let started = Instant::now();
+    if !progress.paused.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Ok(mut waiting) = progress.waiting.lock() {
+        waiting.0 += 1;
+        waiting.1.get_or_insert_with(Instant::now);
+    }
     while progress.paused.load(Ordering::Relaxed) && !is_cancel_requested() {
         std::thread::sleep(Duration::from_millis(100));
     }
-    let waited = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-    progress.paused_ms.fetch_add(waited, Ordering::Relaxed);
+    // Threads that wait together count as one pause.
+    if let Ok(mut waiting) = progress.waiting.lock() {
+        waiting.0 -= 1;
+        if waiting.0 == 0 {
+            let waited = waiting
+                .1
+                .take()
+                .map_or(0, |since| since.elapsed().as_millis());
+            progress
+                .paused_ms
+                .fetch_add(u64::try_from(waited).unwrap_or(u64::MAX), Ordering::Relaxed);
+        }
+    }
 }
 
 fn start_progress_item(path: &Path) {
@@ -506,47 +528,123 @@ fn copy_dir_recursive(source: &Path, destination: &Path) -> Result<(), String> {
     Ok(())
 }
 
+const COPY_THREADS: usize = 8;
+/// Files up to this size are copied several at a time. For larger ones the disk is the limit.
+const SMALL_FILE_BYTES: u64 = 1024 * 1024;
+const SMALL_FILE_GROUP: usize = 256;
+
 /// Copies a folder tree and keeps going after a failed entry; the failures are counted.
-fn copy_dir_recursive_keep_going(
-    source: &Path,
-    destination: &Path,
-    inner_failed: &mut u32,
-    last_inner_error: &mut Option<String>,
-) -> Result<(), String> {
-    check_cancel()?;
+struct TreeCopy<'a> {
+    /// Without threads all files are copied one by one, in the order of the folder.
+    threads: Option<&'a rayon::ThreadPool>,
+    /// Small files that wait to be copied together: place in the tree, source and destination.
+    small_files: Vec<(usize, PathBuf, PathBuf)>,
+    entries: usize,
+    failed: u32,
+    /// The failed entry that comes last in the tree, whichever thread ended last.
+    last_error: Option<(usize, String)>,
+}
 
-    // Never copies into a folder that is already there: an undo trashes what the copy made.
-    fs::create_dir(destination).map_err(|error| format!("{}: {}", destination.display(), error))?;
-
-    let entries: Vec<_> = fs::read_dir(source)
-        .map_err(|error| format!("{}: {}", source.display(), error))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("{}: {}", source.display(), error))?;
-
-    for entry in entries {
-        check_cancel()?;
-
-        let source_path = entry.path();
-        let file_name = source_path.file_name().ok_or("Invalid file name")?;
-        let dest_path = destination.join(file_name);
-
-        let result = if entry_kind(&source_path) == EntryKind::Dir {
-            copy_dir_recursive_keep_going(&source_path, &dest_path, inner_failed, last_inner_error)
-        } else {
-            copy_leaf(&source_path, &dest_path)
-        };
-
-        match result {
-            Err(error) if error == CANCELLED_MESSAGE => return Err(error),
-            Err(error) => {
-                *inner_failed += 1;
-                *last_inner_error = Some(error);
-            }
-            Ok(()) => {}
+impl<'a> TreeCopy<'a> {
+    fn new(threads: Option<&'a rayon::ThreadPool>) -> Self {
+        Self {
+            threads,
+            small_files: Vec::new(),
+            entries: 0,
+            failed: 0,
+            last_error: None,
         }
     }
 
-    Ok(())
+    /// Fails when nothing could be copied or the job was cancelled.
+    fn copy(&mut self, source: &Path, destination: &Path) -> Result<(), String> {
+        self.copy_folder(source, destination)?;
+        self.copy_small_files()
+    }
+
+    fn copy_folder(&mut self, source: &Path, destination: &Path) -> Result<(), String> {
+        check_cancel()?;
+
+        // Never copies into a folder that is already there: an undo trashes what the copy made.
+        fs::create_dir(destination)
+            .map_err(|error| format!("{}: {}", destination.display(), error))?;
+
+        let entries: Vec<_> = fs::read_dir(source)
+            .map_err(|error| format!("{}: {}", source.display(), error))?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| format!("{}: {}", source.display(), error))?;
+
+        for entry in entries {
+            check_cancel()?;
+
+            self.entries += 1;
+            let place = self.entries;
+            let source_path = entry.path();
+            let dest_path = destination.join(entry.file_name());
+            let is_small_file = match listed_metadata(&entry) {
+                Ok(metadata) if metadata.is_dir() => {
+                    let copied = self.copy_folder(&source_path, &dest_path);
+                    self.count(place, copied)?;
+                    continue;
+                }
+                Ok(metadata) => metadata.is_file() && metadata.len() <= SMALL_FILE_BYTES,
+                Err(_) => false,
+            };
+
+            if is_small_file && self.threads.is_some() {
+                self.small_files.push((place, source_path, dest_path));
+                if self.small_files.len() == SMALL_FILE_GROUP {
+                    self.copy_small_files()?;
+                }
+            } else {
+                let copied = copy_leaf(&source_path, &dest_path);
+                self.count(place, copied)?;
+            }
+        }
+
+        Ok(())
+    }
+
+    fn copy_small_files(&mut self) -> Result<(), String> {
+        let Some(threads) = self.threads else {
+            return Ok(());
+        };
+        let files = std::mem::take(&mut self.small_files);
+        let cancel = active_cancel_flag();
+        let progress = ACTIVE_PROGRESS.with_borrow(Clone::clone);
+        // The threads take part in the job of this one: its cancel, pause and progress.
+        let copy = |(place, source, destination): &(usize, PathBuf, PathBuf)| {
+            let _cancel_scope = CancelScope::enter(cancel.as_ref());
+            let _progress_scope = progress.clone().map(ProgressScope::enter);
+            (
+                *place,
+                check_cancel().and_then(|()| copy_leaf(source, destination)),
+            )
+        };
+        let results: Vec<_> = threads.install(|| files.par_iter().map(copy).collect());
+        results
+            .into_iter()
+            .try_for_each(|(place, copied)| self.count(place, copied))
+    }
+
+    /// Notes a failed entry; only a cancel ends the copy.
+    fn count(&mut self, place: usize, copied: Result<(), String>) -> Result<(), String> {
+        match copied {
+            Err(error) if error == CANCELLED_MESSAGE => Err(error),
+            Err(error) => {
+                self.failed += 1;
+                if self
+                    .last_error
+                    .as_ref()
+                    .is_none_or(|(last, _)| *last < place)
+                {
+                    self.last_error = Some((place, error));
+                }
+                Ok(())
+            }
+            Ok(()) => Ok(()),
+        }
+    }
 }
 
 /// The errors of a finished copy or move, followed by warnings about items that are done but
@@ -643,12 +741,45 @@ fn system_time_to_unix_ms(time: SystemTime) -> Option<u64> {
         .map(|duration| duration.as_millis() as u64)
 }
 
-fn push_file_conflict(
+/// Two items that would end up under the same name. Their details are read afterwards.
+struct ConflictPair {
+    source: PathBuf,
+    dest: PathBuf,
+    relative_path: String,
+    /// One side is a folder and the other is not.
+    is_type_mismatch: bool,
+    /// False when both are plain files in different folders, so neither path leads to the other.
+    may_be_same_item: bool,
+}
+
+impl ConflictPair {
+    fn into_item(self) -> ConflictItem {
+        let replace_removes_source =
+            self.may_be_same_item && replace_would_remove_source(&self.source, &self.dest);
+        if self.is_type_mismatch {
+            type_mismatch_conflict(
+                &self.source,
+                &self.dest,
+                self.relative_path,
+                replace_removes_source,
+            )
+        } else {
+            file_conflict(
+                &self.source,
+                &self.dest,
+                self.relative_path,
+                replace_removes_source,
+            )
+        }
+    }
+}
+
+fn file_conflict(
     source_path: &Path,
     dest_path: &Path,
-    relative_path: &str,
-    out: &mut Vec<ConflictItem>,
-) {
+    relative_path: String,
+    replace_removes_source: bool,
+) -> ConflictItem {
     let source_meta = fs::metadata(source_path).ok();
     let source_size = source_meta.as_ref().map(|metadata| metadata.len());
     let source_modified_ms = source_meta
@@ -661,7 +792,7 @@ fn push_file_conflict(
         .as_ref()
         .and_then(|metadata| metadata.modified().ok())
         .and_then(system_time_to_unix_ms);
-    out.push(ConflictItem {
+    ConflictItem {
         source_path: source_path.to_string_lossy().to_string(),
         source_name: source_path
             .file_name()
@@ -674,9 +805,9 @@ fn push_file_conflict(
         destination_is_dir: false,
         destination_size,
         destination_modified_ms,
-        relative_path: relative_path.to_string(),
-        replace_removes_source: replace_would_remove_source(source_path, dest_path),
-    });
+        relative_path,
+        replace_removes_source,
+    }
 }
 
 impl ConflictItem {
@@ -717,12 +848,12 @@ impl ConflictItem {
     }
 }
 
-fn push_type_mismatch_conflict(
+fn type_mismatch_conflict(
     source_path: &Path,
     dest_path: &Path,
-    relative_path: &str,
-    out: &mut Vec<ConflictItem>,
-) {
+    relative_path: String,
+    replace_removes_source: bool,
+) -> ConflictItem {
     let source_size = if source_path.is_file() {
         fs::metadata(source_path)
             .ok()
@@ -735,7 +866,7 @@ fn push_type_mismatch_conflict(
     } else {
         None
     };
-    out.push(ConflictItem {
+    ConflictItem {
         source_path: source_path.to_string_lossy().to_string(),
         source_name: source_path
             .file_name()
@@ -748,45 +879,116 @@ fn push_type_mismatch_conflict(
         destination_is_dir: entry_kind(dest_path) == EntryKind::Dir,
         destination_size,
         destination_modified_ms: None,
-        relative_path: relative_path.to_string(),
-        replace_removes_source: replace_would_remove_source(source_path, dest_path),
-    });
-}
-
-fn push_conflict_for_kinds(
-    source: &Path,
-    dest: &Path,
-    relative_path: &str,
-    out: &mut Vec<ConflictItem>,
-) {
-    match (entry_kind(source), entry_kind(dest)) {
-        (EntryKind::Missing, _) | (_, EntryKind::Missing) => {}
-        (EntryKind::Dir, EntryKind::Dir) => {
-            collect_merge_conflicts(source, dest, relative_path, out)
-        }
-        (EntryKind::Leaf, EntryKind::Leaf) => push_file_conflict(source, dest, relative_path, out),
-        _ => push_type_mismatch_conflict(source, dest, relative_path, out),
+        relative_path,
+        replace_removes_source,
     }
 }
+
+/// What a listing says about an item.
+#[derive(Clone, Copy)]
+struct ListedItem {
+    kind: EntryKind,
+    is_link: bool,
+}
+
+impl ListedItem {
+    fn new(metadata: std::io::Result<fs::Metadata>) -> Self {
+        match metadata {
+            Err(_) => Self {
+                kind: EntryKind::Missing,
+                is_link: false,
+            },
+            Ok(metadata) => Self {
+                kind: if metadata.is_dir() {
+                    EntryKind::Dir
+                } else {
+                    EntryKind::Leaf
+                },
+                is_link: crate::folder_compare_copy::is_link(&metadata),
+            },
+        }
+    }
+
+    fn read(path: &Path) -> Self {
+        Self::new(fs::symlink_metadata(path))
+    }
+}
+
+/// Adds `source` and `dest` when both exist; two folders are merged, so their items are compared.
+fn collect_conflicts(
+    source: (PathBuf, ListedItem),
+    dest: (PathBuf, ListedItem),
+    relative_path: String,
+    in_separate_folders: bool,
+    out: &mut Vec<ConflictPair>,
+) {
+    let ((source, listed_source), (dest, listed_dest)) = (source, dest);
+    match (listed_source.kind, listed_dest.kind) {
+        (EntryKind::Missing, _) | (_, EntryKind::Missing) => {}
+        (EntryKind::Dir, EntryKind::Dir) => {
+            collect_merge_conflicts(&source, &dest, &relative_path, out)
+        }
+        (source_kind, dest_kind) => {
+            let is_type_mismatch = source_kind != dest_kind;
+            out.push(ConflictPair {
+                source,
+                dest,
+                relative_path,
+                is_type_mismatch,
+                may_be_same_item: is_type_mismatch
+                    || !in_separate_folders
+                    || listed_source.is_link
+                    || listed_dest.is_link,
+            });
+        }
+    }
+}
+
+const MIN_ITEMS_FOR_LISTING: usize = 32;
 
 fn collect_merge_conflicts(
     source: &Path,
     dest: &Path,
     relative_prefix: &str,
-    out: &mut Vec<ConflictItem>,
+    out: &mut Vec<ConflictPair>,
 ) {
     let Ok(entries) = fs::read_dir(source) else {
         return;
     };
+    let entries: Vec<fs::DirEntry> = entries.flatten().collect();
+    // On Windows, reading both folders once replaces opening each item on both sides. For a few
+    // items the listing of a large destination would take longer, so it also ends early.
+    let mut dest_items: HashMap<OsString, ListedItem> = HashMap::new();
+    if cfg!(windows) && entries.len() > MIN_ITEMS_FOR_LISTING {
+        if let Ok(listed) = fs::read_dir(dest) {
+            dest_items = listed
+                .flatten()
+                .take(entries.len() * 8)
+                .map(|entry| (entry.file_name(), ListedItem::new(listed_metadata(&entry))))
+                .collect();
+        }
+    }
+    let in_separate_folders = matches!(
+        (source.canonicalize(), dest.canonicalize()),
+        (Ok(source_folder), Ok(dest_folder)) if source_folder != dest_folder
+    );
 
-    for entry in entries.flatten() {
-        let child_source = entry.path();
-        let Some(child_name) = child_source.file_name() else {
-            continue;
-        };
-        let child_dest = dest.join(child_name);
-        let rel = join_relative(relative_prefix, &child_name.to_string_lossy());
-        push_conflict_for_kinds(&child_source, &child_dest, &rel, out);
+    for entry in entries {
+        let child_name = entry.file_name();
+        let child_dest = dest.join(&child_name);
+        // The disk decides whether a name in other case or a short name is the same item.
+        let listed_dest = dest_items
+            .get(&child_name)
+            .copied()
+            .unwrap_or_else(|| ListedItem::read(&child_dest));
+        let relative_path = join_relative(relative_prefix, &child_name.to_string_lossy());
+        collect_conflicts(
+            (entry.path(), ListedItem::new(listed_metadata(&entry))),
+            (child_dest, listed_dest),
+            relative_path,
+            in_separate_folders,
+            out,
+        );
     }
 }
 
@@ -795,7 +997,7 @@ fn check_conflicts_sync(source_paths: Vec<String>, destination_path: String) -> 
     let mut conflicts = Vec::new();
 
     if !destination.is_dir() {
-        return conflicts;
+        return Vec::new();
     }
 
     for source_path_str in &source_paths {
@@ -803,16 +1005,28 @@ fn check_conflicts_sync(source_paths: Vec<String>, destination_path: String) -> 
         let Some(file_name) = source.file_name() else {
             continue;
         };
-        let relative_top = file_name.to_string_lossy().replace('\\', "/");
-        push_conflict_for_kinds(
-            source,
-            &destination.join(file_name),
-            &relative_top,
+        let dest = destination.join(file_name);
+        collect_conflicts(
+            (source.to_path_buf(), ListedItem::read(source)),
+            (dest.clone(), ListedItem::read(&dest)),
+            file_name.to_string_lossy().replace('\\', "/"),
+            false,
             &mut conflicts,
         );
     }
 
-    conflicts
+    const DETAIL_THREADS: usize = 8;
+    if conflicts.len() > DETAIL_THREADS {
+        if let Ok(threads) = disk_threads(DETAIL_THREADS) {
+            return threads.install(|| {
+                conflicts
+                    .into_par_iter()
+                    .map(ConflictPair::into_item)
+                    .collect()
+            });
+        }
+    }
+    conflicts.into_iter().map(ConflictPair::into_item).collect()
 }
 
 #[tauri::command]
@@ -1712,6 +1926,7 @@ pub(crate) fn copy_items_impl(
     let mut warnings = Vec::new();
     let mut cancelled = false;
     let verify = verified_entries().is_some();
+    let mut copy_threads = None;
 
     for (index, source_path_str) in source_paths.iter().enumerate() {
         // Preserve the paths of the first failed check instead of overwriting its error.
@@ -1826,12 +2041,15 @@ pub(crate) fn copy_items_impl(
         } else if verify {
             copy_dir_recursive(source, &dest_path)
         } else {
-            copy_dir_recursive_keep_going(
-                source,
-                &dest_path,
-                &mut inner_failed,
-                &mut inner_last_error,
-            )
+            // Some devices play the files of a USB stick or card in the order they were written.
+            if copy_threads.is_none() && !path_is_on_removable_drive(destination) {
+                copy_threads = disk_threads(COPY_THREADS).ok();
+            }
+            let mut tree = TreeCopy::new(copy_threads.as_ref());
+            let copied = tree.copy(source, &dest_path);
+            inner_failed = tree.failed;
+            inner_last_error = tree.last_error.map(|(_, error)| error);
+            copied
         };
 
         match copy_result {
@@ -2379,11 +2597,39 @@ fn cstring_path(path: &Path) -> std::io::Result<std::ffi::CString> {
     })
 }
 
+/// The path for a Windows function. Windows takes a long path only with the `\\?\` prefix, which
+/// Rust's own file functions add in the same way.
 #[cfg(windows)]
 fn wide_path(path: &Path) -> Vec<u16> {
     use std::os::windows::ffi::OsStrExt;
+    use std::path::{Component, Prefix};
 
-    path.as_os_str().encode_wide().chain(Some(0)).collect()
+    /// The limit for a new folder with its final NUL; files may have 12 characters more.
+    const MAX_SHORT_PATH: usize = 248;
+
+    let with_nul =
+        |path: &Path| -> Vec<u16> { path.as_os_str().encode_wide().chain(Some(0)).collect() };
+    let short = with_nul(path);
+    if short.len() <= MAX_SHORT_PATH {
+        return short;
+    }
+    // Windows does not resolve `/`, `.` and `..` behind the prefix, so that is done before.
+    let Ok(absolute) = std::path::absolute(path) else {
+        return short;
+    };
+    let kind = absolute.components().next().and_then(|first| match first {
+        Component::Prefix(prefix) => Some(prefix.kind()),
+        _ => None,
+    });
+    let (prefix, skipped) = match kind {
+        Some(Prefix::Disk(_)) => (r"\\?\", 0),
+        Some(Prefix::UNC(..)) => (r"\\?\UNC\", r"\\".len()),
+        _ => ("", 0),
+    };
+    prefix
+        .encode_utf16()
+        .chain(with_nul(&absolute).into_iter().skip(skipped))
+        .collect()
 }
 
 #[cfg(windows)]
@@ -3276,6 +3522,160 @@ mod tests {
     }
 
     #[test]
+    fn copying_a_folder_copies_small_large_and_nested_files() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("project");
+        let target = temp.path().join("target");
+        fs::create_dir_all(source.join("a").join("b")).unwrap();
+        fs::create_dir(source.join("empty")).unwrap();
+        fs::create_dir(&target).unwrap();
+        let count = SMALL_FILE_GROUP + 44;
+        let folders = ["", "a", "a/b"];
+        for index in 0..count {
+            let folder = source.join(folders[index % 3]);
+            fs::write(folder.join(format!("{index}.txt")), index.to_string()).unwrap();
+        }
+        let large = vec![7; SMALL_FILE_BYTES as usize + 1];
+        fs::write(source.join("a").join("large.bin"), &large).unwrap();
+        let progress = Arc::new(JobProgress::default());
+
+        let (result, cancelled) = {
+            let _scope = ProgressScope::enter(progress.clone());
+            copy_items_impl(
+                vec![source.to_string_lossy().into_owned()],
+                target.to_string_lossy().into_owned(),
+                None,
+                None,
+                None,
+            )
+        };
+
+        assert!(result.success && !cancelled, "{:?}", result.error);
+        assert_eq!(result.copied_count, Some(1));
+        assert_eq!(
+            progress.items_done.load(Ordering::Relaxed),
+            count as u64 + 1
+        );
+        assert_eq!(progress.biggest_file.lock().unwrap().1, "large.bin");
+        let copy = target.join("project");
+        assert!(copy.join("empty").is_dir());
+        assert_eq!(fs::read(copy.join("a").join("large.bin")).unwrap(), large);
+        for index in 0..count {
+            let folder = copy.join(folders[index % 3]);
+            let copied = fs::read_to_string(folder.join(format!("{index}.txt"))).unwrap();
+            assert_eq!(copied, index.to_string());
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_locked_file_does_not_stop_the_copy_of_a_folder() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("project");
+        let target = temp.path().join("target");
+        fs::create_dir(&source).unwrap();
+        fs::create_dir(&target).unwrap();
+        for index in 0..20 {
+            fs::write(source.join(format!("{index}.txt")), "x").unwrap();
+        }
+        let _locked = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(source.join("7.txt"))
+            .unwrap();
+
+        let (result, _) = copy_items_impl(
+            vec![source.to_string_lossy().into_owned()],
+            target.to_string_lossy().into_owned(),
+            None,
+            None,
+            None,
+        );
+
+        assert!(!result.success);
+        assert_eq!(result.failed_count, Some(1));
+        assert!(result.error.unwrap().contains("7.txt"));
+        assert_eq!(fs::read_dir(target.join("project")).unwrap().count(), 19);
+    }
+
+    #[test]
+    fn the_last_failed_entry_of_a_tree_is_reported() {
+        let temp = tempdir().unwrap();
+        let threads = disk_threads(COPY_THREADS).unwrap();
+        let mut tree = TreeCopy::new(Some(&threads));
+        tree.count(3, Err("third".to_string())).unwrap();
+        tree.small_files = (0..3)
+            .map(|place| {
+                let name = format!("missing{place}");
+                (place, temp.path().join(&name), temp.path().join("copy"))
+            })
+            .collect();
+
+        assert_eq!(tree.copy_small_files(), Ok(()));
+        assert_eq!(tree.failed, 4);
+        assert_eq!(tree.last_error, Some((3, "third".to_string())));
+    }
+
+    #[test]
+    fn a_tree_is_copied_without_threads_too() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("project");
+        fs::create_dir_all(source.join("sub")).unwrap();
+        for name in ["a.txt", "sub/b.txt", "c.txt"] {
+            fs::write(source.join(name), name).unwrap();
+        }
+        let copy = temp.path().join("copy");
+        let mut tree = TreeCopy::new(None);
+
+        assert_eq!(tree.copy(&source, &copy), Ok(()));
+        assert_eq!(tree.failed, 0);
+        for name in ["a.txt", "sub/b.txt", "c.txt"] {
+            assert_eq!(fs::read_to_string(copy.join(name)).unwrap(), name);
+        }
+    }
+
+    #[test]
+    fn a_cancelled_copy_of_small_files_stops() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("project");
+        fs::create_dir(&source).unwrap();
+        for index in 0..20 {
+            fs::write(source.join(format!("{index}.txt")), "x").unwrap();
+        }
+        let _scope = CancelScope::enter(Some(&Arc::new(AtomicBool::new(true))));
+        let threads = disk_threads(COPY_THREADS).unwrap();
+        let mut tree = TreeCopy::new(Some(&threads));
+        tree.small_files = (0..20)
+            .map(|index| (index, format!("{index}.txt")))
+            .map(|(index, name)| (index, source.join(&name), temp.path().join(&name)))
+            .collect();
+
+        assert_eq!(tree.copy_small_files(), Err(CANCELLED_MESSAGE.to_string()));
+        assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn threads_that_wait_together_count_one_pause() {
+        let progress = JobProgress::default();
+        progress.paused.store(true, Ordering::Relaxed);
+        let started = Instant::now();
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| wait_while_paused(&progress));
+            }
+            while progress.waiting.lock().unwrap().0 < 4 {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            std::thread::sleep(Duration::from_millis(400));
+            progress.paused.store(false, Ordering::Relaxed);
+        });
+        let paused = progress.paused_ms.load(Ordering::Relaxed);
+        let elapsed = started.elapsed().as_millis() as u64;
+        assert!((400..=elapsed).contains(&paused), "{paused} of {elapsed}");
+    }
+
+    #[test]
     fn check_conflicts_nested_files() {
         let temp = tempdir().unwrap();
         let dest = temp.path().join("dest");
@@ -4109,6 +4509,126 @@ mod tests {
             &ObservedName::Found(os("File.txt")),
             new_name,
         ));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_long_paths_get_the_prefix_for_long_paths() {
+        let wide = |path: &str| {
+            let wide = wide_path(Path::new(path));
+            String::from_utf16(wide.strip_suffix(&[0]).unwrap()).unwrap()
+        };
+        let long = "x".repeat(300);
+
+        for short in ["C:/a/b.txt", r"\\server\share\a.txt", "a.txt"] {
+            assert_eq!(wide(short), short);
+        }
+        assert_eq!(
+            wide(&format!("C:/a/./b/../{long}/ä.txt")),
+            format!(r"\\?\C:\a\{long}\ä.txt")
+        );
+        assert_eq!(
+            wide(&format!("//server/share/{long}/b.txt")),
+            format!(r"\\?\UNC\server\share\{long}\b.txt")
+        );
+        for prefixed in [
+            format!(r"\\?\C:\{long}\b.txt"),
+            format!(r"\\?\UNC\server\share\{long}\b.txt"),
+        ] {
+            assert_eq!(wide(&prefixed), prefixed);
+        }
+    }
+
+    #[test]
+    fn items_with_long_paths_are_copied_moved_renamed_and_deleted() {
+        let temp = tempdir().unwrap();
+        let text = |path: &Path| path.to_string_lossy().replace('\\', "/");
+        let deep = (0..8).fold(PathBuf::from("project"), |path, level| {
+            path.join(format!("folder {level} {}", "ä".repeat(40)))
+        });
+        let (source, target) = (temp.path().join("source"), temp.path().join("target"));
+        fs::create_dir(&target).unwrap();
+        write_file(&source.join(&deep).join("small.txt"), b"small");
+        write_file(&source.join(&deep).join("large.bin"), &[7; 1_100_000]);
+        fs::create_dir(source.join(&deep).join("empty")).unwrap();
+        assert!(source.join(&deep).as_os_str().len() > 300);
+        let check = |folder: &Path| {
+            assert_eq!(read_file(&folder.join("small.txt")), b"small");
+            assert_eq!(read_file(&folder.join("large.bin")), [7; 1_100_000]);
+            assert!(folder.join("empty").is_dir());
+        };
+
+        // A folder that holds long paths
+        let project = text(&source.join("project"));
+        let copied = copy_items_impl(vec![project], text(&target), None, None, None).0;
+        assert!(copied.success, "{:?}", copied.error);
+        check(&target.join(&deep));
+
+        // The long paths themselves: into the same folder, over an existing file and by a move
+        let folder = target.join(&deep);
+        let small = text(&folder.join("small.txt"));
+        let copied = copy_items_impl(
+            vec![small.clone()],
+            text(&folder.join("empty")),
+            None,
+            None,
+            None,
+        )
+        .0;
+        assert!(copied.success, "{:?}", copied.error);
+        write_file(&folder.join("small.txt"), b"newer");
+        let replaced = copy_items_impl(
+            vec![small.clone()],
+            text(&folder.join("empty")),
+            Some("replace".to_string()),
+            None,
+            None,
+        )
+        .0;
+        assert!(replaced.success, "{:?}", replaced.error);
+        assert_eq!(read_file(&folder.join("empty").join("small.txt")), b"newer");
+        let moved = move_items(
+            vec![text(&folder.join("large.bin"))],
+            text(&folder.join("empty")),
+            None,
+            None,
+        );
+        assert!(moved.success, "{:?}", moved.error);
+        assert!(folder.join("empty").join("large.bin").is_file());
+        assert!(!folder.join("large.bin").exists());
+
+        // A move to another drive copies first and removes the source afterwards
+        let staged = temp.path().join("other drive");
+        let mut parts = CopiedForMove::default();
+        copy_for_move(&source.join("project"), &staged, &mut parts).unwrap();
+        check(&staged.join(deep.strip_prefix("project").unwrap()));
+        assert_eq!(parts.files.len(), 2);
+
+        #[cfg(windows)]
+        rename_case_in_place(Path::new(&small), &folder.join("SMALL.txt")).unwrap();
+        let renamed = rename_item_blocking(small.clone(), "Small.txt".to_string());
+        assert!(renamed.success, "{:?}", renamed.error);
+        let renamed = rename_item_blocking(
+            text(&folder.join("Small.txt")),
+            "another name.txt".to_string(),
+        );
+        assert!(renamed.success, "{:?}", renamed.error);
+        assert_eq!(
+            listed_names(&folder),
+            vec![os("another name.txt"), os("empty")]
+        );
+        assert_no_temporary_rename_files(&folder);
+
+        let deleted = delete_items_blocking(
+            vec![
+                text(&folder.join("another name.txt")),
+                text(&target.join("project")),
+            ],
+            false,
+        );
+        assert!(deleted.success, "{:?}", deleted.error);
+        assert!(!target.join("project").exists());
+        check(&source.join(&deep));
     }
 
     #[test]

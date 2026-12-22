@@ -23,6 +23,12 @@ static ICON_DATA_URL_CACHE: Lazy<Mutex<LruCache<String, String>>> = Lazy::new(||
     ))
 });
 
+/// The place of a folder's icon in the Windows icon list, by path. Like the pictures above, an
+/// entry stays until newer ones push it out.
+#[cfg(windows)]
+static FOLDER_ICON_INDEXES: Lazy<Mutex<LruCache<PathBuf, i32>>> =
+    Lazy::new(|| Mutex::new(LruCache::new(NonZeroUsize::new(512).unwrap())));
+
 static ICON_PROBE_DIR: Lazy<Result<PathBuf, String>> = Lazy::new(|| {
     let dir = crate::app_dirs::local_data_dir_without_app()
         .ok_or_else(|| "Could not resolve local data directory".to_string())?
@@ -407,6 +413,8 @@ fn get_icon_data_url_uncached(path: &Path, size: u16) -> Result<String, String> 
         return Err("Unsupported shell icon path".to_string());
     }
 
+    #[cfg(windows)]
+    prepare_icon_list();
     let icon = match get_file_icon_for_platform(&shell_path, size) {
         Ok(icon) => icon,
         Err(PlatformIconError::Provider(FileIconError::PathDoesNotExist)) => {
@@ -440,6 +448,23 @@ pub(crate) fn get_path_icon_data_url(path: &Path, size: u16) -> Option<String> {
     get_icon_data_url_uncached(path, size).ok()
 }
 
+/// Windows sets up its icon list at the first question for an icon. Until that is done, it
+/// answers other threads that nothing was found, so one question goes ahead of all others.
+#[cfg(windows)]
+fn prepare_icon_list() {
+    use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
+    use windows::Win32::System::Com::{CoInitialize, CoUninitialize};
+
+    static PREPARED: std::sync::Once = std::sync::Once::new();
+    PREPARED.call_once(|| unsafe {
+        let initialized = CoInitialize(None).is_ok();
+        shell_icon_index(Path::new("file"), FILE_ATTRIBUTE_NORMAL.0, true);
+        if initialized {
+            CoUninitialize();
+        }
+    });
+}
+
 /// Place of a file's icon in the Windows icon list; files that look the same share it.
 /// With `by_type` only the extension counts and the disk is not read.
 #[cfg(windows)]
@@ -468,6 +493,51 @@ fn shell_icon_index(path: &Path, attributes: u32, by_type: bool) -> Option<i32> 
     (found != 0).then_some(info.iIcon)
 }
 
+/// The place of the folder's icon in the Windows icon list. Asks for the shell item, as the
+/// picture is drawn for it too: by path alone, Windows leaves out the icon of the user's folder.
+#[cfg(windows)]
+fn folder_icon_index(path: &Path) -> Option<i32> {
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+    use windows::Win32::System::Com::{CoInitialize, CoTaskMemFree, CoUninitialize};
+    use windows::Win32::UI::Shell::{
+        SHGetFileInfoW, SHParseDisplayName, SHFILEINFOW, SHGFI_PIDL, SHGFI_SYSICONINDEX,
+    };
+
+    if let Some(index) = FOLDER_ICON_INDEXES.lock().ok()?.get(path) {
+        return Some(*index);
+    }
+
+    prepare_icon_list();
+    let name = HSTRING::from(normalize_shell_icon_path(path).as_os_str());
+    let mut item = std::ptr::null_mut();
+    let mut info = SHFILEINFOW::default();
+    let found = unsafe {
+        let initialized = CoInitialize(None).is_ok();
+        let found = SHParseDisplayName(&name, None, &mut item, 0, None).is_ok()
+            && SHGetFileInfoW(
+                PCWSTR(item as *const u16),
+                FILE_FLAGS_AND_ATTRIBUTES(0),
+                Some(&mut info),
+                std::mem::size_of::<SHFILEINFOW>() as u32,
+                SHGFI_PIDL | SHGFI_SYSICONINDEX,
+            ) != 0;
+        CoTaskMemFree(Some(item as *const _));
+        if initialized {
+            CoUninitialize();
+        }
+        found
+    };
+    if !found {
+        return None;
+    }
+
+    if let Ok(mut indexes) = FOLDER_ICON_INDEXES.lock() {
+        indexes.put(path.to_path_buf(), info.iIcon);
+    }
+    Some(info.iIcon)
+}
+
 /// The file whose icon an app or the file itself brings along; `None` when Windows would only
 /// show a general icon, so Vela's own icon says more.
 #[cfg(windows)]
@@ -490,6 +560,7 @@ fn custom_icon_path(path: &str, extension: &Option<String>) -> Option<PathBuf> {
         icon_probe_path(extension).ok()?
     };
 
+    prepare_icon_list();
     let initialized = unsafe { CoInitialize(None) }.is_ok();
     let by_type = |name: &Path, attributes: u32| shell_icon_index(name, attributes, true);
     let normal = FILE_ATTRIBUTE_NORMAL.0;
@@ -615,17 +686,31 @@ pub(crate) fn system_icon(
     size: Option<u16>,
 ) -> Result<Option<String>, String> {
     let icon_size = size.unwrap_or(32).clamp(8, 256);
-    let cache_key = file_icon_cache_key(&path, is_dir, &extension, icon_size);
+    let cached_icon = |cache_key: &str| {
+        let mut cache = ICON_DATA_URL_CACHE.lock().ok()?;
+        cache.get(cache_key).cloned()
+    };
+    #[allow(unused_mut)]
+    let mut cache_key = file_icon_cache_key(&path, is_dir, &extension, icon_size);
 
-    if let Ok(mut cache) = ICON_DATA_URL_CACHE.lock() {
-        if let Some(cached_value) = cache.get(&cache_key) {
-            return Ok(Some(cached_value.to_string()));
-        }
+    if let Some(icon) = cached_icon(&cache_key) {
+        return Ok(Some(icon));
     }
 
     let Some(icon_path) = resolve_shell_icon_path(&path, is_dir, &extension) else {
         return Ok(None);
     };
+
+    // Nearly all folders look the same, so they share one picture instead of drawing each.
+    #[cfg(windows)]
+    if is_dir {
+        if let Some(index) = folder_icon_index(&icon_path) {
+            cache_key = format!("folder-icon:{index}:{icon_size}");
+            if let Some(icon) = cached_icon(&cache_key) {
+                return Ok(Some(icon));
+            }
+        }
+    }
 
     let data_url_result = get_icon_data_url_uncached(&icon_path, icon_size);
 
@@ -652,6 +737,40 @@ mod tests {
         assert!(!is_permanent_icon_failure(&PlatformIconError::Provider(
             FileIconError::PathDoesNotExist
         )));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn folders_that_share_a_picture_get_the_one_windows_draws_for_them() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let mut folders: Vec<PathBuf> = (0..3)
+            .map(|index| temp_dir.path().join(format!("folder {index}")))
+            .collect();
+        for folder in &folders {
+            fs::create_dir(folder).unwrap();
+        }
+        // Folders with an icon of their own, as far as this PC has them
+        let special = [
+            dirs::home_dir(),
+            dirs::desktop_dir(),
+            dirs::document_dir(),
+            dirs::download_dir(),
+            dirs::picture_dir(),
+            dirs::audio_dir(),
+            dirs::video_dir(),
+        ];
+        let system = ["C:\\Windows", "C:\\Windows\\Fonts", "C:\\Users", "C:\\"].map(PathBuf::from);
+        folders.extend(special.into_iter().flatten().chain(system));
+        folders.retain(|folder| folder.is_dir());
+
+        for folder in folders {
+            for size in [18, 48] {
+                let path = folder.to_string_lossy().into_owned();
+                let shared = system_icon(path, true, None, Some(size)).unwrap();
+                let own = get_icon_data_url_uncached(&folder, size).ok();
+                assert!(shared == own, "{} at {size}", folder.display());
+            }
+        }
     }
 
     #[test]
@@ -735,6 +854,48 @@ mod tests {
         assert!(!custom(r"C:/data/file.velanotype", "velanotype"));
         assert!(!custom(r"C:/missing/tool.exe", "exe"));
         assert!(!custom(r"C:/data/part.sldstd", "sldstd"));
+    }
+
+    /// Runs in a process of its own: Windows sets up its icon list once per process.
+    #[test]
+    #[cfg(windows)]
+    fn the_first_questions_for_icons_can_come_from_several_threads() {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "system_icons::tests::ask_for_icons_from_several_threads",
+            ])
+            .arg("--ignored")
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && text.contains("1 passed"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    #[ignore = "started by the test above"]
+    fn ask_for_icons_from_several_threads() {
+        let start = std::sync::Barrier::new(8);
+        let is_found = || {
+            start.wait();
+            custom_icon_path(r"C:/missing/notes.txt", &Some("txt".to_string())).is_some()
+        };
+        let found: Vec<bool> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..8).map(|_| scope.spawn(is_found)).collect();
+            threads
+                .into_iter()
+                .map(|thread| thread.join().unwrap())
+                .collect()
+        });
+        assert_eq!(found, [true; 8]);
     }
 
     #[test]

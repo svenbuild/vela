@@ -27,6 +27,7 @@ const emit = defineEmits<{
   'paneFocus': [paneId: string];
   'paneEmptyAreaPointerdown': [paneId: string, event: PointerEvent];
   'update:selectedEntries': [entries: DirEntry[], paneId: string];
+  'update:selectedDetails': [entries: DirEntry[]];
   'update:currentDirEntry': [entry: DirEntry | null, paneId: string];
 }>();
 
@@ -101,6 +102,7 @@ function getPaneDropZone(paneId: string) {
               :is-split-view="isSplitView"
               class="navigator-panes__file-browser"
               @update:selected-entries="(entries) => emit('update:selectedEntries', entries, paneId)"
+              @update:selected-details="entries => emit('update:selectedDetails', entries)"
               @update:current-dir-entry="(entry) => emit('update:currentDirEntry', entry, paneId)"
             />
             <div

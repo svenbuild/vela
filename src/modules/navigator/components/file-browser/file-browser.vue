@@ -66,6 +66,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   'update:selectedEntries': [entries: DirEntry[]];
+  'update:selectedDetails': [entries: DirEntry[]];
   'update:currentDirEntry': [entry: DirEntry | null];
   'openEntry': [entry: DirEntry];
 }>();
@@ -81,6 +82,7 @@ const fb = useFileBrowser({
   tab: () => props.tab,
   viewMode: () => props.viewMode,
   onSelectedEntriesChange: entries => emit('update:selectedEntries', entries),
+  onSelectedDetailsChange: entries => emit('update:selectedDetails', entries),
   onCurrentDirEntryChange: entry => emit('update:currentDirEntry', entry),
   onOpenEntry: entry => emit('openEntry', entry),
   componentRef: fileBrowserRef,

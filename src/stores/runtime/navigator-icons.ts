@@ -14,18 +14,17 @@ import type { DirEntry } from '@/types/dir-entry';
 export const useNavigatorIconsStore = defineStore('navigatorIcons', () => {
   const userSettingsStore = useUserSettingsStore();
 
-  function usesSystemIcons(entry: DirEntry): boolean {
-    const iconThemeId = normalizeNavigatorIconThemeId(
-      entry.is_dir
-        ? userSettingsStore.userSettings.navigator.folderIconTheme
-        : userSettingsStore.userSettings.navigator.fileIconTheme,
+  function prefetchForDirectoryEntries(entries: DirEntry[]): void {
+    const { folderIconTheme, fileIconTheme } = userSettingsStore.userSettings.navigator;
+    const [folders, files] = [folderIconTheme, fileIconTheme].map(theme =>
+      normalizeNavigatorIconThemeId(theme) === BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,
     );
 
-    return iconThemeId === BUILTIN_NAVIGATOR_ICON_THEME_IDS.system;
-  }
+    if (!folders && !files) {
+      return;
+    }
 
-  function prefetchForDirectoryEntries(entries: DirEntry[]): void {
-    const systemIconEntries = entries.filter(usesSystemIcons);
+    const systemIconEntries = entries.filter(entry => entry.is_dir ? folders : files);
 
     if (systemIconEntries.length > 0) {
       prefetchSystemIconsForEntries(systemIconEntries);

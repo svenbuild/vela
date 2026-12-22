@@ -52,7 +52,7 @@ vi.mock('@/stores/runtime/item-counts', () => ({
 vi.mock('pinia', async importOriginal => ({
   ...await importOriginal<typeof import('pinia')>(),
   storeToRefs: () => ({
-    clipboardItems: ref([]),
+    markedPaths: ref(new Set()),
     clipboardType: ref(''),
     showClipboardUi: ref(false),
   }),

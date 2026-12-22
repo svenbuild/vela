@@ -267,39 +267,65 @@ export const useUserStatsStore = defineStore('userStats', () => {
   }
 
   async function addTagToItem(path: string, tagId: string, isFile = false) {
-    const existingItem = userStats.value.taggedItems.find(item => item.path === path);
+    await addTagToItems([{
+      path,
+      isFile,
+    }], tagId);
+  }
 
-    if (existingItem) {
-      if (!existingItem.tagIds.includes(tagId)) {
+  /** Tags all items and saves once. */
+  async function addTagToItems(items: Pick<TaggedItem, 'path' | 'isFile'>[], tagId: string) {
+    const taggedItems = [...userStats.value.taggedItems];
+    const itemsByPath = new Map(taggedItems.map(item => [item.path, item]));
+    // Each item gets its own time, so sorting by newest keeps their order.
+    const firstAddedAt = Date.now() - items.length + 1;
+
+    items.forEach(({ path, isFile }, index) => {
+      const existingItem = itemsByPath.get(path);
+
+      if (!existingItem) {
+        const newTaggedItem: TaggedItem = {
+          path,
+          tagIds: [tagId],
+          addedAt: firstAddedAt + index,
+          isFile,
+        };
+        taggedItems.push(newTaggedItem);
+        itemsByPath.set(path, newTaggedItem);
+      }
+      else if (!existingItem.tagIds.includes(tagId)) {
         existingItem.tagIds.push(tagId);
       }
-    }
-    else {
-      const newTaggedItem: TaggedItem = {
-        path,
-        tagIds: [tagId],
-        addedAt: Date.now(),
-        isFile,
-      };
-      userStats.value.taggedItems.push(newTaggedItem);
+    });
+
+    if (taggedItems.length !== userStats.value.taggedItems.length) {
+      userStats.value.taggedItems = taggedItems;
     }
 
     await saveStats();
   }
 
   async function removeTagFromItem(path: string, tagId: string) {
-    const existingItem = userStats.value.taggedItems.find(item => item.path === path);
+    await removeTagFromItems([path], tagId);
+  }
 
-    if (existingItem) {
-      existingItem.tagIds = existingItem.tagIds.filter(id => id !== tagId);
+  /** Removes the tag from all items and saves once. */
+  async function removeTagFromItems(paths: string[], tagId: string) {
+    const pathSet = new Set(paths);
+    const changedItems = userStats.value.taggedItems.filter(item => pathSet.has(item.path));
 
-      if (existingItem.tagIds.length === 0) {
-        const itemIndex = userStats.value.taggedItems.findIndex(item => item.path === path);
-        userStats.value.taggedItems.splice(itemIndex, 1);
-      }
-
-      await saveStats();
+    if (changedItems.length === 0) {
+      return;
     }
+
+    for (const item of changedItems) {
+      item.tagIds = item.tagIds.filter(id => id !== tagId);
+    }
+
+    userStats.value.taggedItems = userStats.value.taggedItems.filter(
+      item => item.tagIds.length > 0 || !pathSet.has(item.path),
+    );
+    await saveStats();
   }
 
   async function removeTagFromAllItems(tagId: string) {
@@ -802,7 +828,9 @@ export const useUserStatsStore = defineStore('userStats', () => {
     toggleFavorite,
     getItemTags,
     addTagToItem,
+    addTagToItems,
     removeTagFromItem,
+    removeTagFromItems,
     removeTagFromAllItems,
     removeTaggedItem,
     createTag,

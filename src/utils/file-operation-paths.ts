@@ -9,6 +9,7 @@ import {
   getParentDirectory,
   getParentPath as getNullableParentPath,
   getPathLeafName,
+  createParentPathLookup,
   isSameOrDescendantPath,
 } from '@/utils/normalize-path';
 import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
@@ -130,7 +131,8 @@ export function remapDirEntries(entries: DirEntry[], oldPath: string, newPath: s
 
 /** The paths without those inside another of the paths. */
 export function removeNestedPaths(paths: string[]): string[] {
-  return paths.filter(path => !paths.some(other => other !== path && isSameOrDescendantPath(path, other)));
+  const lookup = createParentPathLookup(new Set(paths));
+  return paths.filter(path => lookup.countSame(path) <= 1 && !lookup.isInside(path));
 }
 
 export function getParentPath(path: string): string {

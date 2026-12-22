@@ -40,7 +40,8 @@ import {
 import { rewriteMarkdownAssetUrls } from '@/utils/readme-relative-urls';
 import { buildHtmlFilePreview, isHtmlFilePath } from '@/utils/html-file-preview';
 import { renderMarkdownToSafeHtml } from '@/utils/safe-html';
-import type { DirContents, DirEntry } from '@/types/dir-entry';
+import type { DirEntry } from '@/types/dir-entry';
+import { readDir } from '@/utils/read-dir';
 import { getParentDirectory } from '@/utils/normalize-path';
 import {
   buildAuxiliaryWindowReadyPayload,
@@ -175,7 +176,7 @@ watch(
 
     try {
       for (const parentDir of parentDirs) {
-        const contents = await invoke<DirContents>('read_dir', { path: parentDir });
+        const contents = await readDir(parentDir);
 
         if (loadToken !== stripEntryLoadToken) {
           return;

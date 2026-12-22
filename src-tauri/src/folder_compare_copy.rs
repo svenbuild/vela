@@ -62,7 +62,7 @@ pub(crate) fn is_link(metadata: &Metadata) -> bool {
     metadata.file_type().is_symlink()
 }
 
-fn validate_name(name: &str) -> io::Result<()> {
+pub(crate) fn validate_name(name: &str) -> io::Result<()> {
     let mut parts = Path::new(name).components();
     let normal = matches!(parts.next(), Some(Component::Normal(value)) if value == name);
     if !normal || parts.next().is_some() || name.contains('\0') {

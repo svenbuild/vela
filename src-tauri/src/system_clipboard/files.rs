@@ -18,8 +18,27 @@ use super::types::SystemClipboardFiles;
 #[cfg(target_os = "windows")]
 use super::windows::{set_windows_clipboard_bytes, with_windows_clipboard};
 
+/// What Vela itself put on the clipboard last, and the clipboard's sequence number for it. As long
+/// as the number is the same, nothing else is on the clipboard.
 #[cfg(windows)]
-static LAST_FILE_OFFER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static LAST_FILE_OFFER: std::sync::Mutex<Option<(u32, SystemClipboardFiles)>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(windows)]
+fn last_file_offer() -> std::sync::MutexGuard<'static, Option<(u32, SystemClipboardFiles)>> {
+    LAST_FILE_OFFER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Vela's own files, when they are still what is on the clipboard.
+#[cfg(windows)]
+fn own_files_on_clipboard(sequence: u32) -> Option<SystemClipboardFiles> {
+    last_file_offer()
+        .as_ref()
+        .filter(|(offered, _)| sequence != 0 && *offered == sequence)
+        .map(|(_, files)| files.clone())
+}
 
 pub(crate) fn set_system_clipboard_files_sync(
     paths: Vec<String>,
@@ -61,7 +80,6 @@ pub(crate) fn replace_system_clipboard_files_if_sync(
     #[cfg(windows)]
     {
         use super::windows::with_open_clipboard;
-        use std::sync::atomic::Ordering;
         use windows::Win32::Foundation::HWND;
         use windows::Win32::System::DataExchange::{
             EmptyClipboard, GetClipboardOwner, GetClipboardSequenceNumber,
@@ -70,8 +88,7 @@ pub(crate) fn replace_system_clipboard_files_if_sync(
         let owner = HWND(owner as _);
         with_open_clipboard(Some(owner), || unsafe {
             let sequence = GetClipboardSequenceNumber();
-            if sequence == 0
-                || sequence != LAST_FILE_OFFER.load(Ordering::Relaxed)
+            if own_files_on_clipboard(sequence).is_none()
                 || token.parse() != Ok(sequence)
                 || GetClipboardOwner().ok() != Some(owner)
             {
@@ -79,7 +96,7 @@ pub(crate) fn replace_system_clipboard_files_if_sync(
             }
             if paths.is_empty() {
                 EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"))?;
-                LAST_FILE_OFFER.store(0, Ordering::Relaxed);
+                *last_file_offer() = None;
                 Ok(Some(GetClipboardSequenceNumber().to_string()))
             } else {
                 windows_write_open_clipboard(&paths, operation == "move").map(Some)
@@ -99,10 +116,12 @@ pub(crate) fn replace_system_clipboard_files_if_sync(
     }
 }
 
-pub(crate) fn read_system_clipboard_files_sync() -> Result<SystemClipboardFiles, String> {
+pub(crate) fn read_system_clipboard_files_sync(
+    #[cfg(windows)] owner: isize,
+) -> Result<SystemClipboardFiles, String> {
     #[cfg(target_os = "windows")]
     {
-        windows_read_file_clipboard()
+        windows_read_file_clipboard(owner)
     }
 
     #[cfg(target_os = "linux")]
@@ -209,7 +228,6 @@ fn encode_hdrop_paths(paths: &[String]) -> Vec<u16> {
 
 #[cfg(target_os = "windows")]
 unsafe fn windows_write_open_clipboard(paths: &[String], is_move: bool) -> Result<String, String> {
-    use std::sync::atomic::Ordering;
     use windows::core::w;
     use windows::Win32::Foundation::{BOOL, HANDLE, POINT};
     use windows::Win32::System::DataExchange::{
@@ -221,7 +239,7 @@ unsafe fn windows_write_open_clipboard(paths: &[String], is_move: bool) -> Resul
 
     let hdrop_paths: Vec<_> = paths.iter().map(|path| format_hdrop_path(path)).collect();
     EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"))?;
-    LAST_FILE_OFFER.store(0, Ordering::Relaxed);
+    *last_file_offer() = None;
 
     let dropfiles_header_size = std::mem::size_of::<DROPFILES>();
     let wide_buffer = encode_hdrop_paths(&hdrop_paths);
@@ -280,70 +298,108 @@ unsafe fn windows_write_open_clipboard(paths: &[String], is_move: bool) -> Resul
     let text_bytes = std::slice::from_raw_parts(text.as_ptr().cast::<u8>(), text.len() * 2);
     set_windows_clipboard_bytes(CF_UNICODETEXT.0 as u32, text_bytes)?;
     let sequence = GetClipboardSequenceNumber();
-    LAST_FILE_OFFER.store(sequence, Ordering::Relaxed);
+    let files = SystemClipboardFiles {
+        paths: hdrop_paths,
+        operation: if is_move { "move" } else { "copy" }.to_string(),
+        token: Some(sequence.to_string()),
+    };
+    *last_file_offer() = Some((sequence, files));
     Ok(sequence.to_string())
 }
 
+/// The paths of a `CF_HDROP`. Asking Windows for one path after the other reads the list from its
+/// start each time, which takes minutes for 100,000 files.
+#[cfg(windows)]
+fn decode_hdrop_paths(data: &[u8]) -> Vec<String> {
+    use windows::Win32::Globalization::{
+        MultiByteToWideChar, CP_ACP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS,
+    };
+
+    // The start of `DROPFILES`: where the list begins, and at its end whether it is Unicode.
+    let number_at = |start: usize| {
+        let bytes = data.get(start..start + 4)?;
+        Some(u32::from_ne_bytes(bytes.try_into().ok()?))
+    };
+    let (Some(start), Some(is_wide)) = (number_at(0), number_at(16)) else {
+        return Vec::new();
+    };
+    let list = data.get(start as usize..).unwrap_or_default();
+    let wide: Vec<u16> = if is_wide != 0 {
+        list.chunks_exact(2)
+            .map(|unit| u16::from_ne_bytes([unit[0], unit[1]]))
+            .collect()
+    } else {
+        let flags = MULTI_BYTE_TO_WIDE_CHAR_FLAGS(0);
+        let mut wide = vec![0; list.len()];
+        let length = unsafe { MultiByteToWideChar(CP_ACP, flags, list, Some(&mut wide)) };
+        wide.truncate(length.max(0) as usize);
+        wide
+    };
+
+    wide.split(|unit| *unit == 0)
+        .take_while(|path| !path.is_empty())
+        .map(String::from_utf16_lossy)
+        .collect()
+}
+
 #[cfg(target_os = "windows")]
-fn windows_read_file_clipboard() -> Result<SystemClipboardFiles, String> {
+fn windows_read_file_clipboard(owner: isize) -> Result<SystemClipboardFiles, String> {
     use windows::core::w;
-    use windows::Win32::Foundation::HGLOBAL;
+    use windows::Win32::Foundation::{HGLOBAL, HWND};
     use windows::Win32::System::DataExchange::{
         GetClipboardData, GetClipboardSequenceNumber, IsClipboardFormatAvailable,
         RegisterClipboardFormatW,
     };
     use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
     use windows::Win32::System::Ole::{CF_HDROP, DROPEFFECT_MOVE};
-    use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 
-    super::windows::with_open_clipboard(None, || unsafe {
-        if IsClipboardFormatAvailable(CF_HDROP.0 as u32).is_err() {
-            return Ok(SystemClipboardFiles {
-                paths: Vec::new(),
-                operation: "copy".to_string(),
-                token: Some(GetClipboardSequenceNumber().to_string()),
-            });
+    // Other programs read a new clipboard too, and need seconds for some thousand files.
+    if let Some(files) = own_files_on_clipboard(unsafe { GetClipboardSequenceNumber() }) {
+        return Ok(files);
+    }
+
+    let read_format = |format: u32| unsafe {
+        let handle = HGLOBAL(
+            GetClipboardData(format)
+                .map_err(|error| error.to_string())?
+                .0,
+        );
+        let pointer = GlobalLock(handle);
+        if pointer.is_null() {
+            return Err("GlobalLock failed".to_string());
         }
+        let data = std::slice::from_raw_parts(pointer.cast::<u8>(), GlobalSize(handle)).to_vec();
+        let _ = GlobalUnlock(handle);
+        Ok(data)
+    };
 
-        let clipboard_handle = GetClipboardData(CF_HDROP.0 as u32)
-            .map_err(|error| format!("GetClipboardData CF_HDROP failed: {error}"))?;
-        let hdrop = HDROP(clipboard_handle.0);
-        let file_count = DragQueryFileW(hdrop, 0xffffffff, None);
-        let mut paths = Vec::with_capacity(file_count as usize);
-
-        for file_index in 0..file_count {
-            let required_length = DragQueryFileW(hdrop, file_index, None);
-            let mut wide_buffer = vec![0u16; required_length as usize + 1];
-            let copied_length = DragQueryFileW(hdrop, file_index, Some(&mut wide_buffer));
-            if copied_length > 0 {
-                wide_buffer.truncate(copied_length as usize);
-                paths.push(String::from_utf16_lossy(&wide_buffer));
+    // Only copies the data while the clipboard is open, as no other program can use it meanwhile.
+    // Without a window as its owner, another reader could take the open clipboard away.
+    let (drop_files, drop_effect, token) =
+        super::windows::with_open_clipboard(Some(HWND(owner as _)), || unsafe {
+            if IsClipboardFormatAvailable(CF_HDROP.0 as u32).is_err() {
+                return Ok((Vec::new(), Vec::new(), GetClipboardSequenceNumber()));
             }
-        }
+            let drop_files = read_format(CF_HDROP.0 as u32)
+                .map_err(|error| format!("GetClipboardData CF_HDROP failed: {error}"))?;
+            let drop_effect_format = RegisterClipboardFormatW(w!("Preferred DropEffect"));
+            let drop_effect = if IsClipboardFormatAvailable(drop_effect_format).is_ok() {
+                read_format(drop_effect_format)
+                    .map_err(|error| format!("GetClipboardData drop effect failed: {error}"))?
+            } else {
+                Vec::new()
+            };
+            // Last, as the number can change while another program hands over its data.
+            Ok((drop_files, drop_effect, GetClipboardSequenceNumber()))
+        })?;
 
-        let preferred_drop_effect_format = RegisterClipboardFormatW(w!("Preferred DropEffect"));
-        let mut operation = "copy".to_string();
-        if IsClipboardFormatAvailable(preferred_drop_effect_format).is_ok() {
-            let effect_handle = GetClipboardData(preferred_drop_effect_format)
-                .map_err(|error| format!("GetClipboardData drop effect failed: {error}"))?;
-            let effect_handle = HGLOBAL(effect_handle.0);
-            if GlobalSize(effect_handle) >= std::mem::size_of::<u32>() {
-                let effect_pointer = GlobalLock(effect_handle);
-                if !effect_pointer.is_null() {
-                    let drop_effect = *(effect_pointer as *const u32);
-                    if drop_effect & DROPEFFECT_MOVE.0 != 0 {
-                        operation = "move".to_string();
-                    }
-                    let _ = GlobalUnlock(effect_handle);
-                }
-            }
-        }
-
-        Ok(SystemClipboardFiles {
-            paths,
-            operation,
-            token: Some(GetClipboardSequenceNumber().to_string()),
-        })
+    let is_move = drop_effect
+        .first_chunk()
+        .is_some_and(|effect| u32::from_ne_bytes(*effect) & DROPEFFECT_MOVE.0 != 0);
+    Ok(SystemClipboardFiles {
+        paths: decode_hdrop_paths(&drop_files),
+        operation: if is_move { "move" } else { "copy" }.to_string(),
+        token: Some(token.to_string()),
     })
 }
 
@@ -417,6 +473,77 @@ mod unix_tests {
 #[cfg(test)]
 mod tests {
     use super::{encode_hdrop_paths, format_hdrop_path};
+
+    #[cfg(windows)]
+    fn hdrop(is_wide: bool, list: &[u8]) -> Vec<u8> {
+        let mut data = 20u32.to_ne_bytes().to_vec();
+        data.extend([0; 12]);
+        data.extend(u32::from(is_wide).to_ne_bytes());
+        data.extend(list);
+        data
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn reads_the_paths_of_a_file_drop() {
+        let paths = [
+            "C:\\folder\\Grün 😀.txt".to_string(),
+            "D:\\b.txt".to_string(),
+        ];
+        let mut list: Vec<u8> = encode_hdrop_paths(&paths)
+            .into_iter()
+            .flat_map(u16::to_ne_bytes)
+            .collect();
+        // Windows may hand out more memory than was asked for
+        list.extend([1; 7]);
+
+        assert_eq!(super::decode_hdrop_paths(&hdrop(true, &list)), paths);
+        assert_eq!(
+            super::decode_hdrop_paths(&hdrop(false, b"C:\\a.txt\0D:\\b.txt\0\0rest")),
+            ["C:\\a.txt", "D:\\b.txt"]
+        );
+        assert!(super::decode_hdrop_paths(&hdrop(true, &[0, 0])).is_empty());
+        assert!(super::decode_hdrop_paths(&[20, 0, 0]).is_empty());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn reads_a_very_long_file_drop_at_once() {
+        let paths: Vec<_> = (0..100_000)
+            .map(|index| format!("C:\\a folder with many files\\file {index}.txt"))
+            .collect();
+        let list: Vec<u8> = encode_hdrop_paths(&paths)
+            .into_iter()
+            .flat_map(u16::to_ne_bytes)
+            .collect();
+        let started = std::time::Instant::now();
+
+        assert!(super::decode_hdrop_paths(&hdrop(true, &list)) == paths);
+        assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn own_files_count_only_until_the_clipboard_changes() {
+        let files = super::SystemClipboardFiles {
+            paths: vec!["C:\\a.txt".to_string()],
+            operation: "move".to_string(),
+            token: Some("7".to_string()),
+        };
+
+        *super::last_file_offer() = Some((7, files.clone()));
+        let own = super::own_files_on_clipboard(7).unwrap();
+        assert_eq!(
+            (own.paths, own.operation),
+            (files.paths.clone(), files.operation.clone())
+        );
+        assert!(super::own_files_on_clipboard(8).is_none());
+        // Zero means that Windows does not tell the number
+        *super::last_file_offer() = Some((0, files));
+        assert!(super::own_files_on_clipboard(0).is_none());
+        *super::last_file_offer() = None;
+        assert!(super::own_files_on_clipboard(7).is_none());
+    }
 
     #[test]
     fn encodes_windows_file_drop_with_selected_paths_and_two_final_nuls() {

@@ -34,12 +34,16 @@ mod glyph_state;
 mod image_thumbnails;
 mod lan_share;
 mod link_operations;
+#[cfg(all(test, target_os = "linux"))]
+mod linux_bench;
 mod main_window;
 mod main_window_state;
 #[cfg(target_os = "linux")]
 mod media_preview_server;
 mod media_registry;
 mod open_with;
+#[cfg(test)]
+mod perf_bench;
 mod process_runner;
 mod raw_image_preview;
 mod sandbox;
@@ -50,6 +54,8 @@ mod system_icons;
 mod system_integration;
 mod system_tray;
 mod terminal;
+#[cfg(target_os = "linux")]
+mod thumbnailer_home;
 #[cfg(any(windows, test))]
 mod trash_retry;
 mod tree_walk;
@@ -660,12 +666,16 @@ pub fn run() {
             dir_reader::get_dir_entry_with_timeout,
             dir_reader::get_link_metadata_batch,
             dir_reader::get_dir_item_counts_batch,
+            dir_reader::get_outdated_dir_entries,
+            dir_reader::check_readable_dir,
             dir_reader::resolve_windows_directory_shortcut,
             dir_reader::resolve_windows_local_file_shortcut,
             dir_reader::get_system_drives,
             drive_watcher::watch_drives,
             drive_watcher::unwatch_drives,
             dir_reader::path_exists,
+            dir_reader::paths_exist,
+            dir_reader::get_dir_entries_with_timeout,
             dir_reader::path_exists_with_timeout,
             dir_reader::probe_favorite_path,
             file_drop::get_file_drag_volumes,

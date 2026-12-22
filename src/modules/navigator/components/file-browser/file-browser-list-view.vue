@@ -123,7 +123,7 @@ const linkMetadataStore = useLinkMetadataStore();
 const itemCountsStore = useItemCountsStore();
 const userSettingsStore = useUserSettingsStore();
 const platformStore = usePlatformStore();
-const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboardStore);
+const { clipboardType, markedPaths } = storeToRefs(clipboardStore);
 const { t, locale } = useI18n();
 const activeTagSelectorPath = ref<string | null>(null);
 
@@ -173,20 +173,6 @@ const {
   updateTagColor,
   setTags,
 } = useFileBrowserTags();
-
-const clipboardPathsMap = computed(() => {
-  if (!showClipboardUi.value) {
-    return new Map<string, string>();
-  }
-
-  const map = new Map<string, string>();
-
-  for (const item of clipboardItems.value) {
-    map.set(item.path, clipboardType.value || '');
-  }
-
-  return map;
-});
 
 function getEntrySizeDisplay(entry: DirEntry): FileBrowserListSizeDisplay {
   if (entry.is_file) {
@@ -356,7 +342,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const selectedTags = visible.tags ? getEntryTags(entry) : [];
   const tagBadges = selectedTags.map(createTagBadge);
   const entryDescription = ctx.entryDescription?.(entry);
-  const clipboardPathType = clipboardPathsMap.value.get(entry.path) || undefined;
+  const clipboardPathType = (markedPaths.value.has(entry.path) && clipboardType.value) || undefined;
   const isSelected = ctx.isEntrySelected(entry);
   const kindLabel = visible.kind ? getDirEntryKindLabel(entry, t) : '';
   const linkTargetKindLabel = visible.linkTarget && entry.link_type ? t(getDirEntryKindKey(entry)) : '';

@@ -17,6 +17,8 @@ export interface DirContents {
   dir_count: number;
   file_count: number;
   opened_directory_times: OpenedDirectoryTimes;
+  /** Sizes and times may lag behind for a few files; `get_outdated_dir_entries` returns those. */
+  from_directory?: boolean;
   /** Set for a folder inside an archive; `read_only` says why it cannot be changed. */
   archive?: {
     root: string;
@@ -30,6 +32,8 @@ export interface ReadDirOptions {
   includeItemCounts?: boolean;
   includeHiddenItemCounts?: boolean;
   directoriesOnly?: boolean;
+  /** Read a large folder without opening its files, see `DirContents.from_directory`. */
+  fromDirectory?: boolean;
 }
 
 export type ExtendedVirtualEntry = {

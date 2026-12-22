@@ -265,6 +265,40 @@ describe('user stats tagged item removal', () => {
     ]);
     expect(lazyStoreSetMock).toHaveBeenCalledWith('taggedItems', store.taggedItems);
   });
+
+  it('tags and untags many items like one by one, with one save', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      tags: [createTag('tag-work', 'Work'), createTag('tag-personal', 'Personal')],
+      taggedItems: [
+        createTaggedItem('/both', ['tag-personal']),
+        createTaggedItem('/work', ['tag-work']),
+      ],
+    }));
+    const paths = ['/new-1', '/both', '/work', '/new-2'];
+    lazyStoreSaveMock.mockClear();
+
+    await store.addTagToItems(paths.map(path => ({
+      path,
+      isFile: true,
+    })), 'tag-work');
+
+    expect(store.taggedItems.map(item => [item.path, item.tagIds])).toEqual([
+      ['/both', ['tag-personal', 'tag-work']],
+      ['/work', ['tag-work']],
+      ['/new-1', ['tag-work']],
+      ['/new-2', ['tag-work']],
+    ]);
+    // Sorting by newest puts the last one first.
+    expect(store.taggedItems[3].addedAt).toBeGreaterThan(store.taggedItems[2].addedAt);
+    expect(lazyStoreSaveMock).toHaveBeenCalledTimes(1);
+
+    await store.removeTagFromItems(paths, 'tag-work');
+
+    expect(store.taggedItems.map(item => [item.path, item.tagIds])).toEqual([['/both', ['tag-personal']]]);
+    expect(lazyStoreSaveMock).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('user stats restored paths', () => {

@@ -32,24 +32,40 @@ fn deepest_mount_is_network(path: &str, mounts: impl Iterator<Item = (String, bo
 
 #[cfg(windows)]
 pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
-    use windows::core::PCWSTR;
-    use windows::Win32::Storage::FileSystem::GetDriveTypeW;
-
     const DRIVE_REMOTE: u32 = 4;
 
     let normalized = crate::utils::normalize_path(path);
-    if normalized.starts_with("//") {
-        return true;
+    normalized.starts_with("//") || drive_type(&normalized) == Some(DRIVE_REMOTE)
+}
+
+/// USB sticks and memory cards; only known on Windows.
+pub(crate) fn path_is_on_removable_drive(path: &std::path::Path) -> bool {
+    #[cfg(windows)]
+    {
+        const DRIVE_REMOVABLE: u32 = 2;
+        drive_type(&crate::utils::normalize_path(&path.to_string_lossy())) == Some(DRIVE_REMOVABLE)
     }
-    let bytes = normalized.as_bytes();
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        false
+    }
+}
+
+#[cfg(windows)]
+fn drive_type(normalized_path: &str) -> Option<u32> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::GetDriveTypeW;
+
+    let bytes = normalized_path.as_bytes();
     if bytes.len() < 2 || bytes[1] != b':' || !bytes[0].is_ascii_alphabetic() {
-        return false;
+        return None;
     }
     let root: Vec<u16> = format!("{}:\\", bytes[0] as char)
         .encode_utf16()
         .chain(std::iter::once(0))
         .collect();
-    unsafe { GetDriveTypeW(PCWSTR::from_raw(root.as_ptr())) == DRIVE_REMOTE }
+    Some(unsafe { GetDriveTypeW(PCWSTR::from_raw(root.as_ptr())) })
 }
 
 /// The file system of the deepest mount that holds the path.

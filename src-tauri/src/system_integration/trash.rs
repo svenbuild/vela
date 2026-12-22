@@ -367,6 +367,12 @@ async fn mutate(
     }
 }
 
+/// Purges without a window, for `linux_bench`.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn purge_trash_ids(ids: Vec<String>) -> Result<Vec<TrashMutationResult>, String> {
+    platform::mutate(ids, false)
+}
+
 #[tauri::command]
 pub async fn restore_trash_items(
     app: AppHandle,

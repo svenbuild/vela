@@ -11,6 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc::UnboundedSender;
 
+use crate::delete_job::throttle_progress;
 use crate::file_operations::{path_resolution_from_entries, ConflictItem, PathResolution};
 use crate::utils::normalize_path;
 
@@ -469,14 +470,15 @@ pub async fn start_archive_job(
     let app_progress = app.clone();
     let job_id_progress = job_id.clone();
     let emit_progress = tokio::spawn(async move {
-        while let Some((percent, detail)) = progress_rx.recv().await {
+        throttle_progress(&mut progress_rx, |(percent, detail)| {
             let payload = ArchiveJobProgressPayload {
                 job_id: job_id_progress.clone(),
                 percent,
                 detail,
             };
             let _ = app_progress.emit("archive-job-progress", &payload);
-        }
+        })
+        .await;
     });
 
     let app_done = app.clone();

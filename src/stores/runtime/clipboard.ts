@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
@@ -18,7 +18,7 @@ import {
   normalizePathForComparison,
   remapDirEntry,
 } from '@/utils/file-operation-paths';
-import { getPathLeafName, isSameOrDescendantPath } from '@/utils/normalize-path';
+import { createParentPathLookup, getPathLeafName } from '@/utils/normalize-path';
 import { isDriveListVirtualPath } from '@/utils/virtual-locations';
 import { getArchiveReadOnlyReason, isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
 import { isTransientClipboardAccessError } from '@/utils/system-clipboard-errors';
@@ -124,7 +124,8 @@ type PasteResult = {
 export const useClipboardStore = defineStore('clipboard', () => {
   const userSettingsStore = useUserSettingsStore();
   const clipboardType = ref<ClipboardOperationType>('');
-  const clipboardItems = ref<DirEntry[]>([]);
+  // Shallow: 100k copied entries must not become reactive proxies. The list is always replaced.
+  const clipboardItems = shallowRef<DirEntry[]>([]);
   const clipboardImage = ref<SystemClipboardImageInfo | null>(null);
   const clipboardOrigin = ref<ClipboardOrigin>('');
   const clipboardSource = ref<ClipboardSourceContext | null>(null);
@@ -152,6 +153,11 @@ export const useClipboardStore = defineStore('clipboard', () => {
   const itemCount = computed(() => hasImageContent.value ? 1 : clipboardItems.value.length);
   const isCopyOperation = computed(() => clipboardType.value === 'copy');
   const isMoveOperation = computed(() => clipboardType.value === 'move');
+
+  /** The paths that a file view marks as cut or copied; one set for all rows and cards. */
+  const markedPaths = computed(() => new Set(
+    showClipboardUi.value ? clipboardItems.value.map(item => item.path) : [],
+  ));
 
   /**
    * Gets the source directory (parent directory of clipboard items)
@@ -193,15 +199,15 @@ export const useClipboardStore = defineStore('clipboard', () => {
     clipboardOrigin.value = 'internal';
     clipboardSource.value = null;
 
-    for (const item of items) {
-      const itemAlreadyAdded = clipboardItems.value.some(
-        clipboardItem => clipboardItem.path === item.path,
-      );
+    const itemsByPath = new Map(clipboardItems.value.map(item => [item.path, item]));
 
-      if (!itemAlreadyAdded) {
-        clipboardItems.value.push({ ...item });
+    for (const item of items) {
+      if (!itemsByPath.has(item.path)) {
+        itemsByPath.set(item.path, { ...item });
       }
     }
+
+    clipboardItems.value = [...itemsByPath.values()];
 
     if (options?.syncToSystemClipboard !== false) {
       void syncToSystemClipboard();
@@ -511,17 +517,13 @@ export const useClipboardStore = defineStore('clipboard', () => {
       pathIsDirectory = paths.map(() => false);
     }
 
-    return await Promise.all(paths.map(async (path, pathIndex) => {
-      try {
-        return await invoke<DirEntry>('get_dir_entry_with_timeout', {
-          path,
-          timeoutMs: 1000,
-        });
-      }
-      catch {
-        return createFallbackClipboardEntry(path, pathIsDirectory[pathIndex] ?? false);
-      }
-    }));
+    const entries = await invoke<(DirEntry | null)[]>('get_dir_entries_with_timeout', {
+      paths,
+      timeoutMs: 1000,
+    }).catch(() => []);
+
+    return paths.map((path, pathIndex) =>
+      entries[pathIndex] ?? createFallbackClipboardEntry(path, pathIsDirectory[pathIndex] ?? false));
   }
 
   async function refreshAfterExternalClipboardConsumption(sourcePaths: string[]): Promise<void> {
@@ -544,18 +546,9 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return false;
     }
 
-    const pathExistsResults = await Promise.all(diskPaths.map(async (sourcePath) => {
-      try {
-        return await invoke<boolean>('path_exists', {
-          path: sourcePath,
-        });
-      }
-      catch {
-        return true;
-      }
-    }));
-
-    return pathExistsResults.every(pathExists => !pathExists);
+    return await invoke<boolean[]>('paths_exist', { paths: diskPaths })
+      .then(results => results.every(pathExists => !pathExists))
+      .catch(() => false);
   }
 
   async function updateExternalClipboardSource(): Promise<void> {
@@ -920,7 +913,8 @@ export const useClipboardStore = defineStore('clipboard', () => {
 
         if (operation === 'move' && gonePaths.length > 0) {
           // An item inside a moved folder went along with it.
-          const remainingPaths = paths.filter(path => !gonePaths.some(gone => isSameOrDescendantPath(path, gone)));
+          const goneLookup = createParentPathLookup(gonePaths);
+          const remainingPaths = paths.filter(path => !goneLookup.isSameOrInside(path));
 
           if (remainingPaths.length < paths.length) {
             await consumeCutFiles(paths, remainingPaths, selection, systemClipboard);
@@ -1007,6 +1001,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     hasImageContent,
     hasItems,
     showClipboardUi,
+    markedPaths,
     showClipboardToolbar,
     showExternalClipboardWidget,
     itemCount,

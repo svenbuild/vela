@@ -6,12 +6,13 @@ import {
   computed, onScopeDispose, ref, shallowRef, watch, type Ref,
 } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
+import { fromDirEntryTable, type DirEntryTable } from '@/utils/dir-entry-table';
 import uniqueId from '@/utils/unique-id';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 import { createMovedPathResolver, remapDirEntries, remapDirEntry } from '@/utils/file-operation-paths';
-import { isSameOrDescendantPath, toNativePathSeparators } from '@/utils/normalize-path';
+import { createParentPathLookup, isSameOrDescendantPath, toNativePathSeparators } from '@/utils/normalize-path';
 import { parseQuickSearchQuery } from '../utils/file-browser-quick-search-query';
 import { createFileBrowserQuickSearchMatcher } from '../utils/file-browser-entry-quick-search';
 
@@ -19,7 +20,7 @@ export const FOLDER_SEARCH_DELAY_MS = 300;
 export const FOLDER_SEARCH_PAGE_SIZE = 10_000;
 
 type FolderSearchBatch = {
-  entries: DirEntry[];
+  entries: DirEntry[] | DirEntryTable;
   scanned: number;
   done: boolean;
 };
@@ -147,7 +148,8 @@ export function useFolderSearch(options: {
 
   watch(() => workspacesStore.lastDeletedPaths, (deletedPaths) => {
     if (deletedPaths) {
-      updateFound(found.filter(entry => !deletedPaths.some(deleted => isSameOrDescendantPath(entry.path, deleted))));
+      const deletedLookup = createParentPathLookup(deletedPaths);
+      updateFound(found.filter(entry => !deletedLookup.isSameOrInside(entry.path)));
     }
   });
 
@@ -182,7 +184,7 @@ export function useFolderSearch(options: {
         return;
       }
 
-      for (const entry of batch.entries) {
+      for (const entry of fromDirEntryTable(batch.entries)) {
         // A folder size may still be calculated: the folder stays, and the list filter, which
         // updates with the sizes, decides whether it shows.
         if (!matches || matches(entry) || (entry.is_dir && parsed.property === 'size')) {

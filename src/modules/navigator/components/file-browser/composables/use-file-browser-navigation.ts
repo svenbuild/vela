@@ -109,6 +109,7 @@ export function useFileBrowserNavigation(
   tab: () => Tab | undefined,
   onNavigationComplete?: (dirEntry: DirEntry | null) => void,
   onSelectionClear?: (targetPath: string) => void,
+  onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
 ) {
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
@@ -135,10 +136,7 @@ export function useFileBrowserNavigation(
     }
 
     try {
-      await invoke<DirContents>('read_dir', {
-        path,
-        options: readDirExistenceOptions,
-      });
+      await invoke('check_readable_dir', { path });
       return true;
     }
     catch {
@@ -185,12 +183,6 @@ export function useFileBrowserNavigation(
   // The last folder signal that made the watch below read the shown folder again, and that folder.
   let handledDirectorySignal: readonly string[] | null = null;
   let handledDirectorySignalPath = '';
-
-  const readDirExistenceOptions: ReadDirOptions = {
-    includeShortcutTargets: false,
-    includeHardLinkCounts: false,
-    includeItemCounts: false,
-  };
 
   function createReadDirOptions(path = currentPath.value): ReadDirOptions {
     const appliedFolderSettings = resolveNavigatorFolderSettings(
@@ -545,6 +537,35 @@ export function useFileBrowserNavigation(
     };
   }
 
+  /** Replaces the entries of a `from_directory` listing whose size or times were out of date. */
+  async function updateOutdatedEntries(shown: DirContents, options: ReadDirOptions, readAtMs: number): Promise<void> {
+    const generation = readGeneration;
+    const outdated = await invoke<DirEntry[]>('get_outdated_dir_entries', {
+      path: shown.path,
+      options,
+      readAtMs,
+    }).catch(() => []);
+
+    if (isDisposed || generation !== readGeneration || dirContents.value !== shown || outdated.length === 0) {
+      return;
+    }
+
+    const currentByPath = new Map(outdated.map(entry => [entry.path, entry]));
+    const entries = shown.entries.map(entry => currentByPath.get(entry.path) ?? entry);
+    dirContents.value = {
+      ...shown,
+      entries,
+    };
+
+    onEntriesUpdated?.(currentByPath);
+    const currentTab = tab();
+
+    // Another folder can be on its way into this tab already.
+    if (currentTab && normalizePath(currentTab.path) === normalizePath(shown.path)) {
+      currentTab.dirEntries = entries;
+    }
+  }
+
   /**
    * Reads the shown folder again without the loading view.
    * `directorySignalBefore`: the folder signal from before the caller's operation. When that operation
@@ -763,8 +784,15 @@ export function useFileBrowserNavigation(
 
     try {
       logDirWatcherDiag('readDir loading directory', { path: normalizedPath });
-      const readOptions = createReadDirOptions(normalizedPath);
+      // The first look at a folder shows what Windows keeps in the folder itself, which takes a
+      // fraction of the time. A folder that is already shown is read exactly, so its sizes do not
+      // jump back.
+      const readOptions = {
+        ...createReadDirOptions(normalizedPath),
+        fromDirectory: isNewDirectory && !cachedContents,
+      };
       const readOrder = ++changeOrder;
+      const readAtMs = Date.now();
       const result = await loadDirectoryContents(normalizedPath, readOptions);
 
       if (isDisposed || requestGeneration !== readGeneration) {
@@ -782,6 +810,10 @@ export function useFileBrowserNavigation(
       isLoading.value = false;
       isRefreshing.value = false;
       scheduleDirectoryIconPrefetch(result.entries);
+
+      if (result.from_directory) {
+        void updateOutdatedEntries(result, readOptions, readAtMs);
+      }
 
       // Archive folders are not watched; Vela refreshes them after its own changes.
       if (!isVirtualDirectoryPath(result.path) && !result.archive) {

@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { ref } from 'vue';
+import { markRaw, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from '@/components/ui/toaster';
 import type {
@@ -113,7 +113,8 @@ export function useConflictResolutionDialog() {
             ...conflictDialogState.value,
             isOpen: true,
             isCheckingConflicts: false,
-            conflicts,
+            // Thousands of conflicts that never change need no reactive proxies.
+            conflicts: markRaw(conflicts),
           };
         }
         catch (error) {

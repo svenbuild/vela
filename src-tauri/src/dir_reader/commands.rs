@@ -18,7 +18,7 @@ use super::network_shares;
 use super::path_helpers;
 use super::read::{self, DirItemCountOptions, ReadDirOptions};
 use super::types::{
-    DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, DriveLists, MountableDevice,
+    DirContents, DirEntry, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, DriveLists, MountableDevice,
 };
 
 #[tauri::command]
@@ -27,6 +27,29 @@ pub async fn read_dir(
     options: Option<ReadDirOptions>,
 ) -> Result<DirContents, String> {
     tauri::async_runtime::spawn_blocking(move || read::read_dir(path, options))
+        .await
+        .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
+}
+
+/// The entries that changed since Windows wrote their size and times into the folder, for a
+/// listing with `from_directory`.
+#[tauri::command]
+pub async fn get_outdated_dir_entries(
+    path: String,
+    options: Option<ReadDirOptions>,
+    read_at_ms: Option<u64>,
+) -> Result<Vec<DirEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        read::get_outdated_dir_entries(path, options, read_at_ms)
+    })
+    .await
+    .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
+}
+
+/// Fails when `read_dir` would fail, without reading the entries.
+#[tauri::command]
+pub async fn check_readable_dir(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || read::check_readable_dir(&path))
         .await
         .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
 }
@@ -146,6 +169,24 @@ pub async fn get_dir_entry_with_timeout(
     timeout_ms: Option<u64>,
 ) -> Result<super::types::DirEntry, String> {
     read::get_dir_entry_with_timeout(path, timeout_ms.unwrap_or(2500)).await
+}
+
+/// `get_dir_entry_with_timeout` for many paths; `None` where it fails. The time limit counts for
+/// each path, and one that hangs does not hold up the others.
+#[tauri::command]
+pub async fn get_dir_entries_with_timeout(
+    paths: Vec<String>,
+    timeout_ms: Option<u64>,
+) -> Vec<Option<DirEntry>> {
+    let reads: Vec<_> = paths
+        .into_iter()
+        .map(|path| tauri::async_runtime::spawn(get_dir_entry_with_timeout(path, timeout_ms)))
+        .collect();
+    let mut entries = Vec::with_capacity(reads.len());
+    for read in reads {
+        entries.push(read.await.ok().and_then(Result::ok));
+    }
+    entries
 }
 
 #[tauri::command]
@@ -288,6 +329,20 @@ pub async fn path_exists(path: String) -> bool {
     tauri::async_runtime::spawn_blocking(move || path_helpers::path_exists(path))
         .await
         .unwrap_or(false)
+}
+
+/// `path_exists` for many paths, all checked at the same time.
+#[tauri::command]
+pub async fn paths_exist(paths: Vec<String>) -> Vec<bool> {
+    let checks: Vec<_> = paths
+        .into_iter()
+        .map(|path| tauri::async_runtime::spawn_blocking(move || path_helpers::path_exists(path)))
+        .collect();
+    let mut exist = Vec::with_capacity(checks.len());
+    for check in checks {
+        exist.push(check.await.unwrap_or(false));
+    }
+    exist
 }
 
 #[tauri::command]
