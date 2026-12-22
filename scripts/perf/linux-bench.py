@@ -6,11 +6,12 @@ From nix-shell, with strace in PATH, and pdftoppm and soffice for the previews:
   scripts/perf/linux-bench.py build <commit> <binary>
   scripts/perf/linux-bench.py run <before> <after> [benchmark ...]
 
-`build` makes the release test binary of a commit that has src/linux_bench.rs. `run` starts the
-two binaries in turn, one process per sample, inside bubblewrap: it sees the generated data, the
-nix store and the system profile, but no home folder, no real trash and no D-Bus. Only the
-previews run outside, with a home folder of their own, because Vela starts its own bubblewrap for
-them. It fails when the two builds return different results. All samples have a warm file cache.
+`build` makes the release test binary, without LTO, of a commit that has src/linux_bench.rs: the
+first of them has no other change to Vela. `run` starts the two binaries in turn, one process per
+sample, inside bubblewrap: it sees the generated data, the nix store and the system profile, but no
+home folder, no real trash and no D-Bus. Only the previews run outside, with a home folder of their
+own, because Vela starts its own bubblewrap for them. It fails when the two builds return different
+results. All samples have a warm file cache.
 The system calls are those of the measured action, from one extra run of each build under strace.
 """
 
@@ -233,6 +234,9 @@ BENCHMARKS = {
 }
 
 
+SYSTEM_POPPLER = SYSTEM / "bin/pdftoppm"
+
+
 def program_folders():
     """Where the programs for previews are, as the user's session finds them."""
     programs = map(shutil.which, ("bwrap", "pdftoppm", "soffice"))
@@ -352,6 +356,10 @@ def run(before, after, names):
         sys.exit("strace is not in PATH")
     if any("preview" in name for name in names):
         check_preview_programs()
+    if "pdf-preview-system" in names:
+        if not SYSTEM_POPPLER.exists():
+            sys.exit(f"pdf-preview-system needs {SYSTEM_POPPLER}")
+        print(f"pdf-preview-system: {SYSTEM_POPPLER.resolve()}", file=sys.stderr)
     with tempfile.TemporaryDirectory(prefix="vela-bench-", dir=base) as folder:
         for name in names:
             work = Path(folder) / name
@@ -396,6 +404,11 @@ def build(commit, binary):
             ["cargo", "test", "--release", "--locked", "--no-run", "--lib", "-p", "vela"]
             + ["--message-format=json"],
             cwd=Path(source) / "src-tauri",
+            env={
+                **os.environ,
+                "CARGO_PROFILE_RELEASE_LTO": "off",
+                "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16",
+            },
             stdout=subprocess.PIPE,
             text=True,
             check=True,

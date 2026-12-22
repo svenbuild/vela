@@ -8,11 +8,13 @@ From nix-shell, with pdftoppm or soffice in PATH:
 Starts the two app builds in turn through vela-perf.sh, each time with a new profile in a private
 Xvfb. Every start opens five folders in the Large icons view. The time runs from the key press for
 that view until all pictures are in the thumbnail cache. The first folder of a start is listed
-apart, because the new build prepares its home folders during it.
+apart, because the new build prepares its home folders during it. The app finds the programs for
+the previews in PATH, as in the user's session.
 """
 
 import json
 import os
+import shutil
 import statistics
 import subprocess
 import sys
@@ -23,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PERF = str(HERE / "vela-perf.sh")
-STARTS = int(os.environ.get("PREVIEW_STARTS", "3"))
+STARTS = int(os.environ.get("PREVIEW_STARTS", "10"))
 FOLDERS = 5
 # Fits into the window without scrolling.
 FILES = {"pdf": 12, "docx": 6}
@@ -60,7 +62,8 @@ def one_start(binary, kind, run):
         subprocess.run(["xdotool", "key", key], env=display, check=True, capture_output=True)
 
     def pictures():
-        return len(list(profile.glob("cache/thumbnails/*/*.png")))
+        # Vela writes a hidden file first and renames it.
+        return len(list(profile.glob("cache/thumbnails/*/[!.]*.png")))
 
     home = str(run / "home")
     start = [PERF, "start", str(binary), str(profile), home, str(folders[0])]
@@ -87,13 +90,15 @@ def one_start(binary, kind, run):
     finally:
         subprocess.run([PERF, "stop", str(profile)], check=False)
         # The session bus can have started GVfs and the document portal, which leave a mount.
-        for mount in ("gvfs", "doc"):
+        for mount in ("gvfs", "doc") if shutil.which("fusermount3") else ():
             unmount = ["fusermount3", "-uz", str(profile / "run" / mount)]
             subprocess.run(unmount, check=False, capture_output=True)
     return times
 
 
 def main(kind, before, after):
+    bench = load_bench()
+    bench.check_preview_programs()
     binaries = {"before": Path(before).resolve(), "after": Path(after).resolve()}
     times = {side: [] for side in binaries}
     for number in range(STARTS):
@@ -102,19 +107,18 @@ def main(kind, before, after):
                 times[side].append(one_start(binaries[side], kind, Path(folder)))
             print(side, times[side][-1], file=sys.stderr, flush=True)
     for side, starts in times.items():
-        later = [value for start in starts for value in start[1:]]
-        print(
-            json.dumps(
-                {
-                    "build": side,
-                    "files_per_folder": FILES[kind],
-                    "first_folder_ms": statistics.median(start[0] for start in starts),
-                    "later_folders_ms": statistics.median(later),
-                    "later_folders_max_ms": max(later),
-                    "later_folders": len(later),
-                }
-            )
-        )
+        parts = {
+            "first_folder": [start[0] for start in starts],
+            "later_folders": [value for start in starts for value in start[1:]],
+        }
+        result = {"build": side, "files_per_folder": FILES[kind]}
+        for part, values in parts.items():
+            result[part] = {
+                "median_ms": statistics.median(values),
+                "p95_ms": bench.p95(values),
+                "folders": len(values),
+            }
+        print(json.dumps(result))
 
 
 if __name__ == "__main__":
