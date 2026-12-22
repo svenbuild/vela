@@ -45,23 +45,26 @@ export function useFileBrowserTags() {
   async function toggleTagForEntries(entries: DirEntry[], tagId: string) {
     const isCurrentlySelected = getEntriesSharedTagIds(entries).includes(tagId);
 
-    for (const entry of entries) {
-      if (isCurrentlySelected) {
-        await userStatsStore.removeTagFromItem(entry.path, tagId);
-      }
-      else {
-        await userStatsStore.addTagToItem(entry.path, tagId, entry.is_file);
-      }
+    if (isCurrentlySelected) {
+      await userStatsStore.removeTagFromItems(entries.map(entry => entry.path), tagId);
     }
+    else {
+      await addTagToEntries(entries, tagId);
+    }
+  }
+
+  async function addTagToEntries(entries: DirEntry[], tagId: string) {
+    await userStatsStore.addTagToItems(entries.map(entry => ({
+      path: entry.path,
+      isFile: entry.is_file,
+    })), tagId);
   }
 
   async function createTagForEntries(entries: DirEntry[], name: string) {
     const randomColor = pickRandomTagColor();
     const newTag = await userStatsStore.createTag(name, randomColor);
 
-    for (const entry of entries) {
-      await userStatsStore.addTagToItem(entry.path, newTag.id, entry.is_file);
-    }
+    await addTagToEntries(entries, newTag.id);
   }
 
   return {
