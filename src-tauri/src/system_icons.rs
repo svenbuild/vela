@@ -27,7 +27,7 @@ static ICON_DATA_URL_CACHE: Lazy<Mutex<LruCache<String, String>>> = Lazy::new(||
 /// entry stays until newer ones push it out.
 #[cfg(windows)]
 static FOLDER_ICON_INDEXES: Lazy<Mutex<LruCache<PathBuf, i32>>> =
-    Lazy::new(|| Mutex::new(LruCache::new(NonZeroUsize::new(2048).unwrap())));
+    Lazy::new(|| Mutex::new(LruCache::new(NonZeroUsize::new(512).unwrap())));
 
 static ICON_PROBE_DIR: Lazy<Result<PathBuf, String>> = Lazy::new(|| {
     let dir = crate::app_dirs::local_data_dir_without_app()
@@ -413,6 +413,8 @@ fn get_icon_data_url_uncached(path: &Path, size: u16) -> Result<String, String> 
         return Err("Unsupported shell icon path".to_string());
     }
 
+    #[cfg(windows)]
+    prepare_icon_list();
     let icon = match get_file_icon_for_platform(&shell_path, size) {
         Ok(icon) => icon,
         Err(PlatformIconError::Provider(FileIconError::PathDoesNotExist)) => {
@@ -444,6 +446,23 @@ fn get_icon_data_url_uncached(path: &Path, size: u16) -> Result<String, String> 
 #[cfg(windows)]
 pub(crate) fn get_path_icon_data_url(path: &Path, size: u16) -> Option<String> {
     get_icon_data_url_uncached(path, size).ok()
+}
+
+/// Windows sets up its icon list at the first question for an icon. Until that is done, it
+/// answers other threads that nothing was found, so one question goes ahead of all others.
+#[cfg(windows)]
+fn prepare_icon_list() {
+    use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
+    use windows::Win32::System::Com::{CoInitialize, CoUninitialize};
+
+    static PREPARED: std::sync::Once = std::sync::Once::new();
+    PREPARED.call_once(|| unsafe {
+        let initialized = CoInitialize(None).is_ok();
+        shell_icon_index(Path::new("file"), FILE_ATTRIBUTE_NORMAL.0, true);
+        if initialized {
+            CoUninitialize();
+        }
+    });
 }
 
 /// Place of a file's icon in the Windows icon list; files that look the same share it.
@@ -489,6 +508,7 @@ fn folder_icon_index(path: &Path) -> Option<i32> {
         return Some(*index);
     }
 
+    prepare_icon_list();
     let name = HSTRING::from(normalize_shell_icon_path(path).as_os_str());
     let mut item = std::ptr::null_mut();
     let mut info = SHFILEINFOW::default();
@@ -540,6 +560,7 @@ fn custom_icon_path(path: &str, extension: &Option<String>) -> Option<PathBuf> {
         icon_probe_path(extension).ok()?
     };
 
+    prepare_icon_list();
     let initialized = unsafe { CoInitialize(None) }.is_ok();
     let by_type = |name: &Path, attributes: u32| shell_icon_index(name, attributes, true);
     let normal = FILE_ATTRIBUTE_NORMAL.0;
