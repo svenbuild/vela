@@ -155,6 +155,8 @@ pub(crate) struct JobProgress {
     pub(crate) biggest_file: Mutex<(u64, String)>,
     /// Time the job waited while paused, so the stats measure only active copying.
     pub(crate) paused_ms: AtomicU64,
+    /// How many threads wait for the end of a pause, and since when the first one does.
+    pub(crate) waiting: Mutex<(u32, Option<Instant>)>,
 }
 
 thread_local! {
@@ -199,12 +201,29 @@ fn check_compared(source: &Path, destination: &Path) -> Option<Result<(), String
 }
 
 fn wait_while_paused(progress: &JobProgress) {
-    let started = Instant::now();
+    if !progress.paused.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Ok(mut waiting) = progress.waiting.lock() {
+        waiting.0 += 1;
+        waiting.1.get_or_insert_with(Instant::now);
+    }
     while progress.paused.load(Ordering::Relaxed) && !is_cancel_requested() {
         std::thread::sleep(Duration::from_millis(100));
     }
-    let waited = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-    progress.paused_ms.fetch_add(waited, Ordering::Relaxed);
+    // Threads that wait together count as one pause.
+    if let Ok(mut waiting) = progress.waiting.lock() {
+        waiting.0 -= 1;
+        if waiting.0 == 0 {
+            let waited = waiting
+                .1
+                .take()
+                .map_or(0, |since| since.elapsed().as_millis());
+            progress
+                .paused_ms
+                .fetch_add(u64::try_from(waited).unwrap_or(u64::MAX), Ordering::Relaxed);
+        }
+    }
 }
 
 fn start_progress_item(path: &Path) {
@@ -508,47 +527,108 @@ fn copy_dir_recursive(source: &Path, destination: &Path) -> Result<(), String> {
     Ok(())
 }
 
+const COPY_THREADS: usize = 8;
+/// Files up to this size are copied several at a time. For larger ones the disk is the limit.
+const SMALL_FILE_BYTES: u64 = 1024 * 1024;
+const SMALL_FILE_GROUP: usize = 256;
+
 /// Copies a folder tree and keeps going after a failed entry; the failures are counted.
-fn copy_dir_recursive_keep_going(
-    source: &Path,
-    destination: &Path,
-    inner_failed: &mut u32,
-    last_inner_error: &mut Option<String>,
-) -> Result<(), String> {
-    check_cancel()?;
+struct TreeCopy<'a> {
+    threads: &'a rayon::ThreadPool,
+    /// Small files that wait to be copied together, source and destination.
+    small_files: Vec<(PathBuf, PathBuf)>,
+    failed: u32,
+    last_error: Option<String>,
+}
 
-    // Never copies into a folder that is already there: an undo trashes what the copy made.
-    fs::create_dir(destination).map_err(|error| format!("{}: {}", destination.display(), error))?;
-
-    let entries: Vec<_> = fs::read_dir(source)
-        .map_err(|error| format!("{}: {}", source.display(), error))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("{}: {}", source.display(), error))?;
-
-    for entry in entries {
-        check_cancel()?;
-
-        let source_path = entry.path();
-        let file_name = source_path.file_name().ok_or("Invalid file name")?;
-        let dest_path = destination.join(file_name);
-
-        let result = if entry_kind(&source_path) == EntryKind::Dir {
-            copy_dir_recursive_keep_going(&source_path, &dest_path, inner_failed, last_inner_error)
-        } else {
-            copy_leaf(&source_path, &dest_path)
-        };
-
-        match result {
-            Err(error) if error == CANCELLED_MESSAGE => return Err(error),
-            Err(error) => {
-                *inner_failed += 1;
-                *last_inner_error = Some(error);
-            }
-            Ok(()) => {}
+impl<'a> TreeCopy<'a> {
+    fn new(threads: &'a rayon::ThreadPool) -> Self {
+        Self {
+            threads,
+            small_files: Vec::new(),
+            failed: 0,
+            last_error: None,
         }
     }
 
-    Ok(())
+    /// Fails when nothing could be copied or the job was cancelled.
+    fn copy(&mut self, source: &Path, destination: &Path) -> Result<(), String> {
+        self.copy_folder(source, destination)?;
+        self.copy_small_files()
+    }
+
+    fn copy_folder(&mut self, source: &Path, destination: &Path) -> Result<(), String> {
+        check_cancel()?;
+
+        // Never copies into a folder that is already there: an undo trashes what the copy made.
+        fs::create_dir(destination)
+            .map_err(|error| format!("{}: {}", destination.display(), error))?;
+
+        let entries: Vec<_> = fs::read_dir(source)
+            .map_err(|error| format!("{}: {}", source.display(), error))?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| format!("{}: {}", source.display(), error))?;
+
+        for entry in entries {
+            check_cancel()?;
+
+            let source_path = entry.path();
+            let dest_path = destination.join(entry.file_name());
+            let is_small_file = match listed_metadata(&entry) {
+                Ok(metadata) if metadata.is_dir() => {
+                    let copied = self.copy_folder(&source_path, &dest_path);
+                    self.count(copied)?;
+                    continue;
+                }
+                Ok(metadata) => metadata.is_file() && metadata.len() <= SMALL_FILE_BYTES,
+                Err(_) => false,
+            };
+
+            if is_small_file {
+                self.small_files.push((source_path, dest_path));
+                if self.small_files.len() == SMALL_FILE_GROUP {
+                    self.copy_small_files()?;
+                }
+            } else {
+                let copied = copy_leaf(&source_path, &dest_path);
+                self.count(copied)?;
+            }
+        }
+
+        Ok(())
+    }
+
+    fn copy_small_files(&mut self) -> Result<(), String> {
+        let files = std::mem::take(&mut self.small_files);
+        let cancel = active_cancel_flag();
+        let progress = ACTIVE_PROGRESS.with_borrow(Clone::clone);
+        // The threads take part in the job of this one: its cancel, pause and progress.
+        let copy = |(source, destination): &(PathBuf, PathBuf)| {
+            let _cancel_scope = CancelScope::enter(cancel.as_ref());
+            let _progress_scope = progress.clone().map(ProgressScope::enter);
+            check_cancel()?;
+            copy_leaf(source, destination)
+        };
+        let results: Vec<_> = self
+            .threads
+            .install(|| files.par_iter().map(copy).collect());
+        results
+            .into_iter()
+            .try_for_each(|copied| self.count(copied))
+    }
+
+    /// Notes a failed entry; only a cancel ends the copy.
+    fn count(&mut self, copied: Result<(), String>) -> Result<(), String> {
+        match copied {
+            Err(error) if error == CANCELLED_MESSAGE => Err(error),
+            Err(error) => {
+                self.failed += 1;
+                self.last_error = Some(error);
+                Ok(())
+            }
+            Ok(()) => Ok(()),
+        }
+    }
 }
 
 /// The errors of a finished copy or move, followed by warnings about items that are done but
@@ -1829,6 +1909,7 @@ pub(crate) fn copy_items_impl(
     let mut warnings = Vec::new();
     let mut cancelled = false;
     let verify = verified_entries().is_some();
+    let mut copy_threads = None;
 
     for (index, source_path_str) in source_paths.iter().enumerate() {
         // Preserve the paths of the first failed check instead of overwriting its error.
@@ -1943,12 +2024,19 @@ pub(crate) fn copy_items_impl(
         } else if verify {
             copy_dir_recursive(source, &dest_path)
         } else {
-            copy_dir_recursive_keep_going(
-                source,
-                &dest_path,
-                &mut inner_failed,
-                &mut inner_last_error,
-            )
+            if copy_threads.is_none() {
+                copy_threads = disk_threads(COPY_THREADS).ok();
+            }
+            match &copy_threads {
+                Some(threads) => {
+                    let mut tree = TreeCopy::new(threads);
+                    let copied = tree.copy(source, &dest_path);
+                    inner_failed = tree.failed;
+                    inner_last_error = tree.last_error;
+                    copied
+                }
+                None => copy_dir_recursive(source, &dest_path),
+            }
         };
 
         match copy_result {
@@ -3390,6 +3478,119 @@ mod tests {
             &source_folder,
             &destination
         ));
+    }
+
+    #[test]
+    fn copying_a_folder_copies_small_large_and_nested_files() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("project");
+        let target = temp.path().join("target");
+        fs::create_dir_all(source.join("a").join("b")).unwrap();
+        fs::create_dir(source.join("empty")).unwrap();
+        fs::create_dir(&target).unwrap();
+        let count = SMALL_FILE_GROUP + 44;
+        let folders = ["", "a", "a/b"];
+        for index in 0..count {
+            let folder = source.join(folders[index % 3]);
+            fs::write(folder.join(format!("{index}.txt")), index.to_string()).unwrap();
+        }
+        let large = vec![7; SMALL_FILE_BYTES as usize + 1];
+        fs::write(source.join("a").join("large.bin"), &large).unwrap();
+        let progress = Arc::new(JobProgress::default());
+
+        let (result, cancelled) = {
+            let _scope = ProgressScope::enter(progress.clone());
+            copy_items_impl(
+                vec![source.to_string_lossy().into_owned()],
+                target.to_string_lossy().into_owned(),
+                None,
+                None,
+                None,
+            )
+        };
+
+        assert!(result.success && !cancelled, "{:?}", result.error);
+        assert_eq!(result.copied_count, Some(1));
+        assert_eq!(
+            progress.items_done.load(Ordering::Relaxed),
+            count as u64 + 1
+        );
+        assert_eq!(progress.biggest_file.lock().unwrap().1, "large.bin");
+        let copy = target.join("project");
+        assert!(copy.join("empty").is_dir());
+        assert_eq!(fs::read(copy.join("a").join("large.bin")).unwrap(), large);
+        for index in 0..count {
+            let folder = copy.join(folders[index % 3]);
+            let copied = fs::read_to_string(folder.join(format!("{index}.txt"))).unwrap();
+            assert_eq!(copied, index.to_string());
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_locked_file_does_not_stop_the_copy_of_a_folder() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("project");
+        let target = temp.path().join("target");
+        fs::create_dir(&source).unwrap();
+        fs::create_dir(&target).unwrap();
+        for index in 0..20 {
+            fs::write(source.join(format!("{index}.txt")), "x").unwrap();
+        }
+        let _locked = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(source.join("7.txt"))
+            .unwrap();
+
+        let (result, _) = copy_items_impl(
+            vec![source.to_string_lossy().into_owned()],
+            target.to_string_lossy().into_owned(),
+            None,
+            None,
+            None,
+        );
+
+        assert!(!result.success);
+        assert_eq!(result.failed_count, Some(1));
+        assert!(result.error.unwrap().contains("7.txt"));
+        assert_eq!(fs::read_dir(target.join("project")).unwrap().count(), 19);
+    }
+
+    #[test]
+    fn a_cancelled_copy_of_small_files_stops() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("project");
+        fs::create_dir(&source).unwrap();
+        for index in 0..20 {
+            fs::write(source.join(format!("{index}.txt")), "x").unwrap();
+        }
+        let _scope = CancelScope::enter(Some(&Arc::new(AtomicBool::new(true))));
+        let threads = disk_threads(COPY_THREADS).unwrap();
+        let mut tree = TreeCopy::new(&threads);
+        tree.small_files = (0..20)
+            .map(|index| format!("{index}.txt"))
+            .map(|name| (source.join(&name), temp.path().join(&name)))
+            .collect();
+
+        assert_eq!(tree.copy_small_files(), Err(CANCELLED_MESSAGE.to_string()));
+        assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn threads_that_wait_together_count_one_pause() {
+        let progress = JobProgress::default();
+        progress.paused.store(true, Ordering::Relaxed);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| wait_while_paused(&progress));
+            }
+            std::thread::sleep(Duration::from_millis(400));
+            progress.paused.store(false, Ordering::Relaxed);
+        });
+        let paused = progress.paused_ms.load(Ordering::Relaxed);
+        assert!((300..1200).contains(&paused), "{paused}");
     }
 
     #[test]
