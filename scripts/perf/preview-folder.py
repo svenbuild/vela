@@ -86,6 +86,10 @@ def one_start(binary, kind, run):
             times.append(round((time.monotonic() - began) * 1000))
     finally:
         subprocess.run([PERF, "stop", str(profile)], check=False)
+        # The session bus can have started GVfs and the document portal, which leave a mount.
+        for mount in ("gvfs", "doc"):
+            unmount = ["fusermount3", "-uz", str(profile / "run" / mount)]
+            subprocess.run(unmount, check=False, capture_output=True)
     return times
 
 

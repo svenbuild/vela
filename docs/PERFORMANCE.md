@@ -82,6 +82,49 @@ The JavaScript heap stays at 20 to 32 MB and does not grow when moving between
 folders. The rest is Chromium: tiles, image caches and the GPU process. Each
 loaded hidden window still costs about 60 MB for its renderer.
 
+## Linux
+
+Measured 2026-12-22 on NixOS (8 cores, ext4 on NVMe, warm file cache): main at `82f37282` against
+the Linux performance pass, both release builds without LTO.
+
+In the running app, from the switch to Large icons until every preview is there
+([preview-folder.py](../scripts/perf/preview-folder.py), median of 12 folders per build):
+
+| Folder | Before | After |
+| --- | ---: | ---: |
+| 12 PDFs whose fonts are not in the file | 5.40 s | 0.25 s |
+| 6 Word files | 8.46 s | 3.88 s |
+| The first PDF folder of a new installation | 5.44 s | 2.40 s |
+| The first Word folder of a new installation | 8.49 s | 7.84 s |
+
+Single actions ([linux-bench.py](../scripts/perf/linux-bench.py), 12 runs per build in
+turn, milliseconds as median / p95):
+
+| Action | Before | After | System calls before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Preview of a PDF without its fonts | 747 / 768 | 24 / 26 | 20,905 | 3,956 |
+| The same with a Poppler that fits the font cache of the system | 42 / 43 | 23 / 23 | 3,760 | 3,832 |
+| Preview of a PDF with its fonts | 22 / 23 | 16 / 19 | 1,960 | 2,159 |
+| Preview of a Word file | 1995 / 2085 | 860 / 912 | 59,301 | 33,169 |
+| List of installed terminals | 455 / 458 | 9.6 / 12 | 8,244 | 3,192 |
+| Item counts of 40 folders with 2,520 entries each | 130 / 141 | 23 / 28 | 101,849 | 1,407 |
+| Item counts of 40 folders with 30 entries each | 1.9 / 5.1 | 0.8 / 2.8 | 1,531 | 706 |
+| Delete a trashed folder with 20,000 files for good | 297 / 353 | 130 / 140 | 207,012 | 45,032 |
+| Delete 1,000 trashed files for good | 116 / 120 | 79 / 94 | 94,316 | 49,526 |
+| List a trash with 10,000 items | 81 / 83 | 26 / 38 | 81,207 | 62,116 |
+| Change the permissions of 20,000 files | 153 / 160 | 82 / 85 | 206,707 | 104,488 |
+
+- The PDF gain needs a fontconfig that cannot use the font cache of the system. That is the case
+  on NixOS when Poppler comes from another channel or flake than the system. Elsewhere PDF
+  previews were fast already; Word files gain from the ready profile everywhere.
+- Vela asks for item counts only in the Tiles view, for the Items column and when sorting by it.
+- The list of terminals loads in the background after the start.
+- Not faster, because little or none of the time is Vela's own: copying 20,000 small files
+  (374 ms, `cp -r` 309 ms), pictures (12 photos of 12 megapixels in 0.2 s), video frames, Open
+  with (11 to 15 ms) and the start of the app (GTK, WebKit and the graphics driver).
+- Opening a file waits about 150 ms for the `xdg-open` script where no desktop environment brings
+  its own opener (Hyprland).
+
 ## What changed
 
 - The file list filters, sorts and hides entries in separate steps, so typing in

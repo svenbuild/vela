@@ -60,7 +60,8 @@ def folders_with_files(files, subfolders):
 def big_folder(data):
     rng = random.Random(2)
     for number in range(100_000):
-        write(data / f"file-{rng.randrange(10**9):09}-{number:06}.{rng.choice(['txt', 'jpg', 'rs'])}")
+        suffix = rng.choice(["txt", "jpg", "rs"])
+        write(data / f"file-{rng.randrange(10**9):09}-{number:06}.{suffix}")
     return "/bench/data"
 
 
@@ -113,14 +114,17 @@ def trashed_tree(data):
     """One trashed project folder with 20,000 files in 400 folders."""
     trash = trash_of(data)
     trash_item(trash, "project")
-    for number in range(20_000):
-        write(trash / f"files/project/pack-{number // 500:02}/part-{number // 50:03}/{number}.js", "x")
+    write_project(trash / "files/project")
     return "/bench/data"
 
 
-def project_tree(data):
+def write_project(folder):
     for number in range(20_000):
-        write(data / f"project/pack-{number // 500:02}/part-{number // 50:03}/{number}.js", "x")
+        write(folder / f"pack-{number // 500:02}/part-{number // 50:03}/{number}.js", "x")
+
+
+def project_tree(data):
+    write_project(data / "project")
     return "/bench/data/project"
 
 
@@ -397,8 +401,8 @@ def build(commit, binary):
             check=True,
         )
     messages = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
-    built = [m["executable"] for m in messages if m.get("executable") and m["target"]["name"] == "vela_lib"]
-    shutil.copy(built[-1], binary)
+    built = [message for message in messages if message.get("executable")]
+    shutil.copy(built[-1]["executable"], binary)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,13 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Linux: Office previews take less than half the time, because Vela keeps a
+  ready LibreOffice profile. PDF previews no longer read all fonts again for
+  every file where the font cache of the system does not fit Poppler (for
+  example on NixOS with programs from another channel).
+- Linux: emptying a large trash, listing it, changing the permissions of a
+  whole folder and counting the items of large folders are faster.
+
 ## [1.2.0] - 2026-12-21
 
 - Linux: other internal disks show under This PC and on the Home page, also
