@@ -34,6 +34,8 @@ mod glyph_state;
 mod image_thumbnails;
 mod lan_share;
 mod link_operations;
+#[cfg(all(test, target_os = "linux"))]
+mod linux_bench;
 mod main_window;
 mod main_window_state;
 #[cfg(target_os = "linux")]
