@@ -941,12 +941,13 @@ fn collect_merge_conflicts(
     };
     let entries: Vec<fs::DirEntry> = entries.flatten().collect();
     // Reading both folders once replaces opening each item on both sides. For a few items the
-    // listing of a large destination would take longer.
+    // listing of a large destination would take longer, so it also ends early.
     let mut dest_items: HashMap<OsString, ListedItem> = HashMap::new();
     if entries.len() > MIN_ITEMS_FOR_LISTING {
         if let Ok(listed) = fs::read_dir(dest) {
             dest_items = listed
                 .flatten()
+                .take(entries.len() * 8)
                 .map(|entry| (entry.file_name(), ListedItem::new(listed_metadata(&entry))))
                 .collect();
         }
