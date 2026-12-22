@@ -5,6 +5,18 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Much faster with large folders. Selecting or copying everything in a folder
+  with 100,000 files no longer stops the window for seconds. On Windows such a
+  folder lists many times faster, the Items column no longer opens every file to
+  count it, and folder icons show sooner.
+- Pasting, moving and batch renaming thousands of files no longer stops the
+  window. The check for conflicts and its dialog show quickly.
+- Copying folders with many small files, comparing them by content and packing
+  many files into a ZIP use several CPU cores.
+- Tagging many files saves once instead of once per file.
+- Windows: an icon that several rows ask for right after the start is no longer
+  missing.
+
 ## [1.2.0] - 2026-12-21
 
 - Linux: other internal disks show under This PC and on the Home page, also

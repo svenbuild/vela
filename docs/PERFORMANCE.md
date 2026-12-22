@@ -82,6 +82,53 @@ The JavaScript heap stays at 20 to 32 MB and does not grow when moving between
 folders. The rest is Chromium: tiles, image caches and the GPU process. Each
 loaded hidden window still costs about 60 MB for its renderer.
 
+## Large folders on Windows
+
+Measured 2026-12-22 on Windows 11 with an SSD, 22 logical processors and
+Defender on: `82f37282` against this version, both release builds without LTO.
+Median of 10 runs each (frontend: 9), in turns, after a run that does not count. Times are
+milliseconds. No run opened the app window: the backend ran in the Rust test
+binary, the frontend in a headless browser with prepared backend answers. The
+times of backend and frontend cannot be added up.
+
+| Action | Before | After | Less |
+| --- | ---: | ---: | ---: |
+| Ctrl+A with 100,000 files: page blocked, frontend | 2,306 | 132 | 94 % |
+| Ctrl+C with 100,000 files: page blocked, frontend | 1,311 | 120 | 91 % |
+| Conflict dialog with 2,000 files shows, frontend | 8,342 | 106 | 99 % |
+| Path check before pasting 3,000 files, in Node | 5,528 | 2.4 | over 99 % |
+| Batch rename preview with 3,000 files, per key, in Node | 4,415 | 5.1 | over 99 % |
+| Open a folder with 100,000 files: rows show, frontend | 403 | 246 | 39 % |
+| First list of a folder with 10,000 files, backend | 116 | 36 | 69 % |
+| First list of a folder with 100,000 files, backend | 2,642 | 259 | 90 % |
+| Items column, 50 folders with 1,000 files each | 5,949 | 162 | 97 % |
+| Icons of 50 folders in 3 sizes | 3,364 | 544 | 84 % |
+| Conflict check, pasting a folder over an older copy | 4,073 | 560 | 86 % |
+| Counting the files before a copy | 314 | 108 | 65 % |
+| Copy a folder with many small files | 2,297 | 861 | 62 % |
+| Compare small files by content | 1,019 | 610 | 40 % |
+| Pack 600 text files into a ZIP | 4,931 | 940 | 81 % |
+| Search a name in subfolders | 524 | 516 | none |
+
+The first list of a large folder uses the sizes and times that Windows keeps in
+the folder. Vela then checks them against the files and corrects the few that
+differ, for example files that are being written; in a folder with 100,000 files
+this takes about 4.6 s together with the list. When the list is sorted by size or date, a corrected row
+moves to its place. There are no numbers for hard disks, network drives and slow
+PCs.
+
+What changed:
+
+- A listing goes to the frontend as one table instead of one object per file.
+- Large lists of files stay out of Vue's deep reactivity.
+- Pasting and batch renaming look up parent folders in a table instead of
+  comparing every pair of paths.
+- The conflict check reads each folder once. The dialog only draws the rows in
+  view when there are more than 100.
+- Small files are copied, compared and packed on up to 8 threads. Copies to USB
+  sticks and cards still write one file after the other.
+- Folders with the same Windows icon share one picture.
+
 ## What changed
 
 - The file list filters, sorts and hides entries in separate steps, so typing in
@@ -122,3 +169,19 @@ PERF_DISPLAY=:389 scripts/perf/vela-perf.sh ui <binary> <profile-dir> <work-dir>
 values. `ui` runs the interaction probe and prints one JSON line per action;
 `PERF_ONLY=filter,sort` limits it to actions whose names start that way.
 `PERF_SHOT=<dir>` saves a screenshot with the details pane open.
+
+On Windows, without a window: the backend cases run inside the Rust test binary,
+the frontend in a headless browser with prepared backend answers.
+
+```sh
+node scripts/perf/windows/make-data.mjs <data-dir>
+cd src-tauri && cargo test --release --lib --no-run   # once per version, keep both binaries
+node scripts/perf/windows/compare.mjs --data <data-dir> --before <old.exe> --after <new.exe>
+node scripts/perf/windows/many-files.mjs --before <old tree> --after <new tree>
+node scripts/perf/windows/compare-ui.mjs --browser <chrome-headless-shell.exe> \
+  --before-dist <dist> --before-list <json> --after-dist <dist> --after-list <json>
+```
+
+`compare.mjs` also compares a digest of the results, so a faster version that
+returns something else is reported. A list for the frontend is the answer of the
+`list-100k` case, written with `VELA_BENCH_RESPONSE=<json>`.
