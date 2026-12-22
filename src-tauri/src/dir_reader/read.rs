@@ -4,7 +4,7 @@
 
 use super::blocking_timeout::{with_blocking_timeout, BlockingTimeoutError};
 use crate::utils::{
-    is_hidden_from_metadata, listed_metadata, metadata_times_unix_ms, normalize_path,
+    disk_threads, is_hidden_from_metadata, listed_metadata, metadata_times_unix_ms, normalize_path,
     path_extension_lowercase,
 };
 use rayon::prelude::*;
@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 use tokio_util::sync::CancellationToken;
 
+use super::entry_table::serialize_entries;
 use super::types::{
     DirContents, DirEntry, DirEntryItemCount, DirEntryLinkMetadata, DirEntryLinkStatus,
     DirEntryLinkType, OpenedDirectoryTimes,
@@ -66,6 +67,9 @@ pub struct ReadDirOptions {
     include_item_counts: Option<bool>,
     include_hidden_item_counts: Option<bool>,
     directories_only: Option<bool>,
+    /// A large folder may come with the metadata that Windows keeps in the folder itself, see
+    /// `DirContents::from_directory`.
+    from_directory: Option<bool>,
 }
 
 impl From<Option<ReadDirOptions>> for ReadEntryOptions {
@@ -521,7 +525,15 @@ fn read_entry(path: &Path, options: ReadEntryOptions) -> Option<DirEntry> {
         return None;
     }
 
-    let symlink_metadata = fs::symlink_metadata(path).ok()?;
+    entry_from_metadata(path, fs::symlink_metadata(path).ok()?, options)
+}
+
+/// The entry for `path`, whose own metadata (links not followed) is already known.
+fn entry_from_metadata(
+    path: &Path,
+    symlink_metadata: fs::Metadata,
+    options: ReadEntryOptions,
+) -> Option<DirEntry> {
     let is_symlink = symlink_metadata.is_symlink();
     let reparse_tag = windows_reparse_tag(path, &symlink_metadata);
     let is_windows_junction = is_windows_junction_reparse_tag(reparse_tag);
@@ -877,6 +889,7 @@ const MAX_GALLERY_ITEMS_PER_SOURCE: usize = 50_000;
 
 #[derive(Serialize)]
 pub struct GalleryListing {
+    #[serde(serialize_with = "serialize_entries")]
     entries: Vec<DirEntry>,
     truncated: bool,
 }
@@ -1166,27 +1179,33 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
 
     let (self_modified, self_accessed, self_created) = metadata_times_unix_ms(&self_metadata);
 
-    let read_result = fs::read_dir(directory).map_err(|error| error.to_string())?;
-    let entry_paths: Vec<PathBuf> = read_result
+    let listed: Vec<fs::DirEntry> = fs::read_dir(directory)
+        .map_err(|error| error.to_string())?
         .flatten()
         .filter(|entry| !directories_only || may_be_directory(entry))
-        .map(|entry| entry.path())
         .collect();
-    let read_listed_entry = |entry_path: &PathBuf| {
-        read_entry(entry_path, read_entry_options).filter(|entry| !directories_only || entry.is_dir)
+    let from_directory = cfg!(windows)
+        && listed.len() >= MIN_ENTRIES_FROM_DIRECTORY
+        && options
+            .and_then(|options| options.from_directory)
+            .unwrap_or(false);
+    let read_listed = |listed: &fs::DirEntry| {
+        let entry = if from_directory {
+            read_entry_from_directory(listed, read_entry_options)
+        } else {
+            read_entry(&listed.path(), read_entry_options)
+        };
+        entry.filter(|entry| !directories_only || entry.is_dir)
     };
 
     const PARALLEL_READ_THRESHOLD: usize = 64;
-    let mut entries: Vec<DirEntry> = if entry_paths.len() >= PARALLEL_READ_THRESHOLD {
-        entry_paths
-            .par_iter()
-            .filter_map(read_listed_entry)
-            .collect()
+    let mut entries: Vec<DirEntry> = if listed.len() >= PARALLEL_READ_THRESHOLD {
+        listed.par_iter().filter_map(read_listed).collect()
     } else {
-        entry_paths.iter().filter_map(read_listed_entry).collect()
+        listed.iter().filter_map(read_listed).collect()
     };
 
-    entries.sort_by_cached_key(|entry| (!entry.is_dir, entry.name.to_lowercase()));
+    entries.par_sort_by_cached_key(|entry| (!entry.is_dir, entry.name.to_lowercase()));
 
     let dir_count = entries.iter().filter(|entry| entry.is_dir).count();
     let file_count = entries.iter().filter(|entry| entry.is_file).count();
@@ -1202,8 +1221,79 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
             accessed_time: self_accessed,
             created_time: self_created,
         },
+        from_directory,
         archive: None,
     })
+}
+
+/// Below this, opening every entry takes only a few milliseconds.
+const MIN_ENTRIES_FROM_DIRECTORY: usize = 1000;
+
+/// The entry with the metadata that Windows returned with the folder, without opening the file.
+/// Links and other reparse points are read as usual.
+fn read_entry_from_directory(listed: &fs::DirEntry, options: ReadEntryOptions) -> Option<DirEntry> {
+    let path = listed.path();
+    match listed_metadata(listed) {
+        Ok(metadata) if !needs_followed_metadata(&metadata) => {
+            if should_skip_path(&path) {
+                return None;
+            }
+            entry_from_metadata(&path, metadata, options)
+        }
+        _ => read_entry(&path, options),
+    }
+}
+
+/// The entries of a folder read with `from_directory` whose real metadata differs. NTFS updates
+/// the copy in the folder when a file is closed, and only for the name it was opened by, so the
+/// size and times of a file that is being written or that has hard links can lag behind.
+pub fn get_outdated_dir_entries(
+    path: String,
+    options: Option<ReadDirOptions>,
+) -> Result<Vec<DirEntry>, String> {
+    let read_entry_options = ReadEntryOptions::from(options);
+    let listed: Vec<fs::DirEntry> = fs::read_dir(&path)
+        .map_err(|error| error.to_string())?
+        .flatten()
+        .collect();
+    let read_outdated = |listed: &fs::DirEntry| {
+        let in_directory = listed_metadata(listed).ok()?;
+        if needs_followed_metadata(&in_directory) {
+            return None;
+        }
+        let path = listed.path();
+        let current = fs::symlink_metadata(&path).ok()?;
+        if has_same_details(&in_directory, &current) || should_skip_path(&path) {
+            return None;
+        }
+        entry_from_metadata(&path, current, read_entry_options)
+    };
+
+    // Not on the shared pool: the next folder would wait there until this check is done.
+    const CHECK_THREADS: usize = 4;
+    let threads = disk_threads(CHECK_THREADS)?;
+    Ok(threads.install(|| listed.par_iter().filter_map(read_outdated).collect()))
+}
+
+fn has_same_details(left: &fs::Metadata, right: &fs::Metadata) -> bool {
+    // The length of a folder differs between the two sources and is never shown.
+    (left.is_dir() || left.len() == right.len())
+        && metadata_times_unix_ms(left) == metadata_times_unix_ms(right)
+        && left.file_type() == right.file_type()
+        && is_hidden_from_metadata(Path::new(""), left)
+            == is_hidden_from_metadata(Path::new(""), right)
+}
+
+/// Fails when `path` is no folder that `read_dir` can open; a folder inside an archive counts.
+pub fn check_readable_dir(path: &str) -> Result<(), String> {
+    match fs::metadata(path) {
+        Ok(metadata) if metadata.is_dir() => fs::read_dir(path)
+            .map(|_| ())
+            .map_err(|error| error.to_string()),
+        _ => crate::archive::browse::read_folder(path)?
+            .map(|_| ())
+            .ok_or_else(|| format!("Path is not a directory: {path}")),
+    }
 }
 
 pub async fn read_dir_with_timeout(
@@ -1226,6 +1316,113 @@ pub async fn read_dir_with_timeout(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn read_options(from_directory: bool) -> Option<ReadDirOptions> {
+        Some(ReadDirOptions {
+            from_directory: Some(from_directory),
+            ..Default::default()
+        })
+    }
+
+    #[cfg(windows)]
+    fn hide(path: &Path) {
+        use std::os::windows::ffi::OsStrExt;
+        use windows::Win32::Storage::FileSystem::{SetFileAttributesW, FILE_ATTRIBUTE_HIDDEN};
+        let path: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+        unsafe { SetFileAttributesW(windows::core::PCWSTR(path.as_ptr()), FILE_ATTRIBUTE_HIDDEN) }
+            .unwrap();
+    }
+
+    #[test]
+    fn a_listing_from_the_directory_has_the_same_entries() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let root = temp_dir.path();
+        for index in 0..MIN_ENTRIES_FROM_DIRECTORY {
+            fs::write(
+                root.join(format!("Datei {index}.TXT")),
+                "x".repeat(index % 50),
+            )
+            .unwrap();
+        }
+        fs::create_dir(root.join("Übersicht.dir")).unwrap();
+        fs::write(root.join(".dotfile"), "").unwrap();
+        #[cfg(windows)]
+        hide(&root.join("Datei 7.TXT"));
+        let path = root.to_str().unwrap().to_string();
+
+        let exact = read_dir(path.clone(), read_options(false)).unwrap();
+        let from_directory = read_dir(path.clone(), read_options(true)).unwrap();
+
+        assert!(!exact.from_directory);
+        assert_eq!(from_directory.from_directory, cfg!(windows));
+        assert_eq!(exact.entries.len(), MIN_ENTRIES_FROM_DIRECTORY + 2);
+        assert_eq!(
+            serde_json::to_value(&exact.entries).unwrap(),
+            serde_json::to_value(&from_directory.entries).unwrap()
+        );
+        assert!(get_outdated_dir_entries(path, None).unwrap().is_empty());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_that_is_being_written_is_reported_as_outdated() {
+        use std::io::Write;
+        let temp_dir = tempfile::tempdir().unwrap();
+        let root = temp_dir.path();
+        fs::write(root.join("done.txt"), "done").unwrap();
+        fs::write(root.join("linked.txt"), "").unwrap();
+        let elsewhere = tempfile::tempdir_in(root).unwrap();
+        fs::hard_link(root.join("linked.txt"), elsewhere.path().join("other.txt")).unwrap();
+        fs::write(elsewhere.path().join("other.txt"), "through the other name").unwrap();
+        let mut growing = fs::File::create(root.join("growing.txt")).unwrap();
+        growing.write_all(b"not closed yet").unwrap();
+
+        let mut outdated =
+            get_outdated_dir_entries(root.to_str().unwrap().to_string(), None).unwrap();
+        outdated.retain(|entry| entry.is_file);
+        outdated.sort_by(|left, right| left.name.cmp(&right.name));
+
+        let sizes: Vec<_> = outdated
+            .iter()
+            .map(|entry| (entry.name.as_str(), entry.size))
+            .collect();
+        assert_eq!(sizes, [("growing.txt", 14), ("linked.txt", 22)]);
+    }
+
+    #[test]
+    fn item_counts_leave_out_hidden_items_only_when_asked() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let root = temp_dir.path();
+        fs::create_dir(root.join("folder")).unwrap();
+        fs::write(root.join("file.txt"), "").unwrap();
+        fs::write(root.join(".hidden"), "").unwrap();
+        #[cfg(windows)]
+        {
+            fs::write(root.join("attribute.txt"), "").unwrap();
+            hide(&root.join("attribute.txt"));
+        }
+        let count = |include_hidden| {
+            let options = Some(DirItemCountOptions { include_hidden });
+            get_dir_item_counts_batch(vec![root.to_str().unwrap().to_string()], options)[0]
+                .item_count
+        };
+
+        assert_eq!(count(true), if cfg!(windows) { 4 } else { 3 });
+        assert_eq!(count(false), 2);
+    }
+
+    #[test]
+    fn only_folders_are_readable_as_a_folder() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let file = temp_dir.path().join("file.txt");
+        fs::write(&file, "").unwrap();
+
+        let is_readable = |path: &Path| check_readable_dir(path.to_str().unwrap()).is_ok();
+
+        assert!(is_readable(temp_dir.path()));
+        assert!(!is_readable(&file));
+        assert!(!is_readable(&temp_dir.path().join("missing")));
+    }
 
     #[test]
     fn gallery_lists_matching_media_below_the_source() {
@@ -1362,6 +1559,7 @@ mod tests {
                 include_item_counts: None,
                 include_hidden_item_counts: None,
                 directories_only: None,
+                from_directory: None,
             }),
         );
 
@@ -1418,6 +1616,7 @@ mod tests {
                 include_item_counts: Some(false),
                 include_hidden_item_counts: None,
                 directories_only: Some(true),
+                from_directory: None,
             }),
         )
         .expect("read dir");
@@ -1452,6 +1651,7 @@ mod tests {
                 include_item_counts: Some(true),
                 include_hidden_item_counts: Some(false),
                 directories_only: None,
+                from_directory: None,
             }),
         )
         .expect("read dir");

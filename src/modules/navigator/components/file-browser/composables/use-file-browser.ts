@@ -129,6 +129,7 @@ interface DataSource {
 function setupNavigationDataSource(
   options: UseFileBrowserOptions,
   onNavigationCleanup: (targetPath: string) => void,
+  onEntriesUpdated: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
 ): DataSource {
   const userSettingsStore = useUserSettingsStore();
   const dismissalLayerStore = useDismissalLayerStore();
@@ -138,6 +139,7 @@ function setupNavigationDataSource(
     options.tab,
     dirEntry => options.onCurrentDirEntryChange(dirEntry),
     onNavigationCleanup,
+    onEntriesUpdated,
   );
 
   const filter = useFileBrowserFilter({
@@ -272,7 +274,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selection.clearSelection();
     selection.resetMouseState();
     boxSelection.stopBoxSelection();
-  });
+  }, entriesByPath => selection.updateSelectedEntries(entriesByPath));
   const visualEntries = computed(() => dataSource.entries.value);
   const grouping = dataSource.grouping;
 

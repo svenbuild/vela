@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::ipc::Channel;
 
-use crate::dir_reader::{read_basic_entry, DirEntry};
+use crate::dir_reader::{read_basic_entry, serialize_entries, DirEntry};
 use crate::tree_walk::{walk_tree_parallel, walker_threads};
 
 const BATCH_INTERVAL: Duration = Duration::from_millis(100);
@@ -23,6 +23,7 @@ const BATCH_SIZE: usize = 500;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FolderSearchBatch {
+    #[serde(serialize_with = "serialize_entries")]
     pub entries: Vec<DirEntry>,
     /// Entries looked at so far.
     pub scanned: u64,

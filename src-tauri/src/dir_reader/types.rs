@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use super::entry_table::serialize_entries;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,20 +66,25 @@ pub struct OpenedDirectoryTimes {
     pub created_time: u64,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize)]
 pub struct DirContents {
     pub path: String,
+    #[serde(serialize_with = "serialize_entries")]
     pub entries: Vec<DirEntry>,
     pub total_count: usize,
     pub dir_count: usize,
     pub file_count: usize,
     pub opened_directory_times: OpenedDirectoryTimes,
+    /// The sizes and times are the copies that Windows keeps in the folder. They can lag behind
+    /// for a few files, which `get_outdated_dir_entries` returns.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub from_directory: bool,
     /// Set for a folder inside an archive.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub archive: Option<ArchiveFolder>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize)]
 pub struct ArchiveFolder {
     /// The path of the archive.
     pub root: String,

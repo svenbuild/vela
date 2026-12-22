@@ -660,6 +660,8 @@ pub fn run() {
             dir_reader::get_dir_entry_with_timeout,
             dir_reader::get_link_metadata_batch,
             dir_reader::get_dir_item_counts_batch,
+            dir_reader::get_outdated_dir_entries,
+            dir_reader::check_readable_dir,
             dir_reader::resolve_windows_directory_shortcut,
             dir_reader::resolve_windows_local_file_shortcut,
             dir_reader::get_system_drives,

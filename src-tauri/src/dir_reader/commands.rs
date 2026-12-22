@@ -18,7 +18,7 @@ use super::network_shares;
 use super::path_helpers;
 use super::read::{self, DirItemCountOptions, ReadDirOptions};
 use super::types::{
-    DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, DriveLists, MountableDevice,
+    DirContents, DirEntry, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, DriveLists, MountableDevice,
 };
 
 #[tauri::command]
@@ -27,6 +27,26 @@ pub async fn read_dir(
     options: Option<ReadDirOptions>,
 ) -> Result<DirContents, String> {
     tauri::async_runtime::spawn_blocking(move || read::read_dir(path, options))
+        .await
+        .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
+}
+
+/// The entries that changed since Windows wrote their size and times into the folder, for a
+/// listing with `from_directory`.
+#[tauri::command]
+pub async fn get_outdated_dir_entries(
+    path: String,
+    options: Option<ReadDirOptions>,
+) -> Result<Vec<DirEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || read::get_outdated_dir_entries(path, options))
+        .await
+        .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
+}
+
+/// Fails when `read_dir` would fail, without reading the entries.
+#[tauri::command]
+pub async fn check_readable_dir(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || read::check_readable_dir(&path))
         .await
         .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
 }

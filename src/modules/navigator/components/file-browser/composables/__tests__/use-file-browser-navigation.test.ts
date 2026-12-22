@@ -10,7 +10,7 @@
 import { defineComponent, nextTick, reactive } from 'vue';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import type { DirContents } from '@/types/dir-entry';
+import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import type { TabHistory } from '@/stores/storage/workspaces';
 
@@ -119,11 +119,11 @@ function createDirContents(path: string): DirContents {
   };
 }
 
-function mountFileBrowser(tab: Tab) {
+function mountFileBrowser(tab: Tab, onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void) {
   let navigation!: ReturnType<typeof useFileBrowserNavigation>;
   const wrapper = mount(defineComponent({
     setup() {
-      navigation = useFileBrowserNavigation(() => tab);
+      navigation = useFileBrowserNavigation(() => tab, undefined, undefined, onEntriesUpdated);
       return {};
     },
     template: '<div />',
@@ -297,7 +297,7 @@ async function settle() {
   }
 }
 
-async function mountRefreshedFolder() {
+async function mountRefreshedFolder(onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void) {
   workspacesStoreMock.tabHistory = reactive<TabHistory>({
     paths: ['/data'],
     index: 0,
@@ -315,12 +315,104 @@ async function mountRefreshedFolder() {
   resolveDirectoryContentsMock.mockReset();
   resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
 
-  const browser = mountFileBrowser(tab);
+  const browser = mountFileBrowser(tab, onEntriesUpdated);
   await browser.navigation.init();
   await vi.waitFor(() => expect(dirChangeSubscriberMock.current).not.toBeNull());
   resolveDirectoryContentsMock.mockClear();
-  return browser;
+  return {
+    ...browser,
+    tab,
+  };
 }
+
+describe('useFileBrowserNavigation large folders', () => {
+  function createEntry(name: string, size: number): DirEntry {
+    return {
+      name,
+      ext: 'txt',
+      path: `/big/${name}`,
+      size,
+      item_count: null,
+      modified_time: 0,
+      accessed_time: 0,
+      created_time: 0,
+      mime: 'text/plain',
+      is_file: true,
+      is_dir: false,
+      is_symlink: false,
+      is_hidden: false,
+    };
+  }
+
+  it('shows the quick listing first, then corrects the entries that were out of date', async () => {
+    const onEntriesUpdated = vi.fn();
+    const browser = await mountRefreshedFolder(onEntriesUpdated);
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => ({
+      ...createDirContents(path),
+      entries: [createEntry('done.txt', 5), createEntry('growing.txt', 0)],
+      from_directory: true,
+    }));
+    let sendOutdated!: (entries: DirEntry[]) => void;
+    vi.mocked(invoke).mockImplementation(async (command: string) => command === 'get_outdated_dir_entries'
+      ? new Promise((resolve) => {
+          sendOutdated = resolve;
+        })
+      : undefined);
+
+    await browser.navigation.navigateToPath('/big');
+    const listing = browser.navigation.dirContents.value!;
+
+    expect(resolveDirectoryContentsMock).toHaveBeenLastCalledWith('/big', expect.objectContaining({ fromDirectory: true }));
+    expect(listing.entries.map(entry => entry.size)).toEqual([5, 0]);
+
+    sendOutdated([createEntry('growing.txt', 9)]);
+    await settle();
+
+    const corrected = browser.navigation.dirContents.value!;
+    expect(corrected.entries.map(entry => entry.size)).toEqual([5, 9]);
+    expect(corrected.entries[0]).toBe(listing.entries[0]);
+    expect(browser.tab.dirEntries.map(entry => entry.size)).toEqual([5, 9]);
+    // The selection shows sizes too.
+    expect(onEntriesUpdated).toHaveBeenCalledWith(new Map([['/big/growing.txt', corrected.entries[1]]]));
+
+    browser.wrapper.unmount();
+    vi.mocked(invoke).mockReset();
+  });
+
+  it('leaves the tab alone when another folder is on its way', async () => {
+    const browser = await mountRefreshedFolder();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => ({
+      ...createDirContents(path),
+      entries: [createEntry('growing.txt', 0)],
+      from_directory: true,
+    }));
+    let sendOutdated!: (entries: DirEntry[]) => void;
+    vi.mocked(invoke).mockImplementation(async (command: string) => command === 'get_outdated_dir_entries'
+      ? new Promise((resolve) => {
+          sendOutdated = resolve;
+        })
+      : undefined);
+    await browser.navigation.navigateToPath('/big');
+
+    browser.tab.path = '/other';
+    browser.tab.dirEntries = [];
+    sendOutdated([createEntry('growing.txt', 9)]);
+    await settle();
+
+    expect(browser.tab.dirEntries).toEqual([]);
+    browser.wrapper.unmount();
+    vi.mocked(invoke).mockReset();
+  });
+
+  it('reads the shown folder exactly on a refresh', async () => {
+    const browser = await mountRefreshedFolder();
+
+    await browser.navigation.refresh();
+
+    expect(resolveDirectoryContentsMock).toHaveBeenLastCalledWith('/data', expect.objectContaining({ fromDirectory: false }));
+    browser.wrapper.unmount();
+  });
+});
 
 describe('useFileBrowserNavigation refresh after a file operation', () => {
   it('reads the folder once when an operation signals it and then asks for a refresh', async () => {

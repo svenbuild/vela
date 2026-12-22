@@ -43,7 +43,8 @@ import {
 } from '@/utils/resolve-default-directory';
 import uniqueId from '@/utils/unique-id';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
-import type { DirContents, DirEntry } from '@/types/dir-entry';
+import type { DirEntry } from '@/types/dir-entry';
+import { readDirWithTimeout } from '@/utils/read-dir';
 import type {
   Pane,
   PaneSide,
@@ -677,14 +678,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       }
 
       const effectiveTimeoutMs = params.timeoutMs ?? getPathReadTimeoutMs(params.path);
-      const dirContents = await invoke<DirContents>('read_dir_with_timeout', {
-        path: params.path,
-        timeoutMs: effectiveTimeoutMs,
-        options: {
-          includeShortcutTargets: false,
-          includeHardLinkCounts: false,
-          includeItemCounts: false,
-        },
+      const dirContents = await readDirWithTimeout(params.path, effectiveTimeoutMs, {
+        includeShortcutTargets: false,
+        includeHardLinkCounts: false,
+        includeItemCounts: false,
+        // Only shown until the file browser of the tab has read the folder itself.
+        fromDirectory: true,
       });
       return dirContents.entries;
     }
