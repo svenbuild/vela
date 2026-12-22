@@ -103,12 +103,11 @@ fn run() {
         "read-dir" => sample(
             || {
                 let contents = block_on(crate::dir_reader::read_dir(folder, None)).unwrap();
-                serde_json::to_string(&contents).unwrap()
+                let answer = serde_json::to_string(&contents).unwrap();
+                (contents.entries, answer)
             },
-            |json| {
-                let contents: serde_json::Value = serde_json::from_str(&json).unwrap();
-                contents["entries"].clone()
-            },
+            // The answer to the page may have another form in the other build.
+            |(entries, _answer)| entries,
         ),
         // A right click on a file: its type, then the apps of a type not asked for before.
         "open-with" => sample(
