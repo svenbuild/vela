@@ -78,10 +78,12 @@ const { server, origin, calls } = await serve(dist, {
   'read_system_clipboard_files': () => clipboard,
   'get_app_dirs': () => ({ ...dirs, isolatedRoot: 'C:/bench-app', portableRoot: null }),
   'get_dir_entry_with_timeout': ({ path }) => entry(path, true),
+  'get_dir_entries_with_timeout': ({ paths }) => paths.map(path => entry(path, true)),
   'read_dir': readDir,
   'read_dir_with_timeout': readDir,
   'check_readable_dir': () => null,
   'path_exists': () => true,
+  'paths_exist': ({ paths }) => paths.map(() => true),
   'paths_are_directories': ({ paths }) => paths.map(() => false),
   'check_conflicts': () => conflicts,
   'set_system_clipboard_files': ({ paths, operation }) => {
