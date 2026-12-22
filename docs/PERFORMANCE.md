@@ -84,21 +84,27 @@ loaded hidden window still costs about 60 MB for its renderer.
 
 ## Linux
 
-Measured 2026-12-22 on NixOS (8 cores, ext4 on NVMe, warm file cache): main at `82f37282` against
-the Linux performance pass, both release builds without LTO.
+Measured 2026-12-22 on NixOS (8 cores, ext4 on NVMe, warm file cache). Before is main at
+`82f37282`, after is the Linux performance pass at `40d466b2`. Release builds with LTO off and 16
+codegen units, the two builds in turn.
 
-In the running app, from the switch to Large icons until every preview is there
-([preview-folder.py](../scripts/perf/preview-folder.py), median of 12 folders per build):
+The running app, from the switch to Large icons until every picture is in the thumbnail cache
+([preview-folder.py](../scripts/perf/preview-folder.py), 3 starts per build), in seconds as median /
+slowest:
 
-| Folder | Before | After |
-| --- | ---: | ---: |
-| 12 PDFs whose fonts are not in the file | 5.40 s | 0.25 s |
-| 6 Word files | 8.46 s | 3.88 s |
-| The first PDF folder of a new installation | 5.44 s | 2.40 s |
-| The first Word folder of a new installation | 8.49 s | 7.84 s |
+| Folder | Before | After | Folders per build |
+| --- | ---: | ---: | ---: |
+| 12 PDFs whose fonts are not in the file | 5.40 / 6.40 | 0.25 / 0.26 | 12 |
+| 6 Word files | 8.46 / 10.01 | 3.88 / 4.55 | 12 |
+| The first folder with PDFs in a new profile | 5.44 / 5.65 | 2.40 / 2.43 | 3 |
+| The first folder with Word files in a new profile | 8.49 / 8.77 | 7.84 / 8.00 | 3 |
 
-Single actions ([linux-bench.py](../scripts/perf/linux-bench.py), 12 runs per build in
-turn, milliseconds as median / p95):
+The three first folders of each build are too few to call a small difference a gain: the first Word
+folder is as slow as before. A second run with 5 starts per build on 2 of the 8 cores took 7.11 s
+before and 0.56 s after for the 12 PDFs (median of 20 folders).
+
+Single actions ([linux-bench.py](../scripts/perf/linux-bench.py), 12 runs per build), in milliseconds as
+median / p95, which is the slowest of the 12:
 
 | Action | Before | After | System calls before | After |
 | --- | ---: | ---: | ---: | ---: |
@@ -114,18 +120,22 @@ turn, milliseconds as median / p95):
 | List a trash with 10,000 items | 81 / 83 | 26 / 38 | 81,207 | 62,116 |
 | Change the permissions of 20,000 files | 153 / 160 | 82 / 85 | 206,707 | 104,488 |
 
-- The large PDF gain needs a fontconfig that cannot use the font cache of the system. That is the
-  case here: the system has fontconfig 2.17 and Poppler comes from a profile with 2.18. With a
-  fitting cache a preview took 42 ms before. Of the Word gain, about 0.75 s are the fonts and
-  0.4 s the LibreOffice profile.
-- Vela asks for item counts only in the Tiles view, for the Items column and when sorting by it.
-- The list of terminals loads in the background after the start.
-- Not faster, because little or none of the time is Vela's own: copying 20,000 small files
-  (0.39 s, `cp -r` 0.31 s), reading a folder of 100,000 files (0.16 s), pictures (12 photos of 12
-  megapixels in 0.2 s), video frames, Open with (11 ms) and the start of the app (GTK, WebKit and
-  the graphics driver).
-- Opening a file waits about 150 ms for the `xdg-open` script where no desktop environment brings
-  its own opener (Hyprland).
+- **Previews.** Most of the gain comes from the font cache. It needs programs whose fontconfig
+  cannot use the font cache of the system, as here: the system has version 2.17, Poppler and
+  LibreOffice come from a profile with 2.18. Where the cache fits, only the ready LibreOffice
+  profile is left for Word files (not measured), and PDFs gain just the up to 20 ms that Vela
+  waited before it noticed the end of a program.
+- **Item counts** are faster on ext4, btrfs, xfs, f2fs and tmpfs, other file systems count as
+  before. Vela asks for them only in the Tiles view, for the Items column and to sort by it.
+- **The list of terminals** loads in the background after the start.
+- **Not faster**, measured with the same script: reading a folder of 100,000 files (0.16 s),
+  copying 20,000 small files (0.39 s), moving 1,000 files to the trash (0.15 s) and Open with
+  (11 ms).
+
+Checked by hand in a few runs, without a script: `cp -r` copies the same 20,000 files in 0.31 s,
+12 photos of 12 megapixels show in 0.2 s, and opening a file waits about 150 ms for the `xdg-open`
+script on Hyprland, where no desktop environment brings its own opener. Most of the time before
+the first window belongs to GTK, WebKit and the graphics driver.
 
 ## What changed
 
