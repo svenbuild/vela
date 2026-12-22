@@ -13,6 +13,8 @@ the heading format `## [version] - date`.
   window. The check for conflicts and its dialog show quickly.
 - Copying folders with many small files, comparing them by content and packing
   many files into a ZIP use several CPU cores.
+- Packing or unpacking an archive with thousands of small files no longer floods
+  the window with progress messages, which could stop it for a minute.
 - Tagging many files saves once instead of once per file.
 - Windows: an icon that several rows ask for right after the start is no longer
   missing.

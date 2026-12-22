@@ -760,6 +760,30 @@ mod tests {
         assert!(fs::read(expected_path).unwrap() == fs::read(zip_path).unwrap());
     }
 
+    #[tokio::test]
+    async fn packing_many_files_sends_only_a_few_updates_to_the_window() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("project");
+        fs::create_dir(&source).unwrap();
+        for index in 0..2000 {
+            fs::write(source.join(format!("{index}.txt")), "x").unwrap();
+        }
+        let zip = temp.path().join("project.zip");
+        let (sink, mut progress) = ProgressSink::for_test_with_progress();
+        let started = std::time::Instant::now();
+        let packed = tokio::task::spawn_blocking(move || {
+            create_archive_from_sources_with_sink(&[source], &zip, ArchiveFormat::Zip, Some(&sink))
+                .unwrap();
+        });
+
+        let mut updates = 0;
+        crate::delete_job::throttle_progress(&mut progress, |_| updates += 1).await;
+
+        packed.await.unwrap();
+        let quarter_seconds = started.elapsed().as_millis() / 250;
+        assert!((1..=quarter_seconds + 2).contains(&updates), "{updates}");
+    }
+
     #[test]
     fn a_cancel_also_stops_while_a_file_in_memory_is_packed() {
         struct CancelledBuilder(std::sync::Arc<std::sync::atomic::AtomicBool>);
