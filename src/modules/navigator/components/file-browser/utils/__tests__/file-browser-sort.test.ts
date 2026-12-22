@@ -279,9 +279,9 @@ describe('sortFileBrowserEntries', () => {
     expect(sortFileBrowserEntries(entries, 'name', 'desc').map(entry => entry.name))
       .toEqual(['file2.txt', 'File2.txt', 'b.txt', 'alpha02.txt', 'alpha2.txt']);
 
-    const nameRanks = createFileBrowserNameRanks(entries);
-    expect(nameRanks.get('/file2.txt')?.rank).toBe(nameRanks.get('/File2.txt')?.rank);
-    expect(nameRanks.get('/alpha02.txt')?.rank).toBe(nameRanks.get('/alpha2.txt')?.rank);
+    const { ranks: [file2, alpha02, upperCaseFile2, alpha2] } = createFileBrowserNameRanks(entries);
+    expect(file2).toBe(upperCaseFile2);
+    expect(alpha02).toBe(alpha2);
   });
 
   it('reuses name ranks when a refresh keeps the same paths', () => {
@@ -300,6 +300,21 @@ describe('sortFileBrowserEntries', () => {
       name: 'c',
       path: '/c',
     })], nameRanks)).not.toBe(nameRanks);
+  });
+
+  it('sorts a part of the ranked listing like the whole one', () => {
+    const listing = ['b10', '.hidden', 'b9', 'a'].map(name => createEntry({
+      name,
+      path: `/${name}`,
+    }));
+    const nameRanks = createFileBrowserNameRanks(listing);
+    // Sorting by items passes copies with their counts.
+    const shown = [listing[0], { ...listing[2] }, listing[3]];
+
+    expect(sortFileBrowserEntries(shown, 'name', 'asc', { nameRanks }).map(entry => entry.name))
+      .toEqual(['a', 'b9', 'b10']);
+    expect(sortFileBrowserEntries([...shown].reverse(), 'name', 'asc', { nameRanks }).map(entry => entry.name))
+      .toEqual(['a', 'b9', 'b10']);
   });
 
   it('recomputes name ranks when a drive gets a new volume label', () => {
