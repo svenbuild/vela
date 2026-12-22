@@ -114,14 +114,16 @@ turn, milliseconds as median / p95):
 | List a trash with 10,000 items | 81 / 83 | 26 / 38 | 81,207 | 62,116 |
 | Change the permissions of 20,000 files | 153 / 160 | 82 / 85 | 206,707 | 104,488 |
 
-- The PDF gain needs a fontconfig that cannot use the font cache of the system. That is the case
-  on NixOS when Poppler comes from another channel or flake than the system. Elsewhere PDF
-  previews were fast already; Word files gain from the ready profile everywhere.
+- The large PDF gain needs a fontconfig that cannot use the font cache of the system. That is the
+  case here: the system has fontconfig 2.17 and Poppler comes from a profile with 2.18. With a
+  fitting cache a preview took 42 ms before. Of the Word gain, about 0.75 s are the fonts and
+  0.4 s the LibreOffice profile.
 - Vela asks for item counts only in the Tiles view, for the Items column and when sorting by it.
 - The list of terminals loads in the background after the start.
 - Not faster, because little or none of the time is Vela's own: copying 20,000 small files
-  (374 ms, `cp -r` 309 ms), pictures (12 photos of 12 megapixels in 0.2 s), video frames, Open
-  with (11 to 15 ms) and the start of the app (GTK, WebKit and the graphics driver).
+  (0.39 s, `cp -r` 0.31 s), reading a folder of 100,000 files (0.16 s), pictures (12 photos of 12
+  megapixels in 0.2 s), video frames, Open with (11 ms) and the start of the app (GTK, WebKit and
+  the graphics driver).
 - Opening a file waits about 150 ms for the `xdg-open` script where no desktop environment brings
   its own opener (Hyprland).
 
