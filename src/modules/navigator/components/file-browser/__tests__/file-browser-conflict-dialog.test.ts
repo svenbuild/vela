@@ -86,8 +86,25 @@ describe('FileBrowserConflictDialog', () => {
     const dialog = mountDialog(200);
     await nextTick();
 
-    const spacer = dialog.find('.conflict-dialog__items-inner').element.parentElement!;
-    expect(Number.parseInt(spacer.style.height)).toBeGreaterThan(200 * 40);
+    const list = dialog.find<HTMLElement>('.conflict-dialog__items-inner').element;
+    expect(Number.parseInt(list.style.height)).toBeGreaterThan(200 * 40);
+    expect(dialog.findAll<HTMLElement>('.conflict-dialog__row')[1].element.style.top).toBe('86px');
+  });
+
+  it('keeps the row in use when the list scrolls on', async () => {
+    const dialog = mountDialog(1000);
+    const firstRow = dialog.find('.conflict-dialog__row');
+    await firstRow.trigger('focusin');
+
+    const viewport = dialog.find<HTMLElement>('.conflict-dialog__items').element;
+    viewport.scrollTop = 40_000;
+    viewport.dispatchEvent(new Event('scroll'));
+    await nextTick();
+
+    const rows = dialog.findAll('.conflict-dialog__row');
+    expect(rows[0].element).toBe(firstRow.element);
+    expect(rows[0].attributes('aria-posinset')).toBe('1');
+    expect(Number(rows[1].attributes('aria-posinset'))).toBeGreaterThan(400);
   });
 
   it('draws a short list as a whole', () => {
@@ -96,6 +113,7 @@ describe('FileBrowserConflictDialog', () => {
 
     expect(dialog.findAll('.conflict-dialog__row')).toHaveLength(100);
     expect(rows.attributes('style')).toBeUndefined();
-    expect(rows.element.parentElement!.style.height).toBe('');
+    expect(rows.attributes('role')).toBeUndefined();
+    expect(dialog.find('.conflict-dialog__row').attributes('style')).toBeUndefined();
   });
 });
