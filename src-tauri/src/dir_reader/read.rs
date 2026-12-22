@@ -4,7 +4,8 @@
 
 use super::blocking_timeout::{with_blocking_timeout, BlockingTimeoutError};
 use crate::utils::{
-    is_hidden_from_metadata, metadata_times_unix_ms, normalize_path, path_extension_lowercase,
+    is_hidden_from_metadata, listed_metadata, metadata_times_unix_ms, normalize_path,
+    path_extension_lowercase,
 };
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -633,29 +634,33 @@ fn is_entry_hidden(entry: &DirEntry) -> bool {
     entry.is_hidden || entry.name.starts_with('.')
 }
 
+/// How many entries of a folder a listing would show. The metadata comes with the folder on
+/// Windows, so only links and other reparse points are opened.
 fn count_listable_dir_entries(path: &Path, options: ReadEntryOptions) -> Option<u32> {
     let directory_entries = fs::read_dir(path).ok()?;
     let child_options = ReadEntryOptions {
-        include_item_counts: false,
-        include_shortcut_targets: false,
-        include_hard_link_counts: false,
         include_hidden: options.include_hidden,
+        ..Default::default()
+    };
+    let is_counted = |entry: &fs::DirEntry| {
+        let path = entry.path();
+        let Ok(metadata) = listed_metadata(entry) else {
+            return false;
+        };
+
+        if needs_followed_metadata(&metadata) {
+            return read_entry(&path, child_options)
+                .is_some_and(|entry| options.include_hidden || !is_entry_hidden(&entry));
+        }
+
+        !should_skip_path(&path)
+            && path.to_str().is_some()
+            && (options.include_hidden
+                || !(is_hidden_from_metadata(&path, &metadata)
+                    || entry.file_name().as_encoded_bytes().starts_with(b".")))
     };
 
-    let count = directory_entries
-        .flatten()
-        .filter_map(|entry| {
-            let dir_entry = read_entry(&entry.path(), child_options)?;
-
-            if !options.include_hidden && is_entry_hidden(&dir_entry) {
-                return None;
-            }
-
-            Some(())
-        })
-        .count() as u32;
-
-    Some(count)
+    Some(directory_entries.flatten().filter(is_counted).count() as u32)
 }
 
 fn read_dir_item_count(path: &Path, include_hidden: bool) -> Option<DirEntryItemCount> {
