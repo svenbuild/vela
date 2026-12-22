@@ -44,7 +44,7 @@ function readDir({ path }) {
   };
 }
 
-const conflicts = Array.from({ length: 10_000 }, (_, index) => ({
+const conflicts = Array.from({ length: 2000 }, (_, index) => ({
   source_path: `${START}/module ${index % 90}/file ${index}.ts`,
   source_name: `file ${index}.ts`,
   source_is_dir: false,

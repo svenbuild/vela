@@ -4,7 +4,7 @@
 
 // Runs ui.mjs for two builds of the frontend in turns and prints the median, lowest and highest value.
 //   node compare-ui.mjs --browser <chrome-headless-shell> --before-dist <dir> --before-list <json>
-//                       --after-dist <dir> --after-list <json> [--runs 10] [--json <file>]
+//                       --after-dist <dir> --after-list <json> [--runs 10] [--json <file>] [--max-minutes 60]
 // A list is the read_dir answer of the same build: run its perf_bench with VELA_BENCH_RESPONSE=<json>.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -24,6 +24,11 @@ const { values: options } = parseArgs({
       default: '10',
     },
     'json': text,
+    // No new pair of runs starts after this time.
+    'max-minutes': {
+      type: 'string',
+      default: '60',
+    },
   },
 });
 const script = path.join(import.meta.dirname, 'ui.mjs');
@@ -37,11 +42,13 @@ function runOnce(side) {
   return output.split('\n').filter(entry => entry.startsWith('BENCH ')).map(line => JSON.parse(line.slice(6)));
 }
 
+const started = performance.now();
+
 // One run each that does not count.
 runOnce('before');
 runOnce('after');
 
-for (let index = 0; index < Number(options.runs); index++) {
+for (let index = 0; index < Number(options.runs) && performance.now() - started < options['max-minutes'] * 60_000; index++) {
   for (const side of index % 2 ? ['after', 'before'] : ['before', 'after']) {
     for (const { case: name, value } of runOnce(side)) {
       ((values[name] ??= {
