@@ -16,6 +16,8 @@ the heading format `## [version] - date`.
 - Tagging many files saves once instead of once per file.
 - Windows: an icon that several rows ask for right after the start is no longer
   missing.
+- Windows: files and folders with a path of more than about 250 characters can be
+  copied, moved and renamed.
 - Linux: Office previews show sooner, because Vela keeps a ready LibreOffice
   profile. Where the font cache of the system does not fit Poppler or
   LibreOffice (for example on NixOS with programs from another channel), PDF

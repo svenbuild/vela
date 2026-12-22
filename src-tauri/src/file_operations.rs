@@ -2597,11 +2597,39 @@ fn cstring_path(path: &Path) -> std::io::Result<std::ffi::CString> {
     })
 }
 
+/// The path for a Windows function. Windows takes a long path only with the `\\?\` prefix, which
+/// Rust's own file functions add in the same way.
 #[cfg(windows)]
 fn wide_path(path: &Path) -> Vec<u16> {
     use std::os::windows::ffi::OsStrExt;
+    use std::path::{Component, Prefix};
 
-    path.as_os_str().encode_wide().chain(Some(0)).collect()
+    /// The limit for a new folder with its final NUL; files may have 12 characters more.
+    const MAX_SHORT_PATH: usize = 248;
+
+    let with_nul =
+        |path: &Path| -> Vec<u16> { path.as_os_str().encode_wide().chain(Some(0)).collect() };
+    let short = with_nul(path);
+    if short.len() <= MAX_SHORT_PATH {
+        return short;
+    }
+    // Windows does not resolve `/`, `.` and `..` behind the prefix, so that is done before.
+    let Ok(absolute) = std::path::absolute(path) else {
+        return short;
+    };
+    let kind = absolute.components().next().and_then(|first| match first {
+        Component::Prefix(prefix) => Some(prefix.kind()),
+        _ => None,
+    });
+    let (prefix, skipped) = match kind {
+        Some(Prefix::Disk(_)) => (r"\\?\", 0),
+        Some(Prefix::UNC(..)) => (r"\\?\UNC\", r"\\".len()),
+        _ => ("", 0),
+    };
+    prefix
+        .encode_utf16()
+        .chain(with_nul(&absolute).into_iter().skip(skipped))
+        .collect()
 }
 
 #[cfg(windows)]
@@ -4481,6 +4509,126 @@ mod tests {
             &ObservedName::Found(os("File.txt")),
             new_name,
         ));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_long_paths_get_the_prefix_for_long_paths() {
+        let wide = |path: &str| {
+            let wide = wide_path(Path::new(path));
+            String::from_utf16(wide.strip_suffix(&[0]).unwrap()).unwrap()
+        };
+        let long = "x".repeat(300);
+
+        for short in ["C:/a/b.txt", r"\\server\share\a.txt", "a.txt"] {
+            assert_eq!(wide(short), short);
+        }
+        assert_eq!(
+            wide(&format!("C:/a/./b/../{long}/ä.txt")),
+            format!(r"\\?\C:\a\{long}\ä.txt")
+        );
+        assert_eq!(
+            wide(&format!("//server/share/{long}/b.txt")),
+            format!(r"\\?\UNC\server\share\{long}\b.txt")
+        );
+        for prefixed in [
+            format!(r"\\?\C:\{long}\b.txt"),
+            format!(r"\\?\UNC\server\share\{long}\b.txt"),
+        ] {
+            assert_eq!(wide(&prefixed), prefixed);
+        }
+    }
+
+    #[test]
+    fn items_with_long_paths_are_copied_moved_renamed_and_deleted() {
+        let temp = tempdir().unwrap();
+        let text = |path: &Path| path.to_string_lossy().replace('\\', "/");
+        let deep = (0..8).fold(PathBuf::from("project"), |path, level| {
+            path.join(format!("folder {level} {}", "ä".repeat(40)))
+        });
+        let (source, target) = (temp.path().join("source"), temp.path().join("target"));
+        fs::create_dir(&target).unwrap();
+        write_file(&source.join(&deep).join("small.txt"), b"small");
+        write_file(&source.join(&deep).join("large.bin"), &[7; 1_100_000]);
+        fs::create_dir(source.join(&deep).join("empty")).unwrap();
+        assert!(source.join(&deep).as_os_str().len() > 300);
+        let check = |folder: &Path| {
+            assert_eq!(read_file(&folder.join("small.txt")), b"small");
+            assert_eq!(read_file(&folder.join("large.bin")), [7; 1_100_000]);
+            assert!(folder.join("empty").is_dir());
+        };
+
+        // A folder that holds long paths
+        let project = text(&source.join("project"));
+        let copied = copy_items_impl(vec![project], text(&target), None, None, None).0;
+        assert!(copied.success, "{:?}", copied.error);
+        check(&target.join(&deep));
+
+        // The long paths themselves: into the same folder, over an existing file and by a move
+        let folder = target.join(&deep);
+        let small = text(&folder.join("small.txt"));
+        let copied = copy_items_impl(
+            vec![small.clone()],
+            text(&folder.join("empty")),
+            None,
+            None,
+            None,
+        )
+        .0;
+        assert!(copied.success, "{:?}", copied.error);
+        write_file(&folder.join("small.txt"), b"newer");
+        let replaced = copy_items_impl(
+            vec![small.clone()],
+            text(&folder.join("empty")),
+            Some("replace".to_string()),
+            None,
+            None,
+        )
+        .0;
+        assert!(replaced.success, "{:?}", replaced.error);
+        assert_eq!(read_file(&folder.join("empty").join("small.txt")), b"newer");
+        let moved = move_items(
+            vec![text(&folder.join("large.bin"))],
+            text(&folder.join("empty")),
+            None,
+            None,
+        );
+        assert!(moved.success, "{:?}", moved.error);
+        assert!(folder.join("empty").join("large.bin").is_file());
+        assert!(!folder.join("large.bin").exists());
+
+        // A move to another drive copies first and removes the source afterwards
+        let staged = temp.path().join("other drive");
+        let mut parts = CopiedForMove::default();
+        copy_for_move(&source.join("project"), &staged, &mut parts).unwrap();
+        check(&staged.join(deep.strip_prefix("project").unwrap()));
+        assert_eq!(parts.files.len(), 2);
+
+        #[cfg(windows)]
+        rename_case_in_place(Path::new(&small), &folder.join("SMALL.txt")).unwrap();
+        let renamed = rename_item_blocking(small.clone(), "Small.txt".to_string());
+        assert!(renamed.success, "{:?}", renamed.error);
+        let renamed = rename_item_blocking(
+            text(&folder.join("Small.txt")),
+            "another name.txt".to_string(),
+        );
+        assert!(renamed.success, "{:?}", renamed.error);
+        assert_eq!(
+            listed_names(&folder),
+            vec![os("another name.txt"), os("empty")]
+        );
+        assert_no_temporary_rename_files(&folder);
+
+        let deleted = delete_items_blocking(
+            vec![
+                text(&folder.join("another name.txt")),
+                text(&target.join("project")),
+            ],
+            false,
+        );
+        assert!(deleted.success, "{:?}", deleted.error);
+        assert!(!target.join("project").exists());
+        check(&source.join(&deep));
     }
 
     #[test]
