@@ -3,9 +3,11 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use crate::utils::{
-    delete_path_to_trash, minimize_delete_paths, normalize_path, path_entry_exists,
-    remove_dir_or_file, source_and_destination_same_directory, unique_path_with_index,
+    delete_path_to_trash, disk_threads, listed_metadata, minimize_delete_paths, normalize_path,
+    path_entry_exists, remove_dir_or_file, source_and_destination_same_directory,
+    unique_path_with_index,
 };
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
@@ -643,12 +645,45 @@ fn system_time_to_unix_ms(time: SystemTime) -> Option<u64> {
         .map(|duration| duration.as_millis() as u64)
 }
 
-fn push_file_conflict(
+/// Two items that would end up under the same name. Their details are read afterwards.
+struct ConflictPair {
+    source: PathBuf,
+    dest: PathBuf,
+    relative_path: String,
+    /// One side is a folder and the other is not.
+    is_type_mismatch: bool,
+    /// False when both are plain files in different folders, so neither path leads to the other.
+    may_be_same_item: bool,
+}
+
+impl ConflictPair {
+    fn into_item(self) -> ConflictItem {
+        let replace_removes_source =
+            self.may_be_same_item && replace_would_remove_source(&self.source, &self.dest);
+        if self.is_type_mismatch {
+            type_mismatch_conflict(
+                &self.source,
+                &self.dest,
+                self.relative_path,
+                replace_removes_source,
+            )
+        } else {
+            file_conflict(
+                &self.source,
+                &self.dest,
+                self.relative_path,
+                replace_removes_source,
+            )
+        }
+    }
+}
+
+fn file_conflict(
     source_path: &Path,
     dest_path: &Path,
-    relative_path: &str,
-    out: &mut Vec<ConflictItem>,
-) {
+    relative_path: String,
+    replace_removes_source: bool,
+) -> ConflictItem {
     let source_meta = fs::metadata(source_path).ok();
     let source_size = source_meta.as_ref().map(|metadata| metadata.len());
     let source_modified_ms = source_meta
@@ -661,7 +696,7 @@ fn push_file_conflict(
         .as_ref()
         .and_then(|metadata| metadata.modified().ok())
         .and_then(system_time_to_unix_ms);
-    out.push(ConflictItem {
+    ConflictItem {
         source_path: source_path.to_string_lossy().to_string(),
         source_name: source_path
             .file_name()
@@ -674,9 +709,9 @@ fn push_file_conflict(
         destination_is_dir: false,
         destination_size,
         destination_modified_ms,
-        relative_path: relative_path.to_string(),
-        replace_removes_source: replace_would_remove_source(source_path, dest_path),
-    });
+        relative_path,
+        replace_removes_source,
+    }
 }
 
 impl ConflictItem {
@@ -717,12 +752,12 @@ impl ConflictItem {
     }
 }
 
-fn push_type_mismatch_conflict(
+fn type_mismatch_conflict(
     source_path: &Path,
     dest_path: &Path,
-    relative_path: &str,
-    out: &mut Vec<ConflictItem>,
-) {
+    relative_path: String,
+    replace_removes_source: bool,
+) -> ConflictItem {
     let source_size = if source_path.is_file() {
         fs::metadata(source_path)
             .ok()
@@ -735,7 +770,7 @@ fn push_type_mismatch_conflict(
     } else {
         None
     };
-    out.push(ConflictItem {
+    ConflictItem {
         source_path: source_path.to_string_lossy().to_string(),
         source_name: source_path
             .file_name()
@@ -748,45 +783,115 @@ fn push_type_mismatch_conflict(
         destination_is_dir: entry_kind(dest_path) == EntryKind::Dir,
         destination_size,
         destination_modified_ms: None,
-        relative_path: relative_path.to_string(),
-        replace_removes_source: replace_would_remove_source(source_path, dest_path),
-    });
-}
-
-fn push_conflict_for_kinds(
-    source: &Path,
-    dest: &Path,
-    relative_path: &str,
-    out: &mut Vec<ConflictItem>,
-) {
-    match (entry_kind(source), entry_kind(dest)) {
-        (EntryKind::Missing, _) | (_, EntryKind::Missing) => {}
-        (EntryKind::Dir, EntryKind::Dir) => {
-            collect_merge_conflicts(source, dest, relative_path, out)
-        }
-        (EntryKind::Leaf, EntryKind::Leaf) => push_file_conflict(source, dest, relative_path, out),
-        _ => push_type_mismatch_conflict(source, dest, relative_path, out),
+        relative_path,
+        replace_removes_source,
     }
 }
+
+/// What a listing says about an item.
+#[derive(Clone, Copy)]
+struct ListedItem {
+    kind: EntryKind,
+    is_link: bool,
+}
+
+impl ListedItem {
+    fn new(metadata: std::io::Result<fs::Metadata>) -> Self {
+        match metadata {
+            Err(_) => Self {
+                kind: EntryKind::Missing,
+                is_link: false,
+            },
+            Ok(metadata) => Self {
+                kind: if metadata.is_dir() {
+                    EntryKind::Dir
+                } else {
+                    EntryKind::Leaf
+                },
+                is_link: crate::folder_compare_copy::is_link(&metadata),
+            },
+        }
+    }
+
+    fn read(path: &Path) -> Self {
+        Self::new(fs::symlink_metadata(path))
+    }
+}
+
+/// Adds `source` and `dest` when both exist; two folders are merged, so their items are compared.
+fn collect_conflicts(
+    source: (PathBuf, ListedItem),
+    dest: (PathBuf, ListedItem),
+    relative_path: String,
+    in_separate_folders: bool,
+    out: &mut Vec<ConflictPair>,
+) {
+    let ((source, listed_source), (dest, listed_dest)) = (source, dest);
+    match (listed_source.kind, listed_dest.kind) {
+        (EntryKind::Missing, _) | (_, EntryKind::Missing) => {}
+        (EntryKind::Dir, EntryKind::Dir) => {
+            collect_merge_conflicts(&source, &dest, &relative_path, out)
+        }
+        (source_kind, dest_kind) => {
+            let is_type_mismatch = source_kind != dest_kind;
+            out.push(ConflictPair {
+                source,
+                dest,
+                relative_path,
+                is_type_mismatch,
+                may_be_same_item: is_type_mismatch
+                    || !in_separate_folders
+                    || listed_source.is_link
+                    || listed_dest.is_link,
+            });
+        }
+    }
+}
+
+const MIN_ITEMS_FOR_LISTING: usize = 32;
 
 fn collect_merge_conflicts(
     source: &Path,
     dest: &Path,
     relative_prefix: &str,
-    out: &mut Vec<ConflictItem>,
+    out: &mut Vec<ConflictPair>,
 ) {
     let Ok(entries) = fs::read_dir(source) else {
         return;
     };
+    let entries: Vec<fs::DirEntry> = entries.flatten().collect();
+    // Reading both folders once replaces opening each item on both sides. For a few items the
+    // listing of a large destination would take longer.
+    let mut dest_items: HashMap<OsString, ListedItem> = HashMap::new();
+    if entries.len() > MIN_ITEMS_FOR_LISTING {
+        if let Ok(listed) = fs::read_dir(dest) {
+            dest_items = listed
+                .flatten()
+                .map(|entry| (entry.file_name(), ListedItem::new(listed_metadata(&entry))))
+                .collect();
+        }
+    }
+    let in_separate_folders = matches!(
+        (source.canonicalize(), dest.canonicalize()),
+        (Ok(source_folder), Ok(dest_folder)) if source_folder != dest_folder
+    );
 
-    for entry in entries.flatten() {
-        let child_source = entry.path();
-        let Some(child_name) = child_source.file_name() else {
-            continue;
-        };
-        let child_dest = dest.join(child_name);
-        let rel = join_relative(relative_prefix, &child_name.to_string_lossy());
-        push_conflict_for_kinds(&child_source, &child_dest, &rel, out);
+    for entry in entries {
+        let child_name = entry.file_name();
+        let child_dest = dest.join(&child_name);
+        // The disk decides whether a name in other case or a short name is the same item.
+        let listed_dest = dest_items
+            .get(&child_name)
+            .copied()
+            .unwrap_or_else(|| ListedItem::read(&child_dest));
+        let relative_path = join_relative(relative_prefix, &child_name.to_string_lossy());
+        collect_conflicts(
+            (entry.path(), ListedItem::new(listed_metadata(&entry))),
+            (child_dest, listed_dest),
+            relative_path,
+            in_separate_folders,
+            out,
+        );
     }
 }
 
@@ -795,7 +900,7 @@ fn check_conflicts_sync(source_paths: Vec<String>, destination_path: String) -> 
     let mut conflicts = Vec::new();
 
     if !destination.is_dir() {
-        return conflicts;
+        return Vec::new();
     }
 
     for source_path_str in &source_paths {
@@ -803,16 +908,28 @@ fn check_conflicts_sync(source_paths: Vec<String>, destination_path: String) -> 
         let Some(file_name) = source.file_name() else {
             continue;
         };
-        let relative_top = file_name.to_string_lossy().replace('\\', "/");
-        push_conflict_for_kinds(
-            source,
-            &destination.join(file_name),
-            &relative_top,
+        let dest = destination.join(file_name);
+        collect_conflicts(
+            (source.to_path_buf(), ListedItem::read(source)),
+            (dest.clone(), ListedItem::read(&dest)),
+            file_name.to_string_lossy().replace('\\', "/"),
+            false,
             &mut conflicts,
         );
     }
 
-    conflicts
+    const DETAIL_THREADS: usize = 8;
+    if conflicts.len() > DETAIL_THREADS {
+        if let Ok(threads) = disk_threads(DETAIL_THREADS) {
+            return threads.install(|| {
+                conflicts
+                    .into_par_iter()
+                    .map(ConflictPair::into_item)
+                    .collect()
+            });
+        }
+    }
+    conflicts.into_iter().map(ConflictPair::into_item).collect()
 }
 
 #[tauri::command]
