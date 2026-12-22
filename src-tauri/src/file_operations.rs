@@ -534,18 +534,22 @@ const SMALL_FILE_GROUP: usize = 256;
 
 /// Copies a folder tree and keeps going after a failed entry; the failures are counted.
 struct TreeCopy<'a> {
-    threads: &'a rayon::ThreadPool,
-    /// Small files that wait to be copied together, source and destination.
-    small_files: Vec<(PathBuf, PathBuf)>,
+    /// Without threads the small files are copied one by one.
+    threads: Option<&'a rayon::ThreadPool>,
+    /// Small files that wait to be copied together: place in the tree, source and destination.
+    small_files: Vec<(usize, PathBuf, PathBuf)>,
+    entries: usize,
     failed: u32,
-    last_error: Option<String>,
+    /// The failed entry that comes last in the tree, whichever thread ended last.
+    last_error: Option<(usize, String)>,
 }
 
 impl<'a> TreeCopy<'a> {
-    fn new(threads: &'a rayon::ThreadPool) -> Self {
+    fn new(threads: Option<&'a rayon::ThreadPool>) -> Self {
         Self {
             threads,
             small_files: Vec::new(),
+            entries: 0,
             failed: 0,
             last_error: None,
         }
@@ -572,12 +576,14 @@ impl<'a> TreeCopy<'a> {
         for entry in entries {
             check_cancel()?;
 
+            self.entries += 1;
+            let place = self.entries;
             let source_path = entry.path();
             let dest_path = destination.join(entry.file_name());
             let is_small_file = match listed_metadata(&entry) {
                 Ok(metadata) if metadata.is_dir() => {
                     let copied = self.copy_folder(&source_path, &dest_path);
-                    self.count(copied)?;
+                    self.count(place, copied)?;
                     continue;
                 }
                 Ok(metadata) => metadata.is_file() && metadata.len() <= SMALL_FILE_BYTES,
@@ -585,13 +591,13 @@ impl<'a> TreeCopy<'a> {
             };
 
             if is_small_file {
-                self.small_files.push((source_path, dest_path));
+                self.small_files.push((place, source_path, dest_path));
                 if self.small_files.len() == SMALL_FILE_GROUP {
                     self.copy_small_files()?;
                 }
             } else {
                 let copied = copy_leaf(&source_path, &dest_path);
-                self.count(copied)?;
+                self.count(place, copied)?;
             }
         }
 
@@ -603,27 +609,36 @@ impl<'a> TreeCopy<'a> {
         let cancel = active_cancel_flag();
         let progress = ACTIVE_PROGRESS.with_borrow(Clone::clone);
         // The threads take part in the job of this one: its cancel, pause and progress.
-        let copy = |(source, destination): &(PathBuf, PathBuf)| {
+        let copy = |(place, source, destination): &(usize, PathBuf, PathBuf)| {
             let _cancel_scope = CancelScope::enter(cancel.as_ref());
             let _progress_scope = progress.clone().map(ProgressScope::enter);
-            check_cancel()?;
-            copy_leaf(source, destination)
+            (
+                *place,
+                check_cancel().and_then(|()| copy_leaf(source, destination)),
+            )
         };
-        let results: Vec<_> = self
-            .threads
-            .install(|| files.par_iter().map(copy).collect());
+        let results: Vec<_> = match self.threads {
+            Some(threads) => threads.install(|| files.par_iter().map(copy).collect()),
+            None => files.iter().map(copy).collect(),
+        };
         results
             .into_iter()
-            .try_for_each(|copied| self.count(copied))
+            .try_for_each(|(place, copied)| self.count(place, copied))
     }
 
     /// Notes a failed entry; only a cancel ends the copy.
-    fn count(&mut self, copied: Result<(), String>) -> Result<(), String> {
+    fn count(&mut self, place: usize, copied: Result<(), String>) -> Result<(), String> {
         match copied {
             Err(error) if error == CANCELLED_MESSAGE => Err(error),
             Err(error) => {
                 self.failed += 1;
-                self.last_error = Some(error);
+                if self
+                    .last_error
+                    .as_ref()
+                    .is_none_or(|(last, _)| *last < place)
+                {
+                    self.last_error = Some((place, error));
+                }
                 Ok(())
             }
             Ok(()) => Ok(()),
@@ -2028,16 +2043,11 @@ pub(crate) fn copy_items_impl(
             if copy_threads.is_none() {
                 copy_threads = disk_threads(COPY_THREADS).ok();
             }
-            match &copy_threads {
-                Some(threads) => {
-                    let mut tree = TreeCopy::new(threads);
-                    let copied = tree.copy(source, &dest_path);
-                    inner_failed = tree.failed;
-                    inner_last_error = tree.last_error;
-                    copied
-                }
-                None => copy_dir_recursive(source, &dest_path),
-            }
+            let mut tree = TreeCopy::new(copy_threads.as_ref());
+            let copied = tree.copy(source, &dest_path);
+            inner_failed = tree.failed;
+            inner_last_error = tree.last_error.map(|(_, error)| error);
+            copied
         };
 
         match copy_result {
@@ -3560,6 +3570,25 @@ mod tests {
     }
 
     #[test]
+    fn the_last_failed_entry_of_a_tree_is_reported() {
+        for threads in [disk_threads(COPY_THREADS).ok(), None] {
+            let temp = tempdir().unwrap();
+            let mut tree = TreeCopy::new(threads.as_ref());
+            tree.count(3, Err("third".to_string())).unwrap();
+            tree.small_files = (0..3)
+                .map(|place| {
+                    let name = format!("missing{place}");
+                    (place, temp.path().join(&name), temp.path().join("copy"))
+                })
+                .collect();
+
+            assert_eq!(tree.copy_small_files(), Ok(()));
+            assert_eq!(tree.failed, 4);
+            assert_eq!(tree.last_error, Some((3, "third".to_string())));
+        }
+    }
+
+    #[test]
     fn a_cancelled_copy_of_small_files_stops() {
         let temp = tempdir().unwrap();
         let source = temp.path().join("project");
@@ -3569,10 +3598,10 @@ mod tests {
         }
         let _scope = CancelScope::enter(Some(&Arc::new(AtomicBool::new(true))));
         let threads = disk_threads(COPY_THREADS).unwrap();
-        let mut tree = TreeCopy::new(&threads);
+        let mut tree = TreeCopy::new(Some(&threads));
         tree.small_files = (0..20)
-            .map(|index| format!("{index}.txt"))
-            .map(|name| (source.join(&name), temp.path().join(&name)))
+            .map(|index| (index, format!("{index}.txt")))
+            .map(|(index, name)| (index, source.join(&name), temp.path().join(&name)))
             .collect();
 
         assert_eq!(tree.copy_small_files(), Err(CANCELLED_MESSAGE.to_string()));
