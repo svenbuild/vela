@@ -52,6 +52,8 @@ mod system_icons;
 mod system_integration;
 mod system_tray;
 mod terminal;
+#[cfg(target_os = "linux")]
+mod thumbnailer_home;
 #[cfg(any(windows, test))]
 mod trash_retry;
 mod tree_walk;
