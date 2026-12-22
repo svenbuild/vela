@@ -216,11 +216,13 @@ const ESTIMATED_ROW_HEIGHT_PX = 74;
 // conflicts. Long texts wrap, so a row is measured once it is shown.
 const isLongList = computed(() => visibleConflicts.value.length > MAX_PLAIN_ROWS);
 const rowHeights = shallowRef<ReadonlyMap<string, number>>(new Map());
+// Most rows are as high as the first one, so the end of the list is where the scrollbar ends.
+const usualRowHeight = computed(() => rowHeights.value.values().next().value ?? ESTIMATED_ROW_HEIGHT_PX);
 const rowElements = new Map<string, HTMLElement>();
 const rowKeys = new WeakMap<Element, string>();
 const { scrollViewportRef, visibleItems, spacerStyle, windowStyle, setScrollViewportRef, handleScroll } = useVerticalVirtualList({
   items: computed(() => isLongList.value ? visibleConflicts.value : []),
-  getItemSize: conflict => (rowHeights.value.get(getConflictRowKey(conflict)) ?? ESTIMATED_ROW_HEIGHT_PX) + ROW_GAP_PX,
+  getItemSize: conflict => (rowHeights.value.get(getConflictRowKey(conflict)) ?? usualRowHeight.value) + ROW_GAP_PX,
   paddingStartPx: LIST_PADDING_PX,
   paddingEndPx: LIST_PADDING_PX - ROW_GAP_PX,
 });
