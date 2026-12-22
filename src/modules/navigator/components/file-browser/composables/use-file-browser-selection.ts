@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  computed, ref, markRaw, nextTick, watch, type Ref,
+  computed, ref, markRaw, nextTick, shallowRef, watch, type Ref,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -110,11 +110,13 @@ export function useFileBrowserSelection(
     handleTopLevelNameConflictMerge,
     handleTopLevelNameConflictCancel,
   } = useCopyMoveWithConflicts();
-  const selectedEntries = ref<DirEntry[]>([]);
-  const lastSelectedEntry = ref<DirEntry | null>(null);
-  const focusedEntry = ref<DirEntry | null>(null);
+  // Shallow: a selection can hold 100k entries, which must not become reactive proxies. The
+  // entries and the lists are always replaced, never changed.
+  const selectedEntries = shallowRef<DirEntry[]>([]);
+  const lastSelectedEntry = shallowRef<DirEntry | null>(null);
+  const focusedEntry = shallowRef<DirEntry | null>(null);
 
-  const contextMenu = ref({
+  const contextMenu = shallowRef({
     targetEntry: null as DirEntry | null,
     selectedEntries: [] as DirEntry[],
   });
@@ -218,8 +220,15 @@ export function useFileBrowserSelection(
     blurFocusedDirEntry();
   }
 
+  const selectedPaths = computed(() => new Set(selectedEntries.value.map(entry => entry.path)));
+  // Only built for rows that are not selected under exactly the same path.
+  const comparableSelectedPaths = computed(() => new Set(
+    selectedEntries.value.map(entry => normalizePathForComparison(entry.path)),
+  ));
+
   function isEntrySelected(entry: DirEntry): boolean {
-    return selectedEntries.value.some(selectedEntry => arePathsEquivalent(selectedEntry.path, entry.path));
+    return selectedPaths.value.has(entry.path)
+      || comparableSelectedPaths.value.has(normalizePathForComparison(entry.path));
   }
 
   // The display order (groups applied) and the position of every path in it, built once per listing
@@ -295,6 +304,10 @@ export function useFileBrowserSelection(
 
   // A refresh can remove selected entries, for example when they were moved to another pane.
   function keepListedSelection(listedEntries: DirEntry[]) {
+    if (selectedEntries.value.length === 0) {
+      return;
+    }
+
     const listedPaths = new Set(listedEntries.map(entry => entry.path));
     const keptEntries = selectedEntries.value.filter(entry => listedPaths.has(entry.path));
 
@@ -303,13 +316,35 @@ export function useFileBrowserSelection(
     }
   }
 
+  /** Shows the new details of listed entries, for example their size, in the selection too. */
+  function updateSelectedEntries(entriesByPath: ReadonlyMap<string, DirEntry>) {
+    if (!selectedEntries.value.some(entry => entriesByPath.has(entry.path))) {
+      return;
+    }
+
+    function getCurrent(entry: DirEntry): DirEntry {
+      return entriesByPath.get(entry.path) ?? entry;
+    }
+
+    selectedEntries.value = selectedEntries.value.map(getCurrent);
+    lastSelectedEntry.value = lastSelectedEntry.value && getCurrent(lastSelectedEntry.value);
+    focusedEntry.value = focusedEntry.value && getCurrent(focusedEntry.value);
+    onSelect(selectedEntries.value);
+  }
+
   function selectEntryByPath(path: string, additionalPaths: string[] = []): boolean {
-    const targetEntry = entriesRef.value.find(
-      entry => arePathsEquivalent(entry.path, path),
-    );
+    // Most callers pass the listed path itself, which needs no normalizing of every entry.
+    const comparablePath = normalizePathForComparison(path);
+    const targetEntry = entriesRef.value.find(entry => entry.path === path)
+      ?? entriesRef.value.find(entry => normalizePathForComparison(entry.path) === comparablePath);
 
     if (!targetEntry) {
       return false;
+    }
+
+    if (additionalPaths.length === 0) {
+      setSelection([targetEntry]);
+      return true;
     }
 
     const additional = new Set(additionalPaths.map(normalizePathForComparison));
@@ -405,8 +440,11 @@ export function useFileBrowserSelection(
   }
 
   function closeContextMenu() {
-    contextMenu.value.targetEntry = null;
-    contextMenu.value.selectedEntries = [];
+    contextMenu.value = {
+      ...contextMenu.value,
+      targetEntry: null,
+      selectedEntries: [],
+    };
   }
 
   async function openEntriesInNewTabs(entries: DirEntry[]) {
@@ -974,7 +1012,7 @@ export function useFileBrowserSelection(
     return createdPaths.length > 0;
   }
 
-  const batchRenameEntries = ref<DirEntry[]>([]);
+  const batchRenameEntries = shallowRef<DirEntry[]>([]);
 
   function startBatchRename(entries: DirEntry[]) {
     if (entries.length < 2) {
@@ -1262,6 +1300,7 @@ export function useFileBrowserSelection(
     replaceSelection,
     setSelection,
     keepListedSelection,
+    updateSelectedEntries,
     handleEntryMouseDown,
     handleEntryMouseUp,
     handleEntryFocus,

@@ -3,11 +3,11 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { shallowRef } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 
 export const useNavigatorSelectionStore = defineStore('navigator-selection', () => {
-  const selectedDirEntries = ref<DirEntry[]>([]);
+  const selectedDirEntries = shallowRef<DirEntry[]>([]);
 
   function setSelectedDirEntries(entries: DirEntry[]) {
     selectedDirEntries.value = entries;

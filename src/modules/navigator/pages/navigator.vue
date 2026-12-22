@@ -11,6 +11,7 @@ import {
   ref,
   onMounted,
   onUnmounted,
+  shallowRef,
   watch,
   type Ref,
 } from 'vue';
@@ -283,7 +284,8 @@ const infoPanelTransitionStyle = {
   '--info-panel-visibility-transition-ms': `${infoPanelLayout.SIZE_TRANSITION_MS}ms`,
   '--info-panel-visibility-transition-easing': infoPanelLayout.VISIBILITY_TRANSITION_EASING,
 };
-const selectedEntries = ref<DirEntry[]>([]);
+// Shallow like the selection of the panes, which is always replaced and never changed.
+const selectedEntries = shallowRef<DirEntry[]>([]);
 
 watch(selectedEntries, (entries) => {
   navigatorSelectionStore.setSelectedDirEntries(entries);
@@ -291,7 +293,7 @@ watch(selectedEntries, (entries) => {
   if (platformStore.isWindows) {
     prefetchShellMenu(entries);
   }
-}, { deep: true });
+});
 
 const currentDirEntry = ref<DirEntry | null>(
   getDirectoryDirEntryFromTab(workspacesStore.currentTab),

@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
@@ -124,7 +124,8 @@ type PasteResult = {
 export const useClipboardStore = defineStore('clipboard', () => {
   const userSettingsStore = useUserSettingsStore();
   const clipboardType = ref<ClipboardOperationType>('');
-  const clipboardItems = ref<DirEntry[]>([]);
+  // Shallow: 100k copied entries must not become reactive proxies. The list is always replaced.
+  const clipboardItems = shallowRef<DirEntry[]>([]);
   const clipboardImage = ref<SystemClipboardImageInfo | null>(null);
   const clipboardOrigin = ref<ClipboardOrigin>('');
   const clipboardSource = ref<ClipboardSourceContext | null>(null);
@@ -157,6 +158,11 @@ export const useClipboardStore = defineStore('clipboard', () => {
    * Gets the source directory (parent directory of clipboard items)
    * Returns null if items are from different directories
    */
+  /** The paths that a file view marks as cut or copied; one set for all rows and cards. */
+  const markedPaths = computed(() => new Set(
+    showClipboardUi.value ? clipboardItems.value.map(item => item.path) : [],
+  ));
+
   const sourceDirectory = computed(() =>
     getSharedSourceDirectory(clipboardItems.value.map(item => item.path)),
   );
@@ -193,15 +199,15 @@ export const useClipboardStore = defineStore('clipboard', () => {
     clipboardOrigin.value = 'internal';
     clipboardSource.value = null;
 
-    for (const item of items) {
-      const itemAlreadyAdded = clipboardItems.value.some(
-        clipboardItem => clipboardItem.path === item.path,
-      );
+    const itemsByPath = new Map(clipboardItems.value.map(item => [item.path, item]));
 
-      if (!itemAlreadyAdded) {
-        clipboardItems.value.push({ ...item });
+    for (const item of items) {
+      if (!itemsByPath.has(item.path)) {
+        itemsByPath.set(item.path, { ...item });
       }
     }
+
+    clipboardItems.value = [...itemsByPath.values()];
 
     if (options?.syncToSystemClipboard !== false) {
       void syncToSystemClipboard();
@@ -1007,6 +1013,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     hasImageContent,
     hasItems,
     showClipboardUi,
+    markedPaths,
     showClipboardToolbar,
     showExternalClipboardWidget,
     itemCount,

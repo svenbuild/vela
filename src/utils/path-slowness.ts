@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { getPlatformInfo } from '@/utils/platform-info';
+import { toForwardSlashes } from '@/utils/virtual-path-constants';
 
 export const FAST_PATH_READ_TIMEOUT_MS = 5000;
 export const SLOW_PATH_READ_TIMEOUT_MS = 60000;
@@ -13,7 +14,7 @@ const SLOW_PATH_PREFIXES = [
 ];
 
 function normalizeSeparators(path: string): string {
-  return path.replace(/\\/g, '/').toLowerCase();
+  return toForwardSlashes(path).toLowerCase();
 }
 
 export function isWslPath(path: string): boolean {

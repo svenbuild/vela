@@ -5,19 +5,24 @@
 import { systemDrives } from '@/stores/runtime/system-drives';
 import type { DriveInfo } from '@/types/drive-info';
 import { getPlatformInfo, isPlatformInfoInitialized } from '@/utils/platform-info';
-import { isNetworkVirtualPath, isVirtualLocationPath } from '@/utils/virtual-path-constants';
+import {
+  isNetworkVirtualPath,
+  isVirtualLocationPath,
+  toForwardSlashes,
+  withoutTrailingSlashes,
+} from '@/utils/virtual-path-constants';
 
 function backslashIsPathSeparator(): boolean {
   return !isPlatformInfoInitialized() || getPlatformInfo().isWindows;
 }
 
 export default function normalizePath(path: string): string {
-  return backslashIsPathSeparator() ? path.replace(/\\/g, '/') : path;
+  return backslashIsPathSeparator() ? toForwardSlashes(path) : path;
 }
 
 export function canonicalizePath(path: string): string {
   const normalizedPath = normalizePath(path);
-  return normalizedPath.replace(/\/+$/, '') || (normalizedPath.startsWith('/') ? '/' : '');
+  return withoutTrailingSlashes(normalizedPath) || (normalizedPath.startsWith('/') ? '/' : '');
 }
 
 export function stripTrailingSlashesPreservingRoot(path: string): string {

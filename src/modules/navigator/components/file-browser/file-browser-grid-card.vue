@@ -42,7 +42,7 @@ const ctx = useFileBrowserContext();
 const platformStore = usePlatformStore();
 const clipboardStore = useClipboardStore();
 const itemCountsStore = useItemCountsStore();
-const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboardStore);
+const { clipboardType, markedPaths } = storeToRefs(clipboardStore);
 const { t } = useI18n();
 const previewRef = ref<HTMLElement | null>(null);
 const isPreviewInLoadRange = ref(false);
@@ -56,19 +56,7 @@ const { previewSize } = useDevicePixelPreviewSize({
   enabled: isPreviewInLoadRange,
 });
 
-const clipboardPathsMap = computed(() => {
-  if (!showClipboardUi.value) {
-    return new Map<string, string>();
-  }
-
-  const map = new Map<string, string>();
-
-  for (const item of clipboardItems.value) {
-    map.set(item.path, clipboardType.value || '');
-  }
-
-  return map;
-});
+const isInClipboard = computed(() => markedPaths.value.has(props.entry.path));
 const showsThumbnails = computed(() => props.iconSize >= THUMBNAIL_MIN_ICON_SIZE);
 const imageThumbnailMaxDimension = computed(() => Math.max(previewSize.value.width, previewSize.value.height));
 const imagePreviewSrc = computed(() => {
@@ -323,8 +311,8 @@ watch(imagePreviewSrc, () => {
     ]"
     :data-entry-path="props.entry.path"
     :data-selected="ctx.isEntrySelected(props.entry) || undefined"
-    :data-in-clipboard="clipboardPathsMap.has(props.entry.path) || undefined"
-    :data-clipboard-type="clipboardPathsMap.get(props.entry.path) || undefined"
+    :data-in-clipboard="isInClipboard || undefined"
+    :data-clipboard-type="(isInClipboard && clipboardType) || undefined"
     :data-drop-target="props.variant === 'dir' || undefined"
     @mousedown="ctx.onEntryMouseDown(props.entry, $event)"
     @mouseup="ctx.onEntryMouseUp(props.entry, $event)"
