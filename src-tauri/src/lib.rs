@@ -670,6 +670,8 @@ pub fn run() {
             drive_watcher::watch_drives,
             drive_watcher::unwatch_drives,
             dir_reader::path_exists,
+            dir_reader::paths_exist,
+            dir_reader::get_dir_entries_with_timeout,
             dir_reader::path_exists_with_timeout,
             dir_reader::probe_favorite_path,
             file_drop::get_file_drag_volumes,

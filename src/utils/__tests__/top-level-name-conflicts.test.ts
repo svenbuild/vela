@@ -28,8 +28,8 @@ describe('getTopLevelNameConflicts', () => {
 
   it('returns conflicts for existing destination child paths only', async () => {
     invokeMock.mockImplementation(async (commandName, args) => {
-      const pathArgument = (args as { path?: string } | undefined)?.path;
-      return commandName === 'path_exists' && pathArgument === 'C:/Target/images';
+      return commandName === 'paths_exist'
+        && (args as { paths: string[] }).paths.map(path => path === 'C:/Target/images');
     });
 
     await expect(getTopLevelNameConflicts([
@@ -43,16 +43,13 @@ describe('getTopLevelNameConflicts', () => {
       },
     ]);
 
-    expect(invokeMock).toHaveBeenCalledWith('path_exists', {
-      path: 'C:/Target/images',
-    });
-    expect(invokeMock).toHaveBeenCalledWith('path_exists', {
-      path: 'C:/Target/readme.txt',
-    });
+    expect(invokeMock.mock.calls).toEqual([
+      ['paths_exist', { paths: ['C:/Target/images', 'C:/Target/readme.txt'] }],
+    ]);
   });
 
   it('handles root destinations without adding a duplicate separator', async () => {
-    invokeMock.mockResolvedValue(true);
+    invokeMock.mockResolvedValue([true]);
 
     await expect(getTopLevelNameConflicts(['/tmp/file.txt'], '/')).resolves.toEqual([
       {

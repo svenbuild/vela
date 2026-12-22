@@ -171,6 +171,24 @@ pub async fn get_dir_entry_with_timeout(
     read::get_dir_entry_with_timeout(path, timeout_ms.unwrap_or(2500)).await
 }
 
+/// `get_dir_entry_with_timeout` for many paths; `None` where it fails. The time limit counts for
+/// each path, and one that hangs does not hold up the others.
+#[tauri::command]
+pub async fn get_dir_entries_with_timeout(
+    paths: Vec<String>,
+    timeout_ms: Option<u64>,
+) -> Vec<Option<DirEntry>> {
+    let reads: Vec<_> = paths
+        .into_iter()
+        .map(|path| tauri::async_runtime::spawn(get_dir_entry_with_timeout(path, timeout_ms)))
+        .collect();
+    let mut entries = Vec::with_capacity(reads.len());
+    for read in reads {
+        entries.push(read.await.ok().and_then(Result::ok));
+    }
+    entries
+}
+
 #[tauri::command]
 pub async fn get_link_metadata_batch(
     paths: Vec<String>,
@@ -311,6 +329,20 @@ pub async fn path_exists(path: String) -> bool {
     tauri::async_runtime::spawn_blocking(move || path_helpers::path_exists(path))
         .await
         .unwrap_or(false)
+}
+
+/// `path_exists` for many paths, all checked at the same time.
+#[tauri::command]
+pub async fn paths_exist(paths: Vec<String>) -> Vec<bool> {
+    let checks: Vec<_> = paths
+        .into_iter()
+        .map(|path| tauri::async_runtime::spawn_blocking(move || path_helpers::path_exists(path)))
+        .collect();
+    let mut exist = Vec::with_capacity(checks.len());
+    for check in checks {
+        exist.push(check.await.unwrap_or(false));
+    }
+    exist
 }
 
 #[tauri::command]

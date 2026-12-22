@@ -43,28 +43,23 @@ export async function getTopLevelNameConflicts(
   sourcePaths: string[],
   destinationPath: string,
 ): Promise<TopLevelNameConflictItem[]> {
-  const conflictItems = await Promise.all(sourcePaths.map(async (sourcePath) => {
+  const items = sourcePaths.flatMap((sourcePath): TopLevelNameConflictItem[] => {
     const name = getPathLeafName(sourcePath);
+    return name
+      ? [{
+          sourcePath,
+          destinationPath: joinPath(destinationPath, name),
+          name,
+        }]
+      : [];
+  });
 
-    if (!name) {
-      return null;
-    }
+  if (items.length === 0) {
+    return [];
+  }
 
-    const targetPath = joinPath(destinationPath, name);
-    const exists = await invoke<boolean>('path_exists', {
-      path: targetPath,
-    }).catch(() => false);
-
-    if (!exists) {
-      return null;
-    }
-
-    return {
-      sourcePath,
-      destinationPath: targetPath,
-      name,
-    };
-  }));
-
-  return conflictItems.filter((item): item is TopLevelNameConflictItem => item !== null);
+  const exist = await invoke<boolean[]>('paths_exist', {
+    paths: items.map(item => item.destinationPath),
+  }).catch(() => []);
+  return items.filter((_, index) => exist[index]);
 }

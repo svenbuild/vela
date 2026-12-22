@@ -139,7 +139,7 @@ const splitViewTargets: ExternalClipboardPasteTarget[] = [
 ];
 
 async function setExternalFileClipboard(entries: DirEntry[], operation: 'copy' | 'move' = 'copy') {
-  invokeMock.mockImplementation(async (commandName: string, args?: { path?: string }) => {
+  invokeMock.mockImplementation(async (commandName: string, args?: { paths?: string[] }) => {
     if (commandName === 'read_system_clipboard_files') {
       return {
         paths: entries.map(entry => entry.path),
@@ -151,8 +151,8 @@ async function setExternalFileClipboard(entries: DirEntry[], operation: 'copy' |
       return entries.map(entry => entry.is_dir);
     }
 
-    if (commandName === 'get_dir_entry_with_timeout') {
-      return entries.find(entry => entry.path === args?.path);
+    if (commandName === 'get_dir_entries_with_timeout') {
+      return args?.paths?.map(path => entries.find(entry => entry.path === path));
     }
 
     return undefined;

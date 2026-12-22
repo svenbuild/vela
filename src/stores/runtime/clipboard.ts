@@ -154,15 +154,15 @@ export const useClipboardStore = defineStore('clipboard', () => {
   const isCopyOperation = computed(() => clipboardType.value === 'copy');
   const isMoveOperation = computed(() => clipboardType.value === 'move');
 
-  /**
-   * Gets the source directory (parent directory of clipboard items)
-   * Returns null if items are from different directories
-   */
   /** The paths that a file view marks as cut or copied; one set for all rows and cards. */
   const markedPaths = computed(() => new Set(
     showClipboardUi.value ? clipboardItems.value.map(item => item.path) : [],
   ));
 
+  /**
+   * Gets the source directory (parent directory of clipboard items)
+   * Returns null if items are from different directories
+   */
   const sourceDirectory = computed(() =>
     getSharedSourceDirectory(clipboardItems.value.map(item => item.path)),
   );
@@ -517,17 +517,13 @@ export const useClipboardStore = defineStore('clipboard', () => {
       pathIsDirectory = paths.map(() => false);
     }
 
-    return await Promise.all(paths.map(async (path, pathIndex) => {
-      try {
-        return await invoke<DirEntry>('get_dir_entry_with_timeout', {
-          path,
-          timeoutMs: 1000,
-        });
-      }
-      catch {
-        return createFallbackClipboardEntry(path, pathIsDirectory[pathIndex] ?? false);
-      }
-    }));
+    const entries = await invoke<(DirEntry | null)[]>('get_dir_entries_with_timeout', {
+      paths,
+      timeoutMs: 1000,
+    }).catch(() => []);
+
+    return paths.map((path, pathIndex) =>
+      entries[pathIndex] ?? createFallbackClipboardEntry(path, pathIsDirectory[pathIndex] ?? false));
   }
 
   async function refreshAfterExternalClipboardConsumption(sourcePaths: string[]): Promise<void> {
@@ -550,18 +546,9 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return false;
     }
 
-    const pathExistsResults = await Promise.all(diskPaths.map(async (sourcePath) => {
-      try {
-        return await invoke<boolean>('path_exists', {
-          path: sourcePath,
-        });
-      }
-      catch {
-        return true;
-      }
-    }));
-
-    return pathExistsResults.every(pathExists => !pathExists);
+    return await invoke<boolean[]>('paths_exist', { paths: diskPaths })
+      .then(results => results.every(pathExists => !pathExists))
+      .catch(() => false);
   }
 
   async function updateExternalClipboardSource(): Promise<void> {
