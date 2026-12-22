@@ -123,12 +123,13 @@ pub fn is_hidden_from_metadata(path: &Path, metadata: &Metadata) -> bool {
 }
 
 /// Threads for work that mostly waits for a disk or a network share. Each job has its own, so a
-/// slow or paused one does not hold up the others.
+/// slow or paused one does not hold up the others. Near the thread limit of the system it gets
+/// fewer than `count`.
 pub(crate) fn disk_threads(count: usize) -> Result<rayon::ThreadPool, String> {
-    rayon::ThreadPoolBuilder::new()
-        .num_threads(count)
-        .build()
-        .map_err(|error| error.to_string())
+    match rayon::ThreadPoolBuilder::new().num_threads(count).build() {
+        Err(_) if count > 1 => disk_threads(count / 2),
+        threads => threads.map_err(|error| error.to_string()),
+    }
 }
 
 /// The metadata of a listed entry, links not followed. Windows returns it with the folder, so no

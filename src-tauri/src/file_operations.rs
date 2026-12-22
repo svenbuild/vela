@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use crate::dir_reader::path_is_on_removable_drive;
 use crate::utils::{
     delete_path_to_trash, disk_threads, listed_metadata, minimize_delete_paths, normalize_path,
     path_entry_exists, remove_dir_or_file, source_and_destination_same_directory,
@@ -534,7 +535,7 @@ const SMALL_FILE_GROUP: usize = 256;
 
 /// Copies a folder tree and keeps going after a failed entry; the failures are counted.
 struct TreeCopy<'a> {
-    /// Without threads the small files are copied one by one.
+    /// Without threads all files are copied one by one, in the order of the folder.
     threads: Option<&'a rayon::ThreadPool>,
     /// Small files that wait to be copied together: place in the tree, source and destination.
     small_files: Vec<(usize, PathBuf, PathBuf)>,
@@ -590,7 +591,7 @@ impl<'a> TreeCopy<'a> {
                 Err(_) => false,
             };
 
-            if is_small_file {
+            if is_small_file && self.threads.is_some() {
                 self.small_files.push((place, source_path, dest_path));
                 if self.small_files.len() == SMALL_FILE_GROUP {
                     self.copy_small_files()?;
@@ -605,6 +606,9 @@ impl<'a> TreeCopy<'a> {
     }
 
     fn copy_small_files(&mut self) -> Result<(), String> {
+        let Some(threads) = self.threads else {
+            return Ok(());
+        };
         let files = std::mem::take(&mut self.small_files);
         let cancel = active_cancel_flag();
         let progress = ACTIVE_PROGRESS.with_borrow(Clone::clone);
@@ -617,10 +621,7 @@ impl<'a> TreeCopy<'a> {
                 check_cancel().and_then(|()| copy_leaf(source, destination)),
             )
         };
-        let results: Vec<_> = match self.threads {
-            Some(threads) => threads.install(|| files.par_iter().map(copy).collect()),
-            None => files.iter().map(copy).collect(),
-        };
+        let results: Vec<_> = threads.install(|| files.par_iter().map(copy).collect());
         results
             .into_iter()
             .try_for_each(|(place, copied)| self.count(place, copied))
@@ -955,10 +956,10 @@ fn collect_merge_conflicts(
         return;
     };
     let entries: Vec<fs::DirEntry> = entries.flatten().collect();
-    // Reading both folders once replaces opening each item on both sides. For a few items the
-    // listing of a large destination would take longer, so it also ends early.
+    // On Windows, reading both folders once replaces opening each item on both sides. For a few
+    // items the listing of a large destination would take longer, so it also ends early.
     let mut dest_items: HashMap<OsString, ListedItem> = HashMap::new();
-    if entries.len() > MIN_ITEMS_FOR_LISTING {
+    if cfg!(windows) && entries.len() > MIN_ITEMS_FOR_LISTING {
         if let Ok(listed) = fs::read_dir(dest) {
             dest_items = listed
                 .flatten()
@@ -2040,7 +2041,8 @@ pub(crate) fn copy_items_impl(
         } else if verify {
             copy_dir_recursive(source, &dest_path)
         } else {
-            if copy_threads.is_none() {
+            // Some devices play the files of a USB stick or card in the order they were written.
+            if copy_threads.is_none() && !path_is_on_removable_drive(destination) {
                 copy_threads = disk_threads(COPY_THREADS).ok();
             }
             let mut tree = TreeCopy::new(copy_threads.as_ref());
@@ -3571,20 +3573,37 @@ mod tests {
 
     #[test]
     fn the_last_failed_entry_of_a_tree_is_reported() {
-        for threads in [disk_threads(COPY_THREADS).ok(), None] {
-            let temp = tempdir().unwrap();
-            let mut tree = TreeCopy::new(threads.as_ref());
-            tree.count(3, Err("third".to_string())).unwrap();
-            tree.small_files = (0..3)
-                .map(|place| {
-                    let name = format!("missing{place}");
-                    (place, temp.path().join(&name), temp.path().join("copy"))
-                })
-                .collect();
+        let temp = tempdir().unwrap();
+        let threads = disk_threads(COPY_THREADS).unwrap();
+        let mut tree = TreeCopy::new(Some(&threads));
+        tree.count(3, Err("third".to_string())).unwrap();
+        tree.small_files = (0..3)
+            .map(|place| {
+                let name = format!("missing{place}");
+                (place, temp.path().join(&name), temp.path().join("copy"))
+            })
+            .collect();
 
-            assert_eq!(tree.copy_small_files(), Ok(()));
-            assert_eq!(tree.failed, 4);
-            assert_eq!(tree.last_error, Some((3, "third".to_string())));
+        assert_eq!(tree.copy_small_files(), Ok(()));
+        assert_eq!(tree.failed, 4);
+        assert_eq!(tree.last_error, Some((3, "third".to_string())));
+    }
+
+    #[test]
+    fn a_tree_is_copied_without_threads_too() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("project");
+        fs::create_dir_all(source.join("sub")).unwrap();
+        for name in ["a.txt", "sub/b.txt", "c.txt"] {
+            fs::write(source.join(name), name).unwrap();
+        }
+        let copy = temp.path().join("copy");
+        let mut tree = TreeCopy::new(None);
+
+        assert_eq!(tree.copy(&source, &copy), Ok(()));
+        assert_eq!(tree.failed, 0);
+        for name in ["a.txt", "sub/b.txt", "c.txt"] {
+            assert_eq!(fs::read_to_string(copy.join(name)).unwrap(), name);
         }
     }
 
@@ -3612,15 +3631,20 @@ mod tests {
     fn threads_that_wait_together_count_one_pause() {
         let progress = JobProgress::default();
         progress.paused.store(true, Ordering::Relaxed);
+        let started = Instant::now();
         std::thread::scope(|scope| {
             for _ in 0..4 {
                 scope.spawn(|| wait_while_paused(&progress));
+            }
+            while progress.waiting.lock().unwrap().0 < 4 {
+                std::thread::sleep(Duration::from_millis(5));
             }
             std::thread::sleep(Duration::from_millis(400));
             progress.paused.store(false, Ordering::Relaxed);
         });
         let paused = progress.paused_ms.load(Ordering::Relaxed);
-        assert!((300..1200).contains(&paused), "{paused}");
+        let elapsed = started.elapsed().as_millis() as u64;
+        assert!((400..=elapsed).contains(&paused), "{paused} of {elapsed}");
     }
 
     #[test]

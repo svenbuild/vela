@@ -28,7 +28,8 @@ pub use types::{
 
 pub use commands::*;
 pub(crate) use path_volume::{
-    path_is_on_fylvo_drive, path_is_on_network_volume, this_pc_skipped_mount_points,
+    path_is_on_fylvo_drive, path_is_on_network_volume, path_is_on_removable_drive,
+    this_pc_skipped_mount_points,
 };
 
 #[cfg(all(test, windows))]

@@ -269,7 +269,7 @@ fn same_content(left: &Path, right: &Path, cancelled: &AtomicBool) -> io::Result
 const SMALL_FILE_BYTES: u64 = 256 * 1024;
 const COMPARE_THREADS: usize = 8;
 /// How many names go to the threads at once; results are passed on after each group.
-const COMPARE_GROUP: usize = 128;
+const COMPARE_GROUP: usize = 32;
 
 /// The results of the pairs that a content compare of small files decides, by position.
 fn compare_small_files(
