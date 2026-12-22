@@ -447,6 +447,24 @@ fn purge_refuses_bind_mounts_in_trash_dirs_and_payloads() {
     assert!(items.pop().unwrap().purge().is_err());
     assert_eq!(fs::read(live.join("keep")).unwrap(), b"live");
     unmount(&child);
+
+    // The same for a single file below a folder that is on the right mount.
+    let file = child.join("file");
+    fs::write(&file, "").unwrap();
+    assert!(Command::new("mount")
+        .args([
+            OsStr::new("--bind"),
+            live.join("keep").as_os_str(),
+            file.as_os_str()
+        ])
+        .status()
+        .unwrap()
+        .success());
+    let mut items = records(vec![open_fixture_trash(&root)], false);
+    let error = items.pop().unwrap().purge().unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(libc::EXDEV));
+    assert_eq!(fs::read(live.join("keep")).unwrap(), b"live");
+    unmount(&file);
 }
 
 #[test]
@@ -589,6 +607,37 @@ fn exclusive_rename_fails_closed_on_invalid_argument() {
     let error = rename_exclusive(&source, &source.join("child")).unwrap_err();
     assert_eq!(error.raw_os_error(), Some(libc::EINVAL));
     assert_eq!(fs::read(source.join("keep")).unwrap(), b"keep");
+}
+
+#[test]
+fn a_large_trash_is_read_completely_and_in_order() {
+    let temp = tempfile::tempdir().unwrap();
+    let trash = temp.path().join("Trash");
+    make_trash(&trash);
+    for number in 0..200 {
+        let name = format!("item {number}");
+        fs::write(trash.join("files").join(&name), name.repeat(number)).unwrap();
+        if number % 3 > 0 {
+            let info = format!("[Trash Info]\nPath=folder/{number}\n");
+            fs::write(trash.join(format!("info/{name}.trashinfo")), info).unwrap();
+        }
+    }
+    let read = |directory| records(vec![directory], true);
+    let items = read(open_fixture_trash(&trash));
+    let listed: Vec<_> = fs::read_dir(trash.join("files"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(items.len(), 200);
+    for (item, name) in items.iter().zip(listed) {
+        assert_eq!(item.name, name);
+        let number: usize = name.to_str().unwrap()[5..].parse().unwrap();
+        assert_eq!(item.metadata.len() as usize, name.len() * number);
+        let original = item.info.as_ref().map(|info| info.original_path.clone());
+        let expected = temp.path().join(format!("folder/{number}"));
+        assert_eq!(original, (number % 3 > 0).then_some(expected));
+        assert_eq!(item.info_identity.is_some(), number % 3 > 0);
+    }
 }
 
 #[test]
