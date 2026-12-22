@@ -497,6 +497,16 @@ function handleSelectionChange(entries: DirEntry[], paneId: string) {
   }
 }
 
+// Only shows the details: this must not focus the pane or open the folder in the linked pane.
+function handleSelectionDetails(entries: DirEntry[]) {
+  const isShownSelection = entries.length === selectedEntries.value.length
+    && entries.every((entry, index) => entry.path === selectedEntries.value[index].path);
+
+  if (isShownSelection) {
+    selectedEntries.value = entries;
+  }
+}
+
 function handleCurrentDirChange(entry: DirEntry | null, paneId: string) {
   paneDirEntries.set(paneId, entry);
 
@@ -1342,6 +1352,7 @@ onUnmounted(() => {
                   @pane-focus="handlePaneFocus"
                   @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
                   @update:selected-entries="handleSelectionChange"
+                  @update:selected-details="handleSelectionDetails"
                   @update:current-dir-entry="handleCurrentDirChange"
                 />
                 <ExternalClipboardWidget />
@@ -1431,6 +1442,7 @@ onUnmounted(() => {
             @pane-focus="handlePaneFocus"
             @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
             @update:selected-entries="handleSelectionChange"
+            @update:selected-details="handleSelectionDetails"
             @update:current-dir-entry="handleCurrentDirChange"
           />
           <ExternalClipboardWidget />

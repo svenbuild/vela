@@ -75,6 +75,8 @@ export interface UseFileBrowserOptions {
   tab: () => Tab | undefined;
   viewMode: () => NavigatorViewMode | undefined;
   onSelectedEntriesChange: (entries: DirEntry[]) => void;
+  /** The selected entries got newer details, for example their size. */
+  onSelectedDetailsChange: (entries: DirEntry[]) => void;
   onCurrentDirEntryChange: (entry: DirEntry | null) => void;
   onOpenEntry: (entry: DirEntry) => void;
   componentRef: Ref<HTMLElement | null>;
@@ -315,6 +317,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     },
     dataSource.silentRefresh,
     () => grouping.value,
+    selectedItems => options.onSelectedDetailsChange(selectedItems),
   );
 
   // The selection keeps only what the pane lists: the folder, or the subfolder search results

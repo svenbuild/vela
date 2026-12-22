@@ -86,6 +86,8 @@ export function useFileBrowserSelection(
   onOpenProperties: (entries: DirEntry[]) => void,
   onRefresh: (directorySignalBefore?: readonly string[] | null) => void,
   grouping: () => NavigatorGrouping,
+  /** The same selection with newer details; nothing was selected by it. */
+  onSelectionDetails: (entries: DirEntry[]) => void,
 ) {
   const { t } = useI18n();
   const route = useRoute();
@@ -329,7 +331,11 @@ export function useFileBrowserSelection(
     selectedEntries.value = selectedEntries.value.map(getCurrent);
     lastSelectedEntry.value = lastSelectedEntry.value && getCurrent(lastSelectedEntry.value);
     focusedEntry.value = focusedEntry.value && getCurrent(focusedEntry.value);
-    onSelect(selectedEntries.value);
+    contextMenu.value = {
+      ...contextMenu.value,
+      selectedEntries: contextMenu.value.selectedEntries.map(getCurrent),
+    };
+    onSelectionDetails(selectedEntries.value);
   }
 
   function selectEntryByPath(path: string, additionalPaths: string[] = []): boolean {
