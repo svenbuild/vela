@@ -18,6 +18,8 @@ the heading format `## [version] - date`.
   missing.
 - Windows: files and folders with a path of more than about 250 characters can be
   copied, moved and renamed.
+- Windows: after copying very many files, Vela no longer blocks the clipboard for
+  minutes, and pasting right after copying no longer fails now and then.
 - Linux: Office previews show sooner, because Vela keeps a ready LibreOffice
   profile. Where the font cache of the system does not fit Poppler or
   LibreOffice (for example on NixOS with programs from another channel), PDF

@@ -58,29 +58,20 @@ pub(crate) unsafe fn windows_open_clipboard() -> Result<(), String> {
 pub(crate) unsafe fn open_clipboard_with_owner(
     owner: Option<windows::Win32::Foundation::HWND>,
 ) -> Result<(), String> {
-    use std::thread::sleep;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
     use windows::Win32::System::DataExchange::OpenClipboard;
 
-    let mut last_error = None;
+    /// Another program that reads a long list of files keeps the clipboard for that time.
+    const MAX_WAIT: Duration = Duration::from_secs(2);
 
-    for attempt_index in 0..8 {
-        match OpenClipboard(owner.as_ref()) {
-            Ok(_) => return Ok(()),
-            Err(error) => {
-                last_error = Some(error.to_string());
-
-                if attempt_index < 7 {
-                    sleep(Duration::from_millis(15));
-                }
-            }
+    let started = Instant::now();
+    while let Err(error) = OpenClipboard(owner.as_ref()) {
+        if started.elapsed() > MAX_WAIT {
+            return Err(format!("OpenClipboard failed: {error}"));
         }
+        std::thread::sleep(Duration::from_millis(15));
     }
-
-    Err(format!(
-        "OpenClipboard failed: {}",
-        last_error.unwrap_or_else(|| "Unknown error".to_string())
-    ))
+    Ok(())
 }
 
 #[cfg(target_os = "windows")]

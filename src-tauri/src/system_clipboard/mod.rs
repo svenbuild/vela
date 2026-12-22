@@ -42,10 +42,22 @@ pub async fn set_system_clipboard_files(
 }
 
 #[tauri::command]
-pub async fn read_system_clipboard_files() -> Result<SystemClipboardFiles, String> {
-    tauri::async_runtime::spawn_blocking(files::read_system_clipboard_files_sync)
-        .await
-        .map_err(|error| error.to_string())?
+pub async fn read_system_clipboard_files(
+    window: tauri::WebviewWindow,
+) -> Result<SystemClipboardFiles, String> {
+    #[cfg(windows)]
+    let owner = window.hwnd().map_err(|error| error.to_string())?.0 as isize;
+    #[cfg(not(windows))]
+    let _ = window;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        files::read_system_clipboard_files_sync(
+            #[cfg(windows)]
+            owner,
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
