@@ -8,7 +8,7 @@ use crate::file_operations::{
     PathResolution, ProgressScope,
 };
 use crate::folder_compare_copy::ComparedGroup;
-use crate::utils::{disk_threads, listed_metadata};
+use crate::utils::disk_threads;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -148,12 +148,15 @@ fn scan_trees(mut paths: Vec<PathBuf>, cancel: &AtomicBool, progress: &JobProgre
         return;
     };
     let mut folders: Vec<PathBuf> = Vec::new();
-
-    while !paths.is_empty() || !folders.is_empty() {
+    let is_cancelled = || {
         while progress.paused.load(Ordering::Relaxed) && !cancel.load(Ordering::Relaxed) {
             std::thread::sleep(Duration::from_millis(100));
         }
-        if cancel.load(Ordering::Relaxed) {
+        cancel.load(Ordering::Relaxed)
+    };
+
+    while !paths.is_empty() || !folders.is_empty() {
+        if is_cancelled() {
             return;
         }
 
@@ -161,8 +164,11 @@ fn scan_trees(mut paths: Vec<PathBuf>, cancel: &AtomicBool, progress: &JobProgre
             if let Some(folder) = folders.pop() {
                 let entries = fs::read_dir(&folder).into_iter().flatten().flatten();
                 for entry in entries {
-                    match listed_metadata(&entry) {
-                        Ok(metadata) if metadata.is_dir() => folders.push(entry.path()),
+                    if is_cancelled() {
+                        return;
+                    }
+                    match entry.file_type() {
+                        Ok(kind) if kind.is_dir() => folders.push(entry.path()),
                         Ok(_) => paths.push(entry.path()),
                         Err(_) => {}
                     }
