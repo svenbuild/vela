@@ -4,8 +4,17 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
+import {
+  computed,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  useId,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useEventListener } from '@vueuse/core';
 import {
   AlertTriangleIcon,
   FileIcon,
@@ -18,6 +27,7 @@ import {
 import type { ConflictItem, ConflictResolution, ConflictResolutionPayload } from '@/stores/runtime/clipboard';
 import toReadableBytes from '@/utils/to-readable-bytes';
 import { isConflictResolutionAllowed } from '@/composables/use-conflict-resolution-dialog';
+import { useVerticalVirtualList } from '@/composables/use-vertical-virtual-list';
 import { formatDate } from './utils';
 import {
   Dialog,
@@ -197,6 +207,48 @@ function getConflictRowKey(conflict: ConflictItem) {
   return `${conflict.destination_path}:${conflict.source_path}`;
 }
 
+const LIST_PADDING_PX = 4;
+const ROW_GAP_PX = 8;
+const ESTIMATED_ROW_HEIGHT_PX = 74;
+
+// Only the rows in view are drawn: pasting a folder over an older copy can give 10,000 conflicts.
+// Long texts wrap, so a row is measured once it is shown.
+const rowHeights = shallowRef<ReadonlyMap<string, number>>(new Map());
+const rowElements = new Map<string, HTMLElement>();
+const { scrollViewportRef, visibleItems, spacerStyle, windowStyle, setScrollViewportRef, handleScroll } = useVerticalVirtualList({
+  items: visibleConflicts,
+  getItemSize: conflict => (rowHeights.value.get(getConflictRowKey(conflict)) ?? ESTIMATED_ROW_HEIGHT_PX) + ROW_GAP_PX,
+  paddingStartPx: LIST_PADDING_PX,
+  paddingEndPx: LIST_PADDING_PX - ROW_GAP_PX,
+});
+useEventListener(scrollViewportRef, 'scroll', handleScroll, { passive: true });
+
+const rowObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureRows);
+onBeforeUnmount(() => rowObserver?.disconnect());
+
+function measureRows() {
+  const changed = [...rowElements]
+    .map(([key, element]) => [key, element.offsetHeight] as const)
+    .filter(([key, height]) => height > 0 && rowHeights.value.get(key) !== height);
+
+  if (changed.length > 0) {
+    rowHeights.value = new Map([...rowHeights.value, ...changed]);
+  }
+}
+
+function setRowElement(key: string, element: Element | ComponentPublicInstance | null) {
+  const previous = rowElements.get(key);
+
+  if (element instanceof HTMLElement) {
+    rowElements.set(key, element);
+    rowObserver?.observe(element);
+  }
+  else if (previous) {
+    rowElements.delete(key);
+    rowObserver?.unobserve(previous);
+  }
+}
+
 function handleConfirm() {
   const perPathResolutions = props.conflicts.map((conflict) => {
     if (skipIdenticalFiles.value && isIdenticalFileConflict(conflict)) {
@@ -317,7 +369,10 @@ const resolutionSelectOptions = computed(() => {
         </div>
       </template>
 
-      <ScrollArea class="conflict-dialog__items">
+      <ScrollArea
+        :ref="element => setScrollViewportRef(element as ComponentPublicInstance | null)"
+        class="conflict-dialog__items"
+      >
         <div
           v-if="isCheckingConflicts"
           class="conflict-dialog__loading"
@@ -327,70 +382,76 @@ const resolutionSelectOptions = computed(() => {
         </div>
         <div
           v-else
-          class="conflict-dialog__items-inner"
+          :style="spacerStyle"
         >
           <div
-            v-for="conflict in visibleConflicts"
-            :key="getConflictRowKey(conflict)"
-            class="conflict-dialog__row"
+            class="conflict-dialog__items-inner"
+            :style="windowStyle"
           >
-            <component
-              :is="conflict.source_is_dir ? FolderIcon : FileIcon"
-              class="conflict-dialog__row-icon"
-            />
-            <div class="conflict-dialog__row-main">
-              <span class="conflict-dialog__row-path">{{ conflict.relative_path || conflict.source_name }}</span>
-              <span
-                v-if="conflict.replace_removes_source"
-                class="conflict-dialog__row-hint"
-              >
-                {{ t('conflictDialog.replaceBlockedContainsSource') }}
-              </span>
-              <span
-                v-else-if="conflict.source_is_dir !== conflict.destination_is_dir"
-                class="conflict-dialog__row-hint"
-              >
-                {{ t('conflictDialog.typeMismatch') }}
-              </span>
-              <template v-else-if="conflict.source_size !== null || conflict.destination_size !== null">
-                <span class="conflict-dialog__row-sizes">
-                  {{ t('conflictDialog.sourceSize', { size: describeItem(conflict.source_size, conflict.source_modified_ms) }) }}
-                  <em v-if="newerSide(conflict) === 'source'">{{ t('conflictDialog.newer') }}</em>
-                </span>
-                <span class="conflict-dialog__row-sizes">
-                  {{ t('conflictDialog.destinationSize', { size: describeItem(conflict.destination_size, conflict.destination_modified_ms) }) }}
-                  <em v-if="newerSide(conflict) === 'destination'">{{ t('conflictDialog.newer') }}</em>
-                </span>
-              </template>
-              <span
-                v-else-if="conflict.source_is_dir"
-                class="conflict-dialog__row-sizes"
-              >
-                {{ t('directory') }}
-              </span>
-            </div>
-            <Select
-              class="conflict-dialog__row-select"
-              :model-value="getRowResolution(conflict)"
-              @update:model-value="setRowResolution(conflict.destination_path, $event)"
+            <div
+              v-for="{ item: conflict } in visibleItems"
+              :key="getConflictRowKey(conflict)"
+              :ref="element => setRowElement(getConflictRowKey(conflict), element)"
+              class="conflict-dialog__row"
             >
-              <SelectTrigger
-                class="conflict-dialog__select-trigger"
-                :aria-label="t('conflictDialog.actionForItem')"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="option in resolutionSelectOptions"
-                  :key="option.value"
-                  :value="option.value"
-                  :disabled="!isResolutionAllowed(conflict, option.value)"
+              <component
+                :is="conflict.source_is_dir ? FolderIcon : FileIcon"
+                class="conflict-dialog__row-icon"
+              />
+              <div class="conflict-dialog__row-main">
+                <span class="conflict-dialog__row-path">{{ conflict.relative_path || conflict.source_name }}</span>
+                <span
+                  v-if="conflict.replace_removes_source"
+                  class="conflict-dialog__row-hint"
                 >
-                  {{ option.label }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+                  {{ t('conflictDialog.replaceBlockedContainsSource') }}
+                </span>
+                <span
+                  v-else-if="conflict.source_is_dir !== conflict.destination_is_dir"
+                  class="conflict-dialog__row-hint"
+                >
+                  {{ t('conflictDialog.typeMismatch') }}
+                </span>
+                <template v-else-if="conflict.source_size !== null || conflict.destination_size !== null">
+                  <span class="conflict-dialog__row-sizes">
+                    {{ t('conflictDialog.sourceSize', { size: describeItem(conflict.source_size, conflict.source_modified_ms) }) }}
+                    <em v-if="newerSide(conflict) === 'source'">{{ t('conflictDialog.newer') }}</em>
+                  </span>
+                  <span class="conflict-dialog__row-sizes">
+                    {{ t('conflictDialog.destinationSize', { size: describeItem(conflict.destination_size, conflict.destination_modified_ms) }) }}
+                    <em v-if="newerSide(conflict) === 'destination'">{{ t('conflictDialog.newer') }}</em>
+                  </span>
+                </template>
+                <span
+                  v-else-if="conflict.source_is_dir"
+                  class="conflict-dialog__row-sizes"
+                >
+                  {{ t('directory') }}
+                </span>
+              </div>
+              <Select
+                class="conflict-dialog__row-select"
+                :model-value="getRowResolution(conflict)"
+                @update:model-value="setRowResolution(conflict.destination_path, $event)"
+              >
+                <SelectTrigger
+                  class="conflict-dialog__select-trigger"
+                  :aria-label="t('conflictDialog.actionForItem')"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="option in resolutionSelectOptions"
+                    :key="option.value"
+                    :value="option.value"
+                    :disabled="!isResolutionAllowed(conflict, option.value)"
+                  >
+                    {{ option.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
       </ScrollArea>
@@ -526,7 +587,6 @@ const resolutionSelectOptions = computed(() => {
 .conflict-dialog__items-inner {
   display: flex;
   flex-direction: column;
-  padding: 4px 0;
   gap: 8px;
 }
 
