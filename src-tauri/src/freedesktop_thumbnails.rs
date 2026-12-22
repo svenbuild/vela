@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
@@ -20,7 +21,8 @@ use image::DynamicImage;
 use md5::{Digest, Md5};
 use once_cell::sync::Lazy;
 
-use crate::process_runner::ProcessRunError;
+use crate::process_runner::{CapturedOutput, ProcessRunError};
+use crate::thumbnailer_home::Template;
 use crate::utils::open_regular_file;
 
 /// Folder name and largest edge of each size, smallest first.
@@ -314,6 +316,17 @@ impl BuiltIn {
         match self {
             Self::Video | Self::Pdf => THUMBNAILER_TIMEOUT,
             Self::Office => OFFICE_TIMEOUT,
+        }
+    }
+
+    /// Name and contents of a file for the program to prepare its home folder with, for the
+    /// programs that take long to do so.
+    fn sample(self) -> Option<(&'static str, &'static [u8])> {
+        match self {
+            Self::Video => None,
+            // Its font is not embedded, as in the files that make Poppler look for one.
+            Self::Pdf => Some(("sample.pdf", include_bytes!("thumbnailer-sample.pdf"))),
+            Self::Office => Some(("sample.txt", b"Vela\n")),
         }
     }
 
@@ -665,10 +678,95 @@ fn read_output_image(output: &Path) -> Result<DynamicImage, String> {
         .map_err(|error| format!("Thumbnailer output is not a usable image: {error}"))
 }
 
+fn run_program(command: Command, timeout: Duration) -> Result<CapturedOutput, ProcessRunError> {
+    crate::process_runner::run_command_captured_until(
+        command,
+        None,
+        timeout,
+        MAX_THUMBNAILER_LOG_BYTES,
+        &|| false,
+    )
+}
+
+/// What the program sets up at every start in its home folder, when that takes long.
+fn home_template(built_in: BuiltIn) -> Option<Template> {
+    built_in.sample()?;
+    let program = crate::sandbox::find_program(built_in.program())?;
+    let root = crate::thumbnailer_home::templates_root()?;
+    let version = home_version(&program);
+    Template::find(&root, built_in.program(), &version, move |home| {
+        let _slot = RunningSlot::acquire();
+        set_up_home(built_in, &program, home)
+    })
+}
+
+/// Lets the program set up its home folder with a sample file, and removes that file again.
+fn set_up_home(built_in: BuiltIn, program: &Path, home: &Path) -> Result<(), String> {
+    let (sample_name, sample) = built_in.sample().ok_or("No sample file")?;
+    let sample_path = home.join(sample_name);
+    fs::write(&sample_path, sample).map_err(|error| error.to_string())?;
+    let (args, output) = built_in.args(&sample_path, home, SIZES[0].1);
+    let mut command = crate::sandbox::command(program, &[], Some(home));
+    command.args(args);
+    let result = run_program(command, built_in.timeout())
+        .map_err(|error| error.describe(built_in.program()))?;
+    if !result.is_success() {
+        return Err(result.error_text());
+    }
+    fs::remove_file(sample_path)
+        .and_then(|()| fs::remove_file(output))
+        .map_err(|error| error.to_string())
+}
+
+/// Changes with the program, the font settings and the language, which all affect what a
+/// program sets up.
+fn home_version(program: &Path) -> String {
+    let files = [
+        program,
+        Path::new("/etc/fonts/fonts.conf"),
+        Path::new("/etc/fonts/conf.d"),
+    ]
+    .map(|path| {
+        let modified = fs::metadata(path).and_then(|metadata| metadata.modified());
+        (path.canonicalize().ok(), modified.ok())
+    });
+    let language = ["LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE"].map(std::env::var_os);
+    uri_hash(&format!("{files:?} {language:?}"))
+}
+
 fn run_thumbnailer(
     thumbnailer: &Thumbnailer,
     source: &Source,
     size: u32,
+) -> Result<DynamicImage, ThumbnailerError> {
+    let _slot = RunningSlot::acquire();
+    let mut template = thumbnailer.built_in.and_then(home_template);
+    let result = run_in_new_home(thumbnailer, source, size, &mut template);
+    let Some(template) = template else {
+        return result;
+    };
+    if result.is_ok() {
+        template.mark_as_working();
+        return result;
+    }
+    if template.is_known_to_work() {
+        return result;
+    }
+    // A damaged template must not make this file count as one that has no preview.
+    let result = run_in_new_home(thumbnailer, source, size, &mut None);
+    if result.is_ok() {
+        template.discard();
+    }
+    result
+}
+
+/// Runs the program with a home folder of its own, prepared with `template`. When that fails, the
+/// home folder is empty and `template` is `None` afterwards.
+fn run_in_new_home(
+    thumbnailer: &Thumbnailer,
+    source: &Source,
+    size: u32,
+    template: &mut Option<Template>,
 ) -> Result<DynamicImage, ThumbnailerError> {
     let output_folder = crate::sandbox::private_folder(&std::env::temp_dir(), "vela-thumbnail-")
         .map_err(|error| ThumbnailerError::Unavailable(error.to_string()))?;
@@ -697,24 +795,24 @@ fn run_thumbnailer(
         .ok_or_else(|| ThumbnailerError::Unavailable("Thumbnailer has no command".to_string()))?;
     let program_path = crate::sandbox::find_program(program)
         .ok_or_else(|| ThumbnailerError::Unavailable(format!("{program} is not installed")))?;
-    let mut command = crate::sandbox::command(
-        &program_path,
-        &[&source.real_path],
-        Some(output_folder.path()),
-    );
+    let font_cache = match template.as_ref().map(|it| it.fill(output_folder.path())) {
+        Some(Ok(font_cache)) => font_cache,
+        Some(Err(error)) => {
+            log::warn!("Could not prepare a home folder for {program}: {error}");
+            *template = None;
+            None
+        }
+        None => None,
+    };
+    let mut readable = vec![source.real_path.as_path()];
+    readable.extend(font_cache.as_deref());
+    let mut command = crate::sandbox::command(&program_path, &readable, Some(output_folder.path()));
     command.args(program_args);
 
-    let _slot = RunningSlot::acquire();
-    let result = crate::process_runner::run_command_captured_until(
-        command,
-        None,
-        thumbnailer
-            .built_in
-            .map_or(THUMBNAILER_TIMEOUT, BuiltIn::timeout),
-        MAX_THUMBNAILER_LOG_BYTES,
-        &|| false,
-    )
-    .map_err(|error| match error {
+    let timeout = thumbnailer
+        .built_in
+        .map_or(THUMBNAILER_TIMEOUT, BuiltIn::timeout);
+    let result = run_program(command, timeout).map_err(|error| match error {
         // A file Vela's own thumbnailer cannot draw in time would hold one of the two slots
         // again at every visit.
         ProcessRunError::TimedOut(_) if thumbnailer.built_in.is_some() => {
@@ -1108,6 +1206,39 @@ MimeType=video/mp4;Video/X-Matroska;;
                 "100%"
             ]
         );
+    }
+
+    #[test]
+    fn a_prepared_home_does_not_change_the_picture() {
+        let temp = tempfile::tempdir().unwrap();
+        let rtf: &[u8] = br"{\rtf1{\fonttbl{\f0 Helvetica;}}\f0\fs48 Report 2026\par Page 1}";
+        for (built_in, name, contents) in [
+            (BuiltIn::Pdf, "a.pdf", BuiltIn::Pdf.sample().unwrap().1),
+            (BuiltIn::Office, "a.rtf", rtf),
+        ] {
+            let Some(program) = crate::sandbox::find_program(built_in.program()) else {
+                eprintln!("Skipped {name}: {} is not installed", built_in.program());
+                continue;
+            };
+            let file = temp.path().join(name);
+            fs::write(&file, contents).unwrap();
+            let source = Source::new(&file).unwrap();
+            let thumbnailer = built_in.thumbnailer();
+            let expected = run_in_new_home(&thumbnailer, &source, 128, &mut None).unwrap();
+
+            let root = temp.path().join("homes");
+            let template = crate::thumbnailer_home::tests::new_template(&root, name, |home| {
+                set_up_home(built_in, &program, home)
+            });
+            let home = tempfile::tempdir().unwrap();
+            template.fill(home.path()).unwrap();
+            let has_profile = home.path().join("profile/user").is_dir();
+            assert_eq!(has_profile, built_in == BuiltIn::Office);
+            let mut template = Some(template);
+            let picture = run_in_new_home(&thumbnailer, &source, 128, &mut template).unwrap();
+            assert_eq!(picture, expected, "{name}");
+            assert!(template.is_some());
+        }
     }
 
     #[test]

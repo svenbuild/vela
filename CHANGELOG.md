@@ -16,6 +16,12 @@ the heading format `## [version] - date`.
 - Tagging many files saves once instead of once per file.
 - Windows: an icon that several rows ask for right after the start is no longer
   missing.
+- Linux: Office previews show sooner, because Vela keeps a ready LibreOffice
+  profile. Where the font cache of the system does not fit Poppler or
+  LibreOffice (for example on NixOS with programs from another channel), PDF
+  and Office previews also no longer read all fonts again for every file.
+- Linux: emptying a large trash, listing it, changing the permissions of a
+  whole folder and counting the items of large folders are faster.
 
 ## [1.2.0] - 2026-12-21
 

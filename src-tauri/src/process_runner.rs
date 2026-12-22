@@ -147,6 +147,51 @@ impl Drop for ProcessTree {
     }
 }
 
+/// Tells when a child exits, so its result does not wait for the next poll.
+struct ExitSignal {
+    #[cfg(target_os = "linux")]
+    process: Option<std::os::fd::OwnedFd>,
+}
+
+impl ExitSignal {
+    #[cfg(target_os = "linux")]
+    fn new(child: &Child) -> Self {
+        use std::os::fd::FromRawFd;
+
+        // SAFETY: the kernel returns a new descriptor that nothing else owns, or -1 before
+        // Linux 5.3.
+        let process = unsafe {
+            let fd = libc::syscall(libc::SYS_pidfd_open, child.id() as libc::pid_t, 0);
+            (fd >= 0).then(|| std::os::fd::OwnedFd::from_raw_fd(fd as i32))
+        };
+        Self { process }
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn new(_child: &Child) -> Self {
+        Self {}
+    }
+
+    /// Returns when the child exits, at the latest after `timeout`.
+    fn wait(&self, timeout: Duration) {
+        #[cfg(target_os = "linux")]
+        if let Some(process) = &self.process {
+            use std::os::fd::AsRawFd;
+
+            let mut exit = libc::pollfd {
+                fd: process.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            };
+            // SAFETY: `exit` is one valid entry.
+            if unsafe { libc::poll(&mut exit, 1, timeout.as_millis() as i32) } >= 0 {
+                return;
+            }
+        }
+        std::thread::sleep(timeout);
+    }
+}
+
 /// Waits for the child. `should_stop` is asked between polls; when it returns an error, or
 /// the timeout passes, the child and the programs it started are killed and that error is
 /// returned.
@@ -157,6 +202,7 @@ fn wait_until_done(
 ) -> Result<ExitStatus, ProcessRunError> {
     let deadline = Instant::now() + timeout;
     let tree = ProcessTree::new(child);
+    let exit = ExitSignal::new(child);
 
     loop {
         match child.try_wait() {
@@ -171,7 +217,7 @@ fn wait_until_done(
                     tree.kill(child);
                     return Err(error);
                 }
-                std::thread::sleep(POLL_INTERVAL);
+                exit.wait(POLL_INTERVAL);
             }
             Err(error) => {
                 tree.kill(child);
@@ -227,6 +273,7 @@ pub fn run_command_blocking(
     })
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn command_succeeds(program: &str, args: &[&str], timeout: Duration) -> bool {
     matches!(run_command_blocking(program, args, timeout), Ok(output) if output.is_success())
 }
@@ -370,6 +417,24 @@ pub fn run_command_captured_until(
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_exit_of_a_child_ends_the_wait() {
+        let mut child = Command::new("sh").args(["-c", "exit 3"]).spawn().unwrap();
+        let exit = ExitSignal::new(&child);
+        let started = Instant::now();
+        exit.wait(Duration::from_secs(20));
+        assert!(started.elapsed() < Duration::from_secs(10));
+        assert_eq!(child.try_wait().unwrap().unwrap().code(), Some(3));
+
+        let mut child = Command::new("sleep").arg("20").spawn().unwrap();
+        let exit = ExitSignal::new(&child);
+        exit.wait(Duration::from_millis(1));
+        assert!(child.try_wait().unwrap().is_none());
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
 
     #[test]
     fn captured_run_returns_when_a_background_child_keeps_the_output_open() {

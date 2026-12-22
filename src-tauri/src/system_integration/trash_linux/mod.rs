@@ -6,9 +6,10 @@ use super::{check_restore_destination, TrashEntry, TrashMutationResult};
 use crate::{
     dir_reader::mount::{read_linux_mounts, LinuxMount},
     file_operations::{copy_symlink, rename_exclusive},
-    system_integration::linux_fs::{fd_path, mount_id, open_entry},
+    system_integration::linux_fs::{fd_path, mount_id, open_entry, remove_file_at},
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use rayon::prelude::*;
 use std::{
     collections::{HashMap, HashSet},
     ffi::{OsStr, OsString},
@@ -376,46 +377,59 @@ fn recover_directory(directory: &TrashDirectory) -> bool {
 }
 
 fn records(directories: Vec<TrashDirectory>, include_info: bool) -> Vec<Item> {
+    const PARALLEL_READ_THRESHOLD: usize = 64;
+
     let mut items = Vec::new();
     for directory in directories {
         let directory = Arc::new(directory);
-        read_payloads(&directory, |entry| {
-            let metadata = match fs::symlink_metadata(entry.path()) {
-                Ok(metadata) => metadata,
-                Err(error) => {
-                    log_open_failure(&directory.path.join("files").join(entry.file_name()), error);
-                    return;
-                }
-            };
-            let name = entry.file_name();
-            let info = include_info
-                .then(|| payload_info(&directory, &name))
-                .flatten();
-            let info_identity = match info.as_ref() {
-                Some(info) => Some(info.identity),
-                None => match info_identity(directory.info.as_ref(), &name) {
-                    Ok(identity) => identity,
-                    Err(error) => {
-                        log_open_failure(
-                            &directory.path.join("info").join(info_name(&name)),
-                            error,
-                        );
-                        return;
-                    }
-                },
-            };
-            let id = payload_id(&directory, &name, &metadata, info_identity);
-            items.push(Item {
-                directory: Arc::clone(&directory),
-                name,
-                id,
-                metadata,
-                info,
-                info_identity,
-            });
-        });
+        let mut payloads = Vec::new();
+        read_payloads(&directory, |entry| payloads.push(entry));
+        let read = |entry: &fs::DirEntry| record(&directory, entry, include_info);
+        if payloads.len() >= PARALLEL_READ_THRESHOLD {
+            let found: Vec<_> = payloads.par_iter().filter_map(read).collect();
+            items.extend(found);
+        } else {
+            items.extend(payloads.iter().filter_map(read));
+        }
     }
     items
+}
+
+fn record(
+    directory: &Arc<TrashDirectory>,
+    entry: &fs::DirEntry,
+    include_info: bool,
+) -> Option<Item> {
+    let name = entry.file_name();
+    let metadata = match entry.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            log_open_failure(&directory.path.join("files").join(name), error);
+            return None;
+        }
+    };
+    let info = include_info
+        .then(|| payload_info(directory, &name))
+        .flatten();
+    let info_identity = match info.as_ref() {
+        Some(info) => Some(info.identity),
+        None => match info_identity(directory.info.as_ref(), &name) {
+            Ok(identity) => identity,
+            Err(error) => {
+                log_open_failure(&directory.path.join("info").join(info_name(&name)), error);
+                return None;
+            }
+        },
+    };
+    let id = payload_id(directory, &name, &metadata, info_identity);
+    Some(Item {
+        directory: Arc::clone(directory),
+        name,
+        id,
+        metadata,
+        info,
+        info_identity,
+    })
 }
 
 type FileIdentity = (u64, u64, i64, i64, u64);
@@ -511,8 +525,12 @@ fn read_info(path: &Path, top: &Path) -> Option<TrashInfo> {
         return None;
     }
     // Trash info contains a pathname and a timestamp, never a payload.
-    let mut contents = String::new();
-    file.take(64 * 1024).read_to_string(&mut contents).ok()?;
+    const MAX_INFO_BYTES: u64 = 64 * 1024;
+    // Room for the whole file and a bit more, so that one read gets it and the next finds the end.
+    let mut contents = String::with_capacity(metadata.len().min(MAX_INFO_BYTES) as usize + 64);
+    file.take(MAX_INFO_BYTES)
+        .read_to_string(&mut contents)
+        .ok()?;
     let mut lines = contents.lines();
     if lines.next()?.trim() != "[Trash Info]" {
         return None;
@@ -777,7 +795,10 @@ fn remove_payload(path: &Path, mount: u64) -> io::Result<()> {
     }
     let result = (|| {
         for child in fs::read_dir(&dir)? {
-            remove_payload(&child?.path(), mount)?;
+            let child = child?;
+            if !remove_file_at(&entry, &child.file_name(), mount)? {
+                remove_payload(&child.path(), mount)?;
+            }
         }
         fs::remove_dir(path)
     })();

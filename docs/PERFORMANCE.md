@@ -129,6 +129,61 @@ What changed:
   sticks and cards still write one file after the other.
 - Folders with the same Windows icon share one picture.
 
+## Linux
+
+Measured 2026-12-22 on NixOS (8 cores, ext4 on NVMe, warm file cache). Before is main at
+`82f37282`, after is the Linux performance pass at `40d466b2`. Release builds with LTO off and 16
+codegen units, the two builds in turn.
+
+The running app, from the switch to Large icons until every picture is in the thumbnail cache
+([preview-folder.py](../scripts/perf/preview-folder.py), 3 starts per build), in seconds as median /
+slowest:
+
+| Folder | Before | After | Folders per build |
+| --- | ---: | ---: | ---: |
+| 12 PDFs whose fonts are not in the file | 5.40 / 6.40 | 0.25 / 0.26 | 12 |
+| 6 Word files | 8.46 / 10.01 | 3.88 / 4.55 | 12 |
+| The first folder with PDFs in a new profile | 5.44 / 5.65 | 2.40 / 2.43 | 3 |
+| The first folder with Word files in a new profile | 8.49 / 8.77 | 7.84 / 8.00 | 3 |
+
+The three first folders of each build are too few to call a small difference a gain: the first Word
+folder is as slow as before. A second run with 5 starts per build on 2 of the 8 cores took 7.11 s
+before and 0.56 s after for the 12 PDFs (median of 20 folders).
+
+Single actions ([linux-bench.py](../scripts/perf/linux-bench.py), 12 runs per build), in milliseconds as
+median / p95, which is the slowest of the 12:
+
+| Action | Before | After | System calls before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Preview of a PDF without its fonts | 747 / 768 | 24 / 26 | 20,905 | 3,956 |
+| The same with a Poppler that fits the font cache of the system | 42 / 43 | 23 / 23 | 3,760 | 3,832 |
+| Preview of a PDF with its fonts | 22 / 23 | 16 / 19 | 1,960 | 2,159 |
+| Preview of a Word file | 1995 / 2085 | 860 / 912 | 59,301 | 33,169 |
+| List of installed terminals | 455 / 458 | 9.6 / 12 | 8,244 | 3,192 |
+| Item counts of 40 folders with 2,520 entries each | 130 / 141 | 23 / 28 | 101,849 | 1,407 |
+| Item counts of 40 folders with 30 entries each | 1.9 / 5.1 | 0.8 / 2.8 | 1,531 | 706 |
+| Delete a trashed folder with 20,000 files for good | 297 / 353 | 130 / 140 | 207,012 | 45,032 |
+| Delete 1,000 trashed files for good | 116 / 120 | 79 / 94 | 94,316 | 49,526 |
+| List a trash with 10,000 items | 81 / 83 | 26 / 38 | 81,207 | 62,116 |
+| Change the permissions of 20,000 files | 153 / 160 | 82 / 85 | 206,707 | 104,488 |
+
+- **Previews.** Most of the gain comes from the font cache. It needs programs whose fontconfig
+  cannot use the font cache of the system, as here: the system has version 2.17, Poppler and
+  LibreOffice come from a profile with 2.18. Where the cache fits, only the ready LibreOffice
+  profile is left for Word files (not measured), and PDFs gain just the up to 20 ms that Vela
+  waited before it noticed the end of a program.
+- **Item counts** are faster on ext4, btrfs, xfs, f2fs and tmpfs, other file systems count as
+  before. Vela asks for them only in the Tiles view, for the Items column and to sort by it.
+- **The list of terminals** loads in the background after the start.
+- **Not faster**, measured with the same script: reading a folder of 100,000 files (0.16 s),
+  copying 20,000 small files (0.39 s), moving 1,000 files to the trash (0.15 s) and Open with
+  (11 ms).
+
+Checked by hand in a few runs, without a script: `cp -r` copies the same 20,000 files in 0.31 s,
+12 photos of 12 megapixels show in 0.2 s, and opening a file waits about 150 ms for the `xdg-open`
+script on Hyprland, where no desktop environment brings its own opener. Most of the time before
+the first window belongs to GTK, WebKit and the graphics driver.
+
 ## What changed
 
 - The file list filters, sorts and hides entries in separate steps, so typing in

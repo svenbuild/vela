@@ -14,11 +14,14 @@ mod windows;
 #[allow(unused_imports)]
 pub use types::{GetAvailableTerminalsResult, OpenTerminalResult, TerminalInfo};
 
+#[cfg(target_os = "windows")]
 use crate::process_runner::command_succeeds;
 use std::collections::HashMap;
 use std::path::Path;
+#[cfg(target_os = "windows")]
 use std::time::Duration;
 
+#[cfg(target_os = "windows")]
 pub(super) const COMMAND_LOOKUP_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[tauri::command]
@@ -136,6 +139,61 @@ pub(super) fn command_exists(cmd: &str) -> bool {
     }
     #[cfg(not(target_os = "windows"))]
     {
-        command_succeeds("which", &[cmd], COMMAND_LOOKUP_TIMEOUT)
+        std::env::var_os("PATH")
+            .is_some_and(|path| program_in_folders(cmd, std::env::split_paths(&path)))
+    }
+}
+
+/// Whether one of the `PATH` folders holds the program, by the rules of `which`.
+#[cfg(not(target_os = "windows"))]
+fn program_in_folders(cmd: &str, folders: impl IntoIterator<Item = std::path::PathBuf>) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+
+    !cmd.is_empty()
+        && folders.into_iter().any(|folder| {
+            let program = folder.join(cmd);
+            program.is_file()
+                && std::ffi::CString::new(program.as_os_str().as_bytes())
+                    // SAFETY: the name ends with a zero byte.
+                    .is_ok_and(|name| unsafe { libc::access(name.as_ptr(), libc::X_OK) == 0 })
+        })
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::{symlink, PermissionsExt};
+
+    #[test]
+    fn finds_the_programs_that_which_finds() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().join("bin");
+        std::fs::create_dir_all(folder.join("folder")).unwrap();
+        for (name, mode) in [("program", 0o755), ("text", 0o644)] {
+            std::fs::write(folder.join(name), "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(folder.join(name), PermissionsExt::from_mode(mode)).unwrap();
+        }
+        symlink("program", folder.join("link")).unwrap();
+        symlink("text", folder.join("text-link")).unwrap();
+        symlink("missing", folder.join("broken")).unwrap();
+
+        for (name, expected) in [
+            ("program", true),
+            ("link", true),
+            ("text", false),
+            ("text-link", false),
+            ("folder", false),
+            ("broken", false),
+            ("missing", false),
+            ("", false),
+        ] {
+            let folders = [temp.path().join("none"), folder.clone()];
+            assert_eq!(program_in_folders(name, folders), expected, "{name}");
+            if let Some(which) = crate::sandbox::find_program("which") {
+                let mut which = std::process::Command::new(which);
+                let output = which.arg(name).env("PATH", &folder).output().unwrap();
+                assert_eq!(output.status.success(), expected, "which {name}");
+            }
+        }
     }
 }

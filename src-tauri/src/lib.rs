@@ -34,6 +34,8 @@ mod glyph_state;
 mod image_thumbnails;
 mod lan_share;
 mod link_operations;
+#[cfg(all(test, target_os = "linux"))]
+mod linux_bench;
 mod main_window;
 mod main_window_state;
 #[cfg(target_os = "linux")]
@@ -52,6 +54,8 @@ mod system_icons;
 mod system_integration;
 mod system_tray;
 mod terminal;
+#[cfg(target_os = "linux")]
+mod thumbnailer_home;
 #[cfg(any(windows, test))]
 mod trash_retry;
 mod tree_walk;
