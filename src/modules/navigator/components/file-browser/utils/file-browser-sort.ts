@@ -18,6 +18,7 @@ export type DirSizesStore = ReturnType<typeof useDirSizesStore>;
 
 /** The place of every entry of a listing in natural name order, see `createFileBrowserNameRanks`. */
 export type FileBrowserNameRanks = {
+  /** A copy of the listing: a running search adds its results to the same array. */
   entries: readonly DirEntry[];
   /** One rank per entry, in the order of `entries`. */
   ranks: Float64Array;
@@ -173,7 +174,7 @@ function computeNameRanks(entries: readonly DirEntry[]): Float64Array {
 
 export function createFileBrowserNameRanks(entries: readonly DirEntry[]): FileBrowserNameRanks {
   return {
-    entries,
+    entries: [...entries],
     ranks: computeNameRanks(entries),
   };
 }
@@ -197,7 +198,7 @@ export function updateFileBrowserNameRanks(
     && entries.every((entry, index) => hasSameName(entry, previous.entries[index]))
   ) {
     // The old listing is not needed any more.
-    previous.entries = entries;
+    previous.entries = [...entries];
     return previous;
   }
 

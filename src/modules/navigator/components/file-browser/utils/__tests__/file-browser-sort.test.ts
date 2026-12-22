@@ -302,6 +302,26 @@ describe('sortFileBrowserEntries', () => {
     })], nameRanks)).not.toBe(nameRanks);
   });
 
+  it('ranks the results that a running search adds to the same list', () => {
+    const found = ['b10', 'b9'].map(name => createEntry({
+      name,
+      path: `/${name}`,
+    }));
+    const firstRanks = updateFileBrowserNameRanks(found, null);
+    found.push(createEntry({
+      name: 'a',
+      path: '/a',
+    }));
+
+    expect(sortFileBrowserEntries(found, 'name', 'asc', { nameRanks: firstRanks }).map(entry => entry.name))
+      .toEqual(['a', 'b9', 'b10']);
+
+    const nameRanks = updateFileBrowserNameRanks(found, firstRanks);
+    expect(nameRanks.ranks).toHaveLength(3);
+    expect(sortFileBrowserEntries(found, 'name', 'asc', { nameRanks }).map(entry => entry.name))
+      .toEqual(['a', 'b9', 'b10']);
+  });
+
   it('sorts a part of the ranked listing like the whole one', () => {
     const listing = ['b10', '.hidden', 'b9', 'a'].map(name => createEntry({
       name,
