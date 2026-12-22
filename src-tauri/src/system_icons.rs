@@ -856,6 +856,48 @@ mod tests {
         assert!(!custom(r"C:/data/part.sldstd", "sldstd"));
     }
 
+    /// Runs in a process of its own: Windows sets up its icon list once per process.
+    #[test]
+    #[cfg(windows)]
+    fn the_first_questions_for_icons_can_come_from_several_threads() {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "system_icons::tests::ask_for_icons_from_several_threads",
+            ])
+            .arg("--ignored")
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && text.contains("1 passed"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    #[ignore = "started by the test above"]
+    fn ask_for_icons_from_several_threads() {
+        let start = std::sync::Barrier::new(8);
+        let is_found = || {
+            start.wait();
+            custom_icon_path(r"C:/missing/notes.txt", &Some("txt".to_string())).is_some()
+        };
+        let found: Vec<bool> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..8).map(|_| scope.spawn(is_found)).collect();
+            threads
+                .into_iter()
+                .map(|thread| thread.join().unwrap())
+                .collect()
+        });
+        assert_eq!(found, [true; 8]);
+    }
+
     #[test]
     #[cfg(windows)]
     fn registered_icon_locations_have_their_variables_filled_in() {
