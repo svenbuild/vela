@@ -8,6 +8,8 @@ use crate::file_operations::{
     PathResolution, ProgressScope,
 };
 use crate::folder_compare_copy::ComparedGroup;
+use crate::utils::{disk_threads, listed_metadata};
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -119,6 +121,7 @@ fn scan_sources(
     progress: &JobProgress,
 ) {
     let destination_volume = path_volume(Path::new(destination_path), true);
+    let mut copied = Vec::new();
 
     for source_path in source_paths {
         let source = Path::new(source_path);
@@ -129,15 +132,24 @@ fn scan_sources(
         if is_rename {
             progress.items_total.fetch_add(1, Ordering::Relaxed);
         } else {
-            scan_tree(source, cancel, progress);
+            copied.push(source.to_path_buf());
         }
     }
+    scan_trees(copied, cancel, progress);
 }
 
-fn scan_tree(root: &Path, cancel: &AtomicBool, progress: &JobProgress) {
-    let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
+const SCAN_THREADS: usize = 8;
+/// How many entries are read before the scan looks for a pause or cancel again.
+const SCAN_GROUP: usize = 512;
 
-    while let Some(path) = pending.pop() {
+/// Counts `paths` and everything below them.
+fn scan_trees(mut paths: Vec<PathBuf>, cancel: &AtomicBool, progress: &JobProgress) {
+    let Ok(threads) = disk_threads(SCAN_THREADS) else {
+        return;
+    };
+    let mut folders: Vec<PathBuf> = Vec::new();
+
+    while !paths.is_empty() || !folders.is_empty() {
         while progress.paused.load(Ordering::Relaxed) && !cancel.load(Ordering::Relaxed) {
             std::thread::sleep(Duration::from_millis(100));
         }
@@ -145,24 +157,46 @@ fn scan_tree(root: &Path, cancel: &AtomicBool, progress: &JobProgress) {
             return;
         }
 
-        let Ok(metadata) = fs::symlink_metadata(&path) else {
-            continue;
-        };
-
-        if metadata.is_dir() {
-            if let Ok(entries) = fs::read_dir(&path) {
-                pending.extend(entries.flatten().map(|entry| entry.path()));
+        if paths.len() < SCAN_GROUP {
+            if let Some(folder) = folders.pop() {
+                let entries = fs::read_dir(&folder).into_iter().flatten().flatten();
+                for entry in entries {
+                    match listed_metadata(&entry) {
+                        Ok(metadata) if metadata.is_dir() => folders.push(entry.path()),
+                        Ok(_) => paths.push(entry.path()),
+                        Err(_) => {}
+                    }
+                }
+                continue;
             }
-            continue;
         }
 
-        progress.items_total.fetch_add(1, Ordering::Relaxed);
-        if metadata.is_file() {
-            progress
-                .bytes_total
-                .fetch_add(metadata.len(), Ordering::Relaxed);
-        }
+        let group = paths.split_off(paths.len().saturating_sub(SCAN_GROUP));
+        folders.extend(threads.install(|| {
+            group
+                .into_par_iter()
+                .filter(|path| !count_entry(path, progress))
+                .collect::<Vec<_>>()
+        }));
     }
+}
+
+/// Adds a file or link to the totals; false for a folder, which is not counted itself. The size
+/// in a folder listing can lag behind while a file is written, so it is read from the file.
+fn count_entry(path: &Path, progress: &JobProgress) -> bool {
+    let Ok(metadata) = fs::symlink_metadata(path) else {
+        return true;
+    };
+    if metadata.is_dir() {
+        return false;
+    }
+    progress.items_total.fetch_add(1, Ordering::Relaxed);
+    if metadata.is_file() {
+        progress
+            .bytes_total
+            .fetch_add(metadata.len(), Ordering::Relaxed);
+    }
+    true
 }
 
 fn finished_payload(
