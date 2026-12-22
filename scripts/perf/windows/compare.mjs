@@ -27,7 +27,8 @@ const { values: options } = parseArgs({
   },
 });
 
-function runOnce(binary, name) {
+/** A run that ends without a result is reported and repeated, at most twice. */
+function runOnce(binary, name, repeats = 2) {
   const { status, stdout, stderr } = spawnSync(binary, ['perf_bench::run', '--exact', '--ignored', '--nocapture'], {
     env: {
       ...process.env,
@@ -41,6 +42,11 @@ function runOnce(binary, name) {
   const line = stdout.split('\n').find(text => text.includes('BENCH '));
 
   if (status !== 0 || !line) {
+    if (repeats > 0) {
+      console.log(`${name}: ${binary} ended with ${status}, repeated`);
+      return runOnce(binary, name, repeats - 1);
+    }
+
     throw new Error(`${name} failed\n${stdout}\n${stderr}`);
   }
 
