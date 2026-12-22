@@ -113,7 +113,7 @@ fn progress_snapshot(job_id: &str, progress: &JobProgress) -> CopyMoveJobProgres
 
 /// Counts the files and bytes a job will transfer. A move inside one volume is
 /// a rename, so it counts as one item without walking the folder.
-fn scan_sources(
+pub(crate) fn scan_sources(
     kind: &str,
     source_paths: &[String],
     destination_path: &str,

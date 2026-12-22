@@ -40,6 +40,8 @@ mod main_window_state;
 mod media_preview_server;
 mod media_registry;
 mod open_with;
+#[cfg(test)]
+mod perf_bench;
 mod process_runner;
 mod raw_image_preview;
 mod sandbox;
