@@ -633,7 +633,59 @@ fn is_entry_hidden(entry: &DirEntry) -> bool {
     entry.is_hidden || entry.name.starts_with('.')
 }
 
+/// Counts by name alone, without reading the metadata of every file. Folders are still looked at,
+/// because one with a dead mount on it is not listed, and so is the first file, because a folder
+/// without search permission lists nothing. `None` when this cannot tell what a listing shows.
+#[cfg(target_os = "linux")]
+fn count_entries_by_name(path: &Path, include_hidden: bool) -> Option<u32> {
+    use nix::{dir, fcntl::OFlag, sys::stat::Mode, sys::statfs};
+
+    // A healthy file system of these can also look at every file it lists. Network and FUSE file
+    // systems do not promise that.
+    let is_common_disk = [
+        statfs::EXT4_SUPER_MAGIC,
+        statfs::BTRFS_SUPER_MAGIC,
+        statfs::XFS_SUPER_MAGIC,
+        statfs::F2FS_SUPER_MAGIC,
+        statfs::TMPFS_MAGIC,
+    ]
+    .contains(&statfs::statfs(path).ok()?.filesystem_type());
+    if !is_common_disk {
+        return None;
+    }
+
+    let flags = OFlag::O_RDONLY | OFlag::O_DIRECTORY | OFlag::O_CLOEXEC;
+    let mut folder = dir::Dir::open(path, flags, Mode::empty()).ok()?;
+    let mut count = 0;
+    let mut first_file = true;
+    for entry in folder.iter() {
+        let entry = entry.ok()?;
+        let name = entry.file_name();
+        if matches!(name.to_bytes(), b"." | b"..") {
+            continue;
+        }
+        let is_file = entry.file_type() == Some(dir::Type::File);
+        if !is_file || std::mem::take(&mut first_file) {
+            use std::os::unix::ffi::OsStrExt;
+            let name = std::ffi::OsStr::from_bytes(name.to_bytes());
+            fs::symlink_metadata(path.join(name)).ok()?;
+        }
+        if name
+            .to_str()
+            .is_ok_and(|name| include_hidden || !name.starts_with('.'))
+        {
+            count += 1;
+        }
+    }
+    Some(count)
+}
+
 fn count_listable_dir_entries(path: &Path, options: ReadEntryOptions) -> Option<u32> {
+    #[cfg(target_os = "linux")]
+    if let Some(count) = count_entries_by_name(path, options.include_hidden) {
+        return Some(count);
+    }
+
     let directory_entries = fs::read_dir(path).ok()?;
     let child_options = ReadEntryOptions {
         include_item_counts: false,
@@ -1504,5 +1556,41 @@ mod tests {
 
         assert_eq!(with_hidden[0].item_count, 2);
         assert_eq!(without_hidden[0].item_count, 1);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn item_counts_are_the_entries_a_listing_shows() {
+        use std::os::unix::{ffi::OsStrExt, fs::symlink, fs::PermissionsExt};
+
+        let temp_dir = tempfile::tempdir().unwrap();
+        let folder = temp_dir.path().join("folder");
+        fs::create_dir_all(folder.join("sub")).unwrap();
+        for name in ["a.txt", "b.desktop", ".hidden", "ü.md", "back\\slash"] {
+            fs::write(folder.join(name), "[Desktop Entry]\nType=Link\nURL=x\n").unwrap();
+        }
+        fs::create_dir(folder.join(".hidden-sub")).unwrap();
+        fs::write(folder.join(std::ffi::OsStr::from_bytes(b"\xff.txt")), "").unwrap();
+        symlink("missing", folder.join("broken")).unwrap();
+        symlink(&folder, folder.join("loop")).unwrap();
+        drop(std::os::unix::net::UnixListener::bind(folder.join("socket")).unwrap());
+
+        let path = folder.to_str().unwrap().to_string();
+        let count = |include_hidden| {
+            let options = DirItemCountOptions { include_hidden };
+            get_dir_item_counts_batch(vec![path.clone()], Some(options))[0].item_count
+        };
+        let listed = read_dir(path.clone(), None).unwrap().entries;
+        let visible = listed.iter().filter(|entry| !entry.is_hidden).count();
+        assert_eq!(listed.len(), 10);
+        assert_eq!(count(true) as usize, listed.len());
+        assert_eq!(count(false) as usize, visible);
+
+        // Without search permission the names can be read, but a listing shows nothing.
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o444)).unwrap();
+        let listed = read_dir(path.clone(), None).unwrap().entries.len();
+        let counted = count(true) as usize;
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(counted, listed);
     }
 }
