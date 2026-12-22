@@ -16,6 +16,7 @@ import {
   replacePathPrefix,
   removeNestedPaths,
 } from '@/utils/file-operation-paths';
+import { isSameOrDescendantPath } from '@/utils/normalize-path';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
 function createEntry(path: string, name: string): DirEntry {
@@ -223,5 +224,13 @@ describe('removeNestedPaths', () => {
   it('drops paths inside another selected folder, whatever their order', () => {
     expect(removeNestedPaths(['/docs/reports/a.txt', '/docs/reports', '/docs/reports-old', '/docs/b.txt']))
       .toEqual(['/docs/reports', '/docs/reports-old', '/docs/b.txt']);
+  });
+
+  it('drops the same paths as a comparison of every pair', () => {
+    const paths = ['C:/a', 'C:/a/b.txt', 'C:/a', 'C:/ab', 'D:/x/', 'D:/x', 'D:/y/z', '/', '/home'];
+    const expected = paths.filter(path => !paths.some(other => other !== path && isSameOrDescendantPath(path, other)));
+
+    expect(removeNestedPaths(paths)).toEqual(expected);
+    expect(removeNestedPaths(paths.slice(0, 4))).toEqual(['C:/a', 'C:/a', 'C:/ab']);
   });
 });

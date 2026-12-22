@@ -18,7 +18,7 @@ import {
   normalizePathForComparison,
   remapDirEntry,
 } from '@/utils/file-operation-paths';
-import { getPathLeafName, isSameOrDescendantPath } from '@/utils/normalize-path';
+import { createParentPathLookup, getPathLeafName } from '@/utils/normalize-path';
 import { isDriveListVirtualPath } from '@/utils/virtual-locations';
 import { getArchiveReadOnlyReason, isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
 import { isTransientClipboardAccessError } from '@/utils/system-clipboard-errors';
@@ -926,7 +926,8 @@ export const useClipboardStore = defineStore('clipboard', () => {
 
         if (operation === 'move' && gonePaths.length > 0) {
           // An item inside a moved folder went along with it.
-          const remainingPaths = paths.filter(path => !gonePaths.some(gone => isSameOrDescendantPath(path, gone)));
+          const goneLookup = createParentPathLookup(gonePaths);
+          const remainingPaths = paths.filter(path => !goneLookup.isSameOrInside(path));
 
           if (remainingPaths.length < paths.length) {
             await consumeCutFiles(paths, remainingPaths, selection, systemClipboard);

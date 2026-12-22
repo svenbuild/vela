@@ -16,7 +16,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
-import { getParentDirectory, getPathLeafName, isSameOrDescendantPath, joinPath } from '@/utils/normalize-path';
+import { createParentPathLookup, getParentDirectory, getPathLeafName, joinPath } from '@/utils/normalize-path';
 import type { TrashMutationResult } from '@/utils/trash';
 import { showOperationToast } from '@/utils/operation-toast';
 
@@ -460,9 +460,7 @@ async function restorePaths(trashed: TrashedItems, stored: StoredState | null) {
   );
 
   if (restoredPaths.length > 0) {
-    function wasRestored(path: string) {
-      return restoredPaths.some(restoredPath => isSameOrDescendantPath(path, restoredPath));
-    }
+    const { isSameOrInside: wasRestored } = createParentPathLookup(restoredPaths);
 
     function keepItem(item: { path: string }) {
       return wasRestored(item.path);

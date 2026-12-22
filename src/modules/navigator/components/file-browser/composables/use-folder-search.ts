@@ -12,7 +12,7 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 import { createMovedPathResolver, remapDirEntries, remapDirEntry } from '@/utils/file-operation-paths';
-import { isSameOrDescendantPath, toNativePathSeparators } from '@/utils/normalize-path';
+import { createParentPathLookup, isSameOrDescendantPath, toNativePathSeparators } from '@/utils/normalize-path';
 import { parseQuickSearchQuery } from '../utils/file-browser-quick-search-query';
 import { createFileBrowserQuickSearchMatcher } from '../utils/file-browser-entry-quick-search';
 
@@ -148,7 +148,8 @@ export function useFolderSearch(options: {
 
   watch(() => workspacesStore.lastDeletedPaths, (deletedPaths) => {
     if (deletedPaths) {
-      updateFound(found.filter(entry => !deletedPaths.some(deleted => isSameOrDescendantPath(entry.path, deleted))));
+      const deletedLookup = createParentPathLookup(deletedPaths);
+      updateFound(found.filter(entry => !deletedLookup.isSameOrInside(entry.path)));
     }
   });
 
