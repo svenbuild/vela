@@ -83,10 +83,19 @@ describe('FileBrowserConflictDialog', () => {
   });
 
   it('keeps the space of all rows, so the scrollbar fits', async () => {
-    const dialog = mountDialog(100);
+    const dialog = mountDialog(200);
     await nextTick();
 
     const spacer = dialog.find('.conflict-dialog__items-inner').element.parentElement!;
-    expect(Number.parseInt(spacer.style.height)).toBeGreaterThan(100 * 40);
+    expect(Number.parseInt(spacer.style.height)).toBeGreaterThan(200 * 40);
+  });
+
+  it('draws a short list as a whole', () => {
+    const dialog = mountDialog(100);
+    const rows = dialog.find('.conflict-dialog__items-inner');
+
+    expect(dialog.findAll('.conflict-dialog__row')).toHaveLength(100);
+    expect(rows.attributes('style')).toBeUndefined();
+    expect(rows.element.parentElement!.style.height).toBe('');
   });
 });

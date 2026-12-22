@@ -207,28 +207,33 @@ function getConflictRowKey(conflict: ConflictItem) {
   return `${conflict.destination_path}:${conflict.source_path}`;
 }
 
+const MAX_PLAIN_ROWS = 100;
 const LIST_PADDING_PX = 4;
 const ROW_GAP_PX = 8;
 const ESTIMATED_ROW_HEIGHT_PX = 74;
 
-// Only the rows in view are drawn: pasting a folder over an older copy can give 10,000 conflicts.
-// Long texts wrap, so a row is measured once it is shown.
+// A long list only draws the rows in view: pasting a folder over an older copy can give 10,000
+// conflicts. Long texts wrap, so a row is measured once it is shown.
+const isLongList = computed(() => visibleConflicts.value.length > MAX_PLAIN_ROWS);
 const rowHeights = shallowRef<ReadonlyMap<string, number>>(new Map());
 const rowElements = new Map<string, HTMLElement>();
+const rowKeys = new WeakMap<Element, string>();
 const { scrollViewportRef, visibleItems, spacerStyle, windowStyle, setScrollViewportRef, handleScroll } = useVerticalVirtualList({
-  items: visibleConflicts,
+  items: computed(() => isLongList.value ? visibleConflicts.value : []),
   getItemSize: conflict => (rowHeights.value.get(getConflictRowKey(conflict)) ?? ESTIMATED_ROW_HEIGHT_PX) + ROW_GAP_PX,
   paddingStartPx: LIST_PADDING_PX,
   paddingEndPx: LIST_PADDING_PX - ROW_GAP_PX,
 });
 useEventListener(scrollViewportRef, 'scroll', handleScroll, { passive: true });
+const shownConflicts = computed(() =>
+  isLongList.value ? visibleItems.value.map(({ item }) => item) : visibleConflicts.value);
 
 const rowObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureRows);
 onBeforeUnmount(() => rowObserver?.disconnect());
 
-function measureRows() {
-  const changed = [...rowElements]
-    .map(([key, element]) => [key, element.offsetHeight] as const)
+function measureRows(entries: ResizeObserverEntry[]) {
+  const changed = entries
+    .map(({ target, borderBoxSize }) => [rowKeys.get(target) ?? '', borderBoxSize[0].blockSize] as const)
     .filter(([key, height]) => height > 0 && rowHeights.value.get(key) !== height);
 
   if (changed.length > 0) {
@@ -239,8 +244,9 @@ function measureRows() {
 function setRowElement(key: string, element: Element | ComponentPublicInstance | null) {
   const previous = rowElements.get(key);
 
-  if (element instanceof HTMLElement) {
+  if (isLongList.value && element instanceof HTMLElement) {
     rowElements.set(key, element);
+    rowKeys.set(element, key);
     rowObserver?.observe(element);
   }
   else if (previous) {
@@ -382,14 +388,15 @@ const resolutionSelectOptions = computed(() => {
         </div>
         <div
           v-else
-          :style="spacerStyle"
+          :style="isLongList ? spacerStyle : undefined"
         >
           <div
             class="conflict-dialog__items-inner"
-            :style="windowStyle"
+            :class="{ 'conflict-dialog__items-inner--window': isLongList }"
+            :style="isLongList ? windowStyle : undefined"
           >
             <div
-              v-for="{ item: conflict } in visibleItems"
+              v-for="conflict in shownConflicts"
               :key="getConflictRowKey(conflict)"
               :ref="element => setRowElement(getConflictRowKey(conflict), element)"
               class="conflict-dialog__row"
@@ -587,7 +594,12 @@ const resolutionSelectOptions = computed(() => {
 .conflict-dialog__items-inner {
   display: flex;
   flex-direction: column;
+  padding: 4px 0;
   gap: 8px;
+}
+
+.conflict-dialog__items-inner--window {
+  padding: 0;
 }
 
 .conflict-dialog__row {
