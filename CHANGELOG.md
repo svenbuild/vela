@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-22
+
 - Much faster with large folders. Selecting or copying everything in a folder
   with 100,000 files no longer stops the window for seconds. On Windows such a
   folder lists many times faster, the Items column no longer opens every file to
