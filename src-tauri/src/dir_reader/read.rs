@@ -1205,7 +1205,13 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
         listed.iter().filter_map(read_listed).collect()
     };
 
-    entries.par_sort_by_cached_key(|entry| (!entry.is_dir, entry.name.to_lowercase()));
+    // A small folder does not wait for the shared pool, which a slow network drive can keep busy.
+    let sort_key = |entry: &DirEntry| (!entry.is_dir, entry.name.to_lowercase());
+    if entries.len() >= PARALLEL_READ_THRESHOLD {
+        entries.par_sort_by_cached_key(sort_key);
+    } else {
+        entries.sort_by_cached_key(sort_key);
+    }
 
     let dir_count = entries.iter().filter(|entry| entry.is_dir).count();
     let file_count = entries.iter().filter(|entry| entry.is_file).count();
@@ -1246,16 +1252,20 @@ fn read_entry_from_directory(listed: &fs::DirEntry, options: ReadEntryOptions) -
 
 /// The entries of a folder read with `from_directory` whose real metadata differs. NTFS updates
 /// the copy in the folder when a file is closed, and only for the name it was opened by, so the
-/// size and times of a file that is being written or that has hard links can lag behind.
+/// size and times of a file that is being written or that has hard links can lag behind. A file
+/// changed since `read_at_ms`, when the folder was read, is returned in any case.
 pub fn get_outdated_dir_entries(
     path: String,
     options: Option<ReadDirOptions>,
+    read_at_ms: Option<u64>,
 ) -> Result<Vec<DirEntry>, String> {
     let read_entry_options = ReadEntryOptions::from(options);
     let listed: Vec<fs::DirEntry> = fs::read_dir(&path)
         .map_err(|error| error.to_string())?
         .flatten()
         .collect();
+    // FAT keeps times in steps of two seconds.
+    const CLOCK_STEP_MS: u64 = 2000;
     let read_outdated = |listed: &fs::DirEntry| {
         let in_directory = listed_metadata(listed).ok()?;
         if needs_followed_metadata(&in_directory) {
@@ -1263,7 +1273,10 @@ pub fn get_outdated_dir_entries(
         }
         let path = listed.path();
         let current = fs::symlink_metadata(&path).ok()?;
-        if has_same_details(&in_directory, &current) || should_skip_path(&path) {
+        let changed_since = read_at_ms
+            .is_some_and(|read_at| metadata_times_unix_ms(&current).0 + CLOCK_STEP_MS >= read_at);
+        if (has_same_details(&in_directory, &current) && !changed_since) || should_skip_path(&path)
+        {
             return None;
         }
         entry_from_metadata(&path, current, read_entry_options)
@@ -1360,7 +1373,9 @@ mod tests {
             serde_json::to_value(&exact.entries).unwrap(),
             serde_json::to_value(&from_directory.entries).unwrap()
         );
-        assert!(get_outdated_dir_entries(path, None).unwrap().is_empty());
+        assert!(get_outdated_dir_entries(path, None, None)
+            .unwrap()
+            .is_empty());
     }
 
     #[cfg(windows)]
@@ -1378,7 +1393,7 @@ mod tests {
         growing.write_all(b"not closed yet").unwrap();
 
         let mut outdated =
-            get_outdated_dir_entries(root.to_str().unwrap().to_string(), None).unwrap();
+            get_outdated_dir_entries(root.to_str().unwrap().to_string(), None, None).unwrap();
         outdated.retain(|entry| entry.is_file);
         outdated.sort_by(|left, right| left.name.cmp(&right.name));
 
@@ -1387,6 +1402,49 @@ mod tests {
             .map(|entry| (entry.name.as_str(), entry.size))
             .collect();
         assert_eq!(sizes, [("growing.txt", 14), ("linked.txt", 22)]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_finished_after_the_folder_was_read_counts_as_outdated() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().to_str().unwrap().to_string();
+        let old = fs::File::create(temp_dir.path().join("old.txt")).unwrap();
+        old.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(60))
+            .unwrap();
+        drop(old);
+        let read_at = crate::utils::system_time_unix_ms(Ok(std::time::SystemTime::now()));
+        fs::write(temp_dir.path().join("finished.txt"), "all of it").unwrap();
+
+        let outdated = get_outdated_dir_entries(path, None, Some(read_at)).unwrap();
+
+        let names: Vec<_> = outdated.iter().map(|entry| entry.name.as_str()).collect();
+        assert_eq!(names, ["finished.txt"]);
+    }
+
+    #[test]
+    fn a_small_folder_opens_while_the_shared_threads_are_busy() {
+        use std::sync::mpsc;
+        let temp_dir = tempfile::tempdir().unwrap();
+        for name in ["b.txt", "a.txt", "c.txt"] {
+            fs::write(temp_dir.path().join(name), "").unwrap();
+        }
+        let path = temp_dir.path().to_str().unwrap().to_string();
+        let (sender, listing) = mpsc::channel();
+        let mut releases = Vec::new();
+        for _ in 0..rayon::current_num_threads() {
+            let (release, blocked) = mpsc::channel::<()>();
+            rayon::spawn(move || {
+                let _ = blocked.recv();
+            });
+            releases.push(release);
+        }
+
+        std::thread::spawn(move || sender.send(read_dir(path, None).unwrap().entries.len()));
+
+        let opened = listing.recv_timeout(std::time::Duration::from_secs(5));
+        drop(releases);
+        assert_eq!(opened, Ok(3));
     }
 
     #[test]

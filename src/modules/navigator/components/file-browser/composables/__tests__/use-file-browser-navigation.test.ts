@@ -404,6 +404,36 @@ describe('useFileBrowserNavigation large folders', () => {
     vi.mocked(invoke).mockReset();
   });
 
+  it('keeps the shown folder as it is once the next one is loading', async () => {
+    // Leaving a folder saves its selection; a new listing would save the emptied one over it.
+    const onEntriesUpdated = vi.fn();
+    const browser = await mountRefreshedFolder(onEntriesUpdated);
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => ({
+      ...createDirContents(path),
+      entries: [createEntry('growing.txt', 0)],
+      from_directory: true,
+    }));
+    let sendOutdated!: (entries: DirEntry[]) => void;
+    vi.mocked(invoke).mockImplementation(async (command: string) => command === 'get_outdated_dir_entries'
+      ? new Promise((resolve) => {
+          sendOutdated = resolve;
+        })
+      : undefined);
+    await browser.navigation.navigateToPath('/big');
+    const listing = browser.navigation.dirContents.value;
+    resolveDirectoryContentsMock.mockReturnValue(new Promise(() => {}));
+
+    void browser.navigation.navigateToPath('/slow');
+    await settle();
+    sendOutdated([createEntry('growing.txt', 9)]);
+    await settle();
+
+    expect(browser.navigation.dirContents.value).toBe(listing);
+    expect(onEntriesUpdated).not.toHaveBeenCalled();
+    browser.wrapper.unmount();
+    vi.mocked(invoke).mockReset();
+  });
+
   it('reads the shown folder exactly on a refresh', async () => {
     const browser = await mountRefreshedFolder();
 

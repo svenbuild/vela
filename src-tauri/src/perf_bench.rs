@@ -93,6 +93,7 @@ fn list(data: &Path, folder: &str, check: bool) -> Timed {
                 .block_on(crate::dir_reader::get_outdated_dir_entries(
                     path,
                     Some(options()),
+                    None,
                 ))
                 .unwrap();
         }

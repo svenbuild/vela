@@ -538,13 +538,15 @@ export function useFileBrowserNavigation(
   }
 
   /** Replaces the entries of a `from_directory` listing whose size or times were out of date. */
-  async function updateOutdatedEntries(shown: DirContents, options: ReadDirOptions): Promise<void> {
+  async function updateOutdatedEntries(shown: DirContents, options: ReadDirOptions, readAtMs: number): Promise<void> {
+    const generation = readGeneration;
     const outdated = await invoke<DirEntry[]>('get_outdated_dir_entries', {
       path: shown.path,
       options,
+      readAtMs,
     }).catch(() => []);
 
-    if (isDisposed || dirContents.value !== shown || outdated.length === 0) {
+    if (isDisposed || generation !== readGeneration || dirContents.value !== shown || outdated.length === 0) {
       return;
     }
 
@@ -790,6 +792,7 @@ export function useFileBrowserNavigation(
         fromDirectory: isNewDirectory && !cachedContents,
       };
       const readOrder = ++changeOrder;
+      const readAtMs = Date.now();
       const result = await loadDirectoryContents(normalizedPath, readOptions);
 
       if (isDisposed || requestGeneration !== readGeneration) {
@@ -809,7 +812,7 @@ export function useFileBrowserNavigation(
       scheduleDirectoryIconPrefetch(result.entries);
 
       if (result.from_directory) {
-        void updateOutdatedEntries(result, readOptions);
+        void updateOutdatedEntries(result, readOptions, readAtMs);
       }
 
       // Archive folders are not watched; Vela refreshes them after its own changes.

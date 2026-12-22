@@ -37,10 +37,13 @@ pub async fn read_dir(
 pub async fn get_outdated_dir_entries(
     path: String,
     options: Option<ReadDirOptions>,
+    read_at_ms: Option<u64>,
 ) -> Result<Vec<DirEntry>, String> {
-    tauri::async_runtime::spawn_blocking(move || read::get_outdated_dir_entries(path, options))
-        .await
-        .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
+    tauri::async_runtime::spawn_blocking(move || {
+        read::get_outdated_dir_entries(path, options, read_at_ms)
+    })
+    .await
+    .map_err(|join_error| format!("Failed to read directory: {join_error}"))?
 }
 
 /// Fails when `read_dir` would fail, without reading the entries.
