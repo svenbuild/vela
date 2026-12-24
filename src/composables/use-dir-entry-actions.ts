@@ -231,18 +231,12 @@ export function useDirEntryActions() {
   }
 
   async function toggleFavorites(entries: DirEntry[]) {
-    const allAreFavorites = entries.every(entry => userStatsStore.isFavorite(entry.path));
+    const removed = await userStatsStore.toggleFavorites(entries.map(entry => ({
+      path: entry.path,
+      isFile: entry.is_file,
+    })));
 
-    for (const entry of entries) {
-      if (allAreFavorites) {
-        await userStatsStore.removeFromFavorites(entry.path);
-      }
-      else if (!userStatsStore.isFavorite(entry.path)) {
-        await userStatsStore.addToFavorites(entry.path, entry.is_file);
-      }
-    }
-
-    const message = allAreFavorites
+    const message = removed
       ? t('notifications.removedFromFavorites', entries.length)
       : t('notifications.addedToFavorites', entries.length);
 

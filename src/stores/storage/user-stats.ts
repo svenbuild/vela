@@ -5,7 +5,7 @@
 import { defineStore } from 'pinia';
 import { invoke } from '@tauri-apps/api/core';
 import { LazyStore } from '@tauri-apps/plugin-store';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, toRaw, watch } from 'vue';
 import { useUserPathsStore } from './user-paths';
 import { clearLifetimeStatPaths, recordLifetimeStat, syncLifetimeBadges } from './lifetime-stats-hooks';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
@@ -39,6 +39,8 @@ import { createOwnWriteTracker, stableStringify } from './utils/shared-store-syn
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
 const PATH_EXISTS_BATCH_SIZE = 4;
+
+const STATS_LISTS = ['favorites', 'tags', 'taggedItems', 'history', 'frequentItems'] as const;
 
 type StoredPathItems = Pick<UserStats, 'favorites' | 'taggedItems' | 'history' | 'frequentItems'>;
 type FavoritePathProbe = {
@@ -196,15 +198,24 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
   }
 
-  async function saveStats() {
+  let lastSaveFailed = false;
+
+  /**
+   * Saves the lists that changed. `keys` leaves out lists the caller did not touch; after a
+   * failed save all lists are looked at again.
+   */
+  async function saveStats(keys: readonly (typeof STATS_LISTS)[number][] = STATS_LISTS) {
     try {
       enforceUserStatsListLimits();
 
       const storage = userStatsStorage.value;
 
       if (storage) {
-        for (const key of ['favorites', 'tags', 'taggedItems', 'history', 'frequentItems'] as const) {
-          const value = userStats.value[key];
+        const keysToSave = lastSaveFailed ? STATS_LISTS : keys;
+        lastSaveFailed = false;
+
+        for (const key of keysToSave) {
+          const value = toRaw(userStats.value)[key];
           const serialized = stableStringify(value);
 
           if (syncedLists.get(key) !== serialized) {
@@ -217,45 +228,49 @@ export const useUserStatsStore = defineStore('userStats', () => {
       }
     }
     catch (error) {
+      lastSaveFailed = true;
       console.error('Failed to save user stats:', error);
     }
   }
 
+  const favoritePaths = computed(() => new Set(userStats.value.favorites.map(item => item.path)));
+
   function isFavorite(path: string): boolean {
-    return userStats.value.favorites.some(item => item.path === path);
+    return favoritePaths.value.has(path);
   }
 
-  async function addToFavorites(path: string, isFile?: boolean) {
-    if (isFavorite(path)) return;
+  /**
+   * Removes the items when all of them are favorites, otherwise adds the missing ones.
+   * Saves once and returns true when the items were removed.
+   */
+  async function toggleFavorites(items: Pick<FavoriteItem, 'path' | 'isFile'>[]): Promise<boolean> {
+    const paths = new Set(items.map(item => item.path));
+    const missingPaths = new Set([...paths].filter(path => !isFavorite(path)));
 
-    const newFavorite: FavoriteItem = {
-      path,
-      addedAt: Date.now(),
-      isFile,
-    };
-
-    userStats.value.favorites.push(newFavorite);
-    await saveStats();
-  }
-
-  async function removeFromFavorites(path: string) {
-    const favoriteIndex = userStats.value.favorites.findIndex(item => item.path === path);
-
-    if (favoriteIndex !== -1) {
-      userStats.value.favorites.splice(favoriteIndex, 1);
-      await saveStats();
-    }
-  }
-
-  async function toggleFavorite(path: string, isFile?: boolean): Promise<boolean> {
-    if (isFavorite(path)) {
-      await removeFromFavorites(path);
-      return false;
-    }
-    else {
-      await addToFavorites(path, isFile);
+    if (missingPaths.size === 0) {
+      userStats.value.favorites = userStats.value.favorites.filter(item => !paths.has(item.path));
+      await saveStats(['favorites']);
       return true;
     }
+
+    // Each item gets its own time, so sorting by newest keeps their order.
+    let addedAt = Date.now() - missingPaths.size;
+    const newFavorites: FavoriteItem[] = [];
+
+    for (const { path, isFile } of items) {
+      if (missingPaths.delete(path)) {
+        addedAt += 1;
+        newFavorites.push({
+          path,
+          addedAt,
+          isFile,
+        });
+      }
+    }
+
+    userStats.value.favorites = [...userStats.value.favorites, ...newFavorites];
+    await saveStats(['favorites']);
+    return false;
   }
 
   function getItemTags(path: string): ItemTag[] {
@@ -521,7 +536,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
       userStats.value.frequentItems.push(newFrequent);
     }
 
-    await saveStats();
+    await saveStats(['history', 'frequentItems']);
   }
 
   async function clearHistory() {
@@ -823,9 +838,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     init,
     runDeferredMaintenance,
     isFavorite,
-    addToFavorites,
-    removeFromFavorites,
-    toggleFavorite,
+    toggleFavorites,
     getItemTags,
     addTagToItem,
     addTagToItems,

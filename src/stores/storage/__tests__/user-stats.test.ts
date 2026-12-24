@@ -301,6 +301,79 @@ describe('user stats tagged item removal', () => {
   });
 });
 
+describe('user stats favorites of many items', () => {
+  it('adds the missing ones, then removes all, with one save each', async () => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [createFavorite('/a.txt'), createFavorite('/keep.txt')],
+    }));
+    const items = ['/new-1', '/a.txt', '/new-2'].map(path => ({
+      path,
+      isFile: true,
+    }));
+    lazyStoreSaveMock.mockClear();
+
+    expect(await store.toggleFavorites(items)).toBe(false);
+    expect(store.favorites.map(item => item.path)).toEqual(['/a.txt', '/keep.txt', '/new-1', '/new-2']);
+    expect(store.favorites[3].addedAt).toBeGreaterThan(store.favorites[2].addedAt);
+    expect(lazyStoreSaveMock).toHaveBeenCalledTimes(1);
+
+    expect(await store.toggleFavorites(items)).toBe(true);
+    expect(store.favorites.map(item => item.path)).toEqual(['/keep.txt']);
+    expect(lazyStoreSaveMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('user stats after a failed save', () => {
+  it('saves a list that failed with the next change of another list', async () => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ ...structuredClone(DEFAULT_USER_STATS) }));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    lazyStoreSetMock.mockRejectedValueOnce(new Error('busy'));
+    await store.createTag('Work', '#fff');
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+    lazyStoreSetMock.mockClear();
+
+    await store.recordItemOpen('/docs', false);
+    expect(lazyStoreSetMock.mock.calls.map(([key]) => key)).toEqual(['tags', 'history', 'frequentItems']);
+
+    lazyStoreSetMock.mockClear();
+    await store.recordItemOpen('/music', false);
+    expect(lazyStoreSetMock.mock.calls.map(([key]) => key)).toEqual(['history', 'frequentItems']);
+  });
+
+  it('keeps the failure in mind while another save finishes', async () => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ ...structuredClone(DEFAULT_USER_STATS) }));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const pendingSaves: (() => void)[] = [];
+
+    lazyStoreSaveMock.mockImplementationOnce(() => new Promise<void>((resolve) => {
+      pendingSaves.push(resolve);
+    }));
+    const folderOpen = store.recordItemOpen('/docs', false);
+    await vi.waitFor(() => expect(lazyStoreSetMock).toHaveBeenCalledWith('frequentItems', expect.anything()));
+    lazyStoreSetMock.mockRejectedValueOnce(new Error('busy'));
+    await store.createTag('Work', '#fff');
+    pendingSaves.forEach(finish => finish());
+    await folderOpen;
+    consoleError.mockRestore();
+    lazyStoreSetMock.mockClear();
+
+    await store.recordItemOpen('/music', false);
+    expect(lazyStoreSetMock.mock.calls.map(([key]) => key)).toContain('tags');
+  });
+});
+
 describe('user stats restored paths', () => {
   it('brings back deleted items without touching the ones added since', async () => {
     setActivePinia(createPinia());
