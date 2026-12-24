@@ -4,7 +4,7 @@
 
 use super::desktop::{
     desktop_id_to_program, find_desktop_file, get_gio_mime_info, get_mimeapps_entries,
-    get_xdg_default_app, merge_desktop_ids, GioMimeInfo, MimeappsEntries,
+    get_user_default_app, get_xdg_default_app, merge_desktop_ids, GioMimeInfo, MimeappsEntries,
 };
 use super::mime::get_mime_type;
 use crate::open_with::types::{AssociatedProgram, GetAssociatedProgramsResult, OpenWithResult};
@@ -213,8 +213,72 @@ fn open_path_with_xdg_open(file_path: &str) -> OpenWithResult {
     }
 }
 
+/// The desktops whose own opener `xdg-open` calls. On any other one, for example Hyprland or Sway,
+/// it looks up the default app itself and starts dozens of programs for that.
+const DESKTOPS_WITH_OPENER: [&str; 11] = [
+    "cinnamon",
+    "deepin",
+    "enlightenment",
+    "gnome",
+    "kde",
+    "lxde",
+    "lxqt",
+    "mate",
+    "x-cinnamon",
+    "x-generic",
+    "xfce",
+];
+
+fn desktop_has_opener(current_desktop: &str) -> bool {
+    // Without a name xdg-open finds the desktop on its own.
+    current_desktop.is_empty()
+        || current_desktop
+            .to_lowercase()
+            .split(':')
+            .any(|name| DESKTOPS_WITH_OPENER.contains(&name) || name.starts_with("gnome-"))
+}
+
+/// Starts the app that the user chose as default for the type of the file. None when there is no
+/// such choice or the app cannot start this way: without a choice GLib and `xdg-open` can pick
+/// different apps, and `xdg-open` decides as before.
+fn open_path_with_chosen_app(file_path: &str) -> Option<OpenWithResult> {
+    use gtk::gio::{self, prelude::*};
+
+    let file = gio::File::for_path(file_path);
+    let content_type = file
+        .query_info(
+            gio::FILE_ATTRIBUTE_STANDARD_CONTENT_TYPE,
+            gio::FileQueryInfoFlags::NONE,
+            gio::Cancellable::NONE,
+        )
+        .ok()?
+        .content_type()?;
+    let chosen_app = get_user_default_app(&content_type)?;
+    let app = file
+        .query_default_handler(gio::Cancellable::NONE)
+        .ok()?
+        .downcast::<gio::DesktopAppInfo>()
+        .ok()?;
+    // xdg-open starts terminal programs without a terminal window.
+    if app.id()? != chosen_app || app.boolean("Terminal") {
+        return None;
+    }
+
+    app.launch(&[file], None::<&gio::AppLaunchContext>).ok()?;
+    Some(OpenWithResult {
+        success: true,
+        error: None,
+    })
+}
+
 pub fn open_paths_with_default_apps(file_paths: &[String]) -> OpenWithResult {
     if let [file_path] = file_paths {
+        let current_desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+        if !desktop_has_opener(&current_desktop) {
+            if let Some(result) = open_path_with_chosen_app(file_path) {
+                return result;
+            }
+        }
         return open_path_with_xdg_open(file_path);
     }
 
@@ -273,4 +337,27 @@ pub fn open_with_desktop_id(program_id: &str, file_paths: &[String]) -> Option<O
             error: Some(format!("{}: {}", app.name(), launch_error.message())),
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_desktops_without_their_own_opener_skip_xdg_open() {
+        for name in [
+            "",
+            "KDE",
+            "GNOME",
+            "ubuntu:GNOME",
+            "GNOME-Flashback:GNOME",
+            "XFCE",
+            "X-Cinnamon",
+        ] {
+            assert!(desktop_has_opener(name), "{name}");
+        }
+        for name in ["Hyprland", "sway", "sway:wlroots", "niri"] {
+            assert!(!desktop_has_opener(name), "{name}");
+        }
+    }
 }

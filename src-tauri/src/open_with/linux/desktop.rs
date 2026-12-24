@@ -180,6 +180,33 @@ fn parse_gio_mime_output(content: &str) -> GioMimeInfo {
     info
 }
 
+/// The default app the user chose for exactly this type in `mimeapps.list`. None when a list for
+/// the current desktop could say something else.
+pub(super) fn get_user_default_app(mime_type: &str) -> Option<String> {
+    let config_home = env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
+    chosen_app_in(&config_home, &current_desktops(), mime_type)
+}
+
+fn chosen_app_in(config_home: &Path, desktops: &[String], mime_type: &str) -> Option<String> {
+    let has_desktop_list = desktops.iter().any(|desktop| {
+        let name = format!("{}-mimeapps.list", desktop.to_lowercase());
+        config_home.join(name).exists()
+    });
+    if has_desktop_list {
+        return None;
+    }
+
+    let mut entries = MimeappsEntries {
+        default_app: None,
+        recommended_apps: Vec::new(),
+        other_apps: Vec::new(),
+    };
+    read_mimeapps_file(&config_home.join("mimeapps.list"), mime_type, &mut entries);
+    entries.default_app
+}
+
 pub(super) fn get_mimeapps_entries(mime_type: &str) -> MimeappsEntries {
     let mut entries = MimeappsEntries {
         default_app: None,
@@ -675,6 +702,22 @@ fn find_in_application_dir(directory: &Path, desktop_id: &str, depth: usize) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chosen_app_needs_an_entry_for_exactly_this_type_and_no_list_for_the_desktop() {
+        let temp = tempfile::tempdir().unwrap();
+        let list = "[Added Associations]\ntext/x-csrc=editor.desktop;\n[Default Applications]\ntext/plain=viewer.desktop;editor.desktop;\n";
+        fs::write(temp.path().join("mimeapps.list"), list).unwrap();
+        let desktops = ["Hyprland".to_string()];
+        let chosen = |mime_type| chosen_app_in(temp.path(), &desktops, mime_type);
+
+        assert_eq!(chosen("text/plain").as_deref(), Some("viewer.desktop"));
+        assert_eq!(chosen("text/x-csrc"), None);
+        assert_eq!(chosen("text/markdown"), None);
+
+        fs::write(temp.path().join("hyprland-mimeapps.list"), "").unwrap();
+        assert_eq!(chosen("text/plain"), None);
+    }
 
     #[test]
     fn reads_only_the_main_desktop_entry_section() {
