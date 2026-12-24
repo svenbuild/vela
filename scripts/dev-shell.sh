@@ -22,7 +22,10 @@ if [ ! -s "$env" ]; then
 fi
 set +eu
 tmp="${TMPDIR:-/tmp}"
+pixbuf="${GDK_PIXBUF_MODULE_FILE:-}"
 source "$env" >/dev/null
+# As in nix-shell, the image loaders of the system win, if it has some.
+[ -z "$pixbuf" ] || export GDK_PIXBUF_MODULE_FILE="$pixbuf"
 # The environment brings a new empty temp folder for every start, which nobody would remove.
 rmdir "$NIX_BUILD_TOP" 2>/dev/null
 export IN_NIX_SHELL=impure TMPDIR="$tmp" TMP="$tmp" TEMP="$tmp" TEMPDIR="$tmp" NIX_BUILD_TOP="$tmp"
