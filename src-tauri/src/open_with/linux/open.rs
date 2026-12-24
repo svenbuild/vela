@@ -238,6 +238,13 @@ fn desktop_has_opener(current_desktop: &str) -> bool {
             .any(|name| DESKTOPS_WITH_OPENER.contains(&name) || name.starts_with("gnome-"))
 }
 
+/// With the portal, `xdg-open` leaves the choice and a possible question to the desktop.
+fn xdg_open_uses_portal() -> bool {
+    std::env::var_os("NIXOS_XDG_OPEN_USE_PORTAL").is_some_and(|value| !value.is_empty())
+        || std::env::var_os("XDG_RUNTIME_DIR")
+            .is_some_and(|folder| Path::new(&folder).join("flatpak-info").exists())
+}
+
 /// Starts the app that the user chose as default for the type of the file. None when there is no
 /// such choice or the app cannot start this way: without a choice GLib and `xdg-open` can pick
 /// different apps, and `xdg-open` decides as before.
@@ -274,7 +281,7 @@ fn open_path_with_chosen_app(file_path: &str) -> Option<OpenWithResult> {
 pub fn open_paths_with_default_apps(file_paths: &[String]) -> OpenWithResult {
     if let [file_path] = file_paths {
         let current_desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-        if !desktop_has_opener(&current_desktop) {
+        if !xdg_open_uses_portal() && !desktop_has_opener(&current_desktop) {
             if let Some(result) = open_path_with_chosen_app(file_path) {
                 return result;
             }
