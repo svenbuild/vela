@@ -18,6 +18,7 @@ const {
   getDirEntryMock,
   globalShortcutsInitMock,
   webviewLabel,
+  prelaunchConfiguredAuxiliaryWindowsMock,
   hideWindowMock,
   initAutoCheckMock,
   invokeMock,
@@ -54,6 +55,7 @@ const {
   getDirEntryMock: vi.fn(),
   globalShortcutsInitMock: vi.fn(),
   webviewLabel: { value: 'main' },
+  prelaunchConfiguredAuxiliaryWindowsMock: vi.fn(),
   hideWindowMock: vi.fn(),
   initAutoCheckMock: vi.fn(),
   invokeMock: vi.fn(),
@@ -293,7 +295,7 @@ vi.mock('@/utils/app-dirs', () => ({
 }));
 
 vi.mock('@/utils/auxiliary-windows', () => ({
-  prelaunchConfiguredAuxiliaryWindows: vi.fn().mockResolvedValue(undefined),
+  prelaunchConfiguredAuxiliaryWindows: prelaunchConfiguredAuxiliaryWindowsMock,
   setupAuxiliaryWindowLifecycle: vi.fn().mockResolvedValue(vi.fn()),
   acquireAuxiliaryWindow: vi.fn().mockResolvedValue(null),
 }));
@@ -329,6 +331,7 @@ vi.mock('@/utils/open-navigator-directory', () => ({
 describe('useInit startup restoration', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => setTimeout(callback, 16));
     appWindowInitMainWindowStateListenersMock.mockReset();
     applyLaunchAtStartupPreferenceMock.mockReset().mockResolvedValue(undefined);
     archiveJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
@@ -347,6 +350,7 @@ describe('useInit startup restoration', () => {
     isPortableDataDirMock.mockReset().mockResolvedValue(false);
     openOrFocusTabMock.mockReset().mockResolvedValue(undefined);
     platformInitMock.mockReset().mockResolvedValue(undefined);
+    prelaunchConfiguredAuxiliaryWindowsMock.mockReset().mockResolvedValue(undefined);
     quickViewEnsureMainWindowDisplayedPathListenerMock.mockReset().mockResolvedValue(undefined);
     removeAppSplashMock.mockReset();
     resolveLaunchTargetsFromArgsMock.mockReset().mockResolvedValue([]);
@@ -376,6 +380,7 @@ describe('useInit startup restoration', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
@@ -679,6 +684,110 @@ describe('useInit startup restoration', () => {
     await backgroundTasksPromise;
 
     expect(callOrder).toContain('userStats');
+  });
+
+  function recordHiddenWindows(callOrder: string[]) {
+    prelaunchConfiguredAuxiliaryWindowsMock.mockImplementation(async () => {
+      callOrder.push('quickView');
+    });
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'file_dialog_prelaunch') {
+        callOrder.push('fileDialog');
+      }
+
+      return command === 'get_launch_context' ? createLaunchContext({}) : null;
+    });
+  }
+
+  it('lists the current tab before the window shows', async () => {
+    const callOrder: string[] = [];
+    recordHiddenWindows(callOrder);
+    workspacesLoadCurrentTabMock.mockImplementation(async () => {
+      callOrder.push('loadCurrentTab');
+    });
+    showWindowMock.mockImplementation(async () => {
+      callOrder.push('showMainWindow');
+    });
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init, awaitBackgroundTasks } = useInit();
+    await completeInit(init, awaitBackgroundTasks);
+
+    expect(callOrder).toEqual(['loadCurrentTab', 'showMainWindow', 'quickView', 'fileDialog']);
+  });
+
+  it('creates the hidden windows only after the current tab is listed', async () => {
+    const callOrder: string[] = [];
+
+    let finishListing: () => void = () => {};
+
+    recordHiddenWindows(callOrder);
+    workspacesLoadCurrentTabMock.mockReturnValue(new Promise<void>((resolve) => {
+      finishListing = resolve;
+    }));
+
+    const { HIDDEN_WINDOWS_MAX_DELAY_MS, useInit } = await import('@/composables/use-init');
+    const { init } = useInit();
+    await completeInit(init);
+    await vi.advanceTimersByTimeAsync(HIDDEN_WINDOWS_MAX_DELAY_MS / 2);
+    expect(callOrder).toEqual([]);
+
+    finishListing();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(callOrder).toEqual(['quickView', 'fileDialog']);
+  });
+
+  it('creates the hidden windows once when the current tab never answers', async () => {
+    const callOrder: string[] = [];
+    recordHiddenWindows(callOrder);
+    workspacesLoadCurrentTabMock.mockReturnValue(new Promise(() => {}));
+
+    const { HIDDEN_WINDOWS_MAX_DELAY_MS, useInit } = await import('@/composables/use-init');
+    const { init } = useInit();
+    await completeInit(init);
+    await vi.advanceTimersByTimeAsync(HIDDEN_WINDOWS_MAX_DELAY_MS * 3);
+
+    expect(callOrder).toEqual(['quickView', 'fileDialog']);
+  });
+
+  it('creates both hidden windows when the tab or Quick View fails', async () => {
+    const callOrder: string[] = [];
+    recordHiddenWindows(callOrder);
+    workspacesLoadCurrentTabMock.mockRejectedValue(new Error('No tab'));
+    prelaunchConfiguredAuxiliaryWindowsMock.mockRejectedValue(new Error('No window'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init, awaitBackgroundTasks } = useInit();
+    await completeInit(init, awaitBackgroundTasks);
+
+    expect(prelaunchConfiguredAuxiliaryWindowsMock).toHaveBeenCalledTimes(1);
+    expect(callOrder).toEqual(['fileDialog']);
+  });
+
+  it('loads the stats next to the backgrounds and the tabs after both', async () => {
+    recordHiddenWindows([]);
+
+    let finishBackgrounds: () => void = () => {};
+
+    backgroundMediaRefreshCustomBackgroundsMock.mockReturnValue(new Promise<void>((resolve) => {
+      finishBackgrounds = resolve;
+    }));
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init } = useInit();
+    const initPromise = init();
+    await vi.advanceTimersByTimeAsync(10);
+
+    expect(userStatsInitMock).toHaveBeenCalled();
+    expect(workspacesInitMock).not.toHaveBeenCalled();
+    expect(showWindowMock).not.toHaveBeenCalled();
+
+    finishBackgrounds();
+    await vi.runOnlyPendingTimersAsync();
+    await initPromise;
+    expect(workspacesInitMock).toHaveBeenCalled();
+    expect(showWindowMock).toHaveBeenCalled();
   });
 
   it('leaves stats, terminals and changelog to the main window', async () => {

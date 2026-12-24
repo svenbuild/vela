@@ -233,6 +233,37 @@ describe('auxiliary-windows', () => {
     expect(hideMock).toHaveBeenCalledTimes(1);
   });
 
+  it('does not cancel a Quick View that the user opens before it is prepared', async () => {
+    let windows: ReturnType<typeof createQuickViewWindowStub>[] = [];
+    getAllWindowsMock.mockImplementation(async () => windows);
+    createAuxiliaryWindowMock.mockImplementation(() => {
+      windows = [createQuickViewWindowStub()];
+    });
+    const { prelaunchConfiguredAuxiliaryWindows, runAuxiliaryWindowTask } = await import('@/utils/auxiliary-windows');
+
+    const openedByUser = runAuxiliaryWindowTask('quick-view', async ({ isCurrent }) => {
+      await Promise.resolve();
+      return isCurrent();
+    });
+    await prelaunchConfiguredAuxiliaryWindows();
+
+    await expect(openedByUser).resolves.toBe(true);
+    expect(createAuxiliaryWindowMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('prepares the Quick View window when nobody opens it', async () => {
+    let windows: ReturnType<typeof createQuickViewWindowStub>[] = [];
+    getAllWindowsMock.mockImplementation(async () => windows);
+    createAuxiliaryWindowMock.mockImplementation(() => {
+      windows = [createQuickViewWindowStub()];
+    });
+    const { prelaunchConfiguredAuxiliaryWindows } = await import('@/utils/auxiliary-windows');
+
+    await prelaunchConfiguredAuxiliaryWindows();
+
+    expect(createAuxiliaryWindowMock).toHaveBeenCalledWith('quick-view');
+  });
+
   it('returns null when acquire is called outside the main webview', async () => {
     getCurrentWebviewWindowMock.mockReturnValue({ label: 'quick-view' });
 

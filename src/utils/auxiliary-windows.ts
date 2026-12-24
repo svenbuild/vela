@@ -408,6 +408,11 @@ export async function prelaunchConfiguredAuxiliaryWindows(): Promise<void> {
       continue;
     }
 
+    // A window the user already opens or has open stays theirs: a new task would cancel it.
+    if (await findAuxiliaryWindow(label) || labelQueues.has(label)) {
+      continue;
+    }
+
     await acquireAuxiliaryWindow(label);
   }
 }

@@ -67,6 +67,8 @@ import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-searc
 const APP_LAUNCH_ARGS_EVENT = 'app-launch-args';
 const STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS = 1500;
 const STARTUP_DIR_ENTRY_TIMEOUT_MS = 2000;
+// The hidden windows wait for the first file list, but not for good when a drive does not answer.
+export const HIDDEN_WINDOWS_MAX_DELAY_MS = 5000;
 // Session storage outlives the page, also when a crashed web process reloads it
 const MAIN_WINDOW_REVEALED_KEY = 'vela:main-window-revealed';
 
@@ -86,6 +88,10 @@ function writeSessionFlag(key: string) {
   catch {
     // Without session storage a reload shows the window again
   }
+}
+
+function waitForNextPaint(): Promise<void> {
+  return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
 
 let markAppInitialized: () => void = () => {};
@@ -338,6 +344,7 @@ export function useInit() {
     });
 
     backgroundTasks.add(backgroundTask);
+    return backgroundTask;
   }
 
   async function awaitBackgroundTasks() {
@@ -349,7 +356,7 @@ export function useInit() {
     task: () => Promise<unknown>,
     errorMessage: string,
   ) {
-    runInBackground(
+    return runInBackground(
       () => traceInitStep(stepLabel, task)
         .then(() => undefined)
         .catch(() => undefined),
@@ -397,17 +404,26 @@ export function useInit() {
     let initialLaunchContext: LaunchContext | undefined;
     let openedInitialLaunchTargets = false;
     let loadedInitialTab = false;
+    let initialTabRequest: Promise<void> | null = null;
 
-    if (!isFileDialogWindow) {
-      await traceInitStep(
-        'backgroundMediaStore.refreshCustomBackgrounds',
-        () => backgroundMediaStore.refreshCustomBackgrounds({
-          timeoutMs: STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS,
-        }),
-      );
+    function loadInitialTab() {
+      return workspacesStore.loadCurrentTab({ dirEntryTimeoutMs: STARTUP_DIR_ENTRY_TIMEOUT_MS });
     }
 
-    await traceInitStep('userStatsStore.init', () => userStatsStore.init());
+    // Independent of each other. The backgrounds come before the window shows, so a custom banner
+    // does not replace the default one in front of the user.
+    await Promise.all([
+      isFileDialogWindow
+        ? undefined
+        : traceInitStep(
+            'backgroundMediaStore.refreshCustomBackgrounds',
+            () => backgroundMediaStore.refreshCustomBackgrounds({
+              timeoutMs: STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS,
+            }),
+          ),
+      traceInitStep('userStatsStore.init', () => userStatsStore.init()),
+    ]);
+    // Tabs write to the stats, so they only exist once the stored stats are loaded.
     await traceInitStep(
       'workspacesStore.init',
       () => workspacesStore.init(undefined, {
@@ -422,6 +438,10 @@ export function useInit() {
         'invoke:get_launch_context',
         () => launchContextRequest as Promise<LaunchContext>,
       );
+
+      if (hasLaunchDirectoryCandidates(initialLaunchContext)) {
+        preloadNavigatorRoute();
+      }
 
       if (initialLaunchContext.hadAbsorbedShellPaths) {
         try {
@@ -442,6 +462,12 @@ export function useInit() {
         }
       }
 
+      // Listed while the window is still being prepared; restoreStartupTabs waits for it.
+      if (!loadedInitialTab) {
+        initialTabRequest = loadInitialTab();
+        initialTabRequest.catch(() => {});
+      }
+
       await traceInitStep(
         'applyStartupPage',
         () => applyStartupPage(initialLaunchContext, openedInitialLaunchTargets),
@@ -460,18 +486,6 @@ export function useInit() {
       'revealMainWindow',
       () => revealMainWindow(initialLaunchContext, openedInitialLaunchTargets),
     );
-    await traceInitStep(
-      'appWindowStore.initMainWindowStateListeners',
-      () => appWindowStore.initMainWindowStateListeners(),
-    );
-
-    if (isMainWindow) {
-      runInBackgroundWithTrace(
-        'background:showStartupStorageRecoveryNotice',
-        () => showStartupStorageRecoveryNotice(),
-        'Failed to show the storage recovery notice:',
-      );
-    }
 
     if (isBrowserWindow) {
       await traceInitStep('shortcutsStore.init', async () => {
@@ -479,25 +493,18 @@ export function useInit() {
       });
     }
 
-    if (isMainWindow) {
-      await traceInitStep('globalShortcutsStore.init', () => globalShortcutsStore.init());
-    }
-
-    disableWebViewFeatures(isBrowserWindow);
-
+    // The first file list does not wait for the window listeners and global shortcuts below.
     runInBackgroundWithTrace('background:preloadNavigatorRoute', async () => {
       preloadNavigatorRoute();
     }, 'Failed to preload navigator route:');
 
-    runInBackgroundWithTrace('background:restoreStartupTabs', async () => {
+    const startupTabsRestored = runInBackgroundWithTrace('background:restoreStartupTabs', async () => {
       if (isFileDialogWindow) {
         return;
       }
 
       if (!loadedInitialTab) {
-        await workspacesStore.loadCurrentTab({
-          dirEntryTimeoutMs: STARTUP_DIR_ENTRY_TIMEOUT_MS,
-        });
+        await (initialTabRequest ?? loadInitialTab());
         loadedInitialTab = true;
       }
 
@@ -526,6 +533,25 @@ export function useInit() {
         });
       }
     }, 'Failed to restore startup tabs:');
+
+    await traceInitStep(
+      'appWindowStore.initMainWindowStateListeners',
+      () => appWindowStore.initMainWindowStateListeners(),
+    );
+
+    if (isMainWindow) {
+      runInBackgroundWithTrace(
+        'background:showStartupStorageRecoveryNotice',
+        () => showStartupStorageRecoveryNotice(),
+        'Failed to show the storage recovery notice:',
+      );
+    }
+
+    if (isMainWindow) {
+      await traceInitStep('globalShortcutsStore.init', () => globalShortcutsStore.init());
+    }
+
+    disableWebViewFeatures(isBrowserWindow);
 
     if (isMainWindow) {
       runInBackgroundWithTrace(
@@ -592,16 +618,18 @@ export function useInit() {
     );
 
     if (isMainWindow) {
-      runInBackgroundWithTrace(
-        'background:auxiliaryWindows.prelaunchConfigured',
-        () => prelaunchConfiguredAuxiliaryWindows(),
-        'Failed to prelaunch auxiliary windows:',
-      );
-      runInBackgroundWithTrace(
-        'background:fileDialog.prelaunch',
-        () => prelaunchFileDialogWindow(),
-        'Failed to prelaunch the file dialog window:',
-      );
+      // Creating a window blocks the main thread, and with it every call of the first file list.
+      runInBackground(async () => {
+        await Promise.race([
+          startupTabsRestored.then(waitForNextPaint),
+          new Promise(resolve => setTimeout(resolve, HIDDEN_WINDOWS_MAX_DELAY_MS)),
+        ]);
+        await traceInitStep(
+          'background:auxiliaryWindows.prelaunchConfigured',
+          () => prelaunchConfiguredAuxiliaryWindows(),
+        ).catch(() => {});
+        await traceInitStep('background:fileDialog.prelaunch', () => prelaunchFileDialogWindow());
+      }, 'Failed to prelaunch the hidden windows:');
       runInBackgroundWithTrace(
         'background:auxiliaryWindows.setupLifecycle',
         async () => {
