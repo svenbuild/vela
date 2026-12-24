@@ -14,7 +14,9 @@ one red). Built with Tauri v2, Vue 3 and Rust, licensed GPL-3.0-or-later.
 
 ## Build and test
 
-- Dev shell: `nix-shell` (NixOS). Other distros: Tauri v2 prerequisites.
+- Dev shell (NixOS): `scripts/dev-shell.sh <command>`, for example `scripts/dev-shell.sh cargo test`.
+  Same environment as `nix-shell --run`, but it starts in about 0.2 instead of 5 to 10 seconds.
+  Other distros: Tauri v2 prerequisites.
 - Frontend tests: `npm run test:unit:run`. Types: `npm run ts`. Lint: `npm run lint:check`.
 - Rust tests: `cd src-tauri && cargo test`.
 - Debug build: `npx tauri build --debug --no-bundle`, binary in `src-tauri/target/debug/`.
