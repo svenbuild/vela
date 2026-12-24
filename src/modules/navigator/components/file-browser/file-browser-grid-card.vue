@@ -472,7 +472,7 @@ watch(imagePreviewSrc, () => {
 .file-browser-grid-card__image--final {
   z-index: 2;
   opacity: 0;
-  transition: opacity 0.5s ease-out;
+  transition: opacity var(--vela-dur) var(--vela-ease);
 }
 
 .file-browser-grid-card__image--final-loaded {
