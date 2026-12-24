@@ -992,7 +992,7 @@ fn cancelled_totals_cannot_repopulate_an_invalidated_cache() {
     let stale_totals = cache_entry();
 
     cancel.store(true, Ordering::SeqCst);
-    invalidate_dir_size_cache(vec![path.clone()]);
+    invalidate_dir_size_cache(vec![path.clone()], vec![]);
     assert!(!set_cached_size(&path, stale_totals, &cancel));
     assert!(get_cached_size(&path).is_none());
 }
@@ -1072,7 +1072,7 @@ fn remap_dir_size_cache_moves_the_path_and_its_children() {
         Some(42)
     );
 
-    invalidate_dir_size_cache(vec![old_path, new_path, old_child, new_child]);
+    invalidate_dir_size_cache(vec![old_path, new_path, old_child, new_child], vec![]);
 }
 
 // Windows cannot hold two names that only differ in case.
@@ -1146,7 +1146,7 @@ fn remap_dir_size_cache_lets_the_worker_finish_on_its_original_path() {
     assert!(get_dir_size_progress(new_path.clone()).is_none());
     assert!(!job_is_in_flight(&new_path));
 
-    invalidate_dir_size_cache(vec![old_path, new_path]);
+    invalidate_dir_size_cache(vec![old_path, new_path], vec![]);
 }
 
 #[test]
@@ -1194,7 +1194,7 @@ fn parent_walk_caches_each_child_folder_size() {
     );
 
     let root_path = normalize_path(&root.to_string_lossy());
-    invalidate_dir_size_cache(vec![root_path]);
+    invalidate_dir_size_cache(vec![root_path], vec![]);
 }
 
 #[test]
@@ -1221,7 +1221,7 @@ fn timed_out_walk_is_reused_only_by_quick_requests() {
         Some(SizeStatus::Complete)
     );
 
-    invalidate_dir_size_cache(vec![path]);
+    invalidate_dir_size_cache(vec![path], vec![]);
 }
 
 #[test]
@@ -1267,5 +1267,49 @@ fn unreadable_folders_are_counted_as_skipped() {
     assert_eq!(locked_result.status, SizeStatus::Error);
     assert_eq!(locked_result.error.as_deref(), Some("Access denied"));
 
-    invalidate_dir_size_cache(vec![normalize_path(&temp_dir.path().to_string_lossy())]);
+    invalidate_dir_size_cache(
+        vec![normalize_path(&temp_dir.path().to_string_lossy())],
+        vec![],
+    );
+}
+
+#[test]
+fn invalidate_stops_scans_and_forgets_only_the_paths_and_their_children() {
+    let _lock = test_lock();
+    let root = unique_test_path("invalidate-many");
+    let removed = format!("{root}/removed");
+    let sibling = format!("{root}/removed-too-similar");
+    let kept = [root.clone(), sibling.clone()];
+    let gone = [
+        removed.clone(),
+        format!("{removed}/a"),
+        format!("{removed}/a/b"),
+    ];
+    for path in kept.iter().chain(&gone) {
+        set_cached_size(path, cache_entry(), &AtomicBool::new(false));
+    }
+    let scanned = format!("{root}/scanned");
+    let release = Arc::new(AtomicBool::new(false));
+    let worker_release = Arc::clone(&release);
+    let waiter = enqueue_dir_size_job(
+        scanned.clone(),
+        Some(Duration::from_secs(30)),
+        false,
+        false,
+        true,
+        move |cancel, _progress| blocked_result(&cancel, &worker_release),
+    );
+    prepare_dir_size("invalidate-request".into());
+
+    invalidate_dir_size_cache(vec![removed, scanned], vec!["invalidate-request".into()]);
+
+    assert_eq!(waiter.wait().status, SizeStatus::Cancelled);
+    assert!(!cancel_dir_size_request("invalidate-request".into()));
+    for path in &gone {
+        assert!(get_cached_size(path).is_none(), "{path}");
+    }
+    for path in &kept {
+        assert!(get_cached_size(path).is_some(), "{path}");
+    }
+    invalidate_dir_size_cache(vec![root], vec![]);
 }

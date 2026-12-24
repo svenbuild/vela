@@ -12,7 +12,7 @@ use lru::LruCache;
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::num::NonZeroUsize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -1226,24 +1226,38 @@ pub fn remap_dir_size_cache(renames: Vec<PathRename>) {
     remember_path_aliases(&moved);
 }
 
+/// Stops the scans of the paths and the given requests, then forgets the sizes of the paths and
+/// everything below them.
 #[tauri::command]
-pub fn invalidate_dir_size_cache(paths: Vec<String>) {
+pub fn invalidate_dir_size_cache(paths: Vec<String>, request_ids: Vec<String>) {
+    {
+        let jobs = lock_mutex(&JOBS);
+        for path in &paths {
+            if let Some(job) = job_key(&jobs, path).and_then(|key| jobs.get(&key)) {
+                job.cancel.store(true, Ordering::SeqCst);
+            }
+        }
+    }
+    for request_id in request_ids {
+        cancel_dir_size_request(request_id);
+    }
+
     let mut cache = lock_mutex(&SIZE_CACHE);
-    let mut prefixes = Vec::with_capacity(paths.len());
+    let mut removed = HashSet::with_capacity(paths.len());
     for path in paths {
         let normalized = normalize_path(&path);
         cache.pop(&normalized);
-        prefixes.push(if normalized.ends_with('/') {
-            normalized
-        } else {
-            format!("{normalized}/")
-        });
+        let folder = normalized.strip_suffix('/').unwrap_or(&normalized);
+        removed.insert(folder.to_string());
     }
 
-    // One pass over the cache for all paths instead of one pass per path.
+    // Each cached path looks up its parents instead of being compared with every path.
     let keys_to_remove: Vec<String> = cache
         .iter()
-        .filter(|(key, _)| prefixes.iter().any(|prefix| key.starts_with(prefix)))
+        .filter(|(key, _)| {
+            key.match_indices('/')
+                .any(|(end, _)| removed.contains(&key[..end]))
+        })
         .map(|(key, _)| key.clone())
         .collect();
     for key in keys_to_remove {

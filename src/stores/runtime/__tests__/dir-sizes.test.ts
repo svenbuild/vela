@@ -250,8 +250,10 @@ describe('useDirSizesStore directory size watch', () => {
     await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'get_dir_sizes_batch'));
     await dirSizesStore.invalidate(['/drive/photos']);
 
-    expect(invokeMock).toHaveBeenCalledWith('cancel_dir_size', { path: '/drive/photos' });
-    expect(invokeMock).toHaveBeenCalledWith('invalidate_dir_size_cache', { paths: ['/drive/photos'] });
+    expect(invokeMock).toHaveBeenCalledWith('invalidate_dir_size_cache', {
+      paths: ['/drive/photos'],
+      requestIds: [],
+    });
 
     listeners.get('dir-size-result')?.({
       payload: {
@@ -359,7 +361,7 @@ describe('useDirSizesStore directory size watch', () => {
     expect(invokeMock).not.toHaveBeenCalledWith('get_dir_size', expect.anything());
   });
 
-  it('cancels by path as well as by request id before invalidating a folder', async () => {
+  it('cancels scans by path and request id with one call when a folder is invalidated', async () => {
     const store = useDirSizesStore();
     const path = '/drive/photos';
     const prepared = deferred<void>();
@@ -371,11 +373,10 @@ describe('useDirSizesStore directory size watch', () => {
     const [, args] = invokeMock.mock.calls.find(call => call[0] === 'prepare_dir_size')!;
     await store.invalidate([path]);
 
-    expect(invokeMock.mock.calls.slice(-3)).toEqual([
-      ['cancel_dir_size', { path }],
-      ['cancel_dir_size_request', args],
-      ['invalidate_dir_size_cache', { paths: [path] }],
-    ]);
+    expect(invokeMock).toHaveBeenLastCalledWith('invalidate_dir_size_cache', {
+      paths: [path],
+      requestIds: [args.requestId],
+    });
     prepared.resolve();
     await scan;
   });

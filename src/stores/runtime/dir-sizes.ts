@@ -827,10 +827,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   }
 
   function invalidate(paths: string[]) {
-    const requests = paths.map(path => ({
-      path,
-      requestId: explicitRequestIds.get(path),
-    }));
+    const requestIds = paths.flatMap(path => explicitRequestIds.get(path) ?? []);
 
     for (const path of paths) {
       sizes.value.delete(path);
@@ -842,13 +839,12 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       stalePaths.delete(path);
     }
 
-    return Promise.allSettled(requests.flatMap(({ path, requestId }) => [
-      cancelScan(path),
-      ...(requestId ? [cancelScan(path, requestId)] : []),
-    ])).then(() => invoke<void>('invalidate_dir_size_cache', { paths }))
-      .catch((error: unknown) => {
-        console.error('Failed to invalidate cache:', error);
-      });
+    return invoke<void>('invalidate_dir_size_cache', {
+      paths,
+      requestIds,
+    }).catch((error: unknown) => {
+      console.error('Failed to invalidate cache:', error);
+    });
   }
 
   function invalidateAll() {
