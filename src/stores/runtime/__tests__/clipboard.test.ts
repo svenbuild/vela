@@ -693,6 +693,33 @@ describe('clipboard store', () => {
     expect(store.hasItems).toBe(false);
   });
 
+  it('changes only the path of an item below a renamed folder', () => {
+    const entry = {
+      ...createEntry({
+        name: 'photo.jpg',
+        path: '/old/photo.jpg',
+      }),
+      ext: null,
+    };
+    const store = useClipboardStore();
+    store.setClipboard('copy', [entry]);
+    store.remapPaths([
+      {
+        from: '/old',
+        to: '/new',
+      },
+      {
+        from: '/other',
+        to: '/another',
+      },
+    ]);
+
+    expect(store.clipboardItems).toEqual([{
+      ...entry,
+      path: '/new/photo.jpg',
+    }]);
+  });
+
   it('keeps clipboard ownership checks through a rename and item removal', async () => {
     const entry = createEntry({ path: 'C:/Source/file.txt' });
     const other = createEntry({ path: 'C:/Source/other.txt' });
@@ -712,7 +739,10 @@ describe('clipboard store', () => {
     });
 
     store.setClipboard('move', [entry, other]);
-    store.remapPaths(entry.path, renamedPath);
+    store.remapPaths([{
+      from: entry.path,
+      to: renamedPath,
+    }]);
     await vi.waitFor(() => expect(currentToken).toBe('renamed'));
     currentToken = 'text-from-another-app';
     store.removeFromClipboard(other);

@@ -2,34 +2,29 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { replacePathPrefix } from '@/utils/file-operation-paths';
-
 export function rekeyPathMap<T>(
   map: Map<string, T>,
-  oldPath: string,
-  newPath: string,
+  resolvePath: (path: string) => string | null,
   updateValue?: (value: T, nextPath: string) => T,
 ): boolean {
-  const keys = [...map.keys()];
-  let changed = false;
+  const moved: [oldKey: string, nextKey: string, value: T][] = [];
 
-  for (const key of keys) {
-    const nextKey = replacePathPrefix(key, oldPath, newPath);
+  for (const [key, value] of map) {
+    const nextKey = resolvePath(key);
 
-    if (!nextKey || nextKey === key) {
-      continue;
+    if (nextKey && nextKey !== key) {
+      moved.push([key, nextKey, value]);
     }
-
-    const value = map.get(key);
-
-    if (value === undefined) {
-      continue;
-    }
-
-    map.delete(key);
-    map.set(nextKey, updateValue ? updateValue(value, nextKey) : value);
-    changed = true;
   }
 
-  return changed;
+  // All old keys go first: a new path can be the old path of another entry.
+  for (const [key] of moved) {
+    map.delete(key);
+  }
+
+  for (const [, nextKey, value] of moved) {
+    map.set(nextKey, updateValue ? updateValue(value, nextKey) : value);
+  }
+
+  return moved.length > 0;
 }

@@ -12,7 +12,8 @@ import type {
   DirEntryLinkType,
   ReadDirOptions,
 } from '@/types/dir-entry';
-import { replacePathPrefix } from '@/utils/file-operation-paths';
+import type { MovedPathPair } from '@/stores/runtime/clipboard';
+import { createMovedPathResolver } from '@/utils/file-operation-paths';
 import normalizePath from '@/utils/normalize-path';
 
 export type LinkMetadataStatus = 'loading' | 'loaded' | 'error';
@@ -531,20 +532,15 @@ export const useLinkMetadataStore = defineStore('link-metadata', () => {
     skeletonVisibilityClock.value = Date.now();
   }
 
-  function remapPath(oldPath: string, newPath: string): void {
-    const keys = [...metadataByPath.keys()];
-    let changed = false;
+  function remapPaths(renames: MovedPathPair[]): void {
+    const resolvePath = createMovedPathResolver(renames);
+    const changedEntries: LinkMetadataCacheEntry[] = [];
+    const nextScopePaths: string[] = [];
 
-    for (const key of keys) {
-      const existing = metadataByPath.get(key);
-
-      if (!existing) {
-        continue;
-      }
-
-      const nextKey = replacePathPrefix(key, oldPath, newPath) ?? key;
+    for (const [key, existing] of [...metadataByPath]) {
+      const nextKey = resolvePath(key) ?? key;
       const nextTarget = existing.link_target
-        ? replacePathPrefix(existing.link_target, oldPath, newPath) ?? existing.link_target
+        ? resolvePath(existing.link_target) ?? existing.link_target
         : existing.link_target;
 
       if (nextKey === key && nextTarget === existing.link_target) {
@@ -555,22 +551,29 @@ export const useLinkMetadataStore = defineStore('link-metadata', () => {
         cancelSkeletonDelay(key);
         stopSkeletonVisibility(key);
         metadataByPath.delete(key);
-        const wasSortScope = sortMetadataScopePaths.delete(key);
 
-        if (wasSortScope) {
-          sortMetadataScopePaths.add(nextKey);
+        if (sortMetadataScopePaths.delete(key)) {
+          nextScopePaths.push(nextKey);
         }
       }
 
-      metadataByPath.set(nextKey, {
+      changedEntries.push({
         ...existing,
         path: nextKey,
         link_target: nextTarget,
       });
-      changed = true;
     }
 
-    if (changed) {
+    // Added after all old paths are gone: a new path can be the old path of another entry.
+    for (const entry of changedEntries) {
+      metadataByPath.set(entry.path, entry);
+    }
+
+    for (const path of nextScopePaths) {
+      sortMetadataScopePaths.add(path);
+    }
+
+    if (changedEntries.length > 0) {
       bumpRevision({
         display: true,
         sort: true,
@@ -609,7 +612,7 @@ export const useLinkMetadataStore = defineStore('link-metadata', () => {
     requestMetadataBatch,
     setSortMetadataScope,
     refreshSortRevision,
-    remapPath,
+    remapPaths,
     invalidate,
     clear,
   };

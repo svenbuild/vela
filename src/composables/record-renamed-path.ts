@@ -12,22 +12,25 @@ import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { getParentDirectory } from '@/utils/normalize-path';
 
+function remapCachedPaths(renames: MovedPathPair[]) {
+  useDirSizesStore().remapPaths(renames);
+  useItemCountsStore().remapPaths(renames);
+  useLinkMetadataStore().remapPaths(renames);
+  useClipboardStore().remapPaths(renames);
+}
+
 export async function recordRenamedPath(oldPath: string, newPath: string): Promise<void> {
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
   const userSettingsStore = useUserSettingsStore();
-  const dirSizesStore = useDirSizesStore();
-  const itemCountsStore = useItemCountsStore();
-  const linkMetadataStore = useLinkMetadataStore();
-  const clipboardStore = useClipboardStore();
 
   workspacesStore.handlePathRenamed(oldPath, newPath);
   await userStatsStore.handlePathRenamed(oldPath, newPath);
   await userSettingsStore.handlePathRenamed(oldPath, newPath);
-  dirSizesStore.remapPath(oldPath, newPath);
-  itemCountsStore.remapPath(oldPath, newPath);
-  linkMetadataStore.remapPath(oldPath, newPath);
-  clipboardStore.remapPaths(oldPath, newPath);
+  remapCachedPaths([{
+    from: oldPath,
+    to: newPath,
+  }]);
   workspacesStore.handleDirectoryContentsChanged([getParentDirectory(oldPath)]);
 }
 
@@ -41,18 +44,7 @@ export async function recordRenamedPaths(renames: MovedPathPair[]): Promise<void
     return;
   }
 
-  const dirSizesStore = useDirSizesStore();
-  const itemCountsStore = useItemCountsStore();
-  const linkMetadataStore = useLinkMetadataStore();
-  const clipboardStore = useClipboardStore();
-
-  for (const { from, to } of renames) {
-    dirSizesStore.remapPath(from, to);
-    itemCountsStore.remapPath(from, to);
-    linkMetadataStore.remapPath(from, to);
-    clipboardStore.remapPaths(from, to);
-  }
-
+  remapCachedPaths(renames);
   await recordMovedPaths(renames);
   useWorkspacesStore().handleDirectoryContentsChanged([...new Set(renames.map(({ from }) => getParentDirectory(from)))]);
 }

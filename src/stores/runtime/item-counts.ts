@@ -6,6 +6,8 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry, DirEntryItemCount, DirItemCountOptions } from '@/types/dir-entry';
+import type { MovedPathPair } from '@/stores/runtime/clipboard';
+import { createMovedPathResolver } from '@/utils/file-operation-paths';
 import { rekeyPathMap } from '@/utils/rekey-path-map';
 import normalizePath from '@/utils/normalize-path';
 
@@ -249,8 +251,8 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     displayRevision.value++;
   }
 
-  function remapPath(oldPath: string, newPath: string): void {
-    const changed = rekeyPathMap(countsByPath, oldPath, newPath, (entry, nextPath) => ({
+  function remapPaths(renames: MovedPathPair[]): void {
+    const changed = rekeyPathMap(countsByPath, createMovedPathResolver(renames), (entry, nextPath) => ({
       ...entry,
       path: nextPath,
     }));
@@ -293,7 +295,7 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     primeItemCounts,
     requestItemCountsBatch,
     syncIncludeHiddenFiles,
-    remapPath,
+    remapPaths,
     invalidate,
     clear,
   };

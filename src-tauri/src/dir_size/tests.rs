@@ -997,33 +997,59 @@ fn cancelled_totals_cannot_repopulate_an_invalidated_cache() {
     assert!(get_cached_size(&path).is_none());
 }
 
+fn rename(from: &str, to: &str) -> PathRename {
+    PathRename {
+        from: from.to_string(),
+        to: to.to_string(),
+    }
+}
+
+fn renamed_path(path: &str, renames: &[(&str, &str)], case_insensitive: bool) -> Option<String> {
+    let renames: Vec<PathRename> = renames.iter().map(|(from, to)| rename(from, to)).collect();
+    RenamedPaths::new(&renames, case_insensitive).resolve(path)
+}
+
 #[test]
-fn remap_cached_path_keeps_sensitive_paths_distinct() {
+fn renamed_paths_keep_sensitive_paths_distinct() {
+    let renames = [("/tmp/notes", "/tmp/Notes")];
+    assert_eq!(renamed_path("/tmp/Notes/child", &renames, false), None);
     assert_eq!(
-        remap_cached_path("/tmp/Notes/child", "/tmp/notes", "/tmp/Notes", false),
-        None
-    );
-    assert_eq!(
-        remap_cached_path("/tmp/notes/child", "/tmp/notes", "/tmp/Notes", false).as_deref(),
+        renamed_path("/tmp/notes/child", &renames, false).as_deref(),
         Some("/tmp/Notes/child")
     );
 }
 
 #[test]
-fn remap_cached_path_folds_case_and_keeps_the_suffix() {
+fn renamed_paths_fold_case_and_keep_the_suffix() {
+    let renames = [("c:/notes", "C:/Project")];
     assert_eq!(
-        remap_cached_path("C:/Notes/file.txt", "c:/notes", "C:/Project", true).as_deref(),
+        renamed_path("C:/Notes/file.txt", &renames, true).as_deref(),
         Some("C:/Project/file.txt")
     );
     assert_eq!(
-        remap_cached_path("C:/Notes", "c:/notes", "C:/Project", true).as_deref(),
+        renamed_path("C:/Notes", &renames, true).as_deref(),
         Some("C:/Project")
     );
     assert_eq!(
-        remap_cached_path("/tmp/Older", "/tmp/Old", "/tmp/New", true),
+        renamed_path("/tmp/Older", &[("/tmp/Old", "/tmp/New")], true),
         None
     );
-    assert_eq!(remap_cached_path("aéb", "ab", "cd", true), None);
+    assert_eq!(renamed_path("aéb", &[("ab", "cd")], true), None);
+    assert_eq!(renamed_path("/tmp/a", &[("/", "/x")], true), None);
+}
+
+#[test]
+fn renamed_paths_tell_names_with_the_same_lower_case_apart() {
+    let renames = [("C:/\u{130}", "C:/New"), ("c:/other", "C:/Other")];
+    assert_eq!(renamed_path("C:/i\u{307}/child", &renames, true), None);
+    assert_eq!(
+        renamed_path("C:/\u{130}/child", &renames, true).as_deref(),
+        Some("C:/New/child")
+    );
+    assert_eq!(
+        renamed_path("C:/OTHER/child", &renames, true).as_deref(),
+        Some("C:/Other/child")
+    );
 }
 
 #[test]
@@ -1036,7 +1062,7 @@ fn remap_dir_size_cache_moves_the_path_and_its_children() {
 
     set_cached_size(&old_path, cache_entry(), &AtomicBool::new(false));
     set_cached_size(&old_child, cache_entry(), &AtomicBool::new(false));
-    remap_dir_size_cache(old_path.clone(), new_path.clone());
+    remap_dir_size_cache(vec![rename(&old_path, &new_path)]);
 
     assert!(get_cached_size(&old_path).is_none());
     assert!(get_cached_size(&old_child).is_none());
@@ -1047,6 +1073,29 @@ fn remap_dir_size_cache_moves_the_path_and_its_children() {
     );
 
     invalidate_dir_size_cache(vec![old_path, new_path, old_child, new_child]);
+}
+
+// Windows cannot hold two names that only differ in case.
+#[cfg(not(windows))]
+#[test]
+fn remap_dir_size_cache_moves_a_path_onto_the_old_path_of_another_one() {
+    let _lock = test_lock();
+    let root = unique_test_path("rename-chain");
+    let [upper, lower, last] =
+        ["FILE (2)", "file (2)", "file (1)"].map(|name| format!("{root}/{name}"));
+    let sized = |size| CacheEntry {
+        size,
+        ..cache_entry()
+    };
+
+    // The cache is read newest first, so the entry that moves onto the other one comes first.
+    set_cached_size(&lower, sized(2), &AtomicBool::new(false));
+    set_cached_size(&upper, sized(1), &AtomicBool::new(false));
+    remap_dir_size_cache(vec![rename(&lower, &last), rename(&upper, &lower)]);
+
+    assert_eq!(get_cached_size(&last).map(|entry| entry.size), Some(2));
+    assert_eq!(get_cached_size(&lower).map(|entry| entry.size), Some(1));
+    invalidate_dir_size_cache(vec![root], vec![]);
 }
 
 #[test]
@@ -1082,7 +1131,7 @@ fn remap_dir_size_cache_lets_the_worker_finish_on_its_original_path() {
     );
 
     assert!(job_is_in_flight(&old_path));
-    remap_dir_size_cache(old_path.clone(), new_path.clone());
+    remap_dir_size_cache(vec![rename(&old_path, &new_path)]);
 
     assert!(get_dir_size_progress(old_path.clone()).is_some());
     assert!(get_dir_size_progress(new_path.clone()).is_some());

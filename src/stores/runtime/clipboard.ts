@@ -16,6 +16,7 @@ import {
   getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
   normalizePathForComparison,
+  createMovedPathResolver,
   remapDirEntry,
 } from '@/utils/file-operation-paths';
 import { createParentPathLookup, getPathLeafName } from '@/utils/normalize-path';
@@ -978,8 +979,25 @@ export const useClipboardStore = defineStore('clipboard', () => {
     );
   }
 
-  function remapPaths(oldPath: string, newPath: string): void {
-    const nextItems = clipboardItems.value.map(item => remapDirEntry(item, oldPath, newPath));
+  function remapPaths(renames: MovedPathPair[]): void {
+    const resolvePath = createMovedPathResolver(renames);
+    const nextItems = clipboardItems.value.map((item) => {
+      const newPath = resolvePath(item.path);
+
+      if (!newPath || newPath === item.path) {
+        return item;
+      }
+
+      // An item below a renamed folder keeps its name.
+      if (getPathLeafName(newPath) === item.name) {
+        return {
+          ...item,
+          path: newPath,
+        };
+      }
+
+      return remapDirEntry(item, item.path, newPath);
+    });
     const changed = nextItems.some((item, index) => item !== clipboardItems.value[index]);
 
     if (!changed) {
