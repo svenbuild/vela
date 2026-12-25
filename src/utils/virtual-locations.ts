@@ -50,22 +50,6 @@ export function getNavigationPath(path: string): string {
   return isNetworkVirtualPath(path) || isGvfsRootPath(path) ? NETWORK_VIRTUAL_PATH : normalizePath(path);
 }
 
-export function getVirtualLocationDisplayName(path: string, translate: (key: string) => string): string | null {
-  if (isVirtualLocationPath(path)) {
-    return translate('locations');
-  }
-
-  if (isNetworkVirtualPath(path) || isGvfsRootPath(path)) {
-    return translate('networkTab');
-  }
-
-  if (isWslHostVirtualPath(path)) {
-    return getPathDisplayName(WSL_HOST_VIRTUAL_PATH);
-  }
-
-  return null;
-}
-
 export function driveInfoToDirEntry(drive: DriveInfo): DirEntry {
   const normalizedPath = normalizePath(drive.path);
   const displayName = drive.name.trim() || getPathDisplayName(normalizedPath) || normalizedPath;
@@ -88,7 +72,7 @@ export function driveInfoToDirEntry(drive: DriveInfo): DirEntry {
   };
 }
 
-export function createDirectoryEntry(path: string, name: string, itemCount: number | null = null): DirEntry {
+export function createDirectoryEntry(path: string, name: string): DirEntry {
   return {
     name,
     path,
@@ -97,7 +81,7 @@ export function createDirectoryEntry(path: string, name: string, itemCount: numb
     is_hidden: false,
     is_symlink: false,
     size: 0,
-    item_count: itemCount,
+    item_count: null,
     created_time: 0,
     modified_time: 0,
     accessed_time: 0,
@@ -110,12 +94,8 @@ export function createLocationsDirEntry(): DirEntry {
   return createDirectoryEntry(LOCATIONS_VIRTUAL_PATH, '');
 }
 
-export function createWslHostDirEntry(distributionCount: number | null = null): DirEntry {
-  return createDirectoryEntry(
-    WSL_HOST_VIRTUAL_PATH,
-    getPathDisplayName(WSL_HOST_VIRTUAL_PATH),
-    distributionCount,
-  );
+export function createWslHostDirEntry(): DirEntry {
+  return createDirectoryEntry(WSL_HOST_VIRTUAL_PATH, getPathDisplayName(WSL_HOST_VIRTUAL_PATH));
 }
 
 export function isWslDistributionDrive(drive: DriveInfo): boolean {
@@ -272,11 +252,6 @@ export async function resolveDirEntry(
   catch {
     return null;
   }
-}
-
-export async function getLocationsDrivePaths(): Promise<string[]> {
-  const contents = await readLocationsDirectory();
-  return contents.entries.map(entry => entry.path);
 }
 
 export function getNavigableParentPath(path: string, platform: string | null): string | null {

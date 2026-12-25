@@ -6,42 +6,6 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import { join } from '@tauri-apps/api/path';
 import { getParentDirectory } from '@/utils/normalize-path';
 
-export type ReadmeAssetRewriteOptions
-  = | {
-    kind: 'remoteGitHub';
-    documentBaseUrl: string;
-  }
-  | {
-    kind: 'localExtension';
-    extensionRootPath: string;
-  }
-  | {
-    kind: 'localMarkdownFile';
-    markdownFilePath: string;
-  };
-
-function urlNeedsRelativeRewrite(url: string): boolean {
-  const trimmed = url.trim();
-
-  if (!trimmed || trimmed.startsWith('#')) {
-    return false;
-  }
-
-  if (/^(data:|blob:|https?:)/i.test(trimmed)) {
-    return false;
-  }
-
-  if (trimmed.startsWith('//')) {
-    return false;
-  }
-
-  if (/^(asset|tauri):/i.test(trimmed)) {
-    return false;
-  }
-
-  return true;
-}
-
 function parseRelativeHref(href: string): string {
   const [withoutFragment] = href.split('#');
   const [withoutQuery] = (withoutFragment ?? '').split('?');
@@ -65,21 +29,12 @@ function isSafeRelativePath(relativePath: string): boolean {
   return !segments.some(segment => segment === '..');
 }
 
-function resolveAgainstDocumentBase(relativeHref: string, documentBaseUrl: string): string {
-  try {
-    return new URL(relativeHref, documentBaseUrl).href;
-  }
-  catch {
-    return relativeHref;
-  }
-}
-
 export async function rewriteMarkdownAssetUrls(
   html: string,
-  options: ReadmeAssetRewriteOptions,
+  markdownFilePath: string,
 ): Promise<string> {
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  await rewriteRelativeImageSources(doc, options);
+  await rewriteLocalFileImages(doc, markdownFilePath);
 
   return doc.body.innerHTML;
 }
@@ -210,40 +165,4 @@ export async function rewriteLocalFileImages(root: ParentNode, filePath: string)
   }
 
   return [...urls];
-}
-
-/**
- * Points relative `img` sources in `root` to the files they name. For a local file only images
- * inside its folder stay (see rewriteLocalFileImages).
- */
-export async function rewriteRelativeImageSources(
-  root: ParentNode,
-  options: ReadmeAssetRewriteOptions,
-): Promise<void> {
-  if (options.kind === 'localMarkdownFile') {
-    await rewriteLocalFileImages(root, options.markdownFilePath);
-    return;
-  }
-
-  for (const element of root.querySelectorAll('img[src]')) {
-    const src = element.getAttribute('src');
-
-    if (!src || !urlNeedsRelativeRewrite(src)) {
-      continue;
-    }
-
-    const relativePath = parseRelativeHref(src);
-
-    if (!relativePath) {
-      continue;
-    }
-
-    if (options.kind === 'remoteGitHub') {
-      element.setAttribute('src', resolveAgainstDocumentBase(relativePath, options.documentBaseUrl));
-    }
-    else if (isSafeRelativePath(relativePath)) {
-      const fullPath = await join(options.extensionRootPath, relativePath);
-      element.setAttribute('src', convertFileSrc(fullPath));
-    }
-  }
 }

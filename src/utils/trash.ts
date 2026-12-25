@@ -33,10 +33,6 @@ export function listTrash() {
   return invoke<TrashEntry[]>('list_trash');
 }
 
-export function getTrashItemCount() {
-  return invoke<number>('trash_item_count');
-}
-
 export function restoreTrashItems(ids: string[]) {
   return invoke<TrashMutationResult[]>('restore_trash_items', { ids });
 }

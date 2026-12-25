@@ -440,10 +440,7 @@ watch(
     const baseHtml = renderMarkdownToSafeHtml(textEditorValue.value);
 
     try {
-      const rewritten = await rewriteMarkdownAssetUrls(baseHtml, {
-        kind: 'localMarkdownFile',
-        markdownFilePath: markdownPath,
-      });
+      const rewritten = await rewriteMarkdownAssetUrls(baseHtml, markdownPath);
 
       if (requestId !== markdownPreviewRequestId) {
         return;

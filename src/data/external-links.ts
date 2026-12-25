@@ -4,7 +4,6 @@
 
 const githubMainBranch = 'main';
 const githubRepoLink = 'https://github.com/svenbuild/vela';
-const githubLicenseLink = `${githubRepoLink}/blob/${githubMainBranch}/LICENSE.md`;
 const githubChangelogLink = `${githubRepoLink}/blob/${githubMainBranch}/CHANGELOG.md`;
 const githubIssuesLink = `${githubRepoLink}/issues/`;
 const githubDiscussionsLink = `${githubRepoLink}/discussions/`;
@@ -12,7 +11,6 @@ const githubAllReleases = `${githubRepoLink}/releases`;
 
 export default {
   githubRepoLink,
-  githubLicenseLink,
   githubChangelogLink,
   githubIssuesLink,
   githubDiscussionsLink,

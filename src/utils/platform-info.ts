@@ -8,8 +8,6 @@ export type PlatformOS = 'windows' | 'linux';
 
 export type PlatformInfo = {
   os: PlatformOS;
-  arch: string;
-  pathSeparator: '\\' | '/';
   isWindows: boolean;
   isLinux: boolean;
 };
@@ -17,18 +15,16 @@ export type PlatformInfo = {
 let platformInfo: PlatformInfo | null = null;
 let platformInfoPromise: Promise<PlatformInfo> | null = null;
 
-function toPlatformInfo(os: PlatformOS, arch: string): PlatformInfo {
+function toPlatformInfo(os: PlatformOS): PlatformInfo {
   return {
     os,
-    arch,
-    pathSeparator: os === 'windows' ? '\\' : '/',
     isWindows: os === 'windows',
     isLinux: os === 'linux',
   };
 }
 
 function defaultPlatformInfo(): PlatformInfo {
-  return toPlatformInfo('windows', 'x64');
+  return toPlatformInfo('windows');
 }
 
 export async function initPlatformInfo(): Promise<PlatformInfo> {
@@ -39,11 +35,8 @@ export async function initPlatformInfo(): Promise<PlatformInfo> {
   if (!platformInfoPromise) {
     platformInfoPromise = (async () => {
       try {
-        const info = await invoke<{
-          os: PlatformOS;
-          arch: string;
-        }>('get_platform_info');
-        const resolvedPlatformInfo = toPlatformInfo(info.os, info.arch);
+        const info = await invoke<{ os: PlatformOS }>('get_platform_info');
+        const resolvedPlatformInfo = toPlatformInfo(info.os);
         platformInfo = resolvedPlatformInfo;
         return resolvedPlatformInfo;
       }

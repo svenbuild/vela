@@ -36,12 +36,6 @@ export interface ReadDirOptions {
   fromDirectory?: boolean;
 }
 
-export type ExtendedVirtualEntry = {
-  type: 'dirs' | 'files' | 'dirs-divider' | 'files-divider' | 'top-spacer' | 'bottom-spacer';
-  items: DirEntry[] | Divider[] | Spacer[];
-  fullWidth?: boolean;
-};
-
 export type DirEntry = {
   name: string;
   ext: string | null;
@@ -83,14 +77,3 @@ export type DirItemCountOptions = {
 export type DirEntryLinkType = 'symlink' | 'shortcut' | 'junction' | 'hardlink';
 
 export type DirEntryLinkStatus = 'valid' | 'broken' | 'unknown' | 'unsupported';
-
-export type Divider = {
-  title: string;
-  type: string;
-};
-
-export type Spacer = {
-  type: string;
-  showScrollTopButton?: boolean;
-  props?: { [key: string]: unknown };
-};

@@ -6,7 +6,7 @@ import { canonicalizePath, getParentDirectory } from '@/utils/normalize-path';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
 
-export type RenameNameConflict = 'none' | 'case-only-source' | 'other-entry';
+export type RenameNameConflict = 'none' | 'other-entry';
 
 function namesMatch(left: string, right: string, foldCase: boolean): boolean {
   if (left === right) {
@@ -33,21 +33,14 @@ export function classifyRenameConflict(
   newName: string,
   foldCase: boolean,
 ): RenameNameConflict {
-  let sourceSeen = false;
-
   for (const name of directoryNames) {
     if (namesMatch(name, sourceName, foldCase)) {
-      sourceSeen = true;
       continue;
     }
 
     if (namesMatch(name, newName, foldCase)) {
       return 'other-entry';
     }
-  }
-
-  if (foldCase && sourceSeen && sourceName !== newName && namesMatch(sourceName, newName, foldCase)) {
-    return 'case-only-source';
   }
 
   return 'none';
@@ -62,16 +55,5 @@ export function getRenameConflictError(
   const foldCase = shouldFoldPathCaseForComparison(canonicalizePath(directoryPath));
   const conflict = classifyRenameConflict(directoryNames, sourceName, newName, foldCase);
 
-  switch (conflict) {
-    case 'none':
-    case 'case-only-source':
-      return null;
-    case 'other-entry':
-      return `A file or folder with the name '${newName}' already exists`;
-
-    default: {
-      const unexpected: never = conflict;
-      throw new Error(`Unexpected rename conflict: ${unexpected}`);
-    }
-  }
+  return conflict === 'other-entry' ? `A file or folder with the name '${newName}' already exists` : null;
 }

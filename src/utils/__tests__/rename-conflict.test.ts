@@ -10,7 +10,7 @@ import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
 describe('classifyRenameConflict', () => {
   it('allows a case-only change of the source when folding', () => {
-    expect(classifyRenameConflict(['file.txt', 'other.txt'], 'file.txt', 'File.txt', true)).toBe('case-only-source');
+    expect(classifyRenameConflict(['file.txt', 'other.txt'], 'file.txt', 'File.txt', true)).toBe('none');
   });
 
   it('rejects another entry that matches when case is folded', () => {
