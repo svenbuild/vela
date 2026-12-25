@@ -3784,13 +3784,12 @@ pub(crate) mod tests {
         assert_eq!(read_file(&source_file), b"source");
     }
 
-    fn try_symlink_dir(target: &Path, link: &Path) -> bool {
+    /// Without the right to make links, Windows gets a junction, which needs none.
+    fn symlink_dir(target: &Path, link: &Path) {
         #[cfg(unix)]
-        {
-            std::os::unix::fs::symlink(target, link).is_ok()
-        }
+        std::os::unix::fs::symlink(target, link).unwrap();
         #[cfg(windows)]
-        {
+        assert!(
             std::os::windows::fs::symlink_dir(target, link).is_ok()
                 || std::process::Command::new("cmd")
                     .arg("/C")
@@ -3799,9 +3798,8 @@ pub(crate) mod tests {
                     .arg(link)
                     .arg(target)
                     .output()
-                    .map(|output| output.status.success())
-                    .unwrap_or(false)
-        }
+                    .is_ok_and(|output| output.status.success())
+        );
     }
 
     fn empty_merge() -> Option<Vec<PathResolution>> {
@@ -3821,9 +3819,7 @@ pub(crate) mod tests {
             b"existing",
         );
 
-        if !try_symlink_dir(&outside, &source_folder.join("link")) {
-            return;
-        }
+        symlink_dir(&outside, &source_folder.join("link"));
 
         let result = move_items(
             vec![source_folder.to_string_lossy().to_string()],
@@ -3853,9 +3849,7 @@ pub(crate) mod tests {
         write_file(&source_folder.join("own.txt"), b"own");
         write_file(&dest_root.join("project").join("existing.txt"), b"existing");
 
-        if !try_symlink_dir(&source_folder, &source_folder.join("loop")) {
-            return;
-        }
+        symlink_dir(&source_folder, &source_folder.join("loop"));
 
         let result = copy_items_blocking(
             vec![source_folder.to_string_lossy().to_string()],
@@ -3886,9 +3880,7 @@ pub(crate) mod tests {
         fs::create_dir_all(&source_folder).unwrap();
         fs::create_dir_all(&dest_root).unwrap();
 
-        if !try_symlink_dir(&outside, &source_folder.join("link")) {
-            return;
-        }
+        symlink_dir(&outside, &source_folder.join("link"));
 
         let result = copy_items_blocking(
             vec![source_folder.to_string_lossy().to_string()],
@@ -4057,18 +4049,15 @@ pub(crate) mod tests {
         assert_eq!(fs::read_dir(dest_root.join("project")).unwrap().count(), 1);
     }
 
-    fn broken_folder_link(temp: &Path) -> Option<PathBuf> {
+    fn broken_folder_link(temp: &Path) -> PathBuf {
         let target = temp.join("gone");
         let link = temp.join("source").join("broken");
         fs::create_dir_all(&target).unwrap();
         fs::create_dir_all(link.parent().unwrap()).unwrap();
 
-        if !try_symlink_dir(&target, &link) {
-            return None;
-        }
-
+        symlink_dir(&target, &link);
         fs::remove_dir(&target).unwrap();
-        Some(link)
+        link
     }
 
     fn is_symlink(path: &Path) -> bool {
@@ -4080,9 +4069,7 @@ pub(crate) mod tests {
     #[test]
     fn delete_items_removes_a_broken_link() {
         let temp = tempdir().unwrap();
-        let Some(link) = broken_folder_link(temp.path()) else {
-            return;
-        };
+        let link = broken_folder_link(temp.path());
 
         let result = delete_items_blocking(vec![link.to_string_lossy().to_string()], false);
 
@@ -4112,9 +4099,7 @@ pub(crate) mod tests {
     #[test]
     fn copy_and_move_items_transfer_a_broken_link() {
         let temp = tempdir().unwrap();
-        let Some(link) = broken_folder_link(temp.path()) else {
-            return;
-        };
+        let link = broken_folder_link(temp.path());
         let copy_destination = temp.path().join("copied");
         let move_destination = temp.path().join("moved");
         fs::create_dir_all(&copy_destination).unwrap();
@@ -4143,9 +4128,7 @@ pub(crate) mod tests {
     #[test]
     fn rename_item_renames_a_broken_link() {
         let temp = tempdir().unwrap();
-        let Some(link) = broken_folder_link(temp.path()) else {
-            return;
-        };
+        let link = broken_folder_link(temp.path());
 
         let result =
             rename_item_blocking(link.to_string_lossy().to_string(), "renamed".to_string());
@@ -4167,9 +4150,7 @@ pub(crate) mod tests {
         );
         fs::create_dir_all(&source_folder).unwrap();
 
-        if !try_symlink_dir(&outside, &source_folder.join("link")) {
-            return;
-        }
+        symlink_dir(&outside, &source_folder.join("link"));
 
         let conflicts = check_conflicts_sync(
             vec![source_folder.to_string_lossy().to_string()],
