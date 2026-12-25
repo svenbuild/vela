@@ -9,9 +9,8 @@ use crate::open_with::utils::{
     prepare_shell_path, shell_path_candidates,
 };
 use crate::open_with::windows::icon_utils::hbitmap_to_base64_png;
+use crate::open_with::windows::open_path::encode_wide;
 use crate::open_with::{failed_result, successful_result};
-use std::ffi::OsStr;
-use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::OnceLock;
 use windows::core::PCWSTR;
@@ -153,10 +152,7 @@ unsafe fn create_absolute_pidl_for_prepared_path(
     }
 
     let bind_context = create_shell_bind_context()?;
-    let wide_path: Vec<u16> = OsStr::new(prepared_path)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let wide_path = encode_wide(prepared_path);
     let wide_path_pointer = PCWSTR::from_raw(wide_path.as_ptr());
 
     if let Ok(shell_item) =
@@ -284,10 +280,7 @@ unsafe fn invoke_properties_via_shell_execute_for_shell_item(
         return Err("Failed to resolve shell item identifier".to_string());
     }
 
-    let verb_wide: Vec<u16> = OsStr::new(PROPERTIES_VERB)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let verb_wide = encode_wide(PROPERTIES_VERB);
 
     let mut shell_execute_info: SHELLEXECUTEINFOW = std::mem::zeroed();
     shell_execute_info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
@@ -325,10 +318,7 @@ unsafe fn create_shell_item_for_prepared_path(prepared_path: &str) -> Result<ISh
     }
 
     let bind_context = create_shell_bind_context()?;
-    let wide_path: Vec<u16> = OsStr::new(prepared_path)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let wide_path = encode_wide(prepared_path);
     let wide_path_pointer = PCWSTR::from_raw(wide_path.as_ptr());
 
     SHCreateItemFromParsingName::<_, _, IShellItem>(wide_path_pointer, &bind_context).map_err(
@@ -649,10 +639,7 @@ unsafe fn create_child_pidl_in_folder(
     item_name: &str,
     bind_context: &IBindCtx,
 ) -> Result<*mut ITEMIDLIST, String> {
-    let wide_item_name: Vec<u16> = OsStr::new(item_name)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let wide_item_name = encode_wide(item_name);
     let mut child_pidl: *mut ITEMIDLIST = std::ptr::null_mut();
 
     parent_folder
@@ -798,14 +785,8 @@ pub fn open_native_properties_impl(file_paths: &[String]) -> OpenWithResult {
 
 fn invoke_shell_verb(file_path: &str, command_verb: &str) -> OpenWithResult {
     let absolute_path = canonicalize_path(Path::new(file_path));
-    let verb_wide: Vec<u16> = OsStr::new(command_verb)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
-    let file_wide: Vec<u16> = OsStr::new(&absolute_path)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let verb_wide = encode_wide(command_verb);
+    let file_wide = encode_wide(&absolute_path);
 
     unsafe {
         let mut shell_execute_info: SHELLEXECUTEINFOW = std::mem::zeroed();

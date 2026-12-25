@@ -15,6 +15,7 @@ pub use associated_programs::invoke_handler_for_files;
 pub use explorer_command::get_modern_context_menu_impl;
 pub use explorer_command::invoke_modern_context_menu_item_impl;
 pub use icon_utils::icon_location_to_data_uri;
+use open_path::encode_wide;
 pub use open_path::open_paths_default_impl;
 pub use shell_helper::{
     invoke_in_helper, menu_in_helper, run_shell_helper, ShellHelperRequest, SHELL_HELPER_FLAG,
@@ -25,7 +26,6 @@ pub use shell_menu::open_native_properties_impl;
 
 use crate::open_with::types::OpenWithResult;
 use crate::open_with::utils::{path_for_selection, prepare_shell_path};
-use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::process::Command;
 use windows::core::PCWSTR;
@@ -68,15 +68,9 @@ pub fn open_native_open_with_dialog_impl(file_path: &str) -> OpenWithResult {
 
     let absolute_path = prepare_shell_path(file_path);
 
-    let verb_wide: Vec<u16> = std::ffi::OsStr::new("openas")
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let verb_wide = encode_wide("openas");
 
-    let file_wide: Vec<u16> = std::ffi::OsStr::new(&absolute_path)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let file_wide = encode_wide(&absolute_path);
 
     unsafe {
         let mut sei: SHELLEXECUTEINFOW = std::mem::zeroed();

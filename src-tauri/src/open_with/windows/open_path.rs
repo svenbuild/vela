@@ -24,7 +24,7 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 const EXPLORE_VERB: &[u16] = &[101, 120, 112, 108, 111, 114, 101, 0];
 const FOLDER_CLASS: &[u16] = &[102, 111, 108, 100, 101, 114, 0];
 
-fn encode_wide(value: &str) -> Vec<u16> {
+pub(super) fn encode_wide(value: &str) -> Vec<u16> {
     OsStr::new(value)
         .encode_wide()
         .chain(std::iter::once(0))

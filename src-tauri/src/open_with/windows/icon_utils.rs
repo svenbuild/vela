@@ -199,15 +199,11 @@ fn image_file_to_data_uri(file_path: &str) -> Option<String> {
 }
 
 fn extract_icon_from_module(module_path: &str, resource_index: i32) -> Option<String> {
-    use std::os::windows::ffi::OsStrExt;
     use windows::core::PCWSTR;
     use windows::Win32::UI::Shell::ExtractIconExW;
     use windows::Win32::UI::WindowsAndMessaging::DestroyIcon;
 
-    let module_wide: Vec<u16> = std::ffi::OsStr::new(module_path)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let module_wide = super::open_path::encode_wide(module_path);
 
     unsafe {
         let mut large_icon = HICON::default();

@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use super::open_path::encode_wide;
 use crate::open_with::utils::load_png_as_base64;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
@@ -9,13 +10,9 @@ use image::codecs::png::PngEncoder;
 use image::ImageEncoder;
 
 pub fn expand_environment_strings(input: &str) -> Option<String> {
-    use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::System::Environment::ExpandEnvironmentStringsW;
 
-    let input_wide: Vec<u16> = std::ffi::OsStr::new(input)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let input_wide = encode_wide(input);
 
     unsafe {
         let required_size = ExpandEnvironmentStringsW(input_wide.as_ptr(), std::ptr::null_mut(), 0);
@@ -37,13 +34,9 @@ pub fn expand_environment_strings(input: &str) -> Option<String> {
 }
 
 pub fn resolve_indirect_string(input: &str) -> Option<String> {
-    use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::Shell::SHLoadIndirectString;
 
-    let input_wide: Vec<u16> = std::ffi::OsStr::new(input)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let input_wide = encode_wide(input);
 
     unsafe {
         let mut output: Vec<u16> = vec![0; 1024];
@@ -285,7 +278,6 @@ pub fn get_uwp_app_icon(app_user_model_id: &str) -> Option<String> {
 
 pub fn get_icon_from_location(icon_path: &str, icon_index: i32) -> Option<String> {
     use std::ffi::c_void;
-    use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Graphics::Gdi::{
         CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, SelectObject, BITMAPINFO,
         BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
@@ -293,10 +285,7 @@ pub fn get_icon_from_location(icon_path: &str, icon_index: i32) -> Option<String
     use windows_sys::Win32::UI::Shell::ExtractIconExW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
 
-    let path_wide: Vec<u16> = std::ffi::OsStr::new(icon_path)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let path_wide = encode_wide(icon_path);
 
     unsafe {
         let mut large_icon: *mut c_void = std::ptr::null_mut();
