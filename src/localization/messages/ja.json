@@ -580,7 +580,7 @@
     },
     "visualEffects": {
       "title": "視覚効果",
-      "overlayBlur": "オーバーレイぼかし: {n}@:units.px",
+      "overlayBlur": "オーバーレイぼかし: {n}px",
       "overlayMediaContrast": "オーバーレイメディアのコントラスト: {n}%",
       "overlayMediaBrightness": "オーバーレイメディアの明るさ: {n}%",
       "overlayOpacity": "オーバーレイの不透明度: {n}%",

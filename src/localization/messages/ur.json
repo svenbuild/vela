@@ -613,7 +613,7 @@
     },
     "visualEffects": {
       "title": "بصری اثرات",
-      "overlayBlur": "اوورلے دھندلاپن: {n}@:units.px",
+      "overlayBlur": "اوورلے دھندلاپن: {n}px",
       "overlayMediaContrast": "اوورلے میڈیا کنٹراسٹ: {n}%",
       "overlayMediaBrightness": "اوورلے میڈیا چمک: {n}%",
       "overlayOpacity": "اوورلے دھندلاپن کے بغیر حصہ: {n}%",

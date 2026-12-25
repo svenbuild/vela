@@ -4,7 +4,7 @@
 
 import { expect, it } from 'vitest';
 import { activateLocale, i18n } from '@/localization';
-import { loadedLocaleMessages } from '@/localization/data';
+import { languages, loadedLocaleMessages } from '@/localization/data';
 
 it('loads a selected language on demand and keeps English as a fallback', async () => {
   expect([...loadedLocaleMessages.keys()]).toEqual(['en']);
@@ -20,4 +20,11 @@ it('loads a selected language on demand and keeps English as a fallback', async 
   await Promise.all([activateLocale('fr'), activateLocale('en')]);
   expect(i18n.global.locale.value).toBe('en');
   expect(i18n.global.t('language.language')).toBe(english);
+});
+
+it('shows the blur strength in pixels in every language', async () => {
+  for (const { locale } of languages) {
+    await activateLocale(locale);
+    expect(i18n.global.t('settings.visualEffects.overlayBlur', { n: 64 }), locale).toContain('64px');
+  }
 });

@@ -656,7 +656,7 @@
     },
     "visualEffects": {
       "title": "Visual effects",
-      "overlayBlur": "Overlay blur: {n}@:units.px",
+      "overlayBlur": "Overlay blur: {n}px",
       "overlayMediaContrast": "Overlay media contrast: {n}%",
       "overlayMediaBrightness": "Overlay media brightness: {n}%",
       "overlayOpacity": "Overlay opacity: {n}%",

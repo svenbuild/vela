@@ -580,7 +580,7 @@
     },
     "visualEffects": {
       "title": "视觉效果",
-      "overlayBlur": "叠加模糊：{n}@:units.px",
+      "overlayBlur": "叠加模糊：{n}px",
       "overlayMediaContrast": "叠加媒体对比度：{n}%",
       "overlayMediaBrightness": "叠加媒体亮度：{n}%",
       "overlayOpacity": "叠加不透明度：{n}%",

@@ -613,7 +613,7 @@
     },
     "visualEffects": {
       "title": "दृश्य प्रभाव",
-      "overlayBlur": "ओवरले ब्लर: {n}@:units.px",
+      "overlayBlur": "ओवरले ब्लर: {n}px",
       "overlayMediaContrast": "ओवरले मीडिया कंट्रास्ट: {n}%",
       "overlayMediaBrightness": "ओवरले मीडिया चमक: {n}%",
       "overlayOpacity": "ओवरले अपारदर्शिता: {n}%",

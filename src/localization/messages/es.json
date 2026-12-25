@@ -580,7 +580,7 @@
     },
     "visualEffects": {
       "title": "Efectos visuales",
-      "overlayBlur": "Desenfoque de superposición: {n}@:units.px",
+      "overlayBlur": "Desenfoque de superposición: {n}px",
       "overlayMediaContrast": "Contraste del medio de superposición: {n}%",
       "overlayMediaBrightness": "Brillo del medio de superposición: {n}%",
       "overlayOpacity": "Opacidad de superposición: {n}%",

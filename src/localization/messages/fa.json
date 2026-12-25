@@ -575,7 +575,7 @@
     },
     "visualEffects": {
       "title": "جلوههای بصری",
-      "overlayBlur": "تاری همپوشانی: {n}@:units.px",
+      "overlayBlur": "تاری همپوشانی: {n}px",
       "overlayMediaContrast": "کنتراست رسانهٔ همپوشانی: {n}%",
       "overlayMediaBrightness": "روشنایی رسانهٔ همپوشانی: {n}%",
       "overlayOpacity": "تاری همپوشانی: {n}%",

@@ -580,7 +580,7 @@
     },
     "visualEffects": {
       "title": "Hiệu ứng hình ảnh",
-      "overlayBlur": "Làm mờ lớp phủ: {n}@:units.px",
+      "overlayBlur": "Làm mờ lớp phủ: {n}px",
       "overlayMediaContrast": "Độ tương phản phương tiện lớp phủ: {n}%",
       "overlayMediaBrightness": "Độ sáng phương tiện lớp phủ: {n}%",
       "overlayOpacity": "Độ mờ của lớp phủ: {n}%",

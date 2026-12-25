@@ -580,7 +580,7 @@
     },
     "visualEffects": {
       "title": "Effets visuels",
-      "overlayBlur": "Flou de superposition : {n}@:units.px",
+      "overlayBlur": "Flou de superposition : {n}px",
       "overlayMediaContrast": "Contraste du média de superposition : {n} %",
       "overlayMediaBrightness": "Luminosité du média de superposition : {n} %",
       "overlayOpacity": "Opacité de superposition : {n} %",

@@ -580,7 +580,7 @@
     },
     "visualEffects": {
       "title": "Effetti visivi",
-      "overlayBlur": "Sfocatura sovrimpressione: {n}@:unità.px",
+      "overlayBlur": "Sfocatura sovrimpressione: {n}px",
       "overlayMediaContrast": "Contrasto media sovrimpressione: {n}%",
       "overlayMediaBrightness": "Luminosità media sovrimpressione: {n}%",
       "overlayOpacity": "Opacità sovrimpressione: {n}%",

@@ -580,7 +580,7 @@
     },
     "visualEffects": {
       "title": "Visuelle Effekte",
-      "overlayBlur": "Unschärfe überlagern: {n}@:units.px",
+      "overlayBlur": "Unschärfe überlagern: {n}px",
       "overlayMediaContrast": "Medienkontrast der Überlagerung: {n} %",
       "overlayMediaBrightness": "Medienhelligkeit der Überlagerung: {n} %",
       "overlayOpacity": "Overlay-Opazität: {n} %",

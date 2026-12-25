@@ -613,7 +613,7 @@
     },
     "visualEffects": {
       "title": "אפקטים חזותיים",
-      "overlayBlur": "טשטוש שכבת-העל: {n}@:units.px",
+      "overlayBlur": "טשטוש שכבת-העל: {n}px",
       "overlayMediaContrast": "ניגודיות מדיית שכבת-העל: {n}%",
       "overlayMediaBrightness": "בהירות מדיית שכבת-העל: {n}%",
       "overlayOpacity": "אטימות שכבת-העל: {n}%",

@@ -613,7 +613,7 @@
     },
     "visualEffects": {
       "title": "Vizualni učinki",
-      "overlayBlur": "Zameglitev prekrivanja: {n}@:units.px",
+      "overlayBlur": "Zameglitev prekrivanja: {n}px",
       "overlayMediaContrast": "Kontrast medija prekrivanja: {n}%",
       "overlayMediaBrightness": "Svetlost medija prekrivanja: {n}%",
       "overlayOpacity": "Prosojnost prekrivanja: {n}%",

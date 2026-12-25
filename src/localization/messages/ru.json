@@ -613,7 +613,7 @@
     },
     "visualEffects": {
       "title": "Визуальные эффекты",
-      "overlayBlur": "Размытие наложения: {n}@:units.px",
+      "overlayBlur": "Размытие наложения: {n}px",
       "overlayMediaContrast": "Контраст медиа наложения: {n}%",
       "overlayMediaBrightness": "Яркость медиа наложения: {n}%",
       "overlayOpacity": "Прозрачность наложения: {n}%",

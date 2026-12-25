@@ -580,7 +580,7 @@
     },
     "visualEffects": {
       "title": "Görsel efektler",
-      "overlayBlur": "Yer paylaşımı bulanıklığı: {n}@:units.px",
+      "overlayBlur": "Yer paylaşımı bulanıklığı: {n}px",
       "overlayMediaContrast": "Yer paylaşımı medya kontrastı: {n}%",
       "overlayMediaBrightness": "Yer paylaşımı medya parlaklığı: {n}%",
       "overlayOpacity": "Yer paylaşımı opaklığı: {n}%",

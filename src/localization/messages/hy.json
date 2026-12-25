@@ -613,7 +613,7 @@
     },
     "visualEffects": {
       "title": "Վիզուալ էֆեկտներ",
-      "overlayBlur": "Բլյուր՝ {n}@:units.px",
+      "overlayBlur": "Բլյուր՝ {n}px",
       "overlayMediaContrast": "Մեդիայի կոնտրաստ՝ {n}",
       "overlayMediaBrightness": "Վրայի մեդիայի լուսավորությունը՝ {n}%",
       "overlayOpacity": "Թափանցիկություն՝ {n}%",
