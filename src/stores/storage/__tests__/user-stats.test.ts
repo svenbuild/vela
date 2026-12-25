@@ -214,6 +214,91 @@ describe('user stats reorder setters', () => {
   });
 });
 
+describe('user stats paths that are missing at the start', () => {
+  const gone = '/gone/a.txt';
+  const offline = '/share/b.txt';
+  const here = '/here/c.txt';
+
+  function recentStats(paths: string[]) {
+    return {
+      history: paths.map(path => ({
+        path,
+        openedAt: 1,
+        isFile: true,
+      })),
+      frequentItems: paths.map(path => ({
+        path,
+        openCount: 1,
+        lastOpenedAt: 1,
+        isFile: true,
+      })),
+    };
+  }
+
+  // Missing paths give false, paths on a drive that is not connected give null
+  async function startWith(stats: Record<string, unknown>) {
+    vi.mocked(invoke).mockReset().mockImplementation(async (command, args) => {
+      const { path } = args as { path: string };
+
+      if (command === 'probe_favorite_path') {
+        return path === here
+          ? {
+              status: 'resolved',
+              isFile: true,
+            }
+          : { status: 'missing' };
+      }
+
+      return path === offline ? null : path === here;
+    });
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      ...stats,
+    }));
+    await store.runDeferredMaintenance();
+    return store;
+  }
+
+  afterEach(() => {
+    vi.mocked(invoke).mockReset();
+  });
+
+  it('keeps all favorites and tagged items', async () => {
+    const favorites = [
+      {
+        ...createFavorite(gone),
+        isFile: true,
+      },
+      createFavorite('/gone/old'),
+      createFavorite(here),
+    ];
+    const taggedItems = [createTaggedItem(gone, ['tag-work']), createTaggedItem(offline, ['tag-work'])];
+    const store = await startWith({
+      favorites,
+      tags: [createTag('tag-work', 'Work')],
+      taggedItems,
+      ...recentStats([gone, here]),
+    });
+
+    expect(store.favorites).toEqual([favorites[0], favorites[1], {
+      ...favorites[2],
+      isFile: true,
+    }]);
+    expect(store.taggedItems).toEqual(taggedItems);
+    expect(storedValues.get('favorites')).toEqual(store.favorites);
+    expect(storedValues.has('taggedItems')).toBe(false);
+  });
+
+  it('forgets recent items that are gone, not those of a drive that is not connected', async () => {
+    const store = await startWith(recentStats([gone, offline, here]));
+
+    expect(store.userStats.history.map(item => item.path)).toEqual([offline, here]);
+    expect(store.userStats.frequentItems.map(item => item.path)).toEqual([offline, here]);
+    expect(storedValues.get('history')).toEqual(store.userStats.history);
+  });
+});
+
 describe('user stats tagged item removal', () => {
   it('removes a tag from every item and drops emptied rows', async () => {
     const tags = [

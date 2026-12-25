@@ -5,7 +5,7 @@
 use serde::Serialize;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tokio::sync::Semaphore;
@@ -24,21 +24,39 @@ pub fn path_exists(path: String) -> bool {
     Path::new(&path).exists()
 }
 
+/// None when it is not known: no answer in time, or the drive of the path is not connected.
 pub async fn path_exists_with_timeout(
     path: String,
     timeout_ms: u64,
     directory_only: bool,
 ) -> Option<bool> {
     probe_path(timeout_ms, move || {
-        if directory_only {
-            Path::new(&path).is_dir()
+        let path = Path::new(&path);
+        let exists = if directory_only {
+            path.is_dir()
         } else {
-            Path::new(&path).exists()
-        }
+            path.exists()
+        };
+        (exists || drive_root(path).is_none_or(|root| root.exists())).then_some(exists)
     })
     .await
     .ok()
     .flatten()
+    .flatten()
+}
+
+/// The folder that is missing while the drive or network folder of the path is not connected.
+/// None for paths where that cannot be seen, such as a mount folder that stays when empty.
+#[cfg(target_os = "linux")]
+fn drive_root(path: &Path) -> Option<PathBuf> {
+    let gvfs_root = super::linux_gvfs_root();
+    let share = path.strip_prefix(&gvfs_root).ok()?.iter().next()?;
+    Some(gvfs_root.join(share))
+}
+
+#[cfg(windows)]
+fn drive_root(path: &Path) -> Option<PathBuf> {
+    path.ancestors().last().map(Path::to_path_buf)
 }
 
 async fn probe_path<T: Send + 'static>(
@@ -93,5 +111,44 @@ pub async fn probe_favorite_path(path: String) -> FavoritePathProbe {
         Ok(Some(result)) => result,
         Ok(None) => FavoritePathProbe::Unavailable,
         Err(_) => FavoritePathProbe::TimedOut,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn exists(path: &Path) -> Option<bool> {
+        path_exists_with_timeout(path.to_string_lossy().into_owned(), 10_000, false).await
+    }
+
+    #[tokio::test]
+    async fn a_missing_local_file_does_not_exist() {
+        let temp = tempfile::tempdir().unwrap();
+        assert_eq!(exists(temp.path()).await, Some(true));
+        assert_eq!(exists(&temp.path().join("a.txt")).await, Some(false));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_file_on_a_share_that_is_not_connected_is_unknown() {
+        let share = crate::dir_reader::linux_gvfs_root().join("smb-share:server=vela-test,share=a");
+        assert_eq!(drive_root(&share.join("b/c.txt")), Some(share.clone()));
+        assert_eq!(exists(&share.join("b/c.txt")).await, None);
+        assert_eq!(exists(&share).await, None);
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_file_on_a_drive_that_is_not_connected_is_unknown() {
+        let root_of = |path: &str| drive_root(Path::new(path)).unwrap();
+        assert_eq!(root_of("C:/a/b.txt"), Path::new("C:/"));
+        assert_eq!(root_of("//nas/media/a/b.txt"), Path::new("//nas/media/"));
+
+        let free_root = (b'D'..=b'Z')
+            .map(|letter| PathBuf::from(format!("{}:/", letter as char)))
+            .find(|root| !root.exists())
+            .unwrap();
+        assert_eq!(exists(&free_root.join("a/b.txt")).await, None);
     }
 }

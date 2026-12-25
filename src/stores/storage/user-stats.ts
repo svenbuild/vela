@@ -665,105 +665,76 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
   }
 
-  async function removeNonExistentPaths() {
-    const allPaths = new Set<string>();
+  /** Finds the type of favorites that an older version saved without one. */
+  async function resolveFavoriteType(favorite: FavoriteItem): Promise<boolean> {
+    const { path } = favorite;
 
-    for (const item of userStats.value.favorites) allPaths.add(item.path);
-    for (const item of userStats.value.taggedItems) allPaths.add(item.path);
-    for (const item of userStats.value.history) allPaths.add(item.path);
-    for (const item of userStats.value.frequentItems) allPaths.add(item.path);
+    if (probedLegacyFavorites.has(path)) {
+      return false;
+    }
 
-    if (allPaths.size === 0) return;
+    probedLegacyFavorites.add(path);
 
-    const nonExistentPaths = new Set<string>();
-    let resolvedCheckCount = 0;
-    const untypedFavorites = new Map(userStats.value.favorites
-      .filter(item => item.isFile === undefined)
-      .map(item => [item.path, item]));
-    const pathsToCheck = Array.from(allPaths).filter(path => untypedFavorites.has(path) || !isDriveListVirtualPath(path));
-    let resolvedFavoriteTypes = false;
-
-    if (pathsToCheck.length === 0) return;
-
-    for (let startIndex = 0; startIndex < pathsToCheck.length; startIndex += PATH_EXISTS_BATCH_SIZE) {
-      const batchPaths = pathsToCheck.slice(startIndex, startIndex + PATH_EXISTS_BATCH_SIZE);
-      const batchResults = await Promise.all(batchPaths.map(async (path) => {
-        const favorite = untypedFavorites.get(path);
-
-        try {
-          if (favorite) {
-            if (probedLegacyFavorites.has(path)) {
-              return {
-                path,
-                exists: null,
-              };
-            }
-
-            probedLegacyFavorites.add(path);
-            const probe: FavoritePathProbe = isDriveListVirtualPath(path)
-              ? {
-                  status: 'resolved',
-                  isFile: false,
-                }
-              : await invoke('probe_favorite_path', { path });
-
-            if (probe.status === 'resolved') {
-              if (favorite.path === path && favorite.isFile === undefined) {
-                favorite.isFile = probe.isFile;
-                resolvedFavoriteTypes = true;
-              }
-
-              return {
-                path,
-                exists: true,
-              };
-            }
-
-            return {
-              path,
-              exists: probe.status === 'missing' ? false : null,
-            };
+    try {
+      const probe: FavoritePathProbe = isDriveListVirtualPath(path)
+        ? {
+            status: 'resolved',
+            isFile: false,
           }
+        : await invoke('probe_favorite_path', { path });
 
-          const exists = await invoke<boolean | null>('path_exists_with_timeout', {
-            path,
-          });
-          return {
-            path,
-            exists,
-          };
-        }
-        catch {
-          return {
-            path,
-            exists: null,
-          };
-        }
-      }));
-
-      for (const batchResult of batchResults) {
-        if (batchResult.exists === false) {
-          nonExistentPaths.add(batchResult.path);
-        }
-
-        if (batchResult.exists !== null) {
-          resolvedCheckCount++;
-        }
+      if (probe.status === 'resolved' && favorite.path === path && favorite.isFile === undefined) {
+        favorite.isFile = probe.isFile;
+        return true;
       }
     }
-
-    const canPrune = nonExistentPaths.size > 0
-      && resolvedCheckCount > 0
-      && nonExistentPaths.size < allPaths.size;
-
-    if (canPrune) {
-      userStats.value.favorites = userStats.value.favorites.filter(item => !nonExistentPaths.has(item.path));
-      userStats.value.taggedItems = userStats.value.taggedItems.filter(item => !nonExistentPaths.has(item.path));
-      userStats.value.history = userStats.value.history.filter(item => !nonExistentPaths.has(item.path));
-      userStats.value.frequentItems = userStats.value.frequentItems.filter(item => !nonExistentPaths.has(item.path));
+    catch {
+      // Stays without a type
     }
 
-    if (canPrune || resolvedFavoriteTypes) await saveStats();
+    return false;
+  }
+
+  // Null when it is not known, for example because the drive is not connected.
+  async function pathExists(path: string): Promise<boolean | null> {
+    return await invoke<boolean | null>('path_exists_with_timeout', { path }).catch(() => null);
+  }
+
+  async function checkInBatches<Item, Result>(items: Item[], check: (item: Item) => Promise<Result>): Promise<Result[]> {
+    const results: Result[] = [];
+
+    for (let startIndex = 0; startIndex < items.length; startIndex += PATH_EXISTS_BATCH_SIZE) {
+      results.push(...await Promise.all(items.slice(startIndex, startIndex + PATH_EXISTS_BATCH_SIZE).map(check)));
+    }
+
+    return results;
+  }
+
+  // Favorites and tagged items stay even if their path is missing: the drive may only be not connected.
+  async function removeMissingRecentPaths(): Promise<boolean> {
+    const { history, frequentItems } = userStats.value;
+    const paths = [...new Set([...history, ...frequentItems].map(item => item.path))]
+      .filter(path => !isDriveListVirtualPath(path));
+    const results = await checkInBatches(paths, pathExists);
+    const missingPaths = new Set(paths.filter((_, index) => results[index] === false));
+
+    if (missingPaths.size === 0 || missingPaths.size === paths.length) {
+      return false;
+    }
+
+    userStats.value.history = userStats.value.history.filter(item => !missingPaths.has(item.path));
+    userStats.value.frequentItems = userStats.value.frequentItems.filter(item => !missingPaths.has(item.path));
+    return true;
+  }
+
+  async function checkStoredPaths() {
+    const untypedFavorites = userStats.value.favorites.filter(item => item.isFile === undefined);
+    const resolvedTypes = await checkInBatches(untypedFavorites, resolveFavoriteType);
+    const removedPaths = await removeMissingRecentPaths();
+
+    if (removedPaths || resolvedTypes.includes(true)) {
+      await saveStats();
+    }
   }
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
@@ -780,7 +751,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
   async function runDeferredMaintenance() {
     if (!deferredMaintenancePromise) {
-      deferredMaintenancePromise = removeNonExistentPaths().finally(() => {
+      deferredMaintenancePromise = checkStoredPaths().finally(() => {
         deferredMaintenancePromise = null;
       });
     }

@@ -5,6 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { StarIcon } from '@lucide/vue';
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/context-menu';
 import FileBrowserActionsMenu from '@/modules/navigator/components/file-browser/file-browser-actions-menu.vue';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
+import { useUserStatsStore } from '@/stores/storage/user-stats';
 import type { DirEntry } from '@/types/dir-entry';
 import { getContextMenuPasteTarget } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import type { LinkCreationKind } from '@/utils/link-operations';
@@ -35,9 +37,11 @@ const emit = defineEmits<{
   paste: [targetDir: string];
   openWith: [];
   createLink: [kind: LinkCreationKind];
+  removeFavorite: [];
 }>();
 
 const { t } = useI18n();
+const userStatsStore = useUserStatsStore();
 
 function handleAction(action: ContextMenuAction) {
   if (action === 'rename' && props.entries.length === 1) {
@@ -87,9 +91,21 @@ function handleAction(action: ContextMenuAction) {
         <slot name="quick-actions" />
       </template>
     </FileBrowserActionsMenu>
-    <ContextMenuLabel v-else>
-      {{ loading ? t('loadingDots') : t('fileDialog.fileNotFound', { name: path }) }}
-    </ContextMenuLabel>
+    <template v-else>
+      <ContextMenuLabel class="dir-entry-context-menu__not-found">
+        {{ loading ? t('loadingDots') : t('fileDialog.fileNotFound', { name: path }) }}
+      </ContextMenuLabel>
+      <ContextMenuItem
+        v-if="!loading && userStatsStore.isFavorite(path)"
+        @select="emit('removeFavorite')"
+      >
+        <StarIcon
+          :size="16"
+          fill="currentColor"
+        />
+        <span>{{ t('fileBrowser.actions.removeFromFavorites') }}</span>
+      </ContextMenuItem>
+    </template>
   </ContextMenuContent>
 </template>
 
@@ -97,5 +113,9 @@ function handleAction(action: ContextMenuAction) {
 .dir-entry-context-menu.vela-ui-context-menu-content {
   min-width: var(--vela-context-menu-width);
   max-width: var(--vela-context-menu-max-width);
+}
+
+.dir-entry-context-menu__not-found {
+  overflow-wrap: anywhere;
 }
 </style>

@@ -276,6 +276,7 @@ function handleNewItemCancel() {
       @create-new-item="handleCreateNewItem"
       @open-with="openWithDialogOpen = true"
       @create-link="handleCreateLink"
+      @remove-favorite="handleContextMenuAction('toggle-favorite', [dirEntry])"
     >
       <template
         v-if="$slots['quick-actions']"
