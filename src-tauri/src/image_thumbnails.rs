@@ -289,49 +289,48 @@ fn add_thumbnail_cache_path_stats(
     Ok(())
 }
 
-fn thumbnail_cache_stats(cache_dir: &Path) -> Result<ThumbnailCacheStats, String> {
-    let mut stats = ThumbnailCacheStats::default();
+/// Removes the oldest items of a full cache, down to 80 % of both limits.
+fn enforce_thumbnail_cache_limits(cache_dir: &Path) -> Result<(), String> {
+    let mut total = ThumbnailCacheStats::default();
+    let mut items = Vec::new();
 
     for entry in fs::read_dir(cache_dir)
         .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
+        .flatten()
     {
-        let entry =
-            entry.map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-        add_thumbnail_cache_path_stats(&entry.path(), &mut stats)?;
-    }
-
-    Ok(stats)
-}
-
-fn clear_thumbnail_cache_dir(cache_dir: &Path) -> Result<(), String> {
-    for entry in fs::read_dir(cache_dir)
-        .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
-    {
-        let entry =
-            entry.map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
         let path = entry.path();
-        let metadata = fs::symlink_metadata(&path)
-            .map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-
-        if metadata.is_dir() {
-            fs::remove_dir_all(&path)
-                .map_err(|error| format!("Failed to clear thumbnail cache directory: {error}"))?;
-        } else {
-            fs::remove_file(&path)
-                .map_err(|error| format!("Failed to clear thumbnail cache file: {error}"))?;
+        let mut stats = ThumbnailCacheStats::default();
+        let modified = fs::symlink_metadata(&path).and_then(|metadata| metadata.modified());
+        // Another thread can remove or rename an item meanwhile.
+        if let (Ok(modified), Ok(())) =
+            (modified, add_thumbnail_cache_path_stats(&path, &mut stats))
+        {
+            total.item_count += stats.item_count;
+            total.size_bytes += stats.size_bytes;
+            items.push((modified, path, stats));
         }
     }
 
-    Ok(())
-}
-
-fn enforce_thumbnail_cache_limits(cache_dir: &Path) -> Result<(), String> {
-    let stats = thumbnail_cache_stats(cache_dir)?;
-
-    if stats.item_count >= MAX_THUMBNAIL_CACHE_ITEM_COUNT
-        || stats.size_bytes > MAX_THUMBNAIL_CACHE_SIZE_BYTES
+    if total.item_count < MAX_THUMBNAIL_CACHE_ITEM_COUNT
+        && total.size_bytes <= MAX_THUMBNAIL_CACHE_SIZE_BYTES
     {
-        clear_thumbnail_cache_dir(cache_dir)?;
+        return Ok(());
+    }
+
+    items.sort_by_key(|(modified, ..)| *modified);
+    for (_, path, stats) in items {
+        if total.item_count <= MAX_THUMBNAIL_CACHE_ITEM_COUNT / 5 * 4
+            && total.size_bytes <= MAX_THUMBNAIL_CACHE_SIZE_BYTES / 5 * 4
+        {
+            break;
+        }
+        match crate::utils::remove_dir_or_file(&path) {
+            Ok(()) => {
+                total.item_count -= stats.item_count;
+                total.size_bytes -= stats.size_bytes;
+            }
+            Err(error) => log::warn!("Failed to remove an old thumbnail: {error}"),
+        }
     }
 
     Ok(())
@@ -1411,12 +1410,11 @@ mod tests {
         enforce_thumbnail_cache_limits, fit_within, generate_image_thumbnail_file,
         image_dimensions, jpeg_dimensions, normalize_thumbnail_max_dimension,
         path_is_same_or_descendant, shared_picture_preview, thumbnail_cache_key,
-        thumbnail_cache_stats, validate_image_thumbnail_source, ReadUntil,
-        IMAGE_THUMBNAIL_RESIZE_FILTER, MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES,
-        MAX_THUMBNAIL_CACHE_ITEM_COUNT, MAX_THUMBNAIL_CACHE_SIZE_BYTES,
-        MAX_THUMBNAIL_SOURCE_DIMENSION, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
-        MAX_THUMBNAIL_SOURCE_PIXELS, SHARED_PREVIEW_MAX_TIME, THUMBNAIL_LARGEST_DIMENSION,
-        THUMBNAIL_MAX_DIMENSION,
+        validate_image_thumbnail_source, ReadUntil, IMAGE_THUMBNAIL_RESIZE_FILTER,
+        MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES, MAX_THUMBNAIL_CACHE_ITEM_COUNT,
+        MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_DIMENSION,
+        MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_PIXELS, SHARED_PREVIEW_MAX_TIME,
+        THUMBNAIL_LARGEST_DIMENSION, THUMBNAIL_MAX_DIMENSION,
     };
     use super::{generate_raw_image_view_file, OfficePreviews};
     #[cfg(windows)]
@@ -1427,7 +1425,7 @@ mod tests {
     use std::fs::File;
     use std::io::BufReader;
     use std::path::Path;
-    use std::time::Instant;
+    use std::time::{Duration, Instant, UNIX_EPOCH};
 
     /// The thumbnail of `source_path`, with the cache in `temp_dir`.
     fn generate(temp_dir: &Path, source_path: &Path) -> String {
@@ -1452,8 +1450,7 @@ mod tests {
             source_path.canonicalize().unwrap().to_string_lossy()
         );
         assert!(result.ends_with(".png"));
-        let stats = thumbnail_cache_stats(&temp_dir.join("cache")).unwrap();
-        assert_eq!(stats.item_count, 1);
+        assert_eq!(fs::read_dir(temp_dir.join("cache")).unwrap().count(), 1);
     }
 
     #[test]
@@ -1883,7 +1880,7 @@ mod tests {
             result,
             source_path.canonicalize().unwrap().to_string_lossy()
         );
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 0);
+        assert_eq!(fs::read_dir(&cache_dir).unwrap().count(), 0);
     }
 
     #[test]
@@ -1948,32 +1945,48 @@ mod tests {
         assert!(result.is_err());
     }
 
-    #[test]
-    fn thumbnail_cache_is_cleared_at_item_limit() {
-        let temp_dir = tempfile::tempdir().unwrap();
+    fn write_cached(cache_dir: &Path, name: &str, size: u64, second: u64) {
+        let file = File::create(cache_dir.join(name)).unwrap();
+        file.set_len(size).unwrap();
+        file.set_modified(UNIX_EPOCH + Duration::from_secs(second))
+            .unwrap();
+    }
 
-        for item_index in 0..MAX_THUMBNAIL_CACHE_ITEM_COUNT {
-            fs::write(temp_dir.path().join(format!("{item_index}.png")), b"thumb").unwrap();
+    #[test]
+    fn a_full_thumbnail_cache_loses_only_its_oldest_items() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let cache_dir = temp_dir.path();
+        let limit = MAX_THUMBNAIL_CACHE_ITEM_COUNT;
+
+        for index in 1..limit {
+            write_cached(cache_dir, &format!("{index}.png"), 5, index as u64);
+        }
+        enforce_thumbnail_cache_limits(cache_dir).unwrap();
+        assert_eq!(fs::read_dir(cache_dir).unwrap().count(), limit - 1);
+
+        write_cached(cache_dir, "0.png", 5, 0);
+        enforce_thumbnail_cache_limits(cache_dir).unwrap();
+        let removed = limit / 5;
+        for index in 0..limit {
+            let exists = cache_dir.join(format!("{index}.png")).exists();
+            assert_eq!(exists, index >= removed, "{index}");
+        }
+    }
+
+    #[test]
+    fn a_too_large_thumbnail_cache_loses_only_its_oldest_items() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let part = MAX_THUMBNAIL_CACHE_SIZE_BYTES / 4;
+        for index in 0..5 {
+            write_cached(temp_dir.path(), &format!("{index}.png"), part, index);
         }
 
         enforce_thumbnail_cache_limits(temp_dir.path()).unwrap();
 
-        let stats = thumbnail_cache_stats(temp_dir.path()).unwrap();
-        assert_eq!(stats.item_count, 0);
-        assert_eq!(stats.size_bytes, 0);
-    }
-
-    #[test]
-    fn thumbnail_cache_is_cleared_above_size_limit() {
-        let temp_dir = tempfile::tempdir().unwrap();
-        let file = File::create(temp_dir.path().join("large.png")).unwrap();
-        file.set_len(MAX_THUMBNAIL_CACHE_SIZE_BYTES + 1).unwrap();
-
-        enforce_thumbnail_cache_limits(temp_dir.path()).unwrap();
-
-        let stats = thumbnail_cache_stats(temp_dir.path()).unwrap();
-        assert_eq!(stats.item_count, 0);
-        assert_eq!(stats.size_bytes, 0);
+        let left: Vec<_> = (0..5)
+            .filter(|index| temp_dir.path().join(format!("{index}.png")).exists())
+            .collect();
+        assert_eq!(left, [2, 3, 4]);
     }
 
     #[cfg(target_os = "linux")]
