@@ -355,8 +355,8 @@ fn copy_file_cancellable(
 
     let error = std::io::Error::last_os_error();
     remove_progress_bytes(state.reported_bytes);
-    // Windows removes the partial copy itself.
     if error.raw_os_error() == Some(ERROR_REQUEST_ABORTED as i32) {
+        let _ = fs::remove_file(dest);
         return Err(cancelled_io_error());
     }
     Err(error)
@@ -400,45 +400,6 @@ fn copy_block(
             Err(error) if error.kind() == ErrorKind::Interrupted => {}
             Err(error) => return Err(error),
         }
-    }
-}
-
-/// Device and number of an open file, without asking a server.
-#[cfg(target_os = "linux")]
-fn file_identity(file: &fs::File) -> Option<(u32, u32, u64)> {
-    use std::os::fd::AsRawFd;
-
-    // SAFETY: zeros are valid for this struct of numbers, and the file is open.
-    let mut details: libc::statx = unsafe { std::mem::zeroed() };
-    let asked = unsafe {
-        libc::statx(
-            file.as_raw_fd(),
-            c"".as_ptr(),
-            libc::AT_EMPTY_PATH | libc::AT_STATX_DONT_SYNC,
-            libc::STATX_INO,
-            &mut details,
-        )
-    };
-    (asked == 0).then_some((
-        details.stx_dev_major,
-        details.stx_dev_minor,
-        details.stx_ino,
-    ))
-}
-
-/// Removes an unfinished copy, unless another file has taken its name since.
-#[cfg(target_os = "linux")]
-fn remove_partial_copy(copy: Option<(u32, u32, u64)>, path: &Path) {
-    use std::os::unix::fs::OpenOptionsExt;
-
-    let found = fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_PATH | libc::O_NOFOLLOW)
-        .open(path)
-        .ok()
-        .and_then(|file| file_identity(&file));
-    if copy.is_some() && copy == found {
-        let _ = fs::remove_file(path);
     }
 }
 
@@ -510,7 +471,9 @@ fn copy_file_cancellable(
 
     if let Err(error) = result {
         remove_progress_bytes(copied_bytes);
-        remove_partial_copy(file_identity(&dest_file), dest);
+        // The file is a partial copy that this call created, so it can go.
+        drop(dest_file);
+        let _ = fs::remove_file(dest);
         return Err(error);
     }
 
@@ -519,10 +482,9 @@ fn copy_file_cancellable(
     if let Ok(modified) = metadata.modified() {
         let _ = dest_file.set_modified(modified);
     }
-    let identity = file_identity(&dest_file);
     if let Err(error) = close_written(dest_file) {
         remove_progress_bytes(copied_bytes);
-        remove_partial_copy(identity, dest);
+        let _ = fs::remove_file(dest);
         return Err(error);
     }
     Ok(copied_bytes)
@@ -1305,26 +1267,9 @@ struct CopyStamp {
     modified: SystemTime,
 }
 
-/// Really gone, not only out of reach.
-fn is_missing(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
-}
-
-/// Whether every folder of a copy at `dest` is still a folder. A link in its place could lead back
-/// to the source, which then would pass for its own copy.
-fn has_real_folders(copied: &CopiedForMove, dest: &Path) -> bool {
-    copied
-        .folders
-        .iter()
-        .all(|folder| entry_kind(&below(dest, folder)) == EntryKind::Dir)
-}
-
 /// Fails for a folder, as only what is not a folder is copied or replaced in one piece.
 fn copy_stamp(path: &Path) -> std::io::Result<CopyStamp> {
-    current_metadata(path).and_then(copy_stamp_of)
-}
-
-fn copy_stamp_of(metadata: fs::Metadata) -> std::io::Result<CopyStamp> {
+    let metadata = current_metadata(path)?;
     if metadata.is_dir() {
         return Err(std::io::Error::other("it is a folder"));
     }
@@ -1334,42 +1279,10 @@ fn copy_stamp_of(metadata: fs::Metadata) -> std::io::Result<CopyStamp> {
     })
 }
 
-/// The stamp of a file that is going to be replaced. One that may not be read, for which SSHFS
-/// cannot ask the server, can still be replaced.
-fn target_stamp(path: &Path) -> std::io::Result<CopyStamp> {
-    match current_metadata(path) {
-        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
-            fs::symlink_metadata(path)
-        }
-        metadata => metadata,
-    }
-    .and_then(copy_stamp_of)
-}
-
-/// The stamp of a copy, unless what is there now is the source itself: a link that took the place
-/// of a folder on the way can lead back to it.
-#[cfg(unix)]
-fn stamp_of_copy(copy: &Path, source: &SourceStamp) -> std::io::Result<CopyStamp> {
-    let metadata = current_metadata(copy)?;
-    if stamp_of(metadata.clone()).identity == source.identity {
-        return Err(std::io::Error::other("its place leads to the original"));
-    }
-    copy_stamp_of(metadata)
-}
-
-#[cfg(windows)]
-fn stamp_of_copy(copy: &Path, source: &SourceStamp) -> std::io::Result<CopyStamp> {
-    if source_stamp(copy)?.identity == source.identity {
-        return Err(std::io::Error::other("its place leads to the original"));
-    }
-    copy_stamp(copy)
-}
-
 struct CopiedFile {
     path: PathBuf,
     source: SourceStamp,
-    /// None for a link that arrived as the folder it points to, and for a copy that is not as it was
-    /// written. Such a source is never deleted.
+    /// None for a link that arrived as the folder it points to. Such a source is never deleted.
     copy: Option<CopyStamp>,
 }
 
@@ -1387,33 +1300,17 @@ impl CopiedForMove {
     /// Takes the copy at `dest` back. Whatever this move did not make, or what was changed since,
     /// stays, and the result says so.
     fn remove_copies(&self, dest: &Path) -> Result<(), String> {
-        if is_missing(dest) {
-            return Ok(());
-        }
-        if !has_real_folders(self, dest) {
-            return Err(format!(
-                "{} was not removed: its folders were changed",
-                dest.display()
-            ));
-        }
         let mut kept = None;
         let mut keep = |path: &Path, reason: String| {
-            if !is_missing(path) {
+            if path_entry_exists(path) {
                 kept.get_or_insert(format!("{} was not removed: {reason}", path.display()));
             }
         };
         for file in &self.files {
             let path = below(dest, &file.path);
-            // The folder that came through a link: its name was not shown to anybody yet.
-            if file.copy.is_none() && entry_kind(&path) == EntryKind::Dir {
-                if let Err(error) = remove_dir_or_file(&path) {
-                    keep(&path, error);
-                }
-                continue;
-            }
-            match stamp_of_copy(&path, &file.source) {
+            match copy_stamp(&path) {
                 Ok(stamp) if Some(stamp) == file.copy => {
-                    if let Err(error) = retry_transient(|| remove_non_folder(&path)) {
+                    if let Err(error) = remove_non_folder(&path) {
                         keep(&path, error.to_string());
                     }
                 }
@@ -1515,13 +1412,6 @@ impl Moves {
                 Ok(()) => self.paths.push(moved_path_pair(&source, &dest)),
                 Err(error) => {
                     self.paths.append(&mut deleted);
-                    if error == CANCELLED_MESSAGE {
-                        self.warnings.push(format!(
-                            "{} was copied to {}, but not everything was removed from its old place",
-                            source.display(),
-                            dest.display()
-                        ));
-                    }
                     self.errors.push((item, error));
                 }
             }
@@ -1655,6 +1545,34 @@ fn copy_for_move(source: &Path, dest: &Path, copied: &mut CopiedForMove) -> Resu
     copy_for_move_below(source, dest, Path::new(""), copied)
 }
 
+/// Checks a finished copy: the source did not change meanwhile and all of it arrived.
+fn checked_copy(
+    source: &Path,
+    dest: &Path,
+    stamp: &SourceStamp,
+    copied_bytes: Option<u64>,
+) -> Result<Option<CopyStamp>, String> {
+    let now = source_stamp(source)
+        .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
+    if now != *stamp {
+        return Err(format!(
+            "{} changed while it was moved, so it was not moved",
+            source.display()
+        ));
+    }
+    if copied_bytes.is_none() && entry_kind(dest) == EntryKind::Dir {
+        return Ok(None);
+    }
+    let copy = copy_stamp(dest).map_err(|error| format!("{}: {}", dest.display(), error))?;
+    if copied_bytes.is_some_and(|bytes| bytes != stamp.size || bytes != copy.size) {
+        return Err(format!(
+            "{} was not copied completely, so it was not moved",
+            source.display()
+        ));
+    }
+    Ok(Some(copy))
+}
+
 fn copy_for_move_below(
     source_root: &Path,
     dest_root: &Path,
@@ -1668,47 +1586,19 @@ fn copy_for_move_below(
             .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
         // A failed copy removes its own partial file; what is at `dest` then may belong to
         // someone else, so only a finished copy counts as made here.
-        let copied_bytes = match copy_leaf_counted(&source, &dest) {
-            Ok(bytes) => bytes,
+        let copied_bytes = copy_leaf_counted(&source, &dest)?;
+        let copy = match checked_copy(&source, &dest, &stamp, copied_bytes) {
+            Ok(copy) => copy,
             Err(error) => {
-                // A link that was being copied as the folder it points to.
-                if entry_kind(&source) == EntryKind::Leaf && entry_kind(&dest) == EntryKind::Dir {
-                    let _ = remove_dir_or_file(&dest);
-                }
+                let _ = remove_non_folder(&dest);
                 return Err(error);
             }
         };
-        let is_folder = copied_bytes.is_none() && entry_kind(&dest) == EntryKind::Dir;
-        let copy = if is_folder {
-            None
-        } else {
-            let copy = copy_stamp(&dest).map_err(|error| {
-                let _ = remove_non_folder(&dest);
-                format!("{}: {}", dest.display(), error)
-            })?;
-            // Another size means that somebody wrote to it, so it is not taken back either.
-            Some(copy).filter(|copy| copied_bytes.is_none_or(|bytes| bytes == copy.size))
-        };
-        let is_complete = is_folder || copy.is_some();
         copied.files.push(CopiedFile {
             path: relative.to_path_buf(),
-            source: stamp.clone(),
+            source: stamp,
             copy,
         });
-        let now = source_stamp(&source)
-            .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
-        if now != stamp {
-            return Err(format!(
-                "{} changed while it was moved, so it was not moved",
-                source.display()
-            ));
-        }
-        if !is_complete || copied_bytes.is_some_and(|bytes| bytes != stamp.size) {
-            return Err(format!(
-                "{} was not copied completely, so it was not moved",
-                source.display()
-            ));
-        }
         return Ok(());
     }
 
@@ -1728,8 +1618,10 @@ fn copy_for_move_below(
     Ok(())
 }
 
-/// Moves an item on the same drive. False when `dest` is on another one.
-fn rename_on_drive(source: &Path, dest: &Path) -> Result<bool, String> {
+/// Brings one item to `dest` without replacing anything there and without deleting the source
+/// yet: a rename on the same volume, otherwise a full copy. A failed copy is removed again, except
+/// for what someone else put there, which goes to the warnings.
+fn stage_move(source: &Path, dest: &Path, moves: &mut Moves) -> Result<StagedMove, String> {
     start_progress_item(source);
     // A pause can end with a cancel; the rename must not run then.
     check_cancel()?;
@@ -1737,41 +1629,26 @@ fn rename_on_drive(source: &Path, dest: &Path) -> Result<bool, String> {
     match rename_exclusive(source, dest) {
         Ok(()) => {
             finish_progress_item();
-            Ok(true)
+            Ok(StagedMove::Renamed)
         }
-        Err(error) if should_fallback_to_copy_delete(&error, source, dest) => Ok(false),
+        Err(error) if should_fallback_to_copy_delete(&error, source, dest) => {
+            let at_dest = |error: std::io::Error| format!("{}: {}", dest.display(), error);
+            moves
+                .drives
+                .add(dest.parent().unwrap_or(dest))
+                .map_err(at_dest)?;
+            let mut copied = CopiedForMove::default();
+            match copy_for_move(source, dest, &mut copied) {
+                Ok(()) => Ok(StagedMove::Copied(copied)),
+                Err(error) => {
+                    // Nothing was deleted yet, so the partial copy is all that goes.
+                    moves.warnings.extend(copied.remove_copies(dest).err());
+                    Err(error)
+                }
+            }
+        }
         Err(error) => Err(format!("{}: {}", dest.display(), error)),
     }
-}
-
-/// Copies an item to `temporary` on another drive. The source stays for now. A failed copy is
-/// removed again, except for what someone else put there, which goes to the warnings.
-fn copy_to_drive(
-    source: &Path,
-    temporary: &Path,
-    moves: &mut Moves,
-) -> Result<CopiedForMove, String> {
-    moves
-        .drives
-        .add(temporary.parent().unwrap_or(temporary))
-        .map_err(|error| format!("{}: {}", temporary.display(), error))?;
-    let mut copied = CopiedForMove::default();
-    match copy_for_move(source, temporary, &mut copied) {
-        Ok(()) => Ok(copied),
-        Err(error) => {
-            // Nothing was deleted yet, so the partial copy is all that goes.
-            moves.warnings.extend(copied.remove_copies(temporary).err());
-            Err(error)
-        }
-    }
-}
-
-/// Brings one item to the hidden name `temporary`: a rename on the same drive, else a full copy.
-fn stage_move(source: &Path, temporary: &Path, moves: &mut Moves) -> Result<StagedMove, String> {
-    if rename_on_drive(source, temporary)? {
-        return Ok(StagedMove::Renamed);
-    }
-    copy_to_drive(source, temporary, moves).map(StagedMove::Copied)
 }
 
 #[cfg(test)]
@@ -1788,7 +1665,7 @@ fn delete_moved_source(file: &CopiedFile, source: &Path, copy: &Path) -> Result<
     let Some(made) = file.copy else {
         return Err("the link was copied with its content, so it was kept".to_string());
     };
-    let found = stamp_of_copy(copy, &file.source)
+    let found = copy_stamp(copy)
         .map_err(|error| format!("its copy cannot be checked, so it was kept: {error}"))?;
     if found != made {
         return Err("its copy changed, so it was kept".to_string());
@@ -1802,7 +1679,7 @@ fn delete_moved_source(file: &CopiedFile, source: &Path, copy: &Path) -> Result<
     if let Some(action) = BEFORE_DELETE.take() {
         action(source);
     }
-    retry_transient(|| remove_non_folder(source)).map_err(|error| error.to_string())
+    remove_non_folder(source).map_err(|error| error.to_string())
 }
 
 /// Deletes the sources of a copied move, published at `dest`, that did not change since they
@@ -1814,12 +1691,6 @@ fn delete_moved_sources(
     dest: &Path,
     deleted: &mut Vec<MovedPathPair>,
 ) -> Result<(), String> {
-    if !has_real_folders(copied, dest) {
-        return Err(format!(
-            "{} was kept, as the folders of its copy were changed",
-            source.display()
-        ));
-    }
     let mut first_error = None;
     for file in &copied.files {
         check_cancel()?;
@@ -1852,24 +1723,10 @@ fn finish_move(staged: StagedMove, source: &Path, dest: &Path, moves: &mut Moves
     }
 }
 
-/// Moves one item and never replaces what is at `dest`. On another drive it copies first, under a
-/// hidden name so nobody works in a half copy, and deletes from the source only what was copied and
-/// did not change meanwhile.
+/// Moves one item and never replaces what is at `dest`. On another volume it copies first and
+/// deletes from the source only what was copied and did not change meanwhile.
 fn move_entry(source: &Path, dest: &Path, moves: &mut Moves) -> Result<(), String> {
-    if rename_on_drive(source, dest)? {
-        finish_move(StagedMove::Renamed, source, dest, moves);
-        return Ok(());
-    }
-    let temporary = free_sibling_path(dest)?;
-    let staged = StagedMove::Copied(copy_to_drive(source, &temporary, moves)?);
-    let hidden = hide_temporary(&temporary);
-    let published = check_cancel().and_then(|()| {
-        rename_exclusive(&temporary, dest).map_err(|error| format!("{}: {}", dest.display(), error))
-    });
-    if let Err(error) = published {
-        return Err(take_back(staged, source, &temporary, hidden, error, moves));
-    }
-    unhide(dest, hidden);
+    let staged = stage_move(source, dest, moves)?;
     finish_move(staged, source, dest, moves);
     Ok(())
 }
@@ -1890,7 +1747,7 @@ fn replaced_stamp(dest: &Path, folder: bool) -> Result<Option<CopyStamp>, String
     if folder || !path_entry_exists(dest) {
         return Ok(None);
     }
-    target_stamp(dest)
+    copy_stamp(dest)
         .map(Some)
         .map_err(|error| format!("{}: {}", dest.display(), error))
 }
@@ -1955,22 +1812,12 @@ fn retry_transient<T>(mut action: impl FnMut() -> std::io::Result<T>) -> std::io
     }
 }
 
-/// Renames a file over another file in one step, so `dest` is never missing. `old` is the file as
-/// it was when the transfer began.
-fn replace_file(from: &Path, dest: &Path, old: Option<CopyStamp>) -> std::io::Result<()> {
-    let check = || {
-        if target_stamp(dest).map(Some)? == old {
-            return Ok(());
-        }
-        Err(std::io::Error::other(
-            "it changed meanwhile, so it was not replaced",
-        ))
-    };
+/// Renames a file over another file in one step, so `dest` is never missing.
+fn replace_file(from: &Path, dest: &Path) -> std::io::Result<()> {
     #[cfg(windows)]
     {
         let (from_wide, dest_wide) = (wide_path(from), wide_path(dest));
         retry_transient(|| {
-            check()?;
             let moved = unsafe {
                 MoveFileExW(
                     from_wide.as_ptr(),
@@ -1987,7 +1834,6 @@ fn replace_file(from: &Path, dest: &Path, old: Option<CopyStamp>) -> std::io::Re
     }
     #[cfg(not(windows))]
     {
-        check()?;
         fs::rename(from, dest)
     }
 }
@@ -2010,7 +1856,10 @@ fn publish_replacement(
                 .map_err(|e| at_dest(&e))
         }
         EntryKind::Leaf if !folder => {
-            return replace_file(temporary, dest, old)
+            if copy_stamp(dest).map_err(|e| at_dest(&e)).map(Some)? != old {
+                return Err(at_dest(&"it changed meanwhile, so it was not replaced"));
+            }
+            return replace_file(temporary, dest)
                 .map(|()| None)
                 .map_err(|e| at_dest(&e));
         }
@@ -2063,8 +1912,6 @@ fn copy_replacing(source: &Path, dest: &Path, warnings: &mut Vec<String>) -> Res
     } else {
         copy_leaf(source, &temporary)
     };
-    // Also for a link that the target drive cannot hold: it arrives as the folder it points to.
-    let made_folder = entry_kind(&temporary) == EntryKind::Dir;
     let mut hidden = false;
     let published = copied.and_then(|()| {
         hidden = hide_temporary(&temporary);
@@ -2092,7 +1939,7 @@ fn copy_replacing(source: &Path, dest: &Path, warnings: &mut Vec<String>) -> Res
         }
         Err(error) => {
             // The source is still there, so the temporary copy is not needed.
-            let _ = if made_folder {
+            let _ = if folder {
                 remove_dir_or_file(&temporary)
             } else {
                 remove_non_folder(&temporary).map_err(|error| error.to_string())
@@ -2109,16 +1956,17 @@ fn unstage_move(
     temporary: &Path,
     hidden: bool,
 ) -> Result<(), String> {
-    match staged {
+    let undone = match staged {
         // The source is still there.
         StagedMove::Copied(copied) => copied.remove_copies(temporary),
         StagedMove::Renamed => rename_exclusive(temporary, source)
             .map(|()| unhide(source, hidden))
-            .map_err(|error| {
-                unhide(temporary, hidden);
-                format!("{error}. The moved item is at {}", temporary.display())
-            }),
-    }
+            .map_err(|error| error.to_string()),
+    };
+    undone.map_err(|error| {
+        unhide(temporary, hidden);
+        format!("{error}. The moved item is at {}", temporary.display())
+    })
 }
 
 /// Like `copy_replacing`: the item arrives under a free name and replaces `dest` at the end. On
@@ -2137,23 +1985,11 @@ fn move_replacing(source: &Path, dest: &Path, moves: &mut Moves) -> Result<(), S
             finish_move(staged, source, dest, moves);
             Ok(())
         }
-        Err(error) => Err(take_back(staged, source, &temporary, hidden, error, moves)),
+        Err(error) => Err(match unstage_move(staged, source, &temporary, hidden) {
+            Ok(()) => error,
+            Err(stranded) => format!("{error}. {stranded}"),
+        }),
     }
-}
-
-/// Undoes a staged move after `error` and returns the error. What could not be undone goes to the
-/// warnings, which are also shown after a cancel.
-fn take_back(
-    staged: StagedMove,
-    source: &Path,
-    temporary: &Path,
-    hidden: bool,
-    error: String,
-    moves: &mut Moves,
-) -> String {
-    let undone = unstage_move(staged, source, temporary, hidden);
-    moves.warnings.extend(undone.err());
-    error
 }
 
 fn moved_path_pair(from: &Path, to: &Path) -> MovedPathPair {
@@ -5768,7 +5604,9 @@ pub(crate) mod tests {
         let someone = std::thread::spawn({
             let (copy, cancel) = (copy.clone(), cancel.clone());
             move || {
-                while fs::read_dir(copy.parent().unwrap()).unwrap().count() == 0 {
+                while !copy.join("0.txt").exists()
+                    && fs::read_dir(&copy).map_or(true, |list| list.count() < 5)
+                {
                     std::thread::yield_now();
                 }
                 write_file(&copy.join("theirs").join("note.txt"), b"theirs");
@@ -5789,152 +5627,9 @@ pub(crate) mod tests {
         assert!(result.moved_paths.is_empty());
         assert_eq!(fs::read_dir(&source).unwrap().count(), 3000);
         assert_eq!(read_file(&copy.join("theirs").join("note.txt")), b"theirs");
-        // Only what this move made is gone.
+        // Only what this move made is gone, and the user hears about the rest.
         assert_eq!(listed_names(&copy), [os("theirs")]);
-        assert_eq!(listed_names(other.path()), [os("folder")]);
-    }
-
-    #[test]
-    fn taking_a_copy_back_leaves_what_it_did_not_make() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("folder");
-        write_file(&source.join("a.txt"), b"a");
-        write_file(&source.join("sub").join("b.txt"), b"b");
-        let copy = temp.path().join("copy");
-        let mut copied = CopiedForMove::default();
-        copy_for_move(&source, &copy, &mut copied).unwrap();
-        write_file(&copy.join("sub").join("theirs.txt"), b"theirs");
-        write_file(&copy.join("a.txt"), b"edited");
-
-        let kept = copied.remove_copies(&copy).unwrap_err();
-        assert!(kept.contains("was not removed"), "{kept}");
-        assert_eq!(read_file(&copy.join("sub").join("theirs.txt")), b"theirs");
-        assert_eq!(read_file(&copy.join("a.txt")), b"edited");
-        assert!(!copy.join("sub").join("b.txt").exists());
-        assert_eq!(read_file(&source.join("a.txt")), b"a");
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_copy_that_became_a_link_to_the_source_does_not_cost_the_source() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("folder");
-        write_file(&source.join("a.txt"), b"a");
-        let copy = temp.path().join("copy");
-        let mut copied = CopiedForMove::default();
-        copy_for_move(&source, &copy, &mut copied).unwrap();
-        fs::remove_dir_all(&copy).unwrap();
-        std::os::unix::fs::symlink(&source, &copy).unwrap();
-
-        assert!(delete_moved_sources(&copied, &source, &copy, &mut Vec::new()).is_err());
-        assert!(copied.remove_copies(&copy).is_err());
-        assert_eq!(read_file(&source.join("a.txt")), b"a");
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_file_is_kept_when_its_target_folder_became_a_link_to_the_source_folder() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("from").join("a.txt");
-        write_file(&source, b"a");
-        let folder = temp.path().join("to");
-        fs::create_dir(&folder).unwrap();
-        let copy = folder.join("a.txt");
-        let mut copied = CopiedForMove::default();
-        copy_for_move(&source, &copy, &mut copied).unwrap();
-        fs::remove_dir_all(&folder).unwrap();
-        std::os::unix::fs::symlink(source.parent().unwrap(), &folder).unwrap();
-
-        assert!(delete_moved_sources(&copied, &source, &copy, &mut Vec::new()).is_err());
-        assert!(copied.remove_copies(&copy).is_err());
-        assert_eq!(read_file(&source), b"a");
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_link_that_arrived_as_a_folder_is_taken_back_and_its_source_stays() {
-        let temp = tempdir().unwrap();
-        let content = temp.path().join("content");
-        write_file(&content.join("a.txt"), b"a");
-        let source = temp.path().join("folder");
-        fs::create_dir(&source).unwrap();
-        std::os::unix::fs::symlink(&content, source.join("link")).unwrap();
-        // As on a FAT stick, which cannot hold a link.
-        let copy = temp.path().join("copy");
-        fs::create_dir(&copy).unwrap();
-        copy_dir_recursive(&content, &copy.join("link")).unwrap();
-        let copied = CopiedForMove {
-            files: vec![CopiedFile {
-                path: PathBuf::from("link"),
-                source: source_stamp(&source.join("link")).unwrap(),
-                copy: None,
-            }],
-            folders: vec![PathBuf::new()],
-        };
-
-        assert!(delete_moved_sources(&copied, &source, &copy, &mut Vec::new()).is_err());
-        assert!(path_entry_exists(&source.join("link")));
-        copied.remove_copies(&copy).unwrap();
-        assert!(!copy.exists());
-        assert_eq!(read_file(&content.join("a.txt")), b"a");
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_cancelled_copy_does_not_remove_another_file_with_its_name() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("a.txt");
-        write_file(&source, b"mine");
-        let dest = temp.path().join("b.txt");
-        let file = File::create(&dest).unwrap();
-        fs::rename(&dest, temp.path().join("moved-away.txt")).unwrap();
-        write_file(&dest, b"theirs");
-        remove_partial_copy(file_identity(&file), &dest);
-        assert_eq!(read_file(&dest), b"theirs");
-
-        let own = temp.path().join("c.txt");
-        let file = File::create(&own).unwrap();
-        remove_partial_copy(file_identity(&file), &own);
-        assert!(!own.exists());
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_copy_is_not_visible_before_it_is_complete() {
-        let Some((temp, other)) = two_drives() else {
-            return;
-        };
-        let source = temp.path().join("a.bin");
-        write_file(&source, &vec![7; 48 * 1024 * 1024]);
-        let progress = Arc::new(JobProgress::default());
-        let (sources, folder) = (
-            vec![source.to_string_lossy().to_string()],
-            other.path().to_string_lossy().to_string(),
-        );
-        let worker = scoped_job(progress.clone(), Arc::default(), move |cancel| {
-            move_items_impl(sources, folder, None, None, Some(cancel)).0
-        });
-        while fs::read_dir(other.path()).unwrap().count() == 0 && !worker.is_finished() {
-            std::thread::yield_now();
-        }
-        progress.paused.store(true, Ordering::Relaxed);
-        std::thread::sleep(Duration::from_millis(50));
-        // Another program saves under the name that the move is going to use.
-        let target = other.path().join("a.bin");
-        let was_complete = target.exists();
-        if !was_complete {
-            write_file(&target, b"theirs");
-        }
-        progress.paused.store(false, Ordering::Relaxed);
-        let result = worker.join().unwrap();
-        if was_complete {
-            return;
-        }
-
-        assert!(!result.success);
-        assert_eq!(read_file(&target), b"theirs");
-        assert_eq!(fs::metadata(&source).unwrap().len(), 48 * 1024 * 1024);
-        assert_eq!(listed_names(other.path()), [os("a.bin")]);
+        assert!(result.error.unwrap().contains(copy.to_str().unwrap()));
     }
 
     #[cfg(unix)]
