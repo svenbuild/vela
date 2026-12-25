@@ -327,6 +327,32 @@ describe('user stats favorites of many items', () => {
   });
 });
 
+describe('user stats over a limit', () => {
+  it('saves the shortened history when only favorites change', async () => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      history: Array.from({ length: 150 }, (_, index) => ({
+        path: `/file-${index}`,
+        openedAt: index,
+        isFile: true,
+      })),
+    }));
+    lazyStoreSetMock.mockClear();
+
+    await store.toggleFavorites([{
+      path: '/a.txt',
+      isFile: true,
+    }]);
+
+    const savedHistory = lazyStoreSetMock.mock.calls.find(([key]) => key === 'history')?.[1];
+    expect(store.history.length).toBeLessThan(150);
+    expect(savedHistory).toHaveLength(store.history.length);
+  });
+});
+
 describe('user stats after a failed save', () => {
   it('saves a list that failed with the next change of another list', async () => {
     setActivePinia(createPinia());

@@ -181,12 +181,16 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
   }
 
-  function enforceUserStatsListLimits() {
+  /** Returns true when a list was too long. */
+  function enforceUserStatsListLimits(): boolean {
+    let isShortened = false;
+
     if (userStats.value.history.length > HISTORY_MAX_ITEMS) {
       const sortedByNewest = [...userStats.value.history].sort(
         (itemA, itemB) => itemB.openedAt - itemA.openedAt,
       );
       userStats.value.history = sortedByNewest.slice(0, HISTORY_MAX_ITEMS);
+      isShortened = true;
     }
 
     if (userStats.value.frequentItems.length > FREQUENT_ITEMS_MAX) {
@@ -195,7 +199,10 @@ export const useUserStatsStore = defineStore('userStats', () => {
         0,
         FREQUENT_ITEMS_MAX,
       );
+      isShortened = true;
     }
+
+    return isShortened;
   }
 
   let lastSaveFailed = false;
@@ -206,12 +213,12 @@ export const useUserStatsStore = defineStore('userStats', () => {
    */
   async function saveStats(keys: readonly (typeof STATS_LISTS)[number][] = STATS_LISTS) {
     try {
-      enforceUserStatsListLimits();
+      const isShortened = enforceUserStatsListLimits();
 
       const storage = userStatsStorage.value;
 
       if (storage) {
-        const keysToSave = lastSaveFailed ? STATS_LISTS : keys;
+        const keysToSave = lastSaveFailed || isShortened ? STATS_LISTS : keys;
         lastSaveFailed = false;
 
         for (const key of keysToSave) {
