@@ -18,6 +18,14 @@ the heading format `## [version] - date`.
 - Linux: packing to a network folder, extracting a ZIP from one and browsing a
   ZIP there take a fraction of the time. The check for conflicts before pasting
   a folder over an older copy there is faster too.
+- Linux: in network folders (SMB), saving a text file, changing an archive and
+  extracting archives made on Linux or a Mac no longer fail with "Operation not
+  supported". Vela reads the new file back from the share before it replaces the
+  old one. If the connection breaks, the original stays or the message says
+  where it is.
+- Linux: an archive with names that differ only in upper and lower case, such as
+  A.txt and a.txt, unpacks both files into a network folder (SMB).
+- When saving a text file fails, Quick View shows the reason.
 - The search in subfolders starts 0.15 seconds after the last key instead of 0.3.
 - Linux AppImage: the first video or audio preview after a start no longer
   freezes the window for seconds each time. The very first one after an install
