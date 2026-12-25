@@ -55,7 +55,6 @@ const unavailableReason = computed(() => {
     case 'noDisplay':
       return t('settings.experimental.fileDialog.noDisplay');
     case 'isolated':
-    case 'unsupportedPlatform':
       return t('settings.experimental.fileDialog.unavailable');
     default:
       return null;

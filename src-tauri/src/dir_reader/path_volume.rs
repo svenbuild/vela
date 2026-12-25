@@ -12,11 +12,6 @@ pub(crate) fn resolve_path_volume_case_sensitive(_path: &str) -> Result<bool, St
     Ok(true)
 }
 
-#[cfg(all(not(windows), not(target_os = "linux")))]
-pub(crate) fn resolve_path_volume_case_sensitive(_path: &str) -> Result<bool, String> {
-    Ok(true)
-}
-
 #[cfg(windows)]
 pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
     const DRIVE_REMOTE: u32 = 4;
@@ -71,11 +66,6 @@ fn file_system_of(path: &str) -> Option<String> {
 pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
     file_system_of(path)
         .is_some_and(|file_system| super::drives_platform::is_network_filesystem(&file_system))
-}
-
-#[cfg(all(not(windows), not(target_os = "linux")))]
-pub(crate) fn path_is_on_network_volume(_path: &str) -> bool {
-    false
 }
 
 /// Whether the path is on a Fylvo Desktop drive, where reading a file downloads it.

@@ -181,14 +181,11 @@ pub async fn recycle_bin_unavailable_paths(paths: Vec<String>) -> Result<Vec<Str
         .map_err(|error| format!("Recycle Bin check failed: {error}"))
 }
 
-/// The trash ids of these paths before the delete, `None` when the trash could not be read;
-/// see `trash_ids_of`.
+/// The trash ids of these paths before the delete, `None` when the trash could not be read.
 fn trash_ids_before(use_trash: bool, paths: &[String]) -> Option<HashSet<String>> {
-    #[cfg(any(target_os = "linux", windows))]
     if use_trash {
         return crate::system_integration::trash_ids_before(paths);
     }
-    let _ = paths;
     None
 }
 
@@ -197,15 +194,12 @@ fn trash_ids_of(
     deleted_paths: &[String],
     before: Option<&HashSet<String>>,
 ) -> Vec<Option<String>> {
-    #[cfg(any(target_os = "linux", windows))]
     if use_trash {
         return crate::system_integration::new_trash_ids(deleted_paths, before);
     }
-    let _ = before;
-    vec![None; if use_trash { deleted_paths.len() } else { 0 }]
+    Vec::new()
 }
 
-#[cfg(any(target_os = "linux", windows))]
 pub(crate) fn original_path_key(path: &Path) -> String {
     let normalized = normalize_path(&path.to_string_lossy());
 

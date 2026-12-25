@@ -86,8 +86,7 @@ export interface FileDialogResponse {
 }
 
 export type FileDialogUnavailableReason
-  = | 'unsupportedPlatform'
-    | 'portable'
+  = | 'portable'
     | 'isolated'
     | 'architecture'
     | 'portalMissing'

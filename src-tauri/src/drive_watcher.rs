@@ -342,24 +342,6 @@ mod platform {
     }
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
-mod platform {
-    use std::io;
-    use tauri::AppHandle;
-
-    pub(super) struct Watch;
-
-    impl Watch {
-        pub(super) fn start(_app: AppHandle) -> io::Result<Self> {
-            Err(io::ErrorKind::Unsupported.into())
-        }
-
-        pub(super) fn available(&self) -> bool {
-            false
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -283,9 +283,6 @@ fn lower_current_thread_priority() {
     }
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
-fn lower_current_thread_priority() {}
-
 fn assert_not_on_listing_pool() {
     #[cfg(test)]
     {

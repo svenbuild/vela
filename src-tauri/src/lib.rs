@@ -239,19 +239,6 @@ fn delegate_shell_namespace_paths(paths: &[String]) {
     }
 }
 
-fn is_file_dialog_window(label: &str) -> bool {
-    #[cfg(any(windows, target_os = "linux"))]
-    {
-        file_dialog::is_file_dialog_window(label)
-    }
-
-    #[cfg(not(any(windows, target_os = "linux")))]
-    {
-        let _ = label;
-        false
-    }
-}
-
 fn launched_from_autostart(args: &[String]) -> bool {
     args.iter().any(|arg| arg == VELA_AUTOSTART_CLI_FLAG)
 }
@@ -585,7 +572,9 @@ pub fn run() {
     let mut window_state_plugin = tauri_plugin_window_state::Builder::default()
         .with_state_flags(main_window_state::state_flags())
         .with_denylist(&["quick-view"])
-        .with_filter(|label| !is_file_dialog_window(label) && !main_window::is_secondary(label))
+        .with_filter(|label| {
+            !file_dialog::is_file_dialog_window(label) && !main_window::is_secondary(label)
+        })
         .skip_initial_state("main");
     if let Some(window_state_file) = app_dirs::window_state_file_override() {
         window_state_plugin = window_state_plugin.with_filename(window_state_file);
@@ -846,7 +835,7 @@ pub fn run() {
                 } else if main_window::is_secondary(window.label()) {
                     main_window::request_secondary_close(window);
                     api.prevent_close();
-                } else if is_file_dialog_window(window.label()) {
+                } else if file_dialog::is_file_dialog_window(window.label()) {
                     #[cfg(any(windows, target_os = "linux"))]
                     file_dialog::handle_close_requested(window, api);
                 } else {

@@ -361,13 +361,6 @@ fn hard_link_count(path: &Path, metadata: &fs::Metadata) -> Option<u64> {
     Some(u64::from(file_info.nNumberOfLinks))
 }
 
-#[cfg(not(any(unix, windows)))]
-fn hard_link_count(path: &Path, metadata: &fs::Metadata) -> Option<u64> {
-    let _ = path;
-    let _ = metadata;
-    None
-}
-
 #[cfg(unix)]
 fn parse_desktop_link_target(path: &Path) -> Option<String> {
     if path_extension_lowercase(path).as_deref() != Some("desktop") {
@@ -444,12 +437,6 @@ fn shortcut_metadata(
         };
 
         Some((Some(target), Some(status)))
-    }
-
-    #[cfg(not(any(windows, unix)))]
-    {
-        let _ = include_target;
-        None
     }
 }
 

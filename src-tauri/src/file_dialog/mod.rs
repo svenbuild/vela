@@ -14,11 +14,9 @@ mod integration;
 mod integration;
 #[cfg(target_os = "linux")]
 mod portal;
-#[cfg(any(windows, target_os = "linux"))]
 mod remembered;
 #[cfg(windows)]
 mod server;
-#[cfg(any(windows, target_os = "linux"))]
 mod window;
 
 use serde::Serialize;
@@ -37,8 +35,6 @@ pub use portal::claim_before_startup;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum UnavailableReason {
-    #[cfg(not(any(windows, target_os = "linux")))]
-    UnsupportedPlatform,
     #[cfg(windows)]
     Portable,
     Isolated,
@@ -66,10 +62,8 @@ pub struct IntegrationStatus {
     pub restart_pending: bool,
 }
 
-#[cfg(any(windows, target_os = "linux"))]
 pub use sessions::*;
 
-#[cfg(any(windows, target_os = "linux"))]
 mod sessions {
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
@@ -391,20 +385,9 @@ mod sessions {
 
 #[tauri::command]
 pub async fn file_dialog_integration_status() -> IntegrationStatus {
-    #[cfg(any(windows, target_os = "linux"))]
-    {
-        tauri::async_runtime::spawn_blocking(status)
-            .await
-            .unwrap_or_default()
-    }
-
-    #[cfg(not(any(windows, target_os = "linux")))]
-    {
-        IntegrationStatus {
-            unavailable_reason: Some(UnavailableReason::UnsupportedPlatform),
-            ..IntegrationStatus::default()
-        }
-    }
+    tauri::async_runtime::spawn_blocking(status)
+        .await
+        .unwrap_or_default()
 }
 
 /// `restart_now` (Linux): restart the portal at once, which ends running screen shares, or leave
@@ -415,47 +398,26 @@ pub async fn set_file_dialog_integration(
     enabled: bool,
     restart_now: Option<bool>,
 ) -> Result<IntegrationStatus, String> {
-    #[cfg(any(windows, target_os = "linux"))]
-    {
-        set_enabled(&app, enabled, restart_now.unwrap_or(true)).await
-    }
-
-    #[cfg(not(any(windows, target_os = "linux")))]
-    {
-        let _ = (app, enabled, restart_now);
-        Err("Replacing the file dialogs is not available on this system".to_string())
-    }
+    set_enabled(&app, enabled, restart_now.unwrap_or(true)).await
 }
 
 /// Async: creating a window from a synchronous command deadlocks on Windows.
 #[tauri::command]
 pub async fn file_dialog_prelaunch(app: tauri::AppHandle) -> Result<(), String> {
-    #[cfg(any(windows, target_os = "linux"))]
-    {
-        prelaunch(&app)
-    }
-
-    #[cfg(not(any(windows, target_os = "linux")))]
-    {
-        let _ = app;
-        Ok(())
-    }
+    prelaunch(&app)
 }
 
-#[cfg(any(windows, target_os = "linux"))]
 #[tauri::command]
 pub fn file_dialog_get_session(window: tauri::WebviewWindow) -> Option<SessionView> {
     use tauri::Manager;
     session_for_window(window.app_handle(), window.label())
 }
 
-#[cfg(any(windows, target_os = "linux"))]
 #[tauri::command]
 pub fn file_dialog_show_window(window: tauri::WebviewWindow) -> Result<(), String> {
     show_window(&window)
 }
 
-#[cfg(any(windows, target_os = "linux"))]
 #[tauri::command]
 pub fn file_dialog_answer(
     window: tauri::WebviewWindow,
@@ -463,22 +425,4 @@ pub fn file_dialog_answer(
     response: vela_file_dialog_common::DialogResponse,
 ) -> Result<(), String> {
     answer(&window, session_id, response)
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-#[tauri::command]
-pub fn file_dialog_get_session() -> Option<()> {
-    None
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-#[tauri::command]
-pub fn file_dialog_show_window() -> Result<(), String> {
-    Err("Replacing the file dialogs is not available on this system".to_string())
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-#[tauri::command]
-pub fn file_dialog_answer() -> Result<(), String> {
-    Err("Replacing the file dialogs is not available on this system".to_string())
 }

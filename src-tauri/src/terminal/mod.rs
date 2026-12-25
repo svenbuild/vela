@@ -35,14 +35,6 @@ pub async fn get_available_terminals() -> GetAvailableTerminalsResult {
         {
             linux::get_available_terminals_linux()
         }
-        #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-        {
-            GetAvailableTerminalsResult {
-                success: false,
-                terminals: vec![],
-                error: Some("Terminal detection is not supported on this platform".to_string()),
-            }
-        }
     })
     .await
     .unwrap_or_else(|join_error| GetAvailableTerminalsResult {
@@ -78,11 +70,6 @@ pub async fn open_terminal(
         #[cfg(target_os = "linux")]
         {
             linux::open_terminal_linux(&directory_path, &terminal_id, as_admin)
-        }
-        #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-        {
-            let _ = (directory_path, terminal_id, as_admin);
-            OpenTerminalResult::failed("Opening terminal is not supported on this platform")
         }
     })
     .await

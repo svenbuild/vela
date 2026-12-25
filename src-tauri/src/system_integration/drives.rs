@@ -1189,13 +1189,7 @@ pub async fn eject_drive(
         let _ = (device_path, file_system);
         win::eject(&mount_point, mount_id.as_deref())
     };
-    #[cfg(any(target_os = "linux", windows))]
-    return tauri::async_runtime::spawn_blocking(eject)
+    tauri::async_runtime::spawn_blocking(eject)
         .await
-        .map_err(|error| error.to_string())?;
-    #[cfg(not(any(target_os = "linux", windows)))]
-    {
-        let _ = (device_path, mount_point, file_system, mount_id);
-        Err("Ejecting drives is unsupported on this platform".into())
-    }
+        .map_err(|error| error.to_string())?
 }

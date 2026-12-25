@@ -62,11 +62,6 @@ fn shortcut_destination_name(file_name: &str) -> String {
     {
         format!("{file_name}.desktop")
     }
-
-    #[cfg(not(any(windows, unix)))]
-    {
-        format!("{file_name}.shortcut")
-    }
 }
 
 fn indexed_file_name(file_name: &str, index: usize) -> String {
@@ -189,17 +184,6 @@ fn create_symlink(
     {
         let _ = source_is_directory;
         std::os::unix::fs::symlink(source_path, link_path)
-    }
-
-    #[cfg(not(any(windows, unix)))]
-    {
-        let _ = source_path;
-        let _ = link_path;
-        let _ = source_is_directory;
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Unsupported,
-            "Symbolic links are not supported on this platform",
-        ))
     }
 }
 
@@ -483,16 +467,6 @@ fn create_shortcut(source_path: &Path, shortcut_path: &Path) -> std::io::Result<
     fs::write(shortcut_path, desktop_entry)?;
     fs::set_permissions(shortcut_path, fs::Permissions::from_mode(0o755))?;
     Ok(())
-}
-
-#[cfg(not(any(windows, unix)))]
-fn create_shortcut(source_path: &Path, shortcut_path: &Path) -> std::io::Result<()> {
-    let _ = source_path;
-    let _ = shortcut_path;
-    Err(std::io::Error::new(
-        std::io::ErrorKind::Unsupported,
-        "Shortcuts are not supported on this platform",
-    ))
 }
 
 fn create_single_link(
