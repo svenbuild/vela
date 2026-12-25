@@ -34,62 +34,30 @@ export const ARCHIVE_ERROR_CODE_SAME_NAME_SELECTED
 const LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
   = 'Destination archive is inside a selected folder';
 
+const MESSAGE_KEY_BY_ERROR_CODE = new Map([
+  [ARCHIVE_ERROR_CODE_DESTINATION_INSIDE_SELECTED_FOLDER, 'fileBrowser.archive.errors.destinationInsideSelectedFolder'],
+  [LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER, 'fileBrowser.archive.errors.destinationInsideSelectedFolder'],
+  [ARCHIVE_ERROR_CODE_OUTPUT_ALREADY_EXISTS, 'errors.errorPathAlreadyExists'],
+  [ARCHIVE_ERROR_CODE_WRONG_PASSWORD, 'fileBrowser.archive.errors.wrongPassword'],
+  [ARCHIVE_ERROR_CODE_RAR_TOOL_MISSING, 'fileBrowser.archive.errors.rarToolMissing'],
+  [ARCHIVE_ERROR_CODE_RAR_ENCRYPTED, 'fileBrowser.archive.errors.rarEncrypted'],
+  [ARCHIVE_ERROR_CODE_TOO_MANY_ENTRIES, 'fileBrowser.archive.errors.tooManyEntries'],
+  [ARCHIVE_ERROR_CODE_TOO_LARGE, 'fileBrowser.archive.errors.tooLarge'],
+  [ARCHIVE_ERROR_CODE_PATH_TOO_LONG, 'fileBrowser.archive.errors.pathTooLong'],
+  [ARCHIVE_ERROR_CODE_NOT_ENOUGH_SPACE, 'fileBrowser.archive.errors.notEnoughSpace'],
+  [ARCHIVE_ERROR_CODE_SAME_NAME_SELECTED, 'fileBrowser.archive.errors.sameNameSelected'],
+  [ARCHIVE_ERROR_CODE_ENCRYPTED, 'fileBrowser.archive.errors.encrypted'],
+  [ARCHIVE_ERROR_CODE_READ_ONLY, 'fileBrowser.archive.errors.readOnly'],
+  [ARCHIVE_ERROR_CODE_MOVE_INEXACT, 'fileBrowser.archive.errors.moveInexact'],
+]);
+
 export function translateArchiveErrorMessage(raw: string): string {
   const trimmed = raw.trim();
 
-  if (
-    trimmed === ARCHIVE_ERROR_CODE_DESTINATION_INSIDE_SELECTED_FOLDER
-    || trimmed === LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
-  ) {
-    return i18n.global.t('fileBrowser.archive.errors.destinationInsideSelectedFolder');
-  }
+  const messageKey = MESSAGE_KEY_BY_ERROR_CODE.get(trimmed);
 
-  if (trimmed === ARCHIVE_ERROR_CODE_OUTPUT_ALREADY_EXISTS) {
-    return i18n.global.t('errors.errorPathAlreadyExists');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_WRONG_PASSWORD) {
-    return i18n.global.t('fileBrowser.archive.errors.wrongPassword');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_RAR_TOOL_MISSING) {
-    return i18n.global.t('fileBrowser.archive.errors.rarToolMissing');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_RAR_ENCRYPTED) {
-    return i18n.global.t('fileBrowser.archive.errors.rarEncrypted');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_TOO_MANY_ENTRIES) {
-    return i18n.global.t('fileBrowser.archive.errors.tooManyEntries');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_TOO_LARGE) {
-    return i18n.global.t('fileBrowser.archive.errors.tooLarge');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_PATH_TOO_LONG) {
-    return i18n.global.t('fileBrowser.archive.errors.pathTooLong');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_NOT_ENOUGH_SPACE) {
-    return i18n.global.t('fileBrowser.archive.errors.notEnoughSpace');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_SAME_NAME_SELECTED) {
-    return i18n.global.t('fileBrowser.archive.errors.sameNameSelected');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_ENCRYPTED) {
-    return i18n.global.t('fileBrowser.archive.errors.encrypted');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_READ_ONLY) {
-    return i18n.global.t('fileBrowser.archive.errors.readOnly');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_MOVE_INEXACT) {
-    return i18n.global.t('fileBrowser.archive.errors.moveInexact');
+  if (messageKey) {
+    return i18n.global.t(messageKey);
   }
 
   if (/encoding/i.test(trimmed)) {
