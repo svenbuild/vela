@@ -16,6 +16,7 @@ import {
   type Ref,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { createReusableTemplate } from '@vueuse/core';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { NavigatorPanes } from '@/modules/navigator/components/pane-layout';
 import { findPaneInDirection, getActiveTab } from '@/stores/storage/pane-layout';
@@ -93,6 +94,9 @@ import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-pas
 import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-search-request';
 import { getPathDisplayName, toNativePathSeparators } from '@/utils/normalize-path';
 import { copyPathText } from '@/utils/copy-path-text';
+
+// The panes with their toolbar and dialogs, inside or outside of the resizable group
+const [DefinePaneArea, PaneArea] = createReusableTemplate({ inheritAttrs: false });
 
 const workspacesStore = useWorkspacesStore();
 const userSettingsStore = useUserSettingsStore();
@@ -1183,6 +1187,53 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <DefinePaneArea>
+    <div class="navigator-page__panes-container">
+      <NavigatorPanes
+        v-if="visibleLayout"
+        :layout="visibleLayout"
+        @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
+        @pane-focus="workspacesStore.focusPane"
+        @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
+        @update:selected-entries="handleSelectionChange"
+        @update:selected-details="handleSelectionDetails"
+        @update:current-dir-entry="handleCurrentDirChange"
+      />
+      <ExternalClipboardWidget />
+    </div>
+    <ClipboardToolbar
+      :current-path="singlePanePastePath"
+      :is-split-view="panePasteTargets.length > 0"
+      :pane1-path="panePasteTargets[0]?.path"
+      :pane2-path="panePasteTargets[1]?.path"
+      @paste="handlePasteShortcut"
+      @paste-to-pane="handlePasteToPane"
+    />
+    <FileBrowserDragOverlay
+      :is-active="activeFileBrowserDragState.isActive"
+      :item-count="activeFileBrowserDragState.items.length"
+      :operation-type="activeFileBrowserDragState.operationType"
+      :is-operation-locked="activeFileBrowserDragState.isOperationLocked"
+      :cursor-x="activeFileBrowserDragState.cursorX"
+      :cursor-y="activeFileBrowserDragState.cursorY"
+    />
+    <FileBrowserConflictDialog
+      v-model:open="internalDropConflictDialogState.isOpen"
+      :conflicts="internalDropConflictDialogState.conflicts"
+      :operation-type="internalDropConflictDialogState.operationType"
+      :is-checking-conflicts="internalDropConflictDialogState.isCheckingConflicts"
+      @resolve="handleInternalDropConflictResolution"
+      @cancel="handleInternalDropConflictCancel"
+    />
+    <FileBrowserTopLevelConflictDialog
+      v-model:open="internalDropTopLevelNameConflictDialogState.isOpen"
+      :conflicts="internalDropTopLevelNameConflictDialogState.conflicts"
+      @rename="handleInternalDropTopLevelNameConflictRename"
+      @merge="handleInternalDropTopLevelNameConflictMerge"
+      @cancel="handleInternalDropTopLevelNameConflictCancel"
+    />
+  </DefinePaneArea>
+
   <NavigatorToolbarActions
     :is-split-view="isSplitView"
     :show-info-panel="isDetailsShown"
@@ -1223,50 +1274,7 @@ onUnmounted(() => {
             :min-size="infoPanelLayout.MAIN_MIN_WIDTH_PERCENT"
           >
             <div class="navigator-page__panes-wrapper">
-              <div class="navigator-page__panes-container">
-                <NavigatorPanes
-                  v-if="visibleLayout"
-                  :layout="visibleLayout"
-                  @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
-                  @pane-focus="workspacesStore.focusPane"
-                  @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
-                  @update:selected-entries="handleSelectionChange"
-                  @update:selected-details="handleSelectionDetails"
-                  @update:current-dir-entry="handleCurrentDirChange"
-                />
-                <ExternalClipboardWidget />
-              </div>
-              <ClipboardToolbar
-                :current-path="singlePanePastePath"
-                :is-split-view="panePasteTargets.length > 0"
-                :pane1-path="panePasteTargets[0]?.path"
-                :pane2-path="panePasteTargets[1]?.path"
-                @paste="handlePasteShortcut"
-                @paste-to-pane="handlePasteToPane"
-              />
-              <FileBrowserDragOverlay
-                :is-active="activeFileBrowserDragState.isActive"
-                :item-count="activeFileBrowserDragState.items.length"
-                :operation-type="activeFileBrowserDragState.operationType"
-                :is-operation-locked="activeFileBrowserDragState.isOperationLocked"
-                :cursor-x="activeFileBrowserDragState.cursorX"
-                :cursor-y="activeFileBrowserDragState.cursorY"
-              />
-              <FileBrowserConflictDialog
-                v-model:open="internalDropConflictDialogState.isOpen"
-                :conflicts="internalDropConflictDialogState.conflicts"
-                :operation-type="internalDropConflictDialogState.operationType"
-                :is-checking-conflicts="internalDropConflictDialogState.isCheckingConflicts"
-                @resolve="handleInternalDropConflictResolution"
-                @cancel="handleInternalDropConflictCancel"
-              />
-              <FileBrowserTopLevelConflictDialog
-                v-model:open="internalDropTopLevelNameConflictDialogState.isOpen"
-                :conflicts="internalDropTopLevelNameConflictDialogState.conflicts"
-                @rename="handleInternalDropTopLevelNameConflictRename"
-                @merge="handleInternalDropTopLevelNameConflictMerge"
-                @cancel="handleInternalDropTopLevelNameConflictCancel"
-              />
+              <PaneArea />
             </div>
           </ResizablePanel>
           <ResizableHandle
@@ -1314,50 +1322,7 @@ onUnmounted(() => {
           :active-path="navigationPanelPath"
           @navigate="handleNavigationPanelNavigate"
         />
-        <div class="navigator-page__panes-container">
-          <NavigatorPanes
-            v-if="visibleLayout"
-            :layout="visibleLayout"
-            @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
-            @pane-focus="workspacesStore.focusPane"
-            @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
-            @update:selected-entries="handleSelectionChange"
-            @update:selected-details="handleSelectionDetails"
-            @update:current-dir-entry="handleCurrentDirChange"
-          />
-          <ExternalClipboardWidget />
-        </div>
-        <ClipboardToolbar
-          :current-path="singlePanePastePath"
-          :is-split-view="panePasteTargets.length > 0"
-          :pane1-path="panePasteTargets[0]?.path"
-          :pane2-path="panePasteTargets[1]?.path"
-          @paste="handlePasteShortcut"
-          @paste-to-pane="handlePasteToPane"
-        />
-        <FileBrowserDragOverlay
-          :is-active="activeFileBrowserDragState.isActive"
-          :item-count="activeFileBrowserDragState.items.length"
-          :operation-type="activeFileBrowserDragState.operationType"
-          :is-operation-locked="activeFileBrowserDragState.isOperationLocked"
-          :cursor-x="activeFileBrowserDragState.cursorX"
-          :cursor-y="activeFileBrowserDragState.cursorY"
-        />
-        <FileBrowserConflictDialog
-          v-model:open="internalDropConflictDialogState.isOpen"
-          :conflicts="internalDropConflictDialogState.conflicts"
-          :operation-type="internalDropConflictDialogState.operationType"
-          :is-checking-conflicts="internalDropConflictDialogState.isCheckingConflicts"
-          @resolve="handleInternalDropConflictResolution"
-          @cancel="handleInternalDropConflictCancel"
-        />
-        <FileBrowserTopLevelConflictDialog
-          v-model:open="internalDropTopLevelNameConflictDialogState.isOpen"
-          :conflicts="internalDropTopLevelNameConflictDialogState.conflicts"
-          @rename="handleInternalDropTopLevelNameConflictRename"
-          @merge="handleInternalDropTopLevelNameConflictMerge"
-          @cancel="handleInternalDropTopLevelNameConflictCancel"
-        />
+        <PaneArea />
       </div>
     </div>
   </div>
