@@ -19,22 +19,20 @@ import {
 } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
-import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
-import { toast, ToastProgress, ToastStatic } from '@/components/ui/toaster';
-import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
+import { toast, ToastProgress } from '@/components/ui/toaster';
+import { useRenameItem } from '@/composables/use-rename-item';
 import {
   applyRenames,
   createCreatedItemsEntry,
   createRenameEntry,
-  createTrashEntry,
-  showRenamedToast,
 } from '@/composables/file-operation-undo';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
 import { describeFileOperationError } from '@/utils/file-operation-error';
 import { showOperationToast } from '@/utils/operation-toast';
 import { getUniqueItemName } from '@/utils/item-names';
 import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
-import { recordDeletedPaths } from '@/composables/record-deleted-paths';
+import { copyPathText } from '@/utils/copy-path-text';
+import { runDeleteJobs } from '@/composables/run-delete-jobs';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import normalizePath, {
@@ -46,16 +44,14 @@ import normalizePath, {
 import { isDriveListVirtualPath } from '@/utils/virtual-locations';
 import {
   arePathsEquivalent,
-  getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
   normalizePathForComparison,
   remapDirEntry,
 } from '@/utils/file-operation-paths';
-import { getRenameConflictError, getSiblingNames } from '@/utils/rename-conflict';
+import { getSiblingNames } from '@/utils/rename-conflict';
 import { useFileBrowserClickSelection } from '@/modules/navigator/components/file-browser/composables/use-file-browser-click-selection';
 import { blurFocusedDirEntry } from '@/modules/navigator/utils/blur-focused-dir-entry';
 import { createIndexedFileName, safeFileNameFromUrl } from '@/utils/remote-file';
-import { basenameFromPath } from '@/utils/source-display-name';
 import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
 import { planDeleteJobs } from '@/utils/recycle-bin-delete';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -73,7 +69,7 @@ import {
 import { removeDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { getArchiveReadOnlyReason, isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse';
-import { createArchiveItem, deleteArchiveEntries, renameArchiveEntries, renameArchiveEntry } from '@/utils/archive-changes';
+import { createArchiveItem, deleteArchiveEntries, renameArchiveEntries } from '@/utils/archive-changes';
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
@@ -98,10 +94,10 @@ export function useFileBrowserSelection(
   const clipboardStore = useClipboardStore();
   const dirSizesStore = useDirSizesStore();
   const linkMetadataStore = useLinkMetadataStore();
-  const deleteJobsStore = useDeleteJobsStore();
   const undoHistoryStore = useUndoHistoryStore();
   const { startShare } = useLanShare();
   const permanentDeleteConfirm = usePermanentDeleteConfirm();
+  const renameOnDisk = useRenameItem();
   const {
     performCopyMoveWithConflicts,
     conflictDialogState,
@@ -522,13 +518,9 @@ export function useFileBrowserSelection(
       entries.map(entry => entry.path),
       entries.map(entry => entry.is_dir),
     )) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('fileBrowser.createLinkFailed'),
-            description: t('fileBrowser.cannotCreateLinkInsideItself'),
-          },
-        },
+      showOperationToast({
+        title: t('fileBrowser.createLinkFailed'),
+        description: t('fileBrowser.cannotCreateLinkInsideItself'),
       });
       return false;
     }
@@ -831,75 +823,14 @@ export function useFileBrowserSelection(
       return true;
     }
 
-    const conflictError = getRenameConflictError(
-      getSiblingNames(entriesRef.value, entry.path),
-      entry.name,
-      trimmedName,
-      getParentDirectory(entry.path),
-    );
+    const newPath = await renameOnDisk(entry, trimmedName, getSiblingNames(entriesRef.value, entry.path));
 
-    if (conflictError) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.failedToRenameItem'),
-            description: conflictError,
-          },
-        },
-      });
+    if (!newPath) {
       return false;
     }
 
-    if (isArchiveEntryPath(entry.path)) {
-      const renamed = await renameArchiveEntry(entry.path, trimmedName);
-
-      if (renamed) {
-        cancelRename();
-      }
-
-      return renamed;
-    }
-
-    try {
-      const result = await invoke<FileOperationResult>('rename_item', {
-        sourcePath: entry.path,
-        newName: trimmedName,
-      });
-
-      if (result.success) {
-        const oldPath = entry.path;
-        const newPath = joinPath(getParentDirectory(oldPath), trimmedName);
-
-        recordLifetimeStat({ kind: 'rename' });
-        showRenamedToast(oldPath, newPath);
-        await recordRenamedPath(oldPath, newPath);
-        cancelRename();
-        return true;
-      }
-      else {
-        await recordStrandedRename(result);
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: t('notifications.failedToRenameItem'),
-              description: describeFileOperationError(result.error || '', entry.path),
-            },
-          },
-        });
-        return false;
-      }
-    }
-    catch (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.failedToRenameItem'),
-            description: describeFileOperationError(String(error), entry.path),
-          },
-        },
-      });
-      return false;
-    }
+    cancelRename();
+    return true;
   }
 
   const pendingRenamePath = ref<string | null>(null);
@@ -1003,15 +934,11 @@ export function useFileBrowserSelection(
       }
     }
     catch (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: itemType === 'directory'
-              ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
-              : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
-            description: error instanceof Error ? error.message : String(error),
-          },
-        },
+      showOperationToast({
+        title: itemType === 'directory'
+          ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
+          : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
+        description: error instanceof Error ? error.message : String(error),
       });
     }
 
@@ -1077,13 +1004,9 @@ export function useFileBrowserSelection(
     }
 
     if (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.failedToRenameItem'),
-            description: describeFileOperationError(error),
-          },
-        },
+      showOperationToast({
+        title: t('notifications.failedToRenameItem'),
+        description: describeFileOperationError(error),
       });
     }
 
@@ -1142,19 +1065,7 @@ export function useFileBrowserSelection(
       case 'copy-path':
         if (entries.length > 0) {
           const pathText = entries.map(entry => toNativePathSeparators(entry.path)).join('\n');
-          navigator.clipboard.writeText(pathText).then(() => {
-            toast.custom(markRaw(ToastStatic), {
-              componentProps: {
-                data: {
-                  title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
-                  description: pathText,
-                },
-              },
-              duration: 2000,
-            });
-          }).catch((error) => {
-            console.error('Failed to copy path:', error);
-          });
+          void copyPathText(pathText);
         }
 
         break;
@@ -1188,13 +1099,8 @@ export function useFileBrowserSelection(
       ? t('notifications.removedFromFavorites', entries.length)
       : t('notifications.addedToFavorites', entries.length);
 
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: message,
-          description: '',
-        },
-      },
+    showOperationToast({
+      title: message,
     });
   }
 
@@ -1241,47 +1147,11 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    let allSucceeded = true;
-
-    for (const job of jobs) {
-      const sharedParentDirectory = getSharedSourceDirectory(job.paths);
-      const displayPath = sharedParentDirectory
-        ? basenameFromPath(sharedParentDirectory)
-        : '';
-
-      try {
-        const result = await deleteJobsStore.startJob(job.paths, job.useTrash, {
-          label: job.useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
-          displayPath,
-          getHistoryEntry: createTrashEntry,
-        });
-
-        if (result.deletedPaths.length > 0) {
-          recordDeletedPaths(result.deletedPaths);
-          dirSizesStore.invalidate([currentPathRef.value]);
-
-          clearSelection();
-          onRefresh();
-        }
-
-        if (!result.success || result.cancelled) {
-          allSucceeded = false;
-        }
-      }
-      catch (error) {
-        allSucceeded = false;
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: job.useTrash ? t('notifications.errorTrashItems') : t('notifications.errorDeleteItems'),
-              description: String(error),
-            },
-          },
-        });
-      }
-    }
-
-    return allSucceeded;
+    return runDeleteJobs(jobs, () => {
+      dirSizesStore.invalidate([currentPathRef.value]);
+      clearSelection();
+      onRefresh();
+    });
   }
 
   function performSelectionAction(action: ContextMenuAction) {

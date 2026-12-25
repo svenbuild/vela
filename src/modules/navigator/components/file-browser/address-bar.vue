@@ -11,7 +11,6 @@ import {
   nextTick,
   onMounted,
   onUnmounted,
-  markRaw,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useResizeObserver } from '@vueuse/core';
@@ -38,7 +37,6 @@ import {
   FolderRootIcon,
   ChevronRightIcon,
 } from '@lucide/vue';
-import { toast, ToastStatic } from '@/components/ui/toaster';
 import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
@@ -46,6 +44,7 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { getPathDisplayName, getPathDisplayValue, toNativePathSeparators } from '@/utils/normalize-path';
+import { copyPathText } from '@/utils/copy-path-text';
 import {
   buildLocationsDirectoryFromDrives,
   resolveDirectoryContents,
@@ -178,22 +177,7 @@ function openEditor() {
 }
 
 async function copyPathToClipboard() {
-  try {
-    const pathText = toNativePathSeparators(props.currentPath);
-    await navigator.clipboard.writeText(pathText);
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
-          description: pathText,
-        },
-      },
-      duration: 2000,
-    });
-  }
-  catch (error) {
-    console.error('Failed to copy path:', error);
-  }
+  await copyPathText(toNativePathSeparators(props.currentPath));
 }
 
 let dropContainerId: number | null = null;

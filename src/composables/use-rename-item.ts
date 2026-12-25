@@ -35,7 +35,12 @@ export function useRenameItem() {
     return null;
   }
 
-  return async function renameItem(entry: Pick<DirEntry, 'name' | 'path'>, name: string): Promise<string | null> {
+  /** `listedSiblingNames`: the names beside the entry, when the caller lists another folder than the current tab. */
+  return async function renameItem(
+    entry: Pick<DirEntry, 'name' | 'path'>,
+    name: string,
+    listedSiblingNames?: string[],
+  ): Promise<string | null> {
     const newName = name.trim();
 
     if (!newName || newName === entry.name) {
@@ -44,10 +49,10 @@ export function useRenameItem() {
 
     const parent = getParentDirectory(entry.path);
     const tab = workspacesStore.currentTab;
-    const siblingNames = tab && arePathsEquivalent(tab.path, parent)
+    const siblingNames = listedSiblingNames ?? (tab && arePathsEquivalent(tab.path, parent)
       // Raw, as reading 100k entries through reactive proxies takes most of a second
       ? toRaw(tab.dirEntries).map(sibling => sibling.name)
-      : [];
+      : []);
     const conflict = getRenameConflictError(siblingNames, entry.name, newName, parent);
 
     if (conflict) {

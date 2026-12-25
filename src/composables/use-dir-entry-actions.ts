@@ -2,7 +2,6 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { invoke } from '@tauri-apps/api/core';
@@ -15,18 +14,15 @@ import {
   type FileOperationResult,
 } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
-import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
-import { toast, ToastStatic } from '@/components/ui/toaster';
 import { useRenameItem } from '@/composables/use-rename-item';
-import { createCreatedItemsEntry, createTrashEntry } from '@/composables/file-operation-undo';
+import { createCreatedItemsEntry } from '@/composables/file-operation-undo';
 import { showOperationToast } from '@/utils/operation-toast';
-import { recordDeletedPaths } from '@/composables/record-deleted-paths';
+import { copyPathText } from '@/utils/copy-path-text';
+import { runDeleteJobs } from '@/composables/run-delete-jobs';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import { joinPath, toNativePathSeparators } from '@/utils/normalize-path';
-import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
-import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { openNavigatorPathInNewPane, openPathInNewWindow } from '@/utils/open-navigator-directory';
 import { showFileManagerProperties } from '@/utils/file-manager-requests';
@@ -53,7 +49,6 @@ export function useDirEntryActions() {
   const userStatsStore = useUserStatsStore();
   const clipboardStore = useClipboardStore();
   const dirSizesStore = useDirSizesStore();
-  const deleteJobsStore = useDeleteJobsStore();
   const quickViewStore = useQuickViewStore();
   const { startShare } = useLanShare();
   const permanentDeleteConfirm = usePermanentDeleteConfirm();
@@ -116,43 +111,7 @@ export function useDirEntryActions() {
       return false;
     }
 
-    let allSucceeded = true;
-
-    for (const job of jobs) {
-      const sharedParentDirectory = getSharedSourceDirectory(job.paths);
-      const displayPath = sharedParentDirectory
-        ? basenameFromPath(sharedParentDirectory)
-        : '';
-
-      try {
-        const result = await deleteJobsStore.startJob(job.paths, job.useTrash, {
-          label: job.useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
-          displayPath,
-          getHistoryEntry: createTrashEntry,
-        });
-
-        if (result.deletedPaths.length > 0) {
-          recordDeletedPaths(result.deletedPaths);
-        }
-
-        if (!result.success || result.cancelled) {
-          allSucceeded = false;
-        }
-      }
-      catch (error) {
-        allSucceeded = false;
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: job.useTrash ? t('notifications.errorTrashItems') : t('notifications.errorDeleteItems'),
-              description: String(error),
-            },
-          },
-        });
-      }
-    }
-
-    return allSucceeded;
+    return runDeleteJobs(jobs);
   }
 
   async function renameItem(entry: DirEntry, name: string) {
@@ -213,15 +172,11 @@ export function useDirEntryActions() {
       return true;
     }
 
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: itemType === 'directory'
-            ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
-            : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
-          description: lastError || '',
-        },
-      },
+    showOperationToast({
+      title: itemType === 'directory'
+        ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
+        : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
+      description: lastError || '',
     });
     return false;
   }
@@ -236,13 +191,8 @@ export function useDirEntryActions() {
       ? t('notifications.removedFromFavorites', entries.length)
       : t('notifications.addedToFavorites', entries.length);
 
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: message,
-          description: '',
-        },
-      },
+    showOperationToast({
+      title: message,
     });
   }
 
@@ -266,19 +216,7 @@ export function useDirEntryActions() {
     if (entries.length === 0) return;
 
     const pathText = entries.map(entry => toNativePathSeparators(entry.path)).join('\n');
-    navigator.clipboard.writeText(pathText).then(() => {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
-            description: pathText,
-          },
-        },
-        duration: 2000,
-      });
-    }).catch((error) => {
-      console.error('Failed to copy path:', error);
-    });
+    void copyPathText(pathText);
   }
 
   async function openProperties(entries: DirEntry[]) {
@@ -290,13 +228,9 @@ export function useDirEntryActions() {
     const result = await openNativeProperties(entries);
 
     if (!result.success && result.error !== null) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('fileBrowser.actions.propertiesFailed'),
-            description: result.error || '',
-          },
-        },
+      showOperationToast({
+        title: t('fileBrowser.actions.propertiesFailed'),
+        description: result.error || '',
       });
     }
   }

@@ -93,6 +93,7 @@ import { getNavigatorPaneSwitchTarget, getTransferTargetPaneId } from '@/modules
 import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-paste-target';
 import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-search-request';
 import { getPathDisplayName, toNativePathSeparators } from '@/utils/normalize-path';
+import { copyPathText } from '@/utils/copy-path-text';
 
 type FileBrowserInstance = FileBrowserTabInstance & {
   isFilterOpen?: boolean;
@@ -718,23 +719,7 @@ async function handleCopyCurrentDirectoryPathShortcut() {
       return false;
     }
 
-    try {
-      await navigator.clipboard.writeText(actionContext.actionTargetPathsText);
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
-            description: actionContext.actionTargetPathsText,
-          },
-        },
-        duration: 2000,
-      });
-      return true;
-    }
-    catch (error) {
-      console.error('Failed to copy selected path:', error);
-      return false;
-    }
+    return copyPathText(actionContext.actionTargetPathsText);
   }
 
   // Like the Explorer: the selected items, else the current folder.
@@ -746,25 +731,7 @@ async function handleCopyCurrentDirectoryPathShortcut() {
     return false;
   }
 
-  const pathText = paths.map(path => toNativePathSeparators(path)).join('\n');
-
-  try {
-    await navigator.clipboard.writeText(pathText);
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
-          description: pathText,
-        },
-      },
-      duration: 2000,
-    });
-    return true;
-  }
-  catch (error) {
-    console.error('Failed to copy current directory path:', error);
-    return false;
-  }
+  return copyPathText(paths.map(path => toNativePathSeparators(path)).join('\n'));
 }
 
 function handleCutShortcut() {

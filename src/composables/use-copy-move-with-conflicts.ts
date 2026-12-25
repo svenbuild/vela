@@ -2,10 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
-import { toast, ToastStatic } from '@/components/ui/toaster';
+import { toast } from '@/components/ui/toaster';
 import { invalidateGalleryListings } from '@/modules/gallery/utils/gallery-listing';
 import type {
   ConflictItem,
@@ -45,6 +44,7 @@ import { isArchiveEntryPath, isArchiveFolderPath } from '@/utils/archive-browse'
 import { addToArchive, extractArchiveEntries } from '@/utils/archive-changes';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
 import { getPathDisplayName, joinPath } from '@/utils/normalize-path';
+import { showOperationToast } from '@/utils/operation-toast';
 
 function copyHistoryEntry(copiedPaths: MovedPathPair[], statesAfter?: Promise<PathState[]>) {
   return createCreatedItemsEntry(copiedPaths.map(copiedPath => copiedPath.to), statesAfter);
@@ -387,13 +387,9 @@ export function useCopyMoveWithConflicts() {
       };
     }
     catch (error: unknown) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: isCopy ? t('fileBrowser.copyFailed') : t('fileBrowser.moveFailed'),
-            description: String(error),
-          },
-        },
+      showOperationToast({
+        title: isCopy ? t('fileBrowser.copyFailed') : t('fileBrowser.moveFailed'),
+        description: String(error),
         duration: 5000,
       });
       return {
