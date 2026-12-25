@@ -4,8 +4,8 @@
 
 use crate::dir_reader::path_is_on_removable_drive;
 use crate::utils::{
-    delete_path_to_trash, disk_threads, listed_metadata, minimize_delete_paths, normalize_path,
-    path_entry_exists, remove_dir_or_file, source_and_destination_same_directory,
+    current_metadata, delete_path_to_trash, disk_threads, listed_metadata, minimize_delete_paths,
+    normalize_path, path_entry_exists, remove_dir_or_file, source_and_destination_same_directory,
     unique_path_with_index,
 };
 use rayon::prelude::*;
@@ -417,6 +417,7 @@ fn copy_file_cancellable(
     const BLOCK_BYTES: u64 = 1024 * 1024;
 
     let mut source_file = fs::File::open(source)?;
+    crate::utils::refresh_file(&source_file)?;
     let metadata = source_file.metadata()?;
     // Never truncates an existing item; a replace copies to a fresh temporary name first.
     let mut dest_file = fs::OpenOptions::new()
@@ -468,7 +469,8 @@ fn copy_file_cancellable(
     Ok(copied_bytes)
 }
 
-fn copy_file_resilient(source: &Path, dest: &Path) -> Result<(), String> {
+/// Returns the number of copied bytes.
+fn copy_file_resilient(source: &Path, dest: &Path) -> Result<u64, String> {
     let cancel = active_cancel_flag().unwrap_or_default();
     if verified_entries().is_some() && !fs::metadata(source).is_ok_and(|meta| meta.is_file()) {
         return Err(format!(
@@ -485,7 +487,7 @@ fn copy_file_resilient(source: &Path, dest: &Path) -> Result<(), String> {
     verify_entry(source, dest, CopiedKind::File)?;
     finish_progress_item();
     record_copied_file(source, bytes);
-    Ok(())
+    Ok(bytes)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -504,25 +506,31 @@ fn entry_kind(path: &Path) -> EntryKind {
 }
 
 fn copy_leaf(source: &Path, dest: &Path) -> Result<(), String> {
+    copy_leaf_counted(source, dest).map(|_| ())
+}
+
+/// Returns the number of copied bytes of a regular file, `None` for anything else.
+fn copy_leaf_counted(source: &Path, dest: &Path) -> Result<Option<u64>, String> {
     let metadata =
         fs::symlink_metadata(source).map_err(|error| format!("{}: {}", source.display(), error))?;
 
     if !metadata.file_type().is_symlink() {
-        return copy_file_resilient(source, dest);
+        return copy_file_resilient(source, dest).map(Some);
     }
 
     match copy_symlink(source, dest) {
         Ok(()) => {
             verify_entry(source, dest, CopiedKind::Link)?;
             finish_progress_item();
-            Ok(())
+            Ok(None)
         }
         Err(error) if symlink_create_failed_use_file_copy_instead(&error) => {
             if source.is_dir() {
-                copy_dir_recursive(source, dest)
+                copy_dir_recursive(source, dest)?;
             } else {
-                copy_file_resilient(source, dest)
+                copy_file_resilient(source, dest)?;
             }
+            Ok(None)
         }
         Err(error) => Err(format!("{}: {}", dest.display(), error)),
     }
@@ -533,7 +541,7 @@ fn copy_top_level_leaf(source: &Path, dest: &Path) -> Result<(), String> {
         return copy_leaf(source, dest);
     }
 
-    copy_file_resilient(source, dest)
+    copy_file_resilient(source, dest).map(|_| ())
 }
 
 fn copy_dir_recursive(source: &Path, destination: &Path) -> Result<(), String> {
@@ -1176,16 +1184,20 @@ struct SourceStamp {
 
 #[cfg(unix)]
 fn source_stamp(path: &Path) -> Option<SourceStamp> {
+    current_metadata(path).ok().map(stamp_of)
+}
+
+#[cfg(unix)]
+fn stamp_of(metadata: fs::Metadata) -> SourceStamp {
     use std::os::unix::fs::MetadataExt;
 
-    let metadata = fs::symlink_metadata(path).ok()?;
     let nanos =
         |seconds: i64, nanoseconds: i64| seconds as i128 * 1_000_000_000 + nanoseconds as i128;
-    Some(SourceStamp {
+    SourceStamp {
         identity: (metadata.dev(), metadata.ino()),
         size: metadata.size(),
         modified: nanos(metadata.mtime(), metadata.mtime_nsec()),
-    })
+    }
 }
 
 #[cfg(windows)]
@@ -1267,7 +1279,7 @@ fn copy_for_move_below(
             .ok_or_else(|| format!("{}: the item cannot be read", source.display()))?;
         // A failed copy removes its own partial file; what is at `dest` then may belong to
         // someone else, so only a finished copy counts as created here.
-        copy_leaf(&source, &dest)?;
+        let copied_bytes = copy_leaf_counted(&source, &dest)?;
         copied.created = true;
         if source_stamp(&source).as_ref() != Some(&stamp) {
             return Err(format!(
@@ -1275,9 +1287,15 @@ fn copy_for_move_below(
                 source.display()
             ));
         }
-        let copy_size = fs::symlink_metadata(&dest)
+        let copy_size = current_metadata(&dest)
             .map_err(|error| format!("{}: {}", dest.display(), error))?
             .len();
+        if copied_bytes.is_some_and(|bytes| bytes != stamp.size || bytes != copy_size) {
+            return Err(format!(
+                "{} was not copied completely, so it was not moved",
+                source.display()
+            ));
+        }
         copied
             .files
             .push((relative.to_path_buf(), stamp, copy_size));
@@ -1332,8 +1350,7 @@ fn stage_move(source: &Path, dest: &Path) -> Result<StagedMove, String> {
 
 /// The copy is still where it was published, as the kind and size it was copied with.
 fn copy_is_in_place(copy: &Path, copy_size: u64) -> bool {
-    fs::symlink_metadata(copy)
-        .is_ok_and(|metadata| !metadata.is_dir() && metadata.len() == copy_size)
+    current_metadata(copy).is_ok_and(|metadata| !metadata.is_dir() && metadata.len() == copy_size)
 }
 
 /// Deletes the sources of a copied move, published at `dest`, that did not change since they
@@ -3107,7 +3124,11 @@ fn entry_digest(relative: &Path, metadata: &fs::Metadata) -> u64 {
 fn path_identity(path: &Path) -> Option<u64> {
     use std::hash::{Hash, Hasher};
 
-    source_stamp(path).map(|stamp| {
+    #[cfg(unix)]
+    let stamp = fs::symlink_metadata(path).ok().map(stamp_of);
+    #[cfg(windows)]
+    let stamp = source_stamp(path);
+    stamp.map(|stamp| {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         stamp.identity.hash(&mut hasher);
         hasher.finish() & ((1 << 53) - 1)
@@ -3166,7 +3187,7 @@ fn path_fingerprint(path: &Path) -> Option<PathFingerprint> {
     Some(fingerprint)
 }
 
-/// One entry per path: its fingerprint, or `None` when nothing is there.
+/// One entry per path: its fingerprint, or `None` when nothing is there or it cannot be read.
 #[tauri::command]
 pub async fn get_path_fingerprints(paths: Vec<String>) -> Vec<Option<PathFingerprint>> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -4932,6 +4953,94 @@ pub(crate) mod tests {
             moved,
             [moved_path_pair(&unchanged, &target.join("unchanged.txt"))]
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn nothing_is_copied_or_deleted_when_the_server_does_not_answer() {
+        use crate::utils::SERVERS_AWAY;
+
+        let temp = tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let source = root.join("folder");
+        let file = source.join("a.txt");
+        write_file(&file, b"a");
+        let target = root.join("moved");
+        let mut copied = CopiedForMove::default();
+        copy_for_move(&source, &target, &mut copied).unwrap();
+
+        // Only the source: the copy is in place, so its own check stops the delete.
+        SERVERS_AWAY.lock().unwrap().push(source.clone());
+        assert!(copy_is_in_place(&target.join("a.txt"), 1));
+        assert_eq!(source_stamp(&file), None);
+        let mut moved = Vec::new();
+        let error = delete_moved_sources(&copied, &source, &target, &mut moved).unwrap_err();
+        assert!(error.contains("it changed after it was copied"), "{error}");
+        assert!(moved.is_empty());
+        assert_eq!(read_file(&file), b"a");
+
+        let again = root.join("again");
+        assert!(copy_for_move(&source, &again, &mut CopiedForMove::default()).is_err());
+        assert!(!again.join("a.txt").exists());
+        assert!(copy_leaf(&file, &root.join("copy")).is_err());
+        assert!(!root.join("copy").exists());
+
+        SERVERS_AWAY.lock().unwrap().push(target.join("a.txt"));
+        assert!(!copy_is_in_place(&target.join("a.txt"), 1));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_target_is_not_replaced_when_the_server_does_not_answer_for_the_copy() {
+        use std::os::unix::fs::MetadataExt;
+
+        let temp = tempdir().unwrap();
+        let Ok(other) = tempfile::tempdir_in("/dev/shm") else {
+            return;
+        };
+        let volume = |path: &Path| fs::metadata(path).unwrap().dev();
+        if volume(temp.path()) == volume(other.path()) {
+            return;
+        }
+        let source = temp.path().join("a.txt");
+        let dest = other.path().join("a.txt");
+        write_file(&source, b"new");
+        write_file(&dest, b"old");
+        let mut moved = Vec::new();
+        let mut warnings = Vec::new();
+
+        let away = other.path().to_path_buf();
+        crate::utils::SERVERS_AWAY
+            .lock()
+            .unwrap()
+            .push(away.clone());
+        assert!(move_replacing(&source, &dest, &mut moved, &mut warnings).is_err());
+        assert_eq!(read_file(&source), b"new");
+        assert_eq!(read_file(&dest), b"old");
+        assert_eq!(listed_names(other.path()), [os("a.txt")]);
+        assert!(moved.is_empty());
+
+        let mut servers = crate::utils::SERVERS_AWAY.lock().unwrap();
+        servers.retain(|folder| *folder != away);
+        drop(servers);
+        move_replacing(&source, &dest, &mut moved, &mut warnings).unwrap();
+        assert_eq!(read_file(&dest), b"new");
+        assert!(!source.exists());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_copy_with_another_size_than_the_source_is_not_moved() {
+        // The system reports no size for this file, but it has content.
+        let temp = tempdir().unwrap();
+        let target = temp.path().join("version");
+        let error = copy_for_move(
+            Path::new("/proc/version"),
+            &target,
+            &mut CopiedForMove::default(),
+        )
+        .unwrap_err();
+        assert!(error.contains("was not copied completely"), "{error}");
     }
 
     #[cfg(unix)]

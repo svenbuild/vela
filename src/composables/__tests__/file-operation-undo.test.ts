@@ -486,6 +486,30 @@ describe('created items history', () => {
   });
 });
 
+describe('items that cannot be read', () => {
+  it('keeps a copy that could not be read when it was made or cannot be read now', async () => {
+    const unread = createCreatedItemsEntry(['/target/a.txt'])!;
+    await settle();
+    await expect(unread.undo()).rejects.toThrow('changedSince:a.txt');
+
+    mocks.disk.set('/target/a.txt', file());
+    await expect(unread.undo()).rejects.toThrow('changedSince:a.txt');
+
+    const gone = createCreatedItemsEntry(['/target/a.txt'])!;
+    await settle();
+    mocks.disk.delete('/target/a.txt');
+    await expect(gone.undo()).rejects.toThrow('changedSince:a.txt');
+
+    mocks.disk.set('/target/b', {
+      ...file(),
+      isDir: true,
+      complete: false,
+    });
+    await expect(createCreatedItemsEntry(['/target/b'])!.undo()).rejects.toThrow('changedSince:b');
+    expect(mocks.startDeleteJob).not.toHaveBeenCalled();
+  });
+});
+
 describe('trash history', () => {
   it('restores the items and what was stored about them', async () => {
     const entry = createTrashEntry(['/docs/a.txt'], ['id-of-/docs/a.txt'])!;

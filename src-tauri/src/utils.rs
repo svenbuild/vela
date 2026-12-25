@@ -147,6 +147,107 @@ pub(crate) fn listed_metadata(entry: &fs::DirEntry) -> std::io::Result<Metadata>
     entry.metadata()
 }
 
+/// Details of what is at `path`, or of the open file `folder` with `AT_EMPTY_PATH`, links not
+/// followed. A plain stat gives what the kernel knew: up to a second old for a network folder.
+#[cfg(target_os = "linux")]
+pub(crate) fn server_statx(
+    folder: std::os::fd::RawFd,
+    path: &Path,
+    flags: libc::c_int,
+) -> std::io::Result<libc::statx> {
+    use std::os::unix::ffi::OsStrExt;
+
+    #[cfg(test)]
+    {
+        let asked = if path.as_os_str().is_empty() {
+            fs::read_link(format!("/proc/self/fd/{folder}"))?
+        } else {
+            path.to_path_buf()
+        };
+        let away = SERVERS_AWAY.lock().unwrap();
+        if away.iter().any(|folder| asked.starts_with(folder)) {
+            return Err(ErrorKind::TimedOut.into());
+        }
+    }
+    let path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+    let mut found: libc::statx = unsafe { std::mem::zeroed() };
+    // SAFETY: `path` is a C string and `found` can be written, both for the whole call.
+    let result = unsafe {
+        libc::statx(
+            folder,
+            path.as_ptr(),
+            flags | libc::AT_SYMLINK_NOFOLLOW | libc::AT_STATX_FORCE_SYNC,
+            libc::STATX_BASIC_STATS,
+            &mut found,
+        )
+    };
+    if result == 0 {
+        Ok(found)
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+/// Folders whose server does not answer in a test.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) static SERVERS_AWAY: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+
+/// Gets the details of an open file from its server. The kernel reads only up to the size it
+/// knows, so without this the end of a file that just grew is missing.
+pub(crate) fn refresh_file(file: &File) -> std::io::Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd;
+        server_statx(file.as_raw_fd(), Path::new(""), libc::AT_EMPTY_PATH)?;
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = file;
+    Ok(())
+}
+
+/// `symlink_metadata` as the server has it now. For every decision to delete or replace something
+/// that depends on it being unchanged; after an error nothing may be deleted.
+pub(crate) fn current_metadata(path: &Path) -> std::io::Result<Metadata> {
+    #[cfg(target_os = "linux")]
+    {
+        let mut server = server_statx(libc::AT_FDCWD, path, 0)?;
+        let is_file = u32::from(server.stx_mode) & libc::S_IFMT == libc::S_IFREG;
+        let device = (server.stx_dev_major, server.stx_dev_minor);
+        if is_file && crate::dir_reader::mount::is_sshfs_device(device)? {
+            server = opened_statx(path)?;
+        }
+        let metadata = fs::symlink_metadata(path)?;
+        if !metadata.is_dir() && !has_details(&metadata, &server) {
+            return Err(std::io::Error::other("it changed while it was checked"));
+        }
+        Ok(metadata)
+    }
+    #[cfg(not(target_os = "linux"))]
+    fs::symlink_metadata(path)
+}
+
+/// The details of a file as they are after opening it. SSHFS answers for up to 20 seconds from what
+/// it knows, but asks the server when a file is opened. Not for other FUSE drives: opening a file
+/// can download it there.
+#[cfg(target_os = "linux")]
+fn opened_statx(path: &Path) -> std::io::Result<libc::statx> {
+    use std::os::fd::AsRawFd;
+
+    let file = open_regular_file(path, false)?;
+    server_statx(file.as_raw_fd(), Path::new(""), libc::AT_EMPTY_PATH)
+}
+
+/// False when the kernel knows something else than the server just said.
+#[cfg(target_os = "linux")]
+fn has_details(metadata: &Metadata, server: &libc::statx) -> bool {
+    use std::os::unix::fs::MetadataExt;
+
+    let modified = (server.stx_mtime.tv_sec, i64::from(server.stx_mtime.tv_nsec));
+    metadata.ino() == server.stx_ino
+        && metadata.len() == server.stx_size
+        && (metadata.mtime(), metadata.mtime_nsec()) == modified
+}
+
 pub fn is_hidden_path(path: &Path) -> bool {
     #[cfg(windows)]
     {
@@ -544,6 +645,71 @@ pub fn format_trash_error(error: trash::Error) -> String {
                 path.display()
             )
         }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod server_details_tests {
+    use super::*;
+
+    #[test]
+    fn details_that_differ_from_the_answer_of_the_server_are_noticed() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("a.txt");
+        fs::write(&path, b"").unwrap();
+        let known = fs::symlink_metadata(&path).unwrap();
+        let ask = || server_statx(libc::AT_FDCWD, &path, 0).unwrap();
+        assert!(has_details(&known, &ask()));
+
+        // The same time, but it was empty before.
+        fs::write(&path, b"filled").unwrap();
+        let file = OpenOptions::new().write(true).open(&path).unwrap();
+        file.set_modified(known.modified().unwrap()).unwrap();
+        assert!(!has_details(&known, &ask()));
+        let known = current_metadata(&path).unwrap();
+        assert_eq!(known.len(), 6);
+
+        // The same size, but a nanosecond later.
+        let later = known.modified().unwrap() + std::time::Duration::from_nanos(1);
+        file.set_modified(later).unwrap();
+        assert!(!has_details(&known, &ask()));
+
+        // Another file with the same size and time.
+        let other = temp.path().join("b.txt");
+        fs::write(&other, b"filled").unwrap();
+        let file = OpenOptions::new().write(true).open(&other).unwrap();
+        file.set_modified(later).unwrap();
+        let known = current_metadata(&path).unwrap();
+        fs::rename(&other, &path).unwrap();
+        assert!(!has_details(&known, &ask()));
+    }
+
+    #[test]
+    fn an_opened_file_gives_the_same_details_and_a_link_is_refused() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("a.txt");
+        fs::write(&path, b"text").unwrap();
+        let known = fs::symlink_metadata(&path).unwrap();
+        assert!(has_details(&known, &opened_statx(&path).unwrap()));
+
+        let link = temp.path().join("link");
+        std::os::unix::fs::symlink(&path, &link).unwrap();
+        assert!(opened_statx(&link).is_err());
+
+        SERVERS_AWAY.lock().unwrap().push(temp.path().to_path_buf());
+        assert!(opened_statx(&path).is_err());
+        assert!(current_metadata(&path).is_err());
+    }
+
+    #[test]
+    fn links_are_not_followed_and_a_missing_item_is_told() {
+        let temp = tempfile::tempdir().unwrap();
+        let link = temp.path().join("link");
+        std::os::unix::fs::symlink("missing", &link).unwrap();
+        assert!(current_metadata(&link).unwrap().is_symlink());
+        assert!(current_metadata(temp.path()).unwrap().is_dir());
+        let missing = current_metadata(&temp.path().join("missing")).unwrap_err();
+        assert_eq!(missing.kind(), ErrorKind::NotFound);
     }
 }
 

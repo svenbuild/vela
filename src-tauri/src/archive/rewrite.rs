@@ -13,7 +13,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::smb_share::{self, HashedWriter, Original};
-use crate::utils::{normalize_path, unique_path_where};
+use crate::utils::{current_metadata, normalize_path, unique_path_where};
 
 use super::block_io::BlockWriter;
 use super::browse::{
@@ -239,7 +239,7 @@ pub(super) fn rewrite(
     let _guard = CHANGES.lock().unwrap_or_else(|error| error.into_inner());
     let archive = resolve_archive(&location.file)?;
     let metadata =
-        fs::metadata(&archive).map_err(|error| format!("Failed to read archive: {}", error))?;
+        current_metadata(&archive).map_err(|error| format!("Failed to read archive: {}", error))?;
     // A file marked read-only stays as it is (on Windows it could not be replaced anyway).
     if metadata.permissions().readonly() {
         return Err(ARCHIVE_ERROR_READ_ONLY.to_string());
@@ -341,7 +341,7 @@ pub(super) fn rewrite(
         return Ok(added_names);
     }
 
-    if PlanKey::of(&archive) != before {
+    if current_metadata(&archive).is_err() || PlanKey::of(&archive) != before {
         return Err(ARCHIVE_CHANGED.to_string());
     }
     // Through the open handle, so a path swapped for a link is never followed.

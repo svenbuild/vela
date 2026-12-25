@@ -112,11 +112,19 @@ function isSameFingerprint(left: PathFingerprint | null, right: PathFingerprint 
     && left.modifiedMs === right.modifiedMs;
 }
 
-/** Stops an undo or redo when a path changed on disk since the operation. */
-async function expectUnchanged(expected: PathState[]) {
+/**
+ * Stops an undo or redo when a path changed on disk since the operation. Before items go to the
+ * trash, one that could not be read then or now counts as changed.
+ */
+async function expectUnchanged(expected: PathState[], toTrash = false) {
   const current = await readPathStates(expected.map(state => state.path));
   const changed = expected.find((state, index) => {
     const now = current[index].fingerprint;
+
+    if (toTrash && (!state.fingerprint || !now)) {
+      return true;
+    }
+
     return !isSameFingerprint(state.fingerprint, now, cameFromIdentity(state.path, state.fingerprint, now));
   });
 
@@ -521,7 +529,7 @@ export function createCreatedItemsEntry(
 
   return {
     async undo() {
-      await expectUnchanged(await statesAfter);
+      await expectUnchanged(await statesAfter, true);
       stored = readStoredState(createdPaths);
       trashed = await trashPaths(createdPaths);
     },
@@ -554,7 +562,7 @@ export function createTrashEntry(trashedPaths: string[], trashIds: (string | nul
       statesAfter = readPathStates(trashed.paths);
     },
     async redo() {
-      await expectUnchanged(await statesAfter);
+      await expectUnchanged(await statesAfter, true);
       stored = readStoredState(trashed.paths);
       trashed = await trashPaths(trashed.paths);
     },

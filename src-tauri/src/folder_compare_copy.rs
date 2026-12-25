@@ -6,7 +6,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 use std::sync::OnceLock;
 
-use crate::utils::metadata_modified_time_unix_ms;
+use crate::utils::{current_metadata, metadata_modified_time_unix_ms};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -249,13 +249,13 @@ fn entry_name<'a>(entry: &'a SelectedEntry, parent: &str) -> io::Result<&'a str>
 }
 
 fn check_source(entry: &SelectedEntry, source: &Directory, name: &str) -> io::Result<()> {
-    let metadata = fs::symlink_metadata(source.child(name))?;
+    let metadata = current_metadata(&source.child(name))?;
     check_side(&entry.source, source, name, &metadata)
 }
 
 /// Whether the target exists. It must still be missing or the compared item.
 fn check_target(entry: &SelectedEntry, target: &Directory, name: &str) -> io::Result<bool> {
-    match (fs::symlink_metadata(target.child(name)), &entry.target) {
+    match (current_metadata(&target.child(name)), &entry.target) {
         (Ok(meta), Some(side)) if side.is_dir == entry.source.is_dir => {
             check_side(side, target, name, &meta).map(|()| true)
         }

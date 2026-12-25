@@ -27,6 +27,17 @@ the heading format `## [version] - date`.
   asking the server for every file.
 - Linux: pasting many files into an SMB share starts sooner, for 300 files about
   a second.
+- Linux: moving a folder from an SMB share no longer deletes a file that another
+  computer changed right after it was copied. Vela now asks the server before it
+  deletes the original, keeps a changed file and says so. A file that was still
+  empty or growing a moment before is copied completely, and a copy with fewer
+  bytes than the original stops the move. For folders connected through SSHFS the
+  loss is much rarer now, but still possible while something else is written to
+  the same connection. Other drives with their own cache, such as rclone, can
+  still answer with old details.
+- Linux: saving a text and replacing files after a folder comparison also ask the
+  server whether a file was changed.
+- An undo does not move a copy to the trash when Vela could not read it.
 
 ## [1.2.2] - 2026-12-25
 

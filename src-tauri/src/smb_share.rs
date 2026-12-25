@@ -17,6 +17,8 @@ use crate::archive::extract::copy_with_periodic_cancel;
 use crate::archive::jobs::ProgressSink;
 use crate::file_io::hex;
 use crate::file_operations::rename_exclusive;
+#[cfg(target_os = "linux")]
+use crate::utils::server_statx;
 use crate::utils::{path_entry_exists, remove_dir_or_file, unique_path_with_index};
 
 const ASIDE_SUFFIX: &str = ".vela-replaced";
@@ -254,25 +256,10 @@ impl Original {
     }
 }
 
-/// Size and modified time from the server. A plain stat can give what the kernel knew a second ago.
+/// Size and modified time from the server.
 #[cfg(target_os = "linux")]
 fn server_metadata(path: &Path) -> io::Result<(u64, (i64, u32))> {
-    use std::os::unix::ffi::OsStrExt;
-    let path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
-    let mut found: libc::statx = unsafe { std::mem::zeroed() };
-    // SAFETY: `path` is a C string and `found` can be written, both for the whole call.
-    let result = unsafe {
-        libc::statx(
-            libc::AT_FDCWD,
-            path.as_ptr(),
-            libc::AT_SYMLINK_NOFOLLOW | libc::AT_STATX_FORCE_SYNC,
-            libc::STATX_BASIC_STATS,
-            &mut found,
-        )
-    };
-    if result != 0 {
-        return Err(io::Error::last_os_error());
-    }
+    let found = server_statx(libc::AT_FDCWD, path, 0)?;
     Ok((
         found.stx_size,
         (found.stx_mtime.tv_sec, found.stx_mtime.tv_nsec),

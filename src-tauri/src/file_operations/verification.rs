@@ -89,8 +89,8 @@ fn compare_files(
     if !target.is_file() || !fs::metadata(source)?.is_file() {
         return Err(io::Error::other("expected a regular file"));
     }
-    let original_stamp = source_stamp(source);
-    let copy_stamp = source_stamp(dest);
+    let stamps = || source_stamp(source).zip(source_stamp(dest));
+    let before = stamps().ok_or_else(|| io::Error::other("the files cannot be checked"))?;
     let mut original = fs::File::open(source)?;
     // Surface delayed write errors before comparing the contents. Windows needs write
     // access for FlushFileBuffers. A read-only copy can still be compared byte for byte.
@@ -117,7 +117,7 @@ fn compare_files(
             if copy.read(&mut copy_bytes[..1])? != 0 {
                 return Err(io::Error::other("file sizes differ"));
             }
-            if original_stamp != source_stamp(source) || copy_stamp != source_stamp(dest) {
+            if stamps() != Some(before) {
                 return Err(io::Error::other("a file changed during verification"));
             }
             return Ok(());
@@ -176,6 +176,20 @@ mod tests {
         fs::remove_file(&dest).unwrap();
         assert!(verify_entry(&source, &dest, CopiedKind::File).is_err());
         assert_eq!(verified_entries(), Some(1));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn verified_copy_fails_when_the_server_does_not_answer() {
+        let dir = tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let (source, dest) = (root.join("source"), root.join("copy"));
+        fs::write(&source, b"text").unwrap();
+        fs::copy(&source, &dest).unwrap();
+        let target = fs::metadata(&dest).unwrap();
+        compare_files(&source, &dest, &target, |_| Ok(())).unwrap();
+        crate::utils::SERVERS_AWAY.lock().unwrap().push(root);
+        assert!(compare_files(&source, &dest, &target, |_| Ok(())).is_err());
     }
 
     #[test]

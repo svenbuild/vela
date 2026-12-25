@@ -6,7 +6,7 @@
 //! never overwritten and a failed write never leaves half a file.
 
 use crate::smb_share::{self, Original, Written};
-use crate::utils::{path_entry_exists, unique_path_where};
+use crate::utils::{path_entry_exists, refresh_file, unique_path_where};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -47,6 +47,7 @@ pub fn content_hash(bytes: &[u8]) -> String {
 
 /// Hash of everything `file` holds, read in parts so a file that grew large is not loaded.
 pub(crate) fn file_content_hash(file: &mut fs::File) -> io::Result<String> {
+    refresh_file(file)?;
     file.seek(SeekFrom::Start(0))?;
     let mut hasher = Sha256::new();
     let mut buffer = [0; 64 * 1024];
@@ -207,7 +208,10 @@ fn create_new_file(path: &Path, data: &[u8]) -> io::Result<()> {
         let mut found = Vec::new();
         !on_smb_share
             || fs::File::open(path)
-                .and_then(|file| file.take(data.len() as u64 + 1).read_to_end(&mut found))
+                .and_then(|file| {
+                    refresh_file(&file)?;
+                    file.take(data.len() as u64 + 1).read_to_end(&mut found)
+                })
                 .is_ok_and(|_| data.starts_with(&found))
     };
     if result.is_err() && is_own() {

@@ -75,6 +75,8 @@ pub(crate) const MOUNT_INFO: &str = "/proc/self/mountinfo";
 pub(crate) struct LinuxMount {
     pub id: u64,
     pub parent_id: u64,
+    /// Major and minor number.
+    pub device: (u32, u32),
     pub path: std::path::PathBuf,
     pub root: std::path::PathBuf,
     pub filesystem: String,
@@ -105,14 +107,19 @@ pub(crate) fn read_mounts_from(mut file: impl std::io::Read) -> std::io::Result<
             bytes,
         )))
     };
-    let number = |bytes| std::str::from_utf8(bytes).ok()?.parse().ok();
+    let number = |bytes| std::str::from_utf8(bytes).ok()?.parse::<u64>().ok();
     Ok(text
         .split(|byte| *byte == b'\n')
         .filter_map(|line| {
             let mut parts = line.split(|byte| *byte == b' ');
             let id = number(parts.next()?)?;
             let parent_id = number(parts.next()?)?;
-            let root = path(parts.nth(1)?);
+            let mut device = parts.next()?.split(|byte| *byte == b':');
+            let device = (
+                number(device.next()?)? as u32,
+                number(device.next()?)? as u32,
+            );
+            let root = path(parts.next()?);
             let mount_point = path(parts.next()?);
             let read_only = parts
                 .next()?
@@ -122,6 +129,7 @@ pub(crate) fn read_mounts_from(mut file: impl std::io::Read) -> std::io::Result<
             Some(LinuxMount {
                 id,
                 parent_id,
+                device,
                 path: mount_point,
                 root,
                 filesystem: String::from_utf8_lossy(parts.next()?).into_owned(),
@@ -160,6 +168,9 @@ pub(crate) fn wait_for_mount_change(
         },
     ];
     let timeout = timeout.map_or(-1, |timeout| {
+        if timeout.is_zero() {
+            return 0;
+        }
         timeout.as_millis().saturating_add(1).min(i32::MAX as u128) as i32
     });
     while unsafe { libc::poll(fds.as_mut_ptr(), 2, timeout) } < 0 {
@@ -179,6 +190,41 @@ pub(crate) fn read_linux_mounts() -> Result<Vec<LinuxMount>, String> {
     std::fs::File::open(MOUNT_INFO)
         .and_then(read_mounts_from)
         .map_err(|error| format!("{MOUNT_INFO}: {error}"))
+}
+
+/// Whether the device belongs to an SSHFS mount. The mount table is read again only after it
+/// changed, as the number of a device is soon used again. Fails when it cannot be read.
+#[cfg(target_os = "linux")]
+pub(crate) fn is_sshfs_device(device: (u32, u32)) -> std::io::Result<bool> {
+    static KNOWN: std::sync::Mutex<Option<(std::fs::File, Vec<(u32, u32)>)>> =
+        std::sync::Mutex::new(None);
+
+    // Only file systems without a disk of their own.
+    if device.0 != 0 {
+        return Ok(false);
+    }
+    let mut known = KNOWN.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some((table, devices)) = known.as_ref() {
+        if !wait_for_mount_change(table, None, Some(Duration::ZERO))?.mounts_changed {
+            return Ok(devices.contains(&device));
+        }
+    }
+    // Forgotten first, as the change is reported only once.
+    *known = None;
+    let table = std::fs::File::open(MOUNT_INFO)?;
+    let devices = sshfs_devices(&table)?;
+    let is_sshfs = devices.contains(&device);
+    *known = Some((table, devices));
+    Ok(is_sshfs)
+}
+
+#[cfg(target_os = "linux")]
+fn sshfs_devices(table: impl std::io::Read) -> std::io::Result<Vec<(u32, u32)>> {
+    Ok(read_mounts_from(table)?
+        .into_iter()
+        .filter(|mount| mount.filesystem == "fuse.sshfs")
+        .map(|mount| mount.device)
+        .collect())
 }
 
 #[cfg(target_os = "linux")]
@@ -509,6 +555,31 @@ fn unmount_drive(
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_sshfs_mounts_are_taken_for_sshfs() {
+        let table = b"\
+36 1 259:2 / / rw,relatime shared:1 - ext4 /dev/nvme0n1p2 rw
+70 36 0:61 / /home/a/nas rw,nosuid - fuse.sshfs a@nas:/ rw,user_id=1000
+71 36 0:62 / /home/a/Fylvo rw,nosuid shared:3 - fuse.fylvo fylvo rw,user_id=1000
+72 36 0:63 / /run/user/1000/gvfs rw - fuse.gvfsd-fuse gvfsd-fuse rw
+73 36 0:64 / /mnt/smb rw - cifs //nas/a rw
+";
+        assert_eq!(super::sshfs_devices(&table[..]).unwrap(), [(0, 61)]);
+        assert!(!super::is_sshfs_device((259, 2)).unwrap());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn asking_for_a_device_does_not_wait() {
+        let started = std::time::Instant::now();
+        for minor in 0..1000 {
+            super::is_sshfs_device((0, u32::MAX - minor)).unwrap();
+        }
+        let taken = started.elapsed();
+        assert!(taken < std::time::Duration::from_millis(500), "{taken:?}");
+    }
+
     #[cfg(windows)]
     #[test]
     fn parse_windows_drive_letter_accepts_common_mount_points() {
