@@ -84,7 +84,6 @@ function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOpera
     skipped_count: payload.skippedCount,
     verified_count: payload.verifiedCount ?? undefined,
     moved_paths: payload.movedPaths,
-    fromStatusCenterJob: true,
   };
 }
 

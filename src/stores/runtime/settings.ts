@@ -21,7 +21,7 @@ import {
   shortcutSearchItemMatches,
 } from '@/modules/settings/utils/settings-search';
 
-export interface SettingsSection {
+interface SettingsSection {
   key: string;
   titleKey: string;
   tags: string;
@@ -29,7 +29,7 @@ export interface SettingsSection {
   category: string;
 }
 
-export interface SettingsTab {
+interface SettingsTab {
   name: string;
   labelKey: string;
 }
@@ -532,9 +532,6 @@ export const useSettingsStore = defineStore('settings', () => {
     currentTab,
     tabs,
     search,
-    sections,
-    isInitialized,
-    filteredSections,
     currentTabSections,
     init,
     getSectionsForCategory,

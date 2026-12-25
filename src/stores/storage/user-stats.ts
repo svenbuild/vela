@@ -30,7 +30,6 @@ import {
   normalizePathForComparison,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
-import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
@@ -58,8 +57,6 @@ export const useUserStatsStore = defineStore('userStats', () => {
   const favorites = computed(() => userStats.value.favorites);
   const tags = computed(() => userStats.value.tags);
   const taggedItems = computed(() => userStats.value.taggedItems);
-  const history = computed(() => userStats.value.history);
-  const frequentItems = computed(() => userStats.value.frequentItems);
 
   // Badge tiers for favorites and tags are kept when reached, even if the items go again soon.
   watch(
@@ -280,14 +277,6 @@ export const useUserStatsStore = defineStore('userStats', () => {
     return false;
   }
 
-  function getItemTags(path: string): ItemTag[] {
-    const taggedItem = userStats.value.taggedItems.find(item => item.path === path);
-
-    if (!taggedItem) return [];
-
-    return getTagsByIdsInListOrder(userStats.value.tags, taggedItem.tagIds);
-  }
-
   async function addTagToItem(path: string, tagId: string, isFile = false) {
     await addTagToItems([{
       path,
@@ -347,39 +336,6 @@ export const useUserStatsStore = defineStore('userStats', () => {
     userStats.value.taggedItems = userStats.value.taggedItems.filter(
       item => item.tagIds.length > 0 || !pathSet.has(item.path),
     );
-    await saveStats();
-  }
-
-  async function removeTagFromAllItems(tagId: string) {
-    let didChange = false;
-
-    for (const item of userStats.value.taggedItems) {
-      const nextTagIds = item.tagIds.filter(id => id !== tagId);
-
-      if (nextTagIds.length !== item.tagIds.length) {
-        item.tagIds = nextTagIds;
-        didChange = true;
-      }
-    }
-
-    if (!didChange) {
-      return;
-    }
-
-    userStats.value.taggedItems = userStats.value.taggedItems.filter(
-      item => item.tagIds.length > 0,
-    );
-    await saveStats();
-  }
-
-  async function removeTaggedItem(path: string) {
-    const itemIndex = userStats.value.taggedItems.findIndex(item => item.path === path);
-
-    if (itemIndex === -1) {
-      return;
-    }
-
-    userStats.value.taggedItems.splice(itemIndex, 1);
     await saveStats();
   }
 
@@ -838,21 +794,16 @@ export const useUserStatsStore = defineStore('userStats', () => {
     favorites,
     tags,
     taggedItems,
-    history,
-    frequentItems,
     sortedHistory,
     sortedFrequentItems,
     init,
     runDeferredMaintenance,
     isFavorite,
     toggleFavorites,
-    getItemTags,
     addTagToItem,
     addTagToItems,
     removeTagFromItem,
     removeTagFromItems,
-    removeTagFromAllItems,
-    removeTaggedItem,
     createTag,
     deleteTag,
     renameTag,

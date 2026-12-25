@@ -3,9 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import {
-  ref, computed, markRaw, reactive, shallowRef,
-} from 'vue';
+import { ref, markRaw, reactive, shallowRef } from 'vue';
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
@@ -252,11 +250,6 @@ export async function fetchQuickViewSiblingPathsFromDisk(filePath: string): Prom
   }
 }
 
-export function getFileAssetUrl(path: string): string {
-  if (!path) return '';
-  return convertFileSrc(path);
-}
-
 export function getQuickViewDisplayUrl(pathOrUrl: string): string {
   if (!pathOrUrl) return '';
 
@@ -291,25 +284,8 @@ async function runAuxiliaryWindowSteps(
 }
 
 export const useQuickViewStore = defineStore('quickView', () => {
-  const currentFilePath = ref<string | null>(null);
-  const isLoading = ref(false);
   const lastOpenedPath = ref<string | null>(null);
   const displayedPathEventUnlisteners = shallowRef<UnlistenFn[]>([]);
-
-  const fileType = computed((): QuickViewFileType => {
-    if (!currentFilePath.value) return 'unsupported';
-    return determineFileType(currentFilePath.value);
-  });
-
-  const fileName = computed((): string => {
-    if (!currentFilePath.value) return '';
-    return getFileName(currentFilePath.value);
-  });
-
-  const fileAssetUrl = computed((): string => {
-    if (!currentFilePath.value) return '';
-    return getQuickViewDisplayUrl(currentFilePath.value);
-  });
 
   async function getQuickViewWindow() {
     return findAuxiliaryWindow('quick-view');
@@ -416,11 +392,6 @@ export const useQuickViewStore = defineStore('quickView', () => {
     return opened ?? false;
   }
 
-  function loadFile(path: string): void {
-    currentFilePath.value = path;
-    isLoading.value = false;
-  }
-
   async function closeWindow(): Promise<void> {
     await releaseAuxiliaryWindow('quick-view');
     lastOpenedPath.value = null;
@@ -495,17 +466,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
   }
 
   return {
-    currentFilePath,
-    isLoading,
-    fileType,
-    fileName,
-    fileAssetUrl,
-    lastOpenedPath,
-    loadFile,
-    openFileFromMainWindow,
     openPrintViewFromMainWindow,
-    closeWindow,
-    isWindowVisible,
     toggleQuickView,
     getQuickViewWindow,
     getPrintViewWindow,

@@ -37,7 +37,6 @@ import {
   type ClipboardOrigin,
 } from '@/stores/runtime/clipboard-visibility';
 
-export type { ClipboardOrigin } from '@/stores/runtime/clipboard-visibility';
 export type ClipboardOperationType = 'copy' | 'move' | '';
 export type ConflictResolution = 'replace' | 'skip' | 'auto-rename';
 
@@ -49,11 +48,6 @@ export interface PathResolutionEntry {
 export type ConflictResolutionPayload = {
   perPathResolutions: PathResolutionEntry[];
 };
-
-export interface ClipboardState {
-  type: ClipboardOperationType;
-  items: DirEntry[];
-}
 
 export type MovedPathPair = {
   from: string;
@@ -70,7 +64,6 @@ export interface FileOperationResult {
   /** Files, links and newly created directories checked by a verified copy. */
   verified_count?: number;
   moved_paths?: MovedPathPair[];
-  fromStatusCenterJob?: boolean;
 }
 
 export interface SystemClipboardImagePasteResult extends FileOperationResult {
@@ -181,34 +174,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
     clipboardImage.value = null;
     clipboardOrigin.value = 'internal';
     clipboardSource.value = null;
-
-    if (options?.syncToSystemClipboard !== false) {
-      void syncToSystemClipboard();
-    }
-  }
-
-  function addToClipboard(
-    type: ClipboardOperationType,
-    items: DirEntry[],
-    options?: {
-      syncToSystemClipboard?: boolean;
-    },
-  ) {
-    clipboardIdentity = {};
-    clipboardType.value = type;
-    clipboardImage.value = null;
-    clipboardOrigin.value = 'internal';
-    clipboardSource.value = null;
-
-    const itemsByPath = new Map(clipboardItems.value.map(item => [item.path, item]));
-
-    for (const item of items) {
-      if (!itemsByPath.has(item.path)) {
-        itemsByPath.set(item.path, { ...item });
-      }
-    }
-
-    clipboardItems.value = [...itemsByPath.values()];
 
     if (options?.syncToSystemClipboard !== false) {
       void syncToSystemClipboard();
@@ -774,12 +739,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
     return pendingSystemClipboardImageSave;
   }
 
-  function isItemInClipboard(item: DirEntry): boolean {
-    return clipboardItems.value.some(
-      clipboardItem => clipboardItem.path === item.path,
-    );
-  }
-
   /**
    * Checks if the destination is the same as the source directory
    * (only relevant for move operations - can't move items to same location)
@@ -1025,27 +984,17 @@ export const useClipboardStore = defineStore('clipboard', () => {
     itemCount,
     isCopyOperation,
     isMoveOperation,
-    sourceDirectory,
     setClipboard,
-    addToClipboard,
     removeFromClipboard,
     prepareClipboardItemRemoval,
-    clearClipboard,
     discardClipboard,
-    isItemInClipboard,
-    isSameAsSourceDirectory,
-    isDestinationInsideClipboardItem,
     canPasteTo,
     canPasteVerified,
     pasteItems,
-    readSystemClipboardFiles,
     readSystemClipboardFilesForPaste,
-    readSystemClipboardImageInfo,
-    saveSystemClipboardImageToTemp,
     ensureSystemClipboardImageSaved,
     setClipboardImage,
     pasteSystemClipboardImage,
-    pasteSavedClipboardImage,
     syncToSystemClipboard,
     syncFromSystemClipboard,
     remapPaths,

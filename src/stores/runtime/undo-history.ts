@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { defineStore } from 'pinia';
-import { computed, markRaw, ref, shallowRef } from 'vue';
+import { markRaw, ref, shallowRef } from 'vue';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import { describeFileOperationError } from '@/utils/file-operation-error';
@@ -22,9 +22,6 @@ export const useUndoHistoryStore = defineStore('undo-history', () => {
   const isBusy = ref(false);
   // Bumped by every new action, so a step that finishes after one does not bring back a stale redo.
   let generation = 0;
-
-  const canUndo = computed(() => undoStack.value.length > 0);
-  const canRedo = computed(() => redoStack.value.length > 0);
 
   function record(entry: HistoryEntry) {
     generation++;
@@ -100,21 +97,13 @@ export const useUndoHistoryStore = defineStore('undo-history', () => {
     return run(entry, 'undo');
   }
 
-  function clear() {
-    undoStack.value = [];
-    redoStack.value = [];
-  }
-
   return {
     undoStack,
     redoStack,
     isBusy,
-    canUndo,
-    canRedo,
     record,
     undo,
     redo,
     undoEntry,
-    clear,
   };
 });

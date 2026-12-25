@@ -44,8 +44,8 @@ describe('undo history', () => {
     await store.redo();
 
     expect(log).toEqual(['undo b', 'undo a', 'redo a']);
-    expect(store.canUndo).toBe(true);
-    expect(store.canRedo).toBe(true);
+    expect(store.undoStack).not.toHaveLength(0);
+    expect(store.redoStack).not.toHaveLength(0);
   });
 
   it('drops the redo step when a new operation is recorded during an undo', async () => {
@@ -64,7 +64,7 @@ describe('undo history', () => {
     finishUndo();
 
     expect(await running).toBe(true);
-    expect(store.canRedo).toBe(false);
+    expect(store.redoStack).toHaveLength(0);
     expect(store.undoStack).toHaveLength(1);
   });
 
@@ -76,8 +76,8 @@ describe('undo history', () => {
     });
 
     expect(await store.undo()).toBe(false);
-    expect(store.canUndo).toBe(false);
-    expect(store.canRedo).toBe(false);
+    expect(store.undoStack).toHaveLength(0);
+    expect(store.redoStack).toHaveLength(0);
     expect(mocks.toast).toHaveBeenCalledOnce();
   });
 

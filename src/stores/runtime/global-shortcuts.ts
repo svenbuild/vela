@@ -7,7 +7,6 @@ import { ref, computed } from 'vue';
 import {
   register,
   unregister,
-  unregisterAll,
   type ShortcutHandler,
 } from '@tauri-apps/plugin-global-shortcut';
 import { WebviewWindow, getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
@@ -115,14 +114,6 @@ export function tauriFormatToShortcutKeys(shortcut: string): ShortcutKeys {
   }
 
   return keys;
-}
-
-export function formatTauriShortcut(shortcut: string): string {
-  return shortcut
-    .replace('Super', 'Win')
-    .replace('Windows', 'Win')
-    .replace('CommandOrControl', 'Ctrl')
-    .replace('Control', 'Ctrl');
 }
 
 function normalizeShortcutString(shortcut: string): string {
@@ -398,19 +389,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     }
   }
 
-  async function unregisterAllShortcuts(): Promise<void> {
-    if (!pluginInit) return;
-
-    try {
-      await unregisterAll();
-      registeredShortcuts.value.clear();
-      registeredShortcutOwners.clear();
-    }
-    catch (error) {
-      console.error('Failed to unregister all global shortcuts:', error);
-    }
-  }
-
   async function init(): Promise<void> {
     if (isInitialized.value) return;
     if (getCurrentWebviewWindow().label !== 'main') return;
@@ -444,11 +422,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     });
   }
 
-  async function cleanup(): Promise<void> {
-    await unregisterAllShortcuts();
-    isInitialized.value = false;
-  }
-
   return {
     definitions,
     isInitialized,
@@ -460,9 +433,6 @@ export const useGlobalShortcutsStore = defineStore('globalShortcuts', () => {
     setShortcut,
     resetShortcut,
     unsetShortcut,
-    registerAllShortcuts,
-    unregisterAllShortcuts,
     init,
-    cleanup,
   };
 });

@@ -5,13 +5,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 
-export type DismissalLayerType
-  = | 'clipboard'
-    | 'selection'
-    | 'filter'
-    | 'typeahead'
-    | 'drag'
-    | 'custom';
+export type DismissalLayerType = 'filter' | 'typeahead' | 'drag';
 
 export interface DismissalLayer {
   id: string;
@@ -38,9 +32,8 @@ export const useDismissalLayerStore = defineStore('dismissalLayer', () => {
     type: DismissalLayerType,
     dismiss: () => void,
     priority: number = 0,
-    customId?: string,
   ): string {
-    const layerId = customId || generateId();
+    const layerId = generateId();
     layers.value.set(layerId, {
       id: layerId,
       type,

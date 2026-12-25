@@ -20,12 +20,10 @@ vi.mock('@tauri-apps/api/webviewWindow', () => ({
 
 const registerMock = vi.fn();
 const unregisterMock = vi.fn();
-const unregisterAllMock = vi.fn();
 
 vi.mock('@tauri-apps/plugin-global-shortcut', () => ({
   register: (...args: unknown[]) => registerMock(...args),
   unregister: (...args: unknown[]) => unregisterMock(...args),
-  unregisterAll: (...args: unknown[]) => unregisterAllMock(...args),
 }));
 
 const invokeMock = vi.fn();
@@ -55,7 +53,6 @@ describe('globalShortcuts store', () => {
     getCurrentWebviewWindowMock.mockReset();
     registerMock.mockReset();
     unregisterMock.mockReset().mockResolvedValue(undefined);
-    unregisterAllMock.mockReset();
     invokeMock.mockReset();
     invokeMock.mockResolvedValue(undefined);
     userSettingsStoreMock.userSettings.globalShortcuts = {};

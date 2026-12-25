@@ -24,7 +24,6 @@ export const usePlatformStore = defineStore('platform', () => {
 
   const isWindows = computed(() => currentPlatform.value === 'windows');
   const isLinux = computed(() => currentPlatform.value === 'linux');
-  const isUnix = computed(() => isLinux.value);
 
   // The calls are independent, so they share one round trip to the backend.
   async function init() {
@@ -53,7 +52,6 @@ export const usePlatformStore = defineStore('platform', () => {
     appUpdatesManagedExternally,
     isWindows,
     isLinux,
-    isUnix,
     supportsDefaultFileManager,
     isPortable,
     init,

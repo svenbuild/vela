@@ -176,24 +176,12 @@ export const useStatusCenterStore = defineStore('status-center', () => {
     }
   }
 
-  function clearAll() {
-    operations.value.clear();
-  }
-
   function setOpen(open: boolean) {
     isOpen.value = open;
   }
 
   function open() {
     setOpen(true);
-  }
-
-  function close() {
-    setOpen(false);
-  }
-
-  function toggle() {
-    setOpen(!isOpen.value);
   }
 
   return {
@@ -211,10 +199,7 @@ export const useStatusCenterStore = defineStore('status-center', () => {
     completeOperation,
     removeOperation,
     clearCompleted,
-    clearAll,
     setOpen,
     open,
-    close,
-    toggle,
   };
 });

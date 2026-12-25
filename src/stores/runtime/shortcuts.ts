@@ -25,8 +25,7 @@ import { NAVIGATION_SHORTCUT_IDS } from '@/modules/dashboard/stats/shortcut-savi
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 import type { ShortcutSource } from '@/types/lifetime-stats';
 
-export type { ShortcutId, ShortcutKeys, UserShortcuts };
-export type { UserShortcutStoredValue, ShortcutUserAlternateChordSlots } from '@/types/user-settings';
+export type { ShortcutId, ShortcutKeys };
 
 export type ShortcutConditions = {
   inputFieldIsActive?: boolean;
@@ -1468,30 +1467,6 @@ export function formatShortcutKeys(keys: ShortcutKeys): string {
   return parts.join('+');
 }
 
-export function parseShortcutString(shortcutString: string): ShortcutKeys | null {
-  const parts = shortcutString.split('+').map(part => part.trim().toLowerCase());
-
-  if (parts.length === 0) return null;
-
-  const keys: ShortcutKeys = { key: '' };
-
-  for (let partIndex = 0; partIndex < parts.length - 1; partIndex++) {
-    const modifier = parts[partIndex];
-    if (modifier === 'ctrl' || modifier === 'control') keys.ctrl = true;
-    else if (modifier === 'alt') keys.alt = true;
-    else if (modifier === 'shift') keys.shift = true;
-    else if (modifier === 'meta' || modifier === 'cmd' || modifier === 'win') keys.meta = true;
-  }
-
-  const lastPart = parts[parts.length - 1];
-  keys.key = lastPart.charAt(0).toUpperCase() + lastPart.slice(1);
-
-  if (keys.key === 'Del') keys.key = 'Delete';
-  if (keys.key === 'Space') keys.key = ' ';
-
-  return keys;
-}
-
 function mouseButtonToShortcutKey(button: number): string | null {
   if (button === 3) return 'MouseButton4';
   if (button === 4) return 'MouseButton5';
@@ -1692,7 +1667,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
   );
   const handlers = ref<Map<ShortcutId, HandlerRegistration>>(new Map());
   const isInitialized = ref(false);
-  const isListenerActive = ref(false);
   const isShortcutCaptureActive = ref(false);
 
   const userShortcuts = computed({
@@ -1807,14 +1781,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
 
   function getShortcutDefinition(shortcutId: ShortcutId): ShortcutDefinition | undefined {
     return getPrimaryShortcutDefinition(shortcutId);
-  }
-
-  function isCustomized(shortcutId: ShortcutId): boolean {
-    return userShortcuts.value[shortcutId] !== undefined;
-  }
-
-  function getSource(shortcutId: ShortcutId): 'system' | 'user' {
-    return isCustomized(shortcutId) ? 'user' : 'system';
   }
 
   async function setShortcut(
@@ -2170,18 +2136,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     return isHandled;
   }
 
-  function findMatchingShortcut(event: KeyboardEvent): ShortcutId | null {
-    for (const definition of definitions.value) {
-      const keys = resolveShortcutBindingKeys(definition);
-
-      if (matchesShortcut(event, keys, { optionalShift: definition.optionalShift })) {
-        return definition.id;
-      }
-    }
-
-    return null;
-  }
-
   function findAllMatchingShortcuts(event: KeyboardEvent): ShortcutId[] {
     const matchingShortcuts: ShortcutId[] = [];
 
@@ -2208,31 +2162,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     }
 
     return matchingShortcuts;
-  }
-
-  function findConflictingShortcut(
-    keys: ShortcutKeys,
-    excludeDefinition?: ShortcutDefinition,
-  ): ShortcutDefinition | null {
-    const keysLabel = formatShortcutKeys(keys);
-
-    for (const definition of definitions.value) {
-      if (
-        excludeDefinition
-        && definition.id === excludeDefinition.id
-        && (definition.bindingSlot ?? 0) === (excludeDefinition.bindingSlot ?? 0)
-      ) {
-        continue;
-      }
-
-      const existingLabel = formatShortcutKeys(resolveShortcutBindingKeys(definition));
-
-      if (existingLabel === keysLabel) {
-        return definition;
-      }
-    }
-
-    return null;
   }
 
   async function handleKeydown(event: KeyboardEvent): Promise<boolean> {
@@ -2335,37 +2264,15 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     handleMouseDown(event);
   }
 
-  function startGlobalListener(): void {
-    if (isListenerActive.value) return;
-    document.addEventListener('keydown', globalKeydownHandler, { capture: true });
-    document.addEventListener('mousedown', globalMouseDownHandler, { capture: true });
-    isListenerActive.value = true;
-  }
-
-  function stopGlobalListener(): void {
-    if (!isListenerActive.value) return;
-    document.removeEventListener('keydown', globalKeydownHandler, { capture: true });
-    document.removeEventListener('mousedown', globalMouseDownHandler, { capture: true });
-    isListenerActive.value = false;
-  }
-
   function init(): void {
     if (isInitialized.value) return;
     isInitialized.value = true;
-    startGlobalListener();
-  }
-
-  function cleanup(): void {
-    stopGlobalListener();
-    handlers.value.clear();
-    isShortcutCaptureActive.value = false;
-    isInitialized.value = false;
+    document.addEventListener('keydown', globalKeydownHandler, { capture: true });
+    document.addEventListener('mousedown', globalMouseDownHandler, { capture: true });
   }
 
   return {
     definitions,
-    userShortcuts,
-    isInitialized,
     getShortcutKeys,
     getShortcutLabel,
     hasShortcutKey,
@@ -2373,9 +2280,6 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     resolveShortcutBindingKeys,
     getShortcutBindingLabel,
     getShortcutBindingSource,
-    isShortcutBindingCustomized,
-    isCustomized,
-    getSource,
     setShortcut,
     resetShortcut,
     resetAllShortcuts,
@@ -2386,13 +2290,8 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     setShortcutCaptureActive,
     isShortcutAvailable,
     executeShortcut,
-    findMatchingShortcut,
-    findConflictingShortcut,
     handleKeydown,
     handleMouseDown,
-    startGlobalListener,
-    stopGlobalListener,
     init,
-    cleanup,
   };
 });

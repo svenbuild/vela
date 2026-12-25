@@ -648,10 +648,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     await setUserSettingsStorage(key, value);
   }
 
-  async function toggleInfoPanel() {
-    await set('navigator.infoPanel.show', !userSettings.value.navigator.infoPanel.show);
-  }
-
   async function setMany(entries: Array<{
     key: UserSettingsPath;
     value: unknown;
@@ -849,7 +845,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     setUserSettingsStorage,
     setLanguage,
     setThemeTransitionOrigin,
-    toggleInfoPanel,
     handlePathRenamed,
     handlePathsMoved,
     getFolderSettingsUnderPaths,

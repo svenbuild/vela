@@ -66,7 +66,6 @@ import {
   closePane as closePaneInWorkspace,
   createPane,
   findPane,
-  findPaneInDirection,
   findPaneOfTab,
   getActiveTab,
   getOrderedPanes,
@@ -123,10 +122,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   const closedTabHistory = ref<ClosedTabHistoryEntry[]>([]);
   const currentTabPathNavigationRequest = ref<CurrentTabPathNavigationRequest | null>(null);
   const tabHistories = new Map<string, TabHistory>();
-
-  const primaryWorkspace: ComputedRef<Workspace | null> = computed(() => (
-    workspaces.value?.find(workspace => workspace.isPrimary) || null
-  ));
 
   const currentWorkspace: ComputedRef<Workspace | null> = computed(() => (
     workspaces.value?.find(workspace => workspace.isCurrent) || null
@@ -589,32 +584,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
-  function setTabFilterQuery(tab: Tab, filterQuery: string) {
-    tab.filterQuery = filterQuery;
-  }
-
   function focusPane(paneId: string) {
     const workspace = currentWorkspace.value;
 
     if (workspace && findPane(workspace, paneId)) {
       workspace.focusedPaneId = paneId;
     }
-  }
-
-  function focusPaneInDirection(side: PaneSide): string | null {
-    const workspace = currentWorkspace.value;
-
-    if (!workspace) {
-      return null;
-    }
-
-    const paneId = findPaneInDirection(workspace.layout, workspace.focusedPaneId, side);
-
-    if (paneId) {
-      workspace.focusedPaneId = paneId;
-    }
-
-    return paneId;
   }
 
   async function loadTabDirEntries(tab: Tab, options: { timeoutMs?: number } = {}) {
@@ -979,7 +954,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   return {
     saveWorkspaces,
     workspaces,
-    primaryWorkspace,
     currentWorkspace,
     panes,
     paneCount,
@@ -999,7 +973,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     restoreLastClosedTab,
     switchToAdjacentTab,
     openOrFocusTab,
-    preloadDefaultTab,
     getDirEntry,
     loadCurrentTab,
     activateTab,
@@ -1009,7 +982,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     closeDuplicatePathTabs,
     hasDuplicatePathTabs,
     focusPane,
-    focusPaneInDirection,
     splitPane,
     openPathInNewPane,
     closePane,
@@ -1018,7 +990,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     moveTabToSplit,
     setSplitSizes,
     replacePanes,
-    setTabFilterQuery,
     clearPendingLaunchReveals,
     setPendingLaunchReveal,
     takePendingLaunchReveal,

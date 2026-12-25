@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { ref, computed, shallowReactive } from 'vue';
+import { ref, shallowReactive } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
@@ -67,26 +67,9 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   let nextBatchRequestId = 1;
   let dirSizeListeners: Promise<void> | null = null;
 
-  const pendingCount = computed(() => pendingPaths.value.size);
-
   function getSize(path: string, includeEmptyPartial = false): DirSizeInfo | undefined {
     const info = sizes.value.get(path);
     return !includeEmptyPartial && info?.status === 'Partial' && info.size === 0 ? undefined : info;
-  }
-
-  function getSizeValue(path: string): number | null {
-    const info = getSize(path);
-
-    if (!info || info.status === 'Loading') {
-      return null;
-    }
-
-    return info.size;
-  }
-
-  function getStatus(path: string): SizeStatus | undefined {
-    const info = getSize(path);
-    return info?.status;
   }
 
   function isLoading(path: string): boolean {
@@ -984,10 +967,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   return {
     sizes,
     pendingPaths,
-    pendingCount,
     getSize,
-    getSizeValue,
-    getStatus,
     isLoading,
     isFullScanRunning,
     requestSizeFull,

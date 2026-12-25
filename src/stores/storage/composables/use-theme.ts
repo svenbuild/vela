@@ -2,9 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import {
-  ref, computed, type Ref, type ComputedRef, watch,
-} from 'vue';
+import { ref, type Ref, type ComputedRef, watch } from 'vue';
 import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { applyVelaTheme, glyphPalette, startGlyphPaletteSync } from '@/modules/glyph-palette';
@@ -41,7 +39,6 @@ export function useTheme(
   appearanceRef?: Ref<AppearanceSettings> | ComputedRef<AppearanceSettings>,
 ) {
   const currentTheme = ref<'light' | 'dark'>('dark');
-  const isDark = computed(() => currentTheme.value === 'dark');
   let hasAppliedTheme = false;
   // The colour is remembered only once the stored settings are applied, else a default would be written first
   let isRemembering = false;
@@ -252,10 +249,6 @@ export function useTheme(
     appliedTheme = themeSettingRef.value;
   }
 
-  function toggleTheme() {
-    return setTheme(currentTheme.value === 'dark' ? 'light' : 'dark');
-  }
-
   function handleSystemThemeChange(event: MediaQueryListEvent) {
     if (themeSettingRef.value === 'system') {
       if (transitionsEnabled()) {
@@ -288,10 +281,7 @@ export function useTheme(
   init();
 
   return {
-    isDark,
     currentTheme,
-    toggleTheme,
-    setTheme,
     applyStoredTheme,
   };
 }

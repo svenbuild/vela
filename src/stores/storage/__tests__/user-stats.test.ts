@@ -248,7 +248,7 @@ describe('user stats tagged item removal', () => {
     }));
     lazyStoreSetMock.mockClear();
 
-    await store.removeTagFromAllItems('tag-work');
+    await store.deleteTag('tag-work');
 
     expect(store.taggedItems.map(item => ({
       path: item.path,
@@ -348,8 +348,8 @@ describe('user stats over a limit', () => {
     }]);
 
     const savedHistory = lazyStoreSetMock.mock.calls.find(([key]) => key === 'history')?.[1];
-    expect(store.history.length).toBeLessThan(150);
-    expect(savedHistory).toHaveLength(store.history.length);
+    expect(store.userStats.history.length).toBeLessThan(150);
+    expect(savedHistory).toHaveLength(store.userStats.history.length);
   });
 });
 
@@ -560,7 +560,7 @@ describe('user stats path rename', () => {
     await store.handlePathRenamed('C:/Notes', 'C:/notes');
 
     expect(store.favorites.map(item => item.path)).toEqual(['C:/notes/draft.txt']);
-    expect(store.history.map(item => item.path)).toEqual(['C:/notes/folder/child.txt']);
-    expect(store.frequentItems.map(item => item.path)).toEqual(['C:/notes']);
+    expect(store.userStats.history.map(item => item.path)).toEqual(['C:/notes/folder/child.txt']);
+    expect(store.userStats.frequentItems.map(item => item.path)).toEqual(['C:/notes']);
   });
 });
