@@ -176,6 +176,19 @@ fn directory_identity(path: &Path) -> Option<DirectoryIdentity> {
     path.is_dir().then_some((0, None))
 }
 
+/// A creation time that is missing on one side says nothing: some file systems report it only at times.
+fn is_other_directory(before: Option<DirectoryIdentity>, after: Option<DirectoryIdentity>) -> bool {
+    match (before, after) {
+        (Some((volume, created)), Some((new_volume, new_created))) => {
+            volume != new_volume
+                || created
+                    .zip(new_created)
+                    .is_some_and(|(created, new_created)| created != new_created)
+        }
+        _ => before.is_some() != after.is_some(),
+    }
+}
+
 /// The watcher backends send no event when a drive is unmounted or ejected, so this notices that
 /// the folder is gone or belongs to another volume. On Linux the watch also ends when the folder is
 /// deleted, so a new folder at the same path needs a new watch.
@@ -200,7 +213,7 @@ impl VolumeMonitor {
 
     fn check_changed(&mut self) -> bool {
         let identity = directory_identity(&self.path);
-        let changed = identity != self.identity;
+        let changed = is_other_directory(self.identity, identity);
         self.identity = identity;
         self.last_check = Instant::now();
         changed
@@ -827,6 +840,17 @@ mod tests {
         assert!(monitor.check_changed());
         assert!(monitor.is_available());
         assert!(!monitor.check_changed());
+    }
+
+    #[test]
+    fn a_missing_creation_time_does_not_mean_another_folder() {
+        let time = |seconds| Some(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds));
+        assert!(!is_other_directory(Some((1, time(5))), Some((1, None))));
+        assert!(!is_other_directory(Some((1, None)), Some((1, time(5)))));
+        assert!(is_other_directory(Some((1, time(5))), Some((1, time(6)))));
+        assert!(is_other_directory(Some((1, None)), Some((2, None))));
+        assert!(is_other_directory(Some((1, None)), None));
+        assert!(!is_other_directory(None, None));
     }
 
     #[test]
