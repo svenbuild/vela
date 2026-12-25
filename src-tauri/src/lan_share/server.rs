@@ -634,18 +634,21 @@ mod tests {
         let file_b = dir.path().join("b.txt");
         std::fs::write(&file_a, "a").unwrap();
         std::fs::write(&file_b, "b").unwrap();
-        let start = |file: &std::path::Path| {
+        let start = |path: &std::path::Path, mode: &str, replace_id: Option<&str>| {
             start_lan_share(
-                file.to_string_lossy().to_string(),
-                "stream".into(),
+                path.to_string_lossy().to_string(),
+                mode.into(),
                 None,
                 "explorer".into(),
                 true,
-                None,
+                replace_id.map(str::to_string),
             )
         };
 
-        let (first, second) = tokio::join!(start(&file_a), start(&file_b));
+        let (first, second) = tokio::join!(
+            start(&file_a, "stream", None),
+            start(&file_b, "stream", None)
+        );
         let (first, second) = (first.unwrap(), second.unwrap());
         assert!(matches!(
             LAN_SERVER.lock().await.as_ref().unwrap().mdns_daemon,
@@ -664,7 +667,7 @@ mod tests {
         assert_eq!(status("/".into()).await.unwrap(), not_found);
 
         // The same item again gets its own random name; a mode switch keeps the name.
-        let again = start(&file_a).await.unwrap();
+        let again = start(&file_a, "stream", None).await.unwrap();
         assert_ne!(again.name, first.name);
         assert!(!again.address.contains("a.txt"));
         let protected = set_lan_share_options(
@@ -703,16 +706,7 @@ mod tests {
                 .await
                 .unwrap();
         }
-        let switched = start_lan_share(
-            dir.path().to_string_lossy().to_string(),
-            "ftp".into(),
-            None,
-            "explorer".into(),
-            true,
-            Some(again.id.clone()),
-        )
-        .await
-        .unwrap();
+        let switched = start(dir.path(), "ftp", Some(&again.id)).await.unwrap();
         assert_eq!(switched.id, again.id);
         assert_eq!(
             switched.address, again.address,
@@ -720,27 +714,9 @@ mod tests {
         );
         assert!(switched.has_password, "a mode switch keeps the options");
         assert!(switched.allow_upload, "FTP keeps upload");
-        let streamed = start_lan_share(
-            file_a.to_string_lossy().to_string(),
-            "stream".into(),
-            None,
-            "explorer".into(),
-            true,
-            Some(again.id.clone()),
-        )
-        .await
-        .unwrap();
+        let streamed = start(&file_a, "stream", Some(&again.id)).await.unwrap();
         assert!(!streamed.allow_upload, "leaving FTP turns upload off");
-        let switched = start_lan_share(
-            dir.path().to_string_lossy().to_string(),
-            "ftp".into(),
-            None,
-            "explorer".into(),
-            true,
-            Some(again.id.clone()),
-        )
-        .await
-        .unwrap();
+        let switched = start(dir.path(), "ftp", Some(&again.id)).await.unwrap();
         assert!(!switched.allow_upload);
         assert_eq!(
             status(port_and_path(&switched.address).1 + "api/list")
@@ -748,15 +724,7 @@ mod tests {
                 .unwrap(),
             Some("HTTP/1.1 401 Unauthorized".to_string())
         );
-        let stale = start_lan_share(
-            file_a.to_string_lossy().to_string(),
-            "stream".into(),
-            None,
-            "explorer".into(),
-            true,
-            Some("gone".into()),
-        )
-        .await;
+        let stale = start(&file_a, "stream", Some("gone")).await;
         assert!(stale.is_err(), "a replace of a stopped share fails");
 
         let moved = set_lan_share_mdns("office-pc".into(), true).await.unwrap();
@@ -793,23 +761,13 @@ mod tests {
             let path = dir.path().join(parent).join("Fotos");
             std::fs::create_dir_all(&path).unwrap();
             std::fs::write(path.join("who.txt"), parent).unwrap();
-            path.to_string_lossy().to_string()
+            path
         };
-        let start_ftp = |path: String, replace_id: Option<String>| {
-            start_lan_share(
-                path,
-                "ftp".into(),
-                None,
-                "explorer".into(),
-                true,
-                replace_id,
-            )
-        };
-        let old = start_ftp(folder("A"), None).await.unwrap();
+        let old = start(&folder("A"), "ftp", None).await.unwrap();
         stop_all_lan_shares().await.unwrap();
-        let new = start_ftp(folder("B"), None).await.unwrap();
+        let new = start(&folder("B"), "ftp", None).await.unwrap();
         assert_ne!(new.id, old.id);
-        assert!(start_ftp(folder("A"), Some(old.id)).await.is_err());
+        assert!(start(&folder("A"), "ftp", Some(&old.id)).await.is_err());
         let (port, path) = port_and_path(&new.address);
         let who = tokio::task::spawn_blocking(move || {
             let mut stream =
