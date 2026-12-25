@@ -35,8 +35,6 @@ export type FileBrowserEntrySortOptions = Partial<FileBrowserEntrySortTagContext
   folderOrder?: NavigatorFolderOrder;
   /** Name order of the whole listing, computed once per listing and reused for every sort. */
   nameRanks?: FileBrowserNameRanks;
-  getItemCount?: (entry: DirEntry) => number | null | undefined;
-  translate?: (key: string, params?: Record<string, string>) => string;
 };
 
 // Case-insensitive like the Explorer: file2.txt and File2.txt are equal and keep their listing order.
@@ -303,7 +301,7 @@ function getPrimarySortValues(
     case 'created':
       return Float64Array.from(items, entry => Number(entry.created_time) || 0);
     case 'items':
-      return Float64Array.from(items, entry => Number((options.getItemCount?.(entry) ?? entry.item_count) ?? -1));
+      return Float64Array.from(items, entry => Number(entry.item_count ?? -1));
     case 'links':
       return Float64Array.from(items, (entry) => {
         const linkFields = getLinkSortFields?.(entry);
@@ -311,7 +309,7 @@ function getPrimarySortValues(
       });
 
     case 'kind': {
-      const getLabel = createDirEntryKindLabeler(options.translate ?? i18n.global.t);
+      const getLabel = createDirEntryKindLabeler(i18n.global.t);
       const labels = items.map(entry => getLabel(getDirEntryKind(entry)));
       return rankValues(labels, label => label, nameCollator.compare);
     }
