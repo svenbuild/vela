@@ -10,8 +10,8 @@ use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
 use crate::file_operations::{
-    copy_stamp, ensure_replace_keeps_source, get_path_resolution, path_resolution_key,
-    rename_exclusive, unique_sibling_path, ConflictResolution,
+    ensure_replace_keeps_source, get_path_resolution, path_resolution_key, rename_exclusive,
+    unique_sibling_path, ConflictResolution,
 };
 use crate::smb_share::{self, HashedWriter, Original, Replacement};
 use crate::utils::{open_regular_file, remove_dir_or_file, unique_path_with_index};
@@ -1236,26 +1236,12 @@ impl<'a> EntryWriter<'a> {
         )
     }
 
-    fn finish_file(
-        &mut self,
-        archive_index: usize,
-        outpath: PathBuf,
-        id: FileId,
-    ) -> Result<(), String> {
-        if let Some(sink) = self.sink {
-            sink.file_written(|| {
-                let reached = self.output.reach(&outpath)?;
-                let stamp = copy_stamp(&reached.path)
-                    .map_err(|error| format!("{}: {}", outpath.display(), error))?;
-                Ok((self.output.root.path.join(&outpath), stamp))
-            })?;
-        }
+    fn finish_file(&mut self, archive_index: usize, outpath: PathBuf, id: FileId) {
         let relative_path = self.entries[self.positions[&archive_index]]
             .relative_path
             .clone();
         self.written_files.insert(relative_path, archive_index);
         self.outputs.insert(archive_index, (outpath, id));
-        Ok(())
     }
 
     fn count_written(&mut self, bytes: u64) -> Result<(), String> {
@@ -1343,7 +1329,8 @@ impl<'a> EntryWriter<'a> {
             self.output.place(&share, written_to, &outpath, version)?;
         }
 
-        self.finish_file(archive_index, outpath, id)
+        self.finish_file(archive_index, outpath, id);
+        Ok(())
     }
 
     /// Writes a hard link to the file written for `target_index`. Copies it where the file
@@ -1394,7 +1381,8 @@ impl<'a> EntryWriter<'a> {
             }
             // The link shares the mode of its target.
             self.output.track_file(&outpath, target_id);
-            return self.finish_file(archive_index, outpath, target_id);
+            self.finish_file(archive_index, outpath, target_id);
+            return Ok(());
         }
         let mut source = open_regular_file(&target_path.path, false)
             .map_err(|error| format!("Failed to read tar link target: {}", error))?;
@@ -1469,7 +1457,8 @@ impl<'a> EntryWriter<'a> {
             }
         })?;
         self.output.track_file(&outpath, id);
-        self.finish_file(archive_index, outpath, id)
+        self.finish_file(archive_index, outpath, id);
+        Ok(())
     }
 
     /// Keeps the written files, unless the job was cancelled meanwhile.

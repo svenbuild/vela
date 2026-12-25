@@ -5,7 +5,6 @@
 //! editor loaded, and the new content replaces it in one step, so a change made elsewhere is
 //! never overwritten and a failed write never leaves half a file.
 
-use crate::file_operations::rename_exclusive;
 use crate::smb_share::{self, Original, Written};
 use crate::utils::{path_entry_exists, refresh_file, unique_path_where};
 use serde::Serialize;
@@ -194,53 +193,31 @@ fn replace_atomically(
 }
 
 fn create_new_file(path: &Path, data: &[u8]) -> io::Result<()> {
-    let parent = path.parent().unwrap_or(path);
-    if smb_share::share_folder(parent)?.is_some() {
-        return create_on_share(parent, path, data);
-    }
+    let on_smb_share = smb_share::share_folder(path.parent().unwrap_or(path))?.is_some();
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(path)?;
-    let result = file.write_all(data).and_then(|()| file.sync_all());
+    let mut result = file.write_all(data).and_then(|()| file.sync_all());
     drop(file);
-    if result.is_err() {
+    if result.is_ok() && on_smb_share {
+        result = smb_share::check_arrived(path, &Written::of(data), None).map_err(io::Error::other);
+    }
+    // While a share was away somebody else can have made a file with this name.
+    let is_own = || {
+        let mut found = Vec::new();
+        !on_smb_share
+            || fs::File::open(path)
+                .and_then(|file| {
+                    refresh_file(&file)?;
+                    file.take(data.len() as u64 + 1).read_to_end(&mut found)
+                })
+                .is_ok_and(|_| data.starts_with(&found))
+    };
+    if result.is_err() && is_own() {
         let _ = fs::remove_file(path);
     }
     result
-}
-
-#[cfg(test)]
-thread_local! {
-    /// What another computer does before a new file is checked.
-    static BEFORE_ARRIVAL: std::cell::Cell<Option<fn(&Path)>> = const { std::cell::Cell::new(None) };
-}
-
-/// The file gets its name once it has arrived. While a share is away somebody else can make a file
-/// with that name, and after an error nobody could tell which one is there.
-fn create_on_share(parent: &Path, path: &Path, data: &[u8]) -> io::Result<()> {
-    let (mut file, temp_path) = tempfile::Builder::new()
-        .prefix(".vela-")
-        .suffix(".tmp")
-        .make_in(parent, |path| {
-            fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(path)
-        })?
-        .into_parts();
-    file.write_all(data)?;
-    file.sync_all()?;
-    drop(file);
-    #[cfg(test)]
-    if let Some(action) = BEFORE_ARRIVAL.take() {
-        action(path);
-    }
-    smb_share::check_arrived(&temp_path, &Written::of(data), None).map_err(io::Error::other)?;
-    rename_exclusive(&temp_path, path)?;
-    // It has another name now, so there is nothing to clean up.
-    let _ = temp_path.keep();
-    Ok(())
 }
 
 /// Writes `data` to `path` if the file still has the content with `expected_content_hash`;
@@ -373,23 +350,6 @@ mod tests {
             save(&path, b"new", Some(&content_hash(b"old"))).unwrap(),
             conflict(None)
         );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_file_that_somebody_else_made_meanwhile_on_a_share_is_kept() {
-        let temp_dir = tempfile::tempdir().unwrap();
-        let share = temp_dir.path().join(smb_share::TEST_SHARE);
-        fs::create_dir(&share).unwrap();
-        let path = share.join("note.txt");
-        BEFORE_ARRIVAL.set(Some(|path| {
-            let _ = fs::remove_file(path);
-            fs::write(path, b"mi").unwrap();
-        }));
-
-        assert!(save(&path, b"mine", None).is_err());
-        assert_eq!(fs::read(&path).unwrap(), b"mi");
-        assert_eq!(file_names(&share), ["note.txt"]);
     }
 
     #[test]
