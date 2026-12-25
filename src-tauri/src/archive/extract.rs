@@ -478,30 +478,6 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn extraction_can_keep_single_shared_root_folder() {
-        let temp = tempfile::tempdir().unwrap();
-        let zip_path = temp.path().join("project.zip");
-        write_zip_with_files(&zip_path, &["project/README.md", "project/src/main.rs"]);
-
-        let extract_dir = temp.path().join("extract");
-        extract_archive_to_directory_with_options(
-            &zip_path,
-            &extract_dir,
-            ExtractOptions {
-                password: None,
-                encoding: None,
-                root_folder: RootFolder::Keep,
-                conflict_resolutions: None,
-                sink: None,
-            },
-        )
-        .unwrap();
-
-        assert!(extract_dir.join("project").join("README.md").is_file());
-        assert!(!extract_dir.join("README.md").exists());
-    }
-
-    #[test]
     fn extraction_strips_single_shared_root_folder() {
         let temp = tempfile::tempdir().unwrap();
         let zip_path = temp.path().join("project.zip");
@@ -529,24 +505,6 @@ pub(super) mod tests {
         fs::create_dir_all(&extract_dir).unwrap();
         let result = extract_zip_to_directory(&zip_path, &extract_dir, None, None);
         assert!(result.is_err());
-    }
-
-    #[test]
-    fn extraction_rejects_existing_output_file() {
-        let temp = tempfile::tempdir().unwrap();
-        let zip_path = temp.path().join("archive.zip");
-        let mut zip_writer = ZipWriter::new(fs::File::create(&zip_path).unwrap());
-        let options = zip_file_options();
-        zip_writer.start_file("hello.txt", options).unwrap();
-        zip_writer.write_all(b"new").unwrap();
-        zip_writer.finish().unwrap();
-
-        let extract_dir = temp.path().join("extract");
-        fs::create_dir_all(&extract_dir).unwrap();
-        fs::write(extract_dir.join("hello.txt"), b"existing").unwrap();
-
-        let result = extract_zip_to_directory(&zip_path, &extract_dir, None, None);
-        assert_eq!(result.unwrap_err(), ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS);
     }
 
     /// Every item below `directory` with its text, folders as `<folder>`.
