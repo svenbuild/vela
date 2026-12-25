@@ -36,7 +36,7 @@ describe('useTheme remembering the page colour', () => {
   it('starts with the one apply of the stored settings', () => {
     const theme = ref<Theme>('dark');
     const appearance = ref(createDefaultAppearance());
-    const { applyStoredTheme } = useTheme(theme, undefined, undefined, appearance);
+    const { applyStoredTheme } = useTheme(theme, undefined, appearance);
 
     expect(rememberWindowBackground).not.toHaveBeenCalled();
 

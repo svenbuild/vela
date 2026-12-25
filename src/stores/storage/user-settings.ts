@@ -23,7 +23,6 @@ import {
 import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { createDefaultAppearance, loadSafeMode, normalizeAppearance } from '@/modules/appearance';
 import { useTheme } from './composables/use-theme';
-import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import { invoke } from '@tauri-apps/api/core';
@@ -82,7 +81,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   const userSettingsStorage = ref<LazyStore | null>(null);
   const userSettingsDefault = ref<UserSettings | null>(null);
-  const themeTransitionOrigin = ref<ThemeTransitionOrigin | null>(null);
   const themeTransitionsEnabled = ref(false);
   const themeChangeEventUnlisten = ref<UnlistenFn | null>(null);
   const infoPanelShowChangeEventUnlisten = ref<UnlistenFn | null>(null);
@@ -330,7 +328,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   const normalizedThemeSelection = computed(() => normalizeThemeSelection(userSettings.value.theme));
   const { applyStoredTheme } = useTheme(
     themeSettingRef,
-    themeTransitionOrigin,
     themeTransitionsEnabled,
     computed(() => userSettings.value.appearance),
   );
@@ -608,10 +605,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     applyStoredTheme();
   }
 
-  function setThemeTransitionOrigin(origin: ThemeTransitionOrigin | null) {
-    themeTransitionOrigin.value = origin;
-  }
-
   async function initLanguage() {
     await activateLocale(userSettings.value.language.locale);
     applyTextDirection(i18n.global.locale.value);
@@ -844,7 +837,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     updateFolderSettings,
     setUserSettingsStorage,
     setLanguage,
-    setThemeTransitionOrigin,
     handlePathRenamed,
     handlePathsMoved,
     getFolderSettingsUnderPaths,

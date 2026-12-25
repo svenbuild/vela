@@ -68,7 +68,7 @@ describe('useTheme', () => {
 
     const theme = ref<Theme>('dark');
     const transitionsEnabled = ref(false);
-    useTheme(theme, undefined, transitionsEnabled);
+    useTheme(theme, transitionsEnabled);
 
     theme.value = 'light';
     await nextTick();
@@ -136,7 +136,7 @@ describe('useTheme', () => {
   it('applies the theme once per change', async () => {
     const theme = ref<Theme>('dark');
     const appearance = ref<AppearanceSettings>(createDefaultAppearance());
-    useTheme(theme, undefined, ref(false), appearance);
+    useTheme(theme, ref(false), appearance);
     const start = themeVersion.value;
 
     theme.value = 'light';
@@ -195,7 +195,7 @@ describe('useTheme', () => {
       ...createDefaultAppearance(),
       glyphPalette: false,
     });
-    const { currentTheme } = useTheme(theme, undefined, ref(true), appearance);
+    const { currentTheme } = useTheme(theme, ref(true), appearance);
     const start = themeVersion.value;
 
     // Both orders: the look first (frame already scheduled) and the theme first
@@ -230,7 +230,7 @@ describe('useTheme', () => {
       preset: 'latte',
       tokens: { '--vela-accent': '#FF0000' },
     });
-    const { currentTheme } = useTheme(ref<Theme>('dark'), undefined, ref(false), appearance);
+    const { currentTheme } = useTheme(ref<Theme>('dark'), ref(false), appearance);
     await nextTick();
     const style = getComputedStyle(document.documentElement);
 
@@ -254,7 +254,7 @@ describe('useTheme', () => {
       return getComputedStyle(document.documentElement).getPropertyValue('--vela-row').trim();
     }
 
-    useTheme(ref<Theme>('dark'), undefined, ref(false), appearance);
+    useTheme(ref<Theme>('dark'), ref(false), appearance);
     await nextTick();
 
     expect(style()).not.toBe('41px');
@@ -270,7 +270,7 @@ describe('useTheme', () => {
     }
 
     const appearance = ref<AppearanceSettings>(createDefaultAppearance());
-    useTheme(ref<Theme>('dark'), undefined, ref(false), appearance);
+    useTheme(ref<Theme>('dark'), ref(false), appearance);
     const root = document.documentElement;
 
     expect(root.classList.contains('vela-blur')).toBe(false);

@@ -15,11 +15,6 @@ import {
   setWindowBackgroundClear,
 } from '@/modules/appearance';
 
-export type ThemeTransitionOrigin = {
-  x: number;
-  y: number;
-};
-
 type ViewTransitionDocument = Document & {
   startViewTransition?: (callback: () => void) => {
     ready: Promise<void>;
@@ -34,7 +29,6 @@ let activeViewTransitionId = 0;
 
 export function useTheme(
   themeSettingRef: Ref<Theme> | ComputedRef<Theme>,
-  transitionOriginRef?: Ref<ThemeTransitionOrigin | null> | ComputedRef<ThemeTransitionOrigin | null>,
   transitionsEnabledRef?: Ref<boolean> | ComputedRef<boolean>,
   appearanceRef?: Ref<AppearanceSettings> | ComputedRef<AppearanceSettings>,
 ) {
@@ -114,29 +108,20 @@ export function useTheme(
     return theme === 'system' ? getSystemPreference() : theme;
   }
 
-  function getTransitionOrigin(): ThemeTransitionOrigin {
-    return transitionOriginRef?.value ?? {
-      x: window.innerWidth,
-      y: 0,
-    };
-  }
-
   function animateViewTransition(transitionId: number) {
     if (transitionId !== activeViewTransitionId) {
       return;
     }
 
-    const { x, y } = getTransitionOrigin();
-    const maxRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y),
-    );
+    // The new theme grows from the top right corner
+    const x = window.innerWidth;
+    const maxRadius = Math.hypot(x, window.innerHeight);
 
     activeViewTransitionAnimation = document.documentElement.animate(
       {
         clipPath: [
-          `circle(0px at ${x}px ${y}px)`,
-          `circle(${maxRadius}px at ${x}px ${y}px)`,
+          `circle(0px at ${x}px 0px)`,
+          `circle(${maxRadius}px at ${x}px 0px)`,
         ],
       },
       {
