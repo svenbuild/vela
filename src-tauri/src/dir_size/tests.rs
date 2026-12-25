@@ -600,7 +600,6 @@ fn last_pin_cancels_even_when_another_caller_is_waiting() {
     let joined_result = joined.join().expect("joined job");
     assert_eq!(owner_result.status, SizeStatus::Cancelled);
     assert_eq!(joined_result.status, SizeStatus::Cancelled);
-    let _ = release;
 }
 
 #[test]

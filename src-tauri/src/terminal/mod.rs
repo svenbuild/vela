@@ -11,8 +11,7 @@ mod types;
 #[cfg(target_os = "windows")]
 mod windows;
 
-#[allow(unused_imports)]
-pub use types::{GetAvailableTerminalsResult, OpenTerminalResult, TerminalInfo};
+use types::{GetAvailableTerminalsResult, OpenTerminalResult};
 
 #[cfg(target_os = "windows")]
 use crate::process_runner::command_succeeds;

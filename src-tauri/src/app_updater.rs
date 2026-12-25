@@ -928,7 +928,6 @@ pub fn restart_app(app_handle: tauri::AppHandle) -> Result<(), String> {
 mod tests {
     use super::*;
     use std::fs::File;
-    use std::io::Write;
 
     #[test]
     fn release_redirects_follow_github_hosts_only() {

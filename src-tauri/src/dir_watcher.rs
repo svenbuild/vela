@@ -51,8 +51,10 @@ fn new_watcher(
     }
     #[cfg(not(windows))]
     {
-        let config = notify::Config::default().with_poll_interval(Duration::from_secs(1));
-        Ok((RecommendedWatcher::new(handler, config)?, ()))
+        Ok((
+            RecommendedWatcher::new(handler, notify::Config::default())?,
+            (),
+        ))
     }
 }
 

@@ -2,20 +2,16 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-#[cfg(target_os = "windows")]
 static WINDOWS_CLIPBOARD_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-#[cfg(target_os = "windows")]
 static WINDOWS_OLE_INITIALIZED: std::sync::Once = std::sync::Once::new();
 
-#[cfg(target_os = "windows")]
 pub(crate) const MAX_CLIPBOARD_PNG_BYTES: usize = 100 * 1024 * 1024;
 
 pub(crate) fn is_valid_png_bytes(bytes: &[u8]) -> bool {
     bytes.len() >= 8 && bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
 }
 
-#[cfg(target_os = "windows")]
 pub(crate) fn ensure_windows_ole_initialized() {
     use windows::Win32::System::Ole::OleInitialize;
 
@@ -24,7 +20,6 @@ pub(crate) fn ensure_windows_ole_initialized() {
     });
 }
 
-#[cfg(target_os = "windows")]
 pub(crate) fn with_windows_clipboard<F, T>(operation: F) -> Result<T, String>
 where
     F: FnOnce() -> Result<T, String>,
@@ -50,7 +45,6 @@ pub(super) fn with_open_clipboard<T>(
     })
 }
 
-#[cfg(target_os = "windows")]
 pub(crate) unsafe fn windows_open_clipboard() -> Result<(), String> {
     open_clipboard_with_owner(None)
 }
@@ -74,7 +68,6 @@ pub(crate) unsafe fn open_clipboard_with_owner(
     Ok(())
 }
 
-#[cfg(target_os = "windows")]
 pub(crate) unsafe fn set_windows_clipboard_bytes(format: u32, bytes: &[u8]) -> Result<(), String> {
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::DataExchange::SetClipboardData;

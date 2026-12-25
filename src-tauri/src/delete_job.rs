@@ -276,7 +276,6 @@ pub async fn start_delete_job(
 
     let app_done = app.clone();
     let job_id_done = job_id.clone();
-    let use_trash_done = use_trash;
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
             let before = trash_ids_before(use_trash, &paths);
@@ -302,7 +301,7 @@ pub async fn start_delete_job(
                     job_id: job_id_done.clone(),
                     success: !outcome.cancelled && outcome.failed_count == 0,
                     cancelled: outcome.cancelled,
-                    use_trash: use_trash_done,
+                    use_trash,
                     error,
                     deleted_paths: outcome.deleted_paths,
                     trash_ids,
@@ -312,7 +311,7 @@ pub async fn start_delete_job(
                 job_id: job_id_done.clone(),
                 success: false,
                 cancelled: false,
-                use_trash: use_trash_done,
+                use_trash,
                 error: Some(format!("Delete task failed: {}", join_error)),
                 deleted_paths: Vec::new(),
                 trash_ids: Vec::new(),

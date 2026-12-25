@@ -154,7 +154,6 @@ pub(crate) fn serialize_entries<S: Serializer>(
 
 #[cfg(test)]
 mod tests {
-    use super::super::types::DirEntry;
     use super::*;
 
     #[derive(Serialize)]

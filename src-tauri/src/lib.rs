@@ -965,7 +965,6 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
 
     #[cfg(feature = "devtools")]
     {
-        use tauri::Manager;
         if let Some(window) = app.get_webview_window("main") {
             window.open_devtools();
         }

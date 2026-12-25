@@ -89,28 +89,13 @@ pub fn setup_system_tray(app: &AppHandle) -> tauri::Result<()> {
 }
 
 pub fn on_system_tray_event(app: &AppHandle, event: TrayIconEvent) {
-    match event {
-        TrayIconEvent::Click {
-            button: tauri::tray::MouseButton::Left,
-            button_state: tauri::tray::MouseButtonState::Up,
-            ..
-        } => {
-            focus_main_window(app);
-        }
-        TrayIconEvent::Click {
-            button: tauri::tray::MouseButton::Right,
-            button_state: tauri::tray::MouseButtonState::Up,
-            ..
-        } => {
-            // Right click handled by context menu
-        }
-        TrayIconEvent::Enter { .. } => {
-            // Mouse entered tray icon area
-        }
-        TrayIconEvent::Leave { .. } => {
-            // Mouse left tray icon area
-        }
-        _ => {}
+    if let TrayIconEvent::Click {
+        button: tauri::tray::MouseButton::Left,
+        button_state: tauri::tray::MouseButtonState::Up,
+        ..
+    } = event
+    {
+        focus_main_window(app);
     }
 }
 
