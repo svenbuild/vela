@@ -102,7 +102,11 @@ vi.mock('@/utils/virtual-locations', async importOriginal => ({
 import { useFileBrowserNavigation } from '../use-file-browser-navigation';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { invoke } from '@tauri-apps/api/core';
-import { DIR_WATCHER_DEBOUNCE_MS } from '@/modules/navigator/constants/dir-watcher';
+import {
+  DIR_WATCHER_DEBOUNCE_MS,
+  DIR_WATCHER_FIRST_DELAY_MS,
+  DIR_WATCHER_MAX_PAUSE_MS,
+} from '@/modules/navigator/constants/dir-watcher';
 
 function createDirContents(path: string): DirContents {
   return {
@@ -119,11 +123,15 @@ function createDirContents(path: string): DirContents {
   };
 }
 
-function mountFileBrowser(tab: Tab, onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void) {
+function mountFileBrowser(
+  tab: Tab,
+  onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
+  isRenaming?: () => boolean,
+) {
   let navigation!: ReturnType<typeof useFileBrowserNavigation>;
   const wrapper = mount(defineComponent({
     setup() {
-      navigation = useFileBrowserNavigation(() => tab, undefined, undefined, onEntriesUpdated);
+      navigation = useFileBrowserNavigation(() => tab, undefined, undefined, onEntriesUpdated, isRenaming);
       return {};
     },
     template: '<div />',
@@ -297,7 +305,10 @@ async function settle() {
   }
 }
 
-async function mountRefreshedFolder(onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void) {
+async function mountRefreshedFolder(
+  onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
+  isRenaming?: () => boolean,
+) {
   workspacesStoreMock.tabHistory = reactive<TabHistory>({
     paths: ['/data'],
     index: 0,
@@ -315,7 +326,7 @@ async function mountRefreshedFolder(onEntriesUpdated?: (entriesByPath: ReadonlyM
   resolveDirectoryContentsMock.mockReset();
   resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
 
-  const browser = mountFileBrowser(tab, onEntriesUpdated);
+  const browser = mountFileBrowser(tab, onEntriesUpdated, isRenaming);
   await browser.navigation.init();
   await vi.waitFor(() => expect(dirChangeSubscriberMock.current).not.toBeNull());
   resolveDirectoryContentsMock.mockClear();
@@ -526,6 +537,251 @@ describe('useFileBrowserNavigation refresh after a file operation', () => {
     finally {
       vi.useRealTimers();
       browser.wrapper.unmount();
+    }
+  });
+});
+
+describe('useFileBrowserNavigation changes by other programs', () => {
+  /** Opens a folder whose reads take `readMs`, and records when each read starts and ends. */
+  async function watchFolder(readMs: number, isRenaming?: () => boolean) {
+    const browser = await mountRefreshedFolder(undefined, isRenaming);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const openedAt = performance.now();
+    const reads: Record<'start' | 'end', number>[] = [];
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => {
+      const read = {
+        start: performance.now() - openedAt,
+        end: Infinity,
+      };
+      reads.push(read);
+      await new Promise(resolve => setTimeout(resolve, readMs));
+      read.end = performance.now() - openedAt;
+      return createDirContents(path);
+    });
+
+    return {
+      reads,
+      navigation: browser.navigation,
+      change: () => dirChangeSubscriberMock.current!.onChange({
+        watchedPath: '/data',
+        changedPath: '/data/new.txt',
+        kind: 'create',
+      }),
+      close: () => {
+        vi.useRealTimers();
+        browser.wrapper.unmount();
+      },
+    };
+  }
+
+  it('shows the first change soon and without a busy state', async () => {
+    const folder = await watchFolder(20);
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_FIRST_DELAY_MS + 10);
+      expect(folder.reads.map(read => read.start)).toEqual([DIR_WATCHER_FIRST_DELAY_MS]);
+      expect(folder.navigation.isRefreshing.value).toBe(false);
+      expect(folder.navigation.isLoading.value).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(folder.reads).toHaveLength(1);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('keeps refreshing while a program writes, and reads once more after its last change', async () => {
+    const folder = await watchFolder(20);
+
+    try {
+      for (let elapsed = 0; elapsed < 3000; elapsed += 50) {
+        folder.change();
+        await vi.advanceTimersByTimeAsync(50);
+      }
+
+      await vi.advanceTimersByTimeAsync(5000);
+      const pauses = folder.reads.slice(1).map((read, index) => read.start - folder.reads[index].end);
+      expect(folder.reads.length).toBeGreaterThanOrEqual(5);
+      expect(Math.min(...pauses)).toBeGreaterThanOrEqual(DIR_WATCHER_DEBOUNCE_MS);
+      expect(folder.reads.at(-1)!.start).toBeGreaterThanOrEqual(2950);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('waits while a name is edited and shows the change afterwards', async () => {
+    let isRenaming = true;
+    const folder = await watchFolder(20, () => isRenaming);
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(folder.reads).toHaveLength(0);
+
+      isRenaming = false;
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_FIRST_DELAY_MS + 10);
+      expect(folder.reads).toHaveLength(1);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('never reads a slow folder twice at once and waits five times as long as the read took', async () => {
+    const folder = await watchFolder(1000);
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(600);
+      folder.change();
+      await vi.advanceTimersByTimeAsync(20_000);
+
+      expect(folder.reads).toHaveLength(2);
+      expect(folder.reads[1].start - folder.reads[0].end).toBeGreaterThanOrEqual(5000);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('waits for a read of the user, whose older result could replace the newer one', async () => {
+    const folder = await watchFolder(300);
+
+    try {
+      void folder.navigation.refresh();
+      await vi.advanceTimersByTimeAsync(20);
+      folder.change();
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(folder.reads).toHaveLength(2);
+      expect(folder.reads[1].start).toBeGreaterThanOrEqual(folder.reads[0].end);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('shows changes again after a refresh by the user when a read never returns', async () => {
+    const folder = await watchFolder(20);
+    resolveDirectoryContentsMock.mockImplementationOnce(() => new Promise(() => {}));
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(1000);
+      void folder.navigation.refresh();
+      await vi.advanceTimersByTimeAsync(1000);
+      folder.change();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(folder.reads).toHaveLength(2);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('shows the result of a folder that takes very long to read', async () => {
+    const folder = await watchFolder(12_000);
+    const shown = folder.navigation.dirContents.value;
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(5000);
+      folder.change();
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(folder.navigation.dirContents.value).not.toBe(shown);
+
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(folder.reads).toHaveLength(2);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('does not read a folder again that was left after a failed read', async () => {
+    const folder = await watchFolder(20);
+    resolveDirectoryContentsMock.mockRejectedValueOnce(new Error('not found'));
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_FIRST_DELAY_MS + 10);
+      resolveDirectoryContentsMock.mockClear();
+      void folder.navigation.readDir('/other');
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(resolveDirectoryContentsMock.mock.calls.map(([path]) => path)).toEqual(['/other']);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('reads again when a rename somewhere else drops the result', async () => {
+    const folder = await watchFolder(100);
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_FIRST_DELAY_MS + 50);
+      useWorkspacesStore().pathRenameEpoch += 1;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(folder.reads).toHaveLength(2);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('drops a result that arrives while a name is edited and reads again afterwards', async () => {
+    let isRenaming = false;
+    const folder = await watchFolder(100, () => isRenaming);
+    const shown = folder.navigation.dirContents.value;
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_FIRST_DELAY_MS + 50);
+      isRenaming = true;
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(folder.navigation.dirContents.value).toBe(shown);
+
+      isRenaming = false;
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(folder.navigation.dirContents.value).not.toBe(shown);
+      expect(folder.reads).toHaveLength(2);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('stays in a folder that is deleted and created again', async () => {
+    const folder = await watchFolder(20);
+    resolveDirectoryContentsMock.mockRejectedValueOnce(new Error('not found'));
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(folder.navigation.currentPath.value).toBe('/data');
+      expect(folder.reads).toHaveLength(1);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('shows changes again soon after a very slow read', async () => {
+    const folder = await watchFolder(8000);
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(9000);
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_MAX_PAUSE_MS);
+      expect(folder.reads).toHaveLength(2);
+    }
+    finally {
+      folder.close();
     }
   });
 });

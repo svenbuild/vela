@@ -132,6 +132,7 @@ function setupNavigationDataSource(
   options: UseFileBrowserOptions,
   onNavigationCleanup: (targetPath: string) => void,
   onEntriesUpdated: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
+  isRenaming: () => boolean,
 ): DataSource {
   const userSettingsStore = useUserSettingsStore();
   const dismissalLayerStore = useDismissalLayerStore();
@@ -142,6 +143,7 @@ function setupNavigationDataSource(
     dirEntry => options.onCurrentDirEntryChange(dirEntry),
     onNavigationCleanup,
     onEntriesUpdated,
+    isRenaming,
   );
 
   const filter = useFileBrowserFilter({
@@ -276,7 +278,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selection.clearSelection();
     selection.resetMouseState();
     boxSelection.stopBoxSelection();
-  }, entriesByPath => selection.updateSelectedEntries(entriesByPath));
+  }, entriesByPath => selection.updateSelectedEntries(entriesByPath), () => selection.renameState.value.isActive);
   const visualEntries = computed(() => dataSource.entries.value);
   const grouping = dataSource.grouping;
 

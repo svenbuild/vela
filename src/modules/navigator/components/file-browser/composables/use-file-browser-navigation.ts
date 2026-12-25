@@ -53,6 +53,8 @@ import {
 } from '@/utils/resolve-default-directory';
 import {
   DIR_WATCHER_DEBOUNCE_MS,
+  DIR_WATCHER_FIRST_DELAY_MS,
+  DIR_WATCHER_MAX_PAUSE_MS,
   type DirChangePayload,
 } from '@/modules/navigator/constants/dir-watcher';
 import { subscribeDirChange } from '@/modules/navigator/utils/dir-change-listener';
@@ -110,6 +112,7 @@ export function useFileBrowserNavigation(
   onNavigationComplete?: (dirEntry: DirEntry | null) => void,
   onSelectionClear?: (targetPath: string) => void,
   onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
+  isRenaming?: () => boolean,
 ) {
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
@@ -167,6 +170,8 @@ export function useFileBrowserNavigation(
   let watchedPath: string | null = null;
   let unsubscribeDirChange: (() => void) | null = null;
   let watcherRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let watcherRefreshReadyAt = 0;
+  let runningRead: symbol | null = null;
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
   let iconPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherOperation = Promise.resolve();
@@ -269,25 +274,56 @@ export function useFileBrowserNavigation(
     return result;
   }
 
+  // The first change after a quiet time shows soon, steady changes only now and then. A waiting
+  // refresh is not put off by more changes, or the list would stay old while a program writes.
+  function scheduleWatcherRefresh() {
+    const delay = Math.max(DIR_WATCHER_FIRST_DELAY_MS, watcherRefreshReadyAt - performance.now());
+    watcherRefreshTimer ??= setTimeout(refreshAfterDirChange, delay);
+  }
+
+  // A full read that started after the last event already shows its change.
+  function isLastDirChangeShown() {
+    return shownReadInvalidatedMetadata && shownReadOrder > lastDirChangeOrder;
+  }
+
+  async function refreshAfterDirChange() {
+    watcherRefreshTimer = null;
+    const path = watchedPath;
+
+    if (!currentPath.value || path !== currentPath.value || isLastDirChangeShown()) {
+      return;
+    }
+
+    const startedAt = performance.now();
+
+    // The older result of a running read could replace a newer one. New rows would move the
+    // renamed item away from under its name field.
+    if (runningRead || isRenaming?.() || startedAt < watcherRefreshReadyAt) {
+      scheduleWatcherRefresh();
+      return;
+    }
+
+    await silentRefresh(undefined, true);
+
+    if (isDisposed || watchedPath !== path) {
+      return;
+    }
+
+    const endedAt = performance.now();
+    const pause = Math.max(DIR_WATCHER_DEBOUNCE_MS, (endedAt - startedAt) * 5);
+    watcherRefreshReadyAt = endedAt + Math.min(pause, DIR_WATCHER_MAX_PAUSE_MS);
+
+    // The result was dropped, for example because of a rename somewhere else.
+    if (!isLastDirChangeShown()) {
+      scheduleWatcherRefresh();
+    }
+  }
+
   // A change in the watched folder refreshes it; a change of the folder or a parent checks that it still exists.
   function handleDirChange(payload: DirChangePayload) {
     if (payload.watchedPath === watchedPath) {
       lastDirChangeOrder = ++changeOrder;
-
-      if (watcherRefreshTimer) {
-        clearTimeout(watcherRefreshTimer);
-      }
-
-      watcherRefreshTimer = setTimeout(() => {
-        // A full read that started after the last event already shows its change.
-        const isShownListingNewer = shownReadInvalidatedMetadata && shownReadOrder > lastDirChangeOrder;
-
-        if (currentPath.value && watchedPath === currentPath.value && !isShownListingNewer) {
-          silentRefresh();
-        }
-
-        watcherRefreshTimer = null;
-      }, DIR_WATCHER_DEBOUNCE_MS);
+      scheduleWatcherRefresh();
     }
     else if (currentPath.value) {
       if (watcherValidationTimer) {
@@ -354,6 +390,8 @@ export function useFileBrowserNavigation(
   }
 
   async function stopWatchingImmediately(): Promise<void> {
+    watcherRefreshReadyAt = 0;
+
     if (watcherRefreshTimer) {
       clearTimeout(watcherRefreshTimer);
       watcherRefreshTimer = null;
@@ -570,8 +608,9 @@ export function useFileBrowserNavigation(
    * Reads the shown folder again without the loading view.
    * `directorySignalBefore`: the folder signal from before the caller's operation. When that operation
    * signalled this folder, the watch on the signal has already started a newer read, so no second one starts.
+   * `isAutomatic`: a change on disk asked for the read, so the Refresh button does not show it.
    */
-  async function silentRefresh(directorySignalBefore?: readonly string[] | null): Promise<void> {
+  async function silentRefresh(directorySignalBefore?: readonly string[] | null, isAutomatic = false): Promise<void> {
     // Counts only refreshes that read: a skipped one must not drop the result of a running read.
     let requestGeneration = silentRefreshGeneration;
     const startingReadGeneration = readGeneration;
@@ -614,7 +653,8 @@ export function useFileBrowserNavigation(
     }
 
     requestGeneration = ++silentRefreshGeneration;
-    isRefreshing.value = true;
+    isRefreshing.value = !isAutomatic;
+    const read = runningRead = Symbol('read');
 
     try {
       const readOptions = createReadDirOptions(refreshPath);
@@ -622,11 +662,24 @@ export function useFileBrowserNavigation(
       const readOrder = ++changeOrder;
       const result = virtualDirectory
         ? virtualDirectory
-        : await loadDirectoryContents(refreshPath, readOptions);
+        : await loadDirectoryContents(refreshPath, readOptions).catch(async (readError: unknown) => {
+            if (!isAutomatic) {
+              throw readError;
+            }
+
+            // A program can delete the folder and create it again.
+            await new Promise(resolve => setTimeout(resolve, DIR_WATCHER_DEBOUNCE_MS));
+
+            if (isStale()) {
+              throw readError;
+            }
+
+            return loadDirectoryContents(refreshPath, readOptions);
+          });
 
       const currentTab = tab();
 
-      if (isStale()) {
+      if (isStale() || (isAutomatic && isRenaming?.())) {
         return;
       }
 
@@ -652,6 +705,10 @@ export function useFileBrowserNavigation(
       await navigateToNearestExistingAncestor();
     }
     finally {
+      if (runningRead === read) {
+        runningRead = null;
+      }
+
       if (
         !isDisposed
         && requestGeneration === silentRefreshGeneration
@@ -768,6 +825,7 @@ export function useFileBrowserNavigation(
     }
 
     error.value = null;
+    const read = runningRead = Symbol('read');
 
     if (!preserveSelection) {
       onSelectionClear?.(normalizedPath);
@@ -811,6 +869,11 @@ export function useFileBrowserNavigation(
       isRefreshing.value = false;
       scheduleDirectoryIconPrefetch(result.entries);
 
+      // A change came during this read, and its own refresh was already shown before it.
+      if (watchedPath === result.path && lastDirChangeOrder > readOrder) {
+        scheduleWatcherRefresh();
+      }
+
       if (result.from_directory) {
         void updateOutdatedEntries(result, readOptions, readAtMs);
       }
@@ -834,6 +897,10 @@ export function useFileBrowserNavigation(
       console.error(caughtError);
     }
     finally {
+      if (runningRead === read) {
+        runningRead = null;
+      }
+
       if (!isDisposed && requestGeneration === readGeneration) {
         isLoading.value = false;
         isRefreshing.value = false;
