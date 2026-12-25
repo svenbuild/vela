@@ -1006,7 +1006,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                   </div>
                 </div>
               </ContextMenuTrigger>
-              <ContextMenuContent class="shortcuts-settings-context-menu">
+              <ContextMenuContent>
                 <ContextMenuItem @select="contextResetGlobalShortcut(definition.id)">
                   {{ t('shortcutsUI.resetShortcut') }}
                 </ContextMenuItem>
@@ -1136,10 +1136,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                   </div>
                 </div>
               </ContextMenuTrigger>
-              <ContextMenuContent
-                v-if="!definition.isReadOnly"
-                class="shortcuts-settings-context-menu"
-              >
+              <ContextMenuContent v-if="!definition.isReadOnly">
                 <ContextMenuItem @select="contextResetAppShortcutBinding(definition)">
                   {{ t('shortcutsUI.resetShortcut') }}
                 </ContextMenuItem>
@@ -1341,12 +1338,6 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   align-items: flex-start;
   padding: 1rem;
   gap: 0.75rem;
-}
-
-.shortcuts-section__group-icon {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: hsl(var(--muted-foreground));
 }
 
 .shortcuts-section__group-info {

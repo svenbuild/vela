@@ -744,11 +744,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   white-space: nowrap;
 }
 
-.file-browser-list-view__entry-link-target-skeleton {
-  width: 180px;
-  height: 10px;
-}
-
 .file-browser-list-view__metadata-skeleton {
   width: 42px;
   height: 10px;
@@ -903,13 +898,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   :deep(.file-browser-list-view__date-hover-absolute) {
     transition-duration: 0.01ms;
   }
-}
-
-.file-browser-list-view__header-size--with-info {
-  display: flex;
-  align-items: center;
-  cursor: help;
-  gap: var(--vela-space-2);
 }
 
 </style>

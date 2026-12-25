@@ -702,10 +702,6 @@ async function resetVisualEffectsSection(): Promise<void> {
   width: 200px;
 }
 
-.visual-effects-settings__select-trigger {
-  min-width: 200px;
-}
-
 .visual-effects-settings__background-controls {
   display: flex;
   align-items: center;

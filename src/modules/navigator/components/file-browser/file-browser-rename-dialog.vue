@@ -229,27 +229,4 @@ function handleKeydown(event: KeyboardEvent) {
   border-color: hsl(var(--destructive));
 }
 
-.file-browser-rename-dialog__current-name {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  background-color: hsl(var(--muted) / 50%);
-  font-size: 13px;
-  gap: 4px;
-}
-
-.file-browser-rename-dialog__current-label {
-  flex-shrink: 0;
-  color: hsl(var(--muted-foreground));
-}
-
-.file-browser-rename-dialog__current-value {
-  min-width: 0;
-  color: hsl(var(--foreground));
-  font-family: monospace;
-  overflow-wrap: break-word;
-}
 </style>

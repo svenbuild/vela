@@ -527,10 +527,6 @@ onBeforeUnmount(() => {
   gap: var(--vela-space-4);
 }
 
-.tab__menu-button {
-  color: var(--vela-grey);
-}
-
 .tab__menu-button-icon {
   margin-right: var(--vela-space-4);
 }

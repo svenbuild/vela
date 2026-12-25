@@ -471,7 +471,6 @@ const resolutionSelectOptions = computed(() => {
               </span>
             </div>
             <Select
-              class="conflict-dialog__row-select"
               :model-value="getRowResolution(row.item)"
               @update:model-value="setRowResolution(row.item.destination_path, $event)"
             >
@@ -676,14 +675,6 @@ const resolutionSelectOptions = computed(() => {
   white-space: nowrap;
 }
 
-.conflict-dialog__row-name {
-  overflow: hidden;
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .conflict-dialog__row-hint {
   color: hsl(var(--warning));
   font-size: 11px;
@@ -703,11 +694,6 @@ const resolutionSelectOptions = computed(() => {
   letter-spacing: var(--vela-label-track);
   margin-inline-start: 6px;
   text-transform: uppercase;
-}
-
-.conflict-dialog__row-select {
-  width: 100%;
-  min-width: 0;
 }
 
 .conflict-dialog__select-trigger {

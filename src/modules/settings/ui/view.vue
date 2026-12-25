@@ -140,12 +140,6 @@ watch(
   text-transform: uppercase;
 }
 
-.settings-view__search-info {
-  margin: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: var(--vela-text-md);
-}
-
 .settings-view__content {
   display: flex;
   min-height: 0;
