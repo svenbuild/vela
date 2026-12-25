@@ -492,8 +492,9 @@ fn copy_zip(
 #[cfg(test)]
 mod tests {
     use super::super::browse::read_folder;
+    use super::super::extract::tests::{list_files, owned};
     use super::*;
-    use std::io::{Read, Write};
+    use std::io::Write;
 
     fn sink() -> ProgressSink {
         ProgressSink::for_test().0
@@ -504,7 +505,7 @@ mod tests {
         locate(path.trim_end_matches('/'), true).unwrap().unwrap()
     }
 
-    /// Every file of the archive with its contents, folders with a `/` at the end.
+    /// Every item of the archive with its text, folders as `<folder>`.
     fn contents(archive: &Path) -> Vec<(String, String)> {
         let unpacked = tempfile::tempdir().unwrap();
         super::super::extract::extract_archive_to_directory_with_options(
@@ -519,39 +520,7 @@ mod tests {
             },
         )
         .unwrap();
-        let mut files: Vec<(String, String)> = walkdir::WalkDir::new(unpacked.path())
-            .min_depth(1)
-            .into_iter()
-            .flatten()
-            .map(|item| {
-                let relative = normalize_path(
-                    &item
-                        .path()
-                        .strip_prefix(unpacked.path())
-                        .unwrap()
-                        .to_string_lossy(),
-                );
-                if item.file_type().is_dir() {
-                    (format!("{}/", relative), String::new())
-                } else {
-                    let mut text = String::new();
-                    fs::File::open(item.path())
-                        .unwrap()
-                        .read_to_string(&mut text)
-                        .unwrap();
-                    (relative, text)
-                }
-            })
-            .collect();
-        files.sort();
-        files
-    }
-
-    fn owned(files: &[(&str, &str)]) -> Vec<(String, String)> {
-        files
-            .iter()
-            .map(|(name, text)| (name.to_string(), text.to_string()))
-            .collect()
+        list_files(unpacked.path())
     }
 
     /// An archive of each writable format with `a.txt`, `docs/b.txt` and `docs/c/d.txt`.
@@ -599,9 +568,9 @@ mod tests {
                 contents(&archive),
                 owned(&[
                     ("a.txt", "a"),
-                    ("docs/", ""),
+                    ("docs", "<folder>"),
                     ("docs/b.txt", "b"),
-                    ("docs/renamed/", ""),
+                    ("docs/renamed", "<folder>"),
                     ("docs/renamed/d.txt", "d"),
                 ]),
                 "{name}"
@@ -619,11 +588,11 @@ mod tests {
                 contents(&archive),
                 owned(&[
                     ("a.txt", "a"),
-                    ("docs (2)/", ""),
-                    ("docs (2)/inner/", ""),
+                    ("docs", "<folder>"),
+                    ("docs (2)", "<folder>"),
+                    ("docs (2)/inner", "<folder>"),
                     ("docs (2)/inner/e.txt", "e"),
-                    ("docs/", ""),
-                    ("docs/renamed/", ""),
+                    ("docs/renamed", "<folder>"),
                     ("docs/renamed/d.txt", "d"),
                     ("new (2).txt", "new"),
                     ("new.txt", "new"),
@@ -930,7 +899,7 @@ mod tests {
         assert_eq!(fs::read(dest.join("report.pdf")).unwrap(), b"2");
         let files: Vec<String> = contents(&archive)
             .into_iter()
-            .filter(|(name, _)| !name.ends_with('/'))
+            .filter(|(_, text)| text != "<folder>")
             .map(|(name, _)| name)
             .collect();
         assert_eq!(files, ["x/keep.txt"]);

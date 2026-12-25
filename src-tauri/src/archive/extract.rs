@@ -372,7 +372,7 @@ pub fn extract_archive_to_directory_with_options(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::browse::tests::{write_encrypted_zip, write_zip};
     use super::super::jobs::ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS;
     use super::*;
@@ -549,7 +549,8 @@ mod tests {
         assert_eq!(result.unwrap_err(), ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS);
     }
 
-    fn list_files(directory: &Path) -> Vec<(String, String)> {
+    /// Every item below `directory` with its text, folders as `<folder>`.
+    pub(crate) fn list_files(directory: &Path) -> Vec<(String, String)> {
         let mut files: Vec<(String, String)> = walkdir::WalkDir::new(directory)
             .into_iter()
             .flatten()
@@ -566,7 +567,7 @@ mod tests {
         files
     }
 
-    fn owned(files: &[(&str, &str)]) -> Vec<(String, String)> {
+    pub(crate) fn owned(files: &[(&str, &str)]) -> Vec<(String, String)> {
         files
             .iter()
             .map(|(name, content)| (name.to_string(), content.to_string()))
