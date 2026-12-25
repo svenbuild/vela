@@ -3,8 +3,6 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 // @vitest-environment jsdom
-// SPDX-License-Identifier: GPL-3.0-or-later
-
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import {
