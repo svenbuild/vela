@@ -327,6 +327,7 @@ onUnmounted(() => {
         :is-active-pane="true"
         :entry-filter="fileDialog.entryFilter"
         :intercept-file-open="true"
+        :show-hidden="fileDialog.request.value?.showHidden"
         show-folder-actions
         hide-status-bar
         @tab-ref="tab => fileBrowserRef = tab"

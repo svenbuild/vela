@@ -69,6 +69,7 @@ export interface UseFileBrowserOptions {
   scrollStateKey?: () => string | undefined;
   entryFilter?: () => ((entry: DirEntry) => boolean) | undefined;
   interceptFileOpen?: boolean;
+  showHidden: () => boolean;
 }
 
 function setupNavigationDataSource(
@@ -113,7 +114,7 @@ function setupNavigationDataSource(
   const { applied: appliedFolderSettings } = useNavigatorFolderSettings(() => navigation.currentPath.value);
   const grouping = computed(() => appliedFolderSettings.value.grouping);
   // The subfolder search always shows hidden entries.
-  const showHiddenFiles = computed(() => folderSearch.isActive.value || appliedFolderSettings.value.showHiddenFiles);
+  const showHiddenFiles = computed(() => folderSearch.isActive.value || options.showHidden() || appliedFolderSettings.value.showHiddenFiles);
   const layout = getLayoutGetter(options);
   const sortSettings = computed(() => getNavigatorSortSettingsForLayout(appliedFolderSettings.value, layout()));
   const sortColumn = computed(() => sortSettings.value.column);

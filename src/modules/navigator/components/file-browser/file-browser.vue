@@ -41,6 +41,7 @@ const props = withDefaults(defineProps<{
   isBottomLeftPane?: boolean;
   entryFilter?: (entry: DirEntry) => boolean;
   interceptFileOpen?: boolean;
+  showHidden?: boolean;
   showFolderActions?: boolean;
 }>(), {
   tab: undefined,
@@ -173,6 +174,7 @@ function focusSelectedEntry() {
       :is-active-pane="props.isActivePane"
       :entry-filter="props.entryFilter"
       :intercept-file-open="props.interceptFileOpen"
+      :show-hidden="props.showHidden"
       @created="showTab"
       @update:selected-entries="entries => emit('update:selectedEntries', entries)"
       @update:selected-details="entries => emit('update:selectedDetails', entries)"

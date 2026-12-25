@@ -29,6 +29,8 @@ export interface FileBrowserTabProps {
   isActivePane?: boolean;
   entryFilter?: (entry: DirEntry) => boolean;
   interceptFileOpen?: boolean;
+  /** Hidden files show whatever the folder settings say. */
+  showHidden?: boolean;
 }
 
 /**
@@ -52,6 +54,7 @@ export function useFileBrowserTab(props: FileBrowserTabProps, handlers: {
     scrollStateKey: () => props.tab ? getScrollRestorationKey('navigator', props.tab.id) : undefined,
     entryFilter: () => props.entryFilter,
     interceptFileOpen: props.interceptFileOpen,
+    showHidden: () => props.showHidden ?? false,
   });
 
   // Subfolder search results are what the pane lists.
