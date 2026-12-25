@@ -74,7 +74,7 @@ const { server, origin, calls } = await serve(dist, {
     workspaces: missing,
     userStats: missing,
   }),
-  'get_platform_info': () => ({ os: 'windows', arch: 'x86_64' }),
+  'get_platform_info': () => ({ os: 'windows' }),
   'read_system_clipboard_files': () => clipboard,
   'get_app_dirs': () => ({ ...dirs, isolatedRoot: 'C:/bench-app', portableRoot: null }),
   'get_dir_entry_with_timeout': ({ path }) => entry(path, true),

@@ -22,7 +22,6 @@ pub struct ReadTextPreviewResult {
 #[derive(Debug, Serialize)]
 pub struct PlatformInfo {
     pub os: String,
-    pub arch: String,
 }
 
 const MAX_TEXT_PREVIEW_BYTES: u64 = 16 * 1024 * 1024;
@@ -169,15 +168,8 @@ pub async fn save_text_file_copy(path: String, data: Vec<u8>) -> Result<String, 
 
 #[tauri::command]
 pub fn get_platform_info() -> PlatformInfo {
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "x64",
-        "aarch64" => "arm64",
-        other => other,
-    };
-
     PlatformInfo {
         os: std::env::consts::OS.to_string(),
-        arch: arch.to_string(),
     }
 }
 
