@@ -24,8 +24,7 @@ const props = defineProps<TabsContentProps>();
   margin-top: 0.75rem;
 }
 
-.vela-ui-tabs-content:focus,
-.vela-ui-tabs-content:focus-visible {
+.vela-ui-tabs-content:focus {
   outline: none;
 }
 </style>

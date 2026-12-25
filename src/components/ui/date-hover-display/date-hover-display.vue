@@ -115,11 +115,4 @@ const showHoverSwap = computed(() => {
 .vela-date-hover--relative:hover .vela-date-hover__absolute {
   opacity: 1;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .vela-date-hover__primary,
-  .vela-date-hover__absolute {
-    transition-duration: 0.01ms;
-  }
-}
 </style>

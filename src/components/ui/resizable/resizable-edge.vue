@@ -4,7 +4,6 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 
 <script setup lang="ts">
 import { onBeforeUnmount } from 'vue';
-import { GripVerticalIcon } from '@lucide/vue';
 
 const props = withDefaults(defineProps<{
   label: string;
@@ -175,12 +174,7 @@ onBeforeUnmount(() => {
     @keyup="handleKeyUp"
     @blur="commitKeyboardResize"
   >
-    <div class="vela-ui-resizable-handle__grip">
-      <GripVerticalIcon
-        class="vela-ui-resizable-handle__grip-icon"
-        aria-hidden="true"
-      />
-    </div>
+    <div class="vela-ui-resizable-handle__grip" />
   </div>
 </template>
 

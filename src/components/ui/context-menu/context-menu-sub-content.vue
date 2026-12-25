@@ -34,7 +34,6 @@ const forwarded = useForwardPropsEmits(props, emits);
       v-bind="{ ...forwarded, ...$attrs }"
       @focus-outside="keepSubmenuOpenUnlessAnotherItem"
       class="vela-ui-context-menu-sub-content"
-      :class="$attrs.class"
     >
       <slot />
     </ContextMenuSubContent>

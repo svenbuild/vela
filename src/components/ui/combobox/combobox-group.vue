@@ -34,14 +34,6 @@ const props = defineProps<ComboboxGroupProps & {
   color: hsl(var(--foreground));
 }
 
-.vela-ui-combobox-group [cmdk-group-heading] {
-  padding: 0.375rem 0.5rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1rem;
-}
-
 .vela-ui-combobox-group__heading {
   padding: 0.375rem 0.5rem;
   color: hsl(var(--muted-foreground) / 60%);

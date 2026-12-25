@@ -3,13 +3,9 @@ License: GNU GPLv3 or later. See the license file in the project root for more i
 Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
-<script setup lang="ts">
-</script>
-
 <template>
   <div
     class="vela-ui-dialog-footer"
-    :class="[$attrs.class]"
   >
     <slot />
   </div>

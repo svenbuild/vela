@@ -53,7 +53,6 @@ function handleCloseAutoFocus(event: Event) {
         ...(preventCloseFocusReturn ? { onCloseAutoFocus: handleCloseAutoFocus } : {}),
       }"
       class="vela-ui-select-content"
-      :class="[$attrs.class]"
     >
       <SelectScrollUpButton />
       <SelectViewport

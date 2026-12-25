@@ -23,7 +23,6 @@ const props = defineProps<ComboboxEmptyProps>();
 .vela-ui-command-empty {
   padding-top: 1.5rem;
   padding-bottom: 1.5rem;
-  font-size: var(--text-sm);
   text-align: center;
 }
 </style>

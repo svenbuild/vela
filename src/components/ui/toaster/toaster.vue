@@ -26,15 +26,6 @@ const props = defineProps<ToasterProps>();
 </template>
 
 <style>
-.vela-ui-toaster {
-  position: fixed;
-  z-index: 60;
-  display: flex;
-  max-width: 420px;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: auto;
-}
 
 [data-sonner-toaster] {
   display: flex;

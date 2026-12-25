@@ -77,10 +77,6 @@ const forwarded = useForwardPropsEmits(props, emits);
   transform: translateX(calc(var(--vela-switch-width) - var(--vela-switch-height)));
 }
 
-.vela-ui-switch__thumb[data-state="unchecked"] {
-  transform: translateX(0);
-}
-
 [dir="rtl"] .vela-ui-switch__thumb[data-state="checked"] {
   transform: translateX(calc(var(--vela-switch-height) - var(--vela-switch-width)));
 }

@@ -27,7 +27,6 @@ const forwarded = useForwardPropsEmits(props, emits);
     <TooltipContent
       v-bind="{ ...forwarded, ...$attrs }"
       class="vela-ui-tooltip-content"
-      :class="[$attrs.class]"
     >
       <slot />
     </TooltipContent>
@@ -41,7 +40,6 @@ const forwarded = useForwardPropsEmits(props, emits);
   padding: var(--vela-space-2) var(--vela-pad-pill);
   border: var(--vela-border) solid var(--vela-line);
   border-radius: var(--vela-r-tile);
-  animation: vela-ui-tooltip-in var(--vela-dur) var(--vela-ease);
   background-color: var(--vela-surface);
   color: var(--vela-fg);
   font-size: var(--vela-text-xs);
@@ -65,18 +63,6 @@ const forwarded = useForwardPropsEmits(props, emits);
 
 .vela-ui-tooltip-content[data-state="closed"] {
   animation: vela-ui-tooltip-out var(--vela-dur) var(--vela-ease);
-}
-
-@keyframes vela-ui-tooltip-in {
-  from {
-    opacity: 0;
-    transform: translateY(calc(-1 * var(--vela-shift)));
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 @keyframes vela-ui-tooltip-out {

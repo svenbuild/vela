@@ -5,7 +5,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { SplitterResizeHandle, type SplitterResizeHandleEmits, type SplitterResizeHandleProps, useForwardPropsEmits } from 'reka-ui';
-import { GripVerticalIcon } from '@lucide/vue';
 
 const props = defineProps<SplitterResizeHandleProps & { withHandle?: boolean }>();
 const emits = defineEmits<SplitterResizeHandleEmits>();
@@ -19,9 +18,7 @@ const forwarded = useForwardPropsEmits(props, emits);
     class="vela-ui-resizable-handle"
   >
     <template v-if="props.withHandle">
-      <div class="vela-ui-resizable-handle__grip">
-        <GripVerticalIcon class="vela-ui-resizable-handle__grip-icon" />
-      </div>
+      <div class="vela-ui-resizable-handle__grip" />
     </template>
   </SplitterResizeHandle>
 </template>
@@ -110,7 +107,4 @@ const forwarded = useForwardPropsEmits(props, emits);
   opacity: 0;
 }
 
-.vela-ui-resizable-handle__grip-icon {
-  display: none;
-}
 </style>

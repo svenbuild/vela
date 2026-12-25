@@ -53,7 +53,6 @@ function handleCloseAutoFocus(event: Event) {
         onCloseAutoFocus: handleCloseAutoFocus,
       }"
       class="vela-ui-dropdown-menu-content"
-      :class="$attrs.class"
     >
       <slot />
     </DropdownMenuContent>

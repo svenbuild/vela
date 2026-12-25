@@ -254,7 +254,6 @@ onUnmounted(() => {
                 @click="handleDropZoneClick"
               >
                 <PlusIcon
-                  :size="32"
                   class="background-manager__drop-zone-icon"
                 />
                 <span class="background-manager__drop-zone-title">

@@ -75,8 +75,4 @@ const forwarded = useForwardPropsEmits(props, emits);
   outline-offset: var(--ring-outline-offset);
 }
 
-.vela-ui-slider__thumb:disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
 </style>

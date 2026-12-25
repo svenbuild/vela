@@ -54,13 +54,6 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
   opacity: 0.5;
 }
 
-.vela-ui-combobox-input::file-selector-button {
-  border: 0;
-  background-color: transparent;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
 .vela-ui-combobox-input::placeholder {
   color: hsl(var(--muted-foreground));
 }

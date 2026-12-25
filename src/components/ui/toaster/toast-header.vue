@@ -24,7 +24,6 @@ const formattedTitle = computed(() => {
     return {
       prefix: titleText,
       badge: '',
-      hasBadge: false,
     };
   }
 
@@ -35,14 +34,12 @@ const formattedTitle = computed(() => {
     return {
       prefix: titleText,
       badge: '',
-      hasBadge: false,
     };
   }
 
   return {
     prefix: prefixText,
     badge: badgeText,
-    hasBadge: true,
   };
 });
 </script>
@@ -55,7 +52,7 @@ const formattedTitle = computed(() => {
         {{ formattedTitle.prefix }}
       </span>
       <span
-        v-if="formattedTitle.hasBadge"
+        v-if="formattedTitle.badge"
         class="vela-ui-toast-header__title-badge"
       >
         {{ formattedTitle.badge }}
@@ -117,14 +114,8 @@ const formattedTitle = computed(() => {
   background-color: var(--vela-s2);
   color: var(--vela-fg);
   font-size: var(--vela-text-sm);
-  gap: var(--vela-space-3);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.vela-ui-toast-header__title-badge svg,
-.vela-ui-toast-header__title-badge img {
-  flex-shrink: 0;
 }
 
 .vela-ui-toast-header__count-tag {

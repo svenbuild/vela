@@ -51,10 +51,6 @@ const { t } = useI18n();
   inset: 0;
 }
 
-.vela-ui-dialog-overlay[data-state="open"] {
-  animation: vela-ui-fade-in var(--vela-dur) var(--vela-ease);
-}
-
 .vela-ui-dialog-overlay[data-state="closed"] {
   animation: vela-ui-fade-out var(--vela-dur) var(--vela-ease) forwards;
   pointer-events: none;
@@ -104,11 +100,6 @@ const { t } = useI18n();
 .vela-ui-dialog-close:focus {
   outline: var(--vela-border) solid var(--vela-fg);
   outline-offset: var(--ring-outline-offset);
-}
-
-.vela-ui-dialog-close[data-state="open"] {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--muted-foreground));
 }
 
 .vela-ui-dialog-close:disabled {

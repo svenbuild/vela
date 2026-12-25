@@ -25,8 +25,6 @@ const forwarded = useForwardPropsEmits(props, emits);
     <DrawerContent
       v-bind="{ ...forwarded, ...$attrs }"
       class="vela-ui-drawer-content"
-      :class="$attrs.class"
-      :style="$attrs.style"
     >
       <div class="vela-ui-drawer-content__handle" />
       <slot />

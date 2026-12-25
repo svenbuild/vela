@@ -27,7 +27,6 @@ const forwarded = useForwardPropsEmits(props, emits);
     <ContextMenuContent
       v-bind="{ ...forwarded, ...$attrs }"
       class="vela-ui-context-menu-content"
-      :class="$attrs.class"
     >
       <slot />
     </ContextMenuContent>
