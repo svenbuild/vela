@@ -5,8 +5,8 @@
 use crate::dir_reader::path_is_on_removable_drive;
 use crate::utils::{
     current_metadata, delete_path_to_trash, disk_threads, listed_metadata, minimize_delete_paths,
-    normalize_path, path_entry_exists, remove_dir_or_file, source_and_destination_same_directory,
-    unique_path_with_index,
+    normalize_path, path_entry_exists, remove_dir_or_file, remove_non_folder,
+    source_and_destination_same_directory, unique_path_with_index,
 };
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -1369,7 +1369,11 @@ fn delete_moved_sources(
         let removed = if !copy_is_in_place(&copy, *copy_size) {
             Err("its copy is no longer in place, so it was kept".to_string())
         } else if source_stamp(&path).as_ref() == Some(stamp) {
-            remove_dir_or_file(&path)
+            #[cfg(test)]
+            if let Some(action) = BEFORE_DELETE.take() {
+                action(&path);
+            }
+            remove_non_folder(&path).map_err(|error| error.to_string())
         } else {
             Err("it changed after it was copied, so it was kept in both places".to_string())
         };
@@ -1390,6 +1394,12 @@ fn delete_moved_sources(
         fs::remove_dir(&folder).map_err(|error| format!("{}: {}", folder.display(), error))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Runs right before a source is deleted, where another program can come in between.
+    static BEFORE_DELETE: std::cell::Cell<Option<fn(&Path)>> = const { std::cell::Cell::new(None) };
 }
 
 /// Ends a staged move and reports what was moved to `moved`: the whole item, or after a failed
@@ -3256,6 +3266,22 @@ pub(crate) mod tests {
 
     fn read_file(path: &Path) -> Vec<u8> {
         fs::read(path).unwrap()
+    }
+
+    #[test]
+    fn a_source_that_turned_into_a_folder_is_not_deleted() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        write_file(&source, b"a");
+        let target = temp.path().join("moved.txt");
+        let mut copied = CopiedForMove::default();
+        copy_for_move(&source, &target, &mut copied).unwrap();
+        BEFORE_DELETE.set(Some(|path| {
+            fs::remove_file(path).unwrap();
+            write_file(&path.join("new.txt"), b"new");
+        }));
+        assert!(delete_moved_sources(&copied, &source, &target, &mut Vec::new()).is_err());
+        assert_eq!(read_file(&source.join("new.txt")), b"new");
     }
 
     #[test]

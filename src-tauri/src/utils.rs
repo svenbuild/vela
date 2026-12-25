@@ -347,14 +347,22 @@ fn remove_symlink(path: &Path, metadata: &Metadata) -> std::io::Result<()> {
     std::fs::remove_file(path)
 }
 
-pub fn remove_dir_or_file(path: &Path) -> Result<(), String> {
-    let metadata = std::fs::symlink_metadata(path).map_err(|error| error.to_string())?;
-    let result = if metadata.file_type().is_symlink() {
+/// Deletes a file or a link. Never a folder, also when the item turned into one a moment ago.
+pub(crate) fn remove_non_folder(path: &Path) -> std::io::Result<()> {
+    let metadata = std::fs::symlink_metadata(path)?;
+    if metadata.file_type().is_symlink() {
         remove_symlink(path, &metadata)
-    } else if metadata.is_dir() {
-        std::fs::remove_dir_all(path)
     } else {
         std::fs::remove_file(path)
+    }
+}
+
+pub fn remove_dir_or_file(path: &Path) -> Result<(), String> {
+    let metadata = std::fs::symlink_metadata(path).map_err(|error| error.to_string())?;
+    let result = if metadata.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        remove_non_folder(path)
     };
     result.map_err(|error| error.to_string())
 }

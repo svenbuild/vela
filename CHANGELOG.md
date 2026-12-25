@@ -13,19 +13,12 @@ the heading format `## [version] - date`.
   right-click.
 - The Frequent list of the dashboard takes new files and folders again once it
   holds 100. The one not opened for the longest time makes room.
-- Moving to another drive is safer when somebody else works in the same folders:
-  a move that fails or is cancelled removes only what it copied itself, and a
-  file is deleted at its old place only when its copy is still the one that was
-  made. Before, files that somebody added or edited meanwhile could be lost.
-- Replacing a file: if the old file is edited while the new one is copied, it is
-  kept.
-- Moving files out of an archive: the archive is only changed when the unpacked
-  files are on the drive and nobody changed or removed them meanwhile.
-- SMB shares of the Linux desktop: when saving a new text file fails, a file that
-  somebody else made with this name meanwhile is kept.
 - A tab whose folder is on a network share or drive that is not connected keeps
   its folder instead of changing to the default folder. It says that the folder
   cannot be opened and has a Refresh button for when the share is back.
+- Moving to another drive: when another program replaces a file with a folder of
+  the same name right before the file is deleted at its old place, that folder is
+  kept.
 
 ## [1.2.3] - 2026-12-25
 
