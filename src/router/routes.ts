@@ -3,9 +3,6 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import HomePage from '@/modules/home/pages/home.vue';
-import {
-  FolderClosedIcon, HomeIcon, ImagesIcon, BookmarkIcon, SettingsIcon, XIcon,
-} from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 export function loadNavigatorRoute() {
@@ -39,35 +36,30 @@ export const trashRoute: RouteRecordRaw = {
   component: () => import('@/modules/trash/pages/trash.vue'),
 };
 
-export const routes: Array<RouteRecordRaw & { icon: typeof XIcon }> = [
+export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'home',
-    icon: HomeIcon,
     component: HomePage,
   },
   {
     path: '/gallery',
     name: 'gallery',
-    icon: ImagesIcon,
     component: () => import('@/modules/gallery/pages/gallery.vue'),
   },
   {
     path: '/navigator',
     name: 'navigator',
-    icon: FolderClosedIcon,
     component: loadNavigatorRoute,
   },
   {
     path: '/dashboard',
     name: 'dashboard',
-    icon: BookmarkIcon,
     component: () => import('@/modules/dashboard/pages/dashboard.vue'),
   },
   {
     path: '/settings',
     name: 'settings',
-    icon: SettingsIcon,
     component: () => import('@/modules/settings/pages/settings.vue'),
   },
 ];
