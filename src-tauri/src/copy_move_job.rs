@@ -4,8 +4,8 @@
 
 use crate::file_drop::path_volume;
 use crate::file_operations::{
-    copy_items_impl, move_items_impl, FileOperationResult, JobProgress, MovedPathPair,
-    PathResolution, ProgressScope,
+    copy_items_impl, move_items_impl, operation_failed, FileOperationResult, JobProgress,
+    MovedPathPair, PathResolution, ProgressScope,
 };
 use crate::folder_compare_copy::ComparedGroup;
 use crate::utils::disk_threads;
@@ -241,16 +241,6 @@ fn active_duration(started: Instant, progress: &JobProgress) -> Duration {
     started.elapsed().saturating_sub(paused)
 }
 
-fn failed_result(error: String) -> FileOperationResult {
-    FileOperationResult {
-        success: false,
-        error: Some(error),
-        copied_count: None,
-        skipped_count: None,
-        moved_paths: Vec::new(),
-    }
-}
-
 #[tauri::command]
 pub async fn start_copy_move_job(
     app: AppHandle,
@@ -338,7 +328,10 @@ pub async fn start_copy_move_job(
                     per_path_resolutions,
                     Some(&cancel),
                 ),
-                _ => (failed_result("Invalid operation kind".to_string()), false),
+                _ => (
+                    operation_failed("Invalid operation kind".to_string()),
+                    false,
+                ),
             };
             (work_result, active_duration(copy_started, &progress))
         })
@@ -349,7 +342,7 @@ pub async fn start_copy_move_job(
         let (work_result, duration) = work_result.unwrap_or_else(|join_error| {
             (
                 (
-                    failed_result(format!("Copy/move task failed: {}", join_error)),
+                    operation_failed(format!("Copy/move task failed: {}", join_error)),
                     false,
                 ),
                 Duration::ZERO,

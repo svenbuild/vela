@@ -1974,32 +1974,20 @@ pub(crate) fn copy_items_impl(
 
     if !destination.exists() {
         return (
-            FileOperationResult {
-                success: false,
-                error: Some(format!(
-                    "Destination path does not exist: {}",
-                    destination_path
-                )),
-                copied_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
+            operation_failed(format!(
+                "Destination path does not exist: {}",
+                destination_path
+            )),
             false,
         );
     }
 
     if !destination.is_dir() {
         return (
-            FileOperationResult {
-                success: false,
-                error: Some(format!(
-                    "Destination is not a directory: {}",
-                    destination_path
-                )),
-                copied_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
+            operation_failed(format!(
+                "Destination is not a directory: {}",
+                destination_path
+            )),
             false,
         );
     }
@@ -2239,32 +2227,20 @@ pub(crate) fn move_items_impl(
 
     if !destination.exists() {
         return (
-            FileOperationResult {
-                success: false,
-                error: Some(format!(
-                    "Destination path does not exist: {}",
-                    destination_path
-                )),
-                copied_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
+            operation_failed(format!(
+                "Destination path does not exist: {}",
+                destination_path
+            )),
             false,
         );
     }
 
     if !destination.is_dir() {
         return (
-            FileOperationResult {
-                success: false,
-                error: Some(format!(
-                    "Destination is not a directory: {}",
-                    destination_path
-                )),
-                copied_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
+            operation_failed(format!(
+                "Destination is not a directory: {}",
+                destination_path
+            )),
             false,
         );
     }
@@ -2544,7 +2520,7 @@ fn case_only_rename_needs_intermediate(
     }
 }
 
-fn rename_rejected(error: String) -> FileOperationResult {
+pub(crate) fn operation_failed(error: String) -> FileOperationResult {
     FileOperationResult {
         success: false,
         error: Some(error),
@@ -2554,17 +2530,7 @@ fn rename_rejected(error: String) -> FileOperationResult {
     }
 }
 
-fn operation_failed(error: String) -> FileOperationResult {
-    FileOperationResult {
-        success: false,
-        error: Some(error),
-        copied_count: None,
-        skipped_count: None,
-        moved_paths: Vec::new(),
-    }
-}
-
-fn rename_succeeded() -> FileOperationResult {
+fn operation_succeeded() -> FileOperationResult {
     FileOperationResult {
         success: true,
         error: None,
@@ -2575,7 +2541,7 @@ fn rename_succeeded() -> FileOperationResult {
 }
 
 fn rename_name_already_exists(new_name: &str) -> FileOperationResult {
-    rename_rejected(format!(
+    operation_failed(format!(
         "A file or folder with the name '{new_name}' already exists"
     ))
 }
@@ -3027,11 +2993,11 @@ fn finish_case_only_rename(
     new_name: &OsStr,
 ) -> FileOperationResult {
     if !case_only_rename_needs_intermediate(direct_succeeded, &observed, new_name) {
-        return rename_succeeded();
+        return operation_succeeded();
     }
 
     match rename_through_temporary(current, dest, restore_path) {
-        Ok(()) => rename_succeeded(),
+        Ok(()) => operation_succeeded(),
         Err(failure) => {
             let mut result = operation_failed(failure.message);
 
@@ -3056,7 +3022,7 @@ fn rename_case_only(source: &Path, dest: &Path, new_name: &str) -> FileOperation
 
     #[cfg(windows)]
     if windows_case_rename_done(source, dest, new_name_os) {
-        return rename_succeeded();
+        return operation_succeeded();
     }
 
     let direct_succeeded = fs::rename(source, dest).is_ok();
@@ -3079,7 +3045,7 @@ fn rename_case_only(source: &Path, dest: &Path, new_name: &str) -> FileOperation
 /// One atomic rename that fails instead of replacing an item that is there or appears meanwhile.
 fn rename_without_conflict(source: &Path, dest: &Path, new_name: &str) -> FileOperationResult {
     match rename_exclusive(source, dest) {
-        Ok(()) => rename_succeeded(),
+        Ok(()) => operation_succeeded(),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
             rename_name_already_exists(new_name)
         }
@@ -3143,18 +3109,18 @@ pub(crate) fn rename_item_blocking(source_path: String, new_name: String) -> Fil
     let source = Path::new(&source_path);
 
     if let Err(error) = validate_item_name(&new_name) {
-        return rename_rejected(error);
+        return operation_failed(error);
     }
 
     if !path_entry_exists(source) {
-        return rename_rejected(format!("Source path does not exist: {source_path}"));
+        return operation_failed(format!("Source path does not exist: {source_path}"));
     }
 
     let Some(parent) = source.parent() else {
-        return rename_rejected("Cannot determine parent directory".to_string());
+        return operation_failed("Cannot determine parent directory".to_string());
     };
     let Some(source_name) = source.file_name() else {
-        return rename_rejected("Cannot determine parent directory".to_string());
+        return operation_failed("Cannot determine parent directory".to_string());
     };
 
     let dest_path = parent.join(&new_name);
@@ -3204,13 +3170,7 @@ pub async fn delete_items(paths: Vec<String>, use_trash: bool) -> FileOperationR
 pub(crate) fn delete_items_blocking(paths: Vec<String>, use_trash: bool) -> FileOperationResult {
     let paths = minimize_delete_paths(paths);
     if paths.is_empty() {
-        return FileOperationResult {
-            success: false,
-            error: Some("No paths to delete".to_string()),
-            copied_count: None,
-            skipped_count: None,
-            moved_paths: Vec::new(),
-        };
+        return operation_failed("No paths to delete".to_string());
     }
 
     let mut deleted_count: u32 = 0;
@@ -3263,20 +3223,8 @@ pub(crate) fn delete_items_blocking(paths: Vec<String>, use_trash: bool) -> File
 pub async fn ensure_directory(directory_path: String) -> FileOperationResult {
     run_blocking_operation(
         move || match fs::create_dir_all(Path::new(&directory_path)) {
-            Ok(()) => FileOperationResult {
-                success: true,
-                error: None,
-                copied_count: Some(1),
-                skipped_count: Some(0),
-                moved_paths: Vec::new(),
-            },
-            Err(error) => FileOperationResult {
-                success: false,
-                error: Some(error.to_string()),
-                copied_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
+            Ok(()) => operation_succeeded(),
+            Err(error) => operation_failed(error.to_string()),
         },
     )
     .await
@@ -3301,36 +3249,18 @@ pub(crate) fn create_item_blocking(
     let trimmed_name = name.trim();
 
     if let Err(error) = validate_item_name(trimmed_name) {
-        return FileOperationResult {
-            success: false,
-            error: Some(error),
-            copied_count: None,
-            skipped_count: None,
-            moved_paths: Vec::new(),
-        };
+        return operation_failed(error);
     }
 
     let directory = Path::new(&directory_path);
 
     // One stat answers both checks: it fails when nothing is there.
     let Ok(directory_metadata) = fs::metadata(directory) else {
-        return FileOperationResult {
-            success: false,
-            error: Some(format!("Directory does not exist: {}", directory_path)),
-            copied_count: None,
-            skipped_count: None,
-            moved_paths: Vec::new(),
-        };
+        return operation_failed(format!("Directory does not exist: {}", directory_path));
     };
 
     if !directory_metadata.is_dir() {
-        return FileOperationResult {
-            success: false,
-            error: Some(format!("Path is not a directory: {}", directory_path)),
-            copied_count: None,
-            skipped_count: None,
-            moved_paths: Vec::new(),
-        };
+        return operation_failed(format!("Path is not a directory: {}", directory_path));
     }
 
     let dest_path = directory.join(trimmed_name);
@@ -3338,13 +3268,7 @@ pub(crate) fn create_item_blocking(
     let exists_error = || format!("{CREATE_EXISTS_PREFIX}{}", dest_path.display());
 
     if path_entry_exists(&dest_path) {
-        return FileOperationResult {
-            success: false,
-            error: Some(exists_error()),
-            copied_count: None,
-            skipped_count: None,
-            moved_paths: Vec::new(),
-        };
+        return operation_failed(exists_error());
     }
 
     let result = if is_directory {
@@ -3365,20 +3289,8 @@ pub(crate) fn create_item_blocking(
     });
 
     match result {
-        Ok(()) => FileOperationResult {
-            success: true,
-            error: None,
-            copied_count: Some(1),
-            skipped_count: Some(0),
-            moved_paths: Vec::new(),
-        },
-        Err(error) => FileOperationResult {
-            success: false,
-            error: Some(error),
-            copied_count: None,
-            skipped_count: None,
-            moved_paths: Vec::new(),
-        },
+        Ok(()) => operation_succeeded(),
+        Err(error) => operation_failed(error),
     }
 }
 
