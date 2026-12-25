@@ -17,7 +17,7 @@ use windows::core::{HSTRING, PCWSTR, PWSTR};
 use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
 use windows::Win32::UI::Shell::{
     AssocQueryStringW, IAssocHandler, IEnumAssocHandlers, SHAssocEnumHandlers, ASSOCF_NONE,
-    ASSOCSTR_EXECUTABLE, ASSOCSTR_FRIENDLYAPPNAME, ASSOC_FILTER,
+    ASSOCSTR, ASSOCSTR_EXECUTABLE, ASSOCSTR_FRIENDLYAPPNAME, ASSOC_FILTER,
 };
 
 pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsResult {
@@ -180,30 +180,8 @@ unsafe fn extract_handler_info(
     } else if handler_path.to_lowercase().ends_with(".exe") && Path::new(&handler_path).exists() {
         Some(handler_path.clone())
     } else {
-        let mut buffer: Vec<u16> = vec![0; 1024];
-        let mut size = buffer.len() as u32;
-
-        let prog_hstring = HSTRING::from(&handler_path);
-        if AssocQueryStringW(
-            ASSOCF_NONE,
-            ASSOCSTR_EXECUTABLE,
-            &prog_hstring,
-            PCWSTR::null(),
-            PWSTR(buffer.as_mut_ptr()),
-            &mut size,
-        )
-        .is_ok()
-            && size > 1
-        {
-            let result = String::from_utf16_lossy(&buffer[..size as usize - 1]);
-            if Path::new(&result).exists() {
-                Some(result)
-            } else {
-                None
-            }
-        } else {
-            None
-        }
+        query_association(ASSOCSTR_EXECUTABLE, &HSTRING::from(&handler_path), 1024)
+            .filter(|exe| Path::new(exe).exists())
     };
 
     let final_display_name = display_name.unwrap_or_else(|| {
@@ -283,25 +261,29 @@ unsafe fn pwstr_to_string(pwstr: PWSTR) -> Option<String> {
     pwstr_to_string_and_free(pwstr)
 }
 
-unsafe fn get_default_program(extension: &str) -> Option<AssociatedProgram> {
-    let mut buffer: Vec<u16> = vec![0; 1024];
+/// `None` as well when the answer needs more than `buffer_length` UTF-16 units.
+unsafe fn query_association(
+    kind: ASSOCSTR,
+    subject: &HSTRING,
+    buffer_length: usize,
+) -> Option<String> {
+    let mut buffer: Vec<u16> = vec![0; buffer_length];
     let mut size = buffer.len() as u32;
-
-    let ext_hstring = HSTRING::from(extension);
-
-    if AssocQueryStringW(
+    let answer = AssocQueryStringW(
         ASSOCF_NONE,
-        ASSOCSTR_EXECUTABLE,
-        &ext_hstring,
+        kind,
+        subject,
         PCWSTR::null(),
         PWSTR(buffer.as_mut_ptr()),
         &mut size,
-    )
-    .is_ok()
-        && size > 1
-    {
-        let exe_path = String::from_utf16_lossy(&buffer[..size as usize - 1]);
+    );
+    (answer.is_ok() && size > 1).then(|| String::from_utf16_lossy(&buffer[..size as usize - 1]))
+}
 
+unsafe fn get_default_program(extension: &str) -> Option<AssociatedProgram> {
+    let ext_hstring = HSTRING::from(extension);
+
+    if let Some(exe_path) = query_association(ASSOCSTR_EXECUTABLE, &ext_hstring, 1024) {
         // Types without an app report OpenWith.exe ("Pick an app"); that is no default.
         let exe = Path::new(&exe_path);
         if !exe.exists()
@@ -312,28 +294,14 @@ unsafe fn get_default_program(extension: &str) -> Option<AssociatedProgram> {
             return None;
         }
 
-        let mut name_buffer: Vec<u16> = vec![0; 512];
-        let mut name_size = name_buffer.len() as u32;
-
-        let friendly_name = if AssocQueryStringW(
-            ASSOCF_NONE,
-            ASSOCSTR_FRIENDLYAPPNAME,
-            &ext_hstring,
-            PCWSTR::null(),
-            PWSTR(name_buffer.as_mut_ptr()),
-            &mut name_size,
-        )
-        .is_ok()
-            && name_size > 1
-        {
-            String::from_utf16_lossy(&name_buffer[..name_size as usize - 1])
-        } else {
-            Path::new(&exe_path)
-                .file_stem()
-                .and_then(|stem| stem.to_str())
-                .map(|stem| stem.to_string())
-                .unwrap_or_else(|| "Unknown".to_string())
-        };
+        let friendly_name = query_association(ASSOCSTR_FRIENDLYAPPNAME, &ext_hstring, 512)
+            .unwrap_or_else(|| {
+                Path::new(&exe_path)
+                    .file_stem()
+                    .and_then(|stem| stem.to_str())
+                    .map(|stem| stem.to_string())
+                    .unwrap_or_else(|| "Unknown".to_string())
+            });
 
         let icon = get_program_icon(&exe_path);
 
