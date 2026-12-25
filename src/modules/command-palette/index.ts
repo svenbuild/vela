@@ -3,4 +3,3 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 export { default as CommandPalette } from './command-palette.vue';
-export { default as CommandPaletteToolbarButton } from './command-palette-toolbar-button.vue';
