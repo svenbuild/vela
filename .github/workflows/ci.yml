@@ -129,6 +129,8 @@ jobs:
 
       - name: Install Linux dependencies
         uses: ./.github/actions/install-linux-tauri-deps
+        with:
+          background: true
 
       - name: Setup Volta
         uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
@@ -152,14 +154,20 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      # Bundling the AppImage takes about 2.5 minutes, so pull requests only build the binary.
+      - name: Wait for the Linux dependencies
+        run: .github/actions/install-linux-tauri-deps/wait.sh
+
+      # The type check runs in its own job, so both builds leave it out.
+      # Bundling the AppImage takes the longest, so pull requests only build the binary.
       - name: Debug build
         if: github.event_name == 'pull_request'
         run: npx tauri build --debug --no-bundle --config '{"build":{"beforeBuildCommand":"npm run build-only"}}'
 
       - name: Debug build and AppImage
         if: github.event_name != 'pull_request'
-        run: npm run tauri:build:appimage -- --debug
+        run: |
+          export PATH="$PWD/scripts/linuxdeploy:$PATH"
+          npm run tauri:build:appimage -- --debug --config '{"build":{"beforeBuildCommand":"npm run build-only"}}'
 
       - name: Check AppImage media plugins
         if: github.event_name != 'pull_request'
