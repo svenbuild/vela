@@ -6,7 +6,6 @@
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import type * as VueI18nModule from 'vue-i18n';
 import { reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -36,28 +35,12 @@ vi.mock('@/stores/storage/user-settings', () => ({
   }),
 }));
 
-vi.mock('@/modules/settings', () => ({
-  SettingsItem: {
-    props: ['title', 'description', 'icon'],
-    template: `
-      <section class="settings-view-item">
-        <slot name="title-suffix" />
-        <slot />
-      </section>
-    `,
-  },
+vi.mock('@/modules/settings', () => import('@/test-support/settings-item'));
+
+vi.mock('vue-i18n', async original => ({
+  ...await original<typeof import('vue-i18n')>(),
+  useI18n: () => ({ t: (key: string) => key }),
 }));
-
-vi.mock('vue-i18n', async (importOriginal) => {
-  const actual = await importOriginal<typeof VueI18nModule>();
-
-  return {
-    ...actual,
-    useI18n: () => ({
-      t: (key: string) => key,
-    }),
-  };
-});
 
 describe('startup settings', () => {
   beforeEach(() => {
