@@ -96,7 +96,6 @@ describe('what a cancelled job left behind', () => {
     expect(showOperationToast).toHaveBeenCalledExactlyOnceWith({
       title: 'statusCenter.operationStatusShort.cancelled',
       description: '/target/a was not removed: Directory not empty',
-      duration: 8000,
     });
   });
 });

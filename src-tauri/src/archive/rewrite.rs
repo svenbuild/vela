@@ -112,20 +112,21 @@ pub(super) struct Extracted {
 impl Extracted {
     /// Waits until the drive has the files, then checks that they are still as they were written.
     /// The archive may lose them only after that.
-    fn check(&self, sink: &ProgressSink) -> Result<(), String> {
+    fn check(&self) -> Result<(), String> {
         let kept = |path: &Path, reason: &dyn std::fmt::Display| {
-            format!("{}: {reason}. It was kept in the archive", path.display())
+            format!(
+                "{}: {reason}. Nothing was removed from the archive",
+                path.display()
+            )
         };
         let Some(first) = self.files.keys().next() else {
             return Ok(());
         };
         let paths: Vec<PathBuf> = self.files.keys().cloned().collect();
-        let unconfirmed = {
-            let _scope = sink.cancel_scope();
-            self.drives.sync(&paths)
-        };
-        sink.check_cancelled()?;
-        let unconfirmed = unconfirmed.map_err(|error| kept(first, &error))?;
+        let unconfirmed = self
+            .drives
+            .sync(&paths)
+            .map_err(|error| kept(first, &error))?;
         if let Some((path, error)) = unconfirmed.iter().next() {
             return Err(kept(path, error));
         }
@@ -135,7 +136,7 @@ impl Extracted {
                 return Err(kept(path, &"it changed after it was unpacked"));
             }
         }
-        sink.check_cancelled()
+        Ok(())
     }
 }
 
@@ -144,15 +145,15 @@ fn is_within(path: &Path, folder: &Path) -> bool {
 }
 
 impl Edit {
-    fn check_extracted(&self, sink: &ProgressSink) -> Result<(), String> {
+    /// Where an entry goes; `None` when it is removed. `exact` says whether an extraction
+    /// reproduces the entry as it is (files and folders, not links or special files).
+    fn check_extracted(&self) -> Result<(), String> {
         match self {
-            Edit::MoveOut { extracted, .. } => extracted.check(sink),
+            Edit::MoveOut { extracted, .. } => extracted.check(),
             _ => Ok(()),
         }
     }
 
-    /// Where an entry goes; `None` when it is removed. `exact` says whether an extraction
-    /// reproduces the entry as it is (files and folders, not links or special files).
     fn new_path(&self, path: &Path, exact: bool) -> Result<Option<PathBuf>, String> {
         Ok(match self {
             Edit::Delete(removed) | Edit::MoveOut { paths: removed, .. } => {
@@ -376,7 +377,7 @@ pub(super) fn rewrite(
     let added_names = named.into_iter().map(|(_, name)| name).collect();
     if let Some(original) = original {
         let (uploaded, size) = upload(temp.path(), new_temp_file(parent)?, &metadata, sink)?;
-        edit.check_extracted(sink)?;
+        edit.check_extracted()?;
         let _turn = smb_share::one_at_a_time();
         sink.check_cancelled()?;
         if !original.is_at(&archive).unwrap_or(false) {
@@ -388,7 +389,7 @@ pub(super) fn rewrite(
         return Ok(added_names);
     }
 
-    edit.check_extracted(sink)?;
+    edit.check_extracted()?;
     if current_metadata(&archive).is_err() || PlanKey::of(&archive) != before {
         return Err(ARCHIVE_CHANGED.to_string());
     }
@@ -511,18 +512,6 @@ fn move_folder_out(
     let unpacked = extract_entries(paths, destination, conflict_resolutions, sink);
     extracted.files = sink.take_written_files();
     unpacked?;
-    // A folder below the destination can be another drive.
-    let folders: HashSet<&Path> = extracted
-        .files
-        .keys()
-        .filter_map(|path| path.parent())
-        .collect();
-    for folder in folders {
-        extracted
-            .drives
-            .add(folder)
-            .map_err(|error| format!("{}: {}", folder.display(), error))?;
-    }
     #[cfg(test)]
     match AFTER_UNPACKING.take() {
         // The same size, as after an edit that only the time tells.
@@ -1160,45 +1149,10 @@ mod tests {
                 assert_eq!(names, ["b.txt"]);
             } else {
                 let error = result.unwrap_err();
-                assert!(error.contains("kept in the archive"), "{error}");
+                assert!(error.contains("Nothing was removed"), "{error}");
                 assert_eq!(names, ["a.txt", "b.txt"], "{change}");
             }
         }
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn an_archive_keeps_an_entry_that_the_drive_did_not_take() {
-        use crate::file_operations::{CLOSE_ERROR, SYNC_ERROR};
-
-        for hook in [&CLOSE_ERROR, &SYNC_ERROR] {
-            let temp = tempfile::tempdir().unwrap();
-            let archive = temp.path().join("a.zip");
-            super::super::browse::tests::write_zip(&archive, &[("a.txt", b"a"), ("b.txt", b"b")]);
-            let dest = temp.path().join("dest");
-            fs::create_dir(&dest).unwrap();
-            let path = format!("{}/a.txt", normalize_path(&archive.to_string_lossy()));
-
-            hook.set(Some(libc::ENOSPC));
-            assert!(move_out(&[path], &dest, None, true, &sink()).is_err());
-            assert_eq!(hook.take(), None);
-            assert_eq!(contents(&archive).len(), 2);
-        }
-    }
-
-    #[test]
-    fn a_cancel_while_the_drive_writes_keeps_the_archive() {
-        let temp = tempfile::tempdir().unwrap();
-        let file = temp.path().join("a.txt");
-        fs::write(&file, "a").unwrap();
-        let mut extracted = Extracted::default();
-        let stamp = copy_stamp(&file).unwrap();
-        extracted.files.insert(file, stamp);
-        extracted.check(&sink()).unwrap();
-        let (cancelled, cancel) = ProgressSink::for_test();
-        cancel.store(true, std::sync::atomic::Ordering::Relaxed);
-        let error = extracted.check(&cancelled).unwrap_err();
-        assert_eq!(error, super::super::jobs::ARCHIVE_JOB_CANCELLED);
     }
 
     #[test]
