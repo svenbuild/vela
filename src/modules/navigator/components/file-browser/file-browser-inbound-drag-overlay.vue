@@ -50,6 +50,8 @@ const icon = computed(() => props.operationType && ({
   </Transition>
 </template>
 
+<style scoped src="./drag-overlay-card.css"></style>
+
 <style scoped>
 .inbound-drag-overlay {
   position: absolute;
@@ -61,34 +63,6 @@ const icon = computed(() => props.operationType && ({
   border-radius: var(--radius-md);
   inset: 0;
   pointer-events: none;
-}
-
-.inbound-drag-overlay__card {
-  display: flex;
-  flex-direction: column;
-  padding: 8px 16px;
-  border: 1px solid hsl(var(--primary) / 30%);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(12px);
-  background-color: hsl(var(--background) / 80%);
-  box-shadow:
-    0 8px 32px hsl(0deg 0% 0% / 25%),
-    0 2px 8px hsl(0deg 0% 0% / 10%);
-  gap: 4px;
-}
-
-.inbound-drag-overlay__content {
-  display: flex;
-  align-items: center;
-  color: hsl(var(--foreground));
-  font-size: 13px;
-  font-weight: 500;
-  gap: 10px;
-}
-
-.inbound-drag-overlay__icon {
-  flex-shrink: 0;
-  color: hsl(var(--primary));
 }
 
 .inbound-drag-overlay__description {

@@ -65,37 +65,14 @@ const icon = computed(() => ({
   </Teleport>
 </template>
 
+<style scoped src="./drag-overlay-card.css"></style>
+
 <style scoped>
 .file-browser-drag-overlay {
   position: fixed;
   z-index: 90;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 16px;
-  border: 1px solid hsl(var(--primary) / 30%);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(12px);
-  background-color: hsl(var(--background) / 80%);
-  box-shadow:
-    0 8px 32px hsl(0deg 0% 0% / 25%),
-    0 2px 8px hsl(0deg 0% 0% / 10%);
-  gap: 4px;
   pointer-events: none;
   white-space: nowrap;
-}
-
-.file-browser-drag-overlay__content {
-  display: flex;
-  align-items: center;
-  color: hsl(var(--foreground));
-  font-size: 13px;
-  font-weight: 500;
-  gap: 10px;
-}
-
-.file-browser-drag-overlay__icon {
-  flex-shrink: 0;
-  color: hsl(var(--primary));
 }
 
 .file-browser-drag-overlay__hint {
