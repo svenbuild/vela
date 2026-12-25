@@ -6,7 +6,7 @@
 
 import { flushPromises, mount } from '@vue/test-utils';
 import {
-  beforeEach, describe, expect, it, vi,
+  afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import BackgroundManagerDialog from '../background-manager-dialog.vue';
 
@@ -72,6 +72,10 @@ describe('background manager', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   function expectErrorToast() {

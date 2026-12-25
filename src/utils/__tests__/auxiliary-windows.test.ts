@@ -4,7 +4,7 @@
 
 // @vitest-environment jsdom
 import {
-  beforeEach, describe, expect, it, vi,
+  afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 
 const getAllWindowsMock = vi.fn();
@@ -100,6 +100,10 @@ describe('auxiliary-windows', () => {
     getCurrentWebviewWindowMock.mockReturnValue({ label: 'main' });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('hides quick view window when prelaunch is enabled', async () => {
     const quickViewWindow = createQuickViewWindowStub();
     getAllWindowsMock.mockResolvedValue([quickViewWindow]);
@@ -124,8 +128,6 @@ describe('auxiliary-windows', () => {
 
     await vi.advanceTimersByTimeAsync(200);
     await releasePromise;
-
-    vi.useRealTimers();
 
     expect(destroyMock).toHaveBeenCalledTimes(1);
     expect(hideMock).toHaveBeenCalledTimes(1);
@@ -201,8 +203,6 @@ describe('auxiliary-windows', () => {
 
     await vi.advanceTimersByTimeAsync(500);
     await Promise.all([releaseTask, acquireTask]);
-
-    vi.useRealTimers();
 
     expect(destroyMock).toHaveBeenCalledTimes(1);
     expect(createAuxiliaryWindowMock).toHaveBeenCalledWith('quick-view');

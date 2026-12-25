@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
+  afterEach,
   beforeEach,
   describe,
   expect,
@@ -46,6 +47,11 @@ async function flushThumbnailWork(): Promise<void> {
 beforeEach(() => {
   mockConvertFileSrc.mockClear();
   mockInvoke.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('useVideoThumbnails', () => {
@@ -114,7 +120,5 @@ describe('useVideoThumbnails', () => {
     await flushThumbnailWork();
 
     expect(invokedCommands().filter(command => command === 'get_cached_video_thumbnail')).toHaveLength(4);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 });
