@@ -12,7 +12,6 @@ use std::time::UNIX_EPOCH;
 
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
-use image::codecs::gif::GifDecoder;
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType as PngFilterType, PngEncoder};
 use image::metadata::Orientation;
@@ -485,34 +484,6 @@ fn image_dimensions(source_path: &Path) -> Result<(u32, u32), String> {
         .map_err(|error| format!("Failed to read image thumbnail dimensions: {error}"))
 }
 
-fn decode_gif_first_frame(source_path: &Path) -> Result<image::DynamicImage, String> {
-    let file = File::open(source_path)
-        .map_err(|error| format!("Failed to open GIF thumbnail source: {error}"))?;
-    let mut decoder = GifDecoder::new(BufReader::new(file))
-        .map_err(|error| format!("Failed to read GIF thumbnail source: {error}"))?;
-
-    decoder
-        .set_limits(thumbnail_decode_limits())
-        .map_err(|error| format!("Failed to set GIF thumbnail limits: {error}"))?;
-
-    let (screen_width, screen_height) = decoder.dimensions();
-
-    if screen_width == 0 || screen_height == 0 {
-        return Err("GIF dimensions are invalid".to_string());
-    }
-
-    let mut buffer = vec![0u8; decoder.total_bytes() as usize];
-
-    decoder
-        .read_image(&mut buffer)
-        .map_err(|error| format!("Failed to decode GIF thumbnail frame: {error}"))?;
-
-    let rgba_image = image::RgbaImage::from_raw(screen_width, screen_height, buffer)
-        .ok_or_else(|| "GIF frame canvas size is invalid".to_string())?;
-
-    Ok(image::DynamicImage::ImageRgba8(rgba_image))
-}
-
 /// Decodes a JPEG at the smallest of 1/8, 1/4, 1/2 or full size that still covers
 /// `max_dimension`, which skips most of the work for photos.
 fn decode_scaled_jpeg(source_path: &Path, max_dimension: u32) -> Result<DynamicImage, String> {
@@ -568,14 +539,6 @@ fn decode_image_thumbnail_source(
     source_path: &Path,
     max_dimension: u32,
 ) -> Result<image::DynamicImage, String> {
-    // Another image type with the wrong extension falls through to the full decoder.
-    if is_gif_path(source_path) {
-        match decode_gif_first_frame(source_path) {
-            Ok(image) => return Ok(image),
-            Err(error) => log::debug!("{error}, decoding by content"),
-        }
-    }
-
     // Other JPEGs (CMYK, 12 bit, arithmetic coding) fall through to the full decoder.
     if image::ImageFormat::from_path(source_path).ok() == Some(image::ImageFormat::Jpeg) {
         match decode_scaled_jpeg(source_path, max_dimension) {
