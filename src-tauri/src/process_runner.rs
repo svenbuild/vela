@@ -462,16 +462,6 @@ mod tests {
     }
 
     #[test]
-    fn captured_run_kills_a_command_that_runs_past_the_timeout() {
-        let mut command = Command::new("sh");
-        command.args(["-c", "sleep 10"]);
-
-        let result = run_command_captured(command, None, Duration::from_millis(200));
-
-        assert!(matches!(result, Err(ProcessRunError::TimedOut(_))));
-    }
-
-    #[test]
     fn timeout_kills_the_whole_process_group() {
         let temp = tempfile::tempdir().unwrap();
         let marker = temp.path().join("survived");

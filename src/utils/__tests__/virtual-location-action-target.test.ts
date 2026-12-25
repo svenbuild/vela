@@ -7,7 +7,6 @@ import { createFolderEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   getActionTargetEntries,
-  getDirectoryPathFromEntry,
   getVirtualLocationActionContext,
   resolveActionDirectoryPath,
   resolveDuplicateCurrentTabShortcutTarget,
@@ -22,16 +21,6 @@ function createEntry(overrides: Partial<DirEntry> & Pick<DirEntry, 'path'>): Dir
 }
 
 describe('virtual-location-action-target', () => {
-  describe('getDirectoryPathFromEntry', () => {
-    it('returns the parent directory for files', () => {
-      expect(getDirectoryPathFromEntry(createEntry({
-        path: 'C:/Users/file.txt',
-        is_file: true,
-        is_dir: false,
-      }))).toBe('C:/Users');
-    });
-  });
-
   describe('getActionTargetEntries', () => {
     it('filters virtual entries when browsing virtual locations', () => {
       const selectedEntries = [

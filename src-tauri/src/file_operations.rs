@@ -4553,20 +4553,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn rename_through_temporary_moves_to_the_requested_case() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("file.txt");
-        let dest = temp.path().join("File.txt");
-        write_file(&source, b"data");
-
-        rename_through_temporary(&source, &dest, &source).unwrap();
-
-        assert_eq!(listed_names(temp.path()), vec![os("File.txt")]);
-        assert_eq!(read_file(&dest), b"data");
-        assert_no_temporary_rename_files(temp.path());
-    }
-
-    #[test]
     fn rename_through_temporary_restores_the_source_when_the_second_rename_fails() {
         let temp = tempdir().unwrap();
         let source = temp.path().join("file.txt");

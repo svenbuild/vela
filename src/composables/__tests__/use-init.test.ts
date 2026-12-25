@@ -5,6 +5,7 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { HIDDEN_WINDOWS_MAX_DELAY_MS, useInit } from '@/composables/use-init';
 
 const {
   appWindowInitMainWindowStateListenersMock,
@@ -354,9 +355,6 @@ describe('useInit startup restoration', () => {
     userSettingsMock.lastRoute = {
       name: 'home',
     };
-    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
-      { type: 'navigate' } as PerformanceNavigationTiming,
-    ]);
   });
 
   afterEach(() => {
@@ -398,7 +396,6 @@ describe('useInit startup restoration', () => {
       },
     ]);
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
 
     await completeInit(init, awaitBackgroundTasks);
@@ -456,7 +453,6 @@ describe('useInit startup restoration', () => {
       },
     ]);
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -489,7 +485,6 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -516,7 +511,6 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -535,7 +529,6 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -555,7 +548,6 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
 
     await completeInit(init, awaitBackgroundTasks);
@@ -586,7 +578,6 @@ describe('useInit startup restoration', () => {
       return [];
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
 
     await completeInit(init, awaitBackgroundTasks);
@@ -613,7 +604,6 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -626,7 +616,6 @@ describe('useInit startup restoration', () => {
   it('removes the app splash when init fails', async () => {
     platformInitMock.mockRejectedValue(new Error('Platform init failed'));
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -650,7 +639,6 @@ describe('useInit startup restoration', () => {
       callOrder.push('userStats');
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
 
     const initPromise = init();
@@ -690,7 +678,6 @@ describe('useInit startup restoration', () => {
       callOrder.push('showMainWindow');
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
     await completeInit(init, awaitBackgroundTasks);
 
@@ -707,7 +694,6 @@ describe('useInit startup restoration', () => {
       finishListing = resolve;
     }));
 
-    const { HIDDEN_WINDOWS_MAX_DELAY_MS, useInit } = await import('@/composables/use-init');
     const { init } = useInit();
     await completeInit(init);
     await vi.advanceTimersByTimeAsync(HIDDEN_WINDOWS_MAX_DELAY_MS / 2);
@@ -723,7 +709,6 @@ describe('useInit startup restoration', () => {
     recordHiddenWindows(callOrder);
     workspacesLoadCurrentTabMock.mockReturnValue(new Promise(() => {}));
 
-    const { HIDDEN_WINDOWS_MAX_DELAY_MS, useInit } = await import('@/composables/use-init');
     const { init } = useInit();
     await completeInit(init);
     await vi.advanceTimersByTimeAsync(HIDDEN_WINDOWS_MAX_DELAY_MS * 3);
@@ -738,7 +723,6 @@ describe('useInit startup restoration', () => {
     prelaunchConfiguredAuxiliaryWindowsMock.mockRejectedValue(new Error('No window'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
     await completeInit(init, awaitBackgroundTasks);
 
@@ -755,7 +739,6 @@ describe('useInit startup restoration', () => {
       finishBackgrounds = resolve;
     }));
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
     const initPromise = init();
     await vi.advanceTimersByTimeAsync(10);
@@ -774,7 +757,6 @@ describe('useInit startup restoration', () => {
   it('leaves stats, terminals and changelog to the main window', async () => {
     webviewLabel.value = 'quick-view';
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
     await completeInit(init, awaitBackgroundTasks);
 
@@ -805,7 +787,6 @@ describe('useInit startup restoration', () => {
       callOrder.push('showMainWindow');
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -837,7 +818,6 @@ describe('useInit startup restoration', () => {
       },
     ]);
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -862,7 +842,6 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init } = useInit();
 
     await completeInit(init);
@@ -880,7 +859,6 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
 
     await completeInit(init, awaitBackgroundTasks);
@@ -902,7 +880,6 @@ describe('useInit startup restoration', () => {
       return null;
     });
 
-    const { useInit } = await import('@/composables/use-init');
     const { init, awaitBackgroundTasks } = useInit();
 
     await completeInit(init, awaitBackgroundTasks);

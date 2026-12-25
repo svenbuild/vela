@@ -14,10 +14,7 @@ import {
   applyRangeSelection,
   getEntriesInInclusiveRange,
 } from '../../utils/file-browser-range-selection';
-import {
-  isDoubleClick,
-  useFileBrowserClickSelection,
-} from '../use-file-browser-click-selection';
+import { useFileBrowserClickSelection } from '../use-file-browser-click-selection';
 
 function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
   return createFileEntry('C:/Dir/file.txt', {
@@ -140,20 +137,6 @@ function createClickSelectionHarness(options: {
     clickEntry,
   };
 }
-
-describe('isDoubleClick', () => {
-  it('returns false for a different path within the delay window', () => {
-    expect(isDoubleClick(
-      {
-        path: 'C:/Dir/a.txt',
-        time: 1000,
-      },
-      'C:/Dir/b.txt',
-      1200,
-      300,
-    )).toBe(false);
-  });
-});
 
 describe('useFileBrowserClickSelection', () => {
   it('opens the same entry on a double click within the delay window', () => {

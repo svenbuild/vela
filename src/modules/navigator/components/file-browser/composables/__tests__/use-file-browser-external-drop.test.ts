@@ -382,6 +382,7 @@ describe('useFileBrowserExternalDrop', () => {
     const mounted = await mountWideExternalDrop();
 
     emitVirtualFileCount(1);
+    enterAt(150, 150);
     dragDropHandler?.({
       payload: {
         type: 'leave',
@@ -399,7 +400,12 @@ describe('useFileBrowserExternalDrop', () => {
       },
     });
 
-    expect(mounted.externalDrop.externalDragOperationType.value).toBe('copy');
+    emitDrop(['C:/Source/file.txt']);
+    // The clean-up of unclaimed files runs in a timer that the drop started before this one.
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(mounted.onDrop).toHaveBeenCalledWith(['C:/Source/file.txt'], '/current', 'copy');
+    expect(invokeMock).not.toHaveBeenCalledWith('discard_staged_virtual_files', expect.anything());
   });
   it.each(['copy', 'move', 'link'] as const)('performs the negotiated %s even when DOM Shift is held', async (operation) => {
     const mounted = await mountWideExternalDrop();

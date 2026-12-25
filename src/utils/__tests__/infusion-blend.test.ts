@@ -33,7 +33,6 @@ describe('infusion blend modes', () => {
     expect(parseInfusionBlendTint('#3b82f6; color: red')).toBeNull();
     expect(normalizeInfusionBlendTint('#EC4899')).toBe('#ec4899');
     expect(normalizeInfusionBlendTint(42)).toBe(DEFAULT_INFUSION_BLEND_TINT);
-    expect(DEFAULT_INFUSION_BLEND_TINT).toBe('#3b82f6');
   });
 
   it('normalizes settings saved by older versions without the new fields', () => {

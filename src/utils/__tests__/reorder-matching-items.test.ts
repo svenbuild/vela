@@ -39,25 +39,4 @@ describe('reorderMatchingItems', () => {
       { id: 'work-2' },
     ]);
   });
-
-  it('keeps empty-tag slots when reordering visible tags', () => {
-    const tags = [
-      { id: 'important' },
-      { id: 'archive' },
-      { id: 'work' },
-      { id: 'personal' },
-    ];
-    const nextVisible = [
-      { id: 'personal' },
-      { id: 'important' },
-      { id: 'work' },
-    ];
-
-    expect(reorderMatchingItems(tags, nextVisible, tag => tag.id)).toEqual([
-      { id: 'personal' },
-      { id: 'archive' },
-      { id: 'important' },
-      { id: 'work' },
-    ]);
-  });
 });

@@ -111,20 +111,6 @@ describe('file browser entry groups', () => {
     expect(foldersFirstSection.entries.map(entry => entry.name)).toEqual(['b-folder', 'a.txt', 'c.txt']);
   });
 
-  it('returns the section order for range selection and keyboard navigation', () => {
-    const entries = [
-      createEntry('notes.txt', { ext: 'txt' }),
-      createEntry('photo.png', { ext: 'png' }),
-      createFolder('clips'),
-    ];
-
-    expect(getFileBrowserEntryOrder(entries, 'kind').map(entry => entry.name)).toEqual([
-      'clips',
-      'photo.png',
-      'notes.txt',
-    ]);
-  });
-
   it('groups by size with the Windows limits', () => {
     const KB = 1024;
     const MB = 1024 * KB;

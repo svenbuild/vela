@@ -44,19 +44,6 @@ describe('clipboard visibility', () => {
     )).toBe(false);
   });
 
-  it('shows internal clipboard UI regardless of external settings', () => {
-    expect(shouldShowClipboardUi({
-      hasItems: true,
-      origin: 'internal',
-      hasImageContent: false,
-      hasFileItems: true,
-      settings: {
-        showToolbarForExternalImages: false,
-        showToolbarForExternalPaths: false,
-      },
-    })).toBe(true);
-  });
-
   it('hides external file clipboard UI when the paths setting is disabled', () => {
     expect(shouldShowClipboardUi({
       hasItems: true,

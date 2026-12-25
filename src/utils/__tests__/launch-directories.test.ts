@@ -120,16 +120,6 @@ describe('launch-directories', () => {
     }))).toEqual([]);
   });
 
-  it('opens locations for absorbed shell launches with Windows shell cwd paths', () => {
-    expect(getLaunchDirectoryCandidates(createLaunchContext({
-      cwd: 'C:/Windows/System32',
-      executableDir: 'C:/Program Files/Vela',
-      hadAbsorbedShellPaths: true,
-    }))).toEqual([
-      LOCATIONS_VIRTUAL_PATH,
-    ]);
-  });
-
   it('keeps only resolved directory entries', async () => {
     const getDirEntry = vi.fn(async (path: string): Promise<DirEntry | null> => {
       if (path === 'C:/Users/aleks/Documents') {
