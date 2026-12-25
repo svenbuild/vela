@@ -831,26 +831,20 @@ impl ConflictPair {
     fn into_item(self) -> ConflictItem {
         let replace_removes_source =
             self.may_be_same_item && replace_would_remove_source(&self.source, &self.dest);
-        if self.is_type_mismatch {
-            type_mismatch_conflict(
-                &self.source,
-                &self.dest,
-                self.relative_path,
-                replace_removes_source,
-            )
-        } else {
-            self.file_conflict(replace_removes_source)
-        }
-    }
-
-    fn file_conflict(self, replace_removes_source: bool) -> ConflictItem {
-        let read = |path: &Path| {
-            fs::metadata(path)
-                .ok()
-                .map(|found| FileDetails::new(&found))
+        // A file and a folder show no times, and only the file has a size.
+        let is_dir = |path: &Path| self.is_type_mismatch && entry_kind(path) == EntryKind::Dir;
+        let details = |path: &Path, listed: Option<FileDetails>| {
+            if self.is_type_mismatch {
+                let file = fs::metadata(path).ok().filter(fs::Metadata::is_file)?;
+                return Some(FileDetails {
+                    size: file.len(),
+                    modified_ms: None,
+                });
+            }
+            listed.or_else(|| Some(FileDetails::new(&fs::metadata(path).ok()?)))
         };
-        let source = self.source_details.or_else(|| read(&self.source));
-        let dest = self.dest_details.or_else(|| read(&self.dest));
+        let source = details(&self.source, self.source_details);
+        let dest = details(&self.dest, self.dest_details);
         ConflictItem {
             source_path: self.source.to_string_lossy().to_string(),
             source_name: self
@@ -858,11 +852,11 @@ impl ConflictPair {
                 .file_name()
                 .map(|name| name.to_string_lossy().to_string())
                 .unwrap_or_default(),
-            source_is_dir: false,
+            source_is_dir: is_dir(&self.source),
             source_size: source.map(|details| details.size),
             source_modified_ms: source.and_then(|details| details.modified_ms),
             destination_path: self.dest.to_string_lossy().to_string(),
-            destination_is_dir: false,
+            destination_is_dir: is_dir(&self.dest),
             destination_size: dest.map(|details| details.size),
             destination_modified_ms: dest.and_then(|details| details.modified_ms),
             relative_path: self.relative_path,
@@ -906,42 +900,6 @@ impl ConflictItem {
             relative_path: normalize_path(&relative_path.to_string_lossy()),
             replace_removes_source: replace_would_remove_source(archive_path, destination_path),
         }
-    }
-}
-
-fn type_mismatch_conflict(
-    source_path: &Path,
-    dest_path: &Path,
-    relative_path: String,
-    replace_removes_source: bool,
-) -> ConflictItem {
-    let source_size = if source_path.is_file() {
-        fs::metadata(source_path)
-            .ok()
-            .map(|metadata| metadata.len())
-    } else {
-        None
-    };
-    let destination_size = if dest_path.is_file() {
-        fs::metadata(dest_path).ok().map(|metadata| metadata.len())
-    } else {
-        None
-    };
-    ConflictItem {
-        source_path: source_path.to_string_lossy().to_string(),
-        source_name: source_path
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_default(),
-        source_is_dir: entry_kind(source_path) == EntryKind::Dir,
-        source_size,
-        source_modified_ms: None,
-        destination_path: dest_path.to_string_lossy().to_string(),
-        destination_is_dir: entry_kind(dest_path) == EntryKind::Dir,
-        destination_size,
-        destination_modified_ms: None,
-        relative_path,
-        replace_removes_source,
     }
 }
 
