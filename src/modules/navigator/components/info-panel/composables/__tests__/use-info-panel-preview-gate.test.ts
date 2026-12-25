@@ -3,9 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 // @vitest-environment jsdom
-import { defineComponent, nextTick, ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { mount } from '@vue/test-utils';
 import {
   afterEach,
   beforeEach,
@@ -14,6 +13,8 @@ import {
   it,
   vi,
 } from 'vitest';
+import { stubMatchMedia } from '@/test-support/browser-stubs';
+import { mountComposable } from '@/test-support/mount-composable';
 import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import {
@@ -22,17 +23,7 @@ import {
 } from '../use-info-panel-preview-gate';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
-vi.mock('@tauri-apps/plugin-store', () => ({
-  LazyStore: class {
-    async save(): Promise<void> {}
-
-    async set(): Promise<void> {}
-
-    async entries(): Promise<[string, unknown][]> {
-      return [];
-    }
-  },
-}));
+vi.mock('@tauri-apps/plugin-store', () => import('@/test-support/tauri-mocks'));
 
 const invokeMock = vi.hoisted(() => vi.fn());
 
@@ -41,28 +32,10 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
 }));
 
-vi.mock('@tauri-apps/api/event', () => ({
-  emit: vi.fn(),
-  listen: vi.fn(async () => vi.fn()),
-}));
-
-vi.mock('@tauri-apps/api/webview', () => ({
-  getCurrentWebview: () => ({
-    setZoom: vi.fn(),
-  }),
-}));
-
-vi.mock('@tauri-apps/api/path', () => ({
-  appDataDir: vi.fn(),
-}));
-
-vi.mock('@/stores/storage/user-paths', () => ({
-  useUserPathsStore: () => ({
-    customPaths: {
-      appUserDataSettingsPath: '/tmp/user-data/user-settings.json',
-    },
-  }),
-}));
+vi.mock('@tauri-apps/api/event', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/webview', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/path', () => import('@/test-support/tauri-mocks'));
+vi.mock('@/stores/storage/user-paths', () => import('@/test-support/tauri-mocks'));
 
 const MEGABYTE = 1024 * 1024;
 
@@ -77,17 +50,7 @@ function createDocumentEntry(name: string, size: number): DirEntry {
 }
 
 function mountPreviewGate(selectedEntry: ReturnType<typeof ref<DirEntry | null>>) {
-  let composable!: ReturnType<typeof useInfoPanelPreviewGate>;
-
-  mount(defineComponent({
-    setup() {
-      composable = useInfoPanelPreviewGate(() => selectedEntry.value ?? null);
-      return {};
-    },
-    template: '<div />',
-  }));
-
-  return composable;
+  return mountComposable(() => useInfoPanelPreviewGate(() => selectedEntry.value ?? null));
 }
 
 describe('useInfoPanelPreviewGate', () => {
@@ -98,15 +61,7 @@ describe('useInfoPanelPreviewGate', () => {
     invokeMock.mockReset();
     invokeMock.mockResolvedValue(false);
 
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    });
+    stubMatchMedia();
 
     const infoPanelSettings = useUserSettingsStore().userSettings.navigator.infoPanel;
     infoPanelSettings.autoPreviewMaxSizeMb = 25;

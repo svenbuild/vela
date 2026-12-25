@@ -3,9 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 // @vitest-environment jsdom
-import { defineComponent, nextTick, ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { mount } from '@vue/test-utils';
 import {
   beforeEach,
   describe,
@@ -13,6 +12,8 @@ import {
   it,
   vi,
 } from 'vitest';
+import { stubMatchMedia } from '@/test-support/browser-stubs';
+import { mountComposable } from '@/test-support/mount-composable';
 import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelImagePreview } from '../use-info-panel-image-preview';
@@ -29,40 +30,11 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
 }));
 
-vi.mock('@tauri-apps/plugin-store', () => ({
-  LazyStore: class {
-    async save(): Promise<void> {}
-
-    async set(): Promise<void> {}
-
-    async entries(): Promise<[string, unknown][]> {
-      return [];
-    }
-  },
-}));
-
-vi.mock('@tauri-apps/api/event', () => ({
-  emit: vi.fn(),
-  listen: vi.fn(async () => vi.fn()),
-}));
-
-vi.mock('@tauri-apps/api/webview', () => ({
-  getCurrentWebview: () => ({
-    setZoom: vi.fn(),
-  }),
-}));
-
-vi.mock('@tauri-apps/api/path', () => ({
-  appDataDir: vi.fn(),
-}));
-
-vi.mock('@/stores/storage/user-paths', () => ({
-  useUserPathsStore: () => ({
-    customPaths: {
-      appUserDataSettingsPath: '/tmp/user-data/user-settings.json',
-    },
-  }),
-}));
+vi.mock('@tauri-apps/plugin-store', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/event', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/webview', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/path', () => import('@/test-support/tauri-mocks'));
+vi.mock('@/stores/storage/user-paths', () => import('@/test-support/tauri-mocks'));
 
 vi.mock('@/modules/navigator/components/file-browser/composables/use-image-thumbnails', () => ({
   useImageThumbnails: () => ({
@@ -90,20 +62,10 @@ function mountInfoPanelImagePreview(
   pdfPreviewReady = ref(true),
   otherPreviewReady = ref(true),
 ) {
-  let composable!: ReturnType<typeof useInfoPanelImagePreview>;
-
-  mount(defineComponent({
-    setup() {
-      composable = useInfoPanelImagePreview(selectedEntry, {
-        pdfPreviewReady,
-        otherPreviewReady,
-      });
-      return {};
-    },
-    template: '<div />',
+  return mountComposable(() => useInfoPanelImagePreview(selectedEntry, {
+    pdfPreviewReady,
+    otherPreviewReady,
   }));
-
-  return composable;
 }
 
 describe('useInfoPanelImagePreview', () => {
@@ -116,15 +78,7 @@ describe('useInfoPanelImagePreview', () => {
     mockConvertFileSrc.mockClear();
     mockGetImageThumbnail.mockReturnValue('asset://thumb');
 
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    });
+    stubMatchMedia();
   });
 
   it('uses the original image when the setting is enabled', async () => {

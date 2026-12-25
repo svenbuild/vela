@@ -3,8 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 // @vitest-environment jsdom
-import { defineComponent, nextTick, ref } from 'vue';
-import { mount } from '@vue/test-utils';
+import { nextTick, ref } from 'vue';
 import {
   beforeEach,
   describe,
@@ -12,6 +11,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { mountComposable } from '@/test-support/mount-composable';
 import { createDeferred } from '@/test-support/deferred';
 import { useRawImageView } from '../use-raw-image-view';
 
@@ -30,17 +30,7 @@ vi.mock('@/stores/runtime/quick-view', () => ({
 }));
 
 function mountRawImageView(path: ReturnType<typeof ref<string | null>>) {
-  let composable!: ReturnType<typeof useRawImageView>;
-
-  mount(defineComponent({
-    setup() {
-      composable = useRawImageView(() => path.value ?? null);
-      return {};
-    },
-    template: '<div />',
-  }));
-
-  return composable;
+  return mountComposable(() => useRawImageView(() => path.value ?? null));
 }
 
 async function flushPromises() {
