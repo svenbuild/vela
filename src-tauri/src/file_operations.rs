@@ -403,22 +403,6 @@ fn copy_block(
     }
 }
 
-/// Closes a written file and tells what `drop` hides: a network folder can refuse the content only now.
-#[cfg(target_os = "linux")]
-fn close_written(file: fs::File) -> std::io::Result<()> {
-    use std::os::fd::IntoRawFd;
-
-    #[cfg(test)]
-    if let Some(error) = CLOSE_ERROR.take() {
-        return Err(std::io::Error::from_raw_os_error(error));
-    }
-    // SAFETY: the descriptor was just taken out of the file, so nothing else closes it.
-    if unsafe { libc::close(file.into_raw_fd()) } == 0 {
-        return Ok(());
-    }
-    Err(std::io::Error::last_os_error())
-}
-
 #[cfg(target_os = "linux")]
 fn copy_file_cancellable(
     source: &Path,
@@ -481,11 +465,6 @@ fn copy_file_cancellable(
     let _ = dest_file.set_permissions(metadata.permissions());
     if let Ok(modified) = metadata.modified() {
         let _ = dest_file.set_modified(modified);
-    }
-    if let Err(error) = close_written(dest_file) {
-        remove_progress_bytes(copied_bytes);
-        let _ = fs::remove_file(dest);
-        return Err(error);
     }
     Ok(copied_bytes)
 }
@@ -1335,19 +1314,6 @@ impl CopiedForMove {
     }
 }
 
-/// An item that was copied to its target. Its source waits until the drive has the copy.
-struct Arrived {
-    copied: CopiedForMove,
-    source: PathBuf,
-    dest: PathBuf,
-    /// Number of the selected item that it belongs to.
-    item: usize,
-}
-
-/// Longest time that copies wait for the drive together, so a move that is cut off has not much
-/// left in both places.
-const SYNC_INTERVAL: Duration = Duration::from_secs(1);
-
 /// What a move did so far.
 #[derive(Default)]
 struct Moves {
@@ -1355,175 +1321,6 @@ struct Moves {
     paths: Vec<MovedPathPair>,
     /// Items that a finished, failed or cancelled move left behind.
     warnings: Vec<String>,
-    /// Number of the selected item that is moved now.
-    item: usize,
-    /// One wait for the drive serves all of them; one per small file would take minutes.
-    arrived: Vec<Arrived>,
-    waiting_since: Option<std::time::Instant>,
-    /// Merged folders, the inner ones first, and what to report once they are gone.
-    merged_folders: Vec<(PathBuf, Option<MovedPathPair>)>,
-    /// What went wrong after an item had arrived.
-    errors: Vec<(usize, String)>,
-    drives: WrittenDrives,
-}
-
-impl Moves {
-    fn wait_for_drive(&mut self, copied: CopiedForMove, source: &Path, dest: &Path) {
-        self.arrived.push(Arrived {
-            copied,
-            source: source.to_path_buf(),
-            dest: dest.to_path_buf(),
-            item: self.item,
-        });
-        let since = *self
-            .waiting_since
-            .get_or_insert_with(std::time::Instant::now);
-        if since.elapsed() >= SYNC_INTERVAL {
-            self.finish();
-        }
-    }
-
-    /// Makes sure that the copies are on the drive, then deletes their sources. What was moved goes
-    /// to `paths`: the whole item, or after an error or a cancel the files that are moved already.
-    fn finish(&mut self) {
-        self.waiting_since = None;
-        let arrived = std::mem::take(&mut self.arrived);
-        let on_drive = if arrived.is_empty() {
-            Ok(())
-        } else {
-            self.drives.sync(&arrived)
-        };
-        for Arrived {
-            copied,
-            source,
-            dest,
-            item,
-        } in arrived
-        {
-            let mut deleted = Vec::new();
-            let finished = match &on_drive {
-                Ok(()) => delete_moved_sources(&copied, &source, &dest, &mut deleted),
-                Err(error) => Err(format!(
-                    "{} was kept, as the drive did not confirm its copy: {error}",
-                    source.display()
-                )),
-            };
-            match finished {
-                Ok(()) => self.paths.push(moved_path_pair(&source, &dest)),
-                Err(error) => {
-                    self.paths.append(&mut deleted);
-                    self.errors.push((item, error));
-                }
-            }
-        }
-        for (folder, pair) in std::mem::take(&mut self.merged_folders) {
-            if !is_dir_empty(&folder) {
-                continue;
-            }
-            match fs::remove_dir(&folder) {
-                Ok(()) => self.paths.extend(pair),
-                Err(error) => {
-                    let error = format!("{}: {error}", folder.display());
-                    self.errors.push((self.item, error));
-                }
-            }
-        }
-    }
-}
-
-/// The drives that a move writes to.
-#[cfg(target_os = "linux")]
-#[derive(Default)]
-struct WrittenDrives {
-    /// Device number, and a folder on it that was opened before the first copy: the system then
-    /// also tells about write errors from before the wait. None when the folder cannot be opened.
-    drives: Vec<(u64, Option<fs::File>)>,
-    last_folder: Option<PathBuf>,
-}
-
-#[cfg(target_os = "linux")]
-impl WrittenDrives {
-    /// Call before the first copy into `folder`.
-    fn add(&mut self, folder: &Path) -> std::io::Result<()> {
-        use std::os::unix::fs::MetadataExt;
-
-        if self.last_folder.as_deref() == Some(folder) {
-            return Ok(());
-        }
-        let device = fs::metadata(folder)?.dev();
-        if !self.drives.iter().any(|(known, _)| *known == device) {
-            self.drives.push((device, fs::File::open(folder).ok()));
-        }
-        self.last_folder = Some(folder.to_path_buf());
-        Ok(())
-    }
-
-    /// Waits until everything written so far is on the drives. Network folders of the desktop and
-    /// SSHFS have nothing to wait for: they send the content before a file is closed.
-    fn sync(&self, arrived: &[Arrived]) -> std::io::Result<()> {
-        use std::os::fd::AsRawFd;
-
-        #[cfg(test)]
-        if let Some(error) = SYNC_ERROR.take() {
-            return Err(std::io::Error::from_raw_os_error(error));
-        }
-        let sync = |file: &fs::File| {
-            // SAFETY: the file is open.
-            if unsafe { libc::syncfs(file.as_raw_fd()) } == 0 {
-                Ok(())
-            } else {
-                Err(std::io::Error::last_os_error())
-            }
-        };
-        for (_, folder) in &self.drives {
-            match folder {
-                Some(folder) => sync(folder)?,
-                None => {
-                    for item in arrived {
-                        sync(&fs::File::open(&item.dest)?)?;
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
-}
-
-#[cfg(windows)]
-#[derive(Default)]
-struct WrittenDrives;
-
-#[cfg(windows)]
-impl WrittenDrives {
-    fn add(&mut self, _folder: &Path) -> std::io::Result<()> {
-        Ok(())
-    }
-
-    /// Windows flushes a whole drive only for administrators, so each file is flushed. A read-only
-    /// file cannot be opened for that and is left to the system.
-    fn sync(&self, arrived: &[Arrived]) -> std::io::Result<()> {
-        #[cfg(test)]
-        if let Some(error) = SYNC_ERROR.take() {
-            return Err(std::io::Error::from_raw_os_error(error));
-        }
-        let files: Vec<PathBuf> = arrived
-            .iter()
-            .flat_map(|item| {
-                let copies = item.copied.files.iter().filter(|file| file.copy.is_some());
-                copies.map(|file| below(&item.dest, &file.path))
-            })
-            .collect();
-        let flush = |path: &PathBuf| {
-            let metadata = fs::symlink_metadata(path)?;
-            if !metadata.is_file() || metadata.permissions().readonly() {
-                return Ok(());
-            }
-            retry_transient(|| fs::OpenOptions::new().write(true).open(path)?.sync_all())
-        };
-        disk_threads(COPY_THREADS)
-            .map_err(std::io::Error::other)?
-            .install(|| files.par_iter().try_for_each(flush))
-    }
 }
 
 /// A move that has arrived at its target. A renamed source is gone; a copied one is still there.
@@ -1620,8 +1417,12 @@ fn copy_for_move_below(
 
 /// Brings one item to `dest` without replacing anything there and without deleting the source
 /// yet: a rename on the same volume, otherwise a full copy. A failed copy is removed again, except
-/// for what someone else put there, which goes to the warnings.
-fn stage_move(source: &Path, dest: &Path, moves: &mut Moves) -> Result<StagedMove, String> {
+/// for what someone else put there, which goes to `warnings`.
+fn stage_move(
+    source: &Path,
+    dest: &Path,
+    warnings: &mut Vec<String>,
+) -> Result<StagedMove, String> {
     start_progress_item(source);
     // A pause can end with a cancel; the rename must not run then.
     check_cancel()?;
@@ -1632,17 +1433,12 @@ fn stage_move(source: &Path, dest: &Path, moves: &mut Moves) -> Result<StagedMov
             Ok(StagedMove::Renamed)
         }
         Err(error) if should_fallback_to_copy_delete(&error, source, dest) => {
-            let at_dest = |error: std::io::Error| format!("{}: {}", dest.display(), error);
-            moves
-                .drives
-                .add(dest.parent().unwrap_or(dest))
-                .map_err(at_dest)?;
             let mut copied = CopiedForMove::default();
             match copy_for_move(source, dest, &mut copied) {
                 Ok(()) => Ok(StagedMove::Copied(copied)),
                 Err(error) => {
                     // Nothing was deleted yet, so the partial copy is all that goes.
-                    moves.warnings.extend(copied.remove_copies(dest).err());
+                    warnings.extend(copied.remove_copies(dest).err());
                     Err(error)
                 }
             }
@@ -1653,9 +1449,6 @@ fn stage_move(source: &Path, dest: &Path, moves: &mut Moves) -> Result<StagedMov
 
 #[cfg(test)]
 thread_local! {
-    /// Error numbers that the next close of a copied file and the next wait for the drive report.
-    static CLOSE_ERROR: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
-    static SYNC_ERROR: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
     /// Runs right before a source is deleted, where another program can come in between.
     static BEFORE_DELETE: std::cell::RefCell<Option<fn(&Path)>> = const { std::cell::RefCell::new(None) };
 }
@@ -1715,20 +1508,31 @@ fn delete_moved_sources(
     Ok(())
 }
 
-/// A renamed item is moved; the source of a copied one goes when the drive has the copy.
-fn finish_move(staged: StagedMove, source: &Path, dest: &Path, moves: &mut Moves) {
-    match staged {
-        StagedMove::Renamed => moves.paths.push(moved_path_pair(source, dest)),
-        StagedMove::Copied(copied) => moves.wait_for_drive(copied, source, dest),
+/// Ends a staged move and reports what was moved to `moves`: the whole item, or after a failed
+/// or cancelled delete of the sources, the files that are moved already.
+fn finish_move(
+    staged: StagedMove,
+    source: &Path,
+    dest: &Path,
+    moves: &mut Moves,
+) -> Result<(), String> {
+    let mut deleted = Vec::new();
+    let finished = match staged {
+        StagedMove::Renamed => Ok(()),
+        StagedMove::Copied(copied) => delete_moved_sources(&copied, source, dest, &mut deleted),
+    };
+    match finished {
+        Ok(()) => moves.paths.push(moved_path_pair(source, dest)),
+        Err(_) => moves.paths.append(&mut deleted),
     }
+    finished
 }
 
 /// Moves one item and never replaces what is at `dest`. On another volume it copies first and
 /// deletes from the source only what was copied and did not change meanwhile.
 fn move_entry(source: &Path, dest: &Path, moves: &mut Moves) -> Result<(), String> {
-    let staged = stage_move(source, dest, moves)?;
-    finish_move(staged, source, dest, moves);
-    Ok(())
+    let staged = stage_move(source, dest, &mut moves.warnings)?;
+    finish_move(staged, source, dest, moves)
 }
 
 /// Replace only swaps like with like; a file never replaces a folder or the other way round.
@@ -1976,14 +1780,13 @@ fn move_replacing(source: &Path, dest: &Path, moves: &mut Moves) -> Result<(), S
     let folder = entry_kind(source) == EntryKind::Dir;
     let old = replaced_stamp(dest, folder)?;
     let temporary = free_sibling_path(dest)?;
-    let staged = stage_move(source, &temporary, moves)?;
+    let staged = stage_move(source, &temporary, &mut moves.warnings)?;
     let hidden = hide_temporary(&temporary);
     match check_cancel().and_then(|()| publish_replacement(&temporary, dest, folder, old)) {
         Ok(leftover) => {
             unhide(dest, hidden);
             moves.warnings.extend(leftover);
-            finish_move(staged, source, dest, moves);
-            Ok(())
+            finish_move(staged, source, dest, moves)
         }
         Err(error) => Err(match unstage_move(staged, source, &temporary, hidden) {
             Ok(()) => error,
@@ -2149,7 +1952,9 @@ fn move_merge_children(
         )?;
     }
     check_cancel()?;
-    moves.merged_folders.push((source.to_path_buf(), None));
+    if is_dir_empty(source) {
+        fs::remove_dir(source).map_err(|error| error.to_string())?;
+    }
     Ok(())
 }
 
@@ -2195,8 +2000,8 @@ fn move_merge(
                 let unique_dest = unique_sibling_path(dest)?;
                 fs::create_dir_all(&unique_dest).map_err(|error| error.to_string())?;
                 move_merge_children(source, &unique_dest, resolutions, skipped, moves)?;
-                if let Some((_, pair)) = moves.merged_folders.last_mut() {
-                    *pair = Some(moved_path_pair(source, &unique_dest));
+                if !path_entry_exists(source) {
+                    moves.paths.push(moved_path_pair(source, &unique_dest));
                 }
                 Ok(())
             }
@@ -2468,7 +2273,7 @@ pub(crate) fn move_items_impl(
         return (operation_failed(error), false);
     }
 
-    let mut moved_items = std::collections::BTreeSet::new();
+    let mut moved_count: u32 = 0;
     let mut failed_count: u32 = 0;
     let _cancel_scope = CancelScope::enter(cancel);
     let mut skipped_count: u32 = 0;
@@ -2476,13 +2281,12 @@ pub(crate) fn move_items_impl(
     let mut last_error: Option<String> = None;
     let mut cancelled = false;
 
-    for (item, source_path_str) in source_paths.iter().enumerate() {
+    for source_path_str in &source_paths {
         if is_cancel_requested() {
             cancelled = true;
             break;
         }
 
-        moves.item = item;
         let source = Path::new(source_path_str);
 
         if !path_entry_exists(source) {
@@ -2508,21 +2312,14 @@ pub(crate) fn move_items_impl(
             let dest_path = destination.join(&file_name);
             let mut skipped = 0;
             let already_moved = moves.paths.len();
-            let is_folder = entry_kind(source) == EntryKind::Dir;
             let merge_result = move_merge(source, &dest_path, map, &mut skipped, &mut moves);
-            // The folder itself can only go once the files in it are gone.
-            if is_folder
-                && merge_result.as_ref().err().map(String::as_str) != Some(CANCELLED_MESSAGE)
-            {
-                moves.finish();
-            }
             let source_pair = moved_path_pair(source, &dest_path);
             let source_was_reported = moves.paths[already_moved..]
                 .iter()
                 .any(|pair| pair.from == source_pair.from);
             match merge_result {
                 Ok(()) => {
-                    moved_items.insert(item);
+                    moved_count += 1;
                     skipped_count += skipped;
                     // After the items inside, so their exact pairs come first.
                     if !source_was_reported && !path_entry_exists(source) {
@@ -2560,9 +2357,7 @@ pub(crate) fn move_items_impl(
             move_entry(source, &final_dest_path, &mut moves)
         };
         match moved {
-            Ok(()) => {
-                moved_items.insert(item);
-            }
+            Ok(()) => moved_count += 1,
             Err(error) if error == CANCELLED_MESSAGE => cancelled = true,
             Err(error) => {
                 failed_count += 1;
@@ -2571,29 +2366,10 @@ pub(crate) fn move_items_impl(
         }
     }
 
-    if cancelled {
-        // What had arrived before the cancel is still moved to its end.
-        let _finish_scope = CancelScope::enter(None);
-        moves.finish();
-    } else {
-        moves.finish();
-    }
-    for (item, error) in moves.errors {
-        // An item with several errors, or one that had failed before, counts once.
-        if moved_items.remove(&item) && error != CANCELLED_MESSAGE {
-            failed_count += 1;
-        }
-        if error == CANCELLED_MESSAGE {
-            cancelled = true;
-        } else {
-            last_error = Some(error);
-        }
-    }
-
     let result = FileOperationResult {
         success: !cancelled && failed_count == 0,
         error: finished_message(cancelled, failed_count, last_error, moves.warnings),
-        copied_count: Some(moved_items.len() as u32),
+        copied_count: Some(moved_count),
         skipped_count: Some(skipped_count),
         moved_paths: moves.paths,
     };
@@ -5335,9 +5111,8 @@ pub(crate) mod tests {
 
         // A failed move still reports the file it did move, and keeps the source folder.
         let mut moves = Moves::default();
-        finish_move(StagedMove::Copied(copied), &source, &target, &mut moves);
-        moves.finish();
-        assert_eq!(moves.errors.len(), 1);
+        let staged = StagedMove::Copied(copied);
+        assert!(finish_move(staged, &source, &target, &mut moves).is_err());
         assert_eq!(read_file(&changed), b"two!");
         assert_eq!(read_file(&swapped), b"one");
         assert_eq!(read_file(&lost), b"one");
@@ -5419,7 +5194,6 @@ pub(crate) mod tests {
         servers.retain(|folder| *folder != away);
         drop(servers);
         move_replacing(&source, &dest, &mut moves).unwrap();
-        moves.finish();
         assert_eq!(read_file(&dest), b"new");
         assert!(!source.exists());
     }
@@ -5487,114 +5261,19 @@ pub(crate) mod tests {
         assert_eq!(moved.len(), 1);
     }
 
-    /// Two folders on different drives, None where a test may use only one.
-    #[cfg(target_os = "linux")]
-    fn two_drives() -> Option<(tempfile::TempDir, tempfile::TempDir)> {
-        use std::os::unix::fs::MetadataExt;
-
-        let temp = tempdir().unwrap();
-        let other = tempfile::tempdir_in("/dev/shm").ok()?;
-        let volume = |path: &Path| fs::metadata(path).unwrap().dev();
-        (volume(temp.path()) != volume(other.path())).then_some((temp, other))
-    }
-
-    #[cfg(target_os = "linux")]
-    fn move_all(sources: &[PathBuf], dest: &Path, merge: bool) -> FileOperationResult {
-        let sources = sources
-            .iter()
-            .map(|path| path.to_string_lossy().to_string())
-            .collect();
-        let dest = dest.to_string_lossy().to_string();
-        move_items_impl(sources, dest, None, merge.then(Vec::new), None).0
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn sources_stay_when_the_drive_reports_a_write_error() {
-        let Some((temp, other)) = two_drives() else {
-            return;
-        };
-        let sources: Vec<_> = ["a.txt", "b.txt"].map(|name| temp.path().join(name)).into();
-        for source in &sources {
-            write_file(source, b"text");
-        }
-
-        SYNC_ERROR.set(Some(libc::EIO));
-        let result = move_all(&sources, other.path(), false);
-        assert!(!result.success);
-        assert_eq!(result.copied_count, Some(0));
-        assert!(result.moved_paths.is_empty());
-        let error = result.error.unwrap();
-        assert!(
-            error.contains("the drive did not confirm its copy"),
-            "{error}"
-        );
-        for source in &sources {
-            assert_eq!(read_file(source), b"text");
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_copy_that_fails_on_close_is_not_a_copy() {
-        let Some((temp, other)) = two_drives() else {
-            return;
-        };
-        let source = temp.path().join("a.txt");
-        write_file(&source, b"text");
-        let copy = other.path().join("a.txt");
-
-        CLOSE_ERROR.set(Some(libc::ENOSPC));
-        assert!(copy_leaf(&source, &copy).is_err());
-        assert!(!copy.exists());
-
-        CLOSE_ERROR.set(Some(libc::ENOSPC));
-        assert!(!move_all(&[source.clone()], other.path(), false).success);
-        assert_eq!(read_file(&source), b"text");
-        assert!(!copy.exists());
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn items_that_wait_for_the_drive_together_are_all_moved_and_reported() {
-        let Some((temp, other)) = two_drives() else {
-            return;
-        };
-        let file = temp.path().join("a.txt");
-        let folder = temp.path().join("folder");
-        write_file(&file, b"a");
-        write_file(&folder.join("sub").join("b.txt"), b"b");
-        let result = move_all(&[file.clone(), folder.clone()], other.path(), false);
-        assert!(result.success, "{:?}", result.error);
-        assert_eq!(result.copied_count, Some(2));
-        let pairs = [&file, &folder]
-            .map(|path| moved_path_pair(path, &other.path().join(path.file_name().unwrap())));
-        assert_eq!(result.moved_paths, pairs);
-        assert!(!file.exists() && !folder.exists());
-
-        // A merge removes the source folders once the files in them are gone.
-        write_file(&folder.join("sub").join("c.txt"), b"c");
-        write_file(&folder.join("d.txt"), b"d");
-        write_file(&file, b"again");
-        let late = temp.path().join("late.txt");
-        write_file(&late, b"late");
-        let result = move_all(&[folder.clone(), late.clone()], other.path(), true);
-        assert!(result.success, "{:?}", result.error);
-        assert_eq!(result.copied_count, Some(2));
-        assert!(!folder.exists() && !late.exists());
-        let folder_pair = moved_path_pair(&folder, &other.path().join("folder"));
-        assert!(result.moved_paths.contains(&folder_pair));
-        for (path, text) in [("sub/b.txt", b"b"), ("sub/c.txt", b"c"), ("d.txt", b"d")] {
-            assert_eq!(read_file(&other.path().join("folder").join(path)), text);
-        }
-    }
-
     #[cfg(target_os = "linux")]
     #[test]
     fn a_cancelled_move_leaves_what_someone_else_put_into_the_copy() {
-        let Some((temp, other)) = two_drives() else {
+        use std::os::unix::fs::MetadataExt;
+
+        let temp = tempdir().unwrap();
+        let Ok(other) = tempfile::tempdir_in("/dev/shm") else {
             return;
         };
+        let volume = |path: &Path| fs::metadata(path).unwrap().dev();
+        if volume(temp.path()) == volume(other.path()) {
+            return;
+        }
         let source = temp.path().join("folder");
         for index in 0..3000 {
             write_file(&source.join(format!("{index}.txt")), b"mine");
@@ -5820,7 +5499,7 @@ pub(crate) mod tests {
         write_file(&source, b"a");
         let temporary = temp.path().join("staged");
 
-        let staged = stage_move(&source, &temporary, &mut Moves::default()).unwrap();
+        let staged = stage_move(&source, &temporary, &mut Vec::new()).unwrap();
         unstage_move(staged, &source, &temporary, false).unwrap();
 
         assert_eq!(read_file(&source), b"a");
