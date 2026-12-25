@@ -343,6 +343,9 @@ const infoPanelEntry = computed(() => {
   return currentDirEntry.value;
 });
 
+// The closed pane stays built. Without an entry it loads no preview and no details for every selected file.
+const shownInfoPanelEntry = computed(() => (showInfoPanel.value ? infoPanelEntry.value : null));
+
 const isSplitView = computed(() => workspacesStore.paneCount > 1);
 
 const visibleLayout = computed<PaneLayoutNode | null>(() => workspacesStore.currentWorkspace?.layout ?? null);
@@ -1408,7 +1411,7 @@ onUnmounted(() => {
               }"
             >
               <InfoPanel
-                :selected-entry="infoPanelEntry"
+                :selected-entry="shownInfoPanelEntry"
                 :is-current-dir="selectedEntries.length === 0 && !!currentDirEntry"
               />
             </div>
