@@ -35,18 +35,6 @@ type InvokeCall = {
   requirePin?: boolean;
 };
 
-async function waitFor(predicate: () => boolean): Promise<void> {
-  const deadline = Date.now() + 1000;
-
-  while (!predicate()) {
-    if (Date.now() > deadline) {
-      throw new Error('timed out waiting for directory size calls');
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 0));
-  }
-}
-
 describe('useDirSizesStore directory size watch', () => {
   const calls: InvokeCall[] = [];
   const batches: Array<ReturnType<typeof createDeferred<DirSizeResult[]>>> = [];
@@ -70,25 +58,28 @@ describe('useDirSizesStore directory size watch', () => {
         listeners.delete(event);
       };
     });
-    invokeMock.mockImplementation((command: string, args?: {
-      paths?: string[];
-      requirePin?: boolean;
-    }) => {
-      calls.push({
-        command,
-        paths: args?.paths ? [...args.paths] : [],
-        requirePin: args?.requirePin,
-      });
-
-      if (command === 'get_dir_sizes_batch') {
-        const batch = createDeferred<DirSizeResult[]>();
-        batches.push(batch);
-        return batch.promise;
-      }
-
-      return Promise.resolve(null);
-    });
+    invokeMock.mockImplementation(answerCommand);
   });
+
+  /** The backend of most tests: records each call and leaves a batch open until the test settles it. */
+  function answerCommand(command: string, args?: {
+    paths?: string[];
+    requirePin?: boolean;
+  }): Promise<unknown> {
+    calls.push({
+      command,
+      paths: args?.paths ? [...args.paths] : [],
+      requirePin: args?.requirePin,
+    });
+
+    if (command === 'get_dir_sizes_batch') {
+      const batch = createDeferred<DirSizeResult[]>();
+      batches.push(batch);
+      return batch.promise;
+    }
+
+    return Promise.resolve(null);
+  }
 
   it('pins the visible folders before calculating them', async () => {
     const dirSizesStore = useDirSizesStore();
@@ -96,7 +87,7 @@ describe('useDirSizesStore directory size watch', () => {
 
     watch.sync(['/drive/photos', '/drive/docs']);
 
-    await waitFor(() => calls.some(call => call.command === 'get_dir_sizes_batch'));
+    await vi.waitUntil(() => calls.some(call => call.command === 'get_dir_sizes_batch'));
 
     expect(calls.map(call => call.command)).toEqual([
       'pin_dir_sizes',
@@ -112,7 +103,7 @@ describe('useDirSizesStore directory size watch', () => {
     const watch = dirSizesStore.createDirectorySizeWatch();
 
     watch.sync(['/drive/photos']);
-    await waitFor(() => batches.length === 1);
+    await vi.waitUntil(() => batches.length === 1);
 
     dirSizesStore.sizes.set('/drive/photos', {
       size: 42,
@@ -122,20 +113,16 @@ describe('useDirSizesStore directory size watch', () => {
       calculatedAt: 1,
     });
     watch.sync(['/drive/docs']);
-    await waitFor(() => calls.some(call => call.command === 'unpin_dir_sizes'));
+    await vi.waitUntil(() => calls.some(call => call.command === 'unpin_dir_sizes'));
 
     expect(calls.find(call => call.command === 'unpin_dir_sizes')?.paths).toEqual(['/drive/photos']);
     expect(dirSizesStore.sizes.get('/drive/photos')?.size).toBe(42);
     expect(dirSizesStore.pendingPaths.has('/drive/photos')).toBe(false);
 
-    batches[0]?.resolve([{
-      path: '/drive/photos',
+    batches[0]?.resolve([folderResult('/drive/photos', {
       size: 99,
-      status: 'Complete',
       file_count: 2,
-      dir_count: 0,
-      error: null,
-    }]);
+    })]);
     await new Promise(resolve => setTimeout(resolve, 0));
 
     expect(dirSizesStore.sizes.get('/drive/photos')?.size).toBe(42);
@@ -148,18 +135,18 @@ describe('useDirSizesStore directory size watch', () => {
     const secondWatch = dirSizesStore.createDirectorySizeWatch();
 
     firstWatch.sync(['/drive/shared']);
-    await waitFor(() => batches.length === 1);
+    await vi.waitUntil(() => batches.length === 1);
     secondWatch.sync(['/drive/shared']);
-    await waitFor(() => calls.filter(call => call.command === 'pin_dir_sizes').length === 2);
+    await vi.waitUntil(() => calls.filter(call => call.command === 'pin_dir_sizes').length === 2);
 
     firstWatch.stop();
-    await waitFor(() => calls.some(call => call.command === 'unpin_dir_sizes'));
+    await vi.waitUntil(() => calls.some(call => call.command === 'unpin_dir_sizes'));
 
     expect(dirSizesStore.pendingPaths.has('/drive/shared')).toBe(true);
     expect(dirSizesStore.isLoading('/drive/shared')).toBe(true);
 
     secondWatch.stop();
-    await waitFor(() => calls.filter(call => call.command === 'unpin_dir_sizes').length === 2);
+    await vi.waitUntil(() => calls.filter(call => call.command === 'unpin_dir_sizes').length === 2);
     expect(dirSizesStore.pendingPaths.has('/drive/shared')).toBe(false);
   });
 
@@ -175,16 +162,12 @@ describe('useDirSizesStore directory size watch', () => {
     });
 
     const request = dirSizesStore.requestSizesBatch(['/drive/photos', '/drive/docs']);
-    await waitFor(() => listeners.has('dir-size-result'));
+    await vi.waitUntil(() => listeners.has('dir-size-result'));
     listeners.get('dir-size-result')?.({
-      payload: {
-        path: '/drive/photos',
+      payload: folderResult('/drive/photos', {
         size: 8,
-        status: 'Complete',
         file_count: 1,
-        dir_count: 0,
-        error: null,
-      },
+      }),
     });
 
     expect(dirSizesStore.sizes.get('/drive/photos')?.size).toBe(8);
@@ -192,34 +175,22 @@ describe('useDirSizesStore directory size watch', () => {
     expect(dirSizesStore.sizes.get('/drive/docs')?.status).toBe('Loading');
 
     listeners.get('dir-size-result')?.({
-      payload: {
-        path: '/drive/photos',
+      payload: folderResult('/drive/photos', {
         size: 1,
         status: 'Partial',
-        file_count: 0,
-        dir_count: 0,
-        error: null,
-      },
+      }),
     });
     expect(dirSizesStore.sizes.get('/drive/photos')?.size).toBe(8);
 
     batch.resolve([
-      {
-        path: '/drive/photos',
+      folderResult('/drive/photos', {
         size: 8,
-        status: 'Complete',
         file_count: 1,
-        dir_count: 0,
-        error: null,
-      },
-      {
-        path: '/drive/docs',
+      }),
+      folderResult('/drive/docs', {
         size: 4,
-        status: 'Complete',
         file_count: 1,
-        dir_count: 0,
-        error: null,
-      },
+      }),
     ]);
     await request;
     expect(dirSizesStore.sizes.get('/drive/docs')?.size).toBe(4);
@@ -237,7 +208,7 @@ describe('useDirSizesStore directory size watch', () => {
     });
 
     const request = dirSizesStore.requestSizesBatch(['/drive/photos']);
-    await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'get_dir_sizes_batch'));
+    await vi.waitUntil(() => invokeMock.mock.calls.some(call => call[0] === 'get_dir_sizes_batch'));
     await dirSizesStore.invalidate(['/drive/photos']);
 
     expect(invokeMock).toHaveBeenCalledWith('invalidate_dir_size_cache', {
@@ -246,23 +217,15 @@ describe('useDirSizesStore directory size watch', () => {
     });
 
     listeners.get('dir-size-result')?.({
-      payload: {
-        path: '/drive/photos',
+      payload: folderResult('/drive/photos', {
         size: 5,
-        status: 'Complete',
         file_count: 1,
-        dir_count: 0,
-        error: null,
-      },
+      }),
     });
-    batch.resolve([{
-      path: '/drive/photos',
+    batch.resolve([folderResult('/drive/photos', {
       size: 5,
-      status: 'Complete',
       file_count: 1,
-      dir_count: 0,
-      error: null,
-    }]);
+    })]);
     await request;
 
     expect(dirSizesStore.sizes.has('/drive/photos')).toBe(false);
@@ -288,30 +251,19 @@ describe('useDirSizesStore directory size watch', () => {
     });
 
     const firstRequest = dirSizesStore.requestSizeFull('/drive/photos', { showInStatusCenter: false });
-    await waitFor(() => sizeCalls === 1);
+    await vi.waitUntil(() => sizeCalls === 1);
     await dirSizesStore.cancelSize('/drive/photos');
     const secondRequest = dirSizesStore.requestSizeFull('/drive/photos', { showInStatusCenter: false });
-    await waitFor(() => sizeCalls === 2);
+    await vi.waitUntil(() => sizeCalls === 2);
 
-    first.resolve({
-      path: '/drive/photos',
-      size: 0,
-      status: 'Cancelled',
-      file_count: 0,
-      dir_count: 0,
-      error: null,
-    });
+    first.resolve(folderResult('/drive/photos', { status: 'Cancelled' }));
     await firstRequest;
 
     expect(dirSizesStore.pendingPaths.has('/drive/photos')).toBe(true);
-    second.resolve({
-      path: '/drive/photos',
+    second.resolve(folderResult('/drive/photos', {
       size: 9,
-      status: 'Complete',
       file_count: 1,
-      dir_count: 0,
-      error: null,
-    });
+    }));
     await secondRequest;
     expect(dirSizesStore.sizes.get('/drive/photos')?.size).toBe(9);
   });
@@ -341,7 +293,7 @@ describe('useDirSizesStore directory size watch', () => {
       command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(false));
 
     const scan = store.requestSizeFull(path, { showInStatusCenter: false });
-    await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
+    await vi.waitUntil(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
     const [, args] = invokeMock.mock.calls.find(call => call[0] === 'prepare_dir_size')!;
     await store.cancelSize(path);
     prepared.resolve();
@@ -359,7 +311,7 @@ describe('useDirSizesStore directory size watch', () => {
       command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(true));
 
     const scan = store.requestSizeFull(path);
-    await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
+    await vi.waitUntil(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
     expect(useStatusCenterStore().activeOperations).toHaveLength(1);
     const [, args] = invokeMock.mock.calls.find(call => call[0] === 'prepare_dir_size')!;
     await store.invalidate([path]);
@@ -390,7 +342,7 @@ describe('useDirSizesStore directory size watch', () => {
       command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(true));
 
     const scan = store.requestSizeFull(path, { showInStatusCenter: false });
-    await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
+    await vi.waitUntil(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
     expect(store.isFullScanRunning(path)).toBe(true);
     await store.invalidate([path]);
 
@@ -408,7 +360,7 @@ describe('useDirSizesStore directory size watch', () => {
       dir_count: 3,
     });
     const batch = store.requestSizesBatch([path]);
-    await waitFor(() => batches.length === 1);
+    await vi.waitUntil(() => batches.length === 1);
     batches[0]!.resolve([partial]);
     await batch;
 
@@ -436,25 +388,17 @@ describe('useDirSizesStore directory size watch', () => {
         if (pinAttempts === 1) {
           return Promise.reject(new Error('pin failed'));
         }
-
-        return Promise.resolve(null);
       }
 
-      if (command === 'get_dir_sizes_batch') {
-        const batch = createDeferred<DirSizeResult[]>();
-        batches.push(batch);
-        return batch.promise;
-      }
-
-      return Promise.resolve(null);
+      return answerCommand(command);
     });
 
     const watch = dirSizesStore.createDirectorySizeWatch();
     watch.sync(['/drive/photos']);
-    await waitFor(() => pinAttempts === 1);
+    await vi.waitUntil(() => pinAttempts === 1);
     await new Promise(resolve => setTimeout(resolve, 0));
     watch.sync(['/drive/photos']);
-    await waitFor(() => batches.length === 1);
+    await vi.waitUntil(() => batches.length === 1);
 
     expect(pinAttempts).toBe(2);
     expect(dirSizesStore.pendingPaths.has('/drive/photos')).toBe(true);
@@ -475,15 +419,12 @@ describe('useDirSizesStore directory size watch', () => {
     }
 
     watch.sync(['/drive/huge']);
-    await waitFor(() => batches.length === 1);
-    batches[0]?.resolve([{
-      path: '/drive/huge',
+    await vi.waitUntil(() => batches.length === 1);
+    batches[0]?.resolve([folderResult('/drive/huge', {
       size: 5,
       status: 'Partial',
       file_count: 1,
-      dir_count: 0,
-      error: null,
-    }]);
+    })]);
     await settle();
 
     expect(batchCount()).toBe(1);
@@ -498,7 +439,7 @@ describe('useDirSizesStore directory size watch', () => {
 
     watch.sync([]);
     watch.sync(['/drive/huge']);
-    await waitFor(() => batchCount() === 2);
+    await vi.waitUntil(() => batchCount() === 2);
     watch.stop();
   });
 
@@ -524,28 +465,17 @@ describe('useDirSizesStore directory size watch', () => {
 
     const watch = dirSizesStore.createDirectorySizeWatch();
     watch.sync(['/drive/photos']);
-    await waitFor(() => batchesForPath.length === 1);
-    first.resolve([{
-      path: '/drive/photos',
-      size: 0,
-      status: 'Cancelled',
-      file_count: 0,
-      dir_count: 0,
-      error: null,
-    }]);
-    await waitFor(() => batchesForPath.length === 2);
+    await vi.waitUntil(() => batchesForPath.length === 1);
+    first.resolve([folderResult('/drive/photos', { status: 'Cancelled' })]);
+    await vi.waitUntil(() => batchesForPath.length === 2);
 
     expect(dirSizesStore.pendingPaths.has('/drive/photos')).toBe(true);
     expect(dirSizesStore.sizes.get('/drive/photos')?.status).not.toBe('Complete');
-    second.resolve([{
-      path: '/drive/photos',
+    second.resolve([folderResult('/drive/photos', {
       size: 6,
-      status: 'Complete',
       file_count: 1,
-      dir_count: 0,
-      error: null,
-    }]);
-    await waitFor(() => dirSizesStore.sizes.get('/drive/photos')?.size === 6);
+    })]);
+    await vi.waitUntil(() => dirSizesStore.sizes.get('/drive/photos')?.size === 6);
   });
 
   async function settle() {
@@ -569,7 +499,7 @@ describe('useDirSizesStore directory size watch', () => {
   it('keeps a lower bound and an unreadable folder instead of dropping them', async () => {
     const dirSizesStore = useDirSizesStore();
     const request = dirSizesStore.requestSizesBatch(['/drive/huge', '/drive/locked']);
-    await waitFor(() => batches.length === 1);
+    await vi.waitUntil(() => batches.length === 1);
 
     batches[0]?.resolve([
       folderResult('/drive/huge', {
@@ -599,17 +529,8 @@ describe('useDirSizesStore directory size watch', () => {
     const dirSizesStore = useDirSizesStore();
     const fullScan = createDeferred<DirSizeResult>();
     const quickCancellation = createDeferred<boolean>();
-    invokeMock.mockImplementation((command: string, args?: { paths?: string[] }) => {
-      calls.push({
-        command,
-        paths: args?.paths ? [...args.paths] : [],
-      });
-
-      if (command === 'get_dir_sizes_batch') {
-        const batch = createDeferred<DirSizeResult[]>();
-        batches.push(batch);
-        return batch.promise;
-      }
+    invokeMock.mockImplementation(async (command: string, args?: { paths?: string[] }) => {
+      const answer = answerCommand(command, args);
 
       if (command === 'get_dir_size') {
         return fullScan.promise;
@@ -619,11 +540,11 @@ describe('useDirSizesStore directory size watch', () => {
         return quickCancellation.promise;
       }
 
-      return Promise.resolve(true);
+      return await answer ?? true;
     });
 
     const quickScan = dirSizesStore.requestSizesBatch(['/drive/huge']);
-    await waitFor(() => batches.length === 1);
+    await vi.waitUntil(() => batches.length === 1);
     const fullRequest = dirSizesStore.requestSizeFull('/drive/huge', { showInStatusCenter: false });
     expect(dirSizesStore.isLoading('/drive/huge')).toBe(false);
 
@@ -631,7 +552,7 @@ describe('useDirSizesStore directory size watch', () => {
     const folders = scope.run(usePropertiesFolderSizes)!;
     const sharedResult = folders.start(['/drive/huge']);
     quickCancellation.resolve(true);
-    await waitFor(() => calls.some(call => call.command === 'get_dir_size'));
+    await vi.waitUntil(() => calls.some(call => call.command === 'get_dir_size'));
 
     const commands = calls.map(call => call.command);
     expect(commands.indexOf('cancel_dir_size')).toBeGreaterThan(-1);
@@ -667,7 +588,7 @@ describe('useDirSizesStore directory size watch', () => {
     });
 
     const fullRequest = dirSizesStore.requestSizeFull('/drive/photos', { showInStatusCenter: false });
-    await waitFor(() => listeners.has('dir-size-progress'));
+    await vi.waitUntil(() => listeners.has('dir-size-progress'));
     listeners.get('dir-size-progress')?.({
       payload: [folderResult('/drive/photos', {
         size: 12,
@@ -699,12 +620,12 @@ describe('useDirSizesStore directory size watch', () => {
     const watch = dirSizesStore.createDirectorySizeWatch();
 
     watch.sync(['/drive/big'], { modifiedTimes: new Map([['/drive/big', calculatedAt - 1]]) });
-    await waitFor(() => calls.some(call => call.command === 'pin_dir_sizes'));
+    await vi.waitUntil(() => calls.some(call => call.command === 'pin_dir_sizes'));
     await settle();
     expect(batches).toHaveLength(0);
 
     watch.sync(['/drive/big'], { modifiedTimes: new Map([['/drive/big', Date.now()]]) });
-    await waitFor(() => batches.length === 1);
+    await vi.waitUntil(() => batches.length === 1);
     expect(dirSizesStore.getSize('/drive/big')?.size).toBe(100);
 
     batches[0]?.resolve([folderResult('/drive/big', {
@@ -732,7 +653,7 @@ describe('useDirSizesStore directory size watch', () => {
     const watch = dirSizesStore.createDirectorySizeWatch();
 
     watch.sync(['/drive/busy'], { modifiedTimes: new Map([['/drive/busy', Date.now()]]) });
-    await waitFor(() => calls.some(call => call.command === 'pin_dir_sizes'));
+    await vi.waitUntil(() => calls.some(call => call.command === 'pin_dir_sizes'));
     await settle();
 
     expect(batches).toHaveLength(0);
@@ -743,7 +664,7 @@ describe('useDirSizesStore directory size watch', () => {
     const dirSizesStore = useDirSizesStore();
     const watch = dirSizesStore.createDirectorySizeWatch();
     watch.sync(['/drive/dest/copied']);
-    await waitFor(() => batches.length === 1);
+    await vi.waitUntil(() => batches.length === 1);
     batches[0]?.resolve([folderResult('/drive/dest/copied', { size: 5 })]);
     await settle();
 
@@ -754,7 +675,7 @@ describe('useDirSizesStore directory size watch', () => {
       }],
       '/drive/dest',
     );
-    await waitFor(() => batches.length === 2);
+    await vi.waitUntil(() => batches.length === 2);
 
     const batchCalls = calls.filter(call => call.command === 'get_dir_sizes_batch');
     expect(batchCalls[1]?.paths).toEqual(['/drive/dest/copied']);
