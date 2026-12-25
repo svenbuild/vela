@@ -15,6 +15,7 @@ the heading format `## [version] - date`.
 - Linux: packing to a network folder, extracting a ZIP from one and browsing a
   ZIP there take a fraction of the time. The check for conflicts before pasting
   a folder over an older copy there is faster too.
+- The search in subfolders starts 0.15 seconds after the last key instead of 0.3.
 - The file list shows sooner after the start.
 - Thumbnails fade in as quickly as everything else and follow the animation
   speed setting.

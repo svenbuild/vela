@@ -16,7 +16,7 @@ import { createParentPathLookup, isSameOrDescendantPath, toNativePathSeparators 
 import { parseQuickSearchQuery } from '../utils/file-browser-quick-search-query';
 import { createFileBrowserQuickSearchMatcher } from '../utils/file-browser-entry-quick-search';
 
-export const FOLDER_SEARCH_DELAY_MS = 300;
+export const FOLDER_SEARCH_DELAY_MS = 150;
 export const FOLDER_SEARCH_PAGE_SIZE = 10_000;
 
 type FolderSearchBatch = {
